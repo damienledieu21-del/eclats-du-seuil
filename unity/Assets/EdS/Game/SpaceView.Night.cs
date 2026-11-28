@@ -50,7 +50,13 @@ namespace EdS.Game
         /// <summary>Fond des fenêtres des bâtiments faits par le code : sombre le jour, chaud la nuit (un seul matériau pour toutes).</summary>
         private Material WindowGlass()
         {
-            if (_windowGlass == null) _windowGlass = Owned(Emissive(WindowDay, Color.black));
+            if (_windowGlass == null)
+            {
+                _windowGlass = Owned(Emissive(WindowDay, Color.black));
+                // Revue Codex de la PR #271 : une vitre créée après coup (Bourg posé par lots, entrée de nuit) reçoit l'éclairage courant
+                // à l'image suivante : le cache des lanternes est invalidé (Night ne réapplique sinon qu'à un changement de StyleWorld.Lamps).
+                _shownLamps = -1f;
+            }
             return _windowGlass;
         }
 

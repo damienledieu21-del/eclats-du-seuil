@@ -120,6 +120,12 @@ public sealed class V259PerfsSuiteTests
         string night = Script("Game", "SpaceView.Night.cs");
         Assert.Contains("TownModels.LampOrder(_lampDistances, _lampAlways, n, lamps, _lampLights.Count, _lampNearest)", night);
         Assert.DoesNotContain(".Select(i => _lanterns[i]).ToList()", night);
+        // Revue Codex de la PR #271 : la vitre de nuit créée par un lot tardif invalide le cache d'éclairage (rallumée la nuit).
+        int glass = night.IndexOf("private Material WindowGlass()", StringComparison.Ordinal);
+        Assert.True(glass >= 0);
+        string body = night.Substring(glass, night.IndexOf("return _windowGlass;", glass, StringComparison.Ordinal) - glass);
+        Assert.Contains("_shownLamps = -1f;", body);
+        Assert.Contains("if (Mathf.Abs(lamps - _shownLamps) > 0.002f)", night);
         string game = Script("Game", "EdsGame.cs");
         Assert.Contains("_hud.Clock(TrainingClock(elapsed));", game);
         Assert.DoesNotContain("return string.Format(a.Text(", game);
