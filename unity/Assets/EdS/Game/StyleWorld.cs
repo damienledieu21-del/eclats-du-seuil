@@ -191,7 +191,7 @@ namespace EdS.Game
                 _colors.saturation.value = catalog.Saturation + (float)light.Saturation + (float)weather.Saturation - 70f * _scarFade;   // sous-lot V2.6 : couleurs fanées
                 _vignette.intensity.value = catalog.Vignette;
                 // Le halo coûte cher sur téléphone (Note8) : seulement sur ordinateur.
-                _bloom.active = !Application.isMobilePlatform && catalog.Bloom > 0f;
+                _bloom.active = DeviceQuality.Scene.Bloom && catalog.Bloom > 0f;
                 _bloom.intensity.value = catalog.Bloom;
             }
             if (Envers) ApplyEnversLight(catalog);   // V2.51b : la lumière, le ciel et la brume de l'Envers remplacent ceux de l'heure
@@ -519,7 +519,7 @@ namespace EdS.Game
                 _colors.contrast.value = catalog.Contrast;
                 _colors.saturation.value = catalog.Saturation;
                 _vignette.intensity.value = Mathf.Min(0.5f, catalog.Vignette + 0.12f);
-                _bloom.active = !Application.isMobilePlatform && catalog.Bloom > 0f;
+                _bloom.active = DeviceQuality.Scene.Bloom && catalog.Bloom > 0f;
                 _bloom.intensity.value = catalog.Bloom * 1.4f;
             }
         }
@@ -558,7 +558,7 @@ namespace EdS.Game
                 _colors.contrast.value = catalog.Contrast;
                 _colors.saturation.value = catalog.Saturation * 0.85f;
                 _vignette.intensity.value = Mathf.Min(0.55f, catalog.Vignette + 0.2f);
-                _bloom.active = !Application.isMobilePlatform && catalog.Bloom > 0f;
+                _bloom.active = DeviceQuality.Scene.Bloom && catalog.Bloom > 0f;
                 _bloom.intensity.value = catalog.Bloom * 1.6f;
             }
         }
@@ -687,7 +687,7 @@ namespace EdS.Game
             if (catalog.Terrain != null) terrain.materialTemplate = catalog.Terrain;
             terrain.basemapDistance = 400f;
             // Berges fines sur ordinateur (le lit ne doit pas remonter au-dessus de l'eau au loin) ; moins de détail sur téléphone.
-            terrain.heightmapPixelError = Application.isMobilePlatform ? 8f : 3f;
+            terrain.heightmapPixelError = DeviceQuality.Scene.TerrainError;   // V2.63 : 5 sur PC modeste
             terrain.drawTreesAndFoliage = false;
             return go;
         }
@@ -831,7 +831,7 @@ namespace EdS.Game
             probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
             probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
             probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
-            probe.resolution = Application.isMobilePlatform ? 128 : 512;
+            probe.resolution = DeviceQuality.Scene.Probe;   // V2.63 : 256 sur PC modeste
             probe.size = size;
             probe.hdr = true;
             probe.cullingMask = ~(1 << WaterLayer);
