@@ -71,6 +71,21 @@ public class V261EssaiAutoTests
         Assert.Equal(8, EssaiRoutes.ReportHeader.Split('\t').Length);
     }
 
+    /// <summary>Relecture indépendante : les noms que l'outil lit par réflexion dans le cœur existent (un renommage casse la CI, pas l'essai du soir).</summary>
+    [Fact]
+    public void Noms_lus_par_reflexion_dans_le_coeur()
+    {
+        const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        Type a = typeof(AdventureSession);
+        System.Reflection.MethodInfo pass = Assert.Single(a.GetMethods(Hidden), m => m.Name == "Pass" && m.GetParameters().Length == 1);
+        Assert.Equal(typeof(Door), pass.GetParameters()[0].ParameterType);
+        Assert.Equal(typeof(bool), pass.ReturnType);
+        Assert.Equal(typeof(ZoneDefinition), a.GetField("_zone", Hidden)!.FieldType);
+        Assert.Equal(typeof(string), a.GetProperty("CurrentZone")!.PropertyType);
+        Assert.NotNull(typeof(ZoneDefinition).GetMethod("DoorOf", new[] { typeof(string) }));
+        Assert.True(Enum.IsDefined(typeof(TitleAction), Enum.Parse(typeof(TitleAction), "Continue")));
+    }
+
     [Fact]
     public void Outil_de_l_editeur_branche()
     {
@@ -79,8 +94,23 @@ public class V261EssaiAutoTests
         Assert.Contains("[MenuItem(\"Éclats du Seuil/Essai automatique : dessous\")]", tool);
         Assert.Contains("_plan = EssaiRoutes.Route(route);", tool);
         Assert.Contains("EssaiRoutes.ReportLine(place, EssaiRoutes.Measure(_frames)", tool);
-        Assert.Contains("File.Copy(save, Path.Combine(_folder, \"vallons.avant-essai.json\"), false);", tool);   // sauvegarde gardée avant
+        Assert.Contains("if (File.Exists(save)) File.Copy(save, backup, false);", tool);   // sauvegarde gardée avant
         Assert.Contains("\"Logs\", \"EssaiAuto\"", tool);                                                       // dossier ignoré par git
         Assert.Contains("unity/[Ll]ogs/", File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, ".gitignore")));
+        // Relecture indépendante : le pilote se désarme en quittant le mode Jeu ; un essai interrompu remet la sauvegarde d'avant ;
+        // une nouvelle partie ou un arrêt avant le départ quitte le mode Jeu ; un fichier ESSAI vide ou trop récent attend.
+        Assert.Contains("if (change == PlayModeStateChange.ExitingPlayMode) SessionState.SetBool(PilotKey, false);", tool);
+        Assert.Contains("if (File.Exists(backup)) SessionState.SetString(RestoreKey, backup);", tool);
+        Assert.Contains("if (done) SessionState.SetString(RestoreKey, \"\");", tool);
+        Assert.Contains("File.Copy(from, save, true);", tool);
+        Assert.Contains("((AdventureSession)adventure).IsNewGame", tool);
+        Assert.Contains("if (info.Length == 0 || (DateTime.Now - info.LastWriteTime).TotalSeconds < 2) return;", tool);
+        // Les fields lus par réflexion dans le jeu (EdsGame, TitleView) existent.
+        string game = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
+        string title = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "TitleView.cs"));
+        Assert.Contains("private AdventureSession _adventure;", game);
+        Assert.Contains("private readonly TitleView _title", game);
+        Assert.Contains("public bool Pending", title);
+        Assert.Matches(@"private void Do\(TitleAction ", title);
     }
 }
