@@ -43,7 +43,7 @@ public class V263PcModesteTests
     public void Jeu_branche_sur_la_classe_de_la_machine()
     {
         static string Game(string name) => File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", name));
-        const string load = "PerfRules.Scene(DeviceQuality.Tier)";
+        const string load = "DeviceQuality.Scene";
         Assert.Contains("float density = catalog.GrassDensity * load.Grass;", Game("StyleGrass.cs"));
         Assert.Contains("SceneLoad load = " + load + ";", Game("StyleGrass.cs"));
         string space = Game("SpaceView.cs");
@@ -53,6 +53,14 @@ public class V263PcModesteTests
         string world = Game("StyleWorld.cs");
         foreach (string part in new[] { ".Bloom", ".TerrainError", ".Probe" }) Assert.Contains(load + part, world);
         Assert.DoesNotContain("_bloom.active = !Application.isMobilePlatform && catalog.Bloom > 0f;", world);
+        // Relecture indépendante : un téléphone reste allégé même au réglage « Haute », et ses quantités arrondies restent celles d'avant
+        // (divisions entières : 14 villageois → 4, 110 arbres → 36 ; particules 16, 3 et 8).
+        Assert.Contains("PerfRules.Scene(Application.isMobilePlatform ? DeviceTier.Phone : Tier)", Game("DeviceQuality.cs"));
+        Assert.Contains("Application.isMobilePlatform ? catalog.Villagers / 3 :", space);
+        Assert.Contains("phone ? catalog.ForestTrees / 3 :", space);
+        string effects = Game("Effects.cs");
+        foreach (string kept in new[] { "Application.isMobilePlatform ? 16f :", "Application.isMobilePlatform ? 3f :", "Application.isMobilePlatform ? 8 :" })
+            Assert.Contains(kept, effects);
     }
 
     [Fact]
@@ -68,7 +76,7 @@ public class V263PcModesteTests
         // Les caches de modèles des dessous sont vidés (sinon ils retiennent leurs maillages et textures).
         string cave = Game("SpaceView.Cave.cs");
         foreach (string cache in new[] { "CaveModels.Clear();", "CryptModels.Clear();", "MineModels.Clear();" }) Assert.Contains(cache, cave);
-        // Aucun autre cache statique de modèles qui échapperait au nettoyage.
+        // Garde de texte (pas un test de comportement) : aucun autre dictionnaire statique de modèles par nom à vider.
         foreach (string file in Directory.GetFiles(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game"), "*.cs"))
         {
             string code = File.ReadAllText(file);

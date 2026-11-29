@@ -622,7 +622,7 @@ namespace EdS.Game
             // au plus), ni sur les routes ni dans les champs.
             float area = (maxX - minX) * (maxZ - minZ);
             bool phone = Application.isMobilePlatform;
-            int wanted = Mathf.RoundToInt(catalog.PlantCount * PerfRules.Scene(DeviceQuality.Tier).Plants * Mathf.Clamp(area / 4872f, 1f, phone ? 2f : 4f));   // V2.63
+            int wanted = Mathf.RoundToInt(catalog.PlantCount * DeviceQuality.Scene.Plants * Mathf.Clamp(area / 4872f, 1f, phone ? 2f : 4f));   // V2.63
             int placed = 0;
             for (int i = 0; i < wanted * 8 && placed < wanted; i++)
             {
@@ -641,7 +641,7 @@ namespace EdS.Game
         {
             const float Cell = 32f;
             bool phone = Application.isMobilePlatform;
-            float perCell = catalog.PlantCount * PerfRules.Scene(DeviceQuality.Tier).Plants / 4872f * Cell * Cell;   // V2.63
+            float perCell = catalog.PlantCount * DeviceQuality.Scene.Plants / 4872f * Cell * Cell;   // V2.63
             int placed = 0;
             for (int cx = Mathf.FloorToInt(minX / Cell); cx <= Mathf.FloorToInt(maxX / Cell); cx++)
                 for (int cz = Mathf.FloorToInt(minZ / Cell); cz <= Mathf.FloorToInt(maxZ / Cell); cz++)
@@ -679,7 +679,7 @@ namespace EdS.Game
             // une fenêtre ne pose que ceux qui la bordent.
             float perimeter = 2f * (float)(_whole.MaxX - _whole.MinX + _whole.MaxZ - _whole.MinZ);
             bool phone = Application.isMobilePlatform;
-            int count = Mathf.RoundToInt(catalog.ForestTrees * PerfRules.Scene(DeviceQuality.Tier).Forest * Mathf.Clamp(perimeter / 284f, 1f, phone ? 2f : 3.5f));   // V2.63
+            int count = Mathf.RoundToInt((phone ? catalog.ForestTrees / 3 : catalog.ForestTrees * DeviceQuality.Scene.Forest) * Mathf.Clamp(perimeter / 284f, 1f, phone ? 2f : 3.5f));   // V2.63
             var spots = StyleRules.Forest(_whole.MinX, _whole.MinZ, _whole.MaxX, _whole.MaxZ, catalog.ForestMargin, count);
             float near = catalog.ForestMargin + 2f;
             float sx0 = Raw(space.Min.X.Raw) - near, sz0 = Raw(space.Min.Z.Raw) - near, sx1 = Raw(space.Max.X.Raw) + near, sz1 = Raw(space.Max.Z.Raw) + near;
@@ -1253,7 +1253,7 @@ namespace EdS.Game
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (map == null || catalog == null || catalog.Villagers <= 0) return;
-            int max = Mathf.RoundToInt(catalog.Villagers * PerfRules.Scene(DeviceQuality.Tier).Villagers);   // V2.63 : moitié sur PC modeste
+            int max = Application.isMobilePlatform ? catalog.Villagers / 3 : Mathf.RoundToInt(catalog.Villagers * DeviceQuality.Scene.Villagers);   // V2.63 : moitié sur PC modeste
             _errands = VillageDay.Spots(map);   // sous-lot V2.3 : les courses de la journée
             Villagers(TownModels.Villagers(map, _fields, max));
         }
@@ -1490,7 +1490,7 @@ namespace EdS.Game
         {
             if (_fields.Count == 0) return;
             StyleCatalog catalog = StyleCatalog.Loaded;
-            float step = PerfRules.Scene(DeviceQuality.Tier).WheatStep;   // relecture : moins de blé sur téléphone
+            float step = DeviceQuality.Scene.WheatStep;   // relecture : moins de blé sur téléphone
             var ripe = new List<(double X, double Z, double Yaw, double Scale)>();
             var green = new List<(double X, double Z, double Yaw, double Scale)>();
             float soilTile = catalog != null && catalog.SoilColor != null ? catalog.GroundTile / 2f : 2f;

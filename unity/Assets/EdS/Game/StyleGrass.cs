@@ -53,7 +53,7 @@ namespace EdS.Game
                 return null;
             bool phone = Application.isMobilePlatform;
             var material = new Material(catalog.Grass) { enableInstancing = true };
-            SceneLoad load = PerfRules.Scene(DeviceQuality.Tier);   // V2.63 : allégé aussi sur PC modeste
+            SceneLoad load = DeviceQuality.Scene;   // V2.63 : allégé aussi sur PC modeste
             float distance = catalog.GrassDistance * load.GrassDistance;
             // Essai réaliste 5 (« l'herbe pourrait être encore mieux ») : brins plus nombreux et plus fins, touffes fleuries, et l'herbe
             // s'abaisse en douceur avant la limite de dessin au lieu d'apparaître d'un coup.
@@ -102,7 +102,7 @@ namespace EdS.Game
                 return null;
             bool phone = Application.isMobilePlatform;
             var material = new Material(catalog.Grass) { enableInstancing = true };
-            float distance = phone ? 40f : 90f * PerfRules.Scene(DeviceQuality.Tier).GrassDistance;   // V2.63 : plus court sur PC modeste
+            float distance = phone ? 40f : 90f * DeviceQuality.Scene.GrassDistance;   // V2.63 : plus court sur PC modeste
             material.SetFloat("_FadeEnd", distance);
             material.SetFloat("_FadeStart", distance * 0.8f);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", root);
