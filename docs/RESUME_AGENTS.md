@@ -6,16 +6,16 @@
 
 - *Éclats du Seuil* : MMORPG fantasy PC/mobile, surtout jouable en solo dans un monde partagé.
 - Ce dépôt = le cœur C# du jeu (simulateur de combat déterministe), indépendant d'Unity, du réseau et de l'interface.
-- Rôles : **Damien décide** (gameplay, dépenses, **toutes les fusions**) ; **Claude développe** (code, tests, docs, PR) ; **Codex relit** les PR (voir AGENTS.md). Une auto-revue Claude n'est jamais présentée comme une revue Codex.
+- Rôles : **Damien décide** (gameplay, dépenses ; fusions automatiques sous conditions, voir ci-dessous) ; **Claude développe** (code, tests, docs, PR) ; **Codex relit** les PR (voir AGENTS.md). Une auto-revue Claude n'est jamais présentée comme une revue Codex.
 
 ## 2. Règles absolues
 
-- Ne jamais fusionner une PR sans l'accord explicite de Damien pour cette PR précise. Jamais d'auto-merge, jamais de push sur `main`, jamais de `--force`, jamais de suppression de branche distante.
+- Fusion automatique (décision de Damien du 29 novembre 2026) : Claude fusionne une PR seulement si `build-test` est vert et la revue Codex sans remarque sur la tête actuelle ; l'accord de Damien reste nécessaire pour un changement de gameplay validé, une dépense ou un changement de ces règles. Jamais d'auto-merge de GitHub, jamais de push sur `main`, jamais de `--force`, jamais de suppression de branche distante.
 - Tout passe par une branche et une PR (brouillon tant qu'elle n'est pas prête). Ne jamais réécrire un commit poussé : corriger par un nouveau commit.
 - Ne pas modifier `.github/workflows/` sans le signaler dans la PR. Aucun secret nulle part. Ne toucher à aucun autre dépôt.
 - Les décisions de gameplay validées ne changent jamais en silence : poser la question à Damien dans la PR.
 - Ne pas affirmer sans preuve : distinguer « code écrit », « tests locaux verts », « CI verte », « revu », « fusionné ».
-- S'arrêter pour demander seulement pour : arbitrage de gameplay non couvert, dépense, rupture d'architecture, fusion.
+- S'arrêter pour demander seulement pour : arbitrage de gameplay non couvert, dépense, rupture d'architecture, fusion hors règle.
 
 ## 3. Contrats techniques
 
