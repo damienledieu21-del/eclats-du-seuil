@@ -226,7 +226,7 @@ namespace EdS.Game
                 float yaw = manhole ? 0f : (float)SewerLooks.OutfallYaw(x, z);
                 float height = (float)(manhole ? SewerLooks.ManholeHeight : SewerLooks.OutfallHeight);
                 if (FitSewerModel(CryptModel(SewerLooks.Folder, name), (manhole ? "Bouche d'égout (" : "Déversoir (") + door.Id + ")", x - w / 2f, z - d / 2f, x + w / 2f, z + d / 2f,
-                        height, false, ground, yaw))
+                        height, occludes: true, ground, yaw))
                     continue;
                 if (manhole)
                 {

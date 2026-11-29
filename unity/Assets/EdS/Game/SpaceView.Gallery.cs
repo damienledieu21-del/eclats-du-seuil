@@ -167,7 +167,7 @@ namespace EdS.Game
             if (!rift.HasValue) return;
             float rx0 = (float)rift.Value.MinX, rz0 = (float)rift.Value.MinZ, rx1 = (float)rift.Value.MaxX, rz1 = (float)rift.Value.MaxZ;
             CaveGlow("Faille (" + door.Id + ")", (rx0 + rx1) / 2f, (rz0 + rz1) / 2f, GalleryGlowColor, 1.2f, 5f);
-            if (FitSewerModel(CryptModel(GalleryLooks.Folder, GalleryLooks.RiftModel), "Faille (" + door.Id + ")", rx0, rz0, rx1, rz1, (float)GalleryLooks.RiftHeight, false)) return;
+            if (FitSewerModel(CryptModel(GalleryLooks.Folder, GalleryLooks.RiftModel), "Faille (" + door.Id + ")", rx0, rz0, rx1, rz1, (float)GalleryLooks.RiftHeight, occludes: true)) return;
             // Faille de remplacement : une fente sombre bordée de cristal contre la paroi.
             Box("Faille (" + door.Id + ")", new Vector3((rx0 + rx1) / 2f, (float)GalleryLooks.RiftHeight / 2f, (rz0 + rz1) / 2f),
                 new Vector3(rx1 - rx0, (float)GalleryLooks.RiftHeight, rz1 - rz0), Plain(new Color(0.05f, 0.03f, 0.08f)), 1f);

@@ -86,3 +86,29 @@ Aucune erreur à la console sur les deux parcours.
 ## 5. Essai automatique dans l'éditeur (V2.61)
 
 L'outil de l'essai du 29 novembre est versé au dépôt : **Éclats du Seuil → Essai automatique : parcours complet** (ou **: dessous**, égouts, galeries et grottes seulement). Il lance le jeu, choisit « Continuer », suit le parcours (`EssaiRoutes`, portes vérifiées contre les zones livrées par `V261EssaiAutoTests`) en passant les portes du jeu, et à chaque arrêt attend le chargement (25 s dehors, 45 s sous terre), mesure 20 s (images par seconde moyennes et du 1 % le plus lent, image médiane et pire, saccades de plus de 100 ms, erreurs de la console, mémoire) et prend une capture. La partie est sauvegardée à chaque porte, comme en jeu ; une copie de la sauvegarde est faite au départ et remise si l'essai s'arrête avant la fin (ou si l'on quitte le mode Jeu) ; un essai terminé laisse le héros au Bourg. Les portes sont passées sans les conditions du jeu (portée, marée et souffle, porte fermée, scène) : l'essai mesure l'affichage des lieux, pas leur accès. Il demande une partie en cours, le héros dehors dans les Vallons. Résultats dans `unity/Logs/EssaiAuto/<date>/rapport.txt` (ignoré par git), journal des étapes dans `unity/Logs/EssaiAuto/etat.txt`. Lancement sans toucher à l'éditeur : un fichier `unity/Logs/EssaiAuto/ESSAI` qui contient `complet` ou `dessous`, suivi de `minimum` pour passer d'abord le jeu en « Basse » et Unity au niveau de qualité le plus bas (réglages gardés ensuite).
+
+## 6. Essai du 29 novembre 2026 au soir, avec 8 Go (V2.66)
+
+Damien a récupéré 4 Go de mémoire : une barrette était mal enfoncée. L'essai automatique (parcours complet, réglage Unity « Ultra », fenêtre 1150×768) est allé au bout : **48 étapes sur 48 en 31 minutes, aucune erreur, aucun gel**. Comparé à l'essai à 4 Go en qualité minimale :
+
+| Lieu | 4 Go | 8 Go |
+|---|---|---|
+| Bourg | 16 i/s | 22 i/s |
+| Campagne | 17 à 25 i/s | 26 à 32 i/s |
+| Dessous (égouts, galeries, grottes) | 93 à 114 i/s | 95 à 120 i/s |
+| Envers | 41 à 54 i/s | 62 à 67 i/s |
+| Pire image dehors | jusqu'à 2,8 s | 0,25 à 0,4 s |
+
+**Reste dehors :** une dizaine d'images de plus de 100 ms par mesure de 20 s. V2.66 ajoute sous chaque mesure le nombre de ces saccades qui tombent pendant un ramassage de la mémoire C# (GC) : le prochain essai dira si c'est la cause.
+
+**Corrigé en V2.66 :**
+- Libellés de l'aide qui se chevauchaient.
+- État du monde coupé au bord de l'écran.
+- Décors des portes qui bouchaient la vue : failles des galeries et de l'Envers, entrées des grottes noyées, passage noyé, bouches d'égout et déversoirs. Ils sont maintenant coupés quand ils se trouvent entre la caméra et le héros.
+- Essai qui s'arrêtait si le héros n'était pas dehors : il revient seul dans les Vallons par le plus court chemin.
+
+**Vu, non corrigé :**
+- Les grands disques bleus et jaunes sous le héros sont les annonces d'attaque des ennemis (la morsure du rat) : c'est voulu.
+- La vue bouchée près de la grotte de la cascade et de la palissade du déversoir : ces décors sont hors des familles corrigées ici.
+- L'Envers reste très sombre.
+

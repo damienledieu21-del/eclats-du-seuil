@@ -40,6 +40,8 @@ namespace EdS.Game.Editor
         private static double _phaseStart, _resumeAt;
         private static bool _measuring, _settling, _shot, _running;
         private static readonly List<double> _frames = new List<double>();
+        // V2.66 : saccades et ramassages de la mémoire (GC) pendant la mesure.
+        private static int _hitches, _hitchesWithGc, _gcAtFrame, _gcAtStart;
         private static int _errors, _stepErrors;
         private static string _folder;
         private static StringBuilder _report;
@@ -181,9 +183,17 @@ namespace EdS.Game.Editor
             _zoneField = a.GetField("_zone", BindingFlags.Instance | BindingFlags.NonPublic);
             _currentZone = a.GetProperty("CurrentZone");
             if (_pass == null || _zoneField == null || _currentZone == null) { Stop("arrêt : le code du jeu a changé (Pass ou _zone introuvables)"); return; }
-            if ((string)_currentZone.GetValue(adventure) != EssaiRoutes.Start) { Stop("arrêt : le héros doit être dehors, dans les Vallons"); return; }
+            // V2.66 : hors des Vallons, l'essai revient d'abord dehors par les portes (plus court chemin), au lieu de s'arrêter.
+            string start = (string)_currentZone.GetValue(adventure);
+            IReadOnlyList<string> back = Array.Empty<string>();
+            if (start != EssaiRoutes.Start)
+            {
+                var zones = a.GetField("_zones", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(adventure) as IReadOnlyList<EdS.Data.Zones.ZoneDefinition>;
+                back = zones == null ? null : EssaiRoutes.WayBack(start, zones);
+                if (back == null) { Stop("arrêt : aucun chemin de " + start + " vers les Vallons ; ramène le héros dehors et relance"); return; }
+            }
             _adventure = adventure;
-            _plan = EssaiRoutes.Route(route);
+            _plan = back.Select(EssaiStep.Pass).Concat(EssaiRoutes.Route(route)).ToList();
             _folder = Path.Combine(Root, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
             Directory.CreateDirectory(_folder);
             string save = SavePath, backup = Path.Combine(_folder, "vallons.avant-essai.json");
@@ -202,6 +212,7 @@ namespace EdS.Game.Editor
                 + SystemInfo.systemMemorySize + " Mo · qualité « " + QualitySettings.names[QualitySettings.GetQualityLevel()] + " » · jeu « "
                 + DeviceQuality.Choice + " » · fenêtre Game " + Screen.width + "×" + Screen.height + " · mesuré dans l'éditeur");
             _report.AppendLine("Copie de la sauvegarde d'avant l'essai : vallons.avant-essai.json");
+            if (back.Count > 0) _report.AppendLine("Départ depuis " + start + " : retour dans les Vallons par " + string.Join(", ", back));
             _report.AppendLine();
             _report.AppendLine(EssaiRoutes.ReportHeader);
             Flush();
@@ -233,7 +244,15 @@ namespace EdS.Game.Editor
 
         private static void OnFrame()
         {
-            if (_measuring) _frames.Add(Time.unscaledDeltaTime);
+            if (!_measuring) return;
+            _frames.Add(Time.unscaledDeltaTime);
+            int gc = GC.CollectionCount(0);
+            if (Time.unscaledDeltaTime > EssaiRoutes.HitchSeconds)
+            {
+                _hitches++;
+                if (gc != _gcAtFrame) _hitchesWithGc++;
+            }
+            _gcAtFrame = gc;
         }
 
         private static void Tick()
@@ -253,6 +272,8 @@ namespace EdS.Game.Editor
                 _measuring = true;
                 _shot = false;
                 _frames.Clear();
+                _hitches = _hitchesWithGc = 0;
+                _gcAtStart = _gcAtFrame = GC.CollectionCount(0);
                 _stepErrors = 0;
                 _phaseStart = now;
                 return;
@@ -268,6 +289,8 @@ namespace EdS.Game.Editor
                 if (now - _phaseStart < EssaiRoutes.MeasureSeconds) return;
                 _measuring = false;
                 _report.AppendLine(EssaiRoutes.ReportLine(place, EssaiRoutes.Measure(_frames), _stepErrors, Shot(_index, place)));
+                string hitch = EssaiRoutes.HitchLine(_hitches, _hitchesWithGc, GC.CollectionCount(0) - _gcAtStart);
+                if (hitch != null) _report.AppendLine(hitch);
                 Flush();
                 Status("mesuré : " + place + " · " + Memory());
                 _index++;

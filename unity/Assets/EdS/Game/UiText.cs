@@ -223,6 +223,16 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>Sous-lot V2.66 : retour à la ligne (vrai) ou une seule ligne qui déborde (faux, par défaut).</summary>
+        public bool Wraps
+        {
+            set
+            {
+                if (_tmp != null) _tmp.textWrappingMode = value ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+                else _legacy.horizontalOverflow = value ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            }
+        }
+
         public float Size
         {
             set

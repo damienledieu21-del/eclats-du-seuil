@@ -54,6 +54,26 @@ namespace EdS.Runtime
         /// Sous-lot V1.2 : I ouvre le personnage et ses 18 places d'équipement (texte du monde « I personnage et équipement ») ; filtres,
         /// rangement et échange se font à la souris ou au doigt, sans touche de plus.
         /// </summary>
+        /// <summary>Sous-lot V2.66 : largeur du panneau d'aide (deux colonnes ; 400 avant V2.66, les libellés longs débordaient sur la colonne voisine).</summary>
+        public const float PanelWidth = 640f;
+
+        /// <summary>Sous-lot V2.66 : écart entre les deux colonnes du panneau d'aide.</summary>
+        public const float ColumnStride = 306f;
+
+        /// <summary>Sous-lot V2.66 : place d'un libellé, à droite de sa touche.</summary>
+        public const float LabelWidth = 228f;
+
+        /// <summary>Taille normale d'un libellé.</summary>
+        public const float LabelSize = 17f;
+
+        /// <summary>
+        /// Sous-lot V2.66 (essai automatique du 29 novembre 2026 : « Parler, commercer… » écrit par-dessus « Personnage et équipement ») :
+        /// taille et retour à la ligne d'un libellé pour qu'il tienne dans <see cref="LabelWidth"/>, sans déborder sur l'autre colonne.
+        /// Estimation : un caractère fait la moitié de la taille de la police. Sur une ligne à 17, sinon plus petit ; si la ligne
+        /// descendrait sous 14, deux lignes à 13 au plus (la hauteur d'une rangée, 30, tient deux lignes à 13).
+        /// </summary>
+        public static (float Size, bool Wrap) LabelFit(string action) => TextFit.Fit(action, LabelWidth, LabelSize, 14f, 13f);
+
         public static IReadOnlyList<HelpKey> Adventure(string worldHelp)
         {
             var list = new List<HelpKey>(Combat);

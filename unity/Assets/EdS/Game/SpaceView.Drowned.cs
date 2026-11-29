@@ -144,7 +144,7 @@ namespace EdS.Game
                 if (light != null) _tidePools.Add(light.gameObject);
             }
             if (FitSewerModel(CryptModel(DrownedLooks.Folder, DrownedLooks.PassageModel), "Passage noyé (" + door.Id + ")", px0, pz0, px1, pz1,
-                    (float)DrownedLooks.PassageHeight, false))
+                    (float)DrownedLooks.PassageHeight, occludes: true))
                 return;
             // Passage de remplacement : une arche de roche basse au-dessus de l'eau, contre la paroi.
             bool alongX = facing.OutZ != 0;
@@ -174,7 +174,7 @@ namespace EdS.Game
                 float w = (float)DrownedLooks.ReedsWidth, d = (float)DrownedLooks.ReedsDepth, h = (float)DrownedLooks.ReedsHeight;
                 float ground = Ground(x, z, Mathf.Max(w, d) / 2f);
                 // L'entrée regarde le nord (le chemin des rives) ; elle se tient derrière la place de la porte, côté lac.
-                if (FitSewerModel(CryptModel(DrownedLooks.Folder, name), "Grottes noyées (" + door.Id + ")", x - w / 2f, z - d - 0.5f, x + w / 2f, z - 0.5f, h, false, ground))
+                if (FitSewerModel(CryptModel(DrownedLooks.Folder, name), "Grottes noyées (" + door.Id + ")", x - w / 2f, z - d - 0.5f, x + w / 2f, z - 0.5f, h, occludes: true, ground))
                     continue;
                 Material stone = Built(StyleSurface.Stone, new Color(0.36f, 0.37f, 0.36f), out float tile);
                 Material reeds = Plain(new Color(0.42f, 0.5f, 0.26f));

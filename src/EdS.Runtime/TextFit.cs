@@ -1,0 +1,30 @@
+using System;
+
+namespace EdS.Runtime
+{
+    /// <summary>
+    /// Sous-lot V2.66 (essai automatique du 29 novembre 2026 : libellés de l'aide écrits les uns sur les autres, état du monde coupé au bord
+    /// de l'écran) : taille et retour à la ligne d'un texte d'une ligne pour qu'il tienne dans une largeur donnée, sans Unity.
+    /// Estimation : un caractère fait en moyenne la moitié de la taille de la police.
+    /// </summary>
+    public static class TextFit
+    {
+        /// <summary>Plus petite taille lisible.</summary>
+        public const float Smallest = 10f;
+
+        /// <summary>
+        /// Taille de police et retour à la ligne pour <paramref name="text"/> dans <paramref name="width"/> : sur une ligne à
+        /// <paramref name="size"/> s'il tient, sinon plus petit tant qu'il reste au moins <paramref name="minSingle"/> ; au-delà, deux
+        /// lignes à <paramref name="wrapSize"/> au plus (jamais sous <see cref="Smallest"/>).
+        /// </summary>
+        public static (float Size, bool Wrap) Fit(string? text, float width, float size, float minSingle, float wrapSize)
+        {
+            if (width <= 0f) throw new ArgumentOutOfRangeException(nameof(width), width, "largeur nulle ou négative");
+            int length = string.IsNullOrEmpty(text) ? 0 : text!.Length;
+            if (length == 0) return (size, false);
+            float single = 2f * width / length;
+            if (single >= minSingle) return (Math.Min(size, single), false);
+            return (Math.Max(Smallest, Math.Min(wrapSize, 4f * width / length)), true);
+        }
+    }
+}

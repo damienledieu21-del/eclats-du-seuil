@@ -88,6 +88,7 @@ namespace EdS.Game
         private RectTransform _compass;
         private readonly UiText[] _marks = new UiText[8];
         private UiText _compassSub, _clock;
+        private float _clockSize = 16f;   // V2.66 : taille normale de l'état du monde (le texte long rétrécit ou passe sur deux lignes)
         private bool _compassShown;
 
         // Carte, lieu, quête.
@@ -289,7 +290,7 @@ namespace EdS.Game
 
         private void BuildHelp()
         {
-            _help = At(UiKit.Node(_screen, "Aide"), 24f, 24f, 400f, 318f);
+            _help = At(UiKit.Node(_screen, "Aide"), 24f, 24f, HelpKeys.PanelWidth, 318f);
             UiKit.Fill(Panel(_help, "Cuir").rectTransform);
             _helpTitle = UiText.Create(_help, "Titre", UiFace.Title, 18f, Color.white, TextAnchor.MiddleLeft, 2f);
             At(_helpTitle.Rect, 22f, 30f, 360f, 24f, 0f, 0.5f);
@@ -304,9 +305,9 @@ namespace EdS.Game
             UiText key = UiText.Create(plate.rectTransform, "Lettre", UiFace.Bold, 14f, UiKit.Dawn, TextAnchor.MiddleCenter);
             UiKit.Fill(key.Rect);
             UiText label = UiText.Create(_help, "Action", UiFace.Body, 17f, UiKit.Ink, TextAnchor.MiddleLeft);
-            float x = 22f + (i % 2) * 186f, y = 76f + (i / 2) * 30f;
+            float x = 22f + (i % 2) * HelpKeys.ColumnStride, y = 76f + (i / 2) * 30f;
             At(plate, x, y, 66f, 24f);
-            At(label.Rect, x + 74f, y + 12f, 112f, 24f, 0f, 0.5f);
+            At(label.Rect, x + 74f, y + 12f, HelpKeys.LabelWidth, 30f, 0f, 0.5f);   // V2.66 : place pour deux lignes à 13
             _helpPlates.Add(plate);
             _helpKeys.Add(key);
             _helpLabels.Add(label);
@@ -560,7 +561,9 @@ namespace EdS.Game
             At(_compassSub.Rect, 0f, c.H * 0.56f, c.W, c.H * 0.44f);
             _compassSub.Size = meta;
             _clock.Size = essential;
+            _clockSize = essential;
             PlaceClock();
+            FitClock();
 
             // Mini-carte : la carte peinte au plus grand carré du cadre, le lieu sur sa bande basse ; sur PC, zone et heure dessous.
             UiBox m = l[HudPart.MiniMap];
@@ -599,7 +602,7 @@ namespace EdS.Game
             UiBox g = l[HudPart.Group];
             float helpScale = l.Phone ? 0.88f * u : 1f;
             _help.localScale = new Vector3(helpScale, helpScale, 1f);
-            At(_help, g.X, Mathf.Min(g.Y, Mathf.Max(l.Safe.Y, l.Safe.Bottom - 318f * helpScale)), 400f, _help.sizeDelta.y);
+            At(_help, g.X, Mathf.Min(g.Y, Mathf.Max(l.Safe.Y, l.Safe.Bottom - 318f * helpScale)), HelpKeys.PanelWidth, _help.sizeDelta.y);
 
             // Compétences : cases carrées aux places de la disposition.
             while (_shards.Count < 7) _shards.Add(BuildShard(_shards.Count));
@@ -1052,7 +1055,22 @@ namespace EdS.Game
         public void Clock(string text)
         {
             _clock.Show(!string.IsNullOrEmpty(text));
+            if ((text ?? "") == _clock.Value) return;
             _clock.Value = text;
+            FitClock();
+        }
+
+        /// <summary>
+        /// V2.66 (essai automatique du 29 novembre 2026 : « Grand marché sur la place… » coupé au bord de l'écran) : l'état du monde tient
+        /// dans sa ligne (plus petit, ou sur deux lignes) ; refait quand le texte ou la disposition change.
+        /// </summary>
+        private void FitClock()
+        {
+            UiBox box = _compassShown ? _layout[HudPart.WorldState] : _layout[HudPart.Compass];
+            if (box.W <= 0f) return;
+            (float size, bool wrap) = TextFit.Fit(_clock.Value, box.W, _clockSize, _clockSize * 0.75f, _clockSize * 0.75f);
+            _clock.Size = size;
+            _clock.Wraps = wrap;
         }
 
         private void PlaceClock()
@@ -1170,6 +1188,7 @@ namespace EdS.Game
             {
                 _compassShown = shown;
                 PlaceClock();
+                FitClock();
             }
             if (!shown) return;
             UiBox c = _layout[HudPart.Compass];
@@ -1239,9 +1258,12 @@ namespace EdS.Game
                 if (!used) continue;
                 _helpKeys[i].Value = rows[i].Key;
                 _helpLabels[i].Value = rows[i].Action;
+                (float size, bool wrap) = HelpKeys.LabelFit(rows[i].Action);
+                _helpLabels[i].Size = size;
+                _helpLabels[i].Wraps = wrap;
                 _helpKeys[i].Size = rows[i].Key.Length > 7 ? 12f : 14f;
             }
-            _help.sizeDelta = new Vector2(400f, 92f + 30f * ((rows.Count + 1) / 2));
+            _help.sizeDelta = new Vector2(HelpKeys.PanelWidth, 92f + 30f * ((rows.Count + 1) / 2));
         }
 
         /// <summary>

@@ -92,7 +92,7 @@ public class V261EssaiAutoTests
         string tool = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Editor", "EdsAutoTrial.cs"));
         Assert.Contains("[MenuItem(\"Éclats du Seuil/Essai automatique : parcours complet\")]", tool);
         Assert.Contains("[MenuItem(\"Éclats du Seuil/Essai automatique : dessous\")]", tool);
-        Assert.Contains("_plan = EssaiRoutes.Route(route);", tool);
+        Assert.Contains(".Concat(EssaiRoutes.Route(route)).ToList();", tool);   // V2.66 : précédé du retour dans les Vallons
         Assert.Contains("EssaiRoutes.ReportLine(place, EssaiRoutes.Measure(_frames)", tool);
         Assert.Contains("if (File.Exists(save)) File.Copy(save, backup, false);", tool);   // sauvegarde gardée avant
         Assert.Contains("\"Logs\", \"EssaiAuto\"", tool);                                                       // dossier ignoré par git
