@@ -8,7 +8,7 @@ Ce fichier est lu au début de chaque session (interactive ou planifiée). Il es
 
 *Éclats du Seuil* est un MMORPG fantasy PC/mobile, jouable surtout en solo dans un monde partagé. Ce dépôt contient le **cœur C# du jeu** (simulateur de combat déterministe), indépendant de Unity, du réseau et de toute interface. Le but n'est pas le simulateur le plus complexe possible : c'est un vrai jeu jouable. Le prototype Unity 3D (lot 9), le serveur autoritaire à deux joueurs (lot 10) et le combat dans l'espace (lot 11, terminé le 23 octobre 2026) sont faits. La vision du jeu complet (cadrage de Damien du 19 octobre 2026) est dans [docs/CADRAGE.md](docs/CADRAGE.md), l'ordre des chantiers (validé le 20 octobre 2026) dans [docs/PLAN_LOT_11.md](docs/PLAN_LOT_11.md).
 
-- Directeur du jeu : **Damien** (« Dam »). Il décide du gameplay, des dépenses et de **toutes les fusions**.
+- Directeur du jeu : **Damien** (« Dam »). Il décide du gameplay et des dépenses ; les fusions suivent la règle 1.
 - Claude : développement, tests, documentation, préparation des PR.
 - Codex : revue indépendante des PR sur GitHub (règles dans [AGENTS.md](AGENTS.md)). Une auto-revue Claude n'est jamais présentée comme une revue Codex.
 
@@ -16,7 +16,7 @@ Lire avant de travailler : [README.md](README.md), [docs/FEUILLE_DE_ROUTE.md](do
 
 ## Règles absolues
 
-1. **Ne jamais fusionner une PR** sans une autorisation explicite de Damien, donnée dans la conversation pour cette PR précise ; une autorisation ne vaut pas pour les suivantes. Ne jamais activer l'auto-merge, ne jamais pousser sur `main`, ne jamais forcer un push (`--force`), ne jamais supprimer une branche distante. Toute modification passe par une branche et une PR (en brouillon tant qu'elle n'est pas prête).
+1. **Fusion automatique** (décision de Damien du 29 novembre 2026) : Claude fusionne lui-même une PR **seulement** quand le check `build-test` est vert **et** que la revue Codex est sans remarque, tous deux sur la tête actuelle de la PR (`gh api`, méthode « merge », avec le `sha` de la tête). Sinon, pas de fusion : on corrige d'abord. Exceptions qui demandent toujours l'accord de Damien : une PR qui change une décision de gameplay validée (règle 5), qui engage une dépense, ou qui modifie ces règles. Ne jamais activer l'auto-merge de GitHub, ne jamais pousser sur `main`, ne jamais forcer un push (`--force`), ne jamais supprimer une branche distante. Toute modification passe par une branche et une PR (en brouillon tant qu'elle n'est pas prête).
 2. Ne jamais réécrire un commit déjà poussé. Corriger par un nouveau commit.
 3. Ne pas modifier `.github/workflows/` sans le signaler clairement dans la PR (la PR #4 modifie aussi `ci.yml`).
 4. Aucun secret dans le code, les journaux, les PR ou les rapports. Ne toucher à aucun autre dépôt.
@@ -25,7 +25,7 @@ Lire avant de travailler : [README.md](README.md), [docs/FEUILLE_DE_ROUTE.md](do
 
 ## Quand s'arrêter et demander
 
-S'arrêter et poser la question à Damien (dans la PR et dans le rapport) seulement pour : un vrai arbitrage de gameplay non couvert par la feuille de route, une dépense, une rupture d'architecture difficile à défaire, ou une fusion. Pour tout le reste, avancer sans demander de confirmation.
+S'arrêter et poser la question à Damien (dans la PR et dans le rapport) seulement pour : un vrai arbitrage de gameplay non couvert par la feuille de route, une dépense, une rupture d'architecture difficile à défaire, ou une fusion hors de la règle 1. Pour tout le reste, avancer sans demander de confirmation.
 
 ## Contrats techniques non négociables
 
@@ -56,7 +56,7 @@ dotnet test --no-build -c Release --filter "<classes ou catégories touchées>"
 # scénario de référence (simulate, cmp avec le journal figé, replay) dès qu'une règle, une donnée ou le moteur change
 ```
 
-La **vérification complète** (toutes les étapes de `.github/workflows/ci.yml`, Release et Debug, catégories, scénario de référence, `test_ci_provenance.py`) est faite par la **CI** sur chaque commit poussé. **Aucune fusion sans le check `build-test` vert sur la tête de la PR** (`gh api repos/{owner}/{repo}/commits/{sha}/check-runs`) **et une revue Codex sans remarque** sur cette même tête. Un échec de la CI se corrige par un nouveau commit, avant toute autre chose. La vérification complète en local reste possible (par exemple pour un changement de format ou du moteur), avec les commandes de `ci.yml`. `gh pr` ne fonctionne pas dans les sessions cloud : utiliser `gh api` (REST).
+La **vérification complète** (toutes les étapes de `.github/workflows/ci.yml`, Release et Debug, catégories, scénario de référence, `test_ci_provenance.py`) est faite par la **CI** sur chaque commit poussé. **Aucune fusion (même automatique, règle 1) sans le check `build-test` vert sur la tête de la PR** (`gh api repos/{owner}/{repo}/commits/{sha}/check-runs`) **et une revue Codex sans remarque** sur cette même tête. Un échec de la CI se corrige par un nouveau commit, avant toute autre chose. La vérification complète en local reste possible (par exemple pour un changement de format ou du moteur), avec les commandes de `ci.yml`. `gh pr` ne fonctionne pas dans les sessions cloud : utiliser `gh api` (REST).
 
 ## Méthode pour un sous-lot
 
