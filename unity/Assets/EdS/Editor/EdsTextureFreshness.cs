@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using EdS.Runtime;
+using UnityEditor;
 
 namespace EdS.Game.Editor
 {
@@ -9,6 +10,9 @@ namespace EdS.Game.Editor
     /// que son empreinte (<see cref="TextureStamp"/> : recette, chemin, taille et date de chaque source), gardée à côté dans
     /// <c>&lt;texture&gt;.empreinte.txt</c>, est la même qu'aujourd'hui : la préparation n'a alors pas à relire les pixels des sources (les
     /// rendre lisibles puis non lisibles coûte deux réimports par texture). <see cref="Keep"/> l'écrit après avoir fait la texture.
+    /// Revue Codex de la PR #274 : l'empreinte compte aussi le contexte d'import (cible active et taille maximale de chaque source pour
+    /// cette cible) : les pixels lus ne sont pas les mêmes pour Android (1024 px) et pour l'ordinateur (2048 px), la texture est refaite
+    /// quand on change de cible.
     /// </summary>
     internal static class EdsTextureFreshness
     {
@@ -30,7 +34,20 @@ namespace EdS.Game.Editor
         private static string Stamp(string recipe, string[] sources)
         {
             if (sources == null || sources.Length == 0 || sources.Any(s => string.IsNullOrEmpty(s) || !File.Exists(s))) return null;
-            return TextureStamp.Of(recipe, sources.Select(s => new TextureStamp.Source(s, new FileInfo(s).Length, File.GetLastWriteTimeUtc(s).Ticks)));
+            return TextureStamp.Of(recipe + " | " + Context(sources), sources.Select(s => new TextureStamp.Source(s, new FileInfo(s).Length, File.GetLastWriteTimeUtc(s).Ticks)));
+        }
+
+        /// <summary>Cible active et taille maximale d'import de chaque source pour cette cible (ce qui change les pixels lus).</summary>
+        private static string Context(string[] sources)
+        {
+            BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
+            string platform = target == BuildTarget.Android ? "Android" : target == BuildTarget.iOS ? "iPhone" : "Standalone";
+            return "cible=" + target + " " + string.Join(" ", sources.Select(s =>
+            {
+                if (!(AssetImporter.GetAtPath(s) is TextureImporter importer)) return "?";
+                TextureImporterPlatformSettings own = importer.GetPlatformTextureSettings(platform);
+                return (own != null && own.overridden ? own.maxTextureSize : importer.maxTextureSize).ToString();
+            }));
         }
     }
 }
