@@ -440,13 +440,19 @@ namespace EdS.Game
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 PaintedMap.Forget();
                 if (_shownZone != null) _fade = 1f;
+                SpaceView.ForgetZoneModels();   // V2.63 : modèles de l'ancien dessous rendus à la mémoire (voir _unloadIn)
+                _unloadIn = UnloadDelay;
                 // V2.54 (passe son) : une porte passée s'entend (une plongée a son propre bruit).
                 if (_shownZone != null && _adventure.Dives == _heardDives) StyleLook.Play(Audio, StyleSound.DoorOpen, 0.7f);
             }
             _shownZone = _adventure.CurrentZone;
             // Sous-lot V1.1 : un voyage rapide passe aussi par un fondu au noir.
             bool traveled = _adventure.Travels != _shownTravels;
-            if (traveled) _fade = 1f;
+            if (traveled)
+            {
+                _fade = 1f;
+                _unloadIn = UnloadDelay;   // V2.63 : un voyage rapide aussi
+            }
             // V2.53 : le voyage rapide et le démarrage (dehors) passent par l'écran peint du grand lieu d'arrivée, à la place du fondu au noir.
             if (traveled && !_adventure.Indoors)
             {
@@ -475,6 +481,12 @@ namespace EdS.Game
 
         /// <summary>Intérieurs : zone affichée (une autre après une porte : repères refaits, fondu au noir).</summary>
         private string _shownZone;
+
+        /// <summary>V2.63 : images restantes avant de rendre la mémoire des ressources qui ne servent plus (-1 : rien à faire).</summary>
+        private int _unloadIn = -1;
+
+        /// <summary>V2.63 : l'ancien décor est détruit à la fin de l'image du changement ; trois images plus tard, ses ressources sont libres.</summary>
+        private const int UnloadDelay = 3;
 
         /// <summary>Sous-lot V2.2.1 : les compagnons d'affichage (la bête liée à un objet du sac).</summary>
         private CompanionsView _companions;
@@ -743,6 +755,10 @@ namespace EdS.Game
             }
             if (a.Opened != _shownSession) ShowAdventureSession();
             else FollowRebind(a);
+            // V2.63 (essai automatique du 29 novembre 2026 : 2,5 Go réservés sur un PC de 4 Go) : quelques images après un changement de
+            // zone (l'ancien décor est alors détruit), Unity rend la mémoire des modèles, textures et sons qui ne servent plus. Sans cet appel,
+            // tout ce qui a été chargé pour une zone quittée restait en mémoire jusqu'à la fin de la partie.
+            if (_unloadIn > 0 && --_unloadIn == 0) Resources.UnloadUnusedAssets();
             if (_fade > 0f) _fade = Mathf.Max(0f, _fade - Time.deltaTime / FadeSeconds);
             _loading.Tick(Time.unscaledDeltaTime);
             // Sous-lot V1.1 : la boutique suit l'écran (Échap, I, J, K, L la ferment) ; le bouton Parler la ferme pour le dialogue.

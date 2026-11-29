@@ -457,7 +457,7 @@ public class StyleRulesTests
         // Sous-lot V2.1 : à chaque image (éditeur ou non), la lumière de l'heure, qui relit aussi les curseurs du catalogue.
         Assert.Contains("StyleWorld.SetDayLight(_adventure != null ? _adventure.Light() : (DayLight?)null);", game, StringComparison.Ordinal);
         Assert.Contains("NightShare = light.HasValue ? (float)light.Value.Night : 0f;\n            Refresh();", world.Replace("\r\n", "\n"), StringComparison.Ordinal);
-        Assert.Contains("_bloom.active = !Application.isMobilePlatform && catalog.Bloom > 0f;", world, StringComparison.Ordinal);
+        Assert.Contains("_bloom.active = PerfRules.Scene(DeviceQuality.Tier).Bloom && catalog.Bloom > 0f;", world, StringComparison.Ordinal);   // V2.63 : ni téléphone ni PC modeste
         // Les couches du terrain suivent l'ordre de StyleGround.
         // Essai réaliste 8 : chemin et champ en quatrième et cinquième couches, sur ordinateur.
         // Relecture indépendante de l'essai 8 : les parts sont calculées par StyleRules.GroundLayers (testée à part).

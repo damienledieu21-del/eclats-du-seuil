@@ -154,7 +154,7 @@ namespace EdS.Game
             main.playOnAwake = false;
             main.duration = 5f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = Mathf.Max(4, Mathf.RoundToInt((Application.isMobilePlatform ? 16 : 40) * strength));
+            main.maxParticles = Mathf.Max(4, Mathf.RoundToInt(40f * PerfRules.Scene(DeviceQuality.Tier).Particles * strength));   // V2.63 : téléphone 16, PC modeste 24
             main.startLifetime = new ParticleSystem.MinMaxCurve(3.5f, 5f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.45f * (0.5f + 0.5f * strength), 0.75f * (0.5f + 0.5f * strength));
@@ -163,7 +163,7 @@ namespace EdS.Game
             main.gravityModifier = -0.02f;
             ParticleSystem.EmissionModule emission = system.emission;
             emission.enabled = true;
-            emission.rateOverTime = (Application.isMobilePlatform ? 3f : 7f) * strength;
+            emission.rateOverTime = 7f * PerfRules.Scene(DeviceQuality.Tier).Particles * strength;
             ParticleSystem.ShapeModule shape = system.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Cone;
@@ -330,7 +330,7 @@ namespace EdS.Game
         /// </summary>
         public void EchoForm(Vector3 feet, float height, Color color)
         {
-            Rise(Kind.Mote, feet, Application.isMobilePlatform ? 8 : 16, 0.7f, 0.06f, 0.14f, 0.7f, 1.3f, color);
+            Rise(Kind.Mote, feet, Mathf.Max(4, Mathf.RoundToInt(16f * PerfRules.Scene(DeviceQuality.Tier).Particles)), 0.7f, 0.06f, 0.14f, 0.7f, 1.3f, color);
             Burst(Kind.Glow, Chest(feet, height), 1, 0f, 0f, 1.2f, 1.6f, 0.5f, 0.6f, new Color(color.r, color.g, color.b, 0.6f), 0f);
         }
 

@@ -81,7 +81,7 @@ namespace EdS.Game
         {
             if (map == null || map.Indoor) return;
             StyleCatalog catalog = StyleCatalog.Loaded;
-            float k = catalog != null ? catalog.Livestock * (Application.isMobilePlatform ? 0.5f : 1f) : 1f;
+            float k = catalog != null ? catalog.Livestock * PerfRules.Scene(DeviceQuality.Tier).Livestock : 1f;
             _farmVoices = new SoundPool(_root.transform, "Cris de la ferme (V2.9)", 3);
             _hooves = new SoundPool(_root.transform, "Sabots (V2.9.2)", 2);
             foreach (MapPlace place in map.Places)

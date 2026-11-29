@@ -58,6 +58,18 @@ namespace EdS.Runtime
             _ => new RenderProfile(90f, 4, 4096, true, 4, 8, true),
         };
 
+        /// <summary>
+        /// V2.63 (accord de Damien du 29 novembre 2026 : « tout ce qui peut être bien pour optimiser le jeu sur mon PC ») : quantités du décor
+        /// selon la classe de la machine. Avant, seul le téléphone était allégé (tests sur <c>Application.isMobilePlatform</c>) ; le PC modeste
+        /// gardait la scène complète. Valeurs du téléphone inchangées ; PC complet inchangé.
+        /// </summary>
+        public static SceneLoad Scene(DeviceTier tier) => tier switch
+        {
+            DeviceTier.Phone => new SceneLoad(0.2f, 0.5f, 0.5f, 1f / 3f, 1f / 3f, 0.5f, 0.6f, 8f, 128, false, 0.4f),
+            DeviceTier.Modest => new SceneLoad(0.5f, 0.75f, 0.6f, 0.6f, 0.5f, 0.75f, 0.45f, 5f, 256, false, 0.6f),
+            _ => new SceneLoad(1f, 1f, 1f, 1f, 1f, 1f, 0.32f, 3f, 512, true, 1f),
+        };
+
         /// <summary>Classe dont la scène est allégée comme sur téléphone (densité d'herbe, ombres des feux, petits objets) ?</summary>
         public static bool Reduced(DeviceTier tier) => tier != DeviceTier.Full;
 
@@ -88,6 +100,59 @@ namespace EdS.Runtime
         /// 30 m sur téléphone), au bord de la distance d'ombre (50 m, 35 m), dans la bande où l'ombre s'efface déjà.
         /// </summary>
         public static bool FarHouseShadow(DeviceTier tier) => !Reduced(tier);
+    }
+
+    /// <summary>V2.63 : quantités du décor d'une classe de machine (voir <see cref="PerfRules.Scene"/>).</summary>
+    public readonly struct SceneLoad
+    {
+        public SceneLoad(float grass, float grassDistance, float plants, float forest, float villagers, float livestock, float wheatStep,
+            float terrainError, int probe, bool bloom, float particles)
+        {
+            Grass = grass;
+            GrassDistance = grassDistance;
+            Plants = plants;
+            Forest = forest;
+            Villagers = villagers;
+            Livestock = livestock;
+            WheatStep = wheatStep;
+            TerrainError = terrainError;
+            Probe = probe;
+            Bloom = bloom;
+            Particles = particles;
+        }
+
+        /// <summary>Facteur de densité de l'herbe (touffes par m²).</summary>
+        public float Grass { get; }
+
+        /// <summary>Facteur de la distance où l'herbe est dessinée.</summary>
+        public float GrassDistance { get; }
+
+        /// <summary>Facteur du nombre de plantes posées (buissons, fougères…).</summary>
+        public float Plants { get; }
+
+        /// <summary>Facteur du nombre d'arbres de la lisière.</summary>
+        public float Forest { get; }
+
+        /// <summary>Facteur du nombre de villageois.</summary>
+        public float Villagers { get; }
+
+        /// <summary>Facteur du bétail.</summary>
+        public float Livestock { get; }
+
+        /// <summary>Pas des épis de blé (m) : plus grand, moins d'épis.</summary>
+        public float WheatStep { get; }
+
+        /// <summary>Erreur tolérée du relief du terrain (pixels) : plus grande, moins de triangles au loin.</summary>
+        public float TerrainError { get; }
+
+        /// <summary>Résolution de la sonde de reflets (pixels).</summary>
+        public int Probe { get; }
+
+        /// <summary>Halo lumineux (bloom) du post-traitement.</summary>
+        public bool Bloom { get; }
+
+        /// <summary>Facteur du nombre de particules des effets.</summary>
+        public float Particles { get; }
     }
 
     /// <summary>
