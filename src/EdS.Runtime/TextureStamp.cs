@@ -41,6 +41,18 @@ namespace EdS.Runtime
             return text.ToString();
         }
 
+        /// <summary>
+        /// Revue Codex de la PR #274 : recette complétée du contexte d'import (cible active et taille maximale effective de chaque source pour
+        /// cette cible, dans l'ordre des sources ; null : réglage illisible). Les pixels lus changent avec ce contexte (1024 px pour Android,
+        /// 2048 px pour l'ordinateur) : un autre contexte donne une autre empreinte, donc une texture refaite.
+        /// </summary>
+        public static string WithContext(string recipe, string target, IEnumerable<int?> maxSizes)
+        {
+            if (string.IsNullOrEmpty(recipe)) throw new ArgumentException("recette vide", nameof(recipe));
+            string sizes = string.Join(" ", (maxSizes ?? Array.Empty<int?>()).Select(m => m.HasValue ? m.Value.ToString(CultureInfo.InvariantCulture) : "?"));
+            return recipe.Trim() + " | cible=" + (string.IsNullOrEmpty(target) ? "?" : target) + " " + sizes;
+        }
+
         /// <summary>La texture faite d'après <paramref name="expected"/> est-elle à jour, vu l'empreinte gardée <paramref name="kept"/> (null : aucune) ?</summary>
         public static bool UpToDate(string? kept, string expected) =>
             kept != null && expected != null && Normalize(kept) == Normalize(expected);

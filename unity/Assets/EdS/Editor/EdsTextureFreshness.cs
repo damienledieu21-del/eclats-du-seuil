@@ -34,19 +34,19 @@ namespace EdS.Game.Editor
         private static string Stamp(string recipe, string[] sources)
         {
             if (sources == null || sources.Length == 0 || sources.Any(s => string.IsNullOrEmpty(s) || !File.Exists(s))) return null;
-            return TextureStamp.Of(recipe + " | " + Context(sources), sources.Select(s => new TextureStamp.Source(s, new FileInfo(s).Length, File.GetLastWriteTimeUtc(s).Ticks)));
+            return TextureStamp.Of(Context(recipe, sources), sources.Select(s => new TextureStamp.Source(s, new FileInfo(s).Length, File.GetLastWriteTimeUtc(s).Ticks)));
         }
 
-        /// <summary>Cible active et taille maximale d'import de chaque source pour cette cible (ce qui change les pixels lus).</summary>
-        private static string Context(string[] sources)
+        /// <summary>Recette complétée de la cible active et de la taille maximale d'import de chaque source (<see cref="TextureStamp.WithContext"/>).</summary>
+        private static string Context(string recipe, string[] sources)
         {
             BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
             string platform = target == BuildTarget.Android ? "Android" : target == BuildTarget.iOS ? "iPhone" : "Standalone";
-            return "cible=" + target + " " + string.Join(" ", sources.Select(s =>
+            return TextureStamp.WithContext(recipe, target.ToString(), sources.Select(s =>
             {
-                if (!(AssetImporter.GetAtPath(s) is TextureImporter importer)) return "?";
+                if (!(AssetImporter.GetAtPath(s) is TextureImporter importer)) return (int?)null;
                 TextureImporterPlatformSettings own = importer.GetPlatformTextureSettings(platform);
-                return (own != null && own.overridden ? own.maxTextureSize : importer.maxTextureSize).ToString();
+                return own != null && own.overridden ? own.maxTextureSize : importer.maxTextureSize;
             }));
         }
     }

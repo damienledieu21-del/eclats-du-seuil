@@ -73,4 +73,30 @@ public class V262TexturesTests
         Assert.False(TextureStamp.UpToDate(stamp, TextureStamp.Of("recette v1", new[] { sources[1], sources[0] })));   // sources dans un autre ordre
         Assert.Throws<ArgumentException>(() => TextureStamp.Of("", sources));
     }
+
+    [Fact]
+    public void Contexte_d_import_change_l_empreinte()
+    {
+        var sources = new[] { new TextureStamp.Source("Assets/Style/peau.png", 100, 7) };
+        string pc = TextureStamp.Of(TextureStamp.WithContext("peau v1", "StandaloneWindows64", new int?[] { 2048 }), sources);
+        string pcAgain = TextureStamp.Of(TextureStamp.WithContext("peau v1", "StandaloneWindows64", new int?[] { 2048 }), sources);
+        string android = TextureStamp.Of(TextureStamp.WithContext("peau v1", "Android", new int?[] { 1024 }), sources);
+        string androidFull = TextureStamp.Of(TextureStamp.WithContext("peau v1", "Android", new int?[] { 2048 }), sources);
+        string pcSmall = TextureStamp.Of(TextureStamp.WithContext("peau v1", "StandaloneWindows64", new int?[] { 1024 }), sources);
+        string unknown = TextureStamp.Of(TextureStamp.WithContext("peau v1", "StandaloneWindows64", new int?[] { null }), sources);
+        Assert.True(TextureStamp.UpToDate(pc, pcAgain));      // contexte inchangé : gardée
+        Assert.False(TextureStamp.UpToDate(android, pc));     // texture faite pour Android, relancée pour le PC : refaite
+        Assert.False(TextureStamp.UpToDate(androidFull, pc)); // la cible seule suffit
+        Assert.False(TextureStamp.UpToDate(pcSmall, pc));     // la taille maximale seule suffit
+        Assert.False(TextureStamp.UpToDate(unknown, pc));
+        Assert.Throws<ArgumentException>(() => TextureStamp.WithContext("", "Android", new int?[] { 1024 }));
+    }
+
+    [Fact]
+    public void L_editeur_complete_la_recette_du_contexte()
+    {
+        string code = Editor("EdsTextureFreshness.cs");
+        Assert.Contains("TextureStamp.Of(Context(recipe, sources)", code);
+        Assert.Contains("TextureStamp.WithContext(recipe, target.ToString()", code);
+    }
 }
