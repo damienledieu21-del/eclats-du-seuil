@@ -1,0 +1,358 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using EdS.Runtime;
+using UnityEditor;
+using UnityEngine;
+
+namespace EdS.Game.Editor
+{
+    /// <summary>
+    /// Sous-lot V2.61 (essai automatique du 29 novembre 2026, demande de Damien : « fais tout toi-même ») : essai des Vallons joué seul dans
+    /// l'éditeur. Lance le jeu, choisit « Continuer » à l'écran titre, puis suit un parcours de <see cref="EssaiRoutes"/> en passant les portes
+    /// du jeu (le même chemin qu'une vraie porte : la partie est sauvegardée à chaque passage ; une copie de la sauvegarde est faite avant).
+    /// À chaque arrêt : attente du chargement, 20 s de mesure (images par seconde, saccades, erreurs de la console, mémoire), une capture.
+    /// Résultats dans <c>unity/Logs/EssaiAuto/&lt;date&gt;/</c> (dossier ignoré par git) : <c>rapport.txt</c> et les captures ; le journal
+    /// <c>etat.txt</c> suit chaque étape. Le jeu s'arrête à la fin, le héros au Bourg.
+    /// Lancement : un menu « Éclats du Seuil → Essai automatique », ou un fichier <c>unity/Logs/EssaiAuto/ESSAI</c> qui contient le nom du
+    /// parcours (<c>complet</c> ou <c>dessous</c>), suivi de <c>minimum</c> pour tout mettre au plus bas (réglage du jeu « Basse » et niveau
+    /// de qualité Unity le plus bas, gardés ensuite) : le fichier est lu dès que l'éditeur est au repos, ce qui permet de lancer l'essai sans
+    /// toucher à l'éditeur. Affichage et outil seulement : aucune règle du jeu n'est touchée.
+    /// Les portes sont passées sans les conditions du jeu (portée, marée et souffle, porte fermée, scène en cours) : l'essai mesure
+    /// l'affichage des lieux, pas leur accès. Un essai qui s'arrête avant la fin (ou le mode Jeu quitté) remet la sauvegarde d'avant
+    /// l'essai, une fois l'éditeur revenu en mode édition ; un essai terminé laisse le héros au Bourg.
+    /// </summary>
+    [InitializeOnLoad]
+    public static class EdsAutoTrial
+    {
+        private const string PilotKey = "EdS.AutoTrial.Pilot";
+        private const string RouteKey = "EdS.AutoTrial.Route";
+        private const string RestoreKey = "EdS.AutoTrial.Restore";
+
+        private static double _pilotSince = -1, _openSince = -1;
+        private static bool _continued, _triggerUnreadable;
+
+        private static IReadOnlyList<EssaiStep> _plan;
+        private static int _index;
+        private static double _phaseStart, _resumeAt;
+        private static bool _measuring, _settling, _shot, _running;
+        private static readonly List<double> _frames = new List<double>();
+        private static int _errors, _stepErrors;
+        private static string _folder;
+        private static StringBuilder _report;
+        private static object _adventure;
+        private static MethodInfo _pass;
+        private static FieldInfo _zoneField;
+        private static PropertyInfo _currentZone;
+
+        static EdsAutoTrial()
+        {
+            EditorApplication.update += Pilot;
+            EditorApplication.playModeStateChanged += PilotPlayMode;
+        }
+
+        /// <summary>
+        /// Relecture indépendante : en quittant le mode Jeu, le pilote se désarme (un Play manuel suivant ne relance pas l'essai) ; revenu en
+        /// mode édition, la sauvegarde d'avant un essai interrompu est remise (et sa copie de secours).
+        /// </summary>
+        private static void PilotPlayMode(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.ExitingPlayMode) SessionState.SetBool(PilotKey, false);
+            if (change != PlayModeStateChange.EnteredEditMode) return;
+            string from = SessionState.GetString(RestoreKey, "");
+            if (from.Length == 0) return;
+            SessionState.SetString(RestoreKey, "");
+            try
+            {
+                string save = SavePath;
+                File.Copy(from, save, true);
+                if (File.Exists(save + ".bak")) File.Copy(from, save + ".bak", true);
+                Status("sauvegarde d'avant l'essai remise (" + from + ")");
+            }
+            catch (IOException e)
+            {
+                Status("sauvegarde d'avant l'essai NON remise (" + e.Message + ") : la copier à la main depuis " + from);
+            }
+        }
+
+        private static string SavePath => Path.Combine(Application.persistentDataPath, "sauvegardes", "vallons.json");
+
+        private static string Root => Path.Combine(Path.GetDirectoryName(Application.dataPath), "Logs", "EssaiAuto");
+
+        [MenuItem("Éclats du Seuil/Essai automatique : parcours complet")]
+        private static void LaunchFull() => Launch(EssaiRoutes.Full, false);
+
+        [MenuItem("Éclats du Seuil/Essai automatique : dessous")]
+        private static void LaunchUnderground() => Launch(EssaiRoutes.Underground, false);
+
+        private static void Launch(string route, bool minimum)
+        {
+            if (_running) { Status("déjà en cours"); return; }
+            Directory.CreateDirectory(Root);
+            SessionState.SetString(RouteKey, route);
+            SessionState.SetString(RestoreKey, "");
+            SessionState.SetBool(PilotKey, true);
+            _pilotSince = -1;
+            _openSince = -1;
+            if (minimum)
+            {
+                // Les niveaux de qualité de Unity vont du plus bas (0, « Very Low » dans ce projet) au plus haut.
+                PlayerPrefs.SetInt("eds.qualite", 1);   // réglage « Basse » du jeu (DeviceQuality)
+                PlayerPrefs.Save();
+                QualitySettings.SetQualityLevel(0, true);
+            }
+            Status("lancement (parcours " + route + (minimum ? ", tout au minimum" : "") + ")");
+            if (!EditorApplication.isPlaying) EditorApplication.isPlaying = true;
+        }
+
+        /// <summary>Pilote : fichier ESSAI, écran titre (Continuer), attente de l'aventure ouverte, puis départ.</summary>
+        private static void Pilot()
+        {
+            try
+            {
+                string trigger = Path.Combine(Root, "ESSAI");
+                if (!EditorApplication.isPlayingOrWillChangePlaymode && File.Exists(trigger))
+                {
+                    // Relecture indépendante : un fichier vide ou écrit il y a moins de 2 s attend (écriture en deux temps) ; un fichier
+                    // verrouillé est relu plus tard, signalé une seule fois.
+                    var info = new FileInfo(trigger);
+                    if (info.Length == 0 || (DateTime.Now - info.LastWriteTime).TotalSeconds < 2) return;
+                    string text;
+                    try { text = File.ReadAllText(trigger); }
+                    catch (IOException e)
+                    {
+                        if (!_triggerUnreadable) Status("fichier ESSAI illisible pour l'instant (" + e.Message + ")");
+                        _triggerUnreadable = true;
+                        return;
+                    }
+                    _triggerUnreadable = false;
+                    string[] words = text.Trim().ToLowerInvariant().Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                    File.Delete(trigger);
+                    Launch(words.Length > 0 ? words[0] : EssaiRoutes.Full, words.Contains("minimum"));
+                    return;
+                }
+                if (!SessionState.GetBool(PilotKey, false) || !EditorApplication.isPlaying || _running) return;
+                double now = EditorApplication.timeSinceStartup;
+                if (_pilotSince < 0) { _pilotSince = now; _continued = false; }
+                if (now - _pilotSince > 1800) { SessionState.SetBool(PilotKey, false); Status("abandon : l'aventure ne s'est pas ouverte en 30 minutes"); return; }
+                UnityEngine.Object game = UnityEngine.Object.FindFirstObjectByType<EdsGame>();
+                if (game == null) return;
+                object adventure = typeof(EdsGame).GetField("_adventure", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(game);
+                object title = typeof(EdsGame).GetField("_title", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(game);
+                if (adventure == null) return;
+                if (((AdventureSession)adventure).IsNewGame)
+                {
+                    SessionState.SetBool(PilotKey, false);
+                    Stop("arrêt : nouvelle partie (aucune sauvegarde) ; l'essai demande une partie en cours, dehors dans les Vallons");
+                    return;
+                }
+                bool pending = title != null && (bool)title.GetType().GetProperty("Pending").GetValue(title);
+                if (pending)
+                {
+                    if (!_continued && now - _pilotSince > 20)
+                    {
+                        MethodInfo choose = title.GetType().GetMethod("Do", BindingFlags.Instance | BindingFlags.NonPublic);
+                        choose.Invoke(title, new[] { Enum.Parse(choose.GetParameters()[0].ParameterType, "Continue") });
+                        _continued = true;
+                        Status("écran titre : Continuer");
+                    }
+                    _openSince = -1;
+                    return;
+                }
+                if (_openSince < 0) { _openSince = now; Status("aventure ouverte, attente du chargement"); return; }
+                if (now - _openSince < 25) return;
+                SessionState.SetBool(PilotKey, false);
+                Begin(adventure, SessionState.GetString(RouteKey, EssaiRoutes.Full));
+            }
+            catch (Exception e)
+            {
+                SessionState.SetBool(PilotKey, false);
+                Status("erreur du pilote : " + e.Message);
+            }
+        }
+
+        private static void Begin(object adventure, string route)
+        {
+            Type a = adventure.GetType();
+            _pass = a.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic).FirstOrDefault(m => m.Name == "Pass" && m.GetParameters().Length == 1);
+            _zoneField = a.GetField("_zone", BindingFlags.Instance | BindingFlags.NonPublic);
+            _currentZone = a.GetProperty("CurrentZone");
+            if (_pass == null || _zoneField == null || _currentZone == null) { Stop("arrêt : le code du jeu a changé (Pass ou _zone introuvables)"); return; }
+            if ((string)_currentZone.GetValue(adventure) != EssaiRoutes.Start) { Stop("arrêt : le héros doit être dehors, dans les Vallons"); return; }
+            _adventure = adventure;
+            _plan = EssaiRoutes.Route(route);
+            _folder = Path.Combine(Root, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+            Directory.CreateDirectory(_folder);
+            string save = SavePath, backup = Path.Combine(_folder, "vallons.avant-essai.json");
+            try
+            {
+                if (File.Exists(save)) File.Copy(save, backup, false);
+            }
+            catch (IOException e)
+            {
+                Stop("arrêt : copie de la sauvegarde impossible (" + e.Message + ")");
+                return;
+            }
+            _report = new StringBuilder();
+            _report.AppendLine("Essai automatique des Vallons (parcours " + route + ") — " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+            _report.AppendLine("Unity " + Application.unityVersion + " · " + SystemInfo.graphicsDeviceName + " · " + SystemInfo.processorType + " · "
+                + SystemInfo.systemMemorySize + " Mo · qualité « " + QualitySettings.names[QualitySettings.GetQualityLevel()] + " » · jeu « "
+                + DeviceQuality.Choice + " » · fenêtre Game " + Screen.width + "×" + Screen.height + " · mesuré dans l'éditeur");
+            _report.AppendLine("Copie de la sauvegarde d'avant l'essai : vallons.avant-essai.json");
+            _report.AppendLine();
+            _report.AppendLine(EssaiRoutes.ReportHeader);
+            Flush();
+            _index = 0;
+            _errors = 0;
+            _settling = _measuring = false;
+            _resumeAt = -1;
+            _running = true;
+            if (File.Exists(backup)) SessionState.SetString(RestoreKey, backup);   // remise si l'essai s'arrête avant la fin
+            Application.logMessageReceived += OnLog;
+            Application.onBeforeRender += OnFrame;
+            EditorApplication.update += Tick;
+            EditorApplication.playModeStateChanged += OnPlayMode;
+            Status("départ (" + _plan.Count + " étapes) — " + _folder);
+        }
+
+        private static void OnPlayMode(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.ExitingPlayMode && _running) Finish("arrêté : le mode Jeu a été quitté", false);
+        }
+
+        private static void OnLog(string message, string stack, LogType type)
+        {
+            if (type != LogType.Error && type != LogType.Exception) return;
+            _errors++;
+            _stepErrors++;
+            _report?.AppendLine("   ! " + type + " : " + message.Split('\n')[0]);
+        }
+
+        private static void OnFrame()
+        {
+            if (_measuring) _frames.Add(Time.unscaledDeltaTime);
+        }
+
+        private static void Tick()
+        {
+            if (!_running) return;
+            double now = EditorApplication.timeSinceStartup;
+            if (_resumeAt >= 0)
+            {
+                if (now < _resumeAt) return;   // pause entre deux portes : le temps que le jeu affiche la nouvelle zone
+                _resumeAt = -1;
+            }
+            if (_settling)
+            {
+                bool outside = (string)_currentZone.GetValue(_adventure) == EssaiRoutes.Start;
+                if (now - _phaseStart < (outside ? EssaiRoutes.SettleOutside : EssaiRoutes.SettleUnderground)) return;
+                _settling = false;
+                _measuring = true;
+                _shot = false;
+                _frames.Clear();
+                _stepErrors = 0;
+                _phaseStart = now;
+                return;
+            }
+            if (_measuring)
+            {
+                string place = _plan[_index].Measure;
+                if (!_shot && now - _phaseStart > EssaiRoutes.MeasureSeconds / 2)
+                {
+                    _shot = true;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(_folder, Shot(_index, place)));
+                }
+                if (now - _phaseStart < EssaiRoutes.MeasureSeconds) return;
+                _measuring = false;
+                _report.AppendLine(EssaiRoutes.ReportLine(place, EssaiRoutes.Measure(_frames), _stepErrors, Shot(_index, place)));
+                Flush();
+                Status("mesuré : " + place + " · " + Memory());
+                _index++;
+                return;
+            }
+            if (_index >= _plan.Count) { Finish("terminé", true); return; }
+            EssaiStep step = _plan[_index];
+            if (step.Door == null)
+            {
+                _settling = true;
+                _phaseStart = now;
+                return;
+            }
+            object zone = _zoneField.GetValue(_adventure);
+            object door = zone.GetType().GetMethod("DoorOf")?.Invoke(zone, new object[] { step.Door });
+            string here = (string)_currentZone.GetValue(_adventure);
+            if (door == null) { Finish("arrêté : porte « " + step.Door + " » introuvable dans " + here, true); return; }
+            Status("étape " + _index + " : porte « " + step.Door + " » depuis " + here + " · " + Memory());
+            bool ok;
+            try { ok = (bool)_pass.Invoke(_adventure, new[] { door }); }
+            catch (Exception e) { Finish("arrêté : passage de « " + step.Door + " » en erreur (" + (e.InnerException ?? e).Message + ")", true); return; }
+            if (!ok) { Finish("arrêté : la porte « " + step.Door + " » a refusé (sauvegarde impossible ?)", true); return; }
+            _index++;
+            _resumeAt = now + 3;
+        }
+
+        /// <summary>Mémoire du moment (Mo) : allouée et réservée par Unity, pilote graphique, tas C#.</summary>
+        private static string Memory()
+        {
+            const double Mb = 1024.0 * 1024.0;
+            return "mémoire Unity " + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / Mb).ToString("0") + " / réservée "
+                + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / Mb).ToString("0") + " Mo · graphique "
+                + (UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / Mb).ToString("0") + " Mo · C# "
+                + (GC.GetTotalMemory(false) / Mb).ToString("0") + " Mo";
+        }
+
+        private static string Shot(int index, string place)
+        {
+            string clean = new string(place.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
+            return index.ToString("00") + "_" + clean + ".png";
+        }
+
+        /// <summary>Arrêt avant le départ : rien n'a été joué ; le mode Jeu est quitté (lancement par fichier : personne pour le faire).</summary>
+        private static void Stop(string why)
+        {
+            Status(why);
+            if (EditorApplication.isPlaying) EditorApplication.delayCall += () => EditorApplication.isPlaying = false;
+        }
+
+        private static void Finish(string why, bool stopPlaying)
+        {
+            bool done = why == "terminé";
+            if (done) SessionState.SetString(RestoreKey, "");   // héros revenu au Bourg : la partie de l'essai est gardée
+            _running = false;
+            _measuring = _settling = false;
+            Application.logMessageReceived -= OnLog;
+            Application.onBeforeRender -= OnFrame;
+            EditorApplication.update -= Tick;
+            EditorApplication.playModeStateChanged -= OnPlayMode;
+            if (_report != null)
+            {
+                _report.AppendLine();
+                _report.AppendLine("Fin : " + why + " · étape " + _index + " / " + _plan.Count + " · erreurs de la console : " + _errors
+                    + (done ? "" : " · sauvegarde d'avant l'essai remise en sortant du mode Jeu (vallons.avant-essai.json)"));
+                Flush();
+            }
+            Status("essai " + why + " — rapport : " + _folder);
+            if (stopPlaying && EditorApplication.isPlaying) EditorApplication.delayCall += () => EditorApplication.isPlaying = false;
+        }
+
+        private static void Flush()
+        {
+            try { File.WriteAllText(Path.Combine(_folder, "rapport.txt"), _report.ToString(), new UTF8Encoding(false)); }
+            catch (IOException) { }
+        }
+
+        private static void Status(string text)
+        {
+            try
+            {
+                Directory.CreateDirectory(Root);
+                File.AppendAllText(Path.Combine(Root, "etat.txt"), DateTime.Now.ToString("HH:mm:ss") + " " + text + "\n", new UTF8Encoding(false));
+            }
+            catch (IOException) { }
+            Debug.Log("Essai automatique : " + text);
+        }
+    }
+}

@@ -121,7 +121,9 @@ namespace UnityEngine
         public void Stop(bool withChildren, ParticleSystemStopBehavior stopBehavior) { }
     }
     public enum RuntimePlatform { WindowsEditor, WindowsPlayer, Android, IPhonePlayer }
-    public static class Application { public static void Quit() { } public static string unityVersion => ""; public static bool isEditor => false; public static bool isFocused => false; public static string dataPath => ""; public static string streamingAssetsPath => ""; public static string persistentDataPath => ""; public static bool isMobilePlatform => false; public static RuntimePlatform platform => default; public static int targetFrameRate { get; set; } public static event System.Action quitting { add { } remove { } } }
+    public static class Application { public static void Quit() { } public static string unityVersion => ""; public static bool isEditor => false; public static bool isFocused => false; public static string dataPath => ""; public static string streamingAssetsPath => ""; public static string persistentDataPath => ""; public static bool isMobilePlatform => false; public static RuntimePlatform platform => default; public static int targetFrameRate { get; set; } public static event System.Action quitting { add { } remove { } } public delegate void LogCallback(string condition, string stackTrace, LogType type); public static event LogCallback logMessageReceived { add { } remove { } } public static event System.Action onBeforeRender { add { } remove { } } }
+    public enum LogType { Error, Assert, Warning, Log, Exception }
+    public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
     public class AsyncOperation { }
     public static class SleepTimeout { public const int NeverSleep = -1; }
     public enum ScreenOrientation { Portrait = 1, LandscapeLeft = 3, AutoRotation = 5 }
@@ -149,8 +151,8 @@ namespace UnityEngine
     public static class GUILayout { public static void BeginHorizontal() { } public static void EndHorizontal() { } public static bool Button(string text) => false; public static void Label(string text, GUIStyle style) { } public static void Space(float pixels) { } }
     public static class GUIUtility { public static int keyboardControl { get; set; } }
     public static class Screen { public static int width => 0; public static int height => 0; public static Rect safeArea => default; public static int sleepTimeout { get; set; } public static bool autorotateToPortrait { get; set; } public static bool autorotateToPortraitUpsideDown { get; set; } public static bool autorotateToLandscapeLeft { get; set; } public static bool autorotateToLandscapeRight { get; set; } public static ScreenOrientation orientation { get; set; } }
-    public static class SystemInfo { public static int graphicsMemorySize => 0; public static int systemMemorySize => 0; public static string graphicsDeviceName => ""; }
-    public static class QualitySettings { public static UnityEngine.Rendering.RenderPipelineAsset renderPipeline { get; set; } public static ShadowQuality shadows { get; set; } public static int antiAliasing { get; set; } public static int globalTextureMipmapLimit { get; set; } }
+    public static class SystemInfo { public static int graphicsMemorySize => 0; public static int systemMemorySize => 0; public static string graphicsDeviceName => ""; public static string processorType => ""; }
+    public static class QualitySettings { public static UnityEngine.Rendering.RenderPipelineAsset renderPipeline { get; set; } public static ShadowQuality shadows { get; set; } public static int antiAliasing { get; set; } public static int globalTextureMipmapLimit { get; set; } public static string[] names => null; public static int GetQualityLevel() => 0; public static void SetQualityLevel(int index, bool applyExpensiveChanges) { } }
 }
 namespace UnityEngine.Playables
 {
@@ -275,8 +277,9 @@ namespace UnityEditor
     public static class EditorStyles { public static UnityEngine.GUIStyle boldLabel => null; public static UnityEngine.GUIStyle miniLabel => null; public static UnityEngine.GUIStyle wordWrappedLabel => null; public static UnityEngine.GUIStyle wordWrappedMiniLabel => null; }
     public enum BuildTarget { iOS = 9, Android = 13, StandaloneWindows64 = 19 }
     public static class EditorUserBuildSettings { public static BuildTarget activeBuildTarget => BuildTarget.StandaloneWindows64; }
-    public static class SessionState { public static bool GetBool(string key, bool defaultValue) => defaultValue; public static void SetBool(string key, bool value) { } }
-    public static class EditorApplication { public delegate void CallbackFunction(); public static CallbackFunction delayCall; public static bool isPlayingOrWillChangePlaymode => false; public static bool isPlaying { get; set; } }
+    public static class SessionState { public static bool GetBool(string key, bool defaultValue) => defaultValue; public static void SetBool(string key, bool value) { } public static string GetString(string key, string defaultValue) => defaultValue; public static void SetString(string key, string value) { } }
+    public static class EditorApplication { public delegate void CallbackFunction(); public static CallbackFunction delayCall; public static CallbackFunction update; public static bool isPlayingOrWillChangePlaymode => false; public static bool isPlaying { get; set; } public static double timeSinceStartup => 0; public static event System.Action<PlayModeStateChange> playModeStateChanged { add { } remove { } } }
+    public enum PlayModeStateChange { EnteredEditMode, ExitingEditMode, EnteredPlayMode, ExitingPlayMode }
     public sealed class SceneAsset : UnityEngine.Object { }
     public static class BuildPipeline { public static bool isBuildingPlayer => false; }
     public sealed class EditorBuildSettingsScene { public EditorBuildSettingsScene(string path, bool enabled) { } public string path => ""; public bool enabled => false; }
@@ -356,4 +359,8 @@ namespace UnityEditor
 namespace UnityEngine
 {
     public class RenderTexture : Texture { public RenderTexture(int width, int height, int depth) { } public void Release() { } }
+}
+namespace UnityEngine.Profiling
+{
+    public static class Profiler { public static long GetTotalAllocatedMemoryLong() => 0; public static long GetTotalReservedMemoryLong() => 0; public static long GetAllocatedMemoryForGraphicsDriver() => 0; }
 }
