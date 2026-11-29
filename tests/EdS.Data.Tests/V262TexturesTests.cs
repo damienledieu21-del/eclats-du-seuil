@@ -1,3 +1,5 @@
+using EdS.Runtime;
+
 namespace EdS.Data.Tests;
 
 /// <summary>
@@ -17,8 +19,16 @@ public class V262TexturesTests
         Assert.True(humans.IndexOf("Readable(skinPath);", StringComparison.Ordinal) > humans.IndexOf("if (skin == null)", StringComparison.Ordinal));
         Assert.Contains("Unreadable(skinPath);", humans);
         Assert.Contains("foreach (string path in new[] { packDark, light, dark }) Unreadable(path);", humans);
-        Assert.Contains("if (EdsTextureFreshness.UpToDate(png, packDark, light, dark))", humans);
-        Assert.Contains("importer.isReadable = false;", humans);
+        Assert.Contains("if (EdsTextureFreshness.UpToDate(png, LightSkinRecipe, packDark, light, dark))", humans);
+        Assert.Contains("EdsTextureFreshness.Keep(png, LightSkinRecipe, packDark, light, dark);", humans);
+        // Relecture indépendante : non lisibles après la lecture des pixels de la peau claire, largeur lue avant le réimport, et même en
+        // renonçant (texture manquante, corps illisible).
+        int read = humans.IndexOf("Color32[] pixels = src.GetPixels32();", StringComparison.Ordinal);
+        Assert.True(read > 0);
+        Assert.True(humans.IndexOf("int width = src.width, height = src.height;", read, StringComparison.Ordinal)
+            < humans.IndexOf("foreach (string path in new[] { packDark, light, dark }) Unreadable(path);   // V2.62 : pixels lus", read, StringComparison.Ordinal));
+        Assert.Contains("foreach (string path in new[] { packDark, light, dark }) Unreadable(path);   // V2.62 : même sans rien faire", humans);
+        Assert.Contains("Unreadable(skinPath);   // V2.62 : même en renonçant", humans);
     }
 
     [Fact]
@@ -28,20 +38,39 @@ public class V262TexturesTests
         int read = style.IndexOf("Color32[] rgb = color.GetPixels32(), a = alpha.GetPixels32();", StringComparison.Ordinal);
         Assert.True(read > 0);
         Assert.True(style.IndexOf("Unreadable(colorPath);", read, StringComparison.Ordinal) > read);
-        Assert.Contains("if (EdsTextureFreshness.UpToDate(target, colorPath, alphaPath))", style);
-        Assert.Contains("importer.isReadable = false;", style);
+        Assert.True(style.IndexOf("int width = color.width, height = color.height;", read, StringComparison.Ordinal)
+            < style.IndexOf("Unreadable(colorPath);", read, StringComparison.Ordinal));
+        Assert.Contains("new Texture2D(width, height, TextureFormat.RGBA32, true)", style);
+        Assert.Contains("if (EdsTextureFreshness.UpToDate(target, WithAlphaRecipe, colorPath, alphaPath))", style);
+        Assert.Contains("EdsTextureFreshness.Keep(target, WithAlphaRecipe, colorPath, alphaPath);", style);
     }
 
     [Fact]
     public void Le_jeu_ne_lit_jamais_les_pixels_de_ces_textures()
     {
         // Rendre ces textures non lisibles n'est sûr que si aucun script du jeu ne lit de pixels de texture importée.
-        foreach (string file in Directory.GetFiles(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game"), "*.cs"))
+        // Relecture indépendante : tous les dossiers du jeu, et toutes les façons de lire des pixels.
+        foreach (string file in Directory.GetFiles(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS"), "*.cs", SearchOption.AllDirectories))
         {
+            if (file.Contains(Path.DirectorySeparatorChar + "Editor" + Path.DirectorySeparatorChar, StringComparison.Ordinal)) continue;
             string code = File.ReadAllText(file);
-            Assert.DoesNotContain("GetPixels32(", code);
-            Assert.DoesNotContain("GetPixel(", code);
-            Assert.DoesNotContain("GetRawTextureData", code);
+            foreach (string read in new[] { "GetPixels32(", "GetPixels(", "GetPixel(", "GetPixelData", "GetRawTextureData", "EncodeToPNG", "EncodeToJPG" })
+                Assert.False(code.Contains(read, StringComparison.Ordinal), $"{Path.GetFileName(file)} lit des pixels ({read})");
         }
+    }
+
+    [Fact]
+    public void Empreinte_d_une_texture_faite()
+    {
+        TextureStamp.Source[] sources = { new("Assets/a.png", 100, 10), new("Assets\\b.png", 200, 20) };
+        string stamp = TextureStamp.Of("recette v1", sources);
+        Assert.Equal("recette v1\nAssets/a.png|100|10\nAssets/b.png|200|20", stamp);
+        Assert.True(TextureStamp.UpToDate(stamp.Replace("\n", "\r\n") + "\n", stamp));   // fins de ligne de Windows
+        Assert.False(TextureStamp.UpToDate(null, stamp));                                   // aucune empreinte : à refaire
+        Assert.False(TextureStamp.UpToDate(stamp, TextureStamp.Of("recette v2", sources)));   // recette changée
+        Assert.False(TextureStamp.UpToDate(stamp, TextureStamp.Of("recette v1", new[] { sources[0], new TextureStamp.Source("Assets/b.png", 201, 20) })));   // taille
+        Assert.False(TextureStamp.UpToDate(stamp, TextureStamp.Of("recette v1", new[] { sources[0], new TextureStamp.Source("Assets/b.png", 200, 5) })));    // date, même plus ancienne
+        Assert.False(TextureStamp.UpToDate(stamp, TextureStamp.Of("recette v1", new[] { sources[1], sources[0] })));   // sources dans un autre ordre
+        Assert.Throws<ArgumentException>(() => TextureStamp.Of("", sources));
     }
 }

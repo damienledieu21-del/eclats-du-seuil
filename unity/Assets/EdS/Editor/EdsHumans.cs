@@ -108,6 +108,7 @@ namespace EdS.Game.Editor
                             painter = painter ?? Painter.For(woman ? humans.Female : humans.Male, skin);
                             if (painter == null)
                             {
+                                Unreadable(skinPath);   // V2.62 : même en renonçant
                                 catalog.Humans = new HumanCatalog();
                                 return "Corps humains : non (maillage du corps illisible)";
                             }
@@ -292,7 +293,7 @@ namespace EdS.Game.Editor
             if (packDark == null || light == null || dark == null) return null;
             string png = Folder + "/Peau_" + (female ? "F" : "H") + "_claire.png";
             // V2.62 : déjà faite d'après ces trois textures : rien à relire (chaque lecture les rend lisibles puis non lisibles : réimports).
-            if (EdsTextureFreshness.UpToDate(png, packDark, light, dark))
+            if (EdsTextureFreshness.UpToDate(png, LightSkinRecipe, packDark, light, dark))
             {
                 foreach (string path in new[] { packDark, light, dark }) Unreadable(path);
                 return png;
@@ -300,7 +301,11 @@ namespace EdS.Game.Editor
             foreach (string path in new[] { packDark, light, dark }) Readable(path);
             Texture2D src = AssetDatabase.LoadAssetAtPath<Texture2D>(packDark);
             Texture2D l = AssetDatabase.LoadAssetAtPath<Texture2D>(light), d = AssetDatabase.LoadAssetAtPath<Texture2D>(dark);
-            if (src == null || l == null || d == null) return null;
+            if (src == null || l == null || d == null)
+            {
+                foreach (string path in new[] { packDark, light, dark }) Unreadable(path);   // V2.62 : même sans rien faire
+                return null;
+            }
             (double, double, double) Mean(Texture2D t)
             {
                 Color32[] px = t.GetPixels32();
@@ -318,11 +323,12 @@ namespace EdS.Game.Editor
             }
             (double kr, double kg, double kb) = HumanWardrobe.SkinRatio(Mean(l), Mean(d));
             Color32[] pixels = src.GetPixels32();
+            int width = src.width, height = src.height;   // V2.62 : lus avant le réimport des sources
             foreach (string path in new[] { packDark, light, dark }) Unreadable(path);   // V2.62 : pixels lus
             for (int i = 0; i < pixels.Length; i++)
                 pixels[i] = new Color32((byte)Mathf.Clamp((float)(pixels[i].r * kr), 0f, 255f), (byte)Mathf.Clamp((float)(pixels[i].g * kg), 0f, 255f),
                     (byte)Mathf.Clamp((float)(pixels[i].b * kb), 0f, 255f), pixels[i].a);
-            var made = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true);
+            var made = new Texture2D(width, height, TextureFormat.RGBA32, true);
             made.SetPixels32(pixels);
             made.Apply();
             File.WriteAllBytes(png, made.EncodeToPNG());
@@ -336,8 +342,12 @@ namespace EdS.Game.Editor
                 importer.SetPlatformTextureSettings(android);
                 importer.SaveAndReimport();
             }
+            EdsTextureFreshness.Keep(png, LightSkinRecipe, packDark, light, dark);   // V2.62 : empreinte des sources
             return png;
         }
+
+        /// <summary>V2.62 : recette de la peau claire (à changer si sa façon de faire change : la peau est alors refaite).</summary>
+        private const string LightSkinRecipe = "peau claire v1 (HumanWardrobe.SkinRatio, Android en Size/2)";
 
         /// <summary>
         /// Le corps <paramref name="prefab"/> réduit à sa tête et à son cou (triangles dont au moins deux coins sont portés pour moitié par les

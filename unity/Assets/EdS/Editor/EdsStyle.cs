@@ -1449,10 +1449,13 @@ namespace EdS.Game.Editor
         }
 
         /// <summary>Texture de couleur avec la transparence d'une autre (même taille), écrite en PNG ; la couleur seule sinon.</summary>
+        /// <summary>V2.62 : recette de la couleur et transparence réunies (à changer si sa façon de faire change : elle est alors refaite).</summary>
+        private const string WithAlphaRecipe = "couleur et transparence v1 (alpha = rouge de la transparence, Cutout, PlatformSizes)";
+
         private static Texture2D WithAlpha(string colorPath, string alphaPath, string target, List<string> notes)
         {
             // V2.62 : déjà réunie d'après ces deux textures : rien à relire (chaque lecture les rend lisibles puis non lisibles : réimports).
-            if (EdsTextureFreshness.UpToDate(target, colorPath, alphaPath))
+            if (EdsTextureFreshness.UpToDate(target, WithAlphaRecipe, colorPath, alphaPath))
             {
                 Unreadable(colorPath);
                 Unreadable(alphaPath);
@@ -1469,10 +1472,11 @@ namespace EdS.Game.Editor
                 return Texture2DAt(colorPath);
             }
             Color32[] rgb = color.GetPixels32(), a = alpha.GetPixels32();
+            int width = color.width, height = color.height;   // V2.62 : lus avant le réimport des sources
             Unreadable(colorPath);   // V2.62 : pixels lus, plus de copie gardée en mémoire
             Unreadable(alphaPath);
             for (int i = 0; i < rgb.Length; i++) rgb[i].a = a[i].r;
-            var merged = new Texture2D(color.width, color.height, TextureFormat.RGBA32, true);
+            var merged = new Texture2D(width, height, TextureFormat.RGBA32, true);
             merged.SetPixels32(rgb);
             merged.Apply();
             File.WriteAllBytes(target, merged.EncodeToPNG());
@@ -1484,6 +1488,7 @@ namespace EdS.Game.Editor
                 PlatformSizes(importer, false);
                 importer.SaveAndReimport();
             }
+            EdsTextureFreshness.Keep(target, WithAlphaRecipe, colorPath, alphaPath);   // V2.62 : empreinte des sources
             return Texture2DAt(target);
         }
 
