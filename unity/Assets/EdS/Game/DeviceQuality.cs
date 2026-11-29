@@ -1,5 +1,6 @@
 using EdS.Runtime;
 using UnityEngine;
+using QualityLevel = EdS.Runtime.QualityLevel;
 
 namespace EdS.Game
 {
