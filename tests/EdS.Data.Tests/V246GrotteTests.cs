@@ -350,6 +350,14 @@ public class V246GrotteTests
         Assert.Contains("Resources.Load<GameObject>(CaveLooks.Folder + name)", cave);           // modèles par leur nom
         Assert.Contains("CaveModel(CaveLooks.CurtainModel)", cave);
         Assert.Contains("RenderSettings.fogEndDistance = (float)CaveLooks.FogEnd;", style);
+        // V2.60 : la lanterne suit le personnage dans un dessous et s'éteint en sortant.
+        Assert.Contains("StyleWorld.FollowCaveLamp(_adventure != null ? _arena?.Player : null);", game);
+        Assert.Contains("bool on = Cave && !Memory && hero != null;", style);
+        Assert.Contains("if (!cave && _caveLamp != null) _caveLamp.enabled = false;", style);
+        // V2.60 : les matériaux copiés pour un seul décor (annonces au sol, ailes du moulin) sont rendus à sa destruction.
+        Assert.Contains("_fill = Own(ArenaView.MakeMaterial(", space);
+        Assert.Contains("Own(Tiled(wood, 7f / sailTile, 0.4f / sailTile))", space);
+        Assert.Contains("foreach (Material m in _ownMaterials) if (m != null) Object.Destroy(m);", space);
         // Revue Codex de la PR #245 : les murs du pourtour, les parois et les piliers (formes ou modèles) cachent le personnage : occulteurs.
         foreach (string side in new[] { "ouest", "est", "nord", "sud" }) Assert.Contains("RockWall(\"Roche " + side + "\"", cave);
         Assert.DoesNotContain("Box(\"Roche ", cave);
@@ -417,9 +425,16 @@ public class V246GrotteTests
     {
         Assert.Equal(8, CaveLooks.Models.Distinct().Count());
         Assert.Equal(CaveLooks.CurtainModel, CaveLooks.Models[3]);
-        // Pénombre : plus sombre que l'ambiance par défaut d'une pièce (0,2 ; 0,16 ; 0,13), brume dans l'aire.
-        Assert.True(CaveLooks.Ambient.R < 0.1 && CaveLooks.Ambient.G < 0.1 && CaveLooks.Ambient.B < 0.1);
+        // Pénombre : moins claire qu'une pièce (ambiance par défaut 0,2 ; 0,16 ; 0,13, en luminance), brume dans l'aire.
+        // V2.60 (essai automatique du 29 novembre 2026 : dessous presque noirs) : lisible, plus du tout noire.
+        static double Luma((double R, double G, double B) c) => 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+        Assert.True(Luma(CaveLooks.Ambient) < Luma((0.2, 0.16, 0.13)));
+        Assert.True(Luma(CaveLooks.Ambient) >= 0.12);
+        Assert.True(Luma(CaveLooks.Fog) < Luma(CaveLooks.Ambient));
         Assert.True(CaveLooks.FogStart > 0 && CaveLooks.FogStart < CaveLooks.FogEnd && CaveLooks.FogEnd <= 40);
+        // V2.60 : lanterne du personnage, chaude, de portée moyenne, au-dessus de la tête.
+        Assert.True(CaveLooks.LampColor.R >= CaveLooks.LampColor.B && CaveLooks.LampIntensity > 0 && CaveLooks.LampIntensity <= 4);
+        Assert.True(CaveLooks.LampRange >= 8 && CaveLooks.LampRange <= CaveLooks.FogEnd && CaveLooks.LampHeight > 2);
     }
 
     [Theory]

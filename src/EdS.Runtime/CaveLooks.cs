@@ -130,14 +130,27 @@ namespace EdS.Runtime
             _ => 1.5,
         };
 
-        /// <summary>Lumière ambiante d'un dessous (couleur linéaire, 0 à 1) : pénombre froide, bien plus sombre qu'une pièce.</summary>
-        public static readonly (double R, double G, double B) Ambient = (0.055, 0.065, 0.08);
+        /// <summary>
+        /// Lumière ambiante d'un dessous (couleur linéaire, 0 à 1) : pénombre froide, plus sombre qu'une pièce. V2.60 (essai automatique du
+        /// 29 novembre 2026 : égouts, galeries et grottes presque noirs à l'écran, même 45 s après l'arrivée ; essai de Damien du 9 novembre :
+        /// « le jeu est trop sombre ») : trois fois plus claire qu'avant (0,055 ; 0,065 ; 0,08), toujours sous celle d'une pièce.
+        /// </summary>
+        public static readonly (double R, double G, double B) Ambient = (0.15, 0.16, 0.19);
 
-        /// <summary>Brume de la grotte (m) : on y voit à une vingtaine de mètres, le fond se perd dans le noir.</summary>
-        public const double FogStart = 5.0, FogEnd = 24.0;
+        /// <summary>Brume de la grotte (m) : on y voit à une trentaine de mètres, le fond se perd dans l'ombre (V2.60 : de 5-24 à 8-36 m).</summary>
+        public const double FogStart = 8.0, FogEnd = 36.0;
 
-        /// <summary>Couleur du fond et de la brume : presque noir, un peu bleu.</summary>
-        public static readonly (double R, double G, double B) Fog = (0.015, 0.02, 0.028);
+        /// <summary>Couleur du fond et de la brume : très sombre, un peu bleu (V2.60 : moins noir, pour que les formes se détachent).</summary>
+        public static readonly (double R, double G, double B) Fog = (0.04, 0.045, 0.06);
+
+        /// <summary>
+        /// V2.60 : lanterne du personnage dans un dessous, une lumière chaude qui le suit à <see cref="LampHeight"/> m au-dessus de lui :
+        /// le sol, les murs et les ennemis proches restent lisibles sans éclairer tout le dessous (affichage seulement).
+        /// </summary>
+        public static readonly (double R, double G, double B) LampColor = (1.0, 0.82, 0.6);
+
+        /// <summary>Force (Unity) et portée (m) de la lanterne, hauteur au-dessus du personnage (m).</summary>
+        public const double LampIntensity = 2.4, LampRange = 16.0, LampHeight = 2.6;
 
         /// <summary>Portée (m) du jour qui entre par le rideau d'eau, depuis la porte.</summary>
         public const double CurtainReach = 14.0;

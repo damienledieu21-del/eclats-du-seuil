@@ -54,3 +54,25 @@ Avant : *Préparer l'essai de style* ; réglage Qualité sur **Automatique** ; c
 **C. Frame Debugger** (*Window → Analysis → Frame Debugger*) sur le Bourg : nombre de passes d'ombre (2 attendues avec le rendu modeste, 4 avant), présence de la SSAO (absente attendue), nombre de dessins de l'herbe.
 
 **Décisions à prendre avec les chiffres** : allègements visuels de la liste 2.1 pour le PC modeste (herbe, bloom, villageois) ; construction du Bourg par cases si le chargement saccade.
+
+## 4. Essai automatique du 29 novembre 2026 (mesuré, dans l'éditeur)
+
+Fait par Claude sur le PC de Damien (GTX 470, i5-760, **4 Go de RAM**), `main` à `ef322af`, avec un outil d'essai de l'éditeur gardé hors du dépôt (`unity/Assets/EdS/Settings/Editor/EdsEssaiAuto.cs`, dossier ignoré) : le héros passe d'un lieu à l'autre par les portes du jeu, attend que le lieu se charge (25 s dehors, 45 s sous terre), mesure 20 s immobile et prend une capture. Images par seconde moyennes, pire image entre parenthèses :
+
+| Lieu | Ultra (fenêtre Game 1370×777) | Basse + Unity « Very Low » (623×349) |
+|---|---|---|
+| Bourg, bouche d'égout du marché | 2,6 (12,6 s) | 16,3 (0,85 s) |
+| Campagne, moulin à foulon | 16,8 | 16,6 (2,8 s) |
+| Forêt, grotte de la cascade | 14,3 | 20,0 (0,76 s) |
+| Campagne, relais du pont | 13,1 (7,3 s) | 21,7 (0,9 s) |
+| Égouts (collecteur, citerne) | 79 à 99 | 93 à 103 |
+| Galeries (Seuil, éclats) | 88 à 104 | 100 à 105 |
+| Grottes noyées, bassins | 76 | 114 |
+| Marais, roselières | — | 20,0 (1,3 s) |
+| Envers (terres corrompues, village, abbaye) | — | 41 à 54 |
+
+Aucune erreur à la console sur les deux parcours.
+
+**Gels au passage d'une porte : la mémoire, pas le moteur.** Unity a cessé de dessiner pendant **12 à 15 minutes** (puis est reparti) après certains passages de porte : vers les épaves, en remontant des égouts, en entrant dans les galeries, dans l'Envers ; un voyage rapide à la carte a fait de même. Les mêmes 30 passages rejoués hors d'Unity (cœur seul, même sauvegarde) prennent 2 s en tout, sans blocage. Mesuré à chaque porte au troisième essai : Unity réserve **2,45 à 2,6 Go**, plus **0,7 Go** de mémoire C#, sur une machine de 4 Go (Windows et l'éditeur compris) : la mémoire est pleine et Windows écrit sur le disque à chaque reconstruction d'une zone. La mémoire réservée monte d'environ **15 Mo par porte** (+140 Mo en 9 portes) : petite fuite possible à chercher (maillages, matériaux ou textures d'une zone quittée), sans expliquer les gels à elle seule. **Conséquence : la fluidité ne peut pas être jugée sur cette machine dans l'éditeur** ; à refaire sur le nouveau PC (32 Go conseillés).
+
+**Dessous presque noirs** (égouts, galeries, grottes), même 45 s après l'arrivée : corrigé en V2.60 (ambiance trois fois plus claire, brume moins noire et plus lointaine, lanterne qui suit le personnage).
