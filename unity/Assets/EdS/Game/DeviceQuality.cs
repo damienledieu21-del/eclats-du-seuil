@@ -49,6 +49,13 @@ namespace EdS.Game
         /// <summary>Classe dont les réglages s'appliquent dans cette partie (détectée, ou forcée par le réglage au lancement).</summary>
         public static DeviceTier Tier => Session.Tier;
 
+        /// <summary>
+        /// V2.63 : quantités du décor de cette partie (<see cref="PerfRules.Scene"/>). Un téléphone reste un téléphone même au réglage
+        /// « Haute » (comme avant : les allègements du téléphone suivaient <c>Application.isMobilePlatform</c>) ; un ordinateur suit la classe
+        /// de la partie (PC modeste détecté ou réglage « Basse » : allégé ; « Moyenne » ou « Haute » : complet).
+        /// </summary>
+        public static SceneLoad Scene => PerfRules.Scene(Application.isMobilePlatform ? DeviceTier.Phone : Tier);
+
         /// <summary>Ressources « jamais sur téléphone » écartées dans cette partie (téléphone, PC modeste, Basse ou Moyenne).</summary>
         public static bool Light => Session.Light;
 
