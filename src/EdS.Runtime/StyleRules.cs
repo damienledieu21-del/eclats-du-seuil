@@ -5,6 +5,29 @@ using System.Text.RegularExpressions;
 
 namespace EdS.Runtime
 {
+    /// <summary>Sous-lot V2.64 : chargement d'un son (décompressé au chargement, compressé en mémoire, lu en continu depuis le disque).</summary>
+    public enum SoundLoad { Decompressed, Compressed, Streamed }
+
+    /// <summary>Sous-lot V2.64 : réglage d'import d'un son (<see cref="StyleRules.SoundImportOf"/>).</summary>
+    public readonly struct SoundImport
+    {
+        public SoundImport(SoundLoad load, bool mono, float quality)
+        {
+            Load = load;
+            Mono = mono;
+            Quality = quality;
+        }
+
+        /// <summary>Chargement du son.</summary>
+        public SoundLoad Load { get; }
+
+        /// <summary>Converti en mono à l'import ?</summary>
+        public bool Mono { get; }
+
+        /// <summary>Qualité de la compression Vorbis (0 à 1).</summary>
+        public float Quality { get; }
+    }
+
     /// <summary>Ce qu'un modèle de l'essai de style représente.</summary>
     public enum StyleSlot
     {
@@ -1391,6 +1414,23 @@ namespace EdS.Runtime
                 if (Sounds[sound].Any(w => file.Contains(w)) && !avoid.Any(x => file.Contains(x))) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Sous-lot V2.64 (PC à 4 Go de Damien) : réglage d'import d'un son, sans Unity. Chargements inchangés (une musique est lue en continu
+        /// depuis le disque, une ambiance et un long enregistrement restent compressés en mémoire, un bruitage court est décompressé au
+        /// chargement) ; nouveau : tout ce qui n'est ni musique ni nappe d'ambiance (dossier « Ambience ») passe en mono — bruitages, longs
+        /// enregistrements et ambiances placées dans le monde (four, bourdonnement, cloches), que Unity spatialise en mono de toute façon :
+        /// moitié de mémoire. Les nappes d'ambiance ne sont pas lues en continu : leur départ décalé (<c>AudioSource.time</c> avant
+        /// <c>Play</c>) n'est pas fiable sur un flux.
+        /// </summary>
+        public static SoundImport SoundImportOf(string path)
+        {
+            if (path is null) return new SoundImport(SoundLoad.Decompressed, true, 0.7f);
+            if (InMusicFolder(path)) return new SoundImport(SoundLoad.Streamed, false, 0.5f);
+            if (InAmbienceFolder(path)) return new SoundImport(SoundLoad.Compressed, false, 0.5f);
+            if (IsLongRecording(path)) return new SoundImport(SoundLoad.Compressed, true, 0.5f);   // dont les ambiances du dossier « Monde »
+            return new SoundImport(SoundLoad.Decompressed, true, 0.7f);
         }
 
         /// <summary>Essai réaliste 7 : musique d'un fichier rangé dans un dossier « Music » (ou « Musique »), d'après son nom ; null sinon.</summary>
