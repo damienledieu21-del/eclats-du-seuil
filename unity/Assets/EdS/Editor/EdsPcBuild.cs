@@ -19,7 +19,7 @@ namespace EdS.Game.Editor
     public static class EdsPcBuild
     {
         /// <summary>Jeu construit (relatif au dossier du projet Unity, non suivi par git).</summary>
-        public const string Output = "Builds/PC/EclatsDuSeuil.exe";
+        public const string Output = PcBuildPlan.Output;
 
         private const string WarnedKey = "EdS.PcBuild.Warned";
 
@@ -38,38 +38,18 @@ namespace EdS.Game.Editor
         private static bool OnWindows => EditorUserBuildSettings.activeBuildTarget == BuildTarget.StandaloneWindows64;
 
         [MenuItem("Éclats du Seuil/Régler le projet pour ce PC")]
-        public static void SwitchToPc()
-        {
-            if (OnWindows)
-            {
-                EditorUtility.DisplayDialog("Éclats du Seuil", "Le projet est déjà réglé pour ce PC (Windows).", "OK");
-                return;
-            }
-            if (!EditorUtility.DisplayDialog("Éclats du Seuil",
-                "Le projet va être réglé pour Windows. Unity réimporte alors les textures (plusieurs minutes, une seule fois) ; "
-                + "ensuite le jeu prend moins de mémoire dans l'éditeur.\n\nPour reconstruire pour le téléphone plus tard, choisis Android "
-                + "dans « File → Build Profiles ».", "Régler pour ce PC", "Annuler")) return;
-            if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
-                EditorUtility.DisplayDialog("Éclats du Seuil", "Unity n'a pas pu passer le projet sur Windows. Vérifie dans Unity Hub que le module "
-                    + "« Windows Build Support » est installé pour cette version, puis recommence.", "OK");
-        }
+        public static void SwitchToPc() => Show(SwitchStep());
 
         [MenuItem("Éclats du Seuil/Construire le jeu pour ce PC")]
         public static void Build()
         {
-            if (!OnWindows)
+            string[] scenes = PcBuildPlan.Scenes((EditorBuildSettings.scenes ?? new EditorBuildSettingsScene[0])
+                .Where(s => s != null).Select(s => (s.path, s.enabled))).ToArray();
+            PcBuildStep step = PcBuildPlan.Build(OnWindows, scenes.Length);
+            if (step == PcBuildStep.AskSwitch) step = SwitchStep();
+            if (step != PcBuildStep.Build)
             {
-                SwitchToPc();
-                if (OnWindows)
-                    EditorUtility.DisplayDialog("Éclats du Seuil", "Projet réglé pour ce PC. Relance « Construire le jeu pour ce PC » quand Unity a "
-                        + "fini de réimporter.", "OK");
-                return;
-            }
-            string[] scenes = (EditorBuildSettings.scenes ?? new EditorBuildSettingsScene[0])
-                .Where(s => s != null && s.enabled && !string.IsNullOrEmpty(s.path)).Select(s => s.path).ToArray();
-            if (scenes.Length == 0)
-            {
-                EditorUtility.DisplayDialog("Éclats du Seuil", "Aucune scène à construire : lance d'abord « Préparer l'essai de style ».", "OK");
+                Show(step);
                 return;
             }
             string output = Path.GetFullPath(Output);
@@ -82,16 +62,30 @@ namespace EdS.Game.Editor
                 targetGroup = BuildTargetGroup.Standalone,
                 options = BuildOptions.None,
             });
-            if (report != null && report.summary.result == BuildResult.Succeeded)
+            bool ok = report != null && report.summary.result == BuildResult.Succeeded;
+            string message = PcBuildPlan.Result(ok, report != null ? report.summary.result.ToString() : null, ok ? report.summary.totalSize : 0, output);
+            if (ok)
             {
-                Debug.Log("Éclats du Seuil : jeu construit pour ce PC (" + (report.summary.totalSize / (1024 * 1024)) + " Mo) : " + output);
+                Debug.Log("Éclats du Seuil : " + message);
                 EditorUtility.RevealInFinder(output);
             }
-            else
-            {
-                string result = report != null ? report.summary.result.ToString() : "inconnu";
-                EditorUtility.DisplayDialog("Éclats du Seuil", "La construction n'a pas abouti (" + result + "). Le détail est dans la console.", "OK");
-            }
+            else EditorUtility.DisplayDialog("Éclats du Seuil", message, "OK");
+        }
+
+        /// <summary>Pose la question du changement de cible si besoin et rend l'étape obtenue (<see cref="PcBuildPlan"/>).</summary>
+        private static PcBuildStep SwitchStep()
+        {
+            PcBuildStep step = PcBuildPlan.Switch(OnWindows);
+            if (step != PcBuildStep.AskSwitch) return step;
+            bool accepted = EditorUtility.DisplayDialog("Éclats du Seuil", PcBuildPlan.Message(step), "Régler pour ce PC", "Annuler");
+            bool switched = accepted && EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+            return PcBuildPlan.AfterSwitch(accepted, switched);
+        }
+
+        private static void Show(PcBuildStep step)
+        {
+            string message = PcBuildPlan.Message(step);
+            if (message != null) EditorUtility.DisplayDialog("Éclats du Seuil", message, "OK");
         }
     }
 }

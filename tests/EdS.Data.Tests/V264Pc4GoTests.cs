@@ -67,3 +67,57 @@ public class V264Pc4GoTests
     public void Avertissement_editeur_regle_pour_le_telephone(bool phoneTarget, int ramMb, bool expected) =>
         Assert.Equal(expected, MachineTier.PhoneTargetOnModestPc(phoneTarget, ramMb));
 }
+
+/// <summary>Revue Codex de la PR #276 : parcours des menus de construction pour le PC (<see cref="PcBuildPlan"/>).</summary>
+public class V264PcBuildPlanTests
+{
+    [Fact]
+    public void Regler_pour_ce_pc_deja_fait_ou_question()
+    {
+        Assert.Equal(PcBuildStep.AlreadyOnPc, PcBuildPlan.Switch(onWindows: true));
+        Assert.Equal(PcBuildStep.AskSwitch, PcBuildPlan.Switch(onWindows: false));
+    }
+
+    [Theory]
+    [InlineData(false, false, PcBuildStep.Cancelled)]
+    [InlineData(false, true, PcBuildStep.Cancelled)]       // refusé : rien n'est fait, même si Unity avait répondu
+    [InlineData(true, false, PcBuildStep.SwitchFailed)]    // module Windows absent
+    [InlineData(true, true, PcBuildStep.SwitchedRelaunch)]
+    public void Apres_la_question(bool accepted, bool switched, PcBuildStep expected) =>
+        Assert.Equal(expected, PcBuildPlan.AfterSwitch(accepted, switched));
+
+    [Theory]
+    [InlineData(false, 3, PcBuildStep.AskSwitch)]          // la cible passe avant les scènes
+    [InlineData(true, 0, PcBuildStep.NoScenes)]
+    [InlineData(true, -1, PcBuildStep.NoScenes)]
+    [InlineData(true, 1, PcBuildStep.Build)]
+    public void Construire(bool onWindows, int scenes, PcBuildStep expected) =>
+        Assert.Equal(expected, PcBuildPlan.Build(onWindows, scenes));
+
+    [Fact]
+    public void Scenes_cochees_avec_chemin_dans_l_ordre()
+    {
+        var scenes = new (string?, bool)[] { ("Assets/A.unity", true), ("Assets/B.unity", false), (null, true), ("", true), ("Assets/C.unity", true) };
+        Assert.Equal(new[] { "Assets/A.unity", "Assets/C.unity" }, PcBuildPlan.Scenes(scenes));
+        Assert.Empty(PcBuildPlan.Scenes(null));
+    }
+
+    [Fact]
+    public void Chaque_etape_bloquante_a_un_message()
+    {
+        foreach (PcBuildStep step in new[] { PcBuildStep.AlreadyOnPc, PcBuildStep.AskSwitch, PcBuildStep.SwitchFailed, PcBuildStep.SwitchedRelaunch, PcBuildStep.NoScenes })
+            Assert.False(string.IsNullOrEmpty(PcBuildPlan.Message(step)));
+        Assert.Null(PcBuildPlan.Message(PcBuildStep.Build));
+        Assert.Null(PcBuildPlan.Message(PcBuildStep.Cancelled));   // refus : silence
+        Assert.Contains("Windows Build Support", PcBuildPlan.Message(PcBuildStep.SwitchFailed));
+    }
+
+    [Fact]
+    public void Message_de_fin_de_construction()
+    {
+        Assert.Equal("Jeu construit pour ce PC (512 Mo) : D:/x.exe", PcBuildPlan.Result(true, "Succeeded", 512UL * 1024 * 1024, "D:/x.exe"));
+        Assert.Contains("(Failed)", PcBuildPlan.Result(false, "Failed", 0, "D:/x.exe"));
+        Assert.Contains("(inconnu)", PcBuildPlan.Result(false, null, 0, "D:/x.exe"));
+        Assert.Equal("Builds/PC/EclatsDuSeuil.exe", PcBuildPlan.Output);
+    }
+}
