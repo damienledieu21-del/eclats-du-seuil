@@ -17,6 +17,18 @@ namespace EdS.Game
     {
         private static readonly Dictionary<string, GameObject> CaveModels = new Dictionary<string, GameObject>();
 
+        /// <summary>
+        /// V2.63 (mémoire du PC modeste) : oublie les modèles des dessous gardés en cache (grotte, crypte, mine), à chaque changement de
+        /// zone : sinon, gardés pour toute la partie, ils empêchent Unity de rendre leur mémoire (maillages, textures). Le prochain dessous
+        /// les recharge.
+        /// </summary>
+        internal static void ForgetZoneModels()
+        {
+            CaveModels.Clear();
+            CryptModels.Clear();
+            MineModels.Clear();
+        }
+
         /// <summary>Le modèle du kit nommé <paramref name="name"/>, ou null (cherché une seule fois).</summary>
         private static GameObject CaveModel(string name)
         {
