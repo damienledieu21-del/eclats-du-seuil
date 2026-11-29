@@ -71,4 +71,4 @@ La **vérification complète** (toutes les étapes de `.github/workflows/ci.yml`
 
 - Une branche par sous-lot, empilée sur la précédente tant que celle-ci n'est pas fusionnée (la PR vise alors la branche précédente, pas `main`).
 - Avant d'ajouter des commits à une branche, vérifier qu'aucune autre session n'y travaille (derniers commits, PR ouverte, date).
-- Remarques de revue (Codex ou Damien) : les traiter en priorité, au plus deux tours de corrections par PR, puis rendre la main à Damien avec un résumé.
+- Remarques de revue (Codex ou Damien) : les traiter en priorité, autant de tours de corrections que nécessaire (décision de Damien du 29 novembre 2026), jusqu'à une revue Codex sans remarque. Rendre la main à Damien seulement si une remarque demande un arbitrage de gameplay, une dépense ou un changement de ces règles.
