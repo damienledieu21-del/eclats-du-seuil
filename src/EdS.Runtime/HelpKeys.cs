@@ -48,12 +48,6 @@ namespace EdS.Runtime
             new HelpKey("G", "Allié visé"), new HelpKey("M", "Menu réseau"), new HelpKey("H", "Masquer l'aide"),
         }).ToList();
 
-        /// <summary>
-        /// Aventure : combat, puis les touches des textes du monde (<paramref name="worldHelp"/>, éléments séparés par « · », la touche
-        /// d'abord), la carte, les talents (essai réaliste 6, étape 2), les compétences (sous-lot V1.5), la pause, le réseau et l'aide. Un élément sans action est ignoré.
-        /// Sous-lot V1.2 : I ouvre le personnage et ses 18 places d'équipement (texte du monde « I personnage et équipement ») ; filtres,
-        /// rangement et échange se font à la souris ou au doigt, sans touche de plus.
-        /// </summary>
         /// <summary>Sous-lot V2.66 : largeur du panneau d'aide (deux colonnes ; 400 avant V2.66, les libellés longs débordaient sur la colonne voisine).</summary>
         public const float PanelWidth = 640f;
 
@@ -74,6 +68,12 @@ namespace EdS.Runtime
         /// </summary>
         public static (float Size, bool Wrap) LabelFit(string action) => TextFit.Fit(action, LabelWidth, LabelSize, 14f, 13f);
 
+        /// <summary>
+        /// Aventure : combat, puis les touches des textes du monde (<paramref name="worldHelp"/>, éléments séparés par « · », la touche
+        /// d'abord), la carte, les talents (essai réaliste 6, étape 2), les compétences (sous-lot V1.5), la pause, le réseau et l'aide. Un élément sans action est ignoré.
+        /// Sous-lot V1.2 : I ouvre le personnage et ses 18 places d'équipement (texte du monde « I personnage et équipement ») ; filtres,
+        /// rangement et échange se font à la souris ou au doigt, sans touche de plus.
+        /// </summary>
         public static IReadOnlyList<HelpKey> Adventure(string worldHelp)
         {
             var list = new List<HelpKey>(Combat);

@@ -99,7 +99,7 @@ Damien a récupéré 4 Go de mémoire : une barrette était mal enfoncée. L'ess
 | Envers | 41 à 54 i/s | 62 à 67 i/s |
 | Pire image dehors | jusqu'à 2,8 s | 0,25 à 0,4 s |
 
-**Reste dehors :** une dizaine d'images de plus de 100 ms par mesure de 20 s. V2.66 ajoute sous chaque mesure le nombre de ces saccades qui tombent pendant un ramassage de la mémoire C# (GC) : le prochain essai dira si c'est la cause.
+**Reste dehors :** une dizaine d'images de plus de 100 ms par mesure de 20 s. V2.66 ajoute sous chaque mesure le nombre de ces saccades qui tombent pendant un ramassage de la mémoire C# (GC) : le prochain essai dira si c'est la cause. Réserve : avec le ramassage incrémental de Unity, le compteur n'avance qu'à la fin d'un cycle complet ; une saccade comptée « hors GC » peut donc venir d'une tranche de ramassage. Il faudra confirmer au profileur.
 
 **Corrigé en V2.66 :**
 - Libellés de l'aide qui se chevauchaient.

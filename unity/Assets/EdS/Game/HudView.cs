@@ -1068,7 +1068,9 @@ namespace EdS.Game
         {
             UiBox box = _compassShown ? _layout[HudPart.WorldState] : _layout[HudPart.Compass];
             if (box.W <= 0f) return;
-            (float size, bool wrap) = TextFit.Fit(_clock.Value, box.W, _clockSize, _clockSize * 0.75f, _clockSize * 0.75f);
+            // Relecture : sur téléphone la ligne ne fait que 22 de haut, deux lignes en sortiraient ; le texte y rétrécit sur une seule ligne.
+            bool twoLines = box.H >= 1.6f * _clockSize;
+            (float size, bool wrap) = TextFit.Fit(_clock.Value, box.W, _clockSize, twoLines ? _clockSize * 0.75f : TextFit.Smallest, _clockSize * 0.75f);
             _clock.Size = size;
             _clock.Wraps = wrap;
         }

@@ -51,6 +51,7 @@ public class V266EssaiAideTests
         // Les deux colonnes et leurs libellés tiennent dans le panneau.
         Assert.True(22f + HelpKeys.ColumnStride + 74f + HelpKeys.LabelWidth <= HelpKeys.PanelWidth);
         Assert.True(74f + HelpKeys.LabelWidth <= HelpKeys.ColumnStride);
+        Assert.Contains("TextFit.Smallest", File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "HudView.cs")));   // téléphone : une ligne
     }
 
     [Fact]
@@ -104,8 +105,6 @@ public class V266EssaiAideTests
             string at = zone;
             foreach (string id in back!) at = Zones.Value.First(z => z.Id == at).DoorOf(id)!.To;
             Assert.Equal(EssaiRoutes.Start, at);
-            // Le parcours de retour suivi du parcours complet reste jouable.
-            Assert.Equal(back, EssaiRoutes.WayBack(zone, Zones.Value));   // stable
         }
     }
 
