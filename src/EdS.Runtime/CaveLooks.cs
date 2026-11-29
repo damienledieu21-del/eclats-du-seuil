@@ -133,7 +133,7 @@ namespace EdS.Runtime
         /// <summary>
         /// Lumière ambiante d'un dessous (couleur linéaire, 0 à 1) : pénombre froide, plus sombre qu'une pièce. V2.60 (essai automatique du
         /// 29 novembre 2026 : égouts, galeries et grottes presque noirs à l'écran, même 45 s après l'arrivée ; essai de Damien du 9 novembre :
-        /// « le jeu est trop sombre ») : trois fois plus claire qu'avant (0,055 ; 0,065 ; 0,08), toujours sous celle d'une pièce.
+        /// « le jeu est trop sombre ») : près de trois fois plus claire qu'avant (0,055 ; 0,065 ; 0,08), toujours sous celle d'une pièce.
         /// </summary>
         public static readonly (double R, double G, double B) Ambient = (0.15, 0.16, 0.19);
 
