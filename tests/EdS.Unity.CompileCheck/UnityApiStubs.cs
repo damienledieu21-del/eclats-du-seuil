@@ -152,6 +152,8 @@ namespace UnityEngine
     public static class GUIUtility { public static int keyboardControl { get; set; } }
     public static class Screen { public static int width => 0; public static int height => 0; public static Rect safeArea => default; public static int sleepTimeout { get; set; } public static bool autorotateToPortrait { get; set; } public static bool autorotateToPortraitUpsideDown { get; set; } public static bool autorotateToLandscapeLeft { get; set; } public static bool autorotateToLandscapeRight { get; set; } public static ScreenOrientation orientation { get; set; } }
     public static class SystemInfo { public static int graphicsMemorySize => 0; public static int systemMemorySize => 0; public static string graphicsDeviceName => ""; public static string processorType => ""; }
+    // V2.65 : Unity 6 a toujours cet ancien enum (obsolète) ; sans lui ici, l'ambiguïté avec EdS.Runtime.QualityLevel passait la CI.
+    public enum QualityLevel { Fastest = 0, Fast = 1, Simple = 2, Good = 3, Beautiful = 4, Fantastic = 5 }
     public static class QualitySettings { public static UnityEngine.Rendering.RenderPipelineAsset renderPipeline { get; set; } public static ShadowQuality shadows { get; set; } public static int antiAliasing { get; set; } public static int globalTextureMipmapLimit { get; set; } public static string[] names => null; public static int GetQualityLevel() => 0; public static void SetQualityLevel(int index, bool applyExpensiveChanges) { } }
 }
 namespace UnityEngine.Playables
