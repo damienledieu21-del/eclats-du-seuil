@@ -1451,15 +1451,26 @@ namespace EdS.Game.Editor
         /// <summary>Texture de couleur avec la transparence d'une autre (même taille), écrite en PNG ; la couleur seule sinon.</summary>
         private static Texture2D WithAlpha(string colorPath, string alphaPath, string target, List<string> notes)
         {
+            // V2.62 : déjà réunie d'après ces deux textures : rien à relire (chaque lecture les rend lisibles puis non lisibles : réimports).
+            if (EdsTextureFreshness.UpToDate(target, colorPath, alphaPath))
+            {
+                Unreadable(colorPath);
+                Unreadable(alphaPath);
+                return Texture2DAt(target);
+            }
             Readable(colorPath);
             Readable(alphaPath);
             Texture2D color = Texture2DAt(colorPath), alpha = Texture2DAt(alphaPath);
             if (color == null || alpha == null || color.width != alpha.width || color.height != alpha.height)
             {
                 notes.Add("Transparence non réunie pour " + Path.GetFileName(colorPath) + " (tailles différentes).");
-                return color;
+                Unreadable(colorPath);   // V2.62 : la couleur sert seule en jeu, sans copie lisible en mémoire
+                Unreadable(alphaPath);
+                return Texture2DAt(colorPath);
             }
             Color32[] rgb = color.GetPixels32(), a = alpha.GetPixels32();
+            Unreadable(colorPath);   // V2.62 : pixels lus, plus de copie gardée en mémoire
+            Unreadable(alphaPath);
             for (int i = 0; i < rgb.Length; i++) rgb[i].a = a[i].r;
             var merged = new Texture2D(color.width, color.height, TextureFormat.RGBA32, true);
             merged.SetPixels32(rgb);
@@ -1481,6 +1492,20 @@ namespace EdS.Game.Editor
             if (AssetImporter.GetAtPath(path) is TextureImporter importer && !importer.isReadable)
             {
                 importer.isReadable = true;
+                importer.SaveAndReimport();
+            }
+        }
+
+        /// <summary>
+        /// V2.62 (essai automatique du 29 novembre 2026 : Unity réserve 2,5 Go sur un PC de 4 Go) : une texture lisible garde une copie de
+        /// ses pixels en mémoire vive, en plus de celle de la carte graphique. Une fois ses pixels lus par la préparation, elle redevient non
+        /// lisible : le jeu ne lit jamais les pixels de ces textures.
+        /// </summary>
+        private static void Unreadable(string path)
+        {
+            if (path != null && AssetImporter.GetAtPath(path) is TextureImporter importer && importer.isReadable)
+            {
+                importer.isReadable = false;
                 importer.SaveAndReimport();
             }
         }
