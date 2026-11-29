@@ -160,7 +160,7 @@ namespace EdS.Game
             // Sous-lot V2.24 : relief affiché d'après la carte de la zone (plat dans une pièce ou sans carte) ; le moteur reste plat.
             StyleWorld.UseRelief(map);   // revue Codex de la PR #144 : plat sans terrain peint
             _treeMap = map;   // V2.25.4 : lieux de la zone, pour l'essence des arbres de l'atelier
-            _fill = ArenaView.MakeMaterial(new Color(0.85f, 0.16f, 0.1f));   // annonce sans le shader « EdS/Annonce »
+            _fill = Own(ArenaView.MakeMaterial(new Color(0.85f, 0.16f, 0.1f)));   // annonce sans le shader « EdS/Annonce » (V2.60 : rendu à la destruction)
             // Essai réaliste : l'eau de la rivière (vagues qui glissent) si le catalogue est là, sinon le bleu simple.
             _water = StyleWorld.Water() ?? ArenaView.MakeMaterial(new Color(0.18f, 0.36f, 0.62f));
             _ice = IceOf(_water);   // V2.44.3 : la bande du lac gelé (seule eau qui gèle)
@@ -556,8 +556,8 @@ namespace EdS.Game
                 // Ailes du moulin, sur la face sud (essai réaliste : en planches).
                 Material wood = Built(StyleSurface.Wood, new Color(0.5f, 0.38f, 0.25f), out float sailTile);
                 Vector3 hub = new Vector3(c.x, 4.5f, c.z - half - 0.3f);
-                GameObject a = Block(id + " (aile 1)", hub, new Vector3(7f, 0.4f, 0.1f), Tiled(wood, 7f / sailTile, 0.4f / sailTile));
-                GameObject b = Block(id + " (aile 2)", hub, new Vector3(0.4f, 7f, 0.1f), Tiled(wood, 0.4f / sailTile, 7f / sailTile));
+                GameObject a = Block(id + " (aile 1)", hub, new Vector3(7f, 0.4f, 0.1f), Own(Tiled(wood, 7f / sailTile, 0.4f / sailTile)));
+                GameObject b = Block(id + " (aile 2)", hub, new Vector3(0.4f, 7f, 0.1f), Own(Tiled(wood, 0.4f / sailTile, 7f / sailTile)));
                 a.transform.rotation = Quaternion.Euler(0f, 0f, 20f);
                 b.transform.rotation = Quaternion.Euler(0f, 0f, 20f);
                 AddOccluder(a.transform, false, hub - new Vector3(3.5f, 3.5f, 0.2f), hub + new Vector3(3.5f, 3.5f, 0.2f));
@@ -1874,6 +1874,18 @@ namespace EdS.Game
         private static Material Built(StyleSurface kind, Color color, out float tile) =>
             StyleWorld.Surface(kind, out tile) ?? Plain(color);   // relecture des Vallons agrandis : couleur simple partagée
 
+        /// <summary>
+        /// V2.60 (essai automatique du 29 novembre 2026 : mémoire réservée qui monte d'environ 15 Mo à chaque porte) : matériaux copiés pour
+        /// ce seul décor (annonces au sol, ailes du moulin), rendus à sa destruction ; avant, une copie restait à chaque zone reconstruite.
+        /// </summary>
+        private readonly List<Material> _ownMaterials = new List<Material>();
+
+        private Material Own(Material material)
+        {
+            if (material != null) _ownMaterials.Add(material);
+            return material;
+        }
+
         /// <summary>Copie d'un matériau texturé répétée (u, v) fois sur un bloc simple (les ailes du moulin, tournées).</summary>
         private static Material Tiled(Material material, float u, float v)
         {
@@ -2266,6 +2278,8 @@ namespace EdS.Game
             _reflections = null;
             ReleaseEnvers();   // V2.51b : variantes sombres des matériaux, lumière de l'Envers
             if (_ice != null && _ice != _water) Object.Destroy(_ice);   // V2.44.3 (revue Codex de la PR #232) : copie de l'eau qui gèle
+            foreach (Material m in _ownMaterials) if (m != null) Object.Destroy(m);   // V2.60 : annonces au sol, ailes du moulin
+            _ownMaterials.Clear();
             Object.Destroy(_root);
         }
 

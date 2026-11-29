@@ -280,8 +280,38 @@ namespace EdS.Game
         {
             if (Cave == cave) return;
             Cave = cave;
+            if (!cave && _caveLamp != null) _caveLamp.enabled = false;   // V2.60 : la lanterne s'éteint en sortant
             if (Indoors != cave) SetIndoors(cave);
             else Refresh();
+        }
+
+        /// <summary>V2.60 : lanterne qui suit le personnage dans un dessous (créée au premier dessous, éteinte dehors).</summary>
+        private static Light _caveLamp;
+
+        /// <summary>
+        /// V2.60 (essai automatique du 29 novembre 2026 : dessous presque noirs) : dans un dessous, place la lanterne au-dessus de
+        /// <paramref name="hero"/> (chaque image) ; ailleurs, ou sans personnage, elle est éteinte. Affichage seulement.
+        /// </summary>
+        public static void FollowCaveLamp(Transform hero)
+        {
+            bool on = Cave && !Memory && hero != null;
+            if (!on)
+            {
+                if (_caveLamp != null) _caveLamp.enabled = false;
+                return;
+            }
+            if (_caveLamp == null)
+            {
+                var go = new GameObject("Lanterne du dessous");
+                _caveLamp = go.AddComponent<Light>();
+                _caveLamp.type = LightType.Point;
+                _caveLamp.color = new Color((float)CaveLooks.LampColor.R, (float)CaveLooks.LampColor.G, (float)CaveLooks.LampColor.B);
+                _caveLamp.intensity = (float)CaveLooks.LampIntensity;
+                _caveLamp.range = (float)CaveLooks.LampRange;
+                _caveLamp.shadows = LightShadows.None;   // une lumière qui bouge sans ombre : peu coûteuse, même sur un PC modeste
+            }
+            _caveLamp.enabled = true;
+            _caveLamp.transform.position = hero.position + Vector3.up * (float)CaveLooks.LampHeight;
         }
 
         /// <summary>Entre dans une pièce ou en sort (voir <see cref="Indoors"/>).</summary>

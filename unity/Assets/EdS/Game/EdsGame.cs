@@ -1259,6 +1259,7 @@ namespace EdS.Game
                 _lightKey = lightKey;
                 StyleWorld.SetDayLight(_adventure != null ? _adventure.Light() : (DayLight?)null);
             }
+            StyleWorld.FollowCaveLamp(_adventure != null ? _arena?.Player : null);   // V2.60 : lanterne du personnage dans un dessous
             if (Overlay) return;   // V2.54 : sous le logo, aucune commande ne lit le clavier, la souris ni le doigt, et le jeu n'avance pas
             if (Input.GetKeyDown(KeyCode.F8) && _touch.ToggleForced()) Say(_touch.Active ? "Commandes tactiles affichées (F8 : cacher)." : "Commandes tactiles cachées.");
             UpdateHudLayout();
