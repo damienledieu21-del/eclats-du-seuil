@@ -276,12 +276,15 @@ namespace UnityEditor
     public static class EditorGUILayout { public static UnityEngine.Vector2 BeginScrollView(UnityEngine.Vector2 scroll) => scroll; public static void EndScrollView() { } }
     public static class EditorStyles { public static UnityEngine.GUIStyle boldLabel => null; public static UnityEngine.GUIStyle miniLabel => null; public static UnityEngine.GUIStyle wordWrappedLabel => null; public static UnityEngine.GUIStyle wordWrappedMiniLabel => null; }
     public enum BuildTarget { iOS = 9, Android = 13, StandaloneWindows64 = 19 }
-    public static class EditorUserBuildSettings { public static BuildTarget activeBuildTarget => BuildTarget.StandaloneWindows64; }
+    public static class EditorUserBuildSettings { public static BuildTarget activeBuildTarget => BuildTarget.StandaloneWindows64; public static bool SwitchActiveBuildTarget(BuildTargetGroup group, BuildTarget target) => false; }
     public static class SessionState { public static bool GetBool(string key, bool defaultValue) => defaultValue; public static void SetBool(string key, bool value) { } public static string GetString(string key, string defaultValue) => defaultValue; public static void SetString(string key, string value) { } }
     public static class EditorApplication { public delegate void CallbackFunction(); public static CallbackFunction delayCall; public static CallbackFunction update; public static bool isPlayingOrWillChangePlaymode => false; public static bool isPlaying { get; set; } public static double timeSinceStartup => 0; public static event System.Action<PlayModeStateChange> playModeStateChanged { add { } remove { } } }
     public enum PlayModeStateChange { EnteredEditMode, ExitingEditMode, EnteredPlayMode, ExitingPlayMode }
     public sealed class SceneAsset : UnityEngine.Object { }
-    public static class BuildPipeline { public static bool isBuildingPlayer => false; }
+    public static class BuildPipeline { public static bool isBuildingPlayer => false; public static UnityEditor.Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions options) => null; }
+    // Sous-lot V2.64 : construction du jeu pour le PC.
+    [System.Flags] public enum BuildOptions { None = 0 }
+    public struct BuildPlayerOptions { public string[] scenes; public string locationPathName; public BuildTarget target; public BuildTargetGroup targetGroup; public BuildOptions options; }
     public sealed class EditorBuildSettingsScene { public EditorBuildSettingsScene(string path, bool enabled) { } public string path => ""; public bool enabled => false; }
     public static class EditorBuildSettings { public static EditorBuildSettingsScene[] scenes { get; set; } }
     public class AssetImporter : UnityEngine.Object { public struct SourceAssetIdentifier { public SourceAssetIdentifier(UnityEngine.Object asset) { } } public static AssetImporter GetAtPath(string p) => null; public void SaveAndReimport() { } public void AddRemap(SourceAssetIdentifier identifier, UnityEngine.Object externalObject) { } public bool RemoveRemap(SourceAssetIdentifier identifier) => false; public System.Collections.Generic.Dictionary<SourceAssetIdentifier, UnityEngine.Object> GetExternalObjectMap() => null; }
@@ -302,7 +305,7 @@ namespace UnityEditor
     public struct AudioImporterSampleSettings { public UnityEngine.AudioClipLoadType loadType; public AudioCompressionFormat compressionFormat; public float quality; }
     public sealed class AudioImporter : AssetImporter { public AudioImporterSampleSettings defaultSampleSettings { get; set; } public bool forceToMono { get; set; } public bool ContainsSampleSettingsOverride(string platform) => false; public bool ClearSampleSettingOverride(string platform) => false; }
     public static class PrefabUtility { public static UnityEngine.Object InstantiatePrefab(UnityEngine.Object o) => null; public static UnityEngine.GameObject SaveAsPrefabAsset(UnityEngine.GameObject instance, string path) => null; public static T GetCorrespondingObjectFromSource<T>(T componentOrGameObject) where T : UnityEngine.Object => null; }
-    public static class EditorUtility { public static bool scriptCompilationFailed => false; public static bool DisplayDialog(string title, string message, string ok) => false; public static bool DisplayDialog(string title, string message, string ok, string cancel) => false; public static void OpenWithDefaultApp(string path) { } public static void SetDirty(UnityEngine.Object o) { } public static void DisplayProgressBar(string title, string info, float progress) { } public static void ClearProgressBar() { } public static void UnloadUnusedAssetsImmediate() { } }
+    public static class EditorUtility { public static bool scriptCompilationFailed => false; public static bool DisplayDialog(string title, string message, string ok) => false; public static bool DisplayDialog(string title, string message, string ok, string cancel) => false; public static void OpenWithDefaultApp(string path) { } public static void RevealInFinder(string path) { } public static void SetDirty(UnityEngine.Object o) { } public static void DisplayProgressBar(string title, string info, float progress) { } public static void ClearProgressBar() { } public static void UnloadUnusedAssetsImmediate() { } }
     public static class AssetDatabase { public static string GetAssetPath(UnityEngine.Object o) => ""; public static void AddObjectToAsset(UnityEngine.Object o, UnityEngine.Object asset) { } public static bool TryGetGUIDAndLocalFileIdentifier(UnityEngine.Object o, out string guid, out long localId) { guid = ""; localId = 0; return false; } public static string[] FindAssets(string filter, string[] folders) => null; public static string GUIDToAssetPath(string guid) => ""; public static bool IsValidFolder(string p) => false; public static string CreateFolder(string a, string b) => ""; public static void CreateAsset(UnityEngine.Object o, string p) { } public static void SaveAssets() { } public static void Refresh() { } public static bool DeleteAsset(string p) => false; public static T LoadAssetAtPath<T>(string p) where T : UnityEngine.Object => default; public static UnityEngine.Object[] LoadAllAssetsAtPath(string p) => null; public static void ImportAsset(string p) { } public static void ImportAsset(string p, ImportAssetOptions options) { } public static void ImportPackage(string packagePath, bool interactive) { } public static void StartAssetEditing() { } public static void StopAssetEditing() { } }
 }
 namespace UnityEditor.PackageManager
@@ -329,7 +332,9 @@ namespace UnityEngine.SceneManagement
 }
 namespace UnityEditor.Build.Reporting
 {
-    public sealed class BuildReport { }
+    public sealed class BuildReport { public BuildSummary summary => default; }
+    public enum BuildResult { Unknown = 0, Succeeded = 1, Failed = 2, Cancelled = 3 }
+    public struct BuildSummary { public BuildResult result; public ulong totalSize; public int totalErrors; }
 }
 namespace UnityEditor.Build
 {

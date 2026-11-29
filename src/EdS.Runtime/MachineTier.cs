@@ -70,6 +70,13 @@ namespace EdS.Runtime
         public const int QuarterRam = 4096;
 
         /// <summary>
+        /// Sous-lot V2.64 : l'éditeur est-il réglé pour le téléphone (Android, iOS) sur un PC modeste ? Les textures sont alors importées dans
+        /// les formats du téléphone, que la carte graphique d'un PC ne lit pas : Unity les décompresse en mémoire (jusqu'à huit fois plus
+        /// lourdes), de quoi saturer 4 Go. Une mémoire inconnue (0 ou moins) ne déclenche rien.
+        /// </summary>
+        public static bool PhoneTargetOnModestPc(bool phoneTarget, int ramMb) => phoneTarget && ramMb > 0 && ramMb < ModestRam;
+
+        /// <summary>
         /// Classe de la machine. Une mémoire inconnue (0 ou moins, ce que Unity rend parfois) ne compte pas : une machine dont les deux
         /// mémoires sont inconnues est classée <see cref="DeviceTier.Full"/> (comme avant ce sous-lot).
         /// </summary>
