@@ -49,7 +49,9 @@ namespace EdS.Game.Editor
                 "Le projet va être réglé pour Windows. Unity réimporte alors les textures (plusieurs minutes, une seule fois) ; "
                 + "ensuite le jeu prend moins de mémoire dans l'éditeur.\n\nPour reconstruire pour le téléphone plus tard, choisis Android "
                 + "dans « File → Build Profiles ».", "Régler pour ce PC", "Annuler")) return;
-            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+            if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+                EditorUtility.DisplayDialog("Éclats du Seuil", "Unity n'a pas pu passer le projet sur Windows. Vérifie dans Unity Hub que le module "
+                    + "« Windows Build Support » est installé pour cette version, puis recommence.", "OK");
         }
 
         [MenuItem("Éclats du Seuil/Construire le jeu pour ce PC")]

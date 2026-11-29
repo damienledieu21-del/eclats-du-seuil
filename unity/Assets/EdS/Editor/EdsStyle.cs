@@ -246,7 +246,7 @@ namespace EdS.Game.Editor
             catalog.Gather = Sound(sounds, storeSounds, StyleSound.Gather);
             catalog.Craft = Sound(sounds, storeSounds, StyleSound.Craft);
             // Essai réaliste 7 : variantes des bruitages, musiques (dossier « Music ») et ambiances (dossier « Ambience »), importées pour
-            // le téléphone et le PC modeste (V2.64 : musiques et ambiances lues en continu depuis le disque, bruitages décompressés, en mono).
+            // le téléphone et le PC modeste (V2.64 : sons placés dans le monde en mono).
             // Relecture de l'essai 7 : un seul passage d'import pour tous les sons (pas un par fichier).
             AssetDatabase.StartAssetEditing();
             try
@@ -1848,8 +1848,8 @@ namespace EdS.Game.Editor
 
         /// <summary>
         /// Essai réaliste 7 : réglage d'import d'un son pour le téléphone. Sous-lot V2.64 : la règle est dans <see cref="StyleRules.SoundImportOf"/>
-        /// (musiques et ambiances lues en continu depuis le disque, longs enregistrements compressés en mémoire, bruitages décompressés ;
-        /// sons placés dans le monde en mono). À appeler entre <c>StartAssetEditing</c> et <c>StopAssetEditing</c>.
+        /// (musiques lues en continu depuis le disque, ambiances et longs enregistrements compressés en mémoire, bruitages décompressés ;
+        /// tout sauf musiques et nappes d'ambiance en mono). À appeler entre <c>StartAssetEditing</c> et <c>StopAssetEditing</c>.
         /// </summary>
         private static void AudioImport(string path)
         {

@@ -3,29 +3,37 @@ using EdS.Runtime;
 namespace EdS.Data.Tests;
 
 /// <summary>
-/// Sous-lot V2.64 (accord de Damien du 29 novembre 2026 : tout ce qui optimise le jeu sur son PC à 4 Go) : musiques et ambiances lues en
-/// continu depuis le disque, sons placés dans le monde en mono, avertissement quand l'éditeur est réglé pour le téléphone sur un PC modeste.
+/// Sous-lot V2.64 (accord de Damien du 29 novembre 2026 : tout ce qui optimise le jeu sur son PC à 4 Go) : sons placés dans le monde en mono, avertissement quand l'éditeur est réglé pour le téléphone sur un PC modeste.
 /// </summary>
 public class V264Pc4GoTests
 {
-    [Theory]
-    [InlineData("Assets/Style/Music/eds_musique_woodland_fantasy.mp3")]
-    [InlineData("Assets/Style/Ambience/pluie.ogg")]
-    [InlineData("Assets/Style/Ambiances/riviere.wav")]
-    public void Musiques_et_ambiances_lues_depuis_le_disque_en_stereo(string path)
+    [Fact]
+    public void Musique_lue_depuis_le_disque_en_stereo()
     {
-        SoundImport import = StyleRules.SoundImportOf(path);
+        SoundImport import = StyleRules.SoundImportOf("Assets/Style/Music/eds_musique_woodland_fantasy.mp3");
         Assert.Equal(SoundLoad.Streamed, import.Load);
         Assert.False(import.Mono);
         Assert.Equal(0.5f, import.Quality);
     }
 
+    [Theory]
+    [InlineData("Assets/Style/Ambience/pluie.ogg")]
+    [InlineData("Assets/Style/Ambiances/riviere.wav")]
+    public void Nappe_d_ambiance_compressee_en_memoire_en_stereo(string path)
+    {
+        SoundImport import = StyleRules.SoundImportOf(path);
+        Assert.Equal(SoundLoad.Compressed, import.Load);   // pas en continu : départ décalé fiable
+        Assert.False(import.Mono);
+    }
+
     [Fact]
-    public void Ambiance_du_monde_reconnue_a_son_nom_lue_depuis_le_disque()
+    public void Ambiance_placee_dans_le_monde_compressee_et_mono()
     {
         string world = "Assets/Style/Sounds/Monde/fs836064_pluie.ogg";
         Assert.NotNull(StyleRules.AmbienceOf(world));
-        Assert.Equal(SoundLoad.Streamed, StyleRules.SoundImportOf(world).Load);
+        SoundImport import = StyleRules.SoundImportOf(world);
+        Assert.Equal(SoundLoad.Compressed, import.Load);
+        Assert.True(import.Mono);
     }
 
     [Fact]
