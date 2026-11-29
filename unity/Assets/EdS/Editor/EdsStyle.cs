@@ -246,7 +246,7 @@ namespace EdS.Game.Editor
             catalog.Gather = Sound(sounds, storeSounds, StyleSound.Gather);
             catalog.Craft = Sound(sounds, storeSounds, StyleSound.Craft);
             // Essai réaliste 7 : variantes des bruitages, musiques (dossier « Music ») et ambiances (dossier « Ambience »), importées pour
-            // le téléphone (musique lue en continu depuis le disque, ambiances compressées en mémoire, bruitages décompressés).
+            // le téléphone et le PC modeste (V2.64 : sons placés dans le monde en mono).
             // Relecture de l'essai 7 : un seul passage d'import pour tous les sons (pas un par fichier).
             AssetDatabase.StartAssetEditing();
             try
@@ -1877,26 +1877,27 @@ namespace EdS.Game.Editor
         private static Texture2D Texture2DAt(string path) => path != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(path) : null;
 
         /// <summary>
-        /// Essai réaliste 7 : réglage d'import d'un son pour le téléphone. Une musique est lue en continu depuis le disque (quelques Mo de
-        /// moins en mémoire), une ambiance reste compressée en mémoire, un bruitage court est décompressé au chargement (aucun retard).
-        /// À appeler entre <c>StartAssetEditing</c> et <c>StopAssetEditing</c>.
+        /// Essai réaliste 7 : réglage d'import d'un son pour le téléphone. Sous-lot V2.64 : la règle est dans <see cref="StyleRules.SoundImportOf"/>
+        /// (musiques lues en continu depuis le disque, ambiances et longs enregistrements compressés en mémoire, bruitages décompressés ;
+        /// tout sauf musiques et nappes d'ambiance en mono). À appeler entre <c>StartAssetEditing</c> et <c>StopAssetEditing</c>.
         /// </summary>
         private static void AudioImport(string path)
         {
             if (!(AssetImporter.GetAtPath(path) is AudioImporter importer)) return;
+            SoundImport wanted = StyleRules.SoundImportOf(path);
+            AudioClipLoadType load = wanted.Load == SoundLoad.Streamed ? AudioClipLoadType.Streaming
+                : wanted.Load == SoundLoad.Compressed ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
-            // Relecture de l'essai 7 : d'après le dossier (un fichier de « Music » au nom non reconnu reste lu en continu, pas décompressé).
-            // Sous-lot V2.9 : un long enregistrement (ronronnement, hurlements, brame, cloches, bourdonnement) reste compressé en mémoire.
-            AudioClipLoadType load = StyleRules.InMusicFolder(path) ? AudioClipLoadType.Streaming
-                : StyleRules.InAmbienceFolder(path) || StyleRules.IsLongRecording(path) ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
             // Un réglage propre au téléphone (Android) masquerait celui-ci : il est retiré.
             bool android = importer.ContainsSampleSettingsOverride("Android");
             if (android) importer.ClearSampleSettingOverride("Android");
-            if (!android && settings.loadType == load && settings.compressionFormat == AudioCompressionFormat.Vorbis) return;
+            if (!android && settings.loadType == load && settings.compressionFormat == AudioCompressionFormat.Vorbis
+                && settings.quality == wanted.Quality && importer.forceToMono == wanted.Mono) return;
             settings.loadType = load;
             settings.compressionFormat = AudioCompressionFormat.Vorbis;
-            settings.quality = load == AudioClipLoadType.DecompressOnLoad ? 0.7f : 0.5f;
+            settings.quality = wanted.Quality;
             importer.defaultSampleSettings = settings;
+            importer.forceToMono = wanted.Mono;
             importer.SaveAndReimport();
         }
 
