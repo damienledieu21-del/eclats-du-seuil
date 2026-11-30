@@ -171,6 +171,8 @@
       "text.ui.drunk": "{0} : +{1} PV",
       "text.ui.nothing_to_say": "{0} n'a rien à te dire pour l'instant.",
       "text.ui.nothing_here": "Personne à qui parler, rien à récolter ici.",
+      "text.ui.talk.closer": "Approche-toi encore de {0} pour lui parler.",
+      "text.ui.talk.closer_hint": "F : approche-toi de {0} pour lui parler",
       "text.ui.no_room": "Ton inventaire est trop plein, ou il te manque ce qu'il faut.",
       "text.ui.too_far": "Trop loin.",
       "text.ui.no_potion": "Aucun objet de soin emporté.",

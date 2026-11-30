@@ -283,12 +283,17 @@ public class V196OuvertureTests
         // Il se réveille sur la place du village ; il marche jusqu'à Odile (contournement : le pilote ouvre la partie près d'elle, la marche
         // elle-même est vérifiée par Walk dans le tutoriel des gestes).
         WorldSession w = Open(Odile, Fresh(book, new ItemStack("item.potion_de_soin", 2)));
+        // Essai du 1er décembre 2026 : l'étape attend qu'on parle à Odile (F la préfère alors à la porte du moulin), et à elle seule.
+        Assert.True(w.Narrative!.AwaitsTalk("npc.odile"));
+        Assert.False(w.Narrative.AwaitsTalk("npc.maelle"));
+        Assert.False(w.Narrative.AwaitsTalk("npc.inconnu"));
         Say(w, "npc.odile", "reveil");
         Choose(w, 0, "reveil_eclat");
         // La porte : une réponse de couleur, qui ne bloque rien (indice : les voix derrière la vieille porte).
         Assert.Contains("FactLearned fact.ch1.reveil.porte", Choose(w, 1, "reveil_porte"));
         Choose(w, 0);
         Assert.Contains($"StepCompleted {Opening}/odile", Ticks(w));
+        Assert.False(w.Narrative!.AwaitsTalk("npc.odile"));   // l'étape « parle à Odile » est faite
         Say(w, "npc.odile", "reveil_en_cours");
         // Les gestes : frapper, se garder, parer, boire (contournement : annoncés à l'histoire ; le test suivant les fait faire au moteur).
         foreach ((string action, string step) in new[] { ("strike", "frapper"), ("guard", "garder"), ("parry", "parer"), ("drink", "boire") })

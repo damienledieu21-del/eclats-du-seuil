@@ -870,6 +870,17 @@ namespace EdS.Runtime
             ? HereNpcs.Where(n => Within(p, World.NpcPosition(n), Narrative.TalkRange)).OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
 
         /// <summary>
+        /// Essai du 1er décembre 2026 (tutoriel : F passait la porte du moulin au lieu de parler à Odile, à 5 m) : PNJ qu'une quête attend
+        /// (« parle à… »), proche (moins de <see cref="QuestTalkNear"/>) mais hors de portée de parole ; null sinon.
+        /// </summary>
+        public Npc? QuestNpcNearby => Me is GroundVector p && World.Narrative is { } story
+            ? HereNpcs.Where(n => story.AwaitsTalk(n.Id) && Within(p, World.NpcPosition(n), QuestTalkNear) && !Within(p, World.NpcPosition(n), Narrative.TalkRange))
+                .OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
+
+        /// <summary>Distance (m) sous laquelle un PNJ attendu par une quête prend la touche F avant une porte (essai du 1er décembre 2026).</summary>
+        public static readonly Fixed QuestTalkNear = Fixed.FromInt(8);
+
+        /// <summary>
         /// Sous-lot V1.6 : PNJ de la zone en cours (ceux de l'histoire dehors, ceux de la pièce dans un intérieur). Sous-lot V2.3.1 : ceux qui
         /// s'y tiennent à cette heure (un PNJ qui change de lieu n'est que dans la zone de son créneau en cours).
         /// </summary>
@@ -959,6 +970,13 @@ namespace EdS.Runtime
                 if (shop == TradeRefusal.None) return OpenShop(counter.Id);
                 if (shop == TradeRefusal.Closed && ClosedText(counter.Id) is string closed) Say("text.v214.shop.closed", closed);
                 else Refused(shop);
+                return false;
+            }
+            // Essai du 1er décembre 2026 : une quête attend qu'on parle à un PNJ tout proche : F le dit au lieu de passer une porte ou de dire
+            // « personne ici ».
+            if (QuestNpcNearby is Npc wanted)
+            {
+                Say("text.ui.talk.closer", Text(wanted.Name));
                 return false;
             }
             if (DoorInReach != null) return UseDoor();
@@ -1058,11 +1076,11 @@ namespace EdS.Runtime
         /// Relecture indépendante de la PR #226 : l'indication à l'écran devant la porte à portée : « porte fermée » pour la porte d'un lieu pas
         /// encore reconstruit, « passer la porte » sinon (null : pas de porte à portée).
         /// </summary>
-        public string? DoorHint => DoorInReach is Door door
-            ? string.Format(Text(World.DoorAwaitsRebuild(door.Id) ? "text.ui.rebuild.door_closed_hint"
+        public string? DoorHint => DoorInReach is not Door door ? null
+            : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), Text(wanted.Name))   // essai du 1er décembre 2026
+            : string.Format(Text(World.DoorAwaitsRebuild(door.Id) ? "text.ui.rebuild.door_closed_hint"
                 : World.DoorAwaitsHome(door.Id) ? "text.ui.home.door_closed_hint" : WaterHintKey(World.DoorWaterPass(door.Id))), door.Name,
-                Seconds(door.Water?.DiveMs ?? 0), Seconds(World.BreathMs))
-            : null;
+                Seconds(door.Water?.DiveMs ?? 0), Seconds(World.BreathMs));
 
         /// <summary>V2.50.1 : clé de l'indication devant une porte, selon son eau (à sec : « passer la porte »).</summary>
         private static string WaterHintKey(WaterPass pass) => pass switch
