@@ -42,6 +42,7 @@ namespace EdS.Game.Editor
         private static readonly List<double> _frames = new List<double>();
         // V2.66 : saccades et ramassages de la mémoire (GC) pendant la mesure.
         private static int _hitches, _hitchesWithGc, _gcAtFrame, _gcAtStart;
+        private static readonly System.Collections.Generic.List<double> _hitchTimes = new System.Collections.Generic.List<double>();   // V2.76 : instants des saccades
         private static int _errors, _stepErrors;
         private static string _folder;
         private static StringBuilder _report;
@@ -250,6 +251,7 @@ namespace EdS.Game.Editor
             if (Time.unscaledDeltaTime > EssaiRoutes.HitchSeconds)
             {
                 _hitches++;
+                _hitchTimes.Add(Time.unscaledTime);
                 if (gc != _gcAtFrame) _hitchesWithGc++;
             }
             _gcAtFrame = gc;
@@ -273,6 +275,7 @@ namespace EdS.Game.Editor
                 _shot = false;
                 _frames.Clear();
                 _hitches = _hitchesWithGc = 0;
+                _hitchTimes.Clear();
                 _gcAtStart = _gcAtFrame = GC.CollectionCount(0);
                 _stepErrors = 0;
                 _phaseStart = now;
@@ -291,6 +294,8 @@ namespace EdS.Game.Editor
                 _report.AppendLine(EssaiRoutes.ReportLine(place, EssaiRoutes.Measure(_frames), _stepErrors, Shot(_index, place)));
                 string hitch = EssaiRoutes.HitchLine(_hitches, _hitchesWithGc, GC.CollectionCount(0) - _gcAtStart);
                 if (hitch != null) _report.AppendLine(hitch);
+                string rhythm = EssaiRoutes.HitchRhythm(_hitchTimes);   // V2.76
+                if (rhythm != null) _report.AppendLine(rhythm);
                 Flush();
                 Status("mesuré : " + place + " · " + Memory());
                 _index++;
