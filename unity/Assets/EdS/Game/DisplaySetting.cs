@@ -19,17 +19,20 @@ namespace EdS.Game
         /// <summary>Au démarrage : reprend le choix gardé (rien si le joueur n'en a pas fait).</summary>
         public static void Restore()
         {
-            if (!PlayerPrefs.HasKey(KeyWidth)) return;
-            Screen.SetResolution(PlayerPrefs.GetInt(KeyWidth, Screen.width), PlayerPrefs.GetInt(KeyHeight, Screen.height), PlayerPrefs.GetInt(KeyFull, 1) != 0);
+            bool full = PlayerPrefs.GetInt(KeyFull, Screen.fullScreen ? 1 : 0) != 0;
+            if (PlayerPrefs.HasKey(KeyWidth)) Screen.SetResolution(PlayerPrefs.GetInt(KeyWidth, Screen.width), PlayerPrefs.GetInt(KeyHeight, Screen.height), full);
+            else if (PlayerPrefs.HasKey(KeyFull)) Screen.fullScreen = full;
         }
 
+        /// <summary>
+        /// Plein écran ou fenêtre. Relecture indépendante de la PR #287 : seul l'état du plein écran est gardé ; Unity applique le changement à
+        /// l'image suivante, la taille lue tout de suite serait encore celle de l'ancien mode (la taille du bureau gardée pour la fenêtre).
+        /// </summary>
         public static void ToggleFullscreen()
         {
             bool full = !Screen.fullScreen;
             Screen.fullScreen = full;
             PlayerPrefs.SetInt(KeyFull, full ? 1 : 0);
-            PlayerPrefs.SetInt(KeyWidth, Screen.width);
-            PlayerPrefs.SetInt(KeyHeight, Screen.height);
             PlayerPrefs.Save();
         }
 
