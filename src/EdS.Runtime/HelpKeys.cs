@@ -48,6 +48,26 @@ namespace EdS.Runtime
             new HelpKey("G", "Allié visé"), new HelpKey("M", "Menu réseau"), new HelpKey("H", "Masquer l'aide"),
         }).ToList();
 
+        /// <summary>Sous-lot V2.66 : largeur du panneau d'aide (deux colonnes ; 400 avant V2.66, les libellés longs débordaient sur la colonne voisine).</summary>
+        public const float PanelWidth = 640f;
+
+        /// <summary>Sous-lot V2.66 : écart entre les deux colonnes du panneau d'aide.</summary>
+        public const float ColumnStride = 306f;
+
+        /// <summary>Sous-lot V2.66 : place d'un libellé, à droite de sa touche.</summary>
+        public const float LabelWidth = 228f;
+
+        /// <summary>Taille normale d'un libellé.</summary>
+        public const float LabelSize = 17f;
+
+        /// <summary>
+        /// Sous-lot V2.66 (essai automatique du 29 novembre 2026 : « Parler, commercer… » écrit par-dessus « Personnage et équipement ») :
+        /// taille et retour à la ligne d'un libellé pour qu'il tienne dans <see cref="LabelWidth"/>, sans déborder sur l'autre colonne.
+        /// Estimation : un caractère fait la moitié de la taille de la police. Sur une ligne à 17, sinon plus petit ; si la ligne
+        /// descendrait sous 14, deux lignes à 13 au plus (la hauteur d'une rangée, 30, tient deux lignes à 13).
+        /// </summary>
+        public static (float Size, bool Wrap) LabelFit(string action) => TextFit.Fit(action, LabelWidth, LabelSize, 14f, 13f);
+
         /// <summary>
         /// Aventure : combat, puis les touches des textes du monde (<paramref name="worldHelp"/>, éléments séparés par « · », la touche
         /// d'abord), la carte, les talents (essai réaliste 6, étape 2), les compétences (sous-lot V1.5), la pause, le réseau et l'aide. Un élément sans action est ignoré.

@@ -132,7 +132,7 @@ namespace EdS.Game
                 var glow = EnversLook.RiftGlow;
                 CaveGlow(door.Id, x, z, new Color((float)glow.R, (float)glow.G, (float)glow.B), (float)EnversLook.RiftGlowIntensity, (float)EnversLook.RiftGlowRange);
                 float ground = Ground(x, z, 0.4f);
-                if (FitSewerModel(CryptModel(EnversLook.Folder, EnversLook.RiftModel), door.Id, x - half, z - 0.5f, x + half, z + 0.5f, height, false, ground)) return;
+                if (FitSewerModel(CryptModel(EnversLook.Folder, EnversLook.RiftModel), door.Id, x - half, z - 0.5f, x + half, z + 0.5f, height, occludes: true, ground)) return;
                 if (_riftMaterial == null)
                 {
                     Shader shader = Shader.Find("EdS/Faille");
@@ -147,6 +147,8 @@ namespace EdS.Game
                 Renderer renderer = blade.GetComponent<Renderer>();
                 renderer.sharedMaterial = _riftMaterial;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // V2.66 (essai automatique du 29 novembre 2026 : la faille bouchait toute la vue devant la porte) : coupée entre la caméra et le héros.
+                AddOccluder(blade.transform, false, new Vector3(x - half, ground, z - 0.5f), new Vector3(x + half, ground + height, z + 0.5f));
             }
         }
 

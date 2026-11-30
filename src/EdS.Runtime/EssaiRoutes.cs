@@ -196,6 +196,56 @@ namespace EdS.Runtime
                 m.Hitches.ToString(CultureInfo.InvariantCulture), errors.ToString(CultureInfo.InvariantCulture), shot);
         }
 
+        /// <summary>
+        /// Sous-lot V2.66 (essai du 29 novembre 2026 arrêté : « le héros doit être dehors ») : portes à passer, dans l'ordre, pour revenir de
+        /// <paramref name="from"/> à <see cref="Start"/> par le plus court chemin (portes dans l'ordre des données : résultat stable) ; vide
+        /// si l'on y est déjà, null si aucun chemin ou zone inconnue. Une porte dont l'arrivée manque n'est jamais prise.
+        /// </summary>
+        public static IReadOnlyList<string>? WayBack(string from, IReadOnlyList<ZoneDefinition> zones)
+        {
+            if (from is null) throw new ArgumentNullException(nameof(from));
+            if (zones is null) throw new ArgumentNullException(nameof(zones));
+            if (from == Start) return Array.Empty<string>();
+            var byId = new Dictionary<string, ZoneDefinition>();
+            foreach (ZoneDefinition z in zones) if (!byId.ContainsKey(z.Id)) byId[z.Id] = z;
+            if (!byId.ContainsKey(from)) return null;
+            var previous = new Dictionary<string, (string Zone, string Door)>();
+            var queue = new Queue<string>();
+            queue.Enqueue(from);
+            previous[from] = (null!, null!);
+            while (queue.Count > 0)
+            {
+                string here = queue.Dequeue();
+                foreach (Door door in byId[here].Doors)
+                {
+                    if (previous.ContainsKey(door.To) || !byId.TryGetValue(door.To, out ZoneDefinition? target) || target.DoorOf(door.ToDoor) is null) continue;
+                    previous[door.To] = (here, door.Id);
+                    if (door.To == Start)
+                    {
+                        var path = new List<string>();
+                        for (string at = Start; at != from; at = previous[at].Zone) path.Add(previous[at].Door);
+                        path.Reverse();
+                        return path;
+                    }
+                    queue.Enqueue(door.To);
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Sous-lot V2.66 (à-coups dehors : une dizaine d'images de plus de 100 ms par mesure) : ligne de diagnostic sous une mesure, pour
+        /// savoir si les saccades viennent du ramassage de la mémoire C# (GC) ; null s'il n'y a ni saccade ni ramassage.
+        /// </summary>
+        public static string? HitchLine(int hitches, int hitchesWithGc, int collections)
+        {
+            if (hitches < 0 || hitchesWithGc < 0 || collections < 0 || hitchesWithGc > hitches)
+                throw new ArgumentOutOfRangeException(nameof(hitchesWithGc), "comptes incohérents");
+            if (hitches == 0 && collections == 0) return null;
+            return "   saccades : " + hitches.ToString(CultureInfo.InvariantCulture) + ", dont " + hitchesWithGc.ToString(CultureInfo.InvariantCulture)
+                + " pendant un ramassage de la mémoire (GC) · ramassages pendant la mesure : " + collections.ToString(CultureInfo.InvariantCulture);
+        }
+
         /// <summary>En-tête des colonnes du rapport.</summary>
         public const string ReportHeader = "lieu\timages/s moy\timages/s 1 % bas\timage médiane ms\tpire image ms\tsaccades >100 ms\terreurs console\tcapture";
     }
