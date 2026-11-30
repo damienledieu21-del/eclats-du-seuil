@@ -48,5 +48,6 @@ public class V274SauvegardesTests
         Assert.Contains("\"vallons.json.bak\"", src, StringComparison.Ordinal);
         Assert.Contains("File.Move(temp, target);", src, StringComparison.Ordinal);
         Assert.DoesNotContain("Directory.GetFiles", src, StringComparison.Ordinal);
+        Assert.DoesNotContain("targetFree", src, StringComparison.Ordinal);   // Codex : une reprise partielle se complète
     }
 }
