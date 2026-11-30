@@ -294,7 +294,8 @@ namespace EdS.Game.Editor
                 _report.AppendLine(EssaiRoutes.ReportLine(place, EssaiRoutes.Measure(_frames), _stepErrors, Shot(_index, place)));
                 string hitch = EssaiRoutes.HitchLine(_hitches, _hitchesWithGc, GC.CollectionCount(0) - _gcAtStart);
                 if (hitch != null) _report.AppendLine(hitch);
-                string rhythm = EssaiRoutes.HitchRhythm(_hitchTimes);   // V2.76
+                string rhythm = null;   // V2.76 : diagnostic seulement, jamais une raison de perdre la mesure
+                try { rhythm = EssaiRoutes.HitchRhythm(_hitchTimes); } catch (ArgumentException) { }
                 if (rhythm != null) _report.AppendLine(rhythm);
                 Flush();
                 Status("mesuré : " + place + " · " + Memory());
