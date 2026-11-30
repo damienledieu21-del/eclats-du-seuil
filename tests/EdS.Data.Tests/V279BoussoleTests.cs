@@ -13,7 +13,7 @@ public class V279BoussoleTests
         string root = Lot93UnityPackageTests.Root;
         string layout = File.ReadAllText(Path.Combine(root, "src", "EdS.Runtime", "HudLayoutV21.cs"));
         string hud = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "HudView.cs"));
-        Assert.Contains("Set(HudPart.Compass, Between(Anchor(680, 234, 440, 52, H.Center, V.Top)", layout, StringComparison.Ordinal);
+        Assert.Contains("Set(HudPart.Compass, Between(Anchor(740, 234, 440, 56, H.Center, V.Top)", layout, StringComparison.Ordinal);
         Assert.Contains("UiV21Art.Track, UiKit.Alpha(Color.white, 0.45f), Image.Type.Sliced);", hud, StringComparison.Ordinal);
     }
 }
