@@ -1415,6 +1415,8 @@ namespace EdS.Game
                     Say(a.World.Definition == null || !a.World.Definition.Sheltered ? "Ton cheval te rejoindra à la prochaine halte."
                         : a.World.Definition.Indoor ? "Pas de cheval à l'intérieur." : "Pas de cheval ici.");
                 else if (rider.CallMount()) Say("Vous sifflez votre cheval…");
+                // V2.78 (essai joué du 30 novembre 2026, point 22 : « Monture (U) : rien ne se passe ») : un refus le dit, au lieu du silence.
+                else Say(!owns ? "Tu n'as pas de monture." : "Arrête-toi pour appeler ton cheval.");
             }
             bool mounted = rider.Mounted;
             if (mounted != _wasMounted) Say(mounted ? "En selle." : "Pied à terre.");

@@ -21,6 +21,8 @@ namespace EdS.Game
         private const float SkillSize = 112f, PassiveSize = 92f, SkillStep = 128f, SkillBarWidth = 760f;
         private const int SkillRows = 7, UpcomingLines = 4;
 
+        private Pager _skillsPager;
+
         /// <summary>Une place de la barre à l'écran.</summary>
         private sealed class SkillCell
         {
@@ -89,6 +91,7 @@ namespace EdS.Game
 
             _skillsLearned = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 880f, 168f, 560f, 20f, 0f, 0.5f, 14f, true);
             for (int i = 0; i < SkillRows; i++) _skillRows.Add(MakeSkillRow(page, 880f, 192f + i * 72f));
+            _skillsPager = new Pager(page, SkillRows, 1330f, 178f, 28f);   // V2.78 : « Apprises · 8 » mais 7 lignes : les suivantes par pages
             _skillsUpcoming = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 880f, 712f, 560f, 20f, 0f, 0.5f, 14f, true);
             for (int i = 0; i < UpcomingLines; i++)
             {
@@ -166,8 +169,8 @@ namespace EdS.Game
                 cell.Key = UiText.Create(plate.rectTransform, "Lettre", UiFace.Bold, 18f, UiKit.Dawn, TextAnchor.MiddleCenter);
                 UiKit.Fill(cell.Key.Rect);
             }
-            cell.Name = UiText.Create(cell.Rect, "Nom", UiFace.Bold, 16f, UiKit.Ink, TextAnchor.UpperCenter);
-            UiKit.Place(cell.Name.Rect, new Vector2(size / 2f, size + 18f), new Vector2(SkillStep - 8f, 44f), new Vector2(0.5f, 0f));
+            cell.Name = UiText.Create(cell.Rect, "Nom", UiFace.Bold, 15f, UiKit.Ink, TextAnchor.UpperCenter);
+            UiKit.Place(cell.Name.Rect, new Vector2(size / 2f, size + 18f), new Vector2(SkillStep - 16f, 44f), new Vector2(0.5f, 0f));   // V2.78 : deux noms voisins ne se touchent plus (« Frappe du rempartHeurt de bouclier »)
             cell.Name.Wrap();
 
             SkillCell c = cell;
@@ -351,17 +354,19 @@ namespace EdS.Game
             }
 
             _skillsLearned.Value = "Apprises · " + book.Learned.Count;
+            _skillsPager.Refresh(book.Learned.Count);
             for (int i = 0; i < _skillRows.Count; i++)
             {
                 SkillRow row = _skillRows[i];
-                bool used = i < book.Learned.Count;
+                int at = _skillsPager.First + i;
+                bool used = at < book.Learned.Count;
                 UiKit.Show(row.Rect, used);
                 if (!used)
                 {
                     row.Skill = null;
                     continue;
                 }
-                SkillCard card = book.Learned[i];
+                SkillCard card = book.Learned[at];
                 row.Skill = card.Id;
                 row.Icon.sprite = SkillIcon(card.Id);
                 row.Name.Value = card.Name;
