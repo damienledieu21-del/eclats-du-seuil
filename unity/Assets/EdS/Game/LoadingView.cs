@@ -25,6 +25,8 @@ namespace EdS.Game
         /// </summary>
         public bool Holding { get; private set; }
 
+        private bool _skipDelta;
+
         /// <summary>V2.69 : montre l'écran, tenu opaque, jusqu'à <see cref="EndHold"/>.</summary>
         public void StartHold(LoadingScreen screen, string text)
         {
@@ -38,6 +40,7 @@ namespace EdS.Game
             if (!Holding) return;
             Holding = false;
             _elapsed = LoadingScreens.HoldSeconds - LoadingScreens.FadeSeconds;
+            _skipDelta = true;   // revue Codex de la PR #283 : le temps de la construction ne compte pas dans le fondu
         }
 
         /// <summary>Montre l'écran <paramref name="screen"/> avec la phrase <paramref name="text"/>, depuis le début.</summary>
@@ -46,6 +49,7 @@ namespace EdS.Game
             _screen = screen;
             _text = text ?? "";
             _elapsed = 0f;
+            _skipDelta = false;
             Release();
             _image = Resources.Load<Texture2D>(LoadingScreens.ResourcePath(screen, DeviceQuality.Tier));
         }
@@ -60,6 +64,11 @@ namespace EdS.Game
         public void Tick(float unscaledDelta)
         {
             if (!Active || Holding) return;
+            if (_skipDelta)
+            {
+                _skipDelta = false;
+                unscaledDelta = 0f;   // l'image qui a construit la zone a duré des secondes : le fondu repart de zéro
+            }
             _elapsed += unscaledDelta;
             if (_elapsed >= LoadingScreens.HoldSeconds)
             {

@@ -434,6 +434,9 @@ namespace EdS.Game
         /// <summary>V2.69 : durée de l'image qui a changé la session (ce qui précède la construction : la logique du voyage ou de la porte).</summary>
         private float _changeFrame;
 
+        /// <summary>Revue Codex de la PR #283 : instant (horloge réelle) du début de l'image d'aventure, pour chronométrer ce qui précède le changement de session.</summary>
+        private float _updateStart;
+
         /// <summary>
         /// V2.69 (essai joué du 30 novembre 2026, point 3 : « 35 à 85 s d'écran figé, sans écran de chargement ») : un changement de zone
         /// (porte, voyage rapide) montre d'abord l'écran de chargement, tenu opaque, laisse une image le dessiner, puis construit la zone ; la
@@ -444,7 +447,7 @@ namespace EdS.Game
             bool zoneChange = _shownZone != null && (a.CurrentZone != _shownZone || a.Travels != _shownTravels);
             if (_buildWait < 0 && zoneChange)
             {
-                _changeFrame = Time.unscaledDeltaTime;
+                _changeFrame = Time.realtimeSinceStartup - _updateStart;
                 LoadingScreen screen = a.LoadingHere();
                 _loading.StartHold(screen, a.Text(screen.TextKey));
                 _buildWait = 1;
@@ -724,6 +727,7 @@ namespace EdS.Game
 
         private void UpdateAdventure()
         {
+            _updateStart = Time.realtimeSinceStartup;
             AdventureSession a = _adventure;
             // Relecture Codex de la PR #134 : tant que le créateur de personnage est ouvert, aucune commande d'aventure ne passe (halte, marche,
             // raccourcis, écrans) ; seuls Échap (annuler) et ses boutons répondent.
