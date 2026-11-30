@@ -24,8 +24,9 @@ public class V278TextesTests
     {
         string book = Game("AdventureBook.cs");
         Assert.Contains("hors combat, effet à ta prochaine halte\\n", book, StringComparison.Ordinal);
-        Assert.Contains("220f, 822f, 900f, 22f", book, StringComparison.Ordinal);
-        Assert.DoesNotContain("pts)\"", book.Replace("niv. {p.Level} ({p.Xp} pts)\"", ""), StringComparison.Ordinal);
+        Assert.Contains("220f, 812f, 1180f, 40f", book, StringComparison.Ordinal);
+        Assert.Contains("_craftProfessions.Wrap();", book, StringComparison.Ordinal);
+        Assert.Contains("{p.Name} niv. {p.Level}\"", book, StringComparison.Ordinal);
     }
 
     [Fact]

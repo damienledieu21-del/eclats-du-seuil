@@ -706,7 +706,8 @@ namespace EdS.Game
                 UiKit.Place(craft.Rect, new Vector2(660f, 132f), new Vector2(170f, 42f), new Vector2(1f, 1f));
                 _recipes.Add((card, icon, name, kind, recipe, state, craft));
             }
-            _craftProfessions = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 220f, 822f, 900f, 22f, 0f, 0.5f, 6f);   // V2.78 : dans le panneau (point 14)
+            _craftProfessions = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 220f, 812f, 1180f, 40f, 0f, 0.5f, 6f);
+            _craftProfessions.Wrap();   // essai joué en direct : huit métiers dépassaient le panneau ; deux lignes au besoin   // V2.78 : dans le panneau (point 14)
             _recipesPrevious = UiKit.Button(page, "Précédentes", "bouton_sobre", "‹", UiFace.Bold, 22f, UiKit.Ink, () => TurnRecipes(-1));
             UiKit.Place(_recipesPrevious.Rect, new Vector2(60f, 815f), new Vector2(70f, 42f), Vector2.zero);   // revue Codex de la PR #183 (2e tour) : à gauche, loin du bouton « Réparer » (x 1140 à 1440)
             _recipesNext = UiKit.Button(page, "Suivantes", "bouton_sobre", "›", UiFace.Bold, 22f, UiKit.Ink, () => TurnRecipes(1));
@@ -759,7 +760,7 @@ namespace EdS.Game
                 card.Icon.sprite = UiKit.Icon(ProfessionIcon(r.Profession));
             }
             _craftProfessions.Value = a.Text("text.ui.title.professions") + " : "
-                + string.Join("  ·  ", a.Professions().Select(p => $"{p.Name} niv. {p.Level} ({p.Xp} pts)"));
+                + string.Join("  ·  ", a.Professions().Select(p => $"{p.Name} niv. {p.Level}"));
         }
 
         // --- Carte -----------------------------------------------------------------------------------------------------------------
