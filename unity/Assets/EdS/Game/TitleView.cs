@@ -179,7 +179,7 @@ namespace EdS.Game
         private void RefreshRows()
         {
             _qualityRow = DeviceQuality.Label;   // « Qualité : … » (21 novembre 2026)
-            _brightnessRow = "‹   Luminosité : " + BrightnessSetting.Label + "   ›";
+            _brightnessRow = "‹   " + BrightnessSetting.Label + "   ›";   // V2.67 : Label dit déjà « Luminosité : … » (le mot était en double)
         }
 
         private string RowText(int index)
