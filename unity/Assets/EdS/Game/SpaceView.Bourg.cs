@@ -43,6 +43,9 @@ namespace EdS.Game
         /// <summary>V2.59 : sonde de reflets de la rivière (reprise une fois le Bourg entier posé, pour qu'elle le voie comme avant).</summary>
         private ReflectionProbe _reflections;
 
+        /// <summary>V2.71 : plan commun des dalles de la place du marché (null : aucune dalle).</summary>
+        private (double X, double Z, double Y, double Nx, double Ny, double Nz)? _squarePlane;
+
         /// <summary>
         /// V2.30.2 : retient les pièces du Bourg proches de la fenêtre ; V2.59 (suite de l'audit des performances) : elles sont posées
         /// ensuite par lots à chaque image, les plus proches de la caméra d'abord (<see cref="BourgStep"/>), au lieu d'un bloc au
@@ -54,8 +57,13 @@ namespace EdS.Game
             _bourgPending.Clear();
             _bourgOrder = null;
             _bourgNext = 0;
+            _squarePlane = null;
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null || _bourg == null || _bourg.Pieces.Count == 0) return;
+            // V2.71 : un seul plan pour toutes les dalles de la place (voir BourgGround.SharedPlane).
+            var slabs = new System.Collections.Generic.List<(double X, double Z, double Yaw)>();
+            foreach (BourgPiece q in _bourg.Pieces) if (q.Piece == BourgModels.Paving) slabs.Add((q.X, q.Z, q.Yaw));
+            _squarePlane = BourgGround.SharedPlane((px, pz) => StyleWorld.StandHeight((float)px, (float)pz), BourgModels.Paving, slabs);
             float minX = Raw(_space.Min.X.Raw) - BourgMargin, maxX = Raw(_space.Max.X.Raw) + BourgMargin;
             float minZ = Raw(_space.Min.Z.Raw) - BourgMargin, maxZ = Raw(_space.Max.Z.Raw) + BourgMargin;
             var walled = new System.Collections.Generic.Dictionary<string, float>();
@@ -140,7 +148,8 @@ namespace EdS.Game
             holder.transform.rotation = Quaternion.Euler(0f, (float)p.Yaw, 0f);
             // Kit du Bourg : sols (place, rue pavée, ruelle, bordure) couchés sur la pente du sol affiché, à sa hauteur au centre ; posés au
             // plus bas de leur pied, ils s'enterraient sur les pentes et ne laissaient voir que des coins clairs épars dans l'herbe.
-            if (BourgModels.IsGround(p.Piece)) GroundOnSlope(holder.transform, p.Piece, x, z, (float)p.Yaw);
+            if (p.Piece == BourgModels.Paving && _squarePlane is var plane && plane != null) GroundOnSquare(holder.transform, plane.Value, x, z, (float)p.Yaw);
+            else if (BourgModels.IsGround(p.Piece)) GroundOnSlope(holder.transform, p.Piece, x, z, (float)p.Yaw);
             GameObject model = Object.Instantiate(prefab, holder.transform, false);
             foreach (Collider c in model.GetComponentsInChildren<Collider>()) Object.Destroy(c);
             var panes = new System.Collections.Generic.List<Renderer>();
@@ -195,6 +204,14 @@ namespace EdS.Game
             Vector3 normal = new Vector3((float)pose.Nx, (float)pose.Ny, (float)pose.Nz);
             holder.position = new Vector3(x, (float)pose.Y, z);
             holder.rotation = Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0f, yaw, 0f);
+        }
+
+        /// <summary>V2.71 : une dalle de la place couchée sur le plan commun de la place (<see cref="BourgGround.SharedPlane"/>).</summary>
+        private static void GroundOnSquare(Transform holder, (double X, double Z, double Y, double Nx, double Ny, double Nz) plane, float x, float z, float yaw)
+        {
+            var pose = (plane.Y, plane.Nx, plane.Ny, plane.Nz);
+            holder.position = new Vector3(x, (float)BourgGround.PlaneAt(pose, plane.X, plane.Z, x, z), z);
+            holder.rotation = Quaternion.FromToRotation(Vector3.up, new Vector3((float)plane.Nx, (float)plane.Ny, (float)plane.Nz)) * Quaternion.Euler(0f, yaw, 0f);
         }
 
         /// <summary>V2.30.5 : sol d'une pièce du fossé : le plus bas des deux bords (de part et d'autre de son axe, au-delà du creux).</summary>
