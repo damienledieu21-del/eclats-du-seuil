@@ -761,6 +761,7 @@ namespace EdS.Game
             if (_unloadIn > 0 && --_unloadIn == 0) Resources.UnloadUnusedAssets();
             if (_fade > 0f) _fade = Mathf.Max(0f, _fade - Time.deltaTime / FadeSeconds);
             _loading.Tick(Time.unscaledDeltaTime);
+            ClickWatch.Tick();   // V2.70 : un appui sans clic est écrit dans le journal
             // Sous-lot V1.1 : la boutique suit l'écran (Échap, I, J, K, L la ferment) ; le bouton Parler la ferme pour le dialogue.
             if (_screens.Open == AdventureScreens.Panel.Merchant && a.Shop == null) _screens.Close();
             else if (_screens.Open != AdventureScreens.Panel.Merchant && a.Shop != null) a.CloseShop();
@@ -1969,6 +1970,7 @@ namespace EdS.Game
                 return;
             }
             AdventureBook.Request request = _book.Update(_adventure, _screens, AdventureEnemies(), deltaTime);
+            if (_book.TakeTravelNotice() is string travelNotice) Say(travelNotice);   // V2.70 : le voyage rapide refusé dit pourquoi
             if (request == AdventureBook.Request.Close) _screens.Close();
             else if (request == AdventureBook.Request.Talents) OpenAdventureTalents(_adventure);
         }

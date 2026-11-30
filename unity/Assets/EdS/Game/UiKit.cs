@@ -258,7 +258,8 @@ namespace EdS.Game
         }
 
         /// <summary>Bouton : dessin étiré en 9 parties, texte au milieu, action au clic ; plus clair au survol.</summary>
-        public static UiButton Button(Transform parent, string name, string sprite, string label, UiFace face, float size, Color textColor, System.Action click)
+        public static UiButton Button(Transform parent, string name, string sprite, string label, UiFace face, float size, Color textColor, System.Action click,
+            System.Action refused = null)
         {
             Image plate = Image(parent, name, Sprite(sprite, 12f), Color.white, UnityEngine.UI.Image.Type.Sliced);
             UiText text = UiText.Create(plate.rectTransform, "Texte", face, size, textColor, TextAnchor.MiddleCenter, 10f, true);
@@ -272,6 +273,7 @@ namespace EdS.Game
             {
                 UiSounds.Play(button.Enabled ? UiCue.Click : UiCue.Error);
                 if (button.Enabled) click?.Invoke();
+                else refused?.Invoke();   // V2.70 : un bouton grisé dit pourquoi (voyage rapide refusé)
             };
             pointer.Enter = () =>
             {
@@ -285,9 +287,15 @@ namespace EdS.Game
     }
 
     /// <summary>Essai réaliste 6, étape 2 : clic, clic droit et survol d'un élément de l'interface uGUI.</summary>
-    public sealed class UiPointer : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
+    public sealed class UiPointer : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler
     {
         public System.Action Left, Right, Enter, Exit;
+
+        /// <summary>
+        /// V2.70 (essai joué du 30 novembre 2026, point 4 : « le premier clic sur un bouton n'est souvent pas pris en compte ») : un appui
+        /// sans clic derrière lui est écrit dans le journal du jeu (<see cref="ClickWatch"/>), avec le bouton et ce qui s'est passé.
+        /// </summary>
+        public void OnPointerDown(PointerEventData eventData) => ClickWatch.Down(name, eventData);
 
         /// <summary>Relecture de l'essai 7 : le dernier passage vient d'un doigt (identifiant de pointeur positif), pas de la souris.</summary>
         public bool Touch { get; private set; }
@@ -296,6 +304,7 @@ namespace EdS.Game
         {
             // Sous-lot V1.5 (relecture indépendante de la PR #71) : la fin d'un glissé n'est pas un clic (uGUI envoie les deux quand le doigt
             // se lève sur l'image d'où il est parti).
+            ClickWatch.Clicked();
             if (eventData.dragging) return;
             if (eventData.button == PointerEventData.InputButton.Right) Right?.Invoke();
             else if (eventData.button == PointerEventData.InputButton.Left) Left?.Invoke();
@@ -363,5 +372,33 @@ namespace EdS.Game
 
         // Relecture : uGUI ramène les couleurs à 1 (sommets en Color32) : un peu plus sombre au repos, pleine lumière au survol.
         private void Paint() => Plate.color = !Enabled ? new Color(0.8f, 0.8f, 0.8f, 0.35f) : _hover ? Color.white : new Color(0.84f, 0.84f, 0.86f, 1f);
+    }
+
+    /// <summary>
+    /// V2.70 : surveille les appuis sur l'interface uGUI : un appui qui n'est pas suivi d'un clic dans la demi-seconde (relâché ailleurs, glissé,
+    /// image trop longue) est écrit dans <c>Player.log</c> (« Appui sans clic »). Aucun effet sur le jeu.
+    /// </summary>
+    public static class ClickWatch
+    {
+        private static string _name;
+        private static float _at = -1f;
+        private static string _detail;
+
+        public static void Down(string name, PointerEventData data)
+        {
+            _name = name;
+            _at = Time.unscaledTime;
+            _detail = "image " + (Time.unscaledDeltaTime * 1000f).ToString("0") + " ms, déplacement " + (data.position - data.pressPosition).magnitude.ToString("0") + " px";
+        }
+
+        public static void Clicked() => _at = -1f;
+
+        /// <summary>À appeler à chaque image.</summary>
+        public static void Tick()
+        {
+            if (_at < 0f || Time.unscaledTime - _at < 0.5f) return;
+            Debug.Log("Appui sans clic : « " + _name + " » (" + _detail + ")");
+            _at = -1f;
+        }
     }
 }

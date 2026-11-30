@@ -34,13 +34,36 @@ namespace EdS.Game
             for (int i = 0; i < TravelButtons; i++)
             {
                 int index = i;
-                UiButton go = UiKit.Button(_travelPanel, "Voyager", "bouton_sobre", "", UiFace.Bold, 14f, UiKit.Ink, () => Travel(index));
+                UiButton go = UiKit.Button(_travelPanel, "Voyager", "bouton_sobre", "", UiFace.Bold, 14f, UiKit.Ink, () => Travel(index), () => RefuseTravel(index));
                 UiKit.Place(go.Rect, new Vector2(118f, 104f + i * 50f), new Vector2(204f, 42f), new Vector2(0.5f, 0f));
                 _travel.Add(go);
             }
             _travelPager = new Pager(_travelPanel, TravelButtons, 118f, 104f + TravelButtons * 50f + 18f, 36f);
             _travelState = Text(_travelPanel, UiFace.Body, 14f, UiKit.Endurance, TextAnchor.UpperLeft, 18f, 510f, 204f, 90f, 0f, 0f);
             _travelState.Wrap();
+        }
+
+        /// <summary>V2.70 : le message du refus, pris une seule fois par le jeu (affiché par-dessus l'écran) ; null sinon.</summary>
+        public string TakeTravelNotice()
+        {
+            string notice = _travelNotice;
+            _travelNotice = null;
+            return notice;
+        }
+
+        private string _travelNotice;
+
+        /// <summary>
+        /// V2.70 (essai joué du 30 novembre 2026, point 5 : « voyage rapide refusé sans explication ») : un clic sur un voyage grisé dit pourquoi
+        /// (en combat, point pas découvert, déjà là), au lieu du seul son d'erreur.
+        /// </summary>
+        private void RefuseTravel(int row)
+        {
+            int index = _travelPager.First + row;
+            if (_session == null || index >= _destinations.Count) return;
+            TravelDestination d = _destinations[index];
+            TravelRefusal refusal = _session.CanTravel(d.Zone, d.SafePoint);
+            if (refusal != TravelRefusal.None) _travelNotice = _session.Text("text.ui.travel." + refusal.ToString().ToLowerInvariant());
         }
 
         /// <summary>Bouton de rang <paramref name="row"/> de la page affichée.</summary>
