@@ -143,6 +143,12 @@ public class V266EssaiAideTests
         Assert.EndsWith("…", clipped);
         Assert.Equal(57, TextFit.Clip(new string('a', 100), 200f, 14f, 2).Length);
         Assert.Throws<ArgumentOutOfRangeException>(() => TextFit.Clip("x", 200f, 14f, 0));
+        // Une seule ligne : rétrécit jusqu'à la plus petite taille avant de couper (relevé de Codex : 90 caractères dans 360).
+        Assert.Equal(16f, TextFit.OneLine("court", 360f, 16f));
+        Assert.Equal(TextFit.Smallest, TextFit.OneLine(new string('a', 90), 360f, 16f));
+        Assert.Equal(72, TextFit.Clip(new string('a', 90), 360f, TextFit.OneLine(new string('a', 90), 360f, 16f), 1).Length);
+        Assert.Equal(2f * 360f / 50f, TextFit.OneLine(new string('a', 50), 360f, 16f), 3);
+        Assert.Contains("TextFit.OneLine(_placeSubText", File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "HudView.cs")));
         string hud = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "HudView.cs"));
         Assert.Contains("TextFit.Clip(_placeSubText, _placeSubWidth, size, 1)", hud, StringComparison.Ordinal);
         Assert.Contains("m.W * 1.5f, meta * 1.3f);", hud, StringComparison.Ordinal);   // une ligne : le panneau de quête est juste dessous

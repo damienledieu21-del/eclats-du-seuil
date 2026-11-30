@@ -28,6 +28,18 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// Revue Codex de la PR #279 (3e passage) : taille pour tenir sur <b>une seule</b> ligne, sans jamais passer sous
+        /// <see cref="Smallest"/> ; au-delà, <see cref="Clip"/> coupe le reste.
+        /// </summary>
+        public static float OneLine(string? text, float width, float size)
+        {
+            if (width <= 0f) throw new ArgumentOutOfRangeException(nameof(width), width, "largeur nulle ou négative");
+            int length = string.IsNullOrEmpty(text) ? 0 : text!.Length;
+            if (length == 0) return size;
+            return Math.Max(Smallest, Math.Min(size, 2f * width / length));
+        }
+
+        /// <summary>
         /// Revue Codex de la PR #279 : <paramref name="text"/> raccourci avec « … » pour tenir dans <paramref name="lines"/> lignes de
         /// <paramref name="width"/> à la taille <paramref name="size"/> (même estimation que <see cref="Fit"/>) ; inchangé s'il tient.
         /// </summary>

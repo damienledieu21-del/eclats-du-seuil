@@ -1074,7 +1074,7 @@ namespace EdS.Game
         {
             if (_placeSubWidth <= 0f) { _placeSub.Value = _placeSubText; return; }
             // Une seule ligne : rétrécit jusqu'à la plus petite taille lisible (jamais de retour à la ligne : le panneau de quête est dessous).
-            (float size, bool _) = TextFit.Fit(_placeSubText, _placeSubWidth, _placeSubSize, TextFit.Smallest, _placeSubSize);
+            float size = TextFit.OneLine(_placeSubText, _placeSubWidth, _placeSubSize);
             _placeSub.Size = size;
             _placeSub.Wraps = false;
             _placeSub.Value = TextFit.Clip(_placeSubText, _placeSubWidth, size, 1);
