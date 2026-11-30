@@ -51,7 +51,7 @@ Statut de chaque ligne :
 18. Panneau de la boussole grand et opaque, au centre-haut de l'écran : il cache le décor.
 19. Petit cadre « 0 » à côté de la vie, sans explication.
 20. Marqueurs au sol en disques plats opaques : le point sûr en cyan, les portes en jaune, les annonces d'attaque. Rendu brut.
-21. Journal : aucune quête en cours ni secondaire au niveau 11 (« Aucune quête dans cet onglet »), rien n'indique quoi faire ensuite. **Question pour Damien** : est-ce voulu à ce stade ?
+21. Journal : aucune quête en cours ni secondaire au niveau 11 (« Aucune quête dans cet onglet »), rien n'indique quoi faire ensuite. **Réponse de Damien (30 novembre, 1 h) : normal, il n'a pas suivi l'histoire, il s'est seulement promené.** Pas un défaut.
 22. Monture (U) : rien ne se passe, aucun message.
 23. Noms des portes trompeurs. Dans la « Forge couverte de Maëlle », la porte s'appelle « Forge de Maëlle », mais elle ramène dehors dans les Vallons.
 24. Héros blanc, surexposé, dans l'intérieur de la forge : lumière du foyer trop forte.
