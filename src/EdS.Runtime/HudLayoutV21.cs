@@ -342,7 +342,7 @@ namespace EdS.Runtime
             // Revue Codex de la PR #161 : coup annoncé et état du monde ont chacun leur ligne réservée ; la boussole et les annonces descendent
             // d'autant (cotes de la maquette décalées, aucune ligne ne se recouvre).
             Set(HudPart.Announce, Between(Anchor(710, 196, 500, 34, H.Center, V.Top), 360f, PcSides, PcSides.Length, false));
-            Set(HudPart.Compass, Between(Anchor(680, 234, 560, 70, H.Center, V.Top), 400f, PcSides, PcSides.Length, false));
+            Set(HudPart.Compass, Between(Anchor(680, 234, 440, 52, H.Center, V.Top), 400f, PcSides, PcSides.Length, false));
             Set(HudPart.WorldState, Between(Anchor(660, 308, 600, 34, H.Center, V.Top), 400f, PcSides, PcSides.Length, false));
             Set(HudPart.Toasts, Between(Anchor(720, 346, 480, 120, H.Center, V.Top), 360f, PcSides, PcSides.Length, false));
             Set(HudPart.Damage, Between(Anchor(850, 420, 320, 180, H.Center, V.Top), 240f, PcSides, PcSides.Length, false));
