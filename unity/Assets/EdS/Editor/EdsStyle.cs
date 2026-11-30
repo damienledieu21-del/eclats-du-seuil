@@ -117,10 +117,10 @@ namespace EdS.Game.Editor
             foreach (KeyValuePair<string, IReadOnlyList<string>> folder in StyleRules.Characters(models))
             {
                 foreach (string file in folder.Value) Legacy(file, true);
-                string model = folder.Value.FirstOrDefault(f => Load(f) is GameObject g && g.GetComponentInChildren<SkinnedMeshRenderer>() != null);
+                string model = folder.Value.FirstOrDefault(f => Load(f) is GameObject g && HasBody(g));   // V2.68 : un corps réel (le paysan de « Pull Plant Idle » avait une taille nulle)
                 if (model == null)
                 {
-                    notes.Add("Personnage « " + folder.Key + " » : aucun modèle avec sa peau dans son dossier.");
+                    notes.Add("Personnage « " + folder.Key + " » : aucun modèle avec un corps (sa peau et sa taille) dans son dossier.");
                     continue;
                 }
                 MixamoMaterials(model, notes);
@@ -1102,6 +1102,22 @@ namespace EdS.Game.Editor
             }
             m.renderQueue = blend.Queue;
             EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>
+        /// Sous-lot V2.68 : le prefab porte un maillage animé avec des sommets et une hauteur d'au moins 5 cm (<see cref="StyleRules.HasBody"/>),
+        /// pas un rendu vide : le modèle d'un personnage est le premier fichier de son dossier qui en a un.
+        /// </summary>
+        private static bool HasBody(GameObject prefab)
+        {
+            foreach (SkinnedMeshRenderer skin in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (skin.sharedMesh == null) continue;
+                Vector3 size = skin.sharedMesh.bounds.size, scale = skin.transform.lossyScale;
+                float longest = Mathf.Max(Mathf.Abs(size.x * scale.x), Mathf.Max(Mathf.Abs(size.y * scale.y), Mathf.Abs(size.z * scale.z)));
+                if (StyleRules.HasBody(skin.sharedMesh.vertexCount, longest)) return true;
+            }
+            return false;
         }
 
         /// <summary>
