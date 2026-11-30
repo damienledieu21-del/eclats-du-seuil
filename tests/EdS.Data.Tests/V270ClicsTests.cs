@@ -16,6 +16,8 @@ public class V270ClicsTests
         // Revue Codex de la PR #284 : le refus s'affiche dans le livre (au-dessus du HUD), plus par les annonces du HUD qu'il recouvre.
         Assert.DoesNotContain("TakeTravelNotice", Game("EdsGame.cs"), StringComparison.Ordinal);
         Assert.Contains("_travelState.Value = !string.IsNullOrEmpty(_travelNotice) ? _travelNotice", Game("AdventureBook.Travel.cs"), StringComparison.Ordinal);
+        // Revue Codex : le refus est oublié dès qu'on quitte la carte (ou le livre).
+        Assert.Contains("if (!book || screens.Open != AdventureScreens.Panel.Map) _travelNotice = null;", Game("AdventureBook.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
