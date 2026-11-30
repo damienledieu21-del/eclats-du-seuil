@@ -39,4 +39,14 @@ public class V274SauvegardesTests
         string game = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "EdsGame.cs")).Replace("\r\n", "\n");
         Assert.Contains("SaveFolderMigration.Run();", game, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void La_reprise_est_unique_et_ne_copie_que_la_sauvegarde()
+    {
+        string src = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "SaveFolderMigration.cs")).Replace("\r\n", "\n");
+        Assert.Contains("reprise-faite.txt", src, StringComparison.Ordinal);
+        Assert.Contains("\"vallons.json.bak\"", src, StringComparison.Ordinal);
+        Assert.Contains("File.Move(temp, target);", src, StringComparison.Ordinal);
+        Assert.DoesNotContain("Directory.GetFiles", src, StringComparison.Ordinal);
+    }
 }
