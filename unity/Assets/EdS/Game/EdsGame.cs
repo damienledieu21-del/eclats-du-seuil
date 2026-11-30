@@ -458,9 +458,23 @@ namespace EdS.Game
             _buildWait = -1;
             string from = _shownZone;
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            ShowAdventureSession();
+            try
+            {
+                ShowAdventureSession();
+            }
+            catch (Exception e)
+            {
+                // Relecture indépendante de la PR #283 : une construction qui échoue ne tient pas l'écran à jamais et ne se rejoue pas à chaque image.
+                Debug.LogException(e);
+                _shownSession = a.Opened;
+                _shownZone = a.CurrentZone;
+                _shownTravels = a.Travels;
+            }
+            finally
+            {
+                _loading.EndHold();
+            }
             clock.Stop();
-            _loading.EndHold();
             if (zoneChange)
                 Debug.Log("Changement de zone : " + from + " → " + a.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
                     + " s, construction du décor " + (clock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s (repères " + _markersSeconds.ToString("0.0")
