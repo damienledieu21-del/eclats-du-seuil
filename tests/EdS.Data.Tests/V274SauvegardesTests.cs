@@ -40,14 +40,85 @@ public class V274SauvegardesTests
         Assert.Contains("SaveFolderMigration.Run();", game, StringComparison.Ordinal);
     }
 
+    // --- Revue Codex de la PR #288 : la copie jouée sur de vrais dossiers temporaires -------------------------------------------------------
+
+    private static (string Old, string New, string Root) Folders()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "eds-v274-" + Guid.NewGuid().ToString("N"));
+        string old = Path.Combine(root, "DefaultCompany", "unity"), now = Path.Combine(root, "Eclats", "Eclats");
+        Directory.CreateDirectory(Path.Combine(old, SaveMigration.Folder));
+        return (old, now, root);
+    }
+
+    private static void Put(string folder, string name, string text) => File.WriteAllText(Path.Combine(folder, SaveMigration.Folder, name), text);
+
+    private static string Get(string folder, string name) => File.ReadAllText(Path.Combine(folder, SaveMigration.Folder, name));
+
     [Fact]
-    public void La_reprise_est_unique_et_ne_copie_que_la_sauvegarde()
+    public void La_copie_reprend_la_sauvegarde_et_son_bak_une_seule_fois()
+    {
+        var (old, now, root) = Folders();
+        try
+        {
+            Put(old, "vallons.json", "ancienne");
+            Put(old, "vallons.json.bak", "secours");
+            Put(old, "autre.txt", "rien");
+            Assert.Equal(new[] { "vallons.json", "vallons.json.bak" }, SaveMigration.Copy(old, now));
+            Assert.Equal("ancienne", Get(now, "vallons.json"));
+            Assert.Equal("secours", Get(now, "vallons.json.bak"));
+            Assert.False(File.Exists(Path.Combine(now, SaveMigration.Folder, "autre.txt")));
+            Assert.False(File.Exists(Path.Combine(now, SaveMigration.Folder, "vallons.json.tmp")));
+            Assert.True(File.Exists(Path.Combine(now, SaveMigration.Folder, SaveMigration.Marker)));
+            Assert.Equal("ancienne", Get(old, "vallons.json"));   // rien n'est supprimé
+            // « Nouvelle partie » met la sauvegarde de côté : le marqueur empêche de la ramener.
+            File.Delete(Path.Combine(now, SaveMigration.Folder, "vallons.json"));
+            Assert.Empty(SaveMigration.Copy(old, now));
+            Assert.False(File.Exists(Path.Combine(now, SaveMigration.Folder, "vallons.json")));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void La_copie_n_ecrase_jamais_une_sauvegarde_deja_la()
+    {
+        var (old, now, root) = Folders();
+        try
+        {
+            Put(old, "vallons.json", "ancienne");
+            Directory.CreateDirectory(Path.Combine(now, SaveMigration.Folder));
+            Put(now, "vallons.json", "nouvelle");
+            Assert.Empty(SaveMigration.Copy(old, now));
+            Assert.Equal("nouvelle", Get(now, "vallons.json"));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Une_reprise_interrompue_se_complete_au_lancement_suivant()
+    {
+        var (old, now, root) = Folders();
+        try
+        {
+            Put(old, "vallons.json", "ancienne");
+            Put(old, "vallons.json.bak", "secours");
+            // Échec simulé sur le .bak : un dossier occupe la place de son fichier temporaire.
+            Directory.CreateDirectory(Path.Combine(now, SaveMigration.Folder, "vallons.json.bak.tmp"));
+            Assert.ThrowsAny<Exception>(() => SaveMigration.Copy(old, now));
+            Assert.Equal("ancienne", Get(now, "vallons.json"));   // le premier est passé
+            Assert.False(File.Exists(Path.Combine(now, SaveMigration.Folder, SaveMigration.Marker)));   // pas de marqueur : on recommencera
+            Directory.Delete(Path.Combine(now, SaveMigration.Folder, "vallons.json.bak.tmp"));
+            Assert.Equal(new[] { "vallons.json.bak" }, SaveMigration.Copy(old, now));
+            Assert.Equal("secours", Get(now, "vallons.json.bak"));
+            Assert.True(File.Exists(Path.Combine(now, SaveMigration.Folder, SaveMigration.Marker)));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Le_jeu_passe_par_la_copie_testee()
     {
         string src = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "SaveFolderMigration.cs")).Replace("\r\n", "\n");
-        Assert.Contains("reprise-faite.txt", src, StringComparison.Ordinal);
-        Assert.Contains("\"vallons.json.bak\"", src, StringComparison.Ordinal);
-        Assert.Contains("File.Move(temp, target);", src, StringComparison.Ordinal);
-        Assert.DoesNotContain("Directory.GetFiles", src, StringComparison.Ordinal);
-        Assert.DoesNotContain("targetFree", src, StringComparison.Ordinal);   // Codex : une reprise partielle se complète
+        Assert.Contains("SaveMigration.Copy(legacy, Application.persistentDataPath)", src, StringComparison.Ordinal);
+        Assert.DoesNotContain("File.Copy", src, StringComparison.Ordinal);
     }
 }
