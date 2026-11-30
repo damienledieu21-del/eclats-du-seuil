@@ -20,7 +20,7 @@ namespace EdS.Game
     {
         public enum Result { None, Validated, Cancelled }
 
-        private const float NodeSize = 92f, MajorSize = 120f, ColumnGap = 560f, PanelWidth = 1500f, PanelHeight = 880f, ContentScale = 0.76f;
+        private const float NodeSize = 92f, MajorSize = 120f, ColumnGap = 560f, PanelWidth = 1500f, PanelHeight = 880f, ContentScale = 0.74f;
 
         private sealed class Node
         {
@@ -112,6 +112,9 @@ namespace EdS.Game
             UiKit.Place(_header.Rect, new Vector2(62f, 104f), new Vector2(1000f, 22f), new Vector2(0f, 0.5f));
             _close = UiText.Create(_panel, "Fermer", UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleRight, 12f, true);
             UiKit.Place(_close.Rect, new Vector2(1440f, 106f), new Vector2(300f, 24f), new Vector2(1f, 0.5f));
+            Image closeHit = UiKit.Image(_close.Rect, "Zone", null, new Color(1f, 1f, 1f, 0f));   // comme dans le livre : « Fermer » se clique
+            UiKit.Fill(closeHit.rectTransform, -6f);
+            UiKit.Pointer(closeHit).Left = () => _result = Result.Cancelled;
             Image rule = UiKit.Image(_panel, "Filet", null, UiKit.Alpha(UiKit.Dawn, 0.55f));
             UiKit.Place(rule.rectTransform, new Vector2(40f, 132f), new Vector2(PanelWidth - 80f, 2f), Vector2.zero);
             _message = UiText.Create(_content, "Message", UiFace.Body, 18f, UiKit.Ink, TextAnchor.MiddleCenter);

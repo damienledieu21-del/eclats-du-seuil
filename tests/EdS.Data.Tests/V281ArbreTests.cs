@@ -26,8 +26,11 @@ public class V281ArbreTests
         Assert.Contains("UiKit.Place(_close.Rect, new Vector2(1440f, 106f), new Vector2(300f, 24f), new Vector2(1f, 0.5f));", v, StringComparison.Ordinal);
         Assert.Contains("PanelWidth = 1500f", v, StringComparison.Ordinal);
         // Les éclats, réduits, tiennent dans le panneau : 3 colonnes (écart de 560 + 520 de large) × échelle < 1500 − marges.
-        const float scale = 0.76f;
+        const float scale = 0.74f;
         Assert.True((2 * 560f + 520f) * scale < 1500f - 80f);
-        Assert.Contains("ContentScale = 0.76f", v, StringComparison.Ordinal);
+        Assert.Contains("ContentScale = 0.74f", v, StringComparison.Ordinal);
+        // Marge basse : les boutons (fin à y = 1063 dans le contenu) restent à plus de 25 px du bord du panneau (880), contenu centré à 462.
+        Assert.True(462f + (1063f - 540f) * scale < 880f - 25f);
+        Assert.Contains("UiKit.Pointer(closeHit).Left = () => _result = Result.Cancelled;", v, StringComparison.Ordinal);
     }
 }
