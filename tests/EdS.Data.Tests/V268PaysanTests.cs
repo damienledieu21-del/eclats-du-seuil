@@ -13,6 +13,7 @@ public class V268PaysanTests
     [InlineData(5000, 0.0, false)]
     [InlineData(5000, 0.04, false)]
     [InlineData(5000, double.NaN, false)]
+    [InlineData(5000, double.PositiveInfinity, false)]
     [InlineData(5000, 0.05, true)]
     [InlineData(12000, 1.8, true)]
     public void Un_corps_a_des_sommets_et_une_hauteur(int vertices, double height, bool expected) =>

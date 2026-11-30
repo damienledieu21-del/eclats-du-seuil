@@ -120,7 +120,7 @@ namespace EdS.Game.Editor
                 string model = folder.Value.FirstOrDefault(f => Load(f) is GameObject g && HasBody(g));   // V2.68 : un corps réel (le paysan de « Pull Plant Idle » avait une taille nulle)
                 if (model == null)
                 {
-                    notes.Add("Personnage « " + folder.Key + " » : aucun modèle avec sa peau dans son dossier.");
+                    notes.Add("Personnage « " + folder.Key + " » : aucun modèle avec un corps (sa peau et sa taille) dans son dossier.");
                     continue;
                 }
                 MixamoMaterials(model, notes);
@@ -1105,10 +1105,6 @@ namespace EdS.Game.Editor
         }
 
         /// <summary>
-        /// Essai réaliste 8 (relecture indépendante) : le prefab se dessine-t-il avec le rendu du projet (tous ses matériaux sur un shader
-        /// d'URP) ? Une variante faite pour HDRP ou pour l'ancien rendu sortirait rose.
-        /// </summary>
-        /// <summary>
         /// Sous-lot V2.68 : le prefab porte un maillage animé avec des sommets et une hauteur d'au moins 5 cm (<see cref="StyleRules.HasBody"/>),
         /// pas un rendu vide : le modèle d'un personnage est le premier fichier de son dossier qui en a un.
         /// </summary>
@@ -1118,12 +1114,16 @@ namespace EdS.Game.Editor
             {
                 if (skin.sharedMesh == null) continue;
                 Vector3 size = skin.sharedMesh.bounds.size, scale = skin.transform.lossyScale;
-                float longest = Mathf.Max(size.x * scale.x, Mathf.Max(size.y * scale.y, size.z * scale.z));
+                float longest = Mathf.Max(Mathf.Abs(size.x * scale.x), Mathf.Max(Mathf.Abs(size.y * scale.y), Mathf.Abs(size.z * scale.z)));
                 if (StyleRules.HasBody(skin.sharedMesh.vertexCount, longest)) return true;
             }
             return false;
         }
 
+        /// <summary>
+        /// Essai réaliste 8 (relecture indépendante) : le prefab se dessine-t-il avec le rendu du projet (tous ses matériaux sur un shader
+        /// d'URP) ? Une variante faite pour HDRP ou pour l'ancien rendu sortirait rose.
+        /// </summary>
         internal static bool Renders(string path) =>
             Load(path) is GameObject prefab && prefab.GetComponentsInChildren<Renderer>(true).Length > 0
             && prefab.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials ?? new Material[0])
