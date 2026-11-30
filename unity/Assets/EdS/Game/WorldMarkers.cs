@@ -666,6 +666,46 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>V2.72 : un toit (l'auvent de la forge) qui s'efface quand le joueur ou la caméra s'en approche.</summary>
+        private sealed class AwningCover
+        {
+            public Renderer[] Renderers;
+            public Bounds Bounds;
+            public bool Hidden;
+        }
+
+        private static readonly List<AwningCover> Awnings = new List<AwningCover>();
+
+        /// <summary>
+        /// V2.72 (essai joué du 30 novembre 2026, point 8 : « sous l'appentis de la forge, l'écran devient tout marron », « le toit cache Maëlle
+        /// et Colombe ») : le toit de l'auvent est retiré quand le joueur est à moins de 7 m de son emprise (la caméra se tient jusqu'à 8 m du
+        /// personnage et passerait dans le toit) ou que la caméra est dans l'emprise agrandie de 1 m ; il revient 1,5 m plus loin (pas de
+        /// clignotement). Affichage seulement.
+        /// </summary>
+        private static void FadeAwnings(Vector3 player)
+        {
+            Camera camera = Camera.main;
+            foreach (AwningCover roof in Awnings)
+            {
+                if (roof.Renderers == null) continue;
+                float margin = roof.Hidden ? 8.5f : 7f;
+                bool playerNear = Distance(roof.Bounds, player) < margin;
+                bool cameraIn = camera != null && Distance(roof.Bounds, camera.transform.position) < (roof.Hidden ? 1.5f : 1f);
+                bool hide = playerNear || cameraIn;
+                if (hide == roof.Hidden) continue;
+                roof.Hidden = hide;
+                foreach (Renderer r in roof.Renderers) if (r != null) r.enabled = !hide;
+            }
+        }
+
+        /// <summary>Distance (m, plan horizontal) d'un point à l'emprise d'une boîte ; 0 dedans.</summary>
+        private static float Distance(Bounds box, Vector3 point)
+        {
+            float dx = Mathf.Max(0f, Mathf.Max(box.min.x - point.x, point.x - box.max.x));
+            float dz = Mathf.Max(0f, Mathf.Max(box.min.z - point.z, point.z - box.max.z));
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
         /// <summary>
         /// Décision de Damien du 16 novembre 2026 : les autres pièces de forge du lot C (soufflet, bac de trempe, tas de charbon, meule,
         /// râtelier d'armes, présentoir de fers, établi) autour de la forge en plein air, à leurs places de <see cref="LotCModels.ForgeYard"/>
@@ -687,7 +727,11 @@ namespace EdS.Game
             LotCYardPiece awning = LotCModels.ForgeAwning;
             string awningCode = LotCModels.ForVillage(awning.Key, id);
             if (awningCode != null)
-                LotCLook.Place(holder, awningCode, id + "/auvent", StyleWorld.OnGround(new Vector3(center.x + (float)awning.Dx, 0f, center.z + (float)awning.Dz)), (float)awning.Yaw);
+            {
+                GameObject roof = LotCLook.Place(holder, awningCode, id + "/auvent", StyleWorld.OnGround(new Vector3(center.x + (float)awning.Dx, 0f, center.z + (float)awning.Dz)), (float)awning.Yaw);
+                // V2.72 (essai joué du 30 novembre 2026, point 8) : le toit s'efface quand le joueur ou la caméra en approche (voir Awnings).
+                if (roof != null && StyleLook.VisibleBounds(roof, out Bounds roofBounds)) Awnings.Add(new AwningCover { Renderers = roof.GetComponentsInChildren<Renderer>(), Bounds = roofBounds });
+            }
             if (bench == null || !StyleLook.VisibleBounds(bench, out Bounds top)) return;
             // Les outils en rang sur le plateau, le long de son grand côté, chacun tourné en travers.
             IReadOnlyList<string> tools = LotCModels.ForgeToolCodes;
@@ -821,6 +865,7 @@ namespace EdS.Game
                 m.Body.transform.rotation = Quaternion.Euler(0f, (float)yaw, 0f);
             }
             if (_fire != null) _fire.intensity = _fireBase * (0.85f + 0.15f * Mathf.PerlinNoise(Time.time * 3f, 0.5f));
+            FadeAwnings(player);
         }
 
         /// <summary>
@@ -990,6 +1035,7 @@ namespace EdS.Game
 
         public void Destroy()
         {
+            Awnings.Clear();   // V2.72
             _shops?.Destroy();
             Object.Destroy(_root);
             foreach (Material material in _owned)
