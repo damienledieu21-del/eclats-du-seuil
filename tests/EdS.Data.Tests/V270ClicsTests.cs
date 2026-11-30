@@ -20,9 +20,9 @@ public class V270ClicsTests
     public void Un_appui_sans_clic_est_ecrit_dans_le_journal()
     {
         string kit = Game("UiKit.cs");
-        Assert.Contains("ClickWatch.Down(name, eventData)", kit, StringComparison.Ordinal);
-        Assert.Contains("ClickWatch.Clicked();", kit, StringComparison.Ordinal);
-        Assert.Contains("Appui sans clic", kit, StringComparison.Ordinal);
+        Assert.Contains("ClickWatch.Up(name, eventData)", kit, StringComparison.Ordinal);
+        Assert.Contains("ClickWatch.Clicked(name);", kit, StringComparison.Ordinal);
+        Assert.Contains("Relâché sans clic", kit, StringComparison.Ordinal);
         Assert.Contains("ClickWatch.Tick();", Game("EdsGame.cs"), StringComparison.Ordinal);
     }
 
