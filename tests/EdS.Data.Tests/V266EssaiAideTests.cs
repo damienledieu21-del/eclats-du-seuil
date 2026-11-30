@@ -132,4 +132,19 @@ public class V266EssaiAideTests
         foreach (string door in new[] { "SpaceView.Drowned.cs", "SpaceView.Sewer.cs", "SpaceView.Gallery.cs", "SpaceView.Envers.cs" })
             Assert.Contains("occludes: true", Read("unity/Assets/EdS/Game/" + door), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Ligne_sous_la_carte_coupee_si_elle_ne_tient_pas()
+    {
+        Assert.Equal("Bourg", TextFit.Clip("Bourg", 200f, 14f, 1));
+        Assert.Equal("", TextFit.Clip(null, 200f, 14f, 1));
+        string clipped = TextFit.Clip(new string('a', 100), 200f, 14f, 1);   // 28 caractères tiennent
+        Assert.Equal(28, clipped.Length);
+        Assert.EndsWith("…", clipped);
+        Assert.Equal(57, TextFit.Clip(new string('a', 100), 200f, 14f, 2).Length);
+        Assert.Throws<ArgumentOutOfRangeException>(() => TextFit.Clip("x", 200f, 14f, 0));
+        string hud = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "HudView.cs"));
+        Assert.Contains("TextFit.Clip(_placeSubText, _placeSubWidth, size, wrap ? 2 : 1)", hud, StringComparison.Ordinal);
+        Assert.DoesNotContain("_placeSub.Value = zone +", hud, StringComparison.Ordinal);
+    }
 }

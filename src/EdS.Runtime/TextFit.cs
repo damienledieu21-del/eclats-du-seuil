@@ -26,5 +26,18 @@ namespace EdS.Runtime
             if (single >= minSingle) return (Math.Min(size, single), false);
             return (Math.Max(Smallest, Math.Min(wrapSize, 4f * width / length)), true);
         }
+
+        /// <summary>
+        /// Revue Codex de la PR #279 : <paramref name="text"/> raccourci avec « … » pour tenir dans <paramref name="lines"/> lignes de
+        /// <paramref name="width"/> à la taille <paramref name="size"/> (même estimation que <see cref="Fit"/>) ; inchangé s'il tient.
+        /// </summary>
+        public static string Clip(string? text, float width, float size, int lines)
+        {
+            if (width <= 0f || size <= 0f || lines <= 0) throw new ArgumentOutOfRangeException(nameof(width), "largeur, taille et lignes positives");
+            if (string.IsNullOrEmpty(text)) return text ?? "";
+            int capacity = (int)Math.Floor(lines * width / (0.5f * size));
+            if (text!.Length <= capacity) return text;
+            return capacity <= 1 ? "…" : text.Substring(0, capacity - 1).TrimEnd() + "…";
+        }
     }
 }

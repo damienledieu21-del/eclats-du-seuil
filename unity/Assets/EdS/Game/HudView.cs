@@ -88,7 +88,8 @@ namespace EdS.Game
         private RectTransform _compass;
         private readonly UiText[] _marks = new UiText[8];
         private UiText _compassSub, _clock;
-        private float _clockSize = 16f;   // V2.66 : taille normale de l'état du monde (le texte long rétrécit ou passe sur deux lignes)
+        private float _clockSize = 16f;
+        private float _placeSubSize = 14f, _placeSubWidth;   // revue Codex de la PR #279 : la ligne zone · fête · marché sous la carte   // V2.66 : taille normale de l'état du monde (le texte long rétrécit ou passe sur deux lignes)
         private bool _compassShown;
 
         // Carte, lieu, quête.
@@ -573,8 +574,11 @@ namespace EdS.Game
             float plateH = meta * 1.5f;
             At(_placePlate, m.X, m.Bottom - plateH, m.W, plateH);
             _place.Size = meta;
-            At(_placeSub.Rect, m.X - m.W * 0.25f, m.Bottom + 4f * u, m.W * 1.5f, meta * 1.3f);
-            _placeSub.Size = meta;
+            // Revue Codex de la PR #279 : place pour deux lignes ; le texte long rétrécit, passe sur deux lignes, puis se coupe avec « … ».
+            At(_placeSub.Rect, m.X - m.W * 0.25f, m.Bottom + 4f * u, m.W * 1.5f, meta * 2.4f);
+            _placeSubSize = meta;
+            _placeSubWidth = m.W * 1.5f;
+            FitPlaceSub();
 
             // Quête suivie : titre en or, étape, avancée et sa barre.
             UiBox q = l[HudPart.Quests];
@@ -1060,6 +1064,21 @@ namespace EdS.Game
             FitClock();
         }
 
+        private string _placeSubText = "";
+
+        /// <summary>
+        /// Revue Codex de la PR #279 : la ligne sous la carte (« Égouts du Bourg : grand collecteur · Grand marché… ») tient dans sa place :
+        /// plus petite, sur deux lignes, puis coupée avec « … » (<see cref="TextFit"/>).
+        /// </summary>
+        private void FitPlaceSub()
+        {
+            if (_placeSubWidth <= 0f) { _placeSub.Value = _placeSubText; return; }
+            (float size, bool wrap) = TextFit.Fit(_placeSubText, _placeSubWidth, _placeSubSize, _placeSubSize * 0.8f, _placeSubSize * 0.8f);
+            _placeSub.Size = size;
+            _placeSub.Wraps = wrap;
+            _placeSub.Value = TextFit.Clip(_placeSubText, _placeSubWidth, size, wrap ? 2 : 1);
+        }
+
         /// <summary>
         /// V2.66 (essai automatique du 29 novembre 2026 : « Grand marché sur la place… » coupé au bord de l'écran) : l'état du monde tient
         /// dans sa ligne (plus petit, ou sur deux lignes) ; refait quand le texte ou la disposition change.
@@ -1160,7 +1179,8 @@ namespace EdS.Game
                 _subTime = time;
                 _subFestival = festival;
                 _subMarket = market;
-                _placeSub.Value = zone + (festival != null ? " · " + festival : "") + (market != null ? " · " + market : "");
+                _placeSubText = zone + (festival != null ? " · " + festival : "") + (market != null ? " · " + market : "");
+                FitPlaceSub();
                 _compassSub.Value = time;
             }
 
