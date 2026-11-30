@@ -46,6 +46,9 @@ namespace EdS.Game
         /// <summary>V2.71 : plan commun des dalles de la place du marché (null : aucune dalle).</summary>
         private (double X, double Z, double Y, double Nx, double Ny, double Nz)? _squarePlane;
 
+        /// <summary>V2.71 : emprise des dalles de la place (X0, Z0, X1, Z1), pour poser leurs bordures sur le même plan.</summary>
+        private (double X0, double Z0, double X1, double Z1) _squareBounds;
+
         /// <summary>
         /// V2.30.2 : retient les pièces du Bourg proches de la fenêtre ; V2.59 (suite de l'audit des performances) : elles sont posées
         /// ensuite par lots à chaque image, les plus proches de la caméra d'abord (<see cref="BourgStep"/>), au lieu d'un bloc au
@@ -62,7 +65,13 @@ namespace EdS.Game
             if (catalog == null || _bourg == null || _bourg.Pieces.Count == 0) return;
             // V2.71 : un seul plan pour toutes les dalles de la place (voir BourgGround.SharedPlane).
             var slabs = new System.Collections.Generic.List<(double X, double Z, double Yaw)>();
-            foreach (BourgPiece q in _bourg.Pieces) if (q.Piece == BourgModels.Paving) slabs.Add((q.X, q.Z, q.Yaw));
+            _squareBounds = (double.MaxValue, double.MaxValue, double.MinValue, double.MinValue);
+            foreach (BourgPiece q in _bourg.Pieces)
+            {
+                if (q.Piece != BourgModels.Paving) continue;
+                slabs.Add((q.X, q.Z, q.Yaw));
+                _squareBounds = (System.Math.Min(_squareBounds.X0, q.X - 3), System.Math.Min(_squareBounds.Z0, q.Z - 3), System.Math.Max(_squareBounds.X1, q.X + 3), System.Math.Max(_squareBounds.Z1, q.Z + 3));
+            }
             _squarePlane = BourgGround.SharedPlane((px, pz) => StyleWorld.StandHeight((float)px, (float)pz), BourgModels.Paving, slabs);
             float minX = Raw(_space.Min.X.Raw) - BourgMargin, maxX = Raw(_space.Max.X.Raw) + BourgMargin;
             float minZ = Raw(_space.Min.Z.Raw) - BourgMargin, maxZ = Raw(_space.Max.Z.Raw) + BourgMargin;
@@ -148,7 +157,10 @@ namespace EdS.Game
             holder.transform.rotation = Quaternion.Euler(0f, (float)p.Yaw, 0f);
             // Kit du Bourg : sols (place, rue pavée, ruelle, bordure) couchés sur la pente du sol affiché, à sa hauteur au centre ; posés au
             // plus bas de leur pied, ils s'enterraient sur les pentes et ne laissaient voir que des coins clairs épars dans l'herbe.
-            if (p.Piece == BourgModels.Paving && _squarePlane is var plane && plane != null) GroundOnSquare(holder.transform, plane.Value, x, z, (float)p.Yaw);
+            // Revue indépendante de la PR #285 : les bordures de la place suivent le même plan que les dalles qu'elles entourent.
+            bool onSquare = _squarePlane != null && (p.Piece == BourgModels.Paving
+                || p.Piece == BourgModels.Curb && p.X >= _squareBounds.X0 - 0.5 && p.X <= _squareBounds.X1 + 0.5 && p.Z >= _squareBounds.Z0 - 0.5 && p.Z <= _squareBounds.Z1 + 0.5);
+            if (onSquare && _squarePlane is var plane && plane != null) GroundOnSquare(holder.transform, plane.Value, x, z, (float)p.Yaw);
             else if (BourgModels.IsGround(p.Piece)) GroundOnSlope(holder.transform, p.Piece, x, z, (float)p.Yaw);
             GameObject model = Object.Instantiate(prefab, holder.transform, false);
             foreach (Collider c in model.GetComponentsInChildren<Collider>()) Object.Destroy(c);
