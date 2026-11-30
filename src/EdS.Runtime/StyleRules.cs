@@ -2254,6 +2254,13 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// Sous-lot V2.68 (essai joué du 30 novembre 2026, point 2) : un fichier de personnage porte-t-il vraiment un corps ? Le paysan était
+        /// pris dans « Pull Plant Idle.fbx », un fichier avec un rendu animé mais un maillage vide ou sans épaisseur (« hauteur importée 0 m ») :
+        /// villageois invisible. Un corps a des sommets et une plus grande dimension (valeur absolue) d'au moins 5 cm (en mètres, à l'échelle du fichier importé).
+        /// </summary>
+        public static bool HasBody(int vertexCount, double sizeMeters) => vertexCount > 0 && sizeMeters >= 0.05 && !double.IsNaN(sizeMeters) && !double.IsInfinity(sizeMeters);
+
+        /// <summary>
         /// Personnages rangés chacun dans un dossier de <c>Mixamo</c> (« Assets/Style/Mixamo/Archer/Archer Idle.fbx ») : nom du dossier
         /// réduit → ses FBX dans l'ordre ordinal. Le héros, posé à la racine de <c>Mixamo</c>, et les dossiers « Textures » n'en sont pas.
         /// </summary>
