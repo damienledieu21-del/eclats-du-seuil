@@ -689,10 +689,8 @@ namespace EdS.Game
             foreach (AwningCover roof in _awnings)
             {
                 if (roof.Renderers == null) continue;
-                float margin = roof.Hidden ? 8.5f : 7f;
-                bool playerNear = Distance(roof.Bounds, player) < margin;
-                bool cameraIn = camera != null && Distance(roof.Bounds, camera.transform.position) < (roof.Hidden ? 1.5f : 1f);
-                bool hide = playerNear || cameraIn;
+                bool hide = AwningRules.ShouldHide(roof.Hidden, Distance(roof.Bounds, player),
+                    camera != null ? Distance(roof.Bounds, camera.transform.position) : (double?)null);   // règles testées (AwningRules)
                 if (hide == roof.Hidden) continue;
                 roof.Hidden = hide;
                 foreach (Renderer r in roof.Renderers) if (r != null) r.enabled = !hide;
