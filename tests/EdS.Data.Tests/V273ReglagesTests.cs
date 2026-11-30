@@ -32,4 +32,13 @@ public class V273ReglagesTests
         Assert.Equal("Plein écran : non", DisplayRules.FullscreenLabel(false));
         Assert.Equal("Volume", TitleMenu.Label(TitleAction.Volume));
     }
+
+    [Fact]
+    public void Le_volume_se_regle_a_la_souris_dans_les_deux_sens_et_la_resolution_se_relit_apres_l_application()
+    {
+        string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "TitleView.cs")).Replace("\r\n", "\n");
+        Assert.Contains("PressedLeftThird(pressX) ? _menu.Adjust(-1) : PressedRightThird(pressX) ? _menu.Adjust(1) : _menu.Activate()", view, StringComparison.Ordinal);
+        Assert.Contains("_rowsStale = 2;", view, StringComparison.Ordinal);
+        Assert.Contains("if (_rowsStale > 0 && --_rowsStale == 0) RefreshRows();", view, StringComparison.Ordinal);
+    }
 }

@@ -56,12 +56,15 @@ namespace EdS.Game
             return c;
         }
 
+        private int _rowsStale;   // revue Codex de la PR #287 : images avant de relire la résolution appliquée par Unity
+
         /// <summary>
         /// Avance l'écran. <paramref name="canShow"/> : les données sont prêtes et le logo d'ouverture est fini ; <paramref name="hero"/> : le héros du
         /// joueur (null : sans héros) ; <paramref name="mix"/> : le décor du moment ; <paramref name="hasSave"/> : une sauvegarde existe (Continuer).
         /// </summary>
         public void Tick(float unscaledDelta, bool canShow, Transform hero, TitleMix mix, bool hasSave)
         {
+            if (_rowsStale > 0 && --_rowsStale == 0) RefreshRows();
             if (!_pending) return;
             _mix = mix;
             if (_shown < 0f && canShow)
@@ -125,8 +128,13 @@ namespace EdS.Game
             {
                 _menu.Hover(pressedRow);
                 // Réglage de luminosité : la moitié gauche de la rangée diminue, la droite augmente (au doigt, sans flèches de clavier ; revue Codex de la PR #210).
-                bool left = _menu.Page == TitlePage.Settings && (_menu.ItemAt(pressedRow) == TitleAction.Brightness || _menu.ItemAt(pressedRow) == TitleAction.Volume || _menu.ItemAt(pressedRow) == TitleAction.Resolution) && PressedLeftHalf(pressX);
-                Do(left ? _menu.Adjust(-1) : _menu.Activate());
+                bool adjustable = _menu.Page == TitlePage.Settings && (_menu.ItemAt(pressedRow) == TitleAction.Brightness || _menu.ItemAt(pressedRow) == TitleAction.Volume || _menu.ItemAt(pressedRow) == TitleAction.Resolution);
+                bool left = adjustable && PressedLeftHalf(pressX);
+                // Revue Codex de la PR #287 : le volume a trois zones (gauche : moins, centre : canal suivant, droite : plus) ; sinon, sans clavier,
+                // rien ne permettait de remonter le volume.
+                bool volume = adjustable && _menu.ItemAt(pressedRow) == TitleAction.Volume;
+                if (volume) Do(PressedLeftThird(pressX) ? _menu.Adjust(-1) : PressedRightThird(pressX) ? _menu.Adjust(1) : _menu.Activate());
+                else Do(left ? _menu.Adjust(-1) : _menu.Activate());
                 return;
             }
             if (Input.GetKeyDown(KeyCode.UpArrow)) _menu.Move(-1);
@@ -151,6 +159,18 @@ namespace EdS.Game
         {
             TitleRect first = TitleScreen.MenuRow(0, Hud.Width, Hud.VirtualHeight);
             return pixelX / Hud.Scale < first.X + first.Width * 0.5f;
+        }
+
+        private static bool PressedLeftThird(float pixelX)
+        {
+            TitleRect first = TitleScreen.MenuRow(0, Hud.Width, Hud.VirtualHeight);
+            return pixelX / Hud.Scale < first.X + first.Width / 3f;
+        }
+
+        private static bool PressedRightThird(float pixelX)
+        {
+            TitleRect first = TitleScreen.MenuRow(0, Hud.Width, Hud.VirtualHeight);
+            return pixelX / Hud.Scale > first.X + first.Width * 2f / 3f;
         }
 
         private void Do(TitleAction action)
@@ -185,6 +205,7 @@ namespace EdS.Game
                 case TitleAction.Resolution:
                     DisplaySetting.StepResolution(_menu.Adjusted ? _menu.Direction : 1);
                     RefreshRows();
+                    _rowsStale = 2;   // revue Codex de la PR #287 : Unity applique la résolution en fin d'image ; on relit ensuite
                     break;
             }
         }
