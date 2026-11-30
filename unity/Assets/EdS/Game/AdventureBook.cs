@@ -765,6 +765,11 @@ namespace EdS.Game
 
         private const float MapX = 40f, MapY = 156f, MapW = 1420f, MapH = 640f;
 
+        private const string MapLegend = "Flèche : toi  ·  losange : ennemi en vue  ·  rond blanc : PNJ  ·  turquoise : point sûr  ·  or : atelier  ·  vert : récolte  ·  "
+            + "losange doré : objectif";
+
+        private const string MapPainting = "  ·  la carte se dessine…", MapUnavailable = "  ·  carte indisponible (voir le journal)";
+
         private void BuildMap(RectTransform page)
         {
             RectTransform area = UiKit.Node(page, "Carte");
@@ -896,8 +901,7 @@ namespace EdS.Game
                 UiKit.Place(_mapYou.rectTransform, p, new Vector2(22f, 26f), new Vector2(0.5f, 0.5f));
                 _mapYou.rectTransform.SetAsLastSibling();
             }
-            _legend.Value = "Flèche : toi  ·  losange : ennemi en vue  ·  rond blanc : PNJ  ·  turquoise : point sûr  ·  or : atelier  ·  vert : récolte  ·  "
-                + "losange doré : objectif" + (painted == null ? "  ·  la carte se dessine…" : "");
+            _legend.Value = painted != null ? MapLegend : PaintedMap.Failed(map) ? MapLegend + MapUnavailable : MapLegend + MapPainting;   // V2.80 : constantes, sans allocation par image
             RefreshTravel(a);
         }
 

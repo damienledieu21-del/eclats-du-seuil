@@ -51,4 +51,12 @@ public class V280CarteTests
         Assert.Equal((1024, 1024), (entry.Width, entry.Height));
         Assert.Throws<ArgumentOutOfRangeException>(() => new MapImages(null, 4));
     }
+
+    [Fact]
+    public void La_legende_dit_si_la_carte_se_dessine_ou_si_elle_est_indisponible()
+    {
+        string book = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.cs")).Replace("\r\n", "\n");
+        Assert.Contains("painted != null ? MapLegend : PaintedMap.Failed(map) ? MapLegend + MapUnavailable : MapLegend + MapPainting;", book, StringComparison.Ordinal);
+        Assert.Contains("carte indisponible", book, StringComparison.Ordinal);
+    }
 }

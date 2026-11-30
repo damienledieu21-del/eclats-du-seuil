@@ -76,6 +76,9 @@ namespace EdS.Game
             return Texture(Images.For(map));
         }
 
+        /// <summary>V2.80 (relecture) : le calcul de la carte <paramref name="map"/> a échoué (l'image restera vide) : la carte le dit.</summary>
+        public static bool Failed(AdventureMap map) => map != null && Images.For(map).Error != null;
+
         /// <summary>
         /// Sous-lot V2.28c : texture à montrer pour <paramref name="map"/> (la petite carte) : la sienne, sinon, pendant qu'elle se peint, la
         /// fenêtre précédente ou l'aire entière ; <paramref name="shown"/> est la carte de l'image rendue (pour la placer).
