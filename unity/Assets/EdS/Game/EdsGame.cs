@@ -479,7 +479,7 @@ namespace EdS.Game
             }
             clock.Stop();
             if (zoneChange)
-                Debug.Log("Changement de zone : " + from + " → " + a.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
+                Debug.Log("Changement de zone : " + from + " -> " + a.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
                     + " s, construction du décor " + (clock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s (repères " + _markersSeconds.ToString("0.0")
                     + " s, créatures " + _populateSeconds.ToString("0.0") + " s)");
         }
