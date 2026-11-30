@@ -428,6 +428,64 @@ namespace EdS.Game
             _loading.Start(screen, _adventure.Text(screen.TextKey));
         }
 
+        /// <summary>V2.69 : images à laisser passer sous l'écran de chargement avant de construire la nouvelle zone (une pour qu'il soit dessiné).</summary>
+        private int _buildWait = -1;
+
+        /// <summary>V2.69 : durée de l'image qui a changé la session (ce qui précède la construction : la logique du voyage ou de la porte).</summary>
+        private float _changeFrame;
+
+        /// <summary>Revue Codex de la PR #283 : instant (horloge réelle) du début de l'image d'aventure, pour chronométrer ce qui précède le changement de session.</summary>
+        private float _updateStart;
+
+        /// <summary>
+        /// V2.69 (essai joué du 30 novembre 2026, point 3 : « 35 à 85 s d'écran figé, sans écran de chargement ») : un changement de zone
+        /// (porte, voyage rapide) montre d'abord l'écran de chargement, tenu opaque, laisse une image le dessiner, puis construit la zone ; la
+        /// construction est chronométrée dans le journal du jeu (<c>Changement de zone</c>), pour savoir ce qui est lent.
+        /// </summary>
+        private void ChangeSession(AdventureSession a)
+        {
+            bool zoneChange = _shownZone != null && (a.CurrentZone != _shownZone || a.Travels != _shownTravels);
+            if (_buildWait < 0 && zoneChange)
+            {
+                _changeFrame = Time.realtimeSinceStartup - _updateStart;
+                LoadingScreen screen = a.LoadingHere();
+                _loading.StartHold(screen, a.Text(screen.TextKey));
+                _buildWait = 1;
+                return;
+            }
+            if (_buildWait > 0)
+            {
+                _buildWait--;
+                return;
+            }
+            _buildWait = -1;
+            string from = _shownZone;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                ShowAdventureSession();
+            }
+            catch (Exception e)
+            {
+                // Relecture indépendante de la PR #283 : une construction qui échoue ne tient pas l'écran à jamais et ne se rejoue pas à chaque image.
+                Debug.LogException(e);
+                _shownSession = a.Opened;
+                _shownZone = a.CurrentZone;
+                _shownTravels = a.Travels;
+            }
+            finally
+            {
+                _loading.EndHold();
+            }
+            clock.Stop();
+            if (zoneChange)
+                Debug.Log("Changement de zone : " + from + " -> " + a.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
+                    + " s, construction du décor " + (clock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s (repères " + _markersSeconds.ToString("0.0")
+                    + " s, créatures " + _populateSeconds.ToString("0.0") + " s)");
+        }
+
+        private float _markersSeconds, _populateSeconds;
+
         /// <summary>Affiche la session de zone en cours (au départ, après une halte ou une reprise).</summary>
         private void ShowAdventureSession()
         {
@@ -436,7 +494,9 @@ namespace EdS.Game
             {
                 _markers.Destroy();
                 StyleWorld.UseRelief(_adventure.Map);   // revue Codex de la PR #144 : le relief de la nouvelle zone avant ses repères
+                var markerClock = System.Diagnostics.Stopwatch.StartNew();
                 _markers = new WorldMarkers(_adventure);
+                _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 PaintedMap.Forget();
                 if (_shownZone != null) _fade = 1f;
@@ -454,7 +514,7 @@ namespace EdS.Game
                 _unloadIn = UnloadDelay;   // V2.63 : un voyage rapide aussi
             }
             // V2.53 : le voyage rapide et le démarrage (dehors) passent par l'écran peint du grand lieu d'arrivée, à la place du fondu au noir.
-            if (traveled && !_adventure.Indoors)
+            if (traveled && !_adventure.Indoors && !_loading.Holding)
             {
                 StartLoading();
                 _fade = 0f;
@@ -465,7 +525,9 @@ namespace EdS.Game
             _arena.Paint = id => _adventure == null ? (Color?)null
                 : _stage?.Paint(id) ?? (_adventure.IsBoss(id) ? new Color(0.55f, 0.2f, 0.75f) : (Color?)null);
             EchoContext(_adventure);   // revue Codex de la PR #115 : avant Populate, qui habille les échos une seule fois
+            var populateClock = System.Diagnostics.Stopwatch.StartNew();
             _arena.Populate(_combat, _adventure.Map);   // Vallons agrandis : routes et champs du décor
+            _populateSeconds = populateClock.ElapsedMilliseconds / 1000f;
             _shownMapChanges = _adventure.MapChanges;
             // Sous-lot V1.9.8 : entrer dans le souvenir ou en sortir passe par un fondu blanc (la mise en scène), pas par le noir des portes.
             if (_stage != null && _stage.ZoneChanged(_adventure)) _fade = 0f;
@@ -665,6 +727,7 @@ namespace EdS.Game
 
         private void UpdateAdventure()
         {
+            _updateStart = Time.realtimeSinceStartup;
             AdventureSession a = _adventure;
             // Relecture Codex de la PR #134 : tant que le créateur de personnage est ouvert, aucune commande d'aventure ne passe (halte, marche,
             // raccourcis, écrans) ; seuls Échap (annuler) et ses boutons répondent.
@@ -753,7 +816,7 @@ namespace EdS.Game
                     Say(string.Format(a.Text("text.ui.save_failed"), e.Message));
                 }
             }
-            if (a.Opened != _shownSession) ShowAdventureSession();
+            if (a.Opened != _shownSession) ChangeSession(a);
             else FollowRebind(a);
             // V2.63 (essai automatique du 29 novembre 2026 : 2,5 Go réservés sur un PC de 4 Go) : quelques images après un changement de
             // zone (l'ancien décor est alors détruit), Unity rend la mémoire des modèles, textures et sons qui ne servent plus. Sans cet appel,
