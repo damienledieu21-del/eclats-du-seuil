@@ -56,7 +56,10 @@ namespace EdS.Game
             return c;
         }
 
-        private int _rowsStale;   // revue Codex de la PR #287 : images avant de relire la résolution appliquée par Unity
+        // Revue Codex de la PR #287 : Unity applique plein écran et résolution en fin d'image (parfois plus tard) ; l'écran relit les libellés dès
+        // que la taille ou le mode affichés changent, sans délai fixe.
+        private int _shownWidth = -1, _shownHeight = -1;
+        private bool _shownFullscreen;
 
         /// <summary>
         /// Avance l'écran. <paramref name="canShow"/> : les données sont prêtes et le logo d'ouverture est fini ; <paramref name="hero"/> : le héros du
@@ -64,7 +67,7 @@ namespace EdS.Game
         /// </summary>
         public void Tick(float unscaledDelta, bool canShow, Transform hero, TitleMix mix, bool hasSave)
         {
-            if (_rowsStale > 0 && --_rowsStale == 0) RefreshRows();
+            if (_menu != null && (Screen.width != _shownWidth || Screen.height != _shownHeight || Screen.fullScreen != _shownFullscreen)) RefreshRows();
             if (!_pending) return;
             _mix = mix;
             if (_shown < 0f && canShow)
@@ -205,7 +208,6 @@ namespace EdS.Game
                 case TitleAction.Resolution:
                     DisplaySetting.StepResolution(_menu.Adjusted ? _menu.Direction : 1);
                     RefreshRows();
-                    _rowsStale = 2;   // revue Codex de la PR #287 : Unity applique la résolution en fin d'image ; on relit ensuite
                     break;
             }
         }
@@ -217,6 +219,9 @@ namespace EdS.Game
             _volumeRow = "‹   " + SoundMixer.Label + "   ›";   // V2.73
             _fullscreenRow = DisplayRules.FullscreenLabel(Screen.fullScreen);
             _resolutionRow = "‹   " + DisplayRules.ResolutionLabel(DisplaySetting.Current) + "   ›";
+            _shownWidth = Screen.width;
+            _shownHeight = Screen.height;
+            _shownFullscreen = Screen.fullScreen;
         }
 
         private string RowText(int index)

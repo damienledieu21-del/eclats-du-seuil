@@ -38,7 +38,9 @@ public class V273ReglagesTests
     {
         string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "TitleView.cs")).Replace("\r\n", "\n");
         Assert.Contains("PressedLeftThird(pressX) ? _menu.Adjust(-1) : PressedRightThird(pressX) ? _menu.Adjust(1) : _menu.Activate()", view, StringComparison.Ordinal);
-        Assert.Contains("_rowsStale = 2;", view, StringComparison.Ordinal);
-        Assert.Contains("if (_rowsStale > 0 && --_rowsStale == 0) RefreshRows();", view, StringComparison.Ordinal);
+        // Plein écran et résolution : relus dès que Unity les a appliqués (revue Codex).
+        Assert.Contains("Screen.width != _shownWidth || Screen.height != _shownHeight || Screen.fullScreen != _shownFullscreen)) RefreshRows();", view, StringComparison.Ordinal);
+        Assert.Contains("_shownFullscreen = Screen.fullScreen;", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("_rowsStale", view, StringComparison.Ordinal);
     }
 }
