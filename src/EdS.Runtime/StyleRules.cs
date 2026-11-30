@@ -685,7 +685,7 @@ namespace EdS.Runtime
             // sont animées), puis le cerf élaphe de Suiteofart (sans mort ni broutage), puis le cerf de Quaternius.
             // Sous-lot V2.9.2 (3e vague) : le cerf « cel shading » de WildMesh (55 animations, dessin plus franc) après le cerf élaphe, avant celui
             // de Quaternius ; la biche de WildMesh (attente, marche, trot, course, brouter, coup reçu, mort, couchée, assise) devant le faon.
-            [StyleSlot.Stag] = (new[] { "elan", "elk", "cerfrouge", "cerfcel", "stagquaternius", "stag", "cerf" }, new[] { "stage", "staging" }),
+            [StyleSlot.Stag] = (new[] { "elan", "elk", "cerfrouge", "cerfcel", "stagquaternius", "stag", "cerf" }, new[] { "stage", "staging", "celandine" }),   // V2.67 : « celandine » (une fleur) contient « elan »
             [StyleSlot.Doe] = (new[] { "bichewildmesh", "faon", "fawn", "deerquaternius", "deer", "doe", "biche", "hind" },
                 new[] { "stag", "reindeer", "cerf", "behind", "elan" }),
             [StyleSlot.Hare] = (new[] { "lievrebluekiwi", "lievre", "rabbitpneshik", "rabbit", "hare", "bunny" }, new[] { "share", "hardware" }),
