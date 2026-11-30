@@ -144,7 +144,8 @@ public class V266EssaiAideTests
         Assert.Equal(57, TextFit.Clip(new string('a', 100), 200f, 14f, 2).Length);
         Assert.Throws<ArgumentOutOfRangeException>(() => TextFit.Clip("x", 200f, 14f, 0));
         string hud = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "HudView.cs"));
-        Assert.Contains("TextFit.Clip(_placeSubText, _placeSubWidth, size, wrap ? 2 : 1)", hud, StringComparison.Ordinal);
+        Assert.Contains("TextFit.Clip(_placeSubText, _placeSubWidth, size, 1)", hud, StringComparison.Ordinal);
+        Assert.Contains("m.W * 1.5f, meta * 1.3f);", hud, StringComparison.Ordinal);   // une ligne : le panneau de quête est juste dessous
         Assert.DoesNotContain("_placeSub.Value = zone +", hud, StringComparison.Ordinal);
     }
 }

@@ -574,8 +574,8 @@ namespace EdS.Game
             float plateH = meta * 1.5f;
             At(_placePlate, m.X, m.Bottom - plateH, m.W, plateH);
             _place.Size = meta;
-            // Revue Codex de la PR #279 : place pour deux lignes ; le texte long rétrécit, passe sur deux lignes, puis se coupe avec « … ».
-            At(_placeSub.Rect, m.X - m.W * 0.25f, m.Bottom + 4f * u, m.W * 1.5f, meta * 2.4f);
+            // Revue Codex de la PR #279 : une seule ligne (le panneau de quête suit juste en dessous) ; le texte long rétrécit, puis se coupe avec « … ».
+            At(_placeSub.Rect, m.X - m.W * 0.25f, m.Bottom + 4f * u, m.W * 1.5f, meta * 1.3f);
             _placeSubSize = meta;
             _placeSubWidth = m.W * 1.5f;
             FitPlaceSub();
@@ -1068,15 +1068,16 @@ namespace EdS.Game
 
         /// <summary>
         /// Revue Codex de la PR #279 : la ligne sous la carte (« Égouts du Bourg : grand collecteur · Grand marché… ») tient dans sa place :
-        /// plus petite, sur deux lignes, puis coupée avec « … » (<see cref="TextFit"/>).
+        /// plus petite, puis coupée avec « … », sur une seule ligne (<see cref="TextFit"/>).
         /// </summary>
         private void FitPlaceSub()
         {
             if (_placeSubWidth <= 0f) { _placeSub.Value = _placeSubText; return; }
-            (float size, bool wrap) = TextFit.Fit(_placeSubText, _placeSubWidth, _placeSubSize, _placeSubSize * 0.8f, _placeSubSize * 0.8f);
+            // Une seule ligne : rétrécit jusqu'à la plus petite taille lisible (jamais de retour à la ligne : le panneau de quête est dessous).
+            (float size, bool _) = TextFit.Fit(_placeSubText, _placeSubWidth, _placeSubSize, TextFit.Smallest, _placeSubSize);
             _placeSub.Size = size;
-            _placeSub.Wraps = wrap;
-            _placeSub.Value = TextFit.Clip(_placeSubText, _placeSubWidth, size, wrap ? 2 : 1);
+            _placeSub.Wraps = false;
+            _placeSub.Value = TextFit.Clip(_placeSubText, _placeSubWidth, size, 1);
         }
 
         /// <summary>
