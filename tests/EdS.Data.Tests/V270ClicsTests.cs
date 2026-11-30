@@ -13,7 +13,9 @@ public class V270ClicsTests
     {
         Assert.Contains("else refused?.Invoke();", Game("UiKit.cs"), StringComparison.Ordinal);
         Assert.Contains("() => RefuseTravel(index)", Game("AdventureBook.Travel.cs"), StringComparison.Ordinal);
-        Assert.Contains("_book.TakeTravelNotice() is string travelNotice) Say(travelNotice)", Game("EdsGame.cs"), StringComparison.Ordinal);
+        // Revue Codex de la PR #284 : le refus s'affiche dans le livre (au-dessus du HUD), plus par les annonces du HUD qu'il recouvre.
+        Assert.DoesNotContain("TakeTravelNotice", Game("EdsGame.cs"), StringComparison.Ordinal);
+        Assert.Contains("_travelState.Value = !string.IsNullOrEmpty(_travelNotice) ? _travelNotice", Game("AdventureBook.Travel.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

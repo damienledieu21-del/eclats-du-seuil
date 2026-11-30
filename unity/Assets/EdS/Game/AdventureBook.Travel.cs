@@ -43,14 +43,10 @@ namespace EdS.Game
             _travelState.Wrap();
         }
 
-        /// <summary>V2.70 : le message du refus, pris une seule fois par le jeu (affiché par-dessus l'écran) ; null sinon.</summary>
-        public string TakeTravelNotice()
-        {
-            string notice = _travelNotice;
-            _travelNotice = null;
-            return notice;
-        }
-
+        /// <summary>
+        /// V2.70 (revue Codex de la PR #284) : le message du refus d'un clic sur un voyage grisé est affiché dans la colonne du voyage, par-dessus
+        /// rien d'autre : le livre (ordre 15) couvre les annonces du HUD (ordre 10). Il reste jusqu'au prochain clic ou à une page tournée.
+        /// </summary>
         private string _travelNotice;
 
         /// <summary>
@@ -63,7 +59,7 @@ namespace EdS.Game
             if (_session == null || index >= _destinations.Count) return;
             TravelDestination d = _destinations[index];
             TravelRefusal refusal = _session.CanTravel(d.Zone, d.SafePoint);
-            if (refusal != TravelRefusal.None) _travelNotice = _session.Text("text.ui.travel." + refusal.ToString().ToLowerInvariant());
+            _travelNotice = refusal != TravelRefusal.None ? _session.Text("text.ui.travel." + refusal.ToString().ToLowerInvariant()) : null;
         }
 
         /// <summary>Bouton de rang <paramref name="row"/> de la page affichée.</summary>
@@ -71,6 +67,7 @@ namespace EdS.Game
         {
             int index = _travelPager.First + row;
             if (_session == null || index >= _destinations.Count) return;
+            _travelNotice = null;
             TravelDestination d = _destinations[index];
             if (_session.Travel(d.Zone, d.SafePoint) == TravelRefusal.None) _request = Request.Close;
         }
@@ -96,7 +93,8 @@ namespace EdS.Game
                 _travel[i].Text.Value = d.Here ? d.Name + " · " + a.Text("text.ui.travel.here") : d.Name;
                 _travel[i].Enable(refusal == TravelRefusal.None);
             }
-            _travelState.Value = blocked == TravelRefusal.None ? "" : a.Text("text.ui.travel." + blocked.ToString().ToLowerInvariant());
+            _travelState.Value = !string.IsNullOrEmpty(_travelNotice) ? _travelNotice
+                : blocked == TravelRefusal.None ? "" : a.Text("text.ui.travel." + blocked.ToString().ToLowerInvariant());
         }
     }
 }

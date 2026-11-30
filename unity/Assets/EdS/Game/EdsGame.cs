@@ -1970,7 +1970,6 @@ namespace EdS.Game
                 return;
             }
             AdventureBook.Request request = _book.Update(_adventure, _screens, AdventureEnemies(), deltaTime);
-            if (_book.TakeTravelNotice() is string travelNotice) Say(travelNotice);   // V2.70 : le voyage rapide refusé dit pourquoi
             if (request == AdventureBook.Request.Close) _screens.Close();
             else if (request == AdventureBook.Request.Talents) OpenAdventureTalents(_adventure);
         }
