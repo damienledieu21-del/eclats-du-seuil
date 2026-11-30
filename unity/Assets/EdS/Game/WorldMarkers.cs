@@ -674,7 +674,8 @@ namespace EdS.Game
             public bool Hidden;
         }
 
-        private static readonly List<AwningCover> Awnings = new List<AwningCover>();
+        // Relecture indépendante de la PR #286 : une liste par instance (une zone reconstruite avant la destruction de l'ancienne ne perd pas ses toits).
+        private readonly List<AwningCover> _awnings = new List<AwningCover>();
 
         /// <summary>
         /// V2.72 (essai joué du 30 novembre 2026, point 8 : « sous l'appentis de la forge, l'écran devient tout marron », « le toit cache Maëlle
@@ -682,10 +683,10 @@ namespace EdS.Game
         /// personnage et passerait dans le toit) ou que la caméra est dans l'emprise agrandie de 1 m ; il revient 1,5 m plus loin (pas de
         /// clignotement). Affichage seulement.
         /// </summary>
-        private static void FadeAwnings(Vector3 player)
+        private void FadeAwnings(Vector3 player)
         {
             Camera camera = Camera.main;
-            foreach (AwningCover roof in Awnings)
+            foreach (AwningCover roof in _awnings)
             {
                 if (roof.Renderers == null) continue;
                 float margin = roof.Hidden ? 8.5f : 7f;
@@ -711,7 +712,7 @@ namespace EdS.Game
         /// râtelier d'armes, présentoir de fers, établi) autour de la forge en plein air, à leurs places de <see cref="LotCModels.ForgeYard"/>
         /// (testées : hors des passages, loin de Maëlle et de son apprentie), et les outils côte à côte sur l'établi. Sans modèle, rien.
         /// </summary>
-        private static void ForgeYard(Transform holder, string id)
+        private static void ForgeYard(Transform holder, string id, List<AwningCover> awnings)
         {
             Vector3 center = holder.position;
             GameObject bench = null;
@@ -729,8 +730,8 @@ namespace EdS.Game
             if (awningCode != null)
             {
                 GameObject roof = LotCLook.Place(holder, awningCode, id + "/auvent", StyleWorld.OnGround(new Vector3(center.x + (float)awning.Dx, 0f, center.z + (float)awning.Dz)), (float)awning.Yaw);
-                // V2.72 (essai joué du 30 novembre 2026, point 8) : le toit s'efface quand le joueur ou la caméra en approche (voir Awnings).
-                if (roof != null && StyleLook.VisibleBounds(roof, out Bounds roofBounds)) Awnings.Add(new AwningCover { Renderers = roof.GetComponentsInChildren<Renderer>(), Bounds = roofBounds });
+                // V2.72 (essai joué du 30 novembre 2026, point 8) : le toit s'efface quand le joueur ou la caméra en approche (voir FadeAwnings).
+                if (roof != null && StyleLook.VisibleBounds(roof, out Bounds roofBounds)) awnings.Add(new AwningCover { Renderers = roof.GetComponentsInChildren<Renderer>(), Bounds = roofBounds });
             }
             if (bench == null || !StyleLook.VisibleBounds(bench, out Bounds top)) return;
             // Les outils en rang sur le plateau, le long de son grand côté, chacun tourné en travers.
@@ -787,7 +788,7 @@ namespace EdS.Game
                 BarrelLook.Make(holder, m.Data.Id + "/tonneau", barrelAt, 35f);
             }
             StyleLook.Prop(holder, StyleProp.Crate, m.Data.Id + "/caisse", c + new Vector3(-1.7f, 0f, -1.6f), 75f);
-            ForgeYard(holder, m.Data.Id);
+            ForgeYard(holder, m.Data.Id, _awnings);
             // Braises au fond du foyer et lueur orange (une seule lumière par forge).
             StyleLook.VisibleBounds(pit, out Bounds b);
             GameObject embers = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -1035,7 +1036,7 @@ namespace EdS.Game
 
         public void Destroy()
         {
-            Awnings.Clear();   // V2.72
+            _awnings.Clear();   // V2.72
             _shops?.Destroy();
             Object.Destroy(_root);
             foreach (Material material in _owned)

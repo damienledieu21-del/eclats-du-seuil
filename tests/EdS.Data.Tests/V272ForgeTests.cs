@@ -12,8 +12,9 @@ public class V272ForgeTests
     public void Le_toit_de_l_auvent_est_enregistre_et_suit_le_joueur()
     {
         string code = Markers();
-        Assert.Contains("Awnings.Add(new AwningCover", code, StringComparison.Ordinal);
+        Assert.Contains("awnings.Add(new AwningCover", code, StringComparison.Ordinal);
         Assert.Contains("FadeAwnings(player);", code, StringComparison.Ordinal);
-        Assert.Contains("Awnings.Clear();", code, StringComparison.Ordinal);
+        Assert.Contains("_awnings.Clear();", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("static readonly List<AwningCover>", code, StringComparison.Ordinal);   // une liste par instance
     }
 }
