@@ -38,7 +38,7 @@ namespace EdS.Game
             {
                 if (_images == null)
                 {
-                    _images = new MapImages();
+                    _images = new MapImages(null, DeviceQuality.Tier == DeviceTier.Phone || DeviceQuality.Tier == DeviceTier.Modest ? 1024 : 2048);   // V2.80
                     _images.Evicted += e =>
                     {
                         if (e.Tag is Texture2D t) UnityEngine.Object.Destroy(t);
@@ -53,12 +53,18 @@ namespace EdS.Game
         {
             if (e == null) return null;
             if (e.Tag is Texture2D done) return done;
+            if (e.Error != null && !e.ErrorReported)
+            {
+                e.ErrorReported = true;   // V2.80 : le calcul de la carte a échoué ; sans cela, la carte restait noire sans un mot
+                Debug.LogError("Carte peinte : le calcul a échoué : " + e.Error);
+            }
             if (e.Pixels == null) return null;
             var texture = new Texture2D(e.Width, e.Height, TextureFormat.RGBA32, false);
             texture.filterMode = FilterMode.Bilinear;
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.LoadRawTextureData(e.Pixels);
             texture.Apply(false, true);   // relecture des Vallons agrandis : pas de copie de l'image gardée en mémoire
+            Debug.Log("Carte peinte prête : " + e.Width + " x " + e.Height + " (à " + Time.realtimeSinceStartup.ToString("0") + " s)");
             e.Release(texture);
             return texture;
         }
