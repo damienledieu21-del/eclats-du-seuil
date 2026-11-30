@@ -245,7 +245,7 @@ namespace EdS.Game
         private void BuildCompass()
         {
             _compass = UiKit.Node(_screen, "Boussole");
-            Image strip = UiKit.Image(_compass, "Bande", UiV21Art.Track, UiKit.Alpha(Color.white, 0.75f), Image.Type.Sliced);
+            Image strip = UiKit.Image(_compass, "Bande", UiV21Art.Track, UiKit.Alpha(Color.white, 0.45f), Image.Type.Sliced);
             UiKit.Fill(strip.rectTransform);
             for (int i = 0; i < _marks.Length; i++)
             {
