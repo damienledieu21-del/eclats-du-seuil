@@ -39,6 +39,6 @@ public class V278TextesTests
     public void La_case_de_resonance_a_une_legende_et_la_touche_U_ne_reste_jamais_muette()
     {
         Assert.Contains("signalLabel.Value = \"Résonance\";", Game("HudView.cs"), StringComparison.Ordinal);
-        Assert.Contains("else Say(!owns ? \"Tu n'as pas de monture.\" : \"Arrête-toi pour appeler ton cheval.\");", Game("EdsGame.cs"), StringComparison.Ordinal);
+        Assert.Contains("else Say(rider.HasMount ? \"Arrête-toi pour appeler ton cheval.\" : \"Tu n'as pas de monture.\");", Game("EdsGame.cs"), StringComparison.Ordinal);
     }
 }
