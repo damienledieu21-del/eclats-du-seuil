@@ -81,9 +81,27 @@ namespace EdS.Game
             Changes = 0;
             _apply = apply;
             Open = true;
+            Reposition();
             UiKit.Show(_panel, true);
             Refresh();
         }
+
+        /// <summary>
+        /// V2.90 (revue Codex de la PR #304) : la fenêtre à gauche du héros, sans jamais sortir de l'écran (en 4:3, le cadre central de
+        /// 900 unités laisse moins de place à sa gauche) : son bord gauche reste à 20 unités au moins du bord de l'écran.
+        /// </summary>
+        private void Reposition()
+        {
+            var frame = _panel.parent as RectTransform;
+            var canvas = _panel.root as RectTransform;
+            if (frame == null || canvas == null) return;
+            float frameLeft = (canvas.rect.width - frame.rect.width) / 2f;   // le cadre central est centré dans l'écran
+            float half = _panel.sizeDelta.x / 2f;
+            float x = Mathf.Max(PreferredX, 20f + half - frameLeft);
+            _panel.anchoredPosition = new Vector2(x, _panel.anchoredPosition.y);
+        }
+
+        private const float PreferredX = -130f;
 
         /// <summary>Ferme la fenêtre sans rien changer.</summary>
         public void Close()
