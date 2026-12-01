@@ -113,5 +113,5 @@ Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galerie
   - Moteur hors de cause : une nouvelle partie jouée sans Unity (héros qui marche vers le premier loup, touches 1 et 2) tue le loup en 18 s.
   - Au niveau 1, seules les places 1 et 2 ont une compétence : 3 et 4 disent « emplacement vide ».
   - Rejoué dans l'éditeur à distance : les flèches et F arrivent, les chiffres 1 à 4 jamais (ni « 1 » ni Maj+1). Les touches de l'essai de la nuit ne sont donc jamais arrivées ; à vérifier au vrai clavier par Damien.
-  - Le clic sur les icônes de compétence ne faisait rien sur PC (seuls les boutons tactiles réagissaient) : il lance désormais la compétence, comme sa touche.
+  - Le clic sur les icônes de compétence ne faisait rien sur PC (seuls les boutons tactiles réagissaient) : il lance désormais la compétence, comme sa touche, curseur visible (Alt tenu, après Échap, ou réglage « clic maintenu ») : en vue libre, le curseur est verrouillé au centre de l'écran. Un clic dans le monde en vue libre ne fait toujours rien (pas de coup au clic).
 - Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), 5 (aperçu du créateur), 14, 22, 28, 29.
