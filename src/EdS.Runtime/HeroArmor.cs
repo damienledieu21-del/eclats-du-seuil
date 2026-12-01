@@ -41,6 +41,12 @@ namespace EdS.Runtime
         /// <summary>Épaulières : vide (aucune), sinon leur famille.</summary>
         public string Shoulders { get; }
 
+        /// <summary>
+        /// Revue Codex de la PR #301 : identifiants des pièces dont cette armure a été calculée (places de <see cref="HeroArmor.Places"/>),
+        /// comparés à chaque image avant tout calcul (aucune allocation tant que rien ne change) ; null : construite à la main.
+        /// </summary>
+        internal string?[]? Sources { get; set; }
+
         /// <summary>Rien de porté : le héros en simple étoffe, tête nue.</summary>
         public static readonly WornArmor None = new WornArmor(Cloth, Cloth, Cloth, Cloth, "", "");
 
@@ -80,6 +86,9 @@ namespace EdS.Runtime
             return WornArmor.Cloth;
         }
 
+        /// <summary>Revue Codex de la PR #301 : places d'armure lues, dans l'ordre des sources d'une <see cref="WornArmor"/>.</summary>
+        internal static readonly string[] Places = { "chest", "bracers", "hands", "legs", "feet", "head", "shoulders" };
+
         /// <summary>La plus lourde de deux familles (étoffe, cuir, métal).</summary>
         public static string Heavier(string a, string b) => Rank(a) >= Rank(b) ? a : b;
 
@@ -92,16 +101,26 @@ namespace EdS.Runtime
         public static WornArmor For(Inventory inventory, WornArmor? previous = null)
         {
             if (inventory is null) throw new ArgumentNullException(nameof(inventory));
-            string? Worn(string place) => inventory.WornAt(place) is string id ? id : null;
-            string Family(string place) => Worn(place) is string id ? FamilyOf(id) : WornArmor.Cloth;
-            string body = Family("chest"), arms = Heavier(Family("bracers"), Family("hands")), legs = Family("legs"), feet = Family("feet");
-            string head = Worn("head") is string h ? FamilyOf(h) == WornArmor.Metal ? WornArmor.Metal : WornArmor.Leather : "";
-            string shoulders = Worn("shoulders") is string s ? FamilyOf(s) : "";
-            // Relecture indépendante de la PR #301 : comparé avant de construire, aucun objet n'est créé tant que rien ne change.
+            // Revue Codex de la PR #301 : les mêmes pièces portées que la dernière fois : rien n'est recalculé ni alloué.
+            if (previous?.Sources is string?[] seen)
+            {
+                bool same = true;
+                for (int i = 0; i < Places.Length && same; i++) same = string.Equals(seen[i], inventory.WornAt(Places[i]), StringComparison.Ordinal);
+                if (same) return previous;
+            }
+            var worn = new string?[Places.Length];
+            for (int i = 0; i < Places.Length; i++) worn[i] = inventory.WornAt(Places[i]);
+            string Family(int i) => worn[i] is string id ? FamilyOf(id) : WornArmor.Cloth;
+            string body = Family(0), arms = Heavier(Family(1), Family(2)), legs = Family(3), feet = Family(4);
+            string head = worn[5] is string h ? FamilyOf(h) == WornArmor.Metal ? WornArmor.Metal : WornArmor.Leather : "";
+            string shoulders = worn[6] is string s ? FamilyOf(s) : "";
             if (previous != null && previous.Body == body && previous.Arms == arms && previous.Legs == legs && previous.Feet == feet && previous.Head == head
                 && previous.Shoulders == shoulders)
+            {
+                previous.Sources = worn;   // autres pièces, même allure : le même objet (pas de rhabillage)
                 return previous;
-            return new WornArmor(body, arms, legs, feet, head, shoulders);
+            }
+            return new WornArmor(body, arms, legs, feet, head, shoulders) { Sources = worn };
         }
     }
 }
