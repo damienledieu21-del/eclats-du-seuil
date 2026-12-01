@@ -357,7 +357,7 @@ namespace UnityEditor
     public class PlatformIconKind { }
     public class PlatformIcon { public int maxLayerCount => 1; public UnityEngine.Texture2D GetTexture(int layer) => null; public void SetTexture(UnityEngine.Texture2D texture, int layer) { } }
     public static class PlayerSettings
-    {
+    { public static string companyName { get; set; } public static string productName { get; set; }
         public static UnityEngine.Texture2D[] GetIcons(UnityEditor.Build.NamedBuildTarget target, IconKind kind) => null;
         public static void SetIcons(UnityEditor.Build.NamedBuildTarget target, UnityEngine.Texture2D[] icons, IconKind kind) { }
         public static PlatformIcon[] GetPlatformIcons(UnityEditor.Build.NamedBuildTarget target, PlatformIconKind kind) => null;
