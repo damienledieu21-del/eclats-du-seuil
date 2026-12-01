@@ -458,8 +458,8 @@ public class InterfaceStyleTests
         Assert.Contains("GameFeel.Imminent(view, target, now, lead)", arena, StringComparison.Ordinal);
         Assert.Contains("main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;", effects, StringComparison.Ordinal);
         // Sous-lot V2.1 : dans l'aventure, le décor de la nuit entre les deux (_arena.Night) ; sous-lot V2.2 : le décor du temps avant lui
-        // (_arena.Weather) et la pluie, les éclairs et le tonnerre après lui (UpdateWeatherFx).
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(game, @"SyncSpace\(_combat, _camera\.Camera\.transform\.position, Time\.deltaTime\);\s+(_arena\.Weather\([^\n]*\n\s+)?(_arena\.Night\([^\n]*\n\s+)?(UpdateWeatherFx\([^\n]*\n\s+)?SyncGestures\(\);").Count);
+        // (_arena.Weather) et la pluie, les éclairs et le tonnerre après lui (UpdateWeatherFx). V2.89 : le relevé des saccades peut s'intercaler.
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(game, @"SyncSpace\(_combat, _camera\.Camera\.transform\.position, Time\.deltaTime\);\s+(FrameProbe\.Lap\([^\n]*\n\s+)?(_arena\.Weather\([^\n]*\n\s+)?(_arena\.Night\([^\n]*\n\s+)?(UpdateWeatherFx\([^\n]*\n\s+)?SyncGestures\(\);").Count);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(game, @"_arena\.Strike\(\);"));   // seulement pour une compétence introuvable
         Assert.Contains("(double right, double up, double roll) = GameFeel.Offset(_shock, Time.time);", Read("unity", "Assets", "EdS", "Game", "CameraRig.cs"), StringComparison.Ordinal);
         Assert.Contains("UiSounds.Play(book ? UiCue.Open : UiCue.Close);", Read("unity", "Assets", "EdS", "Game", "AdventureBook.cs"), StringComparison.Ordinal);

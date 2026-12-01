@@ -18,7 +18,6 @@ namespace EdS.Game
         private readonly Dictionary<MeshRenderer, MeshRenderer> _overlays = new Dictionary<MeshRenderer, MeshRenderer>();
         private readonly HashSet<MeshRenderer> _refused = new HashSet<MeshRenderer>();
         private readonly List<MeshRenderer> _dead = new List<MeshRenderer>();
-        private readonly List<MeshRenderer> _found = new List<MeshRenderer>();
         private readonly List<(string Shader, int Queue)> _materials = new List<(string Shader, int Queue)>();
         private Material _material;
         private bool _tried;
@@ -33,17 +32,53 @@ namespace EdS.Game
             bool snowing = !indoors && SeasonView.SnowShown > 0.001f && Material() != null;
             Follow(snowing);
             if (!snowing) return;
+            // V2.89 (essai automatique du 1er décembre 2026 : dehors, une saccade de plus de 100 ms toutes les 2,0 s, l'hiver) : la recherche
+            // ne parcourt plus toute la hiérarchie du décor et de la région d'un coup ; elle avance par morceaux, au plus
+            // WinterLook.ScanBudgetMs par image, et la suivante part RescanSeconds après la fin de la précédente.
+            if (_walk.Count > 0)
+            {
+                Walk();
+                return;
+            }
             _sinceScan += deltaTime;
             if (_sinceScan < WinterLook.RescanSeconds) return;
             _sinceScan = 0f;
             Prune();
-            if (decor != null) Scan(decor);
-            if (region != null) Scan(region);
-            if (decor != null) Terrains(decor);
+            if (decor != null) _walk.Push((decor, true));
+            if (region != null) _walk.Push((region, false));
+            Walk();
+        }
+
+        /// <summary>V2.89 : nœuds du décor et de la région qui restent à examiner dans la recherche en cours (parcours en profondeur).</summary>
+        private readonly Stack<(Transform Node, bool Decor)> _walk = new Stack<(Transform, bool)>();
+
+        private readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
+
+        /// <summary>
+        /// V2.89 : avance la recherche en cours, au plus <see cref="WinterLook.ScanBudgetMs"/> ms : chaque nœud actif reçoit sa neige s'il a un
+        /// modèle (Consider), sa couche s'il est un Terrain du décor (Layer), et ses enfants actifs passent dans la file. Un nœud détruit entre-temps est
+        /// sauté ; un nœud inactif et ses enfants aussi (comme la recherche d'avant, qui ne prenait que les modèles actifs).
+        /// </summary>
+        private void Walk()
+        {
+            _clock.Restart();
+            int done = 0;
+            while (_walk.Count > 0)
+            {
+                // Le chronomètre est lu tous les 8 nœuds, et après chaque double créé (relecture indépendante de la PR #303 : créer un
+                // double coûte bien plus qu'examiner un nœud).
+                if ((++done & 7) == 0 && _clock.Elapsed.TotalMilliseconds >= WinterLook.ScanBudgetMs) break;
+                (Transform t, bool decor) = _walk.Pop();
+                // Relecture indépendante de la PR #303 : l'activité dans la hiérarchie (un ancêtre désactivé après l'empilement de ses
+                // enfants les écarte, comme la recherche d'avant) ; TryGetComponent n'alloue rien quand le composant manque (éditeur).
+                if (t == null || !t.gameObject.activeInHierarchy) continue;
+                if (t.TryGetComponent(out MeshRenderer r) && Consider(r)) done |= 7;   // le prochain tour relit le chronomètre
+                if (decor && t.TryGetComponent(out Terrain terrain)) Layer(terrain);   // le sol du catalogue n'est cherché que dans le décor
+                for (int i = t.childCount - 1; i >= 0; i--) _walk.Push((t.GetChild(i), decor));
+            }
         }
 
         private readonly Dictionary<Terrain, MeshRenderer> _terrains = new Dictionary<Terrain, MeshRenderer>();
-        private readonly List<Terrain> _foundTerrains = new List<Terrain>();
         private readonly List<Terrain> _deadTerrains = new List<Terrain>();
 
         /// <summary>Revue Codex de la PR #232 : maillages de neige du sol, détruits même quand leur décor l'a déjà été.</summary>
@@ -53,48 +88,43 @@ namespace EdS.Game
         /// Revue Codex de la PR #232 : le sol du catalogue est un Terrain d'Unity (pas de MeshRenderer) : il reçoit une couche de neige, un
         /// maillage de son relief affiché (au plus 201 × 201 sommets) dessiné avec « EdS/Neige », juste au-dessus de lui, une fois par terrain.
         /// </summary>
-        private void Terrains(Transform root)
+        private void Layer(Terrain terrain)
         {
-            _foundTerrains.Clear();
-            root.GetComponentsInChildren(false, _foundTerrains);
-            foreach (Terrain terrain in _foundTerrains)
-            {
-                if (terrain == null || terrain.terrainData == null || _terrains.ContainsKey(terrain)) continue;
-                Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
-                float step = WinterLook.TerrainSnowStep(Mathf.Max(size.x, size.z));
-                int cols = Mathf.Max(1, Mathf.CeilToInt(size.x / step)), rows = Mathf.Max(1, Mathf.CeilToInt(size.z / step));
-                var vertices = new Vector3[(cols + 1) * (rows + 1)];
-                for (int r = 0; r <= rows; r++)
-                    for (int c = 0; c <= cols; c++)
-                    {
-                        float x = origin.x + Mathf.Min(size.x, c * step), z = origin.z + Mathf.Min(size.z, r * step);
-                        // Revue Codex de la PR #232 : hauteur réelle du Terrain (lits des rivières creusés compris), pas celle où l'on se tient.
-                        vertices[r * (cols + 1) + c] = new Vector3(x, origin.y + terrain.SampleHeight(new Vector3(x, 0f, z)) + 0.03f, z);
-                    }
-                var triangles = new int[cols * rows * 6];
-                int t = 0;
-                for (int r = 0; r < rows; r++)
-                    for (int c = 0; c < cols; c++)
-                    {
-                        int a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1;
-                        triangles[t++] = a; triangles[t++] = d; triangles[t++] = b;
-                        triangles[t++] = b; triangles[t++] = d; triangles[t++] = e;
-                    }
-                var mesh = new Mesh { name = "Neige du sol" };
-                mesh.vertices = vertices;
-                mesh.triangles = triangles;
-                mesh.RecalculateNormals();
-                mesh.RecalculateBounds();
-                var layer = new GameObject(WinterLook.OverlayName + " (sol)");
-                layer.transform.SetParent(terrain.transform.parent, false);
-                layer.AddComponent<MeshFilter>().sharedMesh = mesh;
-                MeshRenderer drawn = layer.AddComponent<MeshRenderer>();
-                drawn.sharedMaterial = _material;
-                drawn.shadowCastingMode = ShadowCastingMode.Off;
-                drawn.receiveShadows = true;
-                _terrains[terrain] = drawn;
-                _terrainMeshes[terrain] = mesh;
-            }
+            if (terrain == null || terrain.terrainData == null || _terrains.ContainsKey(terrain)) return;
+            Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
+            float step = WinterLook.TerrainSnowStep(Mathf.Max(size.x, size.z));
+            int cols = Mathf.Max(1, Mathf.CeilToInt(size.x / step)), rows = Mathf.Max(1, Mathf.CeilToInt(size.z / step));
+            var vertices = new Vector3[(cols + 1) * (rows + 1)];
+            for (int r = 0; r <= rows; r++)
+                for (int c = 0; c <= cols; c++)
+                {
+                    float x = origin.x + Mathf.Min(size.x, c * step), z = origin.z + Mathf.Min(size.z, r * step);
+                    // Revue Codex de la PR #232 : hauteur réelle du Terrain (lits des rivières creusés compris), pas celle où l'on se tient.
+                    vertices[r * (cols + 1) + c] = new Vector3(x, origin.y + terrain.SampleHeight(new Vector3(x, 0f, z)) + 0.03f, z);
+                }
+            var triangles = new int[cols * rows * 6];
+            int t = 0;
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                {
+                    int a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1;
+                    triangles[t++] = a; triangles[t++] = d; triangles[t++] = b;
+                    triangles[t++] = b; triangles[t++] = d; triangles[t++] = e;
+                }
+            var mesh = new Mesh { name = "Neige du sol" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var layer = new GameObject(WinterLook.OverlayName + " (sol)");
+            layer.transform.SetParent(terrain.transform.parent, false);
+            layer.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer drawn = layer.AddComponent<MeshRenderer>();
+            drawn.sharedMaterial = _material;
+            drawn.shadowCastingMode = ShadowCastingMode.Off;
+            drawn.receiveShadows = true;
+            _terrains[terrain] = drawn;
+            _terrainMeshes[terrain] = mesh;
         }
 
         /// <summary>Détruit les doubles et le matériau (décor quitté).</summary>
@@ -114,6 +144,7 @@ namespace EdS.Game
             _material = null;
             _tried = false;
             _sinceScan = float.MaxValue;
+            _walk.Clear();
         }
 
         private Material Material()
@@ -163,37 +194,34 @@ namespace EdS.Game
             }
         }
 
-        private void Scan(Transform root)
+        /// <summary>Pose la neige sur <paramref name="r"/> s'il le faut ; vrai si un double vient d'être créé.</summary>
+        private bool Consider(MeshRenderer r)
         {
-            _found.Clear();
-            root.GetComponentsInChildren(false, _found);
-            foreach (MeshRenderer r in _found)
+            if (_overlays.Count >= WinterLook.MaxOverlays) return false;
+            if (r == null || _overlays.ContainsKey(r) || _refused.Contains(r)) return false;
+            MeshFilter filter = r.GetComponent<MeshFilter>();
+            Mesh mesh = filter != null ? filter.sharedMesh : null;
+            if (mesh == null)
             {
-                if (_overlays.Count >= WinterLook.MaxOverlays) return;
-                if (r == null || _overlays.ContainsKey(r) || _refused.Contains(r)) continue;
-                MeshFilter filter = r.GetComponent<MeshFilter>();
-                Mesh mesh = filter != null ? filter.sharedMesh : null;
-                if (mesh == null)
-                {
-                    _refused.Add(r);
-                    continue;
-                }
-                // Revue Codex de la PR #232 : un refus passager (coupé, en fondu) n'est pas retenu : le modèle est réexaminé plus tard.
-                WinterLook.Verdict verdict = WinterLook.Judge(r.gameObject.name, r.enabled, Animated(r.transform), Materials(r));
-                if (verdict == WinterLook.Verdict.Never) _refused.Add(r);
-                if (verdict != WinterLook.Verdict.Accepted) continue;
-                var overlay = new GameObject(WinterLook.OverlayName);
-                overlay.layer = r.gameObject.layer;
-                overlay.transform.SetParent(r.transform, false);   // suit la place et l'échelle de son modèle (obstacle abaissé compris)
-                overlay.AddComponent<MeshFilter>().sharedMesh = mesh;
-                MeshRenderer drawn = overlay.AddComponent<MeshRenderer>();
-                var materials = new Material[System.Math.Max(1, mesh.subMeshCount)];
-                for (int i = 0; i < materials.Length; i++) materials[i] = _material;
-                drawn.sharedMaterials = materials;
-                drawn.shadowCastingMode = ShadowCastingMode.Off;
-                drawn.receiveShadows = true;
-                _overlays[r] = drawn;
+                _refused.Add(r);
+                return false;
             }
+            // Revue Codex de la PR #232 : un refus passager (coupé, en fondu) n'est pas retenu : le modèle est réexaminé plus tard.
+            WinterLook.Verdict verdict = WinterLook.Judge(r.gameObject.name, r.enabled, Animated(r.transform), Materials(r));
+            if (verdict == WinterLook.Verdict.Never) _refused.Add(r);
+            if (verdict != WinterLook.Verdict.Accepted) return false;
+            var overlay = new GameObject(WinterLook.OverlayName);
+            overlay.layer = r.gameObject.layer;
+            overlay.transform.SetParent(r.transform, false);   // suit la place et l'échelle de son modèle (obstacle abaissé compris)
+            overlay.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer drawn = overlay.AddComponent<MeshRenderer>();
+            var materials = new Material[System.Math.Max(1, mesh.subMeshCount)];
+            for (int i = 0; i < materials.Length; i++) materials[i] = _material;
+            drawn.sharedMaterials = materials;
+            drawn.shadowCastingMode = ShadowCastingMode.Off;
+            drawn.receiveShadows = true;
+            _overlays[r] = drawn;
+            return true;
         }
 
         private List<(string Shader, int Queue)> Materials(MeshRenderer r)

@@ -14,6 +14,12 @@ namespace EdS.Runtime
         /// <summary>Intervalle (s) entre deux recherches de nouveaux modèles à enneiger.</summary>
         public const float RescanSeconds = 2f;
 
+        /// <summary>
+        /// V2.89 (essai automatique du 1er décembre 2026 : une saccade de plus de 100 ms toutes les 2,0 s dehors, l'hiver) : temps (ms) que
+        /// la recherche des modèles à enneiger prend au plus par image ; elle se poursuit aux images suivantes.
+        /// </summary>
+        public const double ScanBudgetMs = 1.5;
+
         /// <summary>Doubles de neige au plus (garde-fou de rendu sur mobile, à mesurer).</summary>
         public const int MaxOverlays = 6000;
 
