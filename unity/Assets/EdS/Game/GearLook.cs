@@ -158,15 +158,15 @@ namespace EdS.Game
             {
                 case ShieldLook.Round:
                     Shape("Rondache · cerclage", PrimitiveType.Cylinder, _body, at, new Vector3(0f, 0f, 90f), new Vector3(0.64f, 0.025f, 0.64f), ShieldIron);
-                    Shape("Rondache", PrimitiveType.Cylinder, _body, at + new Vector3(-0.012f, 0f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.58f, 0.03f, 0.58f), face);
+                    Shape("Rondache", PrimitiveType.Cylinder, _body, at + new Vector3(-0.02f, 0f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.58f, 0.03f, 0.58f), face);
                     break;
                 case ShieldLook.Tower:
                     Shape("Pavois · cerclage", PrimitiveType.Cube, _body, at, Vector3.zero, new Vector3(0.04f, 1.14f, 0.64f), ShieldIron);
-                    Shape("Pavois", PrimitiveType.Cube, _body, at + new Vector3(-0.012f, 0f, 0f), Vector3.zero, new Vector3(0.04f, 1.06f, 0.56f), face);
+                    Shape("Pavois", PrimitiveType.Cube, _body, at + new Vector3(-0.02f, 0f, 0f), Vector3.zero, new Vector3(0.04f, 1.06f, 0.56f), face);
                     break;
                 default:
                     Shape("Écu · cerclage", PrimitiveType.Cube, _body, at, Vector3.zero, new Vector3(0.04f, 0.79f, 0.59f), ShieldIron);
-                    Shape("Écu", PrimitiveType.Cube, _body, at + new Vector3(-0.012f, 0f, 0f), Vector3.zero, new Vector3(0.04f, 0.71f, 0.51f), face);
+                    Shape("Écu", PrimitiveType.Cube, _body, at + new Vector3(-0.02f, 0f, 0f), Vector3.zero, new Vector3(0.04f, 0.71f, 0.51f), face);
                     break;
             }
             Shape("Umbo", PrimitiveType.Sphere, _body, at + new Vector3(-0.04f, 0f, 0f), Vector3.zero, new Vector3(0.08f, 0.14f, 0.14f), ShieldIron);

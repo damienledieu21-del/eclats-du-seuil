@@ -270,6 +270,78 @@ public class V196OuvertureTests
         Assert.DoesNotContain("\"practice\"", guild.ToJsonString());
     }
 
+    // --- Essai du 1er décembre 2026 : F près d'Odile et de la porte du moulin ------------------------------------------------------------------
+
+    /// <summary>Le héros de l'aventure marche jusqu'à (x, z) (à 0,4 m près).</summary>
+    private static void Walk(AdventureSession a, double x, double z)
+    {
+        CombatEngine e = a.World.Zone.Engine;
+        string me = a.World.CombatantId;
+        for (int i = 0; i < 1200; i++)
+        {
+            GroundVector p = e.View(me).Position!.Value;
+            double dx = x - p.X.Raw / 1e4, dz = z - p.Z.Raw / 1e4, d = Math.Sqrt(dx * dx + dz * dz);
+            long now = e.CurrentTick * e.TickMilliseconds;
+            if (d < 0.4)
+            {
+                e.Submit(new CombatCommand(now, me, CombatAction.Stop));
+                a.Advance(0.05);
+                return;
+            }
+            e.Submit(new CombatCommand(now, me, new GroundVector(Fixed.FromRaw((long)(dx / d * 1e4)), Fixed.FromRaw((long)(dz / d * 1e4)))));
+            a.Advance(0.05);
+        }
+        Assert.Fail($"({x}, {z}) pas atteint");
+    }
+
+    [Fact]
+    public void Pres_de_la_porte_du_moulin_F_dit_d_abord_d_approcher_Odile_puis_laisse_passer()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "eds-v284-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            // Nouvelle partie, comme le jeu : la quête du réveil est suivie, son étape attend Odile.
+            AdventureSession a = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), Path.Combine(root, "vallons.json"));
+            a.Advance(0.05);
+            Assert.True(a.World.Narrative!.AwaitsTalk("npc.odile"));
+            // Devant la porte du moulin, Odile à quelques mètres : l'indication et F parlent d'elle, une fois.
+            Walk(a, -6.8, 8.4);
+            Assert.Equal("porte_moulin_interieur", a.DoorInReach?.Id);
+            Assert.Equal("npc.odile", a.QuestNpcNearby?.Id);
+            Assert.Contains("approche-toi", a.DoorHint, StringComparison.Ordinal);
+            a.DrainMessages();
+            Assert.False(a.Interact());
+            Assert.Contains(a.DrainMessages(), m => m.Contains("Approche-toi encore", StringComparison.Ordinal));
+            // Le second F ne répète pas l'avis (jamais d'impasse devant la porte).
+            Assert.Null(a.QuestNpcNearby);
+            Assert.DoesNotContain("approche-toi", a.DoorHint ?? "", StringComparison.Ordinal);
+            a.Interact();
+            Assert.DoesNotContain(a.DrainMessages(), m => m.Contains("Approche-toi encore", StringComparison.Ordinal));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Loin_de_toute_porte_F_dit_d_approcher_Odile_au_lieu_de_personne_ici()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "eds-v284-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            AdventureSession a = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), Path.Combine(root, "vallons.json"));
+            a.Advance(0.05);
+            GroundVector odile = a.World.NpcPosition(a.World.Narrative!.Book.Npc("npc.odile"));
+            double ox = odile.X.Raw / 1e4, oz = odile.Z.Raw / 1e4;
+            Walk(a, ox - 5, oz);   // à 5 m d'elle (hors de portée de parole : 3 m)
+            Assert.Null(a.NpcInReach);
+            a.DrainMessages();
+            Assert.False(a.Interact());
+            Assert.Contains(a.DrainMessages(), m => m.Contains("Approche-toi encore", StringComparison.Ordinal));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     // --- L'ouverture --------------------------------------------------------------------------------------------------
 
     [Fact]

@@ -24,10 +24,10 @@ public class V284BloquantsTests
     public void F_annonce_le_PNJ_attendu_avant_la_porte()
     {
         string session = Read("src", "EdS.Runtime", "AdventureSession.cs");
-        int talk = session.IndexOf("if (QuestNpcNearby is Npc wanted)", StringComparison.Ordinal);
+        int talk = session.IndexOf("if (DoorInReach != null && QuestNpcNearby is Npc wanted)", StringComparison.Ordinal);
         int door = session.IndexOf("if (DoorInReach != null) return UseDoor();", StringComparison.Ordinal);
         Assert.True(talk > 0 && talk < door);
-        Assert.Contains("story.AwaitsTalk(n.Id)", session, StringComparison.Ordinal);
+        Assert.Contains("!story.AwaitsTalk(n.Id)", session, StringComparison.Ordinal);
         string fr = Read("data", "v0", "world", "texts", "fr.json");
         Assert.Contains("\"text.ui.talk.closer\": \"Approche-toi encore de {0} pour lui parler.\"", fr, StringComparison.Ordinal);
         Assert.Contains("\"text.ui.talk.closer_hint\": \"F : approche-toi de {0} pour lui parler\"", fr, StringComparison.Ordinal);
