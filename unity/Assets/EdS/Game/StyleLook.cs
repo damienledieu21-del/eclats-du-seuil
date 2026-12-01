@@ -33,6 +33,14 @@ namespace EdS.Game
         /// <summary>Matériaux du modèle (copies propres à ce corps) et leur couleur d'origine, pour la teinte.</summary>
         private readonly List<Material> _materials = new List<Material>();
         private readonly List<Color> _colors = new List<Color>();
+
+        /// <summary>
+        /// V2.87 (essai joué du 1er décembre 2026, défaut 9 : à la mort, le héros devenait sombre avec une tache blanche à la place de la
+        /// tête) : propriété de couleur de chaque matériau copié (null : il n'en a aucune connue) et sa lueur d'origine (noire sans lueur).
+        /// </summary>
+        private readonly List<string> _colorProperties = new List<string>();
+        private readonly List<Color> _glows = new List<Color>();
+        private readonly List<bool> _glowing = new List<bool>();
         private bool _tinted;
         private Vector3 _last;
         private bool _started;
@@ -147,7 +155,16 @@ namespace EdS.Game
         {
             if (!dead && !stunned && !_tinted) return;
             if (!_copied) CopyMaterials();
-            for (int i = 0; i < _materials.Count; i++) ArenaView.ApplyColor(_materials[i], ArenaView.Shade(_colors[i], dead, stunned));
+            for (int i = 0; i < _materials.Count; i++)
+            {
+                Material m = _materials[i];
+                if (m == null) continue;
+                // V2.87 : la couleur est posée dans la propriété du matériau (aussi « _MainColor », « _TintColor » : cheveux, yeux de
+                // certains packs), sa transparence gardée (des mèches devenues opaques montraient leur fond clair), et sa lueur éteinte
+                // avec lui (une peau ou des yeux qui brillent restaient clairs sur un corps assombri).
+                if (_colorProperties[i] != null) m.SetColor(_colorProperties[i], ArenaView.Shade(_colors[i], dead, stunned));
+                if (_glowing[i]) m.SetColor("_EmissionColor", ArenaView.Shade(_glows[i], dead, stunned));
+            }
             _tinted = dead || stunned;
         }
 
@@ -165,9 +182,24 @@ namespace EdS.Game
                 {
                     _materials.Add(m);
                     owner.Copies.Add(m);
-                    _colors.Add(m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white);
+                    string property = ColorProperty(m);
+                    _colorProperties.Add(property);
+                    _colors.Add(property != null ? m.GetColor(property) : Color.white);
+                    bool glows = m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION");
+                    _glowing.Add(glows);
+                    _glows.Add(glows ? m.GetColor("_EmissionColor") : Color.black);
                 }
         }
+
+        /// <summary>V2.87 : la propriété de couleur d'un matériau, dans l'ordre URP, ancien rendu, puis noms de packs ; null : aucune.</summary>
+        private static string ColorProperty(Material m)
+        {
+            foreach (string p in ColorProperties)
+                if (m.HasProperty(p)) return p;
+            return null;
+        }
+
+        private static readonly string[] ColorProperties = { "_BaseColor", "_Color", "_MainColor", "_TintColor" };
 
         /// <summary>
         /// Demande l'animation d'attaque pendant un court instant (compétence lancée par le joueur) : la durée de l'animation, entre 0,6 et

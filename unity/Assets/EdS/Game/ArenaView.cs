@@ -1001,9 +1001,12 @@ namespace EdS.Game
         /// <summary>Teinte d'un combattant : assombri s'il est mort, clignotant jaune s'il est étourdi, sinon sa couleur.</summary>
         internal static Color Shade(Color color, bool dead, bool stunned)
         {
-            if (dead) return Color.Lerp(color, Color.black, 0.75f);
-            if (stunned) return Color.Lerp(color, new Color(1f, 1f, 0.4f), 0.5f + 0.5f * Mathf.Sin(Time.time * 12f));
-            return color;
+            // V2.87 (défaut 9 de l'essai du 1er décembre 2026) : la transparence d'origine est gardée (le noir et le jaune sont opaques).
+            Color shaded = dead ? Color.Lerp(color, Color.black, 0.75f)
+                : stunned ? Color.Lerp(color, new Color(1f, 1f, 0.4f), 0.5f + 0.5f * Mathf.Sin(Time.time * 12f))
+                : color;
+            shaded.a = color.a;
+            return shaded;
         }
 
         internal static void ApplyColor(Material material, Color color)

@@ -57,6 +57,38 @@ namespace EdS.Runtime
     /// </summary>
     public static class MachineTier
     {
+        /// <summary>
+        /// V2.87 (essai joué du 1er décembre 2026, défaut 12 : murs des maisons pixelisés en qualité « Basse ») : groupe de limite de
+        /// textures des bâtiments et du décor du bourg. Au quart (limite 2), une texture de mur de 512 px tombait à 128 px. Les textures de
+        /// ces dossiers de 1 024 px et plus perdent un cran de moins que les autres (<see cref="BuildingMipLimit"/>) ; celles d'au plus
+        /// <see cref="BuildingSharpSize"/> px restent pleines (peu de mémoire). Les arbres et les peaux, les plus lourds, gardent la limite.
+        /// </summary>
+        public const string BuildingGroup = "EdS_Batiments";
+
+        /// <summary>V2.87 : côté (px) jusqu'auquel une texture de bâtiment ignore la limite.</summary>
+        public const int BuildingSharpSize = 512;
+
+        /// <summary>V2.87 : dossiers des bâtiments et du décor du bourg (modèles maison).</summary>
+        public static readonly string[] BuildingFolders = { "Assets/EdS/Modeles/LotC/", "Assets/EdS/Modeles/Batiments/", "Assets/EdS/Modeles/Decor/" };
+
+        /// <summary>V2.87 : la texture <paramref name="path"/> (chemin du projet, séparateurs quelconques) est-elle d'un bâtiment ou du décor du bourg ?</summary>
+        public static bool IsBuildingTexture(string path)
+        {
+            string p = (path ?? "").Replace('\\', '/');
+            foreach (string folder in BuildingFolders)
+                if (p.StartsWith(folder, System.StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        /// <summary>V2.87 : limite du groupe des bâtiments pour la limite globale <paramref name="globalLimit"/> : un cran de moins, jamais sous 0.</summary>
+        public static int BuildingMipLimit(int globalLimit) => globalLimit > 0 ? globalLimit - 1 : 0;
+
+        /// <summary>
+        /// V2.87 : réglage d'import d'une texture de bâtiment de côté <paramref name="side"/> px : ignore-t-elle la limite (petite), et son
+        /// groupe (<see cref="BuildingGroup"/> pour une grande, vide pour une petite).
+        /// </summary>
+        public static (bool Ignore, string Group) BuildingImport(int side) => side > 0 && side <= BuildingSharpSize ? (true, "") : (false, BuildingGroup);
+
         /// <summary>En dessous (Mo de mémoire vidéo) : PC modeste.</summary>
         public const int ModestVram = 3072;
 

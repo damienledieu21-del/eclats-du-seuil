@@ -28,7 +28,7 @@ namespace EdS.Game
             GameObject found;
             if (!MineModels.TryGetValue(name, out found))
             {
-                found = Resources.Load<GameObject>(MineLooks.Folder + name);
+                found = Dressed(Resources.Load<GameObject>(MineLooks.Folder + name));
                 MineModels[name] = found;
             }
             return found;
