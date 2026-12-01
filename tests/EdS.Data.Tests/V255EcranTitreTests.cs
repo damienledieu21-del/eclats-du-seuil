@@ -319,7 +319,7 @@ public sealed class V255EcranTitreTests
         Assert.Equal(TitleAction.None, menu.Activate());
         Assert.Equal(TitlePage.Settings, menu.Page);
         Assert.Equal("Réglages", menu.Heading);
-        Assert.Equal(new[] { TitleAction.Textures, TitleAction.Brightness, TitleAction.Back }, Items(menu));
+        Assert.Equal(new[] { TitleAction.Textures, TitleAction.Brightness, TitleAction.Volume, TitleAction.Fullscreen, TitleAction.Resolution, TitleAction.Back }, Items(menu));
         Assert.Equal(TitleAction.Textures, menu.Activate());
         menu.Move(1);
         Assert.Equal(TitleAction.Brightness, menu.Adjust(-1));
@@ -327,6 +327,15 @@ public sealed class V255EcranTitreTests
         Assert.Equal(TitleAction.Brightness, menu.Adjust(1));
         Assert.Equal(1, menu.Direction);
         Assert.Equal(TitleAction.Brightness, menu.Activate());
+        menu.Move(1);
+        Assert.Equal(TitleAction.Volume, menu.Adjust(1));   // V2.73
+        Assert.True(menu.Adjusted);
+        Assert.Equal(TitleAction.Volume, menu.Activate());
+        Assert.False(menu.Adjusted);   // Entrée : le canal suivant
+        menu.Move(1);
+        Assert.Equal(TitleAction.Fullscreen, menu.Activate());
+        menu.Move(1);
+        Assert.Equal(TitleAction.Resolution, menu.Adjust(1));
         menu.Move(1);
         Assert.Equal(TitleAction.None, menu.Adjust(1));   // « Retour » ne se règle pas
         Assert.Equal(TitleAction.None, menu.Activate());

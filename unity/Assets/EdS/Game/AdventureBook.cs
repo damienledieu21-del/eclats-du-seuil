@@ -335,9 +335,10 @@ namespace EdS.Game
                 UiText level = Text(card, UiFace.Bold, 13f, UiKit.Muted, TextAnchor.MiddleLeft, 74f, 46f, 150f, 18f, 0f, 0.5f, 10f, true);
                 _professions.Add((card, icon, name, level));
             }
-            Text(page, UiFace.Body, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 730f, 712f, 712f, 40f, 0f, 0.5f).Value =
-                "Clic sur un objet du sac : le porter (plat, élixir, huile : le consommer) · clic sur un objet porté : le retirer · clic droit sur un anneau ou une relique : l'échanger avec l'autre · "
-                + "survol : comparaison (vert : mieux, rouge : moins bien) · hors combat, effet à ta prochaine halte.";
+            // V2.78 (essai joué du 30 novembre 2026, point 15) : deux lignes courtes, dans la largeur du panneau.
+            Text(page, UiFace.Body, 14f, UiKit.Muted, TextAnchor.MiddleLeft, 730f, 708f, 712f, 44f, 0f, 0.5f).Value =
+                "Sac : clic pour porter ou consommer · objet porté : clic pour le retirer · hors combat, effet à ta prochaine halte\n"
+                + "Anneau, relique : clic droit pour l'échanger · survol : comparaison (vert : mieux, rouge : moins bien)";
         }
 
         private void UseBag(int place)
@@ -705,7 +706,8 @@ namespace EdS.Game
                 UiKit.Place(craft.Rect, new Vector2(660f, 132f), new Vector2(170f, 42f), new Vector2(1f, 1f));
                 _recipes.Add((card, icon, name, kind, recipe, state, craft));
             }
-            _craftProfessions = Text(page, UiFace.Bold, 16f, UiKit.Muted, TextAnchor.MiddleLeft, 220f, 836f, 900f, 22f, 0f, 0.5f, 6f);
+            _craftProfessions = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 220f, 812f, 1180f, 40f, 0f, 0.5f, 6f);
+            _craftProfessions.Wrap();   // essai joué en direct : huit métiers dépassaient le panneau ; deux lignes au besoin   // V2.78 : dans le panneau (point 14)
             _recipesPrevious = UiKit.Button(page, "Précédentes", "bouton_sobre", "‹", UiFace.Bold, 22f, UiKit.Ink, () => TurnRecipes(-1));
             UiKit.Place(_recipesPrevious.Rect, new Vector2(60f, 815f), new Vector2(70f, 42f), Vector2.zero);   // revue Codex de la PR #183 (2e tour) : à gauche, loin du bouton « Réparer » (x 1140 à 1440)
             _recipesNext = UiKit.Button(page, "Suivantes", "bouton_sobre", "›", UiFace.Bold, 22f, UiKit.Ink, () => TurnRecipes(1));
@@ -758,12 +760,17 @@ namespace EdS.Game
                 card.Icon.sprite = UiKit.Icon(ProfessionIcon(r.Profession));
             }
             _craftProfessions.Value = a.Text("text.ui.title.professions") + " : "
-                + string.Join("  ·  ", a.Professions().Select(p => $"{p.Name} niveau {p.Level} ({p.Xp} pts)"));
+                + string.Join("  ·  ", a.Professions().Select(p => $"{p.Name} niv. {p.Level}"));
         }
 
         // --- Carte -----------------------------------------------------------------------------------------------------------------
 
         private const float MapX = 40f, MapY = 156f, MapW = 1420f, MapH = 640f;
+
+        private const string MapLegend = "Flèche : toi  ·  losange : ennemi en vue  ·  rond blanc : PNJ  ·  turquoise : point sûr  ·  or : atelier  ·  vert : récolte  ·  "
+            + "losange doré : objectif";
+
+        private const string MapPainting = "  ·  la carte se dessine…", MapUnavailable = "  ·  carte indisponible (voir le journal)";
 
         private void BuildMap(RectTransform page)
         {
@@ -833,7 +840,7 @@ namespace EdS.Game
             float x0 = (MapW - w) / 2f, y0 = (MapH - h) / 2f;
             UiKit.Place(_map.rectTransform, new Vector2(x0, y0), new Vector2(w, h), Vector2.zero);
             _map.texture = painted;
-            _map.color = painted != null ? Color.white : UiKit.Night;
+            _map.color = painted != null ? Color.white : new Color(0.52f, 0.47f, 0.38f);   // V2.80 : pas de noir tant que la carte se peint (point 16), un terrain de parchemin
             _map.uvRect = PaintedMap.Area(map);
             RefreshFog(a, map, x0, y0, w, h);
             _markerCount = 0;
@@ -896,8 +903,7 @@ namespace EdS.Game
                 UiKit.Place(_mapYou.rectTransform, p, new Vector2(22f, 26f), new Vector2(0.5f, 0.5f));
                 _mapYou.rectTransform.SetAsLastSibling();
             }
-            _legend.Value = "Flèche : toi  ·  losange : ennemi en vue  ·  rond blanc : PNJ  ·  turquoise : point sûr  ·  or : atelier  ·  vert : récolte  ·  "
-                + "losange doré : objectif";
+            _legend.Value = painted != null ? MapLegend : PaintedMap.Failed(map) ? MapLegend + MapUnavailable : MapLegend + MapPainting;   // V2.80 : constantes, sans allocation par image
             RefreshTravel(a);
         }
 

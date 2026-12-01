@@ -338,6 +338,7 @@ namespace EdS.Game
         {
             _error = null;
             SaveFolderMigration.Run();   // V2.74 : les sauvegardes de « DefaultCompany/unity » passent au dossier de « Éclats du Seuil »
+            DisplaySetting.Restore();   // V2.73 : plein écran et résolution choisis à une partie précédente
             try
             {
                 _adventure = AdventureSession.Load(Path.Combine(_repoRoot, "data", "v0"), Path.Combine(_repoRoot, "scenarios"), SavePath);
@@ -1480,6 +1481,8 @@ namespace EdS.Game
                     Say(a.World.Definition == null || !a.World.Definition.Sheltered ? "Ton cheval te rejoindra à la prochaine halte."
                         : a.World.Definition.Indoor ? "Pas de cheval à l'intérieur." : "Pas de cheval ici.");
                 else if (rider.CallMount()) Say("Vous sifflez votre cheval…");
+                // V2.78 (essai joué du 30 novembre 2026, point 22 : « Monture (U) : rien ne se passe ») : un refus le dit, au lieu du silence.
+                else Say(rider.HasMount ? "Arrête-toi pour appeler ton cheval." : "Tu n'as pas de monture.");
             }
             bool mounted = rider.Mounted;
             if (mounted != _wasMounted) Say(mounted ? "En selle." : "Pied à terre.");

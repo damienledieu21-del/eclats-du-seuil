@@ -23,6 +23,15 @@ namespace EdS.Runtime
 
         /// <summary>Réglage : luminosité (plus ou moins, selon <see cref="TitleMenu.Direction"/>).</summary>
         Brightness,
+
+        /// <summary>V2.73 : réglage du volume d'un canal (Entrée : canal suivant ; flèches : plus ou moins).</summary>
+        Volume,
+
+        /// <summary>V2.73 : plein écran ou fenêtre.</summary>
+        Fullscreen,
+
+        /// <summary>V2.73 : résolution de l'écran (flèches : la précédente ou la suivante).</summary>
+        Resolution,
     }
 
     /// <summary>Page du menu de l'écran titre.</summary>
@@ -57,6 +66,9 @@ namespace EdS.Runtime
         /// <summary>Rangée choisie (0 à <see cref="Count"/> - 1).</summary>
         public int Selected { get; private set; }
 
+        /// <summary>V2.73 : le dernier geste est une flèche (<see cref="Adjust"/>) et non Entrée ou un clic (<see cref="Activate"/>).</summary>
+        public bool Adjusted { get; private set; }
+
         /// <summary>Sens du dernier réglage (-1 ou 1), pour <see cref="TitleAction.Brightness"/>.</summary>
         public int Direction { get; private set; }
 
@@ -88,6 +100,9 @@ namespace EdS.Runtime
                 default:
                     _items.Add(TitleAction.Textures);
                     _items.Add(TitleAction.Brightness);
+                    _items.Add(TitleAction.Volume);   // V2.73 (essai joué du 30 novembre 2026, point 10) : les réglages manquants du titre
+                    _items.Add(TitleAction.Fullscreen);
+                    _items.Add(TitleAction.Resolution);
                     _items.Add(TitleAction.Back);
                     Selected = 0;
                     break;
@@ -123,6 +138,7 @@ namespace EdS.Runtime
         {
             if (_items.Count == 0) return TitleAction.None;
             Direction = 1;
+            Adjusted = false;
             TitleAction action = _items[Selected];
             switch (action)
             {
@@ -151,8 +167,10 @@ namespace EdS.Runtime
         {
             if (Page != TitlePage.Settings || direction == 0) return TitleAction.None;
             TitleAction action = _items[Selected];
-            if (action != TitleAction.Brightness && action != TitleAction.Textures) return TitleAction.None;
+            if (action != TitleAction.Brightness && action != TitleAction.Textures && action != TitleAction.Volume && action != TitleAction.Resolution
+                && action != TitleAction.Fullscreen) return TitleAction.None;
             Direction = direction < 0 ? -1 : 1;
+            Adjusted = true;
             return action;
         }
 
@@ -185,6 +203,9 @@ namespace EdS.Runtime
                 case TitleAction.Back: return "Retour";
                 case TitleAction.Textures: return "Qualité";
                 case TitleAction.Brightness: return "Luminosité";
+                case TitleAction.Volume: return "Volume";
+                case TitleAction.Fullscreen: return "Plein écran";
+                case TitleAction.Resolution: return "Résolution";
                 default: return "";
             }
         }
