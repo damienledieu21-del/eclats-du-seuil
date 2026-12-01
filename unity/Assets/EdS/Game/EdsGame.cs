@@ -358,6 +358,7 @@ namespace EdS.Game
             }
             HumanBodies.HeroLook = _adventure.HeroLook;   // sous-lot V2.16 : l'aspect choisi du héros, repris avec la sauvegarde
             HumanBodies.HeroWorn = HeroArmor.For(_adventure.World.Inventory);   // V2.87 : le héros habillé de son armure portée
+            HumanBodies.HeroDressed = null;
             StyleWorld.UseRelief(_adventure.Map);   // revue Codex de la PR #144 : le relief de la zone avant ses repères
             _markers?.Destroy();   // revue Codex de la PR #210 : une nouvelle partie lancée sur une sauvegarde chargée ne garde pas les anciens repères
             _markers = new WorldMarkers(_adventure);
@@ -902,14 +903,17 @@ namespace EdS.Game
             // à chaque image).
             _visibleGear = GearLooks.For(a.World.Inventory, _visibleGear);
             _arena.ShowGear(a.InScene ? NoGear : _visibleGear);
-            // V2.87 (essai joué du 1er décembre 2026, défaut 10) : une pièce d'armure changée rhabille le héros (son corps est refait, comme au
-            // « Valider » du créateur) ; jamais en plein combat ni pendant une scène : il attend la fin.
-            WornArmor worn = HeroArmor.For(a.World.Inventory, HumanBodies.HeroWorn);
-            if (!ReferenceEquals(worn, HumanBodies.HeroWorn) && !_mood.Fighting && !a.InScene)
+            // V2.87 (essai joué du 1er décembre 2026, défaut 10) : l'armure portée est suivie à chaque image (rien n'est créé tant qu'elle ne
+            // change pas) : tout corps refait du héros la prend. Relecture indépendante de la PR #301 : le héros n'est rhabillé tout de suite
+            // (corps refaits, comme au « Valider » du créateur) que le Bastion ouvert, le monde arrêté, hors chargement, combat et scène ;
+            // sinon au prochain corps refait (zone, Bastion).
+            HumanBodies.HeroWorn = HeroArmor.For(a.World.Inventory, HumanBodies.HeroWorn);
+            if (HumanBodies.HeroDressed != null && !ReferenceEquals(HumanBodies.HeroWorn, HumanBodies.HeroDressed)
+                && _screens.Open != AdventureScreens.Panel.None && !_loading.Active && !_mood.Fighting && !a.InScene)
             {
-                HumanBodies.HeroWorn = worn;
                 _arena.Populate(_combat, a.Map);
                 _shownMapChanges = a.MapChanges;
+                if (!ReferenceEquals(HumanBodies.HeroDressed, HumanBodies.HeroWorn)) HumanBodies.HeroDressed = HumanBodies.HeroWorn;   // corps sans vêtements : pas de boucle
             }
             // V2.56.1 : la pâtisserie tenue dans la main gauche : celle qu'on mange un moment, sinon la sienne hors combat (HeldPastries).
             if (a.Meals != _mealsSeen)

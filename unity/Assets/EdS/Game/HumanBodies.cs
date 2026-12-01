@@ -302,6 +302,9 @@ namespace EdS.Game
         /// </summary>
         public static WornArmor HeroWorn { get; set; }
 
+        /// <summary>V2.87 : l'armure dont le corps du héros a été habillé la dernière fois (null : pas encore) ; le jeu le rhabille si elle diffère de <see cref="HeroWorn"/>.</summary>
+        public static WornArmor HeroDressed { get; set; }
+
         /// <summary>
         /// Sous-lot V2.16 : le personnage de MakeHuman voulu pour ce corps, ou null. Le héros : celui que le joueur a choisi dans le créateur
         /// (« made.… »), ou la ligne « heros = … » de PNJ.txt ; un PNJ : sa ligne de PNJ.txt, ou le dossier à son prénom. Jamais pour un
@@ -381,6 +384,7 @@ namespace EdS.Game
             // teinte toujours ses vêtements (plus bas).
             if (slot == StyleSlot.Hero && HeroWorn != null)
             {
+                HeroDressed = HeroWorn;
                 WardrobePlan worn = HumanWardrobe.HeroPlan(look, HeroWorn, Season(catalog), HumanWardrobe.IsRain(StyleWorld.Weather.Kind),
                     HumanWardrobe.MaxOptional(Application.isMobilePlatform));
                 return HeroLook == null ? worn : new WardrobePlan(worn.Outfit, worn.Requests, worn.Fabric, HeroLooks.ClothesTint(HeroLook.Palette), worn.Wear,

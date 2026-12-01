@@ -40,12 +40,48 @@ public sealed class V287EssaiJoueTests
     [InlineData("item.ceinture_de_corde", WornArmor.Cloth)]
     public void Famille_d_une_piece(string id, string family) => Assert.Equal(family, HeroArmor.FamilyOf(id));
 
+    /// <summary>Relecture indépendante de la PR #301 : la famille attendue de chaque pièce d'armure du catalogue, une par une.</summary>
+    private static readonly Dictionary<string, string> Expected = new Dictionary<string, string>
+    {
+        ["item.gambison"] = WornArmor.Leather, ["item.cotte_de_mailles"] = WornArmor.Metal, ["item.brigandine"] = WornArmor.Leather,
+        ["item.cuirasse_du_veneur"] = WornArmor.Leather, ["item.plastron_de_la_tour"] = WornArmor.Metal,
+        ["item.coiffe_de_cuir"] = WornArmor.Leather, ["item.casque_de_fer"] = WornArmor.Metal, ["item.heaume_du_guetteur"] = WornArmor.Metal,
+        ["item.heaume_de_la_tour"] = WornArmor.Metal,
+        ["item.epaulieres_de_cuir"] = WornArmor.Leather, ["item.spalieres_de_fer"] = WornArmor.Metal, ["item.spalieres_du_veneur"] = WornArmor.Leather,
+        ["item.mantelet_du_capitaine"] = WornArmor.Metal,
+        ["item.brassards_de_cuir"] = WornArmor.Leather, ["item.brassards_cloutes"] = WornArmor.Leather, ["item.brassards_de_garde"] = WornArmor.Metal,
+        ["item.gants_de_cuir"] = WornArmor.Leather, ["item.gantelets_de_fer"] = WornArmor.Metal, ["item.gants_de_duel"] = WornArmor.Leather,
+        ["item.gants_du_veneur"] = WornArmor.Leather, ["item.gantelets_de_la_tour"] = WornArmor.Metal,
+        ["item.braies_de_toile"] = WornArmor.Cloth, ["item.jambieres_de_mailles"] = WornArmor.Metal, ["item.jambieres_du_veneur"] = WornArmor.Leather,
+        ["item.cuissards_de_la_tour"] = WornArmor.Metal,
+        ["item.bottes_de_cuir"] = WornArmor.Leather, ["item.bottes_du_renard"] = WornArmor.Leather, ["item.solerets_de_fer"] = WornArmor.Metal,
+    };
+
     [Fact]
-    public void Toutes_les_pieces_d_armure_du_catalogue_ont_une_famille()
+    public void Chaque_piece_d_armure_du_catalogue_a_sa_famille()
     {
         string[] places = { "chest", "head", "shoulders", "bracers", "hands", "legs", "feet" };
-        foreach (var item in ItemsCatalog.Items.Where(i => i.Slot != null && places.Contains(i.Slot)))
-            Assert.Contains(HeroArmor.FamilyOf(item.Id), new[] { WornArmor.Cloth, WornArmor.Leather, WornArmor.Metal });
+        string[] armor = ItemsCatalog.Items.Where(i => i.Slot != null && places.Contains(i.Slot)).Select(i => i.Id).OrderBy(i => i).ToArray();
+        Assert.Equal(Expected.Keys.OrderBy(i => i), armor);   // une nouvelle pièce demande sa ligne ici
+        foreach (string id in armor) Assert.Equal(Expected[id], HeroArmor.FamilyOf(id));
+    }
+
+    [Theory]
+    [InlineData("item.referent_de_laine", WornArmor.Cloth)]   // « fer » n'est qu'un morceau de mot : pas de métal
+    [InlineData("item.offert_au_village", WornArmor.Cloth)]
+    public void Mots_entiers_seulement(string id, string family) => Assert.Equal(family, HeroArmor.FamilyOf(id));
+
+    [Fact]
+    public void Bras_la_plus_lourde_et_coiffe_de_cuir_en_capuche()
+    {
+        WornArmor armor = HeroArmor.For(Wearing(11, "item.brassards_de_cuir", "item.gantelets_de_fer", "item.coiffe_de_cuir"));
+        Assert.Equal(WornArmor.Metal, armor.Arms);
+        Assert.Equal(WornArmor.Leather, armor.Head);
+        WardrobePlan plan = HumanWardrobe.HeroPlan(HumanLooks.For("heros", "heros"), armor, WardrobeSeason.Spring, false, int.MaxValue);
+        Assert.Equal(new[] { "hood" }, plan.Requests.Single(r => r.Slot == WardrobeSlot.Head).Kinds);
+        Assert.DoesNotContain(plan.Requests, r => r.Slot == WardrobeSlot.Shoulders);
+        Assert.Equal(WornArmor.Metal, HeroArmor.Heavier(WornArmor.Cloth, WornArmor.Metal));
+        Assert.Equal(WornArmor.Leather, HeroArmor.Heavier(WornArmor.Leather, WornArmor.Cloth));
     }
 
     [Fact]
@@ -66,6 +102,8 @@ public sealed class V287EssaiJoueTests
         WardrobePlan plan = HumanWardrobe.HeroPlan(HumanLooks.For("heros", "heros"), armor, WardrobeSeason.Winter, true, int.MaxValue);
         Assert.Equal(WardrobeFamily.Knight, plan.Requests.Single(r => r.Slot == WardrobeSlot.Body).Families[0]);
         Assert.Contains("helmet", plan.Requests.Single(r => r.Slot == WardrobeSlot.Head).Kinds);
+        Assert.DoesNotContain(plan.Requests, r => r.Slot == WardrobeSlot.Shoulders);   // pas d'épaulières portées : aucune
+        Assert.True(plan.Requests.Single(r => r.Slot == WardrobeSlot.Head).Families.Length > 1);   // sans casque dans le pack, repli cuir puis étoffe
     }
 
     [Fact]

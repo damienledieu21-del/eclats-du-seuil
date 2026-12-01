@@ -55,25 +55,28 @@ namespace EdS.Runtime
     /// <summary>V2.87 : ce que le corps du héros montre des pièces d'armure portées (<see cref="WornArmor"/>).</summary>
     public static class HeroArmor
     {
+        // Relecture indépendante de la PR #301 : des mots entiers de l'identifiant (« gantelets_de_fer » : gantelets, de, fer), pas des
+        // morceaux (« fer » ne doit pas classer un futur « referent »).
         private static readonly string[] MetalWords =
-            { "mailles", "fer", "plastron", "plaque", "spalieres", "solerets", "cuissards", "gantelet", "heaume", "casque", "de_la_tour", "de_garde", "capitaine" };
+            { "mailles", "fer", "plastron", "plaques", "spalieres", "solerets", "cuissards", "gantelets", "heaume", "casque", "tour", "garde", "capitaine" };
 
         private static readonly string[] LeatherWords =
-            { "cuir", "gambison", "brigandine", "veneur", "cloute", "renard", "duel", "cuirasse", "mantelet" };
+            { "cuir", "gambison", "brigandine", "veneur", "cloutes", "renard", "duel", "cuirasse", "mantelet" };
 
         /// <summary>
-        /// Famille d'une pièce d'après son identifiant : fer, mailles et plaques (<see cref="WornArmor.Metal"/>) d'abord, puis cuir et
-        /// étoffes rembourrées (<see cref="WornArmor.Leather"/>), sinon étoffe (<see cref="WornArmor.Cloth"/>).
+        /// Famille d'une pièce d'après les mots de son identifiant : le veneur (cuir) d'abord, puis fer, mailles et plaques
+        /// (<see cref="WornArmor.Metal"/>), puis cuir et étoffes rembourrées (<see cref="WornArmor.Leather"/>), sinon étoffe
+        /// (<see cref="WornArmor.Cloth"/>).
         /// </summary>
         public static string FamilyOf(string itemId)
         {
             if (itemId is null) throw new ArgumentNullException(nameof(itemId));
-            string id = itemId.ToLowerInvariant();
-            if (id.Contains("veneur")) return WornArmor.Leather;   // la cuirasse et les spalières du veneur sont de cuir
+            string[] words = itemId.ToLowerInvariant().Split('.', '_');
+            if (Array.IndexOf(words, "veneur") >= 0) return WornArmor.Leather;   // la cuirasse et les spalières du veneur sont de cuir
             foreach (string w in MetalWords)
-                if (id.Contains(w)) return WornArmor.Metal;
+                if (Array.IndexOf(words, w) >= 0) return WornArmor.Metal;
             foreach (string w in LeatherWords)
-                if (id.Contains(w)) return WornArmor.Leather;
+                if (Array.IndexOf(words, w) >= 0) return WornArmor.Leather;
             return WornArmor.Cloth;
         }
 
@@ -91,11 +94,14 @@ namespace EdS.Runtime
             if (inventory is null) throw new ArgumentNullException(nameof(inventory));
             string? Worn(string place) => inventory.WornAt(place) is string id ? id : null;
             string Family(string place) => Worn(place) is string id ? FamilyOf(id) : WornArmor.Cloth;
-            string arms = Heavier(Family("bracers"), Family("hands"));
+            string body = Family("chest"), arms = Heavier(Family("bracers"), Family("hands")), legs = Family("legs"), feet = Family("feet");
             string head = Worn("head") is string h ? FamilyOf(h) == WornArmor.Metal ? WornArmor.Metal : WornArmor.Leather : "";
             string shoulders = Worn("shoulders") is string s ? FamilyOf(s) : "";
-            var armor = new WornArmor(Family("chest"), arms, Family("legs"), Family("feet"), head, shoulders);
-            return previous != null && previous.Equals(armor) ? previous : armor;
+            // Relecture indépendante de la PR #301 : comparé avant de construire, aucun objet n'est créé tant que rien ne change.
+            if (previous != null && previous.Body == body && previous.Arms == arms && previous.Legs == legs && previous.Feet == feet && previous.Head == head
+                && previous.Shoulders == shoulders)
+                return previous;
+            return new WornArmor(body, arms, legs, feet, head, shoulders);
         }
     }
 }

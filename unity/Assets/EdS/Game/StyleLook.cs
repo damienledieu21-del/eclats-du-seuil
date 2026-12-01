@@ -30,17 +30,13 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.15 (relecture de la PR #133) : le clip joué est-il une marche ? Calculé quand il change, lu par <see cref="Pace"/>.</summary>
         private bool _playingIsWalk;
 
-        /// <summary>Matériaux du modèle (copies propres à ce corps) et leur couleur d'origine, pour la teinte.</summary>
-        private readonly List<Material> _materials = new List<Material>();
-        private readonly List<Color> _colors = new List<Color>();
-
         /// <summary>
         /// V2.87 (essai joué du 1er décembre 2026, défaut 9 : à la mort, le héros devenait sombre avec une tache blanche à la place de la
-        /// tête) : propriété de couleur de chaque matériau copié (null : il n'en a aucune connue) et sa lueur d'origine (noire sans lueur).
+        /// tête) : chaque couleur teinte d'un matériau copié (toutes ses propriétés de couleur connues : un shader de cheveux peut lire
+        /// « _Color » alors qu'il a aussi « _BaseColor ») et chaque lueur, avec leur valeur d'origine.
         /// </summary>
-        private readonly List<string> _colorProperties = new List<string>();
-        private readonly List<Color> _glows = new List<Color>();
-        private readonly List<bool> _glowing = new List<bool>();
+        private readonly List<(Material Material, int Property, Color Original)> _shades = new List<(Material, int, Color)>();
+        private readonly List<(Material Material, Color Original)> _lights = new List<(Material, Color)>();
         private bool _tinted;
         private Vector3 _last;
         private bool _started;
@@ -155,16 +151,12 @@ namespace EdS.Game
         {
             if (!dead && !stunned && !_tinted) return;
             if (!_copied) CopyMaterials();
-            for (int i = 0; i < _materials.Count; i++)
-            {
-                Material m = _materials[i];
-                if (m == null) continue;
-                // V2.87 : la couleur est posée dans la propriété du matériau (aussi « _MainColor », « _TintColor » : cheveux, yeux de
-                // certains packs), sa transparence gardée (des mèches devenues opaques montraient leur fond clair), et sa lueur éteinte
-                // avec lui (une peau ou des yeux qui brillent restaient clairs sur un corps assombri).
-                if (_colorProperties[i] != null) m.SetColor(_colorProperties[i], ArenaView.Shade(_colors[i], dead, stunned));
-                if (_glowing[i]) m.SetColor("_EmissionColor", ArenaView.Shade(_glows[i], dead, stunned));
-            }
+            // V2.87 : toutes les couleurs du matériau, transparence gardée (Shade : des mèches devenues opaques montraient leur fond
+            // clair) ; la lueur est éteinte avec le mort (une peau ou des yeux qui brillent restaient clairs), gardée pour l'étourdi.
+            foreach ((Material m, int property, Color original) in _shades)
+                if (m != null) m.SetColor(property, ArenaView.Shade(original, dead, stunned));
+            foreach ((Material m, Color original) in _lights)
+                if (m != null) m.SetColor(EmissionId, dead ? ArenaView.Shade(original, true, false) : original);
             _tinted = dead || stunned;
         }
 
@@ -180,26 +172,17 @@ namespace EdS.Game
             foreach (Renderer r in _look.GetComponentsInChildren<Renderer>())
                 foreach (Material m in r.materials)
                 {
-                    _materials.Add(m);
                     owner.Copies.Add(m);
-                    string property = ColorProperty(m);
-                    _colorProperties.Add(property);
-                    _colors.Add(property != null ? m.GetColor(property) : Color.white);
-                    bool glows = m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION");
-                    _glowing.Add(glows);
-                    _glows.Add(glows ? m.GetColor("_EmissionColor") : Color.black);
+                    for (int p = 0; p < ColorProperties.Length; p++)
+                        if (m.HasProperty(ColorProperties[p])) _shades.Add((m, ColorIds[p], m.GetColor(ColorProperties[p])));
+                    if (m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION")) _lights.Add((m, m.GetColor("_EmissionColor")));
                 }
         }
 
-        /// <summary>V2.87 : la propriété de couleur d'un matériau, dans l'ordre URP, ancien rendu, puis noms de packs ; null : aucune.</summary>
-        private static string ColorProperty(Material m)
-        {
-            foreach (string p in ColorProperties)
-                if (m.HasProperty(p)) return p;
-            return null;
-        }
-
+        /// <summary>V2.87 : propriétés de couleur teintes (URP, ancien rendu, noms de packs) et leurs identifiants (posées à chaque image).</summary>
         private static readonly string[] ColorProperties = { "_BaseColor", "_Color", "_MainColor", "_TintColor" };
+        private static readonly int[] ColorIds = System.Array.ConvertAll(ColorProperties, Shader.PropertyToID);
+        private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
         /// <summary>
         /// Demande l'animation d'attaque pendant un court instant (compétence lancée par le joueur) : la durée de l'animation, entre 0,6 et

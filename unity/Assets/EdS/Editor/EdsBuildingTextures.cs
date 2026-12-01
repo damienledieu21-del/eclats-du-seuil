@@ -27,7 +27,11 @@ namespace EdS.Editor
         private static void Sort(bool report)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-            if (!TextureMipmapLimitGroups.HasGroup(MachineTier.BuildingGroup)) TextureMipmapLimitGroups.CreateGroup(MachineTier.BuildingGroup);
+            if (!TextureMipmapLimitGroups.HasGroup(MachineTier.BuildingGroup))
+            {
+                TextureMipmapLimitGroups.CreateGroup(MachineTier.BuildingGroup);
+                AssetDatabase.SaveAssets();   // relecture indépendante de la PR #301 : le groupe est écrit dans les réglages du projet tout de suite
+            }
             int sharp = 0, grouped = 0, changed = 0;
             AssetDatabase.StartAssetEditing();
             try
@@ -37,6 +41,7 @@ namespace EdS.Editor
                     string path = AssetDatabase.GUIDToAssetPath(guid);
                     if (!MachineTier.IsBuildingTexture(path) || !(AssetImporter.GetAtPath(path) is TextureImporter importer)) continue;
                     importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+                    if (width <= 0 || height <= 0) continue;   // pas encore importée : réglée à la prochaine ouverture (pas de double réimport)
                     (bool ignore, string group) = MachineTier.BuildingImport(Mathf.Max(width, height));
                     if (ignore) sharp++;
                     else grouped++;

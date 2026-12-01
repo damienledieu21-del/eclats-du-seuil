@@ -38,10 +38,17 @@ namespace EdS.Game
         private static GameObject Dressed(GameObject model)
         {
             if (model == null) return null;
+            // Relecture indépendante de la PR #301 : n'importe quelle texture compte (Shader Graph, autres noms), et une matière de couleur
+            // unie (pas blanche) aussi : seul un modèle tout blanc et sans texture est écarté.
             foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
                 foreach (Material m in r.sharedMaterials)
-                    if (m != null && ((m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap") != null) || (m.HasProperty("_MainTex") && m.GetTexture("_MainTex") != null)))
-                        return model;
+                {
+                    if (m == null) continue;
+                    foreach (string t in m.GetTexturePropertyNames() ?? new string[0])
+                        if (m.GetTexture(t) != null) return model;
+                    Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
+                    if (c.r < 0.95f || c.g < 0.95f || c.b < 0.95f) return model;
+                }
             Debug.LogWarning("Modèle « " + model.name + " » sans texture (matières pas encore posées : relancer « Préparer l'essai de style ») : forme de remplacement.");
             return null;
         }
