@@ -46,7 +46,15 @@ namespace EdS.Game
         /// Herbe sur [minX, maxX] × [minZ, maxZ], là où <paramref name="allowed"/> le permet ; null sans matériau d'herbe dans le catalogue
         /// ou si son shader ne se compile pas.
         /// </summary>
-        public static StyleGrass Create(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed)
+        /// <summary>
+        /// V2.90 (essai du 1er décembre 2026 : l'herbe prenait 6 à 8 s à chaque entrée dans les Vallons) : les paquets d'herbe des deux
+        /// dernières aires posées, par clé (signature de la carte, aire, densité) ; repris tels quels (ils ne sont jamais modifiés).
+        /// </summary>
+        private static readonly string[] CachedKeys = new string[2];
+        private static readonly List<Cell>[] CachedCells = new List<Cell>[2];
+        private static int _nextCached;
+
+        public static StyleGrass Create(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed, string cacheKey = null)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null || catalog.Grass == null || catalog.Grass.shader == null || !catalog.Grass.shader.isSupported || catalog.GrassDensity <= 0f)
@@ -61,6 +69,13 @@ namespace EdS.Game
             material.SetFloat("_FadeEnd", distance);
             material.SetFloat("_FadeStart", distance * 0.7f);
             float density = catalog.GrassDensity * load.Grass;
+            string kept = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{minX}/{minZ}/{maxX}/{maxZ}/{density}");
+            for (int i = 0; kept != null && i < CachedKeys.Length; i++)
+                if (CachedKeys[i] == kept)
+                {
+                    grass._cells.AddRange(CachedCells[i]);
+                    return grass;
+                }
             var byCell = new Dictionary<(int, int, bool), List<Matrix4x4>>();
             foreach (StyleRules.GrassSpot spot in StyleRules.GrassSpots(minX, minZ, maxX, maxZ, density))
             {
@@ -86,6 +101,12 @@ namespace EdS.Game
                         Bounds = new Bounds(center + Vector3.up * 0.6f, new Vector3(CellSize + 2f, 2.4f + CellSize, CellSize + 2f)),
                     });
                 }
+            }
+            if (kept != null)
+            {
+                CachedKeys[_nextCached] = kept;
+                CachedCells[_nextCached] = new List<Cell>(grass._cells);
+                _nextCached = (_nextCached + 1) % CachedKeys.Length;
             }
             return grass;
         }

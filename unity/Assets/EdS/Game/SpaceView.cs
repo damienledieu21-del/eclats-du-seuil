@@ -187,7 +187,8 @@ namespace EdS.Game
             _rivers = StyleWorld.RealWater ? Rivers(space, map) : new List<List<Vector3>>();
             _terrain = StyleWorld.Ground(_root.transform, minX, minZ, maxX, maxZ, Spots(space),
                 _rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList(), _roads, _fields,
-                _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList());
+                _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList(),
+                map != null ? map.Signature + "|" + _fields.Count : null);   // V2.90 : sol repris d'une visite à l'autre (GroundCache)
             FrameProbe.Lap("zone : sol et relief");   // V2.90 : relevé des chargements de zone
             bool terrain = _terrain != null;
             // Sous-lot V2.27 : rectangle déjà couvert par ce sol (le terrain peint et sa marge, ou le pavé simple) ; le terrain de la région
@@ -291,7 +292,8 @@ namespace EdS.Game
                 && !InField(x, z, 0.3f)
                 && !OnSquare(x, z, 0.3f)   // V2.86 : pas d'herbe sur les dalles de la place
                 && (banks.Count == 0 || StyleRules.UnionDistance(x, z, rivers, banks) < -0.7)
-                && TownRules.RoadMix(_spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, _roads)).Grass >= 0.5);
+                && TownRules.RoadMix(_spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, _roads)).Grass >= 0.5,
+                _treeMap != null ? _treeMap.Signature + "|" + _fields.Count + "|" + _rivers.Count : null);   // V2.90 : herbe reprise d'une visite à l'autre
         }
 
         private static float Raw(long raw) => raw / 10000f;
