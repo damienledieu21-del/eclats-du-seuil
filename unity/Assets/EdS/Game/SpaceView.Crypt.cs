@@ -28,7 +28,7 @@ namespace EdS.Game
             GameObject found;
             if (!CryptModels.TryGetValue(key, out found))
             {
-                found = Resources.Load<GameObject>(key);
+                found = Dressed(Resources.Load<GameObject>(key));
                 CryptModels[key] = found;
             }
             return found;

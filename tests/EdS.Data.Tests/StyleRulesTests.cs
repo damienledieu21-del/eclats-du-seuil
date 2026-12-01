@@ -210,7 +210,8 @@ public class StyleRulesTests
         string arena = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "ArenaView.cs"));
         string look = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "StyleLook.cs"));
         Assert.Contains("if (_looks.TryGetValue(id, out StyleBody look)) look.Tint(dead, stunned);", arena, StringComparison.Ordinal);
-        Assert.Contains("ArenaView.ApplyColor(_materials[i], ArenaView.Shade(_colors[i], dead, stunned));", look, StringComparison.Ordinal);
+        // V2.87 : toutes les couleurs du matériau, à partir de leur valeur d'origine (revue Codex de la PR #301).
+        Assert.Contains("if (m != null) m.SetColor(property, ArenaView.Shade(original, dead, stunned));", look, StringComparison.Ordinal);
         Assert.Contains("foreach (Material m in r.materials)", look, StringComparison.Ordinal);
     }
 

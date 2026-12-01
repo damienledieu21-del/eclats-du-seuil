@@ -29,6 +29,30 @@ namespace EdS.Game
             MineModels.Clear();
         }
 
+        /// <summary>
+        /// V2.87 (essai joué du 1er décembre 2026, défaut 12 : rocher de la grotte de la cascade blanc, sans texture) : un modèle d'un kit des
+        /// dessous dont aucune matière n'a de texture n'a pas encore reçu ses matières (menu « Préparer l'essai de style » pas refait depuis
+        /// son arrivée) : il serait blanc. Il est écarté (null), et la forme de remplacement, de la couleur de la roche, le remplace ; un
+        /// avertissement le dit une fois par modèle.
+        /// </summary>
+        private static GameObject Dressed(GameObject model)
+        {
+            if (model == null) return null;
+            // Relecture indépendante de la PR #301 : n'importe quelle texture compte (Shader Graph, autres noms), et une matière de couleur
+            // unie (pas blanche) aussi : seul un modèle tout blanc et sans texture est écarté.
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+                foreach (Material m in r.sharedMaterials)
+                {
+                    if (m == null) continue;
+                    foreach (string t in m.GetTexturePropertyNames() ?? new string[0])
+                        if (m.GetTexture(t) != null) return model;
+                    Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
+                    if (c.r < 0.95f || c.g < 0.95f || c.b < 0.95f) return model;
+                }
+            Debug.LogWarning("Modèle « " + model.name + " » sans texture (matières pas encore posées : relancer « Préparer l'essai de style ») : forme de remplacement.");
+            return null;
+        }
+
         /// <summary>Le modèle du kit nommé <paramref name="name"/>, ou null (cherché une seule fois).</summary>
         private static GameObject CaveModel(string name)
         {
@@ -36,7 +60,7 @@ namespace EdS.Game
             GameObject found;
             if (!CaveModels.TryGetValue(name, out found))
             {
-                found = Resources.Load<GameObject>(CaveLooks.Folder + name);
+                found = Dressed(Resources.Load<GameObject>(CaveLooks.Folder + name));
                 CaveModels[name] = found;
             }
             return found;

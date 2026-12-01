@@ -556,6 +556,41 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// V2.87 (essai joué du 1er décembre 2026, défaut 10) : la tenue du héros d'après son armure portée (<paramref name="armor"/>,
+        /// <see cref="HeroArmor.For"/>) au lieu de l'acier complet de <see cref="HumanOutfit.Hero"/> : chaque partie du corps prend la
+        /// famille de sa pièce (étoffe, cuir, métal) ; casque ou heaume seulement si une coiffe de métal est portée, capuche pour une coiffe
+        /// de cuir, tête nue sinon ; épaulières seulement si elles sont portées. Pas de cape : celle portée est montrée par l'équipement
+        /// visible (<see cref="VisibleGear.Cloak"/>). Neuve (le héros soigne son équipement), à la teinte du héros.
+        /// </summary>
+        public static WardrobePlan HeroPlan(HumanLook look, WornArmor armor, WardrobeSeason season, bool rain, int maxOptional)
+        {
+            if (armor is null) throw new ArgumentNullException(nameof(armor));
+            int Roll(string salt, int count) => StyleRules.Variant("heros#vetement#" + salt, count);
+            WardrobeFamily[] F(string family) => family switch
+            {
+                WornArmor.Metal => new[] { WardrobeFamily.Knight, WardrobeFamily.Ranger, WardrobeFamily.Peasant },
+                WornArmor.Leather => new[] { WardrobeFamily.Ranger, WardrobeFamily.Peasant },
+                _ => new[] { WardrobeFamily.Peasant, WardrobeFamily.Ranger },
+            };
+            var requests = new List<WardrobeRequest>
+            {
+                new WardrobeRequest(WardrobeSlot.Body, F(armor.Body), Array.Empty<string>(), true, Roll("haut", 997)),
+                new WardrobeRequest(WardrobeSlot.Arms, F(armor.Arms), Array.Empty<string>(), true, Roll("bras", 997)),
+                new WardrobeRequest(WardrobeSlot.Legs, F(armor.Legs), Array.Empty<string>(), true, Roll("bas", 997)),
+                new WardrobeRequest(WardrobeSlot.Feet, F(armor.Feet), Array.Empty<string>(), true, Roll("pieds", 997)),
+            };
+            if (armor.Head == WornArmor.Metal)
+                requests.Add(new WardrobeRequest(WardrobeSlot.Head, F(WornArmor.Metal), new[] { "helmet" }, false, Roll("casque", 997), null, new[] { "horn", "horned" }));
+            else if (armor.Head == WornArmor.Leather)
+                requests.Add(new WardrobeRequest(WardrobeSlot.Head, F(WornArmor.Leather), new[] { "hood" }, false, Roll("capuche", 997)));
+            if (armor.Shoulders.Length > 0)
+                requests.Add(new WardrobeRequest(WardrobeSlot.Shoulders, F(armor.Shoulders), new[] { "pauldrons" }, false, Roll("epaules", 997),
+                    new[] { "lion", "noble", "golden" }, new[] { "spike", "spiked" }));
+            int[] tints = TintsOf(HumanOutfit.Hero);
+            return new WardrobePlan(HumanOutfit.Hero, requests, Roll("etoffe", 3), tints[Roll("teinte", tints.Length)], 0, season, false, rain, Math.Max(0, maxOptional));
+        }
+
+        /// <summary>
         /// Les pièces choisies parmi <paramref name="items"/> pour <paramref name="plan"/> et ce corps (<paramref name="female"/>) : un indice
         /// de <paramref name="items"/> par demande (-1 : rien à cette place), ou null s'il manque une pièce obligatoire (haut, bras, bas,
         /// pieds) : le corps garde alors sa tenue peinte. Pour chaque place : les familles voulues dans l'ordre, puis, pour une pièce

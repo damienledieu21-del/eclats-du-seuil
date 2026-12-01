@@ -297,6 +297,15 @@ namespace EdS.Game
         public static EdS.Data.Saves.SavedLook HeroLook { get; set; }
 
         /// <summary>
+        /// V2.87 : l'armure portée par le héros (<see cref="HeroArmor.For"/>), posée par le jeu avant de construire son corps ; null : la
+        /// tenue de <see cref="HumanOutfit.Hero"/> d'avant (arène d'essai, aucune partie en cours).
+        /// </summary>
+        public static WornArmor HeroWorn { get; set; }
+
+        /// <summary>V2.87 : l'armure dont le corps du héros a été habillé la dernière fois (null : pas encore) ; le jeu le rhabille si elle diffère de <see cref="HeroWorn"/>.</summary>
+        public static WornArmor HeroDressed { get; set; }
+
+        /// <summary>
         /// Sous-lot V2.16 : le personnage de MakeHuman voulu pour ce corps, ou null. Le héros : celui que le joueur a choisi dans le créateur
         /// (« made.… »), ou la ligne « heros = … » de PNJ.txt ; un PNJ : sa ligne de PNJ.txt, ou le dossier à son prénom. Jamais pour un
         /// ennemi, une bête ni le Gardien.
@@ -327,7 +336,10 @@ namespace EdS.Game
                 if (!Usable(catalog)) return null;
                 // Sous-lot V2.16 : un corps de Quaternius choisi par le joueur l'emporte sur le paladin de Mixamo.
                 if (HeroLook != null && !HeroLooks.IsMade(HeroLook.Body)) return HeroLooks.ToHumanLook(HeroLook);
-                return catalog.Hero == null && catalog.HumanHero ? HumanLooks.For("heros", "heros") : (HumanLook?)null;
+                // V2.87 (essai joué du 1er décembre 2026, défaut 10) : sans aspect choisi (partie d'avant le créateur), le héros prend aussi
+                // le corps humain habillé de son armure portée (HeroWorn) ; le paladin de Mixamo (armure de plaques et heaume fixés dans le
+                // modèle, quel que soit l'équipement) ne sert plus qu'en repli, réglage « Human Hero » décoché.
+                return catalog.HumanHero ? HumanLooks.For("heros", "heros") : (HumanLook?)null;
             }
             if (slot != StyleSlot.Character) return null;
             bool mixamo = catalog.Character(id) != null;
@@ -368,6 +380,16 @@ namespace EdS.Game
         {
             if (catalog == null || !catalog.HumanClothes || catalog.Humans == null || catalog.Humans.Clothes == null || catalog.Humans.Clothes.Length == 0)
                 return null;
+            // V2.87 : le héros est habillé de son armure portée (HeroWorn), pas de l'acier complet de sa tenue ; sa couleur de tenue choisie
+            // teinte toujours ses vêtements (plus bas).
+            if (slot == StyleSlot.Hero && HeroWorn != null)
+            {
+                HeroDressed = HeroWorn;
+                WardrobePlan worn = HumanWardrobe.HeroPlan(look, HeroWorn, Season(catalog), HumanWardrobe.IsRain(StyleWorld.Weather.Kind),
+                    HumanWardrobe.MaxOptional(Application.isMobilePlatform));
+                return HeroLook == null ? worn : new WardrobePlan(worn.Outfit, worn.Requests, worn.Fabric, HeroLooks.ClothesTint(HeroLook.Palette), worn.Wear,
+                    worn.Season, worn.Festive, worn.Rain, worn.MaxOptional);
+            }
             string who = slot == StyleSlot.Hero ? "heros" : lookId ?? id;
             string role = slot == StyleSlot.Hero ? "heros" : id;
             bool festive = catalog.HumanFestival || Festival;

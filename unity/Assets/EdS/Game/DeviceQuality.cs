@@ -71,6 +71,13 @@ namespace EdS.Game
         {
             _ = Session;   // fige le niveau de la partie avant tout changement de réglage
             QualitySettings.globalTextureMipmapLimit = Limit;
+            // V2.87 (défaut 12 de l'essai du 1er décembre 2026) : les grandes textures des bâtiments perdent un cran de moins (le groupe est
+            // créé et rempli par l'éditeur, EdsBuildingTextures ; absent, rien ne change).
+            if (!TextureMipmapLimitGroups.HasGroup(MachineTier.BuildingGroup)) return;
+            TextureMipmapLimitSettings buildings = QualitySettings.GetTextureMipmapLimitSettings(MachineTier.BuildingGroup);
+            buildings.limitBiasMode = TextureMipmapLimitBiasMode.OverrideGlobalLimit;
+            buildings.limitBias = MachineTier.BuildingMipLimit(Limit);
+            QualitySettings.SetTextureMipmapLimitSettings(MachineTier.BuildingGroup, buildings);
         }
 
         /// <summary>Passe au réglage suivant (automatique, basse, moyenne, haute), le sauvegarde et applique les textures.</summary>
