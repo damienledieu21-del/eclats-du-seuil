@@ -179,12 +179,14 @@ namespace EdS.Game
                 // Sous-lot V2.12.6 (essai du 9 novembre 2026 : « un disque bleu sombre en double » sous le cercle de la place) : le disque
                 // (cylindre de 4 cm, qui affleurait dans les pavés de la place et y faisait un second bord sombre) devient un disque mince
                 // posé au-dessus des pavés, lumineux, sans ombre portée.
-                Marker disc = Add(safe, PrimitiveType.Cylinder, new Vector3(3f, 0.004f, 3f), 0.07f, new Color(0.3f, 0.55f, 1f), 0.6f, SafeLabelRange);
+                // V2.86 (essai du 1er décembre 2026 : « grands disques opaques turquoise au sol ») : disque plus petit et translucide.
+                Marker disc = Add(safe, PrimitiveType.Cylinder, new Vector3(2.2f, 0.004f, 2.2f), 0.07f, new Color(0.3f, 0.55f, 1f), 0.6f, SafeLabelRange);
                 disc.Rank = 1;
                 Renderer r = disc.Body.GetComponent<Renderer>();
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.sharedMaterial = Faint(r.sharedMaterial, 0.28f);
                 r.sharedMaterial.EnableKeyword("_EMISSION");
-                r.sharedMaterial.SetColor("_EmissionColor", new Color(0.12f, 0.24f, 0.45f));
+                r.sharedMaterial.SetColor("_EmissionColor", new Color(0.06f, 0.12f, 0.22f));
             }
             // Essai du 12.9 : la forge (enclume sombre au centre de l'atelier), où l'on fabrique. Cuisine et boulangerie (relecture de la
             // PR #183) : un marqueur par sorte d'atelier : le four de Firmin (voûte de briques), le feu de camp (braises).
@@ -215,10 +217,12 @@ namespace EdS.Game
             {
                 Marker m = Add(door, PrimitiveType.Cylinder, new Vector3(1.3f, 0.015f, 1.3f), 0.015f, new Color(0.95f, 0.72f, 0.32f), 2.6f, DoorLabelRange);
                 m.Rank = 2;
-                Material sill = Made(new Color(0.35f, 0.22f, 0.08f));
+                Material sill = Faint(Made(new Color(0.35f, 0.22f, 0.08f)), 0.35f);   // V2.86 : seuil translucide, moins vif
                 sill.EnableKeyword("_EMISSION");
-                sill.SetColor("_EmissionColor", new Color(0.9f, 0.55f, 0.18f));
-                m.Body.GetComponent<Renderer>().sharedMaterial = sill;
+                sill.SetColor("_EmissionColor", new Color(0.45f, 0.28f, 0.09f));
+                Renderer sr = m.Body.GetComponent<Renderer>();
+                sr.sharedMaterial = sill;
+                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             // Sous-lot V2.11 (5e vague) : le fournil de Firmin, l'étal de Bertille, les champs, le hameau, les fêtes et le cœur du Seuil.
             if (!adventure.Indoors && catalog != null) Wave5Decor(adventure, byDay, catalog);
@@ -563,6 +567,33 @@ namespace EdS.Game
 
         /// <summary>Intérieurs : distance (m) d'où se lit le nom d'une porte.</summary>
         private const float DoorLabelRange = 9f;
+
+        /// <summary>
+        /// V2.86 : copie translucide (opacité <paramref name="alpha"/>) d'un matériau de repère, comme le fondu du décor (variante
+        /// « EdsCouleurFondu » emportée par la construction).
+        /// </summary>
+        private static Material Faint(Material source, float alpha)
+        {
+            var copy = new Material(source);
+            ParticleBlend blend = ParticleRules.Transparent(0);
+            copy.SetFloat("_Surface", blend.Surface);
+            copy.SetFloat("_Blend", blend.Blend);
+            copy.SetFloat("_SrcBlend", blend.Src);
+            copy.SetFloat("_DstBlend", blend.Dst);
+            copy.SetFloat("_SrcBlendAlpha", blend.SrcAlpha);
+            copy.SetFloat("_DstBlendAlpha", blend.DstAlpha);
+            copy.SetFloat("_ZWrite", 0f);
+            copy.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            copy.SetOverrideTag("RenderType", "Transparent");
+            copy.renderQueue = blend.Queue;
+            if (copy.HasProperty("_BaseColor"))
+            {
+                Color c = copy.GetColor("_BaseColor");
+                c.a = alpha;
+                copy.SetColor("_BaseColor", c);
+            }
+            return copy;
+        }
 
         private Marker Add(WorldMarker data, PrimitiveType shape, Vector3 scale, float y, Color color, float height, float range)
         {
