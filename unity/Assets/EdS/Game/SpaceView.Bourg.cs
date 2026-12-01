@@ -50,6 +50,13 @@ namespace EdS.Game
         private (double X0, double Z0, double X1, double Z1) _squareBounds;
 
         /// <summary>
+        /// V2.86 (essai du 1er décembre 2026 : touffes d'herbe et fougères au milieu des dalles de la place du marché) : le point est sur la
+        /// place pavée du Bourg (à <paramref name="margin"/> m près) ; ni herbe ni plante n'y poussent.
+        /// </summary>
+        private bool OnSquare(float x, float z, float margin) =>
+            _squarePlane != null && x >= _squareBounds.X0 - margin && x <= _squareBounds.X1 + margin && z >= _squareBounds.Z0 - margin && z <= _squareBounds.Z1 + margin;
+
+        /// <summary>
         /// V2.30.2 : retient les pièces du Bourg proches de la fenêtre ; V2.59 (suite de l'audit des performances) : elles sont posées
         /// ensuite par lots à chaque image, les plus proches de la caméra d'abord (<see cref="BourgStep"/>), au lieu d'un bloc au
         /// chargement (119 maisons instanciées deux fois : saccade à l'entrée de la zone). Les lanternes de porte et les boîtes qui
