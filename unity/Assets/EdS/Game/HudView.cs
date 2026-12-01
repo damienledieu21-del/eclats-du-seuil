@@ -839,6 +839,21 @@ namespace EdS.Game
             return false;
         }
 
+        /// <summary>
+        /// V2.88 (essai joué du 1er décembre 2026, défaut 15 : « clic sans effet ») : l'éclat de compétence affiché sous le point d'écran
+        /// <paramref name="screen"/> (souris) : 0 à 5 pour les places, 6 pour l'ultime, -1 ailleurs ou sur un éclat caché (place vide).
+        /// </summary>
+        public int ShardAt(Vector2 screen)
+        {
+            for (int i = 0; i < _shards.Count; i++)
+            {
+                RectTransform node = _shards[i].Node;
+                if (node == null || !node.gameObject.activeInHierarchy) continue;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(node, screen, null, out Vector2 local) && node.rect.Contains(local)) return i;
+            }
+            return -1;
+        }
+
         private void UpdateShard(Shard shard, bool ultimatePlace, int index, PlayerState state, CombatantView me, float deltaTime)
         {
             SkillSlot slot = null;

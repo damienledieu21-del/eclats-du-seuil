@@ -1584,6 +1584,13 @@ namespace EdS.Game
             for (int i = 0; i < slots.Length && i < RealtimeCombat.MaxActiveSlots && !companionMenu; i++)
                 if ((Input.GetKeyDown(slots[i]) || Input.GetKeyDown(pad[i])) && _combat.UseSlot(i)) StrikeSlot(i);
             if (Input.GetKeyDown(KeyCode.R) && _combat.UseSlot(RealtimeCombat.UltimateSlot)) StrikeSlot(RealtimeCombat.UltimateSlot);
+            // V2.88 (essai joué du 1er décembre 2026, défaut 15 : « clic sans effet ») : à la souris, un clic sur un éclat de compétence la
+            // lance, comme sa touche (au doigt, les boutons tactiles le font déjà).
+            if (!_touch.Active && !companionMenu && Input.GetMouseButtonDown(0) && _hud != null && _hud.ShardAt(new Vector2(Input.mousePosition.x, Input.mousePosition.y)) is int shard && shard >= 0)
+            {
+                int place = shard == 6 ? RealtimeCombat.UltimateSlot : shard;
+                if (_combat.UseSlot(place)) StrikeSlot(place);
+            }
             if (Input.GetKeyDown(KeyCode.Tab)) _combat.NextTarget();
             if (Input.GetKeyDown(KeyCode.G) && _combat is NetworkCombat network) network.NextAlly();
         }

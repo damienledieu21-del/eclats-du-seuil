@@ -224,7 +224,9 @@ public class StyleRulesTests
         // Essai réaliste 7 : le geste dépend de la compétence (StrikeSlot), toujours après UseSlot ; le geste ordinaire ne sert plus qu'à
         // une compétence introuvable.
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(game, @"&& _combat\.UseSlot\([^;]*\)\)\s*StrikeSlot\(").Count);
-        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(game, @"StrikeSlot\(").Count);   // trois appels et la méthode
+        // V2.88 : un quatrième chemin, le clic de souris sur un éclat, passe lui aussi par UseSlot avant StrikeSlot.
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(game, @"if \(_combat\.UseSlot\(place\)\) StrikeSlot\(place\);"));
+        Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(game, @"StrikeSlot\(").Count);   // quatre appels et la méthode
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(game, @"_arena\.Strike\(\)"));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(game, @"_arena\.Strike\(skill\.SkillId, skill\.IsUltimate\)"));
     }

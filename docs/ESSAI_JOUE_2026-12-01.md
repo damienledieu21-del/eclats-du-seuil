@@ -109,4 +109,9 @@ Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galerie
   - 9 : la teinte de mort garde la transparence des matières (des mèches devenues opaques montraient leur fond clair), éteint aussi leur lueur, et touche les matières à `_MainColor` ou `_TintColor`. Cause la plus probable, **à vérifier en jeu**.
   - 10 : le héros n'est plus le paladin de Mixamo (plaques et heaume fixés dans le modèle) : il prend le corps humain, habillé d'après son armure portée (étoffe, cuir ou métal pour chaque partie ; casque seulement si un casque est porté) ; changer une pièce le rhabille hors combat.
   - 12 : en qualité « Basse », les textures des bâtiments et du décor du bourg perdent un cran de moins (groupe `EdS_Batiments`), celles d'au plus 512 px restent pleines (rangées à l'ouverture de l'éditeur ; première ouverture : réimport des textures des bâtiments). Un modèle de kit des dessous sans texture (rocher blanc de la grotte) est remplacé par la forme de roche, avec un avertissement : relancer « Préparer l'essai de style ». La caméra qui passe dans le rocher relève du point 14.
-- Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), 5 (aperçu du créateur), 14, 15, 22, 28, 29.
+- V2.88 (1er décembre, après-midi), 15 :
+  - Moteur hors de cause : une nouvelle partie jouée sans Unity (héros qui marche vers le premier loup, touches 1 et 2) tue le loup en 18 s.
+  - Au niveau 1, seules les places 1 et 2 ont une compétence : 3 et 4 disent « emplacement vide ».
+  - Rejoué dans l'éditeur à distance : les flèches et F arrivent, les chiffres 1 à 4 jamais (ni « 1 » ni Maj+1). Les touches de l'essai de la nuit ne sont donc jamais arrivées ; à vérifier au vrai clavier par Damien.
+  - Le clic sur les icônes de compétence ne faisait rien sur PC (seuls les boutons tactiles réagissaient) : il lance désormais la compétence, comme sa touche.
+- Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), 5 (aperçu du créateur), 14, 22, 28, 29.
