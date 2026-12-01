@@ -34,6 +34,9 @@ namespace EdS.Runtime
 
         public const string CompanionDown = "text.ui.hud.companion.down", CompanionDuoReady = "text.ui.hud.companion.duo_ready";
 
+        /// <summary>V2.78 : légende du cadre de Résonance, à côté de la vie.</summary>
+        public const string Resonance = "text.ui.hud.resonance";
+
         /// <summary>Clé du libellé d'un bouton tactile ; les compétences 1 à 6 gardent leur chiffre (pas de texte).</summary>
         public static string? Button(HudButton button, HudMode mode)
         {
