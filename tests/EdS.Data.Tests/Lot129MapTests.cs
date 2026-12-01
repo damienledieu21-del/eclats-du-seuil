@@ -164,7 +164,7 @@ public class Lot129MapTests : IDisposable
         string script = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "PaintedMap.cs"));
         // Sous-lot V2.28c : deux images au plus (petite carte, grande carte), chacune gardée par sa carte ou sa signature.
         // Sous-lot V2.28c : images gardées par les règles du cœur (MapImages : même carte ou même signature, testées à part).
-        Assert.Contains("_images = new MapImages();", script, StringComparison.Ordinal);
+        Assert.Contains("_images = new MapImages(null, ", script, StringComparison.Ordinal);   // V2.80 : taille de peinture plafonnée selon l'appareil
         Assert.DoesNotContain("Opened", script, StringComparison.Ordinal);
     }
 }
