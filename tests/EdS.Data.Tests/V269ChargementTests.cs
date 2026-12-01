@@ -32,7 +32,8 @@ public class V269ChargementTests
     public void Le_fondu_de_sortie_ignore_la_duree_de_la_construction_et_le_chrono_couvre_toute_l_image()
     {
         string view = Game("LoadingView.cs"), game = Game("EdsGame.cs");
-        Assert.Contains("_skipDelta = true;", view, StringComparison.Ordinal);
+        Assert.Contains("_skipUntilFrame = Time.frameCount + 1;", view, StringComparison.Ordinal);
+        Assert.Contains("if (Time.frameCount <= _skipUntilFrame) unscaledDelta = 0f;", view, StringComparison.Ordinal);
         Assert.Contains("unscaledDelta = 0f;", view, StringComparison.Ordinal);
         Assert.Contains("_updateStart = Time.realtimeSinceStartup;", game, StringComparison.Ordinal);
         Assert.Contains("_changeFrame = Time.realtimeSinceStartup - _updateStart;", game, StringComparison.Ordinal);
