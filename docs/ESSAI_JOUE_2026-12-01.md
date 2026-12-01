@@ -1,0 +1,101 @@
+# Essai complet joué par Claude du 1er décembre 2026 (éditeur Unity du PC de Damien)
+
+Demande de Damien (30 novembre, 23 h 52) : « un test du jeu de A à Z », rapport complet à la fin.
+
+Conditions :
+- jeu lancé dans l'éditeur Unity du PC de Damien (8 Go, GTX 470, i5-760), joué par captures d'écran au clavier et à la souris, de 23 h 53 à 0 h 45 ;
+- copie locale de Damien : elle ne contient **pas** les corrections des PR #283 à #295, encore en revue ; plusieurs défauts ci-dessous y sont déjà corrigés (colonne « Correction ») ;
+- parties jouées : la partie de Damien (niveau 11, Bourg), puis une **nouvelle partie** (Damien a accepté que sa sauvegarde soit effacée) ; la sauvegarde niveau 11 reste dans `unity/Logs/EssaiAuto/20261201-000159/vallons.avant-essai.json` ;
+- essai automatique « parcours complet » lancé dans la foulée (rapport `unity/Logs/EssaiAuto/20261201-000159/rapport.txt`).
+
+## Ce qui marche
+
+- Écran titre, confirmation « Effacer la sauvegarde ? », création du personnage (corps, coiffure, barbe, peau, cheveux, tenue), validation.
+- Déplacements, caméra libre à la souris, molette.
+- Tous les onglets du Bastion s'ouvrent : Personnage, Compétences, Arbre des éclats, Journal (principales, secondaires, carte d'aventurier, réputation), Atelier, Carte.
+- Voyage rapide (Bourg vers Ferme des champs) : il fonctionne.
+- Portes : les 18 portes du parcours automatique sont passées sans erreur ; les portes fermées le disent (« le lieu n'est pas encore reconstruit », « un ennemi est trop près »).
+- Mort et reprise : « Rien de ce que tu as acquis n'est perdu », Entrée ramène à la Place du village avec toute la vie.
+- Sauvegarde F6 : « Partie sauvegardée ».
+- Aucune erreur dans la console sur les 48 étapes de l'essai automatique.
+
+## Défauts trouvés
+
+Gravité : **B** bloquant, **G** gênant, **M** mineur. « Correction » : PR qui le corrige déjà (non fusionnée) ou « à faire ».
+
+### Début de partie
+
+| # | Gravité | Défaut | Correction |
+|---|---|---|---|
+| 1 | G | Lancement : 60 à 80 s d'écran noir avant le titre ; « Nouvelle partie » fige l'éditeur environ 2 min. | à faire (mesurer dans le jeu construit) |
+| 2 | G | Premier clic avalé : « Oui, effacer et recommencer » ne réagit qu'au deuxième clic. | à faire (point 1 de l'essai du 30 novembre) |
+| 3 | G | Au réveil, trois panneaux se superposent : aide (H), création du personnage, « Le réveil » ; le texte du réveil est affiché deux fois (« Étape 1/6 » à gauche et encadré à droite) et l'encadré de droite déborde par le bas. | à faire |
+| 4 | M | Texte de développeur visible : « Les personnages de MakeHuman apparaissent ici une fois importés (docs/CREER_PERSONNAGES.md) ». | à faire |
+| 5 | G | Création : le personnage n'est pas visible pendant les choix (caméra derrière, panneau devant) ; on choisit à l'aveugle. | à faire |
+| 6 | **B** | Étape 1 du tutoriel : un **loup** attaque sur la place du village au niveau 1, il n'est **pas visible** (le libellé « LOUP » flotte au-dessus d'une silhouette humaine), et le héros meurt sans pouvoir le toucher. | #289 (modèle du loup) ; à vérifier : loup dans le village au départ |
+| 7 | G | Près du moulin, F essaie de passer la porte du moulin au lieu de parler à Odile, que le tutoriel demande d'aller voir ; plus loin, « Personne à qui parler » à 5 m d'elle. | à faire |
+
+### Personnages, monstres, textures
+
+| # | Gravité | Défaut | Correction |
+|---|---|---|---|
+| 8 | **B** | Le bouclier du nouveau héros est un rectangle beige plat, sans texture. | à faire |
+| 9 | G | À la mort, le héros devient sombre avec une tache blanche à la place de la tête. | à faire |
+| 10 | G | Héros niveau 11 : le modèle porte une armure de plaques complète et un heaume alors que l'équipement est « Gambison » et rien sur la tête. | à faire |
+| 11 | G | Place du marché : pavé blanc et flou, touffes d'herbe et fougères qui poussent au milieu des dalles. | à faire (point 5 du 30 novembre) |
+| 12 | G | Murs des maisons pixelisés (qualité « Basse ») ; rocher de la grotte de la cascade blanc, sans texture, et la caméra passe dedans. | à faire |
+| 13 | G | Disques au sol énormes et opaques (bleu turquoise, jaune, rouge) sous le héros aux points sûrs et aux portes. | à faire (point 20) |
+| 14 | M | La caméra se met devant le héros (on voit son visage) et passe dans les murs et les troncs. | à faire |
+
+### Combat
+
+| # | Gravité | Défaut | Correction |
+|---|---|---|---|
+| 15 | **B** | Aucun coup porté pendant l'essai : compétences 1 à 4 et clic sans effet (endurance inchangée, ennemi à 100 %). À revérifier au vrai clavier (les touches 1 à 4 envoyées à distance sur un clavier AZERTY peuvent ne pas arriver). | à vérifier par Damien |
+| 16 | G | « Quitter l'aventure » ne ramène pas au titre : il ouvre l'ancienne arène (autre héros, 440 de vie) avec un sanglier immobile au loin dont la « Charge » repart sans fin. | à faire |
+
+### Interface et menus
+
+| # | Gravité | Défaut | Correction |
+|---|---|---|---|
+| 17 | G | Arbre des éclats : s'ouvre hors du cadre du Bastion, boutons du bas coupés, « Fermer » invisible. | #295 |
+| 18 | G | Compétences : « Frappe du rempartHeurt de bouclier » collés ; « Apprises · 8 » pour 7 lignes. | #292 (libellés) ; « 8 / 7 » à faire |
+| 19 | G | Personnage : libellés de l'équipement qui se chevauchent (Arme / Épaules, Bouclier / Jambes, Relique / Brassards, Statut / Mains) ; aide du bas coupée à droite. | #292 (aide) ; chevauchements à faire |
+| 20 | G | Atelier : le message « Pas ici : approche-toi de l'atelier… » passe sous le bouton « Fabriquer » et sort de la carte ; ligne des métiers coupée. | #292 (métiers) ; message à faire |
+| 21 | G | Carte : toujours noire après 25 s (peinture jamais finie) ; noms qui se chevauchent (Moulin à foulon / Cabane du pêcheur, Bourg d'Aube / Église). | #294 (peinture) ; noms à faire |
+| 22 | G | Mini-carte vide (cercle bleu clair) ou noire dans les zones extérieures de l'essai automatique. | à faire (même cause que 21 probablement) |
+| 23 | M | Cadre « 0 » à côté de la vie ; boussole étroite qui ne suit pas toujours la caméra. | #293 |
+| 24 | M | L'aide (H) se rouvre à chaque changement de zone et couvre un tiers de l'écran. | à faire |
+| 25 | M | Déversoir des égouts : la mini-carte annonce « Bourg d'Aube » ; le relais du pont est à côté d'une « Route de l'Est · niveau 20 ». | à vérifier |
+
+### Quêtes et contenu
+
+| # | Gravité | Défaut | Correction |
+|---|---|---|---|
+| 26 | M | Niveau 11 : deux quêtes principales finies, aucune secondaire ; pas encore inscrit à la guilde. Pas un défaut (point 21 du 30 novembre), mais il n'y a plus rien à faire. | contenu |
+| 27 | M | Moulin à foulon et relais du pont : portes visibles mais lieux « pas encore reconstruits ». | contenu |
+
+### Performances (essai automatique, PC de Damien)
+
+| Lieu | images/s moy. | 1 % bas | saccades > 100 ms / 20 s |
+|---|---|---|---|
+| Bourg | 20 | 3 | 11 |
+| Moulin à foulon (vallée) | 26 | 3 | 11 |
+| Grotte de la cascade | 27 | 3 | 13 |
+| Relais du pont | 30 | 4 | 11 |
+| Égouts, collecteur | 84 | 23 | 1 |
+| Égouts, citerne | 101 | 25 | 1 |
+| Déversoir | 25 | 3 | 11 |
+
+- 28 (G) : à l'extérieur, environ 11 saccades de plus de 100 ms toutes les 20 s, sans lien avec le ramassage de la mémoire (point déjà suivi, cause inconnue).
+- 29 (à vérifier) : à partir des galeries du Seuil (étape 20), Unity n'a plus rien dessiné jusqu'à la fin de l'essai, puis l'éditeur ne répondait plus pendant 2 min. Peut-être l'écran de veille de Windows, peut-être un blocage du rendu : à refaire de jour, écran allumé. Les galeries, grottes noyées, marais et l'Envers ne sont donc pas vus cette fois.
+
+## Pas testé
+
+Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galeries, grottes noyées, marais et Envers vus à l'écran (voir 29).
+
+## Priorités proposées
+
+1. Combat et début de partie : 6, 15, 8, 7, 3.
+2. Fusionner les PR #283 à #295 (17 à 23 en partie), puis refaire un essai.
+3. Textures et sol : 11, 12, 13, 9, 10.

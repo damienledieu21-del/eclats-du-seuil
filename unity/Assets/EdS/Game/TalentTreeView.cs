@@ -20,7 +20,7 @@ namespace EdS.Game
     {
         public enum Result { None, Validated, Cancelled }
 
-        private const float NodeSize = 92f, MajorSize = 120f, ColumnGap = 560f;
+        private const float NodeSize = 92f, MajorSize = 120f, ColumnGap = 560f, PanelWidth = 1500f, PanelHeight = 880f, ContentScale = 0.74f;
 
         private sealed class Node
         {
@@ -51,7 +51,8 @@ namespace EdS.Game
 
         private readonly Canvas _canvas;
         private readonly CanvasGroup _fade;
-        private readonly RectTransform _content;
+        private readonly RectTransform _content, _panel;
+        private readonly RawImage _table;
         private readonly List<Node> _nodes = new List<Node>();
         private readonly List<Link> _links = new List<Link>();
         private readonly List<Column> _columns = new List<Column>();
@@ -79,26 +80,43 @@ namespace EdS.Game
             _canvas = UiKit.CreateCanvas("Arbre des Éclats", 20);
             _fade = _canvas.gameObject.AddComponent<CanvasGroup>();   // étape 3 : l'arbre apparaît en fondu
             Transform root = _canvas.transform;
-            Image dim = UiKit.Image(root, "Voile", null, new Color(0.02f, 0.03f, 0.05f, 0.9f));
-            UiKit.Fill(dim.rectTransform);
-            dim.raycastTarget = true;   // le jeu derrière ne reçoit pas les clics
-            Image veil = UiKit.Image(root, "Lueur", UiKit.Sprite("braise"), UiKit.Alpha(UiKit.Rose, 0.08f));
-            UiKit.Fill(veil.rectTransform, -200f);
-            _content = UiKit.Node(root, "Contenu");
+            // Arbre dans le cadre du Bastion (essai du 30 novembre, point 13) : même table de cuir, même panneau, même titre et même filet que
+            // le livre ; les éclats sont posés dans le panneau, réduits pour y tenir.
+            _table = UiKit.Raw(root, "Table", UiV21Art.TableTexture, Color.white);
+            UiKit.Fill(_table.rectTransform);
+            _table.raycastTarget = true;   // le jeu derrière ne reçoit pas les clics
+            RawImage shade = UiKit.Raw(root, "Pénombre des bords", UiV21Art.VignetteTexture, Color.white);
+            UiKit.Fill(shade.rectTransform);
+            _panel = UiKit.Node(root, "Panneau");
+            _panel.anchorMin = new Vector2(0.5f, 0.5f);
+            _panel.anchorMax = new Vector2(0.5f, 0.5f);
+            _panel.pivot = new Vector2(0.5f, 0.5f);
+            _panel.sizeDelta = new Vector2(PanelWidth, PanelHeight);
+            _panel.anchoredPosition = new Vector2(0f, -10f);
+            UiKit.Fill(UiKit.Image(_panel, "Dalle", UiKit.WindowSprite(), Color.white, Image.Type.Sliced).rectTransform);
+            _content = UiKit.Node(_panel, "Contenu");
             _content.anchorMin = new Vector2(0.5f, 0.5f);
             _content.anchorMax = new Vector2(0.5f, 0.5f);
             _content.pivot = new Vector2(0.5f, 0.5f);
             _content.sizeDelta = new Vector2(UiKit.ReferenceWidth, UiKit.ReferenceHeight);
-            _content.anchoredPosition = Vector2.zero;
+            _content.anchoredPosition = new Vector2(0f, -22f);
+            _content.localScale = new Vector3(ContentScale, ContentScale, 1f);
 
-            _title = UiText.Create(_content, "Titre", UiFace.Title, 50f, Color.white, TextAnchor.MiddleCenter, 4f);
-            Place(_title.Rect, 960f, 58f, 1200f, 64f);
-            _title.Gold();
-            _header = UiText.Create(_content, "Niveau et points", UiFace.Bold, 19f, UiKit.Dawn, TextAnchor.MiddleCenter, 14f, true);
-            Place(_header.Rect, 960f, 106f, 1400f, 26f);
-            _header.Gradient(UiKit.Dawn, UiKit.Teal);
-            _close = UiText.Create(_content, "Fermer", UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleRight, 12f, true);
-            Place(_close.Rect, 1760f, 40f, 320f, 22f);
+            UiText bastion = UiText.Create(_panel, "Bastion", UiFace.Title, 40f, Color.white, TextAnchor.MiddleLeft, 3f);
+            UiKit.Place(bastion.Rect, new Vector2(60f, 62f), new Vector2(600f, 50f), new Vector2(0f, 0.5f));
+            bastion.Gold();
+            bastion.Value = "Le Bastion";
+            _title = UiText.Create(_panel, "Titre", UiFace.Bold, HudTextsV21.TabFont, UiKit.Dawn, TextAnchor.MiddleLeft, 12f, true);
+            UiKit.Place(_title.Rect, new Vector2(HudTextsV21.TabStart, 72f), new Vector2(520f, 30f), new Vector2(0f, 0.5f));
+            _header = UiText.Create(_panel, "Niveau et points", UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleLeft, 12f, true);
+            UiKit.Place(_header.Rect, new Vector2(62f, 104f), new Vector2(1000f, 22f), new Vector2(0f, 0.5f));
+            _close = UiText.Create(_panel, "Fermer", UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleRight, 12f, true);
+            UiKit.Place(_close.Rect, new Vector2(1440f, 106f), new Vector2(300f, 24f), new Vector2(1f, 0.5f));
+            Image closeHit = UiKit.Image(_close.Rect, "Zone", null, new Color(1f, 1f, 1f, 0f));   // comme dans le livre : « Fermer » se clique
+            UiKit.Fill(closeHit.rectTransform, -6f);
+            UiKit.Pointer(closeHit).Left = () => _result = Result.Cancelled;
+            Image rule = UiKit.Image(_panel, "Filet", null, UiKit.Alpha(UiKit.Dawn, 0.55f));
+            UiKit.Place(rule.rectTransform, new Vector2(40f, 132f), new Vector2(PanelWidth - 80f, 2f), Vector2.zero);
             _message = UiText.Create(_content, "Message", UiFace.Body, 18f, UiKit.Ink, TextAnchor.MiddleCenter);
             Place(_message.Rect, 960f, 884f, 1500f, 26f);
 
@@ -163,7 +181,6 @@ namespace EdS.Game
             Say(text("text.ui.talents.controls") + " · " + text("text.ui.talents.next_rest"), false);
             _selected = _nodes.FirstOrDefault();
             _fade.alpha = 0f;
-            _content.localScale = new Vector3(0.97f, 0.97f, 1f);
             UiKit.Show(_canvas, true);
             UiSounds.Play(UiCue.Open);   // essai réaliste 7
         }
@@ -181,8 +198,10 @@ namespace EdS.Game
             if (_editor == null) return Result.None;
             _time += deltaTime;
             _fade.alpha = Mathf.MoveTowards(_fade.alpha, 1f, deltaTime * 6f);
-            float zoom = Mathf.Lerp(0.97f, 1f, _fade.alpha);
-            _content.localScale = new Vector3(zoom, zoom, 1f);
+            float width = UiKit.Width, fit = Mathf.Min((width - 64f) / PanelWidth, (UiKit.ReferenceHeight - 64f) / (PanelHeight + 20f));
+            float zoom = Mathf.Max(0.5f, fit) * Mathf.Lerp(0.97f, 1f, _fade.alpha);
+            _table.uvRect = new Rect(0f, 0f, width / 256f, UiKit.ReferenceHeight / 256f);
+            _panel.localScale = new Vector3(zoom, zoom, 1f);
             if (!ReferenceEquals(_shownFor, _editor.Build)) Refresh();
             Animate(deltaTime);
             Result result = _result;

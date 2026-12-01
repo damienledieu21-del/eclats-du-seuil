@@ -34,7 +34,7 @@ namespace EdS.Game
             for (int i = 0; i < TravelButtons; i++)
             {
                 int index = i;
-                UiButton go = UiKit.Button(_travelPanel, "Voyager", "bouton_sobre", "", UiFace.Bold, 14f, UiKit.Ink, () => Travel(index));
+                UiButton go = UiKit.Button(_travelPanel, "Voyager", "bouton_sobre", "", UiFace.Bold, 14f, UiKit.Ink, () => Travel(index), () => RefuseTravel(index));
                 UiKit.Place(go.Rect, new Vector2(118f, 104f + i * 50f), new Vector2(204f, 42f), new Vector2(0.5f, 0f));
                 _travel.Add(go);
             }
@@ -43,11 +43,31 @@ namespace EdS.Game
             _travelState.Wrap();
         }
 
+        /// <summary>
+        /// V2.70 (revue Codex de la PR #284) : le message du refus d'un clic sur un voyage grisé est affiché dans la colonne du voyage, par-dessus
+        /// rien d'autre : le livre (ordre 15) couvre les annonces du HUD (ordre 10). Il reste jusqu'au prochain clic ou à une page tournée.
+        /// </summary>
+        private string _travelNotice;
+
+        /// <summary>
+        /// V2.70 (essai joué du 30 novembre 2026, point 5 : « voyage rapide refusé sans explication ») : un clic sur un voyage grisé dit pourquoi
+        /// (en combat, point pas découvert, déjà là), au lieu du seul son d'erreur.
+        /// </summary>
+        private void RefuseTravel(int row)
+        {
+            int index = _travelPager.First + row;
+            if (_session == null || index >= _destinations.Count) return;
+            TravelDestination d = _destinations[index];
+            TravelRefusal refusal = _session.CanTravel(d.Zone, d.SafePoint);
+            _travelNotice = refusal != TravelRefusal.None ? _session.Text("text.ui.travel." + refusal.ToString().ToLowerInvariant()) : null;
+        }
+
         /// <summary>Bouton de rang <paramref name="row"/> de la page affichée.</summary>
         private void Travel(int row)
         {
             int index = _travelPager.First + row;
             if (_session == null || index >= _destinations.Count) return;
+            _travelNotice = null;
             TravelDestination d = _destinations[index];
             if (_session.Travel(d.Zone, d.SafePoint) == TravelRefusal.None) _request = Request.Close;
         }
@@ -73,7 +93,8 @@ namespace EdS.Game
                 _travel[i].Text.Value = d.Here ? d.Name + " · " + a.Text("text.ui.travel.here") : d.Name;
                 _travel[i].Enable(refusal == TravelRefusal.None);
             }
-            _travelState.Value = blocked == TravelRefusal.None ? "" : a.Text("text.ui.travel." + blocked.ToString().ToLowerInvariant());
+            _travelState.Value = !string.IsNullOrEmpty(_travelNotice) ? _travelNotice
+                : blocked == TravelRefusal.None ? "" : a.Text("text.ui.travel." + blocked.ToString().ToLowerInvariant());
         }
     }
 }
