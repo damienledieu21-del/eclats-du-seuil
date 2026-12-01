@@ -114,4 +114,8 @@ Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galerie
   - Au niveau 1, seules les places 1 et 2 ont une compétence : 3 et 4 disent « emplacement vide ».
   - Rejoué dans l'éditeur à distance : les flèches et F arrivent, les chiffres 1 à 4 jamais (ni « 1 » ni Maj+1). Les touches de l'essai de la nuit ne sont donc jamais arrivées ; à vérifier au vrai clavier par Damien.
   - Le clic sur les icônes de compétence ne faisait rien sur PC (seuls les boutons tactiles réagissaient) : il lance désormais la compétence, comme sa touche, curseur visible (Alt tenu, après Échap, ou réglage « clic maintenu ») : en vue libre, le curseur est verrouillé au centre de l'écran. Un clic dans le monde en vue libre ne fait toujours rien (pas de coup au clic).
+- V2.89 (1er décembre, fin d'après-midi), 28 :
+  - Essai automatique de 16 h 20 : toutes les saccades dehors tombent toutes les 2,0 s (intervalle médian) ; aucune pendant un ramassage de la mémoire.
+  - La neige posée (`SnowCover`) parcourait tout le décor et la région toutes les 2 s en hiver : la recherche avance maintenant par morceaux de 1,5 ms par image. Ce n'est pas toute la cause : les essais du 29 et du 30 novembre (automne, sans neige) avaient déjà 10 à 13 saccades dehors.
+  - Relevé ajouté (`FrameProbe`, `HitchLog`) : à chaque image de plus de 100 ms, une ligne dans `unity/Logs/EssaiAuto/saccades.txt` (ou `saccades.txt` du dossier des données du jeu construit) avec ce qu'a pris le jeu, ses morceaux les plus longs et le reste (rendu, éditeur).
 - Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), 5 (aperçu du créateur), 14, 22, 28, 29.

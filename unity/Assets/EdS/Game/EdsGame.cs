@@ -735,6 +735,7 @@ namespace EdS.Game
         {
             _updateStart = Time.realtimeSinceStartup;
             AdventureSession a = _adventure;
+            FrameProbe.Place = a.World.Zone.Id;   // V2.89 : le lieu de chaque saccade relevée
             // Relecture Codex de la PR #134 : tant que le créateur de personnage est ouvert, aucune commande d'aventure ne passe (halte, marche,
             // raccourcis, écrans) ; seuls Échap (annuler) et ses boutons répondent.
             bool creating = _creator != null && _creator.Open;
@@ -875,6 +876,7 @@ namespace EdS.Game
                 ReadMountInput();
                 Move(player);
                 a.Advance(Time.deltaTime);
+                FrameProbe.Lap("monde (Advance)");
                 // Sous-lot V2.28b (3) : un passage fait à cette image est suivi avant l'affichage de cette image (sinon une image montrait
                 // le nouveau moteur avec les corps de l'ancien : personnage caché, créatures figées).
                 if (a.Opened == _shownSession) FollowRebind(a);
@@ -890,18 +892,22 @@ namespace EdS.Game
             _shownQuests = a.QuestsAnnounced;
             if (a.LootAnnounced > _shownLoot) StyleLook.Play(Audio, StyleSound.Coin, 0.6f);   // et le bruit des pièces pour un butin
             _shownLoot = a.LootAnnounced;
+            FrameProbe.Lap("commandes et retours");
             _markers.Sync(a);
             _markers.Walk(a, Time.deltaTime, _arena);   // sous-lot V2.1 : les villageois rentrent chez eux la nuit ; V2.3 : et suivent leur journée, corps des pièces compris
             player = _combat.Player();
+            FrameProbe.Lap("repères et villageois en marche");
             _stage?.BeforeSync();
             // Sous-lot V2.9.1 : échos plus vifs la nuit et sur les cicatrices ; décision de Damien du 7 novembre 2026 : ce qui sort du Seuil
             // (créatures des failles, échos rôdeurs) et les chefs déjà tués sont des échos.
             EchoContext(a);
             _arena.Sync(_combat, player, null);
+            FrameProbe.Lap("arène : corps");
             _arena.SyncCrowd(a.World, _sectorCrowd, _combat, GameDelta);   // sous-lot V2.28b (3)
             // Sous-lot V1.2 : arme, bouclier et cape portés. Relecture de la PR #75 : le même objet tant que rien ne change (pas d'allocation
             // à chaque image).
             _visibleGear = GearLooks.For(a.World.Inventory, _visibleGear);
+            FrameProbe.Lap("foule des secteurs");
             _arena.ShowGear(a.InScene ? NoGear : _visibleGear);
             // V2.87 (essai joué du 1er décembre 2026, défaut 10) : l'armure portée est suivie à chaque image (rien n'est créé tant qu'elle ne
             // change pas) : tout corps refait du héros la prend. Relecture indépendante de la PR #301 : le héros n'est rhabillé tout de suite
@@ -932,8 +938,10 @@ namespace EdS.Game
             _camera.Indoors = a.Indoors;   // essai réaliste 9 : dans une pièce, la caméra reste dans la maison
             if (_seasonView == null) _seasonView = new SeasonView();
             _seasonView.Sync(a, Time.deltaTime);   // saisons : l'hôte fournit la date, puis teinte, neige et glace pour le rendu
+            FrameProbe.Lap("saisons");
             if (_snowCover == null) _snowCover = new SnowCover();
             _snowCover.Sync(Time.deltaTime, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot);   // V2.44.3 : neige sur les toits, les rochers et le sol
+            FrameProbe.Lap("neige posée");
             HumanBodies.GameSeason = a.WardrobeSeason;   // sous-lot V2.10 : les tenues suivent la saison du calendrier
             HumanBodies.Festival = a.Festive;   // sous-lot V2.10 : jour de fête, beaux habits
             HumanBodies.Feast = a.FeastNumber;   // sous-lot F6 : aux teintes de la fête d'Orsédia en cours
@@ -941,6 +949,7 @@ namespace EdS.Game
             _arena.Village(a.World.Zone.Time.Minute);   // sous-lot V2.3 : les villageois du décor font leurs courses (avant SyncSpace, qui les fait marcher)
             // V2.58 : les habitants suivent leur journée (minute avec la fraction du tick : marche sans à-coups, relecture de la PR #268) ; 1,1 m/s, en mètres par minute du monde (une journée du monde dure DayLengthMs).
             _arena.Residents(a.WorldMinute(a.Combat.TickProgress), a.WardrobeSeason, a.Festive, a.MarketCrowdShown, 1.1 * a.World.Zone.Clock.DayLengthMs / 1440.0 / 1000.0);
+            FrameProbe.Lap("village et habitants");
             // Sous-lot V2.14 : la foule du grand jour de marché ; ses places ne sont calculées qu'une fois montrée (le premier jour de marché vu).
             bool crowd = a.MarketCrowdShown;
             if (crowd || _crowdAsked) _arena.MarketCrowd(crowd && !_crowdAsked ? a.MarketCrowd() : null, crowd);
@@ -962,20 +971,24 @@ namespace EdS.Game
             _caravans.Sync(a, _camera.Camera.transform.position);
             if (_corruption == null) _corruption = new CorruptionDecorView();   // sous-lot V2.42.2 : décor des terres corrompues et autels
             _corruption.Sync(a, _camera.Camera.transform.position);
+            FrameProbe.Lap("événements, cicatrices, caravanes, corruption");
             _arena.Gates(a, Time.deltaTime);   // V2.25.2 : la barrière du moulin s'ouvre avec le passage
             _arena.Rebuilds(a, Time.deltaTime);   // V2.43.3 : décor des chantiers selon l'état des lieux
             _arena.Home(a, HomeCarry(a), Time.deltaTime);   // V2.53.3 : meubles posés de la maison, et le meuble que l'on pose
             _arena.Season(EnversLook.DecorSeason(a.InEnvers, (int)a.WardrobeSeason));   // V2.25.4 : le feuillage des arbres de l'atelier suit la saison du monde ; V2.51b : l'automne mort dans l'Envers
             _arena.Vines(a.World.VineNow, a.World.SeasonIndex);   // V2.44.4 : rangs de vigne en trois états, vendanges
             _arena.Tide(a.World.Tide == EdS.World.TideLevel.High);   // V2.50.1b : l'eau des passages de marée des grottes noyées
+            FrameProbe.Lap("portes, chantiers, maison, vigne, marée");
             // V2.51b : l'Envers : lumière qui respire avec la minute du monde, formes flottantes, cendres d'après le temps de la surface.
             StyleWorld.SetEnversMinute((int)a.World.Zone.Time.Minute);
             _arena.EnversFrame(_camera.Camera.transform.position, Time.time, a.InEnvers ? (float)EnversLook.AshDensity(a.SurfaceWeather) : 0f);
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
+            FrameProbe.Lap("décor de l'espace (SyncSpace)");
             _arena.Weather(_weatherLook);   // sous-lot V2.2 : flaques, villageois qui s'abritent (avant la nuit, qui les fait rentrer)
             _arena.Night(_camera.Camera.transform.position, a.IsNight, Time.deltaTime);   // sous-lot V2.1 : lanternes, fenêtres, feux follets
             UpdateWeatherFx(_paused);   // sous-lot V2.2 : pluie, éclairs, tonnerre
             SyncGestures();
+            FrameProbe.Lap("météo et nuit");
             // Sous-lot V2.9 : voix des bêtes (hurlements la nuit et par brume, brame à l'aube et au crépuscule, sanglier, lièvre), muettes en
             // pause, pendant une scène et dans une maison.
             _arena.Voices(_camera.Camera.transform.position, a.World.Zone.Time.Minute, a.IsNight, _weatherState.Kind == WeatherKind.Mist,
@@ -1004,6 +1017,7 @@ namespace EdS.Game
                     _winter = a.WardrobeSeason == WardrobeSeason.Winter;
                     _snow = a.Sheltered ? 0f : a.SeasonShown.Snow;
                 }
+                FrameProbe.Lap("voix, vie, pas");
                 SoundEvents(a);
                 _music.Biome = _biome;
                 _music.Winter = _winter;
@@ -1014,6 +1028,7 @@ namespace EdS.Game
                 _music.Assault = Assault(a);   // sous-lot V2.9.2 : pillage ou faille en cours
                 _music.Envers = a.InEnvers;   // V2.51b : le bourdon de l'Envers à la place des nappes du monde
                 _music.Update(_mood, _paused || _screens.Open != AdventureScreens.Panel.None || TalentsOpen, Time.deltaTime);
+                FrameProbe.Lap("musique");
             }
         }
 
@@ -1327,6 +1342,7 @@ namespace EdS.Game
 
         private void Update()
         {
+            FrameProbe.Frame();   // V2.89 : relevé des saccades (Logs/EssaiAuto/saccades.txt)
             _logo.Tick(Time.unscaledDeltaTime);   // V2.54 : le logo avance même pendant la préparation des données
             // V2.53 (audit des performances) : F9 montre ou cache les images par seconde et le temps d'une image (essai du soir).
             _frameStats.Add(Time.unscaledDeltaTime);
@@ -1414,6 +1430,7 @@ namespace EdS.Game
             }
             if (_adventure != null)
             {
+                FrameProbe.Lap("avant l'aventure");
                 UpdateAdventure();
                 return;
             }
@@ -2159,20 +2176,24 @@ namespace EdS.Game
         /// </summary>
         private void LateUpdate()
         {
+            FrameProbe.Lap("fin de la boucle (Update)");
             // Sous-lot V2.29 (revue Codex de la PR #182) : l'horizon suit la caméra à chaque image, après son placement ; seulement dehors.
             if (_camera != null) HorizonView.Follow(_camera.Camera, StyleWorld.Active && !StyleWorld.Indoors && !StyleWorld.Memory);
+            FrameProbe.Lap("horizon");
             if (_hud == null) return;
             bool shown = _ready && _startupError == null && !(_error != null && !Network) && !_menuOpen && !LobbyShown && _talents == null && _combat != null
                 && !TalentsOpen;
             _talentView?.Update(Time.unscaledDeltaTime);
             bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null;
             UpdateBook(Time.unscaledDeltaTime, screens);
+            FrameProbe.Lap("livre et écrans");
             if (!shown)
             {
                 _hud.Hide();
                 return;
             }
             UpdateHud(Time.unscaledDeltaTime);
+            FrameProbe.Lap("interface (HUD)");
         }
 
         private void UpdateHud(float deltaTime)
