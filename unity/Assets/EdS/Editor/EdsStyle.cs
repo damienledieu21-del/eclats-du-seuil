@@ -979,7 +979,7 @@ namespace EdS.Game.Editor
                     if (source == null) break;
                     string file = AssetDatabase.GetAssetPath(source);
                     if (string.IsNullOrEmpty(file) || !(AssetImporter.GetAtPath(file) is ModelImporter)) continue;
-                    if (seen.Add(file)) models.Add((file, source.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length > 0));
+                    if (seen.Add(file)) models.Add((file, HasBody(source)));   // V2.75 : un maillage animé avec un vrai corps (le loup pris pour un modèle vide restait invisible)
                     break;
                 }
             }
