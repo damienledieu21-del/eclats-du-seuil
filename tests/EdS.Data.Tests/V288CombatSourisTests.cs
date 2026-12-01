@@ -21,5 +21,6 @@ public sealed class V288CombatSourisTests
         Assert.Contains("int place = shard == 6 ? RealtimeCombat.UltimateSlot : shard;", game, StringComparison.Ordinal);
         Assert.Contains("if (_combat.UseSlot(place)) StrikeSlot(place);", game, StringComparison.Ordinal);
         Assert.Contains("if (node == null || !node.gameObject.activeInHierarchy) continue;", hud, StringComparison.Ordinal);
+        Assert.Contains("leather.raycastTarget = true;", hud, StringComparison.Ordinal);   // revue Codex : la caméra ne tourne pas sur ce clic
     }
 }

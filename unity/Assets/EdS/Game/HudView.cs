@@ -329,7 +329,11 @@ namespace EdS.Game
         {
             var shard = new Shard();
             shard.Node = UiKit.Node(_screen, index == 6 ? "Ultime" : "Compétence " + (index + 1));
-            UiKit.Fill(UiKit.Image(shard.Node, "Cuir", UiV21Art.ButtonSprite, Color.white, Image.Type.Sliced).rectTransform);
+            Image leather = UiKit.Image(shard.Node, "Cuir", UiV21Art.ButtonSprite, Color.white, Image.Type.Sliced);
+            UiKit.Fill(leather.rectTransform);
+            // V2.88 (revue Codex de la PR #302) : le fond de l'éclat est une cible de l'interface : un clic dessus lance la compétence sans
+            // faire tourner la caméra (réglage « clic maintenu » : CameraRig ne tire pas la vue au-dessus de l'interface).
+            leather.raycastTarget = true;
             RectTransform inside = UiKit.Fill(UiKit.Mask(shard.Node, "Intérieur", null), 4f);
             shard.Icon = UiKit.Image(inside, "Icône", null, Color.white);
             UiKit.Fill(shard.Icon.rectTransform);
