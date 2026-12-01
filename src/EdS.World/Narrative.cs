@@ -575,6 +575,13 @@ namespace EdS.World
                 won ? "eventWon" : missed ? "eventMissed" : "eventLost", _queued);
 
         /// <summary>
+        /// Essai du 1er décembre 2026 : l'étape en cours de la quête suivie demande de parler à <paramref name="npc"/> (lecture seule ; une autre
+        /// quête commencée ne compte pas, pour qu'un PNJ de passage ne gêne pas toute la partie).
+        /// </summary>
+        public bool AwaitsTalk(string npc) =>
+            npc != null && _tracked != null && CurrentStep(_tracked) is { Objective: { Kind: ObjectiveKind.Talk } o } && o.Id == npc;
+
+        /// <summary>
         /// Sous-lot V2.7 (décision de Damien du 8 novembre 2026 : l'histoire n'est jamais bloquée par la réputation) : le PNJ
         /// <paramref name="npc"/> a affaire à une quête : l'étape en cours d'une quête commencée lui parle ou lui livre, ou la première entrée de
         /// son dialogue qui convient porte sur une quête commencée (à une étape, en cours, à sa récompense), ou ouvre une quête principale. Une
