@@ -329,7 +329,11 @@ namespace EdS.Game
         {
             var shard = new Shard();
             shard.Node = UiKit.Node(_screen, index == 6 ? "Ultime" : "Compétence " + (index + 1));
-            UiKit.Fill(UiKit.Image(shard.Node, "Cuir", UiV21Art.ButtonSprite, Color.white, Image.Type.Sliced).rectTransform);
+            Image leather = UiKit.Image(shard.Node, "Cuir", UiV21Art.ButtonSprite, Color.white, Image.Type.Sliced);
+            UiKit.Fill(leather.rectTransform);
+            // V2.88 (revue Codex de la PR #302) : le fond de l'éclat est une cible de l'interface : un clic dessus lance la compétence sans
+            // faire tourner la caméra (réglage « clic maintenu » : CameraRig ne tire pas la vue au-dessus de l'interface).
+            leather.raycastTarget = true;
             RectTransform inside = UiKit.Fill(UiKit.Mask(shard.Node, "Intérieur", null), 4f);
             shard.Icon = UiKit.Image(inside, "Icône", null, Color.white);
             UiKit.Fill(shard.Icon.rectTransform);
@@ -837,6 +841,21 @@ namespace EdS.Game
             for (int i = 0; i < list.Count; i++)
                 if (list[i] == value) return true;
             return false;
+        }
+
+        /// <summary>
+        /// V2.88 (essai joué du 1er décembre 2026, défaut 15 : « clic sans effet ») : l'éclat de compétence affiché sous le point d'écran
+        /// <paramref name="screen"/> (souris) : 0 à 5 pour les places, 6 pour l'ultime, -1 ailleurs ou sur un éclat caché (place vide).
+        /// </summary>
+        public int ShardAt(Vector2 screen)
+        {
+            for (int i = 0; i < _shards.Count; i++)
+            {
+                RectTransform node = _shards[i].Node;
+                if (node == null || !node.gameObject.activeInHierarchy) continue;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(node, screen, null, out Vector2 local) && node.rect.Contains(local)) return i;
+            }
+            return -1;
         }
 
         private void UpdateShard(Shard shard, bool ultimatePlace, int index, PlayerState state, CombatantView me, float deltaTime)

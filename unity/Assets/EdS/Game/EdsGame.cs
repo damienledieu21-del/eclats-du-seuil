@@ -1374,7 +1374,8 @@ namespace EdS.Game
             covered = covered || _homeCarry != null;   // V2.53.3 (relecture de la PR #231) : pendant la pose, le curseur est libre et la vue ne se tire pas
             covered = covered || _stage != null && _stage.WantsCursor(_adventure);   // sous-lot V1.9.8 : boutons du souvenir proposé
             if (Input.GetKeyDown(KeyCode.Escape)) _cursorReleased = true;
-            else if (_cursorReleased && !covered && Input.GetMouseButtonDown(0)) _cursorReleased = false;
+            // V2.88 (relecture indépendante de la PR #302) : un clic sur un éclat de compétence lance la compétence sans reprendre le curseur.
+            else if (_cursorReleased && !covered && Input.GetMouseButtonDown(0) && MouseShard() < 0) _cursorReleased = false;
             // Essai réaliste 9 (relecture) : réglage « clic maintenu » (World of Warcraft) : le curseur reste visible, il n'est caché que
             // pendant que le clic gauche tourne la vue.
             bool cursorWanted = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) || _cursorReleased || _camera.ClickLook;
@@ -1559,6 +1560,9 @@ namespace EdS.Game
             return menu;
         }
 
+        /// <summary>V2.88 : l'éclat de compétence sous la souris (0 à 5, 6 pour l'ultime), -1 ailleurs ou sans barre.</summary>
+        private int MouseShard() => _hud != null ? _hud.ShardAt(new Vector2(Input.mousePosition.x, Input.mousePosition.y)) : -1;
+
         private void ReadCombatInput()
         {
             bool companionMenu = ReadCompanionInput();   // compagnons : avant les compétences (menu ouvert, les chiffres lui vont)
@@ -1584,6 +1588,15 @@ namespace EdS.Game
             for (int i = 0; i < slots.Length && i < RealtimeCombat.MaxActiveSlots && !companionMenu; i++)
                 if ((Input.GetKeyDown(slots[i]) || Input.GetKeyDown(pad[i])) && _combat.UseSlot(i)) StrikeSlot(i);
             if (Input.GetKeyDown(KeyCode.R) && _combat.UseSlot(RealtimeCombat.UltimateSlot)) StrikeSlot(RealtimeCombat.UltimateSlot);
+            // V2.88 (essai joué du 1er décembre 2026, défaut 15 : « clic sans effet ») : à la souris, un clic sur un éclat de compétence la
+            // lance, comme sa touche (au doigt, les boutons tactiles le font déjà).
+            // Relecture indépendante de la PR #302 : seulement curseur visible (Alt tenu, après Échap, ou réglage « clic maintenu ») : en vue
+            // libre, le curseur est verrouillé au centre de l'écran et ne montre aucun éclat.
+            if (!_touch.Active && !_freeLook && !companionMenu && Input.GetMouseButtonDown(0) && MouseShard() is int shard && shard >= 0)
+            {
+                int place = shard == 6 ? RealtimeCombat.UltimateSlot : shard;
+                if (_combat.UseSlot(place)) StrikeSlot(place);
+            }
             if (Input.GetKeyDown(KeyCode.Tab)) _combat.NextTarget();
             if (Input.GetKeyDown(KeyCode.G) && _combat is NetworkCombat network) network.NextAlly();
         }
