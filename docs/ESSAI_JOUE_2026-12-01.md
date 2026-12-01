@@ -124,4 +124,7 @@ Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galerie
   - 14 : murs, rochers, falaises et ruines arrêtent la caméra (pas les portes battantes, l'Envers, les panneaux, les poteaux). « Caméra devant le héros » : le recul à reculons existe ; probablement les déplacements envoyés à distance.
   - 5 : créateur à gauche, caméra devant le héros, aperçu en direct, aspect d'avant rendu à l'annulation.
   - 22 : mini-carte peinte sur les captures de 17 h 07 (réglé par la peinture de la carte, #294).
+- V2.91 (1er décembre, nuit) :
+  - Plantes (2 s par entrée dans les Vallons) : places retenues au chargement, plantes posées ensuite par lots à chaque image, les plus proches d'abord (comme le Bourg).
+  - 2 (premier clic) : non reproduit dans l'éditeur à 23 h 20 (« Nouvelle partie », puis « Non, garder ma partie », chacun au premier clic). Cause probable : dans l'éditeur, le premier clic sur la vue Game qui n'a pas le focus ne sert qu'à le lui donner ; le jeu construit n'est pas concerné.
 - Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), plantes (2 s par entrée), premier clic (2), 15 au vrai clavier.
