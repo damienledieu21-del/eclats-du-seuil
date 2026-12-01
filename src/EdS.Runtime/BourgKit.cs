@@ -189,6 +189,36 @@ namespace EdS.Runtime
             return (centre + lift + Clearance, -gx / n, 1 / n, -gz / n);
         }
 
+        /// <summary>
+        /// V2.71 (essai joué du 30 novembre 2026, point 7 : « les dalles de la place flottent à des hauteurs différentes, avec des trous ») : un
+        /// seul plan pour tous les modules de la place. Posés chacun sur sa propre pente (<see cref="OnSlope"/>), des modules voisins se
+        /// décalaient et laissaient des trous. Le plan est ajusté (moindres carrés) sur les points de contrôle de tous les modules, puis monté
+        /// juste assez pour qu'aucun ne passe sous le sol (<see cref="Clearance"/>). Rend la pose au centre des modules ; chaque module prend
+        /// sa hauteur par <see cref="PlaneAt"/> et la même normale. Null s'il n'y a aucun module.
+        /// </summary>
+        public static (double X, double Z, double Y, double Nx, double Ny, double Nz)? SharedPlane(Func<double, double, double> height,
+            string piece, IReadOnlyList<(double X, double Z, double Yaw)> modules)
+        {
+            if (modules == null || modules.Count == 0) return null;
+            var points = new List<(double X, double Z, double H)>();
+            foreach (var m in modules)
+                foreach (var (px, pz) in Outline(piece, m.X, m.Z, m.Yaw)) points.Add((px, pz, height(px, pz)));
+            double cx = points.Average(q => q.X), cz = points.Average(q => q.Z), ch = points.Average(q => q.H);
+            double sxx = 0, szz = 0, sxz = 0, sxh = 0, szh = 0;
+            foreach (var q in points)
+            {
+                double dx = q.X - cx, dz = q.Z - cz, dh = q.H - ch;
+                sxx += dx * dx; szz += dz * dz; sxz += dx * dz; sxh += dx * dh; szh += dz * dh;
+            }
+            double det = sxx * szz - sxz * sxz;
+            double gx = Math.Abs(det) < 1e-9 ? 0 : (sxh * szz - szh * sxz) / det;
+            double gz = Math.Abs(det) < 1e-9 ? 0 : (szh * sxx - sxh * sxz) / det;
+            double lift = 0;
+            foreach (var q in points) lift = Math.Max(lift, q.H - (ch + gx * (q.X - cx) + gz * (q.Z - cz)));
+            double n = Math.Sqrt(gx * gx + 1 + gz * gz);
+            return (cx, cz, ch + lift + Clearance, -gx / n, 1 / n, -gz / n);
+        }
+
         /// <summary>Hauteur du plan posé (<see cref="OnSlope"/>) au point (<paramref name="px"/>, <paramref name="pz"/>).</summary>
         public static double PlaneAt((double Y, double Nx, double Ny, double Nz) pose, double x, double z, double px, double pz) =>
             pose.Y - (pose.Nx * (px - x) + pose.Nz * (pz - z)) / pose.Ny;
