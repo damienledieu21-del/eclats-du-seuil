@@ -465,8 +465,9 @@ public class StyleRulesTests
         // Essai réaliste 8 : chemin et champ en quatrième et cinquième couches, sur ordinateur.
         // Relecture indépendante de l'essai 8 : les parts sont calculées par StyleRules.GroundLayers (testée à part).
         Assert.Contains("StyleLayers parts = StyleRules.GroundLayers(mix, extra ? road : 0, field, wet);", world, StringComparison.Ordinal);
-        Assert.Contains("maps[row, col, (int)StyleGround.Soil] = (float)parts.Soil;", world, StringComparison.Ordinal);
-        Assert.Contains("maps[row, col, (int)StyleGround.Road] = (float)parts.Road;", world, StringComparison.Ordinal);
+        // V2.90 : calcul parallèle, la grille est tenue par « m » dans la tâche.
+        Assert.Contains("m[row, col, (int)StyleGround.Soil] = (float)parts.Soil;", world, StringComparison.Ordinal);
+        Assert.Contains("m[row, col, (int)StyleGround.Road] = (float)parts.Road;", world, StringComparison.Ordinal);
         Assert.Equal(0, (int)StyleGround.Soil);
         Assert.Equal(1, (int)StyleGround.Rock);
         Assert.Equal(2, (int)StyleGround.Grass);

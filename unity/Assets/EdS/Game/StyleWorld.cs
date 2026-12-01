@@ -580,7 +580,7 @@ namespace EdS.Game
         /// </summary>
         public static GameObject Ground(Transform parent, float minX, float minZ, float maxX, float maxZ, IReadOnlyList<StyleSpot> spots,
             IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers = null, IReadOnlyList<StyleRoad> roads = null, IReadOnlyList<StyleField> fields = null,
-            IReadOnlyList<IReadOnlyList<(double X, double Z)>> floors = null)
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> floors = null, string cacheKey = null)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null) return null;
@@ -595,19 +595,31 @@ namespace EdS.Game
             // téléphone).
             bool phone = Application.isMobilePlatform;
             float side = Mathf.Max(width, depth);
-            data.heightmapResolution = Resolution(side / 0.34f, phone ? 512 : 1024, 256) + 1;
-            data.alphamapResolution = Resolution(side / 0.34f, phone ? 512 : 1024, 256);
+            int finest = DeviceQuality.Scene.GroundResolution;   // V2.90 : 512 sur PC modeste et téléphone, 1 024 sinon
+            data.heightmapResolution = Resolution(side / 0.34f, finest, 256) + 1;
+            data.alphamapResolution = Resolution(side / 0.34f, finest, 256);
             data.size = new Vector3(width, TerrainHeight, depth);
             int hres = data.heightmapResolution;
-            var heights = new float[hres, hres];
             IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = StyleRules.UnionBoundary(rivers);
-            for (int row = 0; row < hres; row++)
+            // V2.90 (essai du 1er décembre 2026 : chaque entrée dans les Vallons prenait 38 à 50 s ici, sur un seul cœur) : les grilles d'un sol
+            // déjà calculé pour la même carte sont reprises (GroundCache) ; sinon elles sont calculées en parallèle, une rangée par tâche
+            // (le relief, les taches et les routes ne sont que lus).
+            string key = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{data.alphamapResolution}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}");
+            bool cached = GroundCache.TryGet(key, out float[,] heights, out float[,,] maps);
+            if (!cached)
+            {
+            heights = new float[hres, hres];
+            float[,] hs = heights;
+            System.Threading.Tasks.Parallel.For(0, hres, row =>
+            {
                 for (int col = 0; col < hres; col++)
                 {
                     double x = x0 + col / (double)(hres - 1) * width, z = z0 + row / (double)(hres - 1) * depth;
                     double dig = banks.Count > 0 ? StyleRules.ChannelDepth(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;
-                    heights[row, col] = (float)((TerrainBase - dig + (_relief.IsFlat ? 0 : _relief.Height(x, z))) / TerrainHeight);   // V2.24 : relief
+                    hs[row, col] = (float)((TerrainBase - dig + (_relief.IsFlat ? 0 : _relief.Height(x, z))) / TerrainHeight);   // V2.24 : relief
                 }
+            });
+            }
             data.SetHeights(0, 0, heights);
             // Couches dans l'ordre de StyleGround (terre, roche, herbe) ; une couche sans texture prend celle d'une autre. Essai du 27 octobre
             // 2026 : l'herbe de Poly Haven sortait jaune ; elle prend la teinte du catalogue.
@@ -628,10 +640,15 @@ namespace EdS.Game
             }
             data.terrainLayers = layers.ToArray();
             int res = data.alphamapResolution;
-            var maps = new float[res, res, extra ? 5 : 3];
+            if (!cached)
+            {
+            maps = new float[res, res, extra ? 5 : 3];
             // Vallons agrandis : taches rangées par cases, chemins de terre battue, terre sous les champs.
             var grid = new SpotGrid(spots);
-            for (int row = 0; row < res; row++)
+            float[,] h = heights;
+            float[,,] m = maps;
+            System.Threading.Tasks.Parallel.For(0, res, row =>
+            {
                 for (int col = 0; col < res; col++)
                 {
                     double x = x0 + (col + 0.5f) / res * width, z = z0 + (row + 0.5f) / res * depth;
@@ -651,8 +668,8 @@ namespace EdS.Game
                     if (!_relief.IsFlat && _relief.Outside(x, z) > 0)
                     {
                         int hr = Mathf.Min(hres - 2, row * (hres - 1) / res), hc = Mathf.Min(hres - 2, col * (hres - 1) / res);
-                        double sx = (heights[hr, hc + 1] - heights[hr, hc]) * TerrainHeight * (hres - 1) / width;
-                        double sz = (heights[hr + 1, hc] - heights[hr, hc]) * TerrainHeight * (hres - 1) / depth;
+                        double sx = (h[hr, hc + 1] - h[hr, hc]) * TerrainHeight * (hres - 1) / width;
+                        double sz = (h[hr + 1, hc] - h[hr, hc]) * TerrainHeight * (hres - 1) / depth;
                         double steep = System.Math.Max(0, System.Math.Min(1, (System.Math.Sqrt(sx * sx + sz * sz) - 0.6) / 0.5));
                         if (steep > 0) mix = new StyleMix(mix.Soil * (1 - steep), mix.Rock * (1 - steep) + steep, mix.Grass * (1 - steep));
                     }
@@ -668,15 +685,18 @@ namespace EdS.Game
                     // Chemin et champ prennent leur part ; la berge de la rivière reprend la terre partout (pas de chemin sous l'eau).
                     double wet = banks.Count > 0 ? StyleRules.RiverWet(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;
                     StyleLayers parts = StyleRules.GroundLayers(mix, extra ? road : 0, field, wet);
-                    maps[row, col, (int)StyleGround.Soil] = (float)parts.Soil;
-                    maps[row, col, (int)StyleGround.Rock] = (float)parts.Rock;
-                    maps[row, col, (int)StyleGround.Grass] = (float)parts.Grass;
+                    m[row, col, (int)StyleGround.Soil] = (float)parts.Soil;
+                    m[row, col, (int)StyleGround.Rock] = (float)parts.Rock;
+                    m[row, col, (int)StyleGround.Grass] = (float)parts.Grass;
                     if (extra)
                     {
-                        maps[row, col, (int)StyleGround.Road] = (float)parts.Road;
-                        maps[row, col, (int)StyleGround.Field] = (float)parts.Field;
+                        m[row, col, (int)StyleGround.Road] = (float)parts.Road;
+                        m[row, col, (int)StyleGround.Field] = (float)parts.Field;
                     }
                 }
+            });
+            GroundCache.Keep(key, heights, maps);
+            }
             data.SetAlphamaps(0, 0, maps);
 
             var go = new GameObject("Sol (essai réaliste)");

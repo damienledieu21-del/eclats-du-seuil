@@ -46,7 +46,25 @@ namespace EdS.Game
         /// Herbe sur [minX, maxX] × [minZ, maxZ], là où <paramref name="allowed"/> le permet ; null sans matériau d'herbe dans le catalogue
         /// ou si son shader ne se compile pas.
         /// </summary>
-        public static StyleGrass Create(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed)
+        /// <summary>
+        /// V2.90 (essai du 1er décembre 2026 : l'herbe prenait 6 à 8 s à chaque entrée dans les Vallons) : les paquets d'herbe des deux
+        /// dernières aires posées, par clé (signature de la carte, aire, densité) ; repris tels quels (ils ne sont jamais modifiés).
+        /// </summary>
+        private static readonly string[] CachedKeys = new string[2];
+        private static readonly List<Cell>[] CachedCells = new List<Cell>[2];
+        private static int _nextCached;
+
+        /// <summary>Relecture indépendante de la PR #304 : oublie les paquets gardés (appelé par GroundCache.Clear).</summary>
+        public static void ClearCache()
+        {
+            for (int i = 0; i < CachedKeys.Length; i++)
+            {
+                CachedKeys[i] = null;
+                CachedCells[i] = null;
+            }
+        }
+
+        public static StyleGrass Create(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed, string cacheKey = null)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null || catalog.Grass == null || catalog.Grass.shader == null || !catalog.Grass.shader.isSupported || catalog.GrassDensity <= 0f)
@@ -61,14 +79,34 @@ namespace EdS.Game
             material.SetFloat("_FadeEnd", distance);
             material.SetFloat("_FadeStart", distance * 0.7f);
             float density = catalog.GrassDensity * load.Grass;
+            string kept = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{minX}/{minZ}/{maxX}/{maxZ}/{density}");
+            for (int i = 0; kept != null && i < CachedKeys.Length; i++)
+                if (CachedKeys[i] == kept)
+                {
+                    grass._cells.AddRange(CachedCells[i]);
+                    return grass;
+                }
             var byCell = new Dictionary<(int, int, bool), List<Matrix4x4>>();
-            foreach (StyleRules.GrassSpot spot in StyleRules.GrassSpots(minX, minZ, maxX, maxZ, density))
+            // V2.90 (essai du 1er décembre 2026 : 6 à 8 s par entrée dans les Vallons) : le tri des touffes (allowed, en lecture seule, sans
+            // appel à Unity) et la hauteur du sol se font en parallèle ; la pose des matrices reste sur le fil principal, dans l'ordre.
+            var spots = new List<StyleRules.GrassSpot>(StyleRules.GrassSpots(minX, minZ, maxX, maxZ, density));
+            var keep = new bool[spots.Count];
+            var heights = new float[spots.Count];
+            System.Threading.Tasks.Parallel.For(0, spots.Count, i =>
             {
+                float px = (float)spots[i].X, pz = (float)spots[i].Z;
+                if (!allowed(px, pz)) return;
+                keep[i] = true;
+                heights[i] = StyleWorld.StandHeight(px, pz);
+            });
+            for (int i = 0; i < spots.Count; i++)
+            {
+                if (!keep[i]) continue;
+                StyleRules.GrassSpot spot = spots[i];
                 float x = (float)spot.X, z = (float)spot.Z;
-                if (!allowed(x, z)) continue;
                 var key = (Mathf.FloorToInt(x / CellSize), Mathf.FloorToInt(z / CellSize), spot.Flowers);
                 if (!byCell.TryGetValue(key, out List<Matrix4x4> items)) byCell[key] = items = new List<Matrix4x4>();
-                items.Add(Matrix4x4.TRS(new Vector3(x, StyleWorld.StandHeight(x, z), z), Quaternion.Euler(0f, (float)spot.Yaw, 0f), Vector3.one * (float)spot.Scale));
+                items.Add(Matrix4x4.TRS(new Vector3(x, heights[i], z), Quaternion.Euler(0f, (float)spot.Yaw, 0f), Vector3.one * (float)spot.Scale));
             }
             foreach (KeyValuePair<(int, int, bool), List<Matrix4x4>> cell in byCell)
             {
@@ -86,6 +124,12 @@ namespace EdS.Game
                         Bounds = new Bounds(center + Vector3.up * 0.6f, new Vector3(CellSize + 2f, 2.4f + CellSize, CellSize + 2f)),
                     });
                 }
+            }
+            if (kept != null)
+            {
+                CachedKeys[_nextCached] = kept;
+                CachedCells[_nextCached] = new List<Cell>(grass._cells);
+                _nextCached = (_nextCached + 1) % CachedKeys.Length;
             }
             return grass;
         }

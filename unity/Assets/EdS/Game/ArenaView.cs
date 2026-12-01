@@ -229,6 +229,7 @@ namespace EdS.Game
             if (_player != null && keptBody == null) Object.Destroy(_player);
             if (_targetRing != null) Object.Destroy(_targetRing);
             if (_allyRing != null) Object.Destroy(_allyRing);
+            FrameProbe.Lap("zone : corps d'avant retirés");   // V2.90 : relevé des chargements de zone
             // Sous-lot V2.28b (3) : le décor est celui de l'espace de la carte (l'aire entière d'une zone à plusieurs secteurs : tous les
             // secteurs ouverts, gardé d'un passage à l'autre) ; sans carte, celui du combat.
             CombatSpace decor = combat.Space != null && map != null && map.Space != null ? map.Space : combat.Space;
@@ -242,6 +243,7 @@ namespace EdS.Game
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :
             // ressortir d'une maison ne le refait pas) ; caché dans une pièce, une arène ou une zone sans région.
             CellStreamView.Use(_space != null ? map : null, _space != null ? _space.Covered : default(Rect));
+            FrameProbe.Lap("zone : cases du sol");   // V2.90 : relevé des chargements de zone
             _obstacles = CombatDisplay.SightObstacles(combat.Space);   // sous-lot 11.9 : la vue (obstacles bas exclus)
             _defaultGround.SetActive(_space == null);
             _from.Clear();
@@ -291,6 +293,7 @@ namespace EdS.Game
                 body.transform.LookAt(new Vector3(0f, body.transform.position.y, 0f));
             }
             if (_space != null) Place(combat, true);
+            FrameProbe.Lap("zone : corps et créatures");   // V2.90 : relevé des chargements de zone
 
             _targetRing = Ring("Cible", 0.85f, new Color(1f, 0.85f, 0.42f), new Color(1f, 0.6f, 0.75f));
             _allyRing = Ring("Allié visé", 0.75f, new Color(0.56f, 0.96f, 0.91f), new Color(0.75f, 1f, 0.95f));

@@ -187,7 +187,9 @@ namespace EdS.Game
             _rivers = StyleWorld.RealWater ? Rivers(space, map) : new List<List<Vector3>>();
             _terrain = StyleWorld.Ground(_root.transform, minX, minZ, maxX, maxZ, Spots(space),
                 _rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList(), _roads, _fields,
-                _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList());
+                _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList(),
+                map != null ? map.Signature + "|" + _fields.Count : null);   // V2.90 : sol repris d'une visite à l'autre (GroundCache)
+            FrameProbe.Lap("zone : sol et relief");   // V2.90 : relevé des chargements de zone
             bool terrain = _terrain != null;
             // Sous-lot V2.27 : rectangle déjà couvert par ce sol (le terrain peint et sa marge, ou le pavé simple) ; le terrain de la région
             // chargé par cases (CellStreamView) n'est pas fait dessous.
@@ -221,6 +223,7 @@ namespace EdS.Game
             _bourg = map != null ? map.Bourg : BourgModels.Dress(space.Obstacles, _roads);
             _obstacleParts.Clear();   // V2.43.3 : ce qui dessine chaque obstacle de cette vue
             foreach (SpaceObstacle obstacle in space.Obstacles) Obstacle(obstacle);
+            FrameProbe.Lap("zone : obstacles et maisons");   // V2.90 : relevé des chargements de zone
             OpenGates(space, map);   // V2.25.2 : la barrière du moulin, ouverte, quand son obstacle n'est plus là
             OpenIce(space, map);   // V2.44.3 : la bande du lac gelé, ouverte (obstacle retiré), reste dessinée, en glace
             SeuilDecor(space);   // V2.25.2 : cercle de cailloux et touffes autour des pierres du Seuil de l'atelier
@@ -229,25 +232,34 @@ namespace EdS.Game
             SewerEntrances();   // V2.49.2 : bouche d'égout du marché et déversoir du fossé (entrées des égouts)
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
             DrownedEntrances();   // V2.50.1b : entrée des grottes noyées dans les roselières du marais
+            FrameProbe.Lap("zone : portes, Bourg, entrées");   // V2.90 : relevé des chargements de zone
             _rebuildKey = null;   // V2.43.3 : décor des chantiers refait à la première relecture (Rebuilds)
             _rebuildRoot = null;
             _rebuildOccluders.Clear();
             Pavements();
             Fields();
+            FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
             if (!_envers) Villagers(map);   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
             ResidentsOf(map);   // V2.58 : les habitants du Bourg et des hameaux, construits autour de la caméra
+            FrameProbe.Lap("zone : villageois et habitants");   // V2.90 : relevé des chargements de zone
             if (!_envers) Livestock(map);   // sous-lot V2.9 (2e vague) : vaches, chevaux, chiens, corbeaux, cris de la ferme
             NightDecor(space, map);   // sous-lot V2.1 : lanternes, réverbères, feux follets, hiboux
             WeatherDecor();   // sous-lot V2.2 : flaques le long des chemins
+            FrameProbe.Lap("zone : bêtes, nuit, flaques");   // V2.90 : relevé des chargements de zone
             Plants(space);
+            FrameProbe.Lap("zone : plantes");   // V2.90 : relevé des chargements de zone
             if (terrain) Forest(space);
+            FrameProbe.Lap("zone : forêt");   // V2.90 : relevé des chargements de zone
             AtelierDecorTrees(space);   // V2.25.4 : vergers, berges, abords du Seuil (arbres de l'atelier)
+            FrameProbe.Lap("zone : arbres de l'atelier");   // V2.90 : relevé des chargements de zone
             Bridge(space);
             Roof(space);
             if (terrain) Grass(space);
+            FrameProbe.Lap("zone : pont, toits, herbe");   // V2.90 : relevé des chargements de zone
             RiftDoors();   // V2.51b : les failles, des deux côtés
             if (_envers) EnversDecor(space, map);   // V2.51b : formes flottantes, matériaux sombres, cendres, lumière de l'Envers
             SmallCasters();   // V2.53 : les petits objets ne projettent plus d'ombre sur une machine allégée
+            FrameProbe.Lap("zone : failles, Envers, ombres");   // V2.90 : relevé des chargements de zone
             // Essai réaliste 4 : la rivière reflète ce qui l'entoure (sonde prise une fois, tout le décor posé).
             if (_waters.Count > 0)
             {
@@ -275,12 +287,17 @@ namespace EdS.Game
             var banks = StyleRules.UnionBoundary(rivers);
             // Vallons agrandis : ni sur les routes (terre battue), ni dans les champs (le blé y pousse) ; relecture : hors du polygone des
             // obstacles (à 40 cm près), pas de leur boîte (l'herbe manquait autour des bois, du lac, de la tour et des tentes).
+            // V2.90 : le filtre tourne en parallèle (StyleGrass.Create) : la place pavée est lue ici, sur le fil principal (un objet Unity ne
+            // se compare pas à null ailleurs).
+            bool square = _squarePlane != null;
+            var sq = _squareBounds;
             _grass = StyleGrass.Create(minX, minZ, maxX, maxZ, (x, z) =>
                 !InObstacle(x, z, 0.4f)
                 && !InField(x, z, 0.3f)
-                && !OnSquare(x, z, 0.3f)   // V2.86 : pas d'herbe sur les dalles de la place
+                && !(square && x >= sq.X0 - 0.3f && x <= sq.X1 + 0.3f && z >= sq.Z0 - 0.3f && z <= sq.Z1 + 0.3f)   // V2.86 : pas d'herbe sur les dalles
                 && (banks.Count == 0 || StyleRules.UnionDistance(x, z, rivers, banks) < -0.7)
-                && TownRules.RoadMix(_spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, _roads)).Grass >= 0.5);
+                && TownRules.RoadMix(_spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, _roads)).Grass >= 0.5,
+                _treeMap != null ? _treeMap.Signature + "|" + _fields.Count + "|" + _rivers.Count : null);   // V2.90 : herbe reprise d'une visite à l'autre
         }
 
         private static float Raw(long raw) => raw / 10000f;
@@ -363,6 +380,7 @@ namespace EdS.Game
             int children = _root.transform.childCount, occluders = _occluders.Count, boxes = _cameraBoxes.Count;
             _draped = false;
             ObstacleShape(obstacle);
+            if (_cameraBoxes.Count == boxes) ObstacleCameraBox(obstacle, children);
             if (!StyleWorld.HasRelief || obstacle.Low || TownRules.BuildingFor(obstacle.Id) == StyleBuilding.Woods
                 || StyleRules.FenceFor(obstacle.Id) == StyleFence.Hedge) return;
             // Revue Codex de la PR #170 : l'éboulement et les falaises (sans replat) ont chaque rocher posé sur son sol (QuarryFace) : pas de
@@ -426,6 +444,46 @@ namespace EdS.Game
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             return vertices.Length > 0 ? (low, high) : (0f, 0f);
+        }
+
+        /// <summary>
+        /// V2.90 (essai joué du 1er décembre 2026, défaut 14 : la caméra passe dans les murs et les rochers) : un obstacle haut et compact
+        /// du décor (mur, rocher, falaise, ruine) qui n'a pas reçu de boîte arrête aussi la caméra, à la hauteur de ce qui le dessine
+        /// (CameraRules.FootprintBox). Pas les obstacles bas, les bois, les haies, ni les étals, tentes et puits (comme les bâtiments).
+        /// </summary>
+        private void ObstacleCameraBox(SpaceObstacle obstacle, int firstChild)
+        {
+            string id = obstacle.Id;
+            if (obstacle.Low || _envers || StyleRules.FenceFor(id) == StyleFence.Hedge || id.StartsWith(AdventureSession.WaySignPrefix)) return;
+            // Relecture indépendante de la PR #304 : une porte qui s'ouvre en jeu (barrière du moulin, GateSwing) n'a pas de boîte (elle
+            // resterait fermée pour la caméra) ; l'Envers (formes flottantes) et les panneaux non plus.
+            foreach ((string gate, GateSwing _) in _gates)
+                if (gate == id) return;
+            StyleBuilding kind = TownRules.BuildingFor(id);
+            if (kind == StyleBuilding.Woods || !Blocks(kind)) return;
+            float top = 0f;
+            bool seen = false;
+            // Seuls les modèles pleins comptent (pas les particules ni les lueurs, aux bornes larges).
+            for (int i = firstChild; i < _root.transform.childCount; i++)
+                foreach (MeshRenderer r in _root.transform.GetChild(i).GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!r.enabled) continue;
+                    top = seen ? Mathf.Max(top, r.bounds.max.y) : r.bounds.max.y;
+                    seen = true;
+                }
+            if (!seen) return;
+            var points = new List<(double X, double Z)>(obstacle.Points.Count);
+            double cx = 0, cz = 0;
+            foreach (GroundVector p in obstacle.Points)
+            {
+                points.Add((Raw(p.X.Raw), Raw(p.Z.Raw)));
+                cx += Raw(p.X.Raw);
+                cz += Raw(p.Z.Raw);
+            }
+            // Un obstacle posé sur son sol (drapé) est mesuré depuis ce sol, pas depuis zéro : un petit rocher sur une colline n'est pas haut.
+            float ground = _draped && points.Count > 0 ? StyleWorld.StandHeight((float)(cx / points.Count), (float)(cz / points.Count)) : 0f;
+            CameraBox? box = CameraRules.FootprintBox(points, top - ground);
+            if (box.HasValue) _cameraBoxes.Add(new CameraBox(box.Value.MinX, ground, box.Value.MinZ, box.Value.MaxX, top, box.Value.MaxZ));
         }
 
         private void ObstacleShape(SpaceObstacle obstacle)

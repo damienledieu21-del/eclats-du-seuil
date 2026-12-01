@@ -589,4 +589,21 @@ public class V227StreamingTests : IDisposable
         Assert.Equal(0, terrain.Warm(sink));
         Assert.Equal(5 + all, terrain.Steps);
     }
+
+    [Fact]
+    public void Prechargement_borne_puis_fini_en_marchant()
+    {
+        // V2.90 : au chargement, un budget épuisé tout de suite ne construit rien ; le reste se fait ensuite (Warm sans budget, ou image par image).
+        var terrain = new RegionTerrain(Grid, StreamingProfile.For(DeviceTier.Modest), (x, z) => Math.Sin(x * 0.01));
+        var sink = new Recorder();
+        terrain.Update(0, 0, 0);
+        Assert.Equal(0, terrain.Warm(sink, () => true));
+        int budgeted = 0;
+        int steps = terrain.Warm(sink, () => ++budgeted > 3);
+        Assert.InRange(steps, 1, 1_000_000);
+        terrain.Warm(sink);
+        Assert.True(terrain.Idle);
+        Assert.Throws<ArgumentNullException>(() => terrain.Warm(sink, (Func<bool>)null!));
+        Assert.Equal(1500, StreamingProfile.WarmBudgetMs);
+    }
 }

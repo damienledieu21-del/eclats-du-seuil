@@ -69,6 +69,7 @@ namespace EdS.Game
         /// <summary>Applique la limite des textures (au démarrage et à chaque changement de réglage).</summary>
         public static void Apply()
         {
+            GroundCache.Clear();   // V2.90 : résolutions et densités changent avec la qualité
             _ = Session;   // fige le niveau de la partie avant tout changement de réglage
             QualitySettings.globalTextureMipmapLimit = Limit;
             // V2.87 (défaut 12 de l'essai du 1er décembre 2026) : les grandes textures des bâtiments perdent un cran de moins (le groupe est

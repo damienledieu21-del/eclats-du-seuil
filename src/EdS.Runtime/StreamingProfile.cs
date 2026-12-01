@@ -11,6 +11,12 @@ namespace EdS.Runtime
     /// </summary>
     public sealed class StreamingProfile
     {
+        /// <summary>
+        /// V2.90 (essai du 1er décembre 2026) : temps (ms) que le chargement d'une zone donne au plus aux cases du sol ; les plus lointaines
+        /// se construisent ensuite, image après image, comme pendant la marche.
+        /// </summary>
+        public const double WarmBudgetMs = 1500;
+
         /// <summary>Pas du terrain basse résolution de la région (m) : maille de 32 m (plan, § 6.1).</summary>
         public const int FarStep = 32;
 
