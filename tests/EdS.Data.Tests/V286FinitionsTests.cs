@@ -81,6 +81,8 @@ public class V286FinitionsTests
         Assert.Contains("r.sharedMaterial = Faint(r.sharedMaterial, 0.28f);", markers, StringComparison.Ordinal);
         Assert.Contains("Material sill = Faint(Made(new Color(0.35f, 0.22f, 0.08f)), 0.35f);", markers, StringComparison.Ordinal);
         string space = Game("SpaceView.cs");
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(space, "OnSquare\\(x, z, ").Count);
+        // V2.90 : l'herbe (filtre en parallèle) lit la place à part ; les deux autres décors passent encore par OnSquare.
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(space, "OnSquare\\(x, z, ").Count);
+        Assert.Contains("!(square && x >= sq.X0 - 0.3f && x <= sq.X1 + 0.3f && z >= sq.Z0 - 0.3f && z <= sq.Z1 + 0.3f)", space, StringComparison.Ordinal);
     }
 }

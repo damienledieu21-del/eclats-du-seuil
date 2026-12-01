@@ -118,4 +118,10 @@ Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galerie
   - Essai automatique de 16 h 20 : toutes les saccades dehors tombent toutes les 2,0 s (intervalle médian) ; aucune pendant un ramassage de la mémoire.
   - La neige posée (`SnowCover`) parcourait tout le décor et la région toutes les 2 s en hiver : la recherche avance maintenant par morceaux de 1,5 ms par image. Ce n'est pas toute la cause : les essais du 29 et du 30 novembre (automne, sans neige) avaient déjà 10 à 13 saccades dehors.
   - Relevé ajouté (`FrameProbe`, `HitchLog`) : à chaque image de plus de 100 ms, une ligne dans `unity/Logs/EssaiAuto/saccades.txt` (ou `saccades.txt` du dossier des données du jeu construit) avec ce qu'a pris le jeu, ses morceaux les plus longs et le reste (rendu, éditeur).
-- Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), 5 (aperçu du créateur), 14, 22, 28, 29.
+- V2.90 (1er décembre, soirée), 1 et 3, 14, 5, 22 :
+  - Relevé de l'essai de 20 h 10 : chaque entrée dans les Vallons prenait 56 à 70 s, dont le sol 38 à 50 s, les cases du sol 8 s, l'herbe 6 à 8 s, les plantes 2 s.
+  - Sol calculé en parallèle, en 512 sur PC modeste, repris pour la même carte ; cases du sol préchargées 1,5 s au plus (le reste en marchant) ; herbe triée en parallèle et reprise pour la même carte. Essai de 20 h 54 (avant le tri parallèle de l'herbe) : 16 à 19 s par entrée.
+  - 14 : murs, rochers, falaises et ruines arrêtent la caméra (pas les portes battantes, l'Envers, les panneaux, les poteaux). « Caméra devant le héros » : le recul à reculons existe ; probablement les déplacements envoyés à distance.
+  - 5 : créateur à gauche, caméra devant le héros, aperçu en direct, aspect d'avant rendu à l'annulation.
+  - 22 : mini-carte peinte sur les captures de 17 h 07 (réglé par la peinture de la carte, #294).
+- Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), plantes (2 s par entrée), premier clic (2), 15 au vrai clavier.

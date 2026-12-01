@@ -287,10 +287,14 @@ namespace EdS.Game
             var banks = StyleRules.UnionBoundary(rivers);
             // Vallons agrandis : ni sur les routes (terre battue), ni dans les champs (le blé y pousse) ; relecture : hors du polygone des
             // obstacles (à 40 cm près), pas de leur boîte (l'herbe manquait autour des bois, du lac, de la tour et des tentes).
+            // V2.90 : le filtre tourne en parallèle (StyleGrass.Create) : la place pavée est lue ici, sur le fil principal (un objet Unity ne
+            // se compare pas à null ailleurs).
+            bool square = _squarePlane != null;
+            var sq = _squareBounds;
             _grass = StyleGrass.Create(minX, minZ, maxX, maxZ, (x, z) =>
                 !InObstacle(x, z, 0.4f)
                 && !InField(x, z, 0.3f)
-                && !OnSquare(x, z, 0.3f)   // V2.86 : pas d'herbe sur les dalles de la place
+                && !(square && x >= sq.X0 - 0.3f && x <= sq.X1 + 0.3f && z >= sq.Z0 - 0.3f && z <= sq.Z1 + 0.3f)   // V2.86 : pas d'herbe sur les dalles
                 && (banks.Count == 0 || StyleRules.UnionDistance(x, z, rivers, banks) < -0.7)
                 && TownRules.RoadMix(_spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, _roads)).Grass >= 0.5,
                 _treeMap != null ? _treeMap.Signature + "|" + _fields.Count + "|" + _rivers.Count : null);   // V2.90 : herbe reprise d'une visite à l'autre

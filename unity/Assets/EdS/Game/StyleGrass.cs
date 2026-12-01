@@ -87,13 +87,26 @@ namespace EdS.Game
                     return grass;
                 }
             var byCell = new Dictionary<(int, int, bool), List<Matrix4x4>>();
-            foreach (StyleRules.GrassSpot spot in StyleRules.GrassSpots(minX, minZ, maxX, maxZ, density))
+            // V2.90 (essai du 1er décembre 2026 : 6 à 8 s par entrée dans les Vallons) : le tri des touffes (allowed, en lecture seule, sans
+            // appel à Unity) et la hauteur du sol se font en parallèle ; la pose des matrices reste sur le fil principal, dans l'ordre.
+            var spots = new List<StyleRules.GrassSpot>(StyleRules.GrassSpots(minX, minZ, maxX, maxZ, density));
+            var keep = new bool[spots.Count];
+            var heights = new float[spots.Count];
+            System.Threading.Tasks.Parallel.For(0, spots.Count, i =>
             {
+                float px = (float)spots[i].X, pz = (float)spots[i].Z;
+                if (!allowed(px, pz)) return;
+                keep[i] = true;
+                heights[i] = StyleWorld.StandHeight(px, pz);
+            });
+            for (int i = 0; i < spots.Count; i++)
+            {
+                if (!keep[i]) continue;
+                StyleRules.GrassSpot spot = spots[i];
                 float x = (float)spot.X, z = (float)spot.Z;
-                if (!allowed(x, z)) continue;
                 var key = (Mathf.FloorToInt(x / CellSize), Mathf.FloorToInt(z / CellSize), spot.Flowers);
                 if (!byCell.TryGetValue(key, out List<Matrix4x4> items)) byCell[key] = items = new List<Matrix4x4>();
-                items.Add(Matrix4x4.TRS(new Vector3(x, StyleWorld.StandHeight(x, z), z), Quaternion.Euler(0f, (float)spot.Yaw, 0f), Vector3.one * (float)spot.Scale));
+                items.Add(Matrix4x4.TRS(new Vector3(x, heights[i], z), Quaternion.Euler(0f, (float)spot.Yaw, 0f), Vector3.one * (float)spot.Scale));
             }
             foreach (KeyValuePair<(int, int, bool), List<Matrix4x4>> cell in byCell)
             {

@@ -292,7 +292,9 @@ public class V224ReliefTests : IDisposable
         Assert.Contains("Lift(children, occluders, boxes, Ground(cx, cz, 0.4f));", view, StringComparison.Ordinal);
         Assert.Contains("Drape(Shape(\"Rue pavée \"", view, StringComparison.Ordinal);
         Assert.Contains("(StyleWorld.HasRelief || StyleWorld.OnDeck(", view, StringComparison.Ordinal);
-        Assert.Contains("StyleWorld.StandHeight(x, z), z), Quaternion", Game("StyleGrass.cs"), StringComparison.Ordinal);
+        // V2.90 : la hauteur du sol sous chaque touffe est prise en parallèle (heights[i]) puis posée.
+        Assert.Contains("heights[i] = StyleWorld.StandHeight(px, pz);", Game("StyleGrass.cs"), StringComparison.Ordinal);
+        Assert.Contains("new Vector3(x, heights[i], z), Quaternion", Game("StyleGrass.cs"), StringComparison.Ordinal);
         Assert.Contains("m.Base + StyleWorld.StandHeight(step.x, step.z)", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("StyleWorld.OnGround(", Game("SpaceView.Night.cs"), StringComparison.Ordinal);
         Assert.Contains("StyleWorld.OnGround(", Game("SpaceView.Weather.cs"), StringComparison.Ordinal);
