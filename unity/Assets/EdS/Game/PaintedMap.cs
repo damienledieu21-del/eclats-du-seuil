@@ -43,6 +43,12 @@ namespace EdS.Game
                     {
                         if (e.Tag is Texture2D t) UnityEngine.Object.Destroy(t);
                     };
+                    _images.Failed += e =>
+                    {
+                        if (e.ErrorReported) return;
+                        e.ErrorReported = true;   // revue Codex de la PR #294 : signalé aussi pour les fenêtres de la mini-carte
+                        Debug.LogError("Carte peinte : le calcul a échoué : " + e.Error);
+                    };
                 }
                 return _images;
             }

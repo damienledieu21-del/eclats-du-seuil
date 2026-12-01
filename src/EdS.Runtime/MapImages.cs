@@ -90,6 +90,9 @@ namespace EdS.Runtime
         /// <summary>Appelé pour chaque image oubliée (sa texture est à libérer).</summary>
         public event Action<Entry>? Evicted;
 
+        /// <summary>Revue Codex de la PR #294 : un calcul vient d'échouer (une fois par image) ; le jeu l'écrit dans son journal.</summary>
+        public event Action<Entry>? Failed;
+
         /// <summary>Images gardées.</summary>
         public IReadOnlyList<Entry> Entries => _entries;
 
@@ -176,7 +179,11 @@ namespace EdS.Runtime
             {
                 if (e.Work is null || !e.Work.IsCompleted) continue;
                 if (e.Work.Status == TaskStatus.RanToCompletion) e.Pixels = e.Work.Result;
-                else if (e.Work.Status == TaskStatus.Faulted) e.Error = e.Work.Exception?.GetBaseException();   // V2.80 : plus d'échec silencieux
+                else if (e.Work.Status == TaskStatus.Faulted)
+                {
+                    e.Error = e.Work.Exception?.GetBaseException();   // V2.80 : plus d'échec silencieux
+                    Failed?.Invoke(e);   // revue Codex de la PR #294 : signalé dès l'échec, aire entière ou fenêtre (mini-carte comprise)
+                }
                 e.Work = null;
             }
             Entry? newest = null;

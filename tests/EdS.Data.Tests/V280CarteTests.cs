@@ -23,6 +23,21 @@ public class V280CarteTests
     }
 
     [Fact]
+    public void Un_echec_est_signale_une_fois_meme_par_la_mini_carte()
+    {
+        // Revue Codex de la PR #294 : la mini-carte passe par Shown, qui ne rend que des images prêtes ; l'échec est signalé par l'événement.
+        var images = new MapImages((map, w, h, cancel) => Task.FromException<byte[]>(new InvalidOperationException("peinture impossible")));
+        var failed = new List<MapImages.Entry>();
+        images.Failed += failed.Add;
+        AdventureMap map = Area();
+        Assert.Null(images.Shown(map));
+        Assert.Null(images.Shown(map));   // relève le calcul fini
+        Assert.Null(images.Shown(map));
+        Assert.Single(failed);
+        Assert.Equal("peinture impossible", failed[0].Error!.Message);
+    }
+
+    [Fact]
     public void Un_calcul_reussi_n_a_pas_d_erreur()
     {
         var images = new MapImages((map, w, h, cancel) => Task.FromResult(new byte[4]));
