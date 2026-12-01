@@ -660,6 +660,44 @@ namespace EdS.Game
         /// Essai de style : quelques plantes basses semées sur le sol praticable, hors des obstacles (simple décor : elles n'arrêtent rien,
         /// le moteur ne les connaît pas). Places tirées d'une suite fixe : les mêmes à chaque lancement.
         /// </summary>
+        /// <summary>
+        /// V2.91 (essai du 1er décembre 2026 : les plantes prenaient 2 s à chaque entrée dans les Vallons) : places des plantes retenues au
+        /// chargement, posées ensuite par lots à chaque image, les plus proches de la caméra d'abord (<see cref="PlantStep"/>), comme le Bourg.
+        /// </summary>
+        private readonly List<(string Name, Vector3 At, float Size)> _plantPending = new List<(string, Vector3, float)>();
+        private int[] _plantOrder;
+        private int _plantNext;
+        private readonly System.Diagnostics.Stopwatch _plantWatch = new System.Diagnostics.Stopwatch();
+
+        /// <summary>V2.91 : pose les plantes retenues, dans le budget d'une image (celui des cases du sol), les plus proches d'abord.</summary>
+        private void PlantStep(Vector3 camera)
+        {
+            if (_plantPending.Count == 0) return;
+            if (_plantOrder == null)
+            {
+                var spots = new List<(double X, double Z)>(_plantPending.Count);
+                foreach ((string _, Vector3 at, float _) in _plantPending) spots.Add((at.x, at.z));
+                _plantOrder = BourgBuild.Order(spots, camera.x, camera.z);
+                _plantNext = 0;
+            }
+            double budget = StreamingProfile.For(DeviceQuality.Tier).BudgetMs;
+            _plantWatch.Restart();
+            int built = 0;
+            while (_plantNext < _plantOrder.Length && BourgBuild.Continue(built, _plantWatch.Elapsed.TotalMilliseconds, budget))
+            {
+                (string name, Vector3 at, float size) = _plantPending[_plantOrder[_plantNext++]];
+                GameObject plant = StyleLook.Decor(_root.transform, StyleSlot.Plant, name, at, size, 0f, true);
+                SmallCasters(plant);   // comme le décor posé au chargement
+                if (_envers && plant != null) DarkenUnder(plant);
+                built++;
+            }
+            _plantWatch.Stop();
+            if (_plantNext < _plantOrder.Length) return;
+            _plantPending.Clear();
+            _plantOrder = null;
+            _plantNext = 0;
+        }
+
         private void Plants(CombatSpace space)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
@@ -687,7 +725,7 @@ namespace EdS.Game
             {
                 float x = Mathf.Lerp(minX + 1f, maxX - 1f, Next()), z = Mathf.Lerp(minZ + 1f, maxZ - 1f, Next());
                 if (InObstacle(x, z, 1f) || InField(x, z, 1f) || OnSquare(x, z, 1f) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
-                StyleLook.Decor(_root.transform, StyleSlot.Plant, "plante" + placed, new Vector3(x, Ground(x, z, 0.3f), z), 0.6f + 0.4f * Next(), 0f, true);   // V2.24
+                _plantPending.Add(("plante" + placed, new Vector3(x, Ground(x, z, 0.3f), z), 0.6f + 0.4f * Next()));   // V2.24 ; V2.91 : posée par lots
                 placed++;
             }
         }
@@ -717,7 +755,7 @@ namespace EdS.Game
                         float x = (cx + Next()) * Cell, z = (cz + Next()) * Cell, size = 0.6f + 0.4f * Next();
                         if (x < minX + 1f || x > maxX - 1f || z < minZ + 1f || z > maxZ - 1f) continue;
                         if (InObstacle(x, z, 1f) || InField(x, z, 1f) || OnSquare(x, z, 1f) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
-                        StyleLook.Decor(_root.transform, StyleSlot.Plant, "plante_" + cx + "_" + cz + "_" + here, new Vector3(x, Ground(x, z, 0.3f), z), size, 0f, true);
+                        _plantPending.Add(("plante_" + cx + "_" + cz + "_" + here, new Vector3(x, Ground(x, z, 0.3f), z), size));   // V2.91 : posée par lots
                         here++;
                         placed++;
                     }
@@ -2104,6 +2142,7 @@ namespace EdS.Game
         public void Cut(Vector3 camera, Vector3 player, float deltaTime)
         {
             BourgStep(camera);   // V2.59 : le Bourg posé par lots, le plus proche de la caméra d'abord
+            PlantStep(camera);   // V2.91 : les plantes aussi
             _grass?.Draw(camera);   // essai réaliste 4 : l'herbe en brins proche de la caméra
             Walk(deltaTime);   // essai réaliste 8 : les passants du bourg
             ResidentsStep(camera, player, deltaTime);   // V2.58 : les habitants qui suivent leur journée
@@ -2333,6 +2372,8 @@ namespace EdS.Game
             ReleaseHome();   // V2.53.3 : matériaux de la maison du joueur
             ReleaseVines();   // V2.44.4 : matériaux des rangs de vigne
             _bourgPending.Clear();   // V2.59 : pièces du Bourg pas encore posées
+            _plantPending.Clear();   // V2.91 : plantes pas encore posées
+            _plantOrder = null;
             _bourgOrder = null;
             _reflections = null;
             ReleaseEnvers();   // V2.51b : variantes sombres des matériaux, lumière de l'Envers
