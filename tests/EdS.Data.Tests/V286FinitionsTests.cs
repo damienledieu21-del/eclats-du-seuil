@@ -42,6 +42,7 @@ public class V286FinitionsTests
         Assert.Contains("_title.Begin();", after, StringComparison.Ordinal);
         Assert.Contains("StartAdventure();", after, StringComparison.Ordinal);
         Assert.DoesNotContain("Load(0, null);", after, StringComparison.Ordinal);
+        Assert.Contains("_paused = false;", after, StringComparison.Ordinal);   // relecture : « Continuer » ne retombe pas dans la pause
         string title = Game("TitleView.cs");
         Assert.Contains("_shown = -1f;\n            _leaving = -1f;\n            _choice = TitleAction.None;", title, StringComparison.Ordinal);
     }
@@ -59,7 +60,12 @@ public class V286FinitionsTests
             Assert.True(inner.X0 >= left.X1 || inner.X1 <= left.X0, $"place du milieu à {x} sur la colonne de gauche");
             Assert.True(inner.X1 <= right.X0 || inner.X0 >= right.X1, $"place du milieu à {x} sur la colonne de droite");
         }
+        // Verticalement : le nom d'une place du milieu (sous la case, jusqu'à case + 103 px) s'arrête au-dessus de la case centrale suivante.
+        Assert.True(190f + size + 17f + 32f <= 300f);   // arme et bouclier, puis l'éclat
+        Assert.True(380f + size + 17f + 32f <= 486f);   // reliques, puis l'outil
+        Assert.True(300f + size <= 380f);                // l'éclat, puis les reliques
         string eq = Game("AdventureBook.Equipment.cs");
+        Assert.Contains("(\"shard\", 317f, 300f, true), (\"tool\", 317f, 486f, true),", eq, StringComparison.Ordinal);
         Assert.Contains("(\"weapon\", 254f, 190f, false), (\"shield\", 380f, 190f, true), (\"relic_1\", 254f, 380f, false), (\"relic_2\", 380f, 380f, true),", eq, StringComparison.Ordinal);
         Assert.Contains("private const float SideLabel = 105f;", eq, StringComparison.Ordinal);
     }

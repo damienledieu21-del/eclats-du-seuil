@@ -25,7 +25,7 @@ namespace EdS.Game
             ("belt", 576f, 160f, false), ("legs", 576f, 222f, false), ("feet", 576f, 284f, false), ("neck", 576f, 346f, false),
             ("ring_1", 576f, 408f, false), ("ring_2", 576f, 470f, false),
             ("weapon", 254f, 190f, false), ("shield", 380f, 190f, true), ("relic_1", 254f, 380f, false), ("relic_2", 380f, 380f, true),
-            ("shard", 317f, 285f, true), ("tool", 317f, 470f, true),
+            ("shard", 317f, 300f, true), ("tool", 317f, 486f, true),   // V2.86 : sous les noms des places du milieu
         };
 
         private const float SlotSize = 54f;

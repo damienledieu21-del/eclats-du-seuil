@@ -572,9 +572,10 @@ namespace EdS.Game
         /// V2.86 : copie translucide (opacité <paramref name="alpha"/>) d'un matériau de repère, comme le fondu du décor (variante
         /// « EdsCouleurFondu » emportée par la construction).
         /// </summary>
-        private static Material Faint(Material source, float alpha)
+        private Material Faint(Material source, float alpha)
         {
             var copy = new Material(source);
+            _owned.Add(copy);   // relecture indépendante : détruite avec les repères (aucune fuite à chaque zone)
             ParticleBlend blend = ParticleRules.Transparent(0);
             copy.SetFloat("_Surface", blend.Surface);
             copy.SetFloat("_Blend", blend.Blend);

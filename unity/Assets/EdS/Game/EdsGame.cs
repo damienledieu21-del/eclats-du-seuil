@@ -746,6 +746,7 @@ namespace EdS.Game
                 LeaveAdventure();   // la partie est sauvegardée
                 // V2.86 (essai du 1er décembre 2026 : « Quitter l'aventure » ouvrait l'ancienne arène d'entraînement) : retour à l'écran titre,
                 // comme au lancement (Continuer, Nouvelle partie, Réglages, Quitter), la partie rechargée derrière lui.
+                _paused = false;   // relecture indépendante : on quittait depuis la pause ; « Continuer » ne doit pas y retomber
                 _title.Begin();
                 StartAdventure();
                 return;
