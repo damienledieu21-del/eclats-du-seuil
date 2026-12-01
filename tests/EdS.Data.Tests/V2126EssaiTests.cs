@@ -229,7 +229,7 @@ public sealed class V2126EssaiTests
         string rig = Script("Game", "CameraRig.cs"), space = Script("Game", "SpaceView.cs"), game = Script("Game", "EdsGame.cs");
         Assert.Equal(1, CountOf(rig, "CameraRules.ClearDistance("));
         Assert.Contains("held = Mathf.Min(held, _clear);", rig);
-        Assert.Equal(2, CountOf(space, "_cameraBoxes.Add("));
+        Assert.Equal(3, CountOf(space, "_cameraBoxes.Add("));   // V2.90 : aussi les murs et rochers du décor (ObstacleCameraBox)
         Assert.Equal(3, CountOf(game, "_camera.Blockers = _arena.CameraBlockers;"));
         Assert.DoesNotContain("Physics.", rig);
     }

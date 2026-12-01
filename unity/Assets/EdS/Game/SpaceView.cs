@@ -374,6 +374,7 @@ namespace EdS.Game
             int children = _root.transform.childCount, occluders = _occluders.Count, boxes = _cameraBoxes.Count;
             _draped = false;
             ObstacleShape(obstacle);
+            if (_cameraBoxes.Count == boxes) ObstacleCameraBox(obstacle, children);
             if (!StyleWorld.HasRelief || obstacle.Low || TownRules.BuildingFor(obstacle.Id) == StyleBuilding.Woods
                 || StyleRules.FenceFor(obstacle.Id) == StyleFence.Hedge) return;
             // Revue Codex de la PR #170 : l'éboulement et les falaises (sans replat) ont chaque rocher posé sur son sol (QuarryFace) : pas de
@@ -437,6 +438,31 @@ namespace EdS.Game
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             return vertices.Length > 0 ? (low, high) : (0f, 0f);
+        }
+
+        /// <summary>
+        /// V2.90 (essai joué du 1er décembre 2026, défaut 14 : la caméra passe dans les murs et les rochers) : un obstacle haut et compact
+        /// du décor (mur, rocher, falaise, ruine) qui n'a pas reçu de boîte arrête aussi la caméra, à la hauteur de ce qui le dessine
+        /// (CameraRules.FootprintBox). Pas les obstacles bas, les bois, les haies, ni les étals, tentes et puits (comme les bâtiments).
+        /// </summary>
+        private void ObstacleCameraBox(SpaceObstacle obstacle, int firstChild)
+        {
+            if (obstacle.Low || StyleRules.FenceFor(obstacle.Id) == StyleFence.Hedge) return;
+            StyleBuilding kind = TownRules.BuildingFor(obstacle.Id);
+            if (kind == StyleBuilding.Woods || !Blocks(kind)) return;
+            float top = 0f;
+            bool seen = false;
+            for (int i = firstChild; i < _root.transform.childCount; i++)
+                if (StyleLook.VisibleBounds(_root.transform.GetChild(i).gameObject, out Bounds b))
+                {
+                    top = seen ? Mathf.Max(top, b.max.y) : b.max.y;
+                    seen = true;
+                }
+            if (!seen) return;
+            var points = new List<(double X, double Z)>(obstacle.Points.Count);
+            foreach (GroundVector p in obstacle.Points) points.Add((Raw(p.X.Raw), Raw(p.Z.Raw)));
+            CameraBox? box = CameraRules.FootprintBox(points, top);
+            if (box.HasValue) _cameraBoxes.Add(box.Value);
         }
 
         private void ObstacleShape(SpaceObstacle obstacle)

@@ -403,6 +403,44 @@ namespace EdS.Game
             StyleCatalog catalog = StyleCatalog.Loaded;
             _paused = true;
             _creator.Show(_adventure.HeroLook, catalog != null ? catalog.MadeModels : null, ApplyLook);
+            _previewed = 0;
+            _camera.Portrait(true, _playerYaw);   // V2.90 : la caméra devant le héros pendant le créateur
+        }
+
+        /// <summary>V2.90 : choix du créateur déjà montrés sur le héros, et temps depuis le dernier choix (aperçu après une courte pause).</summary>
+        private int _previewed;
+        private float _sinceChoice;
+
+        /// <summary>
+        /// V2.90 (essai joué du 1er décembre 2026, défaut 5) : pendant le créateur, le héros prend l'aspect choisi 0,3 s après le dernier
+        /// clic (les corps sont refaits, comme au « Valider ») ; fermé sans valider, il reprend l'aspect d'avant et la caméra son angle.
+        /// </summary>
+        private void PreviewLook()
+        {
+            if (_creator == null || _adventure == null) return;
+            if (_creator.Open)
+            {
+                if (_creator.Changes == _previewed)
+                {
+                    _sinceChoice = 0f;
+                    return;
+                }
+                _sinceChoice += Time.unscaledDeltaTime;
+                if (_sinceChoice < 0.3f) return;
+                _previewed = _creator.Changes;
+                ShowLook(_creator.Draft);
+                return;
+            }
+            _camera.Portrait(false, _playerYaw);
+            if (_previewed > 0 && !ReferenceEquals(HumanBodies.HeroLook, _adventure.HeroLook)) ShowLook(_adventure.HeroLook);   // annulé : l'aspect d'avant
+            _previewed = 0;
+        }
+
+        private void ShowLook(SavedLook look)
+        {
+            HumanBodies.HeroLook = look;
+            _arena.Populate(_combat, _adventure.Map);
+            _shownMapChanges = _adventure.MapChanges;
         }
 
         /// <summary>Sous-lot V2.16 : garde l'aspect choisi (sauvegarde) et redessine le héros.</summary>
@@ -422,6 +460,7 @@ namespace EdS.Game
                 return;
             }
             HumanBodies.HeroLook = look;
+            _previewed = 0;   // V2.90 : validé, l'aperçu devient l'aspect gardé (rien à rendre à la fermeture)
             _arena.Populate(_combat, _adventure.Map);   // le héros reprend son corps avec le nouvel aspect
             _shownMapChanges = _adventure.MapChanges;
             _paused = false;
@@ -736,6 +775,7 @@ namespace EdS.Game
             _updateStart = Time.realtimeSinceStartup;
             AdventureSession a = _adventure;
             FrameProbe.Place = a.World.Zone.Id;   // V2.89 : le lieu de chaque saccade relevée
+            PreviewLook();   // V2.90 : aperçu en direct du créateur de personnage
             // Relecture Codex de la PR #134 : tant que le créateur de personnage est ouvert, aucune commande d'aventure ne passe (halte, marche,
             // raccourcis, écrans) ; seuls Échap (annuler) et ses boutons répondent.
             bool creating = _creator != null && _creator.Open;

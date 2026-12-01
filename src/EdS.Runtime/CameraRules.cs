@@ -114,6 +114,40 @@ namespace EdS.Runtime
         public const double WallGap = 0.1;
 
         /// <summary>
+        /// V2.90 (essai joué du 1er décembre 2026, défaut 14 : la caméra passe dans les murs, les rochers et les troncs) : hauteur (m) au-dessous
+        /// de laquelle un obstacle n'arrête pas la caméra (elle passe au-dessus d'un muret, d'une barrière, d'une souche).
+        /// </summary>
+        public const double MinBlockHeight = 1.5;
+
+        /// <summary>V2.90 : part de sa boîte qu'un obstacle doit remplir pour en recevoir une (un long mur en biais n'en reçoit pas).</summary>
+        public const double MinBoxFill = 0.55;
+
+        /// <summary>
+        /// V2.90 : la boîte qui arrête la caméra pour un obstacle du décor de contour <paramref name="points"/> (au sol) et de sommet
+        /// <paramref name="top"/> m ; null s'il est trop bas (<see cref="MinBlockHeight"/>), dégénéré, ou s'il remplit mal sa boîte
+        /// (<see cref="MinBoxFill"/> : une boîte autour d'un long mur en biais arrêterait la caméra bien loin du mur).
+        /// </summary>
+        public static CameraBox? FootprintBox(IReadOnlyList<(double X, double Z)> points, double top)
+        {
+            if (points == null || points.Count < 3 || !Finite(top) || top < MinBlockHeight) return null;
+            double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue, twice = 0;
+            for (int i = 0; i < points.Count; i++)
+            {
+                (double x, double z) = points[i];
+                if (!Finite(x) || !Finite(z)) return null;
+                (double nx, double nz) = points[(i + 1) % points.Count];
+                twice += x * nz - nx * z;
+                minX = Math.Min(minX, x);
+                minZ = Math.Min(minZ, z);
+                maxX = Math.Max(maxX, x);
+                maxZ = Math.Max(maxZ, z);
+            }
+            double box = (maxX - minX) * (maxZ - minZ);
+            if (box <= 1e-6 || Math.Abs(twice) / 2 < MinBoxFill * box) return null;
+            return new CameraBox(minX, 0, minZ, maxX, top, maxZ);
+        }
+
+        /// <summary>
         /// Sous-lot V2.12.6 : distance libre derrière le point visé <paramref name="target"/>, dans la direction <paramref name="direction"/>
         /// (celle de <see cref="Offset"/> pour une distance de 1), contre les boîtes des bâtiments <paramref name="boxes"/> élargies du rayon
         /// de la caméra : la caméra se tient devant le premier mur qu'elle rencontrerait, au moins à <see cref="CollisionMinDistance"/> mais

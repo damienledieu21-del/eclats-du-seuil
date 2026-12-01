@@ -73,7 +73,34 @@ namespace EdS.Game
         private float _indoorDistance = (float)CameraRules.IndoorMaxDistance;
 
         /// <summary>Distance demandée là où l'on est (dehors ou dans une pièce).</summary>
-        private float Wanted => _indoors ? _indoorDistance : _distance;
+        private float Wanted => _portrait ? PortraitDistance : _indoors ? _indoorDistance : _distance;
+
+        /// <summary>
+        /// V2.90 (essai joué du 1er décembre 2026, défaut 5 : dans le créateur, le personnage n'était pas visible, caméra derrière lui) :
+        /// pendant le créateur, la caméra se place devant le héros, près, à hauteur de visage ; elle reprend ensuite son angle et sa
+        /// distance d'avant.
+        /// </summary>
+        public void Portrait(bool on, float heroYaw)
+        {
+            if (on == _portrait) return;
+            if (on)
+            {
+                _savedYaw = _yaw;
+                _savedPitch = _pitch;
+                _yaw = heroYaw + 180f;
+                _pitch = PortraitPitch;
+            }
+            else
+            {
+                _yaw = _savedYaw;
+                _pitch = _savedPitch;
+            }
+            _portrait = on;
+        }
+
+        private const float PortraitDistance = 3.2f, PortraitPitch = 6f;
+        private bool _portrait;
+        private float _savedYaw, _savedPitch;
 
         /// <summary>Clic gauche maintenu en cours (réglage « clic maintenu ») : le jeu cache alors le curseur, comme World of Warcraft.</summary>
         public bool Dragging => _dragging;

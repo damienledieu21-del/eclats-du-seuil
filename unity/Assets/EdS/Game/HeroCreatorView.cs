@@ -10,8 +10,9 @@ namespace EdS.Game
     /// Sous-lot V2.16 (première version du créateur de personnage, souhait de Damien du 9 novembre 2026) : la fenêtre où le joueur choisit
     /// l'aspect de son héros : corps (homme, femme, personnages faits dans MakeHuman), coiffure, barbe, peau, couleur des cheveux et de la
     /// tenue. Les règles (choix possibles, tour des choix, corps absent) sont dans <see cref="HeroLooks"/> ; ici, seulement l'affichage. Le
-    /// choix est appliqué et sauvegardé au « Valider » ; « Annuler » (ou Échap) ne change rien. Pas encore d'aperçu en direct : le héros
-    /// change à l'écran quand on valide.
+    /// choix est appliqué et sauvegardé au « Valider » ; « Annuler » (ou Échap) ne change rien. V2.90 (défaut 5 de l'essai du 1er décembre
+    /// 2026) : aperçu en direct, le héros change à l'écran à chaque choix (<see cref="Changes"/>, appliqué par le jeu) et reprend son aspect
+    /// d'avant si l'on annule ; la fenêtre est à gauche, le héros visible à droite.
     /// </summary>
     public sealed class HeroCreatorView
     {
@@ -27,12 +28,19 @@ namespace EdS.Game
         private IReadOnlyList<MadeHumanModel> _made;
         private Action<SavedLook> _apply;
 
+        /// <summary>V2.90 : l'aspect choisi en cours (aperçu en direct), et le nombre de choix faits depuis l'ouverture.</summary>
+        public SavedLook Draft => _draft;
+        public int Changes { get; private set; }
+
+        /// <summary>V2.90 : l'aspect d'avant l'ouverture (rendu au héros si l'on annule après un aperçu).</summary>
+        public SavedLook Original { get; private set; }
+
         /// <summary>La fenêtre est-elle ouverte ?</summary>
         public bool Open { get; private set; }
 
         public HeroCreatorView(RectTransform parent)
         {
-            _panel = UiKit.Place(UiKit.Node(parent, "Créateur de personnage"), new Vector2(450f, 500f), new Vector2(640f, 480f), new Vector2(0.5f, 0.5f));
+            _panel = UiKit.Place(UiKit.Node(parent, "Créateur de personnage"), new Vector2(-130f, 500f), new Vector2(640f, 480f), new Vector2(0.5f, 0.5f));   // V2.90 : à gauche, le héros reste visible
             UiKit.Fill(UiKit.Image(_panel, "Dalle", UiKit.WindowSprite(), Color.white, UnityEngine.UI.Image.Type.Sliced).rectTransform);
             UiText title = UiText.Create(_panel, "Titre", UiFace.Title, 26f, Color.white, TextAnchor.MiddleCenter, 4f);
             UiKit.Place(title.Rect, new Vector2(320f, 38f), new Vector2(560f, 36f), new Vector2(0.5f, 0.5f));
@@ -69,6 +77,8 @@ namespace EdS.Game
         {
             _made = made ?? new List<MadeHumanModel>();
             _draft = HeroLooks.Normalize(current, _made);
+            Original = current;
+            Changes = 0;
             _apply = apply;
             Open = true;
             UiKit.Show(_panel, true);
@@ -92,6 +102,7 @@ namespace EdS.Game
         private void Step(int row, int step)
         {
             _draft = HeroLooks.Cycle(_draft, Parts[row], step, _made);
+            Changes++;
             Refresh();
         }
 
