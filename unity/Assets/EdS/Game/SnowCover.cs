@@ -65,17 +65,15 @@ namespace EdS.Game
             int done = 0;
             while (_walk.Count > 0)
             {
-                // Le chronomètre n'est lu que tous les 64 nœuds (lecture peu chère, mais pas gratuite).
-                if ((++done & 63) == 0 && _clock.Elapsed.TotalMilliseconds >= WinterLook.ScanBudgetMs) break;
+                // Le chronomètre est lu tous les 8 nœuds, et après chaque double créé (relecture indépendante de la PR #303 : créer un
+                // double coûte bien plus qu'examiner un nœud).
+                if ((++done & 7) == 0 && _clock.Elapsed.TotalMilliseconds >= WinterLook.ScanBudgetMs) break;
                 (Transform t, bool decor) = _walk.Pop();
-                if (t == null || !t.gameObject.activeSelf) continue;
-                MeshRenderer r = t.GetComponent<MeshRenderer>();
-                if (r != null) Consider(r);
-                if (decor)   // le sol du catalogue (Terrain d'Unity) n'est cherché que dans le décor, comme avant
-                {
-                    Terrain terrain = t.GetComponent<Terrain>();
-                    if (terrain != null) Layer(terrain);
-                }
+                // Relecture indépendante de la PR #303 : l'activité dans la hiérarchie (un ancêtre désactivé après l'empilement de ses
+                // enfants les écarte, comme la recherche d'avant) ; TryGetComponent n'alloue rien quand le composant manque (éditeur).
+                if (t == null || !t.gameObject.activeInHierarchy) continue;
+                if (t.TryGetComponent(out MeshRenderer r) && Consider(r)) done |= 7;   // le prochain tour relit le chronomètre
+                if (decor && t.TryGetComponent(out Terrain terrain)) Layer(terrain);   // le sol du catalogue n'est cherché que dans le décor
                 for (int i = t.childCount - 1; i >= 0; i--) _walk.Push((t.GetChild(i), decor));
             }
         }
@@ -196,21 +194,22 @@ namespace EdS.Game
             }
         }
 
-        private void Consider(MeshRenderer r)
+        /// <summary>Pose la neige sur <paramref name="r"/> s'il le faut ; vrai si un double vient d'être créé.</summary>
+        private bool Consider(MeshRenderer r)
         {
-            if (_overlays.Count >= WinterLook.MaxOverlays) return;
-            if (r == null || _overlays.ContainsKey(r) || _refused.Contains(r)) return;
+            if (_overlays.Count >= WinterLook.MaxOverlays) return false;
+            if (r == null || _overlays.ContainsKey(r) || _refused.Contains(r)) return false;
             MeshFilter filter = r.GetComponent<MeshFilter>();
             Mesh mesh = filter != null ? filter.sharedMesh : null;
             if (mesh == null)
             {
                 _refused.Add(r);
-                return;
+                return false;
             }
             // Revue Codex de la PR #232 : un refus passager (coupé, en fondu) n'est pas retenu : le modèle est réexaminé plus tard.
             WinterLook.Verdict verdict = WinterLook.Judge(r.gameObject.name, r.enabled, Animated(r.transform), Materials(r));
             if (verdict == WinterLook.Verdict.Never) _refused.Add(r);
-            if (verdict != WinterLook.Verdict.Accepted) return;
+            if (verdict != WinterLook.Verdict.Accepted) return false;
             var overlay = new GameObject(WinterLook.OverlayName);
             overlay.layer = r.gameObject.layer;
             overlay.transform.SetParent(r.transform, false);   // suit la place et l'échelle de son modèle (obstacle abaissé compris)
@@ -222,6 +221,7 @@ namespace EdS.Game
             drawn.shadowCastingMode = ShadowCastingMode.Off;
             drawn.receiveShadows = true;
             _overlays[r] = drawn;
+            return true;
         }
 
         private List<(string Shader, int Queue)> Materials(MeshRenderer r)

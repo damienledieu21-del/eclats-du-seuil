@@ -20,6 +20,10 @@ namespace EdS.Game
         private static int _collections;
         private static string _path;
         private static bool _broken;
+        private static int _written;
+
+        /// <summary>Relecture indépendante de la PR #303 : lignes écrites au plus par lancement (le fichier ne grossit pas sans fin).</summary>
+        public const int MaxLines = 500;
 
         /// <summary>Le lieu affiché (posé par le jeu), écrit avec chaque saccade.</summary>
         public static string Place { get; set; } = "";
@@ -32,7 +36,8 @@ namespace EdS.Game
             string when = frame > HitchLog.HitchSeconds ? DateTime.Now.ToString("HH:mm:ss.f") : "";   // l'heure n'est écrite qu'à une saccade
             string line = Log.Close(frame, collections - _collections, Place, when);
             _collections = collections;
-            if (line != null) Write(line);
+            // Relecture indépendante de la PR #303 : une image sans le focus (éditeur en arrière-plan, point d'arrêt) n'est pas une saccade du jeu.
+            if (line != null && Application.isFocused) Write(line);
             Clock.Restart();
         }
 
@@ -45,7 +50,7 @@ namespace EdS.Game
 
         private static void Write(string line)
         {
-            if (_broken) return;
+            if (_broken || _written >= MaxLines) return;
             try
             {
                 if (_path == null)
@@ -54,10 +59,13 @@ namespace EdS.Game
                         : Application.persistentDataPath;
                     Directory.CreateDirectory(folder);
                     _path = Path.Combine(folder, "saccades.txt");
+                    // Un séparateur par lancement : les lignes de deux essais ne se mélangent pas.
+                    File.AppendAllText(_path, Environment.NewLine + "--- lancement du " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss") + " ---" + Environment.NewLine);
                 }
-                File.AppendAllText(_path, line + Environment.NewLine);
+                _written++;
+                File.AppendAllText(_path, line + Environment.NewLine + (_written == MaxLines ? "(relevé arrêté : " + MaxLines + " lignes)" + Environment.NewLine : ""));
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (Exception e)   // relecture indépendante de la PR #303 : toute erreur arrête le relevé, jamais le jeu
             {
                 _broken = true;   // disque plein ou dossier interdit : on cesse d'écrire, le jeu continue
                 UnityEngine.Debug.LogWarning("Relevé des saccades arrêté : " + e.Message);

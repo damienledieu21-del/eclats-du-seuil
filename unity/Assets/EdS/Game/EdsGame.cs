@@ -1343,6 +1343,7 @@ namespace EdS.Game
         private void Update()
         {
             FrameProbe.Frame();   // V2.89 : relevé des saccades (Logs/EssaiAuto/saccades.txt)
+            if (_adventure == null) FrameProbe.Place = "";   // écran titre, entraînement, réseau : pas de lieu
             _logo.Tick(Time.unscaledDeltaTime);   // V2.54 : le logo avance même pendant la préparation des données
             // V2.53 (audit des performances) : F9 montre ou cache les images par seconde et le temps d'une image (essai du soir).
             _frameStats.Add(Time.unscaledDeltaTime);
@@ -2176,7 +2177,7 @@ namespace EdS.Game
         /// </summary>
         private void LateUpdate()
         {
-            FrameProbe.Lap("fin de la boucle (Update)");
+            FrameProbe.Lap("fin de Update, autres scripts, animation");   // tout ce qui tourne entre Update et LateUpdate
             // Sous-lot V2.29 (revue Codex de la PR #182) : l'horizon suit la caméra à chaque image, après son placement ; seulement dehors.
             if (_camera != null) HorizonView.Follow(_camera.Camera, StyleWorld.Active && !StyleWorld.Indoors && !StyleWorld.Memory);
             FrameProbe.Lap("horizon");
