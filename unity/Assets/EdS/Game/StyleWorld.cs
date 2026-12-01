@@ -595,8 +595,9 @@ namespace EdS.Game
             // téléphone).
             bool phone = Application.isMobilePlatform;
             float side = Mathf.Max(width, depth);
-            data.heightmapResolution = Resolution(side / 0.34f, phone ? 512 : 1024, 256) + 1;
-            data.alphamapResolution = Resolution(side / 0.34f, phone ? 512 : 1024, 256);
+            int finest = DeviceQuality.Scene.GroundResolution;   // V2.90 : 512 sur PC modeste et téléphone, 1 024 sinon
+            data.heightmapResolution = Resolution(side / 0.34f, finest, 256) + 1;
+            data.alphamapResolution = Resolution(side / 0.34f, finest, 256);
             data.size = new Vector3(width, TerrainHeight, depth);
             int hres = data.heightmapResolution;
             IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = StyleRules.UnionBoundary(rivers);

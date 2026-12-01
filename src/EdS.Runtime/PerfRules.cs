@@ -65,8 +65,8 @@ namespace EdS.Runtime
         /// </summary>
         public static SceneLoad Scene(DeviceTier tier) => tier switch
         {
-            DeviceTier.Phone => new SceneLoad(0.2f, 0.5f, 0.5f, 1f / 3f, 1f / 3f, 0.5f, 0.6f, 8f, 128, false, 0.4f),
-            DeviceTier.Modest => new SceneLoad(0.5f, 0.75f, 0.6f, 0.6f, 0.5f, 0.75f, 0.45f, 5f, 256, false, 0.6f),
+            DeviceTier.Phone => new SceneLoad(0.2f, 0.5f, 0.5f, 1f / 3f, 1f / 3f, 0.5f, 0.6f, 8f, 128, false, 0.4f, 512),
+            DeviceTier.Modest => new SceneLoad(0.5f, 0.75f, 0.6f, 0.6f, 0.5f, 0.75f, 0.45f, 5f, 256, false, 0.6f, 512),   // V2.90 : sol en 512
             _ => new SceneLoad(1f, 1f, 1f, 1f, 1f, 1f, 0.32f, 3f, 512, true, 1f),
         };
 
@@ -106,8 +106,9 @@ namespace EdS.Runtime
     public readonly struct SceneLoad
     {
         public SceneLoad(float grass, float grassDistance, float plants, float forest, float villagers, float livestock, float wheatStep,
-            float terrainError, int probe, bool bloom, float particles)
+            float terrainError, int probe, bool bloom, float particles, int groundResolution = 1024)
         {
+            GroundResolution = groundResolution;
             Grass = grass;
             GrassDistance = grassDistance;
             Plants = plants;
@@ -153,6 +154,13 @@ namespace EdS.Runtime
 
         /// <summary>Facteur du nombre de particules des effets.</summary>
         public float Particles { get; }
+
+        /// <summary>
+        /// V2.90 (essai du 1er décembre 2026 : le sol de chaque entrée dans les Vallons prenait 12 à 17 s sur le PC de Damien, calcul déjà
+        /// parallèle) : résolution la plus fine des grilles du sol (hauteurs, textures). 512 au lieu de 1 024 divise ce calcul par quatre,
+        /// pour un pas du relief de 0,7 m au lieu de 0,35 m.
+        /// </summary>
+        public int GroundResolution { get; }
     }
 
     /// <summary>

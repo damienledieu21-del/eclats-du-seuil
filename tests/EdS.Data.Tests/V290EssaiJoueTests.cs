@@ -55,3 +55,15 @@ public sealed class V290EssaiJoueTests
         Assert.Contains("GroundCache.Clear();", game, StringComparison.Ordinal);
     }
 }
+
+[Trait("Category", "Runtime")]
+public sealed class V290SolTests
+{
+    [Fact]
+    public void Sol_en_512_sur_pc_modeste_et_telephone_1024_sur_pc_complet()
+    {
+        Assert.Equal(512, PerfRules.Scene(DeviceTier.Phone).GroundResolution);
+        Assert.Equal(512, PerfRules.Scene(DeviceTier.Modest).GroundResolution);
+        Assert.Equal(1024, PerfRules.Scene(DeviceTier.Full).GroundResolution);
+    }
+}
