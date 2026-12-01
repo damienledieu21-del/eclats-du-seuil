@@ -59,7 +59,8 @@ namespace EdS.Game
         private int _scenario;
         private string _error;
         private bool _paused;
-        private bool _help = true;
+        private bool _help = true;   // V2.86 : relu au démarrage (Start), le choix du joueur (H) est gardé d'une partie à l'autre
+        private const string HelpPref = "eds.aide";
         private ArenaView _arena;
         private CameraRig _camera;
         private float _playerYaw;
@@ -241,6 +242,7 @@ namespace EdS.Game
 
         private IEnumerator Start()
         {
+            _help = PlayerPrefs.GetInt(HelpPref, 1) == 1;   // V2.86 (pas dans l'initialiseur : Unity l'interdit)
             _logo.Start();
             _title.Begin();
             // Correctif du sous-lot 11.8 (essai sur le Note8) : une erreur de démarrage (shader absent du jeu construit…) s'affiche au lieu
@@ -742,8 +744,12 @@ namespace EdS.Game
             if (!creating && _quitAdventure)
             {
                 _quitAdventure = false;
-                LeaveAdventure();
-                Load(0, null);
+                LeaveAdventure();   // la partie est sauvegardée
+                // V2.86 (essai du 1er décembre 2026 : « Quitter l'aventure » ouvrait l'ancienne arène d'entraînement) : retour à l'écran titre,
+                // comme au lancement (Continuer, Nouvelle partie, Réglages, Quitter), la partie rechargée derrière lui.
+                _paused = false;   // relecture indépendante : on quittait depuis la pause ; « Continuer » ne doit pas y retomber
+                _title.Begin();
+                StartAdventure();
                 return;
             }
             // Revue Codex de la PR #49 : une image où un dialogue était ouvert ne lit pas les commandes de combat, même si la réponse choisie
@@ -1385,7 +1391,12 @@ namespace EdS.Game
                 UpdateWeatherFx(true);   // revue Codex de la PR #101 : l'éclair s'éteint même menu ouvert
                 return;
             }
-            if (!_loading.Active && (Input.GetKeyDown(KeyCode.H) || _touch.HelpPressed)) _help = !_help;
+            if (!_loading.Active && (Input.GetKeyDown(KeyCode.H) || _touch.HelpPressed))
+            {
+                _help = !_help;
+                PlayerPrefs.SetInt(HelpPref, _help ? 1 : 0);
+                PlayerPrefs.Save();
+            }
             if (_adventure != null)
             {
                 UpdateAdventure();
@@ -2194,7 +2205,8 @@ namespace EdS.Game
                 _hud.Clock(a.EventBanner ?? a.ScarLabel ?? a.CorruptionLabel);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 »
                 if (_adventureHelp == null) _adventureHelp = HelpKeys.Adventure(a.Text("text.ui.help"));
                 // V2.59 : le texte de l'aide n'est construit que si elle est affichée (Help ne le lit pas sinon).
-                bool helpShown = _help && open;
+                // V2.86 : ni sous le créateur de personnage ni sous la bulle d'étape du réveil (trois panneaux se superposaient).
+                bool helpShown = _help && open && !(_creator != null && _creator.Open) && !a.OpeningStepShown;
                 _hud.Help(helpShown, a.PlaceName, helpShown ? "Aventure · " + a.TimeOfDay + " · " + _camera.Describe() : null, _adventureHelp);
             }
             else

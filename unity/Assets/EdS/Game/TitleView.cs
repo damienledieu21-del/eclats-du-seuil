@@ -38,7 +38,14 @@ namespace EdS.Game
         public bool Pending => _pending;
 
         /// <summary>Prépare l'écran : le jeu attend jusqu'à ce que le joueur ait choisi.</summary>
-        public void Begin() => _pending = true;
+        public void Begin()
+        {
+            // V2.86 : l'écran peut revenir (« Quitter l'aventure ») ; il repart de zéro (apparition, menu, choix).
+            _pending = true;
+            _shown = -1f;
+            _leaving = -1f;
+            _choice = TitleAction.None;
+        }
 
         /// <summary>Annule l'écran (pas de partie à montrer, ou démarrage en erreur) et libère tout.</summary>
         public void Cancel()

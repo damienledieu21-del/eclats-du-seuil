@@ -278,6 +278,7 @@ namespace EdS.Game
             _grass = StyleGrass.Create(minX, minZ, maxX, maxZ, (x, z) =>
                 !InObstacle(x, z, 0.4f)
                 && !InField(x, z, 0.3f)
+                && !OnSquare(x, z, 0.3f)   // V2.86 : pas d'herbe sur les dalles de la place
                 && (banks.Count == 0 || StyleRules.UnionDistance(x, z, rivers, banks) < -0.7)
                 && TownRules.RoadMix(_spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, _roads)).Grass >= 0.5);
         }
@@ -627,7 +628,7 @@ namespace EdS.Game
             for (int i = 0; i < wanted * 8 && placed < wanted; i++)
             {
                 float x = Mathf.Lerp(minX + 1f, maxX - 1f, Next()), z = Mathf.Lerp(minZ + 1f, maxZ - 1f, Next());
-                if (InObstacle(x, z, 1f) || InField(x, z, 1f) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
+                if (InObstacle(x, z, 1f) || InField(x, z, 1f) || OnSquare(x, z, 1f) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
                 StyleLook.Decor(_root.transform, StyleSlot.Plant, "plante" + placed, new Vector3(x, Ground(x, z, 0.3f), z), 0.6f + 0.4f * Next(), 0f, true);   // V2.24
                 placed++;
             }
@@ -657,7 +658,7 @@ namespace EdS.Game
                     {
                         float x = (cx + Next()) * Cell, z = (cz + Next()) * Cell, size = 0.6f + 0.4f * Next();
                         if (x < minX + 1f || x > maxX - 1f || z < minZ + 1f || z > maxZ - 1f) continue;
-                        if (InObstacle(x, z, 1f) || InField(x, z, 1f) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
+                        if (InObstacle(x, z, 1f) || InField(x, z, 1f) || OnSquare(x, z, 1f) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
                         StyleLook.Decor(_root.transform, StyleSlot.Plant, "plante_" + cx + "_" + cz + "_" + here, new Vector3(x, Ground(x, z, 0.3f), z), size, 0f, true);
                         here++;
                         placed++;
