@@ -188,6 +188,7 @@ namespace EdS.Game
             _terrain = StyleWorld.Ground(_root.transform, minX, minZ, maxX, maxZ, Spots(space),
                 _rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList(), _roads, _fields,
                 _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList());
+            FrameProbe.Lap("zone : sol et relief");   // V2.90 : relevé des chargements de zone
             bool terrain = _terrain != null;
             // Sous-lot V2.27 : rectangle déjà couvert par ce sol (le terrain peint et sa marge, ou le pavé simple) ; le terrain de la région
             // chargé par cases (CellStreamView) n'est pas fait dessous.
@@ -221,6 +222,7 @@ namespace EdS.Game
             _bourg = map != null ? map.Bourg : BourgModels.Dress(space.Obstacles, _roads);
             _obstacleParts.Clear();   // V2.43.3 : ce qui dessine chaque obstacle de cette vue
             foreach (SpaceObstacle obstacle in space.Obstacles) Obstacle(obstacle);
+            FrameProbe.Lap("zone : obstacles et maisons");   // V2.90 : relevé des chargements de zone
             OpenGates(space, map);   // V2.25.2 : la barrière du moulin, ouverte, quand son obstacle n'est plus là
             OpenIce(space, map);   // V2.44.3 : la bande du lac gelé, ouverte (obstacle retiré), reste dessinée, en glace
             SeuilDecor(space);   // V2.25.2 : cercle de cailloux et touffes autour des pierres du Seuil de l'atelier
@@ -229,25 +231,34 @@ namespace EdS.Game
             SewerEntrances();   // V2.49.2 : bouche d'égout du marché et déversoir du fossé (entrées des égouts)
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
             DrownedEntrances();   // V2.50.1b : entrée des grottes noyées dans les roselières du marais
+            FrameProbe.Lap("zone : portes, Bourg, entrées");   // V2.90 : relevé des chargements de zone
             _rebuildKey = null;   // V2.43.3 : décor des chantiers refait à la première relecture (Rebuilds)
             _rebuildRoot = null;
             _rebuildOccluders.Clear();
             Pavements();
             Fields();
+            FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
             if (!_envers) Villagers(map);   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
             ResidentsOf(map);   // V2.58 : les habitants du Bourg et des hameaux, construits autour de la caméra
+            FrameProbe.Lap("zone : villageois et habitants");   // V2.90 : relevé des chargements de zone
             if (!_envers) Livestock(map);   // sous-lot V2.9 (2e vague) : vaches, chevaux, chiens, corbeaux, cris de la ferme
             NightDecor(space, map);   // sous-lot V2.1 : lanternes, réverbères, feux follets, hiboux
             WeatherDecor();   // sous-lot V2.2 : flaques le long des chemins
+            FrameProbe.Lap("zone : bêtes, nuit, flaques");   // V2.90 : relevé des chargements de zone
             Plants(space);
+            FrameProbe.Lap("zone : plantes");   // V2.90 : relevé des chargements de zone
             if (terrain) Forest(space);
+            FrameProbe.Lap("zone : forêt");   // V2.90 : relevé des chargements de zone
             AtelierDecorTrees(space);   // V2.25.4 : vergers, berges, abords du Seuil (arbres de l'atelier)
+            FrameProbe.Lap("zone : arbres de l'atelier");   // V2.90 : relevé des chargements de zone
             Bridge(space);
             Roof(space);
             if (terrain) Grass(space);
+            FrameProbe.Lap("zone : pont, toits, herbe");   // V2.90 : relevé des chargements de zone
             RiftDoors();   // V2.51b : les failles, des deux côtés
             if (_envers) EnversDecor(space, map);   // V2.51b : formes flottantes, matériaux sombres, cendres, lumière de l'Envers
             SmallCasters();   // V2.53 : les petits objets ne projettent plus d'ombre sur une machine allégée
+            FrameProbe.Lap("zone : failles, Envers, ombres");   // V2.90 : relevé des chargements de zone
             // Essai réaliste 4 : la rivière reflète ce qui l'entoure (sonde prise une fois, tout le décor posé).
             if (_waters.Count > 0)
             {
