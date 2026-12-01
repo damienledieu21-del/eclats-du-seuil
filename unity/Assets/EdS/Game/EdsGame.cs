@@ -338,6 +338,7 @@ namespace EdS.Game
         {
             _error = null;
             SaveFolderMigration.Run();   // V2.74 : les sauvegardes de « DefaultCompany/unity » passent au dossier de « Éclats du Seuil »
+            DisplaySetting.Restore();   // V2.73 : plein écran et résolution choisis à une partie précédente
             try
             {
                 _adventure = AdventureSession.Load(Path.Combine(_repoRoot, "data", "v0"), Path.Combine(_repoRoot, "scenarios"), SavePath);
