@@ -217,6 +217,20 @@ namespace EdS.Runtime
             return steps;
         }
 
+        /// <summary>
+        /// V2.90 (essai du 1er décembre 2026 : les cases du sol prenaient 6 à 8 s à chaque entrée dans les Vallons) : comme
+        /// <see cref="Warm(ITerrainSink, int)"/>, mais s'arrête dès que <paramref name="enough"/> le dit (un budget de temps, lu entre deux
+        /// pas) ; ce qui manque se construit ensuite avec le budget de chaque image. Les cases les plus proches viennent d'abord (même
+        /// ordre). Rend le nombre de pas faits.
+        /// </summary>
+        public int Warm(ITerrainSink sink, Func<bool> enough)
+        {
+            if (enough is null) throw new ArgumentNullException(nameof(enough));
+            int steps = 0;
+            while (!Idle && !enough()) steps += Work(enough, sink);
+            return steps;
+        }
+
         private TerrainBuffers? Buffers(int quadsX, int quadsZ) =>
             _pool.TryGetValue((quadsX, quadsZ), out Stack<TerrainBuffers>? stack) && stack.Count > 0 ? stack.Pop() : null;
 

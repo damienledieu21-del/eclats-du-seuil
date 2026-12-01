@@ -106,7 +106,9 @@ namespace EdS.Game
                 _current = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered);
                 // Chargement de la zone (l'écran se construit déjà) : terrain lointain et anneaux autour du centre de l'aire, sans budget.
                 _current._terrain.Update((map.MinX + map.MaxX) / 2, (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
-                _current._terrain.Warm(_current);
+                // V2.90 : au plus StreamingProfile.WarmBudgetMs au chargement, le reste en marchant (les cases proches d'abord).
+                var warm = System.Diagnostics.Stopwatch.StartNew();
+                _current._terrain.Warm(_current, () => warm.Elapsed.TotalMilliseconds >= StreamingProfile.WarmBudgetMs);
             }
             _current._root.SetActive(true);
             StyleWorld.ViewDistance = (float)profile.ViewMeters;
