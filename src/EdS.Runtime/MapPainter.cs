@@ -28,13 +28,17 @@ namespace EdS.Runtime
         /// <summary>Bande peinte autour de l'aire : celle demandée, au plus <see cref="IndoorMargin"/> autour d'une pièce.</summary>
         private static double MarginOf(AdventureMap map, double margin) => map.Indoor ? Math.Min(margin, IndoorMargin) : margin;
 
-        /// <summary>Taille de l'image d'une carte (au plus 2048 de côté, au moins 16).</summary>
-        public static (int Width, int Height) Size(AdventureMap map, double pixelsPerMeter = PixelsPerMeter, double margin = Margin)
+        /// <summary>
+        /// Taille de l'image d'une carte (au plus <paramref name="maxSide"/> de côté, 2048 par défaut ; au moins 16). V2.80 : un PC modeste
+        /// peint la grande carte en 1024 (4 fois moins de pixels : le calcul de plusieurs minutes y devient bien plus court).
+        /// </summary>
+        public static (int Width, int Height) Size(AdventureMap map, double pixelsPerMeter = PixelsPerMeter, double margin = Margin, int maxSide = 2048)
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
+            if (maxSide < 16) throw new ArgumentOutOfRangeException(nameof(maxSide), "au moins 16");
             margin = MarginOf(map, margin);
             int w = (int)Math.Ceiling((map.Width + 2 * margin) * pixelsPerMeter), h = (int)Math.Ceiling((map.Depth + 2 * margin) * pixelsPerMeter);
-            return (Math.Max(16, Math.Min(2048, w)), Math.Max(16, Math.Min(2048, h)));
+            return (Math.Max(16, Math.Min(maxSide, w)), Math.Max(16, Math.Min(maxSide, h)));
         }
 
         /// <summary>Place d'un point du sol dans l'image peinte, de 0 à 1 (U vers l'est, V vers le sud depuis le haut), marge comprise.</summary>

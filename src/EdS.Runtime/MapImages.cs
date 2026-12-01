@@ -46,6 +46,15 @@ namespace EdS.Runtime
             /// </summary>
             public byte[]? Pixels { get; internal set; }
 
+            /// <summary>
+            /// V2.80 (essai joué du 30 novembre 2026, point 16 : carte noire sous un brouillard beige) : l'erreur du calcul de l'image, s'il a
+            /// échoué (jamais relancé : l'image reste vide) ; null sinon. Le jeu l'écrit dans son journal, une fois (<see cref="ErrorReported"/>).
+            /// </summary>
+            public Exception? Error { get; internal set; }
+
+            /// <summary>V2.80 : l'erreur a déjà été signalée.</summary>
+            public bool ErrorReported { get; set; }
+
             /// <summary>Ce que l'affichage y attache (une texture), libre.</summary>
             public object? Tag { get; set; }
 
@@ -67,11 +76,14 @@ namespace EdS.Runtime
 
         private readonly List<Entry> _entries = new List<Entry>();
         private readonly Func<AdventureMap, int, int, CancellationToken, Task<byte[]>> _paint;
+        private readonly int _maxSide;   // V2.80 : côté le plus long d'une image (1024 sur un PC modeste)
         private long _clock;
 
         /// <param name="paint">Le calcul d'une image (par défaut : <see cref="MapPainter.Paint(AdventureMap, int, int, double, CancellationToken)"/> en tâche de fond).</param>
-        public MapImages(Func<AdventureMap, int, int, CancellationToken, Task<byte[]>>? paint = null)
+        public MapImages(Func<AdventureMap, int, int, CancellationToken, Task<byte[]>>? paint = null, int maxSide = 2048)
         {
+            if (maxSide < 16) throw new ArgumentOutOfRangeException(nameof(maxSide), "au moins 16");
+            _maxSide = maxSide;
             _paint = paint ?? ((map, w, h, cancel) => Task.Run(() => MapPainter.Paint(map, w, h, MapPainter.Margin, cancel), cancel));
         }
 
@@ -92,7 +104,8 @@ namespace EdS.Runtime
                 found.Source = map;
                 return found;
             }
-            var entry = new Entry(map, MapPainter.Size(map).Width, MapPainter.Size(map).Height, ++_clock);
+            (int entryWidth, int entryHeight) = MapPainter.Size(map, MapPainter.PixelsPerMeter, MapPainter.Margin, _maxSide);
+            var entry = new Entry(map, entryWidth, entryHeight, ++_clock);
             if (!entry.IsWindow)
             {
                 foreach (Entry old in _entries.ToArray())
@@ -163,6 +176,7 @@ namespace EdS.Runtime
             {
                 if (e.Work is null || !e.Work.IsCompleted) continue;
                 if (e.Work.Status == TaskStatus.RanToCompletion) e.Pixels = e.Work.Result;
+                else if (e.Work.Status == TaskStatus.Faulted) e.Error = e.Work.Exception?.GetBaseException();   // V2.80 : plus d'échec silencieux
                 e.Work = null;
             }
             Entry? newest = null;

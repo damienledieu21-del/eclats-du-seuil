@@ -86,6 +86,7 @@ namespace EdS.Game
 
         // Boussole, état du monde ou minuteur.
         private RectTransform _compass;
+        private UiText _signalLabel;   // légende « Résonance » au-dessus du cadre (V2.78)
         private readonly UiText[] _marks = new UiText[8];
         private UiText _compassSub, _clock;
         private float _clockSize = 16f;
@@ -215,6 +216,15 @@ namespace EdS.Game
             _resonanceFill = Filled(_signal, "Lueur", UiKit.Alpha(UiV21Art.Seuil, 0.55f), Image.FillMethod.Vertical);
             _resonanceText = Text(_signal, "Valeur", UiFace.Number, UiV21Art.Parchment, TextAnchor.MiddleCenter);
             UiKit.Fill(_resonanceText.Rect);
+            // V2.78 (essai joué du 30 novembre 2026, point 19 : « petit cadre 0, sans explication ») : la case se nomme, au-dessus d'elle.
+            UiText signalLabel = UiText.Create(_signal, "Légende", UiFace.Bold, 12f, UiKit.Muted, TextAnchor.LowerCenter, 6f);
+            _signalLabel = signalLabel;   // texte posé à la mise en page (HudTextsV21.Resonance), pas en dur
+            RectTransform labelRect = signalLabel.Rect;
+            labelRect.anchorMin = new Vector2(0.5f, 1f);   // au-dessus de la case : dessous se trouvent les charges de rempart
+            labelRect.anchorMax = new Vector2(0.5f, 1f);
+            labelRect.pivot = new Vector2(0.5f, 0f);
+            labelRect.anchoredPosition = new Vector2(0f, 2f);
+            labelRect.sizeDelta = new Vector2(96f, 16f);
 
             _effects = Text(_screen, "Garde et altérations", UiFace.Bold, UiV21Art.Parchment, TextAnchor.MiddleLeft);
         }
@@ -559,6 +569,7 @@ namespace EdS.Game
                 _marks[i].Size = i % 2 == 0 ? essential : meta;
                 _marks[i].Value = UiTexts.Get(HudTextsV21.Compass[i]);
             }
+            if (_signalLabel != null) _signalLabel.Value = UiTexts.Get(HudTextsV21.Resonance);
             At(_compassSub.Rect, 0f, c.H * 0.56f, c.W, c.H * 0.44f);
             _compassSub.Size = meta;
             _clock.Size = essential;

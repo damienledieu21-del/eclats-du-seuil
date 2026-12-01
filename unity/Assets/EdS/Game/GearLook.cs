@@ -145,24 +145,35 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>
+        /// Bouclier de repli (aucun modèle de bouclier dans les packs déposés ; essai du 1er décembre 2026 : « le bouclier est un rectangle beige
+        /// plat ») : une face de bois sombre (teintée de la rareté si l'objet n'est pas commun), un cerclage de fer qui déborde, un umbo de fer
+        /// au centre. Au bras gauche du corps, comme avant.
+        /// </summary>
         private void Shield(ShieldLook look, ItemRarity rarity)
         {
-            Color face = Color.Lerp(new Color(0.45f, 0.3f, 0.18f), AdventureBook.RarityColor(rarity), 0.4f);
-            // Au bras gauche du corps simple.
+            Color face = rarity == ItemRarity.Common ? ShieldWood : Color.Lerp(ShieldWood, AdventureBook.RarityColor(rarity), 0.45f);
             Vector3 at = new Vector3(-0.5f, 0f, 0.25f);
             switch (look)
             {
                 case ShieldLook.Round:
-                    Shape("Rondache", PrimitiveType.Cylinder, _body, at, new Vector3(0f, 0f, 90f), new Vector3(0.6f, 0.03f, 0.6f), face);
+                    Shape("Rondache · cerclage", PrimitiveType.Cylinder, _body, at, new Vector3(0f, 0f, 90f), new Vector3(0.64f, 0.025f, 0.64f), ShieldIron);
+                    Shape("Rondache", PrimitiveType.Cylinder, _body, at + new Vector3(-0.02f, 0f, 0f), new Vector3(0f, 0f, 90f), new Vector3(0.58f, 0.03f, 0.58f), face);
                     break;
                 case ShieldLook.Tower:
-                    Shape("Pavois", PrimitiveType.Cube, _body, at, Vector3.zero, new Vector3(0.05f, 1.1f, 0.6f), face);
+                    Shape("Pavois · cerclage", PrimitiveType.Cube, _body, at, Vector3.zero, new Vector3(0.04f, 1.14f, 0.64f), ShieldIron);
+                    Shape("Pavois", PrimitiveType.Cube, _body, at + new Vector3(-0.02f, 0f, 0f), Vector3.zero, new Vector3(0.04f, 1.06f, 0.56f), face);
                     break;
                 default:
-                    Shape("Écu", PrimitiveType.Cube, _body, at, Vector3.zero, new Vector3(0.05f, 0.75f, 0.55f), face);
+                    Shape("Écu · cerclage", PrimitiveType.Cube, _body, at, Vector3.zero, new Vector3(0.04f, 0.79f, 0.59f), ShieldIron);
+                    Shape("Écu", PrimitiveType.Cube, _body, at + new Vector3(-0.02f, 0f, 0f), Vector3.zero, new Vector3(0.04f, 0.71f, 0.51f), face);
                     break;
             }
+            Shape("Umbo", PrimitiveType.Sphere, _body, at + new Vector3(-0.04f, 0f, 0f), Vector3.zero, new Vector3(0.08f, 0.14f, 0.14f), ShieldIron);
         }
+
+        /// <summary>Bois sombre et fer du bouclier de repli (essai du 1er décembre 2026).</summary>
+        internal static readonly Color ShieldWood = new Color(0.33f, 0.2f, 0.11f), ShieldIron = new Color(0.38f, 0.39f, 0.42f);
 
         /// <summary>
         /// Sous-lot V2.11 : le modèle de l'arme <paramref name="look"/> dans la main : son grand axe (mesuré par la préparation) dressé, la tête
