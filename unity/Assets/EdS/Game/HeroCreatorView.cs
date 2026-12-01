@@ -105,7 +105,7 @@ namespace EdS.Game
                 _next[i].Enable(applies);
             }
             _note.Value = HeroLooks.IsMade(_draft.Body) ? "Un personnage fait dans MakeHuman a sa peau, ses cheveux et ses vêtements."
-                : _made.Count == 0 ? "Les personnages de MakeHuman apparaissent ici une fois importés (docs/CREER_PERSONNAGES.md)." : "";
+                : "";   // V2.86 : plus de consigne de développeur affichée au joueur (docs/CREER_PERSONNAGES.md la garde)
         }
     }
 }

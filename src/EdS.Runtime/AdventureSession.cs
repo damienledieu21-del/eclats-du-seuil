@@ -1203,6 +1203,12 @@ namespace EdS.Runtime
 
         public bool InScene => CurrentScene != null;
 
+        /// <summary>
+        /// V2.86 (essai du 1er décembre 2026 : au réveil, aide, créateur, bulle d'étape et quête suivie se superposaient, le texte du réveil
+        /// deux fois) : la bulle d'étape de l'ouverture est à l'écran ; le HUD cache alors l'aide et la quête suivie qui la répète.
+        /// </summary>
+        public bool OpeningStepShown => Dialogue is null && !InScene && World.Narrative?.CurrentStep(StoryConversions.Opening) != null;
+
         /// <summary>Nom à l'écran du personnage pendant la scène (« Galeran »), ou null hors d'une scène.</summary>
         public string? SceneActor => CurrentScene is Scene s ? Text(s.Actor) : null;
 

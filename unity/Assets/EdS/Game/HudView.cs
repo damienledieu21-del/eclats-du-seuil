@@ -1187,6 +1187,8 @@ namespace EdS.Game
 
             // Sous-lot V1.6 : la quête suivie (choisie dans le journal), sinon la première principale en cours.
             JournalEntry followed = quest ? a.Followed : null;
+            // V2.86 : la bulle d'étape de l'ouverture dit déjà l'étape du réveil ; la quête suivie ne la répète pas.
+            if (followed != null && followed.Id == EdS.World.StoryConversions.Opening && a.OpeningStepShown) followed = null;
             UiKit.Show(_quest, followed != null);
             if (followed != null)
             {
