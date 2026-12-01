@@ -16,7 +16,34 @@ namespace EdS.Game
         private Texture2D _image;   // chargée au début de l'écran, libérée à sa fin : aucune peinture gardée en mémoire (pas de cache UiKit)
 
         /// <summary>L'écran est montré (il couvre le jeu).</summary>
-        public bool Active => _elapsed >= 0f && _elapsed < LoadingScreens.HoldSeconds;
+        public bool Active => Holding || (_elapsed >= 0f && _elapsed < LoadingScreens.HoldSeconds);
+
+        /// <summary>
+        /// V2.69 (essai joué du 30 novembre 2026, point 3) : l'écran est tenu, opaque dès la première image, pendant que le jeu construit la
+        /// nouvelle zone (jusqu'à 85 s) : sans cela, l'écran de chargement ne paraissait qu'après la construction, et le joueur voyait un
+        /// écran figé. Le temps n'avance pas, aucun geste ne l'abrège.
+        /// </summary>
+        public bool Holding { get; private set; }
+
+        // Revue Codex de la PR #297 : la construction se termine pendant une image dont le delta a été fixé avant elle ; sa durée n'apparaît
+        // qu'à l'image suivante. On ignore donc le delta de l'image en cours et de la suivante.
+        private int _skipUntilFrame = -1;
+
+        /// <summary>V2.69 : montre l'écran, tenu opaque, jusqu'à <see cref="EndHold"/>.</summary>
+        public void StartHold(LoadingScreen screen, string text)
+        {
+            Start(screen, text);
+            Holding = true;
+        }
+
+        /// <summary>V2.69 : la zone est construite : l'écran passe aussitôt à son fondu de sortie.</summary>
+        public void EndHold()
+        {
+            if (!Holding) return;
+            Holding = false;
+            _elapsed = LoadingScreens.HoldSeconds - LoadingScreens.FadeSeconds;
+            _skipUntilFrame = Time.frameCount + 1;   // revues Codex des PR #283 et #297 : le temps de la construction ne compte pas dans le fondu
+        }
 
         /// <summary>Montre l'écran <paramref name="screen"/> avec la phrase <paramref name="text"/>, depuis le début.</summary>
         public void Start(LoadingScreen screen, string text)
@@ -24,6 +51,7 @@ namespace EdS.Game
             _screen = screen;
             _text = text ?? "";
             _elapsed = 0f;
+            _skipUntilFrame = -1;
             Release();
             _image = Resources.Load<Texture2D>(LoadingScreens.ResourcePath(screen, DeviceQuality.Tier));
         }
@@ -37,7 +65,8 @@ namespace EdS.Game
         /// <summary>Avance le temps (hors du temps de jeu) ; un geste après une seconde passe au fondu de sortie.</summary>
         public void Tick(float unscaledDelta)
         {
-            if (!Active) return;
+            if (!Active || Holding) return;
+            if (Time.frameCount <= _skipUntilFrame) unscaledDelta = 0f;   // l'image qui a construit la zone a duré des secondes : le fondu repart de zéro
             _elapsed += unscaledDelta;
             if (_elapsed >= LoadingScreens.HoldSeconds)
             {
@@ -55,7 +84,7 @@ namespace EdS.Game
         public void Draw()
         {
             if (!Active || _screen == null) return;
-            float alpha = LoadingScreens.Opacity(_elapsed);
+            float alpha = Holding ? 1f : LoadingScreens.Opacity(_elapsed);
             Rect full = new Rect(0f, 0f, Hud.Width, Hud.VirtualHeight);
             Texture2D image = _image;
             Color previous = GUI.color;
@@ -69,7 +98,7 @@ namespace EdS.Game
             float width = Mathf.Min(360f, Hud.Width * 0.4f);
             float x = (Hud.Width - width) * 0.5f;
             Hud.Fill(new Rect(x, 1030f, width, 3f), new Color(1f, 1f, 1f, 0.15f * alpha));
-            Hud.Fill(new Rect(x, 1030f, width * Mathf.Clamp01(_elapsed / LoadingScreens.HoldSeconds), 3f), UiKit.Alpha(UiKit.Teal, 0.9f * alpha));
+            Hud.Fill(new Rect(x, 1030f, width * (Holding ? 0.5f : Mathf.Clamp01(_elapsed / LoadingScreens.HoldSeconds)), 3f), UiKit.Alpha(UiKit.Teal, 0.9f * alpha));
         }
     }
 }

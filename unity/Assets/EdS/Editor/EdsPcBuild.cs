@@ -54,6 +54,10 @@ namespace EdS.Game.Editor
             }
             string output = Path.GetFullPath(Output);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
+            // V2.74 (essai joué du 30 novembre 2026, point 25) : le jeu construit porte son nom (dossier des sauvegardes et du journal) ; les
+            // sauvegardes de l'ancien nom sont reprises au lancement (SaveMigration).
+            PlayerSettings.companyName = SaveMigration.Company;
+            PlayerSettings.productName = SaveMigration.Product;
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes,

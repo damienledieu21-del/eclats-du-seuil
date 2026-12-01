@@ -234,6 +234,27 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// V2.76 (essai joué du 30 novembre 2026, saccades dehors) : rythme des saccades, d'après l'instant (secondes) de chacune : intervalle
+        /// le plus court, médian et le plus long entre deux saccades consécutives. Un intervalle presque constant trahit une cause périodique.
+        /// Null avec moins de deux saccades ; les instants doivent être finis et croissants.
+        /// </summary>
+        public static string? HitchRhythm(IReadOnlyList<double> times)
+        {
+            if (times == null) throw new ArgumentNullException(nameof(times));
+            if (times.Count < 2) return null;
+            var gaps = new List<double>();
+            for (int k = 1; k < times.Count; k++)
+            {
+                double gap = times[k] - times[k - 1];
+                if (double.IsNaN(gap) || double.IsInfinity(gap) || gap < 0) throw new ArgumentException("instants non croissants ou non finis", nameof(times));
+                gaps.Add(gap);
+            }
+            gaps.Sort();
+            string F(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
+            return "   rythme des saccades : intervalle " + F(gaps[0]) + " s au plus court, " + F(gaps[gaps.Count / 2]) + " s médian, " + F(gaps[gaps.Count - 1]) + " s au plus long";
+        }
+
+        /// <summary>
         /// Sous-lot V2.66 (à-coups dehors : une dizaine d'images de plus de 100 ms par mesure) : ligne de diagnostic sous une mesure, pour
         /// savoir si les saccades viennent du ramassage de la mémoire C# (GC) ; null s'il n'y a ni saccade ni ramassage.
         /// </summary>
