@@ -99,3 +99,10 @@ Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galerie
 1. Combat et début de partie : 6, 15, 8, 7, 3.
 2. Fusionner les PR #283 à #295 (17 à 23 en partie), puis refaire un essai.
 3. Textures et sol : 11, 12, 13, 9, 10.
+
+## Suivi des corrections (1er décembre 2026, nuit)
+
+- Fusionné avec #297 : loup visible (6, en partie), arbre des éclats dans le cadre (17), boussole et cadre « 0 » (23).
+- #299 (regroupement) : textes (18 à 20 en partie), carte (21), bouclier (8), F près d'Odile (7).
+- V2.86 (« fais tout en les regroupant ») : 3 (aide et quête suivie cachées sous la bulle du réveil), 4 (texte MakeHuman retiré), 16 (« Quitter l'aventure » ramène au titre), 19 (libellés de l'équipement), 20 (message de l'atelier), 21 (noms de la carte), 13 (disques translucides), 11 (herbe et plantes hors de la place pavée), 24 (choix de l'aide gardé).
+- Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), 5 (aperçu du créateur), 9, 10, 12, 14, 15, 22, 28, 29.

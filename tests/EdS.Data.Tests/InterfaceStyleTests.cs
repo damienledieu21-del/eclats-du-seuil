@@ -172,7 +172,7 @@ public class InterfaceStyleTests
         Assert.Contains("!_menuOpen && !LobbyShown && _talents == null && _combat != null", game, StringComparison.Ordinal);
         Assert.Contains("&& !TalentsOpen;", game, StringComparison.Ordinal);
         Assert.Contains("_hud.Player(player, deltaTime);", game, StringComparison.Ordinal);
-        Assert.Contains("bool helpShown = _help && open;", game, StringComparison.Ordinal);   // V2.59 : texte construit seulement si affiché
+        Assert.Contains("bool helpShown = _help && open && ", game, StringComparison.Ordinal);   // V2.59 : texte construit seulement si affiché (V2.86 : ni sous le créateur ni sous la bulle du réveil)
         Assert.Contains("_hud.Help(helpShown, a.PlaceName,", game, StringComparison.Ordinal);
         Assert.DoesNotContain("Hud.Player(", game, StringComparison.Ordinal);
         Assert.DoesNotContain("DrawMini", game, StringComparison.Ordinal);

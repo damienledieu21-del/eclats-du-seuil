@@ -24,7 +24,7 @@ namespace EdS.Game
             ("bracers", 60f, 408f, true), ("hands", 60f, 470f, true),
             ("belt", 576f, 160f, false), ("legs", 576f, 222f, false), ("feet", 576f, 284f, false), ("neck", 576f, 346f, false),
             ("ring_1", 576f, 408f, false), ("ring_2", 576f, 470f, false),
-            ("weapon", 250f, 190f, false), ("shield", 384f, 190f, true), ("relic_1", 250f, 380f, false), ("relic_2", 384f, 380f, true),
+            ("weapon", 254f, 190f, false), ("shield", 380f, 190f, true), ("relic_1", 254f, 380f, false), ("relic_2", 380f, 380f, true),
             ("shard", 317f, 285f, true), ("tool", 317f, 470f, true),
         };
 
