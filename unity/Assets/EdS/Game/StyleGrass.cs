@@ -54,6 +54,16 @@ namespace EdS.Game
         private static readonly List<Cell>[] CachedCells = new List<Cell>[2];
         private static int _nextCached;
 
+        /// <summary>Relecture indépendante de la PR #304 : oublie les paquets gardés (appelé par GroundCache.Clear).</summary>
+        public static void ClearCache()
+        {
+            for (int i = 0; i < CachedKeys.Length; i++)
+            {
+                CachedKeys[i] = null;
+                CachedCells[i] = null;
+            }
+        }
+
         public static StyleGrass Create(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed, string cacheKey = null)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;

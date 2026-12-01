@@ -449,22 +449,37 @@ namespace EdS.Game
         /// </summary>
         private void ObstacleCameraBox(SpaceObstacle obstacle, int firstChild)
         {
-            if (obstacle.Low || StyleRules.FenceFor(obstacle.Id) == StyleFence.Hedge) return;
-            StyleBuilding kind = TownRules.BuildingFor(obstacle.Id);
+            string id = obstacle.Id;
+            if (obstacle.Low || _envers || StyleRules.FenceFor(id) == StyleFence.Hedge || id.StartsWith(AdventureSession.WaySignPrefix)) return;
+            // Relecture indépendante de la PR #304 : une porte qui s'ouvre en jeu (barrière du moulin, GateSwing) n'a pas de boîte (elle
+            // resterait fermée pour la caméra) ; l'Envers (formes flottantes) et les panneaux non plus.
+            foreach ((string gate, GateSwing _) in _gates)
+                if (gate == id) return;
+            StyleBuilding kind = TownRules.BuildingFor(id);
             if (kind == StyleBuilding.Woods || !Blocks(kind)) return;
             float top = 0f;
             bool seen = false;
+            // Seuls les modèles pleins comptent (pas les particules ni les lueurs, aux bornes larges).
             for (int i = firstChild; i < _root.transform.childCount; i++)
-                if (StyleLook.VisibleBounds(_root.transform.GetChild(i).gameObject, out Bounds b))
+                foreach (MeshRenderer r in _root.transform.GetChild(i).GetComponentsInChildren<MeshRenderer>())
                 {
-                    top = seen ? Mathf.Max(top, b.max.y) : b.max.y;
+                    if (!r.enabled) continue;
+                    top = seen ? Mathf.Max(top, r.bounds.max.y) : r.bounds.max.y;
                     seen = true;
                 }
             if (!seen) return;
             var points = new List<(double X, double Z)>(obstacle.Points.Count);
-            foreach (GroundVector p in obstacle.Points) points.Add((Raw(p.X.Raw), Raw(p.Z.Raw)));
-            CameraBox? box = CameraRules.FootprintBox(points, top);
-            if (box.HasValue) _cameraBoxes.Add(box.Value);
+            double cx = 0, cz = 0;
+            foreach (GroundVector p in obstacle.Points)
+            {
+                points.Add((Raw(p.X.Raw), Raw(p.Z.Raw)));
+                cx += Raw(p.X.Raw);
+                cz += Raw(p.Z.Raw);
+            }
+            // Un obstacle posé sur son sol (drapé) est mesuré depuis ce sol, pas depuis zéro : un petit rocher sur une colline n'est pas haut.
+            float ground = _draped && points.Count > 0 ? StyleWorld.StandHeight((float)(cx / points.Count), (float)(cz / points.Count)) : 0f;
+            CameraBox? box = CameraRules.FootprintBox(points, top - ground);
+            if (box.HasValue) _cameraBoxes.Add(new CameraBox(box.Value.MinX, ground, box.Value.MinZ, box.Value.MaxX, top, box.Value.MaxZ));
         }
 
         private void ObstacleShape(SpaceObstacle obstacle)

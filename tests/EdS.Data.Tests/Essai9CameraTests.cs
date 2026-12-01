@@ -80,10 +80,10 @@ public class Essai9CameraTests
         // Plus de rotation qui suit la marche ni de sauts d'un huitième de tour.
         Assert.DoesNotContain("LerpAngle(_yaw, playerYaw", rig, StringComparison.Ordinal);
         Assert.DoesNotContain("_yaw -= 45f", rig, StringComparison.Ordinal);
-        Assert.Contains("if (Input.GetKey(Keys.TurnLeft)) _yaw -= turn;", rig, StringComparison.Ordinal);
+        Assert.Contains("if (!_portrait && Input.GetKey(Keys.TurnLeft)) _yaw -= turn;", rig, StringComparison.Ordinal);   // V2.90 : sauf pendant le portrait du créateur
         // Souris sans clic par défaut (choix du 26 octobre gardé), clic gauche maintenu au choix, hors de l'interface.
         Assert.Contains("ClickLook = PlayerPrefs.GetInt(ClickKey, 0) == 1;", rig, StringComparison.Ordinal);
-        Assert.Contains("bool look = freeLook || _dragging || PointerInput.MouseLook(Input.touchCount, Input.GetMouseButton(2));", rig, StringComparison.Ordinal);
+        Assert.Contains("bool look = !_portrait && (freeLook || _dragging || PointerInput.MouseLook(Input.touchCount, Input.GetMouseButton(2)));", rig, StringComparison.Ordinal);
         Assert.Contains("_dragging = Input.touchCount == 0 && !Blocked && !OverInterface();", rig, StringComparison.Ordinal);
         // Relecture : en « clic maintenu », le curseur reste visible (pas de regard libre) et n'est caché que pendant la rotation ; un clic
         // dans un écran, un menu ou sur les commandes tactiles ne commence pas de rotation.

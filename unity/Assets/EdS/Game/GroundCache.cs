@@ -27,6 +27,18 @@ namespace EdS.Game
             return false;
         }
 
+        /// <summary>Relecture indépendante de la PR #304 : oublie les sols gardés (fin de l'aventure, changement de qualité).</summary>
+        public static void Clear()
+        {
+            for (int i = 0; i < Kept; i++)
+            {
+                Keys[i] = null;
+                Heights[i] = null;
+                Maps[i] = null;
+            }
+            StyleGrass.ClearCache();
+        }
+
         public static void Keep(string key, float[,] heights, float[,,] maps)
         {
             if (key == null || heights == null || maps == null) return;

@@ -31,6 +31,8 @@ public sealed class V290EssaiJoueTests
         Assert.Null(CameraRules.FootprintBox(Square(0, 0, 4, 4), double.NaN));
         Assert.Null(CameraRules.FootprintBox(new[] { (0.0, 0.0), (double.NaN, 1.0), (1.0, 1.0) }, 4));
         Assert.Null(CameraRules.FootprintBox(null!, 4));
+        Assert.Null(CameraRules.FootprintBox(Square(0, 0, 0.3, 0.3), 3));   // poteau : la caméra passe à côté
+        Assert.NotNull(CameraRules.FootprintBox(Square(0, 0, 0.9, 0.9), 3));
     }
 
     [Fact]
@@ -45,5 +47,11 @@ public sealed class V290EssaiJoueTests
         Assert.Contains("_camera.Portrait(false, _playerYaw);", game, StringComparison.Ordinal);
         Assert.Contains("Changes++;", creator, StringComparison.Ordinal);
         Assert.Contains("private float Wanted => _portrait ? PortraitDistance", rig, StringComparison.Ordinal);
+        // Relecture indépendante de la PR #304 : la pose du créateur ne change ni ne sauve les réglages ; portes battantes, Envers et
+        // panneaux sans boîte ; caches vidés en quittant l'aventure.
+        Assert.Contains("PlayerPrefs.SetFloat(PitchKey, _portrait ? _savedPitch : _pitch);", rig, StringComparison.Ordinal);
+        Assert.Contains("float scroll = _portrait ? 0f : Input.mouseScrollDelta.y;", rig, StringComparison.Ordinal);
+        Assert.Contains("foreach ((string gate, GateSwing _) in _gates)", space, StringComparison.Ordinal);
+        Assert.Contains("GroundCache.Clear();", game, StringComparison.Ordinal);
     }
 }

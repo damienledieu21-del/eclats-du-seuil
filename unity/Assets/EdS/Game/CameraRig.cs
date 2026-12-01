@@ -198,7 +198,7 @@ namespace EdS.Game
         private void Save()
         {
             PlayerPrefs.SetFloat(DistanceKey, _distance);
-            PlayerPrefs.SetFloat(PitchKey, _pitch);
+            PlayerPrefs.SetFloat(PitchKey, _portrait ? _savedPitch : _pitch);   // V2.90 : jamais l'angle du portrait
             PlayerPrefs.SetInt(ClickKey, ClickLook ? 1 : 0);
             PlayerPrefs.SetInt(InvertKey, InvertY ? 1 : 0);
             PlayerPrefs.SetFloat(SensitivityKey, Sensitivity);
@@ -213,6 +213,7 @@ namespace EdS.Game
         /// </summary>
         public void Nudge(float yawDegrees, float settingDelta, float pitchDegrees = 0f)
         {
+            if (_portrait) return;   // V2.90 (relecture indépendante de la PR #304) : la pose du créateur ne change pas les réglages
             if (yawDegrees != 0f) _yaw = (float)CameraRules.Wrap(_yaw + yawDegrees);
             // Relecture : le doigt qui glisse vers le haut ou le bas incline aussi la vue (vue haute ou derrière le personnage).
             if (pitchDegrees != 0f)
@@ -239,18 +240,18 @@ namespace EdS.Game
         /// </summary>
         public void Follow(Vector3 player, float playerYaw, bool playerMoving, float deltaTime, bool freeLook = false)
         {
-            float scroll = Input.mouseScrollDelta.y;
+            float scroll = _portrait ? 0f : Input.mouseScrollDelta.y;   // V2.90 : la molette ne touche pas la distance pendant le portrait
             if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, _indoors));
             // Par position : A / E en AZERTY, Q / E en QWERTY (voir Keys) ; tenues, elles tournent en douceur.
             float turn = (float)CameraRules.TurnSpeed * deltaTime;
-            if (Input.GetKey(Keys.TurnLeft)) _yaw -= turn;
-            if (Input.GetKey(Keys.TurnRight)) _yaw += turn;
+            if (!_portrait && Input.GetKey(Keys.TurnLeft)) _yaw -= turn;
+            if (!_portrait && Input.GetKey(Keys.TurnRight)) _yaw += turn;
             // Clic gauche maintenu (réglage) : seulement s'il commence hors de l'interface (boutons, carte, écrans).
             if (!ClickLook || freeLook) _dragging = false;
             else if (Input.GetMouseButtonDown(0)) _dragging = Input.touchCount == 0 && !Blocked && !OverInterface();
             else if (!Input.GetMouseButton(0)) _dragging = false;
             // Même cause que la garde (essai du 12.9) : un bouton du milieu simulé par des doigts ne tourne pas la caméra.
-            bool look = freeLook || _dragging || PointerInput.MouseLook(Input.touchCount, Input.GetMouseButton(2));
+            bool look = !_portrait && (freeLook || _dragging || PointerInput.MouseLook(Input.touchCount, Input.GetMouseButton(2)));
             if (look)
             {
                 _yaw += Input.GetAxis("Mouse X") * 3f * Sensitivity;

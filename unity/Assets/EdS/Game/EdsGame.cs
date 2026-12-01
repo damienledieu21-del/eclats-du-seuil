@@ -404,11 +404,12 @@ namespace EdS.Game
             _paused = true;
             _creator.Show(_adventure.HeroLook, catalog != null ? catalog.MadeModels : null, ApplyLook);
             _previewed = 0;
+            _lastChoice = 0;
             _camera.Portrait(true, _playerYaw);   // V2.90 : la caméra devant le héros pendant le créateur
         }
 
         /// <summary>V2.90 : choix du créateur déjà montrés sur le héros, et temps depuis le dernier choix (aperçu après une courte pause).</summary>
-        private int _previewed;
+        private int _previewed, _lastChoice;
         private float _sinceChoice;
 
         /// <summary>
@@ -424,6 +425,12 @@ namespace EdS.Game
                 {
                     _sinceChoice = 0f;
                     return;
+                }
+                // Relecture indépendante de la PR #304 : 0,3 s après le dernier clic (chaque nouveau choix relance l'attente).
+                if (_creator.Changes != _lastChoice)
+                {
+                    _lastChoice = _creator.Changes;
+                    _sinceChoice = 0f;
                 }
                 _sinceChoice += Time.unscaledDeltaTime;
                 if (_sinceChoice < 0.3f) return;
@@ -674,6 +681,7 @@ namespace EdS.Game
         /// <summary>Quitte l'aventure (sauvegardée) : l'entraînement ou le réseau prend la place.</summary>
         private void LeaveAdventure()
         {
+            GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
             if (_adventure == null) return;
             _homeCarry = null;   // V2.53.3 (relecture de la PR #231) : aucune pose ne survit à l'aventure
             _touch.HomeCarrying = false;

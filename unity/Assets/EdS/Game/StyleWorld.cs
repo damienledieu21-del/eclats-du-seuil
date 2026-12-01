@@ -603,7 +603,7 @@ namespace EdS.Game
             // V2.90 (essai du 1er décembre 2026 : chaque entrée dans les Vallons prenait 38 à 50 s ici, sur un seul cœur) : les grilles d'un sol
             // déjà calculé pour la même carte sont reprises (GroundCache) ; sinon elles sont calculées en parallèle, une rangée par tâche
             // (le relief, les taches et les routes ne sont que lus).
-            string key = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{data.alphamapResolution}/{phone}");
+            string key = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{data.alphamapResolution}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}");
             bool cached = GroundCache.TryGet(key, out float[,] heights, out float[,,] maps);
             if (!cached)
             {

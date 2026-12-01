@@ -119,8 +119,15 @@ namespace EdS.Runtime
         /// </summary>
         public const double MinBlockHeight = 1.5;
 
-        /// <summary>V2.90 : part de sa boîte qu'un obstacle doit remplir pour en recevoir une (un long mur en biais n'en reçoit pas).</summary>
+        /// <summary>
+        /// V2.90 : part de sa boîte qu'un obstacle doit remplir pour en recevoir une (un long mur en biais n'en reçoit pas). Limite connue
+        /// (relecture indépendante de la PR #304) : un bloc compact tourné de 30° ou plus remplit moins que cela (0,54 à 30°, 0,5 à 45°) et
+        /// n'arrête pas la caméra.
+        /// </summary>
         public const double MinBoxFill = 0.55;
+
+        /// <summary>V2.90 (relecture indépendante de la PR #304) : côté (m) au-dessous duquel un obstacle n'arrête pas la caméra (poteau, piquet).</summary>
+        public const double MinBlockSide = 0.8;
 
         /// <summary>
         /// V2.90 : la boîte qui arrête la caméra pour un obstacle du décor de contour <paramref name="points"/> (au sol) et de sommet
@@ -143,7 +150,7 @@ namespace EdS.Runtime
                 maxZ = Math.Max(maxZ, z);
             }
             double box = (maxX - minX) * (maxZ - minZ);
-            if (box <= 1e-6 || Math.Abs(twice) / 2 < MinBoxFill * box) return null;
+            if (box <= 1e-6 || Math.Abs(twice) / 2 < MinBoxFill * box || Math.Max(maxX - minX, maxZ - minZ) < MinBlockSide) return null;
             return new CameraBox(minX, 0, minZ, maxX, top, maxZ);
         }
 
