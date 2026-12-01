@@ -271,7 +271,7 @@ namespace EdS.Game
             caption.Value = "Sceau du Bastion";
             BuildSlots(page);   // sous-lot V1.2 : les 18 places (AdventureBook.Equipment.cs)
 
-            Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 532f, 300f, 20f, 0f, 0.5f, 14f, true).Value = "Statut";
+            Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 546f, 300f, 20f, 0f, 0.5f, 14f, true).Value = "Statut";   // V2.86 : sous le nom de la place « Mains »
             for (int i = 0; i < 6; i++)
             {
                 float x = 60f + (i % 3) * 210f, y = 572f + (i / 3) * 40f;
@@ -698,9 +698,12 @@ namespace EdS.Game
                 UiText name = Text(card, UiFace.Title, 21f, Color.white, TextAnchor.MiddleLeft, 98f, 30f, 560f, 26f, 0f, 0.5f, 2f);
                 name.Gold();
                 UiText kind = Text(card, UiFace.Bold, 13f, UiKit.Muted, TextAnchor.MiddleLeft, 98f, 56f, 560f, 18f, 0f, 0.5f, 10f, true);
-                UiText recipe = Text(card, UiFace.Body, 17f, UiKit.Ink, TextAnchor.UpperLeft, 98f, 70f, 380f, 46f, 0f, 0f);
+                UiText recipe = Text(card, UiFace.Body, 17f, UiKit.Ink, TextAnchor.UpperLeft, 98f, 68f, 380f, 44f, 0f, 0f);
                 recipe.Wrap();
-                UiText state = Text(card, UiFace.Body, 15f, UiKit.Teal, TextAnchor.MiddleLeft, 98f, 126f, 380f, 20f, 0f, 0.5f);
+                // V2.86 (essai du 1er décembre 2026 : « Pas ici : approche-toi de l'atelier… » sortait de la carte et passait sous « Fabriquer ») :
+                // l'état tient sur deux lignes, à gauche du bouton.
+                UiText state = Text(card, UiFace.Body, 13f, UiKit.Teal, TextAnchor.UpperLeft, 98f, 112f, 380f, 34f, 0f, 0f);
+                state.Wrap();
                 UiButton craft = UiKit.Button(card, "Fabriquer", "bouton", "", UiFace.Bold, 16f, new Color(0.1f, 0.05f, 0.02f), () => Craft(index));
                 UiKit.Place(craft.Rect, new Vector2(660f, 132f), new Vector2(170f, 42f), new Vector2(1f, 1f));
                 _recipes.Add((card, icon, name, kind, recipe, state, craft));
@@ -880,7 +883,7 @@ namespace EdS.Game
                 MapName(p, m.Name, 15f, UiKit.Ink, 18f, hovered ? 10.0 : m.Kind == MapMarkerKind.Npc ? 1.0 : 1.5, m.Kind + ":" + m.Name + "@" + m.X + "," + m.Z,
                     m.X, m.Z);
             }
-            _mapLayout.Solve(-12.0, 1);
+            _mapLayout.Solve(-14.0, 2);   // V2.86 : deux crans de décalage avant de cacher un nom
             for (int i = 0; i < _mapNames.Count; i++)
                 if (_mapLayout.Shown(i))
                 {
@@ -922,7 +925,9 @@ namespace EdS.Game
             double worldZ = double.NaN)
         {
             _mapNames.Add((p, text, size, color, dy));
-            _mapLayout.Add(key, text, p.x, p.y + dy, LabelLayout.TextWidth(text, size), size + 4f, priority, worldX, worldZ);
+            // V2.86 (essai du 1er décembre 2026 : « Moulin à foulon » sur « Cabane du pêcheur », « Bourg d'Aube » sur « Église du Bourg ») : la
+            // police grasse et son contour sont plus larges que l'estimation ; chaque nom garde une marge autour de lui.
+            _mapLayout.Add(key, text, p.x, p.y + dy, LabelLayout.TextWidth(text, size) * 1.12 + 14.0, size + 10f, priority, worldX, worldZ);
         }
 
         private void Name(Vector2 p, string text, float size, Color color, float dy)

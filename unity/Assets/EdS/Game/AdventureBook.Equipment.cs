@@ -24,11 +24,17 @@ namespace EdS.Game
             ("bracers", 60f, 408f, true), ("hands", 60f, 470f, true),
             ("belt", 576f, 160f, false), ("legs", 576f, 222f, false), ("feet", 576f, 284f, false), ("neck", 576f, 346f, false),
             ("ring_1", 576f, 408f, false), ("ring_2", 576f, 470f, false),
-            ("weapon", 222f, 190f, false), ("shield", 412f, 190f, true), ("relic_1", 222f, 380f, false), ("relic_2", 412f, 380f, true),
+            ("weapon", 250f, 190f, false), ("shield", 384f, 190f, true), ("relic_1", 250f, 380f, false), ("relic_2", 384f, 380f, true),
             ("shard", 317f, 285f, true), ("tool", 317f, 470f, true),
         };
 
         private const float SlotSize = 54f;
+
+        /// <summary>V2.86 : largeur des libellés d'une place (aucun ne déborde sur la place voisine).</summary>
+        private const float SideLabel = 105f;
+
+        /// <summary>V2.86 : places du milieu (libellés sous la case).</summary>
+        private static readonly HashSet<string> InnerSlots = new HashSet<string> { "weapon", "shield", "relic_1", "relic_2" };
 
         private static readonly InventoryFilter[] Filters =
             { InventoryFilter.All, InventoryFilter.Equipment, InventoryFilter.Wearable, InventoryFilter.Consumables, InventoryFilter.Materials };
@@ -65,10 +71,24 @@ namespace EdS.Game
             foreach ((string slot, float x, float y, bool right) in SlotPlaces)
             {
                 Cell cell = MakeCell(page, x, y, SlotSize, false);
-                cell.Label = UiText.Create(cell.Rect, "Place", UiFace.Bold, 12f, UiKit.Muted, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, 8f, true);
-                UiKit.Place(cell.Label.Rect, new Vector2(right ? SlotSize + 8f : -8f, SlotSize / 2f - 9f), new Vector2(120f, 16f), new Vector2(right ? 0f : 1f, 0.5f));
-                cell.Name = UiText.Create(cell.Rect, "Objet", UiFace.Bold, 14f, UiKit.Ink, right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
-                UiKit.Place(cell.Name.Rect, new Vector2(right ? SlotSize + 8f : -8f, SlotSize / 2f + 9f), new Vector2(150f, 18f), new Vector2(right ? 0f : 1f, 0.5f));
+                // V2.86 (essai du 1er décembre 2026 : Arme / Épaules, Bouclier / Jambes, Relique / Brassards se chevauchaient) : les quatre places
+                // du milieu ont leurs libellés sous la case, centrés ; les colonnes les gardent sur le côté, sur 105 px, le nom sur deux lignes.
+                bool inner = InnerSlots.Contains(slot);
+                cell.Label = UiText.Create(cell.Rect, "Place", UiFace.Bold, 12f, UiKit.Muted,
+                    inner ? TextAnchor.MiddleCenter : right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, 8f, true);
+                cell.Name = UiText.Create(cell.Rect, "Objet", UiFace.Bold, 13f, UiKit.Ink,
+                    inner ? TextAnchor.UpperCenter : right ? TextAnchor.UpperLeft : TextAnchor.UpperRight);
+                cell.Name.Wrap();
+                if (inner)
+                {
+                    UiKit.Place(cell.Label.Rect, new Vector2(SlotSize / 2f, SlotSize + 9f), new Vector2(SideLabel, 16f), new Vector2(0.5f, 0.5f));
+                    UiKit.Place(cell.Name.Rect, new Vector2(SlotSize / 2f, SlotSize + 17f), new Vector2(SideLabel, 32f), new Vector2(0.5f, 0f));
+                }
+                else
+                {
+                    UiKit.Place(cell.Label.Rect, new Vector2(right ? SlotSize + 8f : -8f, SlotSize / 2f - 12f), new Vector2(SideLabel, 16f), new Vector2(right ? 0f : 1f, 0.5f));
+                    UiKit.Place(cell.Name.Rect, new Vector2(right ? SlotSize + 8f : -8f, SlotSize / 2f - 3f), new Vector2(SideLabel, 32f), new Vector2(right ? 0f : 1f, 0f));
+                }
                 string s = slot;
                 UiPointer pointer = UiKit.Pointer(cell.Slab);
                 pointer.Left = () =>
