@@ -75,7 +75,10 @@ public sealed class V291PlantesTests
     public void Les_plantes_sont_posees_par_lots_apres_le_chargement()
     {
         string space = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "SpaceView.cs"));
-        Assert.Contains("PlantStep(camera);", space, StringComparison.Ordinal);
+        Assert.Contains("            PlantStep(camera);   // V2.91", space, StringComparison.Ordinal);
+        Assert.True(space.IndexOf("BourgStep(camera);", StringComparison.Ordinal) < space.IndexOf("PlantStep(camera);", StringComparison.Ordinal));
+        Assert.Contains("if (_bourgPending.Count > 0) return;   // un seul budget par image", space, StringComparison.Ordinal);
+        Assert.Contains("if (_envers && plant != null) DarkenUnder(plant);", space, StringComparison.Ordinal);
         Assert.Contains("_plantPending.Clear();   // V2.91 : plantes pas encore posées", space, StringComparison.Ordinal);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(space, "StyleSlot\\.Plant, "));   // une seule pose : PlantStep
     }

@@ -657,10 +657,6 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// Essai de style : quelques plantes basses semées sur le sol praticable, hors des obstacles (simple décor : elles n'arrêtent rien,
-        /// le moteur ne les connaît pas). Places tirées d'une suite fixe : les mêmes à chaque lancement.
-        /// </summary>
-        /// <summary>
         /// V2.91 (essai du 1er décembre 2026 : les plantes prenaient 2 s à chaque entrée dans les Vallons) : places des plantes retenues au
         /// chargement, posées ensuite par lots à chaque image, les plus proches de la caméra d'abord (<see cref="PlantStep"/>), comme le Bourg.
         /// </summary>
@@ -673,6 +669,7 @@ namespace EdS.Game
         private void PlantStep(Vector3 camera)
         {
             if (_plantPending.Count == 0) return;
+            if (_bourgPending.Count > 0) return;   // un seul budget par image : le Bourg d'abord, les plantes ensuite
             if (_plantOrder == null)
             {
                 var spots = new List<(double X, double Z)>(_plantPending.Count);
@@ -698,6 +695,10 @@ namespace EdS.Game
             _plantNext = 0;
         }
 
+        /// <summary>
+        /// Essai de style : quelques plantes basses semées sur le sol praticable, hors des obstacles (simple décor : elles n'arrêtent rien,
+        /// le moteur ne les connaît pas). Places tirées d'une suite fixe : les mêmes à chaque lancement ; posées ensuite par <see cref="PlantStep"/>.
+        /// </summary>
         private void Plants(CombatSpace space)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
