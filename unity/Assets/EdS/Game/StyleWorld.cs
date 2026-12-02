@@ -740,6 +740,9 @@ namespace EdS.Game
         /// Essai réaliste (demande de Damien du 26 octobre 2026 : « les bâtiments et la rivière sont à faire aussi ») : matériau d'une matière
         /// de bâtiment (texture de couleur et de relief du catalogue) et taille d'une répétition ; null sans texture (couleur simple gardée).
         /// </summary>
+        /// <summary>V2.94 : teinte des pavés du catalogue (rues et place du Bourg), un peu sombre pour ne pas briller au soleil.</summary>
+        internal static readonly Color CobbleTint = new Color(0.72f, 0.7f, 0.68f);
+
         public static Material Surface(StyleSurface kind, out float tile)
         {
             tile = 2.5f;
@@ -748,7 +751,9 @@ namespace EdS.Game
             if (look == null) return null;
             tile = look.Tile > 0.1f ? look.Tile : 2.5f;
             if (SurfaceMaterials.TryGetValue(kind, out Material cached) && cached != null) return cached;
-            Material material = ArenaView.MakeMaterial(Color.white);
+            // V2.94 (essai joué du 2 décembre 2026, défaut 26 : place du Bourg « en gravier gris clair », délavée au soleil) : les pavés un peu
+            // assombris ; les autres surfaces gardent leurs couleurs.
+            Material material = ArenaView.MakeMaterial(kind == StyleSurface.Cobble ? CobbleTint : Color.white);
             material.SetTexture("_BaseMap", look.Color);
             material.SetTexture("_MainTex", look.Color);
             if (look.Normal != null)
