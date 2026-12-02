@@ -340,6 +340,7 @@ namespace EdS.Game.Editor
             var text = new StringBuilder();
             Renderer[] renderers = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
             if (renderers == null) return;
+            text.Append(place).Append(" · ").AppendLine(SceneNote(renderers));
             foreach (Renderer r in renderers)
             {
                 if (r == null || !r.enabled || r.sharedMaterials == null) continue;
@@ -359,6 +360,32 @@ namespace EdS.Game.Editor
         }
 
         private static readonly HashSet<string> _materialsSeen = new HashSet<string>();
+
+        /// <summary>
+        /// V2.95 (place du Bourg blanche, pavés retouchés sans effet visible) : neige montrée (plaine, col et sa limite) et objets plats que
+        /// traverse le rayon du centre de l'écran (le sol près du héros), du plus proche au plus loin, avec leur matériau et leur hauteur.
+        /// </summary>
+        private static string SceneNote(Renderer[] renderers)
+        {
+            Vector4 pass = Shader.GetGlobalVector("_EdsSnowPass");
+            var s = new StringBuilder();
+            s.AppendFormat(CultureInfo.InvariantCulture, "neige : plaine {0:0.00}, col {1:0.00} au-dessus de {2:0} m", Shader.GetGlobalFloat("_EdsSnow"), pass.x, pass.y - pass.z);
+            Camera camera = Camera.main;
+            if (camera == null) return s.ToString();
+            Ray ray = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            var hits = new List<KeyValuePair<float, string>>();
+            foreach (Renderer r in renderers)
+            {
+                if (r == null || !r.enabled || r is SkinnedMeshRenderer) continue;
+                Bounds b = r.bounds;
+                if (b.size.y > 1.5f || Mathf.Max(b.size.x, b.size.z) < 3f || !b.IntersectRay(ray, out float distance)) continue;
+                hits.Add(new KeyValuePair<float, string>(distance, string.Format(CultureInfo.InvariantCulture, "{0} ({1}, dessus à {2:0.00} m)",
+                    ObjectPath(r.transform), r.sharedMaterial != null ? r.sharedMaterial.name : "?", b.max.y)));
+            }
+            s.Append(" · sol au centre de l'écran : ");
+            s.Append(hits.Count == 0 ? "rien" : string.Join(" ; ", hits.OrderBy(h => h.Key).Take(5).Select(h => h.Value)));
+            return s.ToString();
+        }
 
         /// <summary>
         /// V2.95 (bouclier flottant vu sur la capture de 22 h 38) : pour le bouclier porté sur l'avant-bras, l'écart entre le centre du
