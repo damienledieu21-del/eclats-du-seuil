@@ -547,7 +547,12 @@ namespace EdS.Game
             if (_sun != null)
             {
                 if (_outdoorSun <= 0f && _sun.intensity > 0f) _outdoorSun = _sun.intensity;
-                _sun.intensity = 0f;
+                // V2.94 (essai joué du 2 décembre 2026, défaut 24 : dessous presque noirs, image moyenne à 24 sur 255, même avec la lanterne) :
+                // une lumière de remplissage froide et faible, presque à la verticale, par la lumière principale (toujours rendue, quelles que
+                // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
+                _sun.intensity = (float)CaveLooks.FillIntensity;
+                _sun.color = new Color((float)CaveLooks.FillColor.R, (float)CaveLooks.FillColor.G, (float)CaveLooks.FillColor.B);
+                _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, 35f, 0f);
             }
             Camera camera = _camera != null ? _camera : Camera.main;
             if (camera != null)
