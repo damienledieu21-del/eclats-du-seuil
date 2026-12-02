@@ -101,7 +101,7 @@ public class V261EssaiAutoTests
         // une nouvelle partie ou un arrêt avant le départ quitte le mode Jeu ; un fichier ESSAI vide ou trop récent attend.
         Assert.Contains("if (change == PlayModeStateChange.ExitingPlayMode) SessionState.SetBool(PilotKey, false);", tool);
         Assert.Contains("if (File.Exists(backup)) SessionState.SetString(RestoreKey, backup);", tool);
-        Assert.Contains("if (done) SessionState.SetString(RestoreKey, \"\");", tool);
+        Assert.Contains("if (done && !SessionState.GetBool(PutBackKey, false)) SessionState.SetString(RestoreKey, \"\");", tool);   // V2.94 : « remettre » garde la remise
         Assert.Contains("File.Copy(from, save, true);", tool);
         Assert.Contains("((AdventureSession)adventure).IsNewGame", tool);
         Assert.Contains("if (info.Length == 0 || (DateTime.Now - info.LastWriteTime).TotalSeconds < 2) return;", tool);

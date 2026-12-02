@@ -174,8 +174,11 @@ namespace EdS.Game
             Lamps = Mathf.Max(Mathf.Max((float)light.Lamps, (float)weather.Lamps), (float)_feast.Lamps * (float)light.Night);   // F6 : lanternes de fête la nuit
             NightShare = (float)light.Night;
             // La brume du matin et la pluie rapprochent la brume du catalogue (jamais à moins de 9 m : on voit toujours autour de soi).
-            RenderSettings.fogStartDistance = fogStart * (float)weather.FogStart;
-            RenderSettings.fogEndDistance = Mathf.Max(9f, fogEnd * (float)weather.FogEnd * (float)_feast.FogEnd * Mathf.Lerp(1f, 0.3f, _scarFade));   // sous-lot V2.6 : brume froide plus proche
+            // Sous-lot V2.6 : brume froide plus proche près d'une cicatrice. V2.94 (défaut 23) : le début reste avant la fin (FogRules), sinon
+            // la brume linéaire inversée couvre tout l'écran (terres corrompues en gris-blanc).
+            (double start, double end) = FogRules.Range(fogStart, fogEnd, weather.FogStart, weather.FogEnd, _feast.FogEnd, _scarFade);
+            RenderSettings.fogStartDistance = (float)start;
+            RenderSettings.fogEndDistance = (float)end;
             if (_camera != null) _camera.farClipPlane = Mathf.Max(Mathf.Max(250f, catalog.FogEnd + 20f), ViewDistance > 0f ? ViewDistance + 20f : 0f);
             if (_sun != null)
             {
@@ -183,6 +186,7 @@ namespace EdS.Game
                 _sun.color = catalog.SunColor * Tint(light.SunTint);
                 _sun.intensity = catalog.SunIntensity * (float)light.SunLevel * Mathf.Lerp(1f, catalog.NightBrightness, (float)light.Night) * (float)weather.Sun;
                 _sun.transform.rotation = Quaternion.Euler((float)light.Height(catalog.SunHeight), catalog.SunTurn + (light.Moon ? 180f : 0f), 0f);
+                _outdoorSunSaved = false;   // revue Codex de la PR #310 : le dehors a repris sa lumière ; la prochaine entrée la regardera de nouveau
             }
             if (_colors != null)
             {
@@ -340,6 +344,7 @@ namespace EdS.Game
                 (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor,
                     RenderSettings.fog) = _outdoorAmbient;
                 if (_sun != null && _outdoorSun > 0f) _sun.intensity = _outdoorSun;
+                RestoreOutdoorSun();
                 if (camera != null)
                 {
                     camera.clearFlags = _outdoorClear;
@@ -371,6 +376,7 @@ namespace EdS.Game
                     (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor,
                         RenderSettings.fog) = _outdoorAmbient;
                     if (_sun != null && _outdoorSun > 0f) _sun.intensity = _outdoorSun;
+                    RestoreOutdoorSun();
                     Camera outdoor = _camera != null ? _camera : Camera.main;
                     if (outdoor != null)
                     {
@@ -489,6 +495,22 @@ namespace EdS.Game
         /// <summary>Force du soleil avant la première entrée dans une pièce (sans catalogue, pour la lui rendre en sortant).</summary>
         private static float _outdoorSun;
 
+        /// <summary>Revue Codex de la PR #310 : couleur et orientation du soleil du dehors, gardées à l'entrée d'un dessous (lumière de remplissage).</summary>
+        private static Color _outdoorSunColor = Color.white;
+        private static Quaternion _outdoorSunRotation = Quaternion.identity;
+        private static bool _outdoorSunSaved;
+
+        /// <summary>Revue Codex de la PR #310 : rend au soleil la couleur et l'orientation du dehors (sans catalogue, Refresh ne les remet pas).</summary>
+        private static void RestoreOutdoorSun()
+        {
+            if (_sun != null && _outdoorSunSaved)
+            {
+                _sun.color = _outdoorSunColor;
+                _sun.transform.rotation = _outdoorSunRotation;
+            }
+            _outdoorSunSaved = false;
+        }
+
         private static void IndoorLight(StyleCatalog catalog)
         {
             if (Cave)
@@ -544,7 +566,19 @@ namespace EdS.Game
             if (_sun != null)
             {
                 if (_outdoorSun <= 0f && _sun.intensity > 0f) _outdoorSun = _sun.intensity;
-                _sun.intensity = 0f;
+                // Revue Codex de la PR #310 : la couleur et l'orientation du dehors sont gardées pour être rendues en sortant (sans catalogue).
+                if (!_outdoorSunSaved)
+                {
+                    _outdoorSunColor = _sun.color;
+                    _outdoorSunRotation = _sun.transform.rotation;
+                    _outdoorSunSaved = true;
+                }
+                // V2.94 (essai joué du 2 décembre 2026, défaut 24 : dessous presque noirs, image moyenne à 24 sur 255, même avec la lanterne) :
+                // une lumière de remplissage froide et faible, presque à la verticale, par la lumière principale (toujours rendue, quelles que
+                // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
+                _sun.intensity = (float)CaveLooks.FillIntensity;
+                _sun.color = new Color((float)CaveLooks.FillColor.R, (float)CaveLooks.FillColor.G, (float)CaveLooks.FillColor.B);
+                _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, 35f, 0f);
             }
             Camera camera = _camera != null ? _camera : Camera.main;
             if (camera != null)
@@ -737,6 +771,9 @@ namespace EdS.Game
         /// Essai réaliste (demande de Damien du 26 octobre 2026 : « les bâtiments et la rivière sont à faire aussi ») : matériau d'une matière
         /// de bâtiment (texture de couleur et de relief du catalogue) et taille d'une répétition ; null sans texture (couleur simple gardée).
         /// </summary>
+        /// <summary>V2.94 : teinte des pavés du catalogue (rues et place du Bourg), un peu sombre pour ne pas briller au soleil.</summary>
+        internal static readonly Color CobbleTint = new Color(0.72f, 0.7f, 0.68f);
+
         public static Material Surface(StyleSurface kind, out float tile)
         {
             tile = 2.5f;
@@ -745,7 +782,9 @@ namespace EdS.Game
             if (look == null) return null;
             tile = look.Tile > 0.1f ? look.Tile : 2.5f;
             if (SurfaceMaterials.TryGetValue(kind, out Material cached) && cached != null) return cached;
-            Material material = ArenaView.MakeMaterial(Color.white);
+            // V2.94 (essai joué du 2 décembre 2026, défaut 26 : place du Bourg « en gravier gris clair », délavée au soleil) : les pavés un peu
+            // assombris ; les autres surfaces gardent leurs couleurs.
+            Material material = ArenaView.MakeMaterial(kind == StyleSurface.Cobble ? CobbleTint : Color.white);
             material.SetTexture("_BaseMap", look.Color);
             material.SetTexture("_MainTex", look.Color);
             if (look.Normal != null)
@@ -764,6 +803,10 @@ namespace EdS.Game
         /// soleil), avec le ciel du catalogue pour ses reflets. Sans lui, comme avant : couleur du catalogue, surface lisse, petites vagues
         /// (carte de relief faite par le code) qui glissent (<see cref="AnimateWater"/>). Null sans catalogue.
         /// </summary>
+        /// <summary>V2.94 : bleu-vert du fond de l'eau du sample quand le sien est presque noir, seuil de clarté, profondeur d'opacité (m).</summary>
+        internal static readonly Color DeepWater = new Color(0.1f, 0.24f, 0.3f, 0f);
+        internal const float DeepWaterMinLuma = 0.2f, DeepWaterOpaque = 8f;
+
         public static Material Water()
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
@@ -777,6 +820,15 @@ namespace EdS.Game
             {
                 _water = new Material(catalog.SampleWater);
                 _shaderWater = true;
+                // V2.94 (essai joué du 2 décembre 2026, défaut 22 : lac noir ; relevé de l'essai : couleur du fond 0,16 / 0,16 / 0,13, opaque
+                // dès 4 m) : un fond d'eau trop sombre est remplacé par un bleu-vert profond, et l'eau reste transparente plus loin. Une couleur
+                // de fond déjà claire, réglée dans le matériau, est gardée.
+                if (_water.HasProperty("_DepthColor"))
+                {
+                    Color deep = _water.GetColor("_DepthColor");
+                    if (deep.r * 0.3f + deep.g * 0.59f + deep.b * 0.11f < DeepWaterMinLuma) _water.SetColor("_DepthColor", DeepWater);
+                }
+                if (_water.HasProperty("_OpaqueDepth")) _water.SetFloat("_OpaqueDepth", Mathf.Max(_water.GetFloat("_OpaqueDepth"), DeepWaterOpaque));
                 return _water;
             }
             if (catalog.Water != null && catalog.Water.shader != null && catalog.Water.shader.isSupported)

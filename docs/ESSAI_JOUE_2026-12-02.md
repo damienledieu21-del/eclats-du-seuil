@@ -108,3 +108,31 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur. « Piste » : cause prob
 1. Début de partie (défaut 7) : faut-il éloigner ou affaiblir les loups, les sangliers et l'archer niveau 6 autour du village, ou garder ce danger dès le niveau 1 ?
 2. Envers, forêt (défaut 28) : les grands éclats sombres sont-ils voulus ?
 3. Sauvegarde : garder la nouvelle partie de l'essai ou remettre la partie d'avant (`vallons.json.ancienne`) ?
+
+## Réponses de Damien (2 décembre 2026)
+
+- Défaut 7 : on garde le danger autour du village dès le niveau 1 (« faut juste pas y aller ») : **décision de Damien**, rien n'est changé.
+- Défaut 28 : les éclats sombres de la forêt de l'Envers sont **un modèle cassé** (à corriger).
+- Sauvegarde : on garde la nouvelle partie de l'essai.
+- « Corrige les 35 défauts » (20 h 03) : V2.94 (graphismes), puis V2.95 (le reste).
+
+## V2.94 : graphismes
+
+Outil d'abord : l'essai automatique relève, après chaque mesure, les matériaux de la scène (`materiaux.txt` : chemin de l'objet, matériau,
+shader, textures, couleur, maillage sans UV ; réglages des matériaux d'eau) et peut remettre la partie du joueur à la fin (mot
+`remettre` dans le fichier `ESSAI`). Le premier relevé (essai de 20 h 15) a donné la cause des modèles blancs ; le second (20 h 46,
+code de la V2.94) la vérifie.
+
+| # | Correction | Vérifié |
+|---|---|---|
+| 18 | Les modèles Sketchfab convertis de GLB en FBX gardaient leurs images intégrées nommées « Image_0 » **sans extension** : Unity ne les lisait pas, les matériaux sortaient sans texture (relevé : « AUCUNE TEXTURE » pour l'épée, l'épouvantail, la vache, le cheval, l'âne, le coq, le four à pain…). `FbxEmbeddedMedia` lit ces images ; l'outil de l'éditeur `EdsEmbeddedTextures` les écrit à côté du modèle (`<modèle>_textures`, 1024 px au plus), crée un matériau URP par matériau du FBX (couleur, relief, découpe de la transparence) et redirige l'import. Fait seul au chargement de l'éditeur ; menu « Éclats du Seuil → Textures intégrées des modèles (Sketchfab) » pour tout refaire. | Sur le PC de Damien : 79 modèles réparés, 377 images ; relevé de 20 h 46 : vache, cheval, épouvantail, épée et four texturés. |
+| 17 | Le héros fait au créateur (corps Quaternius) portait le bouclier de repli (des cubes) posé sur le corps, à côté du bras. Il porte maintenant le maillage et les matériaux du vrai bouclier du paladin, sur l'avant-bras gauche (même place, même côté, même orientation par rapport à l'avant-bras), et le suit. | Relevé : « Bouclier (V2.94) < lowerarm_l », texture du paladin. Orientation à juger à l'œil. |
+| 23 | Brume linéaire inversée près d'une cicatrice du Seuil : fin ramenée à 30 % (270 m) sous le début reculé à 35 % de la distance de vue (315 m) : tout l'écran gris-blanc. `FogRules` garde le début avant la fin. | Capture 25 de 20 h 46 : terres corrompues visibles (héros, pierres, herbe). |
+| 20 | Les routes de la région étaient des rubans d'une couleur unie, sans coordonnées de texture. Elles prennent la terre battue des chemins du catalogue, répétée tous les 4 m. | Code ; à voir sur une capture de route de la région. |
+| 24 | Dessous presque noirs (image moyenne 24 sur 255). Lanterne du personnage plus forte (2,4 → 8), puis, la lanterne ne suffisant pas sur cette machine (image toujours à 26), une lumière de remplissage froide et faible par la lumière principale (rendue partout). | Lanterne : sans effet visible à 20 h 46 ; remplissage : à vérifier au prochain essai. |
+| 25 | Le toit de planches des ateliers couverts (forge de Maëlle) est retiré tant que le joueur est dessous. | Code. |
+| 26 | Les pavés du catalogue (rues pavées) un peu assombris (0,72 / 0,70 / 0,68) : place du Bourg moins délavée. | Code. |
+| 22 | Lac noir : le relevé de l'essai donne la couleur du fond de l'eau du sample à 0,16 / 0,16 / 0,13, opaque dès 4 m : un lac profond prenait cette couleur presque noire. Un fond presque noir est remplacé par un bleu-vert profond (0,10 / 0,24 / 0,30), opaque à 8 m seulement ; une couleur déjà claire, réglée dans le matériau, est gardée. | À vérifier (capture 32). |
+| 28 | Dans l'Envers, les arbres simplifiés de la région (pyramides des feuillus, assombries) couvraient l'aire de jeu : ils ne sont plus posés dans l'Envers. | À vérifier (capture 40). |
+
+Restent ouverts dans la V2.94 : 21 (pont sans eau : le pont du village a son eau dans le code ; non reproduit par l'essai automatique, à revoir sur une capture) et 27 (portes fermées sans bâtiment : le décor d'un lieu « en ruine » ne montre rien, choix du sous-lot V2.43.3 ; question pour Damien : montrer des ruines devant ces portes ?).

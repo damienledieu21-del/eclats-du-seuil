@@ -87,6 +87,7 @@ namespace EdS.Game
         /// </summary>
         public void Workshops(IReadOnlyList<WorldMarker> workshops)
         {
+            _roofs.Clear();   // relecture indépendante de la V2.94 : les toits d'un appel précédent ne s'accumulent pas
             if (workshops == null) return;
             Material wood = Made(new Color(0.36f, 0.24f, 0.14f));
             Material roof = Made(new Color(0.33f, 0.26f, 0.2f));
@@ -108,6 +109,7 @@ namespace EdS.Game
                 float slope = Mathf.Atan2(high - low, depth) * Mathf.Rad2Deg;
                 GameObject cover = Child(holder, "toit de planches", new Vector3(0f, (low + high) / 2f + 0.12f, 0f), new Vector3(width + 0.8f, 0.08f, depth + 0.9f), roof);
                 cover.transform.localRotation = Quaternion.Euler(-slope, 0f, 0f);
+                _roofs.Add((cover, holder.transform.position, (width + 0.8f) / 2f + RoofMargin, (depth + 0.9f) / 2f + RoofMargin));   // V2.94
             }
         }
 
@@ -233,9 +235,25 @@ namespace EdS.Game
         /// À chaque image : étals montrés selon la phase de la place (structure à l'installation et au démontage, tout pendant le marché,
         /// rien sinon) ; fumée des cheminées dont le four chauffe.
         /// </summary>
+        /// <summary>
+        /// V2.94 (essai joué du 2 décembre 2026, défaut 25 : « le toit de l'abri de la forge cache les personnages ») : toits des ateliers
+        /// couverts, retirés tant que le joueur est dessous (à <see cref="RoofMargin"/> m près) : on voit le héros et le forgeron.
+        /// </summary>
+        private readonly List<(GameObject Roof, Vector3 Center, float HalfX, float HalfZ)> _roofs = new List<(GameObject, Vector3, float, float)>();
+
+        /// <summary>V2.94 : marge (m) autour du toit d'un atelier dans laquelle il est retiré.</summary>
+        private const float RoofMargin = 0.8f;
+
         public void Sync(AdventureSession adventure, float deltaTime)
         {
             if (adventure == null) return;
+            if (_roofs.Count > 0 && adventure.TryPlayerPosition(out double px, out double pz))
+                foreach ((GameObject roof, Vector3 center, float halfX, float halfZ) in _roofs)
+                {
+                    if (roof == null) continue;
+                    bool under = Mathf.Abs((float)px - center.x) <= halfX && Mathf.Abs((float)pz - center.z) <= halfZ;
+                    if (roof.activeSelf == under) roof.SetActive(!under);
+                }
             MarketPhase phase = adventure.MarketPhaseNow;
             if (phase != _shown)
             {
@@ -333,6 +351,7 @@ namespace EdS.Game
 
         public void Destroy()
         {
+            _roofs.Clear();
             Object.Destroy(_root);
             foreach (Material m in _owned)
                 if (m != null) Object.Destroy(m);

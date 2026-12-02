@@ -433,7 +433,7 @@ public class V246GrotteTests
         Assert.True(Luma(CaveLooks.Fog) < Luma(CaveLooks.Ambient));
         Assert.True(CaveLooks.FogStart > 0 && CaveLooks.FogStart < CaveLooks.FogEnd && CaveLooks.FogEnd <= 40);
         // V2.60 : lanterne du personnage, chaude, de portée moyenne, au-dessus de la tête.
-        Assert.True(CaveLooks.LampColor.R >= CaveLooks.LampColor.B && CaveLooks.LampIntensity > 0 && CaveLooks.LampIntensity <= 4);
+        Assert.True(CaveLooks.LampColor.R >= CaveLooks.LampColor.B && CaveLooks.LampIntensity > 0 && CaveLooks.LampIntensity <= 12);   // V2.94 : lanterne plus forte (décroissance d'URP au carré)
         Assert.True(CaveLooks.LampRange >= 8 && CaveLooks.LampRange <= CaveLooks.FogEnd && CaveLooks.LampHeight > 2);
     }
 
