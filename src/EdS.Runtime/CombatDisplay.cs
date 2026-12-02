@@ -219,7 +219,10 @@ namespace EdS.Runtime
         /// tour) : un combattant entré par <see cref="CombatEngine.Join"/> depuis la création du suivi est découvert ici ; il part de
         /// compteurs nuls et vivant (son état à l'entrée), donc seuls ses vrais retours depuis son arrivée sont produits.
         /// </summary>
-        public void Collect(CombatEngine engine)
+        /// <param name="engine">Moteur dont le tick vient d'être simulé.</param>
+        /// <param name="rejectedDetail">V2.95 (revue Codex de la PR #311) : explication affichable d'un refus d'un combattant, figée dans le
+        /// retour au moment de sa collecte (null : aucune) ; affichage seulement.</param>
+        public void Collect(CombatEngine engine, Func<string, string?>? rejectedDetail = null)
         {
             if (engine is null) throw new ArgumentNullException(nameof(engine));
             foreach (string id in engine.CombatantIds)
@@ -233,7 +236,7 @@ namespace EdS.Runtime
                 CombatantCounters after = view.Counters;
                 void Count(long b, long a, FeedbackKind kind)
                 {
-                    if (a > b) Add(new CombatFeedback(kind, id, a - b, null));
+                    if (a > b) Add(new CombatFeedback(kind, id, a - b, kind == FeedbackKind.Rejected ? rejectedDetail?.Invoke(id) : null));
                 }
                 Count(before.DamageTaken, after.DamageTaken, FeedbackKind.DamageTaken);
                 Count(before.DamageAbsorbed, after.DamageAbsorbed, FeedbackKind.Absorbed);

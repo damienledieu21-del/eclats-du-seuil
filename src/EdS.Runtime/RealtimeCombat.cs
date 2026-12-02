@@ -153,6 +153,12 @@ namespace EdS.Runtime
         private long _refusalHintTick;
 
         /// <summary>
+        /// Revue Codex de la PR #311 (2e remarque) : l'indication est figée dans le refus du joueur au moment où il est collecté (à chaque
+        /// tick simulé), pas relue à l'affichage : une image qui rattrape plusieurs ticks ne la perd plus.
+        /// </summary>
+        private string? RejectedDetail(string id) => id == PlayerId ? RefusalHint : null;
+
+        /// <summary>
         /// Combat terminé : moteur terminé (durée atteinte ou une équipe vaincue). Sous-lot V2.28b (2b) : pas tant qu'une session terminée est
         /// renouvelée au pas suivant (le personnage y continue sans coupure).
         /// </summary>
@@ -417,7 +423,7 @@ namespace EdS.Runtime
                 CombatBinding now = _follow();
                 if (!ReferenceEquals(now.Engine, _engine) || now.PlayerId != PlayerId) Rebind(now);
             }
-            _feedback.Collect(_engine);
+            _feedback.Collect(_engine, RejectedDetail);
             TargetId = _targets.Keep(_engine, PlayerId, _obstacles, TargetId, _targetRange);   // sous-lot 11.9 : cible perdue remplacée après un court délai
         }
 
@@ -433,7 +439,7 @@ namespace EdS.Runtime
         {
             if (to.Setup is null || to.Engine is null || to.PlayerId is null) throw new InvalidOperationException("Rebranchement incomplet.");
             if (to.Engine.TickMilliseconds != _tickMs) throw new InvalidOperationException($"Tick de {to.Engine.TickMilliseconds} ms au lieu de {_tickMs} ms.");
-            _feedback.Collect(_engine);
+            _feedback.Collect(_engine, RejectedDetail);
             if (!CombatDisplay.SameSpace(to.Setup.Space, _setup.Space)) _obstacles = CombatDisplay.SightObstacles(to.Setup.Space);
             _setup = to.Setup;
             _engine = to.Engine;

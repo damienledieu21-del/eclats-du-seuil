@@ -70,6 +70,21 @@ public sealed class V295InterfaceTests
         Assert.NotNull(c.RefusalHint);
         for (int i = 0; i < RealtimeCombat.RefusalHintTicks; i++) c.StepOnce();
         Assert.Null(c.RefusalHint);
+
+        // 2e remarque de Codex : l'indication est figée dans le refus quand il est collecté ; une image qui rattrape plusieurs ticks
+        // (jusqu'à cinq) avant de lire les retours la garde.
+        var d = new RealtimeCombat(ScenarioJsonReader.ReadFile(ScenarioTestData.ScenarioPath("espace_esquive"), ScenarioTestData.ShippedData).Setup!, "bastion");
+        d.SelectTarget("ogre");
+        d.SetMove(0, 1);
+        for (int i = 0; i < 30; i++) d.StepOnce();
+        d.SetMove(0, 0);
+        d.StepOnce();
+        d.DrainFeedback();
+        Assert.True(d.UseSlot(0));
+        for (int i = 0; i < 5; i++) d.StepOnce();
+        Assert.Null(d.RefusalHint);
+        CombatFeedback rejected = Assert.Single(d.DrainFeedback(), f => f.Kind == FeedbackKind.Rejected && f.CombatantId == "bastion");
+        Assert.StartsWith("trop loin (", rejected.Detail, StringComparison.Ordinal);
     }
 
     [Fact]

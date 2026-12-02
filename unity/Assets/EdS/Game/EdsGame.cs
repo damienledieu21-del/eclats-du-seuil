@@ -2092,7 +2092,7 @@ namespace EdS.Game
             {
                 if (feedback.Kind == FeedbackKind.Rejected) UiSounds.Play(UiCue.Error);
                 // V2.95 (défaut 14) : un refus du moteur sans détail prend la raison probable (« trop loin… »).
-                string detail = feedback.Detail ?? (feedback.Kind == FeedbackKind.Rejected && _combat is RealtimeCombat solo ? solo.RefusalHint : null);
+                string detail = feedback.Detail;   // V2.95 : « trop loin… » est déjà dans le refus (RealtimeCombat, à sa collecte)
                 Say(feedback.Kind == FeedbackKind.Rejected ? "Refusé" + (detail != null ? " : " + detail : "") : detail);
                 return;
             }
