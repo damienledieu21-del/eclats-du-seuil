@@ -63,6 +63,21 @@ namespace EdS.Game
             _ice = SpaceView.IceOf(_water);   // V2.44.3 : la bande du lac gelé
             _ravine = ArenaView.MakeMaterial(new Color(0.22f, 0.2f, 0.18f));
             _road = ArenaView.MakeMaterial(new Color(0.48f, 0.4f, 0.28f));
+            // V2.94 (essai joué du 2 décembre 2026, défaut 20 : « routes noires comme de l'asphalte ») : la terre battue des chemins du
+            // catalogue (celle du terrain de l'arène), répétée tous les RoadTile m ; sans elle, la couleur unie d'avant.
+            StyleCatalog roads = StyleCatalog.Loaded;
+            if (roads != null && roads.RoadColor != null)
+            {
+                _road.SetTexture("_BaseMap", roads.RoadColor);
+                _road.SetTexture("_MainTex", roads.RoadColor);
+                _road.SetColor("_BaseColor", new Color(0.92f, 0.9f, 0.86f));
+                if (roads.RoadNormal != null)
+                {
+                    _road.SetTexture("_BumpMap", roads.RoadNormal);
+                    _road.EnableKeyword("_NORMALMAP");
+                }
+            }
+            _road.SetFloat("_Smoothness", 0.05f);
             _trunk = ArenaView.MakeMaterial(new Color(0.3f, 0.21f, 0.13f));
             _leaves = ArenaView.MakeMaterial(new Color(0.22f, 0.36f, 0.16f));
             _needles = ArenaView.MakeMaterial(new Color(0.13f, 0.26f, 0.15f));
@@ -308,8 +323,9 @@ namespace EdS.Game
             AddMesh(root, "Ravins", flat, flatTris, _ravine, false);
             var road = new List<Vector3>();
             var roadTris = new List<int>();
-            foreach (CellRoad r in set.Roads) Ribbon(r, road, roadTris);
-            AddMesh(root, "Routes", road, roadTris, _road, false);
+            var roadUv = new List<Vector2>();
+            foreach (CellRoad r in set.Roads) Ribbon(r, road, roadTris, roadUv);
+            AddMesh(root, "Routes", road, roadTris, _road, false, roadUv);
             var trunks = new List<Vector3>();
             var trunkTris = new List<int>();
             var crowns = new List<Vector3>();
@@ -391,10 +407,14 @@ namespace EdS.Game
             }
         }
 
-        private void Ribbon(CellRoad road, List<Vector3> vertices, List<int> triangles)
+        /// <summary>V2.94 : longueur (m) d'une répétition de la terre battue sur les routes de la région.</summary>
+        private const float RoadTile = 4f;
+
+        private void Ribbon(CellRoad road, List<Vector3> vertices, List<int> triangles, List<Vector2> uvs)
         {
             float half = (float)road.Width / 2f;
-            var samples = new List<(double X, double Z, double Nx, double Nz)>();
+            var samples = new List<(double X, double Z, double Nx, double Nz, double Along)>();
+            double along = 0;
             for (int i = 0; i + 1 < road.Points.Count; i++)
             {
                 var a = road.Points[i];
@@ -403,16 +423,18 @@ namespace EdS.Game
                 if (len < 1e-6) continue;
                 double nx = -(b.Z - a.Z) / len, nz = (b.X - a.X) / len;
                 int n = Mathf.Max(1, Mathf.CeilToInt((float)(len / 4.0)));
-                for (int k = i == 0 ? 0 : 1; k <= n; k++) samples.Add((a.X + (b.X - a.X) * k / n, a.Z + (b.Z - a.Z) * k / n, nx, nz));
+                for (int k = samples.Count == 0 ? 0 : 1; k <= n; k++) samples.Add((a.X + (b.X - a.X) * k / n, a.Z + (b.Z - a.Z) * k / n, nx, nz, along + len * k / n));
+                along += len;
             }
             if (samples.Count < 2) return;
             int start = vertices.Count;
-            foreach ((double x, double z, double nx, double nz) in samples)
+            foreach ((double x, double z, double nx, double nz, double d) in samples)
                 for (int k = 0; k < 2; k++)
                 {
                     float side = k == 0 ? -half : half;
                     double px = x + nx * side, pz = z + nz * side;
                     vertices.Add(new Vector3((float)px, (float)_relief.Height(px, pz) + 0.06f, (float)pz));
+                    uvs.Add(new Vector2(k == 0 ? 0f : (float)road.Width / RoadTile, (float)d / RoadTile));   // V2.94 : terre battue répétée
                 }
             for (int k = 0; k + 1 < samples.Count; k++)
             {
@@ -442,7 +464,7 @@ namespace EdS.Game
             }
         }
 
-        private void AddMesh(GameObject parent, string name, List<Vector3> vertices, List<int> triangles, Material material, bool shadows)
+        private void AddMesh(GameObject parent, string name, List<Vector3> vertices, List<int> triangles, Material material, bool shadows, List<Vector2> uvs = null)
         {
             if (vertices.Count == 0 || triangles.Count == 0) return;
             var go = new GameObject(name);
@@ -451,7 +473,9 @@ namespace EdS.Game
             if (vertices.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
             mesh.vertices = vertices.ToArray();
             mesh.triangles = triangles.ToArray();
+            if (uvs != null && uvs.Count == vertices.Count) mesh.uv = uvs.ToArray();   // V2.94 : routes texturées
             mesh.RecalculateNormals();
+            if (uvs != null && uvs.Count == vertices.Count) mesh.RecalculateTangents();   // relief de la terre battue
             mesh.RecalculateBounds();
             _meshes.Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
