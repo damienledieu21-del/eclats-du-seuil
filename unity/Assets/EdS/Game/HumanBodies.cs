@@ -51,7 +51,11 @@ namespace EdS.Game
         public void SetSpeed(string name, float speed)
         {
             AnimationState state = _animation[name];
-            if (state != null) state.speed = speed;
+            if (state == null) return;
+            state.speed = speed;
+            // V2.92 (relecture indépendante de la PR #307) : un cycle joué à rebours (pas en reculant) repart de sa fin, comme une boucle
+            // jouée à l'endroit repart de son début (sans cela, un état qui n'est pas en boucle resterait figé sur sa première pose).
+            if (speed < 0f && state.time <= 0f) state.time += state.length;
         }
 
         public void SetLoop(string name, bool loop)
@@ -184,7 +188,20 @@ namespace EdS.Game
 
         public void SetSpeed(string name, float speed)
         {
-            if (Has(name)) _playables[_index[name]].SetSpeed(speed);
+            if (!Has(name)) return;
+            int i = _index[name];
+            _playables[i].SetSpeed(speed);
+            if (speed < 0f) KeepInLoop(i);
+        }
+
+        /// <summary>
+        /// V2.92 : un cycle joué à rebours (pas en reculant) repart de sa fin quand son temps passe sous zéro, comme une boucle jouée à
+        /// l'endroit repart de son début. Appelé à chaque image par le pas.
+        /// </summary>
+        private void KeepInLoop(int i)
+        {
+            double time = _playables[i].GetTime();
+            if (time < 0.001 && _length[i] > 0f) _playables[i].SetTime(time + _length[i]);
         }
 
         public float Travel(string name) => Has(name) ? _travel[_index[name]] : 0f;
@@ -212,6 +229,8 @@ namespace EdS.Game
             _target[ib] = t;
             _playables[ia].SetSpeed(rateA);
             _playables[ib].SetSpeed(rateB);
+            if (rateA < 0f) KeepInLoop(ia);   // V2.92 : à rebours en reculant
+            if (rateB < 0f) KeepInLoop(ib);
             _settled = false;
         }
 
@@ -336,10 +355,11 @@ namespace EdS.Game
                 if (!Usable(catalog)) return null;
                 // Sous-lot V2.16 : un corps de Quaternius choisi par le joueur l'emporte sur le paladin de Mixamo.
                 if (HeroLook != null && !HeroLooks.IsMade(HeroLook.Body)) return HeroLooks.ToHumanLook(HeroLook);
-                // V2.87 (essai joué du 1er décembre 2026, défaut 10) : sans aspect choisi (partie d'avant le créateur), le héros prend aussi
-                // le corps humain habillé de son armure portée (HeroWorn) ; le paladin de Mixamo (armure de plaques et heaume fixés dans le
-                // modèle, quel que soit l'équipement) ne sert plus qu'en repli, réglage « Human Hero » décoché.
-                return catalog.HumanHero ? HumanLooks.For("heros", "heros") : (HumanLook?)null;
+                // V2.92 (essai de Damien du 2 décembre 2026 : « le changement de skin du héros, son vrai bouclier qui a disparu ») : sans
+                // aspect choisi (partie d'avant le créateur), le héros reste le paladin de Mixamo, avec son armure et son bouclier ; le corps
+                // humain habillé de son armure portée (V2.87, HeroWorn) ne sert que s'il manque. Le défaut 10 de l'essai du 1er décembre
+                // (armure de plaques quel que soit l'équipement) revient : question posée à Damien.
+                return catalog.Hero == null && catalog.HumanHero ? HumanLooks.For("heros", "heros") : (HumanLook?)null;
             }
             if (slot != StyleSlot.Character) return null;
             bool mixamo = catalog.Character(id) != null;

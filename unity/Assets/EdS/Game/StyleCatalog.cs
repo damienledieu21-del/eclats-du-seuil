@@ -435,7 +435,7 @@ namespace EdS.Game
         public HumanCatalog Humans = new HumanCatalog();
         [Tooltip("Les villageois, les gardes et les PNJ qui parlent prennent les corps humains variés (coché) ou leurs personnages de Mixamo.")]
         public bool HumanVillagers = true;
-        [Tooltip("Le héros prend un corps humain habillé de son armure portée (V2.87) ; décoché : le paladin de Mixamo, s'il est là.")]
+        [Tooltip("Le héros prend un corps humain (habillé de son armure portée, V2.87) quand le paladin de Mixamo manque.")]
         public bool HumanHero = true;
         [Header("Sous-lot V2.16 : personnages faits dans MakeHuman (remplis par le menu « Importer les personnages MakeHuman »)")]
         public MadeHumanLook[] MadeLooks = new MadeHumanLook[0];
