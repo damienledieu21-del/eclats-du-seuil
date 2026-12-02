@@ -1051,7 +1051,8 @@ namespace EdS.Game
                 if (!string.IsNullOrEmpty(_chapter)) Label(new Rect(0f, h * 0.36f + 84f, w, 40f), "Chapitre 1 · " + _chapter, _line, title * 0.85f);
                 float line = Smooth((t - LineAt) / 1f) * (1f - Smooth((t - 6.4f) / 0.6f));
                 if (!string.IsNullOrEmpty(_wakeLine)) Label(new Rect(w * 0.15f, h * 0.56f, w * 0.7f, 120f), _wakeLine, _line, line);
-                if (t >= 1f) Label(new Rect(0f, h - 70f, w, 30f), "Une touche : passer", _small, 0.45f);
+                // V2.95 (essai joué du 2 décembre 2026, défaut 2 : « collé au bord gauche ») : centré en bas de l'écran.
+                if (t >= 1f) Label(new Rect(0f, h - 70f, w, 30f), "Une touche : passer", _small, 0.45f, TextAnchor.MiddleCenter);
                 return;
             }
             // Les yeux s'ouvrent : un clignement, puis la place du village, encore un peu blanche.
