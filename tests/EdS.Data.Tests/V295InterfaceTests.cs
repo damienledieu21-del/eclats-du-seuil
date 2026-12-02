@@ -73,6 +73,23 @@ public sealed class V295InterfaceTests
     }
 
     [Fact]
+    public void Paves_et_bouclier_repris_apres_la_verification_a_l_ecran()
+    {
+        // Essai automatique du 2 décembre 2026 à 22 h 38 (code de la V2.94) : place du Bourg encore blanche au soleil, bouclier flottant.
+        string root = Lot93UnityPackageTests.Root;
+        string style = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "StyleWorld.cs"));
+        Assert.Contains("CobbleTint = new Color(0.52f, 0.5f, 0.47f);", style, StringComparison.Ordinal);
+        Assert.Contains("if (kind == StyleSurface.Cobble) tile = Mathf.Max(tile, CobbleMinTile);", style, StringComparison.Ordinal);
+        string gear = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "GearLook.cs"));
+        Assert.Contains("if (!BindPosition(skins, hand.parent, root, out a0) || !BindPosition(skins, hand, root, out a1))", gear, StringComparison.Ordinal);
+        Assert.Contains("along = Mathf.Clamp(along, ShieldAlongMin * lenP, ShieldAlongMax * lenP);", gear, StringComparison.Ordinal);
+        Assert.Contains("apart = Mathf.Min(apart, ShieldApartMax * lenP);", gear, StringComparison.Ordinal);
+        Assert.Contains("(skin.transform.localToWorldMatrix * binds[i].inverse).MultiplyPoint3x4(Vector3.zero)", gear, StringComparison.Ordinal);
+        string trial = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Editor", "EdsAutoTrial.cs"));
+        Assert.Contains("if (mesh == null) mesh = MeshNote(r) + ShieldNote(r);", trial, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Le_texte_des_jours_de_N_et_des_morts_est_branche()
     {
         string root = Lot93UnityPackageTests.Root;

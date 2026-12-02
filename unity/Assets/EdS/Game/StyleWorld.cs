@@ -771,8 +771,13 @@ namespace EdS.Game
         /// Essai réaliste (demande de Damien du 26 octobre 2026 : « les bâtiments et la rivière sont à faire aussi ») : matériau d'une matière
         /// de bâtiment (texture de couleur et de relief du catalogue) et taille d'une répétition ; null sans texture (couleur simple gardée).
         /// </summary>
-        /// <summary>V2.94 : teinte des pavés du catalogue (rues et place du Bourg), un peu sombre pour ne pas briller au soleil.</summary>
-        internal static readonly Color CobbleTint = new Color(0.72f, 0.7f, 0.68f);
+        /// <summary>
+        /// V2.94 : teinte des pavés du catalogue (rues et place du Bourg), un peu sombre pour ne pas briller au soleil. V2.95 (vérification à
+        /// l'écran, essai du 2 décembre 2026 à 22 h 38 : la place mesure encore 218 sur 255 au soleil du matin, « gravier » blanc) : plus
+        /// sombre, et des pierres deux fois plus grandes (une répétition de la texture couvre au moins 5 m) pour qu'on les voie de haut.
+        /// </summary>
+        internal static readonly Color CobbleTint = new Color(0.52f, 0.5f, 0.47f);
+        internal const float CobbleMinTile = 5f;
 
         public static Material Surface(StyleSurface kind, out float tile)
         {
@@ -781,6 +786,7 @@ namespace EdS.Game
             SurfaceLook look = catalog != null ? catalog.Surface(kind) : null;
             if (look == null) return null;
             tile = look.Tile > 0.1f ? look.Tile : 2.5f;
+            if (kind == StyleSurface.Cobble) tile = Mathf.Max(tile, CobbleMinTile);
             if (SurfaceMaterials.TryGetValue(kind, out Material cached) && cached != null) return cached;
             // V2.94 (essai joué du 2 décembre 2026, défaut 26 : place du Bourg « en gravier gris clair », délavée au soleil) : les pavés un peu
             // assombris ; les autres surfaces gardent leurs couleurs.

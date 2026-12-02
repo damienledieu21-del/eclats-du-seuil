@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -348,7 +349,7 @@ namespace EdS.Game.Editor
                 {
                     string described = Describe(m);
                     if (!_materialsSeen.Add(Clean(path) + "|" + Clean(described))) continue;
-                    if (mesh == null) mesh = MeshNote(r);
+                    if (mesh == null) mesh = MeshNote(r) + ShieldNote(r);
                     text.Append(place).Append(" · ").Append(path).Append(" · ").Append(described).AppendLine(mesh);
                 }
             }
@@ -358,6 +359,18 @@ namespace EdS.Game.Editor
         }
 
         private static readonly HashSet<string> _materialsSeen = new HashSet<string>();
+
+        /// <summary>
+        /// V2.95 (bouclier flottant vu sur la capture de 22 h 38) : pour le bouclier porté sur l'avant-bras, l'écart entre le centre du
+        /// bouclier et le coude, et la taille du bouclier (m) : un écart de plus d'un demi-mètre est un bouclier qui flotte.
+        /// </summary>
+        private static string ShieldNote(Renderer r)
+        {
+            if (!r.name.StartsWith("Bouclier (", StringComparison.Ordinal) || r.transform.parent == null) return "";
+            Bounds b = r.bounds;
+            return string.Format(CultureInfo.InvariantCulture, " · à {0:0.00} m du coude, taille {1:0.00} m",
+                (b.center - r.transform.parent.position).magnitude, b.size.magnitude);
+        }
 
         /// <summary>V2.94 : l'objet et ses deux parents (« Lame < Épée < Main_R »).</summary>
         private static string ObjectPath(Transform t)

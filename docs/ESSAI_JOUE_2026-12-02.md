@@ -136,3 +136,21 @@ code de la V2.94) la vérifie.
 | 28 | Dans l'Envers, les arbres simplifiés de la région (pyramides des feuillus, assombries) couvraient l'aire de jeu : ils ne sont plus posés dans l'Envers. | À vérifier (capture 40). |
 
 Restent ouverts dans la V2.94 : 21 (pont sans eau : le pont du village a son eau dans le code ; non reproduit par l'essai automatique, à revoir sur une capture) et 27 (portes fermées sans bâtiment : le décor d'un lieu « en ruine » ne montre rien, choix du sous-lot V2.43.3 ; question pour Damien : montrer des ruines devant ces portes ?).
+
+## Vérification à l'écran (essai automatique de 22 h 38, code de la V2.95)
+
+Parcours complet sur le PC de Damien : 48 étapes sur 48, aucune erreur de la console, partie de Damien remise à la fin. Avant l'essai, le
+menu de réparation des textures intégrées a été relancé (79 modèles, 377 images, découpe de la transparence recalculée). Clartés
+mesurées sur la zone sous le héros (sur 255).
+
+| # | Constat | Suite |
+|---|---|---|
+| 18 | Rochers, animaux et objets texturés (captures 08 et 32). | Vérifié. |
+| 20 | Route de l'Est en terre battue texturée (capture 11). | Vérifié. |
+| 22 | Lac et rivière bleu-vert (captures 08 et 32). | Vérifié. |
+| 24 | Égouts : murs de pierre lisibles grâce au remplissage (capture 13 ; clarté 23 → 27, encore sombre). | Vérifié. |
+| 28 | Forêt de l'Envers sans les pyramides sombres (capture 40). | Vérifié. |
+| 26 | Place du Bourg toujours blanche au soleil du matin (218 ; 110 à l'essai de 3 h 05, sous une autre lumière) : la teinte de la V2.94 ne suffisait pas. | V2.95 : pavés plus sombres (0,52 / 0,50 / 0,47) et deux fois plus grands (une répétition couvre au moins 5 m). À vérifier. |
+| 17 | Bouclier du paladin rattaché à l'avant-bras gauche, mais **flottant** à une cinquantaine de centimètres au-dessus de l'épaule. | V2.95 : avant-bras du paladin mesuré dans la pose de liaison des maillages (celle des sommets du bouclier), centre du bouclier gardé sur l'avant-bras ; l'essai écrit l'écart au coude dans `materiaux.txt`. À vérifier. |
+| 35 | Bourg à 12,8 images/s. | Ouvert. |
+
