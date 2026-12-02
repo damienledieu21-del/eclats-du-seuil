@@ -36,6 +36,8 @@ public sealed class V292RetourDamienTests
         Assert.Contains("if (!Drape(model, p.Piece)) GroundOnSlope(holder.transform, p.Piece, x, z, (float)p.Yaw);", bourg, StringComparison.Ordinal);
         Assert.Contains("w.y += StyleWorld.StandHeight(w.x, w.z) + lift;", bourg, StringComparison.Ordinal);
         Assert.Contains("_meshes.Add(draped);", bourg, StringComparison.Ordinal);
+        Assert.Contains("Mesh draped = Tessellate(source, t, KitDrapeStep);", bourg, StringComparison.Ordinal);
+        Assert.Contains("private const float KitDrapeStep = 1f;", bourg, StringComparison.Ordinal);
         string editor = Unity("Editor/EdsBuildingTextures.cs");
         Assert.Contains("model.isReadable = true;", editor, StringComparison.Ordinal);
     }

@@ -244,22 +244,96 @@ namespace EdS.Game
             {
                 Mesh source = f.sharedMesh;
                 if (source == null) continue;
-                Vector3[] vertices = source.vertices;
                 Transform t = f.transform;
+                // Une grande face (le dessus d'une dalle de 6 m n'a que ses coins) est d'abord découpée en triangles d'un mètre au plus :
+                // entre deux coins, le sol bombé perçait les pavés.
+                Mesh draped = Tessellate(source, t, KitDrapeStep);
+                draped.name = source.name + " (sur le sol)";
+                Vector3[] vertices = draped.vertices;
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     Vector3 w = t.TransformPoint(vertices[i]);
                     w.y += StyleWorld.StandHeight(w.x, w.z) + lift;
                     vertices[i] = t.InverseTransformPoint(w);
                 }
-                Mesh draped = Object.Instantiate(source);
-                draped.name = source.name + " (sur le sol)";
                 draped.vertices = vertices;
                 draped.RecalculateBounds();
                 f.sharedMesh = draped;
                 _meshes.Add(draped);
             }
             return true;
+        }
+
+        /// <summary>V2.92 : côté (m) le plus long d'un triangle d'un sol du kit posé sur le sol affiché.</summary>
+        private const float KitDrapeStep = 1f;
+
+        /// <summary>
+        /// V2.92 : copie de <paramref name="source"/> dont chaque triangle plus long que <paramref name="step"/> (mesuré une fois placé par
+        /// <paramref name="t"/>) est découpé en petits triangles (grille dans le triangle, sommets interpolés : place, normale, coordonnées de
+        /// texture, couleur), même sens de face, mêmes sous-maillages ; tangentes recalculées s'il en avait.
+        /// </summary>
+        private static Mesh Tessellate(Mesh source, Transform t, float step)
+        {
+            Vector3[] pos = source.vertices;
+            Vector3[] nor = source.normals;
+            Vector2[] uv = source.uv, uv2 = source.uv2;
+            Color[] col = source.colors;
+            bool hasN = nor != null && nor.Length == pos.Length, hasUv = uv != null && uv.Length == pos.Length;
+            bool hasUv2 = uv2 != null && uv2.Length == pos.Length, hasC = col != null && col.Length == pos.Length;
+            var P = new System.Collections.Generic.List<Vector3>(pos.Length);
+            var N = new System.Collections.Generic.List<Vector3>();
+            var U = new System.Collections.Generic.List<Vector2>();
+            var U2 = new System.Collections.Generic.List<Vector2>();
+            var C = new System.Collections.Generic.List<Color>();
+            var subs = new System.Collections.Generic.List<int[]>();
+            for (int sub = 0; sub < source.subMeshCount; sub++)
+            {
+                int[] tri = source.GetTriangles(sub);
+                var outTri = new System.Collections.Generic.List<int>(tri.Length);
+                for (int k = 0; k + 2 < tri.Length; k += 3)
+                {
+                    int a = tri[k], b = tri[k + 1], c = tri[k + 2];
+                    float len = Mathf.Max(t.TransformVector(pos[b] - pos[a]).magnitude,
+                        Mathf.Max(t.TransformVector(pos[c] - pos[b]).magnitude, t.TransformVector(pos[a] - pos[c]).magnitude));
+                    int n = Mathf.Clamp(Mathf.CeilToInt(len / step), 1, 12);
+                    int first = P.Count;
+                    for (int i = 0; i <= n; i++)
+                        for (int j = 0; j <= n - i; j++)
+                        {
+                            float wb = i / (float)n, wc = j / (float)n, wa = 1f - wb - wc;
+                            P.Add(pos[a] * wa + pos[b] * wb + pos[c] * wc);
+                            if (hasN) N.Add((nor[a] * wa + nor[b] * wb + nor[c] * wc).normalized);
+                            if (hasUv) U.Add(uv[a] * wa + uv[b] * wb + uv[c] * wc);
+                            if (hasUv2) U2.Add(uv2[a] * wa + uv2[b] * wb + uv2[c] * wc);
+                            if (hasC) C.Add(col[a] * wa + col[b] * wb + col[c] * wc);
+                        }
+                    // Sommet (i, j) : i pas vers b, j pas vers c ; la rangée i compte n − i + 1 sommets.
+                    int At(int i, int j) => first + i * (n + 1) - i * (i - 1) / 2 + j;
+                    for (int i = 0; i < n; i++)
+                        for (int j = 0; j < n - i; j++)
+                        {
+                            outTri.Add(At(i, j));
+                            outTri.Add(At(i + 1, j));
+                            outTri.Add(At(i, j + 1));
+                            if (j + 1 >= n - i) continue;
+                            outTri.Add(At(i + 1, j));
+                            outTri.Add(At(i + 1, j + 1));
+                            outTri.Add(At(i, j + 1));
+                        }
+                }
+                subs.Add(outTri.ToArray());
+            }
+            var mesh = new Mesh();
+            if (P.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = P.ToArray();
+            if (hasN) mesh.normals = N.ToArray();
+            if (hasUv) mesh.uv = U.ToArray();
+            if (hasUv2) mesh.uv2 = U2.ToArray();
+            if (hasC) mesh.colors = C.ToArray();
+            mesh.subMeshCount = subs.Count;
+            for (int sub = 0; sub < subs.Count; sub++) mesh.SetTriangles(subs[sub], sub);
+            if (hasN && hasUv) mesh.RecalculateTangents();
+            return mesh;
         }
 
         /// <summary>V2.30.5 : sol d'une pièce du fossé : le plus bas des deux bords (de part et d'autre de son axe, au-delà du creux).</summary>
