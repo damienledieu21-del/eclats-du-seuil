@@ -1,0 +1,110 @@
+# Essai complet joué par Claude du 2 décembre 2026 (éditeur Unity du PC de Damien)
+
+Demande de Damien (2 décembre, 14 h 52) : « Lance le jeu de toi même et fait un essai du début à la fin mais pas seulement les zones, regardent les graphismes, le moindre bug, l'affichage, les combats, l'interface, la carte, les pnj, les animaux, regarde vraiment tout ».
+
+Conditions :
+- copie locale de Damien sur `main` à la fusion de la PR #308 (V2.93) ;
+- jeu lancé dans l'éditeur Unity 6000.3.26f1 du PC de Damien (8 Go, GTX 470 de 1,2 Go, i5-760, clavier AZERTY), fenêtre Game de 1080 × 768, joué l'après-midi du 2 décembre par captures d'écran, au clavier et à la souris ;
+- **nouvelle partie** pour jouer le vrai début (titre, création, réveil, première quête) ; la partie d'avant est mise de côté par le jeu dans `sauvegardes/vallons.json.ancienne` (dossier de données du jeu) et une copie plus ancienne (2 décembre, 3 h 05) reste dans `unity/Logs/EssaiAuto/20261202-030521/vallons.avant-essai.json` ;
+- zones lointaines (égouts, galeries, grottes noyées, marais, Envers) vues par l'essai automatique « parcours complet » du 2 décembre à 3 h 05 (`unity/Logs/EssaiAuto/20261202-030521/rapport.txt`, 18 captures) ;
+- en fin d'essai : F6, sortie du mode Jeu. La nouvelle partie (niveau 1, quête « Les traces sous le moulin ») est la sauvegarde actuelle.
+
+## Ce qui marche
+
+- Écran titre, « Nouvelle partie » et sa confirmation (au second clic, voir défaut 1), introduction, création du personnage, entrée dans le village.
+- Le héros est de nouveau le chevalier gardien avec son Écu du novice (V2.92) ; la face avant du bouclier est texturée.
+- Le sanglier est redevenu brun (V2.93).
+- Déplacements (Z Q S D), caméra à la souris, parler (F), journal (J), fiche du personnage (I), atelier (K), carte (L), arbre des Éclats (T), sauvegarde (F6).
+- Mort et reprise : trois morts, chaque fois « Entrée » ramène au village avec toute la vie, rien n'est perdu.
+- Récolte (au second essai, voir défaut 16) ; la fiche du personnage montre le sac (2 / 24), la bourse, l'expérience (25 / 80) et les métiers (forge, herboristerie, minage).
+- Essai automatique : 48 étapes sur 48, **aucune erreur** dans la console ; souterrains fluides (83 à 105 images/s), Envers correct (50 à 60).
+
+## Défauts trouvés
+
+Gravité : **B** bloquant, **G** gênant, **M** mineur. « Piste » : cause probable, **à vérifier** avant toute correction (rien n'est encore prouvé). Aucun de ces défauts n'est encore corrigé.
+
+### Début de partie (titre, création, réveil)
+
+| # | Gravité | Défaut | Piste |
+|---|---|---|---|
+| 1 | G | « Oui, effacer et recommencer » : le premier clic ne fait que surligner le bouton, il faut cliquer une deuxième fois (défaut 2 de l'essai du 1er décembre, toujours là). | Le premier clic donne le focus au bouton (interface IMGUI sous le canevas ?). |
+| 2 | M | Introduction : « Une touche : passer » est collé au bord gauche de l'écran. | Ancrage du texte. |
+| 3 | G | Création du personnage : la caméra montre le dos du héros ; l'aperçu de départ (paladin) ne correspond pas aux options affichées ; « PAUSE » se superpose à l'écran ; ligne « Barbe : fait par le personnage » incompréhensible ; la tenue « Lin écru » paraît sombre. | Caméra de l'aperçu orientée à l'envers ; aperçu construit avant l'application des options. |
+| 4 | M | Boutons « VALIDER », « Valider les points », « Fabriquer » : dégradé rose-bleu qui détonne avec le reste de l'interface (or et brun). | Style de bouton par défaut. |
+| 5 | G | Juste après la création, caméra très loin et très haut (environ 20 m). | Distance de caméra non remise à sa valeur de jeu. |
+| 6 | M | Réglages : « Résolution : 1080 × 768 » (taille de la fenêtre Game de l'éditeur, à revoir dans le jeu construit) ; un seul volume (« Musique »). | — |
+
+### Quêtes et textes
+
+| # | Gravité | Défaut | Piste |
+|---|---|---|---|
+| 7 | **B** | Début de partie mortel : des loups attaquent au moulin avant l'étape du loup, des sangliers rôdent près du village ; héros niveau 1 mort trois fois : 1) un loup ; 2) l'archer niveau 6 des ruines et sa « Pluie », puis une charge de sanglier à 154 dégâts sur le chemin de l'est ; 3) un sanglier des champs de 170 points de vie. Sur la petite carte, les lieux de campagne vus par l'essai automatique sont marqués niveau 8 à 20 (« Rives du lac » 8, « Vallée de la rivière » 10, « Route de l'Est » 20). | Arbitrage de gameplay : **question pour Damien** (voir plus bas). |
+| 8 | G | Le loup du réveil, tué avant son étape : Odile dit toujours qu'il est derrière le moulin ; l'étape ne se passe qu'avec « Je sais me battre », qui saute tout « Le réveil » (« Quête passée », le journal la dit « accomplie »). | L'étape attend son propre loup au lieu de constater qu'il est mort. |
+| 9 | M | Fautes : « Approche-toi encore de Odile » (→ « d'Odile ») ; « noeud » (→ « nœud »). | Textes du jeu. |
+| 10 | G | Textes longs de quête ou d'événement : lignes non coupées qui traversent tout l'écran ; messages flottants qui chevauchent les panneaux ; le panneau de quête coupe les noms de lieux à sa droite (« S LA BOUCHE DU MARCHÉ », « US LES PIERRES LEVÉES »). | Largeur maximale et retour à la ligne absents. |
+| 11 | M | « K : forger (Moulin) » s'affiche au moulin, alors que la quête envoie à la forge de Maëlle. | Atelier du moulin nommé « forger » ? |
+| 12 | M | N (maison) : rien ne se passe et aucun message tant qu'on n'a pas de maison ou qu'on n'est pas à son point sûr. | `EdsGame` ne dit rien quand `CanGoHome` est faux. |
+
+### Combats
+
+| # | Gravité | Défaut | Piste |
+|---|---|---|---|
+| 13 | G | Un loup mort garde son nom « LOUP » et sa barre de vie au-dessus du corps. | Plaque de nom non retirée à la mort. |
+| 14 | G | Compétences « Refusé » hors de portée (2,5 m), sans dire pourquoi et sans rapprocher le héros. | Message de refus générique. |
+| 15 | G | P (potion) ne fait rien : les 2 potions du sac ne sont jamais bues. | `AdventureSession.Drink()` utilise les charges du moteur (`ConsumableCharges`), pas les potions du sac. |
+| 16 | M | « F : récolter » affiché, mais F répond « rien à récolter ici » ; ça marche au second essai. | Portée de l'invite plus grande que celle de la récolte. |
+
+### Graphismes : héros, animaux, objets
+
+| # | Gravité | Défaut | Piste |
+|---|---|---|---|
+| 17 | G | Bouclier : la face arrière est une plaque plate, grise ou brune, sans texture ; il flotte à côté du héros à l'écran titre, à la création et à la mort. | Face arrière sans matériau texturé ; accroche à la main absente hors jeu. |
+| 18 | G | Tout blancs, sans texture : loup, cerf, vaches (« Cow 1 (V2.9) », `Vache_nataliekirk.fbx`), épouvantail, points de récolte (« Pomme du verger », « Mouches de mai »), lame de l'épée. | Textures intégrées aux `.fbx` non extraites ou non liées aux matériaux. |
+| 19 | G | Caméra : elle passe dans le héros près des murs des ruines, se colle parfois tout près face à lui ; à la forge, le bouclier bouche la moitié de l'écran. | Collision de caméra trop courte. |
+
+### Graphismes : décor et zones
+
+| # | Gravité | Défaut | Piste |
+|---|---|---|---|
+| 20 | G | Routes noires comme de l'asphalte. | Matériau ou éclairage des routes. |
+| 21 | G | Pont près du moulin sans eau dessous. | Eau de la rivière absente à cet endroit. |
+| 22 | G | Eau du lac noire (essai « Marais — roselières » : la moitié droite de l'écran est noire, un muret seul au bord). | Shader d'eau non pris en charge par le rendu modeste. |
+| 23 | **B** | Terres corrompues (« entrée des galeries, nord des pierres levées ») : écran entièrement gris-blanc, ni héros ni décor visibles ; le nom du lieu s'affiche en tout petit sous la boussole. | Brouillard de la corruption beaucoup trop dense. |
+| 24 | G | Souterrains (égouts, galeries, grottes noyées) presque noirs : on devine à peine le héros et les ennemis. | Lumière d'ambiance trop faible. |
+| 25 | M | Toit de l'abri de la forge : brun uni, il cache les personnages (pas de transparence quand on passe dessous). | — |
+| 26 | M | Place du Bourg vue de haut : les pavés ressemblent à un gravier gris clair uniforme. | Texture des pavés trop petite ou trop claire. |
+| 27 | M | Lieux « pas encore reconstruits » (moulin à foulon, relais du pont) : invite « Porte fermée » au milieu de l'herbe, aucun bâtiment ni porte visible. | — |
+| 28 | M | Envers, forêt : grands éclats sombres et anguleux partout. | **Question pour Damien** : voulu ou modèle cassé ? |
+
+### Interface, carte, personnages
+
+| # | Gravité | Défaut | Piste |
+|---|---|---|---|
+| 29 | G | Carte (L) presque vide ; l'étiquette « Objectif » recouvre la flèche du joueur. | — |
+| 30 | M | Arbre des Éclats (T) : pas de barre d'onglets du Bastion (les autres pages l'ont). | — |
+| 31 | M | Fiche du personnage (I) : libellés des emplacements minuscules, qui mordent sur le dessin du Sceau (« Épée du novice », « Écu du novice »). | — |
+| 32 | M | Nom et barres d'un ennemi qui passent sur la vie et l'endurance du héros (araignée de cristal). | — |
+| 33 | M | Nouvelle partie : l'horloge affiche « jour 0 ». | Compteur de jours à partir de 0. |
+| 34 | M | Foule de villageois identiques près du puits du Bourg. | Même apparence tirée pour tous. |
+
+### Performances et console
+
+| # | Gravité | Défaut | Piste |
+|---|---|---|---|
+| 35 | G | Bourg : 11,8 images/s en moyenne, 3,7 au 1 % le plus bas, 58 saccades de plus de 100 ms (essai de 3 h 05) ; environ 12 images/s à midi en jeu, monde (« Advance ») 21 à 37 ms par image. Campagne : 20 à 26 images/s. | Simulation du monde du Bourg trop chère à chaque image. |
+| 36 | M | Avertissement de compilation CS0219 « rooms » (`src/EdS.Runtime/LotCModels.cs`, ligne 564). | Constante locale utilisée seulement comme valeur par défaut d'une fonction locale. |
+
+## Priorités proposées
+
+0. Le début de partie mortel (défaut 7) : selon la réponse de Damien à la question 1.
+1. Les textures blanches (défaut 18) et le dos du bouclier (17) : ce sont les plus visibles.
+2. L'eau, les routes et le pont (20 à 22), le brouillard blanc des terres corrompues (23), les souterrains noirs (24), puis le reste du décor (25 à 27 ; 28 selon la question 2).
+3. Combats et quêtes : la potion (15), les compétences refusées sans explication (14), le loup mort qui garde sa barre (13), la récolte (16), le loup du réveil (8), la caméra (5, 19).
+4. Les textes et l'interface (1 à 4, 6, 9 à 12, 29 à 34), l'avertissement de compilation (36).
+5. Le Bourg à 12 images/s (35).
+
+## Questions pour Damien
+
+1. Début de partie (défaut 7) : faut-il éloigner ou affaiblir les loups, les sangliers et l'archer niveau 6 autour du village, ou garder ce danger dès le niveau 1 ?
+2. Envers, forêt (défaut 28) : les grands éclats sombres sont-ils voulus ?
+3. Sauvegarde : garder la nouvelle partie de l'essai ou remettre la partie d'avant (`vallons.json.ancienne`) ?

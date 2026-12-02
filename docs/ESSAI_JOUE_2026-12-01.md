@@ -51,7 +51,7 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur. « Correction » : PR qu
 
 | # | Gravité | Défaut | Correction |
 |---|---|---|---|
-| 15 | **B** | Aucun coup porté pendant l'essai : compétences 1 à 4 et clic sans effet (endurance inchangée, ennemi à 100 %). À revérifier au vrai clavier (les touches 1 à 4 envoyées à distance sur un clavier AZERTY peuvent ne pas arriver). | à vérifier par Damien |
+| 15 | **B** | Aucun coup porté pendant l'essai : compétences 1 à 4 et clic sans effet (endurance inchangée, ennemi à 100 %). Clic sur l'icône d'une compétence ajouté (V2.88) ; touches 1 et 2 vérifiées au vrai clavier par Damien le 2 décembre 2026 (« Oui ça marche ») et clic sur les icônes 1 et 2 utilisé pendant l'essai du 2 décembre (`ESSAI_JOUE_2026-12-02.md`) : les coups partent. Touches 3 et 4 non revérifiées (le héros de la nouvelle partie n'a que deux compétences). | corrigé pour 1 et 2 ; 3 et 4 à revérifier |
 | 16 | G | « Quitter l'aventure » ne ramène pas au titre : il ouvre l'ancienne arène (autre héros, 440 de vie) avec un sanglier immobile au loin dont la « Charge » repart sans fin. | à faire |
 
 ### Interface et menus
