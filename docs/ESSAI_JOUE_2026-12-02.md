@@ -139,7 +139,7 @@ Restent ouverts dans la V2.94 : 21 (pont sans eau : le pont du village a son eau
 
 ## Vérification à l'écran (essai automatique de 22 h 38, code de la V2.95)
 
-Parcours complet sur le PC de Damien : 48 étapes sur 48, aucune erreur de la console, partie de Damien remise à la fin. Avant l'essai, le
+Parcours complet sur le PC de Damien : 48 étapes sur 48, aucune erreur de la console, partie de Damien remise à la fin (puis deux essais de contrôle, à 23 h 14 et 23 h 38 ; `materiaux.txt` donne maintenant, pour chaque lieu, la neige montrée et le sol au centre de l'écran). Avant l'essai, le
 menu de réparation des textures intégrées a été relancé (79 modèles, 377 images, découpe de la transparence recalculée). Clartés
 mesurées sur la zone sous le héros (sur 255).
 
@@ -150,7 +150,7 @@ mesurées sur la zone sous le héros (sur 255).
 | 22 | Lac et rivière bleu-vert (captures 08 et 32). | Vérifié. |
 | 24 | Égouts : murs de pierre lisibles grâce au remplissage (capture 13 ; clarté 23 → 27, encore sombre). | Vérifié. |
 | 28 | Forêt de l'Envers sans les pyramides sombres (capture 40). | Vérifié. |
-| 26 | Place du Bourg toujours blanche au soleil du matin (218 ; 110 à l'essai de 3 h 05, sous une autre lumière) : la teinte de la V2.94 ne suffisait pas. | V2.95 : pavés plus sombres (0,52 / 0,50 / 0,47) et deux fois plus grands (une répétition couvre au moins 5 m). À vérifier. |
-| 17 | Bouclier du paladin rattaché à l'avant-bras gauche, mais **flottant** à une cinquantaine de centimètres au-dessus de l'épaule. | V2.95 : avant-bras du paladin mesuré dans la pose de liaison des maillages (celle des sommets du bouclier), centre du bouclier gardé sur l'avant-bras ; l'essai écrit l'écart au coude dans `materiaux.txt`. À vérifier. |
+| 26 | Place du Bourg toujours blanche au soleil du matin (218 ; 110 à l'essai de 3 h 05, sous une autre lumière). La teinte des pavés du catalogue (V2.94, puis 0,52 à l'essai de 23 h 14) ne change rien : le relevé de 23 h 38 (sol au centre de l'écran) montre que le sol vu est la dalle du Bourg « r01_paves_place », dont la zone des pavés de la texture est un gris clair à grains fins ; aucune neige (plaine 0, col au-dessus de 195 m, place à 13,5 m). | V2.95 : les dalles de la place reçoivent une copie teintée de leur matériau (0,70 / 0,66 / 0,60) ; la teinte des pavés du catalogue revient à celle de la V2.94. À vérifier. |
+| 17 | Bouclier du paladin rattaché à l'avant-bras gauche, mais **flottant** à une cinquantaine de centimètres au-dessus de l'épaule. | V2.95 : avant-bras du paladin mesuré dans la pose de liaison des maillages (celle des sommets du bouclier), centre du bouclier gardé sur l'avant-bras ; l'essai écrit l'écart au coude dans `materiaux.txt`. Vérifié à 23 h 14 : à 0,09 m du coude, sur l'avant-bras (capture 02). |
 | 35 | Bourg à 12,8 images/s. | Ouvert. |
 

@@ -77,9 +77,12 @@ public sealed class V295InterfaceTests
     {
         // Essai automatique du 2 décembre 2026 à 22 h 38 (code de la V2.94) : place du Bourg encore blanche au soleil, bouclier flottant.
         string root = Lot93UnityPackageTests.Root;
-        string style = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "StyleWorld.cs"));
-        Assert.Contains("CobbleTint = new Color(0.52f, 0.5f, 0.47f);", style, StringComparison.Ordinal);
-        Assert.Contains("if (kind == StyleSurface.Cobble) tile = Mathf.Max(tile, CobbleMinTile);", style, StringComparison.Ordinal);
+        // Le sol vu au centre de l'écran (relevé de 23 h 38) est la dalle « r01_paves_place » du Bourg : c'est elle qui est teintée.
+        string bourg = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "SpaceView.Bourg.cs"));
+        Assert.Contains("if (p.Piece == BourgModels.Paving) PavingLook(model);", bourg, StringComparison.Ordinal);
+        Assert.Contains("PavingTint = new Color(0.7f, 0.66f, 0.6f);", bourg, StringComparison.Ordinal);
+        Assert.Contains("tinted = Own(new Material(source)", bourg, StringComparison.Ordinal);
+        Assert.Contains("_pavingMaterials.Clear();", File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "SpaceView.cs")), StringComparison.Ordinal);
         string gear = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "GearLook.cs"));
         Assert.Contains("if (!BindPosition(skins, hand.parent, root, out a0) || !BindPosition(skins, hand, root, out a1))", gear, StringComparison.Ordinal);
         Assert.Contains("along = Mathf.Clamp(along, ShieldAlongMin * lenP, ShieldAlongMax * lenP);", gear, StringComparison.Ordinal);
@@ -87,6 +90,7 @@ public sealed class V295InterfaceTests
         Assert.Contains("(skin.transform.localToWorldMatrix * binds[i].inverse).MultiplyPoint3x4(Vector3.zero)", gear, StringComparison.Ordinal);
         string trial = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Editor", "EdsAutoTrial.cs"));
         Assert.Contains("if (mesh == null) mesh = MeshNote(r) + ShieldNote(r);", trial, StringComparison.Ordinal);
+        Assert.Contains("text.Append(place).Append(\" · \").AppendLine(SceneNote(renderers));", trial, StringComparison.Ordinal);
     }
 
     [Fact]

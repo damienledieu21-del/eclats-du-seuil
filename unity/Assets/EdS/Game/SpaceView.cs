@@ -2381,6 +2381,7 @@ namespace EdS.Game
             if (_ice != null && _ice != _water) Object.Destroy(_ice);   // V2.44.3 (revue Codex de la PR #232) : copie de l'eau qui gèle
             foreach (Material m in _ownMaterials) if (m != null) Object.Destroy(m);   // V2.60 : annonces au sol, ailes du moulin
             _ownMaterials.Clear();
+            _pavingMaterials.Clear();   // V2.95 : copies teintées des dalles de la place (rendues avec _ownMaterials)
             Object.Destroy(_root);
         }
 
