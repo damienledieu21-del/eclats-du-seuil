@@ -237,8 +237,48 @@ namespace EdS.Game
         {
             set
             {
-                if (_tmp != null) _tmp.fontSize = value;
-                else _legacy.fontSize = Mathf.RoundToInt(value);
+                _size = value;
+                if (_tmp != null)
+                {
+                    _tmp.fontSize = value;
+                    if (_shrinks) { _tmp.fontSizeMax = value; _tmp.fontSizeMin = value * ShrinkFloor; }
+                }
+                else
+                {
+                    _legacy.fontSize = Mathf.RoundToInt(value);
+                    if (_shrinks) { _legacy.resizeTextMaxSize = Mathf.RoundToInt(value); _legacy.resizeTextMinSize = Mathf.Max(1, Mathf.RoundToInt(value * ShrinkFloor)); }
+                }
+            }
+        }
+
+        private float _size = 16f;
+        private bool _shrinks;
+
+        /// <summary>V2.95 : taille la plus petite (part de la taille voulue) d'un texte qui rétrécit pour tenir dans sa case.</summary>
+        private const float ShrinkFloor = 0.55f;
+
+        /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 10 : « lignes non coupées qui traversent tout l'écran ») : le texte rétrécit (jusqu'à
+        /// 55 % de sa taille) pour tenir dans sa case, retour à la ligne compris, au lieu de déborder.
+        /// </summary>
+        public bool ShrinksToFit
+        {
+            set
+            {
+                _shrinks = value;
+                if (_tmp != null)
+                {
+                    _tmp.enableAutoSizing = value;
+                    _tmp.textWrappingMode = value ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+                    if (value) _tmp.overflowMode = TextOverflowModes.Overflow;
+                }
+                else
+                {
+                    _legacy.resizeTextForBestFit = value;
+                    _legacy.horizontalOverflow = value ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+                    _legacy.verticalOverflow = value ? VerticalWrapMode.Truncate : VerticalWrapMode.Overflow;
+                }
+                Size = _size;
             }
         }
 

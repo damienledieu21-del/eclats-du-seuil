@@ -295,6 +295,7 @@ namespace EdS.Game
             for (int i = 0; i < MaxToasts; i++)
             {
                 _toasts[i] = Text(_messages, "Annonce", UiFace.Body, new Color(1f, 0.95f, 0.8f), TextAnchor.MiddleCenter);
+                _toasts[i].ShrinksToFit = true;   // V2.95 (défaut 10) : une annonce longue rétrécit dans sa ligne au lieu de traverser l'écran
                 _toasts[i].Show(false);
             }
         }

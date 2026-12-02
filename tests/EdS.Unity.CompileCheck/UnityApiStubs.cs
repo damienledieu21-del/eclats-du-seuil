@@ -203,7 +203,7 @@ namespace UnityEngine.UI
     public class RawImage : MaskableGraphic { public Texture texture { get; set; } public Rect uvRect { get; set; } }
     public enum HorizontalWrapMode { Wrap, Overflow }
     public enum VerticalWrapMode { Truncate, Overflow }
-    public class Text : MaskableGraphic { public Font font { get; set; } public int fontSize { get; set; } public TextAnchor alignment { get; set; } public HorizontalWrapMode horizontalOverflow { get; set; } public VerticalWrapMode verticalOverflow { get; set; } public bool supportRichText { get; set; } public virtual string text { get; set; } }
+    public class Text : MaskableGraphic { public Font font { get; set; } public int fontSize { get; set; } public bool resizeTextForBestFit { get; set; } public int resizeTextMinSize { get; set; } public int resizeTextMaxSize { get; set; } public TextAnchor alignment { get; set; } public HorizontalWrapMode horizontalOverflow { get; set; } public VerticalWrapMode verticalOverflow { get; set; } public bool supportRichText { get; set; } public virtual string text { get; set; } }
     public class Mask : UIBehaviour { public bool showMaskGraphic { get; set; } }
     public class RectMask2D : UIBehaviour { }
     public class GraphicRaycaster : UIBehaviour { }
@@ -223,7 +223,7 @@ namespace TMPro
     public class TMP_Asset : UnityEngine.ScriptableObject { }
     public class TMP_FontAsset : TMP_Asset { public static TMP_FontAsset CreateFontAsset(UnityEngine.Font font) => null; public UnityEngine.Material material { get; set; } }
     public class TMP_Settings : UnityEngine.ScriptableObject { }
-    public abstract class TMP_Text : UnityEngine.UI.MaskableGraphic { public virtual string text { get; set; } public TMP_FontAsset font { get; set; } public float fontSize { get; set; } public TextAlignmentOptions alignment { get; set; } public float characterSpacing { get; set; } public TextOverflowModes overflowMode { get; set; } public FontStyles fontStyle { get; set; } public bool richText { get; set; } public TextWrappingModes textWrappingMode { get; set; } public bool enableVertexGradient { get; set; } public VertexGradient colorGradient { get; set; } public UnityEngine.Color32 outlineColor { get; set; } public float outlineWidth { get; set; } public virtual UnityEngine.Material fontMaterial { get; set; } public virtual UnityEngine.Material fontSharedMaterial { get; set; } public virtual void UpdateMeshPadding() { } }
+    public abstract class TMP_Text : UnityEngine.UI.MaskableGraphic { public virtual string text { get; set; } public bool enableAutoSizing { get; set; } public float fontSizeMin { get; set; } public float fontSizeMax { get; set; } public TMP_FontAsset font { get; set; } public float fontSize { get; set; } public TextAlignmentOptions alignment { get; set; } public float characterSpacing { get; set; } public TextOverflowModes overflowMode { get; set; } public FontStyles fontStyle { get; set; } public bool richText { get; set; } public TextWrappingModes textWrappingMode { get; set; } public bool enableVertexGradient { get; set; } public VertexGradient colorGradient { get; set; } public UnityEngine.Color32 outlineColor { get; set; } public float outlineWidth { get; set; } public virtual UnityEngine.Material fontMaterial { get; set; } public virtual UnityEngine.Material fontSharedMaterial { get; set; } public virtual void UpdateMeshPadding() { } }
     public class TextMeshProUGUI : TMP_Text { }
 }
 namespace UnityEngine.Networking
