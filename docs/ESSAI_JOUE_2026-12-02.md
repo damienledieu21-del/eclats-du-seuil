@@ -134,4 +134,4 @@ code de la V2.94) la vérifie.
 | 26 | Les pavés du catalogue (rues pavées) un peu assombris (0,72 / 0,70 / 0,68) : place du Bourg moins délavée. | Code. |
 | 28 | Dans l'Envers, les arbres simplifiés de la région (pyramides des feuillus, assombries) couvraient l'aire de jeu : ils ne sont plus posés dans l'Envers. | À vérifier (capture 40). |
 
-Restent ouverts dans la V2.94 : 21 (pont sans eau : le pont du village a son eau dans le code ; non reproduit par l'essai automatique, à revoir sur une capture), 22 (lac noir : réglages de l'eau relevés par l'essai, à ajuster d'après leurs valeurs) et 27 (portes fermées sans bâtiment : question pour Damien, le décor « en ruine » ne montre rien par décision de la V2.43.3).
+Restent ouverts dans la V2.94 : 21 (pont sans eau : le pont du village a son eau dans le code ; non reproduit par l'essai automatique, à revoir sur une capture), 22 (lac noir : réglages de l'eau relevés par l'essai, à ajuster d'après leurs valeurs) et 27 (portes fermées sans bâtiment : le décor d'un lieu « en ruine » ne montre rien, choix du sous-lot V2.43.3 ; question pour Damien : montrer des ruines devant ces portes ?).
