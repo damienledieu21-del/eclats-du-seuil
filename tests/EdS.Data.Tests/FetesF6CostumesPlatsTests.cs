@@ -202,7 +202,7 @@ public sealed class FetesF6CostumesPlatsTests
                 Assert.Equal((w, h), JpegSize(Unity($"Interface/Resources/EdsInterface/Chargements/{folder}/ch_fete_{feast:00}.jpg")));
         string world = File.ReadAllText(Unity("Game/StyleWorld.cs"));
         Assert.Contains("Tint(_feast.AmbientTint)", world);
-        Assert.Contains("(float)_feast.FogEnd", world);
+        Assert.Contains("FogRules.Range(fogStart, fogEnd, weather.FogStart, weather.FogEnd, _feast.FogEnd, _scarFade)", world);   // V2.94 : brume de la fête par FogRules
         Assert.Contains("StyleWorld.SetFeast(a.FeastMood);", File.ReadAllText(Unity("Game/EdsGame.cs")));
         Assert.Contains("string comfort = a.ComfortText;", File.ReadAllText(Unity("Game/HudView.cs")));
         
