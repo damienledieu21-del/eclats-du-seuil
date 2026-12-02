@@ -82,7 +82,7 @@ namespace EdS.Game
                 Tint(r, gear.ShieldRarity);
             }
             if (gear.Weapon != WeaponLook.None && (!_styled || !sword || _sword.Count == 0)) Weapon(gear.Weapon, gear.WeaponRarity);
-            if (gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0)) Shield(gear.Shield, gear.ShieldRarity);
+            if (gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0) && !ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);
             if (gear.Cloak) Cloak(gear.CloakRarity);
         }
 
@@ -170,6 +170,78 @@ namespace EdS.Game
                     break;
             }
             Shape("Umbo", PrimitiveType.Sphere, _body, at + new Vector3(-0.04f, 0f, 0f), Vector3.zero, new Vector3(0.08f, 0.14f, 0.14f), ShieldIron);
+        }
+
+        /// <summary>
+        /// V2.94 (essai joué du 2 décembre 2026, défaut 17 : « le dos du bouclier est une plaque grise sans texture ; il flotte à côté du
+        /// héros ») : le vrai bouclier du paladin de Mixamo (son maillage et ses matériaux, tels qu'au repos du modèle) sur l'avant-bras gauche
+        /// d'un autre corps (héros fait au créateur). Il garde sa place le long de l'avant-bras, son écart à l'avant-bras, son côté (repéré
+        /// par rapport au corps) et son orientation par rapport à l'avant-bras, à l'échelle des avant-bras ; enfant de l'avant-bras, il suit
+        /// le bras. Faux sans catalogue, sans paladin ou sans bouclier dans le paladin, sans main gauche (corps simple) : bouclier de repli.
+        /// </summary>
+        private bool ShieldModel(ItemRarity rarity)
+        {
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            GameObject paladin = catalog != null ? catalog.Hero : null;
+            if (paladin == null || !_styled || _leftHand == null || _leftHand.parent == null) return false;
+            SkinnedMeshRenderer source = null;
+            foreach (SkinnedMeshRenderer s in paladin.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (source == null && s.sharedMesh != null && (s.name ?? "").ToLowerInvariant().Contains("shield")) source = s;
+            Transform hand = null;
+            foreach (Transform t in paladin.GetComponentsInChildren<Transform>(true))
+                if (hand == null && (t.name ?? "").EndsWith("LeftHand")) hand = t;
+            if (source == null || hand == null || hand.parent == null) return false;
+            // Le paladin, dans l'espace de sa racine (au repos : pose de liaison, celle du maillage) : avant-bras et centre du bouclier.
+            Transform root = paladin.transform;
+            Quaternion toRoot = Quaternion.Inverse(root.rotation);
+            float rootScale = Mathf.Max(1e-4f, root.lossyScale.x);
+            Vector3 a0 = root.InverseTransformPoint(hand.parent.position), a1 = root.InverseTransformPoint(hand.position);
+            Vector3 dP = a1 - a0;
+            float lenP = dP.magnitude;
+            if (lenP < 1e-4f) return false;
+            dP /= lenP;
+            Bounds bounds = source.sharedMesh.bounds;
+            Vector3 rel = root.InverseTransformPoint(source.transform.TransformPoint(bounds.center)) - a0;
+            float along = Vector3.Dot(rel, dP);
+            Vector3 side = rel - dP * along;
+            float apart = side.magnitude;
+            Vector3 oP = apart > 1e-4f ? side / apart : Across(dP, Vector3.forward);
+            Quaternion relative = Quaternion.Inverse(Quaternion.LookRotation(dP, oP)) * (toRoot * source.transform.rotation);
+            float meshScale = source.transform.lossyScale.x / rootScale;
+            // Le corps du héros (monde, maintenant) : même repère, le côté du bouclier rapporté au corps (la racine du paladin regarde +Z).
+            Transform arm = _leftHand.parent;
+            Vector3 dQ = _leftHand.position - arm.position;
+            float lenQ = dQ.magnitude;
+            if (lenQ < 1e-4f) return false;
+            dQ /= lenQ;
+            Vector3 oQ = Across(dQ, _body.rotation * oP);
+            float k = lenQ / lenP;
+            Quaternion rotation = Quaternion.LookRotation(dQ, oQ) * relative;
+            float scale = meshScale * k;
+            Vector3 center = arm.position + dQ * (along * k) + oQ * (apart * k);
+            var holder = new GameObject("Bouclier (V2.94)");
+            holder.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+            MeshRenderer renderer = holder.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = source.sharedMaterials;
+            holder.transform.rotation = rotation;
+            holder.transform.localScale = Vector3.one * scale;
+            holder.transform.position = center - rotation * (bounds.center * scale);
+            holder.transform.SetParent(arm, true);
+            if (rarity != ItemRarity.Common)
+            {
+                Color tint = Color.Lerp(Color.white, AdventureBook.RarityColor(rarity), 0.45f);
+                foreach (Material m in Wave5View.Copies(renderer, holder)) if (m != null) ArenaView.ApplyColor(m, StyleLook.BaseColor(m) * tint);
+            }
+            _shapes.Add(holder);
+            return true;
+        }
+
+        /// <summary>V2.94 : <paramref name="wanted"/> rendu perpendiculaire à <paramref name="axis"/> (unitaire) ; une autre direction si elles sont alignées.</summary>
+        private static Vector3 Across(Vector3 axis, Vector3 wanted)
+        {
+            Vector3 v = wanted - axis * Vector3.Dot(wanted, axis);
+            if (v.sqrMagnitude < 1e-6f) v = Vector3.Cross(axis, Mathf.Abs(axis.y) < 0.9f ? Vector3.up : Vector3.right);
+            return v.normalized;
         }
 
         /// <summary>Bois sombre et fer du bouclier de repli (essai du 1er décembre 2026).</summary>
