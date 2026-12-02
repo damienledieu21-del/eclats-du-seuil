@@ -87,6 +87,7 @@ namespace EdS.Game
         /// </summary>
         public void Workshops(IReadOnlyList<WorldMarker> workshops)
         {
+            _roofs.Clear();   // relecture indépendante de la V2.94 : les toits d'un appel précédent ne s'accumulent pas
             if (workshops == null) return;
             Material wood = Made(new Color(0.36f, 0.24f, 0.14f));
             Material roof = Made(new Color(0.33f, 0.26f, 0.2f));
@@ -350,6 +351,7 @@ namespace EdS.Game
 
         public void Destroy()
         {
+            _roofs.Clear();
             Object.Destroy(_root);
             foreach (Material m in _owned)
                 if (m != null) Object.Destroy(m);

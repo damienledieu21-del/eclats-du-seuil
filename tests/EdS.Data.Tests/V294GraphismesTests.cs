@@ -18,8 +18,11 @@ public sealed class V294GraphismesTests
     private static readonly byte[] Png = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4 };
     private static readonly byte[] Jpeg = { 0xFF, 0xD8, 0xFF, 0xE0, 5, 6, 7 };
 
-    /// <summary>Nœud FBX à écrire : nom, propriétés (long, string, byte[], double[] pour un tableau), enfants.</summary>
+    /// <summary>Nœud FBX à écrire : nom, propriétés (long, short, bool, int, float, string, byte[], double[] ou Packed pour un tableau), enfants.</summary>
     private sealed record N(string Name, object[] Props, params N[] Children);
+
+    /// <summary>Tableau compressé (encodage 1) : octets quelconques, jamais décompressés par le lecteur.</summary>
+    private sealed record Packed(int Count, byte[] Bytes);
 
     private static byte[] Fbx(int version, params N[] top)
     {
@@ -48,6 +51,11 @@ public sealed class V294GraphismesTests
             switch (p)
             {
                 case long l: w.Write((byte)'L'); w.Write(l); break;
+                case short y: w.Write((byte)'Y'); w.Write(y); break;
+                case bool c: w.Write((byte)'C'); w.Write((byte)(c ? 1 : 0)); break;
+                case int i: w.Write((byte)'I'); w.Write(i); break;
+                case float f: w.Write((byte)'F'); w.Write(f); break;
+                case Packed packed: w.Write((byte)'i'); w.Write((uint)packed.Count); w.Write(1u); w.Write((uint)packed.Bytes.Length); w.Write(packed.Bytes); break;
                 case string str: { byte[] b = Encoding.UTF8.GetBytes(str); w.Write((byte)'S'); w.Write((uint)b.Length); w.Write(b); break; }
                 case byte[] raw: w.Write((byte)'R'); w.Write((uint)raw.Length); w.Write(raw); break;
                 case double[] array:
@@ -125,11 +133,12 @@ public sealed class V294GraphismesTests
     }
 
     [Fact]
-    public void Un_fichier_mal_forme_ou_qui_n_est_pas_un_fbx_binaire_donne_une_liste_vide()
+    public void Un_fichier_tronque_ne_leve_jamais_d_exception_et_un_fichier_illisible_donne_une_liste_vide()
     {
         byte[] good = Converted(7400);
         for (int cut = 0; cut < good.Length; cut += 7)
-            Assert.NotNull(FbxEmbeddedMedia.Read(good.Take(cut).ToArray()));   // jamais d'exception
+            Assert.NotNull(FbxEmbeddedMedia.Read(good.Take(cut).ToArray()));   // jamais d'exception (une coupure après les liaisons lit tout)
+        Assert.Empty(FbxEmbeddedMedia.Read(good.Take(good.Length / 2).ToArray()));   // coupé dans les objets : rien
         Assert.Empty(FbxEmbeddedMedia.Read(Encoding.ASCII.GetBytes("; FBX 7.4.0 project file (texte)")));
         Assert.Empty(FbxEmbeddedMedia.Read(new byte[0]));
         Assert.Empty(FbxEmbeddedMedia.Read(null!));
@@ -180,8 +189,34 @@ public sealed class V294GraphismesTests
         Assert.True(s >= 0 && s < e && e >= FogRules.NearestEnd && !double.IsNaN(s) && !double.IsNaN(e));
     }
 
+    [Theory]
+    [InlineData(7400)]
+    [InlineData(7500)]
+    public void Les_autres_proprietes_et_les_tableaux_compresses_sont_sautes_et_une_video_peut_servir_deux_textures(int version)
+    {
+        byte[] fbx = Fbx(version,
+            new N("Objects", new object[0],
+                new N("Geometry", new object[] { 9L, "g\0\u0001Geometry", "Mesh", (short)3, true, 42, 1.5f },
+                    new N("PolygonVertexIndex", new object[] { new Packed(3, new byte[] { 0x78, 0x9C, 1, 2, 3, 4, 5 }) }),
+                    new N("Vide", new object[0])),
+                new N("Material", new object[] { 1L, "corps\0\u0001Material", "" }),
+                new N("Material", new object[] { 2L, "yeux\0\u0001Material", "" }),
+                new N("Texture", new object[] { 3L, "t1\0\u0001Texture", "" }),
+                new N("Texture", new object[] { 4L, "t2\0\u0001Texture", "" }),
+                new N("Video", new object[] { 5L, "Image_0\0\u0001Video", "Clip" },
+                    new N("RelativeFilename", new object[] { "m.fbm/Image_0" }), new N("Content", new object[] { Png }))),
+            new N("Connections", new object[0],
+                new N("C", new object[] { "OO", 5L, 3L }),
+                new N("C", new object[] { "OO", 5L, 4L }),
+                new N("C", new object[] { "OP", 3L, 1L, "DiffuseColor" }),
+                new N("C", new object[] { "OP", 4L, 2L, "DiffuseColor" })));
+        IReadOnlyList<FbxEmbeddedImage> images = FbxEmbeddedMedia.Read(fbx);
+        Assert.Equal(new[] { "corps", "yeux" }, images.Select(i => i.Material).ToArray());
+        Assert.All(images, i => Assert.Equal(Png, i.Content));
+    }
+
     [Fact]
-    public void L_essai_automatique_releve_les_materiaux_et_sait_remettre_la_partie()
+    public void L_essai_automatique_et_l_outil_d_extraction_sont_branches()
     {
         string script = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Editor", "EdsAutoTrial.cs"));
         Assert.Contains("\"materiaux.txt\"", script);
