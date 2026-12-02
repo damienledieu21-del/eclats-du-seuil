@@ -21,7 +21,7 @@ Conditions :
 
 ## Défauts trouvés
 
-Gravité : **B** bloquant, **G** gênant, **M** mineur. « Piste » : cause probable, **à vérifier** avant toute correction (rien n'est encore prouvé). Correction : « à faire » pour tous.
+Gravité : **B** bloquant, **G** gênant, **M** mineur. « Piste » : cause probable, **à vérifier** avant toute correction (rien n'est encore prouvé). Aucun de ces défauts n'est encore corrigé.
 
 ### Début de partie (titre, création, réveil)
 
@@ -38,7 +38,7 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur. « Piste » : cause prob
 
 | # | Gravité | Défaut | Piste |
 |---|---|---|---|
-| 7 | **B** | Début de partie mortel : des loups attaquent au moulin avant l'étape du loup, des sangliers rôdent près du village ; héros niveau 1 mort trois fois (un loup ; dans les ruines, un archer niveau 6 et sa « Pluie », puis une charge de sanglier à 154 dégâts sur le chemin de l'est ; un sanglier des champs de 170 points de vie). Sur la petite carte, les lieux de campagne vus par l'essai automatique sont marqués niveau 8 à 20 (« Rives du lac » 8, « Vallée de la rivière » 10, « Route de l'Est » 20). | Arbitrage de gameplay : **question pour Damien** (voir plus bas). |
+| 7 | **B** | Début de partie mortel : des loups attaquent au moulin avant l'étape du loup, des sangliers rôdent près du village ; héros niveau 1 mort trois fois : 1) un loup ; 2) l'archer niveau 6 des ruines et sa « Pluie », puis une charge de sanglier à 154 dégâts sur le chemin de l'est ; 3) un sanglier des champs de 170 points de vie. Sur la petite carte, les lieux de campagne vus par l'essai automatique sont marqués niveau 8 à 20 (« Rives du lac » 8, « Vallée de la rivière » 10, « Route de l'Est » 20). | Arbitrage de gameplay : **question pour Damien** (voir plus bas). |
 | 8 | G | Le loup du réveil, tué avant son étape : Odile dit toujours qu'il est derrière le moulin ; l'étape ne se passe qu'avec « Je sais me battre », qui saute tout « Le réveil » (« Quête passée », le journal la dit « accomplie »). | L'étape attend son propre loup au lieu de constater qu'il est mort. |
 | 9 | M | Fautes : « Approche-toi encore de Odile » (→ « d'Odile ») ; « noeud » (→ « nœud »). | Textes du jeu. |
 | 10 | G | Textes longs de quête ou d'événement : lignes non coupées qui traversent tout l'écran ; messages flottants qui chevauchent les panneaux ; le panneau de quête coupe les noms de lieux à sa droite (« S LA BOUCHE DU MARCHÉ », « US LES PIERRES LEVÉES »). | Largeur maximale et retour à la ligne absents. |
@@ -96,10 +96,11 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur. « Piste » : cause prob
 
 ## Priorités proposées
 
+0. Le début de partie mortel (défaut 7) : selon la réponse de Damien à la question 1.
 1. Les textures blanches (défaut 18) et le dos du bouclier (17) : ce sont les plus visibles.
-2. L'eau, les routes et le pont (20 à 22), le brouillard blanc des terres corrompues (23), les souterrains noirs (24).
-3. La potion (15), les compétences refusées sans explication (14), le loup mort qui garde sa barre (13), la caméra (5, 19).
-4. Les textes et l'interface (1 à 4, 9 à 12, 29 à 34).
+2. L'eau, les routes et le pont (20 à 22), le brouillard blanc des terres corrompues (23), les souterrains noirs (24), puis le reste du décor (25 à 27 ; 28 selon la question 2).
+3. Combats et quêtes : la potion (15), les compétences refusées sans explication (14), le loup mort qui garde sa barre (13), la récolte (16), le loup du réveil (8), la caméra (5, 19).
+4. Les textes et l'interface (1 à 4, 6, 9 à 12, 29 à 34), l'avertissement de compilation (36).
 5. Le Bourg à 12 images/s (35).
 
 ## Questions pour Damien
