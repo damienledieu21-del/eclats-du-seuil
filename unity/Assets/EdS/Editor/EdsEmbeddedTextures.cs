@@ -190,6 +190,13 @@ namespace EdS.Game.Editor
                     material.EnableKeyword("_ALPHATEST_ON");
                     material.renderQueue = 2450;   // AlphaTest
                 }
+                else
+                {
+                    // Un matériau refait (menu) perd une découpe posée avant la relecture.
+                    material.SetFloat("_AlphaClip", 0f);
+                    material.DisableKeyword("_ALPHATEST_ON");
+                    material.renderQueue = -1;   // celle du shader
+                }
             }
             Texture2D normalMap = normalPath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) : null;
             if (normalMap != null)
