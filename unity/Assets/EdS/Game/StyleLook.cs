@@ -42,6 +42,12 @@ namespace EdS.Game
         private bool _started;
         private float _speed;
 
+        /// <summary>V2.92 : le corps recule (il avance à l'opposé de là où il regarde) ; son pas se joue à rebours.</summary>
+        private bool _backward;
+
+        /// <summary>V2.92 : en deçà de ce cosinus entre le déplacement et le regard (environ 107°), le corps recule.</summary>
+        private const float BackwardDot = -0.3f;
+
         // Sous-lot V2.9 : une bête (loup, sanglier, cerf, biche, lièvre) règle la cadence de sa marche et de son galop sur sa vitesse ; un
         // modèle sans squelette (le sanglier de Hanabi_Map) est animé par le code (BeastCalls.StaticGait).
         private bool _beast;
@@ -299,6 +305,14 @@ namespace EdS.Game
                 // Vitesse lissée : le corps glisse d'une place du moteur à la suivante, par à-coups d'un tick. Sous-lot V2.15 : départ en
                 // douceur, arrêt vif (le cycle ne continue pas pendant que le corps est déjà arrêté).
                 _speed = (float)Locomotion.Ease(_speed, d.magnitude / deltaTime, 0.15, 0.06, deltaTime);
+                // V2.92 (essai de Damien du 2 décembre 2026 : « le personnage et beaucoup de PNJ marchent à l'envers ») : un corps qui avance
+                // à l'opposé de là où il regarde (le héros qui recule en vue 2, une bête qui recule) joue son pas à rebours, au lieu de
+                // marcher en avant en glissant en arrière.
+                Transform facing = _look.parent != null ? _look.parent : _look;
+                Vector3 ahead = facing.forward;
+                ahead.y = 0f;
+                if (d.sqrMagnitude > 1e-8f && ahead.sqrMagnitude > 1e-8f)
+                    _backward = Vector3.Dot(d.normalized, ahead.normalized) < BackwardDot;
             }
             _last = position;
             _started = true;
@@ -381,7 +395,8 @@ namespace EdS.Game
                 double t = Locomotion.RunBlend(_speed, _walkNatural, _trotNatural);
                 (double rw, double rr) = Locomotion.BlendRates(_animation.Length(_walkClip), _animation.Length(_trotClip), t, _speed, _walkNatural,
                     _trotNatural);
-                human.Blend(_walkClip, _trotClip, (float)t, (float)rw, (float)rr, 0.2f);
+                float sign = _backward ? -1f : 1f;   // V2.92 : à rebours en reculant
+                human.Blend(_walkClip, _trotClip, (float)t, sign * (float)rw, sign * (float)rr, 0.2f);
                 _playing = Blended;
                 _playingIsWalk = false;
                 _playingMotion = t < 0.5 ? StyleMotion.Walk : StyleMotion.Run;
@@ -394,7 +409,7 @@ namespace EdS.Game
             if (clip == null) return;
             double natural = clip == _gallopClip ? _gallopNatural : clip == _trotClip ? _trotNatural : _walkNatural;
             Play(clip, _gait == LocomotionGait.Walk ? StyleMotion.Walk : StyleMotion.Run, 0.25f);
-            _animation.SetSpeed(clip, (float)Locomotion.PlaybackRate(_speed, natural));
+            _animation.SetSpeed(clip, (_backward ? -1f : 1f) * (float)Locomotion.PlaybackRate(_speed, natural));   // V2.92 : à rebours en reculant
         }
 
         /// <summary>Marqueur du mélange marche ↔ course en cours (pas un nom d'animation).</summary>
@@ -501,7 +516,7 @@ namespace EdS.Game
         {
             if (_animation == null || _playing == null || !_playingIsWalk) return;
             Gaits();
-            _animation.SetSpeed(_playing, (float)Locomotion.PlaybackRate(speed, _walkNatural, 0.35, 1.6));
+            _animation.SetSpeed(_playing, (_backward ? -1f : 1f) * (float)Locomotion.PlaybackRate(speed, _walkNatural, 0.35, 1.6));   // V2.92 : à rebours en reculant
         }
 
         /// <summary>Sous-lot V2.15 : point que la tête suit (null : aucun, le regard erre).</summary>

@@ -43,6 +43,19 @@ public sealed class V292RetourDamienTests
     }
 
     [Fact]
+    public void Un_corps_qui_recule_joue_son_pas_a_rebours()
+    {
+        string look = Unity("Game/StyleLook.cs");
+        Assert.Contains("_backward = Vector3.Dot(d.normalized, ahead.normalized) < BackwardDot;", look, StringComparison.Ordinal);
+        Assert.Contains("human.Blend(_walkClip, _trotClip, (float)t, sign * (float)rw, sign * (float)rr, 0.2f);", look, StringComparison.Ordinal);
+        Assert.Contains("_animation.SetSpeed(clip, (_backward ? -1f : 1f) * (float)Locomotion.PlaybackRate(_speed, natural));", look, StringComparison.Ordinal);
+        Assert.Contains("_animation.SetSpeed(_playing, (_backward ? -1f : 1f) * (float)Locomotion.PlaybackRate(speed, _walkNatural, 0.35, 1.6));", look, StringComparison.Ordinal);
+        string bodies = Unity("Game/HumanBodies.cs");
+        Assert.Contains("if (speed < 0f) KeepInLoop(i);", bodies, StringComparison.Ordinal);
+        Assert.Contains("if (rateA < 0f) KeepInLoop(ia);", bodies, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Le_heros_d_avant_le_createur_reste_le_paladin()
     {
         string bodies = Unity("Game/HumanBodies.cs");
