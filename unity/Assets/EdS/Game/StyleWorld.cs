@@ -186,6 +186,7 @@ namespace EdS.Game
                 _sun.color = catalog.SunColor * Tint(light.SunTint);
                 _sun.intensity = catalog.SunIntensity * (float)light.SunLevel * Mathf.Lerp(1f, catalog.NightBrightness, (float)light.Night) * (float)weather.Sun;
                 _sun.transform.rotation = Quaternion.Euler((float)light.Height(catalog.SunHeight), catalog.SunTurn + (light.Moon ? 180f : 0f), 0f);
+                _outdoorSunSaved = false;   // revue Codex de la PR #310 : le dehors a repris sa lumière ; la prochaine entrée la regardera de nouveau
             }
             if (_colors != null)
             {
@@ -343,6 +344,7 @@ namespace EdS.Game
                 (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor,
                     RenderSettings.fog) = _outdoorAmbient;
                 if (_sun != null && _outdoorSun > 0f) _sun.intensity = _outdoorSun;
+                RestoreOutdoorSun();
                 if (camera != null)
                 {
                     camera.clearFlags = _outdoorClear;
@@ -374,6 +376,7 @@ namespace EdS.Game
                     (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor,
                         RenderSettings.fog) = _outdoorAmbient;
                     if (_sun != null && _outdoorSun > 0f) _sun.intensity = _outdoorSun;
+                    RestoreOutdoorSun();
                     Camera outdoor = _camera != null ? _camera : Camera.main;
                     if (outdoor != null)
                     {
@@ -492,6 +495,22 @@ namespace EdS.Game
         /// <summary>Force du soleil avant la première entrée dans une pièce (sans catalogue, pour la lui rendre en sortant).</summary>
         private static float _outdoorSun;
 
+        /// <summary>Revue Codex de la PR #310 : couleur et orientation du soleil du dehors, gardées à l'entrée d'un dessous (lumière de remplissage).</summary>
+        private static Color _outdoorSunColor = Color.white;
+        private static Quaternion _outdoorSunRotation = Quaternion.identity;
+        private static bool _outdoorSunSaved;
+
+        /// <summary>Revue Codex de la PR #310 : rend au soleil la couleur et l'orientation du dehors (sans catalogue, Refresh ne les remet pas).</summary>
+        private static void RestoreOutdoorSun()
+        {
+            if (_sun != null && _outdoorSunSaved)
+            {
+                _sun.color = _outdoorSunColor;
+                _sun.transform.rotation = _outdoorSunRotation;
+            }
+            _outdoorSunSaved = false;
+        }
+
         private static void IndoorLight(StyleCatalog catalog)
         {
             if (Cave)
@@ -547,6 +566,13 @@ namespace EdS.Game
             if (_sun != null)
             {
                 if (_outdoorSun <= 0f && _sun.intensity > 0f) _outdoorSun = _sun.intensity;
+                // Revue Codex de la PR #310 : la couleur et l'orientation du dehors sont gardées pour être rendues en sortant (sans catalogue).
+                if (!_outdoorSunSaved)
+                {
+                    _outdoorSunColor = _sun.color;
+                    _outdoorSunRotation = _sun.transform.rotation;
+                    _outdoorSunSaved = true;
+                }
                 // V2.94 (essai joué du 2 décembre 2026, défaut 24 : dessous presque noirs, image moyenne à 24 sur 255, même avec la lanterne) :
                 // une lumière de remplissage froide et faible, presque à la verticale, par la lumière principale (toujours rendue, quelles que
                 // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
