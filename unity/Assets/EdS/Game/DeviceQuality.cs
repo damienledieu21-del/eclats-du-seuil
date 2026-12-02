@@ -72,12 +72,12 @@ namespace EdS.Game
             GroundCache.Clear();   // V2.90 : résolutions et densités changent avec la qualité
             _ = Session;   // fige le niveau de la partie avant tout changement de réglage
             QualitySettings.globalTextureMipmapLimit = Limit;
-            // V2.87 (défaut 12 de l'essai du 1er décembre 2026) : les grandes textures des bâtiments perdent un cran de moins (le groupe est
-            // créé et rempli par l'éditeur, EdsBuildingTextures ; absent, rien ne change).
+            // V2.87 (défaut 12 de l'essai du 1er décembre 2026) : les textures des bâtiments perdent un cran de moins (le groupe est créé et
+            // rempli par l'éditeur, EdsBuildingTextures ; absent, rien ne change). V2.93 : seulement avec 2 Go de mémoire vidéo ou plus.
             if (!TextureMipmapLimitGroups.HasGroup(MachineTier.BuildingGroup)) return;
             TextureMipmapLimitSettings buildings = QualitySettings.GetTextureMipmapLimitSettings(MachineTier.BuildingGroup);
             buildings.limitBiasMode = TextureMipmapLimitBiasMode.OverrideGlobalLimit;
-            buildings.limitBias = MachineTier.BuildingMipLimit(Limit);
+            buildings.limitBias = MachineTier.BuildingMipLimit(Limit, Vram);
             QualitySettings.SetTextureMipmapLimitSettings(MachineTier.BuildingGroup, buildings);
         }
 

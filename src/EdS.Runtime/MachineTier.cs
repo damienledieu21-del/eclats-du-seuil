@@ -65,8 +65,12 @@ namespace EdS.Runtime
         /// </summary>
         public const string BuildingGroup = "EdS_Batiments";
 
-        /// <summary>V2.87 : côté (px) jusqu'auquel une texture de bâtiment ignore la limite.</summary>
-        public const int BuildingSharpSize = 512;
+        /// <summary>
+        /// V2.93 (essai de Damien du 2 décembre 2026 : bêtes et objets blancs) : mémoire vidéo (Mo) à partir de laquelle les textures des
+        /// bâtiments perdent un cran de moins. La V2.87 le faisait partout et gardait pleines celles d'au plus 512 px : la mémoire graphique
+        /// du PC de Damien (GTX 470, 1,2 Go) est passée de 600 à 700 Mo à 925 à 975 Mo dans les essais automatiques.
+        /// </summary>
+        public const int SharpBuildingsVram = 2048;
 
         /// <summary>V2.87 : dossiers des bâtiments et du décor du bourg (modèles maison).</summary>
         public static readonly string[] BuildingFolders = { "Assets/EdS/Modeles/LotC/", "Assets/EdS/Modeles/Batiments/", "Assets/EdS/Modeles/Decor/" };
@@ -80,14 +84,18 @@ namespace EdS.Runtime
             return false;
         }
 
-        /// <summary>V2.87 : limite du groupe des bâtiments pour la limite globale <paramref name="globalLimit"/> : un cran de moins, jamais sous 0.</summary>
-        public static int BuildingMipLimit(int globalLimit) => globalLimit > 0 ? globalLimit - 1 : 0;
+        /// <summary>
+        /// Limite du groupe des bâtiments pour la limite globale <paramref name="globalLimit"/> et <paramref name="vram"/> Mo de mémoire vidéo :
+        /// un cran de moins (V2.87) à partir de <see cref="SharpBuildingsVram"/> Mo, la limite globale en dessous (V2.93) ; jamais sous 0.
+        /// </summary>
+        public static int BuildingMipLimit(int globalLimit, int vram) =>
+            globalLimit <= 0 ? 0 : vram >= SharpBuildingsVram ? globalLimit - 1 : globalLimit;
 
         /// <summary>
-        /// V2.87 : réglage d'import d'une texture de bâtiment de côté <paramref name="side"/> px : ignore-t-elle la limite (petite), et son
-        /// groupe (<see cref="BuildingGroup"/> pour une grande, vide pour une petite).
+        /// Réglage d'import d'une texture de bâtiment de côté <paramref name="side"/> px. V2.93 : aucune n'ignore plus la limite (V2.87 : celles
+        /// d'au plus 512 px restaient pleines, même sur une carte de 1 Go) ; toutes vont dans le groupe <see cref="BuildingGroup"/>.
         /// </summary>
-        public static (bool Ignore, string Group) BuildingImport(int side) => side > 0 && side <= BuildingSharpSize ? (true, "") : (false, BuildingGroup);
+        public static (bool Ignore, string Group) BuildingImport(int side) => (false, BuildingGroup);
 
         /// <summary>En dessous (Mo de mémoire vidéo) : PC modeste.</summary>
         public const int ModestVram = 3072;

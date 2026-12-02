@@ -141,12 +141,15 @@ public sealed class V287EssaiJoueTests
     [Fact]
     public void Batiments_un_cran_de_moins_et_petites_textures_nettes()
     {
-        Assert.Equal(0, MachineTier.BuildingMipLimit(0));
-        Assert.Equal(0, MachineTier.BuildingMipLimit(1));
-        Assert.Equal(1, MachineTier.BuildingMipLimit(2));
-        Assert.Equal((true, ""), MachineTier.BuildingImport(256));
-        Assert.Equal((true, ""), MachineTier.BuildingImport(512));
+        // V2.93 : un cran de moins seulement avec 2 Go de mémoire vidéo ou plus ; aucune texture n'ignore la limite.
+        Assert.Equal(0, MachineTier.BuildingMipLimit(0, 4096));
+        Assert.Equal(0, MachineTier.BuildingMipLimit(1, 4096));
+        Assert.Equal(1, MachineTier.BuildingMipLimit(2, 2048));
+        Assert.Equal(2, MachineTier.BuildingMipLimit(2, 1280));   // GTX 470 de Damien : la limite globale
+        Assert.Equal(0, MachineTier.BuildingMipLimit(0, 1280));
+        Assert.Equal((false, MachineTier.BuildingGroup), MachineTier.BuildingImport(256));
+        Assert.Equal((false, MachineTier.BuildingGroup), MachineTier.BuildingImport(512));
         Assert.Equal((false, MachineTier.BuildingGroup), MachineTier.BuildingImport(1024));
-        Assert.Equal((false, MachineTier.BuildingGroup), MachineTier.BuildingImport(0));   // taille inconnue : la règle du groupe
+        Assert.Equal((false, MachineTier.BuildingGroup), MachineTier.BuildingImport(0));
     }
 }
