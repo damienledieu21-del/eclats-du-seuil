@@ -219,6 +219,7 @@ namespace EdS.Game.Editor
             Flush();
             _index = 0;
             _errors = 0;
+            _materialsSeen.Clear();   // V2.94
             _settling = _measuring = false;
             _resumeAt = -1;
             _running = true;
@@ -299,6 +300,7 @@ namespace EdS.Game.Editor
                 if (rhythm != null) _report.AppendLine(rhythm);
                 Flush();
                 Status("mesuré : " + place + " · " + Memory());
+                DumpMaterials(place);   // V2.94 : après la mesure, pour ne pas la fausser
                 _index++;
                 return;
             }
@@ -321,6 +323,87 @@ namespace EdS.Game.Editor
             if (!ok) { Finish("arrêté : la porte « " + step.Door + " » a refusé (sauvegarde impossible ?)", true); return; }
             _index++;
             _resumeAt = now + 3;
+        }
+
+        /// <summary>
+        /// V2.94 (essai joué du 2 décembre 2026 : bêtes, épée et épouvantail tout blancs, forêt de l'Envers cassée) : relevé des matériaux de la
+        /// scène après chaque mesure, dans <c>materiaux.txt</c> : chemin de l'objet, matériau, shader, textures (nom et taille), couleur, maillage
+        /// sans coordonnées de texture. Une ligne par objet et matériau nouveaux (les copies numérotées d'un même objet comptent une fois) :
+        /// un modèle blanc se lit dans le fichier au lieu d'être deviné sur une capture.
+        /// </summary>
+        private static void DumpMaterials(string place)
+        {
+            var text = new StringBuilder();
+            Renderer[] renderers = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            if (renderers == null) return;
+            foreach (Renderer r in renderers)
+            {
+                if (r == null || !r.enabled || r.sharedMaterials == null) continue;
+                string path = ObjectPath(r.transform);
+                string mesh = MeshNote(r);
+                foreach (Material m in r.sharedMaterials)
+                {
+                    string described = Describe(m);
+                    if (!_materialsSeen.Add(Clean(path) + "|" + Clean(described))) continue;
+                    text.Append(place).Append(" · ").Append(path).Append(" · ").Append(described).AppendLine(mesh);
+                }
+            }
+            if (text.Length == 0) return;
+            try { File.AppendAllText(Path.Combine(_folder, "materiaux.txt"), text.ToString(), new UTF8Encoding(false)); }
+            catch (IOException) { }
+        }
+
+        private static readonly HashSet<string> _materialsSeen = new HashSet<string>();
+
+        /// <summary>V2.94 : l'objet et ses deux parents (« Lame < Épée < Main_R »).</summary>
+        private static string ObjectPath(Transform t)
+        {
+            string path = t.name;
+            Transform up = t.parent;
+            for (int i = 0; i < 2 && up != null; i++, up = up.parent) path += " < " + up.name;
+            return path;
+        }
+
+        /// <summary>V2.94 : nom sans chiffres ni « (Clone) », pour compter une fois les copies d'un même objet.</summary>
+        private static string Clean(string name) => new string(name.Replace("(Clone)", "").Where(c => !char.IsDigit(c)).ToArray());
+
+        /// <summary>V2.94 : matériau, shader, textures posées (propriété, nom, taille) et couleur de base.</summary>
+        private static string Describe(Material m)
+        {
+            if (m == null) return "matériau absent";
+            var s = new StringBuilder();
+            s.Append(m.name).Append(" · shader ").Append(m.shader == null ? "?" : m.shader.name);
+            bool any = false;
+            string[] names = m.GetTexturePropertyNames();
+            if (names != null)
+                foreach (string n in names)
+                {
+                    Texture t = m.GetTexture(n);
+                    if (t == null) continue;
+                    s.Append(any ? ", " : " · textures ").Append(n).Append('=').Append(t.name).Append(' ').Append(t.width).Append('x').Append(t.height);
+                    any = true;
+                }
+            if (!any) s.Append(" · AUCUNE TEXTURE");
+            Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
+            s.Append(" · couleur ").Append(Channel(c.r)).Append(' ').Append(Channel(c.g)).Append(' ').Append(Channel(c.b)).Append(' ').Append(Channel(c.a));
+            return s.ToString();
+        }
+
+        private static string Channel(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>V2.94 : « · maillage sans UV » quand le maillage lisible n'a aucune coordonnée de texture (la texture n'y peut rien).</summary>
+        private static string MeshNote(Renderer r)
+        {
+            Mesh mesh = null;
+            if (r is SkinnedMeshRenderer skinned) mesh = skinned.sharedMesh;
+            else
+            {
+                MeshFilter filter = r.GetComponent<MeshFilter>();   // pas de « ?. » : le faux null d'Unity dans l'éditeur
+                if (filter != null) mesh = filter.sharedMesh;
+            }
+            if (mesh == null || !mesh.isReadable || mesh.vertexCount == 0) return "";
+            Vector2[] uv = mesh.uv;
+            return uv == null || uv.Length == 0 ? " · maillage sans UV" : "";
         }
 
         /// <summary>Mémoire du moment (Mo) : allouée et réservée par Unity, pilote graphique, tas C#.</summary>
