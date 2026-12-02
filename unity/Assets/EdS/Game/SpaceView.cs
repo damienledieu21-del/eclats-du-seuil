@@ -289,7 +289,7 @@ namespace EdS.Game
             // obstacles (à 40 cm près), pas de leur boîte (l'herbe manquait autour des bois, du lac, de la tour et des tentes).
             // V2.90 : le filtre tourne en parallèle (StyleGrass.Create) : la place pavée est lue ici, sur le fil principal (un objet Unity ne
             // se compare pas à null ailleurs).
-            bool square = _squarePlane != null;
+            bool square = _hasSquare;
             var sq = _squareBounds;
             _grass = StyleGrass.Create(minX, minZ, maxX, maxZ, (x, z) =>
                 !InObstacle(x, z, 0.4f)

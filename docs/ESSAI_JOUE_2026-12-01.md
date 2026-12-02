@@ -128,3 +128,26 @@ Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galerie
   - Plantes (2 s par entrée dans les Vallons) : places retenues au chargement, plantes posées ensuite par lots à chaque image, les plus proches d'abord (comme le Bourg).
   - 2 (premier clic) : non reproduit dans l'éditeur à 23 h 20 (« Nouvelle partie », puis « Non, garder ma partie », chacun au premier clic). Cause probable : dans l'éditeur, le premier clic sur la vue Game qui n'a pas le focus ne sert qu'à le lui donner ; le jeu construit n'est pas concerné.
 - Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), plantes (2 s par entrée), premier clic (2), 15 au vrai clavier.
+
+## Retour de Damien du 2 décembre 2026 (1 h 25)
+
+Damien a joué la version du 2 décembre (V2.91) : « le personnage et beaucoup de PNJ marchent à l'envers, les vaches sont toutes blanches, le chemin en pavé est totalement buggé », puis « le changement de skin du héros aussi, son vrai bouclier qui a disparu ».
+
+Constats (essais automatiques du 1er décembre à 0 h 01, 16 h 20 et du 2 décembre à 0 h 38, partie de Damien en direct) :
+
+- **Héros** : la partie en cours est une nouvelle partie (créée pendant l'essai du 1er décembre, sauvegarde niveau 11 effacée avec l'accord de Damien) ; son aspect vient du créateur (corps humain). La V2.87 donnait aussi le corps humain aux parties d'avant le créateur. Copie de la partie niveau 11 : `unity/Logs/EssaiAuto/20261201-000159/vallons.avant-essai.json`.
+- **Pavés** : la V2.71 posait les 252 dalles de la place du marché (90 m de côté) sur un seul plan, jusqu'à 4,6 m au-dessus du sol affiché ; le héros marchait dessous (caméra dans les pavés, héros invisible, essais de 16 h 20 et de 0 h 38). Les rues pavées et les ruelles, couchées chacune sur sa pente, flottaient en dalles inclinées le long de la palissade.
+- **Marche à l'envers** : vu sur le héros qui recule (vue 2, touche arrière : il garde son regard, sous-lot 11.9) : le corps humain jouait sa course à l'endroit en glissant en arrière. Aucun pas à rebours n'existait pour aucun corps.
+- **Vaches blanches** : pas encore reproduit (nuit dans la partie, aucune vache dans le champ de vue) ; aucun changement de code récent trouvé sur les bêtes.
+
+V2.92 :
+- Le héros d'une partie d'avant le créateur reste le paladin de Mixamo, avec son armure et son bouclier (retour sur la V2.87) ; le défaut 10 (armure de plaques quel que soit l'équipement) revient, question posée à Damien.
+- Un corps qui avance à l'opposé de son regard (plus de 107° : le héros qui recule, une bête qui recule) joue son pas à rebours ; un cycle humain joué à rebours repart de sa fin. Pas vérifié en mouvement dans Unity (les captures à distance ne montrent qu'une image).
+- Sols du kit du Bourg (dalles de la place, bordures, rues pavées, ruelles) : les grandes faces sont découpées en triangles d'un mètre au plus, puis chaque sommet suit le sol affiché ; le dessus est à 4 cm au-dessus du sol (bordures : 12 cm). Deux dalles voisines partagent leurs coins : aucun trou, aucune dalle en l'air, personnages et objets restent sur les pavés. Les maillages de ces quatre pièces sont rendus lisibles (jeu construit) par l'éditeur au lancement ; sans cela, la pose sur la pente d'avant sert de repli.
+
+V2.93 (2 décembre, nuit) :
+- **Bêtes blanches** (vaches, cerfs, sanglier, vus dans la partie de Damien) : aucun fichier de modèle ni réglage d'import des bêtes n'a changé depuis novembre. La vérification de l'essai ne trouve aucune matière blanche.
+- La mémoire graphique relevée par les essais automatiques (`etat.txt`) est passée de 600 à 700 Mo (jusqu'au 1er décembre à 0 h 24) à 925 à 975 Mo dès l'essai de 16 h 24, juste après la V2.87. La carte de Damien (GTX 470) a 1,2 Go.
+- La V2.87 gardait pleines les textures des bâtiments d'au plus 512 px (528 textures) et ne retirait qu'un cran aux grandes (471). Cause probable des textures blanches : la mémoire vidéo saturée.
+- Maintenant, aucune texture de bâtiment n'ignore plus la limite. Le cran de moins ne vaut que sur un PC d'au moins 2 Go de mémoire vidéo et de plus de 4 Go de mémoire (jamais sur téléphone, ni avec une mémoire vidéo inconnue). Sinon, les murs reprennent la netteté d'avant (défaut 12 rouvert sur le PC de Damien).
+- Essai automatique de 3 h 05 avec ce réglage : mémoire graphique de 760 à 806 Mo (avant : 925 à 975 Mo).

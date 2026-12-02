@@ -43,10 +43,10 @@ namespace EdS.Game
         /// <summary>V2.59 : sonde de reflets de la rivière (reprise une fois le Bourg entier posé, pour qu'elle le voie comme avant).</summary>
         private ReflectionProbe _reflections;
 
-        /// <summary>V2.71 : plan commun des dalles de la place du marché (null : aucune dalle).</summary>
-        private (double X, double Z, double Y, double Nx, double Ny, double Nz)? _squarePlane;
+        /// <summary>V2.92 : la place du marché a-t-elle des dalles (sinon, ni emprise ni place pavée) ?</summary>
+        private bool _hasSquare;
 
-        /// <summary>V2.71 : emprise des dalles de la place (X0, Z0, X1, Z1), pour poser leurs bordures sur le même plan.</summary>
+        /// <summary>V2.71 : emprise des dalles de la place (X0, Z0, X1, Z1) : ni herbe ni plante n'y poussent.</summary>
         private (double X0, double Z0, double X1, double Z1) _squareBounds;
 
         /// <summary>
@@ -54,7 +54,7 @@ namespace EdS.Game
         /// place pavée du Bourg (à <paramref name="margin"/> m près) ; ni herbe ni plante n'y poussent.
         /// </summary>
         private bool OnSquare(float x, float z, float margin) =>
-            _squarePlane != null && x >= _squareBounds.X0 - margin && x <= _squareBounds.X1 + margin && z >= _squareBounds.Z0 - margin && z <= _squareBounds.Z1 + margin;
+            _hasSquare && x >= _squareBounds.X0 - margin && x <= _squareBounds.X1 + margin && z >= _squareBounds.Z0 - margin && z <= _squareBounds.Z1 + margin;
 
         /// <summary>
         /// V2.30.2 : retient les pièces du Bourg proches de la fenêtre ; V2.59 (suite de l'audit des performances) : elles sont posées
@@ -67,19 +67,18 @@ namespace EdS.Game
             _bourgPending.Clear();
             _bourgOrder = null;
             _bourgNext = 0;
-            _squarePlane = null;
+            _hasSquare = false;
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null || _bourg == null || _bourg.Pieces.Count == 0) return;
-            // V2.71 : un seul plan pour toutes les dalles de la place (voir BourgGround.SharedPlane).
-            var slabs = new System.Collections.Generic.List<(double X, double Z, double Yaw)>();
+            // V2.71 : emprise de la place pavée (l'herbe et les plantes n'y poussent pas). V2.92 : les dalles ne sont plus posées sur un
+            // plan commun (voir Drape).
             _squareBounds = (double.MaxValue, double.MaxValue, double.MinValue, double.MinValue);
             foreach (BourgPiece q in _bourg.Pieces)
             {
                 if (q.Piece != BourgModels.Paving) continue;
-                slabs.Add((q.X, q.Z, q.Yaw));
+                _hasSquare = true;
                 _squareBounds = (System.Math.Min(_squareBounds.X0, q.X - 3), System.Math.Min(_squareBounds.Z0, q.Z - 3), System.Math.Max(_squareBounds.X1, q.X + 3), System.Math.Max(_squareBounds.Z1, q.Z + 3));
             }
-            _squarePlane = BourgGround.SharedPlane((px, pz) => StyleWorld.StandHeight((float)px, (float)pz), BourgModels.Paving, slabs);
             float minX = Raw(_space.Min.X.Raw) - BourgMargin, maxX = Raw(_space.Max.X.Raw) + BourgMargin;
             float minZ = Raw(_space.Min.Z.Raw) - BourgMargin, maxZ = Raw(_space.Max.Z.Raw) + BourgMargin;
             var walled = new System.Collections.Generic.Dictionary<string, float>();
@@ -162,15 +161,17 @@ namespace EdS.Game
             float ground = BourgModels.OnRim(p.Piece) ? RimGround(p) : Ground(x, z, (float)BourgModels.Foot(p.Piece));
             holder.transform.position = new Vector3(x, ground + (float)p.Height, z);
             holder.transform.rotation = Quaternion.Euler(0f, (float)p.Yaw, 0f);
-            // Kit du Bourg : sols (place, rue pavée, ruelle, bordure) couchés sur la pente du sol affiché, à sa hauteur au centre ; posés au
-            // plus bas de leur pied, ils s'enterraient sur les pentes et ne laissaient voir que des coins clairs épars dans l'herbe.
-            // Revue indépendante de la PR #285 : les bordures de la place suivent le même plan que les dalles qu'elles entourent.
-            bool onSquare = _squarePlane != null && (p.Piece == BourgModels.Paving
-                || p.Piece == BourgModels.Curb && p.X >= _squareBounds.X0 - 0.5 && p.X <= _squareBounds.X1 + 0.5 && p.Z >= _squareBounds.Z0 - 0.5 && p.Z <= _squareBounds.Z1 + 0.5);
-            if (onSquare && _squarePlane is var plane && plane != null) GroundOnSquare(holder.transform, plane.Value, x, z, (float)p.Yaw);
-            else if (BourgModels.IsGround(p.Piece)) GroundOnSlope(holder.transform, p.Piece, x, z, (float)p.Yaw);
             GameObject model = Object.Instantiate(prefab, holder.transform, false);
             foreach (Collider c in model.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+            // Kit du Bourg : sols (place, rue pavée, ruelle, bordure). V2.92 (essai de Damien du 2 décembre 2026 : « le chemin en pavé est
+            // totalement buggé ») : chaque sommet suit le sol affiché (Drape). Le plan commun de la V2.71 (252 dalles, une place de 90 m)
+            // passait jusqu'à 4,6 m au-dessus du sol, et le héros marchait dessous ; couchées chacune sur leur pente, les dalles des rues
+            // flottaient. Repli (maillage illisible dans un jeu construit) : la pente, comme avant.
+            if (BourgModels.IsGround(p.Piece))
+            {
+                holder.transform.position = new Vector3(x, 0f, z);
+                if (!Drape(model, p.Piece)) GroundOnSlope(holder.transform, p.Piece, x, z, (float)p.Yaw);
+            }
             var panes = new System.Collections.Generic.List<Renderer>();
             BourgOpen(holder.transform, model.transform, p.Piece);
             // Relecture indépendante : occulteurs pour les grandes pièces seulement (tours, portes, bâtiments).
@@ -225,12 +226,125 @@ namespace EdS.Game
             holder.rotation = Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0f, yaw, 0f);
         }
 
-        /// <summary>V2.71 : une dalle de la place couchée sur le plan commun de la place (<see cref="BourgGround.SharedPlane"/>).</summary>
-        private static void GroundOnSquare(Transform holder, (double X, double Z, double Y, double Nx, double Ny, double Nz) plane, float x, float z, float yaw)
+        /// <summary>
+        /// V2.92 : pose un sol du kit (<paramref name="model"/>, déjà sous son support, à hauteur 0 et tourné de son seul cap) sur le sol
+        /// affiché : chaque sommet descend ou monte de la hauteur du sol sous lui (<see cref="StyleWorld.StandHeight"/>), le dessus à
+        /// <see cref="BourgGround.DrapeTop"/> au-dessus du sol (une bordure un peu plus haut). Deux dalles voisines, découpées pareil, ont les
+        /// mêmes sommets sur leur bord commun : pas de trou, aucune dalle en l'air, et personnages et objets posés au sol restent sur les pavés. Les maillages faits sont détruits
+        /// avec le décor. Faux (rien changé) si un maillage n'est pas lisible (jeu construit sans « Read/Write » : EdsBuildingTextures le coche).
+        /// </summary>
+        private bool Drape(GameObject model, string piece)
         {
-            var pose = (plane.Y, plane.Nx, plane.Ny, plane.Nz);
-            holder.position = new Vector3(x, (float)BourgGround.PlaneAt(pose, plane.X, plane.Z, x, z), z);
-            holder.rotation = Quaternion.FromToRotation(Vector3.up, new Vector3((float)plane.Nx, (float)plane.Ny, (float)plane.Nz)) * Quaternion.Euler(0f, yaw, 0f);
+            MeshFilter[] filters = model.GetComponentsInChildren<MeshFilter>();
+            foreach (MeshFilter f in filters)
+                if (f.sharedMesh != null && !f.sharedMesh.isReadable && !Application.isEditor) return false;
+            var box = BourgModels.Box(piece);
+            float lift = (float)BourgGround.DrapeTop(piece) - (box != null ? (float)box.Value.Top : 0f);
+            foreach (MeshFilter f in filters)
+            {
+                Mesh source = f.sharedMesh;
+                if (source == null) continue;
+                Transform t = f.transform;
+                // Une grande face (le dessus d'une dalle de 6 m n'a que ses coins) est d'abord découpée en triangles d'un mètre au plus :
+                // entre deux coins, le sol bombé perçait les pavés.
+                Mesh draped = Tessellate(source, t, KitDrapeStep);
+                draped.name = source.name + " (sur le sol)";
+                Vector3[] vertices = draped.vertices;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    Vector3 w = t.TransformPoint(vertices[i]);
+                    w.y += StyleWorld.StandHeight(w.x, w.z) + lift;
+                    vertices[i] = t.InverseTransformPoint(w);
+                }
+                draped.vertices = vertices;
+                draped.RecalculateBounds();
+                f.sharedMesh = draped;
+                _meshes.Add(draped);
+            }
+            return true;
+        }
+
+        /// <summary>V2.92 : côté le plus long (m, une fois placé par <paramref name="t"/>) du triangle (a, b, c).</summary>
+        private static float Longest(Transform t, Vector3 a, Vector3 b, Vector3 c) =>
+            Mathf.Max(t.TransformVector(b - a).magnitude, Mathf.Max(t.TransformVector(c - b).magnitude, t.TransformVector(a - c).magnitude));
+
+        /// <summary>V2.92 : côté (m) le plus long d'un triangle d'un sol du kit posé sur le sol affiché.</summary>
+        private const float KitDrapeStep = 1f;
+
+        /// <summary>
+        /// V2.92 : copie de <paramref name="source"/> dont chaque triangle plus long que <paramref name="step"/> (mesuré une fois placé par
+        /// <paramref name="t"/>) est découpé en petits triangles (grille dans le triangle, sommets interpolés : place, normale, coordonnées de
+        /// texture, couleur), même sens de face, mêmes sous-maillages ; tangentes recalculées s'il en avait.
+        /// </summary>
+        private static Mesh Tessellate(Mesh source, Transform t, float step)
+        {
+            Vector3[] pos = source.vertices;
+            Vector3[] nor = source.normals;
+            Vector2[] uv = source.uv, uv2 = source.uv2;
+            Color[] col = source.colors;
+            bool hasN = nor != null && nor.Length == pos.Length, hasUv = uv != null && uv.Length == pos.Length;
+            bool hasUv2 = uv2 != null && uv2.Length == pos.Length, hasC = col != null && col.Length == pos.Length;
+            var P = new System.Collections.Generic.List<Vector3>(pos.Length);
+            var N = new System.Collections.Generic.List<Vector3>();
+            var U = new System.Collections.Generic.List<Vector2>();
+            var U2 = new System.Collections.Generic.List<Vector2>();
+            var C = new System.Collections.Generic.List<Color>();
+            var subs = new System.Collections.Generic.List<int[]>();
+            // Relecture indépendante de la PR #307 : un même nombre de découpes pour toutes les grandes faces du maillage (le dessus et les
+            // côtés d'une dalle, deux dalles voisines) : une arête commune est coupée aux mêmes points des deux côtés, sans fente.
+            float longest = 0f;
+            for (int sub = 0; sub < source.subMeshCount; sub++)
+            {
+                int[] tri = source.GetTriangles(sub);
+                for (int k = 0; k + 2 < tri.Length; k += 3) longest = Mathf.Max(longest, Longest(t, pos[tri[k]], pos[tri[k + 1]], pos[tri[k + 2]]));
+            }
+            int cuts = Mathf.Clamp(Mathf.CeilToInt(longest / step), 1, 12);
+            for (int sub = 0; sub < source.subMeshCount; sub++)
+            {
+                int[] tri = source.GetTriangles(sub);
+                var outTri = new System.Collections.Generic.List<int>(tri.Length);
+                for (int k = 0; k + 2 < tri.Length; k += 3)
+                {
+                    int a = tri[k], b = tri[k + 1], c = tri[k + 2];
+                    int n = Longest(t, pos[a], pos[b], pos[c]) > step ? cuts : 1;   // les petites faces (pierres, rebords) restent entières
+                    int first = P.Count;
+                    for (int i = 0; i <= n; i++)
+                        for (int j = 0; j <= n - i; j++)
+                        {
+                            float wb = i / (float)n, wc = j / (float)n, wa = 1f - wb - wc;
+                            P.Add(pos[a] * wa + pos[b] * wb + pos[c] * wc);
+                            if (hasN) N.Add((nor[a] * wa + nor[b] * wb + nor[c] * wc).normalized);
+                            if (hasUv) U.Add(uv[a] * wa + uv[b] * wb + uv[c] * wc);
+                            if (hasUv2) U2.Add(uv2[a] * wa + uv2[b] * wb + uv2[c] * wc);
+                            if (hasC) C.Add(col[a] * wa + col[b] * wb + col[c] * wc);
+                        }
+                    // Sommet (i, j) : i pas vers b, j pas vers c ; la rangée i compte n − i + 1 sommets.
+                    int At(int i, int j) => first + i * (n + 1) - i * (i - 1) / 2 + j;
+                    for (int i = 0; i < n; i++)
+                        for (int j = 0; j < n - i; j++)
+                        {
+                            outTri.Add(At(i, j));
+                            outTri.Add(At(i + 1, j));
+                            outTri.Add(At(i, j + 1));
+                            if (j + 1 >= n - i) continue;
+                            outTri.Add(At(i + 1, j));
+                            outTri.Add(At(i + 1, j + 1));
+                            outTri.Add(At(i, j + 1));
+                        }
+                }
+                subs.Add(outTri.ToArray());
+            }
+            var mesh = new Mesh();
+            if (P.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = P.ToArray();
+            if (hasN) mesh.normals = N.ToArray();
+            if (hasUv) mesh.uv = U.ToArray();
+            if (hasUv2) mesh.uv2 = U2.ToArray();
+            if (hasC) mesh.colors = C.ToArray();
+            mesh.subMeshCount = subs.Count;
+            for (int sub = 0; sub < subs.Count; sub++) mesh.SetTriangles(subs[sub], sub);
+            if (hasN && hasUv) mesh.RecalculateTangents();
+            return mesh;
         }
 
         /// <summary>V2.30.5 : sol d'une pièce du fossé : le plus bas des deux bords (de part et d'autre de son axe, au-delà du creux).</summary>
