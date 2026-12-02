@@ -229,8 +229,8 @@ namespace EdS.Game
         /// <summary>
         /// V2.92 : pose un sol du kit (<paramref name="model"/>, déjà sous son support, à hauteur 0 et tourné de son seul cap) sur le sol
         /// affiché : chaque sommet descend ou monte de la hauteur du sol sous lui (<see cref="StyleWorld.StandHeight"/>), le dessus à
-        /// <see cref="BourgGround.DrapeTop"/> au-dessus du sol (une bordure un peu plus haut). Deux dalles voisines partagent leurs coins :
-        /// aucun trou, aucune dalle en l'air, et personnages et objets posés au sol restent sur les pavés. Les maillages faits sont détruits
+        /// <see cref="BourgGround.DrapeTop"/> au-dessus du sol (une bordure un peu plus haut). Deux dalles voisines, découpées pareil, ont les
+        /// mêmes sommets sur leur bord commun : pas de trou, aucune dalle en l'air, et personnages et objets posés au sol restent sur les pavés. Les maillages faits sont détruits
         /// avec le décor. Faux (rien changé) si un maillage n'est pas lisible (jeu construit sans « Read/Write » : EdsBuildingTextures le coche).
         /// </summary>
         private bool Drape(GameObject model, string piece)
@@ -264,6 +264,10 @@ namespace EdS.Game
             return true;
         }
 
+        /// <summary>V2.92 : côté le plus long (m, une fois placé par <paramref name="t"/>) du triangle (a, b, c).</summary>
+        private static float Longest(Transform t, Vector3 a, Vector3 b, Vector3 c) =>
+            Mathf.Max(t.TransformVector(b - a).magnitude, Mathf.Max(t.TransformVector(c - b).magnitude, t.TransformVector(a - c).magnitude));
+
         /// <summary>V2.92 : côté (m) le plus long d'un triangle d'un sol du kit posé sur le sol affiché.</summary>
         private const float KitDrapeStep = 1f;
 
@@ -286,6 +290,15 @@ namespace EdS.Game
             var U2 = new System.Collections.Generic.List<Vector2>();
             var C = new System.Collections.Generic.List<Color>();
             var subs = new System.Collections.Generic.List<int[]>();
+            // Relecture indépendante de la PR #307 : un même nombre de découpes pour toutes les grandes faces du maillage (le dessus et les
+            // côtés d'une dalle, deux dalles voisines) : une arête commune est coupée aux mêmes points des deux côtés, sans fente.
+            float longest = 0f;
+            for (int sub = 0; sub < source.subMeshCount; sub++)
+            {
+                int[] tri = source.GetTriangles(sub);
+                for (int k = 0; k + 2 < tri.Length; k += 3) longest = Mathf.Max(longest, Longest(t, pos[tri[k]], pos[tri[k + 1]], pos[tri[k + 2]]));
+            }
+            int cuts = Mathf.Clamp(Mathf.CeilToInt(longest / step), 1, 12);
             for (int sub = 0; sub < source.subMeshCount; sub++)
             {
                 int[] tri = source.GetTriangles(sub);
@@ -293,9 +306,7 @@ namespace EdS.Game
                 for (int k = 0; k + 2 < tri.Length; k += 3)
                 {
                     int a = tri[k], b = tri[k + 1], c = tri[k + 2];
-                    float len = Mathf.Max(t.TransformVector(pos[b] - pos[a]).magnitude,
-                        Mathf.Max(t.TransformVector(pos[c] - pos[b]).magnitude, t.TransformVector(pos[a] - pos[c]).magnitude));
-                    int n = Mathf.Clamp(Mathf.CeilToInt(len / step), 1, 12);
+                    int n = Longest(t, pos[a], pos[b], pos[c]) > step ? cuts : 1;   // les petites faces (pierres, rebords) restent entières
                     int first = P.Count;
                     for (int i = 0; i <= n; i++)
                         for (int j = 0; j <= n - i; j++)

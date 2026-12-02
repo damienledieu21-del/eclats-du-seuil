@@ -51,7 +51,11 @@ namespace EdS.Game
         public void SetSpeed(string name, float speed)
         {
             AnimationState state = _animation[name];
-            if (state != null) state.speed = speed;
+            if (state == null) return;
+            state.speed = speed;
+            // V2.92 (relecture indépendante de la PR #307) : un cycle joué à rebours (pas en reculant) repart de sa fin, comme une boucle
+            // jouée à l'endroit repart de son début (sans cela, un état qui n'est pas en boucle resterait figé sur sa première pose).
+            if (speed < 0f && state.time <= 0f) state.time += state.length;
         }
 
         public void SetLoop(string name, bool loop)

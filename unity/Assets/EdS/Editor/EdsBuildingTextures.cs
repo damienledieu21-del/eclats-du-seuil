@@ -58,7 +58,13 @@ namespace EdS.Editor
                 // être lisibles dans le jeu construit (dans l'éditeur, ils le sont toujours).
                 foreach (string piece in new[] { BourgModels.Paving, BourgModels.Curb, BourgModels.Street, BourgModels.Lane })
                 {
-                    if (!(AssetImporter.GetAtPath(GroundFolder + "bourg_" + piece + ".fbx") is ModelImporter model) || model.isReadable) continue;
+                    if (!(AssetImporter.GetAtPath(GroundFolder + "bourg_" + piece + ".fbx") is ModelImporter model))
+                    {
+                        // Relecture indépendante de la PR #307 : sans lui, le jeu construit poserait ce sol sur sa pente (dalles qui flottent).
+                        Debug.LogWarning("Sol du kit du Bourg introuvable : " + GroundFolder + "bourg_" + piece + ".fbx (posé sur sa pente dans le jeu construit).");
+                        continue;
+                    }
+                    if (model.isReadable) continue;
                     model.isReadable = true;
                     model.SaveAndReimport();
                     changed++;

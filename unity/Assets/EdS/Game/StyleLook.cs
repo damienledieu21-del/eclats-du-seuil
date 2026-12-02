@@ -48,6 +48,10 @@ namespace EdS.Game
         /// <summary>V2.92 : en deçà de ce cosinus entre le déplacement et le regard (environ 107°), le corps recule.</summary>
         private const float BackwardDot = -0.3f;
 
+        /// <summary>V2.92 (relecture indépendante de la PR #307) : vitesse (m/s) et durée (s) d'un vrai recul ; temps passé à reculer et à l'arrêt.</summary>
+        private const float BackwardMinSpeed = 0.3f, BackwardDelay = 0.25f;
+        private float _againstFor, _stillFor;
+
         // Sous-lot V2.9 : une bête (loup, sanglier, cerf, biche, lièvre) règle la cadence de sa marche et de son galop sur sa vitesse ; un
         // modèle sans squelette (le sanglier de Hanabi_Map) est animé par le code (BeastCalls.StaticGait).
         private bool _beast;
@@ -308,11 +312,27 @@ namespace EdS.Game
                 // V2.92 (essai de Damien du 2 décembre 2026 : « le personnage et beaucoup de PNJ marchent à l'envers ») : un corps qui avance
                 // à l'opposé de là où il regarde (le héros qui recule en vue 2, une bête qui recule) joue son pas à rebours, au lieu de
                 // marcher en avant en glissant en arrière.
+                // Relecture indépendante de la PR #307 : pas de faux recul pendant un demi-tour (le corps tourne moins vite qu'il ne repart),
+                // une poussée ou un rappel de place : il faut reculer à plus de 0,3 m/s pendant un quart de seconde ; il cesse dès que le
+                // déplacement repasse devant (au-delà de 90°), ou après un arrêt.
                 Transform facing = _look.parent != null ? _look.parent : _look;
                 Vector3 ahead = facing.forward;
                 ahead.y = 0f;
-                if (d.sqrMagnitude > 1e-8f && ahead.sqrMagnitude > 1e-8f)
-                    _backward = Vector3.Dot(d.normalized, ahead.normalized) < BackwardDot;
+                float pace = d.magnitude / deltaTime;
+                if (pace < BackwardMinSpeed || ahead.sqrMagnitude < 1e-8f)
+                {
+                    _againstFor = 0f;
+                    _stillFor += deltaTime;
+                    if (_stillFor >= BackwardDelay) _backward = false;
+                }
+                else
+                {
+                    _stillFor = 0f;
+                    float dot = Vector3.Dot(d / d.magnitude, ahead.normalized);
+                    _againstFor = dot < BackwardDot ? _againstFor + deltaTime : 0f;
+                    if (_againstFor >= BackwardDelay) _backward = true;
+                    else if (dot > 0f) _backward = false;
+                }
             }
             _last = position;
             _started = true;
