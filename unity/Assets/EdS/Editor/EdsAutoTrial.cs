@@ -387,6 +387,21 @@ namespace EdS.Game.Editor
                     any = true;
                 }
             if (!any) s.Append(" · AUCUNE TEXTURE");
+            // V2.94 : l'eau (lac noir de l'essai du 2 décembre) : ses couleurs et ses nombres, pour la régler d'après ce qu'elle vaut.
+            Shader shader = m.shader;
+            if (shader != null && (shader.name.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 || shader.name.IndexOf("Eau", StringComparison.Ordinal) >= 0))
+                for (int i = 0; i < shader.GetPropertyCount(); i++)
+                {
+                    string n = shader.GetPropertyName(i);
+                    UnityEngine.Rendering.ShaderPropertyType type = shader.GetPropertyType(i);
+                    if (type == UnityEngine.Rendering.ShaderPropertyType.Color)
+                    {
+                        Color v = m.GetColor(n);
+                        s.Append(" · ").Append(n).Append('=').Append(Channel(v.r)).Append(' ').Append(Channel(v.g)).Append(' ').Append(Channel(v.b)).Append(' ').Append(Channel(v.a));
+                    }
+                    else if (type == UnityEngine.Rendering.ShaderPropertyType.Float || type == UnityEngine.Rendering.ShaderPropertyType.Range)
+                        s.Append(" · ").Append(n).Append('=').Append(Channel(m.GetFloat(n)));
+                }
             Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
             s.Append(" · couleur ").Append(Channel(c.r)).Append(' ').Append(Channel(c.g)).Append(' ').Append(Channel(c.b)).Append(' ').Append(Channel(c.a));
             return s.ToString();
