@@ -777,6 +777,10 @@ namespace EdS.Game
         /// soleil), avec le ciel du catalogue pour ses reflets. Sans lui, comme avant : couleur du catalogue, surface lisse, petites vagues
         /// (carte de relief faite par le code) qui glissent (<see cref="AnimateWater"/>). Null sans catalogue.
         /// </summary>
+        /// <summary>V2.94 : bleu-vert du fond de l'eau du sample quand le sien est presque noir, seuil de clarté, profondeur d'opacité (m).</summary>
+        internal static readonly Color DeepWater = new Color(0.1f, 0.24f, 0.3f, 0f);
+        internal const float DeepWaterMinLuma = 0.2f, DeepWaterOpaque = 8f;
+
         public static Material Water()
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
@@ -790,6 +794,15 @@ namespace EdS.Game
             {
                 _water = new Material(catalog.SampleWater);
                 _shaderWater = true;
+                // V2.94 (essai joué du 2 décembre 2026, défaut 22 : lac noir ; relevé de l'essai : couleur du fond 0,16 / 0,16 / 0,13, opaque
+                // dès 4 m) : un fond d'eau trop sombre est remplacé par un bleu-vert profond, et l'eau reste transparente plus loin. Une couleur
+                // de fond déjà claire, réglée dans le matériau, est gardée.
+                if (_water.HasProperty("_DepthColor"))
+                {
+                    Color deep = _water.GetColor("_DepthColor");
+                    if (deep.r * 0.3f + deep.g * 0.59f + deep.b * 0.11f < DeepWaterMinLuma) _water.SetColor("_DepthColor", DeepWater);
+                }
+                if (_water.HasProperty("_OpaqueDepth")) _water.SetFloat("_OpaqueDepth", Mathf.Max(_water.GetFloat("_OpaqueDepth"), DeepWaterOpaque));
                 return _water;
             }
             if (catalog.Water != null && catalog.Water.shader != null && catalog.Water.shader.isSupported)
