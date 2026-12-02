@@ -561,8 +561,8 @@ namespace EdS.Runtime
             const string archives = "pas de place pour cet objet dans les archives des données (deux étagères, table, caisse, cheminée)";
             const string wall = "objet de mur : l'aménagement ne pose aux murs que boucliers, armes, tableaux, lanternes et bougies";
             const string small = "petit objet que l'aménagement de ces pièces ne pose pas";
-            const string rooms = "auberge guilde archives boulangerie";
-            string[] Pieces(string prop, string where = rooms) => where.Split(' ').Select(r => "piece:" + r + "/" + prop).ToArray();
+            // V2.95 (essai joué du 2 décembre 2026, défaut 36) : sans constante locale, que le compilateur d'Unity disait jamais lue (CS0219).
+            string[] Pieces(string prop, string where = "auberge guilde archives boulangerie") => where.Split(' ').Select(r => "piece:" + r + "/" + prop).ToArray();
             yield return Linked("C_IN1_A0_01", c, "Âtre monumental", "room:auberge/cheminee");
             yield return Linked("C_IN1_A0_02", c, "Table commune", "room:auberge/table1", "room:auberge/table2", "room:auberge/table3", "room:auberge/table4");
             yield return Linked("C_IN1_A0_03", c, "Banc", "piece:auberge/Bench");

@@ -138,6 +138,12 @@ namespace EdS.Runtime
         public string? TargetId { get; private set; }
 
         /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 14) : raison probable du refus de la dernière compétence demandée (« trop loin… »),
+        /// pour compléter un « Refusé » du moteur ; null si rien ne l'explique d'avance. Affichage seulement.
+        /// </summary>
+        public string? RefusalHint { get; private set; }
+
+        /// <summary>
         /// Combat terminé : moteur terminé (durée atteinte ou une équipe vaincue). Sous-lot V2.28b (2b) : pas tant qu'une session terminée est
         /// renouvelée au pas suivant (le personnage y continue sans coupure).
         /// </summary>
@@ -327,6 +333,9 @@ namespace EdS.Runtime
                 return false;
             }
             _slotRequested = slot;
+            // V2.95 (défaut 14) : raison probable d'un refus à venir (affichage seulement ; la commande part quand même).
+            CombatantView me = _engine.View(PlayerId);
+            RefusalHint = TargetId != null ? CombatHints.TooFar(me, _engine.View(TargetId), IntentionPlanner.SkillAt(me, slot)) : null;
             return true;
         }
 

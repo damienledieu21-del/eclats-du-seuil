@@ -855,6 +855,7 @@ namespace EdS.Game
                 {
                     if (a.AtHome) _screens.Toggle(AdventureScreens.Panel.Home);
                     else if (a.CanGoHome) a.GoHome();
+                    else a.ExplainHome();   // V2.95 (défaut 12) : pourquoi N ne ramène pas chez soi
                 }
                 // Essai réaliste 6, étape 2 (essai de Damien du 27 octobre 2026 : « l'arbre des compétences […] je ne peux pas l'ouvrir ») :
                 // T ouvre l'arbre des Éclats sur les talents du personnage à son niveau ; ils se gardent hors combat, effet à la halte.
@@ -2089,7 +2090,9 @@ namespace EdS.Game
             if (feedback.Kind == FeedbackKind.Unavailable || feedback.Kind == FeedbackKind.Rejected)
             {
                 if (feedback.Kind == FeedbackKind.Rejected) UiSounds.Play(UiCue.Error);
-                Say(feedback.Kind == FeedbackKind.Rejected ? "Refusé" + (feedback.Detail != null ? " : " + feedback.Detail : "") : feedback.Detail);
+                // V2.95 (défaut 14) : un refus du moteur sans détail prend la raison probable (« trop loin… »).
+                string detail = feedback.Detail ?? (feedback.Kind == FeedbackKind.Rejected && _combat is RealtimeCombat solo ? solo.RefusalHint : null);
+                Say(feedback.Kind == FeedbackKind.Rejected ? "Refusé" + (detail != null ? " : " + detail : "") : detail);
                 return;
             }
             string text = Labels.Floating(feedback);
@@ -2254,6 +2257,7 @@ namespace EdS.Game
             foreach (OtherState other in _combat.Others())
             {
                 if (!other.View.IsPresent) continue;   // revue Codex de la PR #32 (16e tour) : un absent n'a pas de barre
+                if (other.View.IsDead) continue;   // V2.95 (essai joué du 2 décembre 2026, défaut 13) : un mort n'a plus ni nom ni barre
                 Vector3? head = _arena.Head(other.Id);
                 if (head == null) continue;
                 // Sous-lot 12.8 : dans une zone du monde, seules les créatures proches ont leur barre.
