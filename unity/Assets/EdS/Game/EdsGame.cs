@@ -387,6 +387,7 @@ namespace EdS.Game
             if (!_adventure.IsNewGame && !_adventure.Indoors && !_title.Pending) StartLoading();   // V2.53 : la reprise d'une sauvegarde montre le lieu où elle reprend (l'écran titre, s'il est là, tient ce rôle)
             if (_adventure.IsNewGame)
             {
+                _camera?.ResetView();   // V2.95 (défaut 5) : la nouvelle partie part de la vue par défaut
                 if (_title.Pending) _creatorAfterTitle = true;   // V2.55 : le créateur s'ouvre après l'écran titre
                 else OpenCreator();
             }
@@ -1137,7 +1138,7 @@ namespace EdS.Game
             if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
             if (a.NpcInReach is EdS.Data.Story.Npc npc)
                 return Hint(a.Text(a.IsGuildmistress(npc.Id) ? "text.ui.guild_hint" : a.IsMerchant(npc.Id) ? "text.ui.trade_hint" : "text.ui.talk_hint"), a.Text(npc.Name));
-            if (a.NodeInReach is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);
+            if (a.NodeForPrompt is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);   // V2.95 : marge de 0,5 m
             if (a.DoorInReach != null) return a.DoorHint;   // intérieurs ; V2.43.4 : « fermée » si le lieu n'est pas reconstruit
             if (a.CanRest) return Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);
             if (a.WorkshopHere is string workshop) return Hint(a.Text("text.ui.craft_hint"), workshop);

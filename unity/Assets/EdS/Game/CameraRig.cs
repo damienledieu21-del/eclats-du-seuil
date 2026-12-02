@@ -195,6 +195,19 @@ namespace EdS.Game
             Save();
         }
 
+        /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 5 : « caméra très loin et très haut après la création ») : une nouvelle partie part
+        /// de la distance et de l'inclinaison par défaut (la distance gardée d'une partie précédente, ou d'un essai, pouvait être de 20 m).
+        /// Les autres réglages (clic, inversion, sensibilité) restent.
+        /// </summary>
+        public void ResetView()
+        {
+            _distance = (float)CameraRules.DefaultDistance;
+            _shownDistance = _distance;
+            _pitch = (float)CameraRules.DefaultPitch;
+            Save();
+        }
+
         private void Save()
         {
             PlayerPrefs.SetFloat(DistanceKey, _distance);

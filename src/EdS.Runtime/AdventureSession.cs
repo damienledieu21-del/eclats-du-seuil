@@ -913,8 +913,20 @@ namespace EdS.Runtime
         private string? HereKey => World.InStoryZone ? null : _zone.Id;
 
         /// <summary>Nœud de récolte prêt le plus proche à portée, ou null.</summary>
-        public GatheringNode? NodeInReach => Me is GroundVector p && World.InStoryZone
-            ? _crafting.Nodes.Where(n => Within(p, n.Position, Workshop.GatherRange) && World.IsNodeReady(n.Id))
+        public GatheringNode? NodeInReach => NodeWithin(Workshop.GatherRange);
+
+        /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 16 : « F : récolter » affiché, puis « rien à récolter ici ») : nœud de l'invite, à
+        /// <see cref="GatherPromptMargin"/> en deçà de la portée de récolte : l'invite ne paraît que si F récoltera encore après un pas de plus
+        /// (le monde vérifie la portée au moment de l'appui).
+        /// </summary>
+        public GatheringNode? NodeForPrompt => NodeWithin(Workshop.GatherRange - GatherPromptMargin);
+
+        /// <summary>V2.95 : marge (0,5 m) entre l'invite de récolte et la portée réelle.</summary>
+        public static readonly Fixed GatherPromptMargin = Fixed.FromRatio(1, 2);
+
+        private GatheringNode? NodeWithin(Fixed range) => Me is GroundVector p && World.InStoryZone
+            ? _crafting.Nodes.Where(n => Within(p, n.Position, range) && World.IsNodeReady(n.Id))
                 .OrderBy(n => Distance2(p, n.Position)).FirstOrDefault() : null;
 
         /// <summary>
