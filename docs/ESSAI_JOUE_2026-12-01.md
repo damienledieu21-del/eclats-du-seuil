@@ -144,3 +144,10 @@ V2.92 :
 - Le héros d'une partie d'avant le créateur reste le paladin de Mixamo, avec son armure et son bouclier (retour sur la V2.87) ; le défaut 10 (armure de plaques quel que soit l'équipement) revient, question posée à Damien.
 - Un corps qui avance à l'opposé de son regard (plus de 107° : le héros qui recule, une bête qui recule) joue son pas à rebours ; un cycle humain joué à rebours repart de sa fin. Pas vérifié en mouvement dans Unity (les captures à distance ne montrent qu'une image).
 - Sols du kit du Bourg (dalles de la place, bordures, rues pavées, ruelles) : les grandes faces sont découpées en triangles d'un mètre au plus, puis chaque sommet suit le sol affiché ; le dessus est à 4 cm au-dessus du sol (bordures : 12 cm). Deux dalles voisines partagent leurs coins : aucun trou, aucune dalle en l'air, personnages et objets restent sur les pavés. Les maillages de ces quatre pièces sont rendus lisibles (jeu construit) par l'éditeur au lancement ; sans cela, la pose sur la pente d'avant sert de repli.
+
+V2.93 (2 décembre, nuit) :
+- **Bêtes blanches** (vaches, cerfs, sanglier, vus dans la partie de Damien) : aucun fichier de modèle ni réglage d'import des bêtes n'a changé depuis novembre. La vérification de l'essai ne trouve aucune matière blanche.
+- La mémoire graphique relevée par les essais automatiques (`etat.txt`) est passée de 600 à 700 Mo (jusqu'au 1er décembre à 0 h 24) à 925 à 975 Mo dès l'essai de 16 h 24, juste après la V2.87. La carte de Damien (GTX 470) a 1,2 Go.
+- La V2.87 gardait pleines les textures des bâtiments d'au plus 512 px (528 textures) et ne retirait qu'un cran aux grandes (471). Cause probable des textures blanches : la mémoire vidéo saturée.
+- Maintenant, aucune texture de bâtiment n'ignore plus la limite. Le cran de moins ne vaut que sur un PC d'au moins 2 Go de mémoire vidéo et de plus de 4 Go de mémoire (jamais sur téléphone, ni avec une mémoire vidéo inconnue). Sinon, les murs reprennent la netteté d'avant (défaut 12 rouvert sur le PC de Damien).
+- Essai automatique de 3 h 05 avec ce réglage : mémoire graphique de 760 à 806 Mo (avant : 925 à 975 Mo).

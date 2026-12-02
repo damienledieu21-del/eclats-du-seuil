@@ -6,11 +6,11 @@ namespace EdS.Editor
 {
     /// <summary>
     /// V2.87 (essai joué du 1er décembre 2026, défaut 12 : murs des maisons pixelisés en qualité « Basse ») : range les textures des
-    /// bâtiments et du décor du bourg (<see cref="MachineTier.BuildingFolders"/>) : celles d'au plus <see cref="MachineTier.BuildingSharpSize"/>
-    /// px ignorent la limite des textures, les plus grandes vont dans le groupe <see cref="MachineTier.BuildingGroup"/> (un cran de moins
-    /// que la limite globale, posé au lancement par <c>DeviceQuality.Apply</c>). Fait à chaque ouverture de l'éditeur, après la compilation :
-    /// seules les textures dont le réglage change sont réimportées (la première fois, celles des bâtiments ; ensuite, aucune). Pas de
-    /// <c>AssetPostprocessor</c> : en ajouter un ferait réimporter toutes les textures du projet. Menu pour le refaire à la main.
+    /// bâtiments et du décor du bourg (<see cref="MachineTier.BuildingFolders"/>) dans le groupe <see cref="MachineTier.BuildingGroup"/>,
+    /// dont la limite est posée au lancement par <c>DeviceQuality.Apply</c> (un cran de moins que la limite globale avec 2 Go de mémoire
+    /// vidéo ou plus, V2.93 ; la limite globale en dessous). V2.93 : plus aucune n'ignore la limite. Fait à chaque ouverture de l'éditeur,
+    /// après la compilation : seules les textures dont le réglage change sont réimportées. Pas de <c>AssetPostprocessor</c> : en ajouter un
+    /// ferait réimporter toutes les textures du projet. Menu pour le refaire à la main.
     /// </summary>
     [InitializeOnLoad]
     public static class EdsBuildingTextures
@@ -75,8 +75,8 @@ namespace EdS.Editor
                 AssetDatabase.StopAssetEditing();
             }
             if (report || changed > 0)
-                Debug.Log("Textures des bâtiments : " + sharp + " petites gardées nettes, " + grouped + " grandes dans le groupe « " + MachineTier.BuildingGroup
-                    + " » ; " + changed + " réglage(s) changé(s).");
+                Debug.Log("Textures des bâtiments : " + (sharp + grouped) + " dans le groupe « " + MachineTier.BuildingGroup + " »"
+                    + (sharp > 0 ? " (" + sharp + " hors limite)" : "") + " ; " + changed + " réglage(s) changé(s).");
         }
     }
 }
