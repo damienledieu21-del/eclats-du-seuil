@@ -2508,7 +2508,7 @@
       "text.ui.home.give_answer": "[Maison] Agrandir « {0} » : apporter {1} (reste {2})",
       "text.ui.home.bought": "La maison est à vous. La clé est sur la porte.",
       "text.ui.home.none": "Pas encore de maison à vous : Maître Bertin, le maître d'œuvre, en vend au Bourg (N ramène ensuite chez soi).",
-      "text.ui.home.not_here": "Pour rentrer chez vous (N), allez à un point sûr, sans ennemi autour.",
+      "text.ui.home.not_here": "Pour rentrer chez vous (N), allez à un point sûr, sans ennemi proche.",
       "text.ui.home.given": "Apporté au chantier de la maison : {0}.",
       "text.ui.home.stage_done": "Agrandissement fini : « {0} ». La maison a grandi.",
       "text.ui.home.refused": "Impossible pour la maison : {0}.",

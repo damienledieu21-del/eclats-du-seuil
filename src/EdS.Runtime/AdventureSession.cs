@@ -2273,9 +2273,8 @@ namespace EdS.Runtime
         /// <summary>Essai réaliste 6 : nom de la zone (« Vallons d'Aube »), sous le nom du lieu près de la petite carte.</summary>
         public string ZoneName => _zone.Name;
 
-        /// <summary>Heure du monde (« jour 1, 08 h 30 »).</summary>
         /// <summary>
-        /// Heure du monde affichée sous la boussole. V2.95 (essai joué du 2 décembre 2026, défaut 33 : « jour 0 » dans une nouvelle partie) :
+        /// Heure du monde affichée sous la boussole (« jour 1, 08 h 30 »). V2.95 (essai joué du 2 décembre 2026, défaut 33 : « jour 0 » dans une nouvelle partie) :
         /// les jours se comptent à partir de 1 pour le joueur ; le temps du monde (et ses journaux) reste compté à partir de 0.
         /// </summary>
         public string TimeOfDay

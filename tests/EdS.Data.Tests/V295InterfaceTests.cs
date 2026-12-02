@@ -32,8 +32,25 @@ public sealed class V295InterfaceTests
         Assert.False(layout.CoversPanels(900f, 540f, 120f, 60f));
     }
 
+    [Theory]
+    [InlineData(0.0, 0.0, 6.0, 0.0, 2.5, 0.5, 0.5, "trop loin (5,0 m ; portée 2,5 m) : approche-toi")]
+    [InlineData(0.0, 0.0, 3.0, 4.0, 2.5, 0.5, 0.5, "trop loin (4,0 m ; portée 2,5 m) : approche-toi")]
+    [InlineData(0.0, 0.0, 3.5, 0.0, 2.5, 0.5, 0.5, null)]   // bords à 2,5 m : à portée
+    [InlineData(0.0, 0.0, 3.54, 0.0, 2.5, 0.5, 0.5, null)]   // tolérance de 5 cm
+    [InlineData(1.0, 1.0, 1.0, 1.0, 2.5, 0.5, 0.5, null)]   // même place
+    public void Trop_loin_compte_l_ecart_entre_les_bords(double mx, double mz, double tx, double tz, double reach, double mr, double tr, string? expected) =>
+        Assert.Equal(expected, CombatHints.TooFar(mx, mz, mr, tx, tz, tr, reach));
+
     [Fact]
-    public void Les_jours_se_comptent_a_partir_de_1_et_N_explique()
+    public void Trop_loin_ne_parle_que_d_un_ennemi_designe()
+    {
+        Assert.Null(CombatHints.TooFar(null, null, null));
+        string hints = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "CombatHints.cs"));
+        Assert.Contains("combat.Targeting != SkillTargeting.Enemy", hints, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Le_texte_des_jours_de_N_et_des_morts_est_branche()
     {
         string root = Lot93UnityPackageTests.Root;
         string session = File.ReadAllText(Path.Combine(root, "src", "EdS.Runtime", "AdventureSession.cs"));
