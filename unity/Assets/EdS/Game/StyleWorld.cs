@@ -174,8 +174,11 @@ namespace EdS.Game
             Lamps = Mathf.Max(Mathf.Max((float)light.Lamps, (float)weather.Lamps), (float)_feast.Lamps * (float)light.Night);   // F6 : lanternes de fête la nuit
             NightShare = (float)light.Night;
             // La brume du matin et la pluie rapprochent la brume du catalogue (jamais à moins de 9 m : on voit toujours autour de soi).
-            RenderSettings.fogStartDistance = fogStart * (float)weather.FogStart;
-            RenderSettings.fogEndDistance = Mathf.Max(9f, fogEnd * (float)weather.FogEnd * (float)_feast.FogEnd * Mathf.Lerp(1f, 0.3f, _scarFade));   // sous-lot V2.6 : brume froide plus proche
+            // Sous-lot V2.6 : brume froide plus proche près d'une cicatrice. V2.94 (défaut 23) : le début reste avant la fin (FogRules), sinon
+            // la brume linéaire inversée couvre tout l'écran (terres corrompues en gris-blanc).
+            (double start, double end) = FogRules.Range(fogStart, fogEnd, weather.FogStart, weather.FogEnd, _feast.FogEnd, _scarFade);
+            RenderSettings.fogStartDistance = (float)start;
+            RenderSettings.fogEndDistance = (float)end;
             if (_camera != null) _camera.farClipPlane = Mathf.Max(Mathf.Max(250f, catalog.FogEnd + 20f), ViewDistance > 0f ? ViewDistance + 20f : 0f);
             if (_sun != null)
             {

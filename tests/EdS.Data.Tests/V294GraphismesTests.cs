@@ -155,6 +155,32 @@ public sealed class V294GraphismesTests
     }
 
     [Fact]
+    public void La_brume_d_une_cicatrice_ne_s_inverse_plus()
+    {
+        // Distance de vue d'un PC modeste (900 m) : début reculé à 35 %, fin à 900 m (V2.27).
+        (double start, double end) clear = FogRules.Range(315, 900, 1, 1, 1, 0);
+        Assert.Equal((315.0, 900.0), clear);   // par temps clair, rien ne change
+        (double start, double end) scar = FogRules.Range(315, 900, 1, 1, 1, 1);
+        Assert.Equal(270, scar.end, 6);   // cicatrice : fin à 30 %, comme avant
+        Assert.True(scar.start < scar.end);   // avant la V2.94 : début 315 m, après la fin (écran tout gris)
+        Assert.Equal(270 * FogRules.StartShareOfEnd, scar.start, 6);
+        (double start, double end) mist = FogRules.Range(315, 900, 1, 0.2, 0.5, 0.5);
+        Assert.True(mist.start < mist.end && mist.end >= FogRules.NearestEnd);
+    }
+
+    [Theory]
+    [InlineData(0.0, 0.0, 1.0, 1.0, 1.0, 0.0)]
+    [InlineData(500.0, 10.0, 1.0, 1.0, 1.0, 1.0)]
+    [InlineData(30.0, 180.0, 2.0, 0.01, 0.01, 1.0)]
+    [InlineData(-5.0, 180.0, 1.0, 1.0, 1.0, double.NaN)]
+    [InlineData(30.0, double.NaN, 1.0, 1.0, 1.0, 0.0)]
+    public void La_brume_garde_toujours_un_debut_avant_sa_fin(double start, double end, double ws, double we, double feast, double scar)
+    {
+        (double s, double e) = FogRules.Range(start, end, ws, we, feast, scar);
+        Assert.True(s >= 0 && s < e && e >= FogRules.NearestEnd && !double.IsNaN(s) && !double.IsNaN(e));
+    }
+
+    [Fact]
     public void L_essai_automatique_releve_les_materiaux_et_sait_remettre_la_partie()
     {
         string script = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Editor", "EdsAutoTrial.cs"));
