@@ -19,8 +19,9 @@ namespace EdS.Game.Editor
     /// <c>etat.txt</c> suit chaque étape. Le jeu s'arrête à la fin, le héros au Bourg.
     /// Lancement : un menu « Éclats du Seuil → Essai automatique », ou un fichier <c>unity/Logs/EssaiAuto/ESSAI</c> qui contient le nom du
     /// parcours (<c>complet</c> ou <c>dessous</c>), suivi de <c>minimum</c> pour tout mettre au plus bas (réglage du jeu « Basse » et niveau
-    /// de qualité Unity le plus bas, gardés ensuite) : le fichier est lu dès que l'éditeur est au repos, ce qui permet de lancer l'essai sans
-    /// toucher à l'éditeur. Affichage et outil seulement : aucune règle du jeu n'est touchée.
+    /// de qualité Unity le plus bas, gardés ensuite) et/ou de <c>remettre</c> (V2.94) pour remettre la sauvegarde d'avant l'essai même quand
+    /// il va au bout : le fichier est lu dès que l'éditeur est au repos, ce qui permet de lancer l'essai sans toucher à l'éditeur.
+    /// Après chaque mesure, <c>materiaux.txt</c> (V2.94) relève les matériaux de la scène. Affichage et outil seulement : aucune règle du jeu n'est touchée.
     /// Les portes sont passées sans les conditions du jeu (portée, marée et souffle, porte fermée, scène en cours) : l'essai mesure
     /// l'affichage des lieux, pas leur accès. Un essai qui s'arrête avant la fin (ou le mode Jeu quitté) remet la sauvegarde d'avant
     /// l'essai, une fois l'éditeur revenu en mode édition ; un essai terminé laisse le héros au Bourg.
@@ -31,6 +32,7 @@ namespace EdS.Game.Editor
         private const string PilotKey = "EdS.AutoTrial.Pilot";
         private const string RouteKey = "EdS.AutoTrial.Route";
         private const string RestoreKey = "EdS.AutoTrial.Restore";
+        private const string PutBackKey = "EdS.AutoTrial.PutBack";   // V2.94 : sauvegarde remise même après un essai terminé
 
         private static double _pilotSince = -1, _openSince = -1;
         private static bool _continued, _triggerUnreadable;
@@ -91,12 +93,13 @@ namespace EdS.Game.Editor
         [MenuItem("Éclats du Seuil/Essai automatique : dessous")]
         private static void LaunchUnderground() => Launch(EssaiRoutes.Underground, false);
 
-        private static void Launch(string route, bool minimum)
+        private static void Launch(string route, bool minimum, bool putBack = false)
         {
             if (_running) { Status("déjà en cours"); return; }
             Directory.CreateDirectory(Root);
             SessionState.SetString(RouteKey, route);
             SessionState.SetString(RestoreKey, "");
+            SessionState.SetBool(PutBackKey, putBack);
             SessionState.SetBool(PilotKey, true);
             _pilotSince = -1;
             _openSince = -1;
@@ -107,7 +110,7 @@ namespace EdS.Game.Editor
                 PlayerPrefs.Save();
                 QualitySettings.SetQualityLevel(0, true);
             }
-            Status("lancement (parcours " + route + (minimum ? ", tout au minimum" : "") + ")");
+            Status("lancement (parcours " + route + (minimum ? ", tout au minimum" : "") + (putBack ? ", sauvegarde remise à la fin" : "") + ")");
             if (!EditorApplication.isPlaying) EditorApplication.isPlaying = true;
         }
 
@@ -134,7 +137,7 @@ namespace EdS.Game.Editor
                     _triggerUnreadable = false;
                     string[] words = text.Trim().ToLowerInvariant().Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries);
                     File.Delete(trigger);
-                    Launch(words.Length > 0 ? words[0] : EssaiRoutes.Full, words.Contains("minimum"));
+                    Launch(words.Length > 0 ? words[0] : EssaiRoutes.Full, words.Contains("minimum"), words.Contains("remettre"));
                     return;
                 }
                 if (!SessionState.GetBool(PilotKey, false) || !EditorApplication.isPlaying || _running) return;
@@ -432,7 +435,9 @@ namespace EdS.Game.Editor
         private static void Finish(string why, bool stopPlaying)
         {
             bool done = why == "terminé";
-            if (done) SessionState.SetString(RestoreKey, "");   // héros revenu au Bourg : la partie de l'essai est gardée
+            // Héros revenu au Bourg : la partie de l'essai est gardée, sauf « remettre » dans le fichier ESSAI (V2.94 : la partie du joueur
+            // reste telle qu'il l'a laissée).
+            if (done && !SessionState.GetBool(PutBackKey, false)) SessionState.SetString(RestoreKey, "");
             _running = false;
             _measuring = _settling = false;
             Application.logMessageReceived -= OnLog;
@@ -443,7 +448,7 @@ namespace EdS.Game.Editor
             {
                 _report.AppendLine();
                 _report.AppendLine("Fin : " + why + " · étape " + _index + " / " + _plan.Count + " · erreurs de la console : " + _errors
-                    + (done ? "" : " · sauvegarde d'avant l'essai remise en sortant du mode Jeu (vallons.avant-essai.json)"));
+                    + (done && !SessionState.GetBool(PutBackKey, false) ? "" : " · sauvegarde d'avant l'essai remise en sortant du mode Jeu (vallons.avant-essai.json)"));
                 Flush();
             }
             Status("essai " + why + " — rapport : " + _folder);
