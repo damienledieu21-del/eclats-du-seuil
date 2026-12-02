@@ -38,15 +38,41 @@ namespace EdS.Game.Editor
         [MenuItem("Éclats du Seuil/Textures intégrées des modèles (Sketchfab)")]
         private static void RepairAll() => Repair(true);
 
+        private sealed class Maps
+        {
+            public string Base;
+            public string Normal;
+            public bool Cutout;
+        }
+
         private sealed class Pending
         {
             public string Model;
             public string Folder;
-            public readonly Dictionary<string, (string Base, string Normal)> Materials = new Dictionary<string, (string, string)>();
+            public string Key;
+            public bool Failed;
+            public readonly Dictionary<string, Maps> Materials = new Dictionary<string, Maps>();
+            public readonly Dictionary<string, string> Names = new Dictionary<string, string>();
+            public readonly HashSet<string> Taken = new HashSet<string>();
+
+            /// <summary>Relecture indépendante : nom de fichier propre à chaque matériau, même si deux noms se ressemblent une fois nettoyés.</summary>
+            public string NameOf(string material)
+            {
+                if (Names.TryGetValue(material, out string known)) return known;
+                string safe = Safe(material), name = safe;
+                for (int n = 2; !Taken.Add(name); n++) name = safe + "_" + n;
+                Names[material] = name;
+                return name;
+            }
         }
+
+        /// <summary>Part des pixels transparents (alpha &lt; 128) entre lesquelles l'image est découpée (feuilles, toiles, franges).</summary>
+        private const double CutoutMin = 0.005, CutoutMax = 0.95;
 
         private static void Repair(bool force)
         {
+            // Relecture indépendante : jamais pendant une compilation, une mise à jour des ressources ou une construction sans fenêtre.
+            if (Application.isBatchMode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode || !AssetDatabase.IsValidFolder(Scope)) return;
             Shader lit = Shader.Find("Universal Render Pipeline/Lit");
             if (lit == null) return;
@@ -68,29 +94,41 @@ namespace EdS.Game.Editor
                 IReadOnlyList<FbxEmbeddedImage> found;
                 try { found = FbxEmbeddedMedia.Read(File.ReadAllBytes(full)); }
                 catch (IOException) { continue; }   // fichier occupé : relu au prochain chargement
-                ledger.Add(key);
                 var usable = found.Where(i => i.UnreadableByUnity && i.Extension != null && (i.IsBase || i.IsNormal)).ToList();
-                if (usable.Count == 0) continue;
-                var job = new Pending { Model = path, Folder = path.Substring(0, path.Length - 4) + FolderSuffix };
+                if (usable.Count == 0)
+                {
+                    ledger.Add(key);   // rien à réparer : plus relu
+                    continue;
+                }
+                var job = new Pending { Model = path, Folder = path.Substring(0, path.Length - 4) + FolderSuffix, Key = key };
                 if (!AssetDatabase.IsValidFolder(job.Folder))
                     AssetDatabase.CreateFolder(Path.GetDirectoryName(path).Replace('\\', '/'), Path.GetFileName(job.Folder));
                 foreach (FbxEmbeddedImage image in usable)
                 {
-                    job.Materials.TryGetValue(image.Material, out var maps);
+                    if (!job.Materials.TryGetValue(image.Material, out Maps maps)) job.Materials[image.Material] = maps = new Maps();
                     if (image.IsBase ? maps.Base != null : maps.Normal != null) continue;   // une seule image par rôle
-                    string file = job.Folder + "/" + Safe(image.Material) + (image.IsBase ? "_couleur" : "_relief") + image.Extension;
+                    string file = job.Folder + "/" + job.NameOf(image.Material) + (image.IsBase ? "_couleur" : "_relief") + image.Extension;
                     try { File.WriteAllBytes(Path.GetFullPath(file), image.Content); }
-                    catch (IOException) { continue; }
+                    catch (IOException)
+                    {
+                        job.Failed = true;   // relecture indépendante : le modèle sera repris au prochain chargement
+                        continue;
+                    }
                     images++;
-                    job.Materials[image.Material] = image.IsBase ? (file, maps.Normal) : (maps.Base, file);
+                    if (image.IsBase)
+                    {
+                        maps.Base = file;
+                        maps.Cutout = HasCutout(image.Content);
+                    }
+                    else maps.Normal = file;
                 }
-                if (job.Materials.Count > 0) pending.Add(job);
+                if (job.Materials.Values.Any(m => m.Base != null || m.Normal != null)) pending.Add(job);
             }
             if (pending.Count > 0)
             {
                 AssetDatabase.Refresh();
                 foreach (Pending job in pending)
-                    foreach (var maps in job.Materials.Values)
+                    foreach (Maps maps in job.Materials.Values)
                     {
                         Prepare(maps.Base, false);
                         Prepare(maps.Normal, true);
@@ -101,12 +139,13 @@ namespace EdS.Game.Editor
                     foreach (Pending job in pending)
                     {
                         if (!(AssetImporter.GetAtPath(job.Model) is ModelImporter importer)) continue;
-                        foreach (KeyValuePair<string, (string Base, string Normal)> m in job.Materials)
+                        foreach (KeyValuePair<string, Maps> m in job.Materials)
                         {
-                            Material material = MaterialFor(job.Folder + "/" + Safe(m.Key) + ".mat", lit, m.Value.Base, m.Value.Normal);
+                            Material material = MaterialFor(job.Folder + "/" + job.NameOf(m.Key) + ".mat", lit, m.Value.Base, m.Value.Normal, m.Value.Cutout);
                             if (material != null) importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), m.Key), material);
                         }
                         importer.SaveAndReimport();
+                        if (!job.Failed) ledger.Add(job.Key);   // relecture indépendante : inscrit seulement une fois le modèle refait
                     }
                 }
                 finally
@@ -132,7 +171,7 @@ namespace EdS.Game.Editor
         }
 
         /// <summary>Le matériau URP d'un matériau du FBX (créé ou mis à jour) : couleur de base, relief, découpe de la transparence.</summary>
-        private static Material MaterialFor(string path, Shader lit, string basePath, string normalPath)
+        private static Material MaterialFor(string path, Shader lit, string basePath, string normalPath, bool cutout)
         {
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             bool created = material == null;
@@ -144,12 +183,19 @@ namespace EdS.Game.Editor
             {
                 material.SetTexture("_BaseMap", baseMap);
                 material.SetTexture("_MainTex", baseMap);
-                if (AssetImporter.GetAtPath(basePath) is TextureImporter t && t.DoesSourceTextureHaveAlpha())
+                if (cutout)   // relecture indépendante : seulement une vraie transparence (pas un canal alpha plein ou vide)
                 {
                     material.SetFloat("_AlphaClip", 1f);
                     material.SetFloat("_Cutoff", 0.5f);
                     material.EnableKeyword("_ALPHATEST_ON");
                     material.renderQueue = 2450;   // AlphaTest
+                }
+                else
+                {
+                    // Un matériau refait (menu) perd une découpe posée avant la relecture.
+                    material.SetFloat("_AlphaClip", 0f);
+                    material.DisableKeyword("_ALPHATEST_ON");
+                    material.renderQueue = -1;   // celle du shader
                 }
             }
             Texture2D normalMap = normalPath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) : null;
@@ -161,6 +207,29 @@ namespace EdS.Game.Editor
             if (created) AssetDatabase.CreateAsset(material, path);
             else EditorUtility.SetDirty(material);
             return material;
+        }
+
+        /// <summary>
+        /// Relecture indépendante : l'image a-t-elle une vraie transparence à découper (entre 0,5 % et 95 % de pixels transparents) ? Un
+        /// canal alpha plein, ou presque vide (fréquent après une conversion), ne découpe rien : le modèle reste visible.
+        /// </summary>
+        private static bool HasCutout(byte[] content)
+        {
+            var probe = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!ImageConversion.LoadImage(probe, content)) return false;
+                Color32[] pixels = probe.GetPixels32();
+                if (pixels == null || pixels.Length == 0) return false;
+                int clear = 0;
+                foreach (Color32 p in pixels) if (p.a < 128) clear++;
+                double share = clear / (double)pixels.Length;
+                return share > CutoutMin && share < CutoutMax;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(probe);
+            }
         }
 
         /// <summary>Nom de fichier sûr (lettres, chiffres, tiret, soulignés).</summary>

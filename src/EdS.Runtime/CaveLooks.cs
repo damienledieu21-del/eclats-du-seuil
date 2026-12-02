@@ -157,6 +157,15 @@ namespace EdS.Runtime
         /// </summary>
         public const double LampIntensity = 8.0, LampRange = 16.0, LampHeight = 2.6;
 
+        /// <summary>
+        /// V2.94 (essai joué du 2 décembre 2026, défaut 24) : lumière de remplissage d'un dessous, portée par la lumière principale (rendue
+        /// sur toutes les machines) : force (Unity), couleur froide, inclinaison (degrés sous l'horizon). Faible : la pénombre reste.
+        /// </summary>
+        public const double FillIntensity = 0.45, FillPitch = 70.0;
+
+        /// <summary>V2.94 : couleur de la lumière de remplissage d'un dessous (froide, comme la pénombre).</summary>
+        public static readonly (double R, double G, double B) FillColor = (0.72, 0.78, 0.9);
+
         /// <summary>Portée (m) du jour qui entre par le rideau d'eau, depuis la porte.</summary>
         public const double CurtainReach = 14.0;
 

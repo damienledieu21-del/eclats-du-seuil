@@ -343,11 +343,12 @@ namespace EdS.Game.Editor
             {
                 if (r == null || !r.enabled || r.sharedMaterials == null) continue;
                 string path = ObjectPath(r.transform);
-                string mesh = MeshNote(r);
+                string mesh = null;   // relecture indépendante : seulement pour une ligne nouvelle (aucune copie de maillage sinon)
                 foreach (Material m in r.sharedMaterials)
                 {
                     string described = Describe(m);
                     if (!_materialsSeen.Add(Clean(path) + "|" + Clean(described))) continue;
+                    if (mesh == null) mesh = MeshNote(r);
                     text.Append(place).Append(" · ").Append(path).Append(" · ").Append(described).AppendLine(mesh);
                 }
             }
@@ -409,7 +410,7 @@ namespace EdS.Game.Editor
 
         private static string Channel(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
-        /// <summary>V2.94 : « · maillage sans UV » quand le maillage lisible n'a aucune coordonnée de texture (la texture n'y peut rien).</summary>
+        /// <summary>V2.94 : « · maillage sans UV » quand le maillage n'a aucune coordonnée de texture (la texture n'y peut rien).</summary>
         private static string MeshNote(Renderer r)
         {
             Mesh mesh = null;
@@ -419,9 +420,8 @@ namespace EdS.Game.Editor
                 MeshFilter filter = r.GetComponent<MeshFilter>();   // pas de « ?. » : le faux null d'Unity dans l'éditeur
                 if (filter != null) mesh = filter.sharedMesh;
             }
-            if (mesh == null || !mesh.isReadable || mesh.vertexCount == 0) return "";
-            Vector2[] uv = mesh.uv;
-            return uv == null || uv.Length == 0 ? " · maillage sans UV" : "";
+            if (mesh == null || mesh.vertexCount == 0) return "";
+            return mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0) ? "" : " · maillage sans UV";   // sans copier les UV
         }
 
         /// <summary>Mémoire du moment (Mo) : allouée et réservée par Unity, pilote graphique, tas C#.</summary>

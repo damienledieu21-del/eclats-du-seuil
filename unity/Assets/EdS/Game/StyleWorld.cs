@@ -547,7 +547,12 @@ namespace EdS.Game
             if (_sun != null)
             {
                 if (_outdoorSun <= 0f && _sun.intensity > 0f) _outdoorSun = _sun.intensity;
-                _sun.intensity = 0f;
+                // V2.94 (essai joué du 2 décembre 2026, défaut 24 : dessous presque noirs, image moyenne à 24 sur 255, même avec la lanterne) :
+                // une lumière de remplissage froide et faible, presque à la verticale, par la lumière principale (toujours rendue, quelles que
+                // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
+                _sun.intensity = (float)CaveLooks.FillIntensity;
+                _sun.color = new Color((float)CaveLooks.FillColor.R, (float)CaveLooks.FillColor.G, (float)CaveLooks.FillColor.B);
+                _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, 35f, 0f);
             }
             Camera camera = _camera != null ? _camera : Camera.main;
             if (camera != null)
@@ -740,6 +745,9 @@ namespace EdS.Game
         /// Essai réaliste (demande de Damien du 26 octobre 2026 : « les bâtiments et la rivière sont à faire aussi ») : matériau d'une matière
         /// de bâtiment (texture de couleur et de relief du catalogue) et taille d'une répétition ; null sans texture (couleur simple gardée).
         /// </summary>
+        /// <summary>V2.94 : teinte des pavés du catalogue (rues et place du Bourg), un peu sombre pour ne pas briller au soleil.</summary>
+        internal static readonly Color CobbleTint = new Color(0.72f, 0.7f, 0.68f);
+
         public static Material Surface(StyleSurface kind, out float tile)
         {
             tile = 2.5f;
@@ -748,7 +756,9 @@ namespace EdS.Game
             if (look == null) return null;
             tile = look.Tile > 0.1f ? look.Tile : 2.5f;
             if (SurfaceMaterials.TryGetValue(kind, out Material cached) && cached != null) return cached;
-            Material material = ArenaView.MakeMaterial(Color.white);
+            // V2.94 (essai joué du 2 décembre 2026, défaut 26 : place du Bourg « en gravier gris clair », délavée au soleil) : les pavés un peu
+            // assombris ; les autres surfaces gardent leurs couleurs.
+            Material material = ArenaView.MakeMaterial(kind == StyleSurface.Cobble ? CobbleTint : Color.white);
             material.SetTexture("_BaseMap", look.Color);
             material.SetTexture("_MainTex", look.Color);
             if (look.Normal != null)
@@ -767,6 +777,10 @@ namespace EdS.Game
         /// soleil), avec le ciel du catalogue pour ses reflets. Sans lui, comme avant : couleur du catalogue, surface lisse, petites vagues
         /// (carte de relief faite par le code) qui glissent (<see cref="AnimateWater"/>). Null sans catalogue.
         /// </summary>
+        /// <summary>V2.94 : bleu-vert du fond de l'eau du sample quand le sien est presque noir, seuil de clarté, profondeur d'opacité (m).</summary>
+        internal static readonly Color DeepWater = new Color(0.1f, 0.24f, 0.3f, 0f);
+        internal const float DeepWaterMinLuma = 0.2f, DeepWaterOpaque = 8f;
+
         public static Material Water()
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
@@ -780,6 +794,15 @@ namespace EdS.Game
             {
                 _water = new Material(catalog.SampleWater);
                 _shaderWater = true;
+                // V2.94 (essai joué du 2 décembre 2026, défaut 22 : lac noir ; relevé de l'essai : couleur du fond 0,16 / 0,16 / 0,13, opaque
+                // dès 4 m) : un fond d'eau trop sombre est remplacé par un bleu-vert profond, et l'eau reste transparente plus loin. Une couleur
+                // de fond déjà claire, réglée dans le matériau, est gardée.
+                if (_water.HasProperty("_DepthColor"))
+                {
+                    Color deep = _water.GetColor("_DepthColor");
+                    if (deep.r * 0.3f + deep.g * 0.59f + deep.b * 0.11f < DeepWaterMinLuma) _water.SetColor("_DepthColor", DeepWater);
+                }
+                if (_water.HasProperty("_OpaqueDepth")) _water.SetFloat("_OpaqueDepth", Mathf.Max(_water.GetFloat("_OpaqueDepth"), DeepWaterOpaque));
                 return _water;
             }
             if (catalog.Water != null && catalog.Water.shader != null && catalog.Water.shader.isSupported)
