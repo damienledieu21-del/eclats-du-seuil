@@ -1,0 +1,48 @@
+using System;
+using System.IO;
+using System.Linq;
+using EdS.Runtime;
+using Xunit;
+
+namespace EdS.Data.Tests;
+
+/// <summary>V2.95 (essai joué du 2 décembre 2026) : textes, étiquettes et aides de l'interface corrigés après l'essai.</summary>
+[Trait("Category", "Runtime")]
+public sealed class V295InterfaceTests
+{
+    [Theory]
+    [InlineData("Odile", "d'Odile")]
+    [InlineData("Maëlle", "de Maëlle")]
+    [InlineData("Évrard", "d'Évrard")]
+    [InlineData("Hugues", "de Hugues")]
+    [InlineData("  Yves", "d'Yves")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void De_s_elide_devant_une_voyelle(string? name, string expected) => Assert.Equal(expected, FrenchText.Of(name));
+
+    [Fact]
+    public void Une_etiquette_de_la_scene_ne_passe_pas_sur_les_panneaux_du_haut()
+    {
+        var layout = new HudLayoutV21();
+        UiBox vitals = layout[HudPart.Vitals];
+        Assert.True(layout.CoversPanels(vitals.X + 5f, vitals.Y + 5f, 20f, 20f));
+        UiBox map = layout[HudPart.MiniMap];
+        Assert.True(layout.CoversPanels(map.X + 1f, map.Y + 1f, 10f, 10f));
+        // Le milieu de l'écran reste libre.
+        Assert.False(layout.CoversPanels(900f, 540f, 120f, 60f));
+    }
+
+    [Fact]
+    public void Les_jours_se_comptent_a_partir_de_1_et_N_explique()
+    {
+        string root = Lot93UnityPackageTests.Root;
+        string session = File.ReadAllText(Path.Combine(root, "src", "EdS.Runtime", "AdventureSession.cs"));
+        Assert.Contains("\"jour {0}, {1:00} h {2:00}\", t.Day + 1", session, StringComparison.Ordinal);
+        string fr = File.ReadAllText(Path.Combine(root, "data", "v0", "world", "texts", "fr.json"));
+        Assert.Contains("\"text.ui.home.none\"", fr, StringComparison.Ordinal);
+        Assert.Contains("\"text.ui.home.not_here\"", fr, StringComparison.Ordinal);
+        string game = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
+        Assert.Contains("else a.ExplainHome();", game, StringComparison.Ordinal);
+        Assert.Contains("if (other.View.IsDead) continue;", game, StringComparison.Ordinal);
+    }
+}
