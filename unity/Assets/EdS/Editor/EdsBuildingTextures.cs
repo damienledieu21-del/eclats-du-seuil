@@ -75,8 +75,8 @@ namespace EdS.Editor
                 AssetDatabase.StopAssetEditing();
             }
             if (report || changed > 0)
-                Debug.Log("Textures des bâtiments : " + sharp + " petites gardées nettes, " + grouped + " grandes dans le groupe « " + MachineTier.BuildingGroup
-                    + " » ; " + changed + " réglage(s) changé(s).");
+                Debug.Log("Textures des bâtiments : " + (sharp + grouped) + " dans le groupe « " + MachineTier.BuildingGroup + " »"
+                    + (sharp > 0 ? " (" + sharp + " hors limite)" : "") + " ; " + changed + " réglage(s) changé(s).");
         }
     }
 }

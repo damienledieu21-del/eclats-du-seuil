@@ -139,14 +139,19 @@ public sealed class V287EssaiJoueTests
     public void Textures_des_batiments(string? path, bool building) => Assert.Equal(building, MachineTier.IsBuildingTexture(path!));
 
     [Fact]
-    public void Batiments_un_cran_de_moins_et_petites_textures_nettes()
+    public void Batiments_un_cran_de_moins_seulement_sur_un_PC_qui_a_la_place()
     {
-        // V2.93 : un cran de moins seulement avec 2 Go de mémoire vidéo ou plus ; aucune texture n'ignore la limite.
-        Assert.Equal(0, MachineTier.BuildingMipLimit(0, 4096));
-        Assert.Equal(0, MachineTier.BuildingMipLimit(1, 4096));
-        Assert.Equal(1, MachineTier.BuildingMipLimit(2, 2048));
-        Assert.Equal(2, MachineTier.BuildingMipLimit(2, 1280));   // GTX 470 de Damien : la limite globale
-        Assert.Equal(0, MachineTier.BuildingMipLimit(0, 1280));
+        // V2.93 : un cran de moins seulement sur un PC d'au moins 2 Go de mémoire vidéo et plus de 4 Go de mémoire ; aucune texture
+        // n'ignore la limite.
+        Assert.Equal(0, MachineTier.BuildingMipLimit(0, 4096, 8192, false));
+        Assert.Equal(0, MachineTier.BuildingMipLimit(1, 4096, 8192, false));
+        Assert.Equal(1, MachineTier.BuildingMipLimit(2, 2048, 8192, false));
+        Assert.Equal(2, MachineTier.BuildingMipLimit(2, 2047, 8192, false));
+        Assert.Equal(2, MachineTier.BuildingMipLimit(2, 1280, 8190, false));   // GTX 470 de Damien : la limite globale
+        Assert.Equal(2, MachineTier.BuildingMipLimit(2, 0, 8192, false));      // mémoire vidéo inconnue : rien de plus
+        Assert.Equal(2, MachineTier.BuildingMipLimit(2, 4096, 4096, false));   // PC à 4 Go de mémoire
+        Assert.Equal(2, MachineTier.BuildingMipLimit(2, 6144, 6144, true));    // téléphone (mémoire partagée annoncée comme vidéo)
+        Assert.Equal(0, MachineTier.BuildingMipLimit(0, 1280, 8190, false));
         Assert.Equal((false, MachineTier.BuildingGroup), MachineTier.BuildingImport(256));
         Assert.Equal((false, MachineTier.BuildingGroup), MachineTier.BuildingImport(512));
         Assert.Equal((false, MachineTier.BuildingGroup), MachineTier.BuildingImport(1024));

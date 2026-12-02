@@ -149,4 +149,5 @@ V2.93 (2 décembre, nuit) :
 - **Bêtes blanches** (vaches, cerfs, sanglier, vus dans la partie de Damien) : aucun fichier de modèle ni réglage d'import des bêtes n'a changé depuis novembre. La vérification de l'essai ne trouve aucune matière blanche.
 - La mémoire graphique relevée par les essais automatiques (`etat.txt`) est passée de 600 à 700 Mo (jusqu'au 1er décembre à 0 h 24) à 925 à 975 Mo dès l'essai de 16 h 24, juste après la V2.87. La carte de Damien (GTX 470) a 1,2 Go.
 - La V2.87 gardait pleines les textures des bâtiments d'au plus 512 px (528 textures) et ne retirait qu'un cran aux grandes (471). Cause probable des textures blanches : la mémoire vidéo saturée.
-- Maintenant, aucune texture de bâtiment n'ignore plus la limite. Le cran de moins ne vaut qu'avec 2 Go de mémoire vidéo ou plus. En dessous, les murs reprennent la netteté d'avant (défaut 12 rouvert sur le PC de Damien).
+- Maintenant, aucune texture de bâtiment n'ignore plus la limite. Le cran de moins ne vaut que sur un PC d'au moins 2 Go de mémoire vidéo et de plus de 4 Go de mémoire (jamais sur téléphone, ni avec une mémoire vidéo inconnue). Sinon, les murs reprennent la netteté d'avant (défaut 12 rouvert sur le PC de Damien).
+- Essai automatique de 3 h 05 avec ce réglage : mémoire graphique de 760 à 806 Mo (avant : 925 à 975 Mo).

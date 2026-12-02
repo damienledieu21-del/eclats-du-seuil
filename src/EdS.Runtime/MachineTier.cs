@@ -85,11 +85,13 @@ namespace EdS.Runtime
         }
 
         /// <summary>
-        /// Limite du groupe des bâtiments pour la limite globale <paramref name="globalLimit"/> et <paramref name="vram"/> Mo de mémoire vidéo :
-        /// un cran de moins (V2.87) à partir de <see cref="SharpBuildingsVram"/> Mo, la limite globale en dessous (V2.93) ; jamais sous 0.
+        /// Limite du groupe des bâtiments pour la limite globale <paramref name="globalLimit"/> : un cran de moins (V2.87) seulement sur un PC
+        /// (<paramref name="phone"/> faux) d'au moins <see cref="SharpBuildingsVram"/> Mo de mémoire vidéo et de plus de <see cref="QuarterRam"/>
+        /// Mo de mémoire système ; la limite globale sinon (V2.93 ; relecture indépendante de la PR #308 : un téléphone annonce sa mémoire
+        /// partagée comme mémoire vidéo, et une mémoire inconnue, 0, n'est pas une preuve de place) ; jamais sous 0.
         /// </summary>
-        public static int BuildingMipLimit(int globalLimit, int vram) =>
-            globalLimit <= 0 ? 0 : vram >= SharpBuildingsVram ? globalLimit - 1 : globalLimit;
+        public static int BuildingMipLimit(int globalLimit, int vram, int ram, bool phone) =>
+            globalLimit <= 0 ? 0 : !phone && vram >= SharpBuildingsVram && ram > QuarterRam ? globalLimit - 1 : globalLimit;
 
         /// <summary>
         /// Réglage d'import d'une texture de bâtiment de côté <paramref name="side"/> px. V2.93 : aucune n'ignore plus la limite (V2.87 : celles
