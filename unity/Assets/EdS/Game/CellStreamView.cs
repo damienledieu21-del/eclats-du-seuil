@@ -49,8 +49,16 @@ namespace EdS.Game
         private readonly Material _water, _ravine, _road, _trunk, _leaves, _needles;
         private readonly Material _ice;   // V2.44.3
 
-        private CellStreamView(string key, AdventureMap whole, RegionGrid grid, StreamingProfile profile, GroundRelief relief, Rect covered)
+        /// <summary>
+        /// V2.94 (essai joué du 2 décembre 2026, défaut 28 : « grands éclats sombres et anguleux » dans la forêt de l'Envers, un modèle cassé
+        /// d'après Damien) : dans l'Envers, les arbres simplifiés de la région (pyramides des feuillus et des résineux, assombries par
+        /// l'Envers) ne sont pas posés : ils montaient tout près de l'aire de jeu. Les arbres des modèles de l'arène restent.
+        /// </summary>
+        private readonly bool _envers;
+
+        private CellStreamView(string key, AdventureMap whole, RegionGrid grid, StreamingProfile profile, GroundRelief relief, Rect covered, bool envers)
         {
+            _envers = envers;
             _key = key;
             _root = new GameObject("Terrain de la région");
             (double, double, double, double)? hole = null;
@@ -108,7 +116,7 @@ namespace EdS.Game
             }
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
-            string key = map.Signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + "|"
+            string key = map.Signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + (map.Envers ? "|envers" : "") + "|"
                 + covered.x.ToString(CultureInfo.InvariantCulture) + "," + covered.y.ToString(CultureInfo.InvariantCulture) + ","
                 + covered.width.ToString(CultureInfo.InvariantCulture) + "," + covered.height.ToString(CultureInfo.InvariantCulture);
             if (_current != null && _current._key != key)
@@ -118,7 +126,7 @@ namespace EdS.Game
             }
             if (_current == null)
             {
-                _current = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered);
+                _current = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers);
                 // Chargement de la zone (l'écran se construit déjà) : terrain lointain et anneaux autour du centre de l'aire, sans budget.
                 _current._terrain.Update((map.MinX + map.MaxX) / 2, (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
                 // V2.90 : au plus StreamingProfile.WarmBudgetMs au chargement, le reste en marchant (les cases proches d'abord).
@@ -334,6 +342,7 @@ namespace EdS.Game
             var needleTris = new List<int>();
             foreach (CellTree t in set.Trees)
             {
+                if (_envers) break;   // V2.94 : pas d'arbres simplifiés dans l'Envers (défaut 28)
                 float y = (float)_relief.Height(t.X, t.Z), s = (float)t.Scale;
                 var foot = new Vector3((float)t.X, y, (float)t.Z);
                 Pyramid(foot, 0.25f * s, 2.2f * s, trunks, trunkTris);
