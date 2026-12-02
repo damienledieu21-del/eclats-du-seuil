@@ -318,8 +318,11 @@ namespace EdS.Runtime
         public static string BusName(SoundBus bus) =>
             bus == SoundBus.Music ? "Musique" : bus == SoundBus.Ambience ? "Ambiance" : bus == SoundBus.Effects ? "Effets" : "Interface";
 
-        /// <summary>Texte du réglage : « Musique : 70 % ».</summary>
-        public static string Label(SoundBus bus, int percent) => BusName(bus) + " : " + ClampPercent(percent) + " %";
+        /// <summary>
+        /// Texte du réglage : « Musique : 70 % (1/4) ». V2.95 (essai joué du 2 décembre 2026, défaut 6 : « un seul volume ») : le rang du
+        /// canal montre qu'il y en a quatre (le centre de la rangée, ou Entrée, passe au suivant).
+        /// </summary>
+        public static string Label(SoundBus bus, int percent) => BusName(bus) + " : " + ClampPercent(percent) + " % (" + ((int)bus + 1) + "/4)";
 
         /// <summary>
         /// Bruitages joués en même temps au plus, selon la machine : 16 sur téléphone, 24 sur le PC modeste de Damien, 32 au-delà (les
