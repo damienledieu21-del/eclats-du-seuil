@@ -23,6 +23,9 @@ namespace EdS.Editor
         [MenuItem("Éclats du Seuil/Textures des bâtiments (netteté en qualité Basse)")]
         private static void SortFromMenu() => Sort(true);
 
+        /// <summary>V2.92 : dossier des sols du kit du Bourg (dalles de la place, bordure, rue pavée, ruelle).</summary>
+        private const string GroundFolder = "Assets/EdS/Modeles/Decor/bourg_rues/";
+
         /// <summary>Crée le groupe s'il manque et règle les textures des bâtiments ; <paramref name="report"/> : écrit le bilan dans la console.</summary>
         private static void Sort(bool report)
         {
@@ -49,6 +52,15 @@ namespace EdS.Editor
                     importer.ignoreMipmapLimit = ignore;
                     importer.mipmapLimitGroupName = group;
                     importer.SaveAndReimport();
+                    changed++;
+                }
+                // V2.92 : les sols du kit du Bourg sont posés sommet par sommet sur le sol affiché (SpaceView.Drape) : leurs maillages doivent
+                // être lisibles dans le jeu construit (dans l'éditeur, ils le sont toujours).
+                foreach (string piece in new[] { BourgModels.Paving, BourgModels.Curb, BourgModels.Street, BourgModels.Lane })
+                {
+                    if (!(AssetImporter.GetAtPath(GroundFolder + "bourg_" + piece + ".fbx") is ModelImporter model) || model.isReadable) continue;
+                    model.isReadable = true;
+                    model.SaveAndReimport();
                     changed++;
                 }
             }

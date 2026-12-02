@@ -172,6 +172,13 @@ namespace EdS.Runtime
         public const double Clearance = 0.02;
 
         /// <summary>
+        /// V2.92 (essai de Damien du 2 décembre 2026 : « le chemin en pavé est totalement buggé ») : hauteur (m) du dessus d'un sol du kit
+        /// posé sommet par sommet sur le sol affiché : 4 cm pour les dalles, les rues et les ruelles (les pieds restent sur les pavés, le
+        /// terrain ne perce pas entre deux sommets), 12 cm pour une bordure (elle dépasse des dalles qu'elle entoure).
+        /// </summary>
+        public static double DrapeTop(string? piece) => piece == BourgModels.Curb ? 0.12 : 0.04;
+
+        /// <summary>
         /// Hauteur du pivot et normale (unitaire, y &gt; 0, tournée vers l'aval) du module <paramref name="piece"/> posé en
         /// (<paramref name="x"/>, <paramref name="z"/>) au lacet <paramref name="yaw"/>, sur le sol <paramref name="height"/>.
         /// </summary>

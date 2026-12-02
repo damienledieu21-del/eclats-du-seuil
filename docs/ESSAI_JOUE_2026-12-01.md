@@ -128,3 +128,17 @@ Dialogue complet avec un PNJ, commerce, monture, maison, jeu en réseau, galerie
   - Plantes (2 s par entrée dans les Vallons) : places retenues au chargement, plantes posées ensuite par lots à chaque image, les plus proches d'abord (comme le Bourg).
   - 2 (premier clic) : non reproduit dans l'éditeur à 23 h 20 (« Nouvelle partie », puis « Non, garder ma partie », chacun au premier clic). Cause probable : dans l'éditeur, le premier clic sur la vue Game qui n'a pas le focus ne sert qu'à le lui donner ; le jeu construit n'est pas concerné.
 - Pas corrigés, à voir en jeu : 1 (durées de chargement), 2 (premier clic : rien d'anormal dans le code du menu ; probablement le focus de l'éditeur), plantes (2 s par entrée), premier clic (2), 15 au vrai clavier.
+
+## Retour de Damien du 2 décembre 2026 (1 h 25)
+
+Damien a joué la version du 2 décembre (V2.91) : « le personnage et beaucoup de PNJ marchent à l'envers, les vaches sont toutes blanches, le chemin en pavé est totalement buggé », puis « le changement de skin du héros aussi, son vrai bouclier qui a disparu ».
+
+Constats (essais automatiques du 1er décembre à 0 h 01, 16 h 20 et du 2 décembre à 0 h 38, partie de Damien en direct) :
+
+- **Héros** : la partie en cours est une nouvelle partie (créée pendant l'essai du 1er décembre, sauvegarde niveau 11 effacée avec l'accord de Damien) ; son aspect vient du créateur (corps humain). La V2.87 donnait aussi le corps humain aux parties d'avant le créateur. Copie de la partie niveau 11 : `unity/Logs/EssaiAuto/20261201-000159/vallons.avant-essai.json`.
+- **Pavés** : la V2.71 posait les 252 dalles de la place du marché (90 m de côté) sur un seul plan, jusqu'à 4,6 m au-dessus du sol affiché ; le héros marchait dessous (caméra dans les pavés, héros invisible, essais de 16 h 20 et de 0 h 38). Les rues pavées et les ruelles, couchées chacune sur sa pente, flottaient en dalles inclinées le long de la palissade.
+- **Vaches blanches, marche à l'envers** : pas encore reproduits (nuit dans la partie, pas de vache dans le champ de vue) ; aucun changement de code récent trouvé sur les bêtes ni sur l'orientation des corps.
+
+V2.92 :
+- Le héros d'une partie d'avant le créateur reste le paladin de Mixamo, avec son armure et son bouclier (retour sur la V2.87) ; le défaut 10 (armure de plaques quel que soit l'équipement) revient, question posée à Damien.
+- Sols du kit du Bourg (dalles de la place, bordures, rues pavées, ruelles) : chaque sommet suit le sol affiché ; le dessus est à 4 cm au-dessus du sol (bordures : 12 cm). Deux dalles voisines partagent leurs coins : aucun trou, aucune dalle en l'air, personnages et objets restent sur les pavés. Les maillages de ces quatre pièces sont rendus lisibles (jeu construit) par l'éditeur au lancement ; sans cela, la pose sur la pente d'avant sert de repli.

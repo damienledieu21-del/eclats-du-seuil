@@ -336,10 +336,11 @@ namespace EdS.Game
                 if (!Usable(catalog)) return null;
                 // Sous-lot V2.16 : un corps de Quaternius choisi par le joueur l'emporte sur le paladin de Mixamo.
                 if (HeroLook != null && !HeroLooks.IsMade(HeroLook.Body)) return HeroLooks.ToHumanLook(HeroLook);
-                // V2.87 (essai joué du 1er décembre 2026, défaut 10) : sans aspect choisi (partie d'avant le créateur), le héros prend aussi
-                // le corps humain habillé de son armure portée (HeroWorn) ; le paladin de Mixamo (armure de plaques et heaume fixés dans le
-                // modèle, quel que soit l'équipement) ne sert plus qu'en repli, réglage « Human Hero » décoché.
-                return catalog.HumanHero ? HumanLooks.For("heros", "heros") : (HumanLook?)null;
+                // V2.92 (essai de Damien du 2 décembre 2026 : « le changement de skin du héros, son vrai bouclier qui a disparu ») : sans
+                // aspect choisi (partie d'avant le créateur), le héros reste le paladin de Mixamo, avec son armure et son bouclier ; le corps
+                // humain habillé de son armure portée (V2.87, HeroWorn) ne sert que s'il manque. Le défaut 10 de l'essai du 1er décembre
+                // (armure de plaques quel que soit l'équipement) revient : question posée à Damien.
+                return catalog.Hero == null && catalog.HumanHero ? HumanLooks.For("heros", "heros") : (HumanLook?)null;
             }
             if (slot != StyleSlot.Character) return null;
             bool mixamo = catalog.Character(id) != null;
