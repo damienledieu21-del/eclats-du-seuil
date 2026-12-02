@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using EdS.Data.Json;
 using EdS.Runtime;
 using Xunit;
 
@@ -47,6 +48,28 @@ public sealed class V295InterfaceTests
         Assert.Null(CombatHints.TooFar(null, null, null));
         string hints = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "CombatHints.cs"));
         Assert.Contains("combat.Targeting != SkillTargeting.Enemy", hints, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void L_indication_de_portee_ne_suit_que_le_refus_de_la_competence()
+    {
+        // Revue Codex de la PR #311 : « trop loin » complète le refus qui suit la demande de compétence, pas un refus plus tard
+        // (esquive contre un mur…) ; une parade ou une esquive demandée l'efface aussi.
+        var c = new RealtimeCombat(ScenarioJsonReader.ReadFile(ScenarioTestData.ScenarioPath("espace_esquive"), ScenarioTestData.ShippedData).Setup!, "bastion");
+        c.SelectTarget("ogre");
+        c.SetMove(0, 1);
+        for (int i = 0; i < 30; i++) c.StepOnce();
+        c.SetMove(0, 0);
+        Assert.True(c.UseSlot(0));
+        Assert.StartsWith("trop loin (", c.RefusalHint, StringComparison.Ordinal);
+        c.Dodge();
+        Assert.Null(c.RefusalHint);
+        Assert.True(c.UseSlot(0));
+        Assert.NotNull(c.RefusalHint);
+        c.StepOnce();
+        Assert.NotNull(c.RefusalHint);
+        for (int i = 0; i < RealtimeCombat.RefusalHintTicks; i++) c.StepOnce();
+        Assert.Null(c.RefusalHint);
     }
 
     [Fact]

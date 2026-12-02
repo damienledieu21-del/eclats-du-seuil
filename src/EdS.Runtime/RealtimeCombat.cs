@@ -141,7 +141,16 @@ namespace EdS.Runtime
         /// V2.95 (essai joué du 2 décembre 2026, défaut 14) : raison probable du refus de la dernière compétence demandée (« trop loin… »),
         /// pour compléter un « Refusé » du moteur ; null si rien ne l'explique d'avance. Affichage seulement.
         /// </summary>
-        public string? RefusalHint { get; private set; }
+        public string? RefusalHint => _refusalHint != null && _engine.CurrentTick - _refusalHintTick <= RefusalHintTicks ? _refusalHint : null;
+
+        /// <summary>
+        /// Revue Codex de la PR #311 : l'indication ne vaut que pour le refus qui suit la demande de compétence (au plus
+        /// <see cref="RefusalHintTicks"/> ticks après) : un refus plus tard (esquive contre un mur…) n'en hérite pas.
+        /// </summary>
+        public const long RefusalHintTicks = 3;
+
+        private string? _refusalHint;
+        private long _refusalHintTick;
 
         /// <summary>
         /// Combat terminé : moteur terminé (durée atteinte ou une équipe vaincue). Sous-lot V2.28b (2b) : pas tant qu'une session terminée est
@@ -214,13 +223,21 @@ namespace EdS.Runtime
         public (double X, double Z)? PredictedPosition() => null;
 
         /// <summary>Parade parfaite au prochain tick.</summary>
-        public void Parry() => _parryRequested = true;
+        public void Parry()
+        {
+            _parryRequested = true;
+            _refusalHint = null;
+        }
 
         /// <summary>
         /// Esquive au prochain tick (décision de Damien du 14 novembre 2026) : bond dans la direction de marche voulue (le joystick), ou vers
         /// l'arrière s'il est au repos ; la garde tenue est quittée pour bondir, puis reprise. Le moteur reste seul juge (endurance, recharge, mur).
         /// </summary>
-        public void Dodge() => _dodgeRequested = true;
+        public void Dodge()
+        {
+            _dodgeRequested = true;
+            _refusalHint = null;
+        }
 
         /// <summary>Sous-lot V2.28d (2b) : durée de la montée (décision de Damien du 15 novembre 2026 : « monter prend 1 seconde »).</summary>
         public const long MountDelayMs = 1000;
@@ -335,7 +352,8 @@ namespace EdS.Runtime
             _slotRequested = slot;
             // V2.95 (défaut 14) : raison probable d'un refus à venir (affichage seulement ; la commande part quand même).
             CombatantView me = _engine.View(PlayerId);
-            RefusalHint = TargetId != null ? CombatHints.TooFar(me, _engine.View(TargetId), IntentionPlanner.SkillAt(me, slot)) : null;
+            _refusalHint = TargetId != null ? CombatHints.TooFar(me, _engine.View(TargetId), IntentionPlanner.SkillAt(me, slot)) : null;
+            _refusalHintTick = _engine.CurrentTick;
             return true;
         }
 
