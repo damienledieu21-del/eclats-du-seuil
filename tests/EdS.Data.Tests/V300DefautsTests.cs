@@ -86,6 +86,14 @@ public sealed class V300DefautsTests : IDisposable
         // Défaut 21 (en partie corrigé par la V2.99) : le jeu ne choisit plus de lui-même une créature calme à plus de 10 m ; celle que le
         // joueur choisit (Tab) reste sa cible, même calme et loin.
         Assert.Equal(10.0, TargetKeeper.QuietRangeMeters);
+        Assert.Equal(Fixed.FromInt(10), TargetKeeper.QuietRange);
+        // Revue Codex de la PR #317 : la limite se compte en entiers du moteur (11,15 m entre les centres, rayons de 0,45 et 0,7 m : à portée,
+        // alors qu'en flottants l'écart valait 10,000000000000002).
+        GroundVector o = At(0, 0);
+        Assert.True(TargetKeeper.QuietReach(o, Fixed.Parse("0.45"), At(11.15, 0), Fixed.Parse("0.7")));
+        Assert.False(TargetKeeper.QuietReach(o, Fixed.Parse("0.45"), At(11.1501, 0), Fixed.Parse("0.7")));
+        Assert.True(TargetKeeper.QuietReach(o, null, At(6, 8), null));
+        Assert.False(TargetKeeper.QuietReach(o, null, At(6, 8.0001), null));
         WorldSession w = Open(TwoSectors.Value);
         RealtimeCombat c = Bridge(w);
         c.SetMove(1, 0);

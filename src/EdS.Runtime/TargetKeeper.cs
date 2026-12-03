@@ -25,6 +25,9 @@ namespace EdS.Runtime
         /// </summary>
         public const double QuietRangeMeters = 10.0;
 
+        /// <summary><see cref="QuietRangeMeters"/> en virgule fixe du moteur.</summary>
+        public static readonly Fixed QuietRange = Fixed.FromInt(10);
+
         private string? _lost;
         private long _lostSinceTick;
         private string? _chosen;
@@ -50,9 +53,20 @@ namespace EdS.Runtime
             if (enemy.View.Engaged) return true;
             CombatantView me = engine.View(playerId);
             if (!(me.Position is GroundVector a) || !(enemy.View.Position is GroundVector b)) return true;
-            double dx = (b.X.Raw - a.X.Raw) / 10000.0, dz = (b.Z.Raw - a.Z.Raw) / 10000.0;
-            double gap = System.Math.Sqrt(dx * dx + dz * dz) - (me.Radius?.Raw ?? 0) / 10000.0 - (enemy.View.Radius?.Raw ?? 0) / 10000.0;
-            return gap <= QuietRangeMeters;
+            return QuietReach(a, me.Radius, b, enemy.View.Radius);
+        }
+
+        /// <summary>
+        /// V3.00 : deux emprises (centres <paramref name="a"/>, <paramref name="b"/>, rayons) à <see cref="QuietRange"/> au plus l'une de
+        /// l'autre, bords compris. Revue Codex de la PR #317 : en unités brutes du moteur (entiers vérifiés), comme
+        /// <see cref="CombatDisplay.NearbyEnemies"/> : distance au carré comparée au carré de la portée augmentée des deux rayons, sans arrondi
+        /// de flottant à la limite.
+        /// </summary>
+        public static bool QuietReach(GroundVector a, Fixed? radiusA, GroundVector b, Fixed? radiusB)
+        {
+            long reach = checked(QuietRange.Raw + (radiusA?.Raw ?? 0) + (radiusB?.Raw ?? 0));
+            long dx = checked(b.X.Raw - a.X.Raw), dz = checked(b.Z.Raw - a.Z.Raw);
+            return checked(dx * dx + dz * dz) <= checked(reach * reach);
         }
 
         /// <summary>
