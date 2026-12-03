@@ -440,6 +440,9 @@ namespace EdS.World
         private readonly IReadOnlyList<Population> _populations;
         private readonly Func<Population, long, bool>? _wanted;
 
+        /// <summary>V2.96 (défaut 8) : populations pressées (<see cref="ZonePopulations.Step"/>), données par la partie ; null : aucune.</summary>
+        public Func<Population, bool>? Hurried { get; set; }
+
         /// <summary>Revue Codex de la PR #150 (8e tour) : zone dont l'aire est refaite à chaque session nouvelle (<see cref="For"/>) ; null : aire fixe.</summary>
         private ZoneDefinition? _zone;
 
@@ -1420,7 +1423,7 @@ namespace EdS.World
                 IReadOnlyList<ZoneEvent> stepped = o.Zone.Step();
                 foreach (ZoneEvent e in stepped) zoneEvents?.Add((o.Name, e));
                 afterZone?.Invoke(o.Name, stepped);
-                foreach (PopulationEvent e in o.Populations.Step(o.Zone, reserved?.Invoke(o.Name) ?? 0, o.Wanted)) populationEvents?.Add((o.Name, e));
+                foreach (PopulationEvent e in o.Populations.Step(o.Zone, reserved?.Invoke(o.Name) ?? 0, o.Wanted, Hurried)) populationEvents?.Add((o.Name, e));
             }
             WorldTick = checked(WorldTick + 1);
 

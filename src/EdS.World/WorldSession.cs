@@ -513,6 +513,7 @@ namespace EdS.World
             // Sous-lot V2.28b : la session d'une zone à région est tenue par l'hôte des secteurs (HostFor) ; le personnage entre de même avec
             // la session de son secteur, qui est alors exactement celle de la zone.
             _host = hosted is null ? null : HostFor(hosted, save, storyZone, log, caughtUp);
+            if (_host != null) _host.Hurried = HurriedPopulation;   // V2.96 (défaut 8) : le loup du réveil revient vite
             // Revue Codex de la PR #206 : les passages saisonniers de la zone (même identifiant qu'un passage des saisons : la glace du lac)
             // sont ouverts dans chaque session de secteur qui s'ouvre pendant que la saison les ouvre (WorldSession.PassageOpen).
             if (_host != null && hosted != null)
@@ -1514,7 +1515,7 @@ namespace EdS.World
             else
             {
                 AfterZone(Zone.Step());
-                population = _populations?.Step(Zone, ReservedPlaces, Wanted) ?? Array.Empty<PopulationEvent>();
+                population = _populations?.Step(Zone, ReservedPlaces, Wanted, HurriedPopulation) ?? Array.Empty<PopulationEvent>();
             }
             bool wasPresent = _tickWasPresent;
             IReadOnlyList<BoonExpired> expired = _tickExpired;
@@ -1592,6 +1593,19 @@ namespace EdS.World
             if (!population.Timed && population.Night is null) return true;
             return Wanted(population, Zone.Engine.CurrentTick);
         }
+
+        /// <summary>
+        /// V2.96 (essai joué du 2 décembre 2026, défaut 8 : « le loup du réveil, tué avant son étape : Odile dit toujours qu'il est derrière
+        /// le moulin ») : les loups du moulin (<see cref="OpeningWolves"/>), sur qui l'ouverture fait faire ses gestes (frapper, se garder,
+        /// parer), reviennent après <see cref="ZonePopulations.HurriedRespawnMs"/> tant qu'une quête attend l'un de ces gestes ; ensuite,
+        /// leur délai ordinaire.
+        /// </summary>
+        private bool HurriedPopulation(Population population) =>
+            Array.IndexOf(OpeningWolves, population.Creature) >= 0 && Narrative is Narrative n
+            && (n.WantsPractice("strike") || n.WantsPractice("guard") || n.WantsPractice("parry"));
+
+        /// <summary>V2.96 (défaut 8) : les loups du moulin, contre la haie du nord (place « moulin » des Vallons).</summary>
+        public static readonly string[] OpeningWolves = { "loup1", "loup2" };
 
         private bool Wanted(Population population, long tick)
         {
