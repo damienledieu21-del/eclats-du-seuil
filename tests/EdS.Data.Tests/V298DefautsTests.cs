@@ -221,8 +221,51 @@ public class V298AffichageTests
     {
         string hud = Source("unity", "Assets", "EdS", "Game", "HudView.cs");
         Assert.Contains("_questStep.ShrinksToFit = true;", hud);
-        Assert.Contains("py = Unstacked(screen.x * k, (Screen.height - screen.y) * k);", hud);
-        Assert.Contains("plate.Y = py;", hud);
+        Assert.Contains("float py = _plateStack.Unstacked(px, under, PlateKeepWidth * _worldScale, PlateKeepHeight * _worldScale);", hud);
+        Assert.Contains("if (py != under && CoversPanels(px, py)) py = under;", hud);
+        Assert.Contains("_plateStack.Keep(px, py);", hud);
+        Assert.Contains("_plateStack.Clear();", hud);
+    }
+
+    [Fact]
+    public void Etiquette_qui_chevauche_monte_au_dessus()
+    {
+        var stack = new LabelStack();
+        const float W = 170f, H = 42f;
+        Assert.Equal(300f, stack.Unstacked(500f, 300f, W, H));   // rien de posé
+        stack.Keep(500f, 300f);
+        Assert.Equal(258f, stack.Unstacked(560f, 310f, W, H));   // chevauche : juste au-dessus de la première
+        stack.Keep(560f, 258f);
+        Assert.Equal(216f, stack.Unstacked(520f, 300f, W, H));   // chevauche les deux : au-dessus de la plus haute
+        stack.Keep(520f, 216f);
+        Assert.Equal(300f, stack.Unstacked(700f, 300f, W, H));   // assez loin à droite : à sa place
+        Assert.Equal(400f, stack.Unstacked(500f, 400f, W, H));   // assez loin en dessous : à sa place
+        Assert.Equal(3, stack.Count);
+        stack.Clear();
+        Assert.Equal(0, stack.Count);
+        Assert.Equal(300f, stack.Unstacked(500f, 300f, W, H));
+        Assert.Throws<ArgumentOutOfRangeException>(() => stack.Unstacked(0f, 0f, 0f, H));
+        Assert.Throws<ArgumentOutOfRangeException>(() => stack.Unstacked(0f, 0f, W, float.NaN));
+    }
+
+    [Fact]
+    public void Etiquettes_d_une_meute_toutes_separees()
+    {
+        // Huit loups serrés (à 20 px les uns des autres) : chaque étiquette finit à plus d'une hauteur de toutes les autres proches.
+        var stack = new LabelStack();
+        const float W = 170f, H = 42f;
+        var placed = new List<(float X, float Y)>();
+        for (int i = 0; i < 8; i++)
+        {
+            float x = 400f + 20f * (i % 4), y = 500f + 10f * (i / 4);
+            float shown = stack.Unstacked(x, y, W, H);
+            Assert.True(shown <= y);   // une étiquette ne descend jamais
+            stack.Keep(x, shown);
+            placed.Add((x, shown));
+        }
+        for (int i = 0; i < placed.Count; i++)
+            for (int j = i + 1; j < placed.Count; j++)
+                Assert.False(Math.Abs(placed[i].X - placed[j].X) < W && Math.Abs(placed[i].Y - placed[j].Y) < H - 1e-3f);
     }
 
     [Fact]

@@ -50,36 +50,16 @@ namespace EdS.Game
             public Image Fill, Telegraph;
             public string Id;
             public bool IsTarget;
-
-            /// <summary>V2.98 : place de l'étiquette à cette image (pixels de l'écran de référence, bas de l'étiquette).</summary>
-            public float X, Y;
         }
 
         /// <summary>
         /// V2.98 (essai automatique du 3 décembre 2026 : deux araignées de cristal côte à côte, leurs noms et leurs barres l'un sur l'autre) :
         /// largeur et hauteur (avant l'échelle) qu'une étiquette garde pour elle ; une étiquette qui chevaucherait une autre déjà posée monte
-        /// au-dessus d'elle.
+        /// au-dessus d'elle (<see cref="LabelStack"/>).
         /// </summary>
         private const float PlateKeepWidth = 170f, PlateKeepHeight = 42f;
 
-        /// <summary>V2.98 : hauteur <paramref name="y"/> d'une étiquette en <paramref name="x"/>, montée au-dessus des étiquettes déjà posées qu'elle chevaucherait.</summary>
-        private float Unstacked(float x, float y)
-        {
-            float w = PlateKeepWidth * _worldScale, h = PlateKeepHeight * _worldScale;
-            for (int pass = 0; pass < 8; pass++)
-            {
-                bool moved = false;
-                for (int i = 0; i < _plateCount; i++)
-                {
-                    Plate p = _platePool[i];
-                    if (Mathf.Abs(p.X - x) >= w || Mathf.Abs(p.Y - y) >= h) continue;
-                    y = p.Y - h;
-                    moved = true;
-                }
-                if (!moved) break;
-            }
-            return y;
-        }
+        private readonly LabelStack _plateStack = new LabelStack();
 
         private readonly Canvas _canvas;
         private readonly RectTransform _screen, _plates, _floats, _center;
@@ -697,6 +677,7 @@ namespace EdS.Game
             UiKit.Show(_canvas, true);
             _time += deltaTime;
             _plateCount = 0;
+            _plateStack.Clear();   // V2.98
             _floatCount = 0;
             _markerCount = 0;
             _toastCount = 0;
@@ -1034,14 +1015,17 @@ namespace EdS.Game
             if (screen.z <= 0f) return;
             float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
             // V2.95 (défaut 32) : une étiquette qui passerait sur la vie, la cible, la boussole, la carte ou les quêtes n'est pas montrée.
-            float px = screen.x * k, py = Unstacked(screen.x * k, (Screen.height - screen.y) * k);
-            if (_layout != null && _layout.CoversPanels(px - 90f * _worldScale, py - 60f * _worldScale, 180f * _worldScale, 120f * _worldScale)) return;   // marge au-dessus et au-dessous
+            float px = screen.x * k, under = (Screen.height - screen.y) * k;
+            float py = _plateStack.Unstacked(px, under, PlateKeepWidth * _worldScale, PlateKeepHeight * _worldScale);
+            // Relecture de la PR #314 : une étiquette montée qui passerait sur un panneau reprend sa place (mieux vaut deux noms l'un sur
+            // l'autre qu'un nom caché) ; à sa place, si elle y passe aussi, elle n'est pas montrée.
+            if (py != under && CoversPanels(px, py)) py = under;
+            if (CoversPanels(px, py)) return;
+            _plateStack.Keep(px, py);
             if (_plateCount == _platePool.Count) _platePool.Add(BuildPlate());
             Plate plate = _platePool[_plateCount++];
             UiKit.Show(plate.Node, true);
             At(plate.Node, px, py, 180f, 60f, 0.5f, 1f);
-            plate.X = px;
-            plate.Y = py;
             plate.Node.localScale = new Vector3(_worldScale, _worldScale, 1f);
             // Nom refait seulement quand l'étiquette change de combattant ou de rôle (cible ou non) : rien n'est alloué à chaque image.
             if (plate.Id != other.Id || plate.IsTarget != isTarget)
@@ -1062,6 +1046,10 @@ namespace EdS.Game
                 plate.Telegraph.color = v.NextAttack.Unblockable ? UiKit.Danger : UiKit.Endurance;
             }
         }
+
+        /// <summary>V2.95 (défaut 32) : une étiquette posée en (<paramref name="x"/>, <paramref name="y"/>) passerait-elle sur la vie, la cible, la boussole, la carte ou les quêtes ?</summary>
+        private bool CoversPanels(float x, float y) =>
+            _layout != null && _layout.CoversPanels(x - 90f * _worldScale, y - 60f * _worldScale, 180f * _worldScale, 120f * _worldScale);   // marge au-dessus et au-dessous
 
         private Plate BuildPlate()
         {
