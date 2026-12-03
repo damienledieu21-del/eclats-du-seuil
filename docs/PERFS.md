@@ -154,4 +154,6 @@ Causes (profil par échantillonnage) :
 
 Résultat sur la même mesure : **111 Ko par tick** (10 fois moins), **0,9 à 1,5 ms par image** (2,5 à 4 fois moins). Les six journaux de référence de la CI sont identiques à l'octet près et se rejouent. `V297VillageTests` compare, à chaque seconde du combat du moulin, la présence, les compteurs et les ennemis proches avec ce que donnait le calcul d'avant.
 
+**Essai sur le PC de Damien** (3 décembre 2026, 11 h 11, parcours complet, 51 étapes sur 51, aucune erreur) : **village 15,6 → 24,8 images/s** (image médiane 60 → 41 ms, saccades 19 → 3, ramassages de la mémoire pendant la mesure 14 → 7) ; Bourg 27,9 et 27,0 (inchangé) ; campagne 32,3 à 45,1 ; dessous 93,6 à 112,7 (77 à 102 avant) ; Envers 58,8 à 63,7.
+
 Reste connu : la première fois qu'une créature d'une taille donnée se déplace dans une session, le moteur construit sa grille de navigation (0,1 s ici, de l'ordre d'une seconde sur le PC de l'essai), une fois par session.
