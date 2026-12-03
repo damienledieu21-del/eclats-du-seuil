@@ -189,7 +189,9 @@ namespace EdS.Game
                 at.y = Ground(at.x, at.z, (float)size / 2f);
                 string id = at0 + "/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 GameObject rock = StyleLook.Decor(holder, StyleSlot.Rock, id, at, 0f, (float)size * (0.9f + 0.002f * StyleRules.Variant(id + "/taille", 100)));
-                if (rock != null) placed++;
+                if (rock == null) continue;
+                RuinLook(rock);   // essai du 3 décembre (11 h 11) : les rochers du décor, clairs, paraissaient blancs à côté des piliers
+                placed++;
             }
             return placed > 0;
         }

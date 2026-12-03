@@ -134,6 +134,7 @@ public sealed class V297VillageTests : IDisposable
         Assert.Contains("if (RubbleRocks(holder.transform, x, z)) return;", view, StringComparison.Ordinal);
         Assert.Contains("name = RebuildDecor.Chips;", view, StringComparison.Ordinal);   // repli sans rochers : le tas de la carrière
         Assert.Contains("GameObject rock = StyleLook.Decor(holder, StyleSlot.Rock, id, at, 0f,", view, StringComparison.Ordinal);
+        Assert.Contains("RuinLook(rock);", view, StringComparison.Ordinal);   // la pierre assombrie des ruines
     }
 
     [Fact]
