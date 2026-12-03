@@ -43,7 +43,7 @@ public sealed class V290EssaiJoueTests
         Assert.Contains("if (_cameraBoxes.Count == boxes) ObstacleCameraBox(obstacle, children);", space, StringComparison.Ordinal);
         Assert.Contains("if (kind == StyleBuilding.Woods || !Blocks(kind)) return;", space, StringComparison.Ordinal);
         Assert.Contains("PreviewLook();", game, StringComparison.Ordinal);
-        Assert.Contains("_camera.Portrait(true, _playerYaw);", game, StringComparison.Ordinal);
+        Assert.Contains("_camera.Portrait(true, heroYaw);", game, StringComparison.Ordinal);   // V2.96 (défaut 3) : orientation réelle du héros
         Assert.Contains("_camera.Portrait(false, _playerYaw);", game, StringComparison.Ordinal);
         Assert.Contains("Changes++;", creator, StringComparison.Ordinal);
         Assert.Contains("private float Wanted => _portrait ? PortraitDistance", rig, StringComparison.Ordinal);

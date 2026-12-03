@@ -154,3 +154,24 @@ mesurées sur la zone sous le héros (sur 255).
 | 17 | Bouclier du paladin rattaché à l'avant-bras gauche, mais **flottant** à une cinquantaine de centimètres au-dessus de l'épaule. | V2.95 : avant-bras du paladin mesuré dans la pose de liaison des maillages (celle des sommets du bouclier), centre du bouclier gardé sur l'avant-bras ; l'essai écrit l'écart au coude dans `materiaux.txt`. Vérifié à 23 h 14 : à 0,09 m du coude, sur l'avant-bras (capture 02). |
 | 35 | Bourg à 12,8 images/s. | Ouvert. |
 
+## V2.96 : les défauts restants (demande de Damien du 3 décembre 2026, 2 h 15)
+
+« Mets à jour github. Mets des ruines visibles devant les portes. Corrige 15, 3, 8, 19, 21, 29, 30, 31, 34, 35, 1. »
+
+| # | Correction | Vérifié |
+|---|---|---|
+| 27 | **Décision de Damien du 3 décembre 2026** : devant la porte fermée d'un lieu pas encore reconstruit qui n'est celle d'aucun bâtiment (relais du pont, moulin à foulon, dortoir de l'abbaye), deux piliers de part et d'autre du passage, un pan de mur bas et un tas d'éclats (modèles de l'atelier ramenés à leur hauteur ; blocs de pierre sans eux). Elles partent quand le lieu est reconstruit. | Tests ; à voir sur une capture. |
+| 15 | Les objets de soin n'étaient emportés qu'à l'ouverture de la session : une potion gagnée en route attendait la suivante. Le moteur reçoit maintenant une pile de charges possibles par sorte (au plus 16 sortes : celles du sac d'abord, puis du soin le plus fort au plus faible) et l'on ne boit que ce que le sac contient. P à vie pleine : « Vie pleine : pas besoin de boire. » | Tests (dont une potion reçue en route, bue aussitôt). |
+| 8 | Les loups du moulin (`loup1`, `loup2`), sur qui l'ouverture fait frapper, garder et parer, reviennent après 5 s au lieu de 90 tant que l'ouverture attend l'un de ces gestes. | Code. |
+| 1 | Titre : un clic qui rend la main au jeu (fenêtre inactive, vue Game de l'éditeur) perdait son appui ; son relâchement sur une rangée vaut maintenant le clic. | Code. |
+| 3 | Créateur : le héros prend tout de suite l'aspect des choix affichés ; la caméra se place face à lui d'après son orientation réelle ; plus de « Pause » sous le créateur ; « Barbe : sans objet » (corps de femme) ou « propre à ce personnage » (MakeHuman) au lieu de « fait par le personnage » ; « Lin écru » éclairci (204 / 190 / 158 ; repeint à la prochaine préparation de l'essai de style). | Tests ; à voir. |
+| 19 | Caméra : un mur à moins de 2,4 m derrière le héros fait monter la vue au-dessus de lui (par pas de 8°, jusqu'à 74°), en douceur ; elle redescend une fois le mur passé. L'inclinaison du joueur ne change pas. | Tests de la règle ; à voir. |
+| 21 | Pont près du moulin : l'essai automatique passe maintenant devant le moulin du village (« Village — moulin et pont ») pour le voir sur une capture. | À voir. |
+| 29 | Carte : le nom « Objectif » passe sous son repère quand la flèche du joueur est juste au-dessus ; brouillard moins opaque (235 → 200) : la forme du pays se devine, noms et repères restent cachés (décision du 15 novembre). | À voir (capture « 91_Ecran_Map »). |
+| 30 | Arbre des Éclats : la barre d'onglets du livre, l'arbre en onglet actif ; un autre onglet ferme l'arbre (sans rien garder) et ouvre son écran. | À voir (capture « 93_Ecran_Talents »). |
+| 31 | Fiche : noms des places et des objets plus grands (14 et 15) ; plaque sombre sous ceux des places posées sur le Sceau. | À voir (capture « 90_Ecran_Inventory »). |
+| 34 | Villageois et habitants du décor : un corps humain tiré de leur identifiant dès que les villageois humains sont voulus, même si leur métier a un personnage de Mixamo (tous les habitants d'un métier portaient le même modèle). | À voir. |
+| 35 | Le relevé des saccades du Bourg montre « décor de l'espace » à 105 ms par image lente (112 images sur une mesure), pas la simulation : il est maintenant découpé (Bourg posé par lots, plantes, herbe, passants et habitants, coupe et eau, arbres) pour trouver la partie lente. | Prochain essai. |
+
+L'essai automatique capture aussi, à la fin du parcours, la fiche, la carte, le journal et l'arbre des Éclats.
+

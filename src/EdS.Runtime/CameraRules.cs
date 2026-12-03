@@ -108,6 +108,37 @@ namespace EdS.Runtime
         public const double CollisionRadius = 0.3, CollisionMinDistance = 0.05, CollisionReturnSpeed = 4.0;
 
         /// <summary>
+        /// V2.96 (essai joué du 2 décembre 2026, défaut 19 : la caméra passe dans le héros près des murs des ruines, se colle tout près
+        /// face à lui ; à la forge, le bouclier bouche la moitié de l'écran) : distance (m) en deçà de laquelle un mur derrière le héros fait
+        /// monter la caméra au-dessus de lui (<see cref="RaisedPitch"/>), pas de l'inclinaison essayée (degrés), inclinaison la plus haute.
+        /// </summary>
+        public const double CrowdedDistance = 2.4, RaiseStep = 8.0, RaiseMax = 74.0;
+
+        /// <summary>
+        /// V2.96 (défaut 19) : inclinaison à montrer quand la distance libre <paramref name="clearAt"/>(inclinaison) est trop courte pour
+        /// <paramref name="wanted"/> m (au plus <see cref="CrowdedDistance"/>) : la caméra monte par pas de <see cref="RaiseStep"/>° jusqu'à
+        /// <see cref="RaiseMax"/>°, et garde la première inclinaison qui laisse assez de place, sinon celle qui en laisse le plus (un quart de
+        /// mètre de mieux au moins). L'inclinaison choisie par le joueur reste la sienne : seule la vue monte.
+        /// </summary>
+        public static double RaisedPitch(double pitch, double wanted, Func<double, double> clearAt)
+        {
+            if (clearAt is null) throw new ArgumentNullException(nameof(clearAt));
+            double need = Math.Min(wanted, CrowdedDistance), best = pitch, bestClear = clearAt(pitch);
+            if (!(bestClear < need)) return pitch;
+            for (double p = pitch + RaiseStep; p <= RaiseMax + 1e-9; p += RaiseStep)
+            {
+                double c = clearAt(p);
+                if (c > bestClear + 0.25)
+                {
+                    best = p;
+                    bestClear = c;
+                }
+                if (bestClear >= need) break;
+            }
+            return best;
+        }
+
+        /// <summary>
         /// Revue Codex de la PR #128 : la caméra reste devant le mur réel le plus proche sur son rayon, à au moins un dixième de sa distance
         /// et au plus <see cref="WallGap"/> m de lui (jamais dans un bâtiment).
         /// </summary>

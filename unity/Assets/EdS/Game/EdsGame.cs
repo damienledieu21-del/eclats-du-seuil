@@ -406,7 +406,13 @@ namespace EdS.Game
             _creator.Show(_adventure.HeroLook, catalog != null ? catalog.MadeModels : null, ApplyLook);
             _previewed = 0;
             _lastChoice = 0;
-            _camera.Portrait(true, _playerYaw);   // V2.90 : la caméra devant le héros pendant le créateur
+            // V2.96 (essai joué du 2 décembre 2026, défaut 3) : le héros prend tout de suite l'aspect que montrent les choix (avant : le
+            // paladin de départ jusqu'au premier clic) ; la caméra se place face à lui d'après son orientation réelle (avant : celle de la
+            // caméra, encore à 0 au début d'une partie : on voyait son dos).
+            if (!ReferenceEquals(HumanBodies.HeroLook, _creator.Draft) && !Equals(HumanBodies.HeroLook, _creator.Draft)) ShowLook(_creator.Draft);
+            float heroYaw = _playerYaw;
+            if (_combat != null && _combat.Player().View.Facing is EdS.Domain.Space.GroundVector f) heroYaw = Mathf.Atan2(f.X.Raw, f.Z.Raw) * Mathf.Rad2Deg;
+            _camera.Portrait(true, heroYaw);   // V2.90 : la caméra devant le héros pendant le créateur
         }
 
         /// <summary>V2.90 : choix du créateur déjà montrés sur le héros, et temps depuis le dernier choix (aperçu après une courte pause).</summary>
@@ -2236,7 +2242,8 @@ namespace EdS.Game
             if (_hud == null) return;
             bool shown = _ready && _startupError == null && !(_error != null && !Network) && !_menuOpen && !LobbyShown && _talents == null && _combat != null
                 && !TalentsOpen;
-            _talentView?.Update(Time.unscaledDeltaTime);
+            // V2.96 (défaut 30) : un onglet du livre cliqué sur l'arbre des Éclats ouvre son écran.
+            if (_talentView != null && _talentView.Update(Time.unscaledDeltaTime) == TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);
             bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null;
             UpdateBook(Time.unscaledDeltaTime, screens);
             FrameProbe.Lap("livre et écrans");
@@ -2302,7 +2309,7 @@ namespace EdS.Game
                 _hud.Adventure(a, AdventureEnemies(), facing, open, _touch.DrawerOpen);
                 string notice = !a.MustContinue ? null
                     : a.Text(a.World.IsDefeated ? "text.ui.defeated" : a.Stranded ? "text.ui.stranded" : "text.ui.session_over");
-                _hud.Center(_paused && open ? "Pause" : null, notice, AdventureHint());
+                _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice, AdventureHint());   // V2.96 (défaut 3) : pas sur le créateur
                 _hud.Settings(_paused && open && notice == null && !(_creator != null && _creator.Open), _camera.ClickLook, _camera.InvertY, _camera.Sensitivity, true);
                 _hud.Clock(a.EventBanner ?? a.ScarLabel ?? a.CorruptionLabel);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 »
                 if (_adventureHelp == null) _adventureHelp = HelpKeys.Adventure(a.Text("text.ui.help"));

@@ -103,6 +103,8 @@ namespace EdS.Runtime
         private static readonly IReadOnlyList<EssaiStep> FullRoute = new[]
         {
             P("porte_egouts_marche"), P("bouche_du_marche"), M("Bourg — bouche d'égout du marché"),
+            // V2.96 (essai joué du 2 décembre 2026, défaut 21 : pont près du moulin sans eau dessous) : au village, devant le moulin, près du pont.
+            P("porte_moulin_interieur"), P("sortie"), M("Village — moulin et pont"),
             P("porte_moulin_a_foulon"), P("sortie"), M("Campagne — moulin à foulon (vallée)"),
             P("porte_grotte_cascade"), P("sortie"), M("Forêt — grotte de la cascade"),
             P("porte_relais_du_pont"), P("sortie"), M("Campagne — relais du pont (route)"),

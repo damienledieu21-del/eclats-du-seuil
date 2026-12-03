@@ -18,7 +18,16 @@ namespace EdS.Game
     /// </summary>
     public sealed class TalentTreeView
     {
-        public enum Result { None, Validated, Cancelled }
+        public enum Result { None, Validated, Cancelled, Switched }
+
+        /// <summary>
+        /// V2.96 (essai joué du 2 décembre 2026, défaut 30 : « Arbre des Éclats : pas de barre d'onglets du Bastion ») : la barre d'onglets du
+        /// livre, l'arbre en onglet actif ; un autre onglet ferme l'arbre sans rien garder (comme « Annuler ») et ouvre son écran
+        /// (<see cref="SwitchTo"/>, avec <see cref="Result.Switched"/>).
+        /// </summary>
+        public AdventureScreens.Panel SwitchTo { get; private set; }
+
+        private readonly List<UiText> _tabs = new List<UiText>();
 
         private const float NodeSize = 92f, MajorSize = 120f, ColumnGap = 560f, PanelWidth = 1500f, PanelHeight = 880f, ContentScale = 0.74f;
 
@@ -108,6 +117,16 @@ namespace EdS.Game
             bastion.Value = "Le Bastion";
             _title = UiText.Create(_panel, "Titre", UiFace.Bold, HudTextsV21.TabFont, UiKit.Dawn, TextAnchor.MiddleLeft, 12f, true);
             UiKit.Place(_title.Rect, new Vector2(HudTextsV21.TabStart, 72f), new Vector2(520f, 30f), new Vector2(0f, 0.5f));
+            UiKit.Show(_title.Rect, false);   // V2.96 : remplacé par la barre d'onglets du livre (onglet actif : l'arbre)
+            for (int i = 0; i < AdventureBook.Tabs.Length; i++)
+            {
+                int index = i;
+                UiText tab = UiText.Create(_panel, "Onglet", UiFace.Bold, HudTextsV21.TabFont, UiKit.Muted, TextAnchor.MiddleLeft, 12f, true);
+                Image hit = UiKit.Image(tab.Rect, "Zone", null, new Color(1f, 1f, 1f, 0f));
+                UiKit.Fill(hit.rectTransform, -6f);
+                UiKit.Pointer(hit).Left = () => SwitchTab(index);
+                _tabs.Add(tab);
+            }
             _header = UiText.Create(_panel, "Niveau et points", UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleLeft, 12f, true);
             UiKit.Place(_header.Rect, new Vector2(62f, 104f), new Vector2(1000f, 22f), new Vector2(0f, 0.5f));
             _close = UiText.Create(_panel, "Fermer", UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleRight, 12f, true);
@@ -174,6 +193,7 @@ namespace EdS.Game
             _selected = null;
             Build();
             _title.Value = text("text.ui.talents.title");
+            LayTabs(text);
             _close.Value = "T · " + text("text.ui.close");
             _validate.Text.Value = text("text.ui.talents.validate");
             _cancel.Text.Value = text("text.ui.talents.cancel");
@@ -212,6 +232,30 @@ namespace EdS.Game
 
         /// <summary>Annule et ferme (T, Échap).</summary>
         public void Cancel() => _result = Result.Cancelled;
+
+        /// <summary>V2.96 (défaut 30) : libellés et places des onglets, comme dans le livre (chacun à la largeur de son texte).</summary>
+        private void LayTabs(System.Func<string, string> text)
+        {
+            float tx = HudTextsV21.TabStart;
+            for (int i = 0; i < _tabs.Count; i++)
+            {
+                bool talents = AdventureBook.Tabs[i].Panel == AdventureScreens.Panel.None;
+                _tabs[i].Value = text(AdventureBook.Tabs[i].Key);
+                _tabs[i].Color = talents ? UiKit.Dawn : UiKit.Muted;
+                float w = HudTextsV21.EstimateWidth(_tabs[i].Value, HudTextsV21.TabFont, HudTextsV21.TabSpacing) + 12f;
+                UiKit.Place(_tabs[i].Rect, new Vector2(tx, 72f), new Vector2(w, 30f), new Vector2(0f, 0.5f));
+                tx += w + HudTextsV21.TabPadding;
+            }
+        }
+
+        /// <summary>V2.96 (défaut 30) : un clic sur un autre onglet ferme l'arbre et demande son écran ; sur l'arbre, rien.</summary>
+        private void SwitchTab(int index)
+        {
+            AdventureScreens.Panel panel = AdventureBook.Tabs[index].Panel;
+            if (panel == AdventureScreens.Panel.None || _editor == null) return;
+            SwitchTo = panel;
+            _result = Result.Switched;
+        }
 
         // --- Construction ----------------------------------------------------------------------------------------------------------
 
