@@ -52,11 +52,6 @@ namespace EdS.Simulation.Engine
     }
 
     /// <summary>
-    /// Sous-lot 8.6 : instantané en lecture seule d'un combattant au début du tick courant, avant ses expirations et ses commandes, pour
-    /// un pilote de mesure (<c>EdS.Simulation.Pilot</c>). Une altération qui expire à ce tick n'y figure plus ; une fenêtre de parade qui
-    /// se ferme à ce tick non plus. Aucune référence à l'état mutable du moteur n'est exposée.
-    /// </summary>
-    /// <summary>
     /// V2.97 : présence et vie d'un combattant au début du tick courant (<see cref="CombatEngine.PresenceOf"/>), les champs de même nom
     /// que <see cref="CombatantView"/>, sans la vue entière.
     /// </summary>
@@ -104,6 +99,11 @@ namespace EdS.Simulation.Engine
         public Fixed? Radius { get; }
     }
 
+    /// <summary>
+    /// Sous-lot 8.6 : instantané en lecture seule d'un combattant au début du tick courant, avant ses expirations et ses commandes, pour
+    /// un pilote de mesure (<c>EdS.Simulation.Pilot</c>). Une altération qui expire à ce tick n'y figure plus ; une fenêtre de parade qui
+    /// se ferme à ce tick non plus. Aucune référence à l'état mutable du moteur n'est exposée.
+    /// </summary>
     public sealed class CombatantView
     {
         public string Id { get; internal set; } = string.Empty;
@@ -313,7 +313,16 @@ namespace EdS.Simulation.Engine
         private long _initialEvents = -1;
 
         /// <summary>Identifiants des combattants, dans l'ordre du scénario.</summary>
-        public IReadOnlyList<string> CombatantIds => _fighters.Select(f => f.Id).ToArray();
+        public IReadOnlyList<string> CombatantIds => _ids ??= Array.AsReadOnly(_fighters.Select(f => f.Id).ToArray());
+
+        /// <summary>
+        /// V2.97 (relecture indépendante de la PR #313) : la liste des identifiants n'est refaite qu'à l'arrivée d'un combattant (la
+        /// simulation du monde la demande plusieurs fois par tick) ; en lecture seule, et une liste déjà donnée ne change jamais.
+        /// </summary>
+        private IReadOnlyList<string>? _ids;
+
+        /// <summary>V2.97 : ce combat compte-t-il le combattant <paramref name="id"/> ?</summary>
+        public bool HasCombatant(string id) => _byId.ContainsKey(id ?? throw new ArgumentNullException(nameof(id)));
 
         /// <summary>
         /// Sous-lot V2.28b (3) : nombre de combattants (arrivées comprises), pour <see cref="PlaceAt"/>. Lecture seule, sans allocation.

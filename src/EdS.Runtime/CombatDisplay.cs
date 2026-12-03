@@ -166,7 +166,7 @@ namespace EdS.Runtime
         public static bool IsLivingEnemy(CombatEngine engine, string playerId, string id)
         {
             if (engine is null) throw new ArgumentNullException(nameof(engine));
-            if (id == playerId || !engine.CombatantIds.Contains(id)) return false;
+            if (id == playerId || !engine.HasCombatant(id)) return false;
             CombatantPresence p = engine.PresenceOf(id);
             return p.Team != engine.PresenceOf(playerId).Team && !p.IsDead && p.IsPresent;
         }
