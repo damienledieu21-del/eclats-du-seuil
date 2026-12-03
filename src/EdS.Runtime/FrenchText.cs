@@ -34,6 +34,23 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// V2.99 (relecture indépendante de la PR #316) : le nom après « avec », « pour »… : son article en minuscule (« avec le capitaine
+        /// Bérenger », « avec la meunière ») ; un nom sans article ne change pas ; vide sans nom.
+        /// </summary>
+        public static string Plain(string? name) => With(name, "", "", "le ", "la ", "l'", "les ");
+
+        /// <summary>
+        /// V2.99 (essai sur le PC du 3 décembre 2026 : « Approche-toi encore d'Odile, la meunière pour lui parler. ») : un nom suivi d'une
+        /// apposition (« Odile, la meunière ») et du reste de la phrase reçoit la virgule qui la ferme (« d'Odile, la meunière, ») ; sinon rien ne change.
+        /// </summary>
+        public static string Inside(string? text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            string t = text!.TrimEnd();
+            return t.IndexOf(", ", StringComparison.Ordinal) > 0 && !t.EndsWith(",", StringComparison.Ordinal) ? t + "," : t;
+        }
+
+        /// <summary>
         /// V2.99 (défaut 28 de l'essai du 3 décembre 2026 : « 0 POINT(S) D'ÉCLAT À PLACER ») : le nombre et son nom accordé ; en français, 0 et 1
         /// gardent le singulier (« 0 point d'Éclat », « 1 point d'Éclat », « 2 points d'Éclat »).
         /// </summary>

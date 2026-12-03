@@ -793,7 +793,10 @@ namespace EdS.Runtime
                     break;
                 // Sous-lot V1.6.
                 case StoryEventKind.ObjectiveDone:   // relecture de la PR #76 : parler à ou livrer à un PNJ
-                    if (_story.Quest(e.Id).Steps.FirstOrDefault(st => st.Id == e.Step) is QuestStep done) Say("text.ui.objective_done", Text(done.Text));
+                    // V2.99 (essai sur le PC du 3 décembre 2026) : au réveil, la bulle d'étape passe à la suivante ; pas de « Fait : » qui
+                    // recopierait tout le paragraphe de l'étape au milieu de l'écran.
+                    if (e.Id != StoryConversions.Opening && _story.Quest(e.Id).Steps.FirstOrDefault(st => st.Id == e.Step) is QuestStep done)
+                        Say("text.ui.objective_done", Text(done.Text));
                     break;
                 case StoryEventKind.MoneyTaken:
                     Say("text.ui.money_taken", MoneyText(e.Value));
@@ -1021,7 +1024,7 @@ namespace EdS.Runtime
             if (DoorInReach != null && QuestNpcNearby is Npc wanted)
             {
                 _closerSaidFor = wanted.Id;
-                Say("text.ui.talk.closer", FrenchText.Of(Text(wanted.Name)));   // V2.95 : « d'Odile »
+                Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(wanted.Name))));   // V2.95 : « d'Odile » ; V2.99 : « d'Odile, la meunière, »
                 return false;
             }
             if (DoorInReach != null) return UseDoor();
@@ -1046,7 +1049,7 @@ namespace EdS.Runtime
             // Essai du 1er décembre 2026 : « personne à qui parler » à 5 m d'Odile ; la quête suivie l'attend : on dit de s'approcher.
             if (QuestNpcNearby is Npc near)
             {
-                Say("text.ui.talk.closer", FrenchText.Of(Text(near.Name)));
+                Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(near.Name))));
                 return false;
             }
             Say("text.ui.nothing_here");
@@ -1128,7 +1131,7 @@ namespace EdS.Runtime
         /// encore reconstruit, « passer la porte » sinon (null : pas de porte à portée).
         /// </summary>
         public string? DoorHint => DoorInReach is not Door door ? null
-            : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), FrenchText.Of(Text(wanted.Name)))   // essai du 1er décembre 2026
+            : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), FrenchText.Inside(FrenchText.Of(Text(wanted.Name))))   // essai du 1er décembre 2026
             : string.Format(Text(World.DoorAwaitsRebuild(door.Id) ? "text.ui.rebuild.door_closed_hint"
                 : World.DoorAwaitsHome(door.Id) ? "text.ui.home.door_closed_hint" : WaterHintKey(World.DoorWaterPass(door.Id))), door.Name,
                 Seconds(door.Water?.DiveMs ?? 0), Seconds(World.BreathMs));
@@ -1556,7 +1559,7 @@ namespace EdS.Runtime
                 if (!made.Contains(name)) made.Add(name);
             }
             if (made.Count == 0) return null;
-            return "Sert à faire : " + string.Join(", ", made.Take(3)) + (made.Count > 3 ? "…" : "");
+            return string.Format(CultureInfo.InvariantCulture, Text("text.ui.material_use"), string.Join(", ", made.Take(3)) + (made.Count > 3 ? "…" : ""));
         }
 
         /// <summary>Métiers : nom traduit, niveau et expérience.</summary>

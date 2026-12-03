@@ -900,7 +900,8 @@ namespace EdS.Game
                 if (m.Look != null && camera is Vector3 eye && m.Body != null)
                 {
                     Vector3 stand = m.Body.transform.position;
-                    m.Cut.Update(m.Body.transform, !CameraRules.HidesHero(eye.x, eye.z, player.x, player.z, stand.x, stand.z, 0.35), Time.time);
+                    m.Cut.Update(m.Body.transform, !CameraRules.HidesHero(eye.x, eye.y, eye.z, player.x, player.y + 0.5f, player.z, stand.x, stand.z,
+                        CameraRules.PasserRadius, stand.y + Mathf.Max(0.9f, m.Base)), Time.time);
                 }
                 if (!m.Faces || m.Walking) continue;
                 Vector3 at = m.Body.transform.position;

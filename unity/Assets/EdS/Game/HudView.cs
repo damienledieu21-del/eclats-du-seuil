@@ -276,8 +276,9 @@ namespace EdS.Game
             }
             _compassSub = Text(_compass, "Heure", UiFace.Body, UiKit.Alpha(UiV21Art.Parchment, 0.85f), TextAnchor.MiddleCenter);
             // V2.99 (défauts 7 et 22) : repères de l'objectif et du lieu à trouver, au-dessus de la bande.
-            _objectivePin = UiKit.Image(_compass, "Repère de l'objectif", UiKit.Sprite("repere_objectif"), Color.white);
+            // Essai sur le PC du 3 décembre 2026 : l'objectif se dessine par-dessus le lieu à trouver (créé après lui).
             _destinationPin = UiKit.Image(_compass, "Repère du lieu à trouver", UiKit.Sprite("repere_objectif"), UiV21Art.BrightGold);
+            _objectivePin = UiKit.Image(_compass, "Repère de l'objectif", UiKit.Sprite("repere_objectif"), Color.white);
             _destinationText = Text(_compass, "Lieu à trouver", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleCenter);
             UiKit.Show(_objectivePin, false);
             UiKit.Show(_destinationPin, false);
@@ -1320,26 +1321,40 @@ namespace EdS.Game
             }
             UiBox c = _layout[HudPart.Compass];
             float half = c.W / 2f, reach = half - 2f * _layout.Font(HudFont.Essential);
-            Pin(_objectivePin.rectTransform, objective, facingYaw, x, z, half, reach);
-            Pin(_destinationPin.rectTransform, destination, facingYaw, x, z, half, reach);
+            float toObjective = Pin(_objectivePin.rectTransform, objective, facingYaw, x, z, half, reach);
+            float toDestination = Pin(_destinationPin.rectTransform, destination, facingYaw, x, z, half, reach);
+            // Essai sur le PC du 3 décembre 2026 : deux repères au même bord (tous deux hors des 80° de devant, du même côté) ne se recouvrent
+            // plus ; celui du lieu à trouver se met à côté, vers le milieu.
+            if (Mathf.Abs(toObjective) >= PinEdge && Mathf.Abs(toDestination) >= PinEdge && Mathf.Sign(toObjective) == Mathf.Sign(toDestination))
+            {
+                RectTransform pin = _destinationPin.rectTransform;
+                pin.anchoredPosition = new Vector2(pin.anchoredPosition.x - Mathf.Sign(toDestination) * pin.sizeDelta.x * 1.2f, pin.anchoredPosition.y);
+            }
             if (destination != null && destination.Name != _destinationShown)
             {
                 _destinationShown = destination.Name;
                 _destinationText.Value = destination.Name;
             }
-            _destinationText.Show(destination != null);
+            // Le nom du lieu à trouver se tait pendant que le cadre de la cible ou le coup annoncé occupent le dessus de la boussole.
+            bool busy = _target.gameObject.activeSelf || _chip.gameObject.activeSelf;
+            _destinationText.Show(destination != null && !busy);
             if (destination != null)
                 _destinationText.Rect.anchoredPosition = new Vector2(_destinationPin.rectTransform.anchoredPosition.x, _destinationText.Rect.anchoredPosition.y);
         }
 
-        private static void Pin(RectTransform pin, MapMarker m, double facingYaw, double x, double z, float half, float reach)
+        /// <summary>Écart (degrés) de la direction de devant au-delà duquel un repère de la boussole reste au bord de la bande.</summary>
+        private const float PinEdge = 80f;
+
+        /// <summary>Place un repère sur la boussole ; rend l'écart (degrés, borné à ± <see cref="PinEdge"/>), ou NaN s'il n'est pas montré.</summary>
+        private static float Pin(RectTransform pin, MapMarker m, double facingYaw, double x, double z, float half, float reach)
         {
             bool shown = m != null && ((m.X - x) * (m.X - x) + (m.Z - z) * (m.Z - z)) > 4.0;   // pas sur soi
             UiKit.Show(pin, shown);
-            if (!shown) return;
+            if (!shown) return float.NaN;
             float bearing = (float)(System.Math.Atan2(m.X - x, m.Z - z) * 180.0 / System.Math.PI);
-            float delta = Mathf.Clamp(Angle(bearing - (float)facingYaw), -80f, 80f);
-            pin.anchoredPosition = new Vector2(half + delta / 80f * reach, pin.anchoredPosition.y);
+            float delta = Mathf.Clamp(Angle(bearing - (float)facingYaw), -PinEdge, PinEdge);
+            pin.anchoredPosition = new Vector2(half + delta / PinEdge * reach, pin.anchoredPosition.y);
+            return delta;
         }
 
         /// <summary>Boussole (aventure) : les huit directions glissent sur la bande selon l'orientation du personnage (0° : nord, sens horaire).</summary>

@@ -144,7 +144,10 @@ public sealed class V2126EssaiTests
     {
         Assert.Equal(CameraRules.MaxDistance, CameraRules.ClearDistance((0, 1.6, 0), (0, 0, -1), new[] { House }));   // maison devant
         Assert.Equal(CameraRules.MaxDistance, CameraRules.ClearDistance((0, 1.6, 0), (0, 1, 0), new[] { House }));    // vue du dessus
-        Assert.Equal(CameraRules.MaxDistance, CameraRules.ClearDistance((0, 7, 0), (0, 0, 1), new[] { House }));      // au-dessus du toit
+        // V2.99 (essai sur le PC du 3 décembre 2026 : la vue posée juste au-dessus d'un toit le voyait remplir l'écran) : bien au-dessus du toit,
+        // rien ne gêne ; dans le dégagement d'un toit (rayon de la caméra plus 1,5 m), le bâtiment arrête la caméra devant lui.
+        Assert.Equal(CameraRules.MaxDistance, CameraRules.ClearDistance((0, 8, 0), (0, 0, 1), new[] { House }));      // au-dessus du toit
+        Assert.Equal(4 - CameraRules.CollisionRadius, CameraRules.ClearDistance((0, 7, 0), (0, 0, 1), new[] { House }), 9);   // juste au-dessus
         Assert.Equal(CameraRules.MaxDistance, CameraRules.ClearDistance((0, 1.6, 6), (0, 0, 1), new[] { House }));    // déjà dedans
         Assert.Equal(CameraRules.MaxDistance, CameraRules.ClearDistance((0, 1.6, 0), (0, 0, 1), null));
         Assert.Equal(CameraRules.MaxDistance, CameraRules.ClearDistance((double.NaN, 1.6, 0), (0, 0, 1), new[] { House }));

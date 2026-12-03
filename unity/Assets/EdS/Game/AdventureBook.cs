@@ -830,8 +830,17 @@ namespace EdS.Game
             // V2.99 (défaut 23) : à travers le zoom de la carte.
             (u0, v0) = _mapZoom.ToView(u0, v0);
             (u1, v1) = _mapZoom.ToView(u1, v1);
-            UiKit.Place(_mapFog.rectTransform, new Vector2(x0 + (float)u0 * w, y0 + (float)v0 * h),
-                new Vector2((float)(u1 - u0) * w, (float)(v1 - v0) * h), Vector2.zero);
+            // Relecture indépendante de la PR #316 : grossi, le brouillard ne déborde plus de l'image dans les marges du cadre ; seule la part
+            // dans l'image se dessine (la texture a sa rangée 0 au sud, en bas).
+            float fx = x0 + (float)u0 * w, fy = y0 + (float)v0 * h, fw = (float)(u1 - u0) * w, fh = (float)(v1 - v0) * h;
+            float cx0 = Mathf.Max(fx, x0), cy0 = Mathf.Max(fy, y0), cx1 = Mathf.Min(fx + fw, x0 + w), cy1 = Mathf.Min(fy + fh, y0 + h);
+            if (fw <= 0f || fh <= 0f || cx1 <= cx0 || cy1 <= cy0)
+            {
+                _mapFog.gameObject.SetActive(false);
+                return;
+            }
+            UiKit.Place(_mapFog.rectTransform, new Vector2(cx0, cy0), new Vector2(cx1 - cx0, cy1 - cy0), Vector2.zero);
+            _mapFog.uvRect = new Rect((cx0 - fx) / fw, 1f - (cy1 - fy) / fh, (cx1 - cx0) / fw, (cy1 - cy0) / fh);
         }
 
         /// <summary>V2.99 (défaut 23 de l'essai du 3 décembre 2026) : zoom de la grande carte, entourant la zone découverte à l'ouverture.</summary>
@@ -848,6 +857,14 @@ namespace EdS.Game
             {
                 _mapZoomFitted = true;
                 (double minU, double minV, double maxU, double maxV) = MapZoom.Explored(a.World.Explored, map);
+                // Relecture indépendante de la PR #316 (défaut 22) : la vue d'ouverture montre aussi le joueur, l'objectif et le lieu à trouver
+                // (le Bourg d'Aube, à un kilomètre du village).
+                foreach (MapMarker m in a.MapMarkers())
+                {
+                    if (m.Kind != MapMarkerKind.Player && m.Kind != MapMarkerKind.Objective && m.Kind != MapMarkerKind.Destination) continue;
+                    (double mu, double mv) = map.ToMap(m.X, m.Z);
+                    (minU, minV, maxU, maxV) = MapZoom.Include(minU, minV, maxU, maxV, mu, mv);
+                }
                 _mapZoom.Fit(minU, minV, maxU, maxV);
             }
             float wheel = Input.mouseScrollDelta.y;
@@ -886,6 +903,12 @@ namespace EdS.Game
                 (u, v) = _mapZoom.ToView(u, v);   // V2.99 (défaut 23)
                 return new Vector2(x0 + (float)u * w, y0 + (float)v * h);
             }
+            // Relecture indépendante de la PR #316 : grossie, la carte ne dessine pas dans les marges ce qui sort de la vue.
+            bool InView(double x, double z)
+            {
+                (double u, double v) = map.ToMap(x, z);
+                return _mapZoom.Shows(u, v);
+            }
             // Sous-lot V2.12.6 (essai du 9 novembre 2026 : les noms du bourg se chevauchaient au point d'être illisibles) : les noms passent
             // par LabelLayout (testé dans le cœur) : l'objectif, puis les lieux, puis les repères ; un nom qui en recouvre un autre est
             // caché, sauf celui du repère sous la souris, montré en premier.
@@ -899,9 +922,10 @@ namespace EdS.Game
             // portes) ; le joueur et l'objectif de la quête suivie restent.
             ExploredCells seen = a.World.Explored;
             foreach (MapPlace place in map.Places)
-                if (MapFog.Visible(seen, place.CenterX, place.CenterZ)) MapName(At(place.CenterX, place.CenterZ), place.Name, 18f, UiKit.Alpha(Color.white, 0.7f), 0f, 2.0, null);
+                if (MapFog.Visible(seen, place.CenterX, place.CenterZ) && InView(place.CenterX, place.CenterZ))
+                    MapName(At(place.CenterX, place.CenterZ), place.Name, 18f, UiKit.Alpha(Color.white, 0.7f), 0f, 2.0, null);
             foreach (MapEnemy e in enemies)
-                if (MapFog.Visible(seen, e.X, e.Z)) Marker("repere_ennemi", At(e.X, e.Z), e.Boss ? 20f : 14f, e.Boss ? new Color(0.78f, 0.45f, 1f) : Color.white);
+                if (MapFog.Visible(seen, e.X, e.Z) && InView(e.X, e.Z)) Marker("repere_ennemi", At(e.X, e.Z), e.Boss ? 20f : 14f, e.Boss ? new Color(0.78f, 0.45f, 1f) : Color.white);
             MapMarker me = null;
             IReadOnlyList<MapMarker> markers = a.MapMarkers();
             // V2.96 (essai joué du 2 décembre 2026, défaut 29 : « l'étiquette Objectif recouvre la flèche du joueur ») : place de la flèche,
@@ -913,6 +937,7 @@ namespace EdS.Game
             {
                 // V2.99 (défaut 22) : le lieu à trouver (le Bourg d'Aube) se voit aussi à travers le brouillard.
                 if (m.Kind != MapMarkerKind.Player && m.Kind != MapMarkerKind.Objective && m.Kind != MapMarkerKind.Destination && !MapFog.Visible(seen, m.X, m.Z)) continue;
+                if (m.Kind != MapMarkerKind.Player && !InView(m.X, m.Z)) continue;
                 Vector2 p = At(m.X, m.Z);
                 switch (m.Kind)
                 {
@@ -946,6 +971,7 @@ namespace EdS.Game
                 }
             for (int i = _markerCount; i < _markerPool.Count; i++) UiKit.Show(_markerPool[i], false);
             for (int i = _nameCount; i < _namePool.Count; i++) _namePool[i].Show(false);
+            if (me != null && !InView(me.X, me.Z)) me = null;   // hors de la vue grossie : pas de flèche dans la marge
             UiKit.Show(_mapYou, me != null);
             if (me != null)
             {

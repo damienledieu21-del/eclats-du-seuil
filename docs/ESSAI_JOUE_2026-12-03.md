@@ -106,7 +106,7 @@ Rien n'est encore vérifié en jeu sur cette ligne de tableau : « Vérification
 |---|---|---|
 | perso à l'envers | Les corps humains de Quaternius regardaient vers l'arrière de leur corps (héros et villageois marchaient le dos en avant ; le regard de la tête partait du mauvais côté) : le modèle est tourné d'un demi-tour dans son corps (`HumanLooks.BodyYaw`, 180°). Les personnages de MakeHuman gardent leur réglage. | Test (branchement) ; à voir en jeu : marche, créateur, écran titre, PNJ. |
 | 1 | La qualité ne recharge plus rien en jeu : un cran est sauvegardé et compte au prochain lancement (textures comprises). | Test (Cycle n'applique plus rien). |
-| 2 | Libellé court (« Qualité : moyenne · au relancement ») ; les rangées de l'écran titre rétrécissent au lieu de déborder ; l'aide de la qualité (automatique, petite machine, prochain lancement) sous le menu. | Tests (libellés, aide, longueur). |
+| 2 | Libellé court (« Qualité : moyenne · au redémarrage ») ; les rangées de l'écran titre rétrécissent au lieu de déborder ; l'aide de la qualité (automatique, petite machine, prochain lancement) sous le menu. | Tests (libellés, aide, longueur). |
 | 3 | Aide sous le menu des réglages pour le volume (flèches, bords, centre : canal suivant), la luminosité, la résolution ; au menu de pause, une ligne sous le volume. | Tests. |
 | 4 | Créateur et « Mon personnage… » : la caméra était déjà devant le héros (V2.96) ; c'est le corps qui regardait en arrière (voir la première ligne). | À voir en jeu. |
 | 5 | Sous le créateur, plus rien du jeu (vie, compétences, carte, quête, étiquettes). | Test (branchement). |

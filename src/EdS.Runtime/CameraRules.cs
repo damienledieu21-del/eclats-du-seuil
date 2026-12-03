@@ -108,6 +108,13 @@ namespace EdS.Runtime
         public const double CollisionRadius = 0.3, CollisionMinDistance = 0.05, CollisionReturnSpeed = 4.0;
 
         /// <summary>
+        /// V2.99 (essai sur le PC du 3 décembre 2026 : au combat devant le moulin, la vue montée se posait juste au-dessus d'un toit, qui
+        /// remplissait le bas de l'écran et cachait le loup) : au-dessus d'un bâtiment (boîte haute d'au moins <see cref="RoofFrom"/> m), la
+        /// caméra garde <see cref="RoofClearance"/> m de plus que son rayon au-dessus du toit ; sinon elle reste devant le mur.
+        /// </summary>
+        public const double RoofClearance = 1.5, RoofFrom = 2.5;
+
+        /// <summary>
         /// V2.96 (essai joué du 2 décembre 2026, défaut 19 : la caméra passe dans le héros près des murs des ruines, se colle tout près
         /// face à lui ; à la forge, le bouclier bouche la moitié de l'écran) : distance (m) en deçà de laquelle un mur derrière le héros fait
         /// monter la caméra au-dessus de lui (<see cref="RaisedPitch"/>), pas de l'inclinaison essayée (degrés), inclinaison la plus haute.
@@ -154,18 +161,37 @@ namespace EdS.Runtime
         public static bool BodyShown(double distance) => !(distance < HideBodyWithin);
 
         /// <summary>
+        /// V2.99 (relecture indépendante de la PR #316 : une caméra qui oscille autour de 0,9 m faisait clignoter le corps) : écart (m) au-delà de
+        /// <see cref="HideBodyWithin"/> avant que le corps effacé ne revienne.
+        /// </summary>
+        public const double ShowBodyAgainMargin = 0.15;
+
+        /// <summary>
+        /// V2.99 : comme <see cref="BodyShown(double)"/>, avec une hystérésis : un corps dessiné s'efface en deçà de <see cref="HideBodyWithin"/> ;
+        /// effacé (<paramref name="shown"/> faux), il ne revient qu'au-delà de <see cref="HideBodyWithin"/> + <see cref="ShowBodyAgainMargin"/>.
+        /// </summary>
+        public static bool BodyShown(double distance, bool shown) =>
+            shown ? BodyShown(distance) : !(distance <= HideBodyWithin + ShowBodyAgainMargin);
+
+        /// <summary>
         /// V2.99 (défaut 14 de l'essai du 3 décembre 2026 : un villageois entre la caméra et le héros le cachait ; seuls les décors s'effaçaient) :
         /// marge (m) ajoutée au rayon d'un passant autour de la ligne caméra–héros, et distance (m) au héros en deçà de laquelle un passant reste
         /// toujours dessiné (celui à qui l'on parle, qui marche à côté).
         /// </summary>
         public const double PasserMargin = 0.35, PasserKeptNear = 1.2;
 
+        /// <summary>V2.99 (relecture indépendante de la PR #316 : deux rayons différents) : rayon (m) du corps d'un passant, PNJ comme habitant.</summary>
+        public const double PasserRadius = 0.35;
+
         /// <summary>
-        /// V2.99 (défaut 14) : un passant (corps vertical de rayon <paramref name="radius"/> m en (<paramref name="x"/>, <paramref name="z"/>)) cache-t-il
-        /// le héros (<paramref name="heroX"/>, <paramref name="heroZ"/>) à la caméra (<paramref name="cameraX"/>, <paramref name="cameraZ"/>) ? Vu de
-        /// dessus : assez près de la ligne qui va de l'une à l'autre, entre les deux, et pas tout contre le héros.
+        /// V2.99 (défaut 14) : un passant (corps vertical de rayon <paramref name="radius"/> m en (<paramref name="x"/>, <paramref name="z"/>), haut
+        /// jusqu'à <paramref name="top"/>) cache-t-il le héros (point visé (<paramref name="heroX"/>, <paramref name="heroY"/>, <paramref name="heroZ"/>))
+        /// à la caméra (<paramref name="cameraX"/>, <paramref name="cameraY"/>, <paramref name="cameraZ"/>) ? Vu de dessus : assez près de la ligne qui
+        /// va de l'une à l'autre, entre les deux, et pas tout contre le héros ; relecture indépendante de la PR #316 : et la ligne passe à sa hauteur
+        /// (une caméra haute voit par-dessus la tête d'un passant proche d'elle).
         /// </summary>
-        public static bool HidesHero(double cameraX, double cameraZ, double heroX, double heroZ, double x, double z, double radius)
+        public static bool HidesHero(double cameraX, double cameraY, double cameraZ, double heroX, double heroY, double heroZ, double x, double z,
+            double radius, double top)
         {
             double sx = heroX - cameraX, sz = heroZ - cameraZ, length2 = sx * sx + sz * sz;
             double hx = x - heroX, hz = z - heroZ;
@@ -173,6 +199,7 @@ namespace EdS.Runtime
             if (length2 < 1e-6) return false;
             double t = ((x - cameraX) * sx + (z - cameraZ) * sz) / length2;
             if (t <= 0.0 || t >= 1.0) return false;
+            if (cameraY + t * (heroY - cameraY) > top) return false;   // la ligne passe au-dessus de sa tête
             double px = cameraX + t * sx - x, pz = cameraZ + t * sz - z, reach = radius + PasserMargin;
             return px * px + pz * pz < reach * reach;
         }
@@ -244,7 +271,8 @@ namespace EdS.Runtime
                 // Relecture de la PR #128 : seul un point visé dans la boîte réelle (on est dans la maison) l'ignore ; dos au mur, dans la
                 // seule marge du rayon, la boîte compte (la caméra reste au plus près, sans traverser le mur).
                 if (target.X >= b.MinX && target.X <= b.MaxX && target.Y >= b.MinY && target.Y <= b.MaxY && target.Z >= b.MinZ && target.Z <= b.MaxZ) continue;
-                double x0 = b.MinX - r, y0 = b.MinY - r, z0 = b.MinZ - r, x1 = b.MaxX + r, y1 = b.MaxY + r, z1 = b.MaxZ + r;
+                double x0 = b.MinX - r, y0 = b.MinY - r, z0 = b.MinZ - r, x1 = b.MaxX + r, z1 = b.MaxZ + r;
+                double y1 = b.MaxY + r + (b.MaxY - b.MinY >= RoofFrom ? RoofClearance : 0.0);   // V2.99 : pas juste au-dessus d'un toit
                 double t0 = 0, t1 = best;
                 if (target.X >= x0 && target.X <= x1 && target.Y >= y0 && target.Y <= y1 && target.Z >= z0 && target.Z <= z1)
                 {

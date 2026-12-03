@@ -95,9 +95,19 @@ namespace EdS.Runtime
                 : v.CurrentTarget == me.Id ? me
                 : engine.CombatantIds.Contains(v.CurrentTarget) ? engine.View(v.CurrentTarget) : null;
             if (target is null || !(target.Position is GroundVector t)) return true;
-            double dx = (t.X.Raw - at.X.Raw) / 10000.0, dz = (t.Z.Raw - at.Z.Raw) / 10000.0;
-            double gap = Math.Sqrt(dx * dx + dz * dz) - (v.Radius?.Raw ?? 0) / 10000.0 - (target.Radius?.Raw ?? 0) / 10000.0;
-            return gap <= range.Raw / 10000.0 + AnnounceMargin;
+            return Reaches(at.X.Raw / 10000.0, at.Z.Raw / 10000.0, (v.Radius?.Raw ?? 0) / 10000.0, t.X.Raw / 10000.0, t.Z.Raw / 10000.0,
+                (target.Radius?.Raw ?? 0) / 10000.0, range.Raw / 10000.0);
+        }
+
+        /// <summary>
+        /// V2.99 (défaut 21 ; relecture indépendante de la PR #316 : la règle de portée se teste seule) : un coup de portée <paramref name="range"/>
+        /// donné depuis (<paramref name="x"/>, <paramref name="z"/>), emprise <paramref name="radius"/>, atteint-il la cible en
+        /// (<paramref name="targetX"/>, <paramref name="targetZ"/>), emprise <paramref name="targetRadius"/>, à <see cref="AnnounceMargin"/> près ? (m)
+        /// </summary>
+        public static bool Reaches(double x, double z, double radius, double targetX, double targetZ, double targetRadius, double range)
+        {
+            double dx = targetX - x, dz = targetZ - z;
+            return Math.Sqrt(dx * dx + dz * dz) - radius - targetRadius <= range + AnnounceMargin;
         }
 
         /// <summary>

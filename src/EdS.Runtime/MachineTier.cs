@@ -203,12 +203,12 @@ namespace EdS.Runtime
         /// <summary>Avertissement court en Moyenne ou Haute sur une petite machine.</summary>
         public const string SlowWarning = "peut ralentir sur cette machine";
 
-        /// <summary>V2.99 : marque d'un réglage qui ne compte qu'au prochain lancement du jeu.</summary>
-        public const string RestartNote = "au relancement";
+        /// <summary>V2.99 : marque d'un réglage qui ne compte qu'au redémarrage du jeu (« relancement », mot rare : relecture de la PR #316).</summary>
+        public const string RestartNote = "au redémarrage";
 
         /// <summary>
         /// Texte du bouton des réglages, court, sur une ligne (rangée de l'écran titre) : « Qualité : automatique », « Qualité : moyenne · au
-        /// relancement ». V2.99 (défauts 1 et 2 de l'essai du 3 décembre 2026) : tout le réglage, textures comprises, ne compte qu'au lancement du jeu
+        /// redémarrage ». V2.99 (défauts 1 et 2 de l'essai du 3 décembre 2026) : tout le réglage, textures comprises, ne compte qu'au lancement du jeu
         /// (<paramref name="session"/> : le niveau lu au lancement) ; l'explication et l'avertissement d'une petite machine sont dans <see cref="Hint"/>
         /// (« Qualité : moyenne · relancer le jeu · peut ralentir sur cette machine » tenait sur deux lignes, l'automatique était coupé au bord).
         /// </summary>
@@ -237,7 +237,7 @@ namespace EdS.Runtime
             var parts = new List<string>();
             if (choice == QualityChoice.Auto) parts.Add("Automatique : " + TexturesPhrase(wanted.MipLimit) + " sur cette machine.");
             if (risky) parts.Add(char.ToUpperInvariant(SlowWarning[0]) + SlowWarning.Substring(1) + ".");
-            parts.Add(wanted.Same(session) ? "Clic ou Entrée : réglage suivant." : "Le nouveau réglage compte au prochain lancement du jeu.");
+            parts.Add(wanted.Same(session) ? "Clic ou Entrée : réglage suivant." : "Le nouveau réglage compte au redémarrage du jeu.");
             return string.Join(" ", parts);
         }
 

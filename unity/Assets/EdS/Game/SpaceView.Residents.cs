@@ -149,7 +149,9 @@ namespace EdS.Game
                 if (!b.Body.gameObject.activeSelf) continue;
                 // V2.99 (défaut 14 de l'essai du 3 décembre 2026) : un habitant entre la caméra et le héros ne se dessine plus (son ombre reste).
                 Vector3 at = b.Body.position;
-                b.Cut.Update(b.Body, !CameraRules.HidesHero(camera.x, camera.z, player.x, player.z, at.x, at.z, 0.35 * b.Height), Time.time);
+                // Relecture indépendante de la PR #316 : la ligne vise le haut du corps du héros ; une caméra haute voit par-dessus une tête.
+                b.Cut.Update(b.Body, !CameraRules.HidesHero(camera.x, camera.y, camera.z, player.x, player.y + 0.5f, player.z, at.x, at.z,
+                    CameraRules.PasserRadius, at.y + b.Height), Time.time);
                 _lifeShown.Add(b);
                 _lifePoses.Add(pose);
             }

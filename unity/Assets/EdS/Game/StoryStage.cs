@@ -1125,25 +1125,40 @@ namespace EdS.Game
             // V2.99 (défaut 9 de l'essai du 3 décembre 2026 : « la bulle d'étape, à gauche, cache Odile, à qui il faut parler ») : sur PC, la
             // bulle prend la place du cadre de la quête (à droite, sous la petite carte, caché pendant le réveil), moins large ; au doigt, à
             // gauche comme avant (la droite a les boutons).
-            const float width = 470f, height = 300f;
+            const float width = 470f, inner = width - 40f;
+            bool skip = index >= 1 && index <= 4;
+            string skipText = skip ? a.Text(SkipHint) : null;
+            // V2.99 (essai sur le PC du 3 décembre 2026 : le texte de la première étape était coupé sous « F : parler ») : la bulle prend la
+            // hauteur de son texte, mesurée une fois par étape.
+            if (_measuredStep != _shownStep)
+            {
+                _measuredStep = _shownStep;
+                _stepTextHeight = Mathf.Max(48f, _small.CalcHeight(new GUIContent(_stepText ?? ""), inner) + 4f);
+                _skipTextHeight = skipText != null ? _small.CalcHeight(new GUIContent(skipText), inner) + 4f : 0f;
+            }
+            string keys = _stepKeys;
+            float badgeY = 50f + _stepTextHeight + 6f, skipY = badgeY + (keys != null ? 46f : 0f);
+            float height = skipY + (skipText != null ? _skipTextHeight + 4f : 0f) + 12f;
             var panel = touch
                 ? new Rect(24f - 40f * (1f - pop), 400f, width, height)
                 : new Rect(w - 64f - width + 40f * (1f - pop), 290f, width, height);
             Hud.Panel(panel, new Color(0.07f, 0.06f, 0.05f, 0.88f * pop));
-            Label(new Rect(panel.x + 20f, panel.y + 12f, panel.width - 40f, 34f), _stepHeader, _header, pop, TextAnchor.MiddleLeft);
-            Label(new Rect(panel.x + 20f, panel.y + 50f, panel.width - 40f, 132f), _stepText, _small, pop, TextAnchor.UpperLeft);
-            string keys = _stepKeys;
+            Label(new Rect(panel.x + 20f, panel.y + 12f, inner, 34f), _stepHeader, _header, pop, TextAnchor.MiddleLeft);
+            Label(new Rect(panel.x + 20f, panel.y + 50f, inner, _stepTextHeight), _stepText, _small, pop, TextAnchor.UpperLeft);
             if (keys != null)
             {
                 float glow = 0.5f + 0.5f * Mathf.Sin(now * 5f);
-                var badge = new Rect(panel.x + 20f, panel.y + 188f, 240f, 40f);
+                var badge = new Rect(panel.x + 20f, panel.y + badgeY, 240f, 40f);
                 Hud.Fill(badge, new Color(1f, 0.78f, 0.3f, (0.25f + 0.25f * glow) * pop));
                 HudArt.Frame(badge);
                 Label(badge, keys, _line, pop);
             }
-            if (index >= 1 && index <= 4)
-                Label(new Rect(panel.x + 20f, panel.y + 234f, panel.width - 40f, 56f), a.Text(SkipHint), _small, 0.7f * pop, TextAnchor.UpperLeft);
+            if (skipText != null)
+                Label(new Rect(panel.x + 20f, panel.y + skipY, inner, _skipTextHeight), skipText, _small, 0.7f * pop, TextAnchor.UpperLeft);
         }
+
+        private string _measuredStep;
+        private float _stepTextHeight = 132f, _skipTextHeight;
 
         /// <summary>Touches du PC de l'étape (le doigt a son bouton mis en valeur).</summary>
         private static string KeysOf(string step)
@@ -1224,7 +1239,7 @@ namespace EdS.Game
             _header = new GUIStyle(_title) { fontSize = 28 };   // V2.99 : titre de la bulle d'étape, plus étroite
             _line = new GUIStyle(GUI.skin.label) { fontSize = 24, alignment = TextAnchor.MiddleCenter, richText = false };
             _line.normal.textColor = HudArt.Parchment;
-            _small = new GUIStyle(_line) { fontSize = 19, alignment = TextAnchor.UpperLeft };
+            _small = new GUIStyle(_line) { fontSize = 19, alignment = TextAnchor.UpperLeft, wordWrap = true };   // V2.99 : hauteur mesurée (CalcHeight)
         }
 
         private static void Label(Rect rect, string text, GUIStyle style, float alpha, TextAnchor? anchor = null)

@@ -50,7 +50,8 @@ public sealed class V290EssaiJoueTests
         // Relecture indépendante de la PR #304 : la pose du créateur ne change ni ne sauve les réglages ; portes battantes, Envers et
         // panneaux sans boîte ; caches vidés en quittant l'aventure.
         Assert.Contains("PlayerPrefs.SetFloat(PitchKey, _portrait ? _savedPitch : _pitch);", rig, StringComparison.Ordinal);
-        Assert.Contains("float scroll = _portrait ? 0f : Input.mouseScrollDelta.y;", rig, StringComparison.Ordinal);
+        // V2.99 (relecture indépendante de la PR #316) : ni quand un écran est ouvert (le zoom de la grande carte).
+        Assert.Contains("float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;", rig, StringComparison.Ordinal);
         Assert.Contains("foreach ((string gate, GateSwing _) in _gates)", space, StringComparison.Ordinal);
         Assert.Contains("GroundCache.Clear();", game, StringComparison.Ordinal);
     }

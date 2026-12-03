@@ -7,6 +7,7 @@ using EdS.Data.Saves;
 using EdS.Data.Scenarios;
 using EdS.Data.Story;
 using EdS.Domain.Combat;
+using EdS.Domain.Space;
 using EdS.Runtime;
 using EdS.Simulation.Engine;
 using EdS.TestSupport;
@@ -46,6 +47,24 @@ public sealed class V299DefautsTests : IDisposable
         return V11TestData.Adventure(path);
     }
 
+    private static bool WalkTo(AdventureSession a, double x, double z, double within = 1)
+    {
+        for (int i = 0; i < 2000; i++)
+        {
+            GroundVector p = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+            double dx = x - p.X.Raw / 1e4, dz = z - p.Z.Raw / 1e4;
+            if (Math.Sqrt(dx * dx + dz * dz) <= within)
+            {
+                a.Combat.SetMove(0, 0);
+                a.Advance(0.05);
+                return true;
+            }
+            a.Combat.SetMove(dx, dz);
+            a.Advance(0.05);
+        }
+        return false;
+    }
+
     [Fact]
     public void Les_corps_humains_regardent_devant_eux()
     {
@@ -80,6 +99,24 @@ public sealed class V299DefautsTests : IDisposable
         Assert.Contains("_volumeHint.Value = SoundRules.ChannelHint;", Script("Game", "HudView.cs"), StringComparison.Ordinal);
         // Défaut 5 : rien du jeu sous le créateur de personnage.
         Assert.Contains("_hud.Backdrop(_creator != null && _creator.Open);", Script("Game", "EdsGame.cs"), StringComparison.Ordinal);
+        // Essai sur le PC : dans une fenêtre plus étroite que le 16:9 (1 080 × 768 dans l'éditeur, 4:3), le menu reste dans la fenêtre.
+        foreach ((float width, float height) in new[] { (1080f, 768f), (1024f, 768f), (1920f, 1080f), (1920f, 1200f), (2560f, 1080f) })
+            for (int i = 0; i < 7; i++)
+            {
+                TitleRect row = TitleScreen.MenuRow(i, width, height);
+                Assert.True(row.X + row.Width <= width - TitleScreen.MenuEdge + 0.01f, $"{width} × {height}, rangée {i}");
+                Assert.True(row.X >= 0f);
+            }
+        // En 16:9, la place peinte ne bouge pas.
+        TitleRect wide = TitleScreen.MenuRow(0, 1920f, 1080f);
+        TitleRect painted = TitleScreen.Place(TitleScreen.MenuX, TitleScreen.MenuY, TitleScreen.MenuWidth, TitleScreen.MenuRowHeight, 1920f, 1080f);
+        Assert.Equal((painted.X, painted.Y, painted.Width), (wide.X, wide.Y, wide.Width));
+        // La bulle du réveil prend la hauteur de son texte (la première étape était coupée sous « F : parler »).
+        string stage = Script("Game", "StoryStage.cs");
+        Assert.Contains("_small.CalcHeight(new GUIContent(_stepText ?? \"\"), inner)", stage, StringComparison.Ordinal);
+        Assert.DoesNotContain("panel.y + 188f", stage, StringComparison.Ordinal);
+        // Relecture indépendante : la molette ne règle pas la caméra quand un écran est ouvert (le zoom de la carte).
+        Assert.Contains("float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;", Script("Game", "CameraRig.cs"), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -121,6 +158,22 @@ public sealed class V299DefautsTests : IDisposable
         Assert.Equal("Arrête-toi pour monter.", FrenchText.Sentence("arrête-toi pour monter"));
         Assert.Equal("Déjà en selle !", FrenchText.Sentence("déjà en selle !"));
         Assert.Equal("", FrenchText.Sentence(null));
+        // Essai sur le PC : la virgule qui ferme l'apposition (« Approche-toi encore d'Odile, la meunière, pour lui parler. »).
+        Assert.Equal("d'Odile, la meunière,", FrenchText.Inside(FrenchText.Of("Odile, la meunière")));
+        Assert.Equal("de Maëlle", FrenchText.Inside(FrenchText.Of("Maëlle")));
+        Assert.Equal("", FrenchText.Inside(null));
+        Assert.Equal("Approche-toi encore d'Odile, la meunière, pour lui parler.",
+            string.Format(V11TestData.Texts.Get("text.ui.talk.closer"), FrenchText.Inside(FrenchText.Of("Odile, la meunière"))));
+        Assert.Contains("FrenchText.Inside(FrenchText.Of(Text(wanted.Name)))", File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime",
+            "AdventureSession.cs")), StringComparison.Ordinal);
+        // Relecture indépendante : « commercer avec le capitaine », pas « avec Le capitaine ».
+        Assert.Equal("le capitaine Bérenger", FrenchText.Plain("Le capitaine Bérenger"));
+        Assert.Equal("l'abbé Anselme", FrenchText.Plain("L'abbé Anselme"));
+        Assert.Equal("Firmin", FrenchText.Plain("Firmin"));
+        Assert.Contains("FrenchText.Plain(a.Text(npc.Name))", game, StringComparison.Ordinal);
+        // Au réveil, pas de « Fait : » qui recopierait le paragraphe de l'étape (la bulle passe à la suivante).
+        Assert.Contains("if (e.Id != StoryConversions.Opening && _story.Quest(e.Id).Steps.FirstOrDefault(st => st.Id == e.Step) is QuestStep done)",
+            File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "AdventureSession.cs")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -178,17 +231,47 @@ public sealed class V299DefautsTests : IDisposable
         Assert.Equal(22.0, CameraRules.RaisedPitch(22.0, 8.0, p => 0.3 + p / 100.0));   // 0,52 à 0,8 m : rien ne vaut la peine
         Assert.Equal(38.0, CameraRules.RaisedPitch(22.0, 8.0, p => p >= 38.0 ? 3.0 : 0.4));
         Assert.True(CameraRules.RaisedPitch(22.0, 8.0, p => p / 20.0) <= CameraRules.RaiseMax);
+        // Relecture indépendante : la règle des 1,2 m elle-même. Une montée qui ne laisse qu'un mètre ne se fait pas ; 1,3 m, si.
+        Assert.Equal(22.0, CameraRules.RaisedPitch(22.0, 8.0, p => p >= 46.0 ? 1.0 : 0.4));
+        Assert.Equal(46.0, CameraRules.RaisedPitch(22.0, 8.0, p => p >= 46.0 ? 1.3 : 0.4));
         Assert.True(CameraRules.BodyShown(1.6));
         Assert.True(CameraRules.BodyShown(CameraRules.HideBodyWithin));
         Assert.False(CameraRules.BodyShown(0.4));
-        Assert.Contains("_nearHide.Update(_arena.Player, CameraRules.BodyShown(_camera.ShownDistance), Time.time);", Script("Game", "EdsGame.cs"), StringComparison.Ordinal);
-        // Défaut 14 : un passant entre la caméra (0, 0) et le héros (0, 10).
-        Assert.True(CameraRules.HidesHero(0, 0, 0, 10, 0.2, 5, 0.35));
-        Assert.False(CameraRules.HidesHero(0, 0, 0, 10, 2.0, 5, 0.35));    // à côté de la ligne
-        Assert.False(CameraRules.HidesHero(0, 0, 0, 10, 0, 9.5, 0.35));    // tout contre le héros : il reste
-        Assert.False(CameraRules.HidesHero(0, 0, 0, 10, 0, 12, 0.35));     // derrière le héros
-        Assert.False(CameraRules.HidesHero(0, 0, 0, 10, 0, -1, 0.35));     // derrière la caméra
-        Assert.False(CameraRules.HidesHero(3, 3, 3, 3, 3, 3, 0.35));       // caméra sur le héros
+        // Relecture indépendante : hystérésis (pas de clignotement d'une caméra qui oscille autour de 0,9 m).
+        Assert.False(CameraRules.BodyShown(0.89, true));
+        Assert.False(CameraRules.BodyShown(0.95, false));
+        Assert.False(CameraRules.BodyShown(CameraRules.HideBodyWithin + CameraRules.ShowBodyAgainMargin, false));
+        Assert.True(CameraRules.BodyShown(1.1, false));
+        Assert.True(CameraRules.BodyShown(0.95, true));
+        Assert.Contains("_nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);",
+            Script("Game", "EdsGame.cs"), StringComparison.Ordinal);
+        // Défaut 14 : un passant (1,9 m de haut) entre la caméra (0, 1,8, 0) et le héros (0, 1,5, 10).
+        const double r = CameraRules.PasserRadius, top = 1.9;
+        Assert.True(CameraRules.HidesHero(0, 1.8, 0, 0, 1.5, 10, 0.2, 5, r, top));
+        Assert.False(CameraRules.HidesHero(0, 1.8, 0, 0, 1.5, 10, 2.0, 5, r, top));    // à côté de la ligne
+        Assert.False(CameraRules.HidesHero(0, 1.8, 0, 0, 1.5, 10, 0, 9.5, r, top));    // tout contre le héros : il reste
+        Assert.False(CameraRules.HidesHero(0, 1.8, 0, 0, 1.5, 10, 0, 12, r, top));     // derrière le héros
+        Assert.False(CameraRules.HidesHero(0, 1.8, 0, 0, 1.5, 10, 0, -1, r, top));     // derrière la caméra
+        Assert.False(CameraRules.HidesHero(3, 1.8, 3, 3, 1.5, 3, 3, 3, r, top));       // caméra sur le héros
+        // Relecture indépendante : une caméra haute voit par-dessus la tête d'un passant proche d'elle ; près du héros, il cache encore.
+        Assert.False(CameraRules.HidesHero(0, 4.0, 0, 0, 1.5, 10, 0, 2, r, top));
+        Assert.True(CameraRules.HidesHero(0, 4.0, 0, 0, 1.5, 10, 0, 8.5, r, top));
+        string residents = Script("Game", "SpaceView.Residents.cs"), markers = Script("Game", "WorldMarkers.cs");
+        Assert.Contains("CameraRules.PasserRadius, at.y + b.Height)", residents, StringComparison.Ordinal);
+        Assert.Contains("CameraRules.PasserRadius, stand.y + Mathf.Max(0.9f, m.Base))", markers, StringComparison.Ordinal);
+        // Essai sur le PC (combat devant le moulin) : la vue ne se pose plus juste au-dessus d'un toit ; elle reste devant le mur.
+        var house = new[] { new CameraBox(-5, 0, -9, 5, 2.8, -6) };   // un bâtiment bas, à 6 m derrière le point visé
+        (double X, double Y, double Z) aim = (0, 1.5, 0);
+        double Clear(double pitch)
+        {
+            double rad = pitch * Math.PI / 180.0;
+            return CameraRules.ClearDistance(aim, (0, Math.Sin(rad), -Math.Cos(rad)), house);
+        }
+        Assert.True(Clear(10) < 6.5, "au ras du sol, le mur arrête la caméra");
+        Assert.True(Clear(20) < 7.0, "juste au-dessus du toit, dans le dégagement : la caméra s'arrête au mur");
+        Assert.True(Clear(45) >= CameraRules.MaxDistance - 1e-9, "bien plus haut : rien ne gêne");
+        var shed = new[] { new CameraBox(-5, 0, -9, 5, 1.2, -6) };   // un muret : pas de dégagement en plus
+        Assert.True(CameraRules.ClearDistance(aim, (0, Math.Sin(14 * Math.PI / 180), -Math.Cos(14 * Math.PI / 180)), shed) >= CameraRules.MaxDistance - 1e-9);
     }
 
     [Fact]
@@ -225,16 +308,22 @@ public sealed class V299DefautsTests : IDisposable
         };
         Assert.Equal(pack[1], ItemIcons.Pick("item.pomme_du_verger", pack));
         Assert.Equal(pack[2], ItemIcons.Pick("item.pomme_du_verger", new[] { pack[0], pack[2] }));
-        // Défaut 27 : au-dessus de son niveau, le risque se dit aussi quand il manque des matériaux.
+        Assert.Equal("Sert à faire : {0}", V11TestData.Texts.Get("text.ui.material_use"));
+        // Défaut 27 (relecture indépendante : à la forge, pour que le test ne passe pas à vide) : au-dessus de son niveau, le risque se dit
+        // aussi quand il manque des matériaux ; trop haut, le niveau seul.
+        WorldMarker forge = a.Workshops().First(w => w.Id == "forge");
+        Assert.True(WalkTo(a, forge.X, forge.Z + 1.5));
         RecipeEntry? risky = a.Recipes().FirstOrDefault(r => r.LevelGap > 0 && r.Refusal == EdS.World.CraftRefusal.NotEnough);
-        if (risky != null)
-        {
-            string state = a.RecipeState(risky);
-            Assert.StartsWith(V11TestData.Texts.Get("text.ui.craft.notenough"), state, StringComparison.Ordinal);
-            Assert.Contains("%", state, StringComparison.Ordinal);
-        }
+        Assert.NotNull(risky);
+        string state = a.RecipeState(risky!);
+        Assert.StartsWith(V11TestData.Texts.Get("text.ui.craft.notenough"), state, StringComparison.Ordinal);
+        Assert.Contains("%", state, StringComparison.Ordinal);
         RecipeEntry? tooHigh = a.Recipes().FirstOrDefault(r => r.Refusal == EdS.World.CraftRefusal.LevelTooLow);
-        if (tooHigh != null) Assert.Equal(V11TestData.Texts.Get("text.ui.craft.leveltoolow"), a.RecipeState(tooHigh));
+        Assert.NotNull(tooHigh);
+        Assert.Equal(V11TestData.Texts.Get("text.ui.craft.leveltoolow"), a.RecipeState(tooHigh!));
+        RecipeEntry? plain = a.Recipes().FirstOrDefault(r => r.LevelGap == 0 && r.Refusal == EdS.World.CraftRefusal.NotEnough);
+        Assert.NotNull(plain);
+        Assert.Equal(V11TestData.Texts.Get("text.ui.craft.notenough"), a.RecipeState(plain!));
         Assert.Contains("card.State.Value = a.RecipeState(r);", Script("Game", "AdventureBook.cs"), StringComparison.Ordinal);
         // Défaut 25 : une récolte s'écrit au-dessus du personnage.
         Assert.Equal(0, a.GathersAnnounced);
@@ -285,6 +374,23 @@ public sealed class V299DefautsTests : IDisposable
         string book = Script("Game", "AdventureBook.cs");
         Assert.Contains("ZoomMap(a, map, x0, y0, w, h);", book, StringComparison.Ordinal);
         Assert.Contains("area.gameObject.AddComponent<RectMask2D>();", book, StringComparison.Ordinal);
+        // Relecture indépendante : à l'ouverture, la vue montre aussi le Bourg à trouver (à un kilomètre du village).
+        MapMarker bourg = a.Destination!;
+        (double bu, double bv) = a.RegionMap.ToMap(bourg.X, bourg.Z);
+        var around = new MapZoom();
+        around.Fit(minU, minV, maxU, maxV);
+        Assert.False(around.Shows(bu, bv), "la zone découverte seule laisse le Bourg hors de vue");
+        (double iu0, double iv0, double iu1, double iv1) = MapZoom.Include(minU, minV, maxU, maxV, bu, bv);
+        around.Fit(iu0, iv0, iu1, iv1);
+        Assert.True(around.Shows(bu, bv) && around.Shows(minU, minV) && around.Shows(maxU, maxV));
+        Assert.True(around.Level >= 2, "toujours grossie");
+        Assert.Equal((0.2, 0.3, 0.2, 0.3), MapZoom.Include(double.NaN, double.NaN, double.NaN, double.NaN, 0.2, 0.3));
+        Assert.Equal((0.0, 0.1, 0.5, 0.5), MapZoom.Include(0.1, 0.1, 0.5, 0.5, -3.0, 0.4));
+        Assert.Equal((0.1, 0.1, 0.5, 0.5), MapZoom.Include(0.1, 0.1, 0.5, 0.5, double.NaN, 0.4));
+        Assert.Contains("(minU, minV, maxU, maxV) = MapZoom.Include(minU, minV, maxU, maxV, mu, mv);", book, StringComparison.Ordinal);
+        // Grossie, rien ne se dessine dans les marges : repères et noms hors de la vue sautés, brouillard rogné à l'image.
+        Assert.Contains("if (m.Kind != MapMarkerKind.Player && !InView(m.X, m.Z)) continue;", book, StringComparison.Ordinal);
+        Assert.Contains("_mapFog.uvRect = new Rect((cx0 - fx) / fw, 1f - (cy1 - fy) / fh, (cx1 - cx0) / fw, (cy1 - cy0) / fh);", book, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -321,6 +427,11 @@ public sealed class V299DefautsTests : IDisposable
         for (int tick = 0; tick < 400 && near.Step() && !seen; tick++)
             seen = CombatDisplay.Others(near, hero).Any(o => o.IsEnemy && o.NextAttackSeconds != null);
         Assert.True(seen, "un coup annoncé à portée");
+        // Relecture indépendante : la règle de portée seule (engagée mais de l'autre côté de la rivière : pas de compte à rebours).
+        Assert.True(CombatDisplay.Reaches(0, 0, 0.5, 2.0, 0, 0.4, 1.0));                                  // au contact
+        Assert.True(CombatDisplay.Reaches(0, 0, 0.5, 0.9 + 1.0 + CombatDisplay.AnnounceMargin, 0, 0.4, 1.0));   // juste à la marge
+        Assert.False(CombatDisplay.Reaches(0, 0, 0.5, 0.9 + 1.0 + CombatDisplay.AnnounceMargin + 0.1, 0, 0.4, 1.0));
+        Assert.False(CombatDisplay.Reaches(0, 0, 0.5, 0, 12.0, 0.4, 1.0));                                // de l'autre côté de l'eau
     }
 
     [Fact]

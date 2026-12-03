@@ -277,7 +277,9 @@ namespace EdS.Game
         /// </summary>
         public void Follow(Vector3 player, float playerYaw, bool playerMoving, float deltaTime, bool freeLook = false)
         {
-            float scroll = _portrait ? 0f : Input.mouseScrollDelta.y;   // V2.90 : la molette ne touche pas la distance pendant le portrait
+            // V2.90 : la molette ne touche pas la distance pendant le portrait. V2.99 (relecture indépendante de la PR #316) : ni quand un écran
+            // est ouvert (la molette y fait autre chose : le zoom de la grande carte, une liste).
+            float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;
             if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, _indoors));
             // Par position : A / E en AZERTY, Q / E en QWERTY (voir Keys) ; tenues, elles tournent en douceur.
             float turn = (float)CameraRules.TurnSpeed * deltaTime;

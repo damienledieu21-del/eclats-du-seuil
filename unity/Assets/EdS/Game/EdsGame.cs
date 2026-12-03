@@ -1049,7 +1049,7 @@ namespace EdS.Game
             _crowdAsked |= crowd;
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
             if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
-            _nearHide.Update(_arena.Player, CameraRules.BodyShown(_camera.ShownDistance), Time.time);   // V2.99 (défauts 12, 13)
+            _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
             // Sous-lot V2.2.1 : le compagnon d'affichage (Pain-d'Épice suit tant qu'il est dans le sac ; ni combat, ni sauvegarde).
             if (_companions == null) _companions = new CompanionsView();
             Companions.Shown(a.World.Inventory, CompanionTrial.Forced, _companionList);   // relecture de la PR #102 : sans allocation
@@ -1184,7 +1184,7 @@ namespace EdS.Game
             {
                 // V2.99 (défaut 11) : « F : parler au capitaine Bérenger » (la préposition contractée avec l'article du nom).
                 if (a.IsGuildmistress(npc.Id)) return Hint(a.Text("text.ui.guild_hint"), a.Text(npc.Name));
-                if (a.IsMerchant(npc.Id)) return Hint(a.Text("text.ui.trade_hint"), a.Text(npc.Name));
+                if (a.IsMerchant(npc.Id)) return Hint(a.Text("text.ui.trade_hint"), FrenchText.Plain(a.Text(npc.Name)));   // V2.99 : « avec le … »
                 return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(npc.Name)));
             }
             if (a.NodeForPrompt is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);   // V2.95 : marge de 0,5 m
@@ -1587,7 +1587,7 @@ namespace EdS.Game
             _arena.Sync(_combat, player, null);
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
             if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
-            _nearHide.Update(_arena.Player, CameraRules.BodyShown(_camera.ShownDistance), Time.time);   // V2.99 (défauts 12, 13)
+            _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
             SyncGestures();
         }
@@ -1638,6 +1638,7 @@ namespace EdS.Game
         private bool _wasMounted;   // sous-lot V2.28d (2b) : état de selle à l'image précédente (annonces)
         private int _shownGathers;   // V2.99 (défaut 25) : récoltes déjà écrites au-dessus du personnage
         private readonly NearCameraHide _nearHide = new NearCameraHide();   // V2.99 (défauts 12, 13) : le héros s'efface sous la caméra
+        private bool _heroShown = true;   // V2.99 (relecture indépendante de la PR #316) : hystérésis, pas de clignotement vers 0,9 m
         private bool _ownedMount, _ownedMountKnown;   // relecture de la PR #184 : cheval possédé à l'image précédente (annonce du don)
 
         /// <summary>Compagnons : menu des ordres et compagnon choisi (O, Maj + O, 1 à 5, Y ; panneau et cases au doigt).</summary>
@@ -1994,7 +1995,7 @@ namespace EdS.Game
             _arena.Sync(_combat, player, combat?.AllyId);
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
             if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
-            _nearHide.Update(_arena.Player, CameraRules.BodyShown(_camera.ShownDistance), Time.time);   // V2.99 (défauts 12, 13)
+            _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
             SyncGestures();
         }

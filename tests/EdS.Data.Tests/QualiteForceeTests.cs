@@ -99,18 +99,18 @@ public sealed class QualiteForceeTests
         Assert.Equal("Automatique : textures au quart sur cette machine. Clic ou Entrée : réglage suivant.", MachineTier.Hint(QualityChoice.Auto, auto, auto, false));
         // Basse sur le PC de Damien : même niveau que l'automatique (textures au quart) : rien à attendre.
         Assert.Equal("Qualité : basse", MachineTier.Label(QualityChoice.Low, Damien(QualityChoice.Low), auto, false));
-        Assert.Equal("Qualité : moyenne · au relancement",
+        Assert.Equal("Qualité : moyenne · au redémarrage",
             MachineTier.Label(QualityChoice.Medium, Damien(QualityChoice.Medium), auto, MachineTier.Risky(QualityChoice.Medium, 1224, 4096, false)));
-        Assert.Equal("Qualité : moyenne · au relancement · peut ralentir",
+        Assert.Equal("Qualité : moyenne · au redémarrage · peut ralentir",
             MachineTier.PauseLabel(QualityChoice.Medium, Damien(QualityChoice.Medium), auto, true));
-        Assert.Equal("Peut ralentir sur cette machine. Le nouveau réglage compte au prochain lancement du jeu.",
+        Assert.Equal("Peut ralentir sur cette machine. Le nouveau réglage compte au redémarrage du jeu.",
             MachineTier.Hint(QualityChoice.Medium, Damien(QualityChoice.Medium), auto, true));
         // Les textures seules (moitié au lieu du quart) attendent aussi le lancement : plus aucun rechargement en jeu.
         QualityLevel half = new QualityLevel(auto.Tier, auto.Light, 1);
         Assert.True(half.SameSession(auto));
         Assert.False(half.Same(auto));
-        Assert.Equal("Qualité : basse · au relancement", MachineTier.Label(QualityChoice.Low, half, auto, false));
-        // Après relance en haute : plus de « au relancement », l'avertissement reste au menu de pause ; jamais de saut de ligne.
+        Assert.Equal("Qualité : basse · au redémarrage", MachineTier.Label(QualityChoice.Low, half, auto, false));
+        // Après relance en haute : plus de « au redémarrage », l'avertissement reste au menu de pause ; jamais de saut de ligne.
         QualityLevel high = Damien(QualityChoice.High);
         Assert.Equal("Qualité : haute", MachineTier.Label(QualityChoice.High, high, high, true));
         Assert.Equal("Qualité : haute · peut ralentir", MachineTier.PauseLabel(QualityChoice.High, high, high, true));

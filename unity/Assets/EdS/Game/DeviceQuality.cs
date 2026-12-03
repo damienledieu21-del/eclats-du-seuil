@@ -84,7 +84,7 @@ namespace EdS.Game
 
         /// <summary>
         /// Passe au réglage suivant (automatique, basse, moyenne, haute) et le sauvegarde. V2.99 : rien n'est rechargé (plus de gel) ; le réglage
-        /// compte au prochain lancement, et le bouton le dit (« au relancement »).
+        /// compte au prochain lancement, et le bouton le dit (« au redémarrage »).
         /// </summary>
         public static void Cycle()
         {
@@ -93,7 +93,7 @@ namespace EdS.Game
             PlayerPrefs.Save();
         }
 
-        /// <summary>Texte court de la rangée de l'écran titre (« Qualité : moyenne · au relancement »).</summary>
+        /// <summary>Texte court de la rangée de l'écran titre (« Qualité : moyenne · au redémarrage »).</summary>
         public static string Label => MachineTier.Label(Choice, Wanted, Session, Risky);
 
         /// <summary>V2.99 : texte du bouton du menu de pause, avec l'avertissement court d'une petite machine.</summary>

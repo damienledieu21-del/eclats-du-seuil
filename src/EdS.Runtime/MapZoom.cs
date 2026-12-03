@@ -113,6 +113,21 @@ namespace EdS.Runtime
             return (Clamp01(Math.Min(u0, u1)), Clamp01(Math.Min(v0, v1)), Clamp01(Math.Max(u0, u1)), Clamp01(Math.Max(v0, v1)));
         }
 
+        /// <summary>
+        /// V2.99 (relecture indépendante de la PR #316 : à l'ouverture, la vue entourait la seule zone découverte, le Bourg à trouver hors de
+        /// vue) : la zone (<paramref name="minU"/>, <paramref name="minV"/>) – (<paramref name="maxU"/>, <paramref name="maxV"/>) agrandie pour
+        /// contenir le point (<paramref name="u"/>, <paramref name="v"/>), ramené dans la carte ; le point seul si la zone est vide (NaN). Un point
+        /// qui n'est pas un nombre ne change rien.
+        /// </summary>
+        public static (double MinU, double MinV, double MaxU, double MaxV) Include(double minU, double minV, double maxU, double maxV, double u, double v)
+        {
+            if (double.IsNaN(u) || double.IsNaN(v) || double.IsInfinity(u) || double.IsInfinity(v)) return (minU, minV, maxU, maxV);
+            u = Clamp01(u);
+            v = Clamp01(v);
+            if (double.IsNaN(minU) || double.IsNaN(minV) || double.IsNaN(maxU) || double.IsNaN(maxV)) return (u, v, u, v);
+            return (Math.Min(minU, u), Math.Min(minV, v), Math.Max(maxU, u), Math.Max(maxV, v));
+        }
+
         private double Bound(double x) => Math.Max(0, Math.Min(1 - Size, x));
 
         private static double Clamp01(double x) => Math.Max(0, Math.Min(1, x));
