@@ -259,19 +259,6 @@ public sealed class V299DefautsTests : IDisposable
         string residents = Script("Game", "SpaceView.Residents.cs"), markers = Script("Game", "WorldMarkers.cs");
         Assert.Contains("CameraRules.PasserRadius, at.y + b.Height)", residents, StringComparison.Ordinal);
         Assert.Contains("CameraRules.PasserRadius, stand.y + Mathf.Max(0.9f, m.Base))", markers, StringComparison.Ordinal);
-        // Essai sur le PC (combat devant le moulin) : la vue ne se pose plus juste au-dessus d'un toit ; elle reste devant le mur.
-        var house = new[] { new CameraBox(-5, 0, -9, 5, 2.8, -6) };   // un bâtiment bas, à 6 m derrière le point visé
-        (double X, double Y, double Z) aim = (0, 1.5, 0);
-        double Clear(double pitch)
-        {
-            double rad = pitch * Math.PI / 180.0;
-            return CameraRules.ClearDistance(aim, (0, Math.Sin(rad), -Math.Cos(rad)), house);
-        }
-        Assert.True(Clear(10) < 6.5, "au ras du sol, le mur arrête la caméra");
-        Assert.True(Clear(20) < 7.0, "juste au-dessus du toit, dans le dégagement : la caméra s'arrête au mur");
-        Assert.True(Clear(45) >= CameraRules.MaxDistance - 1e-9, "bien plus haut : rien ne gêne");
-        var shed = new[] { new CameraBox(-5, 0, -9, 5, 1.2, -6) };   // un muret : pas de dégagement en plus
-        Assert.True(CameraRules.ClearDistance(aim, (0, Math.Sin(14 * Math.PI / 180), -Math.Cos(14 * Math.PI / 180)), shed) >= CameraRules.MaxDistance - 1e-9);
     }
 
     [Fact]

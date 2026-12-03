@@ -108,13 +108,6 @@ namespace EdS.Runtime
         public const double CollisionRadius = 0.3, CollisionMinDistance = 0.05, CollisionReturnSpeed = 4.0;
 
         /// <summary>
-        /// V2.99 (essai sur le PC du 3 décembre 2026 : au combat devant le moulin, la vue montée se posait juste au-dessus d'un toit, qui
-        /// remplissait le bas de l'écran et cachait le loup) : au-dessus d'un bâtiment (boîte haute d'au moins <see cref="RoofFrom"/> m), la
-        /// caméra garde <see cref="RoofClearance"/> m de plus que son rayon au-dessus du toit ; sinon elle reste devant le mur.
-        /// </summary>
-        public const double RoofClearance = 1.5, RoofFrom = 2.5;
-
-        /// <summary>
         /// V2.96 (essai joué du 2 décembre 2026, défaut 19 : la caméra passe dans le héros près des murs des ruines, se colle tout près
         /// face à lui ; à la forge, le bouclier bouche la moitié de l'écran) : distance (m) en deçà de laquelle un mur derrière le héros fait
         /// monter la caméra au-dessus de lui (<see cref="RaisedPitch"/>), pas de l'inclinaison essayée (degrés), inclinaison la plus haute.
@@ -271,8 +264,7 @@ namespace EdS.Runtime
                 // Relecture de la PR #128 : seul un point visé dans la boîte réelle (on est dans la maison) l'ignore ; dos au mur, dans la
                 // seule marge du rayon, la boîte compte (la caméra reste au plus près, sans traverser le mur).
                 if (target.X >= b.MinX && target.X <= b.MaxX && target.Y >= b.MinY && target.Y <= b.MaxY && target.Z >= b.MinZ && target.Z <= b.MaxZ) continue;
-                double x0 = b.MinX - r, y0 = b.MinY - r, z0 = b.MinZ - r, x1 = b.MaxX + r, z1 = b.MaxZ + r;
-                double y1 = b.MaxY + r + (b.MaxY - b.MinY >= RoofFrom ? RoofClearance : 0.0);   // V2.99 : pas juste au-dessus d'un toit
+                double x0 = b.MinX - r, y0 = b.MinY - r, z0 = b.MinZ - r, x1 = b.MaxX + r, y1 = b.MaxY + r, z1 = b.MaxZ + r;
                 double t0 = 0, t1 = best;
                 if (target.X >= x0 && target.X <= x1 && target.Y >= y0 && target.Y <= y1 && target.Z >= z0 && target.Z <= z1)
                 {
