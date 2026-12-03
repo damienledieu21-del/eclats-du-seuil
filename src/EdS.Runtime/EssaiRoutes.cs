@@ -60,6 +60,12 @@ namespace EdS.Runtime
         /// <summary>Parcours court des dessous : égouts, galeries, grottes noyées, retour au Bourg.</summary>
         public const string Underground = "dessous";
 
+        /// <summary>
+        /// V2.98 : parcours court des lieux sombres et du village (clarté de l'Envers et des dessous, saccades des premières recherches de
+        /// chemin) : village, égouts, galeries, deux lieux de l'Envers, retour au Bourg.
+        /// </summary>
+        public const string Dark = "sombres";
+
         /// <summary>Zone de départ de tous les parcours (le héros doit être dehors).</summary>
         public const string Start = "zone.vallons";
 
@@ -73,7 +79,7 @@ namespace EdS.Runtime
         public const double MeasureSeconds = 20;
 
         /// <summary>Noms des parcours connus.</summary>
-        public static IReadOnlyList<string> Names { get; } = new[] { Full, Underground };
+        public static IReadOnlyList<string> Names { get; } = new[] { Full, Underground, Dark };
 
         private static EssaiStep P(string door) => EssaiStep.Pass(door);
 
@@ -83,8 +89,22 @@ namespace EdS.Runtime
         public static IReadOnlyList<EssaiStep> Route(string? name)
         {
             string key = (name ?? "").Trim().ToLowerInvariant();
-            return key == Underground ? UndergroundRoute : FullRoute;
+            return key == Underground ? UndergroundRoute : key == Dark ? DarkRoute : FullRoute;
         }
+
+        private static readonly IReadOnlyList<EssaiStep> DarkRoute = new[]
+        {
+            P("porte_moulin_interieur"), P("sortie"), M("Village — moulin et pont"),
+            P("porte_egouts_marche"), M("Égouts — collecteur"),
+            P("echelle_de_la_citerne"), P("echelle"), P("deversoir"),
+            P("porte_galeries_seuil"), M("Galeries — galeries du Seuil"),
+            P("faille_des_eclats"), P("faille"), P("sortie"),
+            P("faille_envers_des_terres_corrompues"), M("Envers — faille des terres corrompues"),
+            P("faille_vallons_des_terres_corrompues"),
+            P("faille_envers_du_village"), M("Envers — village"),
+            P("faille_vallons_du_village"),
+            P("porte_egouts_marche"), P("bouche_du_marche"), M("Bourg — retour (fin)"),
+        };
 
         private static readonly IReadOnlyList<EssaiStep> UndergroundRoute = new[]
         {

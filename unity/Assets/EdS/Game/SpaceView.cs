@@ -1249,6 +1249,12 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// V2.98 : les mêmes trajets, pour préparer leur grille d'avance (<see cref="NavWarmup"/>) : la première course d'un passant ou d'une
+        /// bête paisible ne construit plus la grille pendant l'image (environ 1 s sur le PC de Damien).
+        /// </summary>
+        public WalkPaths WalkPaths => Paths;
+
+        /// <summary>
         /// Revue Codex de la PR #103 : dans une pièce, le corps visible d'un PNJ qui parle (Mathurin, Frère Anselme…) est un villageois du
         /// décor posé à sa place à l'entrée (<see cref="AdventureMap.Speakers"/>) ; il suit ensuite le repère du PNJ (<see cref="MoveSpeaker"/>).
         /// </summary>

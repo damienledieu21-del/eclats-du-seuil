@@ -78,9 +78,15 @@ namespace EdS.Runtime
         public double Saturation { get; }
         public double Contrast { get; }
 
+        /// <summary>
+        /// V2.98 : exposition de l'image dans l'Envers (en diaphragmes, ajoutée à celle du catalogue et au curseur de luminosité), à la place de
+        /// celle de l'heure de la surface : le crépuscule de l'Envers ne s'assombrit plus la nuit des Vallons.
+        /// </summary>
+        public double Exposure { get; }
+
         public EnversLight((double, double, double) sun, double sunIntensity, double sunHeight, double sunTurn, (double, double, double) ambientSky,
             (double, double, double) ambientHorizon, (double, double, double) ambientGround, (double, double, double) fog, double fogStart, double fogEnd,
-            (double, double, double) skyTint, double skyExposure, (double, double, double) filter, double saturation, double contrast)
+            (double, double, double) skyTint, double skyExposure, (double, double, double) filter, double saturation, double contrast, double exposure = 0)
         {
             Sun = sun;
             SunIntensity = sunIntensity;
@@ -97,6 +103,7 @@ namespace EdS.Runtime
             Filter = filter;
             Saturation = saturation;
             Contrast = contrast;
+            Exposure = exposure;
         }
     }
 
@@ -259,9 +266,17 @@ namespace EdS.Runtime
         public const double BreathDepth = 0.12;
 
         /// <summary>
+        /// V2.98 (essai automatique du 3 décembre 2026 sur le PC de Damien : autour du héros, l'image de l'Envers était à 12 à 16 sur 255, presque
+        /// noire, on ne voyait que l'interface) : exposition propre de l'Envers, en diaphragmes (avec la lumière ambiante plus forte, le
+        /// « soleil noir » un peu moins bas et le contraste ajouté retiré, le sol et les créatures se lisent ; le crépuscule reste violet).
+        /// </summary>
+        public const double Exposure = 1.5;
+
+        /// <summary>
         /// La lumière de l'Envers à la minute <paramref name="minuteOfDay"/> (toute valeur ramenée dans le jour) : un crépuscule violet
         /// perpétuel qui ne suit pas le soleil de la surface mais respire lentement (<see cref="BreathsPerDay"/>), le « soleil noir » bas
-        /// (12 à 16°) à l'opposé de celui de la surface ; la brume violette proche (35 à 220 m), un ciel sombre teinté.
+        /// (14 à 18°) à l'opposé de celui de la surface ; la brume violette proche (35 à 220 m), un ciel sombre teinté. V2.98 : lisible
+        /// (<see cref="Exposure"/>) ; la brume et le ciel, éclaircis par l'exposition, sont assombris d'autant.
         /// </summary>
         public static EnversLight Light(int minuteOfDay)
         {
@@ -271,20 +286,21 @@ namespace EdS.Runtime
             (double, double, double) Scale((double R, double G, double B) c, double k) => (Clamp01(c.R * k), Clamp01(c.G * k), Clamp01(c.B * k));
             return new EnversLight(
                 sun: Scale((0.62, 0.5, 0.86), level),
-                sunIntensity: 0.45 * level,
-                sunHeight: 14 + 2 * breath,
+                sunIntensity: 0.5 * level,
+                sunHeight: 16 + 2 * breath,
                 sunTurn: 180 + 30 * Math.Sin(2 * Math.PI * m / 1440.0),
-                ambientSky: Scale((0.36, 0.3, 0.52), level),
-                ambientHorizon: Scale((0.26, 0.2, 0.38), level),
-                ambientGround: Scale((0.1, 0.08, 0.14), level),
-                fog: Scale((0.24, 0.17, 0.34), level),
+                ambientSky: Scale((0.58, 0.48, 0.84), level),
+                ambientHorizon: Scale((0.42, 0.33, 0.62), level),
+                ambientGround: Scale((0.18, 0.15, 0.26), level),
+                fog: Scale((0.14, 0.1, 0.2), level),
                 fogStart: 35,
                 fogEnd: 220 * (1 + 0.5 * BreathDepth * breath),
                 skyTint: Scale((0.5, 0.36, 0.72), level),
-                skyExposure: 0.35 * level,
+                skyExposure: 0.18 * level,
                 filter: (0.86, 0.8, 1.0),
                 saturation: -35,
-                contrast: 12);
+                contrast: 0,
+                exposure: Exposure);
         }
 
         /// <summary>Saison montrée dans l'Envers : aucune neige, aucune glace, un automne mort figé, teinte gris-violet.</summary>

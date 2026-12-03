@@ -487,6 +487,34 @@ namespace EdS.Game
             _loading.Start(screen, _adventure.Text(screen.TextKey));
         }
 
+        /// <summary>
+        /// V2.98 (saccade d'environ 1 s sur ce PC, relevée au V2.97 : la première recherche de chemin d'une créature d'une nouvelle taille
+        /// construisait la grille de navigation de sa classe pendant l'image) : dès qu'une zone (ou un secteur) a un nouveau moteur, et dès
+        /// que l'espace montré change, les grilles des emprises de ses combattants et celle des passants sont préparées sur les fils de
+        /// calcul, pendant l'écran de chargement, puis confiées au navigateur à l'image suivante. Le combat ne change pas : une grille pas
+        /// encore prête est construite comme avant, la même.
+        /// </summary>
+        private readonly NavWarmup _navWarmup = new NavWarmup();
+
+        private CombatEngine _warmedEngine;
+        private WalkPaths _warmedWalks;
+
+        private void WarmNavigation(AdventureSession a)
+        {
+            CombatEngine engine = a.World.Zone.Engine;
+            WalkPaths walks = _arena != null ? _arena.WalkPaths : null;
+            if (!ReferenceEquals(engine, _warmedEngine) || !ReferenceEquals(walks, _warmedWalks))
+            {
+                _warmedEngine = engine;
+                _warmedWalks = walks;
+                EdS.Domain.Space.Navigator fighters = engine.PathNavigator, walkers = walks != null ? walks.Navigator : null;
+                _navWarmup.Forget(fighters, walkers);   // les préparations d'une zone quittée ne sont pas adoptées
+                if (fighters != null) _navWarmup.Start(fighters, NavWarmup.Radii(a.World.Zone.Setup));
+                if (walkers != null) _navWarmup.Start(walkers, new[] { walks.Radius });
+            }
+            _navWarmup.Poll();
+        }
+
         /// <summary>V2.69 : images à laisser passer sous l'écran de chargement avant de construire la nouvelle zone (une pour qu'il soit dessiné).</summary>
         private int _buildWait = -1;
 
@@ -888,6 +916,7 @@ namespace EdS.Game
             }
             if (a.Opened != _shownSession) ChangeSession(a);
             else FollowRebind(a);
+            WarmNavigation(a);   // V2.98 : grilles de navigation préparées d'avance (plus de saccade à la première recherche de chemin)
             // V2.63 (essai automatique du 29 novembre 2026 : 2,5 Go réservés sur un PC de 4 Go) : quelques images après un changement de
             // zone (l'ancien décor est alors détruit), Unity rend la mémoire des modèles, textures et sons qui ne servent plus. Sans cet appel,
             // tout ce qui a été chargé pour une zone quittée restait en mémoire jusqu'à la fin de la partie.

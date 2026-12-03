@@ -137,11 +137,17 @@ namespace EdS.Runtime
         /// </summary>
         public static readonly (double R, double G, double B) Ambient = (0.15, 0.16, 0.19);
 
-        /// <summary>Brume de la grotte (m) : on y voit à une trentaine de mètres, le fond se perd dans l'ombre (V2.60 : de 5-24 à 8-36 m).</summary>
-        public const double FogStart = 8.0, FogEnd = 36.0;
+        /// <summary>
+        /// Brume de la grotte (m) : on y voit à une trentaine de mètres, le fond se perd dans l'ombre (V2.60 : de 5-24 à 8-36 m ; V2.98 :
+        /// 10-40 m).
+        /// </summary>
+        public const double FogStart = 10.0, FogEnd = 40.0;
 
-        /// <summary>Couleur du fond et de la brume : très sombre, un peu bleu (V2.60 : moins noir, pour que les formes se détachent).</summary>
-        public static readonly (double R, double G, double B) Fog = (0.04, 0.045, 0.06);
+        /// <summary>
+        /// Couleur du fond et de la brume : très sombre, un peu bleu (V2.60 : moins noir, pour que les formes se détachent ; V2.98 : un peu
+        /// moins noir encore, toujours plus sombre que la pénombre).
+        /// </summary>
+        public static readonly (double R, double G, double B) Fog = (0.05, 0.056, 0.075);
 
         /// <summary>
         /// V2.60 : lanterne du personnage dans un dessous, une lumière chaude qui le suit à <see cref="LampHeight"/> m au-dessus de lui :
@@ -160,8 +166,18 @@ namespace EdS.Runtime
         /// <summary>
         /// V2.94 (essai joué du 2 décembre 2026, défaut 24) : lumière de remplissage d'un dessous, portée par la lumière principale (rendue
         /// sur toutes les machines) : force (Unity), couleur froide, inclinaison (degrés sous l'horizon). Faible : la pénombre reste.
+        /// V2.98 (essai automatique du 3 décembre 2026 : égouts, galeries et grottes encore à 28 sur 255 autour du héros) : deux fois plus forte.
         /// </summary>
-        public const double FillIntensity = 0.45, FillPitch = 70.0;
+        public const double FillIntensity = 0.9, FillPitch = 70.0;
+
+        /// <summary>
+        /// V2.98 : exposition ajoutée dans un dessous (en diaphragmes, en plus de celle des pièces) : avec la lumière de remplissage doublée,
+        /// le sol, les murs proches et les ennemis se lisent ; la brume garde le fond dans l'ombre.
+        /// </summary>
+        public const double Exposure = 0.5;
+
+        /// <summary>V2.98 : vignetage ajouté dans un dessous (0,2 avant : les bords de l'image étaient noirs).</summary>
+        public const double Vignette = 0.1;
 
         /// <summary>V2.94 : couleur de la lumière de remplissage d'un dessous (froide, comme la pénombre).</summary>
         public static readonly (double R, double G, double B) FillColor = (0.72, 0.78, 0.9);

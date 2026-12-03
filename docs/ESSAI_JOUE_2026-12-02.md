@@ -175,3 +175,17 @@ mesurées sur la zone sous le héros (sur 255).
 
 L'essai automatique capture aussi, à la fin du parcours, la fiche, la carte, le journal et l'arbre des Éclats.
 
+## V2.98 : ce qui restait (inventaire du 3 décembre 2026)
+
+Demande de Damien (3 décembre 2026, 12 h 46) : « On finit tous les défauts avant de commencer un nouveau chantier ». Inventaire des essais du 30 novembre, du 1er et du 2 décembre, et des captures de l'essai automatique du 3 décembre (4 h 49) : les 35 défauts ci-dessus sont traités (V2.94 à V2.97) ; restaient ceux-ci.
+
+| Défaut | Correction | Vérifié |
+|---|---|---|
+| Envers presque noir (12 à 16 sur 255 autour du héros ; « l'Envers reste très sombre », essai du 29 novembre) | Exposition propre de l'Envers, lumière ambiante plus forte, « soleil noir » un peu moins bas, contraste ajouté retiré ; la nuit des Vallons ne l'assombrit plus. | Essai de 13 h 09 : 54 à 64 sur 255, sol, pierres et héros lisibles, crépuscule violet ([PERFS.md](PERFS.md#9-les-défauts-restants-v298-3-décembre-2026)). |
+| 24 (suite) : dessous encore sombres (28 sur 255) | Remplissage doublé, un demi-diaphragme de plus, brume moins noire, vignetage réduit. | Essai de 13 h 09 : 47 à 49 sur 255 (épaves : 66). |
+| 10 (fin) : étape de la quête suivie qui sortait de son cadre (deux lignes sous le panneau, sur toutes les captures) | L'étape rétrécit pour tenir dans son cadre. | Captures de 13 h 09 : l'étape tient dans le panneau. |
+| Noms des ennemis groupés l'un sur l'autre (deux araignées de cristal) | Une étiquette qui en chevaucherait une autre monte au-dessus d'elle (`LabelStack`) ; montée sur un panneau, elle reprend sa place. | Capture « galeries du Seuil » de 13 h 09 : trois araignées, trois noms l'un au-dessus de l'autre. |
+| Saccade d'environ 1 s à la première recherche de chemin d'une créature d'une nouvelle taille (relevée au V2.97) | Grilles de navigation préparées sur les fils de calcul pendant le chargement, puis adoptées (`NavWarmup`) ; le combat ne change pas. | Tests ; essai de 13 h 09 : plus d'image de plus de 250 ms dans la simulation pendant le jeu. |
+
+Vus sur les mêmes captures, sans changement à faire : la vue près de la grotte de la cascade et de la palissade du déversoir n'est plus bouchée (caméra arrêtée par les rochers et les murs depuis la V2.90) ; les vaches blanches du 2 décembre étaient le défaut 18 (textures intégrées illisibles, V2.94). Restent à voir en jouant : 19 (caméra contre un mur), 34 (villageois tous différents), 25 (toit de la forge sous lequel on se tient), 6 (résolution dans le jeu construit, et non dans l'éditeur).
+

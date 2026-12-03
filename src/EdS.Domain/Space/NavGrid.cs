@@ -36,6 +36,9 @@ namespace EdS.Domain.Space
         /// <summary>Sous-lot V2.26 : obstacles rangés par cases (tests de gélule sans parcourir tout le décor).</summary>
         private readonly ObstacleIndex _index;
 
+        /// <summary>V2.98 : l'index des obstacles (celui du navigateur qui l'a préparée : <see cref="Navigator.Adopt"/> le vérifie).</summary>
+        internal ObstacleIndex Index => _index;
+
         public long OriginX { get; }
         public long OriginZ { get; }
         public long Cell { get; }

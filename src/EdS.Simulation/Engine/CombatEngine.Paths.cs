@@ -34,6 +34,13 @@ namespace EdS.Simulation.Engine
         private Navigator? _navigator;
         private int _pathQueriesLeft;
 
+        /// <summary>
+        /// V2.98 : le navigateur de l'espace (null sans espace), pour en préparer les grilles hors du fil du moteur
+        /// (<see cref="Navigator.Prepare"/>, puis <see cref="Navigator.Adopt"/>) : une grille adoptée est celle que le moteur aurait
+        /// construite à sa première recherche, aucune réponse ne change (journaux, instantanés et rejeux identiques).
+        /// </summary>
+        public Navigator? PathNavigator => _navigator;
+
         /// <summary>Mesures de la recherche de chemin (essai, tests de performance) : sans effet sur le combat.</summary>
         public long PathSearches => _navigator?.Searches ?? 0;
         public long PathExpanded => _navigator?.TotalExpanded ?? 0;

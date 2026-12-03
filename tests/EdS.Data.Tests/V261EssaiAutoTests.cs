@@ -23,6 +23,7 @@ public class V261EssaiAutoTests
     [Theory]
     [InlineData(EssaiRoutes.Full)]
     [InlineData(EssaiRoutes.Underground)]
+    [InlineData(EssaiRoutes.Dark)]   // V2.98 : village, égouts, galeries, Envers
     public void Parcours_jouable_porte_par_porte_et_retour_aux_Vallons(string name)
     {
         IReadOnlyList<EssaiStep> route = EssaiRoutes.Route(name);
