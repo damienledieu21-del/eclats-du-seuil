@@ -70,9 +70,12 @@ public class DecorDesChantiersTests
         // Chaque lieu a tout son décor (chantier ou reconstruit), dans son lieu.
         var states = new[] { ("hameau", 0, RebuildPhase.Building), ("pont_effondre", 3, RebuildPhase.Rebuilt), ("moulin_a_foulon", 1, RebuildPhase.Building),
             ("tour_de_signal", 2, RebuildPhase.Rebuilt), ("dortoir_de_l_abbaye", 2, RebuildPhase.Building) };
+        // V2.96 (décision de Damien du 3 décembre 2026) : puis les ruines devant les portes fermées sans bâtiment (moulin, dortoir, en chantier).
         var expected = states.SelectMany(e => RebuildDecor.Landmark(Book5.Value.Of(e.Item1)!, e.Item3, a.RegionMap.Whole.Obstacles).Spots.Select(s => s.Piece)
-            .Concat(RebuildDecor.PiecesFor(e.Item3, e.Item2))).ToList();
+            .Concat(RebuildDecor.PiecesFor(e.Item3, e.Item2))
+            .Concat(e.Item1 == "moulin_a_foulon" || e.Item1 == "dortoir_de_l_abbaye" ? RuinPieces : Array.Empty<string>())).ToList();
         Assert.Equal(expected, spots.Select(s => s.Piece));
+        spots = spots.Where(s => !s.Piece.StartsWith(RebuildDecor.RuinPrefix, StringComparison.Ordinal)).ToList();   // les ruines ont leur règle (V296)
         // Le grand décor de chaque lieu (20 novembre 2026) : pont reconstruit, palan au moulin, tour restaurée qui remplace l'ancienne, dortoir en chantier.
         Assert.Equal(new[] { "pont_reconstruit", "palan_et_pierres", "tour_de_signal_restauree", "dortoir_en_chantier" },
             spots.Where(s => RebuildDecor.Models.ContainsKey(s.Piece) && s.Piece != RebuildDecor.Scaffold).Select(s => s.Piece));
@@ -98,7 +101,33 @@ public class DecorDesChantiersTests
             for (int j = i + 1; j < small.Count; j++)
                 Assert.True(Math.Sqrt(Math.Pow(small[i].X - small[j].X, 2) + Math.Pow(small[i].Z - small[j].Z, 2))
                     >= RebuildDecor.Radius(small[i].Piece) + RebuildDecor.Radius(small[j].Piece), $"{small[i].Piece} {small[j].Piece}");
-        Assert.Equal(spots, a.RebuildSpots());   // déterministe
+        Assert.Equal(a.RebuildSpots(), a.RebuildSpots());   // déterministe
+    }
+
+    private static readonly string[] RuinPieces = { RebuildDecor.RuinPillarLeft, RebuildDecor.RuinPillarRight, RebuildDecor.RuinWall, RebuildDecor.RuinRubble };
+
+    [Fact]
+    public void V296_ruines_devant_une_porte_fermee_le_passage_reste_libre()
+    {
+        // Décision de Damien du 3 décembre 2026 (défaut 27) : deux piliers de part et d'autre du passage, un pan de mur à gauche, les éclats
+        // à droite, tournés vers le dehors (du centre du lieu vers la porte) ; rien sur le passage.
+        RebuildSite moulin = Book5.Value.Of("moulin_a_foulon")!;
+        double cx = (moulin.Place.Min.X.Raw + moulin.Place.Max.X.Raw) / 20000.0, cz = (moulin.Place.Min.Z.Raw + moulin.Place.Max.Z.Raw) / 20000.0;
+        IReadOnlyList<DecorSpot> east = RebuildDecor.DoorRuins(moulin, cx + 10, cz);
+        Assert.Equal(RuinPieces, east.Select(s => s.Piece));
+        Assert.All(east, s => Assert.Equal(90.0, s.Yaw));   // dehors : +x
+        Assert.Equal(cx + 9.4, east[0].X, 6);   // à gauche en regardant dehors : +z
+        Assert.Equal(cz + 1.5, east[0].Z, 6);
+        Assert.Equal(cx + 9.4, east[1].X, 6);
+        Assert.Equal(cz - 1.5, east[1].Z, 6);
+        Assert.All(east, s => Assert.True(Math.Sqrt(Math.Pow(s.X - cx - 10, 2) + Math.Pow(s.Z - cz, 2)) >= RebuildDecor.RuinDoorway, s.Piece));
+        // Une porte au centre du lieu : dehors vers +z, par défaut.
+        Assert.All(RebuildDecor.DoorRuins(moulin, cx, cz), s => Assert.Equal(0.0, s.Yaw));
+        Assert.Equal((2.6, 1.0), (RebuildDecor.RuinHeight(RebuildDecor.RuinPillarLeft), RebuildDecor.RuinLength(RebuildDecor.RuinPillarLeft)));
+        Assert.Equal((1.4, 3.6), (RebuildDecor.RuinHeight(RebuildDecor.RuinWall), RebuildDecor.RuinLength(RebuildDecor.RuinWall)));
+        Assert.Equal(0.0, RebuildDecor.RuinHeight(RebuildDecor.Chips));
+        string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "SpaceView.Rebuilds.cs"));
+        Assert.Contains("if (spot.Piece.StartsWith(RebuildDecor.RuinPrefix, System.StringComparison.Ordinal)) { RuinAt(spot); continue; }", view, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -106,7 +135,8 @@ public class DecorDesChantiersTests
     {
         AdventureSession ruin = Adventure(SavedRebuilds.Empty);
         Assert.Equal("hameau:0:0;pont_effondre:0:0;moulin_a_foulon:0:0;tour_de_signal:0:0;dortoir_de_l_abbaye:0:0", ruin.RebuildDecorKey);
-        Assert.Empty(ruin.RebuildSpots());   // tout en ruine : rien de plus
+        // Tout en ruine : rien de plus que les ruines devant les trois portes fermées sans bâtiment (V2.96 : relais, moulin, dortoir).
+        Assert.Equal(Enumerable.Repeat(RuinPieces, 3).SelectMany(p => p), ruin.RebuildSpots().Select(s => s.Piece));
         string before = Adventure(Mixed).RebuildDecorKey;
         var next = new SavedRebuilds(Mixed.Entries.Where(e => e.Site != "moulin_a_foulon").Append(new SavedRebuild("moulin_a_foulon", 2, done: true)));
         Assert.NotEqual(before, Adventure(next).RebuildDecorKey);   // un palier de plus : le décor est refait

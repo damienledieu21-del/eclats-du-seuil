@@ -159,6 +159,49 @@ namespace EdS.Runtime
             return placed;
         }
 
+        /// <summary>
+        /// V2.96 (décision de Damien du 3 décembre 2026, défaut 27 de l'essai joué du 2 décembre : « Mets des ruines visibles devant les
+        /// portes ») : pièces des ruines posées devant la porte fermée d'un lieu pas encore reconstruit, quand cette porte n'est celle d'aucun
+        /// bâtiment dessiné (relais du pont, moulin à foulon, dortoir de l'abbaye). Nom « ruine:&lt;modèle de l'atelier&gt; » : la vue pose le
+        /// modèle de l'atelier (piliers et mur des ruines), à la hauteur <see cref="RuinHeight"/>, ou des blocs de pierre faits par le code.
+        /// </summary>
+        public const string RuinPrefix = "ruine:";
+        public const string RuinPillarLeft = RuinPrefix + "pilier1", RuinPillarRight = RuinPrefix + "pilier3", RuinWall = RuinPrefix + "mur_sud",
+            RuinRubble = RuinPrefix + Chips;
+
+        /// <summary>V2.96 : demi-largeur (m) du passage laissé entre les deux piliers, et recul (m) des ruines derrière la porte.</summary>
+        public const double RuinDoorway = 1.5, RuinBehind = 0.6;
+
+        /// <summary>V2.96 : hauteur (m) d'une pièce des ruines, et sa plus grande longueur au sol (m) ; 0 pour les autres pièces.</summary>
+        public static double RuinHeight(string piece) =>
+            piece == RuinWall ? 1.4 : piece == RuinRubble ? 0.8 : piece.StartsWith(RuinPrefix, StringComparison.Ordinal) ? 2.6 : 0;
+        public static double RuinLength(string piece) =>
+            piece == RuinWall ? 3.6 : piece == RuinRubble ? 2.4 : piece.StartsWith(RuinPrefix, StringComparison.Ordinal) ? 1.0 : 0;
+
+        /// <summary>
+        /// V2.96 : ruines d'une porte fermée en (<paramref name="doorX"/>, <paramref name="doorZ"/>) : deux piliers de part et d'autre du
+        /// passage, un pan de mur bas à gauche et le tas d'éclats à droite, tournés vers le dehors (du centre du lieu vers la porte). Le
+        /// passage lui-même reste libre. Déterministe ; affichage seulement (aucune collision).
+        /// </summary>
+        public static IReadOnlyList<DecorSpot> DoorRuins(RebuildSite site, double doorX, double doorZ)
+        {
+            if (site is null) throw new ArgumentNullException(nameof(site));
+            double cx = (site.Place.Min.X.Raw + site.Place.Max.X.Raw) / 20000.0, cz = (site.Place.Min.Z.Raw + site.Place.Max.Z.Raw) / 20000.0;
+            double ox = doorX - cx, oz = doorZ - cz, len = Math.Sqrt(ox * ox + oz * oz);
+            if (len < 0.5) { ox = 0; oz = 1; }
+            else { ox /= len; oz /= len; }
+            double px = oz, pz = -ox;   // à droite en regardant dehors
+            double yaw = Math.Round(Math.Atan2(ox, oz) * 180.0 / Math.PI, 3);
+            double bx = doorX - ox * RuinBehind, bz = doorZ - oz * RuinBehind;
+            DecorSpot At(string piece, double side, double back) =>
+                new DecorSpot(piece, Math.Round(bx + px * side - ox * back, 3), Math.Round(bz + pz * side - oz * back, 3), yaw, 1.0);
+            return new[]
+            {
+                At(RuinPillarLeft, -RuinDoorway, 0), At(RuinPillarRight, RuinDoorway, 0),
+                At(RuinWall, -(RuinDoorway + 0.5 + RuinLength(RuinWall) / 2), 0.3), At(RuinRubble, RuinDoorway + 2.2, -0.8),
+            };
+        }
+
         /// <summary>Les polygones des obstacles, en mètres (pour <see cref="Layout"/>).</summary>
         public static IReadOnlyList<IReadOnlyList<(double X, double Z)>> Polygons(IEnumerable<SpaceObstacle> obstacles)
         {

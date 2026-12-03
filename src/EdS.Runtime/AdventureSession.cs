@@ -2011,6 +2011,11 @@ namespace EdS.Runtime
                 spots.AddRange(landmark);
                 spots.AddRange(RebuildDecor.Layout(site, phase, World.RebuildState.Of(site.Id)?.Stage ?? 0, obstacles, map.Roads, doors, avoid,
                     landmark.Select(RebuildDecor.BoxOf).ToList()));
+                // V2.96 (décision de Damien du 3 décembre 2026) : des ruines devant chaque porte fermée du lieu qui n'est celle d'aucun bâtiment.
+                if (phase == RebuildPhase.Rebuilt) continue;
+                foreach (string id in site.RebuiltDoors)
+                    foreach (MapDoor door in map.Doors)
+                        if (door.Id == id && door.Building is null) spots.AddRange(RebuildDecor.DoorRuins(site, door.X, door.Z));
             }
             return spots;
         }
