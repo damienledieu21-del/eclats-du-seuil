@@ -33,6 +33,9 @@ namespace EdS.Runtime
         /// <summary>Le navigateur (essai, mesures).</summary>
         public Navigator Navigator => _navigator;
 
+        /// <summary>V2.98 : emprise des marcheurs (brute), pour préparer leur grille d'avance (<see cref="NavWarmup"/>).</summary>
+        public long Radius => _radius;
+
         private static long Raw(double meters) => (long)Math.Round(meters * 10_000.0, MidpointRounding.AwayFromZero);
 
         private static double Meters(long raw) => raw / 10_000.0;

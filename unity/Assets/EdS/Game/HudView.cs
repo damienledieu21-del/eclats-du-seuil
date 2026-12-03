@@ -50,6 +50,35 @@ namespace EdS.Game
             public Image Fill, Telegraph;
             public string Id;
             public bool IsTarget;
+
+            /// <summary>V2.98 : place de l'étiquette à cette image (pixels de l'écran de référence, bas de l'étiquette).</summary>
+            public float X, Y;
+        }
+
+        /// <summary>
+        /// V2.98 (essai automatique du 3 décembre 2026 : deux araignées de cristal côte à côte, leurs noms et leurs barres l'un sur l'autre) :
+        /// largeur et hauteur (avant l'échelle) qu'une étiquette garde pour elle ; une étiquette qui chevaucherait une autre déjà posée monte
+        /// au-dessus d'elle.
+        /// </summary>
+        private const float PlateKeepWidth = 170f, PlateKeepHeight = 42f;
+
+        /// <summary>V2.98 : hauteur <paramref name="y"/> d'une étiquette en <paramref name="x"/>, montée au-dessus des étiquettes déjà posées qu'elle chevaucherait.</summary>
+        private float Unstacked(float x, float y)
+        {
+            float w = PlateKeepWidth * _worldScale, h = PlateKeepHeight * _worldScale;
+            for (int pass = 0; pass < 8; pass++)
+            {
+                bool moved = false;
+                for (int i = 0; i < _plateCount; i++)
+                {
+                    Plate p = _platePool[i];
+                    if (Mathf.Abs(p.X - x) >= w || Mathf.Abs(p.Y - y) >= h) continue;
+                    y = p.Y - h;
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return y;
         }
 
         private readonly Canvas _canvas;
@@ -288,6 +317,9 @@ namespace EdS.Game
             _questTitle = Text(_quest, "Titre", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleLeft);
             _questStep = Text(_quest, "Étape", UiFace.Body, UiV21Art.Parchment, TextAnchor.UpperLeft);
             _questStep.Wrap();
+            // V2.98 (essai automatique du 3 décembre 2026 : les deux dernières lignes de l'étape passaient sous le cadre de la quête, sur
+            // toutes les captures) : une étape longue rétrécit pour tenir dans son cadre, retour à la ligne compris (fin du défaut 10).
+            _questStep.ShrinksToFit = true;
             _questProgress = Text(_quest, "Avancée", UiFace.Bold, UiKit.Dawn, TextAnchor.MiddleRight);
             _questBar = Filled(_quest, "Barre", UiV21Art.Gold, Image.FillMethod.Horizontal);
 
@@ -1002,12 +1034,14 @@ namespace EdS.Game
             if (screen.z <= 0f) return;
             float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
             // V2.95 (défaut 32) : une étiquette qui passerait sur la vie, la cible, la boussole, la carte ou les quêtes n'est pas montrée.
-            float px = screen.x * k, py = (Screen.height - screen.y) * k;
+            float px = screen.x * k, py = Unstacked(screen.x * k, (Screen.height - screen.y) * k);
             if (_layout != null && _layout.CoversPanels(px - 90f * _worldScale, py - 60f * _worldScale, 180f * _worldScale, 120f * _worldScale)) return;   // marge au-dessus et au-dessous
             if (_plateCount == _platePool.Count) _platePool.Add(BuildPlate());
             Plate plate = _platePool[_plateCount++];
             UiKit.Show(plate.Node, true);
-            At(plate.Node, screen.x * k, (Screen.height - screen.y) * k, 180f, 60f, 0.5f, 1f);
+            At(plate.Node, px, py, 180f, 60f, 0.5f, 1f);
+            plate.X = px;
+            plate.Y = py;
             plate.Node.localScale = new Vector3(_worldScale, _worldScale, 1f);
             // Nom refait seulement quand l'étiquette change de combattant ou de rôle (cible ou non) : rien n'est alloué à chaque image.
             if (plate.Id != other.Id || plate.IsTarget != isTarget)

@@ -260,6 +260,9 @@ namespace EdS.Game
             }
             if (_colors != null)
             {
+                // V2.98 (essai automatique du 3 décembre 2026 : Envers presque noir, 12 à 16 sur 255 autour du héros) : exposition propre de
+                // l'Envers, à la place de celle de l'heure de la surface (la nuit des Vallons ne l'assombrit plus), avec le curseur de luminosité.
+                _colors.postExposure.value = catalog.Exposure + (float)light.Exposure + BrightnessSetting.ExposureOffset;
                 _colors.saturation.value = catalog.Saturation + (float)light.Saturation;
                 _colors.contrast.value = catalog.Contrast + (float)light.Contrast;
                 _colors.colorFilter.value = Rgb(light.Filter);
@@ -588,10 +591,12 @@ namespace EdS.Game
             }
             if (_colors != null && catalog != null)
             {
-                _colors.postExposure.value = catalog.Exposure + catalog.IndoorExposure + BrightnessSetting.ExposureOffset;
+                // V2.98 (essai automatique du 3 décembre 2026 : dessous à 28 sur 255 autour du héros) : un demi-diaphragme de plus qu'une pièce,
+                // et des bords moins noirs.
+                _colors.postExposure.value = catalog.Exposure + catalog.IndoorExposure + (float)CaveLooks.Exposure + BrightnessSetting.ExposureOffset;
                 _colors.contrast.value = catalog.Contrast;
                 _colors.saturation.value = catalog.Saturation * 0.85f;
-                _vignette.intensity.value = Mathf.Min(0.55f, catalog.Vignette + 0.2f);
+                _vignette.intensity.value = Mathf.Min(0.45f, catalog.Vignette + (float)CaveLooks.Vignette);
                 _bloom.active = DeviceQuality.Scene.Bloom && catalog.Bloom > 0f;
                 _bloom.intensity.value = catalog.Bloom * 1.6f;
             }

@@ -106,6 +106,33 @@ namespace EdS.Domain.Space
             return grid;
         }
 
+        /// <summary>
+        /// V2.98 (saccade d'environ 1 s sur le PC de Damien la première fois qu'une créature d'une nouvelle taille cherche son chemin) : la
+        /// grille de la classe de <paramref name="radius"/>, construite <b>sans toucher au navigateur</b> (ni ses grilles, ni son cache, ni
+        /// ses mesures) : l'aire, les obstacles et leur index ne changent jamais après la construction du navigateur, cet appel peut donc se
+        /// faire sur un autre fil pendant que le moteur avance. La grille rendue est exactement celle que <see cref="Grid"/> construirait ; on
+        /// la confie ensuite au navigateur par <see cref="Adopt"/>, sur le fil du moteur.
+        /// </summary>
+        public NavGrid Prepare(long radius) => new NavGrid(_minX, _minZ, _maxX, _maxZ, _obstacles, RadiusClass(radius), _index);
+
+        /// <summary>
+        /// V2.98 : garde <paramref name="grid"/>, préparée par <see cref="Prepare"/> de <b>ce</b> navigateur, si sa classe n'a pas encore de
+        /// grille (vrai) ; faux si le moteur l'a déjà construite entre-temps (la sienne reste, la même). Sur le fil du moteur seulement. Une
+        /// réponse ne change jamais : la grille adoptée est la fonction pure de la géométrie que le moteur aurait construite lui-même.
+        /// </summary>
+        public bool Adopt(NavGrid grid)
+        {
+            if (grid is null) throw new ArgumentNullException(nameof(grid));
+            if (!ReferenceEquals(grid.Index, _index)) throw new ArgumentException("grille préparée par un autre navigateur.", nameof(grid));
+            if (grid.Radius != RadiusClass(grid.Radius)) throw new ArgumentException("rayon hors des classes d'emprise.", nameof(grid));
+            if (_grids.ContainsKey(grid.Radius)) return false;
+            _grids[grid.Radius] = grid;
+            return true;
+        }
+
+        /// <summary>V2.98 : la classe de <paramref name="radius"/> a-t-elle déjà sa grille (construite ou adoptée) ?</summary>
+        public bool HasGrid(long radius) => _grids.ContainsKey(RadiusClass(radius));
+
         /// <summary>Le disque de rayon <paramref name="radius"/> va-t-il de A à B sans toucher d'obstacle ?</summary>
         public bool Clear(long ax, long az, long bx, long bz, long radius)
         {
