@@ -116,6 +116,13 @@ namespace EdS.Game
         }
 
         private double _clearPitch = double.NaN, _clearAtPitch;
+        private float _held = float.MaxValue;
+
+        /// <summary>
+        /// V2.99 (défauts 12 et 13 de l'essai du 3 décembre 2026) : distance (m) de la caméra au point visé à la dernière image, murs, relief et
+        /// sol compris ; tout près (<see cref="CameraRules.BodyShown"/>), le corps du héros ne se dessine plus.
+        /// </summary>
+        public float ShownDistance => _held;
         private bool _portrait;
         private float _savedYaw, _savedPitch;
 
@@ -333,6 +340,7 @@ namespace EdS.Game
                 held = Mathf.Min(held, _terrainClear);
             }
             else _terrainClear = (float)CameraRules.MaxDistance;
+            _held = held;   // V2.99 : distance montrée (le corps du héros s'efface tout près)
             (double ox, double oy, double oz) = CameraRules.Offset(_yaw, pitch, held);
             Vector3 position = _target + new Vector3((float)ox, (float)oy, (float)oz);
             if (StyleWorld.HasRelief)

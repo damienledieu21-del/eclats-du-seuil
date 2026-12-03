@@ -345,12 +345,20 @@ namespace EdS.Game
                 if (_envers) break;   // V2.94 : pas d'arbres simplifiés dans l'Envers (défaut 28)
                 float y = (float)_relief.Height(t.X, t.Z), s = (float)t.Scale;
                 var foot = new Vector3((float)t.X, y, (float)t.Z);
-                Pyramid(foot, 0.25f * s, 2.2f * s, trunks, trunkTris);
-                if (t.Wolves) Pyramid(foot + Vector3.up * 1.6f * s, 2.0f * s, 7.5f * s, needles, needleTris);
+                // V2.99 (défaut 17 de l'essai du 3 décembre 2026 : « sapins en cônes plats » à quelques mètres du héros, à l'ouest de la plaine) :
+                // des arbres simplifiés plus vrais, toujours peu coûteux : tronc à six pans ; sapin en trois étages de cônes à huit pans, ombrés
+                // en douceur ; feuillu en deux houppiers ronds décalés (au lieu de pyramides à quatre faces plates). Chacun tourné et étiré selon sa place.
+                float turn = (float)((t.X * 12.9898 + t.Z * 78.233) % 6.283);
+                Cone(foot, 0.22f * s, 0.16f * s, 2.4f * s, 6, turn, trunks, trunkTris);
+                if (t.Wolves)
+                {
+                    for (int tier = 0; tier < 3; tier++)
+                        Cone(foot + Vector3.up * ((1.5f + 1.9f * tier) * s), (2.1f - 0.5f * tier) * s, 0f, (3.4f - 0.4f * tier) * s, 8, turn + 0.4f * tier, needles, needleTris);
+                }
                 else
                 {
-                    Pyramid(foot + Vector3.up * 1.8f * s, 2.6f * s, 3.4f * s, crowns, crownTris);
-                    Pyramid(foot + Vector3.up * (5.2f * s), 2.6f * s, -2.2f * s, crowns, crownTris);
+                    Crown(foot + Vector3.up * (3.6f * s), 2.5f * s, 2.0f * s, turn, crowns, crownTris);
+                    Crown(foot + new Vector3(0.9f * Mathf.Cos(turn), 4.6f, 0.9f * Mathf.Sin(turn)) * s, 1.7f * s, 1.5f * s, turn + 1f, crowns, crownTris);
                 }
             }
             AddMesh(root, "Troncs", trunks, trunkTris, _trunk, true);
@@ -455,21 +463,71 @@ namespace EdS.Game
             }
         }
 
-        /// <summary>Pyramide à base carrée (pointe en haut si <paramref name="height"/> > 0, en bas sinon) : quatre faces, sans fond.</summary>
-        private static void Pyramid(Vector3 foot, float half, float height, List<Vector3> vertices, List<int> triangles)
+        /// <summary>
+        /// V2.99 (défaut 17) : cône (ou tronc de cône si <paramref name="top"/> &gt; 0) à <paramref name="sides"/> pans, posé en
+        /// <paramref name="foot"/> ; les pans partagent leurs sommets (ombre douce, plus de faces plates).
+        /// </summary>
+        private static void Cone(Vector3 foot, float radius, float top, float height, int sides, float turn, List<Vector3> vertices, List<int> triangles)
         {
-            Vector3 tip = foot + Vector3.up * height;
-            var corners = new[] { foot + new Vector3(-half, 0f, -half), foot + new Vector3(half, 0f, -half), foot + new Vector3(half, 0f, half), foot + new Vector3(-half, 0f, half) };
-            for (int i = 0; i < 4; i++)
+            int start = vertices.Count;
+            for (int i = 0; i < sides; i++)
             {
-                int start = vertices.Count;
-                vertices.Add(corners[i]);
-                vertices.Add(corners[(i + 1) % 4]);
-                vertices.Add(tip);
-                bool up = height > 0f;
-                triangles.Add(start);
-                triangles.Add(up ? start + 2 : start + 1);
-                triangles.Add(up ? start + 1 : start + 2);
+                float a = turn + i * Mathf.PI * 2f / sides;
+                vertices.Add(foot + new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
+            }
+            if (top > 0f)
+            {
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = turn + i * Mathf.PI * 2f / sides;
+                    vertices.Add(foot + new Vector3(Mathf.Cos(a) * top, height, Mathf.Sin(a) * top));
+                }
+                for (int i = 0; i < sides; i++)
+                {
+                    int j = (i + 1) % sides;
+                    triangles.Add(start + i); triangles.Add(start + sides + i); triangles.Add(start + j);
+                    triangles.Add(start + j); triangles.Add(start + sides + i); triangles.Add(start + sides + j);
+                }
+                return;
+            }
+            int tip = vertices.Count;
+            vertices.Add(foot + Vector3.up * height);
+            for (int i = 0; i < sides; i++)
+            {
+                triangles.Add(start + i);
+                triangles.Add(tip);
+                triangles.Add(start + (i + 1) % sides);
+            }
+            // Le dessous (vu d'en bas sur une pente) : un disque.
+            int under = vertices.Count;
+            vertices.Add(foot);
+            for (int i = 0; i < sides; i++)
+            {
+                triangles.Add(under);
+                triangles.Add(start + i);
+                triangles.Add(start + (i + 1) % sides);
+            }
+        }
+
+        /// <summary>V2.99 (défaut 17) : houppier rond à huit pans (deux cônes base contre base), de rayon <paramref name="radius"/>, centré en <paramref name="center"/>.</summary>
+        private static void Crown(Vector3 center, float radius, float half, float turn, List<Vector3> vertices, List<int> triangles)
+        {
+            const int sides = 8;
+            int start = vertices.Count;
+            for (int i = 0; i < sides; i++)
+            {
+                float a = turn + i * Mathf.PI * 2f / sides;
+                vertices.Add(center + new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
+            }
+            int up = vertices.Count;
+            vertices.Add(center + Vector3.up * half);
+            int down = vertices.Count;
+            vertices.Add(center - Vector3.up * half * 0.8f);
+            for (int i = 0; i < sides; i++)
+            {
+                int j = (i + 1) % sides;
+                triangles.Add(start + i); triangles.Add(up); triangles.Add(start + j);
+                triangles.Add(start + j); triangles.Add(down); triangles.Add(start + i);
             }
         }
 

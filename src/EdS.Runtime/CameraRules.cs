@@ -112,7 +112,18 @@ namespace EdS.Runtime
         /// face à lui ; à la forge, le bouclier bouche la moitié de l'écran) : distance (m) en deçà de laquelle un mur derrière le héros fait
         /// monter la caméra au-dessus de lui (<see cref="RaisedPitch"/>), pas de l'inclinaison essayée (degrés), inclinaison la plus haute.
         /// </summary>
-        public const double CrowdedDistance = 2.4, RaiseStep = 8.0, RaiseMax = 74.0;
+        public const double CrowdedDistance = 2.4, RaiseStep = 8.0, RaiseMax = 50.0;
+
+        /// <summary>
+        /// V2.99 (défauts 12 et 13 de l'essai du 3 décembre 2026 : le héros reculé contre le mur d'une maison, la vue montait jusqu'à 74° et
+        /// regardait droit en bas à un mètre de sa tête ; sous l'auvent de la forge, elle montait très haut) : la vue monte au plus de
+        /// <see cref="RaiseMax"/>° (50°), et seulement si la montée laisse au moins <see cref="RaisedRoom"/> m (1,2 m) à la caméra ; sinon elle
+        /// garde l'inclinaison du joueur, et le corps du héros, presque sur la caméra, ne se dessine plus (<see cref="HideBodyWithin"/>).
+        /// </summary>
+        public const double RaisedRoom = 1.2;
+
+        /// <summary>V2.99 : distance (m) de la caméra au point visé en deçà de laquelle le corps du héros ne se dessine plus (son ombre reste).</summary>
+        public const double HideBodyWithin = 0.9;
 
         /// <summary>
         /// V2.96 (défaut 19) : inclinaison à montrer quand la distance libre <paramref name="clearAt"/>(inclinaison) est trop courte pour
@@ -135,7 +146,35 @@ namespace EdS.Runtime
                 }
                 if (bestClear >= need) break;
             }
-            return best;
+            // V2.99 : une montée qui laisse moins de RaisedRoom ne montre que le haut de la tête : la vue reste.
+            return bestClear >= Math.Min(need, RaisedRoom) ? best : pitch;
+        }
+
+        /// <summary>V2.99 (défauts 12 et 13) : le corps du héros se dessine-t-il, la caméra étant à <paramref name="distance"/> m du point visé ?</summary>
+        public static bool BodyShown(double distance) => !(distance < HideBodyWithin);
+
+        /// <summary>
+        /// V2.99 (défaut 14 de l'essai du 3 décembre 2026 : un villageois entre la caméra et le héros le cachait ; seuls les décors s'effaçaient) :
+        /// marge (m) ajoutée au rayon d'un passant autour de la ligne caméra–héros, et distance (m) au héros en deçà de laquelle un passant reste
+        /// toujours dessiné (celui à qui l'on parle, qui marche à côté).
+        /// </summary>
+        public const double PasserMargin = 0.35, PasserKeptNear = 1.2;
+
+        /// <summary>
+        /// V2.99 (défaut 14) : un passant (corps vertical de rayon <paramref name="radius"/> m en (<paramref name="x"/>, <paramref name="z"/>)) cache-t-il
+        /// le héros (<paramref name="heroX"/>, <paramref name="heroZ"/>) à la caméra (<paramref name="cameraX"/>, <paramref name="cameraZ"/>) ? Vu de
+        /// dessus : assez près de la ligne qui va de l'une à l'autre, entre les deux, et pas tout contre le héros.
+        /// </summary>
+        public static bool HidesHero(double cameraX, double cameraZ, double heroX, double heroZ, double x, double z, double radius)
+        {
+            double sx = heroX - cameraX, sz = heroZ - cameraZ, length2 = sx * sx + sz * sz;
+            double hx = x - heroX, hz = z - heroZ;
+            if (hx * hx + hz * hz < PasserKeptNear * PasserKeptNear) return false;
+            if (length2 < 1e-6) return false;
+            double t = ((x - cameraX) * sx + (z - cameraZ) * sz) / length2;
+            if (t <= 0.0 || t >= 1.0) return false;
+            double px = cameraX + t * sx - x, pz = cameraZ + t * sz - z, reach = radius + PasserMargin;
+            return px * px + pz * pz < reach * reach;
         }
 
         /// <summary>

@@ -40,6 +40,8 @@ public class V278TextesTests
     public void La_case_de_resonance_a_une_legende_et_la_touche_U_ne_reste_jamais_muette()
     {
         Assert.Contains("_signalLabel.Value = UiTexts.Get(HudTextsV21.Resonance);", Game("HudView.cs"), StringComparison.Ordinal);   // pas en dur (InterfaceV21Tests)
-        Assert.Contains("else Say(rider.HasMount ? \"Arrête-toi pour appeler ton cheval.\" : \"Tu n'as pas de monture.\");", Game("EdsGame.cs"), StringComparison.Ordinal);
+        // V2.99 (défaut 24 de l'essai du 3 décembre 2026) : un seul message ; avec un cheval, le refus du combat parle (« Arrête-toi pour monter. »).
+        Assert.Contains("else if (!rider.HasMount) Say(\"Tu n'as pas de monture.\");", Game("EdsGame.cs"), StringComparison.Ordinal);
+        Assert.Contains(": FrenchText.Sentence(detail));", Game("EdsGame.cs"), StringComparison.Ordinal);
     }
 }

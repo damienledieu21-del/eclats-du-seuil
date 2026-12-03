@@ -40,6 +40,9 @@ namespace EdS.Game
             /// <summary>Personnage habillé (PNJ) : il se tourne vers le joueur.</summary>
             public bool Faces;
 
+            /// <summary>V2.99 (défaut 14) : effacé tant qu'il cache le héros à la caméra.</summary>
+            public readonly NearCameraHide Cut = new NearCameraHide();
+
             /// <summary>Angle de repos (degrés), repris quand le joueur s'éloigne.</summary>
             public float RestYaw;
 
@@ -100,6 +103,7 @@ namespace EdS.Game
         private int _firminMinute = -1;
         private readonly List<GameObject> _firminPieces = new List<GameObject>();
         private const float SignLabelRange = 14f;
+        private const float WaySignLabelRange = 45f;   // V2.99 (défaut 22)
 
         /// <summary>Sous-lot V2.1 : temps (s) depuis la dernière relecture des places des PNJ.</summary>
         private float _npcAge;
@@ -210,6 +214,9 @@ namespace EdS.Game
                 }
                 Marker w = Add(workshop, PrimitiveType.Cube, new Vector3(1.2f, 0.8f, 0.7f), 0.4f, new Color(0.3f, 0.3f, 0.34f), 1.6f, NpcLabelRange);
                 w.Rank = 2;
+                // V2.99 (défaut 16 de l'essai du 3 décembre 2026 : deux « MOULIN » côte à côte au-dessus de la porte) : un atelier qui porte le nom
+                // d'une porte toute proche (le moulin d'Odile) n'a pas d'étiquette à lui ; celle de la porte suffit.
+                if (AdventureSession.SameAsNearDoor(workshop, adventure.Doors())) w.Range = 0f;
                 Forge(w);
             }
             // Intérieurs : chaque porte, un seuil doré au sol et le nom de ce qu'il y a derrière (« Auberge de l'Aube », « Bourg d'Aube »).
@@ -242,7 +249,9 @@ namespace EdS.Game
                 // Sous-lot V2.30.1 : panneaux des croisements du village au Bourg (le poteau est dessiné par SpaceView ; l'étiquette ici).
                 foreach (WorldMarker sign in adventure.WaySigns())
                 {
-                    Marker m = Add(sign, PrimitiveType.Cube, new Vector3(0.05f, 0.05f, 0.05f), 2.4f, new Color(0.95f, 0.85f, 0.55f), 3.1f, SignLabelRange);
+                    // V2.99 (décision de Damien du 3 décembre 2026, défaut 22 : « le Bourg introuvable en début de partie ») : le panneau « Bourg
+                    // d'Aube : ouest, 1,0 km » se lit de plus loin (45 m au lieu de 14 : depuis la place du village, celui du hameau).
+                    Marker m = Add(sign, PrimitiveType.Cube, new Vector3(0.05f, 0.05f, 0.05f), 2.4f, new Color(0.95f, 0.85f, 0.55f), 3.1f, WaySignLabelRange);
                     m.Rank = 2;
                     m.Body.GetComponent<Renderer>().enabled = false;
                 }
@@ -883,10 +892,16 @@ namespace EdS.Game
         /// Essai réaliste (demande de Damien du 27 octobre 2026 : « Odile est tournée du mauvais côté ») : chaque PNJ habillé se tourne vers
         /// le joueur quand il est à moins de <see cref="StyleRules.FaceRange"/> mètres, puis reprend sa pose ; la lueur de la forge vacille.
         /// </summary>
-        public void Face(Vector3 player, float deltaTime)
+        public void Face(Vector3 player, float deltaTime, Vector3? camera = null)
         {
             foreach (Marker m in _markers)
             {
+                // V2.99 (défaut 14 de l'essai du 3 décembre 2026) : un PNJ habillé entre la caméra et le héros ne se dessine plus (son ombre reste).
+                if (m.Look != null && camera is Vector3 eye && m.Body != null)
+                {
+                    Vector3 stand = m.Body.transform.position;
+                    m.Cut.Update(m.Body.transform, !CameraRules.HidesHero(eye.x, eye.z, player.x, player.z, stand.x, stand.z, 0.35), Time.time);
+                }
                 if (!m.Faces || m.Walking) continue;
                 Vector3 at = m.Body.transform.position;
                 float dx = player.x - at.x, dz = player.z - at.z;

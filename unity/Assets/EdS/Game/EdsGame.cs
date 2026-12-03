@@ -368,6 +368,7 @@ namespace EdS.Game
             _shownLevel = 0;
             _shownQuests = _adventure.QuestsAnnounced;
             _shownLoot = _adventure.LootAnnounced;
+            _shownGathers = _adventure.GathersAnnounced;
             if (_music == null && _camera != null)
             {
                 // Revue Codex de la PR #63 : la musique part dès l'ouverture de l'aventure ; l'écouteur de la caméra doit exister avant elle
@@ -980,6 +981,10 @@ namespace EdS.Game
             _shownQuests = a.QuestsAnnounced;
             if (a.LootAnnounced > _shownLoot) StyleLook.Play(Audio, StyleSound.Coin, 0.6f);   // et le bruit des pièces pour un butin
             _shownLoot = a.LootAnnounced;
+            // V2.99 (défaut 25) : une récolte s'écrit au-dessus du personnage (« +1 Herbe de l'aube »), en plus de l'annonce.
+            if (a.GathersAnnounced > _shownGathers && _arena.Player != null)
+                _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 2.2f, Text = a.LastGather, Color = new Color(0.62f, 0.92f, 0.5f), Born = Time.time });
+            _shownGathers = a.GathersAnnounced;
             FrameProbe.Lap("commandes et retours");
             _markers.Sync(a);
             _markers.Walk(a, Time.deltaTime, _arena);   // sous-lot V2.1 : les villageois rentrent chez eux la nuit ; V2.3 : et suivent leur journée, corps des pièces compris
@@ -1022,7 +1027,7 @@ namespace EdS.Game
                 !_paused && !TalentsOpen && _screens.Open == AdventureScreens.Panel.None && a.Dialogue == null);
             _touch.Highlight = _stage?.TouchHighlight(a);
             // Essai réaliste (27 octobre 2026) : les PNJ se tournent vers le joueur qui approche.
-            if (_arena.Player != null) _markers.Face(_arena.Player.position, Time.deltaTime);
+            if (_arena.Player != null) _markers.Face(_arena.Player.position, Time.deltaTime, _camera.Camera.transform.position);   // V2.99 : et la caméra
             _camera.Indoors = a.Indoors;   // essai réaliste 9 : dans une pièce, la caméra reste dans la maison
             if (_seasonView == null) _seasonView = new SeasonView();
             _seasonView.Sync(a, Time.deltaTime);   // saisons : l'hôte fournit la date, puis teinte, neige et glace pour le rendu
@@ -1044,6 +1049,7 @@ namespace EdS.Game
             _crowdAsked |= crowd;
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
             if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
+            _nearHide.Update(_arena.Player, CameraRules.BodyShown(_camera.ShownDistance), Time.time);   // V2.99 (défauts 12, 13)
             // Sous-lot V2.2.1 : le compagnon d'affichage (Pain-d'Épice suit tant qu'il est dans le sac ; ni combat, ni sauvegarde).
             if (_companions == null) _companions = new CompanionsView();
             Companions.Shown(a.World.Inventory, CompanionTrial.Forced, _companionList);   // relecture de la PR #102 : sans allocation
@@ -1175,7 +1181,12 @@ namespace EdS.Game
             // Revue Codex de la PR #209 : dans un intérieur, la porte plus proche que le PNJ passe avant lui (comme Interact).
             if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
             if (a.NpcInReach is EdS.Data.Story.Npc npc)
-                return Hint(a.Text(a.IsGuildmistress(npc.Id) ? "text.ui.guild_hint" : a.IsMerchant(npc.Id) ? "text.ui.trade_hint" : "text.ui.talk_hint"), a.Text(npc.Name));
+            {
+                // V2.99 (défaut 11) : « F : parler au capitaine Bérenger » (la préposition contractée avec l'article du nom).
+                if (a.IsGuildmistress(npc.Id)) return Hint(a.Text("text.ui.guild_hint"), a.Text(npc.Name));
+                if (a.IsMerchant(npc.Id)) return Hint(a.Text("text.ui.trade_hint"), a.Text(npc.Name));
+                return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(npc.Name)));
+            }
             if (a.NodeForPrompt is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);   // V2.95 : marge de 0,5 m
             if (a.DoorInReach != null) return a.DoorHint;   // intérieurs ; V2.43.4 : « fermée » si le lieu n'est pas reconstruit
             if (a.CanRest) return Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);
@@ -1576,6 +1587,7 @@ namespace EdS.Game
             _arena.Sync(_combat, player, null);
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
             if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
+            _nearHide.Update(_arena.Player, CameraRules.BodyShown(_camera.ShownDistance), Time.time);   // V2.99 (défauts 12, 13)
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
             SyncGestures();
         }
@@ -1612,9 +1624,11 @@ namespace EdS.Game
                 else if (!rider.HasMount && owns)
                     Say(a.World.Definition == null || !a.World.Definition.Sheltered ? "Ton cheval te rejoindra à la prochaine halte."
                         : a.World.Definition.Indoor ? "Pas de cheval à l'intérieur." : "Pas de cheval ici.");
-                else if (rider.CallMount()) Say("Vous sifflez votre cheval…");
                 // V2.78 (essai joué du 30 novembre 2026, point 22 : « Monture (U) : rien ne se passe ») : un refus le dit, au lieu du silence.
-                else Say(rider.HasMount ? "Arrête-toi pour appeler ton cheval." : "Tu n'as pas de monture.");
+                // V2.99 (défaut 24 de l'essai du 3 décembre 2026 : « Tu n'as pas de monture. » puis « pas de monture ici ») : un seul message ;
+                // avec un cheval, le refus du combat le dit (« arrête-toi pour monter »).
+                else if (!rider.HasMount) Say("Tu n'as pas de monture.");
+                else if (rider.CallMount()) Say("Tu siffles ton cheval…");
             }
             bool mounted = rider.Mounted;
             if (mounted != _wasMounted) Say(mounted ? "En selle." : "Pied à terre.");
@@ -1622,6 +1636,8 @@ namespace EdS.Game
         }
 
         private bool _wasMounted;   // sous-lot V2.28d (2b) : état de selle à l'image précédente (annonces)
+        private int _shownGathers;   // V2.99 (défaut 25) : récoltes déjà écrites au-dessus du personnage
+        private readonly NearCameraHide _nearHide = new NearCameraHide();   // V2.99 (défauts 12, 13) : le héros s'efface sous la caméra
         private bool _ownedMount, _ownedMountKnown;   // relecture de la PR #184 : cheval possédé à l'image précédente (annonce du don)
 
         /// <summary>Compagnons : menu des ordres et compagnon choisi (O, Maj + O, 1 à 5, Y ; panneau et cases au doigt).</summary>
@@ -1978,6 +1994,7 @@ namespace EdS.Game
             _arena.Sync(_combat, player, combat?.AllyId);
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
             if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
+            _nearHide.Update(_arena.Player, CameraRules.BodyShown(_camera.ShownDistance), Time.time);   // V2.99 (défauts 12, 13)
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
             SyncGestures();
         }
@@ -2131,7 +2148,8 @@ namespace EdS.Game
                 if (feedback.Kind == FeedbackKind.Rejected) UiSounds.Play(UiCue.Error);
                 // V2.95 (défaut 14) : un refus du moteur sans détail prend la raison probable (« trop loin… »).
                 string detail = feedback.Detail;   // V2.95 : « trop loin… » est déjà dans le refus (RealtimeCombat, à sa collecte)
-                Say(feedback.Kind == FeedbackKind.Rejected ? "Refusé" + (detail != null ? " : " + detail : "") : detail);
+                // V2.99 (défaut 24) : un refus seul commence par une majuscule (« Pas de monture ici. », « Arrête-toi pour monter. »).
+                Say(feedback.Kind == FeedbackKind.Rejected ? "Refusé" + (detail != null ? " : " + detail : "") : FrenchText.Sentence(detail));
                 return;
             }
             string text = Labels.Floating(feedback);
@@ -2291,6 +2309,7 @@ namespace EdS.Game
         private void UpdateHud(float deltaTime)
         {
             _hud.Begin(deltaTime);
+            _hud.Backdrop(_creator != null && _creator.Open);   // V2.99 (défaut 5) : rien du jeu sous le créateur de personnage
             _hud.Layout(_hudLayout);
             PlayerState player = _combat.Player();
             Camera camera = _camera.Camera;

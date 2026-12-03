@@ -113,7 +113,7 @@ public sealed class V295InterfaceTests
     {
         // Défaut 19 : un mur trop près derrière le héros fait monter la vue ; sans mur, rien ne change.
         Assert.Equal(22.0, CameraRules.RaisedPitch(22.0, 8.0, _ => CameraRules.MaxDistance));
-        Assert.Equal(54.0, CameraRules.RaisedPitch(22.0, 8.0, p => p >= 50.0 ? 6.0 : 0.6));   // 22, 30, 38, 46 bloqués ; 54 libre
+        Assert.Equal(46.0, CameraRules.RaisedPitch(22.0, 8.0, p => p >= 46.0 ? 6.0 : 0.6));   // 22, 30, 38 bloqués ; 46 libre (V2.99 : au plus 50°)
         Assert.Equal(22.0, CameraRules.RaisedPitch(22.0, 8.0, _ => 0.6));   // nulle part mieux : la vue reste
         Assert.True(CameraRules.RaisedPitch(10.0, 8.0, p => p / 100.0) <= CameraRules.RaiseMax);
         // Défaut 8 : une vie pressée revient au plus 5 s (100 ticks de 50 ms) après le tick courant, jamais plus tard qu'avant.

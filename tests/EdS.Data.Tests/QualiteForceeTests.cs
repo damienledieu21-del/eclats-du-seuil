@@ -92,21 +92,35 @@ public sealed class QualiteForceeTests
     [Fact]
     public void Le_texte_dit_quand_le_reglage_compte_et_avertit()
     {
+        // V2.99 (défauts 1 et 2 de l'essai du 3 décembre 2026) : tout le réglage, textures comprises, compte au prochain lancement ; libellé
+        // court sur une ligne, l'explication et l'avertissement dans l'aide (Hint) ; au menu de pause, l'avertissement court.
         QualityLevel auto = Damien(QualityChoice.Auto);
-        Assert.Equal("Qualité : automatique (textures au quart)", MachineTier.Label(QualityChoice.Auto, auto, auto, false));
-        // Basse sur le PC de Damien : même classe que l'automatique, seules les textures comptent : tout de suite.
+        Assert.Equal("Qualité : automatique", MachineTier.Label(QualityChoice.Auto, auto, auto, false));
+        Assert.Equal("Automatique : textures au quart sur cette machine. Clic ou Entrée : réglage suivant.", MachineTier.Hint(QualityChoice.Auto, auto, auto, false));
+        // Basse sur le PC de Damien : même niveau que l'automatique (textures au quart) : rien à attendre.
         Assert.Equal("Qualité : basse", MachineTier.Label(QualityChoice.Low, Damien(QualityChoice.Low), auto, false));
-        Assert.Equal("Qualité : moyenne · relancer le jeu · peut ralentir sur cette machine",
+        Assert.Equal("Qualité : moyenne · au relancement",
             MachineTier.Label(QualityChoice.Medium, Damien(QualityChoice.Medium), auto, MachineTier.Risky(QualityChoice.Medium, 1224, 4096, false)));
-        Assert.Equal("Qualité : moyenne · relancer le jeu", MachineTier.Label(QualityChoice.Medium, Damien(QualityChoice.Medium), auto, false));
-        Assert.Equal("Qualité : haute · relancer le jeu · peut ralentir sur cette machine",
-            MachineTier.Label(QualityChoice.High, Damien(QualityChoice.High), auto, true));
-        // Après relance en haute : plus de « relancer le jeu », l'avertissement reste ; jamais de saut de ligne (rangée de l'écran titre).
+        Assert.Equal("Qualité : moyenne · au relancement · peut ralentir",
+            MachineTier.PauseLabel(QualityChoice.Medium, Damien(QualityChoice.Medium), auto, true));
+        Assert.Equal("Peut ralentir sur cette machine. Le nouveau réglage compte au prochain lancement du jeu.",
+            MachineTier.Hint(QualityChoice.Medium, Damien(QualityChoice.Medium), auto, true));
+        // Les textures seules (moitié au lieu du quart) attendent aussi le lancement : plus aucun rechargement en jeu.
+        QualityLevel half = new QualityLevel(auto.Tier, auto.Light, 1);
+        Assert.True(half.SameSession(auto));
+        Assert.False(half.Same(auto));
+        Assert.Equal("Qualité : basse · au relancement", MachineTier.Label(QualityChoice.Low, half, auto, false));
+        // Après relance en haute : plus de « au relancement », l'avertissement reste au menu de pause ; jamais de saut de ligne.
         QualityLevel high = Damien(QualityChoice.High);
-        Assert.Equal("Qualité : haute · peut ralentir sur cette machine", MachineTier.Label(QualityChoice.High, high, high, true));
+        Assert.Equal("Qualité : haute", MachineTier.Label(QualityChoice.High, high, high, true));
+        Assert.Equal("Qualité : haute · peut ralentir", MachineTier.PauseLabel(QualityChoice.High, high, high, true));
         Assert.DoesNotContain("\n", MachineTier.Label(QualityChoice.High, high, Damien(QualityChoice.Auto), true));
         QualityLevel full = MachineTier.Level(QualityChoice.Auto, 8192, 16384, false);
-        Assert.Equal("Qualité : automatique (textures pleines)", MachineTier.Label(QualityChoice.Auto, full, full, false));
+        Assert.Equal("Qualité : automatique", MachineTier.Label(QualityChoice.Auto, full, full, false));
+        Assert.StartsWith("Automatique : textures pleines", MachineTier.Hint(QualityChoice.Auto, full, full, false));
+        // Toujours court : au plus 34 signes (la rangée de l'écran titre en tient environ 38 en gras).
+        foreach (QualityChoice c in new[] { QualityChoice.Auto, QualityChoice.Low, QualityChoice.Medium, QualityChoice.High })
+            Assert.True(MachineTier.Label(c, Damien(c), auto, true).Length <= 34, MachineTier.Label(c, Damien(c), auto, true));
     }
 
     [Fact]
@@ -134,7 +148,7 @@ public sealed class QualiteForceeTests
         Assert.Contains("QualitySettings.globalTextureMipmapLimit = Limit", quality);
         Assert.DoesNotContain("TextureChoice", quality);
         Assert.Contains("DeviceQuality.Cycle", Script("Game", "HudView.cs"));
-        Assert.Contains("_textures.Text.Value = DeviceQuality.Label;", Script("Game", "HudView.cs"));
+        Assert.Contains("_textures.Text.Value = DeviceQuality.PauseLabel;", Script("Game", "HudView.cs"));   // V2.99 : avec l'avertissement court
         Assert.Contains("_qualityRow = DeviceQuality.Label;", Script("Game", "TitleView.cs"));
         Assert.Contains("DeviceQuality.Cycle();", Script("Game", "TitleView.cs"));
         string verification = Script("Editor", "EdsVerification.cs");

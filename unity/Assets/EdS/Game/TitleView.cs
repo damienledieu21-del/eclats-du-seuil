@@ -27,6 +27,7 @@ namespace EdS.Game
         private bool _downSeen;   // V2.96 (défaut 1) : l'appui du clic en cours a été vu
         private bool _menuRead;   // V2.96 (relecture de la PR #312) : le menu répondait déjà à l'image précédente
         private string _qualityRow = "", _brightnessRow = "", _volumeRow = "", _fullscreenRow = "", _resolutionRow = "";
+        private string _qualityHint = "";   // V2.99 : aide de la rangée de la qualité (dépend de la machine et du réglage)
         private readonly string[] _paths = new string[18];
         private readonly List<Transform> _parts = new List<Transform>();
         private readonly List<int> _layers = new List<int>();
@@ -240,6 +241,7 @@ namespace EdS.Game
         private void RefreshRows()
         {
             _qualityRow = DeviceQuality.Label;   // « Qualité : … » (21 novembre 2026)
+            _qualityHint = DeviceQuality.Hint;   // V2.99 (défauts 1 à 3) : ce que fait le réglage, et quand il compte
             _brightnessRow = "‹   " + BrightnessSetting.Label + "   ›";   // V2.67 : Label dit déjà « Luminosité : … » (le mot était en double)
             _volumeRow = "‹   " + SoundMixer.Label + "   ›";   // V2.73
             _fullscreenRow = DisplayRules.FullscreenLabel(Screen.fullScreen);
@@ -326,9 +328,20 @@ namespace EdS.Game
                 bool selected = i == _menu.Selected;
                 if (selected) Hud.Fill(rect, new Color(HudArt.Gold.r, HudArt.Gold.g, HudArt.Gold.b, 0.2f * alpha));
                 Color c = selected ? HudArt.Gold : HudArt.Parchment;
-                Hud.Centered(rect, RowText(i), new Color(c.r, c.g, c.b, alpha));
+                Hud.CenteredFit(rect, RowText(i), new Color(c.r, c.g, c.b, alpha));   // V2.99 (défaut 2) : rétrécit au lieu de déborder
+            }
+            // V2.99 (défauts 2 et 3 de l'essai du 3 décembre 2026) : l'aide de la rangée choisie des réglages, sous le menu.
+            string hint = _menu.Page == TitlePage.Settings ? HintOf(_menu.ItemAt(_menu.Selected)) : "";
+            if (hint.Length > 0)
+            {
+                Rect below = new Rect(top.X - 24f, top.Y - rowH * 0.95f + rowH * (_menu.Count + 1.1f) + 8f, top.Width + 48f, 70f);
+                Hud.Panel(below, new Color(0.04f, 0.035f, 0.06f, 0.7f * alpha));
+                Hud.SmallCentered(new Rect(below.x + 10f, below.y + 4f, below.width - 20f, below.height - 8f), hint,
+                    new Color(HudArt.Parchment.r, HudArt.Parchment.g, HudArt.Parchment.b, alpha));
             }
         }
+
+        private string HintOf(TitleAction action) => action == TitleAction.Textures ? _qualityHint : TitleMenu.Hint(action);
 
         private string PathOf(TitleDecor decor)
         {

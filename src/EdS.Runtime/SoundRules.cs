@@ -319,6 +319,12 @@ namespace EdS.Runtime
             bus == SoundBus.Music ? "Musique" : bus == SoundBus.Ambience ? "Ambiance" : bus == SoundBus.Effects ? "Effets" : "Interface";
 
         /// <summary>
+        /// V2.99 (défaut 3 de l'essai du 3 décembre 2026) : aide écrite sous la ligne du volume du menu de pause (« Musique : 70 % (1/4) » : un clic
+        /// sur le nom passait au canal suivant sans que rien le dise).
+        /// </summary>
+        public const string ChannelHint = "Clic sur le nom : canal suivant (musique, ambiance, effets, interface)";
+
+        /// <summary>
         /// Texte du réglage : « Musique : 70 % (1/4) ». V2.95 (essai joué du 2 décembre 2026, défaut 6 : « un seul volume ») : le rang du
         /// canal montre qu'il y en a quatre (le centre de la rangée, ou Entrée, passe au suivant).
         /// </summary>

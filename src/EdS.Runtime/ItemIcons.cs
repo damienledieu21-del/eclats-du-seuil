@@ -86,6 +86,16 @@ namespace EdS.Runtime
             ["item.pierre_a_aiguiser"] = new[] { "whetstone", "stone" },
         };
 
+        /// <summary>
+        /// V2.99 (défaut 26 de l'essai du 3 décembre 2026 : la « Pomme du verger » montrait un durian) : objets dont l'image du pack est connue par
+        /// son nom de fichier (sans extension), quand les noms du pack ne disent pas le fruit (« Fruit_Icon_NoBG_01 » : la pomme rouge). Essayé
+        /// avant les mots cherchés ; la version avec fond (« Fruit_Icon_01 ») sert si la version sans fond manque.
+        /// </summary>
+        private static readonly Dictionary<string, string[]> ExactFiles = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["item.pomme_du_verger"] = new[] { "Fruit_Icon_NoBG_01", "Fruit_Icon_01" },
+        };
+
         /// <summary>Règles de nom : début d'un mot français de l'identifiant → mots anglais cherchés (le meilleur d'abord).</summary>
         private static readonly (string French, string[] English)[] Rules =
         {
@@ -197,6 +207,9 @@ namespace EdS.Runtime
             if (FirminPastries.HasOwnIcon(itemId)) return null;   // pâtisseries de Firmin : leur icône peinte reste
             List<string> pack = AssetStore.PreferNoBackground((icons ?? Array.Empty<string>()).Where(p => p != null && IsIcon(p))).ToList();
             if (pack.Count == 0) return null;
+            if (ExactFiles.TryGetValue(itemId, out string[]? files))
+                foreach (string file in files)
+                    if (pack.FirstOrDefault(p => string.Equals(BareName(p), file, StringComparison.OrdinalIgnoreCase)) is string exact) return exact;
             var words = pack.Select(p => (Path: p, File: PathWords(EssaiManifest.FileName(p)), All: PathWords(p))).ToList();
             foreach (string wanted in Keywords(itemId))
             {
@@ -211,6 +224,14 @@ namespace EdS.Runtime
                 if (found.Count > 0) return found[StyleRules.Variant(itemId, found.Count)];
             }
             return null;
+        }
+
+        /// <summary>Nom du fichier d'un chemin, sans dossier ni extension.</summary>
+        private static string BareName(string path)
+        {
+            string name = EssaiManifest.FileName(path);
+            int dot = name.LastIndexOf('.');
+            return dot > 0 ? name.Substring(0, dot) : name;
         }
 
         /// <summary>Débuts de mots français d'une pièce d'armure (repli sur la catégorie « Armor Icons » du pack).</summary>

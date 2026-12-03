@@ -69,9 +69,35 @@ namespace EdS.Runtime
             return engine.CombatantIds.Where(id => id != playerId).Select(id =>
             {
                 CombatantView v = engine.View(id);
-                double? next = v.NextAttackTick is long n ? Math.Max(0, Math.Max(0, n - tick) * tickSeconds - shift) : (double?)null;
+                double? next = v.NextAttackTick is long n && Announces(engine, v, me) ? Math.Max(0, Math.Max(0, n - tick) * tickSeconds - shift) : (double?)null;
                 return new OtherState(v, v.Team != me.Team, next, InSight(me, v, obstacles));
             }).ToList();
+        }
+
+        /// <summary>V2.99 : marge (m) ajoutée à la portée d'un coup pour qu'il s'annonce (la créature s'approche pendant le compte à rebours).</summary>
+        public const double AnnounceMargin = 1.5;
+
+        /// <summary>
+        /// V2.99 (défaut 21 de l'essai du 3 décembre 2026 : un sanglier lointain gardait sur la fiche de la cible un « Charge · 3,7 s » qui ne
+        /// descendait pas ou recommençait) : le prochain coup programmé d'une créature ne s'annonce (fiche de la cible, étiquette, retour de parade)
+        /// que si elle est engagée (<see cref="CombatantView.Engaged"/>) et sa cible à portée de ce coup (portée du coup, ou longueur de sa forme,
+        /// entre les emprises, plus <see cref="AnnounceMargin"/>) : une bête qui erre, ou qui ne peut pas atteindre sa cible (de l'autre côté de
+        /// la rivière), ne fait plus tourner un compte à rebours qui recommence. Un coup sans portée connue s'annonce comme avant. Affichage seulement.
+        /// </summary>
+        public static bool Announces(CombatEngine engine, CombatantView v, CombatantView me)
+        {
+            if (engine is null) throw new ArgumentNullException(nameof(engine));
+            if (v is null) throw new ArgumentNullException(nameof(v));
+            if (me is null) throw new ArgumentNullException(nameof(me));
+            if (!(v.NextAttack is AssailantAttack attack) || v.IsDead || !v.Engaged) return false;
+            if (!(attack.Range is Fixed range) || !(v.Position is GroundVector at)) return true;
+            CombatantView? target = v.CurrentTarget is null ? null
+                : v.CurrentTarget == me.Id ? me
+                : engine.CombatantIds.Contains(v.CurrentTarget) ? engine.View(v.CurrentTarget) : null;
+            if (target is null || !(target.Position is GroundVector t)) return true;
+            double dx = (t.X.Raw - at.X.Raw) / 10000.0, dz = (t.Z.Raw - at.Z.Raw) / 10000.0;
+            double gap = Math.Sqrt(dx * dx + dz * dz) - (v.Radius?.Raw ?? 0) / 10000.0 - (target.Radius?.Raw ?? 0) / 10000.0;
+            return gap <= range.Raw / 10000.0 + AnnounceMargin;
         }
 
         /// <summary>
@@ -153,7 +179,7 @@ namespace EdS.Runtime
                 if (p.Team == me.Team || p.IsDead || !p.IsPresent || Distance2(at, p.Position) is not long d || d > limit) continue;
                 CombatantView v = engine.View(id);
                 if (!InSight(me, v, obstacles)) continue;
-                double? next = v.NextAttackTick is long n ? Math.Max(0, Math.Max(0, n - tick) * tickSeconds) : (double?)null;
+                double? next = v.NextAttackTick is long n && Announces(engine, v, me) ? Math.Max(0, Math.Max(0, n - tick) * tickSeconds) : (double?)null;
                 near.Add((new OtherState(v, true, next, true), d));
             }
             return near.OrderBy(x => x.Distance).Select(x => x.Other);

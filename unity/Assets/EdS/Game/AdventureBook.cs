@@ -542,6 +542,7 @@ namespace EdS.Game
             Add(b.StatusResistance, "résistance aux altérations");
             if (item.Heal > 0) lines.Add($"Rend {item.Heal} PV (P en combat)");
             if (item.Type == ItemType.Boon) lines.Add($"Bonus pendant {a.World.Inventory.Catalog.BoonTicks(item) / BoonKinds.TicksPerMinute} minutes de jeu");
+            if (item.Type == ItemType.Material && a.MaterialUse(item.Id) is string use) lines.Add(use);   // V2.99 (défaut 26) : à quoi sert-il ?
             _tipLines.Value = string.Join("\n", lines);
             _tipLines.Color = item.Type == ItemType.Equipment && a.World.Level < item.RequiredLevel ? UiKit.Endurance : UiKit.Ink;
             _tipAction.Value = item.Type == ItemType.Boon ? "Clic : consommer" : item.Type != ItemType.Equipment ? "" : _tipWorn ? "Clic : retirer" : "Clic : porter";
@@ -705,6 +706,7 @@ namespace EdS.Game
                 // l'état tient sur deux lignes, à gauche du bouton.
                 UiText state = Text(card, UiFace.Body, 13f, UiKit.Teal, TextAnchor.UpperLeft, 98f, 112f, 380f, 34f, 0f, 0f);
                 state.Wrap();
+                state.ShrinksToFit = true;   // V2.99 (défaut 27) : refus et risque d'échec ensemble
                 UiButton craft = UiKit.Button(card, "Fabriquer", "bouton", "", UiFace.Bold, 16f, new Color(0.1f, 0.05f, 0.02f), () => Craft(index));
                 UiKit.Place(craft.Rect, new Vector2(660f, 132f), new Vector2(170f, 42f), new Vector2(1f, 1f));
                 _recipes.Add((card, icon, name, kind, recipe, state, craft));
@@ -752,11 +754,9 @@ namespace EdS.Game
                 card.Name.Value = r.Name;
                 card.Kind.Value = r.Profession + " · " + string.Format(a.Text("text.ui.level_required"), r.RequiredLevel);
                 card.Recipe.Value = r.Inputs + "  »  " + r.Output;
-                card.State.Value = a.Text("text.ui.craft." + r.Refusal.ToString().ToLowerInvariant());
-                // Sous-lot V1.4 : au-dessus de son niveau, la recette peut rater ; le risque se dit avant.
-                if (possible && r.LevelGap > 0)
-                    card.State.Value = r.Quality ? string.Format(a.Text("text.ui.craft_risky"), r.Fail.Worst, r.Fail.Best)
-                        : string.Format(a.Text("text.ui.craft_risky_plain"), r.Fail.Worst);
+                // Sous-lot V1.4 : au-dessus de son niveau, la recette peut rater ; le risque se dit avant. V2.99 (défaut 27) : aussi quand il manque
+                // des matériaux (AdventureSession.RecipeState).
+                card.State.Value = a.RecipeState(r);
                 card.State.Color = possible ? (r.LevelGap > 0 ? UiKit.Dawn : UiKit.Teal) : UiKit.Endurance;
                 card.Craft.Text.Value = a.Text("text.ui.craft");
                 card.Craft.Enable(possible);
@@ -771,7 +771,7 @@ namespace EdS.Game
         private const float MapX = 40f, MapY = 156f, MapW = 1420f, MapH = 640f;
 
         private const string MapLegend = "Flèche : toi  ·  losange : ennemi en vue  ·  rond blanc : PNJ  ·  turquoise : point sûr  ·  or : atelier  ·  vert : récolte  ·  "
-            + "losange doré : objectif";
+            + "losange doré : objectif  ·  molette : zoom";
 
         private const string MapPainting = "  ·  la carte se dessine…", MapUnavailable = "  ·  carte indisponible (voir le journal)";
 
@@ -779,6 +779,7 @@ namespace EdS.Game
         {
             RectTransform area = UiKit.Node(page, "Carte");
             UiKit.Place(area, new Vector2(MapX, MapY), new Vector2(MapW, MapH), Vector2.zero);
+            area.gameObject.AddComponent<RectMask2D>();   // V2.99 (défaut 23) : grossie, la carte reste dans son cadre
             _map = UiKit.Raw(area, "Carte peinte", null, Color.white);
             _mapFog = UiKit.Raw(area, "Brouillard", null, Color.white);
             _mapMarkers = UiKit.Node(area, "Repères");
@@ -826,8 +827,36 @@ namespace EdS.Game
             double maxX = minX + cells.Grid.Columns * RegionGrid.CellMeters, minZ = cells.Grid.OriginZ;
             (double u0, double v0) = map.ToMap(minX, maxZ);
             (double u1, double v1) = map.ToMap(maxX, minZ);
+            // V2.99 (défaut 23) : à travers le zoom de la carte.
+            (u0, v0) = _mapZoom.ToView(u0, v0);
+            (u1, v1) = _mapZoom.ToView(u1, v1);
             UiKit.Place(_mapFog.rectTransform, new Vector2(x0 + (float)u0 * w, y0 + (float)v0 * h),
                 new Vector2((float)(u1 - u0) * w, (float)(v1 - v0) * h), Vector2.zero);
+        }
+
+        /// <summary>V2.99 (défaut 23 de l'essai du 3 décembre 2026) : zoom de la grande carte, entourant la zone découverte à l'ouverture.</summary>
+        private readonly MapZoom _mapZoom = new MapZoom();
+        private bool _mapZoomFitted;
+
+        /// <summary>
+        /// V2.99 (défaut 23) : la molette sur la carte grossit ou éloigne, autour du point sous la souris ; à l'ouverture de la carte, la vue
+        /// entoure la zone découverte (en début de partie, le village au lieu d'une petite tache où les noms s'empilent).
+        /// </summary>
+        private void ZoomMap(AdventureSession a, AdventureMap map, float x0, float y0, float w, float h)
+        {
+            if (!_mapZoomFitted)
+            {
+                _mapZoomFitted = true;
+                (double minU, double minV, double maxU, double maxV) = MapZoom.Explored(a.World.Explored, map);
+                _mapZoom.Fit(minU, minV, maxU, maxV);
+            }
+            float wheel = Input.mouseScrollDelta.y;
+            if (Mathf.Abs(wheel) < 0.01f || Input.touchCount > 0) return;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_mapMarkers, new Vector2(Input.mousePosition.x, Input.mousePosition.y), null, out Vector2 local)) return;
+            float px = (local.x - x0) / w, py = (-local.y - y0) / h;
+            if (px < 0f || px > 1f || py < 0f || py > 1f) return;
+            (double u, double v) = _mapZoom.FromView(px, py);
+            _mapZoom.Step(wheel > 0f ? 1 : -1, u, v);
         }
 
         private void RefreshMap(AdventureSession a, IReadOnlyList<MapEnemy> enemies)
@@ -844,13 +873,17 @@ namespace EdS.Game
             UiKit.Place(_map.rectTransform, new Vector2(x0, y0), new Vector2(w, h), Vector2.zero);
             _map.texture = painted;
             _map.color = painted != null ? Color.white : new Color(0.52f, 0.47f, 0.38f);   // V2.80 : pas de noir tant que la carte se peint (point 16), un terrain de parchemin
-            _map.uvRect = PaintedMap.Area(map);
+            ZoomMap(a, map, x0, y0, w, h);
+            Rect area = PaintedMap.Area(map);
+            float view = (float)_mapZoom.Size;
+            _map.uvRect = new Rect(area.x + (float)_mapZoom.U0 * area.width, area.y + (1f - (float)_mapZoom.V0 - view) * area.height, view * area.width, view * area.height);
             RefreshFog(a, map, x0, y0, w, h);
             _markerCount = 0;
             _nameCount = 0;
             Vector2 At(double x, double z)
             {
                 (double u, double v) = map.ToMap(x, z);
+                (u, v) = _mapZoom.ToView(u, v);   // V2.99 (défaut 23)
                 return new Vector2(x0 + (float)u * w, y0 + (float)v * h);
             }
             // Sous-lot V2.12.6 (essai du 9 novembre 2026 : les noms du bourg se chevauchaient au point d'être illisibles) : les noms passent
@@ -878,7 +911,8 @@ namespace EdS.Game
                 if (m.Kind == MapMarkerKind.Player) youAt = At(m.X, m.Z);
             foreach (MapMarker m in markers)
             {
-                if (m.Kind != MapMarkerKind.Player && m.Kind != MapMarkerKind.Objective && !MapFog.Visible(seen, m.X, m.Z)) continue;
+                // V2.99 (défaut 22) : le lieu à trouver (le Bourg d'Aube) se voit aussi à travers le brouillard.
+                if (m.Kind != MapMarkerKind.Player && m.Kind != MapMarkerKind.Objective && m.Kind != MapMarkerKind.Destination && !MapFog.Visible(seen, m.X, m.Z)) continue;
                 Vector2 p = At(m.X, m.Z);
                 switch (m.Kind)
                 {
@@ -891,6 +925,10 @@ namespace EdS.Game
                     case MapMarkerKind.Objective:
                         Marker("repere_objectif", p, 30f, Color.white);
                         MapName(p, m.Name, 16f, UiKit.Dawn, ObjectiveNameOffset(p, youAt), 5.0, null);
+                        continue;
+                    case MapMarkerKind.Destination:
+                        Marker("repere_objectif", p, 26f, UiV21Art.BrightGold);
+                        MapName(p, m.Name, 17f, UiV21Art.BrightGold, ObjectiveNameOffset(p, youAt), 4.5, null);
                         continue;
                 }
                 float hx = pointer.x - p.x, hy = pointer.y - p.y;
@@ -1008,6 +1046,7 @@ namespace EdS.Game
             if (!book || screens.Open != AdventureScreens.Panel.Crafting) CloseForge();   // sous-lot V1.4 : le petit jeu ne survit pas à l'atelier
             if (!book || screens.Open != AdventureScreens.Panel.Skills) LeaveSkills();   // sous-lot V1.5 : glissé, choix et message ne survivent pas à l'écran
             if (!book || screens.Open != AdventureScreens.Panel.Map) _travelNotice = null;   // revue Codex #284 : un refus de voyage ne survit pas à la carte
+            if (!book || screens.Open != AdventureScreens.Panel.Map) _mapZoomFitted = false;   // V2.99 : la carte rouverte entoure de nouveau la zone découverte
             if (book)
             {
                 _title.Value = "Le Bastion";
