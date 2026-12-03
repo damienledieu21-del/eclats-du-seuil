@@ -122,4 +122,18 @@ Essai automatique du 3 décembre 2026 à 3 h 36 (GTX 470, i5 760, 8 Go, Unity «
 - Dalles du Bourg : la hauteur est prise aux nœuds d'une grille du monde de 0,5 m, gardés pour tout le Bourg, et interpolée entre eux pour chaque sommet (deux dalles voisines lisent les mêmes nœuds : aucune fente ; écart au relief exact de moins d'un millimètre).
 - Grande carte : elle n'est plus oubliée à chaque porte (deux aires entières gardées, celle qui a servi le moins récemment part la première) et celle de la zone se peint dès qu'elle est montrée ; avant, après chaque maison, elle se repeignait à la première ouverture de la carte (des minutes sur ce PC, sous un parchemin uni : le défaut 29, « carte presque vide »).
 
-À mesurer au prochain essai : le Bourg, le chargement des zones, la carte prête à l'ouverture.
+**Mesuré** (essais du 3 décembre 2026 à 4 h 23 et 4 h 49, même machine, même réglage ; parcours complet, 51 étapes sur 51, aucune erreur) :
+
+| Lieu | 3 h 36 (avant) | 4 h 49 (V2.96) |
+|---|---|---|
+| Bourg — bouche d'égout du marché | 11,6 i/s, 46 saccades | 28,0 i/s, 1 saccade |
+| Bourg — retour (fin) | 12,6 i/s, 46 saccades | 27,3 i/s, 1 saccade |
+| Village — moulin et pont | 13,2 i/s | 15,6 i/s |
+| Campagne (moulin à foulon, relais du pont, déversoir, pierres levées, marais) | 18,8 à 27,5 i/s | 31,8 à 42,9 i/s |
+| Forêt — grotte de la cascade | 24,1 i/s | 37,1 i/s |
+| Envers | 49,5 à 55,9 i/s | 55,3 à 62,4 i/s |
+| Dessous | 86 à 103 i/s | 77 à 102 i/s (inchangé) |
+
+La carte de l'aire entière est prête 42 s après le lancement (avant : à la première ouverture de la carte, après chaque porte). Une image de 3,7 s dans les galeries des éclats (essai de 4 h 49) est hors du jeu (« reste : rendu, éditeur, autre », jeu 4,6 ms), vue une seule fois.
+
+**Reste :** le village (15,6 i/s) : la simulation du monde (« monde (Advance) ») y coûte 30 à 70 ms par image lente, jusqu'à 360 ms, pendant que le loup du moulin mord le héros laissé immobile, et la mémoire est ramassée toutes les 1,3 s environ. À étudier à part.
