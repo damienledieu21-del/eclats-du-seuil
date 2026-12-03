@@ -87,3 +87,49 @@ Jeu construit (résolution, plein écran, gel de la qualité hors de l'éditeur,
 1. Défaut 20 : le loup de la porte du moulin, qui revient toutes les 90 s, doit-il rester aussi fort au niveau 1, là où commence la quête principale ?
 2. Défaut 22 : faut-il guider vers le Bourg dès le début (panneau, repère, route mise en avant) ?
 3. Jeu construit : je le construis et je le teste (cela renomme le dossier des sauvegardes et des réglages, la partie est reprise automatiquement) ?
+
+## Réponses de Damien (3 décembre 2026)
+
+16 h 17 : « 1 oui 2 oui 3 oui, et en plus de tout ces default notre perso marche toujours du mauvais sens et corrige les 29 d'un coup ».
+
+1. Défaut 20 : le loup de la porte du moulin **reste aussi fort** (rien ne change).
+2. Défaut 22 : **guider vers le Bourg dès le début** (panneau, repère sur la boussole).
+3. Jeu construit : **oui**, le construire et le tester comme un joueur.
+
+Consignées dans la [feuille de route](FEUILLE_DE_ROUTE.md#décisions-validées).
+
+## V2.99 : les corrections
+
+Rien n'est encore vérifié en jeu sur cette ligne de tableau : « Vérification » dit ce que les tests du cœur prouvent ; l'essai sur le PC (éditeur et jeu construit) suit la PR.
+
+| # | Correction | Vérification |
+|---|---|---|
+| perso à l'envers | Les corps humains de Quaternius regardaient vers l'arrière de leur corps (héros et villageois marchaient le dos en avant ; le regard de la tête partait du mauvais côté) : le modèle est tourné d'un demi-tour dans son corps (`HumanLooks.BodyYaw`, 180°). Les personnages de MakeHuman gardent leur réglage. | Test (branchement) ; à voir en jeu : marche, créateur, écran titre, PNJ. |
+| 1 | La qualité ne recharge plus rien en jeu : un cran est sauvegardé et compte au prochain lancement (textures comprises). | Test (Cycle n'applique plus rien). |
+| 2 | Libellé court (« Qualité : moyenne · au relancement ») ; les rangées de l'écran titre rétrécissent au lieu de déborder ; l'aide de la qualité (automatique, petite machine, prochain lancement) sous le menu. | Tests (libellés, aide, longueur). |
+| 3 | Aide sous le menu des réglages pour le volume (flèches, bords, centre : canal suivant), la luminosité, la résolution ; au menu de pause, une ligne sous le volume. | Tests. |
+| 4 | Créateur et « Mon personnage… » : la caméra était déjà devant le héros (V2.96) ; c'est le corps qui regardait en arrière (voir la première ligne). | À voir en jeu. |
+| 5 | Sous le créateur, plus rien du jeu (vie, compétences, carte, quête, étiquettes). | Test (branchement). |
+| 6 | La couverture d'Odile : laine brune mate traversée d'une bande tissée, pliée en ballot à côté du héros une fois debout (plus de plaque orange plate). | Test (branchement) ; à voir. |
+| 7 | Étapes « frapper », « se garder », « parer » : le repère de l'objectif (carte, petite carte, boussole) est sur le loup du moulin le plus proche, en vie, sinon sa place. | Test (repère sur un loup du moulin ; pas de repère pour « boire »). |
+| 8 | Plus d'annonce « Journal : … » à chaque étape du réveil (l'étape est dans la bulle, avec son signal). | Test. |
+| 9 | Sur PC, la bulle d'étape à droite, à la place du cadre de la quête (plus sur Odile, à gauche) ; au doigt, à gauche comme avant. | Test (branchement) ; à voir. |
+| 10 | Les PNJ se tournaient bien vers le héros, mais leur corps regardait en arrière (première ligne). | À voir en jeu. |
+| 11 | « F : parler au capitaine Bérenger » : préposition contractée avec l'article du nom (au, à la, à l', aux ; du, de la, de l', des). | Tests. |
+| 12, 13 | Contre un mur ou sous un auvent, la vue monte au plus de 50° (au lieu de 74°) et seulement si cela laisse au moins 1,2 m à la caméra ; caméra presque dans le héros (moins de 0,9 m) : son corps ne se dessine plus, son ombre reste. | Tests (règles) ; à voir. |
+| 14 | Un villageois ou un PNJ entre la caméra et le héros ne se dessine plus (son ombre reste), sauf tout contre le héros. | Tests (règle). |
+| 15 | Une étiquette de la scène (PNJ, lieu, porte) qui passerait sur un panneau du jeu n'est pas montrée (comme celles des combattants). | Test (branchement). |
+| 16 | Un atelier qui porte le nom d'une porte toute proche (le moulin) n'a plus d'étiquette à lui. | Test (le moulin seul). |
+| 17 | Les arbres simplifiés de la région : troncs à six pans, sapins en trois étages de cônes à huit pans, feuillus en deux houppiers ronds, ombrés en douceur (plus de pyramides plates). Les modèles détaillés restent ceux de la zone. | Test (branchement) ; à voir en jeu. |
+| 18 | Pas encore corrigé : à regarder pendant l'essai sur le PC (matériau de l'eau selon le tronçon, fossé sans eau). | — |
+| 19 | Mort d'une bête : une poussière basse, légère et brève, plus le nuage du pack. | Test (branchement). |
+| 20 | Rien ne change (réponse de Damien). | — |
+| 21 | Le prochain coup d'une créature ne s'annonce (fiche de la cible, étiquette) que si elle est engagée et sa cible à portée de ce coup : plus de « Charge · 3,7 s » qui recommence pour une bête calme ou de l'autre côté de la rivière. | Tests (scénario des Vallons, scénario des annonces). |
+| 22 | Repère « Bourg d'Aube » sur la boussole, la petite carte et la grande carte (à travers le brouillard) tant que son point sûr n'est pas découvert ; les panneaux des croisements se lisent à 45 m. | Tests. |
+| 23 | Grande carte : zoom à la molette (× 2 jusqu'à × 8, autour du point sous la souris) ; à l'ouverture, la vue entoure la zone découverte. | Tests (zoom). |
+| 24 | U sans cheval : un seul message. | Test. |
+| 25 | Une récolte s'écrit au-dessus du héros (« +1 Herbe de l'aube »), en plus de l'annonce. | Test (compteur) ; à voir. |
+| 26 | « Pomme du verger » : l'image du pack est la pomme rouge (après la prochaine « Préparer l'essai de style ») ; sa fiche dit « Sert à faire : … ». | Tests. |
+| 27 | Atelier : au-dessus de son niveau, le risque d'échec se dit aussi quand il manque des matériaux (une recette se tente jusqu'à deux niveaux au-dessus du sien ; plus haut, « Niveau de métier insuffisant » seul). | Tests. |
+| 28 | « 0 point d'Éclat à placer », « 2 points d'Éclat… » (plus de « point(s) »). | Tests. |
+| 29 | Carte d'aventurier : « Tu n'es pas inscrit à la Guilde des aventuriers : sa Maison est au Bourg d'Aube. » | Test. |
