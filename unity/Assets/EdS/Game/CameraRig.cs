@@ -99,6 +99,23 @@ namespace EdS.Game
         }
 
         private const float PortraitDistance = 3.2f, PortraitPitch = 6f;
+
+        /// <summary>V2.96 (défaut 19) : montée de la vue au-dessus du héros (degrés, adoucie) et distance libre à une inclinaison donnée.</summary>
+        private float _raise;
+        private System.Func<double, double> _clearAt;
+
+        private double ClearAt(double pitch)
+        {
+            // V2.96 (relecture indépendante de la PR #312) : la même inclinaison dans la même image (celle du joueur, essayée d'abord par
+            // RaisedPitch, puis gardée sans montée) n'est pas recalculée ; Follow oublie le résultat à chaque image.
+            if (pitch == _clearPitch) return _clearAtPitch;
+            (double x, double y, double z) = CameraRules.Offset(_yaw, pitch, 1.0);
+            _clearAtPitch = CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            _clearPitch = pitch;
+            return _clearAtPitch;
+        }
+
+        private double _clearPitch = double.NaN, _clearAtPitch;
         private bool _portrait;
         private float _savedYaw, _savedPitch;
 
@@ -296,8 +313,14 @@ namespace EdS.Game
             // Sous-lot V2.12.6 : devant le premier mur d'un bâtiment entre le personnage et la caméra (un rayon par image, sans physique :
             // les décors n'ont plus de collisions), rapprochée tout de suite, revenue en douceur ; plus près du point visé, elle reste
             // au-dessus du sol.
-            (double dx, double dy, double dz) = CameraRules.Offset(_yaw, _pitch, 1.0);
-            double clear = CameraRules.ClearDistance((_target.x, _target.y, _target.z), (dx, dy, dz), Blockers);
+            // V2.96 (essai joué du 2 décembre 2026, défaut 19) : un mur trop près derrière le héros fait monter la vue au-dessus de lui
+            // (CameraRules.RaisedPitch), en douceur ; elle redescend à l'inclinaison du joueur une fois le mur passé.
+            _clearPitch = double.NaN;   // nouvelle image : point visé et orientation ont pu changer
+            double raised = Blockers == null || _portrait ? _pitch : CameraRules.RaisedPitch(_pitch, held, _clearAt ?? (_clearAt = ClearAt));
+            _raise = Mathf.Lerp(_raise, (float)(raised - _pitch), 1f - Mathf.Exp(-6f * deltaTime));
+            float pitch = Mathf.Min(_pitch + _raise, (float)CameraRules.MaxPitch);
+            (double dx, double dy, double dz) = CameraRules.Offset(_yaw, pitch, 1.0);
+            double clear = ClearAt(pitch);   // un seul endroit qui appelle CameraRules.ClearDistance dans la caméra (ClearAt)
             _clear = (float)CameraRules.SettleClear(_clear, clear, deltaTime);
             held = Mathf.Min(held, _clear);
             // Sous-lot V2.24 (revue Codex de la PR #144) : avec le relief affiché (collines au bord des Vallons), la caméra se rapproche
@@ -310,11 +333,11 @@ namespace EdS.Game
                 held = Mathf.Min(held, _terrainClear);
             }
             else _terrainClear = (float)CameraRules.MaxDistance;
-            (double ox, double oy, double oz) = CameraRules.Offset(_yaw, _pitch, held);
+            (double ox, double oy, double oz) = CameraRules.Offset(_yaw, pitch, held);
             Vector3 position = _target + new Vector3((float)ox, (float)oy, (float)oz);
             if (StyleWorld.HasRelief)
                 position.y = (float)CameraRules.AboveGround(position.y, StyleWorld.StandHeight(position.x, position.z));
-            Quaternion rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+            Quaternion rotation = Quaternion.Euler(pitch, _yaw, 0f);
             // Essai réaliste 7 : le tremblement s'ajoute à la pose, sans s'y accumuler (GameFeel, testé dans le cœur).
             _shock = GameFeel.Settle(_shock, deltaTime);
             (double right, double up, double roll) = GameFeel.Offset(_shock, Time.time);

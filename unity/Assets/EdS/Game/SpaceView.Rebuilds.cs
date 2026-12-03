@@ -58,6 +58,7 @@ namespace EdS.Game
             {
                 float x = (float)spot.X, z = (float)spot.Z;
                 if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+                if (spot.Piece.StartsWith(RebuildDecor.RuinPrefix, System.StringComparison.Ordinal)) { RuinAt(spot); continue; }
                 GameObject prefab = catalog != null ? catalog.OwnDecorPiece(spot.Piece) : null;
                 if (prefab == null && spot.Piece == RebuildDecor.Scaffold) { ScaffoldAt(x, z, (float)spot.Yaw); continue; }   // sans le modèle : fait par le code
                 if (prefab == null) continue;   // modèle absent du catalogue : rien
@@ -125,12 +126,88 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>
+        /// V2.96 (décision de Damien du 3 décembre 2026, défaut 27) : une pièce des ruines devant une porte fermée
+        /// (<see cref="RebuildDecor.DoorRuins"/>) : le modèle de l'atelier (piliers, mur des ruines, tas d'éclats) ramené à sa hauteur et à sa longueur, ou un
+        /// bloc de pierre fait par le code sans lui. Affichage seulement, sans collision.
+        /// </summary>
+        private void RuinAt(DecorSpot spot)
+        {
+            float x = (float)spot.X, z = (float)spot.Z, height = (float)RebuildDecor.RuinHeight(spot.Piece), length = (float)RebuildDecor.RuinLength(spot.Piece);
+            var holder = new GameObject(spot.Piece + " (ruine)");
+            holder.transform.SetParent(_rebuildRoot.transform, false);
+            holder.transform.position = new Vector3(x, 0f, z);
+            holder.transform.rotation = Quaternion.Euler(0f, (float)spot.Yaw, 0f);
+            float ground = Ground(x, z, length / 2f);
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            string name = spot.Piece.Substring(RebuildDecor.RuinPrefix.Length);
+            BuildingLook own = catalog != null ? catalog.OwnBuilding(name) : null;
+            GameObject source = own != null && own.Model != null ? own.Model : catalog != null ? catalog.OwnDecorPiece(name) : null;
+            if (source != null)
+            {
+                GameObject model = Object.Instantiate(source, holder.transform, false);
+                foreach (Collider c in model.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+                if (StyleLook.VisibleBounds(model, out Bounds b) && b.size.y > 0.01f)
+                {
+                    float k = height / b.size.y, wide = Mathf.Max(b.size.x, b.size.z) * k;
+                    if (wide > length) k *= length / wide;
+                    model.transform.localScale *= k;
+                }
+                RuinLook(model);
+                StyleLook.Ground(model, ground);
+                return;
+            }
+            if (_ruinStone == null) _ruinStone = ArenaView.MakeMaterial(new Color(0.48f, 0.46f, 0.42f));
+            GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(block.GetComponent<Collider>());
+            block.transform.SetParent(holder.transform, false);
+            block.transform.localScale = new Vector3(length, height, spot.Piece == RebuildDecor.RuinWall ? 0.6f : length);
+            block.transform.localPosition = new Vector3(0f, height / 2f, 0f);
+            block.GetComponent<Renderer>().sharedMaterial = _ruinStone;
+            holder.transform.position = new Vector3(x, ground, z);
+        }
+
+        private Material _ruinStone;   // V2.96 : pierre des ruines faites par le code, rendue avec la vue
+
+        /// <summary>
+        /// V2.96 (essai automatique du 3 décembre 2026, captures du moulin à foulon et du relais du pont) : les pierres de l'atelier, claires,
+        /// paraissaient blanches au soleil (le tas d'éclats de la carrière : un disque blanc dans le pré). Les ruines prennent une copie
+        /// assombrie de leurs matériaux (<see cref="RuinTint"/>), une par matériau, partagée et rendue avec la vue.
+        /// </summary>
+        internal static readonly Color RuinTint = new Color(0.62f, 0.6f, 0.56f);
+
+        private readonly System.Collections.Generic.Dictionary<Material, Material> _ruinMaterials = new System.Collections.Generic.Dictionary<Material, Material>();
+
+        private void RuinLook(GameObject model)
+        {
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                Material[] shared = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < shared.Length; i++)
+                {
+                    Material source = shared[i];
+                    if (source == null) continue;
+                    if (!_ruinMaterials.TryGetValue(source, out Material tinted) || tinted == null)
+                    {
+                        tinted = Own(new Material(source) { name = source.name + " (ruine, V2.96)" });
+                        ArenaView.ApplyColor(tinted, StyleLook.BaseColor(source) * RuinTint);
+                        _ruinMaterials[source] = tinted;
+                    }
+                    shared[i] = tinted;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = shared;
+            }
+        }
+
         /// <summary>Relecture indépendante de la PR #225 : les matériaux de l'échafaudage, rendus avec la vue (<see cref="Destroy"/>).</summary>
         private void ReleaseRebuilds()
         {
             if (_scaffoldWood != null) Object.Destroy(_scaffoldWood);
             if (_scaffoldPlank != null) Object.Destroy(_scaffoldPlank);
-            _scaffoldWood = _scaffoldPlank = null;
+            if (_ruinStone != null) Object.Destroy(_ruinStone);
+            _scaffoldWood = _scaffoldPlank = _ruinStone = null;
         }
     }
 }

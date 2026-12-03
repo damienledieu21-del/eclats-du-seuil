@@ -35,7 +35,7 @@ public class V261EssaiAutoTests
     public void Parcours_complet_couvre_les_lieux_du_guide_et_le_court_les_dessous()
     {
         string[] full = EssaiRoutes.Route(EssaiRoutes.Full).Where(s => s.Measure != null).Select(s => s.Measure!).ToArray();
-        foreach (string place in new[] { "Bourg", "Campagne", "Forêt", "Égouts", "Galeries", "Grottes noyées", "Marais", "Envers" })
+        foreach (string place in new[] { "Bourg", "Village", "Campagne", "Forêt", "Égouts", "Galeries", "Grottes noyées", "Marais", "Envers" })
             Assert.Contains(full, m => m.StartsWith(place, StringComparison.Ordinal));
         string[] under = EssaiRoutes.Route(EssaiRoutes.Underground).Where(s => s.Measure != null).Select(s => s.Measure!).ToArray();
         Assert.All(under.Take(under.Length - 1), m => Assert.True(m.StartsWith("Égouts") || m.StartsWith("Galeries") || m.StartsWith("Grottes")));

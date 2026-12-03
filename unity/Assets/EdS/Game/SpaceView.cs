@@ -2142,11 +2142,18 @@ namespace EdS.Game
         /// </summary>
         public void Cut(Vector3 camera, Vector3 player, float deltaTime)
         {
+            // V2.96 (essai joué du 2 décembre 2026, défaut 35 : le Bourg à 12 images/s, « décor de l'espace » à 105 ms par image lente) : le
+            // relevé des saccades sépare maintenant ce que coûte chaque partie de la coupe.
+            FrameProbe.Lap("décor : annonces au sol");
             BourgStep(camera);   // V2.59 : le Bourg posé par lots, le plus proche de la caméra d'abord
+            FrameProbe.Lap("décor : Bourg posé par lots");
             PlantStep(camera);   // V2.91 : les plantes aussi
+            FrameProbe.Lap("décor : plantes posées par lots");
             _grass?.Draw(camera);   // essai réaliste 4 : l'herbe en brins proche de la caméra
+            FrameProbe.Lap("décor : herbe en brins");
             Walk(deltaTime);   // essai réaliste 8 : les passants du bourg
             ResidentsStep(camera, player, deltaTime);   // V2.58 : les habitants qui suivent leur journée
+            FrameProbe.Lap("décor : passants et habitants");
             if (_indoor) Flicker();
             if (_cave) CaveDaylight(1f - StyleWorld.NightShare);   // V2.46 : le jour du rideau d'eau suit l'heure   // intérieurs : le feu, les bougies et les lanternes vacillent
             foreach (StyleGrass crop in _crops) crop.Draw(camera);   // Vallons agrandis : le blé des champs
@@ -2190,6 +2197,7 @@ namespace EdS.Game
                 }
                 else if (o.Renderer != null && o.Renderer.enabled != o.Cut > 0.5f) o.Renderer.enabled = o.Cut > 0.5f;
             }
+            FrameProbe.Lap("décor : coupe et eau");
         }
 
         /// <summary>V1.10 : le décor est-il entre la caméra et l'un des points du corps (<see cref="OccluderRules.BodyPoints"/>) ?</summary>

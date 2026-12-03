@@ -12,7 +12,9 @@ namespace EdS.Runtime
     public static class MapFog
     {
         /// <summary>Couleur du brouillard (parchemin), opacité comprise.</summary>
-        public const byte R = 214, G = 200, B = 168, Alpha = 235;
+        /// <remarks>V2.96 (essai joué du 2 décembre 2026, défaut 29 : « carte presque vide ») : moins opaque (235 → 200) : la forme du pays se
+        /// devine sous le brouillard ; noms, repères et créatures restent cachés (décision de Damien du 15 novembre 2026).</remarks>
+        public const byte R = 214, G = 200, B = 168, Alpha = 200;
 
         /// <summary>
         /// Décision de Damien du 15 novembre 2026 (vers 21 h 15) : sous le brouillard, tout est caché. Un repère de la carte (nom de lieu,

@@ -4,6 +4,7 @@ using EdS.Data.Items;
 using EdS.Runtime;
 using EdS.World;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace EdS.Game
 {
@@ -32,6 +33,9 @@ namespace EdS.Game
 
         /// <summary>V2.86 : largeur des libellés d'une place (aucun ne déborde sur la place voisine).</summary>
         private const float SideLabel = 105f;
+
+        /// <summary>V2.96 (défaut 31) : polices du nom de la place et de l'objet porté, opacité de la plaque des places du milieu.</summary>
+        private const float SlotLabelFont = 14f, SlotNameFont = 15f, InnerPlateAlpha = 0.72f;
 
         /// <summary>V2.86 : places du milieu (libellés sous la case).</summary>
         private static readonly HashSet<string> InnerSlots = new HashSet<string> { "weapon", "shield", "relic_1", "relic_2" };
@@ -74,20 +78,27 @@ namespace EdS.Game
                 // V2.86 (essai du 1er décembre 2026 : Arme / Épaules, Bouclier / Jambes, Relique / Brassards se chevauchaient) : les quatre places
                 // du milieu ont leurs libellés sous la case, centrés ; les colonnes les gardent sur le côté, sur 105 px, le nom sur deux lignes.
                 bool inner = InnerSlots.Contains(slot);
-                cell.Label = UiText.Create(cell.Rect, "Place", UiFace.Bold, 12f, UiKit.Muted,
+                // V2.96 (essai joué du 2 décembre 2026, défaut 31 : libellés minuscules qui mordent sur le dessin du Sceau) : textes plus
+                // grands (14 et 15 au lieu de 12 et 13), et une plaque sombre sous ceux des places du milieu, posées sur le Sceau.
+                if (inner)
+                {
+                    Image plate = UiKit.Image(cell.Rect, "Plaque", UiKit.Sprite("dalle", 20f), new Color(0.08f, 0.06f, 0.05f, InnerPlateAlpha), Image.Type.Sliced);
+                    UiKit.Place(plate.rectTransform, new Vector2(SlotSize / 2f, SlotSize + 1f), new Vector2(SideLabel + 14f, 58f), new Vector2(0.5f, 0f));
+                }
+                cell.Label = UiText.Create(cell.Rect, "Place", UiFace.Bold, SlotLabelFont, inner ? UiKit.Dawn : UiKit.Muted,
                     inner ? TextAnchor.MiddleCenter : right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, 8f, true);
-                cell.Name = UiText.Create(cell.Rect, "Objet", UiFace.Bold, 13f, UiKit.Ink,
+                cell.Name = UiText.Create(cell.Rect, "Objet", UiFace.Bold, SlotNameFont, inner ? Color.white : UiKit.Ink,
                     inner ? TextAnchor.UpperCenter : right ? TextAnchor.UpperLeft : TextAnchor.UpperRight);
                 cell.Name.Wrap();
                 if (inner)
                 {
-                    UiKit.Place(cell.Label.Rect, new Vector2(SlotSize / 2f, SlotSize + 9f), new Vector2(SideLabel, 16f), new Vector2(0.5f, 0.5f));
-                    UiKit.Place(cell.Name.Rect, new Vector2(SlotSize / 2f, SlotSize + 17f), new Vector2(SideLabel, 32f), new Vector2(0.5f, 0f));
+                    UiKit.Place(cell.Label.Rect, new Vector2(SlotSize / 2f, SlotSize + 11f), new Vector2(SideLabel, 18f), new Vector2(0.5f, 0.5f));
+                    UiKit.Place(cell.Name.Rect, new Vector2(SlotSize / 2f, SlotSize + 20f), new Vector2(SideLabel, 38f), new Vector2(0.5f, 0f));
                 }
                 else
                 {
-                    UiKit.Place(cell.Label.Rect, new Vector2(right ? SlotSize + 8f : -8f, SlotSize / 2f - 12f), new Vector2(SideLabel, 16f), new Vector2(right ? 0f : 1f, 0.5f));
-                    UiKit.Place(cell.Name.Rect, new Vector2(right ? SlotSize + 8f : -8f, SlotSize / 2f - 3f), new Vector2(SideLabel, 32f), new Vector2(right ? 0f : 1f, 0f));
+                    UiKit.Place(cell.Label.Rect, new Vector2(right ? SlotSize + 8f : -8f, SlotSize / 2f - 13f), new Vector2(SideLabel, 18f), new Vector2(right ? 0f : 1f, 0.5f));
+                    UiKit.Place(cell.Name.Rect, new Vector2(right ? SlotSize + 8f : -8f, SlotSize / 2f - 3f), new Vector2(SideLabel, 38f), new Vector2(right ? 0f : 1f, 0f));
                 }
                 string s = slot;
                 UiPointer pointer = UiKit.Pointer(cell.Slab);

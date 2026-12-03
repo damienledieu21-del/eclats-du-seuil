@@ -222,6 +222,7 @@ namespace EdS.Game.Editor
             _report.AppendLine(EssaiRoutes.ReportHeader);
             Flush();
             _index = 0;
+            _screen = -1;   // V2.96 : les écrans de la fin, repris à zéro
             _errors = 0;
             _materialsSeen.Clear();   // V2.94
             _settling = _measuring = false;
@@ -308,7 +309,12 @@ namespace EdS.Game.Editor
                 _index++;
                 return;
             }
-            if (_index >= _plan.Count) { Finish("terminé", true); return; }
+            if (_index >= _plan.Count)
+            {
+                if (ScreensStep(now)) return;   // V2.96 : les écrans du livre et l'arbre des Éclats, une capture chacun
+                Finish("terminé", true);
+                return;
+            }
             EssaiStep step = _plan[_index];
             if (step.Door == null)
             {
@@ -472,6 +478,82 @@ namespace EdS.Game.Editor
                 + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / Mb).ToString("0") + " Mo · graphique "
                 + (UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / Mb).ToString("0") + " Mo · C# "
                 + (GC.GetTotalMemory(false) / Mb).ToString("0") + " Mo";
+        }
+
+        /// <summary>
+        /// V2.96 (essai joué du 2 décembre 2026, défauts 29 à 31 : carte, barre d'onglets de l'arbre, fiche du personnage) : à la fin du
+        /// parcours, chaque écran est ouvert, capturé (« 9x_Ecran_… ») puis fermé : fiche (I), carte (L), journal (J), arbre des Éclats (T).
+        /// </summary>
+        private static readonly string[] EndScreens = { "Inventory", "Map", "Journal", "Talents" };
+        private static int _screen = -1;
+        private static bool _screenShot;
+        private static double _screenAt;
+
+        /// <summary>V2.96 : une étape des écrans de la fin ; faux quand ils sont tous faits (ou impossibles : la fin de l'essai suit).</summary>
+        private static bool ScreensStep(double now)
+        {
+            var game = UnityEngine.Object.FindFirstObjectByType<EdsGame>();
+            if (game == null || _screen >= EndScreens.Length) return false;
+            if (_screen < 0)
+            {
+                _screen = 0;
+                _screenShot = false;
+                _screenAt = now;
+                return OpenScreen(game, EndScreens[0]);
+            }
+            if (!_screenShot)
+            {
+                if (now - _screenAt < 1.5) return true;
+                ScreenCapture.CaptureScreenshot(Path.Combine(_folder, (90 + _screen).ToString("00") + "_Ecran_" + EndScreens[_screen] + ".png"));
+                _screenShot = true;
+                _screenAt = now;
+                return true;
+            }
+            if (now - _screenAt < 0.6) return true;   // la capture se fait à la fin de l'image
+            CloseScreens(game);
+            _screen++;
+            if (_screen >= EndScreens.Length) return false;
+            _screenShot = false;
+            _screenAt = now;
+            return OpenScreen(game, EndScreens[_screen]);
+        }
+
+        private static bool OpenScreen(EdsGame game, string name)
+        {
+            try
+            {
+                if (name == "Talents")
+                {
+                    MethodInfo open = typeof(EdsGame).GetMethod("OpenAdventureTalents", BindingFlags.Instance | BindingFlags.NonPublic);
+                    open?.Invoke(game, new[] { _adventure });
+                    return open != null;
+                }
+                object screens = typeof(EdsGame).GetField("_screens", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(game);
+                MethodInfo show = screens?.GetType().GetMethod("Show");
+                if (show == null) return false;
+                show.Invoke(screens, new[] { Enum.Parse(show.GetParameters()[0].ParameterType, name) });
+                return true;
+            }
+            catch (Exception e)
+            {
+                _report?.AppendLine("   ! écran « " + name + " » : " + (e.InnerException ?? e).Message);
+                return false;
+            }
+        }
+
+        private static void CloseScreens(EdsGame game)
+        {
+            try
+            {
+                object screens = typeof(EdsGame).GetField("_screens", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(game);
+                screens?.GetType().GetMethod("Close")?.Invoke(screens, null);
+                object talents = typeof(EdsGame).GetField("_talentView", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(game);
+                talents?.GetType().GetMethod("Cancel")?.Invoke(talents, null);
+            }
+            catch (Exception e)
+            {
+                _report?.AppendLine("   ! fermeture des écrans : " + (e.InnerException ?? e).Message);
+            }
         }
 
         private static string Shot(int index, string place)

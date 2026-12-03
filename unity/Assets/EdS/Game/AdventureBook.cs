@@ -33,7 +33,7 @@ namespace EdS.Game
         /// Onglets, de gauche à droite : écran ouvert (<see cref="AdventureScreens.Panel.None"/> : l'arbre des Éclats, qui s'ouvre à part),
         /// clé du texte, largeur. Sous-lot V1.5 : les compétences à côté du personnage.
         /// </summary>
-        private static readonly (AdventureScreens.Panel Panel, string Key, float Width)[] Tabs =
+        internal static readonly (AdventureScreens.Panel Panel, string Key, float Width)[] Tabs =
         {
             (AdventureScreens.Panel.Inventory, "text.ui.tab.character", 150f), (AdventureScreens.Panel.Skills, "text.ui.tab.skills", 165f),
             (AdventureScreens.Panel.None, "text.ui.tab.talents", 210f), (AdventureScreens.Panel.Journal, "text.ui.tab.journal", 130f),
@@ -870,7 +870,13 @@ namespace EdS.Game
             foreach (MapEnemy e in enemies)
                 if (MapFog.Visible(seen, e.X, e.Z)) Marker("repere_ennemi", At(e.X, e.Z), e.Boss ? 20f : 14f, e.Boss ? new Color(0.78f, 0.45f, 1f) : Color.white);
             MapMarker me = null;
-            foreach (MapMarker m in a.MapMarkers())
+            IReadOnlyList<MapMarker> markers = a.MapMarkers();
+            // V2.96 (essai joué du 2 décembre 2026, défaut 29 : « l'étiquette Objectif recouvre la flèche du joueur ») : place de la flèche,
+            // pour écarter le nom de l'objectif quand ils sont proches.
+            Vector2? youAt = null;
+            foreach (MapMarker m in markers)
+                if (m.Kind == MapMarkerKind.Player) youAt = At(m.X, m.Z);
+            foreach (MapMarker m in markers)
             {
                 if (m.Kind != MapMarkerKind.Player && m.Kind != MapMarkerKind.Objective && !MapFog.Visible(seen, m.X, m.Z)) continue;
                 Vector2 p = At(m.X, m.Z);
@@ -882,7 +888,10 @@ namespace EdS.Game
                     case MapMarkerKind.Workshop: Marker("repere_rond", p, 15f, UiKit.Dawn); break;
                     case MapMarkerKind.Node: Marker("repere_rond", p, 9f, new Color(0.65f, 0.95f, 0.55f)); continue;
                     case MapMarkerKind.Door: Marker("repere_rond", p, 13f, new Color(0.95f, 0.66f, 0.28f)); break;   // intérieurs : une porte
-                    case MapMarkerKind.Objective: Marker("repere_objectif", p, 30f, Color.white); MapName(p, m.Name, 16f, UiKit.Dawn, -26f, 5.0, null); continue;
+                    case MapMarkerKind.Objective:
+                        Marker("repere_objectif", p, 30f, Color.white);
+                        MapName(p, m.Name, 16f, UiKit.Dawn, ObjectiveNameOffset(p, youAt), 5.0, null);
+                        continue;
                 }
                 float hx = pointer.x - p.x, hy = pointer.y - p.y;
                 bool hovered = hx * hx + hy * hy <= MapHoverRadius * MapHoverRadius;   // NaN (pas de souris) : jamais
@@ -909,6 +918,13 @@ namespace EdS.Game
             _legend.Value = painted != null ? MapLegend : PaintedMap.Failed(map) ? MapLegend + MapUnavailable : MapLegend + MapPainting;   // V2.80 : constantes, sans allocation par image
             RefreshTravel(a);
         }
+
+        /// <summary>
+        /// V2.96 (défaut 29) : décalage vertical du nom de l'objectif : au-dessus de son repère, ou au-dessous quand la flèche du joueur est
+        /// à moins de 50 unités au-dessus (ou au même niveau) : le nom ne passe plus sur la flèche.
+        /// </summary>
+        internal static float ObjectiveNameOffset(Vector2 objective, Vector2? you) =>
+            you is Vector2 y && (y - objective).sqrMagnitude < 50f * 50f && y.y <= objective.y + 4f ? 30f : -26f;
 
         private void Marker(string sprite, Vector2 p, float size, Color color)
         {

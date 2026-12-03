@@ -364,7 +364,13 @@ namespace EdS.Game
             if (slot != StyleSlot.Character) return null;
             bool mixamo = catalog.Character(id) != null;
             string role = lookId != null && lookId.StartsWith("npc.", System.StringComparison.Ordinal) ? lookId : id;
-            if (!HumanLooks.PreferHuman(role, mixamo, Usable(catalog), catalog.HumanVillagers)) return null;
+            // V2.96 (essai joué du 2 décembre 2026, défaut 34 : « foule de villageois identiques près du puits du Bourg ») : un villageois ou
+            // un habitant du décor (un identifiant d'aspect à lui, pas un PNJ) prend un corps humain tiré de cet identifiant dès que les
+            // villageois humains sont voulus, même si son métier a un personnage de Mixamo : sinon tous les habitants d'un métier portaient
+            // le même modèle. Les PNJ et les créatures gardent la règle d'avant.
+            bool crowd = lookId != null && !lookId.StartsWith("npc.", System.StringComparison.Ordinal) && catalog.HumanVillagers
+                && HumanLooks.PreferHuman(role, false, Usable(catalog), true);
+            if (!crowd && !HumanLooks.PreferHuman(role, mixamo, Usable(catalog), catalog.HumanVillagers)) return null;
             return HumanLooks.For(lookId ?? id, id);
         }
 

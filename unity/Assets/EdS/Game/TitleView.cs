@@ -24,6 +24,8 @@ namespace EdS.Game
         private TitleMenu _menu;
         private TitleAction _choice;
         private Vector3 _lastMouse;
+        private bool _downSeen;   // V2.96 (défaut 1) : l'appui du clic en cours a été vu
+        private bool _menuRead;   // V2.96 (relecture de la PR #312) : le menu répondait déjà à l'image précédente
         private string _qualityRow = "", _brightnessRow = "", _volumeRow = "", _fullscreenRow = "", _resolutionRow = "";
         private readonly string[] _paths = new string[18];
         private readonly List<Transform> _parts = new List<Transform>();
@@ -94,6 +96,7 @@ namespace EdS.Game
                 return;
             }
             if (TitleScreen.GestureStarts(_shown)) ReadMenu();
+            else _menuRead = false;
             Relayer(unscaledDelta);
             UpdateLight();
         }
@@ -121,6 +124,10 @@ namespace EdS.Game
             }
             else
             {
+                // V2.96 (relecture indépendante de la PR #312) : un appui commencé avant que le menu réponde (pendant l'entrée du titre)
+                // n'est pas un clic : son relâchement, menu ouvert, ne valide rien. Revue Codex : y compris un relâchement à la première
+                // image où le menu répond (le bouton n'y est déjà plus tenu).
+                if (!_menuRead) _downSeen = Input.GetMouseButton(0) || Input.GetMouseButtonUp(0);
                 if (mouse.x != _lastMouse.x || mouse.y != _lastMouse.y)
                 {
                     int over = RowUnder(mouse.x, mouse.y);
@@ -131,9 +138,20 @@ namespace EdS.Game
                     pressed = true;
                     pressedRow = RowUnder(mouse.x, mouse.y);
                     pressX = mouse.x;
+                    _downSeen = true;
                 }
+                else if (Input.GetMouseButtonUp(0) && !_downSeen)
+                {
+                    // V2.96 (essai joué du 2 décembre 2026, défaut 1 : « le premier clic ne fait que surligner le bouton ») : un clic qui rend
+                    // la main au jeu (fenêtre inactive, vue Game de l'éditeur) perd son appui ; son relâchement sur une rangée vaut le clic.
+                    pressed = true;
+                    pressedRow = RowUnder(mouse.x, mouse.y);
+                    pressX = mouse.x;
+                }
+                if (Input.GetMouseButtonUp(0)) _downSeen = false;
             }
             _lastMouse = mouse;
+            _menuRead = true;
             if (pressed && pressedRow >= 0)
             {
                 _menu.Hover(pressedRow);

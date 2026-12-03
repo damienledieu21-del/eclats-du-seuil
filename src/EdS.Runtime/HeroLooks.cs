@@ -139,7 +139,8 @@ namespace EdS.Runtime
         public static string ValueText(SavedLook look, HeroPart part, IReadOnlyList<MadeHumanModel>? made)
         {
             SavedLook l = Normalize(look, made);
-            if (!Applies(part, l.Body)) return "fait par le personnage";
+            // V2.96 (essai joué du 2 décembre 2026, défaut 3 : « Barbe : fait par le personnage » incompréhensible).
+            if (!Applies(part, l.Body)) return IsMade(l.Body) ? "propre à ce personnage" : "sans objet";
             switch (part)
             {
                 case HeroPart.Body: return BodyName(l.Body, made);

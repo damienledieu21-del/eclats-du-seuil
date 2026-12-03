@@ -1416,11 +1416,17 @@ namespace EdS.Runtime
         /// </summary>
         public bool Drink()
         {
-            IReadOnlyDictionary<string, int> charges = World.Zone.Engine.View(World.CombatantId).ConsumableCharges;
-            string? best = charges.Where(c => c.Value > 0).Select(c => c.Key).OrderBy(id => _items.Item(id).Heal).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+            // V2.96 (défaut 15) : ce que le sac contient vraiment (un objet gagné pendant la session compris) ; PV pleins : rien à boire.
+            string? best = World.Drinkable().OrderBy(id => _items.Item(id).Heal).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
             if (best is null)
             {
                 Say("text.ui.no_potion");
+                return false;
+            }
+            CombatantView me = World.Zone.Engine.View(World.CombatantId);
+            if (me.Health >= me.MaxHealth)
+            {
+                Say("text.ui.potion_full");
                 return false;
             }
             try
@@ -2011,6 +2017,11 @@ namespace EdS.Runtime
                 spots.AddRange(landmark);
                 spots.AddRange(RebuildDecor.Layout(site, phase, World.RebuildState.Of(site.Id)?.Stage ?? 0, obstacles, map.Roads, doors, avoid,
                     landmark.Select(RebuildDecor.BoxOf).ToList()));
+                // V2.96 (décision de Damien du 3 décembre 2026) : des ruines devant chaque porte fermée du lieu qui n'est celle d'aucun bâtiment.
+                if (phase == RebuildPhase.Rebuilt) continue;
+                foreach (string id in site.RebuiltDoors)
+                    foreach (MapDoor door in map.Doors)
+                        if (door.Id == id && door.Building is null) spots.AddRange(RebuildDecor.DoorRuins(site, door.X, door.Z));
             }
             return spots;
         }

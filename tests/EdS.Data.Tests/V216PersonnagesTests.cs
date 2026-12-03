@@ -302,7 +302,7 @@ public sealed class V216PersonnagesTests
         {
             Assert.False(HeroLooks.Applies(part, l.Body));
             Assert.Equal(l, HeroLooks.Cycle(l, part, 1, made));   // rien ne change
-            Assert.Equal("fait par le personnage", HeroLooks.ValueText(l, part, made));
+            Assert.Equal("propre à ce personnage", HeroLooks.ValueText(l, part, made));   // V2.96 (défaut 3)
         }
         // Le dossier a disparu : retour au corps d'homme, sans erreur.
         SavedLook back = HeroLooks.Normalize(l, Made(Root + "Odile/Odile.fbx"));

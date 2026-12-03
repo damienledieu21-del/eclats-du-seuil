@@ -68,6 +68,20 @@ namespace EdS.World
     /// </summary>
     internal sealed class ZonePopulations
     {
+        /// <summary>V2.96 (défaut 8) : délai de réapparition (ms) d'une vie pressée (<see cref="Step"/>).</summary>
+        public const long HurriedRespawnMs = 5000;
+
+        /// <summary>
+        /// V2.96 (défaut 8) : tick de réapparition d'une vie pressée qui devait revenir à <paramref name="due"/> : au plus
+        /// <see cref="HurriedRespawnMs"/> après le tick <paramref name="now"/> (même compte que la mort : <c>now - 1 + délai</c>) ; jamais plus
+        /// tard qu'avant.
+        /// </summary>
+        public static long HurriedDue(long due, long now, long tickMs)
+        {
+            if (tickMs < 1) throw new ArgumentOutOfRangeException(nameof(tickMs));
+            return Math.Min(due, checked(now - 1 + HurriedRespawnMs / tickMs));
+        }
+
         private sealed class Life
         {
             public Population Population = null!;
@@ -171,7 +185,9 @@ namespace EdS.World
         /// les populations ne les prennent pas.</param>
         /// <param name="wanted">Réponses de Damien du 31 octobre 2026 : une créature rare de la nuit (<see cref="Population.Night"/>) est-elle
         /// voulue dans la zone au prochain tick (<c>(population, tick)</c>) ? Null : jamais.</param>
-        public IReadOnlyList<PopulationEvent> Step(Zone zone, int reserved = 0, Func<Population, long, bool>? wanted = null)
+        /// <param name="hurried">V2.96 (essai joué du 2 décembre 2026, défaut 8) : une vie morte de cette population revient après
+        /// <see cref="HurriedRespawnMs"/> au plus, au lieu de son délai (le loup du réveil pendant les gestes de l'ouverture) ; null : jamais.</param>
+        public IReadOnlyList<PopulationEvent> Step(Zone zone, int reserved = 0, Func<Population, long, bool>? wanted = null, Func<Population, bool>? hurried = null)
         {
             CombatEngine engine = zone.Engine;
             if (engine.IsFinished) return Array.Empty<PopulationEvent>();
@@ -217,6 +233,8 @@ namespace EdS.World
                         }
                     }
                 }
+                if (life.RespawnAt is long wait && wait > now && hurried != null && hurried(life.Population))
+                    life.RespawnAt = HurriedDue(wait, now, tickMs);
                 if (life.RespawnAt is long due && due <= now)
                 {
                     PopulationEvent? e = Respawn(zone, life, now, tickMs, reserved);

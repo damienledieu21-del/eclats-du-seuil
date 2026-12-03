@@ -68,11 +68,54 @@ public class V228cImagesTests
         // Le calcul annulé qui finit quand même est ignoré.
         painter.Finish(w3);
         Assert.DoesNotContain(images.Entries, e => ReferenceEquals(e.Source, w3));
-        // Une autre aire entière (autre zone) remplace la première.
+        // V2.96 (défaut 29 : la grande carte se repeignait après chaque maison) : une autre aire entière (autre zone) ne fait plus partir la
+        // première ; une troisième fait partir celle qui a servi le moins récemment (ici l'autre, la première ayant été redemandée au retour).
         AdventureMap other = Area(300, 300);
         images.For(other);
-        Assert.Contains(whole, evicted);
-        Assert.Single(images.Entries, e => ReferenceEquals(e.Source.Whole, e.Source));
+        Assert.DoesNotContain(whole, evicted);
+        Assert.Equal(2, images.Entries.Count(e => ReferenceEquals(e.Source.Whole, e.Source)));
+        images.For(whole);
+        AdventureMap third = Area(200, 200);
+        images.For(third);
+        Assert.Contains(other, evicted);
+        Assert.DoesNotContain(whole, evicted);
+        Assert.Equal(MapImages.MaxWholes, images.Entries.Count(e => ReferenceEquals(e.Source.Whole, e.Source)));
+        Assert.True(images.Entries.Count <= MapImages.MaxWholes + MapImages.MaxWindows);
+    }
+
+    [Fact]
+    public void Une_fenetre_d_une_autre_zone_n_est_jamais_montree_a_la_place()
+    {
+        // V2.96 : les images ne sont plus oubliées à chaque porte ; la fenêtre prête d'une zone ne remplace pas celle d'une autre qui se peint.
+        var painter = new Painter();
+        var images = new MapImages(painter.Paint);
+        AdventureMap a = Area(1100, 200), b = Area(900, 300);
+        AdventureMap wa = Window(a, 0, 384), wb = Window(b, 0, 384);
+        images.For(wa);
+        painter.Finish(wa);
+        Assert.Same(wa, images.Shown(wa)!.Source);
+        Assert.Null(images.Shown(wb));
+        images.For(b);
+        painter.Finish(b);
+        Assert.Same(b, images.Shown(wb)!.Source);   // l'aire entière de la même zone, prête, est montrée pendant que sa fenêtre se peint
+    }
+
+    [Fact]
+    public void Une_aire_entiere_montree_a_la_place_de_sa_fenetre_compte_comme_servie()
+    {
+        // V2.96, relecture indépendante de la PR #312 : l'aire entière montrée pendant que sa fenêtre se peint n'est pas la première à partir.
+        var painter = new Painter();
+        var images = new MapImages(painter.Paint);
+        var evicted = new List<AdventureMap>();
+        images.Evicted += e => evicted.Add(e.Source);
+        AdventureMap a = Area(1100, 200), b = Area(300, 300), c = Area(200, 200);
+        images.For(a);
+        painter.Finish(a);
+        images.For(b);
+        Assert.Same(a, images.Shown(Window(a, 0, 384))!.Source);
+        images.For(c);
+        Assert.Contains(b, evicted);
+        Assert.DoesNotContain(a, evicted);
     }
 
     [Fact]

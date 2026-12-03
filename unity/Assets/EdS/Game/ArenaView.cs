@@ -887,6 +887,7 @@ namespace EdS.Game
             // les points sondés sont alors bien le bas des jambes, le milieu et la tête (0,3 / 1 / 2 m au-dessus des pieds).
             _space.Cut(camera, _player.transform.position, deltaTime);
             _space.Trees(camera);   // V2.25.4 : saison, veines du corrompu, imposteurs tournés vers la caméra
+            FrameProbe.Lap("décor : arbres");   // V2.96 (défaut 35) : relevé détaillé
             CellStreamView.Frame(camera);   // V2.27 : au plus 2 ms de construction par image
         }
 

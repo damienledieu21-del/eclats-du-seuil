@@ -109,6 +109,37 @@ public sealed class V295InterfaceTests
     }
 
     [Fact]
+    public void V296_regles_de_la_camera_et_du_loup_du_reveil()
+    {
+        // Défaut 19 : un mur trop près derrière le héros fait monter la vue ; sans mur, rien ne change.
+        Assert.Equal(22.0, CameraRules.RaisedPitch(22.0, 8.0, _ => CameraRules.MaxDistance));
+        Assert.Equal(54.0, CameraRules.RaisedPitch(22.0, 8.0, p => p >= 50.0 ? 6.0 : 0.6));   // 22, 30, 38, 46 bloqués ; 54 libre
+        Assert.Equal(22.0, CameraRules.RaisedPitch(22.0, 8.0, _ => 0.6));   // nulle part mieux : la vue reste
+        Assert.True(CameraRules.RaisedPitch(10.0, 8.0, p => p / 100.0) <= CameraRules.RaiseMax);
+        // Défaut 8 : une vie pressée revient au plus 5 s (100 ticks de 50 ms) après le tick courant, jamais plus tard qu'avant.
+        Assert.Equal(1099L, EdS.World.ZonePopulations.HurriedDue(2799, 1000, 50));
+        Assert.Equal(1050L, EdS.World.ZonePopulations.HurriedDue(1050, 1000, 50));
+        string root = Lot93UnityPackageTests.Root;
+        string world = File.ReadAllText(Path.Combine(root, "src", "EdS.World", "WorldSession.cs"));
+        Assert.Contains("population = _populations?.Step(Zone, ReservedPlaces, Wanted, HurriedPopulation)", world, StringComparison.Ordinal);
+        Assert.Contains("if (_host != null) _host.Hurried = HurriedPopulation;", world, StringComparison.Ordinal);
+        Assert.Contains("o.Populations.Step(o.Zone, reserved?.Invoke(o.Name) ?? 0, o.Wanted, Hurried)",
+            File.ReadAllText(Path.Combine(root, "src", "EdS.World", "Sectors.cs")), StringComparison.Ordinal);
+        Assert.Equal(new[] { "loup1", "loup2" }, EdS.World.WorldSession.OpeningWolves);
+        // Défauts 1, 3, 29, 30, 31, 34 : branchements de l'interface.
+        string Game(string file) => File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", file));
+        Assert.Contains("else if (Input.GetMouseButtonUp(0) && !_downSeen)", Game("TitleView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_hud.Center(_paused && open && !(_creator != null && _creator.Open) ? \"Pause\" : null", Game("EdsGame.cs"), StringComparison.Ordinal);
+        Assert.Equal("sans objet", HeroLooks.ValueText(new EdS.Data.Saves.SavedLook("female", 1, false, false, 0, 0), HeroPart.Beard, null));
+        Assert.Contains("MapName(p, m.Name, 16f, UiKit.Dawn, ObjectiveNameOffset(p, youAt), 5.0, null);", Game("AdventureBook.cs"), StringComparison.Ordinal);
+        Assert.Contains("== TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);", Game("EdsGame.cs"), StringComparison.Ordinal);
+        Assert.Contains("SlotLabelFont = 14f, SlotNameFont = 15f", Game("AdventureBook.Equipment.cs"), StringComparison.Ordinal);
+        Assert.Contains("bool crowd = lookId != null && !lookId.StartsWith(\"npc.\", System.StringComparison.Ordinal) && catalog.HumanVillagers",
+            Game("HumanBodies.cs"), StringComparison.Ordinal);
+        Assert.Equal(200, MapFog.Alpha);
+    }
+
+    [Fact]
     public void Le_texte_des_jours_de_N_et_des_morts_est_branche()
     {
         string root = Lot93UnityPackageTests.Root;

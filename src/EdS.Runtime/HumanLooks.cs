@@ -92,7 +92,7 @@ namespace EdS.Runtime
         /// </summary>
         public static readonly (HumanOutfit Outfit, (byte R, byte G, byte B) Tunic, (byte R, byte G, byte B) Trousers, (byte R, byte G, byte B) Boots)[] Palettes =
         {
-            (HumanOutfit.Peasant, (138, 120, 92), (92, 78, 60), (58, 42, 30)),     // lin écru, chausses brunes
+            (HumanOutfit.Peasant, (204, 190, 158), (120, 102, 76), (58, 42, 30)),  // lin écru, chausses brunes (V2.96, défaut 3 : il paraissait sombre)
             (HumanOutfit.Peasant, (96, 112, 70), (84, 70, 54), (52, 38, 28)),      // vert de saule
             (HumanOutfit.Peasant, (150, 84, 58), (70, 66, 60), (56, 40, 28)),      // rouille
             (HumanOutfit.Peasant, (84, 96, 120), (98, 86, 66), (50, 36, 26)),      // bleu de guède passé
