@@ -106,9 +106,16 @@ namespace EdS.Game
 
         private double ClearAt(double pitch)
         {
+            // V2.96 (relecture indépendante de la PR #312) : la même inclinaison dans la même image (celle du joueur, essayée d'abord par
+            // RaisedPitch, puis gardée sans montée) n'est pas recalculée ; Follow oublie le résultat à chaque image.
+            if (pitch == _clearPitch) return _clearAtPitch;
             (double x, double y, double z) = CameraRules.Offset(_yaw, pitch, 1.0);
-            return CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            _clearAtPitch = CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            _clearPitch = pitch;
+            return _clearAtPitch;
         }
+
+        private double _clearPitch = double.NaN, _clearAtPitch;
         private bool _portrait;
         private float _savedYaw, _savedPitch;
 
@@ -308,11 +315,12 @@ namespace EdS.Game
             // au-dessus du sol.
             // V2.96 (essai joué du 2 décembre 2026, défaut 19) : un mur trop près derrière le héros fait monter la vue au-dessus de lui
             // (CameraRules.RaisedPitch), en douceur ; elle redescend à l'inclinaison du joueur une fois le mur passé.
+            _clearPitch = double.NaN;   // nouvelle image : point visé et orientation ont pu changer
             double raised = Blockers == null || _portrait ? _pitch : CameraRules.RaisedPitch(_pitch, held, _clearAt ?? (_clearAt = ClearAt));
             _raise = Mathf.Lerp(_raise, (float)(raised - _pitch), 1f - Mathf.Exp(-6f * deltaTime));
             float pitch = Mathf.Min(_pitch + _raise, (float)CameraRules.MaxPitch);
             (double dx, double dy, double dz) = CameraRules.Offset(_yaw, pitch, 1.0);
-            double clear = ClearAt(pitch);   // un seul appel de CameraRules.ClearDistance dans la caméra (ClearAt)
+            double clear = ClearAt(pitch);   // un seul endroit qui appelle CameraRules.ClearDistance dans la caméra (ClearAt)
             _clear = (float)CameraRules.SettleClear(_clear, clear, deltaTime);
             held = Mathf.Min(held, _clear);
             // Sous-lot V2.24 (revue Codex de la PR #144) : avec le relief affiché (collines au bord des Vallons), la caméra se rapproche

@@ -149,7 +149,11 @@ namespace EdS.Runtime
                 if (e.Ready && e.IsWindow && e.Source.Whole.Signature == map.Whole.Signature && (best is null || e.Created > best.Created)) best = e;
             if (best != null) return best;
             foreach (Entry e in _entries)
-                if (e.Ready && !e.IsWindow && e.Source.Signature == map.Whole.Signature) return e;
+                if (e.Ready && !e.IsWindow && e.Source.Signature == map.Whole.Signature)
+                {
+                    e.Used = ++_clock;   // V2.96 (relecture de la PR #312) : montée à la place de sa fenêtre, elle sert
+                    return e;
+                }
             return null;
         }
 

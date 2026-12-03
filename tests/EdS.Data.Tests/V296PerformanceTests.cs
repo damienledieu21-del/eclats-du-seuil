@@ -84,6 +84,13 @@ public sealed class V296PerformanceTests : IDisposable
         Assert.Contains("w.y += DrapeHeight(w.x, w.z) + lift;", bourg, StringComparison.Ordinal);
         Assert.Contains("if (!_drapeHeights.TryGetValue(key, out float h))", bourg, StringComparison.Ordinal);
         Assert.Contains("private const float DrapeGrid = 0.5f;", bourg, StringComparison.Ordinal);
+        // Relecture indépendante de la PR #312 : une case raide (fossé, rive) garde la hauteur exacte de chaque sommet.
+        Assert.Contains("if (!DrapeCellSmooth(i, j)) return StyleWorld.StandHeight(x, z);", bourg, StringComparison.Ordinal);
+        Assert.Contains("smooth = Mathf.Abs(center - estimate) <= DrapeTolerance;", bourg, StringComparison.Ordinal);
+        // Relecture : la même inclinaison n'est pas recalculée deux fois dans une image ; un appui commencé pendant l'entrée du titre
+        // n'est pas un clic.
+        Assert.Contains("if (pitch == _clearPitch) return _clearAtPitch;", Game("CameraRig.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (!_menuRead) _downSeen = Input.GetMouseButton(0);", Game("TitleView.cs"), StringComparison.Ordinal);
         string game = Game("EdsGame.cs");
         // Plus d'oubli des cartes à chaque porte (seulement pour une nouvelle aventure) ; celle de la zone se peint dès qu'elle est montrée.
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(game, @"PaintedMap\.Forget\(\);"));

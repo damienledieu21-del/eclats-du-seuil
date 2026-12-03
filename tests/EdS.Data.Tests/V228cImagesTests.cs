@@ -101,6 +101,24 @@ public class V228cImagesTests
     }
 
     [Fact]
+    public void Une_aire_entiere_montree_a_la_place_de_sa_fenetre_compte_comme_servie()
+    {
+        // V2.96, relecture indépendante de la PR #312 : l'aire entière montrée pendant que sa fenêtre se peint n'est pas la première à partir.
+        var painter = new Painter();
+        var images = new MapImages(painter.Paint);
+        var evicted = new List<AdventureMap>();
+        images.Evicted += e => evicted.Add(e.Source);
+        AdventureMap a = Area(1100, 200), b = Area(300, 300), c = Area(200, 200);
+        images.For(a);
+        painter.Finish(a);
+        images.For(b);
+        Assert.Same(a, images.Shown(Window(a, 0, 384))!.Source);
+        images.For(c);
+        Assert.Contains(b, evicted);
+        Assert.DoesNotContain(a, evicted);
+    }
+
+    [Fact]
     public void Peinture_de_toute_la_region_bornee_en_temps_et_en_memoire()
     {
         // L'aire de toute la région des Vallons (4 096 × 3 072 m), avec des routes (relief non plat) : grille de relief d'au plus 512 cases de

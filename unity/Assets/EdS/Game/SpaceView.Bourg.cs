@@ -141,6 +141,8 @@ namespace EdS.Game
             _bourgPending.Clear();
             _bourgOrder = null;
             _bourgNext = 0;
+            _drapeHeights.Clear();   // V2.96 (relecture) : la grille du drapé ne sert plus une fois le Bourg posé
+            _drapeSmooth.Clear();
             if (_reflections != null) _reflections.RenderProbe();
         }
 
@@ -302,14 +304,17 @@ namespace EdS.Game
         /// <summary>
         /// V2.96 (essai joué du 2 décembre 2026, défaut 35 : le Bourg à 12 images/s, « Bourg posé par lots » à 100 ms par image) : une dalle
         /// demandait la hauteur du sol de chacun de ses sommets (un millier, découpe comprise). La hauteur est maintenant prise aux nœuds d'une
-        /// grille du monde de <see cref="DrapeGrid"/> m, gardés pour tout le Bourg, et chaque sommet prend celle interpolée entre les quatre
-        /// nœuds qui l'entourent : deux dalles voisines lisent les mêmes nœuds (aucune fente), et le relief, doux, s'écarte de moins d'un
-        /// millimètre de la hauteur exacte.
+        /// grille du monde de <see cref="DrapeGrid"/> m, gardés tant que le Bourg se pose, et chaque sommet prend celle interpolée entre les
+        /// quatre nœuds qui l'entourent : deux dalles voisines lisent les mêmes nœuds (aucune fente). Relecture indépendante de la PR #312 :
+        /// sur une berge raide (fossé du Bourg, raccord d'un replat à la rive), l'interpolation s'écarterait de plus de dix centimètres ; une
+        /// case dont la hauteur exacte au centre s'écarte de plus de <see cref="DrapeTolerance"/> m de l'interpolée prend la hauteur exacte de
+        /// chaque sommet, comme avant.
         /// </summary>
         private float DrapeHeight(float x, float z)
         {
             float gx = x / DrapeGrid, gz = z / DrapeGrid;
             int i = Mathf.FloorToInt(gx), j = Mathf.FloorToInt(gz);
+            if (!DrapeCellSmooth(i, j)) return StyleWorld.StandHeight(x, z);
             float fx = gx - i, fz = gz - j;
             return Mathf.Lerp(Mathf.Lerp(DrapeNode(i, j), DrapeNode(i + 1, j), fx), Mathf.Lerp(DrapeNode(i, j + 1), DrapeNode(i + 1, j + 1), fx), fz);
         }
@@ -317,7 +322,7 @@ namespace EdS.Game
         /// <summary>V2.96 : hauteur du sol affiché au nœud (i, j) de la grille du drapé, calculée une fois.</summary>
         private float DrapeNode(int i, int j)
         {
-            long key = ((long)i << 32) | (uint)j;
+            long key = DrapeKey(i, j);
             if (!_drapeHeights.TryGetValue(key, out float h))
             {
                 h = StyleWorld.StandHeight(i * DrapeGrid, j * DrapeGrid);
@@ -326,10 +331,30 @@ namespace EdS.Game
             return h;
         }
 
+        /// <summary>V2.96 (relecture) : la case (i, j) est-elle assez douce pour l'interpolation (écart au centre d'au plus DrapeTolerance m) ?</summary>
+        private bool DrapeCellSmooth(int i, int j)
+        {
+            long key = DrapeKey(i, j);
+            if (!_drapeSmooth.TryGetValue(key, out bool smooth))
+            {
+                float center = StyleWorld.StandHeight((i + 0.5f) * DrapeGrid, (j + 0.5f) * DrapeGrid);
+                float estimate = (DrapeNode(i, j) + DrapeNode(i + 1, j) + DrapeNode(i, j + 1) + DrapeNode(i + 1, j + 1)) / 4f;
+                smooth = Mathf.Abs(center - estimate) <= DrapeTolerance;
+                _drapeSmooth[key] = smooth;
+            }
+            return smooth;
+        }
+
+        private static long DrapeKey(int i, int j) => ((long)i << 32) | (uint)j;
+
         /// <summary>V2.96 : pas (m) de la grille des hauteurs du drapé.</summary>
         private const float DrapeGrid = 0.5f;
 
+        /// <summary>V2.96 (relecture) : écart (m) au centre d'une case au-delà duquel ses sommets prennent la hauteur exacte.</summary>
+        private const float DrapeTolerance = 0.01f;
+
         private readonly System.Collections.Generic.Dictionary<long, float> _drapeHeights = new System.Collections.Generic.Dictionary<long, float>();
+        private readonly System.Collections.Generic.Dictionary<long, bool> _drapeSmooth = new System.Collections.Generic.Dictionary<long, bool>();
 
         /// <summary>V2.92 : côté le plus long (m, une fois placé par <paramref name="t"/>) du triangle (a, b, c).</summary>
         private static float Longest(Transform t, Vector3 a, Vector3 b, Vector3 c) =>
