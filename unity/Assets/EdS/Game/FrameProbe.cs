@@ -28,9 +28,31 @@ namespace EdS.Game
         /// <summary>Le lieu affiché (posé par le jeu), écrit avec chaque saccade.</summary>
         public static string Place { get; set; } = "";
 
+        /// <summary>V3.00 : images encore à décrire dans le journal du jeu (<see cref="Watch"/>).</summary>
+        private static int _watched;
+
+        /// <summary>
+        /// V3.00 (essai sur le PC du 3 décembre 2026 : une image de 49 à 60 s au lancement du jeu construit, dont 30 à 41 s hors du code du
+        /// jeu) : une étape du démarrage, écrite dans le journal du jeu (<c>Player.log</c>, ou la console de l'éditeur) avec l'heure depuis le
+        /// lancement, les ramassages de la mémoire et la mémoire gérée. Seulement au démarrage et à la fermeture de l'écran titre.
+        /// </summary>
+        public static void Mark(string stage)
+        {
+            UnityEngine.Debug.Log("Démarrage : " + stage + " · " + Time.realtimeSinceStartup.ToString("0.0") + " s · " + GC.CollectionCount(0)
+                + " ramassages · " + (GC.GetTotalMemory(false) / (1024 * 1024)) + " Mo gérés");
+        }
+
+        /// <summary>V3.00 : décrit aussi les <paramref name="frames"/> prochaines images dans le journal (durée, ramassages, mémoire).</summary>
+        public static void Watch(int frames) => _watched = Math.Max(_watched, frames);
+
         /// <summary>Début d'une image : écrit la saccade de l'image précédente, s'il y en a une, puis repart.</summary>
         public static void Frame()
         {
+            if (_watched > 0)
+            {
+                _watched--;
+                Mark("image de " + (Time.unscaledDeltaTime * 1000f).ToString("0") + " ms");
+            }
             int collections = GC.CollectionCount(0);
             float frame = Time.unscaledDeltaTime;
             string when = frame > HitchLog.HitchSeconds ? DateTime.Now.ToString("HH:mm:ss.f") : "";   // l'heure n'est écrite qu'à une saccade

@@ -249,5 +249,62 @@ namespace EdS.Game
             if (catalog == null || !catalog.HasAtelierTrees || _treeMap == null) return;
             foreach (TreeSpot spot in AtelierTrees.DecorTrees(_treeMap, space.Obstacles)) AtelierTree(spot, true);
         }
+
+        /// <summary>V3.00 : au plus autant d'arbres détaillés des grandes forêts sous la fenêtre de la zone (les plus proches de son centre).</summary>
+        public const int MaxRegionForestTrees = 500;
+
+        /// <summary>V3.00 : un arbre des nappes sur autant (arbres de l'atelier ou du catalogue, bien plus larges que les arbres simplifiés).</summary>
+        public const int RegionForestEvery = 3;
+
+        /// <summary>
+        /// V3.00 : distance au centre de la fenêtre jusqu'où cette vue dessine elle-même les grandes forêts (<see cref="CellDecor.ZoneForest"/>),
+        /// donnée aux cases (<see cref="CellStreamView"/>), qui n'y posent plus d'arbre simplifié ; -1 si elle n'en dessine pas.
+        /// </summary>
+        public double RegionForestRadius { get; private set; } = -1;
+
+        /// <summary>V3.00 : forêts de la dernière fenêtre calculée (sa clé : aire et fenêtre), reprises telles quelles.</summary>
+        private static string _regionForestKey;
+        private static (List<CellTree> Kept, double Radius) _regionForest;
+
+        /// <summary>
+        /// V3.00 (défaut 17 de l'essai du 3 décembre 2026 : « sapins en cônes plats » à quelques mètres du héros, au nord-ouest de la plaine,
+        /// où la forêt des Loups profonde déborde sur la fenêtre de la zone) : les nappes des grandes forêts sous la fenêtre (les places des
+        /// cases, <see cref="CellDecor.HoleTrees"/>) en arbres détaillés (de l'atelier, sinon du catalogue, comme la lisière), un sur
+        /// <see cref="RegionForestEvery"/>, au plus <see cref="MaxRegionForestTrees"/> autour du centre de la fenêtre ; les cases gardent leurs
+        /// arbres simplifiés au-delà (<see cref="RegionForestRadius"/>).
+        /// </summary>
+        private void RegionForest(AdventureMap map)
+        {
+            RegionForestRadius = -1;
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            bool atelier = catalog != null && catalog.HasAtelierTrees;
+            if (map == null || map.Region == null || _envers || Application.isMobilePlatform || catalog == null
+                || !atelier && (catalog.Trees == null || catalog.Trees.Length == 0)) return;
+            Rect c = Covered;
+            var hole = ((double)c.x, (double)c.y, (double)(c.x + c.width), (double)(c.y + c.height));   // le trou des cases (CellStreamView), au flottant près
+            // Relecture indépendante (V3.00) : le calcul (toutes les cases de la fenêtre) est gardé pour la dernière fenêtre : ressortir d'une
+            // maison ou revenir dans la même fenêtre ne le refait pas.
+            string key = map.Signature + "|" + hole.Item1.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ","
+                + hole.Item2.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ","
+                + hole.Item3.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ","
+                + hole.Item4.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            if (key != _regionForestKey)
+            {
+                List<CellTree> trees = CellDecor.HoleTrees(map.Whole, map.Region, hole);
+                _regionForest = trees.Count == 0 ? (new List<CellTree>(), -1)
+                    : CellDecor.ZoneForest(trees, hole, RegionForestEvery, MaxRegionForestTrees);
+                _regionForestKey = key;
+            }
+            (List<CellTree> kept, double radius) = _regionForest;
+            if (kept.Count == 0) return;
+            foreach (CellTree t in kept)
+            {
+                string id = "foret_region_" + Mathf.RoundToInt((float)t.X * 10f) + "_" + Mathf.RoundToInt((float)t.Z * 10f);
+                var at = new Vector3((float)t.X, Ground((float)t.X, (float)t.Z, 0.4f), (float)t.Z);
+                if (atelier) AtelierTree(AtelierTrees.Spot(t.X, t.Z, TreeSource.Woods, _treeMap, _space.Obstacles), false);
+                else StyleLook.Decor(_root.transform, StyleSlot.Tree, id, at, TreeHeight() * (0.75f + 0.005f * StyleRules.Variant(id, 101)));
+            }
+            RegionForestRadius = radius;
+        }
     }
 }

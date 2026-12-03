@@ -1141,7 +1141,7 @@ namespace EdS.Game
             float height = skipY + (skipText != null ? _skipTextHeight + 4f : 0f) + 12f;
             var panel = touch
                 ? new Rect(24f - 40f * (1f - pop), 400f, width, height)
-                : new Rect(w - 64f - width + 40f * (1f - pop), 290f, width, height);
+                : new Rect(w - 64f - width + 40f * (1f - pop), PcBubbleTop, width, height);
             Hud.Panel(panel, new Color(0.07f, 0.06f, 0.05f, 0.88f * pop));
             Label(new Rect(panel.x + 20f, panel.y + 12f, inner, 34f), _stepHeader, _header, pop, TextAnchor.MiddleLeft);
             Label(new Rect(panel.x + 20f, panel.y + 50f, inner, _stepTextHeight), _stepText, _small, pop, TextAnchor.UpperLeft);
@@ -1156,6 +1156,12 @@ namespace EdS.Game
             if (skipText != null)
                 Label(new Rect(panel.x + 20f, panel.y + skipY, inner, _skipTextHeight), skipText, _small, 0.7f * pop, TextAnchor.UpperLeft);
         }
+
+        /// <summary>
+        /// V3.00 (essai sur le PC du 3 décembre 2026 : les annonces longues passaient sous la bulle, et la bulle couvrait le nom de la zone sous
+        /// la petite carte) : sur PC, la bulle commence sous la bande des annonces (346 à 466 sur 1 080).
+        /// </summary>
+        public const float PcBubbleTop = 484f;
 
         private string _measuredStep;
         private float _stepTextHeight = 132f, _skipTextHeight;

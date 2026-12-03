@@ -40,13 +40,16 @@ namespace EdS.Game
         private NetworkSession _addressesFor;
         private IReadOnlyList<string> _addresses;
 
-        /// <summary>Menu du réseau, au centre de l'écran.</summary>
-        public Action DrawMenu()
+        /// <summary>
+        /// Menu du réseau, au centre de l'écran. V3.00 (essai sur le PC du 3 décembre 2026 : titre et bouton des Vallons coupés au bord du
+        /// cadre) : titre court, la meute dans la ligne d'aide ; <paramref name="closeKey"/> : la touche qui le ferme (F10 en aventure, M ailleurs).
+        /// </summary>
+        public Action DrawMenu(string closeKey = "M")
         {
             float w = 680f, x = Hud.Width / 2f - w / 2f, y = 120f;
             Hud.Panel(new Rect(x - 16, y - 16, w + 32, 640), new Color(0.05f, 0.045f, 0.04f, 0.92f));
-            Hud.Title(new Rect(x, y, w, 36), "Jeu en réseau — deux Bastions contre la meute");
-            Hud.Small(new Rect(x, y + 40, w, 24), "Coopération sur le réseau local. Échap ou M : fermer.");
+            Hud.Title(new Rect(x, y, w, 36), "Jeu en réseau");
+            Hud.Small(new Rect(x, y + 40, w, 24), "Deux Bastions contre la meute, sur le réseau local. Échap ou " + closeKey + " : fermer.");
 
             Hud.Text(new Rect(x, y + 84, 160, 30), "Ton nom :");
             PlayerName = Hud.Field(new Rect(x + 170, y + 82, 300, 34), PlayerName, Protocol.MaxNameLength);
@@ -55,7 +58,7 @@ namespace EdS.Game
             if (Hud.Button(new Rect(x, y + 136, w, 44), $"Héberger la meute à vaincre (port {Protocol.DefaultPort})", true)) action = Action.Host;
             if (Hud.Button(new Rect(x, y + 188, w, 44), "Héberger la meute avec un équipier robot (pour essayer seul)", true)) action = Action.HostWithBot;
             // Sous-lot 11.7 : les Vallons à deux, déplacements résolus par le serveur ; le second joueur peut arriver en plein combat.
-            if (Hud.Button(new Rect(x, y + 248, w, 44), "Héberger les Vallons à deux (l'autre peut arriver en plein combat)", true)) action = Action.HostVallons;
+            if (Hud.Button(new Rect(x, y + 248, w, 44), "Héberger les Vallons à deux (arrivée en plein combat)", true)) action = Action.HostVallons;
             if (Hud.Button(new Rect(x, y + 300, w, 44), "Héberger les Vallons, robot qui arrive après 10 s de combat", true)) action = Action.HostVallonsWithBot;
 
             Hud.Text(new Rect(x, y + 364, 160, 30), "Adresse :");

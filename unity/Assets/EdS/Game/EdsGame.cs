@@ -245,6 +245,7 @@ namespace EdS.Game
             _help = PlayerPrefs.GetInt(HelpPref, 1) == 1;   // V2.86 (pas dans l'initialiseur : Unity l'interdit)
             _logo.Start();
             _title.Begin();
+            FrameProbe.Mark("début");   // V3.00 : étapes du lancement dans le journal du jeu (gel d'une minute sur le PC de Damien)
             // Correctif du sous-lot 11.8 (essai sur le Note8) : une erreur de démarrage (shader absent du jeu construit…) s'affiche au lieu
             // de laisser l'écran bloqué sur « Préparation des données du jeu… ».
             try
@@ -273,6 +274,7 @@ namespace EdS.Game
                 _startupError = "Démarrage du jeu impossible : " + e.Message;
                 yield break;
             }
+            FrameProbe.Mark("objets du jeu prêts");
             // Sous-lot 11.8 : sur Android, les données emportées sont d'abord recopiées dans le dossier de l'application.
             string root = null, problem = null;
             yield return GameFiles.Prepare(FindRepoRoot(), (r, e) =>
@@ -282,14 +284,30 @@ namespace EdS.Game
             });
             _repoRoot = root ?? FindRepoRoot();
             UiTexts.Load(Path.Combine(_repoRoot, "data", "v0"));   // interface V2.1 : libellés du HUD et des commandes au doigt
-            _ready = true;
+            // V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée sur l'écran titre au lancement) : la partie est lue sur un fil de
+            // calcul pendant que l'écran titre s'anime ; seul le décor se construit ensuite sur le fil du jeu.
+            FrameProbe.Mark("données prêtes");
+            if (problem == null) yield return Preload();
+            FrameProbe.Mark("partie lue d'avance");
             if (problem != null)
             {
+                _ready = true;
                 Load(0, null);
                 _error = "Impossible de préparer les données du jeu : " + problem;
             }
-            else StartAdventure();
+            else
+            {
+                // V3.00 (même essai) : l'aventure s'ouvre en plusieurs images, l'écran titre et la fenêtre (Windows) reprennent la main entre
+                // deux morceaux ; le jeu reste « en préparation » (_ready faux : ni commandes ni monde qui avance) jusqu'au dernier.
+                foreach (bool _ in OpenAdventure()) yield return null;
+                _ready = true;
+                FrameProbe.Mark("aventure ouverte");
+                FrameProbe.Watch(StartupWatchFrames);
+            }
         }
+
+        /// <summary>V3.00 : images décrites dans le journal du jeu après l'ouverture de l'aventure et après l'écran titre.</summary>
+        private const int StartupWatchFrames = 12;
 
         /// <summary>
         /// Sous-lot 11.8 : réglages allégés sur téléphone : 60 images/s au plus, écran toujours allumé pendant le jeu, téléphone tenu à
@@ -335,15 +353,48 @@ namespace EdS.Game
 
         // --- Aventure (sous-lot 12.8) --------------------------------------------------------------------------------------------
 
+        /// <summary>V3.00 : partie lue d'avance sur un fil de calcul (démarrage), prise par <see cref="StartAdventure"/> ; null sinon.</summary>
+        private AdventureSession _preloaded;
+
+        /// <summary>
+        /// V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée au lancement) : lit la partie (données, sauvegarde, monde) sur un fil de
+        /// calcul pendant que le logo et l'écran titre s'animent. Le cœur n'appelle pas Unity : rien d'autre ne le touche pendant ce temps. Une
+        /// erreur laisse <see cref="_preloaded"/> vide : <see cref="StartAdventure"/> relit alors la partie et montre l'erreur comme avant.
+        /// </summary>
+        private IEnumerator Preload()
+        {
+            _preloaded = null;
+            SaveFolderMigration.Run();   // avant la lecture : la sauvegarde de l'ancien dossier est reprise (une seule fois)
+            string data = Path.Combine(_repoRoot, "data", "v0"), scenarios = Path.Combine(_repoRoot, "scenarios"), save = SavePath;
+            System.Threading.Tasks.Task<AdventureSession> task = System.Threading.Tasks.Task.Run(() => AdventureSession.Load(data, scenarios, save));
+            while (!task.IsCompleted) yield return null;
+            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) _preloaded = task.Result;
+            else if (task.Exception != null) Debug.LogWarning("Partie lue d'avance : échec, relue au démarrage (" + task.Exception.GetBaseException().Message + ")");
+        }
+
         /// <summary>Ouvre l'aventure (sauvegarde reprise, ou nouvelle partie) ; si le monde ne se charge pas, l'entraînement à la place.</summary>
         private void StartAdventure()
         {
+            foreach (bool _ in OpenAdventure()) { }
+        }
+
+        /// <summary>
+        /// Ouvre l'aventure par morceaux (V3.00) : chaque <c>true</c> rendu marque un point où le démarrage peut laisser passer une image
+        /// (<see cref="Start"/>) ; <see cref="StartAdventure"/> enchaîne tous les morceaux dans la même image, comme avant.
+        /// </summary>
+        private IEnumerable<bool> OpenAdventure()
+        {
             _error = null;
+            FrameProbe.Lap("démarrage : avant l'aventure");   // V3.00 : relevé du démarrage (gel d'une minute au lancement sur le PC de Damien)
             SaveFolderMigration.Run();   // V2.74 : les sauvegardes de « DefaultCompany/unity » passent au dossier de « Éclats du Seuil »
             DisplaySetting.Restore();   // V2.73 : plein écran et résolution choisis à une partie précédente
+            FrameProbe.Lap("démarrage : dossier et écran");
+            bool failed = false;
             try
             {
-                _adventure = AdventureSession.Load(Path.Combine(_repoRoot, "data", "v0"), Path.Combine(_repoRoot, "scenarios"), SavePath);
+                _adventure = _preloaded ?? AdventureSession.Load(Path.Combine(_repoRoot, "data", "v0"), Path.Combine(_repoRoot, "scenarios"), SavePath);
+                _preloaded = null;
+                FrameProbe.Lap("démarrage : partie lue");
                 _ownedMountKnown = false;   // relecture de la PR #184 : pas d'annonce du cheval au chargement
                 _mealsSeen = 0;   // V2.56.1 (relecture indépendante) : une session neuve part de zéro repas, sans faux repas
                 _eatUntil = 0f;
@@ -352,16 +403,23 @@ namespace EdS.Game
             {
                 Debug.LogException(e);
                 _adventure = null;
+                _preloaded = null;
                 Load(0, null);
                 Say("Aventure indisponible : " + e.Message);
-                return;
+                failed = true;
             }
+            if (failed) yield break;
+            FrameProbe.Mark("partie prise");
+            yield return true;
             HumanBodies.HeroLook = _adventure.HeroLook;   // sous-lot V2.16 : l'aspect choisi du héros, repris avec la sauvegarde
             HumanBodies.HeroWorn = HeroArmor.For(_adventure.World.Inventory);   // V2.87 : le héros habillé de son armure portée
             HumanBodies.HeroDressed = null;
             StyleWorld.UseRelief(_adventure.Map);   // revue Codex de la PR #144 : le relief de la zone avant ses repères
             _markers?.Destroy();   // revue Codex de la PR #210 : une nouvelle partie lancée sur une sauvegarde chargée ne garde pas les anciens repères
             _markers = new WorldMarkers(_adventure);
+            FrameProbe.Lap("démarrage : repères et PNJ");
+            FrameProbe.Mark("repères et PNJ");
+            yield return true;
             _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
             _shownZone = _adventure.CurrentZone;
             _adventureHelp = null;
@@ -381,10 +439,17 @@ namespace EdS.Game
             // scène à zéro, ShowAdventureSession construit le décor du souvenir) ; sous l'écran titre le réveil ne court pas (son temps passe dans AfterSync, que
             // Update n'atteint pas tant que l'écran couvre le jeu).
             _stage?.Begin(_adventure);
+            FrameProbe.Lap("démarrage : musique, météo, réveil");
+            FrameProbe.Mark("musique, météo, réveil");
+            yield return true;
             ShowAdventureSession();
+            FrameProbe.Lap("démarrage : fin de la zone");
+            FrameProbe.Mark("zone construite");
+            yield return true;
             // Revue Codex de la PR #210 : l'équipement est montré dès maintenant (UpdateAdventure ne tourne pas sous l'écran titre : le héros du titre serait nu).
             _visibleGear = GearLooks.For(_adventure.World.Inventory, _visibleGear);
             _arena.ShowGear(_adventure.InScene ? NoGear : _visibleGear);
+            FrameProbe.Lap("démarrage : équipement du héros");
             if (!_adventure.IsNewGame && !_adventure.Indoors && !_title.Pending) StartLoading();   // V2.53 : la reprise d'une sauvegarde montre le lieu où elle reprend (l'écran titre, s'il est là, tient ce rôle)
             if (_adventure.IsNewGame)
             {
@@ -597,6 +662,7 @@ namespace EdS.Game
             // porte (MapImages en garde deux aires entières) ; celle de la zone se peint dès qu'elle est montrée, prête quand la grande carte
             // s'ouvre (avant : à la première ouverture, des minutes sur le PC de l'essai, sous un parchemin uni).
             PaintedMap.For(_adventure.RegionMap);
+            FrameProbe.Lap("zone : carte demandée");
             // Sous-lot V1.1 : un voyage rapide passe aussi par un fondu au noir.
             bool traveled = _adventure.Travels != _shownTravels;
             if (traveled)
@@ -770,7 +836,8 @@ namespace EdS.Game
         /// </summary>
         private void SaveAdventure(bool announce)
         {
-            if (_adventure == null) return;
+            // V3.00 (relecture indépendante) : pas pendant l'ouverture par morceaux du lancement (partie prise, pas encore montrée).
+            if (_adventure == null || !_ready) return;
             try
             {
                 _adventure.Save();
@@ -885,7 +952,8 @@ namespace EdS.Game
                 if (Input.GetKeyDown(KeyCode.I) || _touch.BagPressed) _screens.Toggle(AdventureScreens.Panel.Inventory);
                 if (Input.GetKeyDown(KeyCode.J) || _touch.JournalPressed) _screens.Toggle(AdventureScreens.Panel.Journal);
                 if (Input.GetKeyDown(KeyCode.K) || _touch.WorkshopPressed) _screens.Toggle(AdventureScreens.Panel.Crafting);
-                if (Input.GetKeyDown(KeyCode.L) || _touch.MapPressed) _screens.Toggle(AdventureScreens.Panel.Map);   // sous-lot 12.9d
+                // Sous-lot 12.9d ; V3.00 (essai sur le PC du 3 décembre 2026 : M ouvrait le menu de développement « Jeu en réseau ») : M ouvre aussi la carte.
+                if (Input.GetKeyDown(KeyCode.L) || Keys.MenuPressed || _touch.MapPressed) _screens.Toggle(AdventureScreens.Panel.Map);
                 // Sous-lot V1.5 : B ouvre l'écran des compétences (K est l'atelier) ; elles se changent hors combat, effet à la halte.
                 if (Input.GetKeyDown(KeyCode.B)) _screens.Toggle(AdventureScreens.Panel.Skills);
                 // V2.53.3 (décision de Damien du 20 novembre 2026) : N (ou le bouton « Maison ») ouvre le panneau de la maison (chez soi),
@@ -1400,6 +1468,7 @@ namespace EdS.Game
         /// <summary>V2.55 : avance l'écran titre (décor de la saison et de l'heure du monde, héros du joueur, menu) ; l'annule s'il n'y a pas de partie à montrer ; lance le réveil et le créateur à sa fin.</summary>
         private void TickTitle()
         {
+            bool wasPending = _title.Pending;
             if (_title.Pending && (_startupError != null || _ready && (_adventure == null || _error != null))) _title.Cancel();
             if (_title.Pending)
             {
@@ -1413,6 +1482,11 @@ namespace EdS.Game
                     if (BackupSave()) StartAdventure();
                     else Say("Nouvelle partie annulée : l'ancienne sauvegarde n'a pas pu être mise de côté. Ta partie est reprise.");   // l'écran titre est encore là : le réveil et le créateur attendent sa fin
                 }
+            }
+            if (wasPending && !_title.Pending)
+            {
+                FrameProbe.Mark("écran titre fermé");   // V3.00 : les images qui suivent (premier rendu de la zone) dans le journal du jeu
+                FrameProbe.Watch(StartupWatchFrames);
             }
             if (!_title.Pending)
             {
@@ -1513,7 +1587,8 @@ namespace EdS.Game
             // Sous-lot 10.4 : menu du réseau (M) ; ouvert, il prend la souris et le clavier, la partie en réseau continue.
             // Une lettre M tapée dans un champ du menu (nom, adresse) ne le ferme pas.
             // Relecture de l'essai 6 : pas de menu par-dessus l'arbre des Éclats (ses clics iraient aussi à l'arbre).
-            if (!TalentsOpen && ((Keys.MenuPressed && !(_menuOpen && GUIUtility.keyboardControl != 0)) || (_touch.MenuPressed && !_menuOpen))) _menuOpen = !_menuOpen;
+            // V3.00 : en aventure, le menu réseau est sur F10 (M est la carte).
+            if (!TalentsOpen && ((Keys.NetworkMenuPressed(_adventure != null) && !(_menuOpen && GUIUtility.keyboardControl != 0)) || (_touch.MenuPressed && !_menuOpen))) _menuOpen = !_menuOpen;
             if (_loading.Active) _menuOpen = false;   // V2.53 : le menu réseau ne s'ouvre pas sous l'écran de chargement
             if (_menuOpen)
             {
@@ -2358,7 +2433,7 @@ namespace EdS.Game
                 _shownLevel = level;
                 bool open = a.Dialogue == null && _screens.Open == AdventureScreens.Panel.None;
                 double facing = _arena.Player != null ? _arena.Player.eulerAngles.y : _playerYaw;
-                _hud.Adventure(a, AdventureEnemies(), facing, open, _touch.DrawerOpen);
+                _hud.Adventure(a, AdventureEnemies(), facing, open, _touch.DrawerOpen, _camera.Yaw);   // V3.00 : la boussole suit la vue
                 string notice = !a.MustContinue ? null
                     : a.Text(a.World.IsDefeated ? "text.ui.defeated" : a.Stranded ? "text.ui.stranded" : "text.ui.session_over");
                 _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice, AdventureHint());   // V2.96 (défaut 3) : pas sur le créateur
@@ -2435,7 +2510,7 @@ namespace EdS.Game
             }
             if (_menuOpen)
             {
-                NetworkScreen.Action menu = _netScreen.DrawMenu();
+                NetworkScreen.Action menu = _netScreen.DrawMenu(_adventure != null ? "F10" : "M");   // V3.00 : en aventure, F10
                 if (menu == NetworkScreen.Action.Host || menu == NetworkScreen.Action.HostWithBot || menu == NetworkScreen.Action.HostVallons
                     || menu == NetworkScreen.Action.HostVallonsWithBot || menu == NetworkScreen.Action.Join) StartNetwork(menu);
                 else if (menu == NetworkScreen.Action.Solo)
@@ -2519,5 +2594,11 @@ namespace EdS.Game
 
         /// <summary>Menu du réseau : M en AZERTY (position du « ; » en QWERTY), et M en QWERTY.</summary>
         public static bool MenuPressed => Input.GetKeyDown(KeyCode.Semicolon) || Input.GetKeyDown(KeyCode.M);
+
+        /// <summary>
+        /// V3.00 (essai sur le PC du 3 décembre 2026 : en aventure, M ouvrait le menu de développement « Jeu en réseau » au lieu de la carte
+        /// attendue) : en aventure, le menu du réseau est sur F10 ; ailleurs (entraînement, réseau), sur M comme avant.
+        /// </summary>
+        public static bool NetworkMenuPressed(bool adventure) => adventure ? Input.GetKeyDown(KeyCode.F10) : MenuPressed;
     }
 }

@@ -1215,15 +1215,18 @@ namespace EdS.Game
         /// <summary>
         /// Aventure : la carte peinte centrée sur le joueur (nord en haut), ses repères, le lieu, la zone et l'heure, la boussole, la quête
         /// suivie. <paramref name="shown"/> faux : un écran de l'aventure ou un dialogue est ouvert (carte, boussole et quête se cachent).
-        /// <paramref name="drawerOpen"/> : le tiroir « Plus » des commandes au doigt couvre la quête.
+        /// <paramref name="drawerOpen"/> : le tiroir « Plus » des commandes au doigt couvre la quête. V3.00 (essai sur le PC du 3 décembre 2026 :
+        /// au combat, le héros se tournait vers sa cible et la boussole tournait alors que la vue ne bougeait pas) : la boussole et ses repères
+        /// suivent la vue (<paramref name="viewYaw"/>, l'orientation de la caméra) ; la flèche de la petite carte garde celle du héros.
         /// </summary>
-        public void Adventure(AdventureSession a, IReadOnlyList<MapEnemy> enemies, double facingYaw, bool shown, bool drawerOpen = false)
+        public void Adventure(AdventureSession a, IReadOnlyList<MapEnemy> enemies, double facingYaw, bool shown, bool drawerOpen = false, double? viewYaw = null)
         {
             bool on = a != null && shown;
+            double view = viewYaw ?? facingYaw;
             UiKit.Show(_map, on);
             UiKit.Show(_placePlate, on);
             _placeSub.Show(on && !_layout.Phone);
-            Compass(on, facingYaw);
+            Compass(on, view);
             bool quest = on && !drawerOpen;
             if (!quest) UiKit.Show(_quest, false);
             if (!on) return;
@@ -1267,7 +1270,7 @@ namespace EdS.Game
             }
             for (int i = _markerCount; i < _markerPool.Count; i++) UiKit.Show(_markerPool[i], false);
             _you.rectTransform.SetAsLastSibling();
-            CompassPins(facingYaw, cx, cz);
+            CompassPins(view, cx, cz);
             _place.Value = a.PlaceLabel;   // sous-lot V1.8 : niveau des créatures du lieu (zones en mélange)
             // Zone, heure, fête (V2.10) et grand jour de marché (V2.14) : texte refait seulement quand l'un d'eux change.
             string zone = a.ZoneName, time = a.TimeOfDay, festival = a.FestivalText, market = a.MarketLine;

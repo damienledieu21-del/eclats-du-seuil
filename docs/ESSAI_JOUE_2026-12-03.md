@@ -189,3 +189,39 @@ caméra voit par-dessus sa tête ; « relancement » ; « commercer avec Le … 
 - La boussole suit l'orientation du héros, pas celle de la vue : au combat, le héros se tourne vers sa cible et la boussole tourne
   alors que la vue ne bouge pas.
 - Les messages flottants longs passent en partie sous la bulle du réveil.
+
+## V3.00 : les huit défauts restés (demande de Damien : « Corrige les 8 »)
+
+| Défaut | Correction | Vérifié |
+|---|---|---|
+| Caméra sur un toit en appentis (porche hors de l'emprise) | Un bâtiment posé d'après un modèle a une enveloppe : la boîte de tout le modèle (porche, auvent), plus son emprise ; la caméra qui y entre (marge de 0,4 m, `OccluderRules.CameraInside`) l'efface comme un mur qui cache le joueur. | Test (règle, branchement). |
+| Gel d'une minute au lancement | La partie est lue sur un fil de calcul pendant que l'écran titre s'anime (`Preload`) ; l'aventure s'ouvre ensuite en cinq morceaux, une image entre chacun (`OpenAdventure`), le jeu restant « en préparation » jusqu'au dernier ; les étapes du lancement s'écrivent dans le journal du jeu (`FrameProbe.Mark`, `Player.log` du jeu construit). | Test (branchement) ; relevé dans l'éditeur : partie lue en 4,7 s derrière l'écran titre, le plus long morceau est la construction de la zone (11,7 s). |
+| Cible lointaine gardée (défaut 21) | Une créature calme n'est choisie d'elle-même qu'à 10 m au plus (`TargetKeeper.QuietRangeMeters`, emprises comprises), et lâchée au-delà ; une créature engagée l'est dans toute la portée (20 m) ; celle que le joueur choisit (Tab, clic) reste la sienne. | Tests (loup calme à 16 m : pas de cible ; Tab : gardé). |
+| Eau plate (défaut 18) | L'eau faite par le code (rivière de la zone, eau et glace des cases) a des coordonnées de texture (pas de 8 m) : les rides du matériau s'y dessinent. Les ravins ont la terre des chemins, assombrie, au lieu d'un gris uni. | Test (branchement) ; vu en jeu (éditeur) : la rivière près du pont a ses rides. |
+| Arbres simplifiés tout près du héros (défaut 17) | Les grandes forêts qui débordent sur la fenêtre de la zone (forêt des Loups profonde, au nord-ouest de la plaine) y sont en arbres détaillés : les places des cases (`CellDecor.HoleTrees`), un sur trois, au plus 500 autour du centre de la fenêtre (`CellDecor.ZoneForest`) ; les cases n'y posent plus d'arbre simplifié et gardent les leurs au-delà (`CellDecor.ZoneOwns`). | Tests (mêmes places que les cases, disque, plafond) ; vu en jeu (éditeur, voir plus bas). |
+| M ouvre « Jeu en réseau » | M (AZERTY ; « ; » en QWERTY) ouvre la carte, comme L ; le menu de développement passe sur F10 en aventure (l'aide et les raccourcis le disent). | Tests ; vu en jeu (éditeur) : M ouvre et ferme la carte, l'aide montre « L ou M » et « F10 ». |
+| Boussole | La boussole et ses repères suivent la vue (la caméra) ; la flèche de la petite carte suit le héros. | Test (branchement) ; vu en jeu (éditeur) : la boussole tourne avec la vue. |
+| Messages sous la bulle du réveil | Les messages flottants passent au-dessus de la bulle (`StoryStage.PcBubbleTop`). | Test (branchement). |
+
+**Trouvé pendant l'essai et corrigé** : à chaque image d'un combat contre un sanglier dans la plaine de l'ouest, la console de Unity affichait
+« Collection was modified; enumeration operation may not execute » (`Zone.Encounters`, appelé à chaque tick du monde) : le regroupement des
+rencontres raccourcissait les chemins de son union-find (écriture dans le dictionnaire) pendant qu'il en parcourait les clés. .NET récent
+accepte l'écriture d'une clé déjà présente pendant un parcours, Mono (le runtime de Unity) non : les tests passaient, le jeu non. Les clés
+sont copiées avant le regroupement.
+
+**Changement de ressenti (à confirmer par Damien)** : le jeu ne choisit plus de lui-même une bête calme au-delà de 10 m (avant : 20 m).
+
+**Essai sur le PC (éditeur, 3 décembre 2026, 20 h 45 à 22 h)** : partie de Damien copiée avant et remise à l'identique après chaque
+lancement (le dossier de l'éditeur est maintenant aussi celui du jeu construit : `Éclats du Seuil/Éclats du Seuil/sauvegardes`).
+- Lancement : « partie lue d'avance » à 16,5 s (4,7 s sur le fil de calcul, l'écran titre animé), repères 1,6 s, musique et réveil 0,8 s,
+  construction de la zone 11,7 s (le seul long morceau, une image), aventure ouverte à 30,9 s du début du mode Play.
+- Vu : rivière avec ses rides ; boussole qui tourne avec la vue ; M ouvre et ferme la carte ; aide « L ou M » et « F10 » ; plus d'erreur
+  « Collection was modified » au combat (sanglier de la plaine de l'ouest) après la correction.
+- Au pied de la forêt des Loups profonde (nord-ouest de la plaine) : avant la deuxième version des forêts, des sapins simplifiés à 15-30 m
+  du héros ; avec la version finale, la lisière est faite d'arbres de l'atelier (bouleaux et épicéas aux couleurs de la saison), sans
+  arbre simplifié en vue de près ; au loin, quelques imposteurs pâles dans la brume. Aucune erreur dans la console.
+- Non vu en jeu : le porche (la caméra ne s'y est pas posée pendant l'essai), la bulle du réveil (nouvelle partie).
+- Jeu construit : construit (« Construire le jeu pour ce PC », 10 min), pas encore lancé : l'outil de pilotage n'a pas le droit de lancer un
+  programme hors de sa liste ; le relevé du lancement (`Player.log`, lignes « Démarrage : … ») attend que Damien le lance.
+- Remarque de l'essai : deux fois, dans l'éditeur, le clic sur « Continuer » n'a rien fait (Entrée, oui) pendant que la hiérarchie de
+  l'éditeur affichait des milliers d'objets (recherche « arbre ») ; à revoir dans le jeu construit.
