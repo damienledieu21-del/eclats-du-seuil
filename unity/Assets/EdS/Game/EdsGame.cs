@@ -353,7 +353,6 @@ namespace EdS.Game
 
         // --- Aventure (sous-lot 12.8) --------------------------------------------------------------------------------------------
 
-        /// <summary>Ouvre l'aventure (sauvegarde reprise, ou nouvelle partie) ; si le monde ne se charge pas, l'entraînement à la place.</summary>
         /// <summary>V3.00 : partie lue d'avance sur un fil de calcul (démarrage), prise par <see cref="StartAdventure"/> ; null sinon.</summary>
         private AdventureSession _preloaded;
 
@@ -373,6 +372,7 @@ namespace EdS.Game
             else if (task.Exception != null) Debug.LogWarning("Partie lue d'avance : échec, relue au démarrage (" + task.Exception.GetBaseException().Message + ")");
         }
 
+        /// <summary>Ouvre l'aventure (sauvegarde reprise, ou nouvelle partie) ; si le monde ne se charge pas, l'entraînement à la place.</summary>
         private void StartAdventure()
         {
             foreach (bool _ in OpenAdventure()) { }
@@ -836,7 +836,8 @@ namespace EdS.Game
         /// </summary>
         private void SaveAdventure(bool announce)
         {
-            if (_adventure == null) return;
+            // V3.00 (relecture indépendante) : pas pendant l'ouverture par morceaux du lancement (partie prise, pas encore montrée).
+            if (_adventure == null || !_ready) return;
             try
             {
                 _adventure.Save();

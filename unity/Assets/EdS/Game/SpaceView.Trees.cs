@@ -262,6 +262,10 @@ namespace EdS.Game
         /// </summary>
         public double RegionForestRadius { get; private set; } = -1;
 
+        /// <summary>V3.00 : forêts de la dernière fenêtre calculée (sa clé : aire et fenêtre), reprises telles quelles.</summary>
+        private static string _regionForestKey;
+        private static (List<CellTree> Kept, double Radius) _regionForest;
+
         /// <summary>
         /// V3.00 (défaut 17 de l'essai du 3 décembre 2026 : « sapins en cônes plats » à quelques mètres du héros, au nord-ouest de la plaine,
         /// où la forêt des Loups profonde déborde sur la fenêtre de la zone) : les nappes des grandes forêts sous la fenêtre (les places des
@@ -278,9 +282,21 @@ namespace EdS.Game
                 || !atelier && (catalog.Trees == null || catalog.Trees.Length == 0)) return;
             Rect c = Covered;
             var hole = ((double)c.x, (double)c.y, (double)(c.x + c.width), (double)(c.y + c.height));   // le trou des cases (CellStreamView), au flottant près
-            List<CellTree> trees = CellDecor.HoleTrees(map.Whole, map.Region, hole);
-            if (trees.Count == 0) return;
-            (List<CellTree> kept, double radius) = CellDecor.ZoneForest(trees, hole, RegionForestEvery, MaxRegionForestTrees);
+            // Relecture indépendante (V3.00) : le calcul (toutes les cases de la fenêtre) est gardé pour la dernière fenêtre : ressortir d'une
+            // maison ou revenir dans la même fenêtre ne le refait pas.
+            string key = map.Signature + "|" + hole.Item1.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ","
+                + hole.Item2.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ","
+                + hole.Item3.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ","
+                + hole.Item4.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            if (key != _regionForestKey)
+            {
+                List<CellTree> trees = CellDecor.HoleTrees(map.Whole, map.Region, hole);
+                _regionForest = trees.Count == 0 ? (new List<CellTree>(), -1)
+                    : CellDecor.ZoneForest(trees, hole, RegionForestEvery, MaxRegionForestTrees);
+                _regionForestKey = key;
+            }
+            (List<CellTree> kept, double radius) = _regionForest;
+            if (kept.Count == 0) return;
             foreach (CellTree t in kept)
             {
                 string id = "foret_region_" + Mathf.RoundToInt((float)t.X * 10f) + "_" + Mathf.RoundToInt((float)t.Z * 10f);
