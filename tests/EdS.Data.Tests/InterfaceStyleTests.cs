@@ -375,7 +375,7 @@ public class InterfaceStyleTests
         Assert.Contains("if (material != null) _tmp.fontSharedMaterial = material;", text, StringComparison.Ordinal);
         Assert.DoesNotContain("fontMaterial", text.Replace("fontSharedMaterial", ""), StringComparison.Ordinal);
         Assert.Contains("outlined.EnableKeyword(\"OUTLINE_ON\");", Read("unity", "Assets", "EdS", "Editor", "EdsBuildShaders.cs"), StringComparison.Ordinal);
-        Assert.Contains("if (!TalentsOpen && ((Keys.MenuPressed", Read("unity", "Assets", "EdS", "Game", "EdsGame.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (!TalentsOpen && ((Keys.NetworkMenuPressed(_adventure != null)", Read("unity", "Assets", "EdS", "Game", "EdsGame.cs"), StringComparison.Ordinal);
         Assert.Contains("if (key != _shape)", Read("unity", "Assets", "EdS", "Game", "SpaceView.cs"), StringComparison.Ordinal);
         foreach (string sprite in new[] { "bord_haut", "bord_bas" }) PngSize(Path.Combine(Root, Hud, sprite + ".png"));
         // Symboles absents de Cinzel et de Barlow Condensed : interdits dans les textes de l'interface uGUI.

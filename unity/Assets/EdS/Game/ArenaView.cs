@@ -242,7 +242,7 @@ namespace EdS.Game
             }
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :
             // ressortir d'une maison ne le refait pas) ; caché dans une pièce, une arène ou une zone sans région.
-            CellStreamView.Use(_space != null ? map : null, _space != null ? _space.Covered : default(Rect));
+            CellStreamView.Use(_space != null ? map : null, _space != null ? _space.Covered : default(Rect), _space != null ? _space.RegionForestRadius : -1);
             FrameProbe.Lap("zone : cases du sol");   // V2.90 : relevé des chargements de zone
             _obstacles = CombatDisplay.SightObstacles(combat.Space);   // sous-lot 11.9 : la vue (obstacles bas exclus)
             _defaultGround.SetActive(_space == null);

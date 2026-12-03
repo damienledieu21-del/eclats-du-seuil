@@ -78,13 +78,13 @@ namespace EdS.Runtime
         {
             var list = new List<HelpKey>(Combat);
             foreach (HelpKey key in Parse(worldHelp)) list.Add(key);
-            list.Add(new HelpKey("L", "Carte"));
+            list.Add(new HelpKey("L ou M", "Carte"));   // V3.00 : M ouvre la carte, le menu du réseau passe sur F10
             list.Add(new HelpKey("T", "Talents"));
             list.Add(new HelpKey("B", "Choisir ses compétences"));   // sous-lot V1.5 : l'écran des compétences (K est l'atelier)
             list.Add(new HelpKey("U", "Monture (appeler ou renvoyer)"));   // sous-lot V2.28d (2b) : le cheval, donné à la fin du chapitre 1
             list.Add(new HelpKey("R (maison)", "Tourner le meuble à poser"));   // V2.53.3 : mode décoration
             list.Add(new HelpKey("Échap", "Pause, réglages et quitter l'aventure"));
-            list.Add(new HelpKey("M", "Jeu en réseau"));
+            list.Add(new HelpKey("F10", "Jeu en réseau"));
             list.Add(new HelpKey("H", "Masquer l'aide"));
             return list;
         }

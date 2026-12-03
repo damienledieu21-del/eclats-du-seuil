@@ -353,7 +353,10 @@ namespace EdS.World
                 if (!views.TryGetValue(target, out CombatantView? t) || !Alive(t)) continue;
                 Union(v.Id, target);
             }
-            return parent.Keys.GroupBy(Find, StringComparer.Ordinal)
+            // V3.00 (essai sur le PC du 3 décembre 2026 : « Collection was modified » à chaque image dans Unity, un sanglier et le héros) :
+            // Find raccourcit les chemins (il écrit dans parent) ; le runtime de Unity (Mono) refuse toute écriture dans un dictionnaire
+            // pendant qu'on parcourt ses clés (.NET récent l'accepte quand la clé existe déjà) : les clés sont copiées avant le regroupement.
+            return parent.Keys.ToList().GroupBy(Find, StringComparer.Ordinal)
                 .Select(g => new Encounter(g.Where(i => views[i].Kind == CombatantKind.Assailant), g.Where(i => views[i].Kind == CombatantKind.Character)))
                 .Where(e => e.Creatures.Count > 0)
                 .OrderBy(e => e.Creatures[0], StringComparer.Ordinal)

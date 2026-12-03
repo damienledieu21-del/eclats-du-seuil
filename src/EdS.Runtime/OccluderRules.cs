@@ -98,6 +98,22 @@ namespace EdS.Runtime
             aMin.X <= bMax.X && aMax.X >= bMin.X && aMin.Y <= bMax.Y && aMax.Y >= bMin.Y && aMin.Z <= bMax.Z && aMax.Z >= bMin.Z;
 
         /// <summary>
+        /// V3.00 (essai sur le PC du 3 décembre 2026 : au combat du réveil, la caméra se posait sur le toit du porche d'une maison près du
+        /// moulin ; le toit remplissait le bas de l'écran et cachait le loup) : marge (m) autour de ce que l'on voit d'un modèle (porche,
+        /// avant-toit, enseigne compris) dans laquelle la caméra le fait passer en transparence.
+        /// </summary>
+        public const double ShellMargin = 0.4;
+
+        /// <summary>
+        /// V3.00 : la caméra (<paramref name="camera"/>) est-elle dans ce que l'on voit d'un modèle (<paramref name="min"/> –
+        /// <paramref name="max"/>, élargi de <see cref="ShellMargin"/>) ? Alors il passe en transparence, comme un décor qui cache le joueur :
+        /// une caméra posée sur un toit en appentis, ou contre un avant-toit, ne voit plus que lui.
+        /// </summary>
+        public static bool CameraInside((double X, double Y, double Z) camera, (double X, double Y, double Z) min, (double X, double Y, double Z) max) =>
+            camera.X >= min.X - ShellMargin && camera.X <= max.X + ShellMargin && camera.Y >= min.Y - ShellMargin && camera.Y <= max.Y + ShellMargin
+            && camera.Z >= min.Z - ShellMargin && camera.Z <= max.Z + ShellMargin;
+
+        /// <summary>
         /// Opacité visée : 0 pour un décor au-dessus atteint par la caméra (ou un toit sous lequel on se tient), <see cref="FadeAlpha"/> pour
         /// un décor qui cache le joueur, 1 sinon.
         /// </summary>

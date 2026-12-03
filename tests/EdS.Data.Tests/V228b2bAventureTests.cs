@@ -62,7 +62,8 @@ public class V228b2bAventureTests : IDisposable
         double x = X(c);
         for (int i = 0; i < 40; i++) c.StepOnce();
         Assert.True(X(c) > x + 5, "la marche continue de l'autre côté");
-        // Près du loup de l'est, il devient la cible (cible choisie dans le moteur d'arrivée).
+        // Près du loup de l'est, il devient la cible (cible choisie dans le moteur d'arrivée). V3.00 (défaut 21 de l'essai du 3 décembre
+        // 2026) : une bête calme n'est choisie d'elle-même qu'à 10 m au plus (TargetKeeper.QuietRangeMeters) : à 15 m, pas encore.
         c.SetMove(0, 0);
         for (int i = 0; i < 4000 && X(c) < 385; i++)
         {
@@ -70,6 +71,15 @@ public class V228b2bAventureTests : IDisposable
             c.SetMove(390 - p.X.Raw / 1e4, 128 - p.Z.Raw / 1e4);
             c.StepOnce();
         }
+        if (!w.Zone.Engine.View("loup_est").Engaged) Assert.Null(c.TargetId);
+        for (int i = 0; i < 4000 && X(c) < 391; i++)
+        {
+            GroundVector p = c.Player().View.Position!.Value;
+            c.SetMove(395 - p.X.Raw / 1e4, 128 - p.Z.Raw / 1e4);
+            c.StepOnce();
+        }
+        c.SetMove(0, 0);
+        c.StepOnce();
         Assert.Equal("loup_est", c.TargetId);
         // Retour à l'ouest : l'identité y a déjà servi, le pont suit bastion_p1.
         for (int i = 0; i < 6000 && w.Passages < 2; i++)

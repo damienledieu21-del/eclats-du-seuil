@@ -50,6 +50,13 @@ namespace EdS.Game
 
             /// <summary>V1.10 (relecture) : la caméra est-elle à hauteur de ce décor au-dessus (avec hystérésis) ?</summary>
             public bool AtHeight;
+
+            /// <summary>
+            /// V3.00 : ce que l'on voit d'un modèle de bâtiment (porche, avant-toit compris, au-delà de son emprise) ; la caméra dedans le fait
+            /// passer en transparence (<see cref="OccluderRules.CameraInside"/>).
+            /// </summary>
+            public bool HasShell;
+            public Vector3 ShellMin, ShellMax;
         }
 
         /// <summary>
@@ -249,6 +256,7 @@ namespace EdS.Game
             Plants(space);
             FrameProbe.Lap("zone : plantes");   // V2.90 : relevé des chargements de zone
             if (terrain) Forest(space);
+            if (terrain) RegionForest(map);   // V3.00 (défaut 17) : les grandes forêts sous la fenêtre, en arbres détaillés
             FrameProbe.Lap("zone : forêt");   // V2.90 : relevé des chargements de zone
             AtelierDecorTrees(space);   // V2.25.4 : vergers, berges, abords du Seuil (arbres de l'atelier)
             FrameProbe.Lap("zone : arbres de l'atelier");   // V2.90 : relevé des chargements de zone
@@ -1192,7 +1200,9 @@ namespace EdS.Game
             }
             bool seen = StyleLook.VisibleBounds(go, out Bounds all);
             float top = seen ? all.max.y : 8f;
-            _occluders.Add(new Occluder { Transform = go.transform, Lower = true, Min = new Vector3(x0, 0f, z0), Max = new Vector3(x1, top, z1) });
+            // V3.00 : ce que l'on voit du modèle (le porche qui dépasse de l'emprise) : la caméra dedans le fait passer en transparence.
+            _occluders.Add(new Occluder { Transform = go.transform, Lower = true, Min = new Vector3(x0, 0f, z0), Max = new Vector3(x1, top, z1),
+                HasShell = seen, ShellMin = seen ? Vector3.Min(all.min, new Vector3(x0, 0f, z0)) : Vector3.zero, ShellMax = seen ? Vector3.Max(all.max, new Vector3(x1, top, z1)) : Vector3.zero });
             // Sous-lot V2.12.6 : la caméra s'arrête au mur du modèle tel qu'on le voit (il déborde un peu de son emprise), sans aller au-delà
             // de l'emprise d'un quart de mètre (un auvent, une enseigne ne la repoussent pas loin du joueur).
             if (Blocks(kind))
@@ -1693,7 +1703,9 @@ namespace EdS.Game
             _meshes.Add(mesh);
             mesh.vertices = vertices.ToArray();
             mesh.triangles = triangles.ToArray();
+            mesh.uv = StyleWorld.GroundUv(vertices, StyleWorld.WaterUvMeters).ToArray();   // V3.00 (défaut 18) : les rides de l'eau du sample
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             var go = new GameObject(name + " (eau)");
             go.transform.SetParent(_root.transform, false);
@@ -2171,14 +2183,19 @@ namespace EdS.Game
             for (int i = 0; i < _occluders.Count; i++)
             {
                 Occluder o = _occluders[i];
+                // V3.00 : la boîte de ce que l'on voit d'un modèle (porche compris) contient sa boîte d'emprise.
+                Vector3 lo = o.HasShell ? o.ShellMin : o.Min, hi = o.HasShell ? o.ShellMax : o.Max;
                 if (!o.Overhead && !underRoof && o.Cut >= 1f
-                    && !OccluderRules.Overlap((o.Min.x, o.Min.y, o.Min.z), (o.Max.x, o.Max.y, o.Max.z), reach.Min, reach.Max)) continue;
+                    && !OccluderRules.Overlap((lo.x - OccluderRules.ShellMargin, lo.y - OccluderRules.ShellMargin, lo.z - OccluderRules.ShellMargin),
+                        (hi.x + OccluderRules.ShellMargin, hi.y + OccluderRules.ShellMargin, hi.z + OccluderRules.ShellMargin), reach.Min, reach.Max)) continue;
                 if (o.Transform == null) continue;
                 // V1.10 (essai 10) : un décor au-dessus atteint par la caméra, ou le toit sous lequel on se tient, disparaît ; un décor entre
                 // la caméra et le corps (bas des jambes, milieu ou tête : avant, la tête seule) cache le joueur.
                 if (o.Overhead) o.AtHeight = OccluderRules.Overhead(camera.y, o.Min.y, o.AtHeight);
                 bool hidden = o.Overhead && o.AtHeight || underRoof && o.Min.y >= 2.9f && Overlaps(o, _roofMin, _roofMax);
-                bool masks = hidden || Masks(camera, player, o);
+                // V3.00 : la caméra posée dans un modèle (sur le toit de son porche, contre un avant-toit) le fait aussi passer en transparence.
+                bool masks = hidden || Masks(camera, player, o)
+                    || o.HasShell && OccluderRules.CameraInside((camera.x, camera.y, camera.z), (lo.x, lo.y, lo.z), (hi.x, hi.y, hi.z));
                 if (!o.FadeChecked && masks) PrepareFade(o);
                 if (o.Faded != null)
                 {

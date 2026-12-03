@@ -812,6 +812,22 @@ namespace EdS.Game
         internal static readonly Color DeepWater = new Color(0.1f, 0.24f, 0.3f, 0f);
         internal const float DeepWaterMinLuma = 0.2f, DeepWaterOpaque = 8f;
 
+        /// <summary>
+        /// V3.00 (défaut 18 de l'essai du 3 décembre 2026 : rivière en « ruban bleu plat ») : pas (m) des coordonnées de texture de l'eau ;
+        /// les surfaces d'eau faites par le code (rivière de la zone, eau des cases) n'en avaient pas, et l'eau du sample, qui y lit ses rides,
+        /// restait unie.
+        /// </summary>
+        public const float WaterUvMeters = 8f;
+
+        /// <summary>V3.00 : coordonnées de texture d'un sol plat, d'après la position (x, z) en mètres, au pas de <paramref name="meters"/>.</summary>
+        public static List<Vector2> GroundUv(List<Vector3> vertices, float meters)
+        {
+            var uv = new List<Vector2>(vertices.Count);
+            float k = 1f / Mathf.Max(0.01f, meters);
+            for (int i = 0; i < vertices.Count; i++) uv.Add(new Vector2(vertices[i].x * k, vertices[i].z * k));
+            return uv;
+        }
+
         public static Material Water()
         {
             StyleCatalog catalog = StyleCatalog.Loaded;

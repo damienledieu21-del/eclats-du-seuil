@@ -56,9 +56,14 @@ namespace EdS.Game
         /// </summary>
         private readonly bool _envers;
 
-        private CellStreamView(string key, AdventureMap whole, RegionGrid grid, StreamingProfile profile, GroundRelief relief, Rect covered, bool envers)
+        /// <summary>V3.00 : distance au centre de la fenêtre jusqu'où la vue de la zone dessine les grandes forêts (-1 : nulle part).</summary>
+        private readonly double _zoneForest;
+
+        private CellStreamView(string key, AdventureMap whole, RegionGrid grid, StreamingProfile profile, GroundRelief relief, Rect covered, bool envers,
+            double zoneForest)
         {
             _envers = envers;
+            _zoneForest = zoneForest;
             _key = key;
             _root = new GameObject("Terrain de la région");
             (double, double, double, double)? hole = null;
@@ -70,6 +75,20 @@ namespace EdS.Game
             _water = StyleWorld.Water() ?? ArenaView.MakeMaterial(new Color(0.18f, 0.36f, 0.62f));
             _ice = SpaceView.IceOf(_water);   // V2.44.3 : la bande du lac gelé
             _ravine = ArenaView.MakeMaterial(new Color(0.22f, 0.2f, 0.18f));
+            // V3.00 (défaut 18 de l'essai du 3 décembre 2026 : « un fossé gris sans eau ») : terre et cailloux des chemins, plus sombres.
+            StyleCatalog earth = StyleCatalog.Loaded;
+            if (earth != null && earth.RoadColor != null)
+            {
+                _ravine.SetTexture("_BaseMap", earth.RoadColor);
+                _ravine.SetTexture("_MainTex", earth.RoadColor);
+                _ravine.SetColor("_BaseColor", new Color(0.55f, 0.5f, 0.44f));
+                if (earth.RoadNormal != null)
+                {
+                    _ravine.SetTexture("_BumpMap", earth.RoadNormal);
+                    _ravine.EnableKeyword("_NORMALMAP");
+                }
+            }
+            _ravine.SetFloat("_Smoothness", 0.05f);
             _road = ArenaView.MakeMaterial(new Color(0.48f, 0.4f, 0.28f));
             // V2.94 (essai joué du 2 décembre 2026, défaut 20 : « routes noires comme de l'asphalte ») : la terre battue des chemins du
             // catalogue (celle du terrain de l'arène), répétée tous les RoadTile m ; sans elle, la couleur unie d'avant.
@@ -105,7 +124,8 @@ namespace EdS.Game
         /// Zone affichée : <paramref name="map"/> dehors avec une région (schéma de zone 13), sinon null (pièce, arène) : le terrain est caché
         /// (gardé). <paramref name="covered"/> : rectangle du sol de la zone (x, z, largeur, profondeur).
         /// </summary>
-        public static void Use(AdventureMap map, Rect covered)
+        /// <param name="zoneForest">V3.00 : <see cref="SpaceView.RegionForestRadius"/> de la vue de la zone (-1 : elle ne dessine pas les forêts).</param>
+        public static void Use(AdventureMap map, Rect covered, double zoneForest = -1)
         {
             Forget();
             if (map == null || map.Indoor || map.Region == null)
@@ -118,7 +138,8 @@ namespace EdS.Game
             GroundRelief relief = StyleWorld.Relief;
             string key = map.Signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + (map.Envers ? "|envers" : "") + "|"
                 + covered.x.ToString(CultureInfo.InvariantCulture) + "," + covered.y.ToString(CultureInfo.InvariantCulture) + ","
-                + covered.width.ToString(CultureInfo.InvariantCulture) + "," + covered.height.ToString(CultureInfo.InvariantCulture);
+                + covered.width.ToString(CultureInfo.InvariantCulture) + "," + covered.height.ToString(CultureInfo.InvariantCulture)
+                + "|" + zoneForest.ToString("R", CultureInfo.InvariantCulture);   // V3.00 : forêts de la zone
             if (_current != null && _current._key != key)
             {
                 _current.Destroy();
@@ -126,7 +147,7 @@ namespace EdS.Game
             }
             if (_current == null)
             {
-                _current = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers);
+                _current = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers, zoneForest);
                 // Chargement de la zone (l'écran se construit déjà) : terrain lointain et anneaux autour du centre de l'aire, sans budget.
                 _current._terrain.Update((map.MinX + map.MaxX) / 2, (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
                 // V2.90 : au plus StreamingProfile.WarmBudgetMs au chargement, le reste en marchant (les cases proches d'abord).
@@ -320,15 +341,18 @@ namespace EdS.Game
             var flat = new List<Vector3>();
             var flatTris = new List<int>();
             foreach (IReadOnlyList<(double X, double Z)> poly in set.Water) Fan(poly, 0.03f, false, flat, flatTris);
-            AddMesh(root, "Eau", flat, flatTris, _water, false);
+            // V3.00 (défaut 18 de l'essai du 3 décembre 2026 : « ruban bleu plat, sans reflet ni bord ») : l'eau des cases a des coordonnées de
+            // texture (le sol, en mètres), comme celle de la zone : les rides de l'eau du catalogue s'y dessinent.
+            AddMesh(root, "Eau", flat, flatTris, _water, false, StyleWorld.GroundUv(flat, StyleWorld.WaterUvMeters));
             flat = new List<Vector3>();
             flatTris = new List<int>();
             foreach (IReadOnlyList<(double X, double Z)> poly in set.Ice) Fan(poly, 0.03f, false, flat, flatTris);   // V2.44.3 : la bande du lac gelé
-            AddMesh(root, "Glace du lac", flat, flatTris, _ice, false);
+            AddMesh(root, "Glace du lac", flat, flatTris, _ice, false, StyleWorld.GroundUv(flat, StyleWorld.WaterUvMeters));
             flat = new List<Vector3>();
             flatTris = new List<int>();
             foreach (IReadOnlyList<(double X, double Z)> poly in set.Ravines) Fan(poly, 0.1f, true, flat, flatTris);
-            AddMesh(root, "Ravins", flat, flatTris, _ravine, false);
+            // V3.00 (défaut 18 : « un fossé gris sans eau ») : le ravin a la terre des chemins, assombrie, au lieu d'un gris uni.
+            AddMesh(root, "Ravins", flat, flatTris, _ravine, false, StyleWorld.GroundUv(flat, RavineUvMeters));
             var road = new List<Vector3>();
             var roadTris = new List<int>();
             var roadUv = new List<Vector2>();
@@ -343,6 +367,9 @@ namespace EdS.Game
             foreach (CellTree t in set.Trees)
             {
                 if (_envers) break;   // V2.94 : pas d'arbres simplifiés dans l'Envers (défaut 28)
+                // V3.00 (défaut 17) : sous la fenêtre de la zone, près de son centre, les arbres des grandes forêts sont ceux, détaillés, de la
+                // vue de la zone (SpaceView.RegionForest).
+                if (CellDecor.ZoneOwns(t.X, t.Z, _hole, _zoneForest)) continue;
                 float y = (float)_relief.Height(t.X, t.Z), s = (float)t.Scale;
                 var foot = new Vector3((float)t.X, y, (float)t.Z);
                 // V2.99 (défaut 17 de l'essai du 3 décembre 2026 : « sapins en cônes plats » à quelques mètres du héros, à l'ouest de la plaine) :
@@ -530,6 +557,9 @@ namespace EdS.Game
                 triangles.Add(start + j); triangles.Add(down); triangles.Add(start + i);
             }
         }
+
+        /// <summary>V3.00 : pas (m) de la terre des ravins.</summary>
+        private const float RavineUvMeters = 4f;
 
         private void AddMesh(GameObject parent, string name, List<Vector3> vertices, List<int> triangles, Material material, bool shadows, List<Vector2> uvs = null)
         {

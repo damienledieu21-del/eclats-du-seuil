@@ -59,14 +59,14 @@ namespace EdS.Runtime
             (KeyContext.Exploration, "U", "monture"), (KeyContext.Exploration, "I", "personnage"), (KeyContext.Exploration, "J", "journal"),
             (KeyContext.Exploration, "K", "atelier"), (KeyContext.Exploration, "L", "carte"), (KeyContext.Exploration, "B", "compétences"),
             (KeyContext.Exploration, "T", "talents"), (KeyContext.Exploration, HomeKey, "maison"), (KeyContext.Exploration, "H", "aide"),
-            (KeyContext.Exploration, "M", "jeu en réseau"), (KeyContext.Exploration, "Return", "halte"), (KeyContext.Exploration, "F6", "sauvegarder"),
+            (KeyContext.Exploration, "M", "carte"), (KeyContext.Exploration, "F10", "jeu en réseau"), (KeyContext.Exploration, "Return", "halte"), (KeyContext.Exploration, "F6", "sauvegarder"),
             (KeyContext.Exploration, "F8", "commandes tactiles"), (KeyContext.Exploration, "Escape", "pause et réglages"),
             // Mode décoration : le meuble suit le pointeur (clic gauche : poser).
             (KeyContext.Decoration, RotateKey, "tourner le meuble"), (KeyContext.Decoration, "Escape", "annuler la pose"),
             (KeyContext.Decoration, HomeKey, "maison"), (KeyContext.Decoration, "H", "aide"),
             // Panneau ouvert.
             (KeyContext.Panel, "Escape", "fermer"), (KeyContext.Panel, "I", "personnage"), (KeyContext.Panel, "J", "journal"),
-            (KeyContext.Panel, "K", "atelier"), (KeyContext.Panel, "L", "carte"), (KeyContext.Panel, "B", "compétences"), (KeyContext.Panel, HomeKey, "maison"),
+            (KeyContext.Panel, "K", "atelier"), (KeyContext.Panel, "L", "carte"), (KeyContext.Panel, "M", "carte"), (KeyContext.Panel, "B", "compétences"), (KeyContext.Panel, HomeKey, "maison"),
             // Dialogue ouvert.
             (KeyContext.Dialogue, "Escape", "fermer le dialogue"),
         };

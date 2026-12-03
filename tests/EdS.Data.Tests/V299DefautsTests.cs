@@ -199,7 +199,7 @@ public sealed class V299DefautsTests : IDisposable
         Assert.Contains("if (e.Id != StoryConversions.Opening && World.Narrative?.CurrentStep(e.Id) is QuestStep next) Say(\"text.ui.quest_step\"", session,
             StringComparison.Ordinal);
         // Défaut 9 : sur PC, la bulle à droite (à la place du cadre de la quête), plus à gauche sur Odile.
-        Assert.Contains("new Rect(w - 64f - width + 40f * (1f - pop), 290f, width, height)", Script("Game", "StoryStage.cs"), StringComparison.Ordinal);
+        Assert.Contains("new Rect(w - 64f - width + 40f * (1f - pop), PcBubbleTop, width, height)", Script("Game", "StoryStage.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class V299DefautsTests : IDisposable
         Assert.DoesNotContain(known.MapMarkers(), m => m.Kind == MapMarkerKind.Destination);
         // Branchements : boussole, petite carte, grande carte à travers le brouillard, panneaux lisibles de plus loin.
         string hud = Script("Game", "HudView.cs");
-        Assert.Contains("CompassPins(facingYaw, cx, cz);", hud, StringComparison.Ordinal);
+        Assert.Contains("CompassPins(view, cx, cz);", hud, StringComparison.Ordinal);   // V3.00 : la boussole suit la vue
         Assert.Contains("case MapMarkerKind.Destination:", hud, StringComparison.Ordinal);
         Assert.Contains("m.Kind != MapMarkerKind.Destination && !MapFog.Visible(seen, m.X, m.Z)", Script("Game", "AdventureBook.cs"), StringComparison.Ordinal);
         Assert.Contains("WaySignLabelRange);", Script("Game", "WorldMarkers.cs"), StringComparison.Ordinal);

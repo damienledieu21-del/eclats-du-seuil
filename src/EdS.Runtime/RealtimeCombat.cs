@@ -81,7 +81,7 @@ namespace EdS.Runtime
             _tickMs = _engine.TickMilliseconds;
             _feedback = new FeedbackTracker(_engine);
             _obstacles = CombatDisplay.SightObstacles(setup.Space);   // sous-lot 11.9 : la vue (obstacles bas exclus)
-            TargetId = Enemies().FirstOrDefault()?.Id;
+            TargetId = FirstWanted();
         }
 
         /// <summary>
@@ -118,7 +118,7 @@ namespace EdS.Runtime
             _tickMs = _engine.TickMilliseconds;
             _feedback = new FeedbackTracker(_engine);
             _obstacles = CombatDisplay.SightObstacles(setup.Space);
-            TargetId = Enemies().FirstOrDefault()?.Id;
+            TargetId = FirstWanted();
         }
 
         /// <summary>Identité du joueur dans le moteur du moment (sous-lot V2.28b (2b) : elle peut changer à un passage).</summary>
@@ -374,13 +374,22 @@ namespace EdS.Runtime
             }
             int index = enemies.FindIndex(e => e.Id == TargetId);
             TargetId = enemies[(index + 1) % enemies.Count].Id;
+            _targets.Chose(TargetId);   // V3.00 : choisie par le joueur, gardée même calme et loin
         }
 
         public void SelectTarget(string id)
         {
             if (!Enemies().Any(e => e.Id == id)) throw new ArgumentException($"« {id} » n'est pas un ennemi vivant en vue.", nameof(id));
             TargetId = id;
+            _targets.Chose(id);
         }
+
+        /// <summary>
+        /// V3.00 (défaut 21) : la première cible que le jeu choisit de lui-même : sans portée (séance, réseau), le premier ennemi en vue ; avec
+        /// une portée (zone du monde), le plus proche qui est engagé ou à la portée de calme (<see cref="TargetKeeper.Wanted"/>).
+        /// </summary>
+        private string? FirstWanted() => _targetRange == null ? Enemies().FirstOrDefault()?.Id
+            : Enemies().FirstOrDefault(e => TargetKeeper.Wanted(_engine, PlayerId, e))?.Id;
 
         // --- Temps --------------------------------------------------------------------------------------------------------
 

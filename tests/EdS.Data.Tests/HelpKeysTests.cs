@@ -28,8 +28,10 @@ public class HelpKeysTests
         string? help = Find(doc.RootElement, "text.ui.help");
         Assert.NotNull(help);
         IReadOnlyList<HelpKey> keys = HelpKeys.Adventure(help!);
-        foreach (string key in new[] { "Z Q S D", "Espace", "F", "I", "J", "K", "P", "Entrée", "F6", "L", "T", "B", "Échap", "H" })
+        // V3.00 (essai sur le PC du 3 décembre 2026) : M ouvre aussi la carte ; le menu du réseau passe sur F10.
+        foreach (string key in new[] { "Z Q S D", "Espace", "F", "I", "J", "K", "P", "Entrée", "F6", "L ou M", "T", "B", "Échap", "H", "F10" })
             Assert.Contains(keys, k => k.Key == key);
+        Assert.DoesNotContain(keys, k => k.Key == "M");
         Assert.Equal(keys.Count, keys.Select(k => k.Key).Distinct().Count());
         Assert.All(keys, k => Assert.True(char.IsUpper(k.Action[0]) || char.IsDigit(k.Action[0]), k.ToString()));
         // Sous-lot V1.5 : B ouvre l'écran des compétences (K reste l'atelier), dit autrement que les touches 1 à 4.

@@ -234,6 +234,83 @@ namespace EdS.Runtime
             return new CellDecorSet(cell, x0, z0, x1, z1, water, ravines, roads, rocks, trees, ice);
         }
 
+        /// <summary>
+        /// V3.00 (défaut 17 de l'essai du 3 décembre 2026 : « sapins en cônes plats » à quelques mètres du héros, au nord-ouest de la plaine) :
+        /// le point est-il sous le sol couvert par la fenêtre de la zone (<paramref name="hole"/>, bords compris) ? Les seuls arbres d'une case
+        /// qui y tombent sont ceux des nappes des grandes forêts qui débordent la fenêtre (<see cref="For"/>) : la vue de la zone peut les
+        /// prendre à son compte (arbres détaillés) et la vue des cases les laisser.
+        /// </summary>
+        public static bool InHole(double x, double z, (double MinX, double MinZ, double MaxX, double MaxZ)? hole) =>
+            hole is (double hx0, double hz0, double hx1, double hz1) && x >= hx0 && x <= hx1 && z >= hz0 && z <= hz1;
+
+        /// <summary>
+        /// V3.00 : une grande forêt de <paramref name="whole"/> (lieu « forêt » qui touche la fenêtre sans y tenir tout entier) déborde-t-elle sur
+        /// la fenêtre <paramref name="hole"/> ? Sinon, aucune case ne pose d'arbre sous la fenêtre (rien à calculer pour la vue de la zone).
+        /// </summary>
+        public static bool ForestOverflows(AdventureMap whole, (double MinX, double MinZ, double MaxX, double MaxZ) hole)
+        {
+            if (whole is null) throw new ArgumentNullException(nameof(whole));
+            return whole.Places.Any(p => StyleRules.Key(p.Id).Contains("foret") && p.MaxX > hole.MinX && p.MinX < hole.MaxX && p.MaxZ > hole.MinZ
+                && p.MinZ < hole.MaxZ && !Within(p, hole));
+        }
+
+        /// <summary>
+        /// V3.00 : les arbres des nappes de forêt sous la fenêtre <paramref name="hole"/> (ceux que les cases y posent, mêmes places, même
+        /// plafond par case), dans l'ordre des cases (colonnes puis rangées) ; vide si aucune forêt n'y déborde.
+        /// </summary>
+        public static List<CellTree> HoleTrees(AdventureMap whole, RegionGrid grid, (double MinX, double MinZ, double MaxX, double MaxZ) hole)
+        {
+            if (whole is null) throw new ArgumentNullException(nameof(whole));
+            if (grid is null) throw new ArgumentNullException(nameof(grid));
+            var result = new List<CellTree>();
+            if (!ForestOverflows(whole, hole)) return result;
+            int c0 = Math.Max(0, (int)Math.Floor((hole.MinX - grid.OriginX) / RegionGrid.CellMeters));
+            int c1 = Math.Min(grid.Columns - 1, (int)Math.Floor((hole.MaxX - grid.OriginX) / RegionGrid.CellMeters));
+            int r0 = Math.Max(0, (int)Math.Floor((hole.MinZ - grid.OriginZ) / RegionGrid.CellMeters));
+            int r1 = Math.Min(grid.Rows - 1, (int)Math.Floor((hole.MaxZ - grid.OriginZ) / RegionGrid.CellMeters));
+            for (int c = c0; c <= c1; c++)
+                for (int r = r0; r <= r1; r++)
+                    foreach (CellTree t in For(whole, grid, new RegionCell(c, r), hole).Trees)
+                        if (InHole(t.X, t.Z, hole)) result.Add(t);
+            return result;
+        }
+
+        /// <summary>
+        /// V3.00 : les arbres de <paramref name="holeTrees"/> (sous la fenêtre <paramref name="hole"/>) que la vue de la zone dessine en
+        /// arbres détaillés : un sur <paramref name="every"/> (tirage fixé à la place), les plus proches du centre de la fenêtre d'abord, au plus
+        /// <paramref name="cap"/>. <c>Radius</c> : distance au centre jusqu'où la zone a pris la forêt à son compte (les cases n'y posent plus
+        /// d'arbre simplifié, ni gardé ni écarté) ; au-delà, les cases gardent leurs arbres simplifiés. Infini si tous ont été pris, -1 sans
+        /// arbre gardé.
+        /// </summary>
+        public static (List<CellTree> Kept, double Radius) ZoneForest(IReadOnlyList<CellTree> holeTrees,
+            (double MinX, double MinZ, double MaxX, double MaxZ) hole, int every, int cap)
+        {
+            if (holeTrees is null) throw new ArgumentNullException(nameof(holeTrees));
+            if (every < 1) throw new ArgumentOutOfRangeException(nameof(every));
+            if (cap < 0) throw new ArgumentOutOfRangeException(nameof(cap));
+            double cx = (hole.MinX + hole.MaxX) / 2, cz = (hole.MinZ + hole.MaxZ) / 2;
+            var kept = holeTrees
+                .Where(t => (uint)Hash((long)Math.Round(t.X * 10), (long)Math.Round(t.Z * 10)) % (uint)every == 0u)
+                .Select(t => (Tree: t, Distance: Math.Sqrt((t.X - cx) * (t.X - cx) + (t.Z - cz) * (t.Z - cz))))
+                .OrderBy(t => t.Distance).ThenBy(t => t.Tree.X).ThenBy(t => t.Tree.Z)
+                .ToList();
+            if (kept.Count == 0) return (new List<CellTree>(), -1);
+            if (kept.Count <= cap) return (kept.Select(t => t.Tree).ToList(), double.PositiveInfinity);
+            if (cap == 0) return (new List<CellTree>(), -1);
+            return (kept.Take(cap).Select(t => t.Tree).ToList(), kept[cap - 1].Distance);
+        }
+
+        /// <summary>
+        /// V3.00 : la case laisse-t-elle l'arbre en (<paramref name="x"/>, <paramref name="z"/>) à la vue de la zone ? Oui sous la fenêtre
+        /// <paramref name="hole"/>, à <paramref name="radius"/> m au plus de son centre (<see cref="ZoneForest"/>).
+        /// </summary>
+        public static bool ZoneOwns(double x, double z, (double MinX, double MinZ, double MaxX, double MaxZ)? hole, double radius)
+        {
+            if (radius < 0 || !InHole(x, z, hole) || hole is not (double hx0, double hz0, double hx1, double hz1)) return false;
+            double dx = x - (hx0 + hx1) / 2, dz = z - (hz0 + hz1) / 2;
+            return Math.Sqrt(dx * dx + dz * dz) <= radius;
+        }
+
         /// <summary>Le lieu tient-il tout entier dans la fenêtre <paramref name="hole"/> (faux sans fenêtre) ?</summary>
         private static bool Within(MapPlace p, (double MinX, double MinZ, double MaxX, double MaxZ)? hole) =>
             hole is (double hx0, double hz0, double hx1, double hz1) && p.MinX >= hx0 && p.MaxX <= hx1 && p.MinZ >= hz0 && p.MaxZ <= hz1;

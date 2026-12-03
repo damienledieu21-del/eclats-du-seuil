@@ -18,11 +18,42 @@ namespace EdS.Runtime
         /// <summary>Délai avant de remplacer une cible vivante perdue de vue.</summary>
         public const long LostDelayMs = 1000;
 
+        /// <summary>
+        /// V3.00 (défaut 21 de l'essai du 3 décembre 2026 : « un sanglier hors de vue reste ciblé, la cible ne se lâche pas ») : avec une portée
+        /// de choix (zone du monde), une créature calme (pas engagée) n'est choisie d'elle-même qu'à <see cref="QuietRangeMeters"/> m au plus,
+        /// et lâchée au-delà ; une créature engagée l'est dans toute la portée. Celle que le joueur a choisie (Tab, clic) reste la sienne.
+        /// </summary>
+        public const double QuietRangeMeters = 10.0;
+
         private string? _lost;
         private long _lostSinceTick;
+        private string? _chosen;
 
         /// <summary>Oublie la cible perdue (nouveau combat, choix du joueur).</summary>
-        public void Reset() => _lost = null;
+        public void Reset()
+        {
+            _lost = null;
+            _chosen = null;
+        }
+
+        /// <summary>V3.00 : le joueur a choisi <paramref name="id"/> (Tab, clic) : gardée même calme et loin, tant qu'elle est en vue et à portée.</summary>
+        public void Chose(string? id) => _chosen = id;
+
+        /// <summary>
+        /// V3.00 : une créature que le jeu choisit de lui-même : engagée dans le combat, ou à <see cref="QuietRangeMeters"/> m au plus du joueur
+        /// (emprises comprises).
+        /// </summary>
+        public static bool Wanted(CombatEngine engine, string playerId, OtherState enemy)
+        {
+            if (engine is null) throw new System.ArgumentNullException(nameof(engine));
+            if (enemy is null) throw new System.ArgumentNullException(nameof(enemy));
+            if (enemy.View.Engaged) return true;
+            CombatantView me = engine.View(playerId);
+            if (!(me.Position is GroundVector a) || !(enemy.View.Position is GroundVector b)) return true;
+            double dx = (b.X.Raw - a.X.Raw) / 10000.0, dz = (b.Z.Raw - a.Z.Raw) / 10000.0;
+            double gap = System.Math.Sqrt(dx * dx + dz * dz) - (me.Radius?.Raw ?? 0) / 10000.0 - (enemy.View.Radius?.Raw ?? 0) / 10000.0;
+            return gap <= QuietRangeMeters;
+        }
 
         /// <summary>
         /// Cible à garder au tick <paramref name="tick"/> : <paramref name="current"/> si elle est en vue, ou vivante et perdue de vue depuis
@@ -33,10 +64,16 @@ namespace EdS.Runtime
         public string? Keep(CombatEngine engine, string playerId, IReadOnlyList<ConvexPolygon>? sight, string? current, Fixed? range = null)
         {
             List<OtherState> seen = CombatDisplay.NearbyEnemies(engine, playerId, sight, range).ToList();
-            if (current != null && seen.Any(e => e.Id == current))
+            if (current != null && seen.FirstOrDefault(e => e.Id == current) is OtherState kept)
             {
+                // V3.00 (défaut 21) : une cible choisie par le jeu, calme et au-delà de la portée de calme, est lâchée (pas celle du joueur).
+                if (range == null || current == _chosen || Wanted(engine, playerId, kept))
+                {
+                    _lost = null;
+                    return current;
+                }
                 _lost = null;
-                return current;
+                return seen.FirstOrDefault(e => e.Id != current && Wanted(engine, playerId, e))?.Id;
             }
             long tick = engine.CurrentTick;
             // V2.97 : la cible seule (IsLivingEnemy), plus la vue entière de chaque combattant ; même réponse que LivingEnemies sans décor.
@@ -50,7 +87,8 @@ namespace EdS.Runtime
                 if (checked((tick - _lostSinceTick) * engine.TickMilliseconds) < LostDelayMs) return current;
             }
             _lost = null;
-            return seen.FirstOrDefault()?.Id;
+            if (current != null && current == _chosen) _chosen = null;
+            return range == null ? seen.FirstOrDefault()?.Id : seen.FirstOrDefault(e => Wanted(engine, playerId, e))?.Id;
         }
     }
 }
