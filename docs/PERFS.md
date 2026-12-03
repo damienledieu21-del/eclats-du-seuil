@@ -156,4 +156,27 @@ Résultat sur la même mesure : **111 Ko par tick** (10 fois moins), **0,9 à 1,
 
 **Essai sur le PC de Damien** (3 décembre 2026, 11 h 11, parcours complet, 51 étapes sur 51, aucune erreur) : **village 15,6 → 24,8 images/s** (image médiane 60 → 41 ms, saccades 19 → 3, ramassages de la mémoire pendant la mesure 14 → 7) ; Bourg 27,9 et 27,0 (inchangé) ; campagne 32,3 à 45,1 ; dessous 93,6 à 112,7 (77 à 102 avant) ; Envers 58,8 à 63,7.
 
-Reste connu : la première fois qu'une créature d'une taille donnée se déplace dans une session, le moteur construit sa grille de navigation (0,1 s ici, de l'ordre d'une seconde sur le PC de l'essai), une fois par session.
+Reste connu : la première fois qu'une créature d'une taille donnée se déplace dans une session, le moteur construit sa grille de navigation (0,1 s ici, de l'ordre d'une seconde sur le PC de l'essai), une fois par session. Traité au V2.98 (section 9 : grilles préparées d'avance).
+
+## 9. Les défauts restants (V2.98, 3 décembre 2026)
+
+Demande de Damien (3 décembre 2026, 12 h 46) : « On finit tous les défauts avant de commencer un nouveau chantier ». Inventaire des essais du 30 novembre au 3 décembre : voir [l'essai joué du 2 décembre](ESSAI_JOUE_2026-12-02.md#v298--ce-qui-restait-inventaire-du-3-décembre-2026).
+
+**Grilles de navigation préparées d'avance.** La première recherche de chemin d'une créature d'une nouvelle taille faisait construire au moteur, pendant l'image, la grille de sa classe d'emprise (0,1 s ici, de l'ordre d'une seconde sur le PC de l'essai) ; de même pour la première course d'un passant ou d'une bête paisible. `Navigator.Prepare` construit une grille sans toucher au navigateur (l'aire, les obstacles et leur index ne changent jamais après sa construction : l'appel est sûr sur un autre fil) ; `Navigator.Adopt` la lui confie, sur le fil du moteur. `NavWarmup` (Runtime) lance une préparation par classe d'emprise sur les fils de calcul et les adopte à l'image suivante ; le jeu prépare les grilles de chaque nouveau moteur (emprises des combattants placés de la zone ou du secteur) et celle des passants, pendant l'écran de chargement. Une grille pas encore prête est construite comme avant, la même : grilles identiques case par case sur le secteur du cœur, chemins identiques, journal du scénario `espace_chemins` identique (`V298NavigationPrepareeTests`). Limite : seules les emprises connues à la création du moteur sont préparées (une créature d'une autre taille arrivée plus tard construit encore sa grille à sa première recherche).
+
+**Clarté de l'Envers et des dessous** (essai automatique du 3 décembre 2026, 13 h 09, parcours complet, 51 étapes sur 51, aucune erreur ; clarté moyenne sur 255 de la zone autour du héros, sous l'interface) :
+
+| Lieu | Avant (4 h 49) | Après (13 h 09) |
+|---|---|---|
+| Égouts — collecteur | 28,7 | 48,4 |
+| Galeries — galeries du Seuil | 27,6 | 46,9 |
+| Grottes noyées — bassins | 28,9 | 49,1 |
+| Envers — faille des terres corrompues | 16,3 | 63,9 |
+| Envers — village | 15,0 | 59,3 |
+| Envers — forêt | 14,9 | 61,1 |
+| Envers — abbaye | 12,2 | 54,1 |
+| Bourg, campagne, marais (témoins) | 115 à 165 | inchangés |
+
+Envers : exposition propre (+1,5 diaphragme, à la place de celle de l'heure de la surface : la nuit des Vallons ne l'assombrit plus), lumière ambiante plus forte, « soleil noir » à 14-18° (12-16° avant), contraste ajouté retiré, brume et ciel assombris d'autant : le crépuscule reste violet. Dessous : remplissage doublé (0,45 → 0,9), un demi-diaphragme de plus qu'une pièce, brume de 10 à 40 m un peu moins noire, vignetage réduit.
+
+**Mesures du même essai** : aucune image de plus de 250 ms dans la simulation pendant le jeu (une à 11 h 12, au V2.97, en sortant du moulin) ; village 24,3 images/s, Bourg 27,9 et 28,1, dessous 94 à 110, Envers 59 à 64. Une image de 1,2 s dans les bassins des grottes noyées est hors du jeu (« reste : rendu, éditeur, autre », jeu 2,9 ms), comme celle de 3,7 s des galeries des éclats à l'essai de 4 h 49.
