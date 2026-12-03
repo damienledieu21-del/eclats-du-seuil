@@ -9,8 +9,9 @@ namespace EdS.Game
     /// (<see cref="MachineTier"/>) d'après la mémoire vidéo et la mémoire système, et limite des textures (mipmaps). Sur un PC modeste, les
     /// ressources « jamais sur téléphone » sont écartées comme sur téléphone (<see cref="Light"/>). Affichage seulement.
     /// Demande de Damien du 21 novembre 2026 : réglage « Qualité » (Automatique, Basse, Moyenne, Haute ; Automatique par défaut,
-    /// <c>PlayerPrefs</c> <c>eds.qualite</c>) qui force le niveau à la place de la détection. Les textures changent tout de suite ; la
-    /// classe (chargement par cases, brume, images) et les ressources lourdes sont lues une fois au lancement et changent en relançant le jeu.
+    /// <c>PlayerPrefs</c> <c>eds.qualite</c>) qui force le niveau à la place de la détection. La classe (chargement par cases, brume, images) et
+    /// les ressources lourdes sont lues une fois au lancement et changent en relançant le jeu. V2.99 (défaut 1 de l'essai du 3 décembre 2026 : chaque
+    /// cran figeait le jeu 40 à 70 s, et les clics faits pendant le gel dépassaient le réglage voulu) : les textures aussi ne changent qu'au lancement.
     /// </summary>
     public static class DeviceQuality
     {
@@ -60,18 +61,18 @@ namespace EdS.Game
         /// <summary>Ressources « jamais sur téléphone » écartées dans cette partie (téléphone, PC modeste, Basse ou Moyenne).</summary>
         public static bool Light => Session.Light;
 
-        /// <summary>Limite de mipmaps du réglage actuel (appliquée tout de suite).</summary>
-        public static int Limit => Wanted.MipLimit;
+        /// <summary>Limite de mipmaps de cette partie (lue au lancement ; V2.99 : un nouveau réglage compte au prochain lancement).</summary>
+        public static int Limit => Session.MipLimit;
 
         /// <summary>Moyenne ou Haute forcée sur un téléphone ou un PC modeste.</summary>
         public static bool Risky => MachineTier.Risky(Choice, Vram, Ram, Application.isMobilePlatform);
 
-        /// <summary>Applique la limite des textures (au démarrage et à chaque changement de réglage).</summary>
+        /// <summary>Applique la limite des textures de cette partie (au démarrage seulement depuis la V2.99).</summary>
         public static void Apply()
         {
             GroundCache.Clear();   // V2.90 : résolutions et densités changent avec la qualité
             _ = Session;   // fige le niveau de la partie avant tout changement de réglage
-            QualitySettings.globalTextureMipmapLimit = Limit;
+            if (QualitySettings.globalTextureMipmapLimit != Limit) QualitySettings.globalTextureMipmapLimit = Limit;
             // V2.87 (défaut 12 de l'essai du 1er décembre 2026) : les textures des bâtiments perdent un cran de moins (le groupe est créé et
             // rempli par l'éditeur, EdsBuildingTextures ; absent, rien ne change). V2.93 : seulement sur un PC avec 2 Go de mémoire vidéo et plus de 4 Go de mémoire.
             if (!TextureMipmapLimitGroups.HasGroup(MachineTier.BuildingGroup)) return;
@@ -81,16 +82,24 @@ namespace EdS.Game
             QualitySettings.SetTextureMipmapLimitSettings(MachineTier.BuildingGroup, buildings);
         }
 
-        /// <summary>Passe au réglage suivant (automatique, basse, moyenne, haute), le sauvegarde et applique les textures.</summary>
+        /// <summary>
+        /// Passe au réglage suivant (automatique, basse, moyenne, haute) et le sauvegarde. V2.99 : rien n'est rechargé (plus de gel) ; le réglage
+        /// compte au prochain lancement, et le bouton le dit (« au redémarrage »).
+        /// </summary>
         public static void Cycle()
         {
             _ = Session;   // fige le niveau de la partie avant le changement
             PlayerPrefs.SetInt(ChoiceKey, (int)MachineTier.Next(Choice));
             PlayerPrefs.Save();
-            Apply();
         }
 
-        /// <summary>Texte du bouton des réglages (dit « relancer le jeu » et l'avertissement quand il le faut).</summary>
+        /// <summary>Texte court de la rangée de l'écran titre (« Qualité : moyenne · au redémarrage »).</summary>
         public static string Label => MachineTier.Label(Choice, Wanted, Session, Risky);
+
+        /// <summary>V2.99 : texte du bouton du menu de pause, avec l'avertissement court d'une petite machine.</summary>
+        public static string PauseLabel => MachineTier.PauseLabel(Choice, Wanted, Session, Risky);
+
+        /// <summary>V2.99 : aide sous le menu de l'écran titre (automatique, prochain lancement, petite machine).</summary>
+        public static string Hint => MachineTier.Hint(Choice, Wanted, Session, Risky);
     }
 }

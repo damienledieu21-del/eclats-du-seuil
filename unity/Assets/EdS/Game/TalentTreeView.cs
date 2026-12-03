@@ -443,7 +443,8 @@ namespace EdS.Game
         private void Refresh()
         {
             _shownFor = _editor.Build;
-            _header.Value = string.Format(_text("text.ui.talents.header"), _editor.Level, _editor.PointsRemaining);
+            // V2.99 (défaut 28) : « 0 point d'Éclat », « 2 points d'Éclat » (plus de « point(s) »).
+            _header.Value = string.Format(_text("text.ui.talents.header"), _editor.Level, FrenchText.Count(_editor.PointsRemaining, "point d'Éclat", "points d'Éclat"));
             foreach (Column column in _columns)
             {
                 long points = _editor.PointsInTree(column.Tree);

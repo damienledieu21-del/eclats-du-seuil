@@ -190,6 +190,23 @@ namespace EdS.Runtime
             Selected = Math.Max(0, _items.IndexOf(from));
         }
 
+        /// <summary>
+        /// V2.99 (défaut 3 de l'essai du 3 décembre 2026 : un clic sur la ligne du volume passait au canal suivant sans que rien le dise) : aide
+        /// d'une rangée des réglages, écrite sous le menu quand elle est choisie ; vide pour les autres. La qualité a la sienne, côté hôte (elle dépend
+        /// de la machine : <see cref="MachineTier.Hint"/>).
+        /// </summary>
+        public static string Hint(TitleAction action)
+        {
+            switch (action)
+            {
+                case TitleAction.Volume:
+                    return "Flèches, ou bords de la ligne : moins fort, plus fort. Entrée, ou clic au milieu : canal suivant (musique, ambiance, effets, interface).";
+                case TitleAction.Brightness: return "Flèches, ou moitiés de la ligne : plus sombre, plus clair.";
+                case TitleAction.Resolution: return "Flèches, ou moitiés de la ligne : résolution précédente, suivante.";
+                default: return "";
+            }
+        }
+
         /// <summary>Libellé fixe d'une action (les réglages ajoutent leur valeur côté hôte).</summary>
         public static string Label(TitleAction action)
         {

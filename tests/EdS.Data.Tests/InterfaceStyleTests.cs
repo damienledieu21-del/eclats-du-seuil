@@ -280,7 +280,9 @@ public class InterfaceStyleTests
                      "_session?.CloseDialogue()", "_session.Swap(slot, other.Id);", "_session.SortInventory(_sort);", "a.Compare(item, wornPlace)",
                      "_visible = a.InventoryPlaces(_filter);" })
             Assert.Contains(action, book, StringComparison.Ordinal);
-        Assert.Contains("_map.uvRect = PaintedMap.Area(map);", book, StringComparison.Ordinal);
+        // V2.99 (défaut 23) : la partie de la carte peinte vue passe par le zoom (fenêtre dans PaintedMap.Area).
+        Assert.Contains("Rect area = PaintedMap.Area(map);", book, StringComparison.Ordinal);
+        Assert.Contains("_map.uvRect = new Rect(area.x + (float)_mapZoom.U0 * area.width", book, StringComparison.Ordinal);
         using JsonDocument texts = JsonDocument.Parse(Read("data", "v0", "world", "texts", "fr.json"));
         JsonElement entries = texts.RootElement.GetProperty("data").GetProperty("entries");
         foreach (string key in new[] { "text.ui.tab.character", "text.ui.tab.skills", "text.ui.tab.talents", "text.ui.tab.journal", "text.ui.tab.crafting", "text.ui.tab.map" })

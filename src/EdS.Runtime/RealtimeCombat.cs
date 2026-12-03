@@ -271,7 +271,7 @@ namespace EdS.Runtime
         {
             CombatantView me = _engine.View(PlayerId);
             string? why = me.MountSpeed is null ? "pas de monture ici" : me.Mounted ? "déjà en selle" : _mountAtTick != null ? "montée en cours"
-                : _movement.Wished != null ? "arrêtez-vous pour monter" : null;
+                : _movement.Wished != null ? "arrête-toi pour monter" : null;   // V2.99 : tutoiement, comme le reste du jeu
             if (why != null)
             {
                 AddFeedback(new CombatFeedback(FeedbackKind.Unavailable, PlayerId, 0, why));

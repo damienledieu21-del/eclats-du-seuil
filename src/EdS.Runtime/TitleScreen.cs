@@ -207,9 +207,23 @@ namespace EdS.Runtime
         /// <summary>Colonne du menu (repère des peintures) : à droite sous le logo, loin du personnage.</summary>
         public const float MenuX = 2640f, MenuY = 900f, MenuWidth = 840f, MenuRowHeight = 150f;
 
-        /// <summary>Rectangle de la rangée <paramref name="index"/> du menu pour une fenêtre donnée (rangées l'une sous l'autre, sans trou).</summary>
-        public static TitleRect MenuRow(int index, float width, float height) =>
-            Place(MenuX, MenuY + index * MenuRowHeight, MenuWidth, MenuRowHeight, width, height);
+        /// <summary>
+        /// V2.99 (essai sur le PC du 3 décembre 2026) : écart minimal entre les rangées du menu et le bord droit de la fenêtre (le cadre déborde
+        /// de 24 autour des rangées, plus un peu d'air).
+        /// </summary>
+        public const float MenuEdge = 40f;
+
+        /// <summary>
+        /// Rectangle de la rangée <paramref name="index"/> du menu pour une fenêtre donnée (rangées l'une sous l'autre, sans trou). V2.99 (essai sur
+        /// le PC du 3 décembre 2026 : dans une fenêtre plus étroite que le 16:9, 1 080 × 768 dans l'éditeur, le recadrage poussait le menu et son
+        /// cadre au-delà du bord droit, l'aide coupée) : le menu revient dans la fenêtre, à <see cref="MenuEdge"/> du bord.
+        /// </summary>
+        public static TitleRect MenuRow(int index, float width, float height)
+        {
+            TitleRect r = Place(MenuX, MenuY + index * MenuRowHeight, MenuWidth, MenuRowHeight, width, height);
+            float right = width - MenuEdge;
+            return r.X + r.Width > right ? new TitleRect(Math.Max(MenuEdge, right - r.Width), r.Y, r.Width, r.Height) : r;
+        }
 
         /// <summary>L'écran est terminé (le fondu de sortie est fini).</summary>
         public static bool Finished(float leaving) => leaving >= FadeOutSeconds;

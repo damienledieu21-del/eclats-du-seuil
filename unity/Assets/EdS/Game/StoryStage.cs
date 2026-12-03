@@ -132,7 +132,7 @@ namespace EdS.Game
         private AudioSource _choir, _voices, _oneShot;
         private AudioClip _howl;
 
-        private GUIStyle _title, _line, _small, _gold;
+        private GUIStyle _title, _line, _small, _gold, _header;
 
         public StoryStage(Transform ear) => _ear = ear;
 
@@ -363,8 +363,16 @@ namespace EdS.Game
                 _blanket.name = "Couverture d'Odile (V1.9.8)";
                 Object.Destroy(_blanket.GetComponent<Collider>());
                 // Matériau propre à la couverture (pas dans _owned : elle survit au décor de la zone jusqu'à la porte suivante).
-                _blanket.GetComponent<Renderer>().material = ArenaView.MakeMaterial(new Color(0.48f, 0.2f, 0.14f));
-                _blanket.transform.localScale = new Vector3(1.1f, 0.07f, 1.5f);
+                // V2.99 (défaut 6 de l'essai du 3 décembre 2026 : « une plaque orange plate sur le sol », près du point sûr) : laine brune et mate
+                // traversée d'une bande tissée, pliée en ballot à côté du héros une fois debout (plus de dalle plate dans l'herbe).
+                _blanket.GetComponent<Renderer>().material = Matte(new Color(0.3f, 0.19f, 0.13f));
+                GameObject band = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                band.name = "Bande tissée";
+                Object.Destroy(band.GetComponent<Collider>());
+                band.GetComponent<Renderer>().material = Matte(new Color(0.5f, 0.42f, 0.26f));
+                band.transform.SetParent(_blanket.transform, false);
+                band.transform.localScale = new Vector3(1.02f, 1.06f, 0.14f);
+                band.transform.localPosition = new Vector3(0f, 0f, 0.3f);
             }
             float yaw = player.eulerAngles.y;
             Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
@@ -376,10 +384,21 @@ namespace EdS.Game
                 _dropActive = true;
                 player.position = flat - _dropApplied;
             }
-            // Sur le corps couché (les jambes), puis à terre, un peu de côté, quand il se lève.
+            // Sur le corps couché (les jambes), puis à terre, un peu de côté, quand il se lève : V2.99, pliée en ballot.
             float onBody = Mathf.Clamp01(lie);
-            _blanket.transform.position = new Vector3(flat.x, flat.y - ArenaView.FeetOffset + 0.04f + 0.36f * onBody, flat.z) + forward * (0.35f * onBody) + Vector3.Cross(Vector3.up, forward) * (0.8f * (1f - onBody));
+            Vector3 size = Vector3.Lerp(new Vector3(0.55f, 0.16f, 0.42f), new Vector3(1.1f, 0.05f, 1.5f), onBody);
+            _blanket.transform.localScale = size;
+            _blanket.transform.position = new Vector3(flat.x, flat.y - ArenaView.FeetOffset + size.y * 0.5f + 0.36f * onBody, flat.z) + forward * (0.35f * onBody) + Vector3.Cross(Vector3.up, forward) * (0.8f * (1f - onBody));
             _blanket.transform.rotation = Quaternion.Euler(0f, yaw + 12f * (1f - onBody), 0f);
+        }
+
+        /// <summary>V2.99 : matériau mat (laine), sans reflet du soleil.</summary>
+        private static Material Matte(Color color)
+        {
+            Material m = ArenaView.MakeMaterial(color);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.05f);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.05f);
+            return m;
         }
 
         // --- Galeran et le collier -------------------------------------------------------------------------------------------------
@@ -1035,7 +1054,7 @@ namespace EdS.Game
                 }
                 else Hud.Centered(new Rect(w / 2f - 300f, h - 64f, 600f, 30f), "X : passer le souvenir", new Color(0.85f, 0.9f, 1f, 0.75f));
             }
-            if (free && !a.InScene) DrawTutorial(a, now);
+            if (free && !a.InScene) DrawTutorial(a, w, now, touch);
             DrawBanner(w, now);
             DrawCaption(w, h, now);
         }
@@ -1083,7 +1102,7 @@ namespace EdS.Game
             if (Hud.Button(new Rect(panel.x + 380f, panel.y + 96f, 250f, 46f), "Passer (X)", true)) Skip(a);
         }
 
-        private void DrawTutorial(AdventureSession a, float now)
+        private void DrawTutorial(AdventureSession a, float w, float now, bool touch)
         {
             QuestStep step = a.World.Narrative?.CurrentStep(StoryConversions.Opening);
             if (step == null || a.Dialogue != null)
@@ -1103,22 +1122,43 @@ namespace EdS.Game
                 _stepKeys = KeysOf(step.Id);
             }
             float pop = Smooth((now - _stepBorn) / 0.35f);
-            var panel = new Rect(24f - 40f * (1f - pop), 400f, 600f, 250f);
-            Hud.Panel(panel, new Color(0.07f, 0.06f, 0.05f, 0.88f * pop));
-            Label(new Rect(panel.x + 20f, panel.y + 12f, panel.width - 40f, 34f), _stepHeader, _gold, pop, TextAnchor.MiddleLeft);
-            Label(new Rect(panel.x + 20f, panel.y + 50f, panel.width - 40f, 130f), _stepText, _small, pop, TextAnchor.UpperLeft);
+            // V2.99 (défaut 9 de l'essai du 3 décembre 2026 : « la bulle d'étape, à gauche, cache Odile, à qui il faut parler ») : sur PC, la
+            // bulle prend la place du cadre de la quête (à droite, sous la petite carte, caché pendant le réveil), moins large ; au doigt, à
+            // gauche comme avant (la droite a les boutons).
+            const float width = 470f, inner = width - 40f;
+            bool skip = index >= 1 && index <= 4;
+            string skipText = skip ? a.Text(SkipHint) : null;
+            // V2.99 (essai sur le PC du 3 décembre 2026 : le texte de la première étape était coupé sous « F : parler ») : la bulle prend la
+            // hauteur de son texte, mesurée une fois par étape.
+            if (_measuredStep != _shownStep)
+            {
+                _measuredStep = _shownStep;
+                _stepTextHeight = Mathf.Max(48f, _small.CalcHeight(new GUIContent(_stepText ?? ""), inner) + 4f);
+                _skipTextHeight = skipText != null ? _small.CalcHeight(new GUIContent(skipText), inner) + 4f : 0f;
+            }
             string keys = _stepKeys;
+            float badgeY = 50f + _stepTextHeight + 6f, skipY = badgeY + (keys != null ? 46f : 0f);
+            float height = skipY + (skipText != null ? _skipTextHeight + 4f : 0f) + 12f;
+            var panel = touch
+                ? new Rect(24f - 40f * (1f - pop), 400f, width, height)
+                : new Rect(w - 64f - width + 40f * (1f - pop), 290f, width, height);
+            Hud.Panel(panel, new Color(0.07f, 0.06f, 0.05f, 0.88f * pop));
+            Label(new Rect(panel.x + 20f, panel.y + 12f, inner, 34f), _stepHeader, _header, pop, TextAnchor.MiddleLeft);
+            Label(new Rect(panel.x + 20f, panel.y + 50f, inner, _stepTextHeight), _stepText, _small, pop, TextAnchor.UpperLeft);
             if (keys != null)
             {
                 float glow = 0.5f + 0.5f * Mathf.Sin(now * 5f);
-                var badge = new Rect(panel.x + 20f, panel.y + 186f, 260f, 40f);
+                var badge = new Rect(panel.x + 20f, panel.y + badgeY, 240f, 40f);
                 Hud.Fill(badge, new Color(1f, 0.78f, 0.3f, (0.25f + 0.25f * glow) * pop));
                 HudArt.Frame(badge);
                 Label(badge, keys, _line, pop);
             }
-            if (index >= 1 && index <= 4)
-                Label(new Rect(panel.x + 296f, panel.y + 180f, panel.width - 316f, 56f), a.Text(SkipHint), _small, 0.7f * pop, TextAnchor.MiddleLeft);
+            if (skipText != null)
+                Label(new Rect(panel.x + 20f, panel.y + skipY, inner, _skipTextHeight), skipText, _small, 0.7f * pop, TextAnchor.UpperLeft);
         }
+
+        private string _measuredStep;
+        private float _stepTextHeight = 132f, _skipTextHeight;
 
         /// <summary>Touches du PC de l'étape (le doigt a son bouton mis en valeur).</summary>
         private static string KeysOf(string step)
@@ -1196,9 +1236,10 @@ namespace EdS.Game
             _title.normal.textColor = HudArt.Gold;
             if (HudArt.Font != null) _title.font = HudArt.Font;
             _gold = new GUIStyle(_title) { fontSize = 40 };
+            _header = new GUIStyle(_title) { fontSize = 28 };   // V2.99 : titre de la bulle d'étape, plus étroite
             _line = new GUIStyle(GUI.skin.label) { fontSize = 24, alignment = TextAnchor.MiddleCenter, richText = false };
             _line.normal.textColor = HudArt.Parchment;
-            _small = new GUIStyle(_line) { fontSize = 19, alignment = TextAnchor.UpperLeft };
+            _small = new GUIStyle(_line) { fontSize = 19, alignment = TextAnchor.UpperLeft, wordWrap = true };   // V2.99 : hauteur mesurée (CalcHeight)
         }
 
         private static void Label(Rect rect, string text, GUIStyle style, float alpha, TextAnchor? anchor = null)

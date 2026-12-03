@@ -20,6 +20,12 @@ namespace EdS.Runtime
 
         /// <summary>Intérieurs : une porte vers une autre zone (auberge, chapelle, maison ; dans un intérieur, la sortie).</summary>
         Door = 6,
+
+        /// <summary>
+        /// V2.99 (décision de Damien du 3 décembre 2026, défaut 22 de l'essai du même jour) : un lieu à trouver, montré à travers le brouillard
+        /// et sur la boussole : le Bourg d'Aube tant que son point sûr n'est pas découvert.
+        /// </summary>
+        Destination = 7,
     }
 
     /// <summary>

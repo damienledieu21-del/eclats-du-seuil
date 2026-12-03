@@ -116,6 +116,13 @@ namespace EdS.Game
         }
 
         private double _clearPitch = double.NaN, _clearAtPitch;
+        private float _held = float.MaxValue;
+
+        /// <summary>
+        /// V2.99 (défauts 12 et 13 de l'essai du 3 décembre 2026) : distance (m) de la caméra au point visé à la dernière image, murs, relief et
+        /// sol compris ; tout près (<see cref="CameraRules.BodyShown"/>), le corps du héros ne se dessine plus.
+        /// </summary>
+        public float ShownDistance => _held;
         private bool _portrait;
         private float _savedYaw, _savedPitch;
 
@@ -270,7 +277,9 @@ namespace EdS.Game
         /// </summary>
         public void Follow(Vector3 player, float playerYaw, bool playerMoving, float deltaTime, bool freeLook = false)
         {
-            float scroll = _portrait ? 0f : Input.mouseScrollDelta.y;   // V2.90 : la molette ne touche pas la distance pendant le portrait
+            // V2.90 : la molette ne touche pas la distance pendant le portrait. V2.99 (relecture indépendante de la PR #316) : ni quand un écran
+            // est ouvert (la molette y fait autre chose : le zoom de la grande carte, une liste).
+            float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;
             if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, _indoors));
             // Par position : A / E en AZERTY, Q / E en QWERTY (voir Keys) ; tenues, elles tournent en douceur.
             float turn = (float)CameraRules.TurnSpeed * deltaTime;
@@ -333,6 +342,7 @@ namespace EdS.Game
                 held = Mathf.Min(held, _terrainClear);
             }
             else _terrainClear = (float)CameraRules.MaxDistance;
+            _held = held;   // V2.99 : distance montrée (le corps du héros s'efface tout près)
             (double ox, double oy, double oz) = CameraRules.Offset(_yaw, pitch, held);
             Vector3 position = _target + new Vector3((float)ox, (float)oy, (float)oz);
             if (StyleWorld.HasRelief)

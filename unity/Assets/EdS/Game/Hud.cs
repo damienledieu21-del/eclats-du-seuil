@@ -21,6 +21,9 @@ namespace EdS.Game
         private static GUIStyle _title;
         private static GUIStyle _button;
         private static GUIStyle _field;
+        private static GUIStyle _fit;
+        private static GUIStyle _smallCenter;
+        private static readonly GUIContent FitContent = new GUIContent();
 
         public static float Scale => Screen.height / VirtualHeight;
         public static float Width => Screen.width / Scale;
@@ -38,6 +41,8 @@ namespace EdS.Game
             HudArt.StyleButton(_button);
             _field = new GUIStyle(GUI.skin.textField) { fontSize = 20 };
             HudArt.StyleField(_field);
+            _fit = new GUIStyle(_center) { wordWrap = false };
+            _smallCenter = new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
             Font font = HudArt.Font;
             if (font != null) _title.font = font;
         }
@@ -105,6 +110,31 @@ namespace EdS.Game
             _center.normal.textColor = color;
             GUI.Label(rect, text, _center);
             _center.normal.textColor = previous;
+        }
+
+        /// <summary>
+        /// V2.99 (défaut 2 de l'essai du 3 décembre 2026 : « Qualité : automatique (textures au quart) » coupé au bord du cadre, un autre libellé
+        /// sur deux lignes) : texte centré sur une ligne, dont la taille descend (jusqu'à 12) plutôt que de déborder de <paramref name="rect"/>.
+        /// </summary>
+        public static void CenteredFit(Rect rect, string text, Color color)
+        {
+            FitContent.text = text ?? "";
+            int size = _center.fontSize;
+            _fit.fontSize = size;
+            while (size > 12 && _fit.CalcSize(FitContent).x > rect.width - 8f) _fit.fontSize = --size;
+            Color previous = _fit.normal.textColor;
+            _fit.normal.textColor = color;
+            GUI.Label(rect, FitContent, _fit);
+            _fit.normal.textColor = previous;
+        }
+
+        /// <summary>V2.99 : petit texte centré, sur plusieurs lignes s'il le faut (aide sous le menu de l'écran titre).</summary>
+        public static void SmallCentered(Rect rect, string text, Color color)
+        {
+            Color previous = _smallCenter.normal.textColor;
+            _smallCenter.normal.textColor = color;
+            GUI.Label(rect, text, _smallCenter);
+            _smallCenter.normal.textColor = previous;
         }
     }
 }

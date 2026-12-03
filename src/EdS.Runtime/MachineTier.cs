@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace EdS.Runtime
@@ -48,6 +49,12 @@ namespace EdS.Runtime
 
         /// <summary>Même classe et mêmes ressources lourdes (ce qui ne change qu'au lancement du jeu) ?</summary>
         public bool SameSession(QualityLevel other) => Tier == other.Tier && Light == other.Light;
+
+        /// <summary>
+        /// V2.99 : même niveau en tout, textures comprises. Depuis la V2.99, tout le réglage (textures aussi) ne compte qu'au lancement du jeu :
+        /// changer la limite des textures en jeu figeait le PC de Damien 40 à 70 secondes (défaut 1 de l'essai du 3 décembre 2026).
+        /// </summary>
+        public bool Same(QualityLevel other) => SameSession(other) && MipLimit == other.MipLimit;
     }
 
     /// <summary>
@@ -196,17 +203,42 @@ namespace EdS.Runtime
         /// <summary>Avertissement court en Moyenne ou Haute sur une petite machine.</summary>
         public const string SlowWarning = "peut ralentir sur cette machine";
 
+        /// <summary>V2.99 : marque d'un réglage qui ne compte qu'au redémarrage du jeu (« relancement », mot rare : relecture de la PR #316).</summary>
+        public const string RestartNote = "au redémarrage";
+
         /// <summary>
-        /// Texte du bouton des réglages, par exemple « Qualité : automatique (textures au quart) » ou « Qualité : haute · relancer le jeu · peut
-        /// ralentir sur cette machine » (une seule ligne : rangée de l'écran titre). Les textures changent tout de suite ; la classe et les ressources lourdes,
-        /// lues une fois au lancement (<paramref name="session"/>), ne changent qu'en relançant le jeu.
+        /// Texte du bouton des réglages, court, sur une ligne (rangée de l'écran titre) : « Qualité : automatique », « Qualité : moyenne · au
+        /// redémarrage ». V2.99 (défauts 1 et 2 de l'essai du 3 décembre 2026) : tout le réglage, textures comprises, ne compte qu'au lancement du jeu
+        /// (<paramref name="session"/> : le niveau lu au lancement) ; l'explication et l'avertissement d'une petite machine sont dans <see cref="Hint"/>
+        /// (« Qualité : moyenne · relancer le jeu · peut ralentir sur cette machine » tenait sur deux lignes, l'automatique était coupé au bord).
         /// </summary>
         public static string Label(QualityChoice choice, QualityLevel wanted, QualityLevel session, bool risky)
         {
-            string text = "Qualité : " + ChoiceName(choice) + (choice == QualityChoice.Auto ? " (" + TexturesPhrase(wanted.MipLimit) + ")" : "");
-            string notes = !wanted.SameSession(session) ? "relancer le jeu" : "";
-            if (risky) notes += (notes.Length > 0 ? " · " : "") + SlowWarning;
-            return notes.Length > 0 ? text + " · " + notes : text;
+            string text = "Qualité : " + ChoiceName(choice);
+            return wanted.Same(session) ? text : text + " · " + RestartNote;
+        }
+
+        /// <summary>
+        /// V2.99 : texte court de l'avertissement d'une petite machine, à côté du libellé du menu de pause (« Qualité : haute · peut ralentir »).
+        /// </summary>
+        public const string ShortSlowWarning = "peut ralentir";
+
+        /// <summary>Libellé du menu de pause : celui de l'écran titre, avec l'avertissement court d'une petite machine.</summary>
+        public static string PauseLabel(QualityChoice choice, QualityLevel wanted, QualityLevel session, bool risky) =>
+            Label(choice, wanted, session, risky) + (risky ? " · " + ShortSlowWarning : "");
+
+        /// <summary>
+        /// V2.99 : aide sous le menu de l'écran titre quand la rangée de la qualité est choisie : ce que fait l'automatique sur cette machine, quand le
+        /// réglage compte, l'avertissement d'une petite machine. Par exemple « Automatique : textures au quart sur cette machine. Clic ou Entrée :
+        /// réglage suivant. »
+        /// </summary>
+        public static string Hint(QualityChoice choice, QualityLevel wanted, QualityLevel session, bool risky)
+        {
+            var parts = new List<string>();
+            if (choice == QualityChoice.Auto) parts.Add("Automatique : " + TexturesPhrase(wanted.MipLimit) + " sur cette machine.");
+            if (risky) parts.Add(char.ToUpperInvariant(SlowWarning[0]) + SlowWarning.Substring(1) + ".");
+            parts.Add(wanted.Same(session) ? "Clic ou Entrée : réglage suivant." : "Le nouveau réglage compte au redémarrage du jeu.");
+            return string.Join(" ", parts);
         }
 
         /// <summary>Nom d'une classe de machine.</summary>

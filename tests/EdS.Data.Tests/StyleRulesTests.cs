@@ -795,7 +795,7 @@ public class StyleRulesTests
         Assert.Contains("StyleProp.FirePit", markers, StringComparison.Ordinal);
         Assert.Contains("StyleLook.Prop(holder, StyleProp.Herb, m.Data.Id, holder.position,", markers, StringComparison.Ordinal);
         Assert.Contains("StyleLook.Decor(holder, StyleSlot.Rock, m.Data.Id, holder.position, 0f, 1.1f);", markers, StringComparison.Ordinal);
-        Assert.Contains("_markers.Face(_arena.Player.position, Time.deltaTime);", game, StringComparison.Ordinal);
+        Assert.Contains("_markers.Face(_arena.Player.position, Time.deltaTime, _camera.Camera.transform.position);", game, StringComparison.Ordinal);   // V2.99 : et la caméra (défaut 14)
         // Une deuxième préparation ne remplace plus les matières des personnages de Mixamo par une seule.
         Assert.Contains("p != hero && !IsMixamo(p) && !trees.ContainsKey(p)))", editor, StringComparison.Ordinal);   // les arbres de Sketchfab ont leur préfabriqué (essai 4)
     }

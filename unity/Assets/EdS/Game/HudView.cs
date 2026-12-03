@@ -73,6 +73,9 @@ namespace EdS.Game
 
         // Vie, endurance, Résonance, Charges, garde et altérations.
         private RectTransform _vitals, _signal;
+        private Image _objectivePin, _destinationPin;   // V2.99 : repères sur la boussole
+        private UiText _destinationText;
+        private string _destinationShown;
         private Image _healthTrack, _healthFill, _enduranceTrack, _enduranceFill, _resonanceFill;
         private UiText _healthText, _enduranceText, _resonanceText, _effects;
         private long _shownHealth = -1, _shownMaxHealth = -1, _shownEndurance = -1, _shownMaxEndurance = -1;
@@ -272,6 +275,14 @@ namespace EdS.Game
                     TextAnchor.MiddleCenter);
             }
             _compassSub = Text(_compass, "Heure", UiFace.Body, UiKit.Alpha(UiV21Art.Parchment, 0.85f), TextAnchor.MiddleCenter);
+            // V2.99 (défauts 7 et 22) : repères de l'objectif et du lieu à trouver, au-dessus de la bande.
+            // Essai sur le PC du 3 décembre 2026 : l'objectif se dessine par-dessus le lieu à trouver (créé après lui).
+            _destinationPin = UiKit.Image(_compass, "Repère du lieu à trouver", UiKit.Sprite("repere_objectif"), UiV21Art.BrightGold);
+            _objectivePin = UiKit.Image(_compass, "Repère de l'objectif", UiKit.Sprite("repere_objectif"), Color.white);
+            _destinationText = Text(_compass, "Lieu à trouver", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleCenter);
+            UiKit.Show(_objectivePin, false);
+            UiKit.Show(_destinationPin, false);
+            _destinationText.Show(false);
             _clock = Text(_screen, "État du monde ou minuteur", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleCenter);
             UiKit.Show(_compass, false);
         }
@@ -376,6 +387,7 @@ namespace EdS.Game
         private UiText _settingsTitle;
         private UiButton _slower, _faster, _darker, _brighter, _creatorButton, _quitButton;
         private UiButton _quieter, _volume, _louder;   // V2.54 : volumes du mixage
+        private UiText _volumeHint;   // V2.99 (défaut 3) : ce que fait un clic sur le nom du canal
         private System.Action _toggleClickLook, _toggleInvert;
         private System.Action<float> _stepSensitivity;
         private System.Action _openCreator;
@@ -422,7 +434,7 @@ namespace EdS.Game
                 _sensitivity.Value = string.Format(UiTexts.Get(HudTextsV21.Sensitivity),
                     sensitivity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ','));
             }
-            _textures.Text.Value = DeviceQuality.Label;   // sous-lot V2.12.4 ; réglage « Qualité » du 21 novembre 2026
+            _textures.Text.Value = DeviceQuality.PauseLabel;   // sous-lot V2.12.4 ; réglage « Qualité » du 21 novembre 2026 ; V2.99 : texte court
             _brightness.Value = BrightnessSetting.Label;   // sous-lot V2.13
             _volume.Text.Value = SoundMixer.Label;   // V2.54 : « Musique : 70 % »
             _quieter.Text.Value = UiTexts.Get(HudTextsV21.Minus);
@@ -432,7 +444,7 @@ namespace EdS.Game
         private void BuildSettings()
         {
             // Relecture : entre le bandeau « Pause » et l'indication du bas ; montré seulement sans annonce (fin de combat, défaite).
-            _settings = At(UiKit.Node(_center, "Réglages"), 450f, 567f, 560f, 528f, 0.5f, 0.5f);   // V2.54 : et les volumes   // V2.53.3 : et Quitter l'aventure   // V2.13 : luminosité ; V2.16 : Mon personnage
+            _settings = At(UiKit.Node(_center, "Réglages"), 450f, 567f, 560f, 552f, 0.5f, 0.5f);   // V2.99 : et l'aide du volume   // V2.54 : et les volumes   // V2.53.3 : et Quitter l'aventure   // V2.13 : luminosité ; V2.16 : Mon personnage
             UiKit.Fill(UiKit.Image(_settings, "Dalle", UiKit.WindowSprite(), Color.white, Image.Type.Sliced).rectTransform);
             _settingsTitle = UiText.Create(_settings, "Titre", UiFace.Title, 26f, Color.white, TextAnchor.MiddleCenter, 4f);
             At(_settingsTitle.Rect, 280f, 34f, 500f, 36f, 0.5f, 0.5f);
@@ -449,7 +461,9 @@ namespace EdS.Game
             At(_faster.Rect, 440f, 196f, 52f, 44f, 0.5f, 0.5f);
             // Demande de Damien du 21 novembre 2026 : qualité forcée (automatique, basse, moyenne, haute), sauvegardée ; textures tout de suite,
             // le reste en relançant le jeu (le bouton le dit), avertissement en moyenne et haute sur une petite machine. Texte plus petit : il peut être long.
+            // V2.99 (défauts 1 et 2 de l'essai du 3 décembre 2026) : le réglage compte au prochain lancement (plus de gel), texte court qui rétrécit s'il le faut.
             _textures = UiKit.Button(_settings, "Qualité", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, DeviceQuality.Cycle);
+            _textures.Text.ShrinksToFit = true;
             At(_textures.Rect, 280f, 250f, 440f, 44f, 0.5f, 0.5f);
             // Sous-lot V2.13 (« le jeu est trop sombre ») : luminosité de 50 % à 200 %, par pas de 10, sauvegardée et appliquée en direct.
             _darker = UiKit.Button(_settings, "Moins lumineux", "bouton_sobre", "", UiFace.Title, 24f, UiKit.Ink, () => BrightnessSetting.Step(-1));
@@ -466,11 +480,15 @@ namespace EdS.Game
             At(_volume.Rect, 280f, 358f, 240f, 44f, 0.5f, 0.5f);
             _louder = UiKit.Button(_settings, "Plus fort", "bouton", "", UiFace.Title, 24f, new Color(0.1f, 0.05f, 0.02f), () => SoundMixer.Step(1));
             At(_louder.Rect, 440f, 358f, 52f, 44f, 0.5f, 0.5f);
+            // V2.99 (défaut 3 de l'essai du 3 décembre 2026) : un clic sur le nom passait au canal suivant sans que rien le dise.
+            _volumeHint = UiText.Create(_settings, "Aide du volume", UiFace.Body, 13f, UiKit.Dawn, TextAnchor.MiddleCenter);
+            _volumeHint.Value = SoundRules.ChannelHint;
+            At(_volumeHint.Rect, 280f, 392f, 440f, 20f, 0.5f, 0.5f);
             // Sous-lot V2.16 : le créateur de personnage (corps, coiffure, couleurs).
             _creatorButton = UiKit.Button(_settings, "Mon personnage", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _openCreator?.Invoke());
-            At(_creatorButton.Rect, 280f, 412f, 440f, 44f, 0.5f, 0.5f);
+            At(_creatorButton.Rect, 280f, 434f, 440f, 44f, 0.5f, 0.5f);
             _quitButton = UiKit.Button(_settings, "Quitter l'aventure", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _quitAdventure?.Invoke());
-            At(_quitButton.Rect, 280f, 466f, 440f, 44f, 0.5f, 0.5f);
+            At(_quitButton.Rect, 280f, 488f, 440f, 44f, 0.5f, 0.5f);
             UiKit.Show(_settings, false);
         }
 
@@ -589,6 +607,12 @@ namespace EdS.Game
             if (_signalLabel != null) _signalLabel.Value = UiTexts.Get(HudTextsV21.Resonance);
             At(_compassSub.Rect, 0f, c.H * 0.56f, c.W, c.H * 0.44f);
             _compassSub.Size = meta;
+            // V2.99 : les repères au-dessus de la bande, le nom du lieu à trouver au-dessus du sien.
+            float pin = essential * 1.2f;
+            At(_objectivePin.rectTransform, 0f, -pin * 0.95f, pin, pin, 0.5f, 0f);
+            At(_destinationPin.rectTransform, 0f, -pin * 0.95f, pin * 0.85f, pin * 0.85f, 0.5f, 0f);
+            At(_destinationText.Rect, 0f, -pin * 0.95f - meta * 1.4f, 10f * meta, meta * 1.4f, 0.5f, 0f);
+            _destinationText.Size = meta;
             _clock.Size = essential;
             _clockSize = essential;
             PlaceClock();
@@ -686,6 +710,17 @@ namespace EdS.Game
 
         /// <summary>Cache toute l'interface en jeu (menus, salle d'attente, écran des talents, erreurs).</summary>
         public void Hide() => UiKit.Show(_canvas, false);
+
+        /// <summary>
+        /// V2.99 (défaut 5 de l'essai du 3 décembre 2026 : sous le créateur, la vie, la quête et la petite carte restaient affichées) : cache
+        /// l'interface du jeu (vie, compétences, cible, carte, quête, étiquettes, textes flottants) ; seul le centre (créateur, annonces) reste.
+        /// </summary>
+        public void Backdrop(bool hidden)
+        {
+            UiKit.Show(_screen, !hidden);
+            UiKit.Show(_plates, !hidden);
+            UiKit.Show(_floats, !hidden);
+        }
 
         // --- Compagnons ------------------------------------------------------------------------------------------------------------
 
@@ -1094,6 +1129,13 @@ namespace EdS.Game
         public void Label(Vector3 screen, string text, Color color)
         {
             if (screen.z <= 0f) return;
+            // V2.99 (défaut 15 de l'essai du 3 décembre 2026 : « Maëlle, la forgeronne · à la forge », « Forge de Maëlle » à moitié sous le cadre
+            // de la vie et sous la boussole) : comme les étiquettes des combattants, une étiquette de la scène qui passerait sur un panneau (vie,
+            // cible, boussole, carte, quête) n'est pas montrée, plutôt que coupée à moitié.
+            float lk = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
+            float lx = screen.x * lk, ly = (Screen.height - screen.y) * lk - 16f;
+            float lw = Mathf.Min(400f, (float)LabelLayout.TextWidth(text, LabelFont));
+            if (_layout != null && _layout.CoversPanels(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)) return;
             if (_labelCount == _labelPool.Count)
             {
                 UiText t = UiText.Create(_plates, "Nom", UiFace.Bold, LabelFont, Color.white, TextAnchor.MiddleCenter, 8f, true);
@@ -1220,10 +1262,12 @@ namespace EdS.Game
                     case MapMarkerKind.Node: Marker("repere_rond", m.X - cx, m.Z - cz, 7f, new Color(0.65f, 0.95f, 0.55f), false); break;
                     case MapMarkerKind.Door: Marker("repere_rond", m.X - cx, m.Z - cz, 10f, new Color(0.95f, 0.66f, 0.28f), false); break;   // intérieurs
                     case MapMarkerKind.Objective: Marker("repere_objectif", m.X - cx, m.Z - cz, 22f, Color.white, true); break;
+                    case MapMarkerKind.Destination: Marker("repere_objectif", m.X - cx, m.Z - cz, 18f, UiV21Art.BrightGold, true); break;   // V2.99 (défaut 22)
                 }
             }
             for (int i = _markerCount; i < _markerPool.Count; i++) UiKit.Show(_markerPool[i], false);
             _you.rectTransform.SetAsLastSibling();
+            CompassPins(facingYaw, cx, cz);
             _place.Value = a.PlaceLabel;   // sous-lot V1.8 : niveau des créatures du lieu (zones en mélange)
             // Zone, heure, fête (V2.10) et grand jour de marché (V2.14) : texte refait seulement quand l'un d'eux change.
             string zone = a.ZoneName, time = a.TimeOfDay, festival = a.FestivalText, market = a.MarketLine;
@@ -1259,6 +1303,58 @@ namespace EdS.Game
                     UiKit.Show(_questBar, followed.Progress != null);
                 }
             }
+        }
+
+        /// <summary>
+        /// V2.99 (défauts 7 et 22 de l'essai du 3 décembre 2026) : sur la boussole, au-dessus de la bande, le repère de l'objectif de la quête
+        /// suivie et celui du lieu à trouver (le Bourg d'Aube tant qu'il n'est pas découvert, décision de Damien du 3 décembre), dans leur direction ;
+        /// hors des 80° de devant, au bord de la bande, du côté où se tourner.
+        /// </summary>
+        private void CompassPins(double facingYaw, double x, double z)
+        {
+            MapMarker objective = null, destination = null;
+            for (int i = 0; i < _mapMarkers.Count; i++)
+            {
+                MapMarker m = _mapMarkers[i];
+                if (m.Kind == MapMarkerKind.Objective && objective == null) objective = m;
+                else if (m.Kind == MapMarkerKind.Destination && destination == null) destination = m;
+            }
+            UiBox c = _layout[HudPart.Compass];
+            float half = c.W / 2f, reach = half - 2f * _layout.Font(HudFont.Essential);
+            float toObjective = Pin(_objectivePin.rectTransform, objective, facingYaw, x, z, half, reach);
+            float toDestination = Pin(_destinationPin.rectTransform, destination, facingYaw, x, z, half, reach);
+            // Essai sur le PC du 3 décembre 2026 : deux repères au même bord (tous deux hors des 80° de devant, du même côté) ne se recouvrent
+            // plus ; celui du lieu à trouver se met à côté, vers le milieu.
+            if (Mathf.Abs(toObjective) >= PinEdge && Mathf.Abs(toDestination) >= PinEdge && Mathf.Sign(toObjective) == Mathf.Sign(toDestination))
+            {
+                RectTransform pin = _destinationPin.rectTransform;
+                pin.anchoredPosition = new Vector2(pin.anchoredPosition.x - Mathf.Sign(toDestination) * pin.sizeDelta.x * 1.2f, pin.anchoredPosition.y);
+            }
+            if (destination != null && destination.Name != _destinationShown)
+            {
+                _destinationShown = destination.Name;
+                _destinationText.Value = destination.Name;
+            }
+            // Le nom du lieu à trouver se tait pendant que le cadre de la cible ou le coup annoncé occupent le dessus de la boussole.
+            bool busy = _target.gameObject.activeSelf || _chip.gameObject.activeSelf;
+            _destinationText.Show(destination != null && !busy);
+            if (destination != null)
+                _destinationText.Rect.anchoredPosition = new Vector2(_destinationPin.rectTransform.anchoredPosition.x, _destinationText.Rect.anchoredPosition.y);
+        }
+
+        /// <summary>Écart (degrés) de la direction de devant au-delà duquel un repère de la boussole reste au bord de la bande.</summary>
+        private const float PinEdge = 80f;
+
+        /// <summary>Place un repère sur la boussole ; rend l'écart (degrés, borné à ± <see cref="PinEdge"/>), ou NaN s'il n'est pas montré.</summary>
+        private static float Pin(RectTransform pin, MapMarker m, double facingYaw, double x, double z, float half, float reach)
+        {
+            bool shown = m != null && ((m.X - x) * (m.X - x) + (m.Z - z) * (m.Z - z)) > 4.0;   // pas sur soi
+            UiKit.Show(pin, shown);
+            if (!shown) return float.NaN;
+            float bearing = (float)(System.Math.Atan2(m.X - x, m.Z - z) * 180.0 / System.Math.PI);
+            float delta = Mathf.Clamp(Angle(bearing - (float)facingYaw), -PinEdge, PinEdge);
+            pin.anchoredPosition = new Vector2(half + delta / PinEdge * reach, pin.anchoredPosition.y);
+            return delta;
         }
 
         /// <summary>Boussole (aventure) : les huit directions glissent sur la bande selon l'orientation du personnage (0° : nord, sens horaire).</summary>

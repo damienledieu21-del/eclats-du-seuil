@@ -605,6 +605,16 @@ namespace EdS.Runtime
         /// <summary>Essai réaliste 7 : butins et objets reçus annoncés depuis l'ouverture de l'aventure (le bruit des pièces). Affichage seulement.</summary>
         public int LootAnnounced { get; private set; }
 
+        /// <summary>
+        /// V2.99 (défaut 25 de l'essai du 3 décembre 2026 : « herbe récoltée, aucun message visible », l'annonce partant parmi d'autres en
+        /// 3 secondes) : récoltes faites depuis l'ouverture de l'aventure ; l'interface écrit la dernière (<see cref="LastGather"/>) au-dessus
+        /// du personnage. Affichage seulement.
+        /// </summary>
+        public int GathersAnnounced { get; private set; }
+
+        /// <summary>V2.99 : la dernière récolte, « +1 Herbe de l'aube » (vide avant la première).</summary>
+        public string LastGather { get; private set; } = "";
+
         private void Say(string key, params object[] args)
         {
             if (key == "text.ui.quest_done") QuestsAnnounced++;
@@ -732,7 +742,9 @@ namespace EdS.Runtime
                     Say("text.ui.quest_started", Text(_story.Quest(e.Id).Name));
                     break;
                 case StoryEventKind.StepCompleted:
-                    if (World.Narrative?.CurrentStep(e.Id) is QuestStep next) Say("text.ui.quest_step", Text(next.Text));
+                    // V2.99 (défaut 8 de l'essai du 3 décembre 2026) : l'étape suivante du réveil est dans sa bulle (avec son signal) ; l'annonce
+                    // « Journal : … » s'écrivait par-dessus la bulle et la scène, en double.
+                    if (e.Id != StoryConversions.Opening && World.Narrative?.CurrentStep(e.Id) is QuestStep next) Say("text.ui.quest_step", Text(next.Text));
                     break;
                 case StoryEventKind.QuestCompleted:
                     Say("text.ui.quest_done", Text(_story.Quest(e.Id).Name));
@@ -781,7 +793,10 @@ namespace EdS.Runtime
                     break;
                 // Sous-lot V1.6.
                 case StoryEventKind.ObjectiveDone:   // relecture de la PR #76 : parler à ou livrer à un PNJ
-                    if (_story.Quest(e.Id).Steps.FirstOrDefault(st => st.Id == e.Step) is QuestStep done) Say("text.ui.objective_done", Text(done.Text));
+                    // V2.99 (essai sur le PC du 3 décembre 2026) : au réveil, la bulle d'étape passe à la suivante ; pas de « Fait : » qui
+                    // recopierait tout le paragraphe de l'étape au milieu de l'écran.
+                    if (e.Id != StoryConversions.Opening && _story.Quest(e.Id).Steps.FirstOrDefault(st => st.Id == e.Step) is QuestStep done)
+                        Say("text.ui.objective_done", Text(done.Text));
                     break;
                 case StoryEventKind.MoneyTaken:
                     Say("text.ui.money_taken", MoneyText(e.Value));
@@ -1009,7 +1024,7 @@ namespace EdS.Runtime
             if (DoorInReach != null && QuestNpcNearby is Npc wanted)
             {
                 _closerSaidFor = wanted.Id;
-                Say("text.ui.talk.closer", FrenchText.Of(Text(wanted.Name)));   // V2.95 : « d'Odile »
+                Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(wanted.Name))));   // V2.95 : « d'Odile » ; V2.99 : « d'Odile, la meunière, »
                 return false;
             }
             if (DoorInReach != null) return UseDoor();
@@ -1034,7 +1049,7 @@ namespace EdS.Runtime
             // Essai du 1er décembre 2026 : « personne à qui parler » à 5 m d'Odile ; la quête suivie l'attend : on dit de s'approcher.
             if (QuestNpcNearby is Npc near)
             {
-                Say("text.ui.talk.closer", FrenchText.Of(Text(near.Name)));
+                Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(near.Name))));
                 return false;
             }
             Say("text.ui.nothing_here");
@@ -1116,7 +1131,7 @@ namespace EdS.Runtime
         /// encore reconstruit, « passer la porte » sinon (null : pas de porte à portée).
         /// </summary>
         public string? DoorHint => DoorInReach is not Door door ? null
-            : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), FrenchText.Of(Text(wanted.Name)))   // essai du 1er décembre 2026
+            : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), FrenchText.Inside(FrenchText.Of(Text(wanted.Name))))   // essai du 1er décembre 2026
             : string.Format(Text(World.DoorAwaitsRebuild(door.Id) ? "text.ui.rebuild.door_closed_hint"
                 : World.DoorAwaitsHome(door.Id) ? "text.ui.home.door_closed_hint" : WaterHintKey(World.DoorWaterPass(door.Id))), door.Name,
                 Seconds(door.Water?.DiveMs ?? 0), Seconds(World.BreathMs));
@@ -1345,6 +1360,25 @@ namespace EdS.Runtime
         /// <summary>Intérieurs : portes de la zone en cours (nom de ce qu'il y a derrière), pour les montrer.</summary>
         public IReadOnlyList<WorldMarker> Doors() => VisibleDoors.Where(d => !SecretHidden(d)).Select(d => new WorldMarker(d.Id, d.Name, d.Position)).ToList();
 
+        /// <summary>V2.99 : distance (m) en deçà de laquelle une porte du même nom qu'un atelier porte seule l'étiquette (défaut 16).</summary>
+        public const double NamedDoorReach = 15.0;
+
+        /// <summary>
+        /// V2.99 (défaut 16 de l'essai du 3 décembre 2026 : deux « MOULIN » côte à côte) : une porte de <paramref name="doors"/> porte-t-elle le même nom
+        /// que <paramref name="workshop"/>, à moins de <see cref="NamedDoorReach"/> m ? Son étiquette suffit alors.
+        /// </summary>
+        public static bool SameAsNearDoor(WorldMarker workshop, IEnumerable<WorldMarker> doors)
+        {
+            if (workshop is null) throw new ArgumentNullException(nameof(workshop));
+            foreach (WorldMarker d in doors ?? Array.Empty<WorldMarker>())
+            {
+                if (!string.Equals(d.Name, workshop.Name, StringComparison.Ordinal)) continue;
+                double dx = d.X - workshop.X, dz = d.Z - workshop.Z;
+                if (dx * dx + dz * dz < NamedDoorReach * NamedDoorReach) return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// V2.48.1 : une porte secrète (identifiant « secret_… », la dalle descellée de la chapelle) n'a ni étiquette ni repère sur la carte tant
         /// que le point d'arrivée de la zone où elle mène n'est pas découvert : on la trouve en fouillant (à portée, elle se passe comme une autre).
@@ -1461,6 +1495,22 @@ namespace EdS.Runtime
             return list.Where(e => e.Refusal != CraftRefusal.NotHere).Concat(list.Where(e => e.Refusal == CraftRefusal.NotHere)).ToList();
         }
 
+        /// <summary>
+        /// V2.99 (défaut 27 de l'essai du 3 décembre 2026 : « Il te manque des matériaux » pour l'épée de garde et le casque, au-dessus du niveau
+        /// de forge, « Niveau de métier insuffisant » pour les gantelets) : état d'une recette dans l'atelier. Une recette se tente jusqu'à quelques
+        /// niveaux au-dessus du sien, au risque de rater : ce risque se dit aussi quand il manque des matériaux (« Il te manque des matériaux.
+        /// Au-dessus de ton niveau : 30 % de risque de rater. ») ; trop haut, le niveau seul.
+        /// </summary>
+        public string RecipeState(RecipeEntry r)
+        {
+            if (r is null) throw new ArgumentNullException(nameof(r));
+            string state = Text("text.ui.craft." + r.Refusal.ToString().ToLowerInvariant());
+            if (r.LevelGap <= 0 || (r.Refusal != CraftRefusal.None && r.Refusal != CraftRefusal.NotEnough && r.Refusal != CraftRefusal.Full)) return state;
+            string risk = r.Quality ? string.Format(CultureInfo.InvariantCulture, Text("text.ui.craft_risky"), r.Fail.Worst, r.Fail.Best)
+                : string.Format(CultureInfo.InvariantCulture, Text("text.ui.craft_risky_plain"), r.Fail.Worst);
+            return r.Refusal == CraftRefusal.None ? risk : state + " " + risk;
+        }
+
         /// <summary>Fabrique une recette ; un message dit le résultat ou le refus.</summary>
         public CraftRefusal Craft(string recipe)
         {
@@ -1484,10 +1534,33 @@ namespace EdS.Runtime
             if (done.Kind == CraftEventKind.Crafted && done.Quality != ItemQuality.Normal)
                 Say(done.Quality == ItemQuality.Masterwork ? "text.ui.crafted_masterwork" : "text.ui.crafted_superior", ItemName(done.Item));
             Say(done.Kind == CraftEventKind.Gathered ? "text.ui.gathered" : "text.ui.crafted", ItemName(done.Item), done.Count, done.Xp, profession);
+            if (done.Kind == CraftEventKind.Gathered)
+            {
+                LastGather = "+" + done.Count.ToString(CultureInfo.InvariantCulture) + " " + ItemName(done.Item);
+                GathersAnnounced++;
+            }
             if (done.LeveledUp) Say("text.ui.profession_level", profession, done.LevelAfter);
         }
 
         private void Refused(CraftRefusal refusal) => Say("text.ui.craft." + refusal.ToString().ToLowerInvariant());
+
+        /// <summary>
+        /// V2.99 (défaut 26 de l'essai du 3 décembre 2026 : « Pomme du verger » sans aucune ligne d'usage) : ce qu'on fabrique avec l'objet
+        /// <paramref name="item"/> (ingrédient, matériau), dans l'ordre du catalogue des recettes, trois au plus : « Sert à faire : Chausson aux
+        /// pommes, Tarte renversée aux pommes » ; null s'il n'entre dans aucune recette.
+        /// </summary>
+        public string? MaterialUse(string item)
+        {
+            var made = new List<string>();
+            foreach (Recipe r in _crafting.Recipes)
+            {
+                if (!r.Inputs.Any(i => i.Item == item)) continue;
+                string name = ItemName(r.Output.Item);
+                if (!made.Contains(name)) made.Add(name);
+            }
+            if (made.Count == 0) return null;
+            return string.Format(CultureInfo.InvariantCulture, Text("text.ui.material_use"), string.Join(", ", made.Take(3)) + (made.Count > 3 ? "…" : ""));
+        }
 
         /// <summary>Métiers : nom traduit, niveau et expérience.</summary>
         public IReadOnlyList<(string Name, int Level, long Xp)> Professions() =>
@@ -2187,7 +2260,27 @@ namespace EdS.Runtime
             list.AddRange(Doors().Select(d => new MapMarker(MapMarkerKind.Door, d.Name, d.X, d.Z)));
             if (Me is GroundVector me) list.Add(new MapMarker(MapMarkerKind.Player, Text("text.ui.map.you"), Meters(me.X), Meters(me.Z)));
             if (Objective is MapMarker objective) list.Add(objective);
+            if (Destination is MapMarker destination) list.Add(destination);
             return list;
+        }
+
+        /// <summary>V2.99 : point sûr du Bourg d'Aube (les Vallons), lieu à trouver tant qu'il n'est pas découvert.</summary>
+        public const string TownSafePoint = "place_du_bourg";
+
+        /// <summary>
+        /// V2.99 (décision de Damien du 3 décembre 2026, défaut 22 de l'essai du même jour : « le Bourg, à 1 km à l'ouest, est introuvable à pied
+        /// en début de partie ») : tant que le point sûr du Bourg d'Aube n'est pas découvert, son repère (nom du lieu « bourg » de la région, sinon
+        /// celui du point sûr), montré sur la boussole et sur les cartes à travers le brouillard. Null dans un intérieur, dans une zone sans ce
+        /// point sûr, ou une fois le Bourg découvert.
+        /// </summary>
+        public MapMarker? Destination
+        {
+            get
+            {
+                if (Indoors || !(_zone.SafePoints.FirstOrDefault(p => p.Id == TownSafePoint) is SafePoint town) || World.IsDiscovered(_zone, town.Id)) return null;
+                string name = RegionMap.Places.FirstOrDefault(p => p.Id == "bourg")?.Name ?? town.Name;
+                return new MapMarker(MapMarkerKind.Destination, name, Meters(town.Position.X), Meters(town.Position.Z));
+            }
         }
 
         /// <summary>
@@ -2245,6 +2338,10 @@ namespace EdS.Runtime
                         return nearest is null ? null : At(nearest.Position);
                     case ObjectiveKind.Fact when _zone.Bosses.FirstOrDefault(b => b.Fact == o.Id) is { } boss && boss.Forms[0].Placement is CombatantPlacement chef:
                         return At(chef.Position);
+                    case ObjectiveKind.Practice when o.Id != "drink":
+                        // V2.99 (défaut 7 de l'essai du 3 décembre 2026 : « aucun loup trouvé derrière le moulin ») : les gestes du réveil se font
+                        // sur les loups du moulin : le plus proche en vie, sinon sa place.
+                        return OpeningWolf() is GroundVector wolf ? At(wolf) : null;
                     case ObjectiveKind.Purify:
                         // Sous-lot V2.6.1 : la cicatrice de cette faille la plus proche ; aucune : pas d'étoile (la quête attend la prochaine).
                         GroundVector me = Me ?? _zone.Entry.Position;
@@ -2253,6 +2350,33 @@ namespace EdS.Runtime
                 }
                 return null;
             }
+        }
+
+        /// <summary>
+        /// V2.99 (défaut 7) : place du loup du moulin (<see cref="WorldSession.OpeningWolves"/>) le plus proche du personnage : sa vie en cours
+        /// là où elle est, sinon (morte, pas encore revenue) la place de sa population. Null sans ces loups dans la zone.
+        /// </summary>
+        private GroundVector? OpeningWolf()
+        {
+            GroundVector from = Me ?? _zone.Entry.Position;
+            IReadOnlyList<string> fighters = World.Zone.Engine.CombatantIds;
+            GroundVector? best = null;
+            long bestDistance = long.MaxValue;
+            foreach (Population p in _zone.Populations)
+            {
+                if (Array.IndexOf(WorldSession.OpeningWolves, p.Creature) < 0) continue;
+                GroundVector? at = p.Template.Placement?.Position;
+                string life = World.CurrentCreature(p.Creature);
+                if (fighters.Contains(life) && World.Zone.Engine.View(life) is CombatantView v && v.IsPresent && !v.IsDead && v.Position is GroundVector live) at = live;
+                if (!(at is GroundVector place)) continue;
+                long d = Distance2(from, place);
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = place;
+                }
+            }
+            return best;
         }
 
         /// <summary>Premier PNJ (ordre de l'histoire) dont une réponse de dialogue a l'effet <paramref name="kind"/> sur <paramref name="id"/>.</summary>

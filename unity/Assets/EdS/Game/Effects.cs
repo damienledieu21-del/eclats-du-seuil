@@ -316,13 +316,16 @@ namespace EdS.Game
             Rise(Kind.Mote, feet, 18, 0.6f, 0.1f, 0.2f, 0.8f, 1.2f, Heal);
         }
 
-        /// <summary>Mort : nuage de poussière au sol.</summary>
+        /// <summary>
+        /// Mort : petite bouffée de poussière au sol. V2.99 (défaut 19 de l'essai du 3 décembre 2026 : à la mort du loup, un gros nuage brun
+        /// opaque couvrait le héros et le loup près de 2 s) : plus le nuage du pack (« DustPuff », bien trop grand pour une bête) ; une poussière
+        /// basse, légère et brève, qui laisse voir le corps tomber.
+        /// </summary>
         public void Death(Vector3 feet)
         {
-            Vector3 ground = feet + Vector3.up * 0.2f;
-            if (Pack(StyleVfx.Death, feet)) return;
-            Burst(Kind.Dust, ground, 8, 0.6f, 1.6f, 0.5f, 1f, 0.7f, 1.1f, new Color(0.55f, 0.48f, 0.38f, 0.75f), 0f);
-            Burst(Kind.Smoke, ground, 4, 0.3f, 0.8f, 0.8f, 1.4f, 0.9f, 1.3f, new Color(0.6f, 0.58f, 0.55f, 0.5f), 0f);
+            Vector3 ground = feet + Vector3.up * 0.15f;
+            Burst(Kind.Dust, ground, 6, 0.5f, 1.2f, 0.25f, 0.5f, 0.45f, 0.7f, new Color(0.55f, 0.48f, 0.38f, 0.4f), 0f);
+            Burst(Kind.Smoke, ground, 2, 0.2f, 0.5f, 0.4f, 0.7f, 0.5f, 0.8f, new Color(0.6f, 0.58f, 0.55f, 0.25f), 0f);
         }
 
         /// <summary>

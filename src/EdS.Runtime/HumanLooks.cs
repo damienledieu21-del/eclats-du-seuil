@@ -77,6 +77,15 @@ namespace EdS.Runtime
     public static class HumanLooks
     {
         /// <summary>
+        /// V2.99 (essai de Damien du 3 décembre 2026 : « notre perso marche toujours du mauvais sens ») : demi-tour (degrés, autour de la
+        /// verticale) donné au modèle d'un corps humain de Quaternius dans son corps. Animé par les Universal Animation Library, il
+        /// regardait vers l'arrière de son corps : le héros et les villageois marchaient le dos en avant, le créateur et l'écran titre
+        /// montraient le dos du héros, les PNJ tournés vers le héros lui montraient le dos, et le regard (tête tournée vers ce qu'on
+        /// regarde) partait du mauvais côté. Les personnages de MakeHuman gardent leur propre réglage (<c>Yaw</c> du catalogue).
+        /// </summary>
+        public const float BodyYaw = 180f;
+
+        /// <summary>
         /// Couleurs des cheveux, multipliées par la texture grise des coiffures (gris moyen 0,56 : d'où des teintes claires) : noir, brun,
         /// châtain, roux, blond, gris.
         /// </summary>

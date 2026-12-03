@@ -28,6 +28,8 @@ namespace EdS.Game
             public string Bubble;
             public float BubbleUntil;
             public bool Seen;
+            /// <summary>V2.99 (défaut 14) : effacé tant qu'il cache le héros à la caméra.</summary>
+            public readonly NearCameraHide Cut = new NearCameraHide();
             /// <summary>Relecture de la PR #268 : trajet de rattrapage par les routes (sa place a changé sous ses pieds), et où il en est.</summary>
             public IReadOnlyList<(double X, double Z)> Chase;
             public int ChaseStep;
@@ -145,6 +147,11 @@ namespace EdS.Game
                 LifePose pose = VillageLife.At(_life, b.Data, _lifeMinute, _lifeContext);
                 PlaceResident(b, pose, player, deltaTime);
                 if (!b.Body.gameObject.activeSelf) continue;
+                // V2.99 (défaut 14 de l'essai du 3 décembre 2026) : un habitant entre la caméra et le héros ne se dessine plus (son ombre reste).
+                Vector3 at = b.Body.position;
+                // Relecture indépendante de la PR #316 : la ligne vise le haut du corps du héros ; une caméra haute voit par-dessus une tête.
+                b.Cut.Update(b.Body, !CameraRules.HidesHero(camera.x, camera.y, camera.z, player.x, player.y + 0.5f, player.z, at.x, at.z,
+                    CameraRules.PasserRadius, at.y + b.Height), Time.time);
                 _lifeShown.Add(b);
                 _lifePoses.Add(pose);
             }

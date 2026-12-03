@@ -87,3 +87,105 @@ Jeu construit (résolution, plein écran, gel de la qualité hors de l'éditeur,
 1. Défaut 20 : le loup de la porte du moulin, qui revient toutes les 90 s, doit-il rester aussi fort au niveau 1, là où commence la quête principale ?
 2. Défaut 22 : faut-il guider vers le Bourg dès le début (panneau, repère, route mise en avant) ?
 3. Jeu construit : je le construis et je le teste (cela renomme le dossier des sauvegardes et des réglages, la partie est reprise automatiquement) ?
+
+## Réponses de Damien (3 décembre 2026)
+
+16 h 17 : « 1 oui 2 oui 3 oui, et en plus de tout ces default notre perso marche toujours du mauvais sens et corrige les 29 d'un coup ».
+
+1. Défaut 20 : le loup de la porte du moulin **reste aussi fort** (rien ne change).
+2. Défaut 22 : **guider vers le Bourg dès le début** (panneau, repère sur la boussole).
+3. Jeu construit : **oui**, le construire et le tester comme un joueur.
+
+Consignées dans la [feuille de route](FEUILLE_DE_ROUTE.md#décisions-validées).
+
+## V2.99 : les corrections
+
+« Vérification » dit ce que les tests du cœur prouvent, et ce qui a été vu pendant l'essai sur le PC (éditeur, section suivante).
+
+| # | Correction | Vérification |
+|---|---|---|
+| perso à l'envers | Les corps humains de Quaternius regardaient vers l'arrière de leur corps (héros et villageois marchaient le dos en avant ; le regard de la tête partait du mauvais côté) : le modèle est tourné d'un demi-tour dans son corps (`HumanLooks.BodyYaw`, 180°). Les personnages de MakeHuman gardent leur réglage. | Test (branchement) ; vu en jeu (éditeur) : marche, créateur, écran titre, Odile. |
+| 1 | La qualité ne recharge plus rien en jeu : un cran est sauvegardé et compte au prochain lancement (textures comprises). | Test (Cycle n'applique plus rien) ; vu en jeu (éditeur) : plus de gel. |
+| 2 | Libellé court (« Qualité : moyenne · au redémarrage ») ; les rangées de l'écran titre rétrécissent au lieu de déborder ; l'aide de la qualité (automatique, petite machine, prochain lancement) sous le menu. | Tests (libellés, aide, longueur). |
+| 3 | Aide sous le menu des réglages pour le volume (flèches, bords, centre : canal suivant), la luminosité, la résolution ; au menu de pause, une ligne sous le volume. | Tests. |
+| 4 | Créateur et « Mon personnage… » : la caméra était déjà devant le héros (V2.96) ; c'est le corps qui regardait en arrière (voir la première ligne). | Vu en jeu (éditeur, créateur). |
+| 5 | Sous le créateur, plus rien du jeu (vie, compétences, carte, quête, étiquettes). | Test (branchement). |
+| 6 | La couverture d'Odile : laine brune mate traversée d'une bande tissée, pliée en ballot à côté du héros une fois debout (plus de plaque orange plate). | Test (branchement) ; vu en jeu (éditeur). |
+| 7 | Étapes « frapper », « se garder », « parer » : le repère de l'objectif (carte, petite carte, boussole) est sur le loup du moulin le plus proche, en vie, sinon sa place. | Test (repère sur un loup du moulin ; pas de repère pour « boire »). |
+| 8 | Plus d'annonce « Journal : … » à chaque étape du réveil (l'étape est dans la bulle, avec son signal). | Test. |
+| 9 | Sur PC, la bulle d'étape à droite, à la place du cadre de la quête (plus sur Odile, à gauche) ; au doigt, à gauche comme avant. | Test (branchement) ; vu en jeu (éditeur). |
+| 10 | Les PNJ se tournaient bien vers le héros, mais leur corps regardait en arrière (première ligne). | Vu en jeu (éditeur) : Odile. |
+| 11 | « F : parler au capitaine Bérenger » : préposition contractée avec l'article du nom (au, à la, à l', aux ; du, de la, de l', des). | Tests. |
+| 12, 13 | Contre un mur ou sous un auvent, la vue monte au plus de 50° (au lieu de 74°) et seulement si cela laisse au moins 1,2 m à la caméra ; caméra presque dans le héros (moins de 0,9 m) : son corps ne se dessine plus, son ombre reste. | Tests (règles) ; un cas reste (caméra sur un toit en appentis, section suivante). |
+| 14 | Un villageois ou un PNJ entre la caméra et le héros ne se dessine plus (son ombre reste), sauf tout contre le héros. | Tests (règle) ; vu en jeu (éditeur). |
+| 15 | Une étiquette de la scène (PNJ, lieu, porte) qui passerait sur un panneau du jeu n'est pas montrée (comme celles des combattants). | Test (branchement). |
+| 16 | Un atelier qui porte le nom d'une porte toute proche (le moulin) n'a plus d'étiquette à lui. | Test (le moulin seul). |
+| 17 | Les arbres simplifiés de la région : troncs à six pans, sapins en trois étages de cônes à huit pans, feuillus en deux houppiers ronds, ombrés en douceur (plus de pyramides plates). Les modèles détaillés restent ceux de la zone. | Test (branchement) ; à voir en jeu. |
+| 18 | Pas encore corrigé : à regarder pendant l'essai sur le PC (matériau de l'eau selon le tronçon, fossé sans eau). | — |
+| 19 | Mort d'une bête : une poussière basse, légère et brève, plus le nuage du pack. | Test (branchement). |
+| 20 | Rien ne change (réponse de Damien). | — |
+| 21 | Le prochain coup d'une créature ne s'annonce (fiche de la cible, étiquette) que si elle est engagée et sa cible à portée de ce coup : plus de « Charge · 3,7 s » qui recommence pour une bête calme ou de l'autre côté de la rivière. | Tests (scénario des Vallons, scénario des annonces, règle de portée) ; en partie (section suivante). |
+| 22 | Repère « Bourg d'Aube » sur la boussole, la petite carte et la grande carte (à travers le brouillard) tant que son point sûr n'est pas découvert ; les panneaux des croisements se lisent à 45 m. | Tests ; vu en jeu (boussole, grande carte). |
+| 23 | Grande carte : zoom à la molette (× 2 jusqu'à × 8, autour du point sous la souris) ; à l'ouverture, la vue entoure la zone découverte, le joueur, l'objectif et le Bourg. | Tests (zoom) ; vu en jeu (éditeur). |
+| 24 | U sans cheval : un seul message. | Test. |
+| 25 | Une récolte s'écrit au-dessus du héros (« +1 Herbe de l'aube »), en plus de l'annonce. | Test (compteur) ; à voir. |
+| 26 | « Pomme du verger » : l'image du pack est la pomme rouge (après la prochaine « Préparer l'essai de style ») ; sa fiche dit « Sert à faire : … ». | Tests. |
+| 27 | Atelier : au-dessus de son niveau, le risque d'échec se dit aussi quand il manque des matériaux (une recette se tente jusqu'à deux niveaux au-dessus du sien ; plus haut, « Niveau de métier insuffisant » seul). | Tests. |
+| 28 | « 0 point d'Éclat à placer », « 2 points d'Éclat… » (plus de « point(s) »). | Tests. |
+| 29 | Carte d'aventurier : « Tu n'es pas inscrit à la Guilde des aventuriers : sa Maison est au Bourg d'Aube. » | Test. |
+
+## Essai de la V2.99 sur le PC de Damien (éditeur Unity, 3 décembre 2026, 17 h 45 à 18 h 30)
+
+Nouvelle partie dans l'éditeur (fenêtre de jeu de 1 080 × 768), sauvegarde de Damien copiée avant et remise à l'identique après.
+
+**Vu en jeu, conforme** : le héros marche dans le bon sens (de dos quand il avance), de face dans le créateur et sur l'écran titre ;
+la qualité change sans gel, avec « au redémarrage » et l'aide sous le menu ; la couverture pliée à côté du héros au réveil ; la bulle
+d'étape à droite ; Odile se tourne vers le héros pendant le dialogue ; « F : parler à Odile, la meunière » ; repères du Bourg et de
+l'objectif sur la boussole ; zoom de la grande carte à la molette ; le compte à rebours du loup (« Morsure · 0,6 s ») seulement au
+contact ; Odile, entre la caméra et le héros, ne se dessine plus.
+
+**Jeu construit** (« Éclats du Seuil → Préparer l'essai de style », puis « Construire le jeu pour ce PC » : 4 645 Mo, `unity/Builds/PC`), lancé
+comme un joueur, en plein écran 1 920 × 1 080 :
+- au premier lancement, les sauvegardes de l'ancien dossier ont été reprises dans le nouveau (`Éclats du Seuil/Éclats du Seuil/sauvegardes`, marqueur
+  `reprise-faite.txt`) ;
+- l'écran titre montre le héros de face, le menu dans l'écran, les réglages (« Qualité : automatique », aide dessous) ;
+- « Continuer » reprend la partie de Damien sur la place du village ; le héros avance de dos ;
+- au menu de pause : l'aide du volume sous sa ligne ; « Mon personnage… » montre le héros de face, sans rien du jeu dessous ;
+- « Quitter l'aventure », puis « Quitter », ferment bien le jeu ;
+- sauvegardes des deux dossiers remises à l'identique après l'essai.
+
+**À surveiller** (vu, pas corrigé) :
+- au lancement, la zone se prépare derrière l'écran titre : une image de 49 à 60 s (Windows dit que le jeu « ne répond pas ») ;
+- un simple passage par l'écran titre réécrit la sauvegarde (« sessions » + 1).
+
+Les images par seconde ne sont pas mesurées : deux exemplaires du jeu tournaient par erreur pendant une partie de l'essai.
+
+**Trouvé pendant l'essai et corrigé (V2.99, 3/n)** :
+
+| Constat | Correction |
+|---|---|
+| Menu de l'écran titre et son aide coupés au bord droit dans une fenêtre plus étroite que le 16:9 (4:3, 1 080 × 768). | Le menu revient dans la fenêtre, à 40 du bord (`TitleScreen.MenuRow`, `MenuEdge`). |
+| Texte de la première étape du réveil coupé sous « F : parler ». | La bulle prend la hauteur de son texte, mesurée une fois par étape. |
+| « Fait : » suivi de tout le paragraphe de l'étape, au milieu de l'écran, à la fin de l'étape « Odile ». | Plus de « Fait : » pour les étapes du réveil (la bulle passe à la suivante, avec son signal). |
+| « Approche-toi encore d'Odile, la meunière pour lui parler. » | Virgule qui ferme l'apposition (`FrenchText.Inside`). |
+| Repère de l'objectif caché sous celui du Bourg quand tous deux sont au même bord de la boussole ; nom du Bourg contre le cadre de la cible. | L'objectif se dessine par-dessus ; deux repères au même bord se mettent côte à côte ; le nom du Bourg se tait sous la cible et le coup annoncé. |
+| À l'ouverture de la grande carte, le Bourg hors de la vue (relecture indépendante, vu ensuite en jeu). | La vue entoure aussi le joueur, l'objectif et le Bourg. |
+
+**Relecture indépendante (agent neuf), corrigé** : la molette réglait aussi la caméra quand la carte était ouverte ; grossie, la carte
+dessinait repères, noms et brouillard dans les marges ; corps du héros sans hystérésis près de 0,9 m ; un passant caché même quand la
+caméra voit par-dessus sa tête ; « relancement » ; « commercer avec Le … » ; « Sert à faire » hors de `fr.json` ; tests renforcés
+(recettes à la forge, portée des coups annoncés, règle des 1,2 m).
+
+**Restent, pour la suite** (aucun n'est corrigé par la V2.99) :
+
+- **Caméra sur un toit en appentis** : au combat du réveil, au nord du moulin, la caméra se pose sur le toit du porche d'une maison
+  voisine (le porche dépasse l'emprise de la maison, qui seule a une boîte pour la caméra) ; le toit remplit le bas de l'écran et
+  cache le loup. Un dégagement au-dessus des toits a été essayé puis retiré (4/n) : il ne réglait pas ce cas.
+- **Défaut 18** : le bief du moulin et la rivière sont toujours une bande bleue plate.
+- **Défaut 21**, en partie : le compte à rebours ne s'affiche plus hors de portée, mais la cible lointaine (sanglier) reste choisie
+  et gardée (`TargetKeeper` inchangé).
+- **Défaut 17**, en partie : seule la forme des arbres simplifiés change, pas la distance où les arbres détaillés apparaissent.
+- La touche M (; en QWERTY) ouvre le menu de développement « Jeu en réseau », dont les titres débordent.
+- La boussole suit l'orientation du héros, pas celle de la vue : au combat, le héros se tourne vers sa cible et la boussole tourne
+  alors que la vue ne bouge pas.
+- Les messages flottants longs passent en partie sous la bulle du réveil.
