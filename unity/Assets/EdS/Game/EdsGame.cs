@@ -557,7 +557,6 @@ namespace EdS.Game
                 _markers = new WorldMarkers(_adventure);
                 _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
-                PaintedMap.Forget();
                 if (_shownZone != null) _fade = 1f;
                 SpaceView.ForgetZoneModels();   // V2.63 : modèles de l'ancien dessous rendus à la mémoire (voir _unloadIn)
                 _unloadIn = UnloadDelay;
@@ -565,6 +564,10 @@ namespace EdS.Game
                 if (_shownZone != null && _adventure.Dives == _heardDives) StyleLook.Play(Audio, StyleSound.DoorOpen, 0.7f);
             }
             _shownZone = _adventure.CurrentZone;
+            // V2.96 (essai joué du 2 décembre 2026, défaut 29 : « carte presque vide ») : les cartes peintes ne sont plus oubliées à chaque
+            // porte (MapImages en garde deux aires entières) ; celle de la zone se peint dès qu'elle est montrée, prête quand la grande carte
+            // s'ouvre (avant : à la première ouverture, des minutes sur le PC de l'essai, sous un parchemin uni).
+            PaintedMap.For(_adventure.RegionMap);
             // Sous-lot V1.1 : un voyage rapide passe aussi par un fondu au noir.
             bool traveled = _adventure.Travels != _shownTravels;
             if (traveled)

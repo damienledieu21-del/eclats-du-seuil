@@ -9,16 +9,17 @@ namespace EdS.Runtime
     /// Sous-lot V2.28c, relecture indépendante de la PR #166 : les images peintes des cartes (petite carte, grande carte), calculées en tâche
     /// de fond, avec une mémoire bornée. Règles :
     /// <list type="bullet">
-    /// <item>une carte de l'aire entière (<see cref="AdventureMap.Whole"/> elle-même), la plus chère, est gardée en priorité : au plus une ;
-    /// une autre aire entière (autre zone) la remplace ;</item>
+    /// <item>une carte de l'aire entière (<see cref="AdventureMap.Whole"/> elle-même), la plus chère, est gardée en priorité : au plus
+    /// <see cref="MaxWholes"/> (V2.96 : celle de la zone quittée reste prête au retour, une maison visitée ne la fait plus repeindre) ; une
+    /// autre aire entière fait partir celle qui a servi le moins récemment ;</item>
     /// <item>une fenêtre : la nouvelle se peint pendant que l'ancienne reste montrée (<see cref="Shown"/>) ; quand elle est prête, les
     /// fenêtres plus anciennes sont oubliées ; au plus <see cref="MaxWindows"/> fenêtres à la fois (la plus ancienne qui n'est pas prête est
     /// annulée en premier) ;</item>
     /// <item>une image oubliée en cours de calcul est annulée (son résultat est ignoré) ; <see cref="Evicted"/> rend la main à l'affichage
     /// pour libérer sa texture.</item>
     /// </list>
-    /// Au plus trois images à la fois (une aire entière et deux fenêtres, pendant un passage), de 2 048 pixels de côté au plus : 48 Mo au plus
-    /// en RVBA, 32 Mo hors passage.
+    /// Au plus quatre images à la fois (deux aires entières et deux fenêtres, pendant un passage), de 2 048 pixels de côté au plus : 64 Mo au
+    /// plus en RVBA (16 Mo sur un téléphone ou un PC modeste, images de 1 024 pixels de côté).
     /// </summary>
     public sealed class MapImages
     {
@@ -31,12 +32,16 @@ namespace EdS.Runtime
                 Width = width;
                 Height = height;
                 Created = created;
+                Used = created;
             }
 
             public AdventureMap Source { get; internal set; }
             public int Width { get; }
             public int Height { get; }
             internal long Created { get; }
+
+            /// <summary>V2.96 : dernière demande de cette image (la moins récente des aires entières part la première).</summary>
+            internal long Used { get; set; }
             internal Task<byte[]>? Work { get; set; }
             internal CancellationTokenSource Cancel { get; } = new CancellationTokenSource();
 
@@ -74,6 +79,13 @@ namespace EdS.Runtime
         /// <summary>Fenêtres gardées à la fois au plus (l'ancienne, montrée pendant que la nouvelle se peint).</summary>
         public const int MaxWindows = 2;
 
+        /// <summary>
+        /// V2.96 (essai joué du 2 décembre 2026, défaut 29 : « carte presque vide ») : aires entières gardées à la fois au plus. Avant, une
+        /// seule, et le jeu oubliait toutes les images à chaque porte : après une maison, la grande carte se repeignait (des minutes sur le PC
+        /// de l'essai) et ne montrait qu'un parchemin uni.
+        /// </summary>
+        public const int MaxWholes = 2;
+
         private readonly List<Entry> _entries = new List<Entry>();
         private readonly Func<AdventureMap, int, int, CancellationToken, Task<byte[]>> _paint;
         private readonly int _maxSide;   // V2.80 : côté le plus long d'une image (1024 sur un PC modeste)
@@ -102,14 +114,14 @@ namespace EdS.Runtime
             if (found != null)
             {
                 found.Source = map;
+                found.Used = ++_clock;
                 return found;
             }
             (int entryWidth, int entryHeight) = MapPainter.Size(map, MapPainter.PixelsPerMeter, MapPainter.Margin, _maxSide);
             var entry = new Entry(map, entryWidth, entryHeight, ++_clock);
             if (!entry.IsWindow)
             {
-                foreach (Entry old in _entries.ToArray())
-                    if (!old.IsWindow) Evict(old);   // une seule aire entière
+                while (Wholes() >= MaxWholes) Evict(LeastUsedWhole()!);   // V2.96 : au plus MaxWholes aires entières
             }
             else
             {
@@ -132,8 +144,9 @@ namespace EdS.Runtime
             Entry wanted = For(map);
             if (wanted.Ready) return wanted;
             Entry? best = null;
+            // V2.96 : seulement une fenêtre de la même aire (les images ne sont plus oubliées à chaque porte : une autre zone en garde).
             foreach (Entry e in _entries)
-                if (e.Ready && e.IsWindow && (best is null || e.Created > best.Created)) best = e;
+                if (e.Ready && e.IsWindow && e.Source.Whole.Signature == map.Whole.Signature && (best is null || e.Created > best.Created)) best = e;
             if (best != null) return best;
             foreach (Entry e in _entries)
                 if (e.Ready && !e.IsWindow && e.Source.Signature == map.Whole.Signature) return e;
@@ -151,6 +164,22 @@ namespace EdS.Runtime
             foreach (Entry e in _entries)
                 if (ReferenceEquals(e.Source, map) || e.Source.Signature == map.Signature) return e;
             return null;
+        }
+
+        private int Wholes()
+        {
+            int n = 0;
+            foreach (Entry e in _entries)
+                if (!e.IsWindow) n++;
+            return n;
+        }
+
+        private Entry? LeastUsedWhole()
+        {
+            Entry? least = null;
+            foreach (Entry e in _entries)
+                if (!e.IsWindow && (least is null || e.Used < least.Used)) least = e;
+            return least;
         }
 
         private int Windows()

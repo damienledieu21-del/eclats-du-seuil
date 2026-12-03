@@ -112,3 +112,14 @@ Damien a récupéré 4 Go de mémoire : une barrette était mal enfoncée. L'ess
 - La vue bouchée près de la grotte de la cascade et de la palissade du déversoir : ces décors sont hors des familles corrigées ici.
 - L'Envers reste très sombre.
 
+
+## 7. Le Bourg à 12 images par seconde : le relief affiché (V2.96, 3 décembre 2026)
+
+Essai automatique du 3 décembre 2026 à 3 h 36 (GTX 470, i5 760, 8 Go, Unity « Ultra », fenêtre 1080×768, dans l'éditeur) : Bourg 11,6 et 12,6 images/s (image médiane 80 à 84 ms, 46 saccades par mesure), village 13,2, campagne 19 à 28, dessous 86 à 103, Envers 50 à 56. Le relevé des saccades, découpé en V2.96, montre que le « décor de l'espace » du Bourg était presque tout entier **« Bourg posé par lots » : 100 ms par image**. Chaque dalle du kit du Bourg posée sur le sol (V2.92) demandait la hauteur du sol affiché à chacun de ses sommets (un millier, découpe comprise), et chaque hauteur parcourait toutes les eaux de l'aire entière (deux fois) et tous ses replats : 15 à 20 µs par hauteur sur la machine de la CI, une centaine sur le PC de l'essai.
+
+**Corrigé en V2.96 :**
+- `GroundRelief` : une eau dont la boîte est plus loin que l'eau la plus proche trouvée est sautée (un polygone n'est jamais plus près que sa boîte) ; la distance à l'eau est calculée une fois par hauteur ; les replats sont rangés par carreaux de 16 m, parcourus dans leur ordre d'origine. **Mêmes nombres à l'octet près** (`GroundRelief.Reference`, comparé sur 40 000 points des Vallons par `V296PerformanceTests`), 6 à 8 fois plus vite (2 à 3 µs par hauteur sur la machine de la CI). Le chargement des zones (« sol et relief », jusqu'à 6 s par zone dans l'essai), la peinture de la carte, l'herbe et tout ce qui se pose au sol en profitent aussi.
+- Dalles du Bourg : la hauteur est prise aux nœuds d'une grille du monde de 0,5 m, gardés pour tout le Bourg, et interpolée entre eux pour chaque sommet (deux dalles voisines lisent les mêmes nœuds : aucune fente ; écart au relief exact de moins d'un millimètre).
+- Grande carte : elle n'est plus oubliée à chaque porte (deux aires entières gardées, celle qui a servi le moins récemment part la première) et celle de la zone se peint dès qu'elle est montrée ; avant, après chaque maison, elle se repeignait à la première ouverture de la carte (des minutes sur ce PC, sous un parchemin uni : le défaut 29, « carte presque vide »).
+
+À mesurer au prochain essai : le Bourg, le chargement des zones, la carte prête à l'ouverture.

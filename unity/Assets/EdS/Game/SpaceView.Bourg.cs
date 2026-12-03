@@ -288,7 +288,7 @@ namespace EdS.Game
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     Vector3 w = t.TransformPoint(vertices[i]);
-                    w.y += StyleWorld.StandHeight(w.x, w.z) + lift;
+                    w.y += DrapeHeight(w.x, w.z) + lift;
                     vertices[i] = t.InverseTransformPoint(w);
                 }
                 draped.vertices = vertices;
@@ -298,6 +298,38 @@ namespace EdS.Game
             }
             return true;
         }
+
+        /// <summary>
+        /// V2.96 (essai joué du 2 décembre 2026, défaut 35 : le Bourg à 12 images/s, « Bourg posé par lots » à 100 ms par image) : une dalle
+        /// demandait la hauteur du sol de chacun de ses sommets (un millier, découpe comprise). La hauteur est maintenant prise aux nœuds d'une
+        /// grille du monde de <see cref="DrapeGrid"/> m, gardés pour tout le Bourg, et chaque sommet prend celle interpolée entre les quatre
+        /// nœuds qui l'entourent : deux dalles voisines lisent les mêmes nœuds (aucune fente), et le relief, doux, s'écarte de moins d'un
+        /// millimètre de la hauteur exacte.
+        /// </summary>
+        private float DrapeHeight(float x, float z)
+        {
+            float gx = x / DrapeGrid, gz = z / DrapeGrid;
+            int i = Mathf.FloorToInt(gx), j = Mathf.FloorToInt(gz);
+            float fx = gx - i, fz = gz - j;
+            return Mathf.Lerp(Mathf.Lerp(DrapeNode(i, j), DrapeNode(i + 1, j), fx), Mathf.Lerp(DrapeNode(i, j + 1), DrapeNode(i + 1, j + 1), fx), fz);
+        }
+
+        /// <summary>V2.96 : hauteur du sol affiché au nœud (i, j) de la grille du drapé, calculée une fois.</summary>
+        private float DrapeNode(int i, int j)
+        {
+            long key = ((long)i << 32) | (uint)j;
+            if (!_drapeHeights.TryGetValue(key, out float h))
+            {
+                h = StyleWorld.StandHeight(i * DrapeGrid, j * DrapeGrid);
+                _drapeHeights[key] = h;
+            }
+            return h;
+        }
+
+        /// <summary>V2.96 : pas (m) de la grille des hauteurs du drapé.</summary>
+        private const float DrapeGrid = 0.5f;
+
+        private readonly System.Collections.Generic.Dictionary<long, float> _drapeHeights = new System.Collections.Generic.Dictionary<long, float>();
 
         /// <summary>V2.92 : côté le plus long (m, une fois placé par <paramref name="t"/>) du triangle (a, b, c).</summary>
         private static float Longest(Transform t, Vector3 a, Vector3 b, Vector3 c) =>

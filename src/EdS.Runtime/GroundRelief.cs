@@ -168,11 +168,15 @@ namespace EdS.Runtime
         {
             _s = new ReliefSettings();
             _flat = true;
+            _indexed = true;
+            _waterBoxes = Array.Empty<(double, double, double, double)>();
+            _padCells = Array.Empty<int[]?>();
         }
 
-        private GroundRelief(AdventureMap map, ReliefSettings settings)
+        private GroundRelief(AdventureMap map, ReliefSettings settings, bool indexed = true)
         {
             _s = settings;
+            _indexed = indexed;
             _minX = map.MinX;
             _minZ = map.MinZ;
             _maxX = map.MaxX;
@@ -186,6 +190,7 @@ namespace EdS.Runtime
                 && (grid.OriginX, grid.OriginZ, grid.Columns, grid.Rows) == _s.RegionGrid;
             foreach (SpaceObstacle o in map.Obstacles)
                 if (o.Low && StyleRules.Key(o.Id).StartsWith("riviere", StringComparison.Ordinal)) _water.Add(Points(o));
+            _waterBoxes = _water.Select(w => (w.Min(p => p.X), w.Min(p => p.Z), w.Max(p => p.X), w.Max(p => p.Z))).ToArray();
             // V2.30.5 : le fossé du Bourg (obstacles bas « fosse_ville_* »), creusé dans le relief.
             foreach (SpaceObstacle o in map.Obstacles)
                 if (o.Low && BourgModels.IsDitch(o.Id))
@@ -215,7 +220,110 @@ namespace EdS.Runtime
             int c = 0;
             foreach ((double x, double z) in map.Clearings) _pads.Add(new ReliefPad("place" + c++, new[] { (x, z) }, _s.ClearingRadius));
             Group();
+            _padCells = IndexPads(out _padX0, out _padZ0, out _padColumns, out _padRows);
         }
+
+        /// <summary>
+        /// V2.96 (essai joué du 2 décembre 2026, défaut 35 : le Bourg à 12 images/s) : le relevé des saccades donne « Bourg posé par lots » à
+        /// 100 ms par image : chaque dalle du Bourg posée sur le sol (V2.92) demande la hauteur d'un millier de sommets, et chaque hauteur
+        /// parcourait toutes les eaux (deux fois) et tous les replats de l'aire entière. Même relief, à l'octet près (<see cref="Reference"/>,
+        /// tests) : une eau dont la boîte est plus loin que l'eau la plus proche trouvée est sautée ; les replats sont rangés par carreaux de
+        /// <see cref="PadCell"/> m (chacun dans tous les carreaux que touche sa boîte élargie de son raccord), parcourus dans leur ordre d'origine.
+        /// </summary>
+        public const double PadCell = 16;
+
+        /// <summary>V2.96 : marge (m) sous laquelle une boîte d'eau n'écarte pas son polygone (arrondis des calculs).</summary>
+        private const double BoxSlack = 1e-6;
+
+        private readonly bool _indexed;
+        private readonly (double MinX, double MinZ, double MaxX, double MaxZ)[] _waterBoxes;
+        private readonly int[]?[] _padCells;
+        private readonly double _padX0, _padZ0;
+        private readonly int _padColumns, _padRows;
+
+        /// <summary>
+        /// V2.96 : le même relief, calculé comme avant la V2.96 (toutes les eaux et tous les replats pour chaque point) : la référence des
+        /// tests du calcul rangé (<see cref="Height"/>, <see cref="Base"/> et <see cref="Water"/> doivent rendre exactement les mêmes nombres).
+        /// </summary>
+        public static GroundRelief Reference(AdventureMap map, ReliefSettings? settings = null)
+        {
+            if (map is null) throw new ArgumentNullException(nameof(map));
+            return map.Indoor || map.Roads.Count == 0 ? Flat : new GroundRelief(map, settings ?? new ReliefSettings(), false);
+        }
+
+        /// <summary>V2.96 : carreaux des replats (indices croissants dans chacun) ; vide sans replat.</summary>
+        private int[]?[] IndexPads(out double x0, out double z0, out int columns, out int rows)
+        {
+            x0 = z0 = 0;
+            columns = rows = 0;
+            if (_pads.Count == 0) return Array.Empty<int[]?>();
+            double loX = double.MaxValue, loZ = double.MaxValue, hiX = double.MinValue, hiZ = double.MinValue;
+            foreach (ReliefPad p in _pads)
+            {
+                double reach = p.Core + _s.PadBlend;
+                loX = Math.Min(loX, p.MinX - reach);
+                loZ = Math.Min(loZ, p.MinZ - reach);
+                hiX = Math.Max(hiX, p.MaxX + reach);
+                hiZ = Math.Max(hiZ, p.MaxZ + reach);
+            }
+            x0 = loX;
+            z0 = loZ;
+            columns = checked((int)Math.Floor((hiX - loX) / PadCell) + 1);
+            rows = checked((int)Math.Floor((hiZ - loZ) / PadCell) + 1);
+            var cells = new List<int>?[checked(columns * rows)];
+            for (int i = 0; i < _pads.Count; i++)
+            {
+                ReliefPad p = _pads[i];
+                double reach = p.Core + _s.PadBlend;
+                int c0 = (int)Math.Floor((p.MinX - reach - loX) / PadCell), c1 = (int)Math.Floor((p.MaxX + reach - loX) / PadCell);
+                int r0 = (int)Math.Floor((p.MinZ - reach - loZ) / PadCell), r1 = (int)Math.Floor((p.MaxZ + reach - loZ) / PadCell);
+                for (int r = r0; r <= r1; r++)
+                    for (int c = c0; c <= c1; c++)
+                        (cells[r * columns + c] ??= new List<int>()).Add(i);
+            }
+            return cells.Select(l => l?.ToArray()).ToArray();
+        }
+
+        /// <summary>V2.96 : replats dont la boîte élargie peut toucher (x, z), dans leur ordre d'origine ; null s'il n'y en a aucun.</summary>
+        private int[]? PadsNear(double x, double z)
+        {
+            if (_padColumns == 0) return null;
+            double cx = Math.Floor((x - _padX0) / PadCell), cz = Math.Floor((z - _padZ0) / PadCell);
+            if (!(cx >= 0 && cz >= 0 && cx < _padColumns && cz < _padRows)) return null;   // dehors (ou NaN) : aucun replat n'atteint ce point
+            return _padCells[(int)cz * _padColumns + (int)cx];
+        }
+
+        /// <summary>
+        /// V2.96 : distance (m) à l'eau la plus proche, exactement celle de <see cref="Water"/> : l'eau dont la boîte est la plus proche
+        /// d'abord, puis seulement les eaux dont la boîte n'est pas plus loin que la meilleure distance trouvée (un polygone n'est jamais plus
+        /// près que sa boîte).
+        /// </summary>
+        private double NearestWater(double x, double z)
+        {
+            int n = _water.Count;
+            if (n == 0) return double.MaxValue;
+            int first = 0;
+            double firstBox = double.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                double box = BoxDistance(_waterBoxes[i], x, z);
+                if (box < firstBox)
+                {
+                    firstBox = box;
+                    first = i;
+                }
+            }
+            double best = PolygonDistance(_water[first], x, z);
+            for (int i = 0; i < n; i++)
+            {
+                if (i == first || BoxDistance(_waterBoxes[i], x, z) - BoxSlack > best) continue;
+                best = Math.Min(best, PolygonDistance(_water[i], x, z));
+            }
+            return best;
+        }
+
+        private static double BoxDistance((double MinX, double MinZ, double MaxX, double MaxZ) b, double x, double z) =>
+            Distance(Math.Max(0, Math.Max(b.MinX - x, x - b.MaxX)), Math.Max(0, Math.Max(b.MinZ - z, z - b.MaxZ)));
 
         /// <summary>
         /// Relief de la carte d'une zone, réglages par défaut si <paramref name="settings"/> est null. Plat pour un intérieur et pour une zone
@@ -257,7 +365,35 @@ namespace EdS.Runtime
         public double Height(double x, double z, int floor = 0)
         {
             if (_flat || floor != 0) return 0;
-            double b = Base(x, z);
+            if (!_indexed) return HeightReference(x, z);
+            // V2.96 : la distance à l'eau est calculée une fois (avant : dans Base, puis de nouveau près d'un replat).
+            double water = NearestWater(x, z);
+            double b = Base(x, z, water);
+            double keep = 1, sum = 0, sumLevel = 0;
+            int[]? near = PadsNear(x, z);
+            if (near != null)
+                foreach (int i in near)
+                {
+                    ReliefPad p = _pads[i];
+                    double reach = p.Core + _s.PadBlend;
+                    if (x < p.MinX - reach || x > p.MaxX + reach || z < p.MinZ - reach || z > p.MaxZ + reach) continue;
+                    double d = PolygonDistance(p.Points, x, z) - p.Core;
+                    double wi = d <= 0 ? 1 : 1 - Smooth(d / _s.PadBlend);
+                    if (wi <= 0) continue;
+                    keep *= 1 - wi;   // poids réunis sans pli (1 dans le cœur d'un replat), pas le plus grand
+                    sum += wi;
+                    sumLevel += wi * p.Level;
+                }
+            if (sum <= 0) return b - Moat(x, z);
+            // Un replat proche de l'eau ne relève ni la berge ni le lit : le sol revient à 0 à moins de ShoreFlat mètres de l'eau.
+            double w = 1 - keep;
+            return (b + w * (sumLevel / sum - b)) * Smooth((water - _s.ShoreFlat) / _s.ShoreBlend) - Moat(x, z);
+        }
+
+        /// <summary>V2.96 : <see cref="Height"/> calculée comme avant (toutes les eaux, tous les replats) : la référence des tests.</summary>
+        private double HeightReference(double x, double z)
+        {
+            double b = BaseReference(x, z);
             double keep = 1, sum = 0, sumLevel = 0;
             foreach (ReliefPad p in _pads)
             {
@@ -266,14 +402,13 @@ namespace EdS.Runtime
                 double d = PolygonDistance(p.Points, x, z) - p.Core;
                 double wi = d <= 0 ? 1 : 1 - Smooth(d / _s.PadBlend);
                 if (wi <= 0) continue;
-                keep *= 1 - wi;   // poids réunis sans pli (1 dans le cœur d'un replat), pas le plus grand
+                keep *= 1 - wi;
                 sum += wi;
                 sumLevel += wi * p.Level;
             }
             if (sum <= 0) return b - Moat(x, z);
-            // Un replat proche de l'eau ne relève ni la berge ni le lit : le sol revient à 0 à moins de ShoreFlat mètres de l'eau.
             double w = 1 - keep;
-            return (b + w * (sumLevel / sum - b)) * Smooth((Water(x, z) - _s.ShoreFlat) / _s.ShoreBlend) - Moat(x, z);
+            return (b + w * (sumLevel / sum - b)) * Smooth((WaterReference(x, z) - _s.ShoreFlat) / _s.ShoreBlend) - Moat(x, z);
         }
 
         /// <summary>
@@ -297,7 +432,10 @@ namespace EdS.Runtime
         }
 
         /// <summary>Distance (m) à l'eau la plus proche (0 dedans ; très grande sans eau).</summary>
-        public double Water(double x, double z)
+        public double Water(double x, double z) => _indexed ? NearestWater(x, z) : WaterReference(x, z);
+
+        /// <summary>V2.96 : <see cref="Water"/> calculée comme avant (toutes les eaux) : la référence des tests.</summary>
+        private double WaterReference(double x, double z)
         {
             double dw = double.MaxValue;
             foreach ((double X, double Z)[] water in _water) dw = Math.Min(dw, PolygonDistance(water, x, z));
@@ -316,6 +454,15 @@ namespace EdS.Runtime
         public double Base(double x, double z)
         {
             if (_flat) return 0;
+            return _indexed ? Base(x, z, NearestWater(x, z)) : BaseReference(x, z);
+        }
+
+        /// <summary>V2.96 : <see cref="Base"/> calculée comme avant (sa distance à l'eau comprise) : la référence des tests.</summary>
+        private double BaseReference(double x, double z) => Base(x, z, _water.Count > 0 ? WaterReference(x, z) : double.MaxValue);
+
+        /// <summary>V2.96 : <see cref="Base"/> avec la distance à l'eau déjà calculée (<paramref name="water"/>, très grande sans eau).</summary>
+        private double Base(double x, double z, double water)
+        {
             double n = 0;
             foreach ((double length, double angle, double weight, double phase) in _s.Waves)
                 n += weight * Math.Sin(2 * Math.PI / length * (x * Math.Cos(angle) + z * Math.Sin(angle)) + phase);
@@ -331,7 +478,6 @@ namespace EdS.Runtime
                 calm = Math.Min(calm, _s.Calm + (1 - _s.Calm) * Smooth((d - plateau) / _s.CalmRamp));
             }
             b += calm * _s.Amplitude * (0.5 + 0.5 * n);
-            double water = _water.Count > 0 ? Water(x, z) : double.MaxValue;
             if (_water.Count > 0) b *= Smooth((water - _s.WaterFlat) / _s.WaterRamp);
             if (_regional) b += Region(x, z) * (_water.Count > 0 ? Smooth((water - _s.WaterFlat) / _s.RegionWaterRamp) : 1);
             return b + Edge(x, z);

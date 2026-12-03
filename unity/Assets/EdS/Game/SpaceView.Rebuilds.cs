@@ -153,6 +153,7 @@ namespace EdS.Game
                     if (wide > length) k *= length / wide;
                     model.transform.localScale *= k;
                 }
+                RuinLook(model);
                 StyleLook.Ground(model, ground);
                 return;
             }
@@ -167,6 +168,38 @@ namespace EdS.Game
         }
 
         private Material _ruinStone;   // V2.96 : pierre des ruines faites par le code, rendue avec la vue
+
+        /// <summary>
+        /// V2.96 (essai automatique du 3 décembre 2026, captures du moulin à foulon et du relais du pont) : les pierres de l'atelier, claires,
+        /// paraissaient blanches au soleil (le tas d'éclats de la carrière : un disque blanc dans le pré). Les ruines prennent une copie
+        /// assombrie de leurs matériaux (<see cref="RuinTint"/>), une par matériau, partagée et rendue avec la vue.
+        /// </summary>
+        internal static readonly Color RuinTint = new Color(0.62f, 0.6f, 0.56f);
+
+        private readonly System.Collections.Generic.Dictionary<Material, Material> _ruinMaterials = new System.Collections.Generic.Dictionary<Material, Material>();
+
+        private void RuinLook(GameObject model)
+        {
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                Material[] shared = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < shared.Length; i++)
+                {
+                    Material source = shared[i];
+                    if (source == null) continue;
+                    if (!_ruinMaterials.TryGetValue(source, out Material tinted) || tinted == null)
+                    {
+                        tinted = Own(new Material(source) { name = source.name + " (ruine, V2.96)" });
+                        ArenaView.ApplyColor(tinted, StyleLook.BaseColor(source) * RuinTint);
+                        _ruinMaterials[source] = tinted;
+                    }
+                    shared[i] = tinted;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = shared;
+            }
+        }
 
         /// <summary>Relecture indépendante de la PR #225 : les matériaux de l'échafaudage, rendus avec la vue (<see cref="Destroy"/>).</summary>
         private void ReleaseRebuilds()

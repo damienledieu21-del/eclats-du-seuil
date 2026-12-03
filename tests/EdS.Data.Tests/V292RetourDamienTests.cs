@@ -34,7 +34,9 @@ public sealed class V292RetourDamienTests
         Assert.DoesNotContain("GroundOnSquare", bourg, StringComparison.Ordinal);
         Assert.DoesNotContain("SharedPlane", bourg, StringComparison.Ordinal);
         Assert.Contains("if (!Drape(model, p.Piece)) GroundOnSlope(holder.transform, p.Piece, x, z, (float)p.Yaw);", bourg, StringComparison.Ordinal);
-        Assert.Contains("w.y += StyleWorld.StandHeight(w.x, w.z) + lift;", bourg, StringComparison.Ordinal);
+        // V2.96 (défaut 35) : la hauteur de chaque sommet est interpolée entre les nœuds d'une grille du monde, calculés une fois.
+        Assert.Contains("w.y += DrapeHeight(w.x, w.z) + lift;", bourg, StringComparison.Ordinal);
+        Assert.Contains("h = StyleWorld.StandHeight(i * DrapeGrid, j * DrapeGrid);", bourg, StringComparison.Ordinal);
         Assert.Contains("_meshes.Add(draped);", bourg, StringComparison.Ordinal);
         Assert.Contains("Mesh draped = Tessellate(source, t, KitDrapeStep);", bourg, StringComparison.Ordinal);
         Assert.Contains("private const float KitDrapeStep = 1f;", bourg, StringComparison.Ordinal);
