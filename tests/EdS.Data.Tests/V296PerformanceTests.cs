@@ -90,7 +90,7 @@ public sealed class V296PerformanceTests : IDisposable
         // Relecture : la même inclinaison n'est pas recalculée deux fois dans une image ; un appui commencé pendant l'entrée du titre
         // n'est pas un clic.
         Assert.Contains("if (pitch == _clearPitch) return _clearAtPitch;", Game("CameraRig.cs"), StringComparison.Ordinal);
-        Assert.Contains("if (!_menuRead) _downSeen = Input.GetMouseButton(0);", Game("TitleView.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (!_menuRead) _downSeen = Input.GetMouseButton(0) || Input.GetMouseButtonUp(0);", Game("TitleView.cs"), StringComparison.Ordinal);
         string game = Game("EdsGame.cs");
         // Plus d'oubli des cartes à chaque porte (seulement pour une nouvelle aventure) ; celle de la zone se peint dès qu'elle est montrée.
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(game, @"PaintedMap\.Forget\(\);"));

@@ -125,8 +125,9 @@ namespace EdS.Game
             else
             {
                 // V2.96 (relecture indépendante de la PR #312) : un appui commencé avant que le menu réponde (pendant l'entrée du titre)
-                // n'est pas un clic : son relâchement, menu ouvert, ne valide rien.
-                if (!_menuRead) _downSeen = Input.GetMouseButton(0);
+                // n'est pas un clic : son relâchement, menu ouvert, ne valide rien. Revue Codex : y compris un relâchement à la première
+                // image où le menu répond (le bouton n'y est déjà plus tenu).
+                if (!_menuRead) _downSeen = Input.GetMouseButton(0) || Input.GetMouseButtonUp(0);
                 if (mouse.x != _lastMouse.x || mouse.y != _lastMouse.y)
                 {
                     int over = RowUnder(mouse.x, mouse.y);
