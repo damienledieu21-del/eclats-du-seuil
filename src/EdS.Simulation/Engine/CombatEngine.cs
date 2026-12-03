@@ -369,6 +369,9 @@ namespace EdS.Simulation.Engine
 
             public string Id => Setup.Id;
             public string Team => Setup.Team;
+
+            /// <summary>V2.97 : numéro de son équipe dans le combat (réponses d'hostilité gardées par paire).</summary>
+            public int TeamIndex;
         }
 
         /// <summary>Sous-lot 11.4d : présence d'un combattant (voir <see cref="Fighter.Presence"/>).</summary>
@@ -729,6 +732,7 @@ namespace EdS.Simulation.Engine
             f.Noticed = f.Engaged;   // relecture de la PR #104 : engagé d'emblée, il a « remarqué » tout le monde
             f.Result.Id = setup.Id;
             f.Result.Team = setup.Team;
+            f.TeamIndex = TeamIndexOf(setup.Team);   // V2.97
             switch (setup)
             {
                 case CharacterSetup character:
@@ -1384,7 +1388,38 @@ namespace EdS.Simulation.Engine
         /// Sous-lot V2.4 (bêtes qui se battent) : <paramref name="a"/> et <paramref name="b"/> sont ennemis : équipes différentes, pas en trêve
         /// (<see cref="CombatSetup.Truces"/>). Sans trêve, exactement « équipes différentes », comme avant.
         /// </summary>
-        private bool Enemies(Fighter a, Fighter b) => _setup.Hostile(a.Team, b.Team);
+        private bool Enemies(Fighter a, Fighter b)
+        {
+            // V2.97 (village à 15 images/s : la recherche de la cible de chaque bête demandait l'hostilité de chaque paire de combattants,
+            // une recherche par nom d'équipe à chaque fois) : la réponse de la règle (CombatSetup.Hostile, fixe pour un combat) est gardée
+            // par paire d'équipes numérotées.
+            int n = _teamNames.Count;
+            if (_hostility.Length != n * n) _hostility = new sbyte[checked(n * n)];
+            int k = a.TeamIndex * n + b.TeamIndex;
+            sbyte known = _hostility[k];
+            if (known == 0)
+            {
+                known = _setup.Hostile(a.Team, b.Team) ? (sbyte)1 : (sbyte)2;
+                _hostility[k] = known;
+            }
+            return known == 1;
+        }
+
+        /// <summary>V2.97 : numéro de l'équipe <paramref name="team"/> dans ce combat (dans l'ordre d'apparition).</summary>
+        private int TeamIndexOf(string team)
+        {
+            if (!_teamIndex.TryGetValue(team, out int index))
+            {
+                index = _teamNames.Count;
+                _teamIndex[team] = index;
+                _teamNames.Add(team);
+            }
+            return index;
+        }
+
+        private readonly Dictionary<string, int> _teamIndex = new Dictionary<string, int>(StringComparer.Ordinal);
+        private readonly List<string> _teamNames = new List<string>();
+        private sbyte[] _hostility = Array.Empty<sbyte>();   // V2.97 : 0 pas encore demandé, 1 ennemies, 2 non
 
         /// <summary>
         /// Relecture de la PR #104 : dégâts d'un impact ou d'un tick de DOT de <paramref name="source"/> sur <paramref name="target"/>, ramenés

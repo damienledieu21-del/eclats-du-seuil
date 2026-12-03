@@ -137,3 +137,21 @@ Essai automatique du 3 décembre 2026 à 3 h 36 (GTX 470, i5 760, 8 Go, Unity «
 La carte de l'aire entière est prête 42 s après le lancement (avant : à la première ouverture de la carte, après chaque porte). Une image de 3,7 s dans les galeries des éclats (essai de 4 h 49) est hors du jeu (« reste : rendu, éditeur, autre », jeu 4,6 ms), vue une seule fois.
 
 **Reste :** le village (15,6 i/s) : la simulation du monde (« monde (Advance) ») y coûte 30 à 70 ms par image lente, jusqu'à 360 ms, pendant que le loup du moulin mord le héros laissé immobile, et la mémoire est ramassée toutes les 1,3 s environ. À étudier à part.
+
+## 8. Le village : la simulation du monde (V2.97, 3 décembre 2026)
+
+Le Bourg corrigé (section 7), le village restait à 15,6 images/s (essai de 4 h 49) : « monde (Advance) » à 30-70 ms par image lente, jusqu'à 360 ms, et la mémoire ramassée toutes les 1,3 s, pendant que le loup du moulin mord le héros laissé immobile. Mesuré hors de Unity (même partie, mêmes portes que l'essai, 60 s de jeu, machine de la CI) : **1,2 Mo fabriqués par tick** (20 ticks par seconde : 24 Mo par seconde, d'où les ramassages) et 2,7 à 4 ms de simulation par image.
+
+Causes (profil par échantillonnage) :
+- les questions « qui peut mourir à ce tick » (registre des événements, plusieurs fois par tick), « un ennemi près de moi ? » (repos, musique, garde de la cible), et le relevé des retours fabriquaient **la vue entière de chaque combattant de la zone** (`CombatEngine.View`), et chaque vue d'une bête cherchait sa cible : l'ennemi le plus proche parmi tous les combattants ;
+- chaque question d'hostilité entre deux équipes (dans cette recherche) **fabriquait une chaîne** (clé de trêve) : 442 Mo de chaînes en 60 s.
+
+**Corrigé en V2.97**, mêmes réponses :
+- `CombatEngine.PresenceOf` (présence, départ, arrivée, mort, équipe, engagement, place) et `CountersOf` : ce que dit la vue, sans la fabriquer ; utilisés par la zone (morts possibles), les populations (la vue entière seulement pour une bête engagée), le relevé des retours et la garde de la cible ;
+- ennemis proches : la présence et la distance d'abord, la vue entière et la ligne de vue seulement à portée ;
+- trêves : paires d'équipes sans chaîne fabriquée ; hostilité gardée par paire d'équipes numérotées dans le moteur ; états actifs et blocages de la vue sans requête fabriquée ;
+- clés de mort fabriquées une fois par combattant.
+
+Résultat sur la même mesure : **111 Ko par tick** (10 fois moins), **0,9 à 1,5 ms par image** (2,5 à 4 fois moins). Les six journaux de référence de la CI sont identiques à l'octet près et se rejouent. `V297VillageTests` compare, à chaque seconde du combat du moulin, la présence, les compteurs et les ennemis proches avec ce que donnait le calcul d'avant.
+
+Reste connu : la première fois qu'une créature d'une taille donnée se déplace dans une session, le moteur construit sa grille de navigation (0,1 s ici, de l'ordre d'une seconde sur le PC de l'essai), une fois par session.

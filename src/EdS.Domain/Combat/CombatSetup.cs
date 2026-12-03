@@ -1026,12 +1026,18 @@ namespace EdS.Domain.Combat
         /// <summary>Sous-lot V2.4 : trêves au plus.</summary>
         public const int MaxTruces = 32;
 
-        private readonly HashSet<string> _truceKeys;
+        private readonly HashSet<(string, string)> _truces;
 
         private static string TruceKey(string a, string b) => string.CompareOrdinal(a, b) <= 0 ? a + "\u0000" + b : b + "\u0000" + a;
 
+        /// <summary>
+        /// V2.97 (village à 15 images/s : la clé de trêve, une chaîne fabriquée à chaque question, faisait la moitié des allocations de la
+        /// simulation) : paire d'équipes rangée dans l'ordre ordinal, sans rien fabriquer.
+        /// </summary>
+        private static (string, string) TrucePair(string a, string b) => string.CompareOrdinal(a, b) <= 0 ? (a, b) : (b, a);
+
         /// <summary>Sous-lot V2.4 : les équipes <paramref name="a"/> et <paramref name="b"/> sont-elles en trêve ?</summary>
-        public bool AtTruce(string a, string b) => _truceKeys.Count > 0 && _truceKeys.Contains(TruceKey(a, b));
+        public bool AtTruce(string a, string b) => _truces.Count > 0 && _truces.Contains(TrucePair(a, b));
 
         /// <summary>Sous-lot V2.4 : des combattants des équipes <paramref name="a"/> et <paramref name="b"/> sont-ils ennemis ?</summary>
         public bool Hostile(string a, string b) => !string.Equals(a, b, StringComparison.Ordinal) && !AtTruce(a, b);
@@ -1043,7 +1049,7 @@ namespace EdS.Domain.Combat
             Space = space;
             Zone = zone;
             Truces = truces is null ? Array.Empty<TeamTruce>() : Frozen.List(truces, nameof(truces));
-            _truceKeys = new HashSet<string>(Truces.Select(t => TruceKey(t.A, t.B)), StringComparer.Ordinal);
+            _truces = new HashSet<(string, string)>(Truces.Select(t => TrucePair(t.A, t.B)));
             Seed = seed;
             DurationMs = durationMs;
             Stats = stats ?? throw new ArgumentNullException(nameof(stats));

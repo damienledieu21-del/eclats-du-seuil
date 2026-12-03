@@ -148,7 +148,7 @@ namespace EdS.World
         {
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             Life? life = _lives.FirstOrDefault(l => l.Current == combatant);
-            if (life is null || life.Leashing || life.Withdrawing || !zone.Engine.View(combatant).IsPresent || zone.Engine.View(combatant).IsDead) return null;
+            if (life is null || life.Leashing || life.Withdrawing || !zone.Engine.PresenceOf(combatant).IsPresent || zone.Engine.PresenceOf(combatant).IsDead) return null;
             if (!TryLeave(zone, combatant)) return null;
             life.Leashing = true;
             return new PopulationEvent(PopulationEventKind.Leashed, life.Population.Creature, combatant, zone.Engine.CurrentTick);
@@ -213,7 +213,8 @@ namespace EdS.World
                 }
                 if (life.RespawnAt is null)
                 {
-                    CombatantView v = engine.View(life.Current);
+                    // V2.97 (village à 15 images/s) : la présence seule ; la vue entière (cible de la bête) seulement pour une bête engagée.
+                    CombatantPresence v = engine.PresenceOf(life.Current);
                     bool refused = !v.IsPresent && !v.HasLeft && !v.IsDead && v.ArrivalTick is long at && at < now;
                     if (v.IsDead)
                     {
@@ -221,8 +222,7 @@ namespace EdS.World
                         life.Died = true;   // sous-lot V2.9.1
                     }
                     else if (v.HasLeft || refused) life.RespawnAt = now;   // laisse (ou arrivée refusée) : une vie calme la remplace aussitôt
-                    else if (!life.Leashing && !Flees(life.Population) && v.IsPresent && v.Engaged
-                        && ((v.CurrentTarget is string target && Beyond(v, engine.View(target), life.Population.LeashRange)) || OutOfTerritory(v, life.Population)))
+                    else if (!life.Leashing && !Flees(life.Population) && v.IsPresent && v.Engaged && LeashedAway(engine, life))
                     {
                         // Revue Codex de la PR #45 : un départ refusé par le pilote (plafond de commandes, refus atomique) ne fait pas échouer le
                         // tick ; la laisse est retentée au tick suivant.
@@ -295,7 +295,7 @@ namespace EdS.World
                 life.ArriveAt = checked(now + signMs / tickMs);
                 return new PopulationEvent(PopulationEventKind.Sign, life.Population.Creature, sign!, now);
             }
-            CombatantView v = engine.View(life.Current);
+            CombatantPresence v = engine.PresenceOf(life.Current);   // V2.97 : la présence seule (la vue entière plus bas, si engagée)
             bool refused = !v.IsPresent && !v.HasLeft && !v.IsDead && v.ArrivalTick is long arrival && arrival < now;
             if (v.IsDead)
             {
@@ -324,8 +324,7 @@ namespace EdS.World
             }
             if (life.Withdrawing || life.Leashing || !v.IsPresent) return null;
             // Relecture de la PR #104 : une bête qui fuit n'a pas de laisse (elle reste où sa fuite l'a menée : aucune vie usée).
-            if (!Flees(life.Population) && v.Engaged
-                && ((v.CurrentTarget is string target && Beyond(v, engine.View(target), life.Population.LeashRange)) || OutOfTerritory(v, life.Population)))
+            if (!Flees(life.Population) && v.Engaged && LeashedAway(engine, life))
             {
                 if (TryLeave(zone, life.Current))
                 {
@@ -336,7 +335,7 @@ namespace EdS.World
             }
             // Relecture de la PR #104 : hors de ses heures ou de son temps, elle s'en va aussi d'un combat de bêtes (ou d'une fuite) ; un combat
             // contre un joueur la retient, comme avant.
-            if (!want && !HeldByFight(engine, v, life.Population) && TryLeave(zone, life.Current))
+            if (!want && !HeldByFight(engine, life.Current, v, life.Population) && TryLeave(zone, life.Current))
             {
                 life.Withdrawing = true;
                 return new PopulationEvent(PopulationEventKind.Withdrew, life.Population.Creature, life.Current, now);
@@ -363,10 +362,21 @@ namespace EdS.World
         /// Retenue par un combat : engagée, sauf une bête qui fuit (elle ne se bat pas) et une bête qui ne vise qu'une autre bête (combat de
         /// bêtes). Engagée contre un joueur, ou sans cible, elle reste, comme avant.
         /// </summary>
-        private static bool HeldByFight(CombatEngine engine, CombatantView v, Population population)
+        private static bool HeldByFight(CombatEngine engine, string combatant, CombatantPresence presence, Population population)
         {
-            if (!v.Engaged || Flees(population)) return false;
+            if (!presence.Engaged || Flees(population)) return false;
+            CombatantView v = engine.View(combatant);
             return !(v.CurrentTarget is string target && engine.View(target).Kind == CombatantKind.Assailant);
+        }
+
+        /// <summary>
+        /// La bête engagée <paramref name="life"/> est-elle trop loin (cible au-delà de la laisse, ou hors de son territoire) ? V2.97 : sa
+        /// vue entière (et sa cible) n'est fabriquée qu'ici, pour une bête présente et engagée.
+        /// </summary>
+        private static bool LeashedAway(CombatEngine engine, Life life)
+        {
+            CombatantView v = engine.View(life.Current);
+            return (v.CurrentTarget is string target && Beyond(v, engine.View(target), life.Population.LeashRange)) || OutOfTerritory(v, life.Population);
         }
 
         private PopulationEvent? Respawn(Zone zone, Life life, long now, long tickMs, int reserved)
@@ -452,7 +462,7 @@ namespace EdS.World
         {
             foreach (string id in engine.CombatantIds)
             {
-                CombatantView v = engine.View(id);
+                CombatantPresence v = engine.PresenceOf(id);   // V2.97 : la présence seule
                 if (!v.IsPresent || v.IsDead || v.Position is not GroundVector p || v.Radius is not Fixed r) continue;
                 if (!Beyond(p, r, place.Position, place.Radius, Fixed.Zero)) return true;
             }

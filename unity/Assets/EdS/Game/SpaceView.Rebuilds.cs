@@ -128,7 +128,7 @@ namespace EdS.Game
 
         /// <summary>
         /// V2.96 (décision de Damien du 3 décembre 2026, défaut 27) : une pièce des ruines devant une porte fermée
-        /// (<see cref="RebuildDecor.DoorRuins"/>) : le modèle de l'atelier (piliers, mur des ruines, tas d'éclats) ramené à sa hauteur et à sa longueur, ou un
+        /// (<see cref="RebuildDecor.DoorRuins"/>) : le modèle de l'atelier (piliers, mur des ruines ; V2.97 : des rochers pour les gravats) ramené à sa hauteur et à sa longueur, ou un
         /// bloc de pierre fait par le code sans lui. Affichage seulement, sans collision.
         /// </summary>
         private void RuinAt(DecorSpot spot)
@@ -141,6 +141,12 @@ namespace EdS.Game
             float ground = Ground(x, z, length / 2f);
             StyleCatalog catalog = StyleCatalog.Loaded;
             string name = spot.Piece.Substring(RebuildDecor.RuinPrefix.Length);
+            if (spot.Piece == RebuildDecor.RuinRubble)
+            {
+                // V2.97 (Damien, 3 décembre 2026 : « remplace le ») : quelques rochers du décor ; sans eux, le tas d'éclats de la carrière.
+                if (RubbleRocks(holder.transform, x, z)) return;
+                name = RebuildDecor.Chips;
+            }
             BuildingLook own = catalog != null ? catalog.OwnBuilding(name) : null;
             GameObject source = own != null && own.Model != null ? own.Model : catalog != null ? catalog.OwnDecorPiece(name) : null;
             if (source != null)
@@ -165,6 +171,27 @@ namespace EdS.Game
             block.transform.localPosition = new Vector3(0f, height / 2f, 0f);
             block.GetComponent<Renderer>().sharedMaterial = _ruinStone;
             holder.transform.position = new Vector3(x, ground, z);
+        }
+
+        /// <summary>
+        /// V2.97 : les gravats d'une ruine : les rochers de <see cref="RebuildDecor.RubbleRocks"/>, du décor de l'essai de style (comme les
+        /// éboulements), chacun posé sur le sol affiché ; faux s'il n'y en a aucun (pas de rochers dans le décor chargé).
+        /// </summary>
+        private bool RubbleRocks(Transform holder, float x, float z)
+        {
+            int placed = 0;
+            string at0 = "gravats/" + Mathf.RoundToInt(x * 10f).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/"
+                + Mathf.RoundToInt(z * 10f).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            for (int i = 0; i < RebuildDecor.RubbleRocks.Count; i++)
+            {
+                (double side, double outward, double size) = RebuildDecor.RubbleRocks[i];
+                Vector3 at = new Vector3(x, 0f, z) + holder.right * (float)side + holder.forward * (float)outward;
+                at.y = Ground(at.x, at.z, (float)size / 2f);
+                string id = at0 + "/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                GameObject rock = StyleLook.Decor(holder, StyleSlot.Rock, id, at, 0f, (float)size * (0.9f + 0.002f * StyleRules.Variant(id + "/taille", 100)));
+                if (rock != null) placed++;
+            }
+            return placed > 0;
         }
 
         private Material _ruinStone;   // V2.96 : pierre des ruines faites par le code, rendue avec la vue
