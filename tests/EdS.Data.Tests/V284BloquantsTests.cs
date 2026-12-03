@@ -29,7 +29,7 @@ public class V284BloquantsTests
         Assert.True(talk > 0 && talk < door);
         Assert.Contains("!story.AwaitsTalk(n.Id)", session, StringComparison.Ordinal);
         string fr = Read("data", "v0", "world", "texts", "fr.json");
-        Assert.Contains("\"text.ui.talk.closer\": \"Approche-toi encore de {0} pour lui parler.\"", fr, StringComparison.Ordinal);
-        Assert.Contains("\"text.ui.talk.closer_hint\": \"F : approche-toi de {0} pour lui parler\"", fr, StringComparison.Ordinal);
+        Assert.Contains("\"text.ui.talk.closer\": \"Approche-toi encore {0} pour lui parler.\"", fr, StringComparison.Ordinal);   // V2.95 : « de »/« d' » dans {0}
+        Assert.Contains("\"text.ui.talk.closer_hint\": \"F : approche-toi {0} pour lui parler\"", fr, StringComparison.Ordinal);
     }
 }

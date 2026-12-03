@@ -138,6 +138,27 @@ namespace EdS.Runtime
         public string? TargetId { get; private set; }
 
         /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 14) : raison probable du refus de la dernière compétence demandée (« trop loin… »),
+        /// pour compléter un « Refusé » du moteur ; null si rien ne l'explique d'avance. Affichage seulement.
+        /// </summary>
+        public string? RefusalHint => _refusalHint != null && _engine.CurrentTick - _refusalHintTick <= RefusalHintTicks ? _refusalHint : null;
+
+        /// <summary>
+        /// Revue Codex de la PR #311 : l'indication ne vaut que pour le refus qui suit la demande de compétence (au plus
+        /// <see cref="RefusalHintTicks"/> ticks après) : un refus plus tard (esquive contre un mur…) n'en hérite pas.
+        /// </summary>
+        public const long RefusalHintTicks = 3;
+
+        private string? _refusalHint;
+        private long _refusalHintTick;
+
+        /// <summary>
+        /// Revue Codex de la PR #311 (2e remarque) : l'indication est figée dans le refus du joueur au moment où il est collecté (à chaque
+        /// tick simulé), pas relue à l'affichage : une image qui rattrape plusieurs ticks ne la perd plus.
+        /// </summary>
+        private string? RejectedDetail(string id) => id == PlayerId ? RefusalHint : null;
+
+        /// <summary>
         /// Combat terminé : moteur terminé (durée atteinte ou une équipe vaincue). Sous-lot V2.28b (2b) : pas tant qu'une session terminée est
         /// renouvelée au pas suivant (le personnage y continue sans coupure).
         /// </summary>
@@ -208,13 +229,21 @@ namespace EdS.Runtime
         public (double X, double Z)? PredictedPosition() => null;
 
         /// <summary>Parade parfaite au prochain tick.</summary>
-        public void Parry() => _parryRequested = true;
+        public void Parry()
+        {
+            _parryRequested = true;
+            _refusalHint = null;
+        }
 
         /// <summary>
         /// Esquive au prochain tick (décision de Damien du 14 novembre 2026) : bond dans la direction de marche voulue (le joystick), ou vers
         /// l'arrière s'il est au repos ; la garde tenue est quittée pour bondir, puis reprise. Le moteur reste seul juge (endurance, recharge, mur).
         /// </summary>
-        public void Dodge() => _dodgeRequested = true;
+        public void Dodge()
+        {
+            _dodgeRequested = true;
+            _refusalHint = null;
+        }
 
         /// <summary>Sous-lot V2.28d (2b) : durée de la montée (décision de Damien du 15 novembre 2026 : « monter prend 1 seconde »).</summary>
         public const long MountDelayMs = 1000;
@@ -327,6 +356,10 @@ namespace EdS.Runtime
                 return false;
             }
             _slotRequested = slot;
+            // V2.95 (défaut 14) : raison probable d'un refus à venir (affichage seulement ; la commande part quand même).
+            CombatantView me = _engine.View(PlayerId);
+            _refusalHint = TargetId != null ? CombatHints.TooFar(me, _engine.View(TargetId), IntentionPlanner.SkillAt(me, slot)) : null;
+            _refusalHintTick = _engine.CurrentTick;
             return true;
         }
 
@@ -390,7 +423,7 @@ namespace EdS.Runtime
                 CombatBinding now = _follow();
                 if (!ReferenceEquals(now.Engine, _engine) || now.PlayerId != PlayerId) Rebind(now);
             }
-            _feedback.Collect(_engine);
+            _feedback.Collect(_engine, RejectedDetail);
             TargetId = _targets.Keep(_engine, PlayerId, _obstacles, TargetId, _targetRange);   // sous-lot 11.9 : cible perdue remplacée après un court délai
         }
 
@@ -406,7 +439,7 @@ namespace EdS.Runtime
         {
             if (to.Setup is null || to.Engine is null || to.PlayerId is null) throw new InvalidOperationException("Rebranchement incomplet.");
             if (to.Engine.TickMilliseconds != _tickMs) throw new InvalidOperationException($"Tick de {to.Engine.TickMilliseconds} ms au lieu de {_tickMs} ms.");
-            _feedback.Collect(_engine);
+            _feedback.Collect(_engine, RejectedDetail);
             if (!CombatDisplay.SameSpace(to.Setup.Space, _setup.Space)) _obstacles = CombatDisplay.SightObstacles(to.Setup.Space);
             _setup = to.Setup;
             _engine = to.Engine;

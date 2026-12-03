@@ -187,6 +187,22 @@ namespace EdS.Runtime
 
         public UiBox this[HudPart part] => _parts[(int)part];
 
+        /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 32 : nom et barres d'une araignée de cristal sur la vie et l'endurance du héros) : le
+        /// rectangle (repère de l'écran de référence, origine en haut à gauche) mord-il sur un panneau fixe du haut de l'écran (vie et endurance,
+        /// cible, boussole, petite carte, quêtes) ? Une étiquette de la scène qui le ferait n'est pas montrée.
+        /// </summary>
+        public bool CoversPanels(float x, float y, float w, float h)
+        {
+            foreach (HudPart part in new[] { HudPart.Vitals, HudPart.Target, HudPart.Compass, HudPart.MiniMap, HudPart.Quests })
+            {
+                UiBox b = this[part];
+                if (b.W <= 0f || b.H <= 0f) continue;
+                if (x < b.X + b.W && x + w > b.X && y < b.Y + b.H && y + h > b.Y) return true;
+            }
+            return false;
+        }
+
         /// <summary>Rectangle d'un bouton (vide s'il n'existe pas dans ce mode ou sur PC).</summary>
         public UiBox Button(HudButton button) => _used[(int)button] ? _buttons[(int)button] : default;
 

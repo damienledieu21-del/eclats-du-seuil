@@ -171,6 +171,7 @@ namespace EdS.Game
             {
                 holder.transform.position = new Vector3(x, 0f, z);
                 if (!Drape(model, p.Piece)) GroundOnSlope(holder.transform, p.Piece, x, z, (float)p.Yaw);
+                if (p.Piece == BourgModels.Paving) PavingLook(model);
             }
             var panes = new System.Collections.Generic.List<Renderer>();
             BourgOpen(holder.transform, model.transform, p.Piece);
@@ -180,6 +181,40 @@ namespace EdS.Game
             if (catalog != null) KitLod(model, p.Piece, catalog, panes);
             SmallCasters(holder);   // V2.53 : comme le décor posé au chargement
             if (_envers) DarkenUnder(holder);   // V2.51b : comme le décor posé au chargement (EnversDecor)
+        }
+
+        /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 26 : place du Bourg « en gravier gris clair ») : teinte des dalles de la place. Le
+        /// relevé de l'essai de 23 h 38 donne le sol au centre de l'écran : la dalle « r01_paves_place », dont la zone des pavés de la
+        /// texture est un gris clair à grains fins (moyenne 148 / 139 / 121), rendu à 216 sur 255 au soleil du matin (aucune neige :
+        /// plaine 0, col au-dessus de 195 m, place à 13,5 m).
+        /// </summary>
+        internal static readonly Color PavingTint = new Color(0.7f, 0.66f, 0.6f);
+
+        private readonly System.Collections.Generic.Dictionary<Material, Material> _pavingMaterials = new System.Collections.Generic.Dictionary<Material, Material>();
+
+        /// <summary>V2.95 : les matériaux d'une dalle de la place remplacés par leur copie teintée (une copie par matériau, partagée).</summary>
+        private void PavingLook(GameObject model)
+        {
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                Material[] shared = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < shared.Length; i++)
+                {
+                    Material source = shared[i];
+                    if (source == null) continue;
+                    if (!_pavingMaterials.TryGetValue(source, out Material tinted) || tinted == null)
+                    {
+                        tinted = Own(new Material(source) { name = source.name + " (place, V2.95)" });
+                        ArenaView.ApplyColor(tinted, StyleLook.BaseColor(source) * PavingTint);
+                        _pavingMaterials[source] = tinted;
+                    }
+                    shared[i] = tinted;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = shared;
+            }
         }
 
         /// <summary>

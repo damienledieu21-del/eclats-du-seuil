@@ -161,7 +161,7 @@ public sealed class V254SonTests
         Assert.Equal(1, SoundRules.Gain(100));
         Assert.Equal(0.25, SoundRules.Gain(50), 6);
         Assert.Equal(SoundBus.Music, SoundRules.NextBus(SoundBus.Interface));
-        Assert.Equal("Ambiance : 80 %", SoundRules.Label(SoundBus.Ambience, 80));
+        Assert.Equal("Ambiance : 80 % (" + ((int)SoundBus.Ambience + 1) + "/4)", SoundRules.Label(SoundBus.Ambience, 80));   // V2.95 : rang du canal
     }
 
     [Fact]

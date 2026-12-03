@@ -136,6 +136,16 @@ namespace EdS.Runtime
         public bool CanGoHome => _home != null && Home != null && _zone.Id != _home.Interior && CanRest;
 
         /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 12 : N ne faisait rien, sans un mot) : dit pourquoi N ne ramène pas chez soi : aucune
+        /// maison achetée, ou pas de halte possible ici. Rien dans la maison ou quand le retour est possible.
+        /// </summary>
+        public void ExplainHome()
+        {
+            if (CanGoHome || AtHome) return;
+            Say(_home == null || Home == null ? "text.ui.home.none" : "text.ui.home.not_here");
+        }
+
+        /// <summary>
         /// Le point sûr à soi : depuis un point sûr (comme une halte), rentre chez soi : la partie est sauvegardée dans la maison, au point sûr
         /// de la maison. Faux, sans rien changer, si ce n'est pas possible ou si la sauvegarde échoue.
         /// </summary>

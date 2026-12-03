@@ -387,6 +387,7 @@ namespace EdS.Game
             if (!_adventure.IsNewGame && !_adventure.Indoors && !_title.Pending) StartLoading();   // V2.53 : la reprise d'une sauvegarde montre le lieu où elle reprend (l'écran titre, s'il est là, tient ce rôle)
             if (_adventure.IsNewGame)
             {
+                _camera?.ResetView();   // V2.95 (défaut 5) : la nouvelle partie part de la vue par défaut
                 if (_title.Pending) _creatorAfterTitle = true;   // V2.55 : le créateur s'ouvre après l'écran titre
                 else OpenCreator();
             }
@@ -855,6 +856,7 @@ namespace EdS.Game
                 {
                     if (a.AtHome) _screens.Toggle(AdventureScreens.Panel.Home);
                     else if (a.CanGoHome) a.GoHome();
+                    else a.ExplainHome();   // V2.95 (défaut 12) : pourquoi N ne ramène pas chez soi
                 }
                 // Essai réaliste 6, étape 2 (essai de Damien du 27 octobre 2026 : « l'arbre des compétences […] je ne peux pas l'ouvrir ») :
                 // T ouvre l'arbre des Éclats sur les talents du personnage à son niveau ; ils se gardent hors combat, effet à la halte.
@@ -1136,7 +1138,7 @@ namespace EdS.Game
             if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
             if (a.NpcInReach is EdS.Data.Story.Npc npc)
                 return Hint(a.Text(a.IsGuildmistress(npc.Id) ? "text.ui.guild_hint" : a.IsMerchant(npc.Id) ? "text.ui.trade_hint" : "text.ui.talk_hint"), a.Text(npc.Name));
-            if (a.NodeInReach is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);
+            if (a.NodeForPrompt is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);   // V2.95 : marge de 0,5 m
             if (a.DoorInReach != null) return a.DoorHint;   // intérieurs ; V2.43.4 : « fermée » si le lieu n'est pas reconstruit
             if (a.CanRest) return Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);
             if (a.WorkshopHere is string workshop) return Hint(a.Text("text.ui.craft_hint"), workshop);
@@ -2089,7 +2091,9 @@ namespace EdS.Game
             if (feedback.Kind == FeedbackKind.Unavailable || feedback.Kind == FeedbackKind.Rejected)
             {
                 if (feedback.Kind == FeedbackKind.Rejected) UiSounds.Play(UiCue.Error);
-                Say(feedback.Kind == FeedbackKind.Rejected ? "Refusé" + (feedback.Detail != null ? " : " + feedback.Detail : "") : feedback.Detail);
+                // V2.95 (défaut 14) : un refus du moteur sans détail prend la raison probable (« trop loin… »).
+                string detail = feedback.Detail;   // V2.95 : « trop loin… » est déjà dans le refus (RealtimeCombat, à sa collecte)
+                Say(feedback.Kind == FeedbackKind.Rejected ? "Refusé" + (detail != null ? " : " + detail : "") : detail);
                 return;
             }
             string text = Labels.Floating(feedback);
@@ -2254,6 +2258,7 @@ namespace EdS.Game
             foreach (OtherState other in _combat.Others())
             {
                 if (!other.View.IsPresent) continue;   // revue Codex de la PR #32 (16e tour) : un absent n'a pas de barre
+                if (other.View.IsDead) continue;   // V2.95 (essai joué du 2 décembre 2026, défaut 13) : un mort n'a plus ni nom ni barre
                 Vector3? head = _arena.Head(other.Id);
                 if (head == null) continue;
                 // Sous-lot 12.8 : dans une zone du monde, seules les créatures proches ont leur barre.

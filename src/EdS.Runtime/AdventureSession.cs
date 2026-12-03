@@ -913,8 +913,20 @@ namespace EdS.Runtime
         private string? HereKey => World.InStoryZone ? null : _zone.Id;
 
         /// <summary>Nœud de récolte prêt le plus proche à portée, ou null.</summary>
-        public GatheringNode? NodeInReach => Me is GroundVector p && World.InStoryZone
-            ? _crafting.Nodes.Where(n => Within(p, n.Position, Workshop.GatherRange) && World.IsNodeReady(n.Id))
+        public GatheringNode? NodeInReach => NodeWithin(Workshop.GatherRange);
+
+        /// <summary>
+        /// V2.95 (essai joué du 2 décembre 2026, défaut 16 : « F : récolter » affiché, puis « rien à récolter ici ») : nœud de l'invite, à
+        /// <see cref="GatherPromptMargin"/> en deçà de la portée de récolte : l'invite ne paraît que si F récoltera encore après un pas de plus
+        /// (le monde vérifie la portée au moment de l'appui).
+        /// </summary>
+        public GatheringNode? NodeForPrompt => NodeWithin(Workshop.GatherRange - GatherPromptMargin);
+
+        /// <summary>V2.95 : marge (0,5 m) entre l'invite de récolte et la portée réelle.</summary>
+        public static readonly Fixed GatherPromptMargin = Fixed.FromRatio(1, 2);
+
+        private GatheringNode? NodeWithin(Fixed range) => Me is GroundVector p && World.InStoryZone
+            ? _crafting.Nodes.Where(n => Within(p, n.Position, range) && World.IsNodeReady(n.Id))
                 .OrderBy(n => Distance2(p, n.Position)).FirstOrDefault() : null;
 
         /// <summary>
@@ -997,7 +1009,7 @@ namespace EdS.Runtime
             if (DoorInReach != null && QuestNpcNearby is Npc wanted)
             {
                 _closerSaidFor = wanted.Id;
-                Say("text.ui.talk.closer", Text(wanted.Name));
+                Say("text.ui.talk.closer", FrenchText.Of(Text(wanted.Name)));   // V2.95 : « d'Odile »
                 return false;
             }
             if (DoorInReach != null) return UseDoor();
@@ -1022,7 +1034,7 @@ namespace EdS.Runtime
             // Essai du 1er décembre 2026 : « personne à qui parler » à 5 m d'Odile ; la quête suivie l'attend : on dit de s'approcher.
             if (QuestNpcNearby is Npc near)
             {
-                Say("text.ui.talk.closer", Text(near.Name));
+                Say("text.ui.talk.closer", FrenchText.Of(Text(near.Name)));
                 return false;
             }
             Say("text.ui.nothing_here");
@@ -1104,7 +1116,7 @@ namespace EdS.Runtime
         /// encore reconstruit, « passer la porte » sinon (null : pas de porte à portée).
         /// </summary>
         public string? DoorHint => DoorInReach is not Door door ? null
-            : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), Text(wanted.Name))   // essai du 1er décembre 2026
+            : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), FrenchText.Of(Text(wanted.Name)))   // essai du 1er décembre 2026
             : string.Format(Text(World.DoorAwaitsRebuild(door.Id) ? "text.ui.rebuild.door_closed_hint"
                 : World.DoorAwaitsHome(door.Id) ? "text.ui.home.door_closed_hint" : WaterHintKey(World.DoorWaterPass(door.Id))), door.Name,
                 Seconds(door.Water?.DiveMs ?? 0), Seconds(World.BreathMs));
@@ -2261,8 +2273,18 @@ namespace EdS.Runtime
         /// <summary>Essai réaliste 6 : nom de la zone (« Vallons d'Aube »), sous le nom du lieu près de la petite carte.</summary>
         public string ZoneName => _zone.Name;
 
-        /// <summary>Heure du monde (« jour 1, 08 h 30 »).</summary>
-        public string TimeOfDay => World.Zone.Time.ToString();
+        /// <summary>
+        /// Heure du monde affichée sous la boussole (« jour 1, 08 h 30 »). V2.95 (essai joué du 2 décembre 2026, défaut 33 : « jour 0 » dans une nouvelle partie) :
+        /// les jours se comptent à partir de 1 pour le joueur ; le temps du monde (et ses journaux) reste compté à partir de 0.
+        /// </summary>
+        public string TimeOfDay
+        {
+            get
+            {
+                WorldTime t = World.Zone.Time;
+                return string.Format(CultureInfo.InvariantCulture, "jour {0}, {1:00} h {2:00}", t.Day + 1, t.Minute / 60, t.Minute % 60);
+            }
+        }
 
         /// <summary>
         /// Sous-lot V2.10 (demande du 8 novembre 2026) : saison des tenues des villageois, celle du calendrier du jeu (affichage seulement ;

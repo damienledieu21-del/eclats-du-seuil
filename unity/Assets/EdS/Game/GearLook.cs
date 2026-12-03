@@ -185,17 +185,25 @@ namespace EdS.Game
             GameObject paladin = catalog != null ? catalog.Hero : null;
             if (paladin == null || !_styled || _leftHand == null || _leftHand.parent == null) return false;
             SkinnedMeshRenderer source = null;
-            foreach (SkinnedMeshRenderer s in paladin.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            SkinnedMeshRenderer[] skins = paladin.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            foreach (SkinnedMeshRenderer s in skins)
                 if (source == null && s.sharedMesh != null && (s.name ?? "").ToLowerInvariant().Contains("shield")) source = s;
             Transform hand = null;
             foreach (Transform t in paladin.GetComponentsInChildren<Transform>(true))
                 if (hand == null && (t.name ?? "").EndsWith("LeftHand")) hand = t;
             if (source == null || hand == null || hand.parent == null) return false;
-            // Le paladin, dans l'espace de sa racine (au repos : pose de liaison, celle du maillage) : avant-bras et centre du bouclier.
+            // Le paladin, dans l'espace de sa racine : avant-bras et centre du bouclier. V2.95 (vérification à l'écran de la V2.94, essai du
+            // 2 décembre 2026 à 22 h 38 : bouclier flottant au-dessus de l'épaule) : l'avant-bras est pris dans la pose de liaison des maillages
+            // (celle des sommets du bouclier), pas dans la pose du modèle importé, qui peut en différer ; la pose du modèle reste un repli.
             Transform root = paladin.transform;
             Quaternion toRoot = Quaternion.Inverse(root.rotation);
             float rootScale = Mathf.Max(1e-4f, root.lossyScale.x);
-            Vector3 a0 = root.InverseTransformPoint(hand.parent.position), a1 = root.InverseTransformPoint(hand.position);
+            Vector3 a0, a1;
+            if (!BindPosition(skins, hand.parent, root, out a0) || !BindPosition(skins, hand, root, out a1))
+            {
+                a0 = root.InverseTransformPoint(hand.parent.position);
+                a1 = root.InverseTransformPoint(hand.position);
+            }
             Vector3 dP = a1 - a0;
             float lenP = dP.magnitude;
             if (lenP < 1e-4f) return false;
@@ -206,6 +214,10 @@ namespace EdS.Game
             Vector3 side = rel - dP * along;
             float apart = side.magnitude;
             Vector3 oP = apart > 1e-4f ? side / apart : Across(dP, Vector3.forward);
+            // V2.95 : quoi que disent les poses, le centre du bouclier reste sur l'avant-bras (entre le coude et le poignet, à moins d'un
+            // tiers de sa longueur de l'os) : jamais un bouclier qui flotte.
+            along = Mathf.Clamp(along, ShieldAlongMin * lenP, ShieldAlongMax * lenP);
+            apart = Mathf.Min(apart, ShieldApartMax * lenP);
             Quaternion relative = Quaternion.Inverse(Quaternion.LookRotation(dP, oP)) * (toRoot * source.transform.rotation);
             float meshScale = source.transform.lossyScale.x / rootScale;
             // Le corps du héros (monde, maintenant) : même repère, le côté du bouclier rapporté au corps (la racine du paladin regarde +Z).
@@ -234,6 +246,31 @@ namespace EdS.Game
             }
             _shapes.Add(holder);
             return true;
+        }
+
+        /// <summary>V2.95 : place du centre du bouclier le long de l'avant-bras (part de sa longueur, depuis le coude) et écart à l'os au plus.</summary>
+        internal const float ShieldAlongMin = 0.15f, ShieldAlongMax = 0.95f, ShieldApartMax = 0.35f;
+
+        /// <summary>
+        /// V2.95 : position de l'os <paramref name="bone"/> dans la pose de liaison du premier maillage qui l'utilise (celle de ses sommets),
+        /// dans l'espace de <paramref name="root"/> ; faux si aucun maillage ne le lie.
+        /// </summary>
+        private static bool BindPosition(SkinnedMeshRenderer[] skins, Transform bone, Transform root, out Vector3 position)
+        {
+            position = Vector3.zero;
+            foreach (SkinnedMeshRenderer skin in skins)
+            {
+                Transform[] bones = skin != null && skin.sharedMesh != null ? skin.bones : null;
+                Matrix4x4[] binds = bones != null ? skin.sharedMesh.bindposes : null;
+                if (binds == null) continue;
+                for (int i = 0; i < bones.Length && i < binds.Length; i++)
+                    if (bones[i] == bone)
+                    {
+                        position = root.InverseTransformPoint((skin.transform.localToWorldMatrix * binds[i].inverse).MultiplyPoint3x4(Vector3.zero));
+                        return true;
+                    }
+            }
+            return false;
         }
 
         /// <summary>V2.94 : <paramref name="wanted"/> rendu perpendiculaire à <paramref name="axis"/> (unitaire) ; une autre direction si elles sont alignées.</summary>

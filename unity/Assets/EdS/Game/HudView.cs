@@ -295,6 +295,7 @@ namespace EdS.Game
             for (int i = 0; i < MaxToasts; i++)
             {
                 _toasts[i] = Text(_messages, "Annonce", UiFace.Body, new Color(1f, 0.95f, 0.8f), TextAnchor.MiddleCenter);
+                _toasts[i].ShrinksToFit = true;   // V2.95 (défaut 10) : une annonce longue rétrécit dans sa ligne au lieu de traverser l'écran
                 _toasts[i].Show(false);
             }
         }
@@ -999,10 +1000,13 @@ namespace EdS.Game
         public void Overhead(Vector3 screen, OtherState other, bool isTarget)
         {
             if (screen.z <= 0f) return;
+            float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
+            // V2.95 (défaut 32) : une étiquette qui passerait sur la vie, la cible, la boussole, la carte ou les quêtes n'est pas montrée.
+            float px = screen.x * k, py = (Screen.height - screen.y) * k;
+            if (_layout != null && _layout.CoversPanels(px - 90f * _worldScale, py - 60f * _worldScale, 180f * _worldScale, 120f * _worldScale)) return;   // marge au-dessus et au-dessous
             if (_plateCount == _platePool.Count) _platePool.Add(BuildPlate());
             Plate plate = _platePool[_plateCount++];
             UiKit.Show(plate.Node, true);
-            float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
             At(plate.Node, screen.x * k, (Screen.height - screen.y) * k, 180f, 60f, 0.5f, 1f);
             plate.Node.localScale = new Vector3(_worldScale, _worldScale, 1f);
             // Nom refait seulement quand l'étiquette change de combattant ou de rôle (cible ou non) : rien n'est alloué à chaque image.
