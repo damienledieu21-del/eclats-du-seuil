@@ -229,8 +229,39 @@ namespace EdS.Game
             // V2.30.2 : Bourg d'Aube fortifié habillé des modèles de l'atelier, calculé sur l'aire entière (le même d'une fenêtre à l'autre).
             _bourg = map != null ? map.Bourg : BourgModels.Dress(space.Obstacles, _roads);
             _obstacleParts.Clear();   // V2.43.3 : ce qui dessine chaque obstacle de cette vue
+            // V3.01 (relevé du jeu construit : la zone d'un seul tenant, 10,7 s d'une image au lancement) : la suite du décor se pose par
+            // morceaux (Dress), d'un seul coup (Finish, ArenaView.Populate) ou une image par morceau (Step, ouverture du jeu).
+            _dressing = Dress(space, map, terrain, minX, minZ, maxX, maxZ).GetEnumerator();
+        }
+
+        /// <summary>V3.01 : la suite du décor, morceau par morceau (null une fois posée, et pour une pièce ou un dessous).</summary>
+        private IEnumerator<bool> _dressing;
+
+        /// <summary>V3.01 : pose le morceau suivant du décor ; faux quand tout est posé.</summary>
+        public bool Step()
+        {
+            if (_dressing == null) return false;
+            if (_dressing.MoveNext()) return true;
+            _dressing.Dispose();
+            _dressing = null;
+            return false;
+        }
+
+        /// <summary>V3.01 : pose tout ce qui reste du décor.</summary>
+        public void Finish()
+        {
+            while (Step()) { }
+        }
+
+        /// <summary>
+        /// V3.01 : le décor après le sol, les bords et le Bourg (obstacles et maisons, portes, pavés et champs, habitants, bêtes, plantes,
+        /// forêts, pont, toits, herbe, failles, reflets) ; un <c>true</c> après chaque morceau relevé par <see cref="FrameProbe"/>.
+        /// </summary>
+        private IEnumerable<bool> Dress(CombatSpace space, AdventureMap map, bool terrain, float minX, float minZ, float maxX, float maxZ)
+        {
             foreach (SpaceObstacle obstacle in space.Obstacles) Obstacle(obstacle);
             FrameProbe.Lap("zone : obstacles et maisons");   // V2.90 : relevé des chargements de zone
+            yield return true;
             OpenGates(space, map);   // V2.25.2 : la barrière du moulin, ouverte, quand son obstacle n'est plus là
             OpenIce(space, map);   // V2.44.3 : la bande du lac gelé, ouverte (obstacle retiré), reste dessinée, en glace
             SeuilDecor(space);   // V2.25.2 : cercle de cailloux et touffes autour des pierres du Seuil de l'atelier
@@ -240,34 +271,44 @@ namespace EdS.Game
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
             DrownedEntrances();   // V2.50.1b : entrée des grottes noyées dans les roselières du marais
             FrameProbe.Lap("zone : portes, Bourg, entrées");   // V2.90 : relevé des chargements de zone
+            yield return true;
             _rebuildKey = null;   // V2.43.3 : décor des chantiers refait à la première relecture (Rebuilds)
             _rebuildRoot = null;
             _rebuildOccluders.Clear();
             Pavements();
             Fields();
             FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
+            yield return true;
             if (!_envers) Villagers(map);   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
             ResidentsOf(map);   // V2.58 : les habitants du Bourg et des hameaux, construits autour de la caméra
             FrameProbe.Lap("zone : villageois et habitants");   // V2.90 : relevé des chargements de zone
+            yield return true;
             if (!_envers) Livestock(map);   // sous-lot V2.9 (2e vague) : vaches, chevaux, chiens, corbeaux, cris de la ferme
             NightDecor(space, map);   // sous-lot V2.1 : lanternes, réverbères, feux follets, hiboux
             WeatherDecor();   // sous-lot V2.2 : flaques le long des chemins
             FrameProbe.Lap("zone : bêtes, nuit, flaques");   // V2.90 : relevé des chargements de zone
+            yield return true;
             Plants(space);
             FrameProbe.Lap("zone : plantes");   // V2.90 : relevé des chargements de zone
+            yield return true;
             if (terrain) Forest(space);
             if (terrain) RegionForest(map);   // V3.00 (défaut 17) : les grandes forêts sous la fenêtre, en arbres détaillés
             FrameProbe.Lap("zone : forêt");   // V2.90 : relevé des chargements de zone
+            yield return true;
             AtelierDecorTrees(space);   // V2.25.4 : vergers, berges, abords du Seuil (arbres de l'atelier)
             FrameProbe.Lap("zone : arbres de l'atelier");   // V2.90 : relevé des chargements de zone
+            yield return true;
             Bridge(space);
             Roof(space);
+            RiverBanks(space);   // V3.01 (défaut 18) : des berges de terre mouillée le long de la rivière
             if (terrain) Grass(space);
             FrameProbe.Lap("zone : pont, toits, herbe");   // V2.90 : relevé des chargements de zone
+            yield return true;
             RiftDoors();   // V2.51b : les failles, des deux côtés
             if (_envers) EnversDecor(space, map);   // V2.51b : formes flottantes, matériaux sombres, cendres, lumière de l'Envers
             SmallCasters();   // V2.53 : les petits objets ne projettent plus d'ombre sur une machine allégée
             FrameProbe.Lap("zone : failles, Envers, ombres");   // V2.90 : relevé des chargements de zone
+            yield return true;
             // Essai réaliste 4 : la rivière reflète ce qui l'entoure (sonde prise une fois, tout le décor posé).
             if (_waters.Count > 0)
             {
@@ -276,6 +317,59 @@ namespace EdS.Game
                 _reflections = StyleWorld.Reflections(_root.transform, new Vector3((rx0 + rx1) / 2f, 1.5f, (rz0 + rz1) / 2f),
                     new Vector3(maxX - minX + 40f, 40f, maxZ - minZ + 40f), _waters);
             }
+        }
+
+        /// <summary>
+        /// V3.01 (défaut 18 de l'essai du 3 décembre 2026 : rivière en « ruban bleu plat, sans reflet ni bord ») : le long de chaque bord de la
+        /// rivière (<see cref="StyleRules.RiverBanks"/>), une bande de terre mouillée posée sur le sol affiché, qui mord un peu sur l'eau.
+        /// </summary>
+        private void RiverBanks(CombatSpace space)
+        {
+            var rivers = space.Obstacles.Where(o => o.Id.StartsWith("riviere", System.StringComparison.Ordinal))
+                .Select(o => (IReadOnlyList<(double X, double Z)>)o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList())
+                .ToList();
+            if (rivers.Count == 0) return;
+            var banks = StyleRules.RiverBanks(rivers, StyleWorld.BankWidth, StyleWorld.BankOverlap, StyleWorld.BankStep);
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            const float lift = 0.04f;
+            foreach (var strip in banks)
+            {
+                int start = vertices.Count;
+                foreach (var pair in strip)
+                {
+                    float wx = (float)pair.Water.X, wz = (float)pair.Water.Z, lx = (float)pair.Land.X, lz = (float)pair.Land.Z;
+                    vertices.Add(new Vector3(wx, StyleWorld.StandHeight(wx, wz) + lift, wz));
+                    vertices.Add(new Vector3(lx, StyleWorld.StandHeight(lx, lz) + lift, lz));
+                    uvs.Add(new Vector2(wx / StyleWorld.BankUvMeters, wz / StyleWorld.BankUvMeters));
+                    uvs.Add(new Vector2(lx / StyleWorld.BankUvMeters, lz / StyleWorld.BankUvMeters));
+                }
+                for (int i = 0; i + 1 < strip.Count; i++)
+                {
+                    int a = start + 2 * i, b = a + 1, c = a + 2, d = a + 3;   // a, c : bord de l'eau ; b, d : bord de la terre
+                    // Face vers le haut quel que soit le sens du bord (Unity : normale = Cross(b − a, c − a)).
+                    bool up = Vector3.Cross(vertices[c] - vertices[a], vertices[b] - vertices[a]).y >= 0f;
+                    if (up) triangles.AddRange(new[] { a, c, b, b, c, d });
+                    else triangles.AddRange(new[] { a, b, c, b, d, c });
+                }
+            }
+            if (triangles.Count == 0) return;
+            var mesh = new Mesh();
+            _meshes.Add(mesh);
+            if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = vertices.ToArray();
+            mesh.uv = uvs.ToArray();
+            mesh.triangles = triangles.ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            var go = new GameObject("Berges de la rivière");
+            go.transform.SetParent(_root.transform, false);
+            go.AddComponent<MeshFilter>().mesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = StyleWorld.RiverBank();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         /// <summary>Essai réaliste 4 : surfaces d'eau posées (pour la sonde de reflets, qui ne doit pas les voir).</summary>

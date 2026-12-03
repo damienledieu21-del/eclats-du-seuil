@@ -2560,6 +2560,42 @@ namespace EdS.Runtime
             return inside ? nearest : -nearest;
         }
 
+        /// <summary>
+        /// V3.01 (défaut 18 de l'essai du 3 décembre 2026 : « ruban bleu plat, sans reflet ni bord ») : les berges d'une rivière faite de
+        /// polygones convexes (<paramref name="polygons"/>) : le long de chaque bord de leur réunion (<see cref="UnionBoundary"/>), une bande de
+        /// <paramref name="width"/> m vers la terre, qui mord de <paramref name="overlap"/> m sur l'eau ; chaque bande est une suite de paires
+        /// (bord de l'eau, bord de la terre), une tous les <paramref name="step"/> m au plus (pour suivre le relief). Vide sans rivière.
+        /// </summary>
+        public static List<List<((double X, double Z) Water, (double X, double Z) Land)>> RiverBanks(
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> polygons, double width, double overlap, double step)
+        {
+            if (width <= 0 || overlap < 0 || step <= 0) throw new ArgumentOutOfRangeException(width <= 0 ? nameof(width) : overlap < 0 ? nameof(overlap) : nameof(step));
+            var banks = new List<List<((double X, double Z) Water, (double X, double Z) Land)>>();
+            if (polygons == null || polygons.Count == 0) return banks;
+            IReadOnlyList<(double X0, double Z0, double X1, double Z1)> boundary = UnionBoundary(polygons);
+            foreach (var b in boundary)
+            {
+                double ex = b.X1 - b.X0, ez = b.Z1 - b.Z0, len = Math.Sqrt(ex * ex + ez * ez);
+                if (len < 1e-6) continue;
+                // Le côté de la terre : juste au-delà du milieu du bord, on n'est plus dans l'eau.
+                double nx = ez / len, nz = -ex / len, mx = (b.X0 + b.X1) / 2, mz = (b.Z0 + b.Z1) / 2;
+                if (UnionDistance(mx + nx * 0.05, mz + nz * 0.05, polygons, boundary) >= 0)
+                {
+                    nx = -nx;
+                    nz = -nz;
+                }
+                int pieces = Math.Max(1, (int)Math.Ceiling(len / step));
+                var strip = new List<((double X, double Z) Water, (double X, double Z) Land)>(pieces + 1);
+                for (int i = 0; i <= pieces; i++)
+                {
+                    double t = (double)i / pieces, x = b.X0 + ex * t, z = b.Z0 + ez * t;
+                    strip.Add(((x - nx * overlap, z - nz * overlap), (x + nx * width, z + nz * width)));
+                }
+                banks.Add(strip);
+            }
+            return banks;
+        }
+
         /// <summary>Morceau [t0, t1] du segment [a, b] dans le polygone convexe (bords compris, à 1 µm près), ou null.</summary>
         private static (double T0, double T1)? Clip((double X, double Z) a, (double X, double Z) b, IReadOnlyList<(double X, double Z)> polygon)
         {

@@ -128,7 +128,7 @@ public sealed class V295InterfaceTests
         Assert.Equal(new[] { "loup1", "loup2" }, EdS.World.WorldSession.OpeningWolves);
         // Défauts 1, 3, 29, 30, 31, 34 : branchements de l'interface.
         string Game(string file) => File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", file));
-        Assert.Contains("else if (Input.GetMouseButtonUp(0) && !_downSeen)", Game("TitleView.cs"), StringComparison.Ordinal);
+        Assert.Contains("else if (up && !_downSeen)", Game("TitleView.cs"), StringComparison.Ordinal);   // V3.01 : up = Input ou IMGUI
         Assert.Contains("_hud.Center(_paused && open && !(_creator != null && _creator.Open) ? \"Pause\" : null", Game("EdsGame.cs"), StringComparison.Ordinal);
         Assert.Equal("sans objet", HeroLooks.ValueText(new EdS.Data.Saves.SavedLook("female", 1, false, false, 0, 0), HeroPart.Beard, null));
         Assert.Contains("MapName(p, m.Name, 16f, UiKit.Dawn, ObjectiveNameOffset(p, youAt), 5.0, null);", Game("AdventureBook.cs"), StringComparison.Ordinal);

@@ -251,7 +251,38 @@ namespace EdS.Game
             try
             {
                 ApplyMobileSettings();
-                DeviceQuality.Apply();   // sous-lot V2.12.4 : textures réduites sur un PC modeste (ou selon le choix du joueur)
+                DeviceQuality.Apply();   // sous-lot V2.12.4 : textures réduites sur un PC modeste (ou selon le choix du joueur), avant toute lecture
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                _startupError = "Démarrage du jeu impossible : " + e.Message;
+                yield break;
+            }
+            // V3.01 (relevé du jeu construit sur le PC de Damien, 4 décembre 2026 : 35 s d'une seule image avant tout affichage, à lire le
+            // catalogue et ce qu'il référence) : le catalogue se lit en arrière-plan pendant que le logo s'anime ; les données et la partie se
+            // lisent en même temps (fil de calcul) ; les objets du jeu se font ensuite, catalogue lu.
+            _title.Preparing = "Chargement des images et des sons…";
+            ResourceRequest catalog = StyleCatalog.BeginLoad();
+            // Sous-lot 11.8 : sur Android, les données emportées sont d'abord recopiées dans le dossier de l'application.
+            string root = null, problem = null;
+            yield return GameFiles.Prepare(FindRepoRoot(), (r, e) =>
+            {
+                root = r;
+                problem = e;
+            });
+            _repoRoot = root ?? FindRepoRoot();
+            UiTexts.Load(Path.Combine(_repoRoot, "data", "v0"));   // interface V2.1 : libellés du HUD et des commandes au doigt
+            FrameProbe.Mark("données prêtes");
+            // V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée sur l'écran titre au lancement) : la partie est lue sur un fil de
+            // calcul pendant que l'écran s'anime ; seul le décor se construit ensuite sur le fil du jeu.
+            System.Threading.Tasks.Task<AdventureSession> reading = problem == null ? StartPreload() : null;
+            while (catalog != null && !catalog.isDone) yield return null;
+            StyleCatalog.EndLoad(catalog);
+            FrameProbe.Mark("catalogue lu");
+            _title.Preparing = "Préparation du monde…";
+            try
+            {
                 _camera = CameraRig.Create();
                 _arena = new ArenaView();
                 _hud = HudView.Create();
@@ -275,19 +306,7 @@ namespace EdS.Game
                 yield break;
             }
             FrameProbe.Mark("objets du jeu prêts");
-            // Sous-lot 11.8 : sur Android, les données emportées sont d'abord recopiées dans le dossier de l'application.
-            string root = null, problem = null;
-            yield return GameFiles.Prepare(FindRepoRoot(), (r, e) =>
-            {
-                root = r;
-                problem = e;
-            });
-            _repoRoot = root ?? FindRepoRoot();
-            UiTexts.Load(Path.Combine(_repoRoot, "data", "v0"));   // interface V2.1 : libellés du HUD et des commandes au doigt
-            // V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée sur l'écran titre au lancement) : la partie est lue sur un fil de
-            // calcul pendant que l'écran titre s'anime ; seul le décor se construit ensuite sur le fil du jeu.
-            FrameProbe.Mark("données prêtes");
-            if (problem == null) yield return Preload();
+            if (reading != null) yield return FinishPreload(reading);
             FrameProbe.Mark("partie lue d'avance");
             if (problem != null)
             {
@@ -358,15 +377,21 @@ namespace EdS.Game
 
         /// <summary>
         /// V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée au lancement) : lit la partie (données, sauvegarde, monde) sur un fil de
-        /// calcul pendant que le logo et l'écran titre s'animent. Le cœur n'appelle pas Unity : rien d'autre ne le touche pendant ce temps. Une
-        /// erreur laisse <see cref="_preloaded"/> vide : <see cref="StartAdventure"/> relit alors la partie et montre l'erreur comme avant.
+        /// calcul pendant que le logo et l'écran titre s'animent (V3.01 : et que le catalogue se lit) ; rend la tâche, que
+        /// <see cref="FinishPreload"/> attend. Le cœur n'appelle pas Unity : rien d'autre ne le touche pendant ce temps. Une erreur laisse
+        /// <see cref="_preloaded"/> vide : <see cref="StartAdventure"/> relit alors la partie et montre l'erreur comme avant.
         /// </summary>
-        private IEnumerator Preload()
+        private System.Threading.Tasks.Task<AdventureSession> StartPreload()
         {
             _preloaded = null;
             SaveFolderMigration.Run();   // avant la lecture : la sauvegarde de l'ancien dossier est reprise (une seule fois)
             string data = Path.Combine(_repoRoot, "data", "v0"), scenarios = Path.Combine(_repoRoot, "scenarios"), save = SavePath;
-            System.Threading.Tasks.Task<AdventureSession> task = System.Threading.Tasks.Task.Run(() => AdventureSession.Load(data, scenarios, save));
+            return System.Threading.Tasks.Task.Run(() => AdventureSession.Load(data, scenarios, save));
+        }
+
+        /// <summary>V3.00 : attend la partie lue par <see cref="StartPreload"/> (l'écran s'anime pendant ce temps) et la garde.</summary>
+        private IEnumerator FinishPreload(System.Threading.Tasks.Task<AdventureSession> task)
+        {
             while (!task.IsCompleted) yield return null;
             if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) _preloaded = task.Result;
             else if (task.Exception != null) Debug.LogWarning("Partie lue d'avance : échec, relue au démarrage (" + task.Exception.GetBaseException().Message + ")");
@@ -442,7 +467,7 @@ namespace EdS.Game
             FrameProbe.Lap("démarrage : musique, météo, réveil");
             FrameProbe.Mark("musique, météo, réveil");
             yield return true;
-            ShowAdventureSession();
+            foreach (bool step in ShowAdventureSessionSteps()) yield return step;   // V3.01 : la zone par morceaux
             FrameProbe.Lap("démarrage : fin de la zone");
             FrameProbe.Mark("zone construite");
             yield return true;
@@ -642,6 +667,15 @@ namespace EdS.Game
         /// <summary>Affiche la session de zone en cours (au départ, après une halte ou une reprise).</summary>
         private void ShowAdventureSession()
         {
+            foreach (bool _ in ShowAdventureSessionSteps()) { }
+        }
+
+        /// <summary>
+        /// V3.01 : <see cref="ShowAdventureSession"/> par morceaux (le décor de la zone : <see cref="ArenaView.PopulateSteps"/>) ; l'ouverture du
+        /// jeu laisse passer une image entre deux.
+        /// </summary>
+        private IEnumerable<bool> ShowAdventureSessionSteps()
+        {
             // Intérieurs : une autre zone (une porte passée) a ses propres repères ; un fondu au noir marque le passage.
             if (_markers != null && _shownZone != _adventure.CurrentZone)
             {
@@ -683,7 +717,7 @@ namespace EdS.Game
                 : _stage?.Paint(id) ?? (_adventure.IsBoss(id) ? new Color(0.55f, 0.2f, 0.75f) : (Color?)null);
             EchoContext(_adventure);   // revue Codex de la PR #115 : avant Populate, qui habille les échos une seule fois
             var populateClock = System.Diagnostics.Stopwatch.StartNew();
-            _arena.Populate(_combat, _adventure.Map);   // Vallons agrandis : routes et champs du décor
+            foreach (bool step in _arena.PopulateSteps(_combat, _adventure.Map)) yield return step;   // Vallons agrandis : routes et champs du décor
             _populateSeconds = populateClock.ElapsedMilliseconds / 1000f;
             _shownMapChanges = _adventure.MapChanges;
             // Sous-lot V1.9.8 : entrer dans le souvenir ou en sortir passe par un fondu blanc (la mise en scène), pas par le noir des portes.
@@ -836,8 +870,10 @@ namespace EdS.Game
         /// </summary>
         private void SaveAdventure(bool announce)
         {
-            // V3.00 (relecture indépendante) : pas pendant l'ouverture par morceaux du lancement (partie prise, pas encore montrée).
-            if (_adventure == null || !_ready) return;
+            // V3.00 (relecture indépendante) : pas pendant l'ouverture par morceaux du lancement (partie prise, pas encore montrée). V3.01
+            // (essai de la V2.99 : « un simple passage par l'écran titre réécrit la sauvegarde ») : ni sous l'écran titre, où le monde n'avance
+            // pas (la partie quittée avec « Quitter l'aventure » est sauvée avant le retour au titre).
+            if (_adventure == null || !_ready || _title.Pending) return;
             try
             {
                 _adventure.Save();
@@ -1524,6 +1560,8 @@ namespace EdS.Game
             if (_fpsShown && _frameStats.Due()) _fpsText = _frameStats.Text() + " · " + MachineTier.TierName(DeviceQuality.Tier)
                 + " · " + (QualitySettings.renderPipeline != null ? QualitySettings.renderPipeline.name : "rendu du projet");
             if (_title.Pending || _creatorAfterTitle) TickTitle();   // V2.55
+            // V3.01 (relevé du jeu construit : écran titre à 6 à 10 images/s) : la caméra du jeu ne dessine rien sous un écran titre opaque.
+            if (_camera != null && _camera.Camera.enabled == _title.Covers) _camera.Camera.enabled = !_title.Covers;
 
             LockInput(Overlay);   // V2.54 : sous le logo, aucun clic de l'interface ne passe
             if (!_ready || _startupError != null) return;   // sous-lot 11.8 : données en préparation, ou démarrage impossible
@@ -2472,6 +2510,7 @@ namespace EdS.Game
 
         private void OnGUI()
         {
+            _title.OnGui();   // V3.01 : les clics du menu titre, un à un (avant tout contrôle qui les prendrait)
             bool locked = Overlay;
             GUI.enabled = !locked;   // V2.54 : sous le logo, aucun contrôle de l'interface ne répond
             DrawGame();
