@@ -310,6 +310,7 @@ namespace EdS.Simulation.Engine
 
             Fighter f = CreateFighter(combatant);
             _fighters.Add(f);
+            _ids = null;   // V2.97 : la liste des identifiants sera refaite
             _byId[f.Id] = f;
             int at = _fightersById.FindIndex(x => string.CompareOrdinal(x.Id, f.Id) > 0);
             _fightersById.Insert(at < 0 ? _fightersById.Count : at, f);

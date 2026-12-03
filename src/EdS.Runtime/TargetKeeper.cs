@@ -39,7 +39,8 @@ namespace EdS.Runtime
                 return current;
             }
             long tick = engine.CurrentTick;
-            if (current != null && (sight != null || range != null) && CombatDisplay.LivingEnemies(engine, playerId, null).Any(e => e.Id == current))
+            // V2.97 : la cible seule (IsLivingEnemy), plus la vue entière de chaque combattant ; même réponse que LivingEnemies sans décor.
+            if (current != null && (sight != null || range != null) && CombatDisplay.IsLivingEnemy(engine, playerId, current))
             {
                 if (_lost != current)
                 {

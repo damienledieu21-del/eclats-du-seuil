@@ -52,6 +52,54 @@ namespace EdS.Simulation.Engine
     }
 
     /// <summary>
+    /// V2.97 : présence et vie d'un combattant au début du tick courant (<see cref="CombatEngine.PresenceOf"/>), les champs de même nom
+    /// que <see cref="CombatantView"/>, sans la vue entière.
+    /// </summary>
+    public readonly struct CombatantPresence
+    {
+        public CombatantPresence(bool isPresent, bool hasLeft, long? arrivalTick, bool mortal, bool isDead, string team, bool engaged,
+            GroundVector? position, Fixed? radius)
+        {
+            IsPresent = isPresent;
+            HasLeft = hasLeft;
+            ArrivalTick = arrivalTick;
+            Mortal = mortal;
+            IsDead = isDead;
+            Team = team;
+            Engaged = engaged;
+            Position = position;
+            Radius = radius;
+        }
+
+        /// <summary>Comme <see cref="CombatantView.IsPresent"/>.</summary>
+        public bool IsPresent { get; }
+
+        /// <summary>Comme <see cref="CombatantView.HasLeft"/>.</summary>
+        public bool HasLeft { get; }
+
+        /// <summary>Comme <see cref="CombatantView.ArrivalTick"/>.</summary>
+        public long? ArrivalTick { get; }
+
+        /// <summary>A des PV (<see cref="CombatantView.MaxHealth"/> non nul).</summary>
+        public bool Mortal { get; }
+
+        /// <summary>Comme <see cref="CombatantView.IsDead"/>.</summary>
+        public bool IsDead { get; }
+
+        /// <summary>Comme <see cref="CombatantView.Team"/>.</summary>
+        public string Team { get; }
+
+        /// <summary>Comme <see cref="CombatantView.Engaged"/> (faux hors ennemi).</summary>
+        public bool Engaged { get; }
+
+        /// <summary>Comme <see cref="CombatantView.Position"/>.</summary>
+        public GroundVector? Position { get; }
+
+        /// <summary>Comme <see cref="CombatantView.Radius"/>.</summary>
+        public Fixed? Radius { get; }
+    }
+
+    /// <summary>
     /// Sous-lot 8.6 : instantané en lecture seule d'un combattant au début du tick courant, avant ses expirations et ses commandes, pour
     /// un pilote de mesure (<c>EdS.Simulation.Pilot</c>). Une altération qui expire à ce tick n'y figure plus ; une fenêtre de parade qui
     /// se ferme à ce tick non plus. Aucune référence à l'état mutable du moteur n'est exposée.
@@ -265,7 +313,16 @@ namespace EdS.Simulation.Engine
         private long _initialEvents = -1;
 
         /// <summary>Identifiants des combattants, dans l'ordre du scénario.</summary>
-        public IReadOnlyList<string> CombatantIds => _fighters.Select(f => f.Id).ToArray();
+        public IReadOnlyList<string> CombatantIds => _ids ??= Array.AsReadOnly(_fighters.Select(f => f.Id).ToArray());
+
+        /// <summary>
+        /// V2.97 (relecture indépendante de la PR #313) : la liste des identifiants n'est refaite qu'à l'arrivée d'un combattant (la
+        /// simulation du monde la demande plusieurs fois par tick) ; en lecture seule, et une liste déjà donnée ne change jamais.
+        /// </summary>
+        private IReadOnlyList<string>? _ids;
+
+        /// <summary>V2.97 : ce combat compte-t-il le combattant <paramref name="id"/> ?</summary>
+        public bool HasCombatant(string id) => _byId.ContainsKey(id ?? throw new ArgumentNullException(nameof(id)));
 
         /// <summary>
         /// Sous-lot V2.28b (3) : nombre de combattants (arrivées comprises), pour <see cref="PlaceAt"/>. Lecture seule, sans allocation.
@@ -320,13 +377,73 @@ namespace EdS.Simulation.Engine
             _commandCount++;
         }
 
+        /// <summary>
+        /// V2.97 (village à 15 images/s : la simulation du monde fabriquait des centaines de vues complètes par tick pour savoir qui peut
+        /// mourir) : ce que <see cref="View"/> dit de la présence et de la vie du combattant <paramref name="id"/>, sans fabriquer la vue
+        /// (ni chercher la cible de chaque bête). Mêmes valeurs que les champs de même nom de la vue.
+        /// </summary>
+        public CombatantPresence PresenceOf(string id)
+        {
+            if (!_byId.TryGetValue(id ?? throw new ArgumentNullException(nameof(id)), out Fighter? f))
+                throw new ArgumentException($"Combattant inconnu : {id}.", nameof(id));
+            return new CombatantPresence(!f.Absent, f.Presence == Presence.Left, f.Setup.ArrivalMs is long arrivalMs ? arrivalMs / _tickMs : (long?)null,
+                f.MaxHealth != null, f.IsDead, f.Team, f.Assailant != null && (f.Behavior is null || f.Engaged),
+                f.Body is { } body ? GroundVector.FromRaw(body.X, body.Z) : (GroundVector?)null, f.Body is { } b ? Fixed.FromRaw(b.Radius) : (Fixed?)null);
+        }
+
+        /// <summary>
+        /// V2.97 : compteurs du combattant <paramref name="id"/> au début du tick courant, les mêmes que <see cref="CombatantView.Counters"/>,
+        /// sans fabriquer la vue (relevé des retours à chaque tick).
+        /// </summary>
+        public CombatantCounters CountersOf(string id)
+        {
+            if (!_byId.TryGetValue(id ?? throw new ArgumentNullException(nameof(id)), out Fighter? f))
+                throw new ArgumentException($"Combattant inconnu : {id}.", nameof(id));
+            return Counters(f);
+        }
+
+        private static CombatantCounters Counters(Fighter f) => new CombatantCounters
+        {
+            DamageDealt = f.Result.DamageDealt,
+            DamageTaken = f.Result.DamageTaken,
+            DamageAbsorbed = f.Result.DamageAbsorbed,
+            DamageMitigated = f.Result.DamageMitigated,
+            Hits = f.Result.Hits,
+            CriticalHits = f.Result.CriticalHits,
+            SkillsCast = f.Result.SkillsCast,
+            UltimatesCast = f.Result.UltimatesCast,
+            CommandsRejected = f.Result.CommandsRejected,
+            Blocks = f.Result.Blocks,
+            PerfectParries = f.Result.PerfectParries,
+            FailedParries = f.Result.FailedParries,
+            GuardBreaks = f.Result.GuardBreaks,
+        };
+
+        /// <summary>V2.97 : un état actif de <paramref name="f"/> bloque-t-il <paramref name="action"/> au tick <paramref name="tick"/> ?</summary>
+        private static bool Blocked(Fighter f, StatusBlocks action, long tick)
+        {
+            foreach (StatusInstance s in f.Statuses.Values)
+                if ((s.Definition.Blocks & action) != 0 && s.UntilTick > tick) return true;
+            return false;
+        }
+
+        /// <summary>V2.97 : états actifs de <paramref name="f"/> au tick <paramref name="tick"/>, sans double, dans l'ordre ordinal.</summary>
+        private static string[] ActiveStates(Fighter f, long tick)
+        {
+            List<string>? states = null;
+            foreach (StatusInstance s in f.Statuses.Values)
+                if (s.UntilTick > tick && !(states ??= new List<string>()).Contains(s.State)) states.Add(s.State);
+            if (states is null) return Array.Empty<string>();
+            states.Sort(StringComparer.Ordinal);
+            return states.ToArray();
+        }
+
         /// <summary>Vue en lecture seule d'un combattant au début du tick courant (sous-lot 8.6).</summary>
         public CombatantView View(string id)
         {
             if (!_byId.TryGetValue(id ?? throw new ArgumentNullException(nameof(id)), out Fighter? f))
                 throw new ArgumentException($"Combattant inconnu : {id}.", nameof(id));
             long tick = CurrentTick;
-            bool Blocked(StatusBlocks action) => f.Statuses.Values.Any(s => (s.Definition.Blocks & action) != 0 && s.UntilTick > tick);
             var view = new CombatantView
             {
                 Id = f.Id,
@@ -341,23 +458,8 @@ namespace EdS.Simulation.Engine
                 ArrivedTick = f.ArrivedTick,
                 Health = f.Health,
                 MaxHealth = f.MaxHealth,
-                States = f.Statuses.Values.Where(s => s.UntilTick > tick).Select(s => s.State).Distinct().OrderBy(s => s, StringComparer.Ordinal).ToArray(),
-                Counters = new CombatantCounters
-                {
-                    DamageDealt = f.Result.DamageDealt,
-                    DamageTaken = f.Result.DamageTaken,
-                    DamageAbsorbed = f.Result.DamageAbsorbed,
-                    DamageMitigated = f.Result.DamageMitigated,
-                    Hits = f.Result.Hits,
-                    CriticalHits = f.Result.CriticalHits,
-                    SkillsCast = f.Result.SkillsCast,
-                    UltimatesCast = f.Result.UltimatesCast,
-                    CommandsRejected = f.Result.CommandsRejected,
-                    Blocks = f.Result.Blocks,
-                    PerfectParries = f.Result.PerfectParries,
-                    FailedParries = f.Result.FailedParries,
-                    GuardBreaks = f.Result.GuardBreaks,
-                },
+                States = ActiveStates(f, tick),
+                Counters = Counters(f),
             };
             if (f.Character != null)
             {
@@ -376,16 +478,16 @@ namespace EdS.Simulation.Engine
                 view.ConsumableCharges = new Dictionary<string, int>(f.ConsumableCharges, StringComparer.Ordinal);   // sous-lot 12.6
                 view.ConsumableReadyTick = f.ConsumableReadyTick;
                 // Revue Codex de la PR #32 (16e tour) : un absent (attendu, refusé, parti) ou un mort n'agit pas, comme pour CanMove.
-                view.CanCast = !f.Out && !Blocked(StatusBlocks.Skills);
-                view.CanGuard = !f.Out && !Blocked(StatusBlocks.Guard);
-                view.CanParry = !f.Out && !Blocked(StatusBlocks.Parry);
+                view.CanCast = !f.Out && !Blocked(f, StatusBlocks.Skills, tick);
+                view.CanGuard = !f.Out && !Blocked(f, StatusBlocks.Guard, tick);
+                view.CanParry = !f.Out && !Blocked(f, StatusBlocks.Parry, tick);
                 if (f.DodgeStartTick is long dodged)   // esquive
                 {
                     view.DodgeReadyTick = DodgeReadyTick(f);
                     view.InvulnerableUntilTick = checked(dodged + DodgeInvulnerableTicks);
                     view.DodgeEndTick = checked(dodged + DodgeDurationTicks);
                 }
-                view.CanDodge = !f.Out && _spatial && !Blocked(StatusBlocks.Movement);
+                view.CanDodge = !f.Out && _spatial && !Blocked(f, StatusBlocks.Movement, tick);
                 view.DodgeAvailable = view.CanDodge && tick >= DodgeReadyTick(f) && f.Endurance >= _rules.DodgeEnduranceCost;
                 view.Mounted = f.Mounted;   // sous-lot V2.28d (2)
                 view.Comforted = f.Comforted;   // sous-lot F7
@@ -402,7 +504,7 @@ namespace EdS.Simulation.Engine
                 view.MoveBackward = body.Moving && body.Backward;
                 // Un mannequin ne marche pas ; revue Codex de la PR #33 (16e tour) : un ennemi à comportement non plus sur commande (move et stop
                 // lui sont refusés : il marche seul).
-                view.CanMove = !f.Out && (f.Character != null || f.Assailant != null) && f.Behavior is null && !Blocked(StatusBlocks.Movement);
+                view.CanMove = !f.Out && (f.Character != null || f.Assailant != null) && f.Behavior is null && !Blocked(f, StatusBlocks.Movement, tick);
                 view.SelectedTarget = body.Selected?.Id;
             }
             if (f.Assailant is { } assailant)
@@ -414,7 +516,7 @@ namespace EdS.Simulation.Engine
                 view.Engaged = f.Behavior is null || f.Engaged;
                 view.Flees = f.Behavior?.Flee == true;
                 view.Wander = WanderState(f, tick);   // sous-lot V2.4.1
-                view.AttacksBlocked = Blocked(StatusBlocks.AssailantAttacks);
+                view.AttacksBlocked = Blocked(f, StatusBlocks.AssailantAttacks, tick);
             }
             if (f.Companion is { } companion)   // compagnons
             {

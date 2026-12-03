@@ -180,14 +180,37 @@ namespace EdS.World
         private bool NewDeathPossible(string combatant)
         {
             if (_dead.Contains(combatant)) return false;
-            CombatantView view = _engine.View(combatant);
+            // V2.97 (village à 15 images/s) : la présence seule (PresenceOf), plus la vue entière de chaque combattant à chaque question.
+            CombatantPresence view = _engine.PresenceOf(combatant);
             // Revue Codex de la PR #42 (5e tour) : présent, ou dont l'arrivée est due à ce tick ; une arrivée future ou refusée ne meurt pas ce tick.
             bool here = view.IsPresent || (!view.HasLeft && view.ArrivalTick == _engine.CurrentTick);
-            return here && !view.HasLeft && KeyedDeath(view.MaxHealth != null, _transient.Contains(combatant)) && !_consumed.Contains(EventKey(ZoneEventKind.Death, combatant));
+            return here && !view.HasLeft && KeyedDeath(view.Mortal, _transient.Contains(combatant)) && !_consumed.Contains(DeathKey(combatant));
+        }
+
+        /// <summary>Morts possibles parmi <paramref name="ids"/> (V2.97 : sans délégué fabriqué à chaque appel).</summary>
+        private int NewDeathsAmong(IReadOnlyList<string> ids)
+        {
+            int n = 0;
+            foreach (string combatant in ids)
+                if (NewDeathPossible(combatant)) n++;
+            return n;
         }
 
         /// <summary>Revue Codex de la PR #150 (9e tour) : morts qui ajouteraient une clé au prochain tick (0 si la session est terminée).</summary>
-        public int NewDeathsPossible => _engine.IsFinished ? 0 : _engine.CombatantIds.Count(NewDeathPossible);
+        public int NewDeathsPossible => _engine.IsFinished ? 0 : NewDeathsAmong(_engine.CombatantIds);
+
+        /// <summary>V2.97 : clé de mort de chaque combattant (<see cref="EventKey"/>), fabriquée une fois par session.</summary>
+        private string DeathKey(string combatant)
+        {
+            if (!_deathKeys.TryGetValue(combatant, out string? key))
+            {
+                key = EventKey(ZoneEventKind.Death, combatant);
+                _deathKeys[combatant] = key;
+            }
+            return key;
+        }
+
+        private readonly Dictionary<string, string> _deathKeys = new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>Revue Codex de la PR #150 (9e tour) : clés au registre de la session (le sien, recopié à l'ouverture, plus les nouvelles).</summary>
         public int ConsumedCount => _consumed.Count;
@@ -248,16 +271,16 @@ namespace EdS.World
                 }
             // Revue Codex de la PR #42 (3e tour) : seules les morts qui ajouteraient une clé comptent (combattant mortel, ni mort ni parti, clé
             // pas encore au registre : une session rechargée garde les clés de ses morts).
-            if (checked(_consumed.Count + ids.Count(NewDeathPossible)) > SaveValidator.MaxConsumed)
+            if (checked(_consumed.Count + NewDeathsAmong(ids)) > SaveValidator.MaxConsumed)
                 throw new InvalidOperationException($"Registre des événements presque plein ({_consumed.Count} sur {SaveValidator.MaxConsumed}) : plus de place pour les morts possibles de ce tick.");
             long tick = _engine.CurrentTick;
             _engine.Step();
             var events = new List<ZoneEvent>();
             foreach (string combatant in _engine.CombatantIds.OrderBy(i => i, StringComparer.Ordinal))
             {
-                if (_dead.Contains(combatant) || !_engine.View(combatant).IsDead) continue;
+                if (_dead.Contains(combatant) || !_engine.PresenceOf(combatant).IsDead) continue;
                 _dead.Add(combatant);
-                string key = EventKey(ZoneEventKind.Death, combatant);
+                string key = DeathKey(combatant);
                 events.Add(new ZoneEvent(ZoneEventKind.Death, key, combatant, tick, !KeyedDeath(true, _transient.Contains(combatant)) || _consumed.Add(key)));   // un combattant qui meurt est mortel
             }
             return events;

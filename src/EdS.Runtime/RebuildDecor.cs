@@ -164,10 +164,15 @@ namespace EdS.Runtime
         /// portes ») : pièces des ruines posées devant la porte fermée d'un lieu pas encore reconstruit, quand cette porte n'est celle d'aucun
         /// bâtiment dessiné (relais du pont, moulin à foulon, dortoir de l'abbaye). Nom « ruine:&lt;modèle de l'atelier&gt; » : la vue pose le
         /// modèle de l'atelier (piliers et mur des ruines), à la hauteur <see cref="RuinHeight"/>, ou des blocs de pierre faits par le code.
+        /// V2.97 (Damien, 3 décembre 2026, 9 h 55 : « remplace le ») : les gravats (<see cref="RuinRubble"/>) sont quelques rochers du décor,
+        /// plus le tas d'éclats de la carrière (une galette grise posée dans l'herbe) ; ce tas ne sert plus que de repli.
         /// </summary>
         public const string RuinPrefix = "ruine:";
         public const string RuinPillarLeft = RuinPrefix + "pilier1", RuinPillarRight = RuinPrefix + "pilier3", RuinWall = RuinPrefix + "mur_sud",
-            RuinRubble = RuinPrefix + Chips;
+            RuinRubble = RuinPrefix + "gravats";
+
+        /// <summary>V2.97 : les rochers des gravats : décalage sur le côté et vers le dehors (m), et largeur (m) de chacun.</summary>
+        public static readonly IReadOnlyList<(double Side, double Out, double Size)> RubbleRocks = new[] { (-0.75, 0.1, 1.0), (0.15, -0.25, 0.7), (0.85, 0.3, 0.5) };
 
         /// <summary>V2.96 : demi-largeur (m) du passage laissé entre les deux piliers, et recul (m) des ruines derrière la porte.</summary>
         public const double RuinDoorway = 1.5, RuinBehind = 0.6;
@@ -180,7 +185,7 @@ namespace EdS.Runtime
 
         /// <summary>
         /// V2.96 : ruines d'une porte fermée en (<paramref name="doorX"/>, <paramref name="doorZ"/>) : deux piliers de part et d'autre du
-        /// passage, un pan de mur bas à gauche et le tas d'éclats à droite, tournés vers le dehors (du centre du lieu vers la porte). Le
+        /// passage, un pan de mur bas à gauche et les gravats à droite, tournés vers le dehors (du centre du lieu vers la porte). Le
         /// passage lui-même reste libre. Déterministe ; affichage seulement (aucune collision).
         /// </summary>
         public static IReadOnlyList<DecorSpot> DoorRuins(RebuildSite site, double doorX, double doorZ)

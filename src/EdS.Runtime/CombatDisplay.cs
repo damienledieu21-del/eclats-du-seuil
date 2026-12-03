@@ -136,14 +136,39 @@ namespace EdS.Runtime
         /// </summary>
         public static IEnumerable<OtherState> NearbyEnemies(CombatEngine engine, string playerId, IReadOnlyList<ConvexPolygon>? obstacles, Fixed? range)
         {
-            IEnumerable<OtherState> living = LivingEnemies(engine, playerId, obstacles);
-            if (range is not Fixed r) return living;
-            if (engine.View(playerId).Position is not GroundVector me) return living;
+            if (range is not Fixed r) return LivingEnemies(engine, playerId, obstacles);
+            CombatantView me = engine.View(playerId);
+            if (me.Position is not GroundVector at) return LivingEnemies(engine, playerId, obstacles);
             long limit = checked(r.Raw * r.Raw);
-            return living.Select(o => (o, d: Distance2(me, o.View.Position)))
-                .Where(x => x.d is long d && d <= limit)
-                .OrderBy(x => x.d!.Value)
-                .Select(x => x.o);
+            // V2.97 (village à 15 images/s : chaque question « un ennemi près de moi ? » fabriquait la vue entière, et la cible, de chaque
+            // combattant de la zone) : la présence et la distance d'abord (PresenceOf), la vue entière et la ligne de vue seulement à portée.
+            // Mêmes ennemis, dans le même ordre (distance, puis ordre du scénario), mêmes états que LivingEnemies.
+            var near = new List<(OtherState Other, long Distance)>();
+            long tick = engine.CurrentTick;
+            double tickSeconds = engine.TickMilliseconds / 1000.0;
+            foreach (string id in engine.CombatantIds)
+            {
+                if (id == playerId) continue;
+                CombatantPresence p = engine.PresenceOf(id);
+                if (p.Team == me.Team || p.IsDead || !p.IsPresent || Distance2(at, p.Position) is not long d || d > limit) continue;
+                CombatantView v = engine.View(id);
+                if (!InSight(me, v, obstacles)) continue;
+                double? next = v.NextAttackTick is long n ? Math.Max(0, Math.Max(0, n - tick) * tickSeconds) : (double?)null;
+                near.Add((new OtherState(v, true, next, true), d));
+            }
+            return near.OrderBy(x => x.Distance).Select(x => x.Other);
+        }
+
+        /// <summary>
+        /// V2.97 : <paramref name="id"/> est-il un ennemi vivant et présent du joueur (comme <see cref="LivingEnemies"/> sans décor), sans
+        /// fabriquer la vue de chaque combattant ?
+        /// </summary>
+        public static bool IsLivingEnemy(CombatEngine engine, string playerId, string id)
+        {
+            if (engine is null) throw new ArgumentNullException(nameof(engine));
+            if (id == playerId || !engine.HasCombatant(id)) return false;
+            CombatantPresence p = engine.PresenceOf(id);
+            return p.Team != engine.PresenceOf(playerId).Team && !p.IsDead && p.IsPresent;
         }
 
         /// <summary>Carré de l'écart entre deux places (dix-millièmes de mètre au carré) ; null sans place.</summary>
@@ -227,30 +252,33 @@ namespace EdS.Runtime
             if (engine is null) throw new ArgumentNullException(nameof(engine));
             foreach (string id in engine.CombatantIds)
             {
-                CombatantView view = engine.View(id);
+                // V2.97 (village à 15 images/s) : les compteurs et la mort seuls (CountersOf, PresenceOf), plus la vue entière de chaque
+                // combattant à chaque tick.
+                bool dead = engine.PresenceOf(id).IsDead;
                 if (!_counters.TryGetValue(id, out CombatantCounters? before))
                 {
                     before = new CombatantCounters();
                     _dead[id] = false;
                 }
-                CombatantCounters after = view.Counters;
-                void Count(long b, long a, FeedbackKind kind)
-                {
-                    if (a > b) Add(new CombatFeedback(kind, id, a - b, kind == FeedbackKind.Rejected ? rejectedDetail?.Invoke(id) : null));
-                }
-                Count(before.DamageTaken, after.DamageTaken, FeedbackKind.DamageTaken);
-                Count(before.DamageAbsorbed, after.DamageAbsorbed, FeedbackKind.Absorbed);
-                Count(before.Blocks, after.Blocks, FeedbackKind.Blocked);
-                Count(before.PerfectParries, after.PerfectParries, FeedbackKind.PerfectParry);
-                Count(before.FailedParries, after.FailedParries, FeedbackKind.FailedParry);
-                Count(before.GuardBreaks, after.GuardBreaks, FeedbackKind.GuardBroken);
-                Count(before.CriticalHits, after.CriticalHits, FeedbackKind.CriticalHit);
-                Count(before.UltimatesCast, after.UltimatesCast, FeedbackKind.Ultimate);
-                Count(before.CommandsRejected, after.CommandsRejected, FeedbackKind.Rejected);
-                if (view.IsDead && !_dead[id]) Add(new CombatFeedback(FeedbackKind.Died, id, 0, null));
+                CombatantCounters after = engine.CountersOf(id);
+                Count(id, before.DamageTaken, after.DamageTaken, FeedbackKind.DamageTaken, rejectedDetail);
+                Count(id, before.DamageAbsorbed, after.DamageAbsorbed, FeedbackKind.Absorbed, rejectedDetail);
+                Count(id, before.Blocks, after.Blocks, FeedbackKind.Blocked, rejectedDetail);
+                Count(id, before.PerfectParries, after.PerfectParries, FeedbackKind.PerfectParry, rejectedDetail);
+                Count(id, before.FailedParries, after.FailedParries, FeedbackKind.FailedParry, rejectedDetail);
+                Count(id, before.GuardBreaks, after.GuardBreaks, FeedbackKind.GuardBroken, rejectedDetail);
+                Count(id, before.CriticalHits, after.CriticalHits, FeedbackKind.CriticalHit, rejectedDetail);
+                Count(id, before.UltimatesCast, after.UltimatesCast, FeedbackKind.Ultimate, rejectedDetail);
+                Count(id, before.CommandsRejected, after.CommandsRejected, FeedbackKind.Rejected, rejectedDetail);
+                if (dead && !_dead[id]) Add(new CombatFeedback(FeedbackKind.Died, id, 0, null));
                 _counters[id] = after;
-                _dead[id] = view.IsDead;
+                _dead[id] = dead;
             }
+        }
+
+        private void Count(string id, long before, long after, FeedbackKind kind, Func<string, string?>? rejectedDetail)
+        {
+            if (after > before) Add(new CombatFeedback(kind, id, after - before, kind == FeedbackKind.Rejected ? rejectedDetail?.Invoke(id) : null));
         }
     }
 }
