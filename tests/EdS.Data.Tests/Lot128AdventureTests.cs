@@ -263,7 +263,7 @@ public class Lot128AdventureTests : IDisposable
         AdventureSession a = Started();   // sous-lot V1.9.6 : une nouvelle partie a deux potions (l'ouverture)
         a.DrainMessages();
         Assert.False(a.Drink());
-        Assert.Equal(new[] { "Aucun objet de soin emporté." }, a.DrainMessages());
+        Assert.Equal(new[] { "Aucun objet de soin dans le sac." }, a.DrainMessages());
     }
 
     [Fact]

@@ -478,20 +478,26 @@ namespace EdS.World
             // à jour depuis une version antérieure (une sauvegarde de version 7 aux places obligatoires vides est réparée elle aussi).
             // FillRequired est idempotente : sans place obligatoire vide, elle ne change rien et rend une liste vide.
             Restored = Inventory.FillRequired(Level);
-            // Sous-lot 12.6 : objets de soin de l'inventaire emportés au combat, au plus une pile de chacun (recharge partagée).
+            // Sous-lot 12.6 : objets de soin emportés au combat, au plus une pile de chacun (recharge partagée). V2.96 (essai joué du
+            // 2 décembre 2026, défaut 15 : « P ne fait rien ») : chaque objet de soin du catalogue part avec une pile de charges possibles, et
+            // l'on ne boit que ce que le sac contient (Drink) : un objet gagné pendant la session (acheté, fabriqué, reçu) se boit tout de
+            // suite, et plus seulement à la session suivante. Les copies présentes à l'ouverture restent réservées, comme avant.
+            // Le moteur en prend au plus CombatSetup.MaxConsumables sortes : celles du sac d'abord, puis les autres du soin le plus fort au
+            // plus faible (les potions avant les vivres), dans l'ordre des identifiants.
             var carried = new List<ConsumableSetup>();
-            foreach (string id in Inventory.Stacks.Select(st => st.Item).Distinct().OrderBy(i => i, StringComparer.Ordinal))
-                if (items.Item(id) is { Type: ItemType.Consumable } potion)
-                {
-                    // Concours de pâtisserie : une pâtisserie de sa main (signée) se garde pour le juge : elle ne part pas au combat, seules
-                    // les copies sans marque (achetées) sont emportées ; elle reste donc toujours libre d'être présentée.
-                    // Revue Codex de la PR #186 : même règle que la réserve (copies de base seulement : ni marquée, ni de qualité).
-                    int count = Math.Min(Inventory.Stacks.Where(st => st.Item == id && !st.IsUnique).Sum(st => st.Count), potion.Stack);
-                    if (count == 0) continue;
-                    carried.Add(new ConsumableSetup(id, potion.Heal, count, potion.CooldownMs));
-                    _carried[id] = count;
-                    Inventory.Reserve(id, count);   // revue Codex de la PR #47 : emportés, ils ne se retirent plus de l'inventaire avant d'être bus
-                }
+            var kinds = items.Items.Where(i => i.Type == ItemType.Consumable).OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
+            foreach (ItemDefinition potion in kinds.Where(k => BaseCopies(k.Id) > 0)
+                .Concat(kinds.Where(k => BaseCopies(k.Id) == 0).OrderByDescending(k => k.Heal).ThenBy(k => k.Id, StringComparer.Ordinal))
+                .Take(CombatSetup.MaxConsumables))
+            {
+                carried.Add(new ConsumableSetup(potion.Id, potion.Heal, potion.Stack, potion.CooldownMs));
+                _carried[potion.Id] = potion.Stack;
+                // Concours de pâtisserie : une pâtisserie de sa main (signée) se garde pour le juge : elle ne part pas au combat, seules
+                // les copies sans marque (achetées) sont emportées ; elle reste donc toujours libre d'être présentée.
+                // Revue Codex de la PR #186 : même règle que la réserve (copies de base seulement : ni marquée, ni de qualité).
+                int count = Math.Min(BaseCopies(potion.Id), potion.Stack);
+                if (count > 0) Inventory.Reserve(potion.Id, count);   // revue Codex de la PR #47 : emportés, ils ne se retirent plus de l'inventaire avant d'être bus
+            }
             // Sous-lot V1.8c : les bonus actifs s'ajoutent au bonus de l'équipement, dans la limite du combat (BoonGear).
             EnteredBoons = ActiveBoons;
             // Sous-lot V1.8d : bonus de l'équipement porté à l'entrée, base fixe de la session à laquelle s'ajoutent les bonus actifs.
@@ -548,6 +554,8 @@ namespace EdS.World
         public void Drink(string item)
         {
             if (item is null || !_carried.ContainsKey(item)) throw new ArgumentException($"Objet de soin « {item} » non emporté.", nameof(item));
+            // V2.96 (défaut 15) : seulement ce que le sac contient (copies de base), réservé à l'ouverture ou gagné depuis.
+            if (BaseCopies(item) < 1) throw new InvalidOperationException($"Plus de « {item} » dans le sac.");
             Zone.Engine.Submit(CombatCommand.Use(checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), CombatantId, item));
         }
 
@@ -593,6 +601,19 @@ namespace EdS.World
             return workshop.Check(recipe, inTown || atHome, Inventory);
         }
 
+        /// <summary>V2.96 : copies de base (ni marquées, ni de qualité) de <paramref name="item"/> dans le sac, réservées ou non.</summary>
+        public int BaseCopies(string item) => Inventory.Stacks.Where(st => st.Item == item && !st.IsUnique).Sum(st => st.Count);
+
+        /// <summary>
+        /// V2.96 (défaut 15) : objets de soin que le personnage peut boire maintenant : une charge au moteur et au moins une copie dans le
+        /// sac, dans l'ordre des identifiants.
+        /// </summary>
+        public IReadOnlyList<string> Drinkable()
+        {
+            IReadOnlyDictionary<string, int> charges = Zone.Engine.View(CombatantId).ConsumableCharges;
+            return charges.Where(c => c.Value > 0 && BaseCopies(c.Key) > 0).Select(c => c.Key).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        }
+
         /// <summary>Retire de l'inventaire les objets de soin que le moteur a bus depuis le dernier relevé.</summary>
         private void SyncConsumables()
         {
@@ -603,7 +624,11 @@ namespace EdS.World
                 int now = me.ConsumableCharges.TryGetValue(id, out int left) ? left : _carried[id];
                 int drunk = _carried[id] - now;
                 if (drunk <= 0) continue;
-                Inventory.UseReserved(id, drunk);   // réservés à l'entrée : toujours là
+                // V2.96 (défaut 15) : les copies réservées à l'ouverture d'abord, puis celles gagnées pendant la session (jamais plus que le sac).
+                int reserved = Math.Min(drunk, Inventory.Reserved(id));
+                if (reserved > 0) Inventory.UseReserved(id, reserved);
+                int rest = Math.Min(drunk - reserved, Inventory.BaseAvailable(id));
+                if (rest > 0) Inventory.Remove(id, rest);
                 _carried[id] = now;
                 Narrative?.Practiced("drink", drunk);   // sous-lot V1.9.6 : objectif « practice » du tutoriel
             }
@@ -1723,11 +1748,13 @@ namespace EdS.World
             _parriesSeen = c.PerfectParries;
         }
 
-        /// <summary>Relecture de la PR #94 : il reste un objet de soin à boire (emporté et pas bu, ou dans le sac pour la session suivante).</summary>
+        /// <summary>
+        /// Relecture de la PR #94 : il reste un objet de soin à boire. V2.96 (défaut 15) : le sac seul en décide (les charges du moteur ne
+        /// sont plus que des charges possibles).
+        /// </summary>
         private bool HasHealing() =>
-            _carried.Values.Any(n => n > 0)
             // Relecture indépendante de la PR #186 : une pâtisserie marquée ne se boit pas au combat : elle ne compte pas.
-            || Inventory.Stacks.Any(s => s.SignedBy == null && _items.Item(s.Item) is { Type: ItemType.Consumable } i && i.Heal > 0);
+            Inventory.Stacks.Any(s => s.SignedBy == null && _items.Item(s.Item) is { Type: ItemType.Consumable } i && i.Heal > 0);
 
         /// <summary>Sous-lot V1.9.6 : scène à jouer (voir <see cref="Scene"/>), ou null.</summary>
         public Scene? PendingScene => Narrative?.PendingScene;

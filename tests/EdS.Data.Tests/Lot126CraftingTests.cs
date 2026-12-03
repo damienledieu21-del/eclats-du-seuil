@@ -336,10 +336,30 @@ public class Lot126CraftingTests
         WorldSession session = Play(zone, Hero(null, new ItemStack("item.potion_de_soin", 5), new ItemStack("item.potion_de_soin", 2)));
         CombatantView me = session.Zone.Engine.View("bastion");
         Assert.Equal(5, me.ConsumableCharges["item.potion_de_soin"]);
-        Assert.Throws<ArgumentException>(() => session.Drink("item.remede_de_l_aube"));
+        // V2.96 (défaut 15) : le remède part au combat (charges possibles) mais le sac n'en a pas : refusé, rien n'est envoyé au moteur.
+        Assert.Throws<InvalidOperationException>(() => session.Drink("item.remede_de_l_aube"));
         session.Drink("item.potion_de_soin");   // PV pleins : refusée par le moteur, rien n'est retiré
         session.Step();
         Assert.Equal(7, session.Inventory.Count("item.potion_de_soin"));
+    }
+
+    [Fact]
+    public void V296_une_potion_gagnee_pendant_la_session_se_boit_tout_de_suite()
+    {
+        // Essai joué du 2 décembre 2026, défaut 15 (« P ne fait rien ») : sans potion à l'ouverture, une potion reçue en route se boit
+        // aussitôt, sans attendre la session suivante : le moteur porte des charges possibles, le sac décide.
+        WorldSession session = Play(Zone(-4, 13), Hero(null));
+        CombatantView Me() => session.Zone.Engine.View("bastion");
+        Assert.Throws<InvalidOperationException>(() => session.Drink("item.potion_de_soin"));   // sac vide : rien ne part
+        Assert.Equal(InventoryRefusal.None, session.Inventory.Add("item.potion_de_soin", 1));
+        for (int i = 0; i < 400 && Me().Health == Me().MaxHealth; i++) session.Step();
+        Assert.True(Me().Health < Me().MaxHealth);
+        session.Drink("item.potion_de_soin");
+        session.Step();
+        session.Step();
+        Assert.Equal(0, session.Inventory.Count("item.potion_de_soin"));   // bue : elle a quitté le sac
+        Assert.Equal(4, Me().ConsumableCharges["item.potion_de_soin"]);
+        Assert.Throws<InvalidOperationException>(() => session.Drink("item.potion_de_soin"));   // plus rien dans le sac
     }
 
     [Fact]
@@ -372,7 +392,9 @@ public class Lot126CraftingTests
         WorldSession session = Play(Zone(), Hero(null, new ItemStack("item.potion_de_soin", 1)));
         CombatEngine engine = session.Zone.Engine;
         long at = engine.CurrentTick * engine.TickMilliseconds;
-        Assert.Throws<ArgumentException>(() => engine.Submit(CombatCommand.Use(at, "bastion", "item.remede_de_l_aube")));
+        // V2.96 : seize sortes d'objets de soin partent au combat (le sac d'abord, puis du soin le plus fort au plus faible) : la tomate,
+        // l'un des trois plus faibles, n'en est pas.
+        Assert.Throws<ArgumentException>(() => engine.Submit(CombatCommand.Use(at, "bastion", "item.tomate_du_sud")));
         Assert.Throws<ArgumentException>(() => engine.Submit(CombatCommand.Use(at, "loup1", "item.potion_de_soin")));
         engine.Submit(CombatCommand.Use(at, "bastion", "item.potion_de_soin"));
         Assert.True(engine.CompletedSetup().Validate().Count == 0);

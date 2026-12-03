@@ -100,15 +100,16 @@ public class V2561PatisserieEnMainTests
             a.Advance(0.05);   // nouvelle partie : deux potions emportées (l'ouverture), PV pleins
             const string Potion = "item.potion_de_soin";
             CombatantView Me() => a.World.Zone.Engine.View(a.World.CombatantId);
-            Assert.Equal(2, Me().ConsumableCharges[Potion]);
-            // PV pleins : la commande part, le moteur refuse ; rien n'est mangé, même après plusieurs appuis.
+            Assert.Equal(5, Me().ConsumableCharges[Potion]);   // V2.96 : une pile de charges possibles ; le sac (deux potions) décide
+            // PV pleins : V2.96, rien ne part (« Vie pleine ») ; rien n'est mangé, même après plusieurs appuis.
             for (int i = 0; i < 3; i++)
             {
-                Assert.True(a.Drink());
+                Assert.False(a.Drink());
                 a.Advance(0.05);
                 a.Advance(0.05);
             }
-            Assert.Equal((null, 0, 2), (a.Eaten, a.Meals, Me().ConsumableCharges[Potion]));
+            Assert.Equal((null, 0, 5), (a.Eaten, a.Meals, Me().ConsumableCharges[Potion]));
+            Assert.Contains("Vie pleine : pas besoin de boire.", a.DrainMessages());
             // Le loup le plus proche blesse le héros ; la potion bue est comptée une fois.
             for (int i = 0; i < 4000 && Me().Health == Me().MaxHealth; i++)
             {
@@ -127,12 +128,13 @@ public class V2561PatisserieEnMainTests
             Assert.True(a.Drink());
             a.Advance(0.05);
             a.Advance(0.05);
-            Assert.Equal((Potion, 1, 1), (a.Eaten, a.Meals, Me().ConsumableCharges[Potion]));
+            Assert.Equal((Potion, 1, 4), (a.Eaten, a.Meals, Me().ConsumableCharges[Potion]));
+            Assert.Equal(1, a.World.Inventory.Count(Potion));   // la potion bue a quitté le sac
             // Aussitôt après : recharge (ou PV pleins) : refusé, le repas n'est pas prolongé.
-            Assert.True(a.Drink());
+            a.Drink();
             a.Advance(0.05);
             a.Advance(0.05);
-            Assert.Equal((Potion, 1, 1), (a.Eaten, a.Meals, Me().ConsumableCharges[Potion]));
+            Assert.Equal((Potion, 1, 4), (a.Eaten, a.Meals, Me().ConsumableCharges[Potion]));
         }
         finally
         {
