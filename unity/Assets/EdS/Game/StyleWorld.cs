@@ -1002,6 +1002,9 @@ namespace EdS.Game
             _deckRise = rise;
         }
 
+        /// <summary>V3.01 (revue Codex de la PR #318) : hauteur du sol seul en (x, z), sans le tablier du pont (berges de la rivière).</summary>
+        public static float GroundHeight(float x, float z) => _relief.IsFlat ? 0f : (float)_relief.Height(x, z);
+
         /// <summary>
         /// Essai réaliste 5 : hauteur où se tient un personnage en (x, z) : sur le tablier bombé du pont, 0 ailleurs
         /// (<see cref="StyleShapes.StandHeight"/>). Affichage seulement : le moteur ne connaît pas la hauteur.

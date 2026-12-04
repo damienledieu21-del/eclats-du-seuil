@@ -329,6 +329,10 @@ namespace EdS.Game
                 .Select(o => (IReadOnlyList<(double X, double Z)>)o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList())
                 .ToList();
             if (rivers.Count == 0) return;
+            // Revue Codex de la PR #318 : la rivière continue sous le pont (le raccord de Rivers) ; sans lui, deux berges en travers du cours
+            // d'eau, sous le pont et sur son tablier.
+            if (BridgeGap(space) is (float gx0, float gz0, float gx1, float gz1))
+                rivers.Add(new List<(double X, double Z)> { (gx0, gz0), (gx1, gz0), (gx1, gz1), (gx0, gz1) });
             var banks = StyleRules.RiverBanks(rivers, StyleWorld.BankWidth, StyleWorld.BankOverlap, StyleWorld.BankStep);
             var vertices = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -340,8 +344,9 @@ namespace EdS.Game
                 foreach (var pair in strip)
                 {
                     float wx = (float)pair.Water.X, wz = (float)pair.Water.Z, lx = (float)pair.Land.X, lz = (float)pair.Land.Z;
-                    vertices.Add(new Vector3(wx, StyleWorld.StandHeight(wx, wz) + lift, wz));
-                    vertices.Add(new Vector3(lx, StyleWorld.StandHeight(lx, lz) + lift, lz));
+                    // Revue Codex de la PR #318 : le sol seul, sans le tablier du pont (les berges passent dessous).
+                    vertices.Add(new Vector3(wx, StyleWorld.GroundHeight(wx, wz) + lift, wz));
+                    vertices.Add(new Vector3(lx, StyleWorld.GroundHeight(lx, lz) + lift, lz));
                     uvs.Add(new Vector2(wx / StyleWorld.BankUvMeters, wz / StyleWorld.BankUvMeters));
                     uvs.Add(new Vector2(lx / StyleWorld.BankUvMeters, lz / StyleWorld.BankUvMeters));
                 }

@@ -52,6 +52,24 @@ public sealed class V301ResteTests
         string view = Script("Game", "SpaceView.cs");
         Assert.Contains("RiverBanks(space);   // V3.01", view, StringComparison.Ordinal);
         Assert.Contains("StyleRules.RiverBanks(rivers, StyleWorld.BankWidth, StyleWorld.BankOverlap, StyleWorld.BankStep)", view, StringComparison.Ordinal);
+        // Revue Codex de la PR #318 : la rivière continue sous le pont (pas de berge en travers), berges au niveau du sol, sous le tablier.
+        Assert.Contains("rivers.Add(new List<(double X, double Z)> { (gx0, gz0), (gx1, gz0), (gx1, gz1), (gx0, gz1) });", view, StringComparison.Ordinal);
+        Assert.True(view.IndexOf("rivers.Add(new List<(double X, double Z)>", StringComparison.Ordinal) < view.IndexOf("var banks = StyleRules.RiverBanks(", StringComparison.Ordinal));
+        Assert.Contains("StyleWorld.GroundHeight(lx, lz) + lift", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("StyleWorld.StandHeight(lx, lz) + lift", view, StringComparison.Ordinal);
+        // Le raccord sous le pont : deux bras et la coupure entre eux, une seule rive de chaque côté, aucune en travers.
+        var arms = new List<IReadOnlyList<(double X, double Z)>>
+        {
+            new List<(double X, double Z)> { (0, 0), (10, 0), (10, 20), (0, 20) },     // bras du sud
+            new List<(double X, double Z)> { (0, 26), (10, 26), (10, 46), (0, 46) },   // bras du nord
+            new List<(double X, double Z)> { (0, 20), (10, 20), (10, 26), (0, 26) },   // coupure sous le pont
+        };
+        static bool Across(List<((double X, double Z) Water, (double X, double Z) Land)> strip) =>
+            strip.All(pair => Math.Abs(pair.Water.Z - pair.Land.Z) > 1.0 && (Math.Abs(pair.Water.Z - 20) < 0.5 || Math.Abs(pair.Water.Z - 26) < 0.5));
+        Assert.Contains(StyleRules.RiverBanks(arms.Take(2).ToList(), 1.1, 0.2, 2), Across);   // sans le raccord : berges en travers
+        var joined = StyleRules.RiverBanks(arms, 1.1, 0.2, 2);
+        Assert.NotEmpty(joined);
+        Assert.DoesNotContain(joined, Across);
         Assert.Contains("renderer.sharedMaterial = StyleWorld.RiverBank();", view, StringComparison.Ordinal);
     }
 
