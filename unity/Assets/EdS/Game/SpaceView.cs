@@ -247,6 +247,9 @@ namespace EdS.Game
             return false;
         }
 
+        /// <summary>V3.02 (4/n) : temps de construction par image (ms) des morceaux longs du décor, au chargement d'une zone.</summary>
+        public const double LoadSliceMs = 60;
+
         /// <summary>V3.01 : pose tout ce qui reste du décor.</summary>
         public void Finish()
         {
@@ -259,7 +262,15 @@ namespace EdS.Game
         /// </summary>
         private IEnumerable<bool> Dress(CombatSpace space, AdventureMap map, bool terrain, float minX, float minZ, float maxX, float maxZ)
         {
-            foreach (SpaceObstacle obstacle in space.Obstacles) Obstacle(obstacle);
+            // V3.02 (4/n) : les obstacles et les maisons par paquets d'au plus LoadSliceMs ms (5,1 s d'une seule image sur le PC de Damien).
+            var slice = System.Diagnostics.Stopwatch.StartNew();
+            foreach (SpaceObstacle obstacle in space.Obstacles)
+            {
+                Obstacle(obstacle);
+                if (slice.Elapsed.TotalMilliseconds < LoadSliceMs) continue;
+                yield return true;
+                slice.Restart();
+            }
             FrameProbe.Lap("zone : obstacles et maisons");   // V2.90 : relevé des chargements de zone
             yield return true;
             OpenGates(space, map);   // V2.25.2 : la barrière du moulin, ouverte, quand son obstacle n'est plus là
