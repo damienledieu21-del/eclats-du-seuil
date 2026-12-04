@@ -298,29 +298,46 @@ namespace EdS.Game
             FrameProbe.Mark("étagères lues d'avance : " + ahead);
             FrameProbe.Textures();   // V3.02 : textures en chargement progressif, mémoire (journal du jeu)
             _title.Preparing = "Préparation du monde…";
-            try
+            // V3.03 (10/n) (relevé du jeu construit du 4 décembre 2026 : 0,8 à 1,2 s d'une seule image ici) : un objet du jeu par image, dans
+            // le même ordre qu'avant ; une erreur arrête le démarrage comme avant.
+            var parts = new (string Name, Action Make)[]
             {
-                _camera = CameraRig.Create();
-                _arena = new ArenaView();
-                _hud = HudView.Create();
-                _creator = new HeroCreatorView(_hud.CenterFrame);   // sous-lot V2.16 : créateur de personnage
-                _hud.OnCreator(OpenCreator);
-                _hud.OnQuitAdventure(() => _quitAdventure = _adventure != null);   // V2.53.3
-                // Essai réaliste 9 : réglages de la caméra dans la pause (souris libre ou clic maintenu, haut-bas inversé, sensibilité).
-                _hud.OnSettings(() => _camera.SetClickLook(!_camera.ClickLook), () => _camera.SetInvertY(!_camera.InvertY),
-                    step => _camera.SetSensitivity(_camera.Sensitivity + step));
-                _talentView = TalentTreeView.Create();
-                _book = AdventureBook.Create();
-                _effects = Effects.Create();   // essai réaliste 7 : rien sans le shader des particules
-                _arena.Effects = _effects;   // sous-lot V2.9.1 : braises et traînée des échos
-                StyleWorld.Ambience(_camera.Camera);   // essai réaliste : ciel, lumière, brume, couleurs (rien sans catalogue)
-                _stage = new StoryStage(_camera.Camera.transform);   // sous-lot V1.9.8
-            }
-            catch (Exception e)
+                ("caméra", () => _camera = CameraRig.Create()),
+                ("arène", () => _arena = new ArenaView()),
+                ("interface", () =>
+                {
+                    _hud = HudView.Create();
+                    _creator = new HeroCreatorView(_hud.CenterFrame);   // sous-lot V2.16 : créateur de personnage
+                    _hud.OnCreator(OpenCreator);
+                    _hud.OnQuitAdventure(() => _quitAdventure = _adventure != null);   // V2.53.3
+                    // Essai réaliste 9 : réglages de la caméra dans la pause (souris libre ou clic maintenu, haut-bas inversé, sensibilité).
+                    _hud.OnSettings(() => _camera.SetClickLook(!_camera.ClickLook), () => _camera.SetInvertY(!_camera.InvertY),
+                        step => _camera.SetSensitivity(_camera.Sensitivity + step));
+                }),
+                ("talents", () => _talentView = TalentTreeView.Create()),
+                ("livre", () => _book = AdventureBook.Create()),
+                ("effets", () =>
+                {
+                    _effects = Effects.Create();   // essai réaliste 7 : rien sans le shader des particules
+                    _arena.Effects = _effects;   // sous-lot V2.9.1 : braises et traînée des échos
+                }),
+                ("ambiance", () => StyleWorld.Ambience(_camera.Camera)),   // essai réaliste : ciel, lumière, brume, couleurs (rien sans catalogue)
+                ("mise en scène", () => _stage = new StoryStage(_camera.Camera.transform)),   // sous-lot V1.9.8
+            };
+            foreach ((string name, Action make) in parts)
             {
-                Debug.LogException(e);
-                _startupError = "Démarrage du jeu impossible : " + e.Message;
-                yield break;
+                try
+                {
+                    make();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    _startupError = "Démarrage du jeu impossible : " + e.Message;
+                }
+                if (_startupError != null) yield break;
+                FrameProbe.Lap("objets du jeu : " + name);
+                yield return null;
             }
             FrameProbe.Mark("objets du jeu prêts");
             // V3.02 (3/n) : shaders préchauffés par petits paquets pendant que la partie se lit (au lieu de la première image du monde).

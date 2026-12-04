@@ -456,7 +456,7 @@ public class StyleRulesTests
         Assert.Contains("if (look != null) AddModelOccluders(look);", view, StringComparison.Ordinal);
         Assert.Contains("StyleWorld.Release(_terrain);", view, StringComparison.Ordinal);
         // Ambiance posée au démarrage, réglable pendant le jeu dans l'éditeur ; le halo seulement sur ordinateur.
-        Assert.Contains("StyleWorld.Ambience(_camera.Camera);", game, StringComparison.Ordinal);
+        Assert.Contains("StyleWorld.Ambience(_camera.Camera)", game, StringComparison.Ordinal);   // V3.03 (10/n) : un objet du jeu par image
         // Sous-lot V2.1 : à chaque image (éditeur ou non), la lumière de l'heure, qui relit aussi les curseurs du catalogue.
         Assert.Contains("StyleWorld.SetDayLight(_adventure != null ? _adventure.Light() : (DayLight?)null);", game, StringComparison.Ordinal);
         Assert.Contains("NightShare = light.HasValue ? (float)light.Value.Night : 0f;\n            Refresh();", world.Replace("\r\n", "\n"), StringComparison.Ordinal);

@@ -81,7 +81,7 @@ public sealed class V301ResteTests
         int begin = game.IndexOf("ResourceRequest catalog = StyleCatalog.BeginLoad();", StringComparison.Ordinal);
         int preload = game.IndexOf("problem == null ? StartPreload() : null;", StringComparison.Ordinal);
         int wait = game.IndexOf("while (catalog != null && !catalog.isDone) yield return null;", StringComparison.Ordinal);
-        int objects = game.IndexOf("_camera = CameraRig.Create();", StringComparison.Ordinal);
+        int objects = game.IndexOf("_camera = CameraRig.Create()", StringComparison.Ordinal);   // V3.03 (10/n) : un objet du jeu par image
         Assert.True(begin > 0 && begin < preload && preload < wait && wait < objects, "catalogue, partie, attente, objets");
         Assert.Contains("Resources.LoadAsync<StyleCatalog>(ResourceName)", Script("Game", "StyleCatalog.cs"), StringComparison.Ordinal);
         Assert.Contains("Application.backgroundLoadingPriority = UnityEngine.ThreadPriority.High;", Script("Game", "StyleCatalog.cs"), StringComparison.Ordinal);

@@ -290,7 +290,7 @@ public class V224ReliefTests : IDisposable
         Assert.True(noTerrain < view.IndexOf("Border(\"Bord ouest\"", StringComparison.Ordinal));
         Assert.Contains("new Vector3(at.x, m.Height + StyleWorld.StandHeight(at.x, at.z), at.z)", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("Lift(children, occluders, boxes, Ground(cx, cz, 0.4f));", view, StringComparison.Ordinal);
-        Assert.Contains("Drape(Shape(\"Rue pavée \"", view, StringComparison.Ordinal);
+        Assert.Contains("DrapedShape(\"Rue pavée \"", view, StringComparison.Ordinal);   // V3.03 (10/n) : posé sur le sol avant le maillage
         Assert.Contains("(StyleWorld.HasRelief || StyleWorld.OnDeck(", view, StringComparison.Ordinal);
         // V2.90 : la hauteur du sol sous chaque touffe est prise en parallèle (heights[i]) puis posée.
         Assert.Contains("heights[i] = StyleWorld.StandHeight(px, pz);", Game("StyleGrass.cs"), StringComparison.Ordinal);

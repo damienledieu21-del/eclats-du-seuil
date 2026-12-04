@@ -74,7 +74,7 @@ public sealed class V303ChargementParZoneTests
         int preload = game.IndexOf("StyleShelf.Preload();", StringComparison.Ordinal);
         int all = game.IndexOf("StyleShelf.PreloadAll(StyleCatalog.Loaded)", StringComparison.Ordinal);
         int wait = game.IndexOf("while (!StyleShelf.AheadDone) yield return null;", StringComparison.Ordinal);
-        int objects = game.IndexOf("_camera = CameraRig.Create();", StringComparison.Ordinal);
+        int objects = game.IndexOf("_camera = CameraRig.Create()", StringComparison.Ordinal);   // V3.03 (10/n) : un objet du jeu par image
         Assert.True(begin > 0 && preload > begin && all > preload && wait > all && objects > wait);
         Assert.Contains("StyleShelf.SaveUsed();", game, StringComparison.Ordinal);
         // Pas de lecture immédiate de l'interface tant que des étagères sont en route (elle les attendrait toutes).

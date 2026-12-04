@@ -548,35 +548,8 @@ namespace EdS.Game
             }
         }
 
-        /// <summary>
-        /// Sous-lot V2.24 : maillage fait par le code posé sur le sol affiché : chaque sommet monte de la hauteur du sol sous lui (chemins
-        /// pavés, labours, murets de pierres sèches). Rend l'écart (bas, haut) des hauteurs ajoutées.
-        /// </summary>
         /// <summary>Sous-lot V2.24 : longueur (m) des morceaux d'un maillage posé au sol avant drapé (rues pavées, labours).</summary>
         private const double DrapeStep = 1.0;   // écart au sol de 5 cm au plus entre deux sommets (V224ReliefTests)
-
-        private static (float Low, float High) Drape(GameObject go)
-        {
-            if (go == null || !StyleWorld.HasRelief) return (0f, 0f);
-            MeshFilter filter = go.GetComponent<MeshFilter>();
-            if (filter == null || filter.sharedMesh == null) return (0f, 0f);
-            Mesh mesh = filter.sharedMesh;
-            Vector3[] vertices = mesh.vertices;
-            float low = float.MaxValue, high = float.MinValue;
-            for (int i = 0; i < vertices.Length; i++)
-            {
-                Vector3 w = go.transform.TransformPoint(vertices[i]);
-                float h = StyleWorld.StandHeight(w.x, w.z);
-                low = Mathf.Min(low, h);
-                high = Mathf.Max(high, h);
-                vertices[i] = go.transform.InverseTransformPoint(w + Vector3.up * h);
-            }
-            mesh.vertices = vertices;
-            mesh.RecalculateNormals();
-            mesh.RecalculateTangents();
-            mesh.RecalculateBounds();
-            return vertices.Length > 0 ? (low, high) : (0f, 0f);
-        }
 
         /// <summary>
         /// V2.90 (essai joué du 1er décembre 2026, défaut 14 : la caméra passe dans les murs et les rochers) : un obstacle haut et compact
@@ -1716,7 +1689,7 @@ namespace EdS.Game
             foreach (StyleRoad road in _roads.Where(r => r.Paved))
             {
                 Material cobble = Built(StyleSurface.Cobble, new Color(0.42f, 0.4f, 0.37f), out float tile);
-                Drape(Shape("Rue pavée " + road.Id, TownShapes.Pavement(road, tile, 24, StyleWorld.HasRelief ? DrapeStep : 0), cobble));   // V2.24 : découpé, drapé
+                DrapedShape("Rue pavée " + road.Id, TownShapes.Pavement(road, tile, 24, StyleWorld.HasRelief ? DrapeStep : 0), cobble, out _, out _);   // V2.24 : découpé, drapé
             }
         }
 
@@ -1737,7 +1710,7 @@ namespace EdS.Game
                 if (field.Crop == 2)
                 {
                     Material soil = Soil(catalog);
-                    Drape(Shape("Labour", TownShapes.Furrows(field, soilTile, StyleWorld.HasRelief ? DrapeStep : 0), soil));   // V2.24 : découpé, drapé
+                    DrapedShape("Labour", TownShapes.Furrows(field, soilTile, StyleWorld.HasRelief ? DrapeStep : 0), soil, out _, out _);   // V2.24 : découpé, drapé
                 }
                 else (field.Crop == 0 ? ripe : green).AddRange(TownShapes.CropSpots(field, step));
             }
@@ -1947,8 +1920,7 @@ namespace EdS.Game
             float x0 = points.Min(p => p.x), x1 = points.Max(p => p.x), z0 = points.Min(p => p.z), z1 = points.Max(p => p.z);
             Material stone = Stone(out float tile);
             StyleMesh wall = StyleShapes.DryStoneWall(x0, z0, x1, z1, id, tile);
-            GameObject go = Shape(id + " (muret de pierres sèches)", wall, stone);
-            (float low, float high) = Drape(go);   // V2.24 : le muret suit le sol affiché
+            GameObject go = DrapedShape(id + " (muret de pierres sèches)", wall, stone, out float low, out float high);   // V2.24 : le muret suit le sol affiché
             float top = (float)wall.Bounds().Max.Y;
             _occluders.Add(new Occluder { Transform = go.transform, Renderer = go.GetComponent<Renderer>(), Lower = true, Min = new Vector3(x0, low, z0), Max = new Vector3(x1, top + high, z1) });
         }
@@ -2007,6 +1979,57 @@ namespace EdS.Game
 
         /// <summary>Essai réaliste 5 : objet d'une forme faite par le code (<see cref="StyleMesh"/>), avec ses tangentes pour le relief.</summary>
         private GameObject Shape(string name, StyleMesh shape, Material material) => Shape(name, shape, material, _root.transform);
+
+        /// <summary>
+        /// V3.03 (10/n) (relevé du jeu construit du 4 décembre 2026 : 0,84 s d'une image pour le muret « haie_ouest », 118 728 sommets) :
+        /// maillage fait par le code posé sur le sol affiché (sous-lot V2.24 : chaque sommet monte de la hauteur du sol sous lui ; chemins
+        /// pavés, labours, murets de pierres sèches), en une fois : les sommets sont posés avant de faire le maillage (hauteurs calculées en
+        /// parallèle, le relief n'étant que lu), normales et tangentes calculées une seule fois (avant : deux, au maillage puis au drapé).
+        /// Même maillage final ; <paramref name="low"/> et <paramref name="high"/> : écart des hauteurs ajoutées (0 sans relief).
+        /// </summary>
+        private GameObject DrapedShape(string name, StyleMesh shape, Material material, out float low, out float high)
+        {
+            low = 0f;
+            high = 0f;
+            Transform parent = _root.transform;
+            var vertices = new Vector3[shape.Vertices.Count];
+            for (int i = 0; i < vertices.Length; i++) vertices[i] = new Vector3((float)shape.Vertices[i].X, (float)shape.Vertices[i].Y, (float)shape.Vertices[i].Z);
+            if (StyleWorld.HasRelief && vertices.Length > 0)
+            {
+                // L'objet est posé sans décalage sous parent : ses repères sont ceux de parent.
+                Matrix4x4 toWorld = parent.localToWorldMatrix, toLocal = parent.worldToLocalMatrix;
+                var heights = new float[vertices.Length];
+                System.Threading.Tasks.Parallel.For(0, vertices.Length, i =>
+                {
+                    Vector3 w = toWorld.MultiplyPoint3x4(vertices[i]);
+                    float h = StyleWorld.StandHeight(w.x, w.z);
+                    heights[i] = h;
+                    vertices[i] = toLocal.MultiplyPoint3x4(new Vector3(w.x, w.y + h, w.z));
+                });
+                low = float.MaxValue;
+                high = float.MinValue;
+                foreach (float h in heights)
+                {
+                    low = Mathf.Min(low, h);
+                    high = Mathf.Max(high, h);
+                }
+            }
+            var mesh = new Mesh { name = name };
+            _meshes.Add(mesh);
+            if (vertices.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = vertices;
+            mesh.uv = shape.Uvs.Select(uv => new Vector2((float)uv.U, (float)uv.V)).ToArray();
+            mesh.triangles = shape.Triangles.ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().mesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return go;
+        }
 
         private GameObject Shape(string name, StyleMesh shape, Material material, Transform parent)
         {
