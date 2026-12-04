@@ -265,7 +265,6 @@ namespace EdS.Game
             // V3.01 (relevé du jeu construit sur le PC de Damien, 4 décembre 2026 : 35 s d'une seule image avant tout affichage, à lire le
             // catalogue et ce qu'il référence) : le catalogue se lit en arrière-plan pendant que le logo s'anime ; les données et la partie se
             // lisent en même temps (fil de calcul) ; les objets du jeu se font ensuite, catalogue lu.
-            StartupProfile.Begin();   // V3.03 (6/n) : jeu de mesure seulement
             _title.Preparing = "Chargement des images et des sons…";
             // V3.02 (5/n) (relevé du 4 décembre 2026 : une image de 15,4 s, la lecture du catalogue entière) : Unity traite les lectures dans
             // l'ordre ; le logo et l'écran titre lisent d'abord leurs peintures et leurs polices (deux images), puis le catalogue commence. Les
@@ -491,6 +490,7 @@ namespace EdS.Game
             _stage?.Begin(_adventure);
             FrameProbe.Lap("démarrage : musique, météo, réveil");
             FrameProbe.Mark("musique, météo, réveil");
+            StartupProfile.Begin();   // V3.03 (6/n) : jeu de mesure seulement, juste avant la construction de la zone
             yield return true;
             foreach (bool step in ShowAdventureSessionSteps()) yield return step;   // V3.01 : la zone par morceaux
             FrameProbe.Lap("démarrage : fin de la zone");
@@ -1051,7 +1051,6 @@ namespace EdS.Game
             // zone (l'ancien décor est alors détruit), Unity rend la mémoire des modèles, textures et sons qui ne servent plus. Sans cet appel,
             // tout ce qui a été chargé pour une zone quittée restait en mémoire jusqu'à la fin de la partie.
             if (_unloadIn > 0 && --_unloadIn == 0) Resources.UnloadUnusedAssets();
-            StartupProfile.Frame();   // V3.03 (6/n)
             if (_fade > 0f) _fade = Mathf.Max(0f, _fade - Time.deltaTime / FadeSeconds);
             _loading.Tick(Time.unscaledDeltaTime);
             ClickWatch.Tick();   // V2.70 : un appui sans clic est écrit dans le journal
@@ -1577,6 +1576,7 @@ namespace EdS.Game
 
         private void Update()
         {
+            StartupProfile.Frame();   // V3.03 (6/n) : à chaque image, écran titre compris
             FrameProbe.Frame();   // V2.89 : relevé des saccades (Logs/EssaiAuto/saccades.txt)
             if (_adventure == null) FrameProbe.Place = "";   // écran titre, entraînement, réseau : pas de lieu
             _logo.Tick(Time.unscaledDeltaTime);   // V2.54 : le logo avance même pendant la préparation des données
