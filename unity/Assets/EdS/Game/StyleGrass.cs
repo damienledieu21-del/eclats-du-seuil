@@ -86,6 +86,13 @@ namespace EdS.Game
                     grass._cells.AddRange(CachedCells[i]);
                     return grass;
                 }
+            // V3.03 (8/n) (relevé du 4 décembre 2026 : 1,9 s pour l'herbe à chaque lancement) : l'herbe d'un lancement précédent du même jeu
+            // construit est relue du disque.
+            if (kept != null && TryDisk(kept, grass._cells))
+            {
+                Remember(kept, grass._cells);
+                return grass;
+            }
             var byCell = new Dictionary<(int, int, bool), List<Matrix4x4>>();
             // V2.90 (essai du 1er décembre 2026 : 6 à 8 s par entrée dans les Vallons) : le tri des touffes (allowed, en lecture seule, sans
             // appel à Unity) et la hauteur du sol se font en parallèle ; la pose des matrices reste sur le fil principal, dans l'ordre.
@@ -127,11 +134,72 @@ namespace EdS.Game
             }
             if (kept != null)
             {
-                CachedKeys[_nextCached] = kept;
-                CachedCells[_nextCached] = new List<Cell>(grass._cells);
-                _nextCached = (_nextCached + 1) % CachedKeys.Length;
+                Remember(kept, grass._cells);
+                SaveToDisk(kept, grass._cells);
             }
             return grass;
+        }
+
+        private static void Remember(string kept, List<Cell> cells)
+        {
+            CachedKeys[_nextCached] = kept;
+            CachedCells[_nextCached] = new List<Cell>(cells);
+            _nextCached = (_nextCached + 1) % CachedKeys.Length;
+        }
+
+        /// <summary>V3.03 (8/n) : relit l'herbe gardée sur le disque (jeu construit), ou false.</summary>
+        private static bool TryDisk(string kept, List<Cell> into)
+        {
+            string folder = GroundCache.DiskFolder;
+            if (folder == null) return false;
+            string disk = GroundCache.DiskKeyOf(kept), path = System.IO.Path.Combine(folder, GrassFile.FileName(disk));
+            List<GrassCellData> cells;
+            try
+            {
+                if (!System.IO.File.Exists(path) || !GrassFile.TryRead(System.IO.File.ReadAllBytes(path), disk, out cells)) return false;
+                System.IO.File.SetLastWriteTimeUtc(path, System.DateTime.UtcNow);
+            }
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException)
+            {
+                return false;
+            }
+            foreach (GrassCellData data in cells)
+            {
+                var items = new Matrix4x4[data.Items.Length / 16];
+                for (int i = 0; i < items.Length; i++)
+                {
+                    var m = new Matrix4x4();
+                    for (int k = 0; k < 16; k++) m[k] = data.Items[i * 16 + k];
+                    items[i] = m;
+                }
+                into.Add(new Cell
+                {
+                    Center = new Vector3(data.Center[0], data.Center[1], data.Center[2]), Items = items, Flowers = data.Flowers,
+                    Bounds = new Bounds(new Vector3(data.Bounds[0], data.Bounds[1], data.Bounds[2]), new Vector3(data.Bounds[3], data.Bounds[4], data.Bounds[5])),
+                });
+            }
+            return true;
+        }
+
+        /// <summary>V3.03 (8/n) : garde l'herbe sur le disque (jeu construit), écrite sur un fil de calcul.</summary>
+        private static void SaveToDisk(string kept, List<Cell> cells)
+        {
+            string folder = GroundCache.DiskFolder;
+            if (folder == null) return;
+            var data = new List<GrassCellData>(cells.Count);
+            foreach (Cell cell in cells)
+            {
+                var items = new float[cell.Items.Length * 16];
+                for (int i = 0; i < cell.Items.Length; i++)
+                    for (int k = 0; k < 16; k++) items[i * 16 + k] = cell.Items[i][k];
+                data.Add(new GrassCellData
+                {
+                    Center = new[] { cell.Center.x, cell.Center.y, cell.Center.z }, Flowers = cell.Flowers, Items = items,
+                    Bounds = new[] { cell.Bounds.center.x, cell.Bounds.center.y, cell.Bounds.center.z, cell.Bounds.size.x, cell.Bounds.size.y, cell.Bounds.size.z },
+                });
+            }
+            string disk = GroundCache.DiskKeyOf(kept);
+            GroundCache.WriteFile(folder, GrassFile.FileName(disk), "herbe-", stream => GrassFile.Write(stream, disk, data), "Herbe");
         }
 
         /// <summary>

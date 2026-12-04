@@ -91,3 +91,43 @@ public sealed class V303ChargementParZoneTests
         Assert.Contains("private const string Folder = EdS.Game.Editor.EdsStyle.CatalogFolder;", warm, StringComparison.Ordinal);
     }
 }
+
+/// <summary>V3.03 (8/n) : herbe gardée sur le disque (<see cref="GrassFile"/>).</summary>
+[Trait("Category", "Runtime")]
+public sealed class V303HerbeTests
+{
+    private static List<GrassCellData> Sample() => new()
+    {
+        new GrassCellData { Center = new[] { 1f, 2f, 3f }, Bounds = new[] { 1f, 2.6f, 3f, 10f, 12f, 10f }, Flowers = false,
+            Items = Enumerable.Range(0, 32).Select(i => i * 0.5f).ToArray() },
+        new GrassCellData { Center = new[] { -4f, 0f, 9f }, Bounds = new[] { -4f, 0.6f, 9f, 10f, 12f, 10f }, Flowers = true, Items = new float[16] },
+    };
+
+    [Fact]
+    public void Aller_retour_exact()
+    {
+        byte[] data = GrassFile.Write("guid|herbe", Sample());
+        Assert.True(GrassFile.TryRead(data, "guid|herbe", out List<GrassCellData>? cells));
+        Assert.Equal(2, cells.Count);
+        Assert.Equal(Sample()[0].Items, cells[0].Items);
+        Assert.Equal(Sample()[1].Bounds, cells[1].Bounds);
+        Assert.True(cells[1].Flowers);
+        Assert.Equal(data, GrassFile.Write("guid|herbe", cells));
+    }
+
+    [Fact]
+    public void Refus()
+    {
+        byte[] data = GrassFile.Write("k", Sample());
+        Assert.False(GrassFile.TryRead(data, "autre", out _));
+        for (int cut = 0; cut < data.Length; cut += 5)
+            Assert.False(GrassFile.TryRead(data.Take(cut).ToArray(), "k", out _));
+        Assert.False(GrassFile.TryRead(data.Concat(new byte[] { 1 }).ToArray(), "k", out _));
+        var bad = Sample();
+        bad[0].Items[3] = float.PositiveInfinity;
+        Assert.False(GrassFile.TryRead(GrassFile.Write("k", bad), "k", out _));
+        Assert.Throws<ArgumentException>(() => GrassFile.Write("k", new[] { new GrassCellData { Items = new float[15] } }));
+        Assert.Throws<ArgumentException>(() => GrassFile.Write("", Sample()));
+        Assert.Matches("^herbe-[0-9a-f]{16}\\.bin$", GrassFile.FileName("k"));
+    }
+}

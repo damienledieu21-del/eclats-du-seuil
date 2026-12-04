@@ -639,7 +639,9 @@ namespace EdS.Game
             data.alphamapResolution = Resolution(side / 0.34f, finest, 256);
             data.size = new Vector3(width, TerrainHeight, depth);
             int hres = data.heightmapResolution;
-            IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = StyleRules.UnionBoundary(rivers);
+            // V3.03 (7/n) (relevé du 4 décembre 2026 : 1,6 s ici, même quand le sol est relu) : le contour des rivières n'est calculé que si
+            // le sol l'est (plus bas).
+            IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = null;
             // V2.90 (essai du 1er décembre 2026 : chaque entrée dans les Vallons prenait 38 à 50 s ici, sur un seul cœur) : les grilles d'un sol
             // déjà calculé pour la même carte sont reprises (GroundCache) ; sinon elles sont calculées en parallèle, une rangée par tâche
             // (le relief, les taches et les routes ne sont que lus).
@@ -648,6 +650,8 @@ namespace EdS.Game
             FrameProbe.Lap(cached ? "sol : relu (mémoire ou disque)" : "sol : clé");   // V3.03 (7/n)
             if (!cached)
             {
+            banks = StyleRules.UnionBoundary(rivers);
+            FrameProbe.Lap("sol : contour des rivières");   // V3.03 (7/n)
             heights = new float[hres, hres];
             float[,] hs = heights;
             System.Threading.Tasks.Parallel.For(0, hres, row =>
