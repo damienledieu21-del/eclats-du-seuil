@@ -127,6 +127,33 @@ namespace EdS.Game
             return Ahead.Count;
         }
 
+        /// <summary>
+        /// V3.03 (3/n) (essai du 4 décembre 2026, 16 h 26 : sans liste, 131 étagères lues une à une, aventure ouverte à 56 s au lieu de 36) :
+        /// sans liste des lancements précédents (premier lancement d'un jeu installé, cache effacé), toutes les étagères du catalogue
+        /// <paramref name="catalog"/> sont demandées en arrière-plan, comme la V3.02 lisait tout : jamais plus lent qu'avant les étagères.
+        /// Rend le nombre de demandes.
+        /// </summary>
+        public static int PreloadAll(StyleCatalog catalog)
+        {
+            if (catalog == null || Application.isEditor || Ahead.Count > 0) return 0;
+            foreach (string family in StyleShelves.Families)
+            {
+                FieldInfo field = typeof(StyleCatalog).GetField(family, BindingFlags.Public | BindingFlags.Instance);
+                if (!(field?.GetValue(catalog) is System.Array items)) continue;
+                string[] names = catalog.ShelfNames(family);
+                for (int i = 0; i < items.Length; i++)
+                {
+                    object element = items.GetValue(i);
+                    int shelf = names != null ? (i < names.Length && names[i] != null && element == null ? i : -1)
+                        : element != null && element.GetType().GetField("Shelf")?.GetValue(element) is int n ? n : -1;
+                    if (shelf < 0) continue;
+                    string path = StyleShelves.Path(family, shelf);
+                    if (!Ahead.ContainsKey(path)) Ahead[path] = Resources.LoadAsync<StyleShelf>(path);
+                }
+            }
+            return Ahead.Count;
+        }
+
         /// <summary>V3.03 (2/n) : toutes les étagères demandées d'avance sont-elles lues ?</summary>
         public static bool AheadDone
         {

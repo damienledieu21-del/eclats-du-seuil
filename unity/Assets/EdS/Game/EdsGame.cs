@@ -291,6 +291,7 @@ namespace EdS.Game
             while (catalog != null && !catalog.isDone) yield return null;
             StyleCatalog.EndLoad(catalog);
             FrameProbe.Mark("catalogue lu");
+            if (ahead == 0) ahead = StyleShelf.PreloadAll(StyleCatalog.Loaded);   // V3.03 (3/n) : sans liste, toutes (comme la V3.02)
             // V3.03 (2/n) : les objets du jeu et la zone attendent les étagères lues d'avance (une lecture immédiate les attendrait toutes,
             // sur une seule image).
             while (!StyleShelf.AheadDone) yield return null;
