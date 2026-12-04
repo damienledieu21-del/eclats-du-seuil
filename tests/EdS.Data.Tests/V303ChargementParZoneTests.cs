@@ -65,4 +65,29 @@ public sealed class V303ChargementParZoneTests
         Assert.Contains("UnityEngine.Object.Instantiate(original)", shelves, StringComparison.Ordinal);   // l'original n'est jamais modifié
         Assert.Contains("[InitializeOnLoad]", shelves, StringComparison.Ordinal);   // remis à l'ouverture après une construction interrompue
     }
+
+    [Fact]
+    public void Etageres_lues_d_avance_avant_les_objets_du_jeu()
+    {
+        string game = Script("Game", "EdsGame.cs"), shelf = Script("Game", "StyleShelf.cs"), catalog = Script("Game", "StyleCatalog.cs");
+        int begin = game.IndexOf("StyleCatalog.BeginLoad();", StringComparison.Ordinal);
+        int preload = game.IndexOf("StyleShelf.Preload();", StringComparison.Ordinal);
+        int all = game.IndexOf("StyleShelf.PreloadAll(StyleCatalog.Loaded)", StringComparison.Ordinal);
+        int wait = game.IndexOf("while (!StyleShelf.AheadDone) yield return null;", StringComparison.Ordinal);
+        int objects = game.IndexOf("_camera = CameraRig.Create();", StringComparison.Ordinal);
+        Assert.True(begin > 0 && preload > begin && all > preload && wait > all && objects > wait);
+        Assert.Contains("StyleShelf.SaveUsed();", game, StringComparison.Ordinal);
+        // Pas de lecture immédiate de l'interface tant que des étagères sont en route (elle les attendrait toutes).
+        Assert.Contains("public static bool Pending => (_pending != null && !_pending.isDone) || !StyleShelf.AheadDone;", catalog, StringComparison.Ordinal);
+        Assert.Contains("if (Application.isEditor || Ahead.Count > 0) return 0;", shelf, StringComparison.Ordinal);
+        Assert.Contains("if (catalog == null || Application.isEditor || Ahead.Count > 0) return 0;", shelf, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Releve_des_shaders_hors_du_dossier_efface_a_chaque_construction()
+    {
+        string warm = Script("Editor", "EdsShaderWarmup.cs"), build = Script("Editor", "EdsBuildShaders.cs");
+        Assert.Contains("private const string Folder = \"Assets/EdS/Resources\";", build, StringComparison.Ordinal);
+        Assert.Contains("private const string Folder = EdS.Game.Editor.EdsStyle.CatalogFolder;", warm, StringComparison.Ordinal);
+    }
 }
