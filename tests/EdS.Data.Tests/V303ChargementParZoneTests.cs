@@ -62,6 +62,11 @@ public sealed class V303ChargementParZoneTests
         int shelve = build.IndexOf("EdsShelves.Shelve();", StringComparison.Ordinal), player = build.IndexOf("BuildPipeline.BuildPlayer(", StringComparison.Ordinal);
         int restore = build.IndexOf("EdsShelves.Restore();", StringComparison.Ordinal), fin = build.IndexOf("finally", StringComparison.Ordinal);
         Assert.True(shelve > 0 && shelve < player && player < fin && fin < restore);
+        // Relecture indépendante de la PR #320 : le rangement est dans le try (une erreur en rangeant remet aussi l'original) ; pas de remise
+        // pendant une construction.
+        int tryAt = build.LastIndexOf("try", shelve, StringComparison.Ordinal);
+        Assert.True(tryAt > 0 && build.IndexOf("finally", tryAt, StringComparison.Ordinal) == fin);
+        Assert.Contains("!BuildPipeline.isBuildingPlayer && AssetDatabase.LoadAssetAtPath<StyleCatalog>(Parked) != null", shelves, StringComparison.Ordinal);
         Assert.Contains("UnityEngine.Object.Instantiate(original)", shelves, StringComparison.Ordinal);   // l'original n'est jamais modifié
         Assert.Contains("[InitializeOnLoad]", shelves, StringComparison.Ordinal);   // remis à l'ouverture après une construction interrompue
     }
