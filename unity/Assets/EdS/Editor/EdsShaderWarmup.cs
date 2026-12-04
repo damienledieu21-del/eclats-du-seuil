@@ -28,7 +28,7 @@ namespace EdS.Editor
             };
         }
 
-        [MenuItem("Éclats du Seuil/Shaders : relever en jouant (lancement plus court)")]
+        [MenuItem("Éclats du Seuil/Shaders : relever en jouant (lancement plus court)", false, -19)]
         private static void Record()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;

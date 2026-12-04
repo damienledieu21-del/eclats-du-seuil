@@ -233,6 +233,8 @@ namespace EdS.Game
     [Serializable]
     public sealed class BuildingLook
     {
+        /// <summary>V3.03 : étagère de l'élément dans le jeu construit (-1 : tout est dans le catalogue).</summary>
+        [HideInInspector] public int Shelf = -1;
         public StyleBuilding Kind;
         public GameObject Model;
         [Tooltip("Pied du modèle (m) le long de x et de z, à l'échelle 1 (mesuré par le menu).")]
@@ -271,6 +273,8 @@ namespace EdS.Game
     [Serializable]
     public sealed class InteriorLook
     {
+        /// <summary>V3.03 : étagère de l'élément dans le jeu construit (-1 : tout est dans le catalogue).</summary>
+        [HideInInspector] public int Shelf = -1;
         public InteriorProp Kind;
         public GameObject Model;
         [Tooltip("Rotation ajoutée (degrés) si le modèle regarde de travers.")]
@@ -311,6 +315,8 @@ namespace EdS.Game
     [Serializable]
     public sealed class Wave5Look
     {
+        /// <summary>V3.03 : étagère de l'élément dans le jeu construit (-1 : tout est dans le catalogue).</summary>
+        [HideInInspector] public int Shelf = -1;
         public Wave5Role Role;
         public GameObject Model;
         public float Scale = 1f;
@@ -330,6 +336,8 @@ namespace EdS.Game
     [Serializable]
     public sealed class ItemIconLook
     {
+        /// <summary>V3.03 : étagère de l'élément dans le jeu construit (-1 : tout est dans le catalogue).</summary>
+        [HideInInspector] public int Shelf = -1;
         public string Item;
         public Texture2D Icon;
     }
@@ -853,7 +861,8 @@ namespace EdS.Game
             var list = new System.Collections.Generic.List<BuildingLook>();
             if (Buildings == null) return list;
             foreach (BuildingLook b in Buildings)
-                if (b != null && string.IsNullOrEmpty(b.Building) && b.Kind == kind && b.Model != null && b.Size.x > 0.01f && b.Size.y > 0.01f) list.Add(b);
+                if (b != null && string.IsNullOrEmpty(b.Building) && b.Kind == kind && b.Size.x > 0.01f && b.Size.y > 0.01f
+                    && Stocked(b, nameof(Buildings), b.Shelf, () => b.Model != null)) list.Add(b);
             return list;
         }
 
@@ -870,66 +879,36 @@ namespace EdS.Game
         public bool HasAtelierTrees => AtelierTrees != null && AtelierTrees.Length > 0;
 
         /// <summary>Lot C : le modèle Tripo du code <paramref name="code"/> (« C_RE_S01 », voir <see cref="LotCModels"/>) ; null sans lui.</summary>
-        public GameObject LotCModel(string code)
-        {
-            if (LotC == null || string.IsNullOrEmpty(code)) return null;
-            if (_lotCIndex == null || !ReferenceEquals(_lotCIndexOf, LotC))
-            {
-                // Relecture de la PR #196 : index construit une fois (refait seulement si le menu remplace le tableau).
-                _lotCIndex = new Dictionary<string, GameObject>(System.StringComparer.Ordinal);
-                foreach (GameObject g in LotC)
-                    if (g != null && !_lotCIndex.ContainsKey(g.name)) _lotCIndex.Add(g.name, g);
-                _lotCIndexOf = LotC;
-            }
-            GameObject found;
-            return _lotCIndex.TryGetValue(code, out found) && found != null ? found : null;
-        }
-
-        [System.NonSerialized] private Dictionary<string, GameObject> _lotCIndex;
-        [System.NonSerialized] private GameObject[] _lotCIndexOf;
+        public GameObject LotCModel(string code) => string.IsNullOrEmpty(code) ? null : Named(LotC, nameof(LotC), code);
 
         /// <summary>Sous-lot F4 : le modèle Tripo des fêtes du code <paramref name="code"/> (« F01_D01 », voir <see cref="FeastLooks"/>) ; null sans lui.</summary>
-        public GameObject FeastModel(string code)
-        {
-            if (Feasts == null || string.IsNullOrEmpty(code)) return null;
-            if (_feastIndex == null || !ReferenceEquals(_feastIndexOf, Feasts))
-            {
-                _feastIndex = new Dictionary<string, GameObject>(System.StringComparer.Ordinal);
-                foreach (GameObject g in Feasts)
-                    if (g != null && !_feastIndex.ContainsKey(g.name)) _feastIndex.Add(g.name, g);
-                _feastIndexOf = Feasts;
-            }
-            GameObject found;
-            return _feastIndex.TryGetValue(code, out found) && found != null ? found : null;
-        }
+        public GameObject FeastModel(string code) => string.IsNullOrEmpty(code) ? null : Named(Feasts, nameof(Feasts), code);
 
         /// <summary>Sous-lot V2.41.2 : le modèle de caravane nommé <paramref name="name"/> (<see cref="CaravanLooks.Models"/>) ; null sans lui.</summary>
         public GameObject CaravanModel(string name)
         {
-            if (Caravans == null || string.IsNullOrEmpty(name)) return null;
-            foreach (GameObject g in Caravans)
-                if (g != null && g.name == name) return g;
-            return null;
+            return string.IsNullOrEmpty(name) ? null : Named(Caravans, nameof(Caravans), name);
         }
 
         /// <summary>Sous-lot V2.42.2 : le modèle de la corruption nommé <paramref name="name"/> (<see cref="CorruptionLooks.Models"/>) ; null sans lui.</summary>
         public GameObject CorruptionModel(string name)
         {
-            if (Corruption == null || string.IsNullOrEmpty(name)) return null;
-            foreach (GameObject g in Corruption)
-                if (g != null && g.name == name) return g;
-            return null;
+            return string.IsNullOrEmpty(name) ? null : Named(Corruption, nameof(Corruption), name);
         }
 
-        [System.NonSerialized] private Dictionary<string, GameObject> _feastIndex;
-        [System.NonSerialized] private GameObject[] _feastIndexOf;
 
         /// <summary>V2.25.2 : le petit décor de l'atelier « …_&lt;piece&gt; » (<see cref="AtelierDecor.IsPiece"/>) ; null sans lui.</summary>
         public GameObject OwnDecorPiece(string piece)
         {
             if (OwnDecor == null) return null;
-            foreach (GameObject g in OwnDecor)
-                if (g != null && AtelierDecor.IsPiece(g.name, piece)) return g;
+            string[] names = ShelfNames(nameof(OwnDecor));
+            for (int i = 0; i < OwnDecor.Length; i++)
+            {
+                string name = OwnDecor[i] != null ? OwnDecor[i].name : names != null && i < names.Length ? names[i] : null;
+                if (name == null || !AtelierDecor.IsPiece(name, piece)) continue;
+                GameObject g = OwnDecor[i] != null ? OwnDecor[i] : names != null ? StyleShelf.Model(OwnDecor, nameof(OwnDecor), i) : null;
+                if (g != null) return g;
+            }
             return null;
         }
 
@@ -944,7 +923,8 @@ namespace EdS.Game
             string folder = TownModels.OwnModelFolder(id);
             foreach (BuildingLook b in Buildings)
                 if (b != null && !string.IsNullOrEmpty(b.Building) && (string.Equals(b.Building, id, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(b.Building, folder, StringComparison.OrdinalIgnoreCase)) && b.Model != null && b.Size.x > 0.01f && b.Size.y > 0.01f) return b;
+                    || string.Equals(b.Building, folder, StringComparison.OrdinalIgnoreCase)) && b.Size.x > 0.01f && b.Size.y > 0.01f
+                    && Stocked(b, nameof(Buildings), b.Shelf, () => b.Model != null)) return b;
             return null;
         }
 
@@ -954,8 +934,10 @@ namespace EdS.Game
             if (Furniture == null) return null;
             var list = new System.Collections.Generic.List<InteriorLook>();
             foreach (InteriorLook f in Furniture)
-                if (f != null && f.Kind == kind && f.Model != null) list.Add(f);
-            return list.Count == 0 ? null : list[StyleRules.Variant(id ?? string.Empty, list.Count)];
+                if (f != null && f.Kind == kind && (f.Model != null || f.Shelf >= 0)) list.Add(f);   // V3.03 : un modèle rangé compte
+            if (list.Count == 0) return null;
+            InteriorLook chosen = list[StyleRules.Variant(id ?? string.Empty, list.Count)];
+            return Stocked(chosen, nameof(Furniture), chosen.Shelf, () => chosen.Model != null) ? chosen : null;
         }
 
         /// <summary>Personnage d'un PNJ ou d'un ennemi d'après son identifiant (« npc.odile », « gardien_eveille »), ou null.</summary>
@@ -976,9 +958,10 @@ namespace EdS.Game
         public Wave5Look Look(Wave5Role role)
         {
             if (Wave5 == null) return null;
+            if (!Shown(role)) return null;   // V3.03 : rien n'est lu pour une ressource écartée
             foreach (Wave5Look w in Wave5)
-                if (w != null && w.Role == role && w.Model != null)
-                    return Shown(role) ? w : null;
+                if (w != null && w.Role == role && Stocked(w, nameof(Wave5), w.Shelf, () => w.Model != null))
+                    return w;
             return null;
         }
 
@@ -998,7 +981,7 @@ namespace EdS.Game
             var list = new System.Collections.Generic.List<Wave5Look>();
             if (Wave5 == null || !Shown(role)) return list;
             foreach (Wave5Look w in Wave5)
-                if (w != null && w.Role == role && w.Model != null) list.Add(w);
+                if (w != null && w.Role == role && Stocked(w, nameof(Wave5), w.Shelf, () => w.Model != null)) list.Add(w);
             return list;
         }
 
@@ -1015,9 +998,72 @@ namespace EdS.Game
         {
             if (ItemIcons == null || string.IsNullOrEmpty(item)) return null;
             foreach (ItemIconLook i in ItemIcons)
-                if (i != null && i.Icon != null && i.Item == item) return i.Icon;
+                if (i != null && i.Item == item && Stocked(i, nameof(ItemIcons), i.Shelf, () => i.Icon != null)) return i.Icon;
             return null;
         }
+
+        /// <summary>
+        /// V3.03 (chargement par zone) : noms des modèles d'une famille de modèles seuls rangée sur des étagères (jeu construit), dans l'ordre du
+        /// tableau ; vide dans l'éditeur (tout est dans le catalogue).
+        /// </summary>
+        [Serializable]
+        public sealed class ShelfNameList
+        {
+            public string Family;
+            public string[] Names = new string[0];
+        }
+
+        /// <summary>V3.03 : noms des familles rangées (posés par l'éditeur sur la copie du catalogue du jeu construit).</summary>
+        [HideInInspector] public ShelfNameList[] Shelved = new ShelfNameList[0];
+
+        /// <summary>V3.03 : noms des modèles de <paramref name="family"/> rangés, ou null.</summary>
+        public string[] ShelfNames(string family)
+        {
+            if (Shelved == null) return null;
+            foreach (ShelfNameList list in Shelved)
+                if (list != null && list.Family == family) return list.Names;
+            return null;
+        }
+
+        /// <summary>
+        /// V3.03 : l'élément a-t-il son modèle ? S'il est rangé (<paramref name="shelf"/> ≥ 0), son étagère est lue d'abord (une seule fois).
+        /// </summary>
+        private static bool Stocked(object element, string family, int shelf, System.Func<bool> has)
+        {
+            if (has()) return true;
+            if (shelf < 0) return false;
+            StyleShelf.Fill(element, family, shelf);
+            return has();
+        }
+
+        /// <summary>V3.03 : le modèle nommé <paramref name="name"/> d'une famille de modèles seuls (rangée ou non), lu au premier usage.</summary>
+        private GameObject Named(GameObject[] models, string family, string name)
+        {
+            if (models == null) return null;
+            if (_named == null)
+            {
+                _named = new Dictionary<string, Dictionary<string, int>>(System.StringComparer.Ordinal);
+                _namedOf = new Dictionary<string, GameObject[]>(System.StringComparer.Ordinal);
+            }
+            // Relecture de la PR #196 : index construit une fois par famille (refait si le menu remplace le tableau).
+            if (!_named.TryGetValue(family, out Dictionary<string, int> index) || !ReferenceEquals(_namedOf.TryGetValue(family, out GameObject[] of) ? of : null, models))
+            {
+                index = new Dictionary<string, int>(System.StringComparer.Ordinal);
+                string[] names = ShelfNames(family);
+                for (int i = 0; i < models.Length; i++)
+                {
+                    string n = models[i] != null ? models[i].name : names != null && i < names.Length ? names[i] : null;
+                    if (n != null && !index.ContainsKey(n)) index.Add(n, i);
+                }
+                _named[family] = index;
+                _namedOf[family] = models;
+            }
+            if (!index.TryGetValue(name, out int at)) return null;
+            return models[at] != null ? models[at] : ShelfNames(family) != null ? StyleShelf.Model(models, family, at) : null;
+        }
+
+        [System.NonSerialized] private Dictionary<string, Dictionary<string, int>> _named;
+        [System.NonSerialized] private Dictionary<string, GameObject[]> _namedOf;
 
         /// <summary>Objet de décor, ou null s'il n'a pas de modèle.</summary>
         public PropLook Prop(StyleProp kind)

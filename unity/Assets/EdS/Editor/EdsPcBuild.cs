@@ -60,14 +60,24 @@ namespace EdS.Game.Editor
             // sauvegardes de l'ancien nom sont reprises au lancement (SaveMigration).
             PlayerSettings.companyName = SaveMigration.Company;
             PlayerSettings.productName = SaveMigration.Product;
-            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            BuildReport report;
+            // V3.03 : familles lourdes du catalogue rangées sur des étagères le temps de la construction (lues au premier usage dans le jeu).
+            EdsShelves.Shelve();
+            try
             {
-                scenes = scenes,
-                locationPathName = output,
-                target = BuildTarget.StandaloneWindows64,
-                targetGroup = BuildTargetGroup.Standalone,
-                options = BuildOptions.None,
-            });
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = output,
+                    target = BuildTarget.StandaloneWindows64,
+                    targetGroup = BuildTargetGroup.Standalone,
+                    options = BuildOptions.None,
+                });
+            }
+            finally
+            {
+                EdsShelves.Restore();
+            }
             bool ok = report != null && report.summary.result == BuildResult.Succeeded;
             string message = PcBuildPlan.Result(ok, report != null ? report.summary.result.ToString() : null, ok ? report.summary.totalSize : 0, output);
             if (ok)

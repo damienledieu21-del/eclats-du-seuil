@@ -335,6 +335,7 @@ namespace EdS.Game
                 foreach (bool _ in OpenAdventure()) yield return null;
                 _ready = true;
                 FrameProbe.Mark("aventure ouverte");
+                FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads);   // V3.03 : chargement par zone
                 FrameProbe.Watch(StartupWatchFrames);
             }
         }
