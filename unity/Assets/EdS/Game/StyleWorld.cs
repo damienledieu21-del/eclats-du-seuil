@@ -828,6 +828,35 @@ namespace EdS.Game
             return uv;
         }
 
+        private static Material _riverBank;
+
+        /// <summary>
+        /// V3.01 (défaut 18 de l'essai du 3 décembre 2026 : rivière « sans bord ») : la terre mouillée des berges : la terre des chemins du
+        /// catalogue, plus sombre et un peu luisante (une couleur de terre sans elle). Partagée par toutes les vues.
+        /// </summary>
+        public static Material RiverBank()
+        {
+            if (_riverBank != null) return _riverBank;
+            _riverBank = ArenaView.MakeMaterial(new Color(0.27f, 0.23f, 0.18f));
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            if (catalog != null && catalog.RoadColor != null)
+            {
+                _riverBank.SetTexture("_BaseMap", catalog.RoadColor);
+                _riverBank.SetTexture("_MainTex", catalog.RoadColor);
+                _riverBank.SetColor("_BaseColor", new Color(0.5f, 0.44f, 0.36f));
+                if (catalog.RoadNormal != null)
+                {
+                    _riverBank.SetTexture("_BumpMap", catalog.RoadNormal);
+                    _riverBank.EnableKeyword("_NORMALMAP");
+                }
+            }
+            _riverBank.SetFloat("_Smoothness", 0.3f);
+            return _riverBank;
+        }
+
+        /// <summary>V3.01 : largeur (m) des berges vers la terre, ce qu'elles mordent sur l'eau, pas (m) le long du bord, pas de leur texture.</summary>
+        public const float BankWidth = 1.1f, BankOverlap = 0.2f, BankStep = 2f, BankUvMeters = 4f;
+
         public static Material Water()
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
@@ -972,6 +1001,9 @@ namespace EdS.Game
             _deckZ1 = z1;
             _deckRise = rise;
         }
+
+        /// <summary>V3.01 (revue Codex de la PR #318) : hauteur du sol seul en (x, z), sans le tablier du pont (berges de la rivière).</summary>
+        public static float GroundHeight(float x, float z) => _relief.IsFlat ? 0f : (float)_relief.Height(x, z);
 
         /// <summary>
         /// Essai réaliste 5 : hauteur où se tient un personnage en (x, z) : sur le tablier bombé du pont, 0 ailleurs

@@ -729,6 +729,42 @@ namespace EdS.Game
         private static StyleCatalog _loaded;
         private static bool _tried;
 
+        /// <summary>
+        /// V3.01 (relevé du jeu construit sur le PC de Damien, 4 décembre 2026 : 35 s d'une seule image avant l'écran titre, à lire le catalogue
+        /// et tout ce qu'il référence) : commence la lecture du catalogue en arrière-plan (null s'il est déjà lu) ; le jeu continue d'afficher
+        /// ses images (logo, préparation) et peut lire la partie en même temps. Priorité haute pendant le chargement, envoi des textures à la
+        /// carte graphique par plus grosses tranches ; <see cref="EndLoad"/> rend les réglages d'avant et garde le catalogue.
+        /// </summary>
+        public static ResourceRequest BeginLoad()
+        {
+            if (_tried) return null;
+            _priorityBefore = Application.backgroundLoadingPriority;
+            _sliceBefore = QualitySettings.asyncUploadTimeSlice;
+            _bufferBefore = QualitySettings.asyncUploadBufferSize;
+            Application.backgroundLoadingPriority = UnityEngine.ThreadPriority.High;
+            QualitySettings.asyncUploadTimeSlice = Mathf.Max(_sliceBefore, LoadUploadSliceMs);
+            QualitySettings.asyncUploadBufferSize = Mathf.Max(_bufferBefore, LoadUploadBufferMb);
+            return Resources.LoadAsync<StyleCatalog>(ResourceName);
+        }
+
+        /// <summary>V3.01 : fin de la lecture commencée par <see cref="BeginLoad"/> (terminée) : catalogue gardé, réglages rendus.</summary>
+        public static void EndLoad(ResourceRequest request)
+        {
+            if (request == null) return;
+            Application.backgroundLoadingPriority = _priorityBefore;
+            QualitySettings.asyncUploadTimeSlice = _sliceBefore;
+            QualitySettings.asyncUploadBufferSize = _bufferBefore;
+            if (_tried) return;
+            _tried = true;
+            _loaded = request.asset as StyleCatalog;
+        }
+
+        /// <summary>V3.01 : envoi des textures pendant le chargement du catalogue (ms par image, Mo de tampon).</summary>
+        public const int LoadUploadSliceMs = 8, LoadUploadBufferMb = 32;
+
+        private static UnityEngine.ThreadPriority _priorityBefore;
+        private static int _sliceBefore, _bufferBefore;
+
         /// <summary>Le catalogue de l'essai, ou null (pas d'essai de style préparé).</summary>
         public static StyleCatalog Loaded
         {

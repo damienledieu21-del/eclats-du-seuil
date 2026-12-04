@@ -188,6 +188,16 @@ namespace EdS.Game
         /// </remarks>
         public void Populate(ICombatClient combat, AdventureMap map = null, bool carry = false)
         {
+            foreach (bool _ in PopulateSteps(combat, map, carry)) { }
+        }
+
+        /// <summary>
+        /// V3.01 (relevé du jeu construit : la zone d'un seul tenant, 10,7 s d'une image au lancement) : <see cref="Populate"/> par morceaux,
+        /// un <c>true</c> entre deux (le sol, puis chaque morceau du décor : <see cref="SpaceView.Step"/>) ; le démarrage du jeu laisse passer
+        /// une image entre deux morceaux.
+        /// </summary>
+        public IEnumerable<bool> PopulateSteps(ICombatClient combat, AdventureMap map = null, bool carry = false)
+        {
             // Sous-lot V2.28b (3) : relever le corps du personnage avant de défaire les autres (propager, puis remplacer plus bas).
             GameObject keptBody = null;
             StyleBody keptLook = null;
@@ -239,6 +249,11 @@ namespace EdS.Game
                 if (_space != null) _space.Destroy();
                 _space = decor != null ? new SpaceView(decor, _root.transform, map) : null;
                 _areaSight = decor != null ? CombatDisplay.SightObstacles(decor) : null;
+                if (_space != null)
+                {
+                    yield return true;   // V3.01 : le sol posé
+                    while (_space.Step()) yield return true;
+                }
             }
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :
             // ressortir d'une maison ne le refait pas) ; caché dans une pièce, une arène ou une zone sans région.

@@ -225,3 +225,41 @@ lancement (le dossier de l'éditeur est maintenant aussi celui du jeu construit 
   programme hors de sa liste ; le relevé du lancement (`Player.log`, lignes « Démarrage : … ») attend que Damien le lance.
 - Remarque de l'essai : deux fois, dans l'éditeur, le clic sur « Continuer » n'a rien fait (Entrée, oui) pendant que la hiérarchie de
   l'éditeur affichait des milliers d'objets (recherche « arbre ») ; à revoir dans le jeu construit.
+
+## V3.01 : le reste (demande de Damien : « Corrige tout le reste et test tout » ; la portée de 10 m gardée)
+
+| Point | Correction | Vérifié |
+|---|---|---|
+| Lancement : une seule image de 35 s (catalogue et tout ce qu'il référence, 4,5 Go dont 4,1 Go de textures), puis la zone d'un seul tenant (10,7 s) | Le catalogue se lit en arrière-plan (`StyleCatalog.BeginLoad`, `Resources.LoadAsync`, priorité haute et envoi des textures par tranches de 8 ms le temps du chargement) pendant que les données et la partie se lisent (fil de calcul) ; la zone se construit par étapes, une image entre chacune (`SpaceView.Dress`, `ArenaView.PopulateSteps`, `ShowAdventureSessionSteps`) ; l'étape s'écrit en bas de l'écran (« Chargement des images et des sons… », « Préparation du monde… »). | Tests (branchement) ; relevé du jeu construit (plus bas). |
+| Écran titre à 6-10 images/s | Sous un écran titre opaque (préparation, titre entièrement apparu), la caméra du jeu ne dessine plus le monde : elle efface seulement l'écran (`CameraRig.Cover`, masque vide ; pas de « No cameras rendering » dans l'éditeur). | Test ; éditeur : images de 13 à 40 ms sous le titre. |
+| Clic sur l'écran titre sans effet | Appui et relâchement aussi lus par l'IMGUI (un clic court entre deux images, à faible cadence), une seule fois par image. **Cause trouvée sur le PC** : une fenêtre Python (python.exe, hors de la liste de l'outil de pilotage, donc invisible sur ses captures) couvre la droite de l'écran, là où est le menu ; elle prend les clics (elle passe devant après un clic). Ailleurs, les clics arrivent (pause, « Quitter l'aventure », création du personnage). | Test ; jeu construit : clics au centre et à gauche reçus, survol du menu suivi ; Entrée valide. |
+| Sauvegarde réécrite sous l'écran titre | Plus de sauvegarde tant que l'écran titre attend (`SaveAdventure`). | Test ; éditeur : lancement jusqu'au titre puis arrêt, sauvegarde inchangée (même date). |
+| Rivière sans berges (défaut 18) | Une bande de terre le long de chaque bord de l'eau, côté terre (`StyleRules.RiverBanks`, 1,1 m vers la terre et 0,2 m sur l'eau, texture des chemins assombrie, sans ombre). | Tests (côté terre, sens des sommets, bord commun de deux bras) ; vu dans l'éditeur. |
+| Toit de l'auvent de la forge dans le bas de l'écran | Vu pendant l'essai du jeu construit : caméra au nord de l'auvent, joueur au sud, à plus de 7 m. Le toit s'efface aussi quand la ligne de vue caméra-joueur passe à moins de 1 m de son emprise (`AwningRules.SegmentDistance`, retour à 1,5 m). | Tests (segment qui traverse, en biais, parallèle, coin, hystérésis). |
+| Portée de la cible calme | Décision de Damien du 4 décembre 2026 : 10 m gardés. | Test. |
+
+**Essai du jeu construit sur le PC (4 décembre 2026, 1 h 24)**, construit par « Construire le jeu pour ce PC » (9 min) :
+- `Player.log` : début 2,9 s ; données prêtes 18,1 s ; catalogue lu 18,2 s (lu pendant les données) ; partie lue d'avance 24,8 s ;
+  zone construite 39,5 s ; aventure ouverte 39,9 s ; écran titre peu après.
+- `saccades.txt` : **il reste une image de 16,7 s** (fin de la lecture du catalogue sur le fil du jeu : Unity intègre d'un bloc tout ce que le
+  catalogue référence), puis 4,8 s (sol et relief), 5,1 s (obstacles et maisons, et leur envoi à la carte graphique), 2,5 s (repères),
+  2,0 s (pont, toits, herbe) et 2,8 s (première image du monde, quand le titre apparaît). Avant : 35 s d'une image, puis 10,7 s.
+- Vu : écran titre (Continuer au clavier) ; aventure de Damien ; pause et « Quitter l'aventure » à la souris ; nouvelle partie (confirmation,
+  introduction, création, réveil) : bulle de l'étape 1 à droite, texte entier, « F : parler » dessous ; message flottant au-dessus du héros,
+  pas sous la bulle.
+- Éditeur, après la V3.01 (2/n) : écran titre sans « No cameras rendering » ; aucune erreur dans la console à la compilation.
+- Relecture indépendante (agent neuf, pas une revue Codex) : un appui pendant la dernière image de l'entrée du titre pouvait valoir un
+  clic à la première lecture du menu (l'IMGUI passe après Update) : l'IMGUI n'est plus écoutée avant cette première lecture ; un décor
+  dont la pose a été interrompue est fini avant d'être repris (`SpaceView.Reset`). Gardé tel quel : les réglages de chargement ne sont pas
+  rendus si le démarrage échoue avant la fin de la lecture du catalogue (le démarrage est alors de toute façon interrompu).
+- Revue Codex (tête `efb57bc`) : les berges oubliaient le raccord de la rivière sous le pont (deux bandes de terre en travers du cours
+  d'eau, montées sur le tablier) : le raccord fait partie de l'eau, et les berges sont posées sur le sol seul, sous le tablier (4/n).
+- Non vu : la caméra sur le porche au nord du moulin (V3.00 ; cas non reproduit) ; les berges dans le jeu construit (vues dans l'éditeur) ;
+  les berges sous le pont après la correction de la revue Codex (test seulement ; l'éditeur compile et lance le jeu).
+- Sauvegardes de Damien copiées avant et remises à l'octet près après l'essai. La nouvelle partie de l'essai a laissé `vallons.json.ancienne`
+  et `vallons.json.bak.ancienne` (copies faites par le jeu, sans importance, à supprimer).
+
+**Reste, pour un prochain chantier (à décider par Damien)** : le vrai remède au lancement est de ne plus tout charger d'un coup. Le catalogue
+référence 4,5 Go d'objets ; tout est chargé avant la première image du monde, même ce que la zone n'utilise pas. Proposition : charger à la
+demande (par zone et par distance), le sol et le relief préparés sur un fil de calcul et gardés sur le disque, et les shaders préchauffés
+derrière l'écran titre.

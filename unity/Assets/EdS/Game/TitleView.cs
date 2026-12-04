@@ -40,6 +40,35 @@ namespace EdS.Game
         /// <summary>L'écran titre n'est pas terminé (il couvre le jeu, qui attend).</summary>
         public bool Pending => _pending;
 
+        /// <summary>V3.01 : texte de l'étape de la préparation, écrit sous le logo tant que l'écran n'est pas apparu (null : rien).</summary>
+        public string Preparing { get; set; }
+
+        /// <summary>
+        /// V3.01 (relevé du jeu construit, 4 décembre 2026 : écran titre à 6 à 10 images/s, la caméra du jeu dessinant toute la zone sous la
+        /// peinture opaque) : l'écran cache-t-il entièrement le jeu (fond sombre d'avant l'apparition, ou peinture tout opaque) ? Le jeu coupe
+        /// alors sa caméra.
+        /// </summary>
+        public bool Covers => _pending && (_shown < 0f || TitleScreen.Opacity(_shown, _leaving) >= 1f);
+
+        /// <summary>
+        /// V3.01 (même essai : « Continuer » et « Réglages » ne répondaient pas au clic, la touche Entrée oui) : un clic court tombé entre deux
+        /// images n'est pas vu par <c>Input.GetMouseButtonDown</c> à 6 images/s ; les événements de l'IMGUI, eux, arrivent un à un. Appelé au
+        /// début de <c>OnGUI</c> : appui et relâchement du bouton gauche gardés pour la lecture du menu suivante, sauf ceux déjà vus par
+        /// <c>Input</c> dans la même image.
+        /// </summary>
+        public void OnGui()
+        {
+            Event e = Event.current;
+            // Relecture indépendante de la PR #318 : OnGUI vient après Update ; un appui de l'image où le menu ne répondait pas encore
+            // (l'entrée du titre) n'est pas gardé pour la première lecture du menu (V2.96 : un appui d'avant le menu n'est pas un clic).
+            if (e == null || e.button != 0 || !_pending || !_menuRead) return;
+            if (e.type == EventType.MouseDown && _inputDownFrame != Time.frameCount) _guiDown = true;
+            else if (e.type == EventType.MouseUp && _inputUpFrame != Time.frameCount) _guiUp = true;
+        }
+
+        private bool _guiDown, _guiUp;
+        private int _inputDownFrame = -1, _inputUpFrame = -1;
+
         /// <summary>Prépare l'écran : le jeu attend jusqu'à ce que le joueur ait choisi.</summary>
         public void Begin()
         {
@@ -48,6 +77,7 @@ namespace EdS.Game
             _shown = -1f;
             _leaving = -1f;
             _choice = TitleAction.None;
+            _guiDown = _guiUp = false;
         }
 
         /// <summary>Annule l'écran (pas de partie à montrer, ou démarrage en erreur) et libère tout.</summary>
@@ -97,7 +127,11 @@ namespace EdS.Game
                 return;
             }
             if (TitleScreen.GestureStarts(_shown)) ReadMenu();
-            else _menuRead = false;
+            else
+            {
+                _menuRead = false;
+                _guiDown = _guiUp = false;   // V3.01 : un clic de l'IMGUI d'avant le menu n'en est pas un
+            }
             Relayer(unscaledDelta);
             UpdateLight();
         }
@@ -128,20 +162,26 @@ namespace EdS.Game
                 // V2.96 (relecture indépendante de la PR #312) : un appui commencé avant que le menu réponde (pendant l'entrée du titre)
                 // n'est pas un clic : son relâchement, menu ouvert, ne valide rien. Revue Codex : y compris un relâchement à la première
                 // image où le menu répond (le bouton n'y est déjà plus tenu).
-                if (!_menuRead) _downSeen = Input.GetMouseButton(0) || Input.GetMouseButtonUp(0);
+                // V3.01 : appui et relâchement vus par Input ou, entre deux images, par l'IMGUI (OnGui).
+                bool inputDown = Input.GetMouseButtonDown(0), inputUp = Input.GetMouseButtonUp(0);
+                if (inputDown) _inputDownFrame = Time.frameCount;
+                if (inputUp) _inputUpFrame = Time.frameCount;
+                bool down = inputDown || _guiDown, up = inputUp || _guiUp;
+                _guiDown = _guiUp = false;
+                if (!_menuRead) _downSeen = Input.GetMouseButton(0) || up;
                 if (mouse.x != _lastMouse.x || mouse.y != _lastMouse.y)
                 {
                     int over = RowUnder(mouse.x, mouse.y);
                     if (over >= 0) _menu.Hover(over);
                 }
-                if (Input.GetMouseButtonDown(0))
+                if (down)
                 {
                     pressed = true;
                     pressedRow = RowUnder(mouse.x, mouse.y);
                     pressX = mouse.x;
                     _downSeen = true;
                 }
-                else if (Input.GetMouseButtonUp(0) && !_downSeen)
+                else if (up && !_downSeen)
                 {
                     // V2.96 (essai joué du 2 décembre 2026, défaut 1 : « le premier clic ne fait que surligner le bouton ») : un clic qui rend
                     // la main au jeu (fenêtre inactive, vue Game de l'éditeur) perd son appui ; son relâchement sur une rangée vaut le clic.
@@ -149,7 +189,7 @@ namespace EdS.Game
                     pressedRow = RowUnder(mouse.x, mouse.y);
                     pressX = mouse.x;
                 }
-                if (Input.GetMouseButtonUp(0)) _downSeen = false;
+                if (up) _downSeen = false;
             }
             _lastMouse = mouse;
             _menuRead = true;
@@ -275,6 +315,9 @@ namespace EdS.Game
             if (_shown < 0f)
             {
                 Hud.Fill(full, new Color(0.04f, 0.035f, 0.06f, 1f));
+                // V3.01 : l'étape de la préparation, en bas de l'écran (le jeu n'est pas figé, il prépare).
+                if (!string.IsNullOrEmpty(Preparing))
+                    Hud.Centered(new Rect(width / 2f - 400f, height - 110f, 800f, 40f), Preparing, new Color(0.85f, 0.8f, 0.68f, 0.9f));
                 return;
             }
             float alpha = TitleScreen.Opacity(_shown, _leaving);

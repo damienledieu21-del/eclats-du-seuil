@@ -37,6 +37,23 @@ namespace EdS.Game
 
         public Camera Camera => _camera;
 
+        private bool _covered;
+        private int _maskBeforeCover = -1;
+
+        /// <summary>V3.01 : sous un écran opaque (titre), la caméra ne dessine plus le monde ; elle efface seulement l'écran
+        /// (pas de « No cameras rendering » dans l'éditeur, pas d'image d'avant dans le jeu construit). Rendue telle quelle ensuite.</summary>
+        public void Cover(bool covered)
+        {
+            if (covered == _covered) return;
+            _covered = covered;
+            if (covered)
+            {
+                _maskBeforeCover = _camera.cullingMask;
+                _camera.cullingMask = 0;
+            }
+            else _camera.cullingMask = _maskBeforeCover;
+        }
+
         /// <summary>Orientation horizontale de la vue : les déplacements au clavier lui sont relatifs.</summary>
         public float Yaw => _yaw;
 
