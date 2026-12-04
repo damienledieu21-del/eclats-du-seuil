@@ -132,7 +132,7 @@ namespace UnityEngine
     public static class SleepTimeout { public const int NeverSleep = -1; }
     public enum ScreenOrientation { Portrait = 1, LandscapeLeft = 3, AutoRotation = 5 }
     public enum ShadowQuality { Disable, HardOnly, All }
-    public static class Debug { public static void Log(object m) { } public static void LogWarning(object m) { } public static void LogError(object m) { } public static void LogException(Exception e) { } }
+    public static class Debug { public static bool isDebugBuild => false; public static void Log(object m) { } public static void LogWarning(object m) { } public static void LogError(object m) { } public static void LogException(Exception e) { } }
     public sealed class Shader : Object { public static Shader Find(string n) => null; public static float GetGlobalFloat(string n) => 0f; public static Vector4 GetGlobalVector(string n) => default; public static int PropertyToID(string n) => 0; public static void SetGlobalColor(int id, Color c) { } public static void SetGlobalFloat(int id, float f) { } public static void SetGlobalVector(int id, Vector4 v) { } public bool isSupported => false; public int GetPropertyCount() => 0; public string GetPropertyName(int i) => ""; public UnityEngine.Rendering.ShaderPropertyType GetPropertyType(int i) => default; public int subshaderCount => 0; public UnityEngine.Rendering.ShaderTagId FindSubshaderTagValue(int subshaderIndex, UnityEngine.Rendering.ShaderTagId tagName) => default; }
     public sealed class ShaderVariantCollection : Object { public int shaderCount => 0; public int variantCount => 0; public int warmedUpVariantCount => 0; public bool isWarmedUp => false; public void WarmUp() { } public bool WarmUpProgressively(int variantCount) => true; }
     public static class Resources { public static void UnloadAsset(Object o) { } public static AsyncOperation UnloadUnusedAssets() => null; public static T Load<T>(string path) where T : Object => default; public static ResourceRequest LoadAsync<T>(string path) where T : Object => null; public static T GetBuiltinResource<T>(string path) where T : Object => default; }
@@ -300,7 +300,7 @@ namespace UnityEditor
     public sealed class SceneAsset : UnityEngine.Object { }
     public static class BuildPipeline { public static bool isBuildingPlayer => false; public static UnityEditor.Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions options) => null; }
     // Sous-lot V2.64 : construction du jeu pour le PC.
-    [System.Flags] public enum BuildOptions { None = 0 }
+    [System.Flags] public enum BuildOptions { None = 0, Development = 1 }
     public struct BuildPlayerOptions { public string[] scenes; public string locationPathName; public BuildTarget target; public BuildTargetGroup targetGroup; public BuildOptions options; }
     public sealed class EditorBuildSettingsScene { public EditorBuildSettingsScene(string path, bool enabled) { } public string path => ""; public bool enabled => false; }
     public static class EditorBuildSettings { public static EditorBuildSettingsScene[] scenes { get; set; } }
@@ -384,5 +384,34 @@ namespace UnityEngine
 }
 namespace UnityEngine.Profiling
 {
-    public static class Profiler { public static long GetRuntimeMemorySizeLong(UnityEngine.Object o) => 0; public static long GetTotalAllocatedMemoryLong() => 0; public static long GetTotalReservedMemoryLong() => 0; public static long GetAllocatedMemoryForGraphicsDriver() => 0; }
+    public static class Profiler { public static string logFile { get; set; } public static bool enableBinaryLog { get; set; } public static bool enabled { get; set; } public static int maxUsedMemory { get; set; } public static long GetRuntimeMemorySizeLong(UnityEngine.Object o) => 0; public static long GetTotalAllocatedMemoryLong() => 0; public static long GetTotalReservedMemoryLong() => 0; public static long GetAllocatedMemoryForGraphicsDriver() => 0; }
+}
+
+namespace UnityEditorInternal
+{
+    public static class ProfilerDriver
+    {
+        public static bool LoadProfile(string filename, bool keepExistingData) => false;
+        public static int firstFrameIndex => 0;
+        public static int lastFrameIndex => 0;
+        public static UnityEditor.Profiling.HierarchyFrameDataView GetHierarchyFrameDataView(int frameIndex, int threadIndex, UnityEditor.Profiling.HierarchyFrameDataView.ViewModes viewMode, int sortColumn, bool sortAscending) => null;
+    }
+}
+
+namespace UnityEditor.Profiling
+{
+    public sealed class HierarchyFrameDataView : System.IDisposable
+    {
+        [System.Flags] public enum ViewModes { Default = 0, MergeSamplesWithTheSameName = 1 }
+        public const int columnTotalTime = 2;
+        public const int columnSelfTime = 4;
+        public bool valid => false;
+        public float frameTimeMs => 0;
+        public string threadName => "";
+        public int GetRootItemID() => 0;
+        public void GetItemChildren(int id, System.Collections.Generic.List<int> children) { }
+        public string GetItemName(int id) => "";
+        public float GetItemColumnDataAsFloat(int id, int column) => 0;
+        public void Dispose() { }
+    }
 }

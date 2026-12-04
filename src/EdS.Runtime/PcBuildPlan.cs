@@ -32,6 +32,12 @@ namespace EdS.Runtime
         /// <summary>Jeu construit (relatif au dossier du projet Unity, non suivi par git).</summary>
         public const string Output = "Builds/PC/EclatsDuSeuil.exe";
 
+        /// <summary>
+        /// V3.03 (6/n) : jeu de mesure (construit « de développement », avec le relevé du Profiler de Unity écrit dans un fichier au lancement),
+        /// à part du jeu normal.
+        /// </summary>
+        public const string ProfiledOutput = "Builds/PCMesure/EclatsDuSeuil.exe";
+
         /// <summary>Menu « Régler le projet pour ce PC » : première étape.</summary>
         public static PcBuildStep Switch(bool onWindows) => onWindows ? PcBuildStep.AlreadyOnPc : PcBuildStep.AskSwitch;
 

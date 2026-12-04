@@ -41,7 +41,16 @@ namespace EdS.Game.Editor
         public static void SwitchToPc() => Show(SwitchStep());
 
         [MenuItem("Éclats du Seuil/Construire le jeu pour ce PC")]
-        public static void Build()
+        public static void Build() => Build(false);
+
+        /// <summary>
+        /// V3.03 (6/n) : jeu de mesure, construit « de développement » dans <see cref="PcBuildPlan.ProfiledOutput"/> : au lancement, il écrit
+        /// le relevé du Profiler (<c>StartupProfile</c>) ; le menu « Analyser le relevé du lancement » le lit.
+        /// </summary>
+        [MenuItem("Éclats du Seuil/Construire le jeu de mesure (Profiler)", false, -18)]
+        public static void BuildProfiled() => Build(true);
+
+        private static void Build(bool profiled)
         {
             string[] scenes = PcBuildPlan.Scenes((EditorBuildSettings.scenes ?? new EditorBuildSettingsScene[0])
                 .Where(s => s != null).Select(s => (s.path, s.enabled))).ToArray();
@@ -54,7 +63,7 @@ namespace EdS.Game.Editor
             }
             // V3.02 (1/n) : textures des modèles en chargement progressif (une question avant la première, longue, réimportation).
             global::EdS.Editor.EdsTextureStreaming.Prepare(true);
-            string output = Path.GetFullPath(Output);
+            string output = Path.GetFullPath(profiled ? PcBuildPlan.ProfiledOutput : Output);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             // V2.74 (essai joué du 30 novembre 2026, point 25) : le jeu construit porte son nom (dossier des sauvegardes et du journal) ; les
             // sauvegardes de l'ancien nom sont reprises au lancement (SaveMigration).
@@ -71,7 +80,7 @@ namespace EdS.Game.Editor
                     locationPathName = output,
                     target = BuildTarget.StandaloneWindows64,
                     targetGroup = BuildTargetGroup.Standalone,
-                    options = BuildOptions.None,
+                    options = profiled ? BuildOptions.Development : BuildOptions.None,
                 });
             }
             finally
