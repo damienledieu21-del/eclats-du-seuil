@@ -79,7 +79,7 @@ namespace EdS.Game
             public readonly Walker Route = new Walker { StraightWhenBlocked = true };
         }
 
-        private readonly GameObject _root;
+        private GameObject _root;   // V3.03 (11/n) : posé par Build
         private readonly List<Marker> _markers = new List<Marker>();
         private readonly List<Material> _owned = new List<Material>();
         private readonly Dictionary<string, Marker> _nodes = new Dictionary<string, Marker>();
@@ -113,8 +113,43 @@ namespace EdS.Game
         private Light _fire;
         private float _fireBase;
 
-        public WorldMarkers(AdventureSession adventure)
+        public WorldMarkers(AdventureSession adventure) : this(adventure, false)
         {
+        }
+
+        /// <summary>
+        /// V3.03 (11/n) (relevé du jeu construit du 4 décembre 2026 : 1,2 à 1,8 s d'une seule image pour « repères et PNJ » à l'ouverture) :
+        /// <paramref name="stepwise"/> vrai : les repères se posent par morceaux d'au plus <see cref="SpaceView.LoadSliceMs"/> ms
+        /// (<see cref="Step"/>, une image chacun) ; faux : tout de suite, comme avant.
+        /// </summary>
+        public WorldMarkers(AdventureSession adventure, bool stepwise)
+        {
+            _building = Build(adventure).GetEnumerator();
+            if (!stepwise) Finish();
+        }
+
+        private IEnumerator<bool> _building;
+
+        /// <summary>V3.03 (11/n) : pose le morceau suivant des repères ; faux quand tout est posé.</summary>
+        public bool Step()
+        {
+            if (_building == null) return false;
+            if (_building.MoveNext()) return true;
+            _building.Dispose();
+            _building = null;
+            return false;
+        }
+
+        /// <summary>V3.03 (11/n) : pose tout ce qui reste des repères.</summary>
+        public void Finish()
+        {
+            while (Step()) { }
+        }
+
+        /// <summary>Les repères, dans l'ordre d'avant ; un <c>true</c> quand un morceau a pris plus de SpaceView.LoadSliceMs ms.</summary>
+        private IEnumerable<bool> Build(AdventureSession adventure)
+        {
+            var slice = System.Diagnostics.Stopwatch.StartNew();
             _root = new GameObject("Repères");
             IReadOnlyList<WorldMarker> safePoints = adventure.SafePoints();
             // Sous-lot V1.6 : dans une pièce, le corps d'un PNJ qui parle est un villageois du décor (InteriorRules) ; le repère ne garde que
@@ -163,6 +198,9 @@ namespace EdS.Game
                 bool away = System.Math.Abs(npc.X - day.X) > 0.01 || System.Math.Abs(npc.Z - day.Z) > 0.01;
                 if (away) m.RestYaw = (float)StyleRules.FaceYaw(npc.X, npc.Z, day.X, day.Z);
                 m.Body.transform.rotation = Quaternion.Euler(0f, m.RestYaw, 0f);
+                if (slice.Elapsed.TotalMilliseconds < SpaceView.LoadSliceMs) continue;
+                yield return true;
+                slice.Restart();
             }
             foreach (WorldMarker node in adventure.Nodes())
             {
@@ -177,6 +215,9 @@ namespace EdS.Game
                 }
                 m.Body.SetActive(node.Ready);   // saisons : un nœud hors de sa saison (jamais prêt) reste caché jusqu'à sa saison
                 _nodes[node.Id] = m;
+                if (slice.Elapsed.TotalMilliseconds < SpaceView.LoadSliceMs) continue;
+                yield return true;
+                slice.Restart();
             }
             foreach (WorldMarker safe in adventure.SafePoints())
             {
@@ -231,8 +272,18 @@ namespace EdS.Game
                 sr.sharedMaterial = sill;
                 sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+            if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
+            {
+                yield return true;
+                slice.Restart();
+            }
             // Sous-lot V2.11 (5e vague) : le fournil de Firmin, l'étal de Bertille, les champs, le hameau, les fêtes et le cœur du Seuil.
             if (!adventure.Indoors && catalog != null) Wave5Decor(adventure, byDay, catalog);
+            if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
+            {
+                yield return true;
+                slice.Restart();
+            }
             // Sous-lot V2.14 : enseignes des boutiques (leur nom et leur état en étiquette), fumée du fournil, étals du grand jour de marché,
             // atelier couvert de la forge.
             if (!adventure.Indoors && adventure.RegionMap != null)

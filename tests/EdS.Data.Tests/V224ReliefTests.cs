@@ -270,7 +270,7 @@ public class V224ReliefTests : IDisposable
         foreach (int from in new[] { start, show })
         {
             int relief = game.IndexOf("StyleWorld.UseRelief(_adventure.Map", from, StringComparison.Ordinal);   // V3.03 (9/n) : avec ou sans relief préparé
-            int markers = game.IndexOf("_markers = new WorldMarkers(_adventure);", from, StringComparison.Ordinal);
+            int markers = game.IndexOf("_markers = new WorldMarkers(_adventure", from, StringComparison.Ordinal);   // V3.03 (11/n) : par morceaux ou non
             Assert.True(relief > from && relief < markers, "relief après les repères");
         }
         Assert.Contains("if (map == null || !CanPaintGround)", world, StringComparison.Ordinal);

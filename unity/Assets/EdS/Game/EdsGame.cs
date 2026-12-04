@@ -505,7 +505,13 @@ namespace EdS.Game
             _prepared = null;
             FrameProbe.Lap("démarrage : relief");   // V3.03 (9/n)
             _markers?.Destroy();   // revue Codex de la PR #210 : une nouvelle partie lancée sur une sauvegarde chargée ne garde pas les anciens repères
-            _markers = new WorldMarkers(_adventure);
+            // V3.03 (11/n) : les repères par morceaux, une image chacun (tous posés avant la suite).
+            _markers = new WorldMarkers(_adventure, true);
+            while (_markers.Step())
+            {
+                FrameProbe.Lap("démarrage : repères et PNJ (morceau)");
+                yield return true;
+            }
             FrameProbe.Lap("démarrage : repères et PNJ");
             FrameProbe.Mark("repères et PNJ");
             yield return true;
