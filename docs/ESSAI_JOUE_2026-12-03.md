@@ -252,7 +252,10 @@ lancement (le dossier de l'éditeur est maintenant aussi celui du jeu construit 
   clic à la première lecture du menu (l'IMGUI passe après Update) : l'IMGUI n'est plus écoutée avant cette première lecture ; un décor
   dont la pose a été interrompue est fini avant d'être repris (`SpaceView.Reset`). Gardé tel quel : les réglages de chargement ne sont pas
   rendus si le démarrage échoue avant la fin de la lecture du catalogue (le démarrage est alors de toute façon interrompu).
-- Non vu : la caméra sur le porche au nord du moulin (V3.00 ; cas non reproduit) ; les berges dans le jeu construit (vues dans l'éditeur).
+- Revue Codex (tête `efb57bc`) : les berges oubliaient le raccord de la rivière sous le pont (deux bandes de terre en travers du cours
+  d'eau, montées sur le tablier) : le raccord fait partie de l'eau, et les berges sont posées sur le sol seul, sous le tablier (4/n).
+- Non vu : la caméra sur le porche au nord du moulin (V3.00 ; cas non reproduit) ; les berges dans le jeu construit (vues dans l'éditeur) ;
+  les berges sous le pont après la correction de la revue Codex (test seulement ; l'éditeur compile et lance le jeu).
 - Sauvegardes de Damien copiées avant et remises à l'octet près après l'essai. La nouvelle partie de l'essai a laissé `vallons.json.ancienne`
   et `vallons.json.bak.ancienne` (copies faites par le jeu, sans importance, à supprimer).
 
