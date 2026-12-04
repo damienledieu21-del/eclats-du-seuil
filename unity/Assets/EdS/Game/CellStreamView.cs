@@ -127,12 +127,22 @@ namespace EdS.Game
         /// <param name="zoneForest">V3.00 : <see cref="SpaceView.RegionForestRadius"/> de la vue de la zone (-1 : elle ne dessine pas les forêts).</param>
         public static void Use(AdventureMap map, Rect covered, double zoneForest = -1)
         {
+            foreach (bool _ in UseSteps(map, covered, zoneForest)) { }
+        }
+
+        /// <summary>
+        /// V3.02 (6/n) (relevé du 4 décembre 2026 : 1,5 s d'une seule image pour les cases du sol au lancement) : comme <see cref="Use"/>, les
+        /// cases proches construites par morceaux d'au plus <see cref="SpaceView.LoadSliceMs"/> ms, un <c>true</c> après chacun (même budget
+        /// total, <see cref="StreamingProfile.WarmBudgetMs"/>).
+        /// </summary>
+        public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1)
+        {
             Forget();
             if (map == null || map.Indoor || map.Region == null)
             {
                 if (_current != null) _current._root.SetActive(false);
                 StyleWorld.ViewDistance = 0f;
-                return;
+                yield break;
             }
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
@@ -150,9 +160,18 @@ namespace EdS.Game
                 _current = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers, zoneForest);
                 // Chargement de la zone (l'écran se construit déjà) : terrain lointain et anneaux autour du centre de l'aire, sans budget.
                 _current._terrain.Update((map.MinX + map.MaxX) / 2, (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
-                // V2.90 : au plus StreamingProfile.WarmBudgetMs au chargement, le reste en marchant (les cases proches d'abord).
-                var warm = System.Diagnostics.Stopwatch.StartNew();
-                _current._terrain.Warm(_current, () => warm.Elapsed.TotalMilliseconds >= StreamingProfile.WarmBudgetMs);
+                // V2.90 : au plus StreamingProfile.WarmBudgetMs au chargement, le reste en marchant (les cases proches d'abord). V3.02 (6/n) :
+                // par morceaux d'au plus SpaceView.LoadSliceMs (une image chacun).
+                CellStreamView view = _current;
+                var total = System.Diagnostics.Stopwatch.StartNew();
+                while (!view._terrain.Idle && total.Elapsed.TotalMilliseconds < StreamingProfile.WarmBudgetMs)
+                {
+                    var slice = System.Diagnostics.Stopwatch.StartNew();
+                    view._terrain.Warm(view, () => slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs
+                        || total.Elapsed.TotalMilliseconds >= StreamingProfile.WarmBudgetMs);
+                    yield return true;
+                    if (_current != view) yield break;   // une autre zone demandée entre deux morceaux
+                }
             }
             _current._root.SetActive(true);
             StyleWorld.ViewDistance = (float)profile.ViewMeters;

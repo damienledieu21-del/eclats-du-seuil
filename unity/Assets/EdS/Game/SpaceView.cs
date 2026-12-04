@@ -312,8 +312,10 @@ namespace EdS.Game
             Bridge(space);
             Roof(space);
             RiverBanks(space);   // V3.01 (défaut 18) : des berges de terre mouillée le long de la rivière
+            FrameProbe.Lap("zone : pont, toits, berges");   // V2.90 : relevé des chargements de zone
+            yield return true;   // V3.02 (6/n) : l'herbe à part (2,1 s d'une image pour les quatre le 4 décembre 2026)
             if (terrain) Grass(space);
-            FrameProbe.Lap("zone : pont, toits, herbe");   // V2.90 : relevé des chargements de zone
+            FrameProbe.Lap("zone : herbe");
             yield return true;
             RiftDoors();   // V2.51b : les failles, des deux côtés
             if (_envers) EnversDecor(space, map);   // V2.51b : formes flottantes, matériaux sombres, cendres, lumière de l'Envers
