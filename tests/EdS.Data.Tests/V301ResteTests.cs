@@ -98,6 +98,8 @@ public sealed class V301ResteTests
         Assert.True(game.IndexOf("_title.OnGui();", StringComparison.Ordinal) < game.IndexOf("bool locked = Overlay;", StringComparison.Ordinal));
         Assert.Contains("if (e.type == EventType.MouseDown && _inputDownFrame != Time.frameCount) _guiDown = true;", title, StringComparison.Ordinal);
         Assert.Contains("bool down = inputDown || _guiDown, up = inputUp || _guiUp;", title, StringComparison.Ordinal);
+        // Relecture indépendante : rien n'est gardé de l'IMGUI tant que le menu n'a pas lu une première fois.
+        Assert.Contains("if (e == null || e.button != 0 || !_pending || !_menuRead) return;", title, StringComparison.Ordinal);
         Assert.Contains("_guiDown = _guiUp = false;   // V3.01 : un clic de l'IMGUI d'avant le menu n'en est pas un", title, StringComparison.Ordinal);
     }
 
@@ -142,6 +144,9 @@ public sealed class V301ResteTests
         Assert.Throws<ArgumentOutOfRangeException>(() => AwningRules.ShouldHide(false, 12, 3, double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => AwningRules.SegmentDistance(0, 4, 0, 3, double.PositiveInfinity, 0, 0, 0));
         // Branchement dans le jeu.
+        // Relecture indépendante : un décor dont la pose a été interrompue est fini avant d'être repris.
+        string space = Script("Game", "SpaceView.cs");
+        Assert.Contains("public void Reset()\n        {\n            Finish();", space, StringComparison.Ordinal);
         string markers = Script("Game", "WorldMarkers.cs");
         Assert.Contains("AwningRules.SegmentDistance(roof.Bounds.min.x, roof.Bounds.max.x, roof.Bounds.min.z, roof.Bounds.max.z, eye.x, eye.z, player.x, player.z)", markers, StringComparison.Ordinal);
     }

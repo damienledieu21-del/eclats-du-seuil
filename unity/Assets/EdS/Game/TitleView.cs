@@ -59,7 +59,9 @@ namespace EdS.Game
         public void OnGui()
         {
             Event e = Event.current;
-            if (e == null || e.button != 0 || !_pending) return;
+            // Relecture indépendante de la PR #318 : OnGUI vient après Update ; un appui de l'image où le menu ne répondait pas encore
+            // (l'entrée du titre) n'est pas gardé pour la première lecture du menu (V2.96 : un appui d'avant le menu n'est pas un clic).
+            if (e == null || e.button != 0 || !_pending || !_menuRead) return;
             if (e.type == EventType.MouseDown && _inputDownFrame != Time.frameCount) _guiDown = true;
             else if (e.type == EventType.MouseUp && _inputUpFrame != Time.frameCount) _guiUp = true;
         }

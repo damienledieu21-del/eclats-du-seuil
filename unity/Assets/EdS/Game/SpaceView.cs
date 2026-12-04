@@ -2516,6 +2516,7 @@ namespace EdS.Game
         /// </summary>
         public void Reset()
         {
+            Finish();   // V3.01 (relecture indépendante de la PR #318) : un décor dont la pose a été interrompue est fini avant d'être repris
             _firstSeen.Clear();
             foreach (ZoneView zone in _zones) zone.Hide();
             foreach (Occluder o in _occluders)
