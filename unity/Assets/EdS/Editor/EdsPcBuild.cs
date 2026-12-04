@@ -52,6 +52,8 @@ namespace EdS.Game.Editor
                 Show(step);
                 return;
             }
+            // V3.02 (1/n) : textures des modèles en chargement progressif (une question avant la première, longue, réimportation).
+            global::EdS.Editor.EdsTextureStreaming.Prepare(true);
             string output = Path.GetFullPath(Output);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             // V2.74 (essai joué du 30 novembre 2026, point 25) : le jeu construit porte son nom (dossier des sauvegardes et du journal) ; les

@@ -286,7 +286,7 @@ public class V224ReliefTests : IDisposable
         // des repères suivent le sol affiché.
         int noTerrain = view.IndexOf("if (!terrain) StyleWorld.SetRelief(null);", StringComparison.Ordinal);
         Assert.True(noTerrain > view.IndexOf("_terrain = StyleWorld.Ground(", StringComparison.Ordinal));
-        Assert.True(noTerrain < view.IndexOf("foreach (SpaceObstacle obstacle in space.Obstacles) Obstacle(obstacle);", StringComparison.Ordinal));
+        Assert.True(noTerrain < view.IndexOf("foreach (SpaceObstacle obstacle in space.Obstacles)", StringComparison.Ordinal));
         Assert.True(noTerrain < view.IndexOf("Border(\"Bord ouest\"", StringComparison.Ordinal));
         Assert.Contains("new Vector3(at.x, m.Height + StyleWorld.StandHeight(at.x, at.z), at.z)", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("Lift(children, occluders, boxes, Ground(cx, cz, 0.4f));", view, StringComparison.Ordinal);

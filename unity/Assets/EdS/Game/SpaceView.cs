@@ -247,6 +247,9 @@ namespace EdS.Game
             return false;
         }
 
+        /// <summary>V3.02 (4/n) : temps de construction par image (ms) des morceaux longs du décor, au chargement d'une zone.</summary>
+        public const double LoadSliceMs = 60;
+
         /// <summary>V3.01 : pose tout ce qui reste du décor.</summary>
         public void Finish()
         {
@@ -259,7 +262,15 @@ namespace EdS.Game
         /// </summary>
         private IEnumerable<bool> Dress(CombatSpace space, AdventureMap map, bool terrain, float minX, float minZ, float maxX, float maxZ)
         {
-            foreach (SpaceObstacle obstacle in space.Obstacles) Obstacle(obstacle);
+            // V3.02 (4/n) : les obstacles et les maisons par paquets d'au plus LoadSliceMs ms (5,1 s d'une seule image sur le PC de Damien).
+            var slice = System.Diagnostics.Stopwatch.StartNew();
+            foreach (SpaceObstacle obstacle in space.Obstacles)
+            {
+                Obstacle(obstacle);
+                if (slice.Elapsed.TotalMilliseconds < LoadSliceMs) continue;
+                yield return true;
+                slice.Restart();
+            }
             FrameProbe.Lap("zone : obstacles et maisons");   // V2.90 : relevé des chargements de zone
             yield return true;
             OpenGates(space, map);   // V2.25.2 : la barrière du moulin, ouverte, quand son obstacle n'est plus là
@@ -301,8 +312,10 @@ namespace EdS.Game
             Bridge(space);
             Roof(space);
             RiverBanks(space);   // V3.01 (défaut 18) : des berges de terre mouillée le long de la rivière
+            FrameProbe.Lap("zone : pont, toits, berges");   // V2.90 : relevé des chargements de zone
+            yield return true;   // V3.02 (6/n) : l'herbe à part (2,1 s d'une image pour les quatre le 4 décembre 2026)
             if (terrain) Grass(space);
-            FrameProbe.Lap("zone : pont, toits, herbe");   // V2.90 : relevé des chargements de zone
+            FrameProbe.Lap("zone : herbe");
             yield return true;
             RiftDoors();   // V2.51b : les failles, des deux côtés
             if (_envers) EnversDecor(space, map);   // V2.51b : formes flottantes, matériaux sombres, cendres, lumière de l'Envers
@@ -369,6 +382,7 @@ namespace EdS.Game
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
+            mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
             var go = new GameObject("Berges de la rivière");
             go.transform.SetParent(_root.transform, false);
             go.AddComponent<MeshFilter>().mesh = mesh;
@@ -1806,6 +1820,7 @@ namespace EdS.Game
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
+            mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
             var go = new GameObject(name + " (eau)");
             go.transform.SetParent(_root.transform, false);
             go.AddComponent<MeshFilter>().mesh = mesh;
@@ -1901,6 +1916,7 @@ namespace EdS.Game
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();   // revue Codex de la PR #58 (3e tour) : le relief de l'écorce, comme celui des prismes
             mesh.RecalculateBounds();
+            mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
             var go = new GameObject(name + " (palissade)");
             go.transform.SetParent(_root.transform, false);
             go.AddComponent<MeshFilter>().mesh = mesh;
@@ -1992,6 +2008,7 @@ namespace EdS.Game
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
+            mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().mesh = mesh;
@@ -2058,6 +2075,7 @@ namespace EdS.Game
             // Revue Codex de la PR #57 (2e tour) : les cartes de relief (murs, tuiles, planches, vagues) ont besoin des tangentes.
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
+            mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
             var go = new GameObject(name);
             go.transform.SetParent(_root.transform, false);
             go.AddComponent<MeshFilter>().mesh = mesh;

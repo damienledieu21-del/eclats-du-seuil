@@ -436,6 +436,7 @@ namespace EdS.Game
             mesh.subMeshCount = subs.Count;
             for (int sub = 0; sub < subs.Count; sub++) mesh.SetTriangles(subs[sub], sub);
             if (hasN && hasUv) mesh.RecalculateTangents();
+            if (hasUv) mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
             return mesh;
         }
 
