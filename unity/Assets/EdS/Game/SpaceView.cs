@@ -159,6 +159,7 @@ namespace EdS.Game
                 _fields = map.WindowFields(_roads).ToList();
             }
             else _fields = new List<StyleField>();
+            FrameProbe.Lap("zone : routes, taches et champs");   // V3.03 (9/n)
             _root = new GameObject("Décor");
             _root.transform.SetParent(parent, false);
             _envers = map != null && map.Envers;   // V2.51b : l'Envers, reflet de la surface
@@ -166,11 +167,13 @@ namespace EdS.Game
             if (_envers) _worldSeason = AtelierTrees.Season(EnversLook.DecorSeason(true, _worldSeason));
             // Sous-lot V2.24 : relief affiché d'après la carte de la zone (plat dans une pièce ou sans carte) ; le moteur reste plat.
             StyleWorld.UseRelief(map);   // revue Codex de la PR #144 : plat sans terrain peint
+            FrameProbe.Lap("zone : relief");   // V3.03 (9/n)
             _treeMap = map;   // V2.25.4 : lieux de la zone, pour l'essence des arbres de l'atelier
             _fill = Own(ArenaView.MakeMaterial(new Color(0.85f, 0.16f, 0.1f)));   // annonce sans le shader « EdS/Annonce » (V2.60 : rendu à la destruction)
             // Essai réaliste : l'eau de la rivière (vagues qui glissent) si le catalogue est là, sinon le bleu simple.
             _water = StyleWorld.Water() ?? ArenaView.MakeMaterial(new Color(0.18f, 0.36f, 0.62f));
             _ice = IceOf(_water);   // V2.44.3 : la bande du lac gelé (seule eau qui gèle)
+            FrameProbe.Lap("zone : eau");   // V3.03 (9/n)
 
             // Chantier V2.46 : un dessous (la grotte de la cascade) : roche, pénombre, rideau d'eau, sans terrain, herbe, ciel ni pluie.
             if (map != null && map.Underground)
@@ -192,6 +195,7 @@ namespace EdS.Game
             // Essai réaliste : un terrain peint (terre, roche, herbe) à la place du sol simple, s'il y a des textures de sol. Essai du 27 octobre
             // 2026 : avec la vraie eau, le lit de la rivière y est creusé (sous ses bras et sous le pont), l'eau coule sous le sol.
             _rivers = StyleWorld.RealWater ? Rivers(space, map) : new List<List<Vector3>>();
+            FrameProbe.Lap("zone : rivières");   // V3.03 (9/n)
             _terrain = StyleWorld.Ground(_root.transform, minX, minZ, maxX, maxZ, Spots(space),
                 _rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList(), _roads, _fields,
                 _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList(),
@@ -250,6 +254,9 @@ namespace EdS.Game
         /// <summary>V3.02 (4/n) : temps de construction par image (ms) des morceaux longs du décor, au chargement d'une zone.</summary>
         public const double LoadSliceMs = 60;
 
+        /// <summary>V3.03 (9/n) : un obstacle plus long à poser (ms) est nommé dans le journal du jeu (relevé du lancement).</summary>
+        private const double SlowObstacleMs = 150;
+
         /// <summary>V3.01 : pose tout ce qui reste du décor.</summary>
         public void Finish()
         {
@@ -266,8 +273,12 @@ namespace EdS.Game
             var slice = System.Diagnostics.Stopwatch.StartNew();
             foreach (SpaceObstacle obstacle in space.Obstacles)
             {
+                double before = slice.Elapsed.TotalMilliseconds;
                 Obstacle(obstacle);
+                double took = slice.Elapsed.TotalMilliseconds - before;
+                if (took >= SlowObstacleMs) FrameProbe.Mark("obstacle lent : " + obstacle.Id + " (" + took.ToString("0") + " ms)");   // V3.03 (9/n)
                 if (slice.Elapsed.TotalMilliseconds < LoadSliceMs) continue;
+                FrameProbe.Lap("zone : obstacles (paquet)");   // V3.03 (9/n)
                 yield return true;
                 slice.Restart();
             }

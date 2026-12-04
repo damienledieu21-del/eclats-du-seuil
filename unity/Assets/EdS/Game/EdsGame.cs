@@ -287,7 +287,7 @@ namespace EdS.Game
             FrameProbe.Mark("données prêtes");
             // V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée sur l'écran titre au lancement) : la partie est lue sur un fil de
             // calcul pendant que l'écran s'anime ; seul le décor se construit ensuite sur le fil du jeu.
-            System.Threading.Tasks.Task<AdventureSession> reading = problem == null ? StartPreload() : null;
+            System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> reading = problem == null ? StartPreload() : null;
             while (catalog != null && !catalog.isDone) yield return null;
             StyleCatalog.EndLoad(catalog);
             FrameProbe.Mark("catalogue lu");
@@ -399,25 +399,44 @@ namespace EdS.Game
         /// <summary>V3.00 : partie lue d'avance sur un fil de calcul (démarrage), prise par <see cref="StartAdventure"/> ; null sinon.</summary>
         private AdventureSession _preloaded;
 
+        /// <summary>V3.03 (9/n) : relief de la zone calculé avec la partie lue d'avance (repris par <see cref="OpenAdventure"/>), ou null.</summary>
+        private MapWarmup.Prepared _prepared;
+
         /// <summary>
         /// V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée au lancement) : lit la partie (données, sauvegarde, monde) sur un fil de
         /// calcul pendant que le logo et l'écran titre s'animent (V3.01 : et que le catalogue se lit) ; rend la tâche, que
         /// <see cref="FinishPreload"/> attend. Le cœur n'appelle pas Unity : rien d'autre ne le touche pendant ce temps. Une erreur laisse
         /// <see cref="_preloaded"/> vide : <see cref="StartAdventure"/> relit alors la partie et montre l'erreur comme avant.
         /// </summary>
-        private System.Threading.Tasks.Task<AdventureSession> StartPreload()
+        private System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> StartPreload()
         {
             _preloaded = null;
+            _prepared = null;
             SaveFolderMigration.Run();   // avant la lecture : la sauvegarde de l'ancien dossier est reprise (une seule fois)
             string data = Path.Combine(_repoRoot, "data", "v0"), scenarios = Path.Combine(_repoRoot, "scenarios"), save = SavePath;
-            return System.Threading.Tasks.Task.Run(() => AdventureSession.Load(data, scenarios, save));
+            return System.Threading.Tasks.Task.Run(() =>
+            {
+                AdventureSession session = AdventureSession.Load(data, scenarios, save);
+                // V3.03 (9/n) : carte, Bourg, champs et relief de la zone calculés ici plutôt que sur le fil du jeu ; un échec n'empêche pas
+                // la partie (le fil du jeu les recalcule alors, et montre l'erreur comme avant).
+                MapWarmup.Prepared prepared = null;
+                try
+                {
+                    prepared = MapWarmup.Prepare(session);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("Carte de la zone préparée d'avance : échec, recalculée à l'ouverture (" + e.Message + ")");
+                }
+                return (session, prepared);
+            });
         }
 
         /// <summary>V3.00 : attend la partie lue par <see cref="StartPreload"/> (l'écran s'anime pendant ce temps) et la garde.</summary>
-        private IEnumerator FinishPreload(System.Threading.Tasks.Task<AdventureSession> task)
+        private IEnumerator FinishPreload(System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> task)
         {
             while (!task.IsCompleted) yield return null;
-            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) _preloaded = task.Result;
+            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) (_preloaded, _prepared) = task.Result;
             else if (task.Exception != null) Debug.LogWarning("Partie lue d'avance : échec, relue au démarrage (" + task.Exception.GetBaseException().Message + ")");
         }
 
@@ -453,6 +472,7 @@ namespace EdS.Game
                 Debug.LogException(e);
                 _adventure = null;
                 _preloaded = null;
+                _prepared = null;
                 Load(0, null);
                 Say("Aventure indisponible : " + e.Message);
                 failed = true;
@@ -463,7 +483,10 @@ namespace EdS.Game
             HumanBodies.HeroLook = _adventure.HeroLook;   // sous-lot V2.16 : l'aspect choisi du héros, repris avec la sauvegarde
             HumanBodies.HeroWorn = HeroArmor.For(_adventure.World.Inventory);   // V2.87 : le héros habillé de son armure portée
             HumanBodies.HeroDressed = null;
-            StyleWorld.UseRelief(_adventure.Map);   // revue Codex de la PR #144 : le relief de la zone avant ses repères
+            // V3.03 (9/n) : le relief calculé avec la partie lue d'avance, s'il vaut pour cette carte.
+            StyleWorld.UseRelief(_adventure.Map, _prepared != null && _prepared.Fits(_adventure.Map) ? _prepared.Relief : null);   // revue Codex de la PR #144 : le relief de la zone avant ses repères
+            _prepared = null;
+            FrameProbe.Lap("démarrage : relief");   // V3.03 (9/n)
             _markers?.Destroy();   // revue Codex de la PR #210 : une nouvelle partie lancée sur une sauvegarde chargée ne garde pas les anciens repères
             _markers = new WorldMarkers(_adventure);
             FrameProbe.Lap("démarrage : repères et PNJ");

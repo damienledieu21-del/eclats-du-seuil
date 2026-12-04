@@ -639,6 +639,7 @@ namespace EdS.Game
             data.alphamapResolution = Resolution(side / 0.34f, finest, 256);
             data.size = new Vector3(width, TerrainHeight, depth);
             int hres = data.heightmapResolution;
+            FrameProbe.Lap("sol : grilles du terrain");   // V3.03 (9/n)
             // V3.03 (7/n) (relevé du 4 décembre 2026 : 1,6 s ici, même quand le sol est relu) : le contour des rivières n'est calculé que si
             // le sol l'est (plus bas).
             IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = null;
@@ -1042,7 +1043,13 @@ namespace EdS.Game
         /// terrain peint : le sol de remplacement est un pavé plat). Appelé avant de construire les repères d'une zone (qui précèdent le décor
         /// de <c>SpaceView</c>) et par <c>SpaceView</c> ; la même carte garde le même relief (pas recalculé).
         /// </summary>
-        public static void UseRelief(AdventureMap map)
+        public static void UseRelief(AdventureMap map) => UseRelief(map, null);
+
+        /// <summary>
+        /// V3.03 (9/n) : comme <see cref="UseRelief(AdventureMap)"/>, avec le relief de l'aire entière déjà calculé (<paramref name="prepared"/>,
+        /// sur le fil qui lit la partie ; à ne donner que pour la même carte de l'aire entière) ; null : calculé ici.
+        /// </summary>
+        public static void UseRelief(AdventureMap map, GroundRelief prepared)
         {
             if (map == null || !CanPaintGround)
             {
@@ -1051,7 +1058,7 @@ namespace EdS.Game
             }
             map = map.Whole;   // sous-lot V2.28c : le relief de l'aire entière, même quand la carte est une fenêtre (aucune couture)
             if (_reliefKey == map.Signature) return;
-            SetRelief(GroundRelief.For(map));
+            SetRelief(prepared ?? GroundRelief.For(map));
             _reliefKey = map.Signature;
         }
 
