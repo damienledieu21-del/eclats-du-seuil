@@ -53,19 +53,26 @@ namespace EdS.Game
                 + ") ; budget " + QualitySettings.streamingMipmapsMemoryBudget.ToString("0") + " Mo");
         }
 
+        /// <summary>V3.03 (7/n) : temps depuis le début de l'image précédente.</summary>
+        private static readonly System.Diagnostics.Stopwatch FrameClock = new System.Diagnostics.Stopwatch();
+
         /// <summary>V3.00 : décrit aussi les <paramref name="frames"/> prochaines images dans le journal (durée, ramassages, mémoire).</summary>
         public static void Watch(int frames) => _watched = Math.Max(_watched, frames);
 
         /// <summary>Début d'une image : écrit la saccade de l'image précédente, s'il y en a une, puis repart.</summary>
         public static void Frame()
         {
+            // V3.03 (7/n) (relevé du Profiler du 4 décembre 2026) : la durée de l'image est mesurée d'un début d'image au suivant, comme les
+            // morceaux (Lap) qu'elle contient. Time.unscaledDeltaTime arrivait une image en retard : la durée d'une étape longue (le sol,
+            // 1,6 à 4,9 s) était écrite sur l'image suivante, en « reste (rendu…) », comme une première image du sol figée.
+            float frame = FrameClock.IsRunning ? (float)FrameClock.Elapsed.TotalSeconds : 0f;
+            FrameClock.Restart();
             if (_watched > 0)
             {
                 _watched--;
-                Mark("image de " + (Time.unscaledDeltaTime * 1000f).ToString("0") + " ms");
+                Mark("image de " + (frame * 1000f).ToString("0") + " ms");
             }
             int collections = GC.CollectionCount(0);
-            float frame = Time.unscaledDeltaTime;
             string when = frame > HitchLog.HitchSeconds ? DateTime.Now.ToString("HH:mm:ss.f") : "";   // l'heure n'est écrite qu'à une saccade
             string line = Log.Close(frame, collections - _collections, Place, when);
             _collections = collections;

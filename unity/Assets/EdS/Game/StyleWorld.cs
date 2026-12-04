@@ -645,6 +645,7 @@ namespace EdS.Game
             // (le relief, les taches et les routes ne sont que lus).
             string key = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{data.alphamapResolution}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}");
             bool cached = GroundCache.TryGet(key, out float[,] heights, out float[,,] maps);
+            FrameProbe.Lap(cached ? "sol : relu (mémoire ou disque)" : "sol : clé");   // V3.03 (7/n)
             if (!cached)
             {
             heights = new float[hres, hres];
@@ -660,6 +661,7 @@ namespace EdS.Game
             });
             }
             data.SetHeights(0, 0, heights);
+            FrameProbe.Lap("sol : hauteurs posées");   // V3.03 (7/n)
             // Couches dans l'ordre de StyleGround (terre, roche, herbe) ; une couche sans texture prend celle d'une autre. Essai du 27 octobre
             // 2026 : l'herbe de Poly Haven sortait jaune ; elle prend la teinte du catalogue.
             // Essai réaliste 8 : sur ordinateur, deux couches de plus s'il y a leurs textures : la terre battue des chemins et la terre
@@ -737,6 +739,7 @@ namespace EdS.Game
             GroundCache.Keep(key, heights, maps);
             }
             data.SetAlphamaps(0, 0, maps);
+            FrameProbe.Lap("sol : mélange posé");   // V3.03 (7/n) : détail du sol
 
             var go = new GameObject("Sol (essai réaliste)");
             go.transform.SetParent(parent, false);
