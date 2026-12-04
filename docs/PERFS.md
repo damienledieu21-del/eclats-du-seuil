@@ -180,3 +180,29 @@ Demande de Damien (3 décembre 2026, 12 h 46) : « On finit tous les défauts av
 Envers : exposition propre (+1,5 diaphragme, à la place de celle de l'heure de la surface : la nuit des Vallons ne l'assombrit plus), lumière ambiante plus forte, « soleil noir » à 14-18° (12-16° avant), contraste ajouté retiré, brume et ciel assombris d'autant : le crépuscule reste violet. Dessous : remplissage doublé (0,45 → 0,9), un demi-diaphragme de plus qu'une pièce, brume de 10 à 40 m un peu moins noire, vignetage réduit.
 
 **Mesures du même essai** : aucune image de plus de 250 ms dans la simulation pendant le jeu (une à 11 h 12, au V2.97, en sortant du moulin) ; village 24,3 images/s, Bourg 27,9 et 28,1, dessous 94 à 110, Envers 59 à 64. Une image de 1,2 s dans les bassins des grottes noyées est hors du jeu (« reste : rendu, éditeur, autre », jeu 2,9 ms), comme celle de 3,7 s des galeries des éclats à l'essai de 4 h 49.
+
+## 10. Chargement à la demande, première étape (V3.02, 4 décembre 2026)
+
+Accord de Damien du 4 décembre 2026 (feuille de route). Mesures dans le **jeu construit** sur son PC (i5-760, GTX 470 1,2 Go), `Player.log`
+(« Démarrage : … ») et `saccades.txt`, jeu au premier plan.
+
+| | V3.01 (1 h 24) | V3.02, premier lancement (12 h 40) | V3.02, lancement suivant (12 h 41) |
+|---|---|---|---|
+| Plus longue image figée | 16,7 s (lecture du catalogue) | 5,1 s (première image du sol) | 2,2 s |
+| Catalogue lu | 18,2 s | 21,2 s, **en arrière-plan** (images de 17 ms) | 5,7 s |
+| Sol et relief | 4,8 s | 4,8 s (calculé, puis gardé sur le disque) | 1,6 s (relu du disque) |
+| Aventure ouverte | 39,9 s | 36,4 s | 18,1 s |
+
+- **Cause du gel de 15 à 17 s** : Unity traite les lectures dans l'ordre ; la peinture de l'écran titre (et ses polices), lue juste après le
+  début de la lecture du catalogue, attendait la fin de celle-ci. Le chargement progressif des mipmaps seul ne changeait presque rien
+  (15,4 s, puis 13,7 s). Corrigé : deux images d'abord pour l'écran titre, puis plus aucune lecture immédiate pendant le catalogue
+  (`StyleCatalog.Pending`, `UiKit.Texture`, `UiSounds`).
+- **Textures** : 1 980 textures des modèles en chargement progressif, 470 lues en entières ; 196 Mo de textures en mémoire au lancement
+  (budget 459 Mo), pour 3,4 Go si tout était lu en entier (`FrameProbe.Textures`).
+- **Sol** : fichier `cache/sol-*.bin` des données du jeu (6 Mo), clé avec le numéro du jeu construit (un nouveau jeu construit recalcule).
+- **Morceaux** : obstacles et maisons par paquets de 60 ms ; cases du sol par morceaux (même budget total) ; l'herbe dans sa propre image.
+- **Shaders** : préchauffage prêt (`ShaderWarmup`), sans effet tant qu'aucun relevé n'est fait (menu « Shaders : relever en jouant »,
+  à faire dans l'éditeur en jouant un peu). La première image du monde ne prend plus que 0,35 à 0,7 s.
+- **Reste** (prochaine étape) : au premier lancement de la journée, la lecture du catalogue prend encore 15 s (en arrière-plan : l'écran
+  s'anime) ; la première image du sol (2 à 5 s, rendu) et celle de l'herbe (2 s, rendu). Le vrai remède reste de ne charger que ce que la
+  zone utilise (catalogue par chemins, par zone et par distance).
