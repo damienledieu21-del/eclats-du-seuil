@@ -263,3 +263,14 @@ lancement (le dossier de l'éditeur est maintenant aussi celui du jeu construit 
 référence 4,5 Go d'objets ; tout est chargé avant la première image du monde, même ce que la zone n'utilise pas. Proposition : charger à la
 demande (par zone et par distance), le sol et le relief préparés sur un fil de calcul et gardés sur le disque, et les shaders préchauffés
 derrière l'écran titre.
+
+**Vérifications dans le jeu construit V3.02 (4 décembre 2026, 12 h 42, partie de l'essai, « Continuer »)** ; sauvegardes copiées avant et remises
+à l'octet près après :
+- **Berges sous le pont** (V3.01, 4/n) : l'eau passe sous le tablier, les berges suivent la rivière de part et d'autre, aucune bande de terre
+  en travers du cours d'eau ni sur le tablier. Vu.
+- **Porche au nord du moulin** (V3.00) : passé derrière le moulin (un loup y attaque, comme à l'étape 2 du réveil) : le toit ne remplit pas
+  le bas de l'écran. Vu une fois, sans que la caméra entre dans le bâtiment : à revoir si le cas revient.
+- **Auvent de la forge** (V3.01) : passé autour de la forge, le toit ne gêne pas la vue ; le cas exact (caméra au nord de l'auvent, joueur à
+  plus de 7 m au sud) n'a pas été reproduit.
+- **Arbres pâles** : les arbres pâles du village sont des bouleaux sans feuilles (hiver, date du monde) ; au loin, les imposteurs pâlissent
+  dans la brume (brouillard normal). Rien à corriger.
