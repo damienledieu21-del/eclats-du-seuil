@@ -53,6 +53,20 @@ public sealed class V302ChargementTests
     public void Texture_gardee_entiere(bool used, bool direct, bool mipmaps, bool readable, TextureStreaming.Kind kind) =>
         Assert.False(TextureStreaming.Streams("Assets/Style/x.png", kind, used, direct, mipmaps, readable));
 
+    [Fact]
+    public void Empreinte_des_fichiers()
+    {
+        var a = new[] { ("Assets/m.mat", 10L, 11L), ("Assets/t.png", 20L, 21L) };
+        string stamp = TextureStreaming.Stamp(a);
+        Assert.Equal(stamp, TextureStreaming.Stamp(a.Reverse()));   // l'ordre ne compte pas
+        Assert.Equal(stamp, TextureStreaming.Stamp(new[] { ("Assets\\m.mat", 10L, 11L), ("Assets/t.png", 20L, 21L) }));
+        Assert.NotEqual(stamp, TextureStreaming.Stamp(new[] { ("Assets/m.mat", 12L, 11L), ("Assets/t.png", 20L, 21L) }));   // matériau changé
+        Assert.NotEqual(stamp, TextureStreaming.Stamp(new[] { ("Assets/m.mat", 10L, 11L), ("Assets/t.png", 20L, 22L) }));   // importation
+        Assert.NotEqual(stamp, TextureStreaming.Stamp(a.Take(1)));   // fichier retiré
+        Assert.StartsWith("0:", TextureStreaming.Stamp(Array.Empty<(string, long, long)>()));
+        Assert.Throws<ArgumentNullException>(() => TextureStreaming.Stamp(null!));
+    }
+
     [Theory]
     [InlineData("Assets/EdS/Resources/EdsInterface/Icones/epee.png")]
     [InlineData("Assets/Fantasy RPG Icons Pack/potion.png")]

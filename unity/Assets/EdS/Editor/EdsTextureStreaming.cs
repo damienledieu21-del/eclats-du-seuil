@@ -83,11 +83,32 @@ namespace EdS.Editor
             models = (AssetDatabase.FindAssets("t:GameObject", null) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
                 .Where(p => p != null && p.Replace('\\', '/').Contains("/Resources/")).ToArray();
             if (catalog == null) return "";
-            long written = System.IO.File.Exists(catalog) ? System.IO.File.GetLastWriteTimeUtc(catalog).Ticks : 0;
-            // Relecture indépendante : un modèle, un matériau ou une texture ajouté ou retiré change aussi l'état.
-            int textures = (AssetDatabase.FindAssets("t:Texture2D", null) ?? new string[0]).Length;
-            int materials = (AssetDatabase.FindAssets("t:Material", null) ?? new string[0]).Length;
-            return catalog + "|" + written + "|" + models.Length + "|" + textures + "|" + materials;
+            // Relecture indépendante, puis revue Codex de la PR #319 : l'état couvre le catalogue, tous les modèles, matériaux et textures
+            // du projet, avec la date de chaque fichier et de son « .meta » (un matériau qui prend une autre texture, un réglage d'importation
+            // changé, un fichier ajouté ou retiré la changent). Quelques secondes, contre plusieurs minutes pour les dépendances.
+            var files = new List<(string, long, long)> { Dated(catalog) };
+            foreach (string filter in new[] { "t:GameObject", "t:Material", "t:Texture2D" })
+                foreach (string guid in AssetDatabase.FindAssets(filter, null) ?? new string[0])
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (!string.IsNullOrEmpty(path)) files.Add(Dated(path));
+                }
+            return catalog + "|" + TextureStreaming.Stamp(files);
+        }
+
+        private static (string, long, long) Dated(string path) =>
+            (path, Written(path), Written(path + ".meta"));
+
+        private static long Written(string path)
+        {
+            try
+            {
+                return System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTimeUtc(path).Ticks : 0;
+            }
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException)
+            {
+                return -1;
+            }
         }
 
         /// <summary>Importateurs dont le réglage doit changer ; <paramref name="streamed"/> et <paramref name="kept"/> : bilan voulu.</summary>

@@ -44,6 +44,30 @@ namespace EdS.Runtime
             "Assets/TextMesh Pro/",
         };
 
+        /// <summary>
+        /// V3.02 (revue Codex de la PR #319) : empreinte de l'état des fichiers (chemin, date du fichier et de son « .meta ») : l'éditeur ne
+        /// refait la longue recherche des dépendances que si elle change (un matériau qui prend une autre texture change sa date). L'ordre des
+        /// fichiers ne compte pas. FNV-1a 64 bits, en hexadécimal.
+        /// </summary>
+        public static string Stamp(System.Collections.Generic.IEnumerable<(string Path, long Written, long MetaWritten)> files)
+        {
+            if (files == null) throw new ArgumentNullException(nameof(files));
+            var lines = new System.Collections.Generic.List<string>();
+            foreach ((string path, long written, long meta) in files)
+                lines.Add((path ?? "").Replace('\\', '/') + "|" + written + "|" + meta);
+            lines.Sort(StringComparer.Ordinal);
+            ulong hash = 14695981039346656037UL;
+            foreach (string line in lines)
+            {
+                foreach (byte b in System.Text.Encoding.UTF8.GetBytes(line + "\n"))
+                {
+                    hash ^= b;
+                    unchecked { hash *= 1099511628211UL; }
+                }
+            }
+            return lines.Count + ":" + hash.ToString("x16");
+        }
+
         /// <summary>Genre d'importation d'une texture, vu de la règle (le reste de Unity : <see cref="Other"/>).</summary>
         public enum Kind
         {
