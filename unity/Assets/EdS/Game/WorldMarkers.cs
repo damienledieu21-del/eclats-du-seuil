@@ -730,8 +730,11 @@ namespace EdS.Game
             foreach (AwningCover roof in _awnings)
             {
                 if (roof.Renderers == null) continue;
+                // V3.01 : aussi quand la ligne de vue caméra-joueur passe au-dessus du toit (le toit remplissait le bas de l'écran).
+                Vector3 eye = camera != null ? camera.transform.position : player;
                 bool hide = AwningRules.ShouldHide(roof.Hidden, Distance(roof.Bounds, player),
-                    camera != null ? Distance(roof.Bounds, camera.transform.position) : (double?)null);   // règles testées (AwningRules)
+                    camera != null ? Distance(roof.Bounds, eye) : (double?)null,
+                    camera != null ? AwningRules.SegmentDistance(roof.Bounds.min.x, roof.Bounds.max.x, roof.Bounds.min.z, roof.Bounds.max.z, eye.x, eye.z, player.x, player.z) : (double?)null);   // règles testées (AwningRules)
                 if (hide == roof.Hidden) continue;
                 roof.Hidden = hide;
                 foreach (Renderer r in roof.Renderers) if (r != null) r.enabled = !hide;

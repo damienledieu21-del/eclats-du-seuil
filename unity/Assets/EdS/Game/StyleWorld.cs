@@ -855,7 +855,7 @@ namespace EdS.Game
         }
 
         /// <summary>V3.01 : largeur (m) des berges vers la terre, ce qu'elles mordent sur l'eau, pas (m) le long du bord, pas de leur texture.</summary>
-        public const float BankWidth = 1.4f, BankOverlap = 0.25f, BankStep = 2f, BankUvMeters = 4f;
+        public const float BankWidth = 1.1f, BankOverlap = 0.2f, BankStep = 2f, BankUvMeters = 4f;
 
         public static Material Water()
         {

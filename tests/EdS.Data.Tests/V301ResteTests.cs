@@ -89,7 +89,10 @@ public sealed class V301ResteTests
         // La caméra du jeu ne dessine rien sous un écran titre opaque.
         Assert.Contains("public bool Covers => _pending && (_shown < 0f || TitleScreen.Opacity(_shown, _leaving) >= 1f);", title, StringComparison.Ordinal);
         string game = Script("Game", "EdsGame.cs");
-        Assert.Contains("if (_camera != null && _camera.Camera.enabled == _title.Covers) _camera.Camera.enabled = !_title.Covers;", game, StringComparison.Ordinal);
+        Assert.Contains("if (_camera != null) _camera.Cover(_title.Covers);", game, StringComparison.Ordinal);
+        string rig = Script("Game", "CameraRig.cs");
+        Assert.Contains("_camera.cullingMask = 0;", rig, StringComparison.Ordinal);
+        Assert.Contains("else _camera.cullingMask = _maskBeforeCover;", rig, StringComparison.Ordinal);
         // Un clic court entre deux images arrive par l'IMGUI, une seule fois (pas s'il a déjà été vu par Input dans la même image).
         Assert.Contains("_title.OnGui();", game, StringComparison.Ordinal);
         Assert.True(game.IndexOf("_title.OnGui();", StringComparison.Ordinal) < game.IndexOf("bool locked = Overlay;", StringComparison.Ordinal));
@@ -114,5 +117,32 @@ public sealed class V301ResteTests
         // Décision de Damien du 4 décembre 2026 : « Pour le point 5 on garde 10M ».
         Assert.Equal(10.0, TargetKeeper.QuietRangeMeters);
         Assert.Contains("on garde 10", File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "docs", "FEUILLE_DE_ROUTE.md")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Auvent_efface_quand_la_vue_passe_au_dessus()
+    {
+        // Emprise 0..4 x 0..3. Segment qui la traverse (caméra au nord, joueur au sud) : 0.
+        Assert.Equal(0.0, AwningRules.SegmentDistance(0, 4, 0, 3, 2, 8, 2, -9));
+        // Segment en biais qui la traverse sans extrémité dedans.
+        Assert.Equal(0.0, AwningRules.SegmentDistance(0, 4, 0, 3, -2, 5, 6, -2));
+        // Segment parallèle à 2 m du bord est.
+        Assert.Equal(2.0, AwningRules.SegmentDistance(0, 4, 0, 3, 6, 8, 6, -9), 9);
+        // Segment loin d'un coin : distance au coin (4, 3).
+        Assert.Equal(Math.Sqrt(8.0), AwningRules.SegmentDistance(0, 4, 0, 3, 7, 4, 5, 6), 9);
+        // Segment réduit à un point dedans : 0 ; dehors : la distance au bord.
+        Assert.Equal(0.0, AwningRules.SegmentDistance(0, 4, 0, 3, 1, 1, 1, 1));
+        Assert.Equal(1.0, AwningRules.SegmentDistance(0, 4, 0, 3, 5, 1, 5, 1), 9);
+        // Joueur loin (12 m), caméra à 3 m du toit : la vue qui passe au-dessus le cache ; à 1,2 m, il ne revient pas (hystérésis) ; à 2 m, si.
+        Assert.False(AwningRules.ShouldHide(false, 12, 3, 3));
+        Assert.True(AwningRules.ShouldHide(false, 12, 3, 0));
+        Assert.True(AwningRules.ShouldHide(true, 12, 3, 1.2));
+        Assert.False(AwningRules.ShouldHide(true, 12, 3, 2));
+        Assert.False(AwningRules.ShouldHide(false, 12, 3, null));
+        Assert.Throws<ArgumentOutOfRangeException>(() => AwningRules.ShouldHide(false, 12, 3, double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => AwningRules.SegmentDistance(0, 4, 0, 3, double.PositiveInfinity, 0, 0, 0));
+        // Branchement dans le jeu.
+        string markers = Script("Game", "WorldMarkers.cs");
+        Assert.Contains("AwningRules.SegmentDistance(roof.Bounds.min.x, roof.Bounds.max.x, roof.Bounds.min.z, roof.Bounds.max.z, eye.x, eye.z, player.x, player.z)", markers, StringComparison.Ordinal);
     }
 }

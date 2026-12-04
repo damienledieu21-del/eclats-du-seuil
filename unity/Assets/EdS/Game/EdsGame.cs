@@ -1561,7 +1561,7 @@ namespace EdS.Game
                 + " · " + (QualitySettings.renderPipeline != null ? QualitySettings.renderPipeline.name : "rendu du projet");
             if (_title.Pending || _creatorAfterTitle) TickTitle();   // V2.55
             // V3.01 (relevé du jeu construit : écran titre à 6 à 10 images/s) : la caméra du jeu ne dessine rien sous un écran titre opaque.
-            if (_camera != null && _camera.Camera.enabled == _title.Covers) _camera.Camera.enabled = !_title.Covers;
+            if (_camera != null) _camera.Cover(_title.Covers);
 
             LockInput(Overlay);   // V2.54 : sous le logo, aucun clic de l'interface ne passe
             if (!_ready || _startupError != null) return;   // sous-lot 11.8 : données en préparation, ou démarrage impossible
