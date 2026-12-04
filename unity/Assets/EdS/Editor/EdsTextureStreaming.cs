@@ -1,0 +1,94 @@
+using System.Collections.Generic;
+using System.Linq;
+using EdS.Runtime;
+using UnityEditor;
+using UnityEngine;
+
+namespace EdS.Editor
+{
+    /// <summary>
+    /// V3.02 (1/n), chargement à la demande (accord de Damien du 4 décembre 2026) : marque pour le chargement progressif des mipmaps
+    /// (<c>TextureImporter.streamingMipmaps</c>) les textures des modèles du jeu, c'est-à-dire celles que le catalogue (<c>StyleCatalog</c>) et
+    /// les modèles des dossiers <c>Resources</c> utilisent par leurs matériaux. Règle : <see cref="TextureStreaming.Streams"/> (les textures
+    /// posées directement par le code, l'interface et les icônes restent lues en entier). Le jeu active le chargement progressif au lancement
+    /// (<c>DeviceQuality.Apply</c>). Fait par « Construire le jeu pour ce PC » avant la construction, ou par le menu ; seules les textures dont
+    /// le réglage change sont réimportées (la première fois, beaucoup : une question est posée avant). Pas d'<c>AssetPostprocessor</c> (il
+    /// ferait réimporter toutes les textures du projet).
+    /// </summary>
+    public static class EdsTextureStreaming
+    {
+        private const string Title = "Éclats du Seuil : chargement progressif des textures";
+
+        [MenuItem("Éclats du Seuil/Textures : chargement progressif (lancement plus court)")]
+        private static void FromMenu() => Prepare(true);
+
+        /// <summary>
+        /// Marque les textures qui doivent l'être. <paramref name="ask"/> : demande avant une longue réimportation. Rend false seulement si la
+        /// réimportation a été refusée (le jeu se construit quand même, comme avant).
+        /// </summary>
+        public static bool Prepare(bool ask)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return false;
+            List<TextureImporter> pending = Pending(out int streamed, out int kept);
+            if (pending.Count == 0)
+            {
+                Debug.Log("Textures : " + streamed + " en chargement progressif, " + kept + " lues en entier ; rien à changer.");
+                return true;
+            }
+            if (ask && pending.Count > 20 && !EditorUtility.DisplayDialog(Title, pending.Count + " textures passent au chargement progressif : le "
+                + "lancement du jeu sera bien plus court. Unity doit les réimporter une fois (de quelques minutes à plus d'une heure sur ce PC).",
+                "Réimporter maintenant", "Plus tard")) return false;
+            int done = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (TextureImporter importer in pending)
+                {
+                    if (done % 25 == 0) EditorUtility.DisplayProgressBar(Title, importer.assetPath, done / (float)pending.Count);
+                    importer.streamingMipmaps = !importer.streamingMipmaps;
+                    importer.SaveAndReimport();
+                    done++;
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+                EditorUtility.ClearProgressBar();
+            }
+            Debug.Log("Textures : " + streamed + " en chargement progressif, " + kept + " lues en entier ; " + done + " réglage(s) changé(s).");
+            return true;
+        }
+
+        /// <summary>Importateurs dont le réglage doit changer ; <paramref name="streamed"/> et <paramref name="kept"/> : bilan voulu.</summary>
+        private static List<TextureImporter> Pending(out int streamed, out int kept)
+        {
+            streamed = 0;
+            kept = 0;
+            var pending = new List<TextureImporter>();
+            string catalog = (AssetDatabase.FindAssets("t:StyleCatalog", null) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
+                .FirstOrDefault(p => !string.IsNullOrEmpty(p));
+            if (catalog == null)
+            {
+                Debug.LogWarning("Textures : pas de catalogue de style (StyleCatalog) ; rien n'est marqué.");
+                return pending;
+            }
+            // Racines : le catalogue, et les modèles chargés par leur chemin (Resources.Load : mine, crypte, grottes, créatures de l'Envers).
+            var roots = new List<string> { catalog };
+            roots.AddRange((AssetDatabase.FindAssets("t:GameObject", null) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => p != null && p.Replace('\\', '/').Contains("/Resources/")));
+            var used = new HashSet<string>(AssetDatabase.GetDependencies(roots.Distinct().ToArray(), true) ?? new string[0]);
+            var direct = new HashSet<string>(AssetDatabase.GetDependencies(catalog, false) ?? new string[0]);
+            foreach (string path in used)
+            {
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) continue;
+                TextureStreaming.Kind kind = importer.textureType == TextureImporterType.Default ? TextureStreaming.Kind.Default
+                    : importer.textureType == TextureImporterType.NormalMap ? TextureStreaming.Kind.Normal : TextureStreaming.Kind.Other;
+                bool wanted = TextureStreaming.Streams(path, kind, true, direct.Contains(path), importer.mipmapEnabled, importer.isReadable);
+                if (wanted) streamed++;
+                else kept++;
+                if (importer.streamingMipmaps != wanted) pending.Add(importer);
+            }
+            return pending;
+        }
+    }
+}

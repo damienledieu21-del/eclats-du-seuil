@@ -73,6 +73,12 @@ namespace EdS.Game
             GroundCache.Clear();   // V2.90 : résolutions et densités changent avec la qualité
             _ = Session;   // fige le niveau de la partie avant tout changement de réglage
             if (QualitySettings.globalTextureMipmapLimit != Limit) QualitySettings.globalTextureMipmapLimit = Limit;
+            // V3.02 (1/n) : chargement progressif des mipmaps, avant la lecture du catalogue (StyleCatalog.BeginLoad) : les textures marquées par
+            // l'éditeur (EdsTextureStreaming) ne sont d'abord lues qu'en petit, puis montées d'après la distance, dans le budget.
+            QualitySettings.streamingMipmapsActive = true;
+            QualitySettings.streamingMipmapsAddAllCameras = true;
+            QualitySettings.streamingMipmapsMemoryBudget = TextureStreaming.BudgetMb(Vram, Application.isMobilePlatform);
+            QualitySettings.streamingMipmapsMaxLevelReduction = TextureStreaming.StartupReduction;
             // V2.87 (défaut 12 de l'essai du 1er décembre 2026) : les textures des bâtiments perdent un cran de moins (le groupe est créé et
             // rempli par l'éditeur, EdsBuildingTextures ; absent, rien ne change). V2.93 : seulement sur un PC avec 2 Go de mémoire vidéo et plus de 4 Go de mémoire.
             if (!TextureMipmapLimitGroups.HasGroup(MachineTier.BuildingGroup)) return;

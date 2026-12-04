@@ -291,6 +291,7 @@ namespace EdS.Game
             mesh.uv = uvs.ToArray();
             mesh.triangles = triangles.ToArray();
             mesh.RecalculateBounds();
+            mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
             return mesh;
         }
     }

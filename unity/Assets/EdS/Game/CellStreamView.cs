@@ -574,6 +574,7 @@ namespace EdS.Game
             mesh.RecalculateNormals();
             if (uvs != null && uvs.Count == vertices.Count) mesh.RecalculateTangents();   // relief de la terre battue
             mesh.RecalculateBounds();
+            if (uvs != null && uvs.Count == vertices.Count) mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
             _meshes.Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = go.AddComponent<MeshRenderer>();
