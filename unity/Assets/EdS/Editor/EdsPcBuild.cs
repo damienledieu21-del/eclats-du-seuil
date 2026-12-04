@@ -71,9 +71,9 @@ namespace EdS.Game.Editor
             PlayerSettings.productName = SaveMigration.Product;
             BuildReport report;
             // V3.03 : familles lourdes du catalogue rangées sur des étagères le temps de la construction (lues au premier usage dans le jeu).
-            EdsShelves.Shelve();
             try
             {
+                EdsShelves.Shelve();   // relecture indépendante de la PR #320 : dans le try (une erreur en rangeant remet aussi l'original)
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes,

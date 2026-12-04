@@ -173,8 +173,9 @@ namespace EdS.Game
         {
             if (Application.isEditor || Used.Count == 0) return;
             var all = new List<string>(Used);
-            foreach (string known in Ahead.Keys)
-                if (!Used.Contains(known) && all.Count < KeptPaths) all.Add(known);
+            // Relecture indépendante de la PR #320 : seules les étagères qui existent dans ce jeu construit restent dans la liste.
+            foreach (KeyValuePair<string, ResourceRequest> known in Ahead)
+                if (!Used.Contains(known.Key) && all.Count < KeptPaths && known.Value != null && known.Value.isDone && known.Value.asset != null) all.Add(known.Key);
             string path = ListPath;
             System.Threading.Tasks.Task.Run(() =>
             {

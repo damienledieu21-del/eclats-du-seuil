@@ -26,7 +26,8 @@ namespace EdS.Game.Editor
         {
             EditorApplication.delayCall += () =>
             {
-                if (AssetDatabase.LoadAssetAtPath<StyleCatalog>(Parked) != null)
+                // Relecture indépendante de la PR #320 : pas pendant une construction (un rechargement en cours de route remettrait tout).
+                if (!BuildPipeline.isBuildingPlayer && AssetDatabase.LoadAssetAtPath<StyleCatalog>(Parked) != null)
                 {
                     Debug.LogWarning("Catalogue : construction interrompue, catalogue d'origine remis.");
                     Restore();
