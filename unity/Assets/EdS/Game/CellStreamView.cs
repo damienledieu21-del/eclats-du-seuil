@@ -120,6 +120,9 @@ namespace EdS.Game
             _material.SetFloat("_Smoothness", 0.05f);
         }
 
+        /// <summary>V3.02 : demandes de <see cref="UseSteps"/> faites (la dernière seule continue entre deux morceaux).</summary>
+        private static int _requests;
+
         /// <summary>
         /// Zone affichée : <paramref name="map"/> dehors avec une région (schéma de zone 13), sinon null (pièce, arène) : le terrain est caché
         /// (gardé). <paramref name="covered"/> : rectangle du sol de la zone (x, z, largeur, profondeur).
@@ -137,6 +140,7 @@ namespace EdS.Game
         /// </summary>
         public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1)
         {
+            int request = ++_requests;   // V3.02 (relecture indépendante) : une autre demande entre deux morceaux arrête celle-ci
             Forget();
             if (map == null || map.Indoor || map.Region == null)
             {
@@ -170,7 +174,7 @@ namespace EdS.Game
                     view._terrain.Warm(view, () => slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs
                         || total.Elapsed.TotalMilliseconds >= StreamingProfile.WarmBudgetMs);
                     yield return true;
-                    if (_current != view) yield break;   // une autre zone demandée entre deux morceaux
+                    if (_current != view || _requests != request) yield break;   // une autre demande entre deux morceaux
                 }
             }
             _current._root.SetActive(true);

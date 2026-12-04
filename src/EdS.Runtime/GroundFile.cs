@@ -40,14 +40,25 @@ namespace EdS.Runtime
         /// <summary>Fichier d'un sol : en-tête, clé, dimensions, puis les nombres (petit-boutiste, comme sur PC et téléphone).</summary>
         public static byte[] Write(string key, float[,] heights, float[,,] maps)
         {
+            using var stream = new MemoryStream();
+            Write(stream, key, heights, maps);
+            return stream.ToArray();
+        }
+
+        /// <summary>
+        /// Écrit le fichier d'un sol dans <paramref name="output"/> (relecture indépendante de la V3.02 : directement dans le fichier, sans copie
+        /// entière en mémoire). Rien n'est écrit si les arguments sont refusés.
+        /// </summary>
+        public static void Write(Stream output, string key, float[,] heights, float[,,] maps)
+        {
+            if (output == null) throw new ArgumentNullException(nameof(output));
             if (string.IsNullOrEmpty(key)) throw new ArgumentException("Clé de sol vide.", nameof(key));
             if (heights == null) throw new ArgumentNullException(nameof(heights));
             if (maps == null) throw new ArgumentNullException(nameof(maps));
             int hRows = heights.GetLength(0), hCols = heights.GetLength(1);
             int mRows = maps.GetLength(0), mCols = maps.GetLength(1), layers = maps.GetLength(2);
             if (!Bounded(hRows, hCols, mRows, mCols, layers)) throw new ArgumentException("Grilles de sol hors bornes.");
-            using var stream = new MemoryStream();
-            using (var w = new BinaryWriter(stream, Encoding.UTF8, true))
+            using (var w = new BinaryWriter(output, Encoding.UTF8, true))
             {
                 w.Write(Magic);
                 w.Write(FormatVersion);
@@ -60,7 +71,6 @@ namespace EdS.Runtime
                 foreach (float v in heights) w.Write(v);
                 foreach (float v in maps) w.Write(v);
             }
-            return stream.ToArray();
         }
 
         /// <summary>Relit un fichier de sol de la clé <paramref name="key"/> ; false (et rien) s'il n'est pas exactement celui attendu.</summary>

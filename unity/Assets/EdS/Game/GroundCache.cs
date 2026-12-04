@@ -80,12 +80,16 @@ namespace EdS.Game
                 {
                     Directory.CreateDirectory(folder);
                     string path = Path.Combine(folder, GroundFile.FileName(disk)), temp = path + ".tmp";
-                    File.WriteAllBytes(temp, GroundFile.Write(disk, heights, maps));
+                    using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+                        GroundFile.Write(file, disk, heights, maps);
                     if (File.Exists(path)) File.Delete(path);
                     File.Move(temp, path);
                     foreach (FileInfo old in new DirectoryInfo(folder).GetFiles("sol-*.bin").OrderByDescending(f => f.LastWriteTimeUtc)
                         .Skip(GroundFile.KeptFiles))
                         old.Delete();
+                    // Relecture indépendante : une écriture interrompue (jeu fermé) laisse un « .tmp » ; ceux de plus d'une heure sont effacés.
+                    foreach (FileInfo left in new DirectoryInfo(folder).GetFiles("sol-*.tmp"))
+                        if (left.FullName != temp && (DateTime.UtcNow - left.LastWriteTimeUtc).TotalHours > 1) left.Delete();
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
                 {

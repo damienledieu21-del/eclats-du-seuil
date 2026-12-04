@@ -21,6 +21,9 @@ namespace EdS.Game
         private bool _pending;
         private float _shown = -1f, _leaving = -1f, _rescan;
         private TitleMix _mix;
+
+        /// <summary>V3.02 : dernière peinture de fond dessinée (gardée tant que la suivante se lit).</summary>
+        private Texture2D _lastBack;
         private TitleMenu _menu;
         private TitleAction _choice;
         private Vector3 _lastMouse;
@@ -328,6 +331,9 @@ namespace EdS.Game
             float w = TitleScreen.ReferenceWidth * scale * drift, h = TitleScreen.ReferenceHeight * scale * drift;
             Rect back = new Rect(ox + (TitleScreen.ReferenceWidth * scale - w) * 0.5f, oy + (TitleScreen.ReferenceHeight * scale - h) * 0.5f, w, h);
             Texture2D first = UiKit.Texture(PathOf(_mix.Primary));
+            // V3.02 (relecture indépendante) : une peinture pas encore lue (lue en arrière-plan pendant le catalogue) laisse la précédente.
+            if (first != null) _lastBack = first;
+            else first = _lastBack;
             GUI.color = new Color(1f, 1f, 1f, alpha);
             if (first != null) GUI.DrawTexture(back, first);
             if (_mix.Mix > 0f)
@@ -396,6 +402,7 @@ namespace EdS.Game
         /// <summary>Libère les peintures, les images du logo et leurs entrées du cache (mémoire rendue en fin d'écran).</summary>
         private void Release()
         {
+            _lastBack = null;
             for (int i = 0; i < _paths.Length; i++)
             {
                 UiKit.Forget(_paths[i]);

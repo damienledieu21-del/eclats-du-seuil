@@ -84,7 +84,10 @@ namespace EdS.Editor
                 .Where(p => p != null && p.Replace('\\', '/').Contains("/Resources/")).ToArray();
             if (catalog == null) return "";
             long written = System.IO.File.Exists(catalog) ? System.IO.File.GetLastWriteTimeUtc(catalog).Ticks : 0;
-            return catalog + "|" + written + "|" + models.Length;
+            // Relecture indépendante : un modèle, un matériau ou une texture ajouté ou retiré change aussi l'état.
+            int textures = (AssetDatabase.FindAssets("t:Texture2D", null) ?? new string[0]).Length;
+            int materials = (AssetDatabase.FindAssets("t:Material", null) ?? new string[0]).Length;
+            return catalog + "|" + written + "|" + models.Length + "|" + textures + "|" + materials;
         }
 
         /// <summary>Importateurs dont le réglage doit changer ; <paramref name="streamed"/> et <paramref name="kept"/> : bilan voulu.</summary>

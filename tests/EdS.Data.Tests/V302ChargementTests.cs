@@ -94,6 +94,19 @@ public sealed class V302SolTests
     }
 
     [Fact]
+    public void Ecriture_dans_un_flux_identique()
+    {
+        (float[,] h, float[,,] m) = Sample();
+        using var stream = new MemoryStream();
+        GroundFile.Write(stream, "k", h, m);
+        Assert.Equal(GroundFile.Write("k", h, m), stream.ToArray());
+        using var refused = new MemoryStream();
+        Assert.Throws<ArgumentException>(() => GroundFile.Write(refused, "k", new float[1, 1], m));
+        Assert.Equal(0, refused.Length);
+        Assert.Throws<ArgumentNullException>(() => GroundFile.Write(null!, "k", h, m));
+    }
+
+    [Fact]
     public void Autre_cle_refusee()
     {
         (float[,] h, float[,,] m) = Sample();
