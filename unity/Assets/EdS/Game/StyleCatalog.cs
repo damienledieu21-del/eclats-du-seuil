@@ -752,6 +752,7 @@ namespace EdS.Game
             Application.backgroundLoadingPriority = UnityEngine.ThreadPriority.High;
             QualitySettings.asyncUploadTimeSlice = Mathf.Max(_sliceBefore, LoadUploadSliceMs);
             QualitySettings.asyncUploadBufferSize = Mathf.Max(_bufferBefore, LoadUploadBufferMb);
+            _uploading = true;
             _pending = Resources.LoadAsync<StyleCatalog>(ResourceName);
             return _pending;
         }
@@ -772,15 +773,29 @@ namespace EdS.Game
             if (request == null) return;
             if (request == _pending) _pending = null;
             Application.backgroundLoadingPriority = _priorityBefore;
-            QualitySettings.asyncUploadTimeSlice = _sliceBefore;
-            QualitySettings.asyncUploadBufferSize = _bufferBefore;
+            // V3.03 (4/n) : l'envoi des textures à la carte graphique garde ses grosses tranches jusqu'à l'ouverture de l'aventure
+            // (EndUploads) : la première image du sol attendait que tout ce qui restait à envoyer le soit (5,3 s sur le PC de Damien).
             if (_tried) return;
             _tried = true;
             _loaded = request.asset as StyleCatalog;
         }
 
-        /// <summary>V3.01 : envoi des textures pendant le chargement du catalogue (ms par image, Mo de tampon).</summary>
-        public const int LoadUploadSliceMs = 8, LoadUploadBufferMb = 32;
+        /// <summary>
+        /// V3.01 : envoi des textures pendant le chargement (ms par image, Mo de tampon). V3.03 (4/n) : 16 ms et 64 Mo, gardés jusqu'à
+        /// l'ouverture de l'aventure (<see cref="EndUploads"/>).
+        /// </summary>
+        public const int LoadUploadSliceMs = 16, LoadUploadBufferMb = 64;
+
+        /// <summary>V3.03 (4/n) : rend les réglages d'envoi des textures d'avant le chargement (aventure ouverte).</summary>
+        public static void EndUploads()
+        {
+            if (!_uploading) return;
+            _uploading = false;
+            QualitySettings.asyncUploadTimeSlice = _sliceBefore;
+            QualitySettings.asyncUploadBufferSize = _bufferBefore;
+        }
+
+        private static bool _uploading;
 
         private static UnityEngine.ThreadPriority _priorityBefore;
         private static int _sliceBefore, _bufferBefore;

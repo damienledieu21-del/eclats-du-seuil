@@ -343,6 +343,7 @@ namespace EdS.Game
                 FrameProbe.Mark("aventure ouverte");
                 FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads + " (d'avance : " + StyleShelf.Hits + ")");   // V3.03
                 StyleShelf.SaveUsed();
+                StyleCatalog.EndUploads();   // V3.03 (4/n)
                 FrameProbe.Watch(StartupWatchFrames);
             }
         }
