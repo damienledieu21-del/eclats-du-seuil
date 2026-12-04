@@ -748,6 +748,10 @@ namespace EdS.Game
             // Berges fines sur ordinateur (le lit ne doit pas remonter au-dessus de l'eau au loin) ; moins de détail sur téléphone.
             terrain.heightmapPixelError = DeviceQuality.Scene.TerrainError;   // V2.63 : 5 sur PC modeste
             terrain.drawTreesAndFoliage = false;
+            // V3.03 (5/n) (essai du 4 décembre 2026 : la première image du sol figée 1,9 s, fichiers en mémoire ; 5,3 s sinon) : sol dessiné par
+            // la carte graphique d'après la carte des hauteurs (« instancing »), sans les morceaux de maillage que Unity calculait à la première
+            // image. Sans effet là où la carte ne le permet pas.
+            terrain.drawInstanced = SystemInfo.supportsInstancing;
             return go;
         }
 
