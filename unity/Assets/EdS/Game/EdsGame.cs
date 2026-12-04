@@ -123,6 +123,9 @@ namespace EdS.Game
         /// Sauvegarde locale de l'aventure (cadrage Q10), hors du dossier des données recopiées au lancement sur Android (il est remplacé
         /// quand le jeu change).
         /// </summary>
+        /// <summary>V3.02 (5/n) : images décrites dans le journal du jeu pendant la lecture du catalogue.</summary>
+        private const int CatalogWatchFrames = 40;
+
         private static string SavePath => Path.Combine(Application.persistentDataPath, "sauvegardes", "vallons.json");
 
         // Sous-lot 11.8 : commandes au doigt (téléphone, simulateur d'appareils de l'éditeur, F8 pour les forcer) ; données prêtes.
@@ -263,6 +266,13 @@ namespace EdS.Game
             // catalogue et ce qu'il référence) : le catalogue se lit en arrière-plan pendant que le logo s'anime ; les données et la partie se
             // lisent en même temps (fil de calcul) ; les objets du jeu se font ensuite, catalogue lu.
             _title.Preparing = "Chargement des images et des sons…";
+            // V3.02 (5/n) (relevé du 4 décembre 2026 : une image de 15,4 s, la lecture du catalogue entière) : Unity traite les lectures dans
+            // l'ordre ; le logo et l'écran titre lisent d'abord leurs peintures et leurs polices (deux images), puis le catalogue commence. Les
+            // images suivantes sont décrites dans le journal du jeu.
+            yield return null;
+            yield return null;
+            FrameProbe.Mark("interface lue");
+            FrameProbe.Watch(CatalogWatchFrames);
             ResourceRequest catalog = StyleCatalog.BeginLoad();
             // Sous-lot 11.8 : sur Android, les données emportées sont d'abord recopiées dans le dossier de l'application.
             string root = null, problem = null;
@@ -280,6 +290,7 @@ namespace EdS.Game
             while (catalog != null && !catalog.isDone) yield return null;
             StyleCatalog.EndLoad(catalog);
             FrameProbe.Mark("catalogue lu");
+            FrameProbe.Textures();   // V3.02 : textures en chargement progressif, mémoire (journal du jeu)
             _title.Preparing = "Préparation du monde…";
             try
             {

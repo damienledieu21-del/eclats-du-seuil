@@ -69,6 +69,7 @@ namespace EdS.Game
         private static AudioClip Clip(UiCue cue)
         {
             if (Clips.TryGetValue(cue, out AudioClip known)) return known;
+            if (StyleCatalog.Pending) return null;   // V3.02 (5/n) : pas de lecture immédiate pendant celle du catalogue (elle l'attendrait)
             AudioClip clip = Files.TryGetValue(cue, out (string File, float Volume) entry) ? Resources.Load<AudioClip>("EdsInterface/Sons/" + entry.File) : null;
             Clips[cue] = clip;
             return clip;

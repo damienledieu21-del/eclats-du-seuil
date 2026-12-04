@@ -744,13 +744,25 @@ namespace EdS.Game
             Application.backgroundLoadingPriority = UnityEngine.ThreadPriority.High;
             QualitySettings.asyncUploadTimeSlice = Mathf.Max(_sliceBefore, LoadUploadSliceMs);
             QualitySettings.asyncUploadBufferSize = Mathf.Max(_bufferBefore, LoadUploadBufferMb);
-            return Resources.LoadAsync<StyleCatalog>(ResourceName);
+            _pending = Resources.LoadAsync<StyleCatalog>(ResourceName);
+            return _pending;
         }
+
+        private static ResourceRequest _pending;
+
+        /// <summary>
+        /// V3.02 (5/n) : lecture du catalogue en cours. Unity traite les lectures dans l'ordre : un <c>Resources.Load</c> fait pendant ce temps
+        /// attend la fin de toute la lecture du catalogue (relevé du 4 décembre 2026 : une image de 15,4 s, la peinture de l'écran titre lue
+        /// après le début de la lecture). Les images et les sons de l'interface sont alors lus en arrière-plan (<c>UiKit.Texture</c>,
+        /// <c>UiSounds</c>).
+        /// </summary>
+        public static bool Pending => _pending != null && !_pending.isDone;
 
         /// <summary>V3.01 : fin de la lecture commencée par <see cref="BeginLoad"/> (terminée) : catalogue gardé, réglages rendus.</summary>
         public static void EndLoad(ResourceRequest request)
         {
             if (request == null) return;
+            if (request == _pending) _pending = null;
             Application.backgroundLoadingPriority = _priorityBefore;
             QualitySettings.asyncUploadTimeSlice = _sliceBefore;
             QualitySettings.asyncUploadBufferSize = _bufferBefore;

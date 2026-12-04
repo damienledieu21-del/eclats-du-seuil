@@ -42,6 +42,17 @@ namespace EdS.Game
                 + " ramassages · " + (GC.GetTotalMemory(false) / (1024 * 1024)) + " Mo gérés");
         }
 
+        /// <summary>V3.02 : textures du chargement progressif (nombre, mémoire voulue et prise, budget) dans le journal du jeu.</summary>
+        public static void Textures()
+        {
+            const float mb = 1024f * 1024f;
+            UnityEngine.Debug.Log("Textures : progressif " + (QualitySettings.streamingMipmapsActive ? "actif" : "inactif") + ", "
+                + Texture.streamingTextureCount + " progressives, " + Texture.nonStreamingTextureCount + " entières ; mémoire "
+                + (Texture.currentTextureMemory / mb).ToString("0") + " Mo (voulue " + (Texture.desiredTextureMemory / mb).ToString("0")
+                + ", entières " + (Texture.nonStreamingTextureMemory / mb).ToString("0") + ", totale " + (Texture.totalTextureMemory / mb).ToString("0")
+                + ") ; budget " + QualitySettings.streamingMipmapsMemoryBudget.ToString("0") + " Mo");
+        }
+
         /// <summary>V3.00 : décrit aussi les <paramref name="frames"/> prochaines images dans le journal (durée, ramassages, mémoire).</summary>
         public static void Watch(int frames) => _watched = Math.Max(_watched, frames);
 

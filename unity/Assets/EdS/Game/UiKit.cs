@@ -48,11 +48,26 @@ namespace EdS.Game
         /// <summary>Largeur de l'écran de référence à la hauteur 1080 (plus de 1920 sur un écran plus large).</summary>
         public static float Width => Screen.height > 0 ? ReferenceHeight * Screen.width / Screen.height : ReferenceWidth;
 
+        /// <summary>V3.02 (5/n) : images de l'interface demandées pendant la lecture du catalogue, lues en arrière-plan.</summary>
+        private static readonly Dictionary<string, ResourceRequest> Waiting = new Dictionary<string, ResourceRequest>();
+
         /// <summary>Texture d'un fichier de <c>Resources</c> (null s'il manque), gardée.</summary>
         public static Texture2D Texture(string path)
         {
             if (Textures.TryGetValue(path, out Texture2D known)) return known;
-            Texture2D texture = Resources.Load<Texture2D>(path);
+            // V3.02 (5/n) : pendant la lecture du catalogue, une image pas encore lue l'est en arrière-plan (null en attendant) : une lecture
+            // immédiate attendrait la fin du catalogue (StyleCatalog.Pending).
+            if (Waiting.TryGetValue(path, out ResourceRequest waiting))
+            {
+                if (!waiting.isDone && StyleCatalog.Pending) return null;
+                Waiting.Remove(path);
+            }
+            else if (StyleCatalog.Pending)
+            {
+                Waiting[path] = Resources.LoadAsync<Texture2D>(path);
+                return null;
+            }
+            Texture2D texture = waiting != null ? waiting.asset as Texture2D : Resources.Load<Texture2D>(path);
             if (texture != null) texture.wrapMode = TextureWrapMode.Clamp;
             Textures[path] = texture;
             return texture;
