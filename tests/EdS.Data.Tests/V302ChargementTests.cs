@@ -63,3 +63,87 @@ public sealed class V302ChargementTests
     public void Interface_et_chemins_vides_gardes(string? path) =>
         Assert.False(TextureStreaming.Streams(path!, TextureStreaming.Kind.Default, true, false, true, false));
 }
+
+/// <summary>V3.02 (2/n) : sol gardé sur le disque (<see cref="GroundFile"/>).</summary>
+[Trait("Category", "Runtime")]
+public sealed class V302SolTests
+{
+    private static (float[,] H, float[,,] M) Sample(int side = 5, int res = 4, int layers = 3)
+    {
+        var h = new float[side, side];
+        var m = new float[res, res, layers];
+        for (int i = 0; i < side; i++)
+            for (int j = 0; j < side; j++)
+                h[i, j] = i * 0.1f - j * 0.01f;
+        for (int i = 0; i < res; i++)
+            for (int j = 0; j < res; j++)
+                for (int k = 0; k < layers; k++)
+                    m[i, j, k] = (i + j + k) / 10f;
+        return (h, m);
+    }
+
+    [Fact]
+    public void Aller_retour_exact()
+    {
+        (float[,] h, float[,,] m) = Sample();
+        byte[] data = GroundFile.Write("guid|vallons|1", h, m);
+        Assert.True(GroundFile.TryRead(data, "guid|vallons|1", out float[,]? h2, out float[,,]? m2));
+        Assert.Equal(h, h2);
+        Assert.Equal(m, m2);
+        Assert.Equal(data, GroundFile.Write("guid|vallons|1", h2, m2));
+    }
+
+    [Fact]
+    public void Autre_cle_refusee()
+    {
+        (float[,] h, float[,,] m) = Sample();
+        byte[] data = GroundFile.Write("guid-a|vallons", h, m);
+        Assert.False(GroundFile.TryRead(data, "guid-b|vallons", out float[,]? h2, out float[,,]? m2));
+        Assert.Null(h2);
+        Assert.Null(m2);
+    }
+
+    [Fact]
+    public void Fichier_tronque_ou_allonge_refuse()
+    {
+        (float[,] h, float[,,] m) = Sample();
+        byte[] data = GroundFile.Write("k", h, m);
+        for (int cut = 0; cut < data.Length; cut += 7)
+            Assert.False(GroundFile.TryRead(data.Take(cut).ToArray(), "k", out _, out _));
+        Assert.False(GroundFile.TryRead(data.Concat(new byte[] { 0 }).ToArray(), "k", out _, out _));
+        Assert.False(GroundFile.TryRead(null!, "k", out _, out _));
+        Assert.False(GroundFile.TryRead(data, "", out _, out _));
+    }
+
+    [Fact]
+    public void Nombre_non_fini_refuse()
+    {
+        (float[,] h, float[,,] m) = Sample();
+        h[2, 3] = float.NaN;
+        byte[] data = GroundFile.Write("k", h, m);
+        Assert.False(GroundFile.TryRead(data, "k", out _, out _));
+    }
+
+    [Fact]
+    public void Dimensions_hors_bornes()
+    {
+        Assert.Throws<ArgumentException>(() => GroundFile.Write("k", new float[1, 5], new float[2, 2, 1]));
+        Assert.Throws<ArgumentException>(() => GroundFile.Write("k", new float[3, 3], new float[2, 2, GroundFile.MaxLayers + 1]));
+        Assert.Throws<ArgumentException>(() => GroundFile.Write("", new float[3, 3], new float[2, 2, 1]));
+        // En-tête qui annonce une grille démesurée : refusé sans rien allouer.
+        (float[,] h, float[,,] m) = Sample();
+        byte[] data = GroundFile.Write("k", h, m);
+        int at = data.Length - (5 * 5 + 4 * 4 * 3) * 4 - 5 * 4;   // première dimension
+        BitConverter.GetBytes(GroundFile.MaxSide + 1).CopyTo(data, at);
+        Assert.False(GroundFile.TryRead(data, "k", out _, out _));
+    }
+
+    [Fact]
+    public void Nom_de_fichier_stable_et_distinct()
+    {
+        Assert.Equal(GroundFile.FileName("a|b"), GroundFile.FileName("a|b"));
+        Assert.NotEqual(GroundFile.FileName("a|b"), GroundFile.FileName("a|c"));
+        Assert.Matches("^sol-[0-9a-f]{16}\\.bin$", GroundFile.FileName("é|ü"));
+        Assert.Throws<ArgumentException>(() => GroundFile.FileName(""));
+    }
+}

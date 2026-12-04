@@ -306,6 +306,9 @@ namespace EdS.Game
                 yield break;
             }
             FrameProbe.Mark("objets du jeu prêts");
+            // V3.02 (3/n) : shaders préchauffés par petits paquets pendant que la partie se lit (au lieu de la première image du monde).
+            foreach (bool _ in ShaderWarmup.Steps()) yield return null;
+            FrameProbe.Mark("shaders préchauffés (" + ShaderWarmup.Warmed + ")");
             if (reading != null) yield return FinishPreload(reading);
             FrameProbe.Mark("partie lue d'avance");
             if (problem != null)

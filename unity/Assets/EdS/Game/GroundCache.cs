@@ -1,9 +1,18 @@
+using System;
+using System.IO;
+using System.Linq;
+using EdS.Runtime;
+using UnityEngine;
+
 namespace EdS.Game
 {
     /// <summary>
     /// V2.90 (essai du 1er décembre 2026 : chaque entrée dans les Vallons recalculait le sol, 38 à 50 s sur le PC de Damien) : les grilles
     /// (hauteurs, mélange des textures) des deux derniers sols calculés, par clé (signature de la carte, aire, résolutions). Environ 24 Mo par
     /// sol sur PC. Une clé nulle n'est jamais gardée.
+    /// V3.02 (2/n) : dans le jeu construit, les grilles sont aussi gardées sur le disque (<see cref="GroundFile"/>, dossier « cache » des
+    /// données du jeu, écrit sur un fil de calcul), d'un lancement à l'autre ; la clé porte le numéro du jeu construit
+    /// (<c>Application.buildGUID</c>) : un nouveau jeu construit recalcule. Pas dans l'éditeur (le code du sol y change sans nouveau numéro).
     /// </summary>
     public static class GroundCache
     {
@@ -24,7 +33,65 @@ namespace EdS.Game
                 }
             heights = null;
             maps = null;
-            return false;
+            return key != null && TryDisk(key, out heights, out maps);
+        }
+
+        /// <summary>V3.02 (2/n) : dossier des sols gardés sur le disque, ou null (éditeur, jeu construit sans numéro).</summary>
+        private static string Folder
+        {
+            get
+            {
+                if (Application.isEditor || string.IsNullOrEmpty(Application.buildGUID)) return null;
+                return Path.Combine(Application.persistentDataPath, "cache");
+            }
+        }
+
+        private static string DiskKey(string key) => Application.buildGUID + "|" + key;
+
+        private static bool TryDisk(string key, out float[,] heights, out float[,,] maps)
+        {
+            heights = null;
+            maps = null;
+            string folder = Folder;
+            if (folder == null) return false;
+            string disk = DiskKey(key), path = Path.Combine(folder, GroundFile.FileName(disk));
+            try
+            {
+                if (!File.Exists(path) || !GroundFile.TryRead(File.ReadAllBytes(path), disk, out heights, out maps)) return false;
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow);   // le plus récent reste gardé
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return false;
+            }
+            Keep(key, heights, maps, false);
+            return true;
+        }
+
+        /// <summary>Écrit le sol sur le disque sur un fil de calcul (les grilles ne changent plus) ; garde les plus récents.</summary>
+        private static void SaveToDisk(string key, float[,] heights, float[,,] maps)
+        {
+            string folder = Folder;
+            if (folder == null) return;
+            string disk = DiskKey(key);
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    Directory.CreateDirectory(folder);
+                    string path = Path.Combine(folder, GroundFile.FileName(disk)), temp = path + ".tmp";
+                    File.WriteAllBytes(temp, GroundFile.Write(disk, heights, maps));
+                    if (File.Exists(path)) File.Delete(path);
+                    File.Move(temp, path);
+                    foreach (FileInfo old in new DirectoryInfo(folder).GetFiles("sol-*.bin").OrderByDescending(f => f.LastWriteTimeUtc)
+                        .Skip(GroundFile.KeptFiles))
+                        old.Delete();
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
+                {
+                    Debug.LogWarning("Sol non gardé sur le disque : " + e.Message);
+                }
+            });
         }
 
         /// <summary>Relecture indépendante de la PR #304 : oublie les sols gardés (fin de l'aventure, changement de qualité).</summary>
@@ -39,9 +106,12 @@ namespace EdS.Game
             StyleGrass.ClearCache();
         }
 
-        public static void Keep(string key, float[,] heights, float[,,] maps)
+        public static void Keep(string key, float[,] heights, float[,,] maps) => Keep(key, heights, maps, true);
+
+        private static void Keep(string key, float[,] heights, float[,,] maps, bool disk)
         {
             if (key == null || heights == null || maps == null) return;
+            if (disk) SaveToDisk(key, heights, maps);
             Keys[_next] = key;
             Heights[_next] = heights;
             Maps[_next] = maps;

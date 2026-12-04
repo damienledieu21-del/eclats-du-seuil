@@ -20,18 +20,32 @@ namespace EdS.Editor
         private const string Title = "Éclats du Seuil : chargement progressif des textures";
 
         [MenuItem("Éclats du Seuil/Textures : chargement progressif (lancement plus court)")]
-        private static void FromMenu() => Prepare(true);
+        private static void FromMenu() => Prepare(true, true);
+
+        /// <summary>
+        /// Préférence de l'éditeur : état du projet au dernier passage complet (date du catalogue, nombre de modèles des ressources). La
+        /// recherche des dépendances prend plusieurs minutes sur le PC de Damien : « Construire le jeu pour ce PC » la saute si rien n'a changé.
+        /// </summary>
+        private const string StampKey = "EdS.TextureStreaming.Stamp";
 
         /// <summary>
         /// Marque les textures qui doivent l'être. <paramref name="ask"/> : demande avant une longue réimportation. Rend false seulement si la
         /// réimportation a été refusée (le jeu se construit quand même, comme avant).
         /// </summary>
-        public static bool Prepare(bool ask)
+        public static bool Prepare(bool ask, bool force = false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return false;
-            List<TextureImporter> pending = Pending(out int streamed, out int kept);
+            string stamp = Stamp(out string catalog, out string[] models);
+            if (catalog == null)
+            {
+                Debug.LogWarning("Textures : pas de catalogue de style (StyleCatalog) ; rien n'est marqué.");
+                return true;
+            }
+            if (!force && EditorPrefs.GetString(StampKey, "") == stamp) return true;
+            List<TextureImporter> pending = Pending(catalog, models, out int streamed, out int kept);
             if (pending.Count == 0)
             {
+                EditorPrefs.SetString(StampKey, stamp);
                 Debug.Log("Textures : " + streamed + " en chargement progressif, " + kept + " lues en entier ; rien à changer.");
                 return true;
             }
@@ -55,27 +69,32 @@ namespace EdS.Editor
                 AssetDatabase.StopAssetEditing();
                 EditorUtility.ClearProgressBar();
             }
+            EditorPrefs.SetString(StampKey, stamp);
             Debug.Log("Textures : " + streamed + " en chargement progressif, " + kept + " lues en entier ; " + done + " réglage(s) changé(s).");
             return true;
         }
 
+        /// <summary>Catalogue, modèles des ressources (chargés par leur chemin) et état du projet qui en découle.</summary>
+        private static string Stamp(out string catalog, out string[] models)
+        {
+            catalog = (AssetDatabase.FindAssets("t:StyleCatalog", null) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
+                .FirstOrDefault(p => !string.IsNullOrEmpty(p));
+            // Modèles chargés par leur chemin (Resources.Load : mine, crypte, grottes, créatures de l'Envers).
+            models = (AssetDatabase.FindAssets("t:GameObject", null) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => p != null && p.Replace('\\', '/').Contains("/Resources/")).ToArray();
+            if (catalog == null) return "";
+            long written = System.IO.File.Exists(catalog) ? System.IO.File.GetLastWriteTimeUtc(catalog).Ticks : 0;
+            return catalog + "|" + written + "|" + models.Length;
+        }
+
         /// <summary>Importateurs dont le réglage doit changer ; <paramref name="streamed"/> et <paramref name="kept"/> : bilan voulu.</summary>
-        private static List<TextureImporter> Pending(out int streamed, out int kept)
+        private static List<TextureImporter> Pending(string catalog, string[] models, out int streamed, out int kept)
         {
             streamed = 0;
             kept = 0;
             var pending = new List<TextureImporter>();
-            string catalog = (AssetDatabase.FindAssets("t:StyleCatalog", null) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
-                .FirstOrDefault(p => !string.IsNullOrEmpty(p));
-            if (catalog == null)
-            {
-                Debug.LogWarning("Textures : pas de catalogue de style (StyleCatalog) ; rien n'est marqué.");
-                return pending;
-            }
-            // Racines : le catalogue, et les modèles chargés par leur chemin (Resources.Load : mine, crypte, grottes, créatures de l'Envers).
             var roots = new List<string> { catalog };
-            roots.AddRange((AssetDatabase.FindAssets("t:GameObject", null) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
-                .Where(p => p != null && p.Replace('\\', '/').Contains("/Resources/")));
+            roots.AddRange(models);
             var used = new HashSet<string>(AssetDatabase.GetDependencies(roots.Distinct().ToArray(), true) ?? new string[0]);
             var direct = new HashSet<string>(AssetDatabase.GetDependencies(catalog, false) ?? new string[0]);
             foreach (string path in used)
