@@ -274,6 +274,7 @@ namespace EdS.Game
             FrameProbe.Mark("interface lue");
             FrameProbe.Watch(CatalogWatchFrames);
             ResourceRequest catalog = StyleCatalog.BeginLoad();
+            int ahead = StyleShelf.Preload();   // V3.03 (2/n) : étagères des lancements précédents, à la suite du catalogue
             // Sous-lot 11.8 : sur Android, les données emportées sont d'abord recopiées dans le dossier de l'application.
             string root = null, problem = null;
             yield return GameFiles.Prepare(FindRepoRoot(), (r, e) =>
@@ -290,6 +291,10 @@ namespace EdS.Game
             while (catalog != null && !catalog.isDone) yield return null;
             StyleCatalog.EndLoad(catalog);
             FrameProbe.Mark("catalogue lu");
+            // V3.03 (2/n) : les objets du jeu et la zone attendent les étagères lues d'avance (une lecture immédiate les attendrait toutes,
+            // sur une seule image).
+            while (!StyleShelf.AheadDone) yield return null;
+            FrameProbe.Mark("étagères lues d'avance : " + ahead);
             FrameProbe.Textures();   // V3.02 : textures en chargement progressif, mémoire (journal du jeu)
             _title.Preparing = "Préparation du monde…";
             try
@@ -335,7 +340,8 @@ namespace EdS.Game
                 foreach (bool _ in OpenAdventure()) yield return null;
                 _ready = true;
                 FrameProbe.Mark("aventure ouverte");
-                FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads);   // V3.03 : chargement par zone
+                FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads + " (d'avance : " + StyleShelf.Hits + ")");   // V3.03
+                StyleShelf.SaveUsed();
                 FrameProbe.Watch(StartupWatchFrames);
             }
         }

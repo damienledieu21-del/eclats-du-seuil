@@ -764,7 +764,7 @@ namespace EdS.Game
         /// après le début de la lecture). Les images et les sons de l'interface sont alors lus en arrière-plan (<c>UiKit.Texture</c>,
         /// <c>UiSounds</c>).
         /// </summary>
-        public static bool Pending => _pending != null && !_pending.isDone;
+        public static bool Pending => (_pending != null && !_pending.isDone) || !StyleShelf.AheadDone;   // V3.03 (2/n) : étagères lues d'avance comprises
 
         /// <summary>V3.01 : fin de la lecture commencée par <see cref="BeginLoad"/> (terminée) : catalogue gardé, réglages rendus.</summary>
         public static void EndLoad(ResourceRequest request)

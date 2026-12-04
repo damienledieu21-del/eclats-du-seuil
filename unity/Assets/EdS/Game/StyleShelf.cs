@@ -67,8 +67,11 @@ namespace EdS.Game
 
         private static StyleShelf Load(string path)
         {
-            StyleShelf shelf = Resources.Load<StyleShelf>(path);
+            Used.Add(path);
             Loads++;
+            // V3.03 (2/n) : une étagère lue d'avance (Preload) est reprise ; sinon lue tout de suite.
+            StyleShelf shelf = Ahead.TryGetValue(path, out ResourceRequest ahead) ? ahead.asset as StyleShelf : Resources.Load<StyleShelf>(path);
+            if (shelf != null && ahead != null) Hits++;
             if (shelf == null) Debug.LogWarning("Catalogue : étagère absente (" + path + ") ; reconstruire le jeu.");
             return shelf;
         }
@@ -84,5 +87,83 @@ namespace EdS.Game
 
         /// <summary>Oublie les étagères lues (nouvelle lecture du catalogue).</summary>
         public static void Forget() => Read.Clear();
+
+        /// <summary>V3.03 (2/n) : étagères lues dans cette partie (gardées pour la lecture d'avance du prochain lancement).</summary>
+        private static readonly HashSet<string> Used = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>V3.03 (2/n) : étagères demandées d'avance (en arrière-plan), par chemin.</summary>
+        private static readonly Dictionary<string, ResourceRequest> Ahead = new Dictionary<string, ResourceRequest>(StringComparer.Ordinal);
+
+        /// <summary>Étagères trouvées lues d'avance (journal).</summary>
+        public static int Hits { get; private set; }
+
+        /// <summary>Fichier des étagères utilisées aux lancements précédents (dossier « cache » des données du jeu).</summary>
+        private static string ListPath => System.IO.Path.Combine(Application.persistentDataPath, "cache", "etageres.txt");
+
+        /// <summary>
+        /// V3.03 (2/n) (essai du 4 décembre 2026 : 131 étagères lues une à une pendant la construction de la zone, 30 s de plus et des images
+        /// figées de plusieurs secondes) : demande en arrière-plan les étagères utilisées aux lancements précédents (jeu construit seulement),
+        /// à la suite du catalogue. Unity les lit dans l'ordre ; <see cref="AheadDone"/> dit quand toutes sont lues : le jeu attend ce moment
+        /// (l'écran titre s'anime) avant de construire la zone, sans quoi une lecture immédiate attendrait la fin de toutes.
+        /// </summary>
+        public static int Preload()
+        {
+            if (Application.isEditor || Ahead.Count > 0) return 0;
+            string[] paths;
+            try
+            {
+                paths = System.IO.File.Exists(ListPath) ? System.IO.File.ReadAllLines(ListPath) : new string[0];
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                return 0;
+            }
+            foreach (string line in paths)
+            {
+                string path = line.Trim();
+                if (!path.StartsWith(StyleShelves.Folder + "/", StringComparison.Ordinal) || Ahead.ContainsKey(path)) continue;
+                Ahead[path] = Resources.LoadAsync<StyleShelf>(path);
+            }
+            return Ahead.Count;
+        }
+
+        /// <summary>V3.03 (2/n) : toutes les étagères demandées d'avance sont-elles lues ?</summary>
+        public static bool AheadDone
+        {
+            get
+            {
+                foreach (ResourceRequest r in Ahead.Values)
+                    if (r != null && !r.isDone) return false;
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// V3.03 (2/n) : garde la liste des étagères utilisées (celles de ce lancement et des précédents, au plus <see cref="KeptPaths"/>),
+        /// pour les lire d'avance au prochain lancement. Jeu construit seulement ; écrit sur un fil de calcul.
+        /// </summary>
+        public static void SaveUsed()
+        {
+            if (Application.isEditor || Used.Count == 0) return;
+            var all = new List<string>(Used);
+            foreach (string known in Ahead.Keys)
+                if (!Used.Contains(known) && all.Count < KeptPaths) all.Add(known);
+            string path = ListPath;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+                    System.IO.File.WriteAllLines(path, all);
+                }
+                catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+                {
+                    Debug.LogWarning("Étagères non gardées : " + e.Message);
+                }
+            });
+        }
+
+        /// <summary>Étagères gardées au plus dans la liste.</summary>
+        public const int KeptPaths = 2000;
     }
 }
