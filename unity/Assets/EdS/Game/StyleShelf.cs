@@ -91,6 +91,12 @@ namespace EdS.Game
         /// <summary>V3.03 (2/n) : étagères lues dans cette partie (gardées pour la lecture d'avance du prochain lancement).</summary>
         private static readonly HashSet<string> Used = new HashSet<string>(StringComparer.Ordinal);
 
+        /// <summary>
+        /// Revue Codex de la PR #320 (P2) : étagères venues de la liste des lancements précédents (utilisées alors) ; celles que
+        /// <see cref="PreloadAll"/> demande sans liste ne sont pas gardées si ce lancement ne s'en sert pas.
+        /// </summary>
+        private static readonly HashSet<string> Listed = new HashSet<string>(StringComparer.Ordinal);
+
         /// <summary>V3.03 (2/n) : étagères demandées d'avance (en arrière-plan), par chemin.</summary>
         private static readonly Dictionary<string, ResourceRequest> Ahead = new Dictionary<string, ResourceRequest>(StringComparer.Ordinal);
 
@@ -123,6 +129,7 @@ namespace EdS.Game
                 string path = line.Trim();
                 if (!path.StartsWith(StyleShelves.Folder + "/", StringComparison.Ordinal) || Ahead.ContainsKey(path)) continue;
                 Ahead[path] = Resources.LoadAsync<StyleShelf>(path);
+                Listed.Add(path);
             }
             return Ahead.Count;
         }
@@ -173,9 +180,11 @@ namespace EdS.Game
         {
             if (Application.isEditor || Used.Count == 0) return;
             var all = new List<string>(Used);
-            // Relecture indépendante de la PR #320 : seules les étagères qui existent dans ce jeu construit restent dans la liste.
+            // Relecture indépendante de la PR #320 : seules les étagères qui existent dans ce jeu construit restent dans la liste. Revue Codex
+            // (P2) : et seulement celles de la liste d'avant (utilisées à un lancement précédent), pas toutes celles de PreloadAll.
             foreach (KeyValuePair<string, ResourceRequest> known in Ahead)
-                if (!Used.Contains(known.Key) && all.Count < KeptPaths && known.Value != null && known.Value.isDone && known.Value.asset != null) all.Add(known.Key);
+                if (Listed.Contains(known.Key) && !Used.Contains(known.Key) && all.Count < KeptPaths && known.Value != null && known.Value.isDone
+                    && known.Value.asset != null) all.Add(known.Key);
             string path = ListPath;
             System.Threading.Tasks.Task.Run(() =>
             {

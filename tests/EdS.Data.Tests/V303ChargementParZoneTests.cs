@@ -82,6 +82,9 @@ public sealed class V303ChargementParZoneTests
         int objects = game.IndexOf("_camera = CameraRig.Create()", StringComparison.Ordinal);   // V3.03 (10/n) : un objet du jeu par image
         Assert.True(begin > 0 && preload > begin && all > preload && wait > all && objects > wait);
         Assert.Contains("StyleShelf.SaveUsed();", game, StringComparison.Ordinal);
+        // Revue Codex de la PR #320 (P2) : les demandes de PreloadAll ne sont gardées dans la liste que si elles ont servi.
+        Assert.Contains("if (Listed.Contains(known.Key) && !Used.Contains(known.Key)", shelf, StringComparison.Ordinal);
+        Assert.Contains("Listed.Add(path);", shelf, StringComparison.Ordinal);
         // Pas de lecture immédiate de l'interface tant que des étagères sont en route (elle les attendrait toutes).
         Assert.Contains("public static bool Pending => (_pending != null && !_pending.isDone) || !StyleShelf.AheadDone;", catalog, StringComparison.Ordinal);
         Assert.Contains("if (Application.isEditor || Ahead.Count > 0) return 0;", shelf, StringComparison.Ordinal);
