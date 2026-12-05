@@ -176,9 +176,16 @@ namespace EdS.Game
         /// V3.03 (2/n) : garde la liste des étagères utilisées (celles de ce lancement et des précédents, au plus <see cref="KeptPaths"/>),
         /// pour les lire d'avance au prochain lancement. Jeu construit seulement ; écrit sur un fil de calcul.
         /// </summary>
-        public static void SaveUsed()
+        public static void SaveUsed() => SaveUsed(false);
+
+        /// <summary>
+        /// Revue Codex de la PR #320 (2e tour, P2) : aussi après chaque zone montée (porte, secteur) et en quittant le jeu
+        /// (<paramref name="now"/> : écrit tout de suite, sur le fil du jeu) ; rien si aucune nouvelle étagère n'a servi depuis la dernière fois.
+        /// </summary>
+        public static void SaveUsed(bool now)
         {
-            if (Application.isEditor || Used.Count == 0) return;
+            if (Application.isEditor || Used.Count == 0 || Used.Count == _savedUsed) return;
+            _savedUsed = Used.Count;
             var all = new List<string>(Used);
             // Relecture indépendante de la PR #320 : seules les étagères qui existent dans ce jeu construit restent dans la liste. Revue Codex
             // (P2) : et seulement celles de la liste d'avant (utilisées à un lancement précédent), pas toutes celles de PreloadAll.
@@ -186,19 +193,29 @@ namespace EdS.Game
                 if (Listed.Contains(known.Key) && !Used.Contains(known.Key) && all.Count < KeptPaths && known.Value != null && known.Value.isDone
                     && known.Value.asset != null) all.Add(known.Key);
             string path = ListPath;
-            System.Threading.Tasks.Task.Run(() =>
+            void Write()
             {
-                try
+                lock (WriteLock)   // deux écritures de suite (zone, puis départ) ne se mêlent pas
                 {
-                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-                    System.IO.File.WriteAllLines(path, all);
+                    try
+                    {
+                        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+                        System.IO.File.WriteAllLines(path, all);
+                    }
+                    catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+                    {
+                        Debug.LogWarning("Étagères non gardées : " + e.Message);
+                    }
                 }
-                catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
-                {
-                    Debug.LogWarning("Étagères non gardées : " + e.Message);
-                }
-            });
+            }
+            if (now) Write();
+            else System.Threading.Tasks.Task.Run(Write);
         }
+
+        private static readonly object WriteLock = new object();
+
+        /// <summary>Nombre d'étagères utilisées à la dernière liste gardée (-1 : aucune encore).</summary>
+        private static int _savedUsed = -1;
 
         /// <summary>Étagères gardées au plus dans la liste.</summary>
         public const int KeptPaths = 2000;

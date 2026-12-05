@@ -85,6 +85,9 @@ public sealed class V303ChargementParZoneTests
         // Revue Codex de la PR #320 (P2) : les demandes de PreloadAll ne sont gardées dans la liste que si elles ont servi.
         Assert.Contains("if (Listed.Contains(known.Key) && !Used.Contains(known.Key)", shelf, StringComparison.Ordinal);
         Assert.Contains("Listed.Add(path);", shelf, StringComparison.Ordinal);
+        // Revue Codex de la PR #320 (2e tour) : liste gardée aussi après une zone montée plus tard et en quittant.
+        Assert.Contains("if (_ready) StyleShelf.SaveUsed();", game, StringComparison.Ordinal);
+        Assert.Contains("StyleShelf.SaveUsed(true);", game, StringComparison.Ordinal);
         // Pas de lecture immédiate de l'interface tant que des étagères sont en route (elle les attendrait toutes).
         Assert.Contains("public static bool Pending => (_pending != null && !_pending.isDone) || !StyleShelf.AheadDone;", catalog, StringComparison.Ordinal);
         Assert.Contains("if (Application.isEditor || Ahead.Count > 0) return 0;", shelf, StringComparison.Ordinal);

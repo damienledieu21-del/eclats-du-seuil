@@ -407,6 +407,7 @@ namespace EdS.Game
 
         private void OnApplicationQuit()
         {
+            StyleShelf.SaveUsed(true);   // revue Codex de la PR #320 (2e tour) : les étagères servies depuis la dernière liste
             SaveAdventure(false);
             StopNetwork();
         }
@@ -801,6 +802,8 @@ namespace EdS.Game
             _paused = _creator != null && _creator.Open;   // V2.16 : jamais de reprise du jeu sous le créateur de personnage
             _floating.Clear();
             _playerYaw = 0f;
+            // Revue Codex de la PR #320 (2e tour) : les étagères d'une zone montée après l'ouverture (porte, secteur) sont gardées aussi.
+            if (_ready) StyleShelf.SaveUsed();
         }
 
         /// <summary>Intérieurs : zone affichée (une autre après une porte : repères refaits, fondu au noir).</summary>
