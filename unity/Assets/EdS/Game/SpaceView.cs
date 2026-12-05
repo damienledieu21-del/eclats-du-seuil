@@ -323,6 +323,7 @@ namespace EdS.Game
             _rebuildRoot = null;
             _rebuildOccluders.Clear();
             Pavements();
+            FrameProbe.Lap("zone : pavés");   // V3.05
             Fields();
             FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
             yield return true;

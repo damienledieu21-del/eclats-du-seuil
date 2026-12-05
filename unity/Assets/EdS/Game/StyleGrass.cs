@@ -316,11 +316,16 @@ namespace EdS.Game
             if (material.HasProperty("_Wind")) material.SetFloat("_Wind", 0.35f);
             var crop = new StyleGrass(Clump(phone ? 6 : 9, 0), null, material, distance);   // une seule touffe (pas de fleurs)
             var byCell = new Dictionary<(int, int), List<Matrix4x4>>();
-            foreach ((double x, double z, double yaw, double scale) in spots)
+            // V3.05 (essai automatique du 5 décembre 2026 : 9,3 s d'une image pour les champs de l'Envers) : la hauteur du sol sous chaque
+            // touffe est prise en parallèle (le relief n'est que lu), puis les matrices sont posées dans l'ordre, comme avant.
+            var heights = new float[spots.Count];
+            System.Threading.Tasks.Parallel.For(0, spots.Count, i => heights[i] = StyleWorld.StandHeight((float)spots[i].X, (float)spots[i].Z));
+            for (int i = 0; i < spots.Count; i++)
             {
+                (double x, double z, double yaw, double scale) = spots[i];
                 var key = (Mathf.FloorToInt((float)x / CellSize), Mathf.FloorToInt((float)z / CellSize));
                 if (!byCell.TryGetValue(key, out List<Matrix4x4> items)) byCell[key] = items = new List<Matrix4x4>();
-                items.Add(Matrix4x4.TRS(new Vector3((float)x, StyleWorld.StandHeight((float)x, (float)z), (float)z), Quaternion.Euler(0f, (float)yaw, 0f), Vector3.one * (float)(2.0 * scale)));
+                items.Add(Matrix4x4.TRS(new Vector3((float)x, heights[i], (float)z), Quaternion.Euler(0f, (float)yaw, 0f), Vector3.one * (float)(2.0 * scale)));
             }
             foreach (KeyValuePair<(int, int), List<Matrix4x4>> cell in byCell)
             {
