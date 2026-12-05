@@ -24,7 +24,7 @@ namespace EdS.Game
         private readonly List<Cell> _cells = new List<Cell>();
         private readonly float _distance;
 
-        private sealed class Cell
+        internal sealed class Cell
         {
             public Vector3 Center;
             public Matrix4x4[] Items;
@@ -64,7 +64,16 @@ namespace EdS.Game
             }
         }
 
-        public static StyleGrass Create(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed, string cacheKey = null)
+        public static StyleGrass Create(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed, string cacheKey = null) =>
+            Begin(minX, minZ, maxX, maxZ, allowed, cacheKey, false)?.Finish();
+
+        /// <summary>
+        /// V3.04 (relevé du 5 décembre 2026 : 1,9 s d'une seule image pour l'herbe au premier lancement d'un nouveau jeu construit) : comme
+        /// <see cref="Create"/>, mais l'herbe à calculer l'est sur un fil de calcul quand <paramref name="background"/> (le filtre
+        /// <paramref name="allowed"/> n'y doit que lire ; la hauteur du sol est figée au départ) ; <see cref="GrassJob.Finish"/> rend l'herbe
+        /// (null sans son matériau : rien à faire).
+        /// </summary>
+        public static GrassJob Begin(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed, string cacheKey, bool background)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null || catalog.Grass == null || catalog.Grass.shader == null || !catalog.Grass.shader.isSupported || catalog.GrassDensity <= 0f)
@@ -84,18 +93,81 @@ namespace EdS.Game
                 if (CachedKeys[i] == kept)
                 {
                     grass._cells.AddRange(CachedCells[i]);
-                    return grass;
+                    return new GrassJob(grass, null, null, null);
                 }
             // V3.03 (8/n) (relevé du 4 décembre 2026 : 1,9 s pour l'herbe à chaque lancement) : l'herbe d'un lancement précédent du même jeu
             // construit est relue du disque.
             if (kept != null && TryDisk(kept, grass._cells))
             {
                 Remember(kept, grass._cells);
-                return grass;
+                return new GrassJob(grass, null, null, null);
             }
+            System.Func<float, float, float> height = StyleWorld.StandHeightNow();
+            System.Func<List<Cell>> compute = () => Cells(minX, minZ, maxX, maxZ, density, allowed, height);
+            return new GrassJob(grass, kept, compute, background ? System.Threading.Tasks.Task.Run(compute) : null);
+        }
+
+        /// <summary>
+        /// V3.04 : l'herbe en calcul (<see cref="Begin"/>) : <see cref="Done"/> une fois prête ; <see cref="Finish"/> (fil du jeu) attend, garde
+        /// les cases (mémoire, disque) et rend l'herbe. Un calcul en échec est refait sur le fil du jeu (l'erreur va au journal).
+        /// </summary>
+        public sealed class GrassJob
+        {
+            private readonly StyleGrass _grass;
+            private readonly string _kept;
+            private readonly System.Func<List<Cell>> _compute;
+            private readonly System.Threading.Tasks.Task<List<Cell>> _task;
+            private bool _finished;
+
+            internal GrassJob(StyleGrass grass, string kept, System.Func<List<Cell>> compute, System.Threading.Tasks.Task<List<Cell>> task)
+            {
+                _grass = grass;
+                _kept = kept;
+                _compute = compute;
+                _task = task;
+            }
+
+            /// <summary>Le calcul est-il fini (sans attente) ?</summary>
+            public bool Done => _task == null || _task.IsCompleted;
+
+            /// <summary>Attend la fin du calcul (s'il y en a un) et rend l'herbe.</summary>
+            public StyleGrass Finish()
+            {
+                if (_finished || _compute == null) return _grass;
+                _finished = true;
+                List<Cell> cells;
+                if (_task == null) cells = _compute();
+                else
+                {
+                    try
+                    {
+                        cells = _task.GetAwaiter().GetResult();
+                    }
+                    catch (System.Exception e)
+                    {
+                        Debug.LogException(e);
+                        cells = _compute();
+                    }
+                }
+                _grass._cells.AddRange(cells);
+                if (_kept != null)
+                {
+                    Remember(_kept, _grass._cells);
+                    SaveToDisk(_kept, _grass._cells);
+                }
+                return _grass;
+            }
+        }
+
+        /// <summary>
+        /// Les cases d'herbe de l'aire, sans Unity (V3.04 : matrices et boîtes calculées ici) : V2.90 (essai du 1er décembre 2026 : 6 à 8 s
+        /// par entrée dans les Vallons) : le tri des touffes (allowed, en lecture seule) et la hauteur du sol se font en parallèle ; les
+        /// matrices sont faites dans l'ordre.
+        /// </summary>
+        private static List<Cell> Cells(float minX, float minZ, float maxX, float maxZ, float density, System.Func<float, float, bool> allowed,
+            System.Func<float, float, float> height)
+        {
             var byCell = new Dictionary<(int, int, bool), List<Matrix4x4>>();
-            // V2.90 (essai du 1er décembre 2026 : 6 à 8 s par entrée dans les Vallons) : le tri des touffes (allowed, en lecture seule, sans
-            // appel à Unity) et la hauteur du sol se font en parallèle ; la pose des matrices reste sur le fil principal, dans l'ordre.
             var spots = new List<StyleRules.GrassSpot>(StyleRules.GrassSpots(minX, minZ, maxX, maxZ, density));
             var keep = new bool[spots.Count];
             var heights = new float[spots.Count];
@@ -104,40 +176,57 @@ namespace EdS.Game
                 float px = (float)spots[i].X, pz = (float)spots[i].Z;
                 if (!allowed(px, pz)) return;
                 keep[i] = true;
-                heights[i] = StyleWorld.StandHeight(px, pz);
+                heights[i] = height(px, pz);
             });
             for (int i = 0; i < spots.Count; i++)
             {
                 if (!keep[i]) continue;
                 StyleRules.GrassSpot spot = spots[i];
                 float x = (float)spot.X, z = (float)spot.Z;
-                var key = (Mathf.FloorToInt(x / CellSize), Mathf.FloorToInt(z / CellSize), spot.Flowers);
+                var key = ((int)System.Math.Floor(x / CellSize), (int)System.Math.Floor(z / CellSize), spot.Flowers);
                 if (!byCell.TryGetValue(key, out List<Matrix4x4> items)) byCell[key] = items = new List<Matrix4x4>();
-                items.Add(Matrix4x4.TRS(new Vector3(x, heights[i], z), Quaternion.Euler(0f, (float)spot.Yaw, 0f), Vector3.one * (float)spot.Scale));
+                items.Add(YawScale(x, heights[i], z, (float)spot.Yaw, (float)spot.Scale));
             }
+            var cells = new List<Cell>();
             foreach (KeyValuePair<(int, int, bool), List<Matrix4x4>> cell in byCell)
             {
                 // V2.24 : la case suit le relief affiché (sa boîte s'allonge d'une case de pente).
                 float cx = (cell.Key.Item1 + 0.5f) * CellSize, cz = (cell.Key.Item2 + 0.5f) * CellSize;
-                var center = new Vector3(cx, StyleWorld.StandHeight(cx, cz), cz);
+                var center = new Vector3(cx, height(cx, cz), cz);
                 // Par paquets de 511 au plus (revue Codex de la PR #59) : la limite d'un dessin répété quand le shader reçoit les deux
                 // matrices de chaque touffe ; le shader déclare aussi l'échelle uniforme des touffes.
                 for (int start = 0; start < cell.Value.Count; start += Batch)
                 {
-                    int count = Mathf.Min(Batch, cell.Value.Count - start);
-                    grass._cells.Add(new Cell
+                    int count = System.Math.Min(Batch, cell.Value.Count - start);
+                    cells.Add(new Cell
                     {
                         Center = center, Items = cell.Value.GetRange(start, count).ToArray(), Flowers = cell.Key.Item3,
                         Bounds = new Bounds(center + Vector3.up * 0.6f, new Vector3(CellSize + 2f, 2.4f + CellSize, CellSize + 2f)),
                     });
                 }
             }
-            if (kept != null)
-            {
-                Remember(kept, grass._cells);
-                SaveToDisk(kept, grass._cells);
-            }
-            return grass;
+            return cells;
+        }
+
+        /// <summary>
+        /// V3.04 : matrice d'une touffe (placée en x, y, z, tournée de <paramref name="yawDegrees"/> autour de la verticale, échelle uniforme),
+        /// comme <c>Matrix4x4.TRS(position, Quaternion.Euler(0, yaw, 0), Vector3.one * scale)</c>, calculée sans Unity (fil de calcul).
+        /// </summary>
+        private static Matrix4x4 YawScale(float x, float y, float z, float yawDegrees, float scale)
+        {
+            double a = yawDegrees * System.Math.PI / 180.0;
+            float c = (float)System.Math.Cos(a) * scale, s = (float)System.Math.Sin(a) * scale;
+            var m = new Matrix4x4();
+            m.m00 = c;
+            m.m02 = s;
+            m.m11 = scale;
+            m.m20 = -s;
+            m.m22 = c;
+            m.m03 = x;
+            m.m13 = y;
+            m.m23 = z;
+            m.m33 = 1f;
+            return m;
         }
 
         private static void Remember(string kept, List<Cell> cells)

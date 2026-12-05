@@ -196,10 +196,11 @@ namespace EdS.Game
             // 2026 : avec la vraie eau, le lit de la rivière y est creusé (sous ses bras et sous le pont), l'eau coule sous le sol.
             _rivers = StyleWorld.RealWater ? Rivers(space, map) : new List<List<Vector3>>();
             FrameProbe.Lap("zone : rivières");   // V3.03 (9/n)
-            _terrain = StyleWorld.Ground(_root.transform, minX, minZ, maxX, maxZ, Spots(space),
+            // V3.04 : un sol à calculer l'est sur un fil de calcul ; le premier morceau du décor (Dress) l'attend et le pose.
+            _terrain = StyleWorld.GroundDeferred(_root.transform, minX, minZ, maxX, maxZ, Spots(space),
                 _rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList(), _roads, _fields,
                 _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList(),
-                map != null ? map.Signature + "|" + _fields.Count : null);   // V2.90 : sol repris d'une visite à l'autre (GroundCache)
+                map != null ? map.Signature + "|" + _fields.Count : null, out _groundJob);   // V2.90 : sol repris d'une visite à l'autre (GroundCache)
             FrameProbe.Lap("zone : sol et relief");   // V2.90 : relevé des chargements de zone
             bool terrain = _terrain != null;
             // Sous-lot V2.27 : rectangle déjà couvert par ce sol (le terrain peint et sa marge, ou le pavé simple) ; le terrain de la région
@@ -241,6 +242,12 @@ namespace EdS.Game
         /// <summary>V3.01 : la suite du décor, morceau par morceau (null une fois posée, et pour une pièce ou un dessous).</summary>
         private IEnumerator<bool> _dressing;
 
+        /// <summary>V3.04 : sol en calcul sur un fil de calcul (null s'il est posé).</summary>
+        private StyleWorld.GroundJob _groundJob;
+
+        /// <summary>V3.04 : <see cref="Finish"/> en cours : on attend un calcul au lieu de rendre la main à l'image suivante.</summary>
+        private bool _finishing;
+
         /// <summary>V3.01 : pose le morceau suivant du décor ; faux quand tout est posé.</summary>
         public bool Step()
         {
@@ -260,7 +267,15 @@ namespace EdS.Game
         /// <summary>V3.01 : pose tout ce qui reste du décor.</summary>
         public void Finish()
         {
-            while (Step()) { }
+            _finishing = true;
+            try
+            {
+                while (Step()) { }
+            }
+            finally
+            {
+                _finishing = false;
+            }
         }
 
         /// <summary>
@@ -269,6 +284,16 @@ namespace EdS.Game
         /// </summary>
         private IEnumerable<bool> Dress(CombatSpace space, AdventureMap map, bool terrain, float minX, float minZ, float maxX, float maxZ)
         {
+            // V3.04 : le sol calculé sur un fil de calcul est attendu (une image à la fois à l'ouverture du jeu) puis posé, avant tout ce qui
+            // se pose dessus.
+            if (_groundJob != null)
+            {
+                while (!_groundJob.Done && !_finishing) yield return true;
+                FrameProbe.Lap("zone : sol attendu");
+                _groundJob.Finish();
+                _groundJob = null;
+                yield return true;
+            }
             // V3.02 (4/n) : les obstacles et les maisons par paquets d'au plus LoadSliceMs ms (5,1 s d'une seule image sur le PC de Damien).
             var slice = System.Diagnostics.Stopwatch.StartNew();
             foreach (SpaceObstacle obstacle in space.Obstacles)
@@ -300,6 +325,8 @@ namespace EdS.Game
             Pavements();
             Fields();
             FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
+            // V3.04 : l'herbe se calcule sur un fil de calcul pendant les morceaux suivants (la place pavée est connue) ; posée plus bas.
+            StyleGrass.GrassJob grassJob = terrain ? GrassBegin(space, !_finishing) : null;
             yield return true;
             if (!_envers) Villagers(map);   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
             ResidentsOf(map);   // V2.58 : les habitants du Bourg et des hameaux, construits autour de la caméra
@@ -325,7 +352,12 @@ namespace EdS.Game
             RiverBanks(space);   // V3.01 (défaut 18) : des berges de terre mouillée le long de la rivière
             FrameProbe.Lap("zone : pont, toits, berges");   // V2.90 : relevé des chargements de zone
             yield return true;   // V3.02 (6/n) : l'herbe à part (2,1 s d'une image pour les quatre le 4 décembre 2026)
-            if (terrain) Grass(space);
+            if (grassJob != null)
+            {
+                while (!grassJob.Done && !_finishing) yield return true;
+                FrameProbe.Lap("zone : herbe attendue");
+                _grass = grassJob.Finish();
+            }
             FrameProbe.Lap("zone : herbe");
             yield return true;
             RiftDoors();   // V2.51b : les failles, des deux côtés
@@ -412,7 +444,7 @@ namespace EdS.Game
         /// Essai réaliste 4 (demande de Damien du 27 octobre 2026 : « le maximum de réalisme ») : herbe en brins sur l'aire, là où le sol
         /// est en herbe (<see cref="StyleRules.GroundMix"/>), hors des obstacles et loin de l'eau (<see cref="StyleGrass"/>).
         /// </summary>
-        private void Grass(CombatSpace space)
+        private StyleGrass.GrassJob GrassBegin(CombatSpace space, bool background)
         {
             float minX = Raw(space.Min.X.Raw), minZ = Raw(space.Min.Z.Raw), maxX = Raw(space.Max.X.Raw), maxZ = Raw(space.Max.Z.Raw);
             var rivers = _rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList();
@@ -423,13 +455,13 @@ namespace EdS.Game
             // se compare pas à null ailleurs).
             bool square = _hasSquare;
             var sq = _squareBounds;
-            _grass = StyleGrass.Create(minX, minZ, maxX, maxZ, (x, z) =>
+            return StyleGrass.Begin(minX, minZ, maxX, maxZ, (x, z) =>
                 !InObstacle(x, z, 0.4f)
                 && !InField(x, z, 0.3f)
                 && !(square && x >= sq.X0 - 0.3f && x <= sq.X1 + 0.3f && z >= sq.Z0 - 0.3f && z <= sq.Z1 + 0.3f)   // V2.86 : pas d'herbe sur les dalles
                 && (banks.Count == 0 || StyleRules.UnionDistance(x, z, rivers, banks) < -0.7)
                 && TownRules.RoadMix(_spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, _roads)).Grass >= 0.5,
-                _treeMap != null ? _treeMap.Signature + "|" + _fields.Count + "|" + _rivers.Count : null);   // V2.90 : herbe reprise d'une visite à l'autre
+                _treeMap != null ? _treeMap.Signature + "|" + _fields.Count + "|" + _rivers.Count : null, background);   // V2.90 : herbe reprise d'une visite à l'autre
         }
 
         private static float Raw(long raw) => raw / 10000f;
