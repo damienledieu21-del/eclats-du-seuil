@@ -2774,7 +2774,9 @@ namespace EdS.Game
                 _loading.Draw();   // V2.53 : écran de chargement peint, au-dessus du jeu
                 // Sous-lot V1.9.8 : réveil, souvenir (proposition, fondu blanc, titre), bulle du tutoriel, « Quête passée », légendes.
                 bool calm = _screens.Open == AdventureScreens.Panel.None && !TalentsOpen && !_paused;
-                _stage?.Draw(_adventure, calm && _adventure.Dialogue == null, calm, _touch.Active);
+                // Revue Codex de la PR #322 (P2) : rien du souvenir (ni ses boutons, comme « Passer le souvenir ») pendant la construction d'une
+                // zone : la partie n'y est ni lue ni changée.
+                if (_changing == null) _stage?.Draw(_adventure, calm && _adventure.Dialogue == null, calm, _touch.Active);
                 return;
             }
             _touch.Draw();   // sous-lot 11.8 ; interface V2.1

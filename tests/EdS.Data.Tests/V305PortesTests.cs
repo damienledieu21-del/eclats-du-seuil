@@ -40,5 +40,7 @@ public sealed class V305PortesTests
         int stop = game.IndexOf("if (_changing != null)", changeCall, StringComparison.Ordinal);
         int warmNav = game.IndexOf("WarmNavigation(a);", changeCall, StringComparison.Ordinal);
         Assert.True(changeCall > 0 && stop > changeCall && warmNav > stop);
+        // Revue Codex de la PR #322 (P2) : ni dessin ni boutons du souvenir pendant la construction.
+        Assert.Contains("if (_changing == null) _stage?.Draw(_adventure,", game, StringComparison.Ordinal);
     }
 }
