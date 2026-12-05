@@ -170,7 +170,7 @@ public class InterfaceStyleTests
         Assert.Contains("_hud = HudView.Create();", game, StringComparison.Ordinal);
         Assert.Contains("private void LateUpdate()", game, StringComparison.Ordinal);
         Assert.Contains("!_menuOpen && !LobbyShown && _talents == null && _combat != null", game, StringComparison.Ordinal);
-        Assert.Contains("&& !TalentsOpen;", game, StringComparison.Ordinal);
+        Assert.Contains("&& !TalentsOpen && _changing == null;", game, StringComparison.Ordinal);   // V3.05 : rien de l'interface pendant une construction de zone
         Assert.Contains("_hud.Player(player, deltaTime);", game, StringComparison.Ordinal);
         Assert.Contains("bool helpShown = _help && open && ", game, StringComparison.Ordinal);   // V2.59 : texte construit seulement si affiché (V2.86 : ni sous le créateur ni sous la bulle du réveil)
         Assert.Contains("_hud.Help(helpShown, a.PlaceName,", game, StringComparison.Ordinal);
