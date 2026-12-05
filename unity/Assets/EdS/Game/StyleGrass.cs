@@ -319,7 +319,8 @@ namespace EdS.Game
             // V3.05 (essai automatique du 5 décembre 2026 : 9,3 s d'une image pour les champs de l'Envers) : la hauteur du sol sous chaque
             // touffe est prise en parallèle (le relief n'est que lu), puis les matrices sont posées dans l'ordre, comme avant.
             var heights = new float[spots.Count];
-            System.Threading.Tasks.Parallel.For(0, spots.Count, i => heights[i] = StyleWorld.StandHeight((float)spots[i].X, (float)spots[i].Z));
+            if (spots.Count >= 20000) System.Threading.Tasks.Parallel.For(0, spots.Count, i => heights[i] = StyleWorld.StandHeight((float)spots[i].X, (float)spots[i].Z));
+            else for (int i = 0; i < spots.Count; i++) heights[i] = StyleWorld.StandHeight((float)spots[i].X, (float)spots[i].Z);   // petit champ : sur le fil du jeu
             for (int i = 0; i < spots.Count; i++)
             {
                 (double x, double z, double yaw, double scale) = spots[i];

@@ -2021,6 +2021,9 @@ namespace EdS.Game
         /// parallèle, le relief n'étant que lu), normales et tangentes calculées une seule fois (avant : deux, au maillage puis au drapé).
         /// Même maillage final ; <paramref name="low"/> et <paramref name="high"/> : écart des hauteurs ajoutées (0 sans relief).
         /// </summary>
+        /// <summary>V3.05 : sommets à partir desquels un drapé se calcule en parallèle.</summary>
+        private const int ParallelVertices = 20000;
+
         private GameObject DrapedShape(string name, StyleMesh shape, Material material, out float low, out float high)
         {
             low = 0f;
@@ -2033,13 +2036,18 @@ namespace EdS.Game
                 // L'objet est posé sans décalage sous parent : ses repères sont ceux de parent.
                 Matrix4x4 toWorld = parent.localToWorldMatrix, toLocal = parent.worldToLocalMatrix;
                 var heights = new float[vertices.Length];
-                System.Threading.Tasks.Parallel.For(0, vertices.Length, i =>
+                void Drop(int i)
                 {
                     Vector3 w = toWorld.MultiplyPoint3x4(vertices[i]);
                     float h = StyleWorld.StandHeight(w.x, w.z);
                     heights[i] = h;
                     vertices[i] = toLocal.MultiplyPoint3x4(new Vector3(w.x, w.y + h, w.z));
-                });
+                }
+                // V3.05 (essai automatique du 5 décembre 2026 : 9,3 s d'une image pour la place pavée de l'Envers, 2 880 sommets) : en parallèle
+                // seulement pour un grand maillage ; un petit se fait sur le fil du jeu (une boucle parallèle attend aussi ses aides, qui peuvent
+                // attendre un fil libre derrière les calculs de fond : sol, herbe, navigation).
+                if (vertices.Length >= ParallelVertices) System.Threading.Tasks.Parallel.For(0, vertices.Length, Drop);
+                else for (int i = 0; i < vertices.Length; i++) Drop(i);
                 low = float.MaxValue;
                 high = float.MinValue;
                 foreach (float h in heights)
