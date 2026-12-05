@@ -290,6 +290,7 @@ namespace EdS.Game.Editor
             if (_resumeAt >= 0)
             {
                 if (now < _resumeAt) return;   // pause entre deux portes : le temps que le jeu affiche la nouvelle zone
+                if (EdsGame.ZoneChanging) return;   // V3.05 : la zone se construit encore (par morceaux)
                 _resumeAt = -1;
                 _report?.AppendLine("   porte « " + _passDoor + " » : pire image " + (_passWorst * 1000).ToString("0") + " ms, images de plus de "
                     + (PassLongSeconds * 1000).ToString("0") + " ms : " + _passLong);   // V3.05

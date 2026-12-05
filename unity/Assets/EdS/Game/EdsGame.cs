@@ -539,7 +539,7 @@ namespace EdS.Game
             FrameProbe.Mark("musique, météo, réveil");
             StartupProfile.Begin();   // V3.03 (6/n) : jeu de mesure seulement, juste avant la construction de la zone
             yield return true;
-            foreach (bool step in ShowAdventureSessionSteps()) yield return step;   // V3.01 : la zone par morceaux
+            foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;   // V3.01 : la zone par morceaux
             FrameProbe.Lap("démarrage : fin de la zone");
             FrameProbe.Mark("zone construite");
             yield return true;
@@ -711,6 +711,17 @@ namespace EdS.Game
             _buildWait = -1;
             string from = _shownZone;
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            // V3.05 (essai automatique du 5 décembre 2026 : 4 à 18 s d'une seule image en revenant dans les Vallons) : un changement de zone se
+            // construit par morceaux sous l'écran de chargement, une image après l'autre (StepChange) ; le monde attend.
+            if (zoneChange)
+            {
+                _changing = ShowAdventureSessionSteps(true).GetEnumerator();
+                ZoneChanging = true;
+                _changeFrom = from;
+                _changeClock = clock;
+                StepChange();
+                return;
+            }
             try
             {
                 ShowAdventureSession();
@@ -736,17 +747,63 @@ namespace EdS.Game
 
         private float _markersSeconds, _populateSeconds;
 
+        /// <summary>V3.05 : changement de zone en cours de construction, morceau par morceau (null sinon).</summary>
+        private IEnumerator<bool> _changing;
+
+        /// <summary>V3.05 : une zone est-elle en construction (essai automatique : attendre avant la porte suivante) ?</summary>
+        public static bool ZoneChanging { get; private set; }
+
+        private string _changeFrom;
+        private System.Diagnostics.Stopwatch _changeClock;
+
+        /// <summary>V3.05 : temps de construction d'un changement de zone par image (ms), sous l'écran de chargement.</summary>
+        public const double ChangeSliceMs = 50;
+
+        /// <summary>
+        /// V3.05 : avance la construction du changement de zone d'au plus <see cref="ChangeSliceMs"/> ms (un morceau commencé va à son
+        /// terme) ; à la fin, ou sur une erreur, l'écran de chargement est rendu et le temps écrit dans le journal du jeu, comme avant.
+        /// </summary>
+        private void StepChange()
+        {
+            if (_changing == null) return;
+            var slice = System.Diagnostics.Stopwatch.StartNew();
+            bool more;
+            try
+            {
+                do more = _changing.MoveNext();
+                while (more && slice.Elapsed.TotalMilliseconds < ChangeSliceMs);
+            }
+            catch (Exception e)
+            {
+                // Relecture indépendante de la PR #283 : une construction qui échoue ne tient pas l'écran à jamais et ne se rejoue pas à chaque image.
+                Debug.LogException(e);
+                more = false;
+                _shownSession = _adventure.Opened;
+                _shownZone = _adventure.CurrentZone;
+                _shownTravels = _adventure.Travels;
+            }
+            if (more) return;
+            _changing.Dispose();
+            _changing = null;
+            ZoneChanging = false;
+            _loading.EndHold();
+            _changeClock.Stop();
+            Debug.Log("Changement de zone : " + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
+                + " s, construction du décor " + (_changeClock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s, par morceaux (repères "
+                + _markersSeconds.ToString("0.0") + " s, créatures " + _populateSeconds.ToString("0.0") + " s)");
+        }
+
         /// <summary>Affiche la session de zone en cours (au départ, après une halte ou une reprise).</summary>
         private void ShowAdventureSession()
         {
-            foreach (bool _ in ShowAdventureSessionSteps()) { }
+            foreach (bool _ in ShowAdventureSessionSteps(false)) { }
         }
 
         /// <summary>
         /// V3.01 : <see cref="ShowAdventureSession"/> par morceaux (le décor de la zone : <see cref="ArenaView.PopulateSteps"/>) ; l'ouverture du
         /// jeu laisse passer une image entre deux.
         /// </summary>
-        private IEnumerable<bool> ShowAdventureSessionSteps()
+        private IEnumerable<bool> ShowAdventureSessionSteps(bool stepwiseMarkers)
         {
             // Intérieurs : une autre zone (une porte passée) a ses propres repères ; un fondu au noir marque le passage.
             if (_markers != null && _shownZone != _adventure.CurrentZone)
@@ -754,7 +811,8 @@ namespace EdS.Game
                 _markers.Destroy();
                 StyleWorld.UseRelief(_adventure.Map);   // revue Codex de la PR #144 : le relief de la nouvelle zone avant ses repères
                 var markerClock = System.Diagnostics.Stopwatch.StartNew();
-                _markers = new WorldMarkers(_adventure);
+                _markers = new WorldMarkers(_adventure, stepwiseMarkers);   // V3.05 : par morceaux au changement de zone
+                while (_markers.Step()) yield return true;
                 _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 if (_shownZone != null) _fade = 1f;
@@ -894,6 +952,13 @@ namespace EdS.Game
         /// <summary>Quitte l'aventure (sauvegardée) : l'entraînement ou le réseau prend la place.</summary>
         private void LeaveAdventure()
         {
+            if (_changing != null)   // V3.05 : une construction de zone en cours s'arrête avec l'aventure
+            {
+                _changing.Dispose();
+                _changing = null;
+                ZoneChanging = false;
+                _loading.EndHold();
+            }
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
             if (_adventure == null) return;
             _homeCarry = null;   // V2.53.3 (relecture de la PR #231) : aucune pose ne survit à l'aventure
@@ -999,6 +1064,13 @@ namespace EdS.Game
             _updateStart = Time.realtimeSinceStartup;
             AdventureSession a = _adventure;
             FrameProbe.Place = a.World.Zone.Id;   // V2.89 : le lieu de chaque saccade relevée
+            // V3.05 : un changement de zone en construction : un morceau par image, sous l'écran de chargement ; ni commande ni monde qui avance.
+            if (_changing != null)
+            {
+                StepChange();
+                _loading.Tick(Time.unscaledDeltaTime);
+                return;
+            }
             PreviewLook();   // V2.90 : aperçu en direct du créateur de personnage
             // Relecture Codex de la PR #134 : tant que le créateur de personnage est ouvert, aucune commande d'aventure ne passe (halte, marche,
             // raccourcis, écrans) ; seuls Échap (annuler) et ses boutons répondent.
@@ -2480,10 +2552,10 @@ namespace EdS.Game
             FrameProbe.Lap("horizon");
             if (_hud == null) return;
             bool shown = _ready && _startupError == null && !(_error != null && !Network) && !_menuOpen && !LobbyShown && _talents == null && _combat != null
-                && !TalentsOpen;
+                && !TalentsOpen && _changing == null;   // V3.05 : rien de l'interface sur une zone en construction
             // V2.96 (défaut 30) : un onglet du livre cliqué sur l'arbre des Éclats ouvre son écran.
             if (_talentView != null && _talentView.Update(Time.unscaledDeltaTime) == TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);
-            bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null;
+            bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null && _changing == null;
             UpdateBook(Time.unscaledDeltaTime, screens);
             FrameProbe.Lap("livre et écrans");
             if (!shown)
