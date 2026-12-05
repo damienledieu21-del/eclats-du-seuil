@@ -85,8 +85,8 @@ public class MaisonTouchesTests
         // Pendant la pose : curseur libre, vue qui ne se tire pas ; à la sortie de l'aventure, plus de pose ; le bouton Pause reste la pause.
         Assert.Contains("covered = covered || _homeCarry != null;", game, StringComparison.Ordinal);
         int leave = game.IndexOf("private void LeaveAdventure()", StringComparison.Ordinal);
-        Assert.Contains("_homeCarry = null;", game.Substring(leave, 400), StringComparison.Ordinal);
-        Assert.Contains("_touch.HomeCarrying = false;", game.Substring(leave, 400), StringComparison.Ordinal);
+        Assert.Contains("_homeCarry = null;", game.Substring(leave, 900), StringComparison.Ordinal);
+        Assert.Contains("_touch.HomeCarrying = false;", game.Substring(leave, 900), StringComparison.Ordinal);
         Assert.Contains("Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _homeCarry = null;", game, StringComparison.Ordinal);
         // Chaque liste du panneau a sa pagination, coffre compris.
         Assert.Contains("_homeChestOffset = KeyBindings.NextPage(", book, StringComparison.Ordinal);

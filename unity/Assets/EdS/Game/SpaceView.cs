@@ -323,6 +323,7 @@ namespace EdS.Game
             _rebuildRoot = null;
             _rebuildOccluders.Clear();
             Pavements();
+            FrameProbe.Lap("zone : pavés");   // V3.05
             Fields();
             FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
             yield return true;
@@ -2013,6 +2014,9 @@ namespace EdS.Game
         /// <summary>Essai réaliste 5 : objet d'une forme faite par le code (<see cref="StyleMesh"/>), avec ses tangentes pour le relief.</summary>
         private GameObject Shape(string name, StyleMesh shape, Material material) => Shape(name, shape, material, _root.transform);
 
+        /// <summary>V3.05 : sommets à partir desquels un drapé se calcule en parallèle.</summary>
+        private const int ParallelVertices = 20000;
+
         /// <summary>
         /// V3.03 (10/n) (relevé du jeu construit du 4 décembre 2026 : 0,84 s d'une image pour le muret « haie_ouest », 118 728 sommets) :
         /// maillage fait par le code posé sur le sol affiché (sous-lot V2.24 : chaque sommet monte de la hauteur du sol sous lui ; chemins
@@ -2032,13 +2036,18 @@ namespace EdS.Game
                 // L'objet est posé sans décalage sous parent : ses repères sont ceux de parent.
                 Matrix4x4 toWorld = parent.localToWorldMatrix, toLocal = parent.worldToLocalMatrix;
                 var heights = new float[vertices.Length];
-                System.Threading.Tasks.Parallel.For(0, vertices.Length, i =>
+                void Drop(int i)
                 {
                     Vector3 w = toWorld.MultiplyPoint3x4(vertices[i]);
                     float h = StyleWorld.StandHeight(w.x, w.z);
                     heights[i] = h;
                     vertices[i] = toLocal.MultiplyPoint3x4(new Vector3(w.x, w.y + h, w.z));
-                });
+                }
+                // V3.05 (essai automatique du 5 décembre 2026 : 9,3 s d'une image pour la place pavée de l'Envers, 2 880 sommets) : en parallèle
+                // seulement pour un grand maillage ; un petit se fait sur le fil du jeu (une boucle parallèle attend aussi ses aides, qui peuvent
+                // attendre un fil libre derrière les calculs de fond : sol, herbe, navigation).
+                if (vertices.Length >= ParallelVertices) System.Threading.Tasks.Parallel.For(0, vertices.Length, Drop);
+                else for (int i = 0; i < vertices.Length; i++) Drop(i);
                 low = float.MaxValue;
                 high = float.MinValue;
                 foreach (float h in heights)

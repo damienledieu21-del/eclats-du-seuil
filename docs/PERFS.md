@@ -254,3 +254,22 @@ maintenant sur un fil de calcul ; le décor les attend une image à la fois et l
 | Aventure ouverte | 30,5 s | 31,4 s | 15,1 s |
 | Plus longue image du jeu (hors la toute première image du moteur) | 3,5 s (sol) | **0,87 s** (première image du monde) | **0,63 s** |
 | Images du jeu de plus d'une seconde | 2 | **0** | **0** |
+
+## 13. Portes sans image figée (V3.05, 5 décembre 2026)
+
+Essai automatique dans l'éditeur (parcours « sombres » : moulin, égouts, galeries, Envers, retour au Bourg ; même PC). Le rapport de
+l'essai donne maintenant, pour chaque porte, la pire image qui suit et le temps du changement de zone (`EdsAutoTrial`).
+
+| | avant (main) | V3.05 |
+|---|---|---|
+| Pire image après une porte (Vallons, Envers) | 10,5 à 13,9 s | **0,64 s** |
+| Portes avec une image de plus d'une seconde | 6 sur 16 | **0 sur 16** |
+
+- **Par morceaux** (2/n) : `ChangeSession` construit la nouvelle zone (repères compris) par morceaux de 50 ms au plus, une image après
+  l'autre, sous l'écran de chargement ; le monde et les commandes attendent, l'interface est cachée.
+- **Carte préparée** (3/n) : carte, Bourg, champs et relief de la nouvelle zone calculés sur un fil de calcul avant la construction
+  (1,3 à 1,5 s d'une image en entrant dans les Vallons).
+- **Boucles parallèles** (4/n, 5/n) : une boucle parallèle lancée du fil du jeu attend aussi ses aides, qui peuvent attendre un fil libre
+  derrière les calculs de fond (sol, herbe, navigation) : 9,3 s d'une image pour les 2 880 sommets de la place pavée de l'Envers (21 ms
+  hors de Unity). Les petits drapés et petits champs se font maintenant sur le fil du jeu ; les grands restent en parallèle.
+- **Reste** : l'écran de chargement des portes (étape suivante : un simple fondu, zone suivante préparée en approchant d'une porte).
