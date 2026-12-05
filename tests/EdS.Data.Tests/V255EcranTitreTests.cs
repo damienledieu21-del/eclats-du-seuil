@@ -368,7 +368,7 @@ public sealed class V255EcranTitreTests
         int start = code.IndexOf("private void StartAdventure()", StringComparison.Ordinal);
         Assert.True(start > 0);
         int begin = code.IndexOf("_stage?.Begin(_adventure);", start, StringComparison.Ordinal);
-        int show = code.IndexOf("foreach (bool step in ShowAdventureSessionSteps()) yield return step;", start, StringComparison.Ordinal);   // V3.01 : OpenAdventure
+        int show = code.IndexOf("foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;", start, StringComparison.Ordinal);   // V3.01 : OpenAdventure
         Assert.True(begin > 0 && show > 0 && begin < show);
         Assert.DoesNotContain("_stageAfterTitle", code);
         // Et la mise en scène n'avance pas sous l'écran titre : Update rend la main avant AfterSync.
@@ -434,7 +434,7 @@ public sealed class V255EcranTitreTests
         Assert.Contains("if (BackupSave()) StartAdventure();", code);
         Assert.Contains("Nouvelle partie annulée", code);
         int start = code.IndexOf("private void StartAdventure()", StringComparison.Ordinal);
-        int show = code.IndexOf("foreach (bool step in ShowAdventureSessionSteps()) yield return step;", start, StringComparison.Ordinal);   // V3.01
+        int show = code.IndexOf("foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;", start, StringComparison.Ordinal);   // V3.01
         int gear = code.IndexOf("_arena.ShowGear(", show, StringComparison.Ordinal);
         int end = code.IndexOf("private void ShowAdventureSession()", start, StringComparison.Ordinal);
         Assert.True(show > 0 && gear > show && gear < end);
