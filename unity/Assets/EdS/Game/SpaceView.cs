@@ -325,8 +325,6 @@ namespace EdS.Game
             Pavements();
             Fields();
             FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
-            // V3.04 : l'herbe se calcule sur un fil de calcul pendant les morceaux suivants (la place pavée est connue) ; posée plus bas.
-            StyleGrass.GrassJob grassJob = terrain ? GrassBegin(space, !_finishing) : null;
             yield return true;
             if (!_envers) Villagers(map);   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
             ResidentsOf(map);   // V2.58 : les habitants du Bourg et des hameaux, construits autour de la caméra
@@ -351,6 +349,9 @@ namespace EdS.Game
             Roof(space);
             RiverBanks(space);   // V3.01 (défaut 18) : des berges de terre mouillée le long de la rivière
             FrameProbe.Lap("zone : pont, toits, berges");   // V2.90 : relevé des chargements de zone
+            // V3.04 : l'herbe se calcule sur un fil de calcul (la place pavée et le tablier du pont sont posés : relecture indépendante de la
+            // PR #321, la hauteur du sol est figée au départ) ; attendue à l'image suivante.
+            StyleGrass.GrassJob grassJob = terrain ? GrassBegin(space, !_finishing) : null;
             yield return true;   // V3.02 (6/n) : l'herbe à part (2,1 s d'une image pour les quatre le 4 décembre 2026)
             if (grassJob != null)
             {

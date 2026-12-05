@@ -45,10 +45,12 @@ public sealed class V304ArrierePlanTests
         Assert.DoesNotContain("Mathf.", body, StringComparison.Ordinal);
         Assert.DoesNotContain("Matrix4x4.TRS", body, StringComparison.Ordinal);
         Assert.DoesNotContain("StyleWorld.StandHeight(", body, StringComparison.Ordinal);
-        // Commencée après les pavés (la place est connue), attendue à l'étape de l'herbe.
+        // Commencée après les pavés et le pont (place et tablier connus : la hauteur est figée au départ), attendue à l'étape de l'herbe.
         int begin = view.IndexOf("StyleGrass.GrassJob grassJob = terrain ? GrassBegin(space, !_finishing) : null;", StringComparison.Ordinal);
         int waitGrass = view.IndexOf("while (!grassJob.Done && !_finishing) yield return true;", StringComparison.Ordinal);
-        Assert.True(begin > 0 && waitGrass > begin);
+        int pavements = view.IndexOf("FrameProbe.Lap(\"zone : pavés et champs\");", StringComparison.Ordinal);
+        int bridge = view.IndexOf("Bridge(space);", pavements, StringComparison.Ordinal);
+        Assert.True(pavements > 0 && bridge > pavements && begin > bridge && waitGrass > begin);
     }
 
     [Fact]
