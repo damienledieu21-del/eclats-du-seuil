@@ -715,7 +715,10 @@ namespace EdS.Game
             // construit par morceaux sous l'écran de chargement, une image après l'autre (StepChange) ; le monde attend.
             if (zoneChange)
             {
-                _changing = ShowAdventureSessionSteps(true).GetEnumerator();
+                // La carte, le Bourg, les champs et le relief de la nouvelle zone se calculent d'abord sur un fil de calcul (1,3 à 1,5 s d'une
+                // image dans les Vallons, essai du 5 décembre 2026) : rien d'autre ne touche la partie pendant ce temps (le monde attend).
+                AdventureSession session = a;
+                _changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session))).GetEnumerator();
                 ZoneChanging = true;
                 _changeFrom = from;
                 _changeClock = clock;
@@ -756,6 +759,19 @@ namespace EdS.Game
         private string _changeFrom;
         private System.Diagnostics.Stopwatch _changeClock;
 
+        /// <summary>
+        /// V3.05 : un changement de zone : attend la carte préparée sur un fil de calcul (<c>false</c> : rien d'autre à faire cette image), puis
+        /// construit la zone (<see cref="ShowAdventureSessionSteps"/>), le relief préparé repris s'il vaut pour la carte.
+        /// </summary>
+        private IEnumerable<bool> ChangeSteps(System.Threading.Tasks.Task<MapWarmup.Prepared> warm)
+        {
+            while (!warm.IsCompleted) yield return false;
+            if (warm.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) _prepared = warm.Result;
+            else if (warm.Exception != null) Debug.LogWarning("Carte de la zone préparée d'avance : échec, recalculée (" + warm.Exception.GetBaseException().Message + ")");
+            FrameProbe.Lap("zone : carte préparée (fil de calcul)");
+            foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;
+        }
+
         /// <summary>V3.05 : temps de construction d'un changement de zone par image (ms), sous l'écran de chargement.</summary>
         public const double ChangeSliceMs = 50;
 
@@ -771,7 +787,7 @@ namespace EdS.Game
             try
             {
                 do more = _changing.MoveNext();
-                while (more && slice.Elapsed.TotalMilliseconds < ChangeSliceMs);
+                while (more && _changing.Current && slice.Elapsed.TotalMilliseconds < ChangeSliceMs);   // false : attendre l'image suivante
             }
             catch (Exception e)
             {
@@ -809,7 +825,9 @@ namespace EdS.Game
             if (_markers != null && _shownZone != _adventure.CurrentZone)
             {
                 _markers.Destroy();
-                StyleWorld.UseRelief(_adventure.Map);   // revue Codex de la PR #144 : le relief de la nouvelle zone avant ses repères
+                // Revue Codex de la PR #144 : le relief de la nouvelle zone avant ses repères. V3.05 : celui préparé sur un fil de calcul, s'il vaut.
+                StyleWorld.UseRelief(_adventure.Map, _prepared != null && _prepared.Fits(_adventure.Map) ? _prepared.Relief : null);
+                _prepared = null;
                 var markerClock = System.Diagnostics.Stopwatch.StartNew();
                 _markers = new WorldMarkers(_adventure, stepwiseMarkers);   // V3.05 : par morceaux au changement de zone
                 while (_markers.Step()) yield return true;
