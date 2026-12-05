@@ -50,6 +50,14 @@ namespace EdS.Game.Editor
         private static string _folder;
         private static StringBuilder _report;
         private static object _adventure;
+
+        /// <summary>V3.05 : porte passée, pire image (s) et images longues depuis son passage (pause qui suit).</summary>
+        private static string _passDoor;
+        private static float _passWorst;
+        private static int _passLong;
+
+        /// <summary>V3.05 : image longue après une porte (s).</summary>
+        private const float PassLongSeconds = 0.25f;
         private static MethodInfo _pass;
         private static FieldInfo _zoneField;
         private static PropertyInfo _currentZone;
@@ -243,6 +251,12 @@ namespace EdS.Game.Editor
 
         private static void OnLog(string message, string stack, LogType type)
         {
+            // V3.05 : le temps de chaque changement de zone (journal du jeu) va aussi au rapport.
+            if (type == LogType.Log && message != null && message.StartsWith("Changement de zone", StringComparison.Ordinal))
+            {
+                _report?.AppendLine("   " + message.Split('\n')[0]);
+                return;
+            }
             if (type != LogType.Error && type != LogType.Exception) return;
             _errors++;
             _stepErrors++;
@@ -251,6 +265,12 @@ namespace EdS.Game.Editor
 
         private static void OnFrame()
         {
+            // V3.05 : pendant la pause qui suit une porte, la pire image et les images longues (le changement de zone).
+            if (_resumeAt >= 0 && !_measuring)
+            {
+                _passWorst = Math.Max(_passWorst, Time.unscaledDeltaTime);
+                if (Time.unscaledDeltaTime > PassLongSeconds) _passLong++;
+            }
             if (!_measuring) return;
             _frames.Add(Time.unscaledDeltaTime);
             int gc = GC.CollectionCount(0);
@@ -271,6 +291,8 @@ namespace EdS.Game.Editor
             {
                 if (now < _resumeAt) return;   // pause entre deux portes : le temps que le jeu affiche la nouvelle zone
                 _resumeAt = -1;
+                _report?.AppendLine("   porte « " + _passDoor + " » : pire image " + (_passWorst * 1000).ToString("0") + " ms, images de plus de "
+                    + (PassLongSeconds * 1000).ToString("0") + " ms : " + _passLong);   // V3.05
             }
             if (_settling)
             {
@@ -333,6 +355,9 @@ namespace EdS.Game.Editor
             if (!ok) { Finish("arrêté : la porte « " + step.Door + " » a refusé (sauvegarde impossible ?)", true); return; }
             _index++;
             _resumeAt = now + 3;
+            _passDoor = step.Door;   // V3.05
+            _passWorst = 0f;
+            _passLong = 0;
         }
 
         /// <summary>
