@@ -96,14 +96,16 @@ namespace EdS.Game
                     return new GrassJob(grass, null, null, null);
                 }
             // V3.03 (8/n) (relevé du 4 décembre 2026 : 1,9 s pour l'herbe à chaque lancement) : l'herbe d'un lancement précédent du même jeu
-            // construit est relue du disque.
-            if (kept != null && TryDisk(kept, grass._cells))
-            {
-                Remember(kept, grass._cells);
-                return new GrassJob(grass, null, null, null);
-            }
+            // construit est relue du disque. V3.04 (relevé du 5 décembre 2026 : 0,3 s sur le fil du jeu) : sur le fil de calcul aussi ; le
+            // dossier et la clé (Unity) sont pris ici.
+            string folder = kept != null ? GroundCache.DiskFolder : null, disk = folder != null ? GroundCache.DiskKeyOf(kept) : null;
             System.Func<float, float, float> height = StyleWorld.StandHeightNow();
-            System.Func<List<Cell>> compute = () => Cells(minX, minZ, maxX, maxZ, density, allowed, height);
+            System.Func<(List<Cell> Cells, bool FromDisk)> compute = () =>
+            {
+                var read = new List<Cell>();
+                if (disk != null && TryDisk(folder, disk, read)) return (read, true);
+                return (Cells(minX, minZ, maxX, maxZ, density, allowed, height), false);
+            };
             return new GrassJob(grass, kept, compute, background ? System.Threading.Tasks.Task.Run(compute) : null);
         }
 
@@ -115,11 +117,12 @@ namespace EdS.Game
         {
             private readonly StyleGrass _grass;
             private readonly string _kept;
-            private readonly System.Func<List<Cell>> _compute;
-            private readonly System.Threading.Tasks.Task<List<Cell>> _task;
+            private readonly System.Func<(List<Cell> Cells, bool FromDisk)> _compute;
+            private readonly System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> _task;
             private bool _finished;
 
-            internal GrassJob(StyleGrass grass, string kept, System.Func<List<Cell>> compute, System.Threading.Tasks.Task<List<Cell>> task)
+            internal GrassJob(StyleGrass grass, string kept, System.Func<(List<Cell> Cells, bool FromDisk)> compute,
+                System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> task)
             {
                 _grass = grass;
                 _kept = kept;
@@ -135,7 +138,7 @@ namespace EdS.Game
             {
                 if (_finished || _compute == null) return _grass;
                 _finished = true;
-                List<Cell> cells;
+                (List<Cell> Cells, bool FromDisk) cells;
                 if (_task == null) cells = _compute();
                 else
                 {
@@ -149,11 +152,11 @@ namespace EdS.Game
                         cells = _compute();
                     }
                 }
-                _grass._cells.AddRange(cells);
+                _grass._cells.AddRange(cells.Cells);
                 if (_kept != null)
                 {
                     Remember(_kept, _grass._cells);
-                    SaveToDisk(_kept, _grass._cells);
+                    if (!cells.FromDisk) SaveToDisk(_kept, _grass._cells);
                 }
                 return _grass;
             }
@@ -237,11 +240,10 @@ namespace EdS.Game
         }
 
         /// <summary>V3.03 (8/n) : relit l'herbe gardée sur le disque (jeu construit), ou false.</summary>
-        private static bool TryDisk(string kept, List<Cell> into)
+        private static bool TryDisk(string folder, string disk, List<Cell> into)
         {
-            string folder = GroundCache.DiskFolder;
-            if (folder == null) return false;
-            string disk = GroundCache.DiskKeyOf(kept), path = System.IO.Path.Combine(folder, GrassFile.FileName(disk));
+            // V3.04 : sans Unity (fil de calcul) : dossier et clé pris sur le fil du jeu.
+            string path = System.IO.Path.Combine(folder, GrassFile.FileName(disk));
             List<GrassCellData> cells;
             try
             {

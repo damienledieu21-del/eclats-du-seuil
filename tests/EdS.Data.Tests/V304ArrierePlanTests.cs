@@ -34,6 +34,9 @@ public sealed class V304ArrierePlanTests
         Assert.Contains("background ? System.Threading.Tasks.Task.Run(compute) : null", grass, StringComparison.Ordinal);
         Assert.Contains("System.Func<float, float, float> height = StyleWorld.StandHeightNow();", grass, StringComparison.Ordinal);
         Assert.Contains("public static System.Func<float, float, float> StandHeightNow()", world, StringComparison.Ordinal);
+        // L'herbe gardée sur le disque est relue sur le fil de calcul aussi (dossier et clé pris sur le fil du jeu) et n'est pas réécrite.
+        Assert.Contains("if (disk != null && TryDisk(folder, disk, read)) return (read, true);", grass, StringComparison.Ordinal);
+        Assert.Contains("if (!cells.FromDisk) SaveToDisk(_kept, _grass._cells);", grass, StringComparison.Ordinal);
         // Ni Mathf ni Matrix4x4.TRS dans le calcul des cases (fil de calcul).
         int cells = grass.IndexOf("private static List<Cell> Cells(", StringComparison.Ordinal);
         int end = grass.IndexOf("private static Matrix4x4 YawScale(", cells, StringComparison.Ordinal);
