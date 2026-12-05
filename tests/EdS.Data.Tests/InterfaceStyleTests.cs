@@ -270,7 +270,7 @@ public class InterfaceStyleTests
         // Sous-lot V1.2 : les places, les filtres, le rangement et la comparaison sont dans AdventureBook.Equipment.cs.
         string book = Read("unity", "Assets", "EdS", "Game", "AdventureBook.cs") + Read("unity", "Assets", "EdS", "Game", "AdventureBook.Equipment.cs");
         string screens = Read("unity", "Assets", "EdS", "Game", "AdventureScreens.cs");
-        Assert.Contains("_book = AdventureBook.Create();", game, StringComparison.Ordinal);
+        Assert.Contains("_book = AdventureBook.Create()", game, StringComparison.Ordinal);
         Assert.Contains("AdventureBook.Request request = _book.Update(_adventure, _screens, AdventureEnemies(), deltaTime);", game, StringComparison.Ordinal);
         Assert.Contains("else if (request == AdventureBook.Request.Talents) OpenAdventureTalents(_adventure);", game, StringComparison.Ordinal);
         Assert.DoesNotContain("DrawDialogue", game, StringComparison.Ordinal);

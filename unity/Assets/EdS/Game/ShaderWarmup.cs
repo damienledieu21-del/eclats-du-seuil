@@ -22,6 +22,9 @@ namespace EdS.Game
         public static IEnumerable<bool> Steps()
         {
             ShaderVariantCollection variants = Resources.Load<ShaderVariantCollection>(ResourceName);
+            // V3.03 : dit dans le journal pourquoi rien n'est préchauffé.
+            UnityEngine.Debug.Log("Shaders : relevé " + (variants == null ? "absent" : variants.shaderCount + " shaders, " + variants.variantCount + " variantes"
+                + (variants.isWarmedUp ? ", déjà préchauffé" : "")));
             if (variants == null || variants.variantCount == 0 || variants.isWarmedUp) yield break;
             var watch = new Stopwatch();
             bool done = false;

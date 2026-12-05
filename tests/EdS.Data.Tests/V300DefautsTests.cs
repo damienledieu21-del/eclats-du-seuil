@@ -58,7 +58,8 @@ public sealed class V300DefautsTests : IDisposable
         // Défaut 2 : la partie est lue sur un fil de calcul pendant que l'écran titre s'anime, puis l'aventure s'ouvre en plusieurs images ;
         // les étapes s'écrivent dans le journal du jeu (Player.log) pour le prochain relevé.
         string game = Script("Game", "EdsGame.cs");
-        Assert.Contains("Task.Run(() => AdventureSession.Load(data, scenarios, save))", game, StringComparison.Ordinal);
+        Assert.Contains("System.Threading.Tasks.Task.Run(() =>", game, StringComparison.Ordinal);   // V3.03 (9/n) : avec la carte préparée
+        Assert.Contains("AdventureSession session = AdventureSession.Load(data, scenarios, save);", game, StringComparison.Ordinal);
         Assert.Contains("_adventure = _preloaded ?? AdventureSession.Load(", game, StringComparison.Ordinal);
         Assert.Contains("foreach (bool _ in OpenAdventure()) yield return null;", game, StringComparison.Ordinal);
         Assert.Contains("foreach (bool _ in OpenAdventure()) { }", game, StringComparison.Ordinal);

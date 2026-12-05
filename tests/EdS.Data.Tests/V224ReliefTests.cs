@@ -269,8 +269,8 @@ public class V224ReliefTests : IDisposable
         Assert.True(start >= 0 && show > start);
         foreach (int from in new[] { start, show })
         {
-            int relief = game.IndexOf("StyleWorld.UseRelief(_adventure.Map);", from, StringComparison.Ordinal);
-            int markers = game.IndexOf("_markers = new WorldMarkers(_adventure);", from, StringComparison.Ordinal);
+            int relief = game.IndexOf("StyleWorld.UseRelief(_adventure.Map", from, StringComparison.Ordinal);   // V3.03 (9/n) : avec ou sans relief préparé
+            int markers = game.IndexOf("_markers = new WorldMarkers(_adventure", from, StringComparison.Ordinal);   // V3.03 (11/n) : par morceaux ou non
             Assert.True(relief > from && relief < markers, "relief après les repères");
         }
         Assert.Contains("if (map == null || !CanPaintGround)", world, StringComparison.Ordinal);
@@ -290,7 +290,7 @@ public class V224ReliefTests : IDisposable
         Assert.True(noTerrain < view.IndexOf("Border(\"Bord ouest\"", StringComparison.Ordinal));
         Assert.Contains("new Vector3(at.x, m.Height + StyleWorld.StandHeight(at.x, at.z), at.z)", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("Lift(children, occluders, boxes, Ground(cx, cz, 0.4f));", view, StringComparison.Ordinal);
-        Assert.Contains("Drape(Shape(\"Rue pavée \"", view, StringComparison.Ordinal);
+        Assert.Contains("DrapedShape(\"Rue pavée \"", view, StringComparison.Ordinal);   // V3.03 (10/n) : posé sur le sol avant le maillage
         Assert.Contains("(StyleWorld.HasRelief || StyleWorld.OnDeck(", view, StringComparison.Ordinal);
         // V2.90 : la hauteur du sol sous chaque touffe est prise en parallèle (heights[i]) puis posée.
         Assert.Contains("heights[i] = StyleWorld.StandHeight(px, pz);", Game("StyleGrass.cs"), StringComparison.Ordinal);

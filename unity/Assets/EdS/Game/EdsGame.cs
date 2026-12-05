@@ -274,6 +274,7 @@ namespace EdS.Game
             FrameProbe.Mark("interface lue");
             FrameProbe.Watch(CatalogWatchFrames);
             ResourceRequest catalog = StyleCatalog.BeginLoad();
+            int ahead = StyleShelf.Preload();   // V3.03 (2/n) : étagères des lancements précédents, à la suite du catalogue
             // Sous-lot 11.8 : sur Android, les données emportées sont d'abord recopiées dans le dossier de l'application.
             string root = null, problem = null;
             yield return GameFiles.Prepare(FindRepoRoot(), (r, e) =>
@@ -286,35 +287,57 @@ namespace EdS.Game
             FrameProbe.Mark("données prêtes");
             // V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée sur l'écran titre au lancement) : la partie est lue sur un fil de
             // calcul pendant que l'écran s'anime ; seul le décor se construit ensuite sur le fil du jeu.
-            System.Threading.Tasks.Task<AdventureSession> reading = problem == null ? StartPreload() : null;
+            System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> reading = problem == null ? StartPreload() : null;
             while (catalog != null && !catalog.isDone) yield return null;
             StyleCatalog.EndLoad(catalog);
             FrameProbe.Mark("catalogue lu");
+            if (ahead == 0) ahead = StyleShelf.PreloadAll(StyleCatalog.Loaded);   // V3.03 (3/n) : sans liste, toutes (comme la V3.02)
+            // V3.03 (2/n) : les objets du jeu et la zone attendent les étagères lues d'avance (une lecture immédiate les attendrait toutes,
+            // sur une seule image).
+            while (!StyleShelf.AheadDone) yield return null;
+            FrameProbe.Mark("étagères lues d'avance : " + ahead);
             FrameProbe.Textures();   // V3.02 : textures en chargement progressif, mémoire (journal du jeu)
             _title.Preparing = "Préparation du monde…";
-            try
+            // V3.03 (10/n) (relevé du jeu construit du 4 décembre 2026 : 0,8 à 1,2 s d'une seule image ici) : un objet du jeu par image, dans
+            // le même ordre qu'avant ; une erreur arrête le démarrage comme avant.
+            var parts = new (string Name, Action Make)[]
             {
-                _camera = CameraRig.Create();
-                _arena = new ArenaView();
-                _hud = HudView.Create();
-                _creator = new HeroCreatorView(_hud.CenterFrame);   // sous-lot V2.16 : créateur de personnage
-                _hud.OnCreator(OpenCreator);
-                _hud.OnQuitAdventure(() => _quitAdventure = _adventure != null);   // V2.53.3
-                // Essai réaliste 9 : réglages de la caméra dans la pause (souris libre ou clic maintenu, haut-bas inversé, sensibilité).
-                _hud.OnSettings(() => _camera.SetClickLook(!_camera.ClickLook), () => _camera.SetInvertY(!_camera.InvertY),
-                    step => _camera.SetSensitivity(_camera.Sensitivity + step));
-                _talentView = TalentTreeView.Create();
-                _book = AdventureBook.Create();
-                _effects = Effects.Create();   // essai réaliste 7 : rien sans le shader des particules
-                _arena.Effects = _effects;   // sous-lot V2.9.1 : braises et traînée des échos
-                StyleWorld.Ambience(_camera.Camera);   // essai réaliste : ciel, lumière, brume, couleurs (rien sans catalogue)
-                _stage = new StoryStage(_camera.Camera.transform);   // sous-lot V1.9.8
-            }
-            catch (Exception e)
+                ("caméra", () => _camera = CameraRig.Create()),
+                ("arène", () => _arena = new ArenaView()),
+                ("interface", () =>
+                {
+                    _hud = HudView.Create();
+                    _creator = new HeroCreatorView(_hud.CenterFrame);   // sous-lot V2.16 : créateur de personnage
+                    _hud.OnCreator(OpenCreator);
+                    _hud.OnQuitAdventure(() => _quitAdventure = _adventure != null);   // V2.53.3
+                    // Essai réaliste 9 : réglages de la caméra dans la pause (souris libre ou clic maintenu, haut-bas inversé, sensibilité).
+                    _hud.OnSettings(() => _camera.SetClickLook(!_camera.ClickLook), () => _camera.SetInvertY(!_camera.InvertY),
+                        step => _camera.SetSensitivity(_camera.Sensitivity + step));
+                }),
+                ("talents", () => _talentView = TalentTreeView.Create()),
+                ("livre", () => _book = AdventureBook.Create()),
+                ("effets", () =>
+                {
+                    _effects = Effects.Create();   // essai réaliste 7 : rien sans le shader des particules
+                    _arena.Effects = _effects;   // sous-lot V2.9.1 : braises et traînée des échos
+                }),
+                ("ambiance", () => StyleWorld.Ambience(_camera.Camera)),   // essai réaliste : ciel, lumière, brume, couleurs (rien sans catalogue)
+                ("mise en scène", () => _stage = new StoryStage(_camera.Camera.transform)),   // sous-lot V1.9.8
+            };
+            foreach ((string name, Action make) in parts)
             {
-                Debug.LogException(e);
-                _startupError = "Démarrage du jeu impossible : " + e.Message;
-                yield break;
+                try
+                {
+                    make();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    _startupError = "Démarrage du jeu impossible : " + e.Message;
+                }
+                if (_startupError != null) yield break;
+                FrameProbe.Lap("objets du jeu : " + name);
+                yield return null;
             }
             FrameProbe.Mark("objets du jeu prêts");
             // V3.02 (3/n) : shaders préchauffés par petits paquets pendant que la partie se lit (au lieu de la première image du monde).
@@ -335,6 +358,10 @@ namespace EdS.Game
                 foreach (bool _ in OpenAdventure()) yield return null;
                 _ready = true;
                 FrameProbe.Mark("aventure ouverte");
+                FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads + " (d'avance : " + StyleShelf.Hits + ")");   // V3.03
+                StyleShelf.SaveUsed();
+                StyleCatalog.EndUploads();   // V3.03 (4/n)
+                StartupProfile.Opened();
                 FrameProbe.Watch(StartupWatchFrames);
             }
         }
@@ -380,6 +407,7 @@ namespace EdS.Game
 
         private void OnApplicationQuit()
         {
+            StyleShelf.SaveUsed(true);   // revue Codex de la PR #320 (2e tour) : les étagères servies depuis la dernière liste
             SaveAdventure(false);
             StopNetwork();
         }
@@ -389,25 +417,44 @@ namespace EdS.Game
         /// <summary>V3.00 : partie lue d'avance sur un fil de calcul (démarrage), prise par <see cref="StartAdventure"/> ; null sinon.</summary>
         private AdventureSession _preloaded;
 
+        /// <summary>V3.03 (9/n) : relief de la zone calculé avec la partie lue d'avance (repris par <see cref="OpenAdventure"/>), ou null.</summary>
+        private MapWarmup.Prepared _prepared;
+
         /// <summary>
         /// V3.00 (essai sur le PC du 3 décembre 2026 : une minute figée au lancement) : lit la partie (données, sauvegarde, monde) sur un fil de
         /// calcul pendant que le logo et l'écran titre s'animent (V3.01 : et que le catalogue se lit) ; rend la tâche, que
         /// <see cref="FinishPreload"/> attend. Le cœur n'appelle pas Unity : rien d'autre ne le touche pendant ce temps. Une erreur laisse
         /// <see cref="_preloaded"/> vide : <see cref="StartAdventure"/> relit alors la partie et montre l'erreur comme avant.
         /// </summary>
-        private System.Threading.Tasks.Task<AdventureSession> StartPreload()
+        private System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> StartPreload()
         {
             _preloaded = null;
+            _prepared = null;
             SaveFolderMigration.Run();   // avant la lecture : la sauvegarde de l'ancien dossier est reprise (une seule fois)
             string data = Path.Combine(_repoRoot, "data", "v0"), scenarios = Path.Combine(_repoRoot, "scenarios"), save = SavePath;
-            return System.Threading.Tasks.Task.Run(() => AdventureSession.Load(data, scenarios, save));
+            return System.Threading.Tasks.Task.Run(() =>
+            {
+                AdventureSession session = AdventureSession.Load(data, scenarios, save);
+                // V3.03 (9/n) : carte, Bourg, champs et relief de la zone calculés ici plutôt que sur le fil du jeu ; un échec n'empêche pas
+                // la partie (le fil du jeu les recalcule alors, et montre l'erreur comme avant).
+                MapWarmup.Prepared prepared = null;
+                try
+                {
+                    prepared = MapWarmup.Prepare(session);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("Carte de la zone préparée d'avance : échec, recalculée à l'ouverture (" + e.Message + ")");
+                }
+                return (session, prepared);
+            });
         }
 
         /// <summary>V3.00 : attend la partie lue par <see cref="StartPreload"/> (l'écran s'anime pendant ce temps) et la garde.</summary>
-        private IEnumerator FinishPreload(System.Threading.Tasks.Task<AdventureSession> task)
+        private IEnumerator FinishPreload(System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> task)
         {
             while (!task.IsCompleted) yield return null;
-            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) _preloaded = task.Result;
+            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) (_preloaded, _prepared) = task.Result;
             else if (task.Exception != null) Debug.LogWarning("Partie lue d'avance : échec, relue au démarrage (" + task.Exception.GetBaseException().Message + ")");
         }
 
@@ -443,6 +490,7 @@ namespace EdS.Game
                 Debug.LogException(e);
                 _adventure = null;
                 _preloaded = null;
+                _prepared = null;
                 Load(0, null);
                 Say("Aventure indisponible : " + e.Message);
                 failed = true;
@@ -453,9 +501,18 @@ namespace EdS.Game
             HumanBodies.HeroLook = _adventure.HeroLook;   // sous-lot V2.16 : l'aspect choisi du héros, repris avec la sauvegarde
             HumanBodies.HeroWorn = HeroArmor.For(_adventure.World.Inventory);   // V2.87 : le héros habillé de son armure portée
             HumanBodies.HeroDressed = null;
-            StyleWorld.UseRelief(_adventure.Map);   // revue Codex de la PR #144 : le relief de la zone avant ses repères
+            // V3.03 (9/n) : le relief calculé avec la partie lue d'avance, s'il vaut pour cette carte.
+            StyleWorld.UseRelief(_adventure.Map, _prepared != null && _prepared.Fits(_adventure.Map) ? _prepared.Relief : null);   // revue Codex de la PR #144 : le relief de la zone avant ses repères
+            _prepared = null;
+            FrameProbe.Lap("démarrage : relief");   // V3.03 (9/n)
             _markers?.Destroy();   // revue Codex de la PR #210 : une nouvelle partie lancée sur une sauvegarde chargée ne garde pas les anciens repères
-            _markers = new WorldMarkers(_adventure);
+            // V3.03 (11/n) : les repères par morceaux, une image chacun (tous posés avant la suite).
+            _markers = new WorldMarkers(_adventure, true);
+            while (_markers.Step())
+            {
+                FrameProbe.Lap("démarrage : repères et PNJ (morceau)");
+                yield return true;
+            }
             FrameProbe.Lap("démarrage : repères et PNJ");
             FrameProbe.Mark("repères et PNJ");
             yield return true;
@@ -480,6 +537,7 @@ namespace EdS.Game
             _stage?.Begin(_adventure);
             FrameProbe.Lap("démarrage : musique, météo, réveil");
             FrameProbe.Mark("musique, météo, réveil");
+            StartupProfile.Begin();   // V3.03 (6/n) : jeu de mesure seulement, juste avant la construction de la zone
             yield return true;
             foreach (bool step in ShowAdventureSessionSteps()) yield return step;   // V3.01 : la zone par morceaux
             FrameProbe.Lap("démarrage : fin de la zone");
@@ -744,6 +802,8 @@ namespace EdS.Game
             _paused = _creator != null && _creator.Open;   // V2.16 : jamais de reprise du jeu sous le créateur de personnage
             _floating.Clear();
             _playerYaw = 0f;
+            // Revue Codex de la PR #320 (2e tour) : les étagères d'une zone montée après l'ouverture (porte, secteur) sont gardées aussi.
+            if (_ready) StyleShelf.SaveUsed();
         }
 
         /// <summary>Intérieurs : zone affichée (une autre après une porte : repères refaits, fondu au noir).</summary>
@@ -1565,6 +1625,7 @@ namespace EdS.Game
 
         private void Update()
         {
+            StartupProfile.Frame();   // V3.03 (6/n) : à chaque image, écran titre compris
             FrameProbe.Frame();   // V2.89 : relevé des saccades (Logs/EssaiAuto/saccades.txt)
             if (_adventure == null) FrameProbe.Place = "";   // écran titre, entraînement, réseau : pas de lieu
             _logo.Tick(Time.unscaledDeltaTime);   // V2.54 : le logo avance même pendant la préparation des données

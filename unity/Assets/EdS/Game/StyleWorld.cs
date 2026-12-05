@@ -639,14 +639,20 @@ namespace EdS.Game
             data.alphamapResolution = Resolution(side / 0.34f, finest, 256);
             data.size = new Vector3(width, TerrainHeight, depth);
             int hres = data.heightmapResolution;
-            IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = StyleRules.UnionBoundary(rivers);
+            FrameProbe.Lap("sol : grilles du terrain");   // V3.03 (9/n)
+            // V3.03 (7/n) (relevé du 4 décembre 2026 : 1,6 s ici, même quand le sol est relu) : le contour des rivières n'est calculé que si
+            // le sol l'est (plus bas).
+            IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = null;
             // V2.90 (essai du 1er décembre 2026 : chaque entrée dans les Vallons prenait 38 à 50 s ici, sur un seul cœur) : les grilles d'un sol
             // déjà calculé pour la même carte sont reprises (GroundCache) ; sinon elles sont calculées en parallèle, une rangée par tâche
             // (le relief, les taches et les routes ne sont que lus).
             string key = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{data.alphamapResolution}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}");
             bool cached = GroundCache.TryGet(key, out float[,] heights, out float[,,] maps);
+            FrameProbe.Lap(cached ? "sol : relu (mémoire ou disque)" : "sol : clé");   // V3.03 (7/n)
             if (!cached)
             {
+            banks = StyleRules.UnionBoundary(rivers);
+            FrameProbe.Lap("sol : contour des rivières");   // V3.03 (7/n)
             heights = new float[hres, hres];
             float[,] hs = heights;
             System.Threading.Tasks.Parallel.For(0, hres, row =>
@@ -660,6 +666,7 @@ namespace EdS.Game
             });
             }
             data.SetHeights(0, 0, heights);
+            FrameProbe.Lap("sol : hauteurs posées");   // V3.03 (7/n)
             // Couches dans l'ordre de StyleGround (terre, roche, herbe) ; une couche sans texture prend celle d'une autre. Essai du 27 octobre
             // 2026 : l'herbe de Poly Haven sortait jaune ; elle prend la teinte du catalogue.
             // Essai réaliste 8 : sur ordinateur, deux couches de plus s'il y a leurs textures : la terre battue des chemins et la terre
@@ -737,6 +744,7 @@ namespace EdS.Game
             GroundCache.Keep(key, heights, maps);
             }
             data.SetAlphamaps(0, 0, maps);
+            FrameProbe.Lap("sol : mélange posé");   // V3.03 (7/n) : détail du sol
 
             var go = new GameObject("Sol (essai réaliste)");
             go.transform.SetParent(parent, false);
@@ -1035,7 +1043,13 @@ namespace EdS.Game
         /// terrain peint : le sol de remplacement est un pavé plat). Appelé avant de construire les repères d'une zone (qui précèdent le décor
         /// de <c>SpaceView</c>) et par <c>SpaceView</c> ; la même carte garde le même relief (pas recalculé).
         /// </summary>
-        public static void UseRelief(AdventureMap map)
+        public static void UseRelief(AdventureMap map) => UseRelief(map, null);
+
+        /// <summary>
+        /// V3.03 (9/n) : comme <see cref="UseRelief(AdventureMap)"/>, avec le relief de l'aire entière déjà calculé (<paramref name="prepared"/>,
+        /// sur le fil qui lit la partie ; à ne donner que pour la même carte de l'aire entière) ; null : calculé ici.
+        /// </summary>
+        public static void UseRelief(AdventureMap map, GroundRelief prepared)
         {
             if (map == null || !CanPaintGround)
             {
@@ -1044,7 +1058,7 @@ namespace EdS.Game
             }
             map = map.Whole;   // sous-lot V2.28c : le relief de l'aire entière, même quand la carte est une fenêtre (aucune couture)
             if (_reliefKey == map.Signature) return;
-            SetRelief(GroundRelief.For(map));
+            SetRelief(prepared ?? GroundRelief.For(map));
             _reliefKey = map.Signature;
         }
 

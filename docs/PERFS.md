@@ -204,5 +204,40 @@ Accord de Damien du 4 décembre 2026 (feuille de route). Mesures dans le **jeu c
 - **Shaders** : préchauffage prêt (`ShaderWarmup`), sans effet tant qu'aucun relevé n'est fait (menu « Shaders : relever en jouant »,
   à faire dans l'éditeur en jouant un peu). La première image du monde ne prend plus que 0,35 à 0,7 s.
 - **Reste** (prochaine étape) : au premier lancement de la journée, la lecture du catalogue prend encore 15 s (en arrière-plan : l'écran
-  s'anime) ; la première image du sol (2 à 5 s, rendu) et celle de l'herbe (2 s, rendu). Le vrai remède reste de ne charger que ce que la
-  zone utilise (catalogue par chemins, par zone et par distance).
+  s'anime) ; la première image du sol (2 à 5 s) et celle de l'herbe (2 s). Le vrai remède reste de ne charger que ce que la zone utilise
+  (catalogue par chemins, par zone et par distance).
+- **Correction (V3.03)** : ces deux images n'étaient pas du rendu. `FrameProbe` prenait la durée d'une image dans
+  `Time.unscaledDeltaTime`, qui a une image de retard : le temps d'une étape longue était compté à l'image suivante, en « reste (rendu…) ».
+  Avec sa propre horloge (V3.03), c'est le calcul du sol et de l'herbe eux-mêmes (section 11).
+
+## 11. Chargement par zone (V3.03, 4 et 5 décembre 2026)
+
+Demande de Damien du 4 décembre 2026 : « Fait le gel de 2 à 5 secs aussi ». Même PC, jeu construit, un seul exemplaire lancé ; « froid » :
+premier lancement d'un nouveau jeu construit (sol et herbe recalculés puis gardés) ; « chaud » : lancement suivant.
+
+| | V3.02 (main), chaud | V3.03 (8/n), chaud | V3.03 (11/n), froid | V3.03 (11/n), chaud |
+|---|---|---|---|---|
+| Aventure ouverte | 18,1 s | 16,3 s | 30,5 s | **15,5 s** |
+| Plus longue image du jeu (hors la toute première image du moteur, 0,9 à 1,8 s) | 2,2 s | 1,96 s (sol) | 3,5 s (sol calculé) | **0,94 s** |
+| Images du jeu de plus d'une seconde | — | 2 (sol, repères) | 2 (sol, herbe) | **0** |
+
+(V3.02 : relevé avec l'ancienne horloge de `FrameProbe`.)
+
+- **Étagères du catalogue** (1 à 3/n) : les familles lourdes (5e vague, bâtiments, intérieurs, lot C, décor de l'atelier, icônes, fêtes,
+  caravanes, corruption) rangées à part dans le jeu construit, une étagère par élément, lues d'avance d'après la liste du lancement
+  précédent (`cache/etageres.txt`) ; textures en entier au lancement : 1,4 Go au lieu de 3,4.
+- **Relevé juste** (8/n) : `FrameProbe` a sa propre horloge (voir la correction en section 10) ; étapes du sol nommées.
+- **Herbe gardée sur le disque** (8/n, `cache/herbe-*.bin`, 10,7 Mo) : 1,9 s → 0,27 à 0,37 s ; contour des rivières calculé seulement si le
+  sol l'est (1,6 s de moins quand il est relu).
+- **Carte préparée avec la partie** (9/n, `MapWarmup`) : la carte de la zone, le Bourg, les champs de l'aire entière et le relief sont
+  calculés sur le fil qui lit la partie ; le fil du jeu reprend le relief s'il vaut pour la même carte. Relief : 1,2 s → 8 ms ; les champs
+  étaient les 1,5 s « avant le sol » ; image du sol relu : 1,96 s → 0,31 s.
+- **Murets, rues, labours** (10/n, `DrapedShape`) : posés sur le sol avant le maillage, hauteurs en parallèle, normales et tangentes
+  calculées une fois (avant : deux) ; le muret `haie_ouest` (118 728 sommets) : 0,84 s → 0,36 s.
+- **Objets du jeu** (10/n) : un par image (caméra, arène, interface, talents, livre, effets, ambiance, mise en scène) : 0,8 à 1,2 s d'une
+  image → au plus 0,36 s.
+- **Repères et PNJ** (11/n) : posés par morceaux de 60 ms au plus à l'ouverture (1,1 à 1,8 s d'une image → au plus 0,42 s) ; au passage
+  d'une porte, d'un seul coup comme avant.
+- **Reste** : après une mise à jour du jeu (nouveau jeu construit), le premier lancement recalcule le sol (3,5 s d'une image) et l'herbe
+  (1,9 s) ; les suivants les relisent. Les autres images longues restent sous 0,7 s (musique et réveil 0,5 s, première image du monde
+  0,6 s).

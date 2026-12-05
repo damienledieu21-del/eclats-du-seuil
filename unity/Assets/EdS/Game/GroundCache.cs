@@ -74,26 +74,41 @@ namespace EdS.Game
             string folder = Folder;
             if (folder == null) return;
             string disk = DiskKey(key);
+            WriteFile(folder, GroundFile.FileName(disk), "sol-", stream => GroundFile.Write(stream, disk, heights, maps), "Sol");
+        }
+
+        /// <summary>V3.03 (8/n) : dossier des fichiers gardés d'un lancement à l'autre (sol, herbe), ou null (éditeur).</summary>
+        public static string DiskFolder => Folder;
+
+        /// <summary>V3.03 (8/n) : clé sur le disque (avec le numéro du jeu construit).</summary>
+        public static string DiskKeyOf(string key) => DiskKey(key);
+
+        /// <summary>
+        /// V3.03 (8/n) : écrit un fichier gardé sur un fil de calcul (fichier provisoire, puis remplacement), garde les
+        /// <see cref="GroundFile.KeptFiles"/> plus récents de même préfixe et efface les écritures interrompues de plus d'une heure.
+        /// </summary>
+        public static void WriteFile(string folder, string fileName, string prefix, Action<Stream> write, string what)
+        {
             System.Threading.Tasks.Task.Run(() =>
             {
                 try
                 {
                     Directory.CreateDirectory(folder);
-                    string path = Path.Combine(folder, GroundFile.FileName(disk)), temp = path + ".tmp";
+                    string path = Path.Combine(folder, fileName), temp = path + ".tmp";
                     using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
-                        GroundFile.Write(file, disk, heights, maps);
+                        write(file);
                     if (File.Exists(path)) File.Delete(path);
                     File.Move(temp, path);
-                    foreach (FileInfo old in new DirectoryInfo(folder).GetFiles("sol-*.bin").OrderByDescending(f => f.LastWriteTimeUtc)
+                    foreach (FileInfo old in new DirectoryInfo(folder).GetFiles(prefix + "*.bin").OrderByDescending(f => f.LastWriteTimeUtc)
                         .Skip(GroundFile.KeptFiles))
                         old.Delete();
                     // Relecture indépendante : une écriture interrompue (jeu fermé) laisse un « .tmp » ; ceux de plus d'une heure sont effacés.
-                    foreach (FileInfo left in new DirectoryInfo(folder).GetFiles("sol-*.tmp"))
+                    foreach (FileInfo left in new DirectoryInfo(folder).GetFiles(prefix + "*.tmp"))
                         if (left.FullName != temp && (DateTime.UtcNow - left.LastWriteTimeUtc).TotalHours > 1) left.Delete();
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
                 {
-                    Debug.LogWarning("Sol non gardé sur le disque : " + e.Message);
+                    Debug.LogWarning(what + " non gardé sur le disque : " + e.Message);
                 }
             });
         }

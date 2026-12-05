@@ -41,7 +41,16 @@ namespace EdS.Game.Editor
         public static void SwitchToPc() => Show(SwitchStep());
 
         [MenuItem("Éclats du Seuil/Construire le jeu pour ce PC")]
-        public static void Build()
+        public static void Build() => Build(false);
+
+        /// <summary>
+        /// V3.03 (6/n) : jeu de mesure, construit « de développement » dans <see cref="PcBuildPlan.ProfiledOutput"/> : au lancement, il écrit
+        /// le relevé du Profiler (<c>StartupProfile</c>) ; le menu « Analyser le relevé du lancement » le lit.
+        /// </summary>
+        [MenuItem("Éclats du Seuil/Construire le jeu de mesure (Profiler)", false, -18)]
+        public static void BuildProfiled() => Build(true);
+
+        private static void Build(bool profiled)
         {
             string[] scenes = PcBuildPlan.Scenes((EditorBuildSettings.scenes ?? new EditorBuildSettingsScene[0])
                 .Where(s => s != null).Select(s => (s.path, s.enabled))).ToArray();
@@ -54,20 +63,30 @@ namespace EdS.Game.Editor
             }
             // V3.02 (1/n) : textures des modèles en chargement progressif (une question avant la première, longue, réimportation).
             global::EdS.Editor.EdsTextureStreaming.Prepare(true);
-            string output = Path.GetFullPath(Output);
+            string output = Path.GetFullPath(profiled ? PcBuildPlan.ProfiledOutput : Output);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             // V2.74 (essai joué du 30 novembre 2026, point 25) : le jeu construit porte son nom (dossier des sauvegardes et du journal) ; les
             // sauvegardes de l'ancien nom sont reprises au lancement (SaveMigration).
             PlayerSettings.companyName = SaveMigration.Company;
             PlayerSettings.productName = SaveMigration.Product;
-            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            BuildReport report;
+            // V3.03 : familles lourdes du catalogue rangées sur des étagères le temps de la construction (lues au premier usage dans le jeu).
+            try
             {
-                scenes = scenes,
-                locationPathName = output,
-                target = BuildTarget.StandaloneWindows64,
-                targetGroup = BuildTargetGroup.Standalone,
-                options = BuildOptions.None,
-            });
+                EdsShelves.Shelve();   // relecture indépendante de la PR #320 : dans le try (une erreur en rangeant remet aussi l'original)
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = output,
+                    target = BuildTarget.StandaloneWindows64,
+                    targetGroup = BuildTargetGroup.Standalone,
+                    options = profiled ? BuildOptions.Development : BuildOptions.None,
+                });
+            }
+            finally
+            {
+                EdsShelves.Restore();
+            }
             bool ok = report != null && report.summary.result == BuildResult.Succeeded;
             string message = PcBuildPlan.Result(ok, report != null ? report.summary.result.ToString() : null, ok ? report.summary.totalSize : 0, output);
             if (ok)

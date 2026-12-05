@@ -6,7 +6,7 @@ namespace EdS.Editor
 {
     /// <summary>
     /// V3.02 (3/n), chargement à la demande : relevé des variantes de shaders utilisées en jouant, enregistré dans
-    /// <c>Assets/EdS/Resources/EdsShaders.shadervariants</c> (dossier non suivi, comme le catalogue) ; le jeu les préchauffe au lancement
+    /// <c>Assets/Style/Resources/EdsShaders.shadervariants</c> (dossier non suivi, avec le catalogue) ; le jeu les préchauffe au lancement
     /// (<c>ShaderWarmup</c>). Menu « Shaders : relever en jouant » : le relevé de Unity est vidé et le jeu se lance ; jouer (écran titre,
     /// Continuer, quelques pas, la nuit si possible), puis arrêter (Ctrl+P) : le relevé est enregistré. Unity ne donne ce relevé que par des
     /// fonctions internes (<c>ShaderUtil</c>) : sans elles (autre version), un message le dit et rien ne change.
@@ -14,7 +14,9 @@ namespace EdS.Editor
     [InitializeOnLoad]
     public static class EdsShaderWarmup
     {
-        private const string Folder = "Assets/EdS/Resources";
+        // V3.03 : avec les ressources générées (dossier non suivi) ; « Assets/EdS/Resources » est effacé après chaque construction
+        // (EdsBuildShaders), le relevé y disparaissait.
+        private const string Folder = EdS.Game.Editor.EdsStyle.CatalogFolder;
         private const string Path = Folder + "/EdsShaders.shadervariants";
         private const string RecordingKey = "EdS.ShaderWarmup.Recording";
 
@@ -28,7 +30,7 @@ namespace EdS.Editor
             };
         }
 
-        [MenuItem("Éclats du Seuil/Shaders : relever en jouant (lancement plus court)")]
+        [MenuItem("Éclats du Seuil/Shaders : relever en jouant (lancement plus court)", false, -19)]
         private static void Record()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -40,7 +42,7 @@ namespace EdS.Editor
 
         private static void Save()
         {
-            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/EdS", "Resources");
+            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(EdS.Game.Editor.EdsStyle.Root, "Resources");
             if (!Call("SaveCurrentShaderVariantCollection", Path)) return;
             AssetDatabase.ImportAsset(Path);
             var saved = AssetDatabase.LoadAssetAtPath<ShaderVariantCollection>(Path);
