@@ -619,8 +619,24 @@ namespace EdS.Game
         /// </summary>
         public static GameObject Ground(Transform parent, float minX, float minZ, float maxX, float maxZ, IReadOnlyList<StyleSpot> spots,
             IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers = null, IReadOnlyList<StyleRoad> roads = null, IReadOnlyList<StyleField> fields = null,
-            IReadOnlyList<IReadOnlyList<(double X, double Z)>> floors = null, string cacheKey = null)
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> floors = null, string cacheKey = null) =>
+            MakeGround(parent, minX, minZ, maxX, maxZ, spots, rivers, roads, fields, floors, cacheKey, false, out _);
+
+        /// <summary>
+        /// V3.04 : comme <see cref="Ground"/>, mais un sol à calculer l'est sur un fil de calcul : <paramref name="job"/> (null si le sol est
+        /// déjà posé, relu de la mémoire ou du disque) le pose avec <see cref="GroundJob.Finish"/> une fois prêt ; le terrain reste plat
+        /// jusque-là.
+        /// </summary>
+        public static GameObject GroundDeferred(Transform parent, float minX, float minZ, float maxX, float maxZ, IReadOnlyList<StyleSpot> spots,
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers, IReadOnlyList<StyleRoad> roads, IReadOnlyList<StyleField> fields,
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> floors, string cacheKey, out GroundJob job) =>
+            MakeGround(parent, minX, minZ, maxX, maxZ, spots, rivers, roads, fields, floors, cacheKey, true, out job);
+
+        private static GameObject MakeGround(Transform parent, float minX, float minZ, float maxX, float maxZ, IReadOnlyList<StyleSpot> spots,
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers, IReadOnlyList<StyleRoad> roads, IReadOnlyList<StyleField> fields,
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> floors, string cacheKey, bool deferred, out GroundJob job)
         {
+            job = null;
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null) return null;
             Texture2D any = catalog.GrassColor != null ? catalog.GrassColor : catalog.SoilColor != null ? catalog.SoilColor : catalog.RockColor;
@@ -640,33 +656,12 @@ namespace EdS.Game
             data.size = new Vector3(width, TerrainHeight, depth);
             int hres = data.heightmapResolution;
             FrameProbe.Lap("sol : grilles du terrain");   // V3.03 (9/n)
-            // V3.03 (7/n) (relevé du 4 décembre 2026 : 1,6 s ici, même quand le sol est relu) : le contour des rivières n'est calculé que si
-            // le sol l'est (plus bas).
-            IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = null;
             // V2.90 (essai du 1er décembre 2026 : chaque entrée dans les Vallons prenait 38 à 50 s ici, sur un seul cœur) : les grilles d'un sol
             // déjà calculé pour la même carte sont reprises (GroundCache) ; sinon elles sont calculées en parallèle, une rangée par tâche
             // (le relief, les taches et les routes ne sont que lus).
             string key = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{data.alphamapResolution}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}");
             bool cached = GroundCache.TryGet(key, out float[,] heights, out float[,,] maps);
             FrameProbe.Lap(cached ? "sol : relu (mémoire ou disque)" : "sol : clé");   // V3.03 (7/n)
-            if (!cached)
-            {
-            banks = StyleRules.UnionBoundary(rivers);
-            FrameProbe.Lap("sol : contour des rivières");   // V3.03 (7/n)
-            heights = new float[hres, hres];
-            float[,] hs = heights;
-            System.Threading.Tasks.Parallel.For(0, hres, row =>
-            {
-                for (int col = 0; col < hres; col++)
-                {
-                    double x = x0 + col / (double)(hres - 1) * width, z = z0 + row / (double)(hres - 1) * depth;
-                    double dig = banks.Count > 0 ? StyleRules.ChannelDepth(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;
-                    hs[row, col] = (float)((TerrainBase - dig + (_relief.IsFlat ? 0 : _relief.Height(x, z))) / TerrainHeight);   // V2.24 : relief
-                }
-            });
-            }
-            data.SetHeights(0, 0, heights);
-            FrameProbe.Lap("sol : hauteurs posées");   // V3.03 (7/n)
             // Couches dans l'ordre de StyleGround (terre, roche, herbe) ; une couche sans texture prend celle d'une autre. Essai du 27 octobre
             // 2026 : l'herbe de Poly Haven sortait jaune ; elle prend la teinte du catalogue.
             // Essai réaliste 8 : sur ordinateur, deux couches de plus s'il y a leurs textures : la terre battue des chemins et la terre
@@ -686,65 +681,23 @@ namespace EdS.Game
             }
             data.terrainLayers = layers.ToArray();
             int res = data.alphamapResolution;
-            if (!cached)
+            // V3.04 (relevé du 5 décembre 2026 : 3,5 s d'une seule image au premier lancement d'un nouveau jeu construit) : un sol à calculer
+            // l'est sur un fil de calcul (job, posé par GroundJob.Apply) ; sinon tout de suite, comme avant. Le relief est pris une fois.
+            var compute = new GroundCompute(_relief, x0, z0, width, depth, hres, res, extra, spots, rivers, roads, fields, floors);
+            if (cached)
             {
-            maps = new float[res, res, extra ? 5 : 3];
-            // Vallons agrandis : taches rangées par cases, chemins de terre battue, terre sous les champs.
-            var grid = new SpotGrid(spots);
-            float[,] h = heights;
-            float[,,] m = maps;
-            System.Threading.Tasks.Parallel.For(0, res, row =>
-            {
-                for (int col = 0; col < res; col++)
-                {
-                    double x = x0 + (col + 0.5f) / res * width, z = z0 + (row + 0.5f) / res * depth;
-                    StyleMix mix = grid.Mix(x, z);
-                    double road = roads != null && roads.Count > 0 ? TownRules.RoadWeight(x, z, TownRules.RoadAt(x, z, roads)) : 0;
-                    if (!extra && road > 0) mix = new StyleMix(mix.Soil * (1 - road) + road, mix.Rock * (1 - road), mix.Grass * (1 - road));
-                    // Relecture des Vallons agrandis : sous-bois de terre sous les bois (comme la carte peinte), fondu sur un mètre et demi.
-                    if (floors != null)
-                        foreach (IReadOnlyList<(double X, double Z)> floor in floors)
-                        {
-                            double inside = StyleRules.InsideDistance(x, z, floor);
-                            if (inside <= -1.5) continue;
-                            double w = System.Math.Min(1, (inside + 1.5) / 3);
-                            mix = new StyleMix(mix.Soil * (1 - w) + w, mix.Rock * (1 - w), mix.Grass * (1 - w));
-                        }
-                    // V2.24 : la roche affleure sur les pentes raides des collines et falaises hors de l'aire (pente lue sur la carte des hauteurs).
-                    if (!_relief.IsFlat && _relief.Outside(x, z) > 0)
-                    {
-                        int hr = Mathf.Min(hres - 2, row * (hres - 1) / res), hc = Mathf.Min(hres - 2, col * (hres - 1) / res);
-                        double sx = (h[hr, hc + 1] - h[hr, hc]) * TerrainHeight * (hres - 1) / width;
-                        double sz = (h[hr + 1, hc] - h[hr, hc]) * TerrainHeight * (hres - 1) / depth;
-                        double steep = System.Math.Max(0, System.Math.Min(1, (System.Math.Sqrt(sx * sx + sz * sz) - 0.6) / 0.5));
-                        if (steep > 0) mix = new StyleMix(mix.Soil * (1 - steep), mix.Rock * (1 - steep) + steep, mix.Grass * (1 - steep));
-                    }
-                    double field = 0;
-                    if (fields != null)
-                        foreach (StyleField f in fields)
-                            if (x > f.MinX - 0.3 && x < f.MaxX + 0.3 && z > f.MinZ - 0.3 && z < f.MaxZ + 0.3)
-                            {
-                                if (extra) field = 1;
-                                else mix = new StyleMix(1, 0, 0);
-                                break;
-                            }
-                    // Chemin et champ prennent leur part ; la berge de la rivière reprend la terre partout (pas de chemin sous l'eau).
-                    double wet = banks.Count > 0 ? StyleRules.RiverWet(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;
-                    StyleLayers parts = StyleRules.GroundLayers(mix, extra ? road : 0, field, wet);
-                    m[row, col, (int)StyleGround.Soil] = (float)parts.Soil;
-                    m[row, col, (int)StyleGround.Rock] = (float)parts.Rock;
-                    m[row, col, (int)StyleGround.Grass] = (float)parts.Grass;
-                    if (extra)
-                    {
-                        m[row, col, (int)StyleGround.Road] = (float)parts.Road;
-                        m[row, col, (int)StyleGround.Field] = (float)parts.Field;
-                    }
-                }
-            });
-            GroundCache.Keep(key, heights, maps);
+                job = null;
+                Apply(data, heights, maps);
             }
-            data.SetAlphamaps(0, 0, maps);
-            FrameProbe.Lap("sol : mélange posé");   // V3.03 (7/n) : détail du sol
+            else
+            {
+                job = new GroundJob(data, key, compute, deferred);
+                if (!deferred)
+                {
+                    job.Finish();
+                    job = null;
+                }
+            }
 
             var go = new GameObject("Sol (essai réaliste)");
             go.transform.SetParent(parent, false);
@@ -757,6 +710,178 @@ namespace EdS.Game
             terrain.heightmapPixelError = DeviceQuality.Scene.TerrainError;   // V2.63 : 5 sur PC modeste
             terrain.drawTreesAndFoliage = false;
             return go;
+        }
+
+        /// <summary>V3.04 : pose les grilles d'un sol sur son terrain (hauteurs, puis mélange des couches).</summary>
+        private static void Apply(TerrainData data, float[,] heights, float[,,] maps)
+        {
+            data.SetHeights(0, 0, heights);
+            FrameProbe.Lap("sol : hauteurs posées");   // V3.03 (7/n)
+            data.SetAlphamaps(0, 0, maps);
+            FrameProbe.Lap("sol : mélange posé");   // V3.03 (7/n) : détail du sol
+        }
+
+        /// <summary>
+        /// V3.04 : calcul des grilles d'un sol (hauteurs et mélange des couches), sans Unity : le relief est pris à la création (un changement
+        /// de zone pendant le calcul ne le touche pas), les taches, routes, champs, sous-bois et rivières ne sont que lus. Mêmes calculs
+        /// qu'avant (V2.90 : une rangée par tâche, en parallèle).
+        /// </summary>
+        internal sealed class GroundCompute
+        {
+            private readonly GroundRelief _r;
+            private readonly float _x0, _z0, _width, _depth;
+            private readonly int _hres, _res;
+            private readonly bool _extra;
+            private readonly IReadOnlyList<StyleSpot> _spots;
+            private readonly IReadOnlyList<IReadOnlyList<(double X, double Z)>> _rivers, _floors;
+            private readonly IReadOnlyList<StyleRoad> _roads;
+            private readonly IReadOnlyList<StyleField> _fields;
+
+            public GroundCompute(GroundRelief relief, float x0, float z0, float width, float depth, int hres, int res, bool extra, IReadOnlyList<StyleSpot> spots,
+                IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers, IReadOnlyList<StyleRoad> roads, IReadOnlyList<StyleField> fields,
+                IReadOnlyList<IReadOnlyList<(double X, double Z)>> floors)
+            {
+                _r = relief ?? GroundRelief.Flat;
+                _x0 = x0;
+                _z0 = z0;
+                _width = width;
+                _depth = depth;
+                _hres = hres;
+                _res = res;
+                _extra = extra;
+                _spots = spots;
+                _rivers = rivers;
+                _roads = roads;
+                _fields = fields;
+                _floors = floors;
+            }
+
+            public (float[,] Heights, float[,,] Maps) Run()
+            {
+                GroundRelief relief = _r;
+                float x0 = _x0, z0 = _z0, width = _width, depth = _depth;
+                int hres = _hres, res = _res;
+                bool extra = _extra;
+                var rivers = _rivers;
+                var roads = _roads;
+                var fields = _fields;
+                var floors = _floors;
+                IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = StyleRules.UnionBoundary(rivers);
+                var heights = new float[hres, hres];
+                float[,] hs = heights;
+                System.Threading.Tasks.Parallel.For(0, hres, row =>
+                {
+                    for (int col = 0; col < hres; col++)
+                    {
+                        double x = x0 + col / (double)(hres - 1) * width, z = z0 + row / (double)(hres - 1) * depth;
+                        double dig = banks.Count > 0 ? StyleRules.ChannelDepth(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;
+                        hs[row, col] = (float)((TerrainBase - dig + (relief.IsFlat ? 0 : relief.Height(x, z))) / TerrainHeight);   // V2.24 : relief
+                    }
+                });
+                var maps = new float[res, res, extra ? 5 : 3];
+                // Vallons agrandis : taches rangées par cases, chemins de terre battue, terre sous les champs.
+                var grid = new SpotGrid(_spots);
+                float[,] h = heights;
+                float[,,] m = maps;
+                System.Threading.Tasks.Parallel.For(0, res, row =>
+                {
+                    for (int col = 0; col < res; col++)
+                    {
+                        double x = x0 + (col + 0.5f) / res * width, z = z0 + (row + 0.5f) / res * depth;
+                        StyleMix mix = grid.Mix(x, z);
+                        double road = roads != null && roads.Count > 0 ? TownRules.RoadWeight(x, z, TownRules.RoadAt(x, z, roads)) : 0;
+                        if (!extra && road > 0) mix = new StyleMix(mix.Soil * (1 - road) + road, mix.Rock * (1 - road), mix.Grass * (1 - road));
+                        // Relecture des Vallons agrandis : sous-bois de terre sous les bois (comme la carte peinte), fondu sur un mètre et demi.
+                        if (floors != null)
+                            foreach (IReadOnlyList<(double X, double Z)> floor in floors)
+                            {
+                                double inside = StyleRules.InsideDistance(x, z, floor);
+                                if (inside <= -1.5) continue;
+                                double w = System.Math.Min(1, (inside + 1.5) / 3);
+                                mix = new StyleMix(mix.Soil * (1 - w) + w, mix.Rock * (1 - w), mix.Grass * (1 - w));
+                            }
+                        // V2.24 : la roche affleure sur les pentes raides des collines et falaises hors de l'aire (pente lue sur la carte des hauteurs).
+                        if (!relief.IsFlat && relief.Outside(x, z) > 0)
+                        {
+                            int hr = System.Math.Min(hres - 2, row * (hres - 1) / res), hc = System.Math.Min(hres - 2, col * (hres - 1) / res);
+                            double sx = (h[hr, hc + 1] - h[hr, hc]) * TerrainHeight * (hres - 1) / width;
+                            double sz = (h[hr + 1, hc] - h[hr, hc]) * TerrainHeight * (hres - 1) / depth;
+                            double steep = System.Math.Max(0, System.Math.Min(1, (System.Math.Sqrt(sx * sx + sz * sz) - 0.6) / 0.5));
+                            if (steep > 0) mix = new StyleMix(mix.Soil * (1 - steep), mix.Rock * (1 - steep) + steep, mix.Grass * (1 - steep));
+                        }
+                        double field = 0;
+                        if (fields != null)
+                            foreach (StyleField f in fields)
+                                if (x > f.MinX - 0.3 && x < f.MaxX + 0.3 && z > f.MinZ - 0.3 && z < f.MaxZ + 0.3)
+                                {
+                                    if (extra) field = 1;
+                                    else mix = new StyleMix(1, 0, 0);
+                                    break;
+                                }
+                        // Chemin et champ prennent leur part ; la berge de la rivière reprend la terre partout (pas de chemin sous l'eau).
+                        double wet = banks.Count > 0 ? StyleRules.RiverWet(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;
+                        StyleLayers parts = StyleRules.GroundLayers(mix, extra ? road : 0, field, wet);
+                        m[row, col, (int)StyleGround.Soil] = (float)parts.Soil;
+                        m[row, col, (int)StyleGround.Rock] = (float)parts.Rock;
+                        m[row, col, (int)StyleGround.Grass] = (float)parts.Grass;
+                        if (extra)
+                        {
+                            m[row, col, (int)StyleGround.Road] = (float)parts.Road;
+                            m[row, col, (int)StyleGround.Field] = (float)parts.Field;
+                        }
+                    }
+                });
+                return (heights, maps);
+            }
+        }
+
+        /// <summary>
+        /// V3.04 : un sol en calcul (<see cref="GroundDeferred"/>) : <see cref="Done"/> une fois prêt ; <see cref="Finish"/> (fil du jeu) attend
+        /// la fin du calcul, garde les grilles (GroundCache, disque) et les pose sur le terrain. Un calcul en échec est refait sur le
+        /// fil du jeu (l'erreur va au journal).
+        /// </summary>
+        public sealed class GroundJob
+        {
+            private readonly TerrainData _data;
+            private readonly string _key;
+            private readonly GroundCompute _compute;
+            private readonly System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)> _task;
+            private bool _applied;
+
+            internal GroundJob(TerrainData data, string key, GroundCompute compute, bool background)
+            {
+                _data = data;
+                _key = key;
+                _compute = compute;
+                if (background) _task = System.Threading.Tasks.Task.Run(compute.Run);
+            }
+
+            /// <summary>Le calcul est-il fini (posable sans attendre) ?</summary>
+            public bool Done => _task == null || _task.IsCompleted;
+
+            /// <summary>Attend la fin du calcul (s'il y en a un) et pose le sol.</summary>
+            public void Finish()
+            {
+                if (_applied) return;
+                (float[,] Heights, float[,,] Maps) grids;
+                if (_task == null) grids = _compute.Run();
+                else
+                {
+                    try
+                    {
+                        grids = _task.GetAwaiter().GetResult();
+                    }
+                    catch (System.Exception e)
+                    {
+                        Debug.LogException(e);
+                        grids = _compute.Run();
+                    }
+                }
+                _applied = true;
+                GroundCache.Keep(_key, grids.Heights, grids.Maps);
+                if (_data == null) return;   // terrain rendu entre-temps (zone quittée) : rien à poser
+                StyleWorld.Apply(_data, grids.Heights, grids.Maps);
+            }
         }
 
         /// <summary>Vallons agrandis : résolution d'une carte du terrain : la puissance de 2 qui approche <paramref name="wanted"/>, bornée.</summary>
@@ -1020,6 +1145,18 @@ namespace EdS.Game
         public static float StandHeight(float x, float z) =>
             (_relief.IsFlat ? 0f : (float)_relief.Height(x, z))
             + (_deckRise > 0f ? (float)StyleShapes.StandHeight(x, z, _deckX0, _deckZ0, _deckX1, _deckZ1, _deckRise) : 0f);
+
+        /// <summary>
+        /// V3.04 : <see cref="StandHeight"/> figée sur le relief et le tablier du moment, pour un fil de calcul (un changement de zone pendant
+        /// le calcul ne la touche pas). Mêmes valeurs que StandHeight tant que rien ne change.
+        /// </summary>
+        public static System.Func<float, float, float> StandHeightNow()
+        {
+            GroundRelief relief = _relief;
+            float dx0 = _deckX0, dz0 = _deckZ0, dx1 = _deckX1, dz1 = _deckZ1, rise = _deckRise;
+            return (x, z) => (relief.IsFlat ? 0f : (float)relief.Height(x, z))
+                + (rise > 0f ? (float)StyleShapes.StandHeight(x, z, dx0, dz0, dx1, dz1, rise) : 0f);
+        }
 
         private static GroundRelief _relief = GroundRelief.Flat;
 

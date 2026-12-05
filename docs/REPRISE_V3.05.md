@@ -1,0 +1,34 @@
+# Reprise : chantier V3.05, monde sans écran de chargement
+
+Accord de Damien du 5 décembre 2026, 2 h 34 (« Fait 1 et 2 », inscrit dans `FEUILLE_DE_ROUTE.md`) : la zone autour du joueur se charge
+au fil de sa marche, portes et intérieurs compris, sans fondu figé. Changement d'architecture accepté. Un achat, un paquet payant ou une
+décision de gameplay sont posés à Damien.
+
+À lire avant : `CLAUDE.md`, `docs/PERFS.md` (sections 10 à 12 : V3.02 à V3.04, méthode de mesure), ce fichier.
+
+## Point de départ (fin de la V3.04)
+
+- Lancement : plus aucune image du jeu de plus d'une seconde, au premier lancement après une mise à jour comme aux suivants.
+- Outils déjà là : `MapWarmup` (carte, Bourg, champs, relief d'une session préparés sur un fil de calcul), `StyleWorld.GroundDeferred` et
+  `GroundJob` (grilles du sol sur un fil de calcul), `StyleGrass.Begin` et `GrassJob` (herbe sur un fil de calcul, relue du disque),
+  `SpaceView.Step` et `Finish` (décor par morceaux de 60 ms), `WorldMarkers(adventure, stepwise)` (repères par morceaux),
+  `StyleShelf` (étagères du catalogue lues d'avance), `FrameProbe` (relevé `saccades.txt`, une ligne `Changement de zone` dans
+  `Player.log` à chaque porte ou voyage).
+- Changement de zone aujourd'hui (`EdsGame.ChangeSession`) : écran de chargement tenu opaque, une image pour le dessiner, puis
+  `ShowAdventureSession()` d'un seul coup (une longue image figée sous l'écran), puis fondu au noir.
+
+## Étapes proposées
+
+1. **Mesurer** une porte (auberge, moulin), un dessous (grotte) et un voyage rapide dans le jeu construit : ligne `Changement de zone` de
+   `Player.log` et images de `saccades.txt`.
+2. **Changement de zone par morceaux** : `ShowAdventureSessionSteps()` déroulé sur plusieurs images (comme à l'ouverture du jeu), le
+   monde arrêté et les commandes bloquées pendant ce temps, un fondu court au lieu de l'écran tenu ; plus aucune image figée.
+3. **Zone suivante préparée d'avance** : quand le joueur approche d'une porte (quelques mètres), la carte, le relief, le sol, l'herbe et
+   les étagères de la zone derrière se préparent sur un fil de calcul ; la porte passée, il ne reste que la pose.
+4. **Portes sans écran** : intérieurs et dessous ouverts par un simple fondu (moins d'une demi-seconde) ; le voyage rapide garde son
+   écran peint, sans image figée.
+5. **Dehors** : vérifier que le passage d'une fenêtre de l'aire à une autre (surface étendue, `CellStreamView`) ne fige rien ; sinon même
+   traitement.
+
+Chaque étape : une branche et une PR, mesures avant et après dans le jeu construit, sauvegardes de Damien copiées avant et remises après
+(vérifiées octet par octet), relecture indépendante, Codex, CI, fusion selon la règle 1.

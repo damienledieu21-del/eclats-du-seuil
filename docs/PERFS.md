@@ -241,3 +241,16 @@ premier lancement d'un nouveau jeu construit (sol et herbe recalculés puis gard
 - **Reste** : après une mise à jour du jeu (nouveau jeu construit), le premier lancement recalcule le sol (3,5 s d'une image) et l'herbe
   (1,9 s) ; les suivants les relisent. Les autres images longues restent sous 0,7 s (musique et réveil 0,5 s, première image du monde
   0,6 s).
+
+## 12. Sol et herbe en arrière-plan (V3.04, 5 décembre 2026)
+
+Accord de Damien du 5 décembre 2026 (« Fait 1 et 2 »). Le premier lancement après une mise à jour (nouveau jeu construit) recalculait
+le sol et l'herbe sur le fil du jeu : 3,5 s puis 1,9 s d'une seule image. Les grilles du sol (`GroundCompute`, relief pris au départ) et
+les cases d'herbe (matrices sans Unity, hauteur figée par `StyleWorld.StandHeightNow`, relecture du disque comprise) se calculent
+maintenant sur un fil de calcul ; le décor les attend une image à la fois et les pose.
+
+| | V3.03, froid | V3.04, froid | V3.04, chaud |
+|---|---|---|---|
+| Aventure ouverte | 30,5 s | 31,4 s | 15,1 s |
+| Plus longue image du jeu (hors la toute première image du moteur) | 3,5 s (sol) | **0,87 s** (première image du monde) | **0,63 s** |
+| Images du jeu de plus d'une seconde | 2 | **0** | **0** |

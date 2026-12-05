@@ -260,7 +260,7 @@ public class V224ReliefTests : IDisposable
         string Game(string name) => File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", name));
         string world = Game("StyleWorld.cs"), view = Game("SpaceView.cs");
         Assert.Contains("(_relief.IsFlat ? 0f : (float)_relief.Height(x, z))", world, StringComparison.Ordinal);
-        Assert.Contains("TerrainBase - dig + (_relief.IsFlat ? 0 : _relief.Height(x, z))", world, StringComparison.Ordinal);
+        Assert.Contains("TerrainBase - dig + (relief.IsFlat ? 0 : relief.Height(x, z))", world, StringComparison.Ordinal);   // V3.04 : relief pris au départ du calcul
         Assert.Contains("StyleWorld.UseRelief(map);", view, StringComparison.Ordinal);
         // Revue Codex de la PR #144 (2e tour) : le relief de la zone est posé avant ses repères (construits avant le décor de SpaceView),
         // à l'ouverture de l'aventure comme au passage d'une porte ; plat sans terrain peint.
@@ -293,8 +293,8 @@ public class V224ReliefTests : IDisposable
         Assert.Contains("DrapedShape(\"Rue pavée \"", view, StringComparison.Ordinal);   // V3.03 (10/n) : posé sur le sol avant le maillage
         Assert.Contains("(StyleWorld.HasRelief || StyleWorld.OnDeck(", view, StringComparison.Ordinal);
         // V2.90 : la hauteur du sol sous chaque touffe est prise en parallèle (heights[i]) puis posée.
-        Assert.Contains("heights[i] = StyleWorld.StandHeight(px, pz);", Game("StyleGrass.cs"), StringComparison.Ordinal);
-        Assert.Contains("new Vector3(x, heights[i], z), Quaternion", Game("StyleGrass.cs"), StringComparison.Ordinal);
+        Assert.Contains("heights[i] = height(px, pz);", Game("StyleGrass.cs"), StringComparison.Ordinal);   // V3.04 : StyleWorld.StandHeightNow, figée au départ
+        Assert.Contains("items.Add(YawScale(x, heights[i], z, (float)spot.Yaw, (float)spot.Scale));", Game("StyleGrass.cs"), StringComparison.Ordinal);
         Assert.Contains("m.Base + StyleWorld.StandHeight(step.x, step.z)", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("StyleWorld.OnGround(", Game("SpaceView.Night.cs"), StringComparison.Ordinal);
         Assert.Contains("StyleWorld.OnGround(", Game("SpaceView.Weather.cs"), StringComparison.Ordinal);

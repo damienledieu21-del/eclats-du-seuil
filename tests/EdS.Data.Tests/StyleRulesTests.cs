@@ -449,7 +449,7 @@ public class StyleRulesTests
         string look = Read("unity", "Assets", "EdS", "Game", "StyleLook.cs");
         string editor = Read("unity", "Assets", "EdS", "Editor", "EdsStyle.cs");
         // Le terrain remplace le sol simple (et ses données sont rendues), la forêt pousse seulement sur le terrain.
-        Assert.Contains("_terrain = StyleWorld.Ground(_root.transform, minX, minZ, maxX, maxZ, Spots(space),", view, StringComparison.Ordinal);
+        Assert.Contains("_terrain = StyleWorld.GroundDeferred(_root.transform, minX, minZ, maxX, maxZ, Spots(space),", view, StringComparison.Ordinal);   // V3.04 : calculé sur un fil de calcul
         Assert.Contains("if (terrain) Forest(space);", view, StringComparison.Ordinal);
         Assert.Contains("? StyleLook.Decor(_root.transform, StyleSlot.Debris, id, at, 1f, 0f, true)", view, StringComparison.Ordinal);
         // Revue Codex de la PR #56 : les arbres de la lisière sont coupés devant le Bastion comme ceux des obstacles.
@@ -1036,7 +1036,8 @@ public class StyleRulesTests
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(grassShader, "#pragma instancing_options assumeuniformscaling").Count);
         Assert.Contains("Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, cell.Items);", grass, StringComparison.Ordinal);   // essai 5 : touffes fleuries
         Assert.Contains("_grass?.Draw(camera);", view, StringComparison.Ordinal);
-        Assert.Contains("if (terrain) Grass(space);", view, StringComparison.Ordinal);
+        Assert.Contains("StyleGrass.GrassJob grassJob = terrain ? GrassBegin(space, !_finishing) : null;", view, StringComparison.Ordinal);   // V3.04 : calculée sur un fil de calcul
+        Assert.Contains("_grass = grassJob.Finish();", view, StringComparison.Ordinal);
         Assert.Contains("catalog.Grass = ShaderMaterial(\"EdS/Herbe\", \"Herbe\", notes);", editor, StringComparison.Ordinal);
         // Reflets des objets dans l'eau ; rendu du téléphone choisi au lancement ; ombres fines et occlusion ambiante sur ordinateur.
         Assert.Contains("StyleWorld.Reflections(_root.transform,", view, StringComparison.Ordinal);
