@@ -802,6 +802,7 @@ namespace EdS.Game
             _changing.Dispose();
             _changing = null;
             ZoneChanging = false;
+            _prepared = null;   // relecture indépendante de la PR #322 : pas gardé quand les repères ne l'ont pas repris
             _loading.EndHold();
             _changeClock.Stop();
             Debug.Log("Changement de zone : " + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
@@ -1185,6 +1186,13 @@ namespace EdS.Game
             }
             if (a.Opened != _shownSession) ChangeSession(a);
             else FollowRebind(a);
+            // V3.05 (relecture indépendante de la PR #322) : une construction de zone commencée à cette image : rien d'autre ne touche la
+            // partie (la carte se prépare sur un fil de calcul).
+            if (_changing != null)
+            {
+                _loading.Tick(Time.unscaledDeltaTime);
+                return;
+            }
             WarmNavigation(a);   // V2.98 : grilles de navigation préparées d'avance (plus de saccade à la première recherche de chemin)
             // V2.63 (essai automatique du 29 novembre 2026 : 2,5 Go réservés sur un PC de 4 Go) : quelques images après un changement de
             // zone (l'ancien décor est alors détruit), Unity rend la mémoire des modèles, textures et sons qui ne servent plus. Sans cet appel,

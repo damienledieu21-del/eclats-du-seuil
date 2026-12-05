@@ -2014,6 +2014,9 @@ namespace EdS.Game
         /// <summary>Essai réaliste 5 : objet d'une forme faite par le code (<see cref="StyleMesh"/>), avec ses tangentes pour le relief.</summary>
         private GameObject Shape(string name, StyleMesh shape, Material material) => Shape(name, shape, material, _root.transform);
 
+        /// <summary>V3.05 : sommets à partir desquels un drapé se calcule en parallèle.</summary>
+        private const int ParallelVertices = 20000;
+
         /// <summary>
         /// V3.03 (10/n) (relevé du jeu construit du 4 décembre 2026 : 0,84 s d'une image pour le muret « haie_ouest », 118 728 sommets) :
         /// maillage fait par le code posé sur le sol affiché (sous-lot V2.24 : chaque sommet monte de la hauteur du sol sous lui ; chemins
@@ -2021,9 +2024,6 @@ namespace EdS.Game
         /// parallèle, le relief n'étant que lu), normales et tangentes calculées une seule fois (avant : deux, au maillage puis au drapé).
         /// Même maillage final ; <paramref name="low"/> et <paramref name="high"/> : écart des hauteurs ajoutées (0 sans relief).
         /// </summary>
-        /// <summary>V3.05 : sommets à partir desquels un drapé se calcule en parallèle.</summary>
-        private const int ParallelVertices = 20000;
-
         private GameObject DrapedShape(string name, StyleMesh shape, Material material, out float low, out float high)
         {
             low = 0f;
