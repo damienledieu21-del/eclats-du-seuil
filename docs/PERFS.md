@@ -296,3 +296,43 @@ d'images, le temps de travail du fil du jeu, les morceaux les plus longs et les 
   sous l'écran peint, sans image figée) : l'éditeur ne garde pas le sol et l'herbe sur le disque ; le jeu construit les relit (V3.03, V3.04).
   À mesurer dans le jeu construit. Un monde vraiment sans écran (deux zones tenues à la fois, la suivante construite en approchant d'une
   porte) reste à faire : changement d'architecture (deux décors et deux moteurs de zone à la fois).
+
+## 15. Portes dans le jeu construit, zone suivante préparée en approchant (V3.05, 3e partie, 6 décembre 2026)
+
+**Essai des portes du jeu construit** (`DoorTrial`) : le fichier `essai-portes.txt` (une ligne : le parcours d'`EssaiRoutes`, « sombres »
+par défaut) posé dans le dossier des données avant le lancement ; l'aventure ouverte et l'écran titre passé, le jeu passe seul les portes du
+parcours et écrit `essai-portes-rapport.txt` (ligne « Changement de zone », pire image et images de plus de 250 ms par porte). La partie
+est sauvegardée à chaque porte : sauvegardes à copier avant et à remettre après.
+
+Mesure du 6 décembre 2026, avant la préparation (GTX 470, i5-760, disque dur, nouveau jeu construit : rien sur le disque) :
+
+| Passage | Construction (sous l'écran) | Pire image après |
+|---|---|---|
+| Vallons -> intérieurs et dessous (moulin, égouts, galeries) | 0,1 à 0,8 s | 0,1 à 0,6 s |
+| Retour dans les Vallons par la même porte, Envers -> Vallons par la même faille | 2,4 à 2,6 s | 0,2 à 0,4 s |
+| Vallons ou Envers, coin pas encore visité | 5,6 à 9,6 s (attente du sol 16 à 45 images, de l'herbe 24 à 65) | 0,5 à 1,4 s |
+
+Une image de 11,7 s (25 ramassages de la mémoire) au retour des galeries, avec deux jeux ouverts par erreur : à revérifier.
+
+**Zone suivante préparée en approchant d'une porte** (`ArrivalPrep`, quand : `DoorApproach`, une fois par porte et par session, une à la fois) : à moins de 30 m d'une porte vers une grande aire, la carte
+d'arrivée est faite sans rien changer à l'aventure (`AdventureSession.ArrivalMap` : session d'arrivée construite à part, comme `Pass` avant
+d'écrire, avec les saisons et l'instant civil) ; son relief, son Bourg et ses champs sur un fil de calcul (`MapWarmup.Prepare(map, …)`) ;
+son sol relu du disque ou calculé sur un autre (`SpaceView.PrepareGround`, même clé que le décor), gardé en mémoire (3 sols gardés). Un sol
+encore en calcul à l'arrivée est repris par le décor (`GroundCache.PendingOf`), pas recalculé. Une préparation qui ne sert pas (porte non
+passée, carte un peu différente à l'arrivée : clé différente) est perdue, sans effet.
+
+Mesure du 6 décembre 2026 avec la préparation (même parcours, nouveau jeu construit : rien sur le disque) :
+
+| Passage (coin pas encore visité) | Avant | Avec la préparation |
+|---|---|---|
+| Égouts -> Vallons (déversoir, bouche du marché) | 7,8 et 8,1 s | **4,9 et 4,8 s** |
+| Galeries -> Vallons | 17,8 s (image de 11,7 s) | **5,1 s** |
+| Vallons -> Envers (deux failles) | 5,6 et 7,9 s | **4,2 et 5,9 s** |
+| Envers -> Vallons (faille du village) | 9,6 s | **7,4 s** |
+| Pire image après une porte | 0,5 à 1,4 s | 0,2 à 0,6 s |
+
+L'attente du sol a disparu partout (sol préparé en 1,3 à 3,9 s pendant l'approche ; carte d'arrivée 10 à 92 ms sur le fil du jeu). Il reste
+l'attente de l'herbe (34 à 84 images) et la pose des cases du sol (environ 1,4 s d'une image, sous l'écran).
+
+**Reste** : l'herbe préparée d'avance (elle dépend du pont et de la place pavée, posés pendant le décor) ; la pose des cases du sol en
+plusieurs images.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using EdS.Runtime;
@@ -16,7 +17,7 @@ namespace EdS.Game
     /// </summary>
     public static class GroundCache
     {
-        private const int Kept = 2;
+        private const int Kept = 3;   // V3.05 (3e partie) : 2 avant ; plus le sol préparé en approchant d'une porte
         private static readonly string[] Keys = new string[Kept];
         private static readonly float[][,] Heights = new float[Kept][,];
         private static readonly float[][,,] Maps = new float[Kept][,,];
@@ -116,6 +117,7 @@ namespace EdS.Game
         /// <summary>Relecture indépendante de la PR #304 : oublie les sols gardés (fin de l'aventure, changement de qualité).</summary>
         public static void Clear()
         {
+            Pending.Clear();   // V3.05 (3e partie)
             for (int i = 0; i < Kept; i++)
             {
                 Keys[i] = null;
@@ -127,9 +129,75 @@ namespace EdS.Game
 
         public static void Keep(string key, float[,] heights, float[,,] maps) => Keep(key, heights, maps, true);
 
+        /// <summary>V3.05 (3e partie) : le sol de clé <paramref name="key"/> est-il gardé en mémoire ?</summary>
+        public static bool InMemory(string key)
+        {
+            for (int i = 0; key != null && i < Kept; i++)
+                if (Keys[i] == key) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// V3.05 (3e partie) : lecture du sol de clé <paramref name="key"/> gardé sur le disque, à faire sur un fil de calcul (le dossier et
+        /// le numéro du jeu construit sont pris ici, sur le fil du jeu) ; elle rend null sans fichier valable. Null : pas de disque (éditeur).
+        /// </summary>
+        public static Func<(float[,] Heights, float[,,] Maps)?> DiskReader(string key)
+        {
+            string folder = Folder;
+            if (folder == null || key == null) return null;
+            string disk = DiskKey(key), path = Path.Combine(folder, GroundFile.FileName(disk));
+            return () =>
+            {
+                try
+                {
+                    if (!File.Exists(path) || !GroundFile.TryRead(File.ReadAllBytes(path), disk, out float[,] heights, out float[,,] maps)) return null;
+                    File.SetLastWriteTimeUtc(path, DateTime.UtcNow);   // le plus récent reste gardé
+                    return (heights, maps);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    return null;
+                }
+            };
+        }
+
+        /// <summary>
+        /// V3.05 (3e partie) (relecture indépendante de la PR #324) : sols en préparation d'avance (fil du jeu seulement) : le décor qui
+        /// demande la même clé avant la fin reprend ce calcul au lieu d'en lancer un second.
+        /// </summary>
+        private static readonly Dictionary<string, System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)>> Pending =
+            new Dictionary<string, System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)>>(StringComparer.Ordinal);
+
+        /// <summary>V3.05 (3e partie) : note un sol en préparation (oublié à sa fin, <see cref="EndPending"/>).</summary>
+        public static void AddPending(string key, System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)> task)
+        {
+            if (key != null && task != null) Pending[key] = task;
+        }
+
+        /// <summary>V3.05 (3e partie) : le sol de clé <paramref name="key"/> en préparation, ou null.</summary>
+        public static System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)> PendingOf(string key) =>
+            key != null && Pending.TryGetValue(key, out var task) ? task : null;
+
+        /// <summary>V3.05 (3e partie) : oublie le sol en préparation <paramref name="task"/> (s'il est encore celui de sa clé).</summary>
+        public static void EndPending(string key, System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)> task)
+        {
+            if (key != null && Pending.TryGetValue(key, out var kept) && kept == task) Pending.Remove(key);
+        }
+
+        /// <summary>V3.05 (3e partie) : garde en mémoire un sol relu du disque (sans le réécrire).</summary>
+        public static void KeepRead(string key, float[,] heights, float[,,] maps) => Keep(key, heights, maps, false);
+
         private static void Keep(string key, float[,] heights, float[,,] maps, bool disk)
         {
             if (key == null || heights == null || maps == null) return;
+            // Relecture indépendante de la PR #324 : un sol déjà gardé (préparé d'avance puis repris par le décor) ne prend pas une seconde place.
+            for (int i = 0; i < Kept; i++)
+                if (Keys[i] == key)
+                {
+                    Heights[i] = heights;
+                    Maps[i] = maps;
+                    return;
+                }
             if (disk) SaveToDisk(key, heights, maps);
             Keys[_next] = key;
             Heights[_next] = heights;

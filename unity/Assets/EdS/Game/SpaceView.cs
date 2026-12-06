@@ -245,6 +245,26 @@ namespace EdS.Game
         /// <summary>V3.04 : sol en calcul sur un fil de calcul (null s'il est posé).</summary>
         private StyleWorld.GroundJob _groundJob;
 
+        /// <summary>
+        /// V3.05 (3e partie) : prépare d'avance le sol que le décor de <paramref name="map"/> (son espace, <see cref="AdventureMap.Space"/>)
+        /// demandera : mêmes données et même clé que le constructeur (<see cref="StyleWorld.GroundDeferred"/>), avec le relief de l'aire
+        /// entière <paramref name="relief"/>. Null : pas de sol (pièce, dessous, pas de carte ni de terrain peint) ou déjà en mémoire.
+        /// </summary>
+        public static StyleWorld.GroundPrep PrepareGround(AdventureMap map, GroundRelief relief)
+        {
+            CombatSpace space = map?.Space;
+            if (space == null || map.Indoor || map.Underground) return null;
+            float minX = Raw(space.Min.X.Raw), minZ = Raw(space.Min.Z.Raw), maxX = Raw(space.Max.X.Raw), maxZ = Raw(space.Max.Z.Raw);
+            List<List<Vector3>> rivers = StyleWorld.RealWater ? Rivers(space, map) : new List<List<Vector3>>();
+            IReadOnlyList<StyleRoad> roads = map.Roads;
+            List<StyleField> fields = map.WindowFields(roads).ToList();
+            var floors = space.Obstacles.Where(o => TownRules.BuildingFor(o.Id) == StyleBuilding.Woods)
+                .Select(o => (IReadOnlyList<(double X, double Z)>)o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList()).ToList();
+            return StyleWorld.PrepareGround(minX, minZ, maxX, maxZ, Spots(space),
+                rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList(), roads, fields, floors,
+                map.Signature + "|" + fields.Count, relief);
+        }
+
         /// <summary>V3.04 : <see cref="Finish"/> en cours : on attend un calcul au lieu de rendre la main à l'image suivante.</summary>
         private bool _finishing;
 
