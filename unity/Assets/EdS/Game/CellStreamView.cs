@@ -138,8 +138,13 @@ namespace EdS.Game
         /// cases proches construites par morceaux d'au plus <see cref="SpaceView.LoadSliceMs"/> ms, un <c>true</c> après chacun (même budget
         /// total, <see cref="StreamingProfile.WarmBudgetMs"/>).
         /// </summary>
-        public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1)
+        /// <param name="center">V3.05 (6e partie) : point autour duquel les cases se construisent d'abord (le personnage à l'arrivée d'une
+        /// porte) ; null : le centre de l'aire.</param>
+        /// <param name="warmBudgetMs">V3.05 (6e partie) : budget total des cases au chargement (<see cref="StreamingProfile.DoorWarmBudgetMs"/>
+        /// pour une porte) ; négatif : <see cref="StreamingProfile.WarmBudgetMs"/>.</param>
+        public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1, Vector2? center = null, double warmBudgetMs = -1)
         {
+            double budget = warmBudgetMs >= 0 ? warmBudgetMs : StreamingProfile.WarmBudgetMs;
             int request = ++_requests;   // V3.02 (relecture indépendante) : une autre demande entre deux morceaux arrête celle-ci
             FrameProbe.Lap("zone : avant les cases du sol");   // V3.05 (5e partie)
             Forget();
@@ -165,17 +170,19 @@ namespace EdS.Game
                 _current = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers, zoneForest);
                 FrameProbe.Lap("zone : cases du sol, vue");   // V3.05 (5e partie) : relevé à part
                 // Chargement de la zone (l'écran se construit déjà) : terrain lointain et anneaux autour du centre de l'aire, sans budget.
-                _current._terrain.Update((map.MinX + map.MaxX) / 2, (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
+                // V3.05 (6e partie) : autour du personnage à l'arrivée d'une porte (les cases sous ses pieds d'abord).
+                _current._terrain.Update(center.HasValue ? center.Value.x : (map.MinX + map.MaxX) / 2,
+                    center.HasValue ? center.Value.y : (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
                 FrameProbe.Lap("zone : cases du sol, demandes");
                 // V2.90 : au plus StreamingProfile.WarmBudgetMs au chargement, le reste en marchant (les cases proches d'abord). V3.02 (6/n) :
                 // par morceaux d'au plus SpaceView.LoadSliceMs (une image chacun).
                 CellStreamView view = _current;
                 var total = System.Diagnostics.Stopwatch.StartNew();
-                while (!view._terrain.Idle && total.Elapsed.TotalMilliseconds < StreamingProfile.WarmBudgetMs)
+                while (!view._terrain.Idle && total.Elapsed.TotalMilliseconds < budget)
                 {
                     var slice = System.Diagnostics.Stopwatch.StartNew();
                     view._terrain.Warm(view, () => slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs
-                        || total.Elapsed.TotalMilliseconds >= StreamingProfile.WarmBudgetMs);
+                        || total.Elapsed.TotalMilliseconds >= budget);
                     FrameProbe.Lap("zone : cases du sol (morceau)");   // V3.05 (2e partie)
                     yield return true;
                     if (_current != view || _requests != request) yield break;   // une autre demande entre deux morceaux

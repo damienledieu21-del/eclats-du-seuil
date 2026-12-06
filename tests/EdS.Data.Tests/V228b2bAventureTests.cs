@@ -667,6 +667,32 @@ public class V228b2bAventureTests : IDisposable
     }
 
     [Fact]
+    public void Fenetre_voisine_preparee_en_marchant_celle_du_passage()
+    {
+        // V3.05 (6e partie) (essai du 6 décembre 2026 : 5 s d'une seule image en marchant d'un secteur à l'autre) : la fenêtre du secteur
+        // voisin est faite d'avance sans rien changer (carte en cours gardée), et c'est celle que la carte prend une fois le personnage passé
+        // (même signature : le sol et l'herbe préparés sont repris).
+        (string data, string scenarios) = TwoSectorVallons(maxX: 1000);
+        AdventureSession a = AtEastThreshold(data, scenarios);
+        AdventureMap west = a.Map;
+        int changes = a.MapChanges;
+        Assert.Equal("s07_06", a.MapSector);
+        Assert.Equal("s08_06", a.WindowSectorAt(240, 0));
+        Assert.Equal("s07_06", a.WindowSectorAt(0, 0));
+        AdventureMap next = a.WindowMap("s08_06")!;
+        Assert.Same(west, a.Map);   // rien ne change
+        Assert.Equal(changes, a.MapChanges);
+        Assert.Same(west.Whole, next.Whole);
+        Assert.Equal((76.0, 460.0), (next.MinX, next.MaxX));
+        Walk(a, 230, 0, () => AdventureX(a) > 185);
+        Assert.Equal("s08_06", a.MapSector);
+        Assert.Equal(next.Signature, a.Map.Signature);
+        Assert.NotSame(next, a.Map);
+        Assert.Throws<ArgumentException>(() => a.WindowMap("s99_99"));   // secteur inconnu
+        Assert.Throws<ArgumentNullException>(() => a.WindowMap(null!));
+    }
+
+    [Fact]
     public void Fenetre_hysteresis_au_passage_puis_voyage_halte_reprise_et_personnage_sans_combattant()
     {
         // Relecture indépendante de la PR #166 : passé à l'est, la fenêtre de l'ouest reste tant que le personnage est à moins de 40 m de son

@@ -57,6 +57,14 @@ namespace EdS.Game
             _nextLook = Time.unscaledTime + LookSeconds;
             string near = busy ? null : NearestDoor(adventure);
             string door = _approach.Choose(adventure.CurrentZone, adventure.Opened, near, busy);
+            // Revue Codex de la PR #327 : sans porte proche, chaque fenêtre voisine à portée, la plus proche d'abord (une déjà préparée
+            // laisse sa place à la suivante : en longeant un bord, celle vers laquelle on marche vient aussi).
+            if (door == null && near == null && !busy)
+                foreach (string window in NextWindows(adventure))
+                {
+                    door = _approach.Choose(adventure.CurrentZone, adventure.Opened, window, false);
+                    if (door != null || _approach.Pending) break;
+                }
             if (door != null) Start(adventure, door, known);
         }
 
@@ -104,7 +112,9 @@ namespace EdS.Game
             AdventureMap map;
             try
             {
-                map = adventure.ArrivalMap(door);
+                // V3.05 (6e partie) : « fenêtre sXX_YY » : la fenêtre voisine de l'aire, vers laquelle le personnage marche.
+                map = door.StartsWith(WindowPrefix, StringComparison.Ordinal) ? adventure.WindowMap(door.Substring(WindowPrefix.Length))
+                    : adventure.ArrivalMap(door);
             }
             catch (Exception e)
             {
@@ -186,6 +196,31 @@ namespace EdS.Game
             Seconds = _clock != null ? _clock.Elapsed.TotalSeconds : 0;
             Debug.Log("Porte approchée : " + Door + " : " + outcome + " en " + Seconds.ToString("0.0") + " s (carte d'arrivée "
                 + MapMs.ToString("0") + " ms sur le fil du jeu)");
+        }
+
+        /// <summary>V3.05 (6e partie) : préfixe des fenêtres voisines préparées (à la place d'un nom de porte).</summary>
+        public const string WindowPrefix = "fenêtre ";
+
+        /// <summary>
+        /// V3.05 (6e partie) (essai du 6 décembre 2026 : 5 s d'une seule image en marchant d'un secteur à l'autre) : les fenêtres voisines de
+        /// l'aire où le personnage entrerait en faisant encore au plus <see cref="DoorApproach.ApproachMeters"/> m (au-delà de la marge gardée,
+        /// <see cref="AdventureMap.WindowKeepMeters"/>) dans une des huit directions, la plus proche d'abord ; vide loin de tout bord ou hors
+        /// d'une grande aire.
+        /// </summary>
+        private static List<string> NextWindows(AdventureSession adventure)
+        {
+            var found = new List<string>();
+            string current = adventure.MapSector;
+            if (current == null || !adventure.TryPlayerPosition(out double x, out double z)) return found;
+            // De près à loin : la fenêtre dont le bord est le plus proche vient d'abord ; huit directions à chaque pas.
+            for (double reach = 10; reach <= AdventureMap.WindowKeepMeters + DoorApproach.ApproachMeters; reach += 10)
+                for (int i = 0; i < 8; i++)
+                {
+                    double angle = i * Math.PI / 4;
+                    string sector = adventure.WindowSectorAt(x + reach * Math.Cos(angle), z + reach * Math.Sin(angle));
+                    if (sector != null && sector != current && !found.Contains(WindowPrefix + sector)) found.Add(WindowPrefix + sector);
+                }
+            return found;
         }
 
         /// <summary>Porte de la zone en cours la plus proche du personnage, à moins de <see cref="DoorApproach.ApproachMeters"/> m, ou null.</summary>

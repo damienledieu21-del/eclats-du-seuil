@@ -87,10 +87,10 @@ public sealed class V301ResteTests
         Assert.Contains("Application.backgroundLoadingPriority = UnityEngine.ThreadPriority.High;", Script("Game", "StyleCatalog.cs"), StringComparison.Ordinal);
         // La zone se construit par morceaux : le sol, puis chaque morceau du décor, une image entre deux.
         Assert.Contains("foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;", game, StringComparison.Ordinal);
-        Assert.Contains("foreach (bool step in _arena.PopulateSteps(_combat, _adventure.Map)) yield return step;", game, StringComparison.Ordinal);
+        Assert.Contains("foreach (bool step in _arena.PopulateSteps(_combat, _adventure.Map, false, warmCenter, warmBudget)) yield return step;", game, StringComparison.Ordinal);
         string arena = Script("Game", "ArenaView.cs");
         Assert.Contains("while (_space.Step()) yield return !_space.Waiting;", arena, StringComparison.Ordinal);   // V3.05 : false pendant une attente
-        Assert.Contains("foreach (bool _ in PopulateSteps(combat, map, carry)) { }", arena, StringComparison.Ordinal);
+        Assert.Contains("foreach (bool _ in PopulateSteps(combat, map, carry, warmCenter, warmBudgetMs)) { }", arena, StringComparison.Ordinal);
         string view = Script("Game", "SpaceView.cs");
         Assert.Contains("_dressing = Dress(space, map, terrain, minX, minZ, maxX, maxZ).GetEnumerator();", view, StringComparison.Ordinal);
         int dress = view.IndexOf("private IEnumerable<bool> Dress(", StringComparison.Ordinal);

@@ -186,9 +186,11 @@ namespace EdS.Game
         /// renouvelée) : son corps est gardé (même modèle, même pas, sans saut) sous sa nouvelle identité, et son glissement continue
         /// (<see cref="PassageGlide"/>). Le décor est celui de la carte (l'aire entière d'une zone à plusieurs secteurs), gardé au passage.
         /// </remarks>
-        public void Populate(ICombatClient combat, AdventureMap map = null, bool carry = false)
+        /// <param name="warmCenter">V3.05 (6e partie) : voir <see cref="PopulateSteps"/>.</param>
+        /// <param name="warmBudgetMs">V3.05 (6e partie) : voir <see cref="PopulateSteps"/>.</param>
+        public void Populate(ICombatClient combat, AdventureMap map = null, bool carry = false, Vector2? warmCenter = null, double warmBudgetMs = -1)
         {
-            foreach (bool _ in PopulateSteps(combat, map, carry)) { }
+            foreach (bool _ in PopulateSteps(combat, map, carry, warmCenter, warmBudgetMs)) { }
         }
 
         /// <summary>
@@ -196,7 +198,10 @@ namespace EdS.Game
         /// un <c>true</c> entre deux (le sol, puis chaque morceau du décor : <see cref="SpaceView.Step"/>) ; le démarrage du jeu laisse passer
         /// une image entre deux morceaux.
         /// </summary>
-        public IEnumerable<bool> PopulateSteps(ICombatClient combat, AdventureMap map = null, bool carry = false)
+        /// <param name="warmCenter">V3.05 (6e partie) : le personnage à l'arrivée d'une porte (cases du sol autour de lui d'abord) ; null : le centre.</param>
+        /// <param name="warmBudgetMs">V3.05 (6e partie) : budget des cases du sol au chargement ; négatif : celui de l'ouverture du jeu.</param>
+        public IEnumerable<bool> PopulateSteps(ICombatClient combat, AdventureMap map = null, bool carry = false, Vector2? warmCenter = null,
+            double warmBudgetMs = -1)
         {
             // Sous-lot V2.28b (3) : relever le corps du personnage avant de défaire les autres (propager, puis remplacer plus bas).
             GameObject keptBody = null;
@@ -258,7 +263,7 @@ namespace EdS.Game
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :
             // ressortir d'une maison ne le refait pas) ; caché dans une pièce, une arène ou une zone sans région.
             foreach (bool step in CellStreamView.UseSteps(_space != null ? map : null, _space != null ? _space.Covered : default(Rect),
-                         _space != null ? _space.RegionForestRadius : -1))
+                         _space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs))
                 yield return step;   // V3.02 (6/n) : par morceaux
             FrameProbe.Lap("zone : cases du sol");   // V2.90 : relevé des chargements de zone
             _obstacles = CombatDisplay.SightObstacles(combat.Space);   // sous-lot 11.9 : la vue (obstacles bas exclus)

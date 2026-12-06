@@ -2239,6 +2239,36 @@ namespace EdS.Runtime
         /// </summary>
         public int MapChanges { get; private set; }
 
+        /// <summary>V3.05 (6e partie) : secteur de la fenêtre de la carte en cours (null : pas de fenêtre).</summary>
+        public string? MapSector => Map is not null ? _mapSector : null;
+
+        /// <summary>
+        /// V3.05 (6e partie) : secteur de la fenêtre que la carte prendrait avec le personnage en (<paramref name="x"/>, <paramref name="z"/>)
+        /// (m) ; null hors d'une grande aire.
+        /// </summary>
+        public string? WindowSectorAt(double x, double z)
+        {
+            CombatSpace? area = World.AreaSpace;
+            if (area is null || !AdventureMap.Wide(area)) return null;
+            string? sector = World.SectorAt(new GroundVector(Fixed.FromRaw(checked((long)Math.Round(x * 10000))), Fixed.FromRaw(checked((long)Math.Round(z * 10000)))));
+            return sector != null && World.SectorRect(sector) is not null ? sector : null;
+        }
+
+        /// <summary>
+        /// V3.05 (6e partie) : carte de la fenêtre du secteur <paramref name="sector"/> de l'aire en cours, telle que <see cref="Map"/> la
+        /// donnerait le personnage entré dans ce secteur (même session) : pour préparer son sol en marchant vers elle. Rien ne change dans
+        /// l'aventure (la carte en cours reste gardée). Null hors d'une grande aire ; un secteur inconnu est refusé (ArgumentException).
+        /// </summary>
+        public AdventureMap? WindowMap(string sector)
+        {
+            if (sector is null) throw new ArgumentNullException(nameof(sector));
+            CombatSpace? area = World.AreaSpace;
+            if (area is null || !AdventureMap.Wide(area) || World.SectorRect(sector) is not { } rect) return null;
+            AdventureMap map = BuildMap(AdventureMap.WindowOf(area, rect));
+            map.Whole = WholeMap(area);
+            return map;
+        }
+
         /// <summary>
         /// Sous-lot V2.28c : secteur de la fenêtre de la carte. Relecture indépendante de la PR #166 : celui de la fenêtre en cours n'est
         /// gardé que dans la même session (après un voyage, une halte ou une reprise, il est recalculé) ; hystérésis : il reste tant que le

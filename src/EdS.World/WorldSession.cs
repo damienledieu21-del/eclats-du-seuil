@@ -196,6 +196,9 @@ namespace EdS.World
         /// <summary>Sous-lot V2.28c : rectangle (bornes brutes, sans la marge) du secteur <paramref name="sector"/>, ou null hors de l'hôte.</summary>
         public (long MinX, long MinZ, long MaxX, long MaxZ)? SectorRect(string sector) => _host?.Map.Rect(sector);
 
+        /// <summary>V3.05 (6e partie) : secteur d'un point de la région (le plus proche hors de la région) ; null sans région.</summary>
+        public string? SectorAt(GroundVector p) => _host?.Map.SectorOf(p);
+
         /// <summary>
         /// Sous-lot V2.28b (2) : l'événement <paramref name="key"/> est-il au registre du monde ? Sur l'hôte des secteurs : le registre du
         /// monde et celui de chaque session ouverte (une découverte faite dans un secteur vaut dans les autres) ; sinon celui de la session.

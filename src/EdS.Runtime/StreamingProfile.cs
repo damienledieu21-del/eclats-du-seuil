@@ -17,6 +17,13 @@ namespace EdS.Runtime
         /// </summary>
         public const double WarmBudgetMs = 1500;
 
+        /// <summary>
+        /// V3.05 (6e partie) (accord de Damien du 6 décembre 2026) : budget des cases du sol au passage d'une porte ou d'un voyage : plus court
+        /// qu'à l'ouverture du jeu, et compté depuis le personnage (les cases sous ses pieds d'abord) ; les lointaines viennent en marchant,
+        /// dans la brume.
+        /// </summary>
+        public const double DoorWarmBudgetMs = 500;
+
         /// <summary>Pas du terrain basse résolution de la région (m) : maille de 32 m (plan, § 6.1).</summary>
         public const int FarStep = 32;
 
