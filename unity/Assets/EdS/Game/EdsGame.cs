@@ -892,8 +892,11 @@ namespace EdS.Game
             if (_markers != null && _shownZone != _adventure.CurrentZone)
             {
                 _markers.Destroy();
+                FrameProbe.Lap("zone : repères d'avant retirés");   // V3.05 (5e partie) : relevé à part
                 // Revue Codex de la PR #144 : le relief de la nouvelle zone avant ses repères. V3.05 : celui préparé sur un fil de calcul, s'il vaut.
-                StyleWorld.UseRelief(_adventure.Map, _prepared != null && _prepared.Fits(_adventure.Map) ? _prepared.Relief : null);
+                bool fits = _prepared != null && _prepared.Fits(_adventure.Map);
+                StyleWorld.UseRelief(_adventure.Map, fits ? _prepared.Relief : null);
+                FrameProbe.Lap(fits ? "zone : relief préparé posé" : "zone : relief calculé ici");
                 _prepared = null;
                 var markerClock = System.Diagnostics.Stopwatch.StartNew();
                 _markers = new WorldMarkers(_adventure, stepwiseMarkers);   // V3.05 : par morceaux au changement de zone

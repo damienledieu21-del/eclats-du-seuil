@@ -141,6 +141,7 @@ namespace EdS.Game
         public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1)
         {
             int request = ++_requests;   // V3.02 (relecture indépendante) : une autre demande entre deux morceaux arrête celle-ci
+            FrameProbe.Lap("zone : avant les cases du sol");   // V3.05 (5e partie)
             Forget();
             if (map == null || map.Indoor || map.Region == null)
             {
@@ -162,8 +163,10 @@ namespace EdS.Game
             if (_current == null)
             {
                 _current = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers, zoneForest);
+                FrameProbe.Lap("zone : cases du sol, vue");   // V3.05 (5e partie) : relevé à part
                 // Chargement de la zone (l'écran se construit déjà) : terrain lointain et anneaux autour du centre de l'aire, sans budget.
                 _current._terrain.Update((map.MinX + map.MaxX) / 2, (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
+                FrameProbe.Lap("zone : cases du sol, demandes");
                 // V2.90 : au plus StreamingProfile.WarmBudgetMs au chargement, le reste en marchant (les cases proches d'abord). V3.02 (6/n) :
                 // par morceaux d'au plus SpaceView.LoadSliceMs (une image chacun).
                 CellStreamView view = _current;

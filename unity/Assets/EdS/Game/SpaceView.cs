@@ -415,6 +415,7 @@ namespace EdS.Game
                 _reflections = StyleWorld.Reflections(_root.transform, new Vector3((rx0 + rx1) / 2f, 1.5f, (rz0 + rz1) / 2f),
                     new Vector3(maxX - minX + 40f, 40f, maxZ - minZ + 40f), _waters);
             }
+            FrameProbe.Lap("zone : reflets de la rivière");   // V3.05 (5e partie) : dernier morceau du décor, relevé à part
         }
 
         /// <summary>
