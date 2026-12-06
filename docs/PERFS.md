@@ -371,3 +371,23 @@ Relevé à part (essai des portes du jeu construit, mêmes passages qu'au §16) 
 
 Raccourcir encore l'écran demande soit un préchauffage du terrain plus court (des cases lointaines qui apparaissent en marchant), soit des
 repères et des cases préparés pendant l'approche (travail plus long).
+
+## 18. Cases du sol autour du personnage, marches d'un secteur à l'autre, voyage (V3.05, 6e partie, 6 décembre 2026)
+
+Accord de Damien du 6 décembre 2026. À une porte ou un voyage, les cases du sol ont un budget de 0,5 s (`StreamingProfile.DoorWarmBudgetMs`,
+1,5 s avant ; l'ouverture du jeu ne change pas), autour du personnage quand il est posé (sinon le centre de la fenêtre, qui est le secteur
+d'arrivée). En marchant d'un secteur à l'autre de la grande aire, la fenêtre voisine est préparée comme une porte (`AdventureSession.WindowMap`,
+sol et herbe sur des fils de calcul), et les cases du sol refaites autour du personnage avec le même budget court.
+
+L'essai des portes du jeu construit fait aussi trois marches de 40 s (est, nord, ouest) et des voyages rapides.
+
+| Mesure (jeu construit, coin pas encore visité) | Avant (§16) | Maintenant |
+|---|---|---|
+| Égouts ou galeries -> Vallons | 3,1 à 3,5 s | **2,3 à 2,7 s** |
+| Vallons -> Envers | 2,4 et 3,6 s | **1,5 et 2,5 s** |
+| Envers -> Vallons | 3,5 et 5,0 s | **2,4 et 6,4 s** (le second : repères 1,8 s et décor 4,6 s, à suivre) |
+| Marche d'un secteur à l'autre (une image figée) | **5,0 et 5,1 s** (mesuré avant ce changement) | **1,1 et 1,2 s** |
+| Voyage rapide vers la place du village | non mesuré | 3,1 s, pire image 0,4 s |
+
+Le décor refait en marchant tient encore dans une seule image (environ 1,1 s) : la suite est de le construire par morceaux pendant
+l'approche, l'ancien encore montré (deux décors à la fois).

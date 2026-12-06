@@ -44,3 +44,7 @@ Chaque étape : une branche et une PR, mesures avant et après dans le jeu const
 - 4e partie (PR #325) : l'herbe aussi ([PERFS §16](PERFS.md)) : 2,4 à 5,0 s pour un coin pas encore visité (7,8 à 9,6 s avant), plus aucune
   attente. Reste ([PERFS §17](PERFS.md)) : les cases du sol (budget de préchauffage) et les repères, faits par morceaux ; deux décors tenus
   à la fois.
+- 5e partie (PR #326) : relevé à part de ce qui reste sous l'écran ([PERFS §17](PERFS.md)).
+- 6e partie (PR #327) : cases du sol autour du personnage, budget 0,5 s à une porte ; fenêtre voisine préparée en marchant ; marches et
+  voyages dans l'essai des portes ([PERFS §18](PERFS.md)) : portes vers les Vallons 2,3 à 2,7 s, marche d'un secteur à l'autre 1,1 s d'une
+  image (5 s avant). Reste : le décor refait en marchant par morceaux (deux décors à la fois), puis les portes sans écran.
