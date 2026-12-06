@@ -186,9 +186,11 @@ namespace EdS.Game
         /// renouvelée) : son corps est gardé (même modèle, même pas, sans saut) sous sa nouvelle identité, et son glissement continue
         /// (<see cref="PassageGlide"/>). Le décor est celui de la carte (l'aire entière d'une zone à plusieurs secteurs), gardé au passage.
         /// </remarks>
-        public void Populate(ICombatClient combat, AdventureMap map = null, bool carry = false)
+        /// <param name="warmCenter">V3.05 (6e partie) : voir <see cref="PopulateSteps"/>.</param>
+        /// <param name="warmBudgetMs">V3.05 (6e partie) : voir <see cref="PopulateSteps"/>.</param>
+        public void Populate(ICombatClient combat, AdventureMap map = null, bool carry = false, Vector2? warmCenter = null, double warmBudgetMs = -1)
         {
-            foreach (bool _ in PopulateSteps(combat, map, carry)) { }
+            foreach (bool _ in PopulateSteps(combat, map, carry, warmCenter, warmBudgetMs)) { }
         }
 
         /// <summary>

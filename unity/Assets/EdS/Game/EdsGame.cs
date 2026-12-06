@@ -943,10 +943,12 @@ namespace EdS.Game
             // avec un budget plus court ; à l'ouverture du jeu, comme avant.
             Vector2? warmCenter = null;
             double warmBudget = -1;
-            if (_changing != null && _adventure.TryPlayerPosition(out double heroX, out double heroZ))
+            // Essai du 6 décembre 2026 : le personnage n'est pas encore posé quand la zone se construit (le monde attend) : le budget court
+            // vaut quand même ; sans position, les cases autour du centre de la fenêtre (le secteur d'arrivée).
+            if (_changing != null)
             {
-                warmCenter = new Vector2((float)heroX, (float)heroZ);
                 warmBudget = StreamingProfile.DoorWarmBudgetMs;
+                if (_adventure.TryPlayerPosition(out double heroX, out double heroZ)) warmCenter = new Vector2((float)heroX, (float)heroZ);
             }
             foreach (bool step in _arena.PopulateSteps(_combat, _adventure.Map, false, warmCenter, warmBudget)) yield return step;   // Vallons agrandis : routes et champs du décor
             _populateSeconds = populateClock.ElapsedMilliseconds / 1000f;
@@ -2622,6 +2624,10 @@ namespace EdS.Game
         /// secteurs), propager (corps et glissement du personnage gardés), remplacer (corps de la session d'arrivée, partis des places où
         /// ils étaient montrés). La carte et le décor de l'aire entière restent ; la caméra et l'orientation aussi.
         /// </summary>
+        /// <summary>V3.05 (6e partie) : le personnage, centre des cases du sol refaites en marchant ; null s'il n'est pas posé.</summary>
+        private static Vector2? WalkingWarmCenter(AdventureSession a) =>
+            a.TryPlayerPosition(out double x, out double z) ? new Vector2((float)x, (float)z) : (Vector2?)null;
+
         private void FollowRebind(AdventureSession a)
         {
             if (a.Combat.Rebinds == _shownRebinds)
@@ -2631,7 +2637,7 @@ namespace EdS.Game
                 if (a.MapChanges != _shownMapChanges && _combat != null)
                 {
                     var clock = System.Diagnostics.Stopwatch.StartNew();
-                    _arena.Populate(_combat, map, true);
+                    _arena.Populate(_combat, map, true, WalkingWarmCenter(a), StreamingProfile.DoorWarmBudgetMs);
                     _shownMapChanges = a.MapChanges;
                     // V3.05 (6e partie) : relevé (journal du jeu, essai des portes) du décor refait en marchant d'une fenêtre à l'autre.
                     Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + a.World.Sector + ") : "
@@ -2642,7 +2648,13 @@ namespace EdS.Game
             string from = _shownSector, to = a.World.Sector;
             if (from != null && to != null && from != to) _arena.HandOver(a.World, _sectorCrowd, from);
             _combat = a.Combat;
-            _arena.Populate(_combat, a.Map, true);
+            bool windowChanged = a.MapChanges != _shownMapChanges;
+            var rebuild = System.Diagnostics.Stopwatch.StartNew();
+            // V3.05 (6e partie) : en marchant d'un secteur à l'autre, les cases du sol autour du personnage, budget court (les lointaines en marchant).
+            _arena.Populate(_combat, a.Map, true, WalkingWarmCenter(a), StreamingProfile.DoorWarmBudgetMs);
+            if (windowChanged)
+                Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + to + ", session renouvelée) : "
+                    + (rebuild.ElapsedMilliseconds / 1000f).ToString("0.0") + " s d'une seule image");
             _shownMapChanges = a.MapChanges;
             if (from != null && to != null && from != to) _arena.Carry(_combat, _sectorCrowd, to);
             _shownRebinds = a.Combat.Rebinds;
