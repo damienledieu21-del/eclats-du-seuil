@@ -252,7 +252,12 @@ namespace EdS.Game
         public bool Step()
         {
             if (_dressing == null) return false;
-            if (_dressing.MoveNext()) return true;
+            if (_dressing.MoveNext())
+            {
+                Waiting = !_dressing.Current;
+                return true;
+            }
+            Waiting = false;
             _dressing.Dispose();
             _dressing = null;
             return false;
@@ -260,6 +265,11 @@ namespace EdS.Game
 
         /// <summary>V3.02 (4/n) : temps de construction par image (ms) des morceaux longs du décor, au chargement d'une zone.</summary>
         public const double LoadSliceMs = 60;
+
+        /// <summary>
+        /// V3.05 (2e partie) : le dernier <see cref="Step"/> attend un calcul de fond (sol, herbe) : rien d'autre à faire avant l'image suivante.
+        /// </summary>
+        public bool Waiting { get; private set; }
 
         /// <summary>V3.03 (9/n) : un obstacle plus long à poser (ms) est nommé dans le journal du jeu (relevé du lancement).</summary>
         private const double SlowObstacleMs = 150;
@@ -288,7 +298,12 @@ namespace EdS.Game
             // se pose dessus.
             if (_groundJob != null)
             {
-                while (!_groundJob.Done && !_finishing) yield return true;
+                while (!_groundJob.Done && !_finishing)
+                {
+                    FrameProbe.Lap("zone : attente du sol");
+                    FrameProbe.Wait("sol");
+                    yield return false;   // V3.05 (2e partie) : rien à faire cette image (pas d'attente active)
+                }
                 FrameProbe.Lap("zone : sol attendu");
                 _groundJob.Finish();
                 _groundJob = null;
@@ -356,7 +371,12 @@ namespace EdS.Game
             yield return true;   // V3.02 (6/n) : l'herbe à part (2,1 s d'une image pour les quatre le 4 décembre 2026)
             if (grassJob != null)
             {
-                while (!grassJob.Done && !_finishing) yield return true;
+                while (!grassJob.Done && !_finishing)
+                {
+                    FrameProbe.Lap("zone : attente de l'herbe");
+                    FrameProbe.Wait("herbe");
+                    yield return false;   // V3.05 (2e partie) : rien à faire cette image (pas d'attente active)
+                }
                 FrameProbe.Lap("zone : herbe attendue");
                 _grass = grassJob.Finish();
             }

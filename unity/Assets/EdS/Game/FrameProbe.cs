@@ -84,8 +84,50 @@ namespace EdS.Game
         /// <summary>Clôt le morceau <paramref name="name"/> (une chaîne fixe : rien n'est alloué) : le temps depuis le morceau précédent.</summary>
         public static void Lap(string name)
         {
-            Log.Lap(name, Clock.Elapsed.TotalMilliseconds);
+            double ms = Clock.Elapsed.TotalMilliseconds;
+            Log.Lap(name, ms);
+            if (_trace != null)   // V3.05 (2e partie) : relevé cumulé d'un changement de zone
+            {
+                _trace.TryGetValue(name, out double sum);
+                _trace[name] = sum + ms;
+            }
             Clock.Restart();
+        }
+
+        private static System.Collections.Generic.Dictionary<string, double> _trace;
+        private static System.Collections.Generic.Dictionary<string, int> _waits;
+
+        /// <summary>V3.05 (2e partie) : une image passée à attendre <paramref name="what"/> (relevé cumulé d'un changement de zone).</summary>
+        public static void Wait(string what)
+        {
+            if (_waits == null) return;
+            _waits.TryGetValue(what, out int n);
+            _waits[what] = n + 1;
+        }
+
+        /// <summary>V3.05 (2e partie) : commence à cumuler les morceaux (un changement de zone, sur plusieurs images).</summary>
+        public static void BeginTrace()
+        {
+            _trace = new System.Collections.Generic.Dictionary<string, double>();
+            _waits = new System.Collections.Generic.Dictionary<string, int>();
+        }
+
+        /// <summary>V3.05 (2e partie) : arrête le cumul ; rend les <paramref name="count"/> morceaux les plus longs (« nom 123 ms, … »).</summary>
+        public static string EndTrace(int count)
+        {
+            if (_trace == null) return "";
+            var all = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, double>>(_trace);
+            var waits = _waits;
+            _trace = null;
+            _waits = null;
+            all.Sort((x, y) => y.Value.CompareTo(x.Value));
+            var text = new System.Text.StringBuilder();
+            for (int i = 0; i < all.Count && i < count; i++)
+                text.Append(i == 0 ? "" : ", ").Append(all[i].Key).Append(' ').Append(all[i].Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)).Append(" ms");
+            if (waits != null)
+                foreach (System.Collections.Generic.KeyValuePair<string, int> w in waits)
+                    text.Append(" ; attente ").Append(w.Key).Append(" : ").Append(w.Value).Append(" images");
+            return text.ToString();
         }
 
         private static void Write(string line)

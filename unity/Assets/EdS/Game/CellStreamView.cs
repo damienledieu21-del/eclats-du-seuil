@@ -173,6 +173,7 @@ namespace EdS.Game
                     var slice = System.Diagnostics.Stopwatch.StartNew();
                     view._terrain.Warm(view, () => slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs
                         || total.Elapsed.TotalMilliseconds >= StreamingProfile.WarmBudgetMs);
+                    FrameProbe.Lap("zone : cases du sol (morceau)");   // V3.05 (2e partie)
                     yield return true;
                     if (_current != view || _requests != request) yield break;   // une autre demande entre deux morceaux
                 }

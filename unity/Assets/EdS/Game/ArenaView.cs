@@ -252,7 +252,7 @@ namespace EdS.Game
                 if (_space != null)
                 {
                     yield return true;   // V3.01 : le sol posé
-                    while (_space.Step()) yield return true;
+                    while (_space.Step()) yield return !_space.Waiting;   // V3.05 (2e partie) : false : attendre l'image suivante
                 }
             }
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :

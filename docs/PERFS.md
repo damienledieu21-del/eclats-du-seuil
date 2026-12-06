@@ -273,3 +273,26 @@ l'essai donne maintenant, pour chaque porte, la pire image qui suit et le temps 
   derrière les calculs de fond (sol, herbe, navigation) : 9,3 s d'une image pour les 2 880 sommets de la place pavée de l'Envers (21 ms
   hors de Unity). Les petits drapés et petits champs se font maintenant sur le fil du jeu ; les grands restent en parallèle.
 - **Reste** : l'écran de chargement des portes (étape suivante : un simple fondu, zone suivante préparée en approchant d'une porte).
+
+## 14. Portes : écran noir court, zones revisitées reprises (V3.05, 2e partie, 6 décembre 2026)
+
+Essai automatique dans l'éditeur (parcours « sombres », même PC). Le rapport donne maintenant, pour chaque changement de zone, le nombre
+d'images, le temps de travail du fil du jeu, les morceaux les plus longs et les images passées à attendre la carte, le sol ou l'herbe.
+
+| Changement de zone (éditeur) | 1re partie | 2e partie |
+|---|---|---|
+| Vers le moulin, les égouts, les galeries | 0,1 à 1,6 s sous l'écran peint (3 s avec ses fondus) | 0,1 à 1,2 s sous un **écran noir court** (effacé en 0,3 s) |
+| Moulin -> Vallons, Envers -> Vallons | 4,3 à 4,9 s | **2,6 à 3,2 s** |
+| Pire image après une porte | 0,64 s | 0,8 s (deux images de « rendu, éditeur » de 1,3 et 1,6 s à l'arrivée dans l'Envers, sans le jeu) |
+
+- **Caméra éteinte** sous l'écran de chargement, morceaux de 120 ms (1/n).
+- **Pas d'attente active** (3/n) : le sol et l'herbe calculés sur les fils de calcul sont attendus en rendant la main jusqu'à l'image suivante
+  (le fil du jeu tournait à vide et leur prenait un cœur).
+- **Zones revisitées** (4/n, 5/n) : relief, Bourg et champs repris d'une visite précédente de même signature (`AdventureMap.Adopt`,
+  `MapWarmup.Prepare(session, earlier)`), pour les trois dernières aires avec relief.
+- **Écran noir court** (7/n) : une porte montre un écran noir tenu pendant la construction ; au-delà de 0,8 s, l'écran peint prend sa place.
+  Un voyage garde l'écran peint.
+- **Reste** : dans l'éditeur, revenir dans les Vallons ou entrer dans l'Envers attend encore le sol et l'herbe recalculés (jusqu'à 12 s,
+  sous l'écran peint, sans image figée) : l'éditeur ne garde pas le sol et l'herbe sur le disque ; le jeu construit les relit (V3.03, V3.04).
+  À mesurer dans le jeu construit. Un monde vraiment sans écran (deux zones tenues à la fois, la suivante construite en approchant d'une
+  porte) reste à faire : changement d'architecture (deux décors et deux moteurs de zone à la fois).

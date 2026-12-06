@@ -195,6 +195,51 @@ namespace EdS.Runtime
             return _fields;
         }
 
+        /// <summary>
+        /// V3.05 (2e partie) : reprend l'habillage du Bourg et les champs déjà calculés par <paramref name="earlier"/>, carte de l'aire entière
+        /// d'une visite précédente de même signature (même aire, mêmes obstacles, routes et places dégagées : mêmes résultats). Rend vrai si
+        /// quelque chose a été repris ; rien sinon (autre signature, fenêtre, ou rien de calculé).
+        /// </summary>
+        public bool Adopt(AdventureMap? earlier)
+        {
+            if (earlier is null || !ReferenceEquals(Whole, this) || !ReferenceEquals(earlier.Whole, earlier) || !SameContent(earlier)) return false;
+            bool any = false;
+            BourgDress? bourg = earlier._bourg;
+            if (_bourg is null && bourg != null)
+            {
+                _bourg = bourg;
+                any = true;
+            }
+            // Relecture indépendante de la PR #323 : la clé lue d'abord ; des champs sans clé (en cours de calcul ailleurs) ne sont pas repris.
+            string? key = earlier._fieldsKey;
+            IReadOnlyList<StyleField>? fields = earlier._fields;
+            if (_fields is null && key != null && fields != null && earlier._fieldsKey == key)
+            {
+                _fields = fields;
+                _fieldsKey = key;
+                any = true;
+            }
+            return any;
+        }
+
+        /// <summary>
+        /// V3.05 (2e partie) : même contenu que <paramref name="other"/> pour le relief, le Bourg et les champs : même signature (aire, obstacles,
+        /// routes, places dégagées) et mêmes lieux (relecture indépendante de la PR #323 : les champs et le relief lisent aussi les lieux, que la
+        /// signature ne couvre pas).
+        /// </summary>
+        public bool SameContent(AdventureMap? other)
+        {
+            if (other is null) return false;
+            if (ReferenceEquals(other, this)) return true;
+            if (other.Signature != Signature || other.Places.Count != Places.Count) return false;
+            for (int i = 0; i < Places.Count; i++)
+            {
+                MapPlace a = Places[i], b = other.Places[i];
+                if (a.Id != b.Id || a.MinX != b.MinX || a.MinZ != b.MinZ || a.MaxX != b.MaxX || a.MaxZ != b.MaxZ) return false;
+            }
+            return true;
+        }
+
         /// <summary>Revue Codex de la PR #166 (2e tour) : les champs de l'aire entière qui touchent cette carte (une fenêtre ne construit que les siens).</summary>
         public IEnumerable<StyleField> WindowFields(IReadOnlyList<StyleRoad> roads) =>
             AreaFields(roads).Where(f => f.MaxX >= MinX && f.MinX <= MaxX && f.MaxZ >= MinZ && f.MinZ <= MaxZ);

@@ -32,3 +32,10 @@ décision de gameplay sont posés à Damien.
 
 Chaque étape : une branche et une PR, mesures avant et après dans le jeu construit, sauvegardes de Damien copiées avant et remises après
 (vérifiées octet par octet), relecture indépendante, Codex, CI, fusion selon la règle 1.
+
+## Avancement (6 décembre 2026)
+
+- Étapes 1 et 2 faites (PR #322) : portes mesurées par l'essai automatique, changement de zone par morceaux, carte préparée sur un fil de calcul.
+- Étapes 3 et 4, première forme (PR « V3.05, 2e partie ») : zones revisitées reprises (relief, Bourg, champs), attentes sans attente active,
+  écran noir court pour les portes (l'écran peint seulement si la construction dure plus de 0,8 s).
+- Reste : la zone suivante construite pendant que le joueur marche vers une porte (deux décors à la fois), et la mesure dans le jeu construit.

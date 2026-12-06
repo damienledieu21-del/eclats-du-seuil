@@ -18,7 +18,7 @@ public sealed class V305PortesTests
     {
         string game = Script("Game", "EdsGame.cs");
         int change = game.IndexOf("private void ChangeSession(AdventureSession a)", StringComparison.Ordinal);
-        int stepwise = game.IndexOf("_changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session))).GetEnumerator();", change, StringComparison.Ordinal);
+        int stepwise = game.IndexOf("_changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session, known))).GetEnumerator();", change, StringComparison.Ordinal);
         Assert.True(change > 0 && stepwise > change);
         // Chaque image : un morceau d'au plus ChangeSliceMs, puis rien d'autre de l'aventure (ni commande, ni monde qui avance).
         int update = game.IndexOf("private void UpdateAdventure()", StringComparison.Ordinal);
@@ -27,7 +27,8 @@ public sealed class V305PortesTests
         Assert.True(update > 0 && step > update && preview > step);
         Assert.Contains("while (more && _changing.Current && slice.Elapsed.TotalMilliseconds < ChangeSliceMs);", game, StringComparison.Ordinal);
         // La carte de la nouvelle zone est préparée sur un fil de calcul, attendue sans tourner à vide, son relief repris s'il vaut.
-        Assert.Contains("while (!warm.IsCompleted) yield return false;", game, StringComparison.Ordinal);
+        Assert.Contains("while (!warm.IsCompleted)", game, StringComparison.Ordinal);
+        Assert.Contains("FrameProbe.Wait(\"carte\");\n                yield return false;", game.Replace("\r\n", "\n"), StringComparison.Ordinal);
         Assert.Contains("foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;", game, StringComparison.Ordinal);
         // Les repères de la nouvelle zone aussi, et l'interface cachée pendant la construction.
         Assert.Contains("_markers = new WorldMarkers(_adventure, stepwiseMarkers);", game, StringComparison.Ordinal);
@@ -42,5 +43,19 @@ public sealed class V305PortesTests
         Assert.True(changeCall > 0 && stop > changeCall && warmNav > stop);
         // Revue Codex de la PR #322 (P2) : ni dessin ni boutons du souvenir pendant la construction.
         Assert.Contains("if (_changing == null) _stage?.Draw(_adventure,", game, StringComparison.Ordinal);
+        // 2e partie : la caméra ne dessine pas le monde sous l'écran de chargement, morceaux de 120 ms.
+        Assert.Contains("_camera.Cover(_title.Covers || _changing != null);", game, StringComparison.Ordinal);
+        Assert.Contains("public const double ChangeSliceMs = 120;", game, StringComparison.Ordinal);
+        // Une attente du sol ou de l'herbe rend la main jusqu'à l'image suivante (pas d'attente active sous l'écran de chargement).
+        string view = Script("Game", "SpaceView.cs");
+        Assert.Contains("yield return false;   // V3.05 (2e partie) : rien à faire cette image (pas d'attente active)", view, StringComparison.Ordinal);
+        Assert.Contains("Waiting = !_dressing.Current;", view, StringComparison.Ordinal);
+        // Une porte : écran noir court, l'écran peint seulement si la construction dure ; un voyage garde l'écran peint.
+        Assert.Contains("if (a.Travels != _shownTravels) _loading.StartHold(screen, _changeText);\n                else _loading.StartQuickHold();", game.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains("if (_loading.Quick && _changeClock.Elapsed.TotalSeconds >= QuickHoldSeconds && _changeScreen != null)", game, StringComparison.Ordinal);
+        string loading = Script("Game", "LoadingView.cs");
+        Assert.Contains("public void StartQuickHold()", loading, StringComparison.Ordinal);
+        Assert.Contains("if (_loading.Quick) _fade = 0f;\n            _loading.EndHold();", game.Replace("\r\n", "\n"), StringComparison.Ordinal);   // revue Codex de la PR #323
+        Assert.Contains("public const float QuickFadeSeconds = 0.3f;", loading, StringComparison.Ordinal);
     }
 }

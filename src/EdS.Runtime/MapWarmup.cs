@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace EdS.Runtime
@@ -35,14 +36,30 @@ namespace EdS.Runtime
         /// Prépare la carte de la zone de <paramref name="session"/> (gardée par la session), son Bourg et ses champs (gardés par la carte de
         /// l'aire entière) et rend son relief. Mêmes calculs que ceux du fil du jeu, dans le même ordre de données : le résultat est le même.
         /// </summary>
-        public static Prepared Prepare(AdventureSession session)
+        public static Prepared Prepare(AdventureSession session) => Prepare(session, null);
+
+        /// <summary>
+        /// V3.05 (2e partie) (essai automatique du 6 décembre 2026 : 7 à 12 s pour revenir dans les Vallons, surtout cette préparation) :
+        /// comme <see cref="Prepare(AdventureSession)"/>, en reprenant le relief, le Bourg et les champs d'une visite précédente de même
+        /// signature parmi <paramref name="earlier"/> (null : aucune). Même résultat, calculé une seule fois.
+        /// </summary>
+        public static Prepared Prepare(AdventureSession session, IReadOnlyList<Prepared>? earlier)
         {
             if (session is null) throw new ArgumentNullException(nameof(session));
             AdventureMap map = session.Map;
             AdventureMap whole = map.Whole;
+            Prepared? same = null;
+            if (earlier != null)
+                foreach (Prepared p in earlier)
+                    if (p != null && whole.SameContent(p.Whole))
+                    {
+                        same = p;
+                        break;
+                    }
+            if (same != null && !ReferenceEquals(same.Whole, whole)) whole.Adopt(same.Whole);
             _ = whole.Bourg;
             _ = map.WindowFields(map.Roads).Count();
-            return new Prepared(whole, GroundRelief.For(whole));
+            return new Prepared(whole, same != null ? same.Relief : GroundRelief.For(whole));
         }
     }
 }

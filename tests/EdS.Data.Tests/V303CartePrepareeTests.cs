@@ -49,6 +49,29 @@ public sealed class V303CartePrepareeTests : IDisposable
     }
 
     [Fact]
+    public void Une_zone_revisitee_reprend_relief_Bourg_et_champs_d_une_visite_precedente()
+    {
+        // V3.05 (2e partie) : même signature : le relief est repris tel quel, le Bourg et les champs aussi ; même résultat qu'un calcul neuf.
+        AdventureSession first = Session();
+        MapWarmup.Prepared earlier = MapWarmup.Prepare(first);
+        AdventureSession second = Session();
+        MapWarmup.Prepared again = MapWarmup.Prepare(second, new[] { earlier });
+        AdventureMap map = second.Map;
+        Assert.NotSame(earlier.Whole, again.Whole);
+        Assert.Equal(earlier.Whole.Signature, again.Whole.Signature);
+        Assert.Same(earlier.Relief, again.Relief);
+        Assert.True(again.Fits(map));
+        Assert.Same(earlier.Whole.Bourg, map.Whole.Bourg);
+        Assert.Same(earlier.Whole.AreaFields(earlier.Whole.Roads), map.Whole.AreaFields(map.Roads));
+        Assert.Equal(GroundRelief.For(map.Whole).Height(10, 10), again.Relief.Height(10, 10));
+        // Rien de repris d'une carte d'une autre signature, ni deux fois.
+        Assert.False(map.Whole.Adopt(earlier.Whole));
+        Assert.False(map.Whole.Adopt(null));
+        Assert.True(map.Whole.SameContent(earlier.Whole));
+        Assert.False(map.Whole.SameContent(null));
+    }
+
+    [Fact]
     public void Un_relief_prepare_ne_vaut_pas_pour_une_autre_carte()
     {
         MapWarmup.Prepared prepared = MapWarmup.Prepare(Session());

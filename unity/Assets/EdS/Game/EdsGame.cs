@@ -454,7 +454,11 @@ namespace EdS.Game
         private IEnumerator FinishPreload(System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> task)
         {
             while (!task.IsCompleted) yield return null;
-            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) (_preloaded, _prepared) = task.Result;
+            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion)
+            {
+                (_preloaded, _prepared) = task.Result;
+                Remember(_prepared);   // V3.05 (2e partie) : la zone du départ, reprise en y revenant
+            }
             else if (task.Exception != null) Debug.LogWarning("Partie lue d'avance : échec, relue au démarrage (" + task.Exception.GetBaseException().Message + ")");
         }
 
@@ -699,7 +703,12 @@ namespace EdS.Game
             {
                 _changeFrame = Time.realtimeSinceStartup - _updateStart;
                 LoadingScreen screen = a.LoadingHere();
-                _loading.StartHold(screen, a.Text(screen.TextKey));
+                // V3.05 (2e partie) : une porte passe d'abord par un écran noir court ; si la construction dure (grande aire), l'écran peint
+                // prend sa place (StepChange). Un voyage garde l'écran peint d'emblée.
+                _changeScreen = screen;
+                _changeText = a.Text(screen.TextKey);
+                if (a.Travels != _shownTravels) _loading.StartHold(screen, _changeText);
+                else _loading.StartQuickHold();
                 _buildWait = 1;
                 return;
             }
@@ -718,7 +727,11 @@ namespace EdS.Game
                 // La carte, le Bourg, les champs et le relief de la nouvelle zone se calculent d'abord sur un fil de calcul (1,3 à 1,5 s d'une
                 // image dans les Vallons, essai du 5 décembre 2026) : rien d'autre ne touche la partie pendant ce temps (le monde attend).
                 AdventureSession session = a;
-                _changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session))).GetEnumerator();
+                MapWarmup.Prepared[] known = _knownMaps.ToArray();   // V3.05 (2e partie) : relief, Bourg et champs des visites précédentes
+                _changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session, known))).GetEnumerator();
+                _changeWork = new System.Diagnostics.Stopwatch();
+                _changeFrames = 0;
+                FrameProbe.BeginTrace();
                 ZoneChanging = true;
                 _changeFrom = from;
                 _changeClock = clock;
@@ -765,15 +778,40 @@ namespace EdS.Game
         /// </summary>
         private IEnumerable<bool> ChangeSteps(System.Threading.Tasks.Task<MapWarmup.Prepared> warm)
         {
-            while (!warm.IsCompleted) yield return false;
-            if (warm.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) _prepared = warm.Result;
+            while (!warm.IsCompleted)
+            {
+                FrameProbe.Wait("carte");
+                yield return false;
+            }
+            if (warm.Status == System.Threading.Tasks.TaskStatus.RanToCompletion)
+            {
+                _prepared = warm.Result;
+                Remember(_prepared);
+            }
             else if (warm.Exception != null) Debug.LogWarning("Carte de la zone préparée d'avance : échec, recalculée (" + warm.Exception.GetBaseException().Message + ")");
             FrameProbe.Lap("zone : carte préparée (fil de calcul)");
             foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;
         }
 
+        /// <summary>
+        /// V3.05 (2e partie) : les dernières cartes préparées (au plus <see cref="KnownMaps"/>, la plus récente d'abord) : une zone revisitée
+        /// reprend leur relief, leur Bourg et leurs champs (MapWarmup.Prepare). Vidées en quittant l'aventure.
+        /// </summary>
+        private readonly List<MapWarmup.Prepared> _knownMaps = new List<MapWarmup.Prepared>();
+        private const int KnownMaps = 3;
+
+        private void Remember(MapWarmup.Prepared prepared)
+        {
+            // Essai automatique du 6 décembre 2026 : sans relief (pièce, dessous), rien de long à reprendre ; seules les grandes aires (Vallons,
+            // Envers) restent gardées, même après trois dessous de suite.
+            if (prepared == null || prepared.Relief.IsFlat) return;
+            _knownMaps.RemoveAll(p => p.Whole.Signature == prepared.Whole.Signature);
+            _knownMaps.Insert(0, prepared);
+            if (_knownMaps.Count > KnownMaps) _knownMaps.RemoveRange(KnownMaps, _knownMaps.Count - KnownMaps);
+        }
+
         /// <summary>V3.05 : temps de construction d'un changement de zone par image (ms), sous l'écran de chargement.</summary>
-        public const double ChangeSliceMs = 50;
+        public const double ChangeSliceMs = 120;   // V3.05 (2e partie) : 50 avant ; l'écran de chargement s'anime encore à 8 images par seconde
 
         /// <summary>
         /// V3.05 : avance la construction du changement de zone d'au plus <see cref="ChangeSliceMs"/> ms (un morceau commencé va à son
@@ -782,7 +820,12 @@ namespace EdS.Game
         private void StepChange()
         {
             if (_changing == null) return;
+            // V3.05 (2e partie) : l'écran noir court d'une porte cède la place à l'écran peint si la construction dure.
+            if (_loading.Quick && _changeClock.Elapsed.TotalSeconds >= QuickHoldSeconds && _changeScreen != null)
+                _loading.StartHold(_changeScreen, _changeText);
             var slice = System.Diagnostics.Stopwatch.StartNew();
+            _changeWork?.Start();
+            _changeFrames++;
             bool more;
             try
             {
@@ -798,17 +841,32 @@ namespace EdS.Game
                 _shownZone = _adventure.CurrentZone;
                 _shownTravels = _adventure.Travels;
             }
+            _changeWork?.Stop();
             if (more) return;
             _changing.Dispose();
             _changing = null;
             ZoneChanging = false;
             _prepared = null;   // relecture indépendante de la PR #322 : pas gardé quand les repères ne l'ont pas repris
+            // Revue Codex de la PR #323 (P2) : après l'écran noir court, pas de second voile (le fondu de l'écran noir suffit).
+            if (_loading.Quick) _fade = 0f;
             _loading.EndHold();
             _changeClock.Stop();
             Debug.Log("Changement de zone : " + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
                 + " s, construction du décor " + (_changeClock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s, par morceaux (repères "
-                + _markersSeconds.ToString("0.0") + " s, créatures " + _populateSeconds.ToString("0.0") + " s)");
+                + _markersSeconds.ToString("0.0") + " s, créatures " + _populateSeconds.ToString("0.0") + " s) ; " + _changeFrames + " images, travail "
+                + (_changeWork != null ? _changeWork.ElapsedMilliseconds / 1000f : 0f).ToString("0.0") + " s ; " + FrameProbe.EndTrace(10));   // V3.05 (2e partie)
         }
+
+        /// <summary>V3.05 (2e partie) : écran peint et phrase d'un changement de zone (montrés si la construction dure).</summary>
+        private LoadingScreen _changeScreen;
+        private string _changeText;
+
+        /// <summary>V3.05 (2e partie) : durée de construction au-delà de laquelle l'écran noir d'une porte devient l'écran peint (s).</summary>
+        public const double QuickHoldSeconds = 0.8;
+
+        /// <summary>V3.05 (2e partie) : temps passé dans la construction (hors rendu et reste de l'image) et nombre d'images.</summary>
+        private System.Diagnostics.Stopwatch _changeWork;
+        private int _changeFrames;
 
         /// <summary>Affiche la session de zone en cours (au départ, après une halte ou une reprise).</summary>
         private void ShowAdventureSession()
@@ -831,7 +889,11 @@ namespace EdS.Game
                 _prepared = null;
                 var markerClock = System.Diagnostics.Stopwatch.StartNew();
                 _markers = new WorldMarkers(_adventure, stepwiseMarkers);   // V3.05 : par morceaux au changement de zone
-                while (_markers.Step()) yield return true;
+                while (_markers.Step())
+                {
+                    FrameProbe.Lap("zone : repères (morceau)");   // V3.05 (2e partie)
+                    yield return true;
+                }
                 _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 if (_shownZone != null) _fade = 1f;
@@ -977,7 +1039,9 @@ namespace EdS.Game
                 _changing = null;
                 ZoneChanging = false;
                 _loading.EndHold();
+                FrameProbe.EndTrace(0);
             }
+            _knownMaps.Clear();   // V3.05 (2e partie)
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
             if (_adventure == null) return;
             _homeCarry = null;   // V2.53.3 (relecture de la PR #231) : aucune pose ne survit à l'aventure
@@ -1734,7 +1798,8 @@ namespace EdS.Game
                 + " · " + (QualitySettings.renderPipeline != null ? QualitySettings.renderPipeline.name : "rendu du projet");
             if (_title.Pending || _creatorAfterTitle) TickTitle();   // V2.55
             // V3.01 (relevé du jeu construit : écran titre à 6 à 10 images/s) : la caméra du jeu ne dessine rien sous un écran titre opaque.
-            if (_camera != null) _camera.Cover(_title.Covers);
+            // V3.05 (2e partie) : de même sous l'écran de chargement d'une zone en construction (chaque image ne coûte plus que la construction).
+            if (_camera != null) _camera.Cover(_title.Covers || _changing != null);
 
             LockInput(Overlay);   // V2.54 : sous le logo, aucun clic de l'interface ne passe
             if (!_ready || _startupError != null) return;   // sous-lot 11.8 : données en préparation, ou démarrage impossible
