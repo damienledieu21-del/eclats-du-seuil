@@ -314,7 +314,7 @@ Mesure du 6 décembre 2026, avant la préparation (GTX 470, i5-760, disque dur, 
 
 Une image de 11,7 s (25 ramassages de la mémoire) au retour des galeries, avec deux jeux ouverts par erreur : à revérifier.
 
-**Zone suivante préparée en approchant d'une porte** (`ArrivalPrep`) : à moins de 30 m d'une porte vers une grande aire, la carte
+**Zone suivante préparée en approchant d'une porte** (`ArrivalPrep`, quand : `DoorApproach`, une fois par porte et par session, une à la fois) : à moins de 30 m d'une porte vers une grande aire, la carte
 d'arrivée est faite sans rien changer à l'aventure (`AdventureSession.ArrivalMap` : session d'arrivée construite à part, comme `Pass` avant
 d'écrire, avec les saisons et l'instant civil) ; son relief, son Bourg et ses champs sur un fil de calcul (`MapWarmup.Prepare(map, …)`) ;
 son sol relu du disque ou calculé sur un autre (`SpaceView.PrepareGround`, même clé que le décor), gardé en mémoire (3 sols gardés). Un sol
