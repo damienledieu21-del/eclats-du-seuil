@@ -842,7 +842,11 @@ namespace EdS.Game
                 _prepared = null;
                 var markerClock = System.Diagnostics.Stopwatch.StartNew();
                 _markers = new WorldMarkers(_adventure, stepwiseMarkers);   // V3.05 : par morceaux au changement de zone
-                while (_markers.Step()) yield return true;
+                while (_markers.Step())
+                {
+                    FrameProbe.Lap("zone : repères (morceau)");   // V3.05 (2e partie)
+                    yield return true;
+                }
                 _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 if (_shownZone != null) _fade = 1f;

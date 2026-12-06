@@ -21,7 +21,7 @@ public sealed class V304ArrierePlanTests
         Assert.Contains("var compute = new GroundCompute(_relief,", world, StringComparison.Ordinal);   // relief pris une fois, au départ
         Assert.Contains("MakeGround(parent, minX, minZ, maxX, maxZ, spots, rivers, roads, fields, floors, cacheKey, false, out _);", world, StringComparison.Ordinal);
         // Le premier morceau du décor attend le sol (une image à la fois, sauf dans Finish) et le pose avant le reste.
-        int wait = view.IndexOf("while (!_groundJob.Done && !_finishing) yield return true;", StringComparison.Ordinal);
+        int wait = view.IndexOf("while (!_groundJob.Done && !_finishing)", StringComparison.Ordinal);
         int obstacles = view.IndexOf("foreach (SpaceObstacle obstacle in space.Obstacles)", wait, StringComparison.Ordinal);
         Assert.True(wait > 0 && obstacles > wait);
         Assert.Contains("_finishing = true;", view, StringComparison.Ordinal);
@@ -47,7 +47,7 @@ public sealed class V304ArrierePlanTests
         Assert.DoesNotContain("StyleWorld.StandHeight(", body, StringComparison.Ordinal);
         // Commencée après les pavés et le pont (place et tablier connus : la hauteur est figée au départ), attendue à l'étape de l'herbe.
         int begin = view.IndexOf("StyleGrass.GrassJob grassJob = terrain ? GrassBegin(space, !_finishing) : null;", StringComparison.Ordinal);
-        int waitGrass = view.IndexOf("while (!grassJob.Done && !_finishing) yield return true;", StringComparison.Ordinal);
+        int waitGrass = view.IndexOf("while (!grassJob.Done && !_finishing)", StringComparison.Ordinal);
         int pavements = view.IndexOf("FrameProbe.Lap(\"zone : pavés et champs\");", StringComparison.Ordinal);
         int bridge = view.IndexOf("Bridge(space);", pavements, StringComparison.Ordinal);
         Assert.True(pavements > 0 && bridge > pavements && begin > bridge && waitGrass > begin);

@@ -45,5 +45,9 @@ public sealed class V305PortesTests
         // 2e partie : la caméra ne dessine pas le monde sous l'écran de chargement, morceaux de 120 ms.
         Assert.Contains("_camera.Cover(_title.Covers || _changing != null);", game, StringComparison.Ordinal);
         Assert.Contains("public const double ChangeSliceMs = 120;", game, StringComparison.Ordinal);
+        // Une attente du sol ou de l'herbe rend la main jusqu'à l'image suivante (pas d'attente active sous l'écran de chargement).
+        string view = Script("Game", "SpaceView.cs");
+        Assert.Contains("yield return false;   // V3.05 (2e partie) : rien à faire cette image (pas d'attente active)", view, StringComparison.Ordinal);
+        Assert.Contains("Waiting = !_dressing.Current;", view, StringComparison.Ordinal);
     }
 }
