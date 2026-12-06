@@ -55,7 +55,7 @@ namespace EdS.Game
             Advance();
             if (adventure == null || Time.unscaledTime < _nextLook) return;
             _nextLook = Time.unscaledTime + LookSeconds;
-            string near = busy ? null : NearestDoor(adventure);
+            string near = busy ? null : NearestDoor(adventure) ?? NextWindow(adventure);
             string door = _approach.Choose(adventure.CurrentZone, adventure.Opened, near, busy);
             if (door != null) Start(adventure, door, known);
         }
@@ -104,7 +104,9 @@ namespace EdS.Game
             AdventureMap map;
             try
             {
-                map = adventure.ArrivalMap(door);
+                // V3.05 (6e partie) : « fenêtre sXX_YY » : la fenêtre voisine de l'aire, vers laquelle le personnage marche.
+                map = door.StartsWith(WindowPrefix, StringComparison.Ordinal) ? adventure.WindowMap(door.Substring(WindowPrefix.Length))
+                    : adventure.ArrivalMap(door);
             }
             catch (Exception e)
             {
@@ -186,6 +188,28 @@ namespace EdS.Game
             Seconds = _clock != null ? _clock.Elapsed.TotalSeconds : 0;
             Debug.Log("Porte approchée : " + Door + " : " + outcome + " en " + Seconds.ToString("0.0") + " s (carte d'arrivée "
                 + MapMs.ToString("0") + " ms sur le fil du jeu)");
+        }
+
+        /// <summary>V3.05 (6e partie) : préfixe des fenêtres voisines préparées (à la place d'un nom de porte).</summary>
+        public const string WindowPrefix = "fenêtre ";
+
+        /// <summary>
+        /// V3.05 (6e partie) (essai du 6 décembre 2026 : 5 s d'une seule image en marchant d'un secteur à l'autre) : la fenêtre voisine de
+        /// l'aire où le personnage entrera s'il fait encore <see cref="DoorApproach.ApproachMeters"/> m dans une des huit directions (au-delà de
+        /// la marge gardée, <see cref="AdventureMap.WindowKeepMeters"/>) ; null s'il est loin de tout bord, ou hors d'une grande aire.
+        /// </summary>
+        private static string NextWindow(AdventureSession adventure)
+        {
+            string current = adventure.MapSector;
+            if (current == null || !adventure.TryPlayerPosition(out double x, out double z)) return null;
+            double reach = AdventureMap.WindowKeepMeters + DoorApproach.ApproachMeters;
+            for (int i = 0; i < 8; i++)
+            {
+                double angle = i * Math.PI / 4;
+                string sector = adventure.WindowSectorAt(x + reach * Math.Cos(angle), z + reach * Math.Sin(angle));
+                if (sector != null && sector != current) return WindowPrefix + sector;
+            }
+            return null;
         }
 
         /// <summary>Porte de la zone en cours la plus proche du personnage, à moins de <see cref="DoorApproach.ApproachMeters"/> m, ou null.</summary>

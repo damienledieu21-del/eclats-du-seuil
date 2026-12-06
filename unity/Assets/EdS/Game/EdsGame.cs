@@ -1914,7 +1914,9 @@ namespace EdS.Game
                     if (_doorTrial.Done) _doorTrial = null;
                 }
                 // V3.05 (3e partie) : la zone derrière la porte la plus proche se prépare (pas pendant un changement de zone ni un combat).
-                _arrival.Tick(_adventure, _knownMaps, _doorTrial != null || _changing != null || _buildWait >= 0 || _loading.Active || InFight());
+                // V3.05 (6e partie) : pendant les marches de l'essai des portes aussi (fenêtres voisines préparées).
+                _arrival.Tick(_adventure, _knownMaps, (_doorTrial != null && _doorTrial.Walk == null) || _changing != null || _buildWait >= 0
+                    || _loading.Active || InFight());
                 Remember(_arrival.TakePrepared());
                 UpdateAdventure();
                 return;

@@ -2245,6 +2245,36 @@ namespace EdS.Runtime
         /// personnage est à moins de <see cref="AdventureMap.WindowKeepMeters"/> m de son carré (passé dans le secteur voisin, la fenêtre ne
         /// change qu'une fois le personnage bien avancé). Sans secteur (reprise d'un passage), celui de la fenêtre, sinon celui du cœur.
         /// </summary>
+        /// <summary>V3.05 (6e partie) : secteur de la fenêtre de la carte en cours (null : pas de fenêtre).</summary>
+        public string? MapSector => Map is not null ? _mapSector : null;
+
+        /// <summary>
+        /// V3.05 (6e partie) : secteur de la fenêtre que la carte prendrait avec le personnage en (<paramref name="x"/>, <paramref name="z"/>)
+        /// (m) ; null hors d'une grande aire.
+        /// </summary>
+        public string? WindowSectorAt(double x, double z)
+        {
+            CombatSpace? area = World.AreaSpace;
+            if (area is null || !AdventureMap.Wide(area)) return null;
+            string? sector = World.SectorAt(new GroundVector(Fixed.FromRaw(checked((long)Math.Round(x * 10000))), Fixed.FromRaw(checked((long)Math.Round(z * 10000)))));
+            return sector != null && World.SectorRect(sector) is not null ? sector : null;
+        }
+
+        /// <summary>
+        /// V3.05 (6e partie) : carte de la fenêtre du secteur <paramref name="sector"/> de l'aire en cours, telle que <see cref="Map"/> la
+        /// donnerait le personnage entré dans ce secteur (même session) : pour préparer son sol en marchant vers elle. Rien ne change dans
+        /// l'aventure (la carte en cours reste gardée). Null hors d'une grande aire ; un secteur inconnu est refusé (ArgumentException).
+        /// </summary>
+        public AdventureMap? WindowMap(string sector)
+        {
+            if (sector is null) throw new ArgumentNullException(nameof(sector));
+            CombatSpace? area = World.AreaSpace;
+            if (area is null || !AdventureMap.Wide(area) || World.SectorRect(sector) is not { } rect) return null;
+            AdventureMap map = BuildMap(AdventureMap.WindowOf(area, rect));
+            map.Whole = WholeMap(area);
+            return map;
+        }
+
         private string? WindowSector()
         {
             string? kept = _mapSession == Opened ? _mapSector : null;
