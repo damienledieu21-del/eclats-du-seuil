@@ -50,5 +50,11 @@ public sealed class V305PortesTests
         string view = Script("Game", "SpaceView.cs");
         Assert.Contains("yield return false;   // V3.05 (2e partie) : rien à faire cette image (pas d'attente active)", view, StringComparison.Ordinal);
         Assert.Contains("Waiting = !_dressing.Current;", view, StringComparison.Ordinal);
+        // Une porte : écran noir court, l'écran peint seulement si la construction dure ; un voyage garde l'écran peint.
+        Assert.Contains("if (a.Travels != _shownTravels) _loading.StartHold(screen, _changeText);\n                else _loading.StartQuickHold();", game.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains("if (_loading.Quick && _changeClock.Elapsed.TotalSeconds >= QuickHoldSeconds && _changeScreen != null)", game, StringComparison.Ordinal);
+        string loading = Script("Game", "LoadingView.cs");
+        Assert.Contains("public void StartQuickHold()", loading, StringComparison.Ordinal);
+        Assert.Contains("public const float QuickFadeSeconds = 0.3f;", loading, StringComparison.Ordinal);
     }
 }

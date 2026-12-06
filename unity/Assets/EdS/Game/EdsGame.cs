@@ -703,7 +703,12 @@ namespace EdS.Game
             {
                 _changeFrame = Time.realtimeSinceStartup - _updateStart;
                 LoadingScreen screen = a.LoadingHere();
-                _loading.StartHold(screen, a.Text(screen.TextKey));
+                // V3.05 (2e partie) : une porte passe d'abord par un écran noir court ; si la construction dure (grande aire), l'écran peint
+                // prend sa place (StepChange). Un voyage garde l'écran peint d'emblée.
+                _changeScreen = screen;
+                _changeText = a.Text(screen.TextKey);
+                if (a.Travels != _shownTravels) _loading.StartHold(screen, _changeText);
+                else _loading.StartQuickHold();
                 _buildWait = 1;
                 return;
             }
@@ -815,6 +820,9 @@ namespace EdS.Game
         private void StepChange()
         {
             if (_changing == null) return;
+            // V3.05 (2e partie) : l'écran noir court d'une porte cède la place à l'écran peint si la construction dure.
+            if (_loading.Quick && _changeClock.Elapsed.TotalSeconds >= QuickHoldSeconds && _changeScreen != null)
+                _loading.StartHold(_changeScreen, _changeText);
             var slice = System.Diagnostics.Stopwatch.StartNew();
             _changeWork?.Start();
             _changeFrames++;
@@ -846,6 +854,13 @@ namespace EdS.Game
                 + _markersSeconds.ToString("0.0") + " s, créatures " + _populateSeconds.ToString("0.0") + " s) ; " + _changeFrames + " images, travail "
                 + (_changeWork != null ? _changeWork.ElapsedMilliseconds / 1000f : 0f).ToString("0.0") + " s ; " + FrameProbe.EndTrace(10));   // V3.05 (2e partie)
         }
+
+        /// <summary>V3.05 (2e partie) : écran peint et phrase d'un changement de zone (montrés si la construction dure).</summary>
+        private LoadingScreen _changeScreen;
+        private string _changeText;
+
+        /// <summary>V3.05 (2e partie) : durée de construction au-delà de laquelle l'écran noir d'une porte devient l'écran peint (s).</summary>
+        public const double QuickHoldSeconds = 0.8;
 
         /// <summary>V3.05 (2e partie) : temps passé dans la construction (hors rendu et reste de l'image) et nombre d'images.</summary>
         private System.Diagnostics.Stopwatch _changeWork;
