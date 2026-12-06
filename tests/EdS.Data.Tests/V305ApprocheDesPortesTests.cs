@@ -25,6 +25,17 @@ public sealed class V305ApprocheDesPortesTests
     }
 
     [Fact]
+    public void Une_fenetre_deja_preparee_laisse_sa_place_a_la_suivante()
+    {
+        // Revue Codex de la PR #327 : en longeant un bord, la fenêtre de côté (déjà préparée) ne cache pas celle vers laquelle on marche.
+        var d = new DoorApproach();
+        Assert.Equal("fenêtre s03_06", d.Choose("zone.vallons", 1, "fenêtre s03_06", false));
+        d.End();
+        Assert.Null(d.Choose("zone.vallons", 1, "fenêtre s03_06", false));
+        Assert.Equal("fenêtre s02_07", d.Choose("zone.vallons", 1, "fenêtre s02_07", false));
+    }
+
+    [Fact]
     public void Une_preparation_a_la_fois()
     {
         var d = new DoorApproach();
