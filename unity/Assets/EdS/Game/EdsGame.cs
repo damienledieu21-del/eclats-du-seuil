@@ -719,6 +719,9 @@ namespace EdS.Game
                 // image dans les Vallons, essai du 5 décembre 2026) : rien d'autre ne touche la partie pendant ce temps (le monde attend).
                 AdventureSession session = a;
                 _changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session))).GetEnumerator();
+                _changeWork = new System.Diagnostics.Stopwatch();
+                _changeFrames = 0;
+                FrameProbe.BeginTrace();
                 ZoneChanging = true;
                 _changeFrom = from;
                 _changeClock = clock;
@@ -783,6 +786,8 @@ namespace EdS.Game
         {
             if (_changing == null) return;
             var slice = System.Diagnostics.Stopwatch.StartNew();
+            _changeWork?.Start();
+            _changeFrames++;
             bool more;
             try
             {
@@ -798,6 +803,7 @@ namespace EdS.Game
                 _shownZone = _adventure.CurrentZone;
                 _shownTravels = _adventure.Travels;
             }
+            _changeWork?.Stop();
             if (more) return;
             _changing.Dispose();
             _changing = null;
@@ -807,8 +813,13 @@ namespace EdS.Game
             _changeClock.Stop();
             Debug.Log("Changement de zone : " + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
                 + " s, construction du décor " + (_changeClock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s, par morceaux (repères "
-                + _markersSeconds.ToString("0.0") + " s, créatures " + _populateSeconds.ToString("0.0") + " s)");
+                + _markersSeconds.ToString("0.0") + " s, créatures " + _populateSeconds.ToString("0.0") + " s) ; " + _changeFrames + " images, travail "
+                + (_changeWork != null ? _changeWork.ElapsedMilliseconds / 1000f : 0f).ToString("0.0") + " s ; " + FrameProbe.EndTrace(10));   // V3.05 (2e partie)
         }
+
+        /// <summary>V3.05 (2e partie) : temps passé dans la construction (hors rendu et reste de l'image) et nombre d'images.</summary>
+        private System.Diagnostics.Stopwatch _changeWork;
+        private int _changeFrames;
 
         /// <summary>Affiche la session de zone en cours (au départ, après une halte ou une reprise).</summary>
         private void ShowAdventureSession()
@@ -977,6 +988,7 @@ namespace EdS.Game
                 _changing = null;
                 ZoneChanging = false;
                 _loading.EndHold();
+                FrameProbe.EndTrace(0);
             }
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
             if (_adventure == null) return;
