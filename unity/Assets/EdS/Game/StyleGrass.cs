@@ -50,13 +50,21 @@ namespace EdS.Game
         /// V2.90 (essai du 1er décembre 2026 : l'herbe prenait 6 à 8 s à chaque entrée dans les Vallons) : les paquets d'herbe des deux
         /// dernières aires posées, par clé (signature de la carte, aire, densité) ; repris tels quels (ils ne sont jamais modifiés).
         /// </summary>
-        private static readonly string[] CachedKeys = new string[2];
-        private static readonly List<Cell>[] CachedCells = new List<Cell>[2];
+        private static readonly string[] CachedKeys = new string[3];   // V3.05 (3e partie) : 2 avant ; plus l'herbe préparée en approchant d'une porte
+        private static readonly List<Cell>[] CachedCells = new List<Cell>[3];
+
+        /// <summary>
+        /// V3.05 (3e partie) : herbes en préparation d'avance (<see cref="Prepare"/>, fil du jeu seulement) : le décor qui demande la même
+        /// clé avant la fin reprend ce calcul au lieu d'en lancer un second.
+        /// </summary>
+        private static readonly Dictionary<string, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)>> Pending =
+            new Dictionary<string, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)>>(System.StringComparer.Ordinal);
         private static int _nextCached;
 
         /// <summary>Relecture indépendante de la PR #304 : oublie les paquets gardés (appelé par GroundCache.Clear).</summary>
         public static void ClearCache()
         {
+            Pending.Clear();   // V3.05 (3e partie)
             for (int i = 0; i < CachedKeys.Length; i++)
             {
                 CachedKeys[i] = null;
@@ -106,7 +114,80 @@ namespace EdS.Game
                 if (disk != null && TryDisk(folder, disk, read)) return (read, true);
                 return (Cells(minX, minZ, maxX, maxZ, density, allowed, height), false);
             };
-            return new GrassJob(grass, kept, compute, background ? System.Threading.Tasks.Task.Run(compute) : null);
+            // V3.05 (3e partie) : une herbe de même clé déjà en préparation (porte approchée) est reprise, pas recalculée à côté.
+            System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> pending = kept != null && Pending.TryGetValue(kept, out var p) ? p : null;
+            return new GrassJob(grass, kept, compute, pending ?? (background ? System.Threading.Tasks.Task.Run(compute) : null));
+        }
+
+        /// <summary>
+        /// V3.05 (3e partie) : prépare sur un fil de calcul l'herbe qu'un décor de mêmes données demandera (<see cref="Begin"/>, même clé,
+        /// même filtre <paramref name="allowed"/>, hauteur du sol <paramref name="height"/> de ce décor une fois posé) : relue du disque si
+        /// elle y est, sinon calculée ; <see cref="GrassPrep.Keep"/> la garde en mémoire. Null : pas d'herbe au catalogue ou déjà en mémoire.
+        /// </summary>
+        public static GrassPrep Prepare(float minX, float minZ, float maxX, float maxZ, System.Func<float, float, bool> allowed, string cacheKey,
+            System.Func<float, float, float> height)
+        {
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            if (cacheKey == null || catalog == null || catalog.Grass == null || catalog.Grass.shader == null || !catalog.Grass.shader.isSupported
+                || catalog.GrassDensity <= 0f)
+                return null;
+            float density = catalog.GrassDensity * DeviceQuality.Scene.Grass;
+            string kept = cacheKey + System.FormattableString.Invariant($"|{minX}/{minZ}/{maxX}/{maxZ}/{density}");
+            for (int i = 0; i < CachedKeys.Length; i++)
+                if (CachedKeys[i] == kept) return null;
+            if (Pending.ContainsKey(kept)) return null;
+            string folder = GroundCache.DiskFolder, disk = folder != null ? GroundCache.DiskKeyOf(kept) : null;
+            System.Func<(List<Cell> Cells, bool FromDisk)> compute = () =>
+            {
+                var read = new List<Cell>();
+                if (disk != null && TryDisk(folder, disk, read)) return (read, true);
+                return (Cells(minX, minZ, maxX, maxZ, density, allowed, height), false);
+            };
+            var task = System.Threading.Tasks.Task.Run(compute);
+            Pending[kept] = task;
+            return new GrassPrep(kept, task);
+        }
+
+        /// <summary>V3.05 (3e partie) : une herbe préparée d'avance (<see cref="Prepare"/>).</summary>
+        public sealed class GrassPrep
+        {
+            private readonly string _kept;
+            private readonly System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> _task;
+
+            internal GrassPrep(string kept, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> task)
+            {
+                _kept = kept;
+                _task = task;
+            }
+
+            /// <summary>L'herbe est-elle prête (ou le calcul en échec) ?</summary>
+            public bool Done => _task.IsCompleted;
+
+            /// <summary>Relue du disque (plutôt que calculée) ; vrai seulement une fois <see cref="Done"/>.</summary>
+            public bool FromDisk => _task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion && _task.Result.FromDisk;
+
+            /// <summary>Garde l'herbe prête en mémoire (écrite sur le disque si elle a été calculée) ; faux si elle n'est pas prête ou en échec.</summary>
+            public bool Keep()
+            {
+                if (!_task.IsCompleted) return false;
+                EndPending(_kept, _task);
+                if (_task.Status != System.Threading.Tasks.TaskStatus.RanToCompletion)
+                {
+                    Debug.LogWarning("Herbe préparée d'avance : échec (" + _task.Exception?.GetBaseException().Message + ")");
+                    return false;
+                }
+                (List<Cell> cells, bool fromDisk) = _task.Result;
+                if (Remember(_kept, cells) && !fromDisk) SaveToDisk(_kept, cells);
+                return true;
+            }
+
+            /// <summary>Préparation abandonnée : le décor ne l'attendra pas ; le calcul finit sans être gardé.</summary>
+            public void Abandon() => EndPending(_kept, _task);
+        }
+
+        private static void EndPending(string kept, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> task)
+        {
+            if (Pending.TryGetValue(kept, out var current) && current == task) Pending.Remove(kept);
         }
 
         /// <summary>
@@ -155,8 +236,8 @@ namespace EdS.Game
                 _grass._cells.AddRange(cells.Cells);
                 if (_kept != null)
                 {
-                    Remember(_kept, _grass._cells);
-                    if (!cells.FromDisk) SaveToDisk(_kept, _grass._cells);
+                    EndPending(_kept, _task);   // V3.05 (3e partie) : une herbe préparée d'avance, reprise ici
+                    if (Remember(_kept, _grass._cells) && !cells.FromDisk) SaveToDisk(_kept, _grass._cells);
                 }
                 return _grass;
             }
@@ -232,11 +313,15 @@ namespace EdS.Game
             return m;
         }
 
-        private static void Remember(string kept, List<Cell> cells)
+        /// <summary>Garde les cases de <paramref name="kept"/> (V3.05, 3e partie : une seule fois ; faux si elles l'étaient déjà).</summary>
+        private static bool Remember(string kept, List<Cell> cells)
         {
+            for (int i = 0; i < CachedKeys.Length; i++)
+                if (CachedKeys[i] == kept) return false;
             CachedKeys[_nextCached] = kept;
             CachedCells[_nextCached] = new List<Cell>(cells);
             _nextCached = (_nextCached + 1) % CachedKeys.Length;
+            return true;
         }
 
         /// <summary>V3.03 (8/n) : relit l'herbe gardée sur le disque (jeu construit), ou false.</summary>

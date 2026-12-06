@@ -14,8 +14,8 @@ namespace EdS.Game
     /// 9,6 s pour revenir dans les Vallons ou entrer dans l'Envers, surtout l'attente du sol d'un coin pas encore visité). Quand le
     /// personnage est à moins de <see cref="DoorApproach.ApproachMeters"/> m d'une porte vers une grande aire (Vallons, Envers), la carte d'arrivée est
     /// faite (<see cref="AdventureSession.ArrivalMap"/>, sur le fil du jeu), son relief, son Bourg et ses champs sur un fil de calcul
-    /// (<see cref="MapWarmup"/>), puis son sol, relu du disque ou calculé, sur un autre (<see cref="SpaceView.PrepareGround"/>) et gardé en
-    /// mémoire : la porte passée, le décor le reprend au lieu de l'attendre. Rien ne change dans la partie ; une préparation qui ne sert pas
+    /// (<see cref="MapWarmup"/>), puis son sol et son herbe, relus du disque ou calculés, sur d'autres (<see cref="SpaceView.PrepareGround"/>,
+    /// <see cref="SpaceView.PrepareGrass"/>) et gardés en mémoire : la porte passée, le décor le reprend au lieu de l'attendre. Rien ne change dans la partie ; une préparation qui ne sert pas
     /// (porte non passée, carte un peu différente à l'arrivée) est simplement perdue.
     /// </summary>
     public sealed class ArrivalPrep
@@ -29,6 +29,8 @@ namespace EdS.Game
         private AdventureMap _map;
         private Task<MapWarmup.Prepared> _warm;
         private StyleWorld.GroundPrep _ground;
+        private StyleGrass.GrassPrep _grass;
+        private string _groundOutcome;
         private MapWarmup.Prepared _prepared;
 
         /// <summary>Dernière porte préparée (ou en préparation), ou null.</summary>
@@ -87,6 +89,9 @@ namespace EdS.Game
         {
             _ground?.Abandon();
             _ground = null;
+            _grass?.Abandon();
+            _grass = null;
+            _groundOutcome = null;
             _map = null;
             _warm = null;
             _prepared = null;
@@ -130,32 +135,52 @@ namespace EdS.Game
                     return;
                 }
                 _prepared = warm.Result;
-                // Le sol se prépare sur le fil du jeu (taches, routes, rivières de la carte) puis se calcule sur un fil de calcul.
+                // Le sol et l'herbe se préparent sur le fil du jeu (taches, routes, rivières, champs, place pavée de la carte) puis se
+                // calculent sur des fils de calcul.
                 try
                 {
                     _ground = SpaceView.PrepareGround(_map, _prepared.Relief);
+                    _grass = SpaceView.PrepareGrass(_map, _prepared.Relief);
                 }
                 catch (Exception e)
                 {
                     Debug.LogException(e);
-                    End("sol en échec");
+                    _ground?.Abandon();
+                    _ground = null;
+                    _grass?.Abandon();
+                    _grass = null;
+                    End("sol ou herbe en échec");
                     return;
                 }
-                FrameProbe.Lap("porte approchée : sol demandé");
-                if (_ground == null) End("sol déjà prêt");
+                FrameProbe.Lap("porte approchée : sol et herbe demandés");
+                _groundOutcome = _ground == null ? "sol déjà prêt" : null;
+                if (_ground == null && _grass == null)
+                {
+                    End("sol et herbe déjà prêts");
+                    return;
+                }
             }
             if (_ground != null && _ground.Done)
             {
                 StyleWorld.GroundPrep ground = _ground;
                 _ground = null;
                 bool kept = ground.Keep();
-                End(!kept ? "sol en échec" : ground.FromDisk ? "sol relu du disque" : "sol calculé");
+                _groundOutcome = !kept ? "sol en échec" : ground.FromDisk ? "sol relu du disque" : "sol calculé";
             }
+            if (_grass != null && _grass.Done && _ground == null && _groundOutcome != null)
+            {
+                StyleGrass.GrassPrep grass = _grass;
+                _grass = null;
+                bool kept = grass.Keep();
+                End(_groundOutcome + ", " + (!kept ? "herbe en échec" : grass.FromDisk ? "herbe relue du disque" : "herbe calculée"));
+            }
+            else if (_grass == null && _ground == null && _groundOutcome != null) End(_groundOutcome + ", herbe déjà prête");
         }
 
         private void End(string outcome)
         {
             _map = null;
+            _groundOutcome = null;
             _approach.End();
             Outcome = outcome;
             Seconds = _clock != null ? _clock.Elapsed.TotalSeconds : 0;
