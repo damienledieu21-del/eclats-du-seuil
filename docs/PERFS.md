@@ -358,7 +358,8 @@ Plus aucune attente du sol ni de l'herbe. Une image de 1,6 s juste après l'arri
 
 Correction du §16 : les durées par nom de la ligne « Changement de zone » sont des **totaux** sur toutes les images du changement
 (`FrameProbe.EndTrace`), pas des images seules. « Cases du sol (morceau) » (0,9 à 1,4 s) et « repères (morceau) » (0,5 à 1,3 s) sont donc
-faits par morceaux de 60 ms ou moins, sous l'écran de chargement : pas d'image figée.
+faits par morceaux d'environ 60 ms (`SpaceView.LoadSliceMs` ; un morceau commencé va à son terme), sous l'écran de chargement : pas
+d'image figée d'une seconde.
 
 Relevé à part (essai des portes du jeu construit, mêmes passages qu'au §16) :
 - **Cases du sol** : c'est le budget de préchauffage du terrain de la région (`StreamingProfile.WarmBudgetMs`, 1,5 s) : les cases autour du
