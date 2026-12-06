@@ -55,6 +55,7 @@ public sealed class V305PortesTests
         Assert.Contains("if (_loading.Quick && _changeClock.Elapsed.TotalSeconds >= QuickHoldSeconds && _changeScreen != null)", game, StringComparison.Ordinal);
         string loading = Script("Game", "LoadingView.cs");
         Assert.Contains("public void StartQuickHold()", loading, StringComparison.Ordinal);
+        Assert.Contains("if (_loading.Quick) _fade = 0f;\n            _loading.EndHold();", game.Replace("\r\n", "\n"), StringComparison.Ordinal);   // revue Codex de la PR #323
         Assert.Contains("public const float QuickFadeSeconds = 0.3f;", loading, StringComparison.Ordinal);
     }
 }

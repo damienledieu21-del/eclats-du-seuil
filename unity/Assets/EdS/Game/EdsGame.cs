@@ -847,6 +847,8 @@ namespace EdS.Game
             _changing = null;
             ZoneChanging = false;
             _prepared = null;   // relecture indépendante de la PR #322 : pas gardé quand les repères ne l'ont pas repris
+            // Revue Codex de la PR #323 (P2) : après l'écran noir court, pas de second voile (le fondu de l'écran noir suffit).
+            if (_loading.Quick) _fade = 0f;
             _loading.EndHold();
             _changeClock.Stop();
             Debug.Log("Changement de zone : " + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
