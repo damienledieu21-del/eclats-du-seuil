@@ -46,6 +46,24 @@ namespace EdS.Game
         /// <summary>V2.92 : la place du marché a-t-elle des dalles (sinon, ni emprise ni place pavée) ?</summary>
         private bool _hasSquare;
 
+        /// <summary>
+        /// V2.71 : emprise de la place pavée du Bourg (3 m autour de chaque dalle) ; faux sans place, sans catalogue ou sans Bourg. V3.05
+        /// (3e partie) : partagée avec <see cref="PrepareGrass"/>.
+        /// </summary>
+        private static (bool Square, (double X0, double Z0, double X1, double Z1) Bounds) SquareOf(BourgDress bourg)
+        {
+            var bounds = (X0: double.MaxValue, Z0: double.MaxValue, X1: double.MinValue, Z1: double.MinValue);
+            if (StyleCatalog.Loaded == null || bourg == null || bourg.Pieces.Count == 0) return (false, bounds);
+            bool square = false;
+            foreach (BourgPiece q in bourg.Pieces)
+            {
+                if (q.Piece != BourgModels.Paving) continue;
+                square = true;
+                bounds = (System.Math.Min(bounds.X0, q.X - 3), System.Math.Min(bounds.Z0, q.Z - 3), System.Math.Max(bounds.X1, q.X + 3), System.Math.Max(bounds.Z1, q.Z + 3));
+            }
+            return (square, bounds);
+        }
+
         /// <summary>V2.71 : emprise des dalles de la place (X0, Z0, X1, Z1) : ni herbe ni plante n'y poussent.</summary>
         private (double X0, double Z0, double X1, double Z1) _squareBounds;
 
@@ -72,13 +90,7 @@ namespace EdS.Game
             if (catalog == null || _bourg == null || _bourg.Pieces.Count == 0) return;
             // V2.71 : emprise de la place pavée (l'herbe et les plantes n'y poussent pas). V2.92 : les dalles ne sont plus posées sur un
             // plan commun (voir Drape).
-            _squareBounds = (double.MaxValue, double.MaxValue, double.MinValue, double.MinValue);
-            foreach (BourgPiece q in _bourg.Pieces)
-            {
-                if (q.Piece != BourgModels.Paving) continue;
-                _hasSquare = true;
-                _squareBounds = (System.Math.Min(_squareBounds.X0, q.X - 3), System.Math.Min(_squareBounds.Z0, q.Z - 3), System.Math.Max(_squareBounds.X1, q.X + 3), System.Math.Max(_squareBounds.Z1, q.Z + 3));
-            }
+            (_hasSquare, _squareBounds) = SquareOf(_bourg);
             float minX = Raw(_space.Min.X.Raw) - BourgMargin, maxX = Raw(_space.Max.X.Raw) + BourgMargin;
             float minZ = Raw(_space.Min.Z.Raw) - BourgMargin, maxZ = Raw(_space.Max.Z.Raw) + BourgMargin;
             var walled = new System.Collections.Generic.Dictionary<string, float>();

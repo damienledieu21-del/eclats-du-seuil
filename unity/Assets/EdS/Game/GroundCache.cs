@@ -118,6 +118,7 @@ namespace EdS.Game
         public static void Clear()
         {
             Pending.Clear();   // V3.05 (3e partie)
+            Generation++;   // relecture indépendante de la PR #325 : un sol préparé avant n'est plus gardé
             for (int i = 0; i < Kept; i++)
             {
                 Keys[i] = null;
@@ -167,6 +168,9 @@ namespace EdS.Game
         /// </summary>
         private static readonly Dictionary<string, System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)>> Pending =
             new Dictionary<string, System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)>>(StringComparer.Ordinal);
+
+        /// <summary>V3.05 (3e partie) : compte les oublis (<see cref="Clear"/>) : un sol préparé avant n'est plus gardé.</summary>
+        public static int Generation { get; private set; }
 
         /// <summary>V3.05 (3e partie) : note un sol en préparation (oublié à sa fin, <see cref="EndPending"/>).</summary>
         public static void AddPending(string key, System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)> task)

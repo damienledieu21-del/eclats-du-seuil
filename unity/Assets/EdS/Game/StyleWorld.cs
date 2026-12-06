@@ -758,6 +758,7 @@ namespace EdS.Game
             private readonly string _key;
             private readonly System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)> _task;
             private volatile bool _fromDisk;
+            private readonly int _generation = GroundCache.Generation;
 
             internal GroundPrep(string key, System.Func<(float[,] Heights, float[,,] Maps)?> disk, GroundCompute compute)
             {
@@ -788,6 +789,7 @@ namespace EdS.Game
                     Debug.LogWarning("Sol préparé d'avance : échec (" + _task.Exception?.GetBaseException().Message + ")");
                     return false;
                 }
+                if (_generation != GroundCache.Generation) return false;   // sols oubliés entre-temps (aventure quittée)
                 (float[,] Heights, float[,,] Maps) grids = _task.Result;
                 if (_fromDisk) GroundCache.KeepRead(_key, grids.Heights, grids.Maps);
                 else GroundCache.Keep(_key, grids.Heights, grids.Maps);
@@ -1238,10 +1240,15 @@ namespace EdS.Game
         /// V3.04 : <see cref="StandHeight"/> figée sur le relief et le tablier du moment, pour un fil de calcul (un changement de zone pendant
         /// le calcul ne la touche pas). Mêmes valeurs que StandHeight tant que rien ne change.
         /// </summary>
-        public static System.Func<float, float, float> StandHeightNow()
+        public static System.Func<float, float, float> StandHeightNow() => StandHeightFor(_relief, _deckX0, _deckZ0, _deckX1, _deckZ1, _deckRise);
+
+        /// <summary>
+        /// V3.05 (3e partie) : comme <see cref="StandHeightNow"/>, pour le relief <paramref name="relief"/> (plat si null) et le tablier du
+        /// pont donnés (flèche nulle : pas de pont) : l'herbe préparée en approchant d'une porte, avant que son décor ne soit posé.
+        /// </summary>
+        public static System.Func<float, float, float> StandHeightFor(GroundRelief relief, float dx0, float dz0, float dx1, float dz1, float rise)
         {
-            GroundRelief relief = _relief;
-            float dx0 = _deckX0, dz0 = _deckZ0, dx1 = _deckX1, dz1 = _deckZ1, rise = _deckRise;
+            relief = relief ?? GroundRelief.Flat;
             return (x, z) => (relief.IsFlat ? 0f : (float)relief.Height(x, z))
                 + (rise > 0f ? (float)StyleShapes.StandHeight(x, z, dx0, dz0, dx1, dz1, rise) : 0f);
         }

@@ -497,13 +497,62 @@ namespace EdS.Game
             // se compare pas à null ailleurs).
             bool square = _hasSquare;
             var sq = _squareBounds;
-            return StyleGrass.Begin(minX, minZ, maxX, maxZ, (x, z) =>
-                !InObstacle(x, z, 0.4f)
-                && !InField(x, z, 0.3f)
+            return StyleGrass.Begin(minX, minZ, maxX, maxZ, GrassFilter(_shapes, _fields, square, sq, rivers, banks, _spots, _roads),
+                _treeMap != null ? _treeMap.Signature + "|" + _fields.Count + "|" + _rivers.Count : null, background);   // V2.90 : herbe reprise d'une visite à l'autre
+        }
+
+        /// <summary>
+        /// Où pousse l'herbe (lecture seule, sur n'importe quel fil) : ni dans un obstacle (son polygone, à 40 cm près), ni dans un champ,
+        /// ni sur la place pavée, loin de l'eau, et là où le sol est en herbe. V3.05 (3e partie) : partagé avec <see cref="PrepareGrass"/>.
+        /// </summary>
+        private static System.Func<float, float, bool> GrassFilter(List<(float MinX, float MinZ, float MaxX, float MaxZ, List<(double X, double Z)> Points)> shapes,
+            IReadOnlyList<StyleField> fields, bool square, (double X0, double Z0, double X1, double Z1) sq,
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers, IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks, SpotGrid spots,
+            IReadOnlyList<StyleRoad> roads) =>
+            (x, z) =>
+                !InObstacle(shapes, x, z, 0.4f)
+                && !InField(fields, x, z, 0.3f)
                 && !(square && x >= sq.X0 - 0.3f && x <= sq.X1 + 0.3f && z >= sq.Z0 - 0.3f && z <= sq.Z1 + 0.3f)   // V2.86 : pas d'herbe sur les dalles
                 && (banks.Count == 0 || StyleRules.UnionDistance(x, z, rivers, banks) < -0.7)
-                && TownRules.RoadMix(_spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, _roads)).Grass >= 0.5,
-                _treeMap != null ? _treeMap.Signature + "|" + _fields.Count + "|" + _rivers.Count : null, background);   // V2.90 : herbe reprise d'une visite à l'autre
+                && TownRules.RoadMix(spots.Mix(x, z), x, z, TownRules.RoadAt(x, z, roads)).Grass >= 0.5;
+
+        /// <summary>
+        /// V3.05 (3e partie) (essai des portes du 6 décembre 2026 : 34 à 84 images d'attente de l'herbe en arrivant dans un coin des Vallons
+        /// ou de l'Envers) : prépare d'avance l'herbe que le décor de <paramref name="map"/> demandera (<see cref="GrassBegin"/>) : mêmes
+        /// obstacles, champs, place pavée (Bourg de la carte), rivières, taches et routes, même clé ; hauteur du sol d'après le relief de
+        /// l'aire entière <paramref name="relief"/> et le tablier du pont de l'espace (<see cref="DeckOf"/>), comme une fois le décor posé.
+        /// Null : pas d'herbe (pièce, dessous, pas de terrain peint ni d'herbe au catalogue) ou déjà en mémoire.
+        /// </summary>
+        public static StyleGrass.GrassPrep PrepareGrass(AdventureMap map, GroundRelief relief)
+        {
+            CombatSpace space = map?.Space;
+            if (space == null || map.Indoor || map.Underground || !StyleWorld.CanPaintGround) return null;
+            float minX = Raw(space.Min.X.Raw), minZ = Raw(space.Min.Z.Raw), maxX = Raw(space.Max.X.Raw), maxZ = Raw(space.Max.Z.Raw);
+            List<List<Vector3>> riverPoints = StyleWorld.RealWater ? Rivers(space, map) : new List<List<Vector3>>();
+            var rivers = riverPoints.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList();
+            var banks = StyleRules.UnionBoundary(rivers);
+            var shapes = space.Obstacles.Select(o => (Raw(o.Points.Min(p => p.X.Raw)), Raw(o.Points.Min(p => p.Z.Raw)), Raw(o.Points.Max(p => p.X.Raw)),
+                Raw(o.Points.Max(p => p.Z.Raw)), o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList())).ToList();
+            IReadOnlyList<StyleRoad> roads = map.Roads;
+            List<StyleField> fields = map.WindowFields(roads).ToList();
+            (bool square, var sq) = SquareOf(map.Bourg);
+            var deck = DeckOf(space);
+            return StyleGrass.Prepare(minX, minZ, maxX, maxZ, GrassFilter(shapes, fields, square, sq, rivers, banks, new SpotGrid(Spots(space)), roads),
+                map.Signature + "|" + fields.Count + "|" + riverPoints.Count, StyleWorld.StandHeightFor(relief, deck.X0, deck.Z0, deck.X1, deck.Z1, deck.Rise));
+        }
+
+        /// <summary>
+        /// V3.05 (3e partie) : tablier du pont que <see cref="Bridge"/> pose pour <paramref name="space"/> (emprise et flèche ; flèche nulle
+        /// sans pont : le décor précédent a retiré le sien).
+        /// </summary>
+        private static (float X0, float Z0, float X1, float Z1, float Rise) DeckOf(CombatSpace space)
+        {
+            SpaceObstacle south = space.Obstacles.FirstOrDefault(o => o.Id == "riviere_sud");
+            SpaceObstacle north = space.Obstacles.FirstOrDefault(o => o.Id == "riviere_nord");
+            if (south == null || north == null) return (0f, 0f, 0f, 0f, 0f);
+            float x0 = Raw(south.Points.Min(p => p.X.Raw)) - 0.6f, x1 = Raw(south.Points.Max(p => p.X.Raw)) + 0.6f;
+            float z0 = Raw(south.Points.Max(p => p.Z.Raw)), z1 = Raw(north.Points.Min(p => p.Z.Raw));
+            return z1 <= z0 ? (0f, 0f, 0f, 0f, 0f) : (x0, z0, x1, z1, BridgeRise);
         }
 
         private static float Raw(long raw) => raw / 10000f;
@@ -1805,18 +1854,22 @@ namespace EdS.Game
                 (double)Raw(o.Points.Max(p => p.X.Raw)), (double)Raw(o.Points.Max(p => p.Z.Raw)))));
 
         /// <summary>Le point est-il dans un obstacle (son polygone, à <paramref name="margin"/> mètres près) ?</summary>
-        private bool InObstacle(float x, float z, float margin)
+        private bool InObstacle(float x, float z, float margin) => InObstacle(_shapes, x, z, margin);
+
+        private static bool InObstacle(List<(float MinX, float MinZ, float MaxX, float MaxZ, List<(double X, double Z)> Points)> shapes, float x, float z, float margin)
         {
-            foreach (var o in _shapes)
+            foreach (var o in shapes)
                 if (x >= o.MinX - margin && x <= o.MaxX + margin && z >= o.MinZ - margin && z <= o.MaxZ + margin
                     && StyleRules.InsideDistance(x, z, o.Points) > -margin) return true;
             return false;
         }
 
         /// <summary>Vallons agrandis : le point est-il dans un champ (à <paramref name="margin"/> mètres près) ?</summary>
-        private bool InField(float x, float z, float margin)
+        private bool InField(float x, float z, float margin) => InField(_fields, x, z, margin);
+
+        private static bool InField(IReadOnlyList<StyleField> fields, float x, float z, float margin)
         {
-            foreach (StyleField f in _fields)
+            foreach (StyleField f in fields)
                 if (x >= f.MinX - margin && x <= f.MaxX + margin && z >= f.MinZ - margin && z <= f.MaxZ + margin) return true;
             return false;
         }
@@ -2296,12 +2349,9 @@ namespace EdS.Game
         /// </summary>
         private void Bridge(CombatSpace space)
         {
-            SpaceObstacle south = space.Obstacles.FirstOrDefault(o => o.Id == "riviere_sud");
-            SpaceObstacle north = space.Obstacles.FirstOrDefault(o => o.Id == "riviere_nord");
-            if (south == null || north == null) return;
-            float x0 = Raw(south.Points.Min(p => p.X.Raw)) - 0.6f, x1 = Raw(south.Points.Max(p => p.X.Raw)) + 0.6f;
-            float z0 = Raw(south.Points.Max(p => p.Z.Raw)), z1 = Raw(north.Points.Min(p => p.Z.Raw));
-            if (z1 <= z0) return;
+            // V3.05 (3e partie) : l'emprise du tablier est celle de DeckOf (l'herbe préparée d'avance la reprend).
+            (float x0, float z0, float x1, float z1, float rise) = DeckOf(space);
+            if (rise <= 0f) return;
             // Essai réaliste (demande de Damien du 27 octobre 2026 : « le pont n'est pas réaliste ») : la rivière coule sous le pont.
             if (_rivers.Count > 0 && BridgeGap(space) is (float gx0, float gz0, float gx1, float gz1))
                 WaterSurface("Rivière (sous le pont)", new List<Vector3> { new Vector3(gx0, 0f, gz0), new Vector3(gx1, 0f, gz0), new Vector3(gx1, 0f, gz1), new Vector3(gx0, 0f, gz1) });
