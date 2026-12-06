@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using EdS.Runtime;
+using EdS.World;
 using UnityEngine;
 
 namespace EdS.Game
@@ -126,12 +127,18 @@ namespace EdS.Game
             if (Time.realtimeSinceStartup < _readyAt) return;
             if (_next == null)
             {
-                if (_door != null)
-                    _report.AppendLine("   porte « " + _door + " » : pire image " + (_worst * 1000f).ToString("0") + " ms, images de plus de "
-                        + (LongSeconds * 1000f).ToString("0") + " ms : " + _long + " sur " + _frames);
-                _door = null;
-                if (_index >= _doors.Count)
+                if (!_afterDoors)
                 {
+                    if (_door != null)
+                        _report.AppendLine("   porte « " + _door + " » : pire image " + (_worst * 1000f).ToString("0") + " ms, images de plus de "
+                            + (LongSeconds * 1000f).ToString("0") + " ms : " + _long + " sur " + _frames);
+                    _door = null;
+                    _afterDoors = _index >= _doors.Count;
+                }
+                if (_afterDoors)
+                {
+                    // V3.05 (6e partie) : après les portes, une marche d'un secteur à l'autre, puis des voyages rapides.
+                    if (WalkStep() || TravelStep()) return;
                     Finish("Fin : terminé");
                     return;
                 }
@@ -176,6 +183,91 @@ namespace EdS.Game
             Flush();
         }
 
+        /// <summary>
+        /// V3.05 (6e partie) : marche voulue par l'essai (direction sur le sol, x vers l'est, y vers le nord), à la place des touches ; null :
+        /// les touches.
+        /// </summary>
+        public Vector2? Walk { get; private set; }
+
+        /// <summary>V3.05 (6e partie) : directions des marches (est, nord, ouest), chacune au plus <see cref="WalkSeconds"/> s.</summary>
+        private static readonly Vector2[] Walks = { new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(-1f, 0f) };
+        private static readonly string[] WalkNames = { "l'est", "le nord", "l'ouest" };
+        public const float WalkSeconds = 40f;
+        private int _walk = -1;
+        private float _walkUntil;
+        private string _walkSector;
+        private int _walkMaps, _walkSectors;
+
+        /// <summary>
+        /// Marche en cours ou suivante (vrai tant qu'il y en a) : le personnage marche <see cref="WalkSeconds"/> s dans une direction ; le
+        /// passage d'un secteur à l'autre (et la fenêtre de l'aire refaite) est relevé comme une porte.
+        /// </summary>
+        private bool WalkStep()
+        {
+            if (_walk >= Walks.Length) return false;
+            if (_walk >= 0)
+            {
+                string sector = _adventure.World.Sector;
+                if (sector != _walkSector)
+                {
+                    _walkSectors++;
+                    _walkSector = sector;
+                }
+                if (Time.realtimeSinceStartup < _walkUntil) return true;
+                Walk = null;
+                _report.AppendLine("   marche vers " + WalkNames[_walk] + " (" + WalkSeconds.ToString("0") + " s) : secteurs traversés " + _walkSectors
+                    + ", fenêtres refaites " + (_adventure.MapChanges - _walkMaps) + ", pire image " + (_worst * 1000f).ToString("0")
+                    + " ms, images de plus de " + (LongSeconds * 1000f).ToString("0") + " ms : " + _long + " sur " + _frames);
+                Flush();
+            }
+            if (++_walk >= Walks.Length || _adventure.Indoors) return false;
+            Walk = Walks[_walk];
+            _walkUntil = Time.realtimeSinceStartup + WalkSeconds;
+            _walkSector = _adventure.World.Sector;
+            _walkMaps = _adventure.MapChanges;
+            _walkSectors = 0;
+            _door = "marche";   // relevé des images pendant la marche
+            _worst = 0f;
+            _long = 0;
+            _frames = 0;
+            return true;
+        }
+
+        /// <summary>V3.05 (6e partie) : voyages rapides faits (au plus <see cref="MaxTravels"/>).</summary>
+        private int _travels;
+        public const int MaxTravels = 3;
+        private string _travel;
+
+        /// <summary>Voyage rapide suivant vers un point sûr permis d'une autre zone ou d'un autre secteur (vrai s'il est parti).</summary>
+        private bool TravelStep()
+        {
+            if (_travel != null)
+            {
+                _report.AppendLine("   voyage « " + _travel + " » : pire image " + (_worst * 1000f).ToString("0") + " ms, images de plus de "
+                    + (LongSeconds * 1000f).ToString("0") + " ms : " + _long + " sur " + _frames);
+                _travel = null;
+                _door = null;
+            }
+            if (_travels >= MaxTravels) return false;
+            TravelDestination next = _adventure.TravelDestinations().FirstOrDefault(d => !d.Here && !_visited.Contains(d.Zone + "/" + d.SafePoint)
+                && _adventure.CanTravel(d.Zone, d.SafePoint) == TravelRefusal.None);
+            if (next == null) return false;
+            _visited.Add(next.Zone + "/" + next.SafePoint);
+            _travels++;
+            if (_adventure.Travel(next.Zone, next.SafePoint) != TravelRefusal.None) return TravelStep();
+            _travel = next.Zone + " / " + next.SafePoint;
+            _door = "voyage";
+            _worst = 0f;
+            _long = 0;
+            _frames = 0;
+            _readyAt = Time.realtimeSinceStartup + PauseSeconds;
+            Flush();
+            return true;
+        }
+
+        private bool _afterDoors;
+        private readonly HashSet<string> _visited = new HashSet<string>(StringComparer.Ordinal);
+
         /// <summary>Arrête l'essai (aventure quittée) ; le rapport le dit.</summary>
         public void Stop()
         {
@@ -184,7 +276,9 @@ namespace EdS.Game
 
         private void OnLog(string message, string stack, LogType type)
         {
-            if (message != null && message.StartsWith("Changement de zone", StringComparison.Ordinal)) _report.AppendLine("   " + message.Split('\n')[0]);
+            if (message != null && (message.StartsWith("Changement de zone", StringComparison.Ordinal)
+                    || message.StartsWith("Fenêtre de l'aire", StringComparison.Ordinal)))   // V3.05 (6e partie)
+                _report.AppendLine("   " + message.Split('\n')[0]);
         }
 
         private void Finish(string why)

@@ -939,7 +939,16 @@ namespace EdS.Game
                 : _stage?.Paint(id) ?? (_adventure.IsBoss(id) ? new Color(0.55f, 0.2f, 0.75f) : (Color?)null);
             EchoContext(_adventure);   // revue Codex de la PR #115 : avant Populate, qui habille les échos une seule fois
             var populateClock = System.Diagnostics.Stopwatch.StartNew();
-            foreach (bool step in _arena.PopulateSteps(_combat, _adventure.Map)) yield return step;   // Vallons agrandis : routes et champs du décor
+            // V3.05 (6e partie) (accord de Damien du 6 décembre 2026) : à une porte ou un voyage, les cases du sol autour du personnage d'abord,
+            // avec un budget plus court ; à l'ouverture du jeu, comme avant.
+            Vector2? warmCenter = null;
+            double warmBudget = -1;
+            if (_changing != null && _adventure.TryPlayerPosition(out double heroX, out double heroZ))
+            {
+                warmCenter = new Vector2((float)heroX, (float)heroZ);
+                warmBudget = StreamingProfile.DoorWarmBudgetMs;
+            }
+            foreach (bool step in _arena.PopulateSteps(_combat, _adventure.Map, false, warmCenter, warmBudget)) yield return step;   // Vallons agrandis : routes et champs du décor
             _populateSeconds = populateClock.ElapsedMilliseconds / 1000f;
             _shownMapChanges = _adventure.MapChanges;
             // Sous-lot V1.9.8 : entrer dans le souvenir ou en sortir passe par un fondu blanc (la mise en scène), pas par le noir des portes.
@@ -2412,6 +2421,14 @@ namespace EdS.Game
                     return;
                 }
                 Vector3 wish = x != 0f || z != 0f ? Quaternion.Euler(0f, _camera.Yaw, 0f) * new Vector3(x, 0f, z).normalized : Vector3.zero;
+                // V3.05 (6e partie) : l'essai des portes du jeu construit fait marcher le personnage d'un secteur à l'autre.
+                if (_doorTrial != null && _doorTrial.Walk is Vector2 walk)
+                {
+                    wish = new Vector3(walk.x, 0f, walk.y);
+                    x = walk.x;
+                    z = walk.y;
+                    backward = false;
+                }
                 _combat.SetMove(wish.x, wish.z, backward);
                 _moving = player.View.IsPresent && !player.View.IsDead && (x != 0f || z != 0f);
                 if (player.View.Facing is EdS.Domain.Space.GroundVector f) _playerYaw = Mathf.Atan2(f.X.Raw, f.Z.Raw) * Mathf.Rad2Deg;
@@ -2613,8 +2630,12 @@ namespace EdS.Game
                 AdventureMap map = a.Map;
                 if (a.MapChanges != _shownMapChanges && _combat != null)
                 {
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
                     _arena.Populate(_combat, map, true);
                     _shownMapChanges = a.MapChanges;
+                    // V3.05 (6e partie) : relevé (journal du jeu, essai des portes) du décor refait en marchant d'une fenêtre à l'autre.
+                    Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + a.World.Sector + ") : "
+                        + (clock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s d'une seule image");
                 }
                 return;
             }

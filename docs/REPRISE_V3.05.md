@@ -42,5 +42,5 @@ Chaque étape : une branche et une PR, mesures avant et après dans le jeu const
 - 3e partie (PR #324) : portes mesurées dans le jeu construit (`DoorTrial`, [PERFS §15](PERFS.md)) ; zone suivante préparée en approchant
   d'une porte : carte, relief et sol (`ArrivalPrep`).
 - 4e partie (PR #325) : l'herbe aussi ([PERFS §16](PERFS.md)) : 2,4 à 5,0 s pour un coin pas encore visité (7,8 à 9,6 s avant), plus aucune
-  attente. Reste : la pose des cases du sol et un morceau des repères (environ 1,4 s d'une image chacun, sous l'écran) ; deux décors tenus
+  attente. Reste ([PERFS §17](PERFS.md)) : les cases du sol (budget de préchauffage) et les repères, faits par morceaux ; deux décors tenus
   à la fois.

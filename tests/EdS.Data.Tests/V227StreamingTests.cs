@@ -1,4 +1,6 @@
 using EdS.Data.Zones;
+using EdS.Domain.Numerics;
+using EdS.Domain.Space;
 using EdS.Runtime;
 using static EdS.Data.Tests.ScenarioTestData;
 
@@ -605,5 +607,25 @@ public class V227StreamingTests : IDisposable
         Assert.True(terrain.Idle);
         Assert.Throws<ArgumentNullException>(() => terrain.Warm(sink, (Func<bool>)null!));
         Assert.Equal(1500, StreamingProfile.WarmBudgetMs);
+    }
+
+    /// <summary>
+    /// V3.05 (6e partie) : à l'arrivée d'une porte, les cases du sol se construisent d'abord autour du personnage (pas du centre de l'aire),
+    /// avec un budget plus court qu'à l'ouverture du jeu.
+    /// </summary>
+    [Fact]
+    public void A_une_porte_les_cases_sous_le_personnage_d_abord_avec_un_budget_plus_court()
+    {
+        Assert.True(StreamingProfile.DoorWarmBudgetMs > 0 && StreamingProfile.DoorWarmBudgetMs < StreamingProfile.WarmBudgetMs);
+        // Un coin de la région, loin de son centre.
+        double x = Grid.OriginX + 2.5 * RegionGrid.CellMeters, z = Grid.OriginZ + 1.5 * RegionGrid.CellMeters;
+        RegionCell under = Grid.CellOf(new GroundVector(Fixed.FromRaw((long)(x * 10000)), Fixed.FromRaw((long)(z * 10000))));
+        var terrain = new RegionTerrain(Grid, StreamingProfile.For(DeviceTier.Modest), (px, pz) => 0);
+        var sink = new Recorder();
+        terrain.Update(x, z, 0);
+        // Jusqu'à la première case montrée : c'est celle du personnage, au plus près (anneau 0).
+        while (sink.Cells.Count == 0 && !terrain.Idle) terrain.Warm(sink, 1);
+        Assert.Equal(new[] { under }, sink.Cells.Keys.ToArray());
+        Assert.Equal(0, sink.Cells[under]);
     }
 }

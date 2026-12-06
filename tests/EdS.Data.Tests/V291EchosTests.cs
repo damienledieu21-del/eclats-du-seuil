@@ -211,7 +211,7 @@ public sealed class V291EchosTests
         // être donné avant, sinon un chef vaincu d'une partie chargée resterait ordinaire.
         string game = Unity("EdsGame.cs");
         string show = Between(game, "_arena.Paint = id => _adventure == null", "_shownSession = _adventure.Opened;");
-        int context = show.IndexOf("EchoContext(_adventure);", StringComparison.Ordinal), populate = show.IndexOf("_arena.PopulateSteps(_combat, _adventure.Map)", StringComparison.Ordinal);   // V3.01 : par morceaux
+        int context = show.IndexOf("EchoContext(_adventure);", StringComparison.Ordinal), populate = show.IndexOf("_arena.PopulateSteps(_combat, _adventure.Map,", StringComparison.Ordinal);   // V3.01 : par morceaux
         Assert.True(context >= 0 && populate > context);
         string frame = Between(game, "_stage?.BeforeSync();", "_arena.Sync(_combat, player, null);");
         Assert.Contains("EchoContext(a);", frame, StringComparison.Ordinal);
