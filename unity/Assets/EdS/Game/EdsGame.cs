@@ -358,6 +358,7 @@ namespace EdS.Game
                 foreach (bool _ in OpenAdventure()) yield return null;
                 _ready = true;
                 FrameProbe.Mark("aventure ouverte");
+                _doorTrial = DoorTrial.Requested(_adventure);   // V3.05 (3e partie)
                 FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads + " (d'avance : " + StyleShelf.Hits + ")");   // V3.03
                 StyleShelf.SaveUsed();
                 StyleCatalog.EndUploads();   // V3.03 (4/n)
@@ -762,6 +763,9 @@ namespace EdS.Game
         }
 
         private float _markersSeconds, _populateSeconds;
+
+        /// <summary>V3.05 (3e partie) : essai des portes du jeu construit en cours, ou null.</summary>
+        private DoorTrial _doorTrial;
 
         /// <summary>V3.05 : changement de zone en cours de construction, morceau par morceau (null sinon).</summary>
         private IEnumerator<bool> _changing;
@@ -1882,6 +1886,12 @@ namespace EdS.Game
             if (_adventure != null)
             {
                 FrameProbe.Lap("avant l'aventure");
+                // V3.05 (3e partie) : essai des portes dans le jeu construit (demandé par un fichier), une porte à la fois.
+                if (_doorTrial != null)
+                {
+                    _doorTrial.Frame(_changing != null || _buildWait >= 0 || _loading.Holding);
+                    if (_doorTrial.Done) _doorTrial = null;
+                }
                 UpdateAdventure();
                 return;
             }
