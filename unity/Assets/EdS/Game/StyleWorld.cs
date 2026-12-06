@@ -758,6 +758,7 @@ namespace EdS.Game
             private readonly string _key;
             private readonly System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)> _task;
             private volatile bool _fromDisk;
+            private readonly int _generation = GroundCache.Generation;
 
             internal GroundPrep(string key, System.Func<(float[,] Heights, float[,,] Maps)?> disk, GroundCompute compute)
             {
@@ -788,6 +789,7 @@ namespace EdS.Game
                     Debug.LogWarning("Sol préparé d'avance : échec (" + _task.Exception?.GetBaseException().Message + ")");
                     return false;
                 }
+                if (_generation != GroundCache.Generation) return false;   // sols oubliés entre-temps (aventure quittée)
                 (float[,] Heights, float[,,] Maps) grids = _task.Result;
                 if (_fromDisk) GroundCache.KeepRead(_key, grids.Heights, grids.Maps);
                 else GroundCache.Keep(_key, grids.Heights, grids.Maps);

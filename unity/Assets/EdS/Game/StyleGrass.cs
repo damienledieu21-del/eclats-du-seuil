@@ -57,6 +57,8 @@ namespace EdS.Game
         /// V3.05 (3e partie) : herbes en préparation d'avance (<see cref="Prepare"/>, fil du jeu seulement) : le décor qui demande la même
         /// clé avant la fin reprend ce calcul au lieu d'en lancer un second.
         /// </summary>
+        private static int Generation;
+
         private static readonly Dictionary<string, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)>> Pending =
             new Dictionary<string, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)>>(System.StringComparer.Ordinal);
         private static int _nextCached;
@@ -65,6 +67,7 @@ namespace EdS.Game
         public static void ClearCache()
         {
             Pending.Clear();   // V3.05 (3e partie)
+            Generation++;   // relecture indépendante de la PR #325 : une herbe préparée avant n'est plus gardée
             for (int i = 0; i < CachedKeys.Length; i++)
             {
                 CachedKeys[i] = null;
@@ -145,7 +148,7 @@ namespace EdS.Game
             };
             var task = System.Threading.Tasks.Task.Run(compute);
             Pending[kept] = task;
-            return new GrassPrep(kept, task);
+            return new GrassPrep(kept, task, Generation);
         }
 
         /// <summary>V3.05 (3e partie) : une herbe préparée d'avance (<see cref="Prepare"/>).</summary>
@@ -153,11 +156,13 @@ namespace EdS.Game
         {
             private readonly string _kept;
             private readonly System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> _task;
+            private readonly int _generation;
 
-            internal GrassPrep(string kept, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> task)
+            internal GrassPrep(string kept, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)> task, int generation)
             {
                 _kept = kept;
                 _task = task;
+                _generation = generation;
             }
 
             /// <summary>L'herbe est-elle prête (ou le calcul en échec) ?</summary>
@@ -176,6 +181,7 @@ namespace EdS.Game
                     Debug.LogWarning("Herbe préparée d'avance : échec (" + _task.Exception?.GetBaseException().Message + ")");
                     return false;
                 }
+                if (_generation != Generation) return false;   // herbes oubliées entre-temps (aventure quittée)
                 (List<Cell> cells, bool fromDisk) = _task.Result;
                 if (Remember(_kept, cells) && !fromDisk) SaveToDisk(_kept, cells);
                 return true;
