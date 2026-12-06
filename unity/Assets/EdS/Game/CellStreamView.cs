@@ -284,13 +284,21 @@ namespace EdS.Game
                 renderer = Spare();
                 _staged.Add((false, cell, 0, renderer, patch.IndexCount > 0));   // inscrit avant de remplir : un échec le rend au recyclage (Discard)
                 renderer.gameObject.name = "Case " + cell.Name + " anneau " + ring;
+                FrameProbe.Lap("cases du sol : avant une case");   // V3.05 (5e partie) : relevé à part
                 Fill(renderer, patch);
+                FrameProbe.Lap("cases du sol : maillage d'une case");
                 bool shadows = ring == 0 && _terrain.Profile.DetailShadows;
                 renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 renderer.receiveShadows = ring == 0;
                 // Sous-lot V2.28d (1) : le décor des cases de détail, calculé et construit ici, inactif (pendant la préparation de la case : le
                 // budget de l'image est compté entre deux préparations, une case de forêt peut le dépasser de quelques millisecondes).
-                if (ring == 0 && !_decor.ContainsKey(cell)) StageDecor(cell, BuildDecor(CellDecor.For(_whole, _grid, cell, _hole)));
+                if (ring == 0 && !_decor.ContainsKey(cell))
+                {
+                    CellDecorSet set = CellDecor.For(_whole, _grid, cell, _hole);
+                    FrameProbe.Lap("cases du sol : décor d'une case calculé");
+                    StageDecor(cell, BuildDecor(set));
+                    FrameProbe.Lap("cases du sol : décor d'une case posé");
+                }
                 else if (ring == 0) StageDecor(cell, null, keep: true);
                 else StageDecor(cell, null);
             }

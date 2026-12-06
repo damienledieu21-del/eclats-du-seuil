@@ -159,6 +159,7 @@ namespace EdS.Game
                 && (catalog.Character("paysan") != null || HumanBodies.Usable(catalog));   // sous-lot V2.9.2 : ou les corps humains
             // Relecture de la PR #99 : la place et la pose de jour viennent de l'histoire (NpcsByDay), même pour une partie chargée la nuit.
             var byDay = adventure.NpcsByDay().ToDictionary(n => n.Id);
+            FrameProbe.Lap("zone : repères, PNJ du jour");   // V3.05 (5e partie) : relevé à part
             // Sous-lot V2.3.1 : tous ceux qui passent ici dans la journée ; un absent attend, caché, à la porte par où il reviendra.
             foreach (WorldMarker npc in adventure.NpcStage())
             {
