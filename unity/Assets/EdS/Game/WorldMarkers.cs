@@ -200,6 +200,7 @@ namespace EdS.Game
                 if (away) m.RestYaw = (float)StyleRules.FaceYaw(npc.X, npc.Z, day.X, day.Z);
                 m.Body.transform.rotation = Quaternion.Euler(0f, m.RestYaw, 0f);
                 if (slice.Elapsed.TotalMilliseconds < SpaceView.LoadSliceMs) continue;
+                FrameProbe.Lap("zone : repères, PNJ");   // revue Codex de la PR #326 : relevé avant de rendre la main
                 yield return true;
                 slice.Restart();
             }
@@ -218,6 +219,7 @@ namespace EdS.Game
                 m.Body.SetActive(node.Ready);   // saisons : un nœud hors de sa saison (jamais prêt) reste caché jusqu'à sa saison
                 _nodes[node.Id] = m;
                 if (slice.Elapsed.TotalMilliseconds < SpaceView.LoadSliceMs) continue;
+                FrameProbe.Lap("zone : repères, nœuds");   // revue Codex de la PR #326 : relevé avant de rendre la main
                 yield return true;
                 slice.Restart();
             }
@@ -277,6 +279,7 @@ namespace EdS.Game
             }
             if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
             {
+                FrameProbe.Lap("zone : repères, points sûrs, ateliers, portes");   // revue Codex de la PR #326 : relevé avant de rendre la main
                 yield return true;
                 slice.Restart();
             }

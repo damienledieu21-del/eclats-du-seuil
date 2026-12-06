@@ -365,7 +365,8 @@ Relevé à part (essai des portes du jeu construit, mêmes passages qu'au §16) 
 - **Cases du sol** : c'est le budget de préchauffage du terrain de la région (`StreamingProfile.WarmBudgetMs`, 1,5 s) : les cases autour du
   centre de la fenêtre sont posées avant de montrer la zone, le reste en marchant. Ni la vue, ni les demandes, ni les reflets de la rivière ne
   comptent (moins de 10 ms).
-- **Repères** : surtout le premier morceau (PNJ du jour et leurs corps) ; le décor de la 5e vague et les boutiques 60 à 150 ms.
+- **Repères** : 0,5 à 1,3 s en tout ; le décor de la 5e vague et les boutiques 60 à 150 ms, le reste dans les PNJ, nœuds, points sûrs,
+  ateliers et portes (revue Codex de la PR #326 : chaque partie est maintenant relevée avant de rendre la main ; à remesurer).
 - Le reste du décor : obstacles et maisons 0,4 à 1 s, pavés et champs 0,3 s, villageois 0,1 à 0,25 s, plantes 0,1 à 0,25 s.
 
 Raccourcir encore l'écran demande soit un préchauffage du terrain plus court (des cases lointaines qui apparaissent en marchant), soit des
