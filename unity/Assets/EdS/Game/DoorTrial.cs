@@ -220,7 +220,14 @@ namespace EdS.Game
                     + " ms, images de plus de " + (LongSeconds * 1000f).ToString("0") + " ms : " + _long + " sur " + _frames);
                 Flush();
             }
-            if (++_walk >= Walks.Length || _adventure.Indoors) return false;
+            if (++_walk >= Walks.Length) return false;
+            if (_adventure.Indoors)
+            {
+                // Relecture indépendante de la PR #327 : dans une pièce, pas de marche (et plus de marche ensuite : le rapport le dit).
+                _walk = Walks.Length;
+                _report.AppendLine("   marches : aucune (le personnage est dans une pièce)");
+                return false;
+            }
             Walk = Walks[_walk];
             _walkUntil = Time.realtimeSinceStartup + WalkSeconds;
             _walkSector = _adventure.World.Sector;

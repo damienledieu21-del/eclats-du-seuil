@@ -2239,12 +2239,6 @@ namespace EdS.Runtime
         /// </summary>
         public int MapChanges { get; private set; }
 
-        /// <summary>
-        /// Sous-lot V2.28c : secteur de la fenêtre de la carte. Relecture indépendante de la PR #166 : celui de la fenêtre en cours n'est
-        /// gardé que dans la même session (après un voyage, une halte ou une reprise, il est recalculé) ; hystérésis : il reste tant que le
-        /// personnage est à moins de <see cref="AdventureMap.WindowKeepMeters"/> m de son carré (passé dans le secteur voisin, la fenêtre ne
-        /// change qu'une fois le personnage bien avancé). Sans secteur (reprise d'un passage), celui de la fenêtre, sinon celui du cœur.
-        /// </summary>
         /// <summary>V3.05 (6e partie) : secteur de la fenêtre de la carte en cours (null : pas de fenêtre).</summary>
         public string? MapSector => Map is not null ? _mapSector : null;
 
@@ -2275,6 +2269,12 @@ namespace EdS.Runtime
             return map;
         }
 
+        /// <summary>
+        /// Sous-lot V2.28c : secteur de la fenêtre de la carte. Relecture indépendante de la PR #166 : celui de la fenêtre en cours n'est
+        /// gardé que dans la même session (après un voyage, une halte ou une reprise, il est recalculé) ; hystérésis : il reste tant que le
+        /// personnage est à moins de <see cref="AdventureMap.WindowKeepMeters"/> m de son carré (passé dans le secteur voisin, la fenêtre ne
+        /// change qu'une fois le personnage bien avancé). Sans secteur (reprise d'un passage), celui de la fenêtre, sinon celui du cœur.
+        /// </summary>
         private string? WindowSector()
         {
             string? kept = _mapSession == Opened ? _mapSector : null;

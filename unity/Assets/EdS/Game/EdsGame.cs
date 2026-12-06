@@ -2620,16 +2620,16 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>V3.05 (6e partie) : le personnage, centre des cases du sol refaites en marchant ; null s'il n'est pas posé.</summary>
+        private static Vector2? WalkingWarmCenter(AdventureSession a) =>
+            a.TryPlayerPosition(out double x, out double z) ? new Vector2((float)x, (float)z) : (Vector2?)null;
+
         /// <summary>
         /// Sous-lot V2.28b (2b), repris au (3) : le personnage est passé dans un autre secteur (ou sa session a été renouvelée) : autre moteur,
         /// autres identités. Dans l'ordre : relever (places montrées des créatures de la session quittée, reprises parmi celles des autres
         /// secteurs), propager (corps et glissement du personnage gardés), remplacer (corps de la session d'arrivée, partis des places où
         /// ils étaient montrés). La carte et le décor de l'aire entière restent ; la caméra et l'orientation aussi.
         /// </summary>
-        /// <summary>V3.05 (6e partie) : le personnage, centre des cases du sol refaites en marchant ; null s'il n'est pas posé.</summary>
-        private static Vector2? WalkingWarmCenter(AdventureSession a) =>
-            a.TryPlayerPosition(out double x, out double z) ? new Vector2((float)x, (float)z) : (Vector2?)null;
-
         private void FollowRebind(AdventureSession a)
         {
             if (a.Combat.Rebinds == _shownRebinds)
