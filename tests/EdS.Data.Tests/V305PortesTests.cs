@@ -42,5 +42,8 @@ public sealed class V305PortesTests
         Assert.True(changeCall > 0 && stop > changeCall && warmNav > stop);
         // Revue Codex de la PR #322 (P2) : ni dessin ni boutons du souvenir pendant la construction.
         Assert.Contains("if (_changing == null) _stage?.Draw(_adventure,", game, StringComparison.Ordinal);
+        // 2e partie : la caméra ne dessine pas le monde sous l'écran de chargement, morceaux de 120 ms.
+        Assert.Contains("_camera.Cover(_title.Covers || _changing != null);", game, StringComparison.Ordinal);
+        Assert.Contains("public const double ChangeSliceMs = 120;", game, StringComparison.Ordinal);
     }
 }

@@ -773,7 +773,7 @@ namespace EdS.Game
         }
 
         /// <summary>V3.05 : temps de construction d'un changement de zone par image (ms), sous l'écran de chargement.</summary>
-        public const double ChangeSliceMs = 50;
+        public const double ChangeSliceMs = 120;   // V3.05 (2e partie) : 50 avant ; l'écran de chargement s'anime encore à 8 images par seconde
 
         /// <summary>
         /// V3.05 : avance la construction du changement de zone d'au plus <see cref="ChangeSliceMs"/> ms (un morceau commencé va à son
@@ -1734,7 +1734,8 @@ namespace EdS.Game
                 + " · " + (QualitySettings.renderPipeline != null ? QualitySettings.renderPipeline.name : "rendu du projet");
             if (_title.Pending || _creatorAfterTitle) TickTitle();   // V2.55
             // V3.01 (relevé du jeu construit : écran titre à 6 à 10 images/s) : la caméra du jeu ne dessine rien sous un écran titre opaque.
-            if (_camera != null) _camera.Cover(_title.Covers);
+            // V3.05 (2e partie) : de même sous l'écran de chargement d'une zone en construction (chaque image ne coûte plus que la construction).
+            if (_camera != null) _camera.Cover(_title.Covers || _changing != null);
 
             LockInput(Overlay);   // V2.54 : sous le logo, aucun clic de l'interface ne passe
             if (!_ready || _startupError != null) return;   // sous-lot 11.8 : données en préparation, ou démarrage impossible
