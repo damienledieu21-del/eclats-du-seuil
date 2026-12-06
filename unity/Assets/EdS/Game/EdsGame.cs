@@ -793,7 +793,9 @@ namespace EdS.Game
 
         private void Remember(MapWarmup.Prepared prepared)
         {
-            if (prepared == null) return;
+            // Essai automatique du 6 décembre 2026 : sans relief (pièce, dessous), rien de long à reprendre ; seules les grandes aires (Vallons,
+            // Envers) restent gardées, même après trois dessous de suite.
+            if (prepared == null || prepared.Relief.IsFlat) return;
             _knownMaps.RemoveAll(p => p.Whole.Signature == prepared.Whole.Signature);
             _knownMaps.Insert(0, prepared);
             if (_knownMaps.Count > KnownMaps) _knownMaps.RemoveRange(KnownMaps, _knownMaps.Count - KnownMaps);
