@@ -159,6 +159,7 @@ namespace EdS.Game
                 && (catalog.Character("paysan") != null || HumanBodies.Usable(catalog));   // sous-lot V2.9.2 : ou les corps humains
             // Relecture de la PR #99 : la place et la pose de jour viennent de l'histoire (NpcsByDay), même pour une partie chargée la nuit.
             var byDay = adventure.NpcsByDay().ToDictionary(n => n.Id);
+            FrameProbe.Lap("zone : repères, PNJ du jour");   // V3.05 (5e partie) : relevé à part
             // Sous-lot V2.3.1 : tous ceux qui passent ici dans la journée ; un absent attend, caché, à la porte par où il reviendra.
             foreach (WorldMarker npc in adventure.NpcStage())
             {
@@ -199,9 +200,11 @@ namespace EdS.Game
                 if (away) m.RestYaw = (float)StyleRules.FaceYaw(npc.X, npc.Z, day.X, day.Z);
                 m.Body.transform.rotation = Quaternion.Euler(0f, m.RestYaw, 0f);
                 if (slice.Elapsed.TotalMilliseconds < SpaceView.LoadSliceMs) continue;
+                FrameProbe.Lap("zone : repères, PNJ");   // revue Codex de la PR #326 : relevé avant de rendre la main
                 yield return true;
                 slice.Restart();
             }
+            FrameProbe.Lap("zone : repères, PNJ");   // V3.05 (5e partie) : morceaux des repères relevés
             foreach (WorldMarker node in adventure.Nodes())
             {
                 bool herb = node.Profession == "herboristerie";
@@ -216,9 +219,11 @@ namespace EdS.Game
                 m.Body.SetActive(node.Ready);   // saisons : un nœud hors de sa saison (jamais prêt) reste caché jusqu'à sa saison
                 _nodes[node.Id] = m;
                 if (slice.Elapsed.TotalMilliseconds < SpaceView.LoadSliceMs) continue;
+                FrameProbe.Lap("zone : repères, nœuds");   // revue Codex de la PR #326 : relevé avant de rendre la main
                 yield return true;
                 slice.Restart();
             }
+            FrameProbe.Lap("zone : repères, nœuds");
             foreach (WorldMarker safe in adventure.SafePoints())
             {
                 // Sous-lot V2.12.6 (essai du 9 novembre 2026 : « un disque bleu sombre en double » sous le cercle de la place) : le disque
@@ -274,11 +279,14 @@ namespace EdS.Game
             }
             if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
             {
+                FrameProbe.Lap("zone : repères, points sûrs, ateliers, portes");   // revue Codex de la PR #326 : relevé avant de rendre la main
                 yield return true;
                 slice.Restart();
             }
+            FrameProbe.Lap("zone : repères, points sûrs, ateliers, portes");
             // Sous-lot V2.11 (5e vague) : le fournil de Firmin, l'étal de Bertille, les champs, le hameau, les fêtes et le cœur du Seuil.
             if (!adventure.Indoors && catalog != null) Wave5Decor(adventure, byDay, catalog);
+            FrameProbe.Lap("zone : repères, décor de la 5e vague");
             if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
             {
                 yield return true;
@@ -307,6 +315,7 @@ namespace EdS.Game
                     m.Body.GetComponent<Renderer>().enabled = false;
                 }
             }
+            FrameProbe.Lap("zone : repères, boutiques et panneaux");
         }
 
         /// <summary>

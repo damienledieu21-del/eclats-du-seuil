@@ -352,5 +352,22 @@ Essai des portes du jeu construit (même parcours, nouveau jeu construit : rien 
 | Vallons -> Envers (deux failles) | 5,6 et 7,9 s | 4,2 et 5,9 s | **2,4 et 3,6 s** |
 | Envers -> Vallons (deux failles) | 2,6 et 9,6 s | 3,4 et 7,4 s | **3,5 et 5,0 s** |
 
-Plus aucune attente du sol ni de l'herbe. Ce qui reste sous l'écran : deux morceaux d'une seule image, la pose des cases du sol (environ
-1,4 s) et un morceau des repères (0,8 à 1,6 s). Une image de 1,6 s juste après l'arrivée par le déversoir (une seule fois) : à suivre.
+Plus aucune attente du sol ni de l'herbe. Une image de 1,6 s juste après l'arrivée par le déversoir (une seule fois) : à suivre.
+
+## 17. Ce qui reste sous l'écran d'une porte (V3.05, 5e partie, 6 décembre 2026)
+
+Correction du §16 : les durées par nom de la ligne « Changement de zone » sont des **totaux** sur toutes les images du changement
+(`FrameProbe.EndTrace`), pas des images seules. « Cases du sol (morceau) » (0,9 à 1,4 s) et « repères (morceau) » (0,5 à 1,3 s) sont donc
+faits par morceaux d'environ 60 ms (`SpaceView.LoadSliceMs` ; un morceau commencé va à son terme), sous l'écran de chargement : pas
+d'image figée d'une seconde.
+
+Relevé à part (essai des portes du jeu construit, mêmes passages qu'au §16) :
+- **Cases du sol** : c'est le budget de préchauffage du terrain de la région (`StreamingProfile.WarmBudgetMs`, 1,5 s) : les cases autour du
+  centre de la fenêtre sont posées avant de montrer la zone, le reste en marchant. Ni la vue, ni les demandes, ni les reflets de la rivière ne
+  comptent (moins de 10 ms).
+- **Repères** : 0,5 à 1,3 s en tout ; le décor de la 5e vague et les boutiques 60 à 150 ms, le reste dans les PNJ, nœuds, points sûrs,
+  ateliers et portes (revue Codex de la PR #326 : chaque partie est maintenant relevée avant de rendre la main ; à remesurer).
+- Le reste du décor : obstacles et maisons 0,4 à 1 s, pavés et champs 0,3 s, villageois 0,1 à 0,25 s, plantes 0,1 à 0,25 s.
+
+Raccourcir encore l'écran demande soit un préchauffage du terrain plus court (des cases lointaines qui apparaissent en marchant), soit des
+repères et des cases préparés pendant l'approche (travail plus long).
