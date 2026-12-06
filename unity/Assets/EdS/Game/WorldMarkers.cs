@@ -202,6 +202,7 @@ namespace EdS.Game
                 yield return true;
                 slice.Restart();
             }
+            FrameProbe.Lap("zone : repères, PNJ");   // V3.05 (5e partie) : morceaux des repères relevés
             foreach (WorldMarker node in adventure.Nodes())
             {
                 bool herb = node.Profession == "herboristerie";
@@ -219,6 +220,7 @@ namespace EdS.Game
                 yield return true;
                 slice.Restart();
             }
+            FrameProbe.Lap("zone : repères, nœuds");
             foreach (WorldMarker safe in adventure.SafePoints())
             {
                 // Sous-lot V2.12.6 (essai du 9 novembre 2026 : « un disque bleu sombre en double » sous le cercle de la place) : le disque
@@ -277,8 +279,10 @@ namespace EdS.Game
                 yield return true;
                 slice.Restart();
             }
+            FrameProbe.Lap("zone : repères, points sûrs, ateliers, portes");
             // Sous-lot V2.11 (5e vague) : le fournil de Firmin, l'étal de Bertille, les champs, le hameau, les fêtes et le cœur du Seuil.
             if (!adventure.Indoors && catalog != null) Wave5Decor(adventure, byDay, catalog);
+            FrameProbe.Lap("zone : repères, décor de la 5e vague");
             if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
             {
                 yield return true;
@@ -307,6 +311,7 @@ namespace EdS.Game
                     m.Body.GetComponent<Renderer>().enabled = false;
                 }
             }
+            FrameProbe.Lap("zone : repères, boutiques et panneaux");
         }
 
         /// <summary>
