@@ -17,7 +17,7 @@ public sealed class V304ArrierePlanTests
     public void Sol_calcule_sur_un_fil_de_calcul_et_attendu_par_le_decor()
     {
         string world = Game("StyleWorld.cs"), view = Game("SpaceView.cs");
-        Assert.Contains("if (background) _task = System.Threading.Tasks.Task.Run(compute.Run);", world, StringComparison.Ordinal);
+        Assert.Contains("_task = GroundCache.PendingOf(key) ?? (background ? System.Threading.Tasks.Task.Run(compute.Run) : null);", world, StringComparison.Ordinal);
         Assert.Contains("var compute = new GroundCompute(_relief,", world, StringComparison.Ordinal);   // relief pris une fois, au départ
         Assert.Contains("MakeGround(parent, minX, minZ, maxX, maxZ, spots, rivers, roads, fields, floors, cacheKey, false, out _);", world, StringComparison.Ordinal);
         // Le premier morceau du décor attend le sol (une image à la fois, sauf dans Finish) et le pose avant le reste.

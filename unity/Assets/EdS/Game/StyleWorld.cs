@@ -756,7 +756,8 @@ namespace EdS.Game
         public sealed class GroundPrep
         {
             private readonly string _key;
-            private readonly System.Threading.Tasks.Task<((float[,] Heights, float[,,] Maps) Grids, bool FromDisk)> _task;
+            private readonly System.Threading.Tasks.Task<(float[,] Heights, float[,,] Maps)> _task;
+            private volatile bool _fromDisk;
 
             internal GroundPrep(string key, System.Func<(float[,] Heights, float[,,] Maps)?> disk, GroundCompute compute)
             {
@@ -764,31 +765,37 @@ namespace EdS.Game
                 _task = System.Threading.Tasks.Task.Run(() =>
                 {
                     (float[,] Heights, float[,,] Maps)? read = disk?.Invoke();
-                    ((float[,] Heights, float[,,] Maps) Grids, bool FromDisk) result = read.HasValue ? (read.Value, true) : (compute.Run(), false);
-                    return result;
+                    if (!read.HasValue) return compute.Run();
+                    _fromDisk = true;
+                    return read.Value;
                 });
+                GroundCache.AddPending(key, _task);   // relecture indépendante de la PR #324 : repris par le décor s'il le demande avant la fin
             }
 
             /// <summary>Le sol est-il prêt (ou le calcul en échec) ?</summary>
             public bool Done => _task.IsCompleted;
 
             /// <summary>Relu du disque (plutôt que calculé) ; vrai seulement une fois <see cref="Done"/>.</summary>
-            public bool FromDisk => _task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion && _task.Result.FromDisk;
+            public bool FromDisk => _task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion && _fromDisk;
 
             /// <summary>Garde le sol prêt en mémoire (écrit sur le disque s'il a été calculé) ; faux s'il n'est pas prêt ou en échec.</summary>
             public bool Keep()
             {
                 if (!_task.IsCompleted) return false;
+                GroundCache.EndPending(_key, _task);
                 if (_task.Status != System.Threading.Tasks.TaskStatus.RanToCompletion)
                 {
                     Debug.LogWarning("Sol préparé d'avance : échec (" + _task.Exception?.GetBaseException().Message + ")");
                     return false;
                 }
-                var (grids, fromDisk) = _task.Result;
-                if (fromDisk) GroundCache.KeepRead(_key, grids.Heights, grids.Maps);
+                (float[,] Heights, float[,,] Maps) grids = _task.Result;
+                if (_fromDisk) GroundCache.KeepRead(_key, grids.Heights, grids.Maps);
                 else GroundCache.Keep(_key, grids.Heights, grids.Maps);
                 return true;
             }
+
+            /// <summary>Préparation abandonnée (une autre porte, aventure quittée) : le décor ne l'attendra pas ; le calcul finit sans être gardé.</summary>
+            public void Abandon() => GroundCache.EndPending(_key, _task);
         }
 
         /// <summary>V3.04 : pose les grilles d'un sol sur son terrain (hauteurs, puis mélange des couches).</summary>
@@ -932,7 +939,9 @@ namespace EdS.Game
                 _data = data;
                 _key = key;
                 _compute = compute;
-                if (background) _task = System.Threading.Tasks.Task.Run(compute.Run);
+                // V3.05 (3e partie) (relecture indépendante de la PR #324) : un sol de même clé déjà en préparation (porte approchée) est
+                // repris, pas recalculé à côté.
+                _task = GroundCache.PendingOf(key) ?? (background ? System.Threading.Tasks.Task.Run(compute.Run) : null);
             }
 
             /// <summary>Le calcul est-il fini (posable sans attendre) ?</summary>

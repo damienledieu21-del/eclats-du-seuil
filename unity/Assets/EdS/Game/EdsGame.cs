@@ -1051,6 +1051,8 @@ namespace EdS.Game
             }
             _knownMaps.Clear();   // V3.05 (2e partie)
             _arrival.Forget();   // V3.05 (3e partie)
+            _doorTrial?.Stop();
+            _doorTrial = null;   // relecture indépendante de la PR #324 : l'essai des portes s'arrête avec l'aventure
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
             if (_adventure == null) return;
             _homeCarry = null;   // V2.53.3 (relecture de la PR #231) : aucune pose ne survit à l'aventure

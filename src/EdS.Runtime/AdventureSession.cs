@@ -469,9 +469,12 @@ namespace EdS.Runtime
         private WorldSession Build(WorldSave save, ZoneDefinition zone, string? safePoint, string? door, GroundVector? place = null) =>
             new WorldSession(save, Corrupted(zone, save), _data, _progression, _items, _story, _crafting, null, safePoint, door, ZoneId, _market, _guild, place);
 
-        private void Commit(WorldSession world)
+        /// <summary>
+        /// Saisons : chaque session nouvelle reçoit le contenu saisonnier et les catalogues de l'aventure. V3.05 (3e partie) : à part de
+        /// <see cref="Commit"/>, pour la session d'arrivée de <see cref="ArrivalMap"/> (rien n'est changé dans l'aventure).
+        /// </summary>
+        private void UseBooks(WorldSession world)
         {
-            // Saisons : chaque session nouvelle reçoit le contenu saisonnier et le dernier instant fourni par l'hôte.
             world.UseSeasons(_seasons);
             world.UseFeasts(_feasts);   // les 12 fêtes d'Orsédia (sauvegarde v27)
             world.UseCorruption(_corruption);   // sous-lot V2.42.1 : corruption (sauvegarde v32 ; le catalogue ne vaut que dans sa zone)
@@ -479,6 +482,22 @@ namespace EdS.Runtime
             world.UseRebuilds(_rebuilds);   // lieux reconstruits (sauvegarde v28 ; le catalogue ne vaut que dans sa zone)
             world.UseHome(_home);   // maison du joueur (sauvegarde v29)
             world.UseFishing(_fishingBook);   // pêche et carnet (une ligne à l'eau ne passe pas d'une session à l'autre)
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #178 : l'instant fourni par l'hôte est projeté par les ticks de la session qui se termine
+        /// (arrondi à la seconde au-dessus), pour que le temps serveur de la nouvelle ne recule pas sous celui d'une occurrence reprise ; null
+        /// sans instant fourni. Rien n'est changé (<see cref="Commit"/> le garde).
+        /// </summary>
+        private long? CivilTimeFor()
+        {
+            long? projected = World?.ServerMs is long ms ? (ms + 999) / 1000 : (long?)null;
+            return _civilUtc is long utc ? (_worldBosses != null && projected is long p && p > utc ? p : utc) : (long?)null;
+        }
+
+        private void Commit(WorldSession world)
+        {
+            UseBooks(world);
             // Grand Solitaire, 2e partie : les boss du monde vivent dans la zone de départ (leurs données y sont validées) ; une occurrence en
             // cours continue d'une session à l'autre de cette zone.
             // Relecture indépendante de la PR #178 : elle continue aussi à travers un intérieur (boulangerie, auberge…) : gardée à la sortie
@@ -491,8 +510,11 @@ namespace EdS.Runtime
             }
             // Relecture indépendante de la PR #178 : l'instant fourni par l'hôte est projeté par les ticks de la session qui se termine
             // (arrondi à la seconde au-dessus), pour que le temps serveur de la nouvelle ne recule pas sous celui d'une occurrence reprise.
-            long? projected = World?.ServerMs is long ms ? (ms + 999) / 1000 : (long?)null;
-            if (_civilUtc is long utc) world.SetCivilTime(_worldBosses != null && projected is long p && p > utc ? (_civilUtc = p).Value : utc);
+            if (CivilTimeFor() is long civil)
+            {
+                _civilUtc = civil;
+                world.SetCivilTime(civil);
+            }
             if (World != null) world.CarryComfort(World.ComfortUntilMinute);   // sous-lot F7 : le réconfort d'un plat suit le personnage (hors sauvegarde)
             // V2.53.2 (relecture indépendante de la PR #230) : l'attente de l'atelier de la maison suit le personnage d'une session à l'autre
             // (porte, retour à la maison, halte) ; hors sauvegarde (décision de Damien du 20 novembre 2026) : seul un rechargement l'efface.
@@ -1282,7 +1304,10 @@ namespace EdS.Runtime
             WorldSave here = World.Save();
             var moved = new WorldSave(target.Id, here.WorldTick, here.Sessions, here.Consumed, here.Character, sectors: here.Sectors);
             WorldSession next = Build(moved, target, null, arrival.Id);
-            next.UseRebuilds(_rebuilds);   // comme Commit : les lieux reconstruits changent l'espace de la carte
+            // Relecture indépendante de la PR #324 : comme Commit (saisons et instant civil : le lac gelé change la carte ; lieux
+            // reconstruits), sans rien garder dans l'aventure ; les boss du monde ne touchent pas la carte.
+            UseBooks(next);
+            if (CivilTimeFor() is long civil) next.SetCivilTime(civil);
             // Une copie de l'aventure, sur la zone et la session d'arrivée, sans carte gardée : seule sa carte est lue (sur ce fil).
             var preview = (AdventureSession)MemberwiseClone();
             preview._zone = target;

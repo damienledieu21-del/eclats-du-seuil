@@ -96,6 +96,19 @@ public sealed class V305PorteApprocheeTests : IDisposable
         Assert.Same(prepared.Relief, again.Relief);
     }
 
+    [Theory]
+    [InlineData(2027, 1, 15)]   // lac gelé, praticable : la carte des Vallons n'a plus la bande de glace
+    [InlineData(2027, 7, 15)]   // été
+    public void En_toute_saison_la_carte_d_arrivee_est_celle_de_la_porte_passee(int year, int month, int day)
+    {
+        // Relecture indépendante de la PR #324 : la session d'arrivée reçoit les saisons et l'instant civil, comme Commit.
+        (AdventureSession a, _) = AtTheRift();
+        a.SetCivilTime(new DateTimeOffset(year, month, day, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds());
+        AdventureMap arrival = a.ArrivalMap("faille_des_vallons")!;
+        Assert.True(a.UseDoor(), string.Join(" | ", a.DrainMessages()));
+        Assert.Equal(arrival.Signature, a.Map.Signature);
+    }
+
     [Fact]
     public void Rien_pour_une_porte_inconnue_ni_une_piece()
     {

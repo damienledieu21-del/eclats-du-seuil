@@ -71,7 +71,8 @@ namespace EdS.Game
             if (busy || Time.unscaledTime < _nextLook) return;
             _nextLook = Time.unscaledTime + LookSeconds;
             string near = NearestDoor(adventure, ApproachMeters);
-            if (near != null && _tried.Add(near)) Start(adventure, near, known);
+            // Relecture indépendante de la PR #324 : une préparation à la fois (la précédente finit d'abord).
+            if (near != null && (_door == null || Finished) && _tried.Add(near)) Start(adventure, near, known);
         }
 
         /// <summary>
@@ -102,6 +103,7 @@ namespace EdS.Game
             _zone = null;
             _session = -1;
             _tried.Clear();
+            _ground?.Abandon();
             _door = null;
             _startZone = null;
             _startSession = -1;
@@ -119,6 +121,7 @@ namespace EdS.Game
             _startSession = adventure.Opened;
             _clock = Stopwatch.StartNew();
             _warm = null;
+            _ground?.Abandon();
             _ground = null;
             _prepared = null;
             Finished = false;

@@ -156,7 +156,12 @@ namespace EdS.Game
             }
             try
             {
-                _pass.Invoke(_adventure, new[] { found });
+                // Relecture indépendante de la PR #324 : un passage refusé (sauvegarde ratée) arrête l'essai.
+                if (_pass.Invoke(_adventure, new[] { found }) is bool passed && !passed)
+                {
+                    Finish("Fin : arrêté, passage de « " + door + " » refusé");
+                    return;
+                }
             }
             catch (Exception e)
             {
@@ -169,6 +174,12 @@ namespace EdS.Game
             _frames = 0;
             _readyAt = Time.realtimeSinceStartup + PauseSeconds;
             Flush();
+        }
+
+        /// <summary>Arrête l'essai (aventure quittée) ; le rapport le dit.</summary>
+        public void Stop()
+        {
+            if (!Done) Finish("Fin : arrêté, aventure quittée");
         }
 
         private void OnLog(string message, string stack, LogType type)
