@@ -195,6 +195,29 @@ namespace EdS.Runtime
             return _fields;
         }
 
+        /// <summary>
+        /// V3.05 (2e partie) : reprend l'habillage du Bourg et les champs déjà calculés par <paramref name="earlier"/>, carte de l'aire entière
+        /// d'une visite précédente de même signature (même aire, mêmes obstacles, routes et places dégagées : mêmes résultats). Rend vrai si
+        /// quelque chose a été repris ; rien sinon (autre signature, fenêtre, ou rien de calculé).
+        /// </summary>
+        public bool Adopt(AdventureMap? earlier)
+        {
+            if (earlier is null || !ReferenceEquals(Whole, this) || !ReferenceEquals(earlier.Whole, earlier) || earlier.Signature != Signature) return false;
+            bool any = false;
+            if (_bourg is null && earlier._bourg != null)
+            {
+                _bourg = earlier._bourg;
+                any = true;
+            }
+            if (_fields is null && earlier._fields != null)
+            {
+                _fields = earlier._fields;
+                _fieldsKey = earlier._fieldsKey;
+                any = true;
+            }
+            return any;
+        }
+
         /// <summary>Revue Codex de la PR #166 (2e tour) : les champs de l'aire entière qui touchent cette carte (une fenêtre ne construit que les siens).</summary>
         public IEnumerable<StyleField> WindowFields(IReadOnlyList<StyleRoad> roads) =>
             AreaFields(roads).Where(f => f.MaxX >= MinX && f.MinX <= MaxX && f.MaxZ >= MinZ && f.MinZ <= MaxZ);

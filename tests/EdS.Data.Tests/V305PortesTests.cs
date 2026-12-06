@@ -18,7 +18,7 @@ public sealed class V305PortesTests
     {
         string game = Script("Game", "EdsGame.cs");
         int change = game.IndexOf("private void ChangeSession(AdventureSession a)", StringComparison.Ordinal);
-        int stepwise = game.IndexOf("_changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session))).GetEnumerator();", change, StringComparison.Ordinal);
+        int stepwise = game.IndexOf("_changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session, known))).GetEnumerator();", change, StringComparison.Ordinal);
         Assert.True(change > 0 && stepwise > change);
         // Chaque image : un morceau d'au plus ChangeSliceMs, puis rien d'autre de l'aventure (ni commande, ni monde qui avance).
         int update = game.IndexOf("private void UpdateAdventure()", StringComparison.Ordinal);

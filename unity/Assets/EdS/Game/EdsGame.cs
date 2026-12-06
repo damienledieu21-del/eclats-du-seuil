@@ -454,7 +454,11 @@ namespace EdS.Game
         private IEnumerator FinishPreload(System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> task)
         {
             while (!task.IsCompleted) yield return null;
-            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) (_preloaded, _prepared) = task.Result;
+            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion)
+            {
+                (_preloaded, _prepared) = task.Result;
+                Remember(_prepared);   // V3.05 (2e partie) : la zone du départ, reprise en y revenant
+            }
             else if (task.Exception != null) Debug.LogWarning("Partie lue d'avance : échec, relue au démarrage (" + task.Exception.GetBaseException().Message + ")");
         }
 
@@ -718,7 +722,8 @@ namespace EdS.Game
                 // La carte, le Bourg, les champs et le relief de la nouvelle zone se calculent d'abord sur un fil de calcul (1,3 à 1,5 s d'une
                 // image dans les Vallons, essai du 5 décembre 2026) : rien d'autre ne touche la partie pendant ce temps (le monde attend).
                 AdventureSession session = a;
-                _changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session))).GetEnumerator();
+                MapWarmup.Prepared[] known = _knownMaps.ToArray();   // V3.05 (2e partie) : relief, Bourg et champs des visites précédentes
+                _changing = ChangeSteps(System.Threading.Tasks.Task.Run(() => MapWarmup.Prepare(session, known))).GetEnumerator();
                 _changeWork = new System.Diagnostics.Stopwatch();
                 _changeFrames = 0;
                 FrameProbe.BeginTrace();
@@ -769,10 +774,29 @@ namespace EdS.Game
         private IEnumerable<bool> ChangeSteps(System.Threading.Tasks.Task<MapWarmup.Prepared> warm)
         {
             while (!warm.IsCompleted) yield return false;
-            if (warm.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) _prepared = warm.Result;
+            if (warm.Status == System.Threading.Tasks.TaskStatus.RanToCompletion)
+            {
+                _prepared = warm.Result;
+                Remember(_prepared);
+            }
             else if (warm.Exception != null) Debug.LogWarning("Carte de la zone préparée d'avance : échec, recalculée (" + warm.Exception.GetBaseException().Message + ")");
             FrameProbe.Lap("zone : carte préparée (fil de calcul)");
             foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;
+        }
+
+        /// <summary>
+        /// V3.05 (2e partie) : les dernières cartes préparées (au plus <see cref="KnownMaps"/>, la plus récente d'abord) : une zone revisitée
+        /// reprend leur relief, leur Bourg et leurs champs (MapWarmup.Prepare). Vidées en quittant l'aventure.
+        /// </summary>
+        private readonly List<MapWarmup.Prepared> _knownMaps = new List<MapWarmup.Prepared>();
+        private const int KnownMaps = 3;
+
+        private void Remember(MapWarmup.Prepared prepared)
+        {
+            if (prepared == null) return;
+            _knownMaps.RemoveAll(p => p.Whole.Signature == prepared.Whole.Signature);
+            _knownMaps.Insert(0, prepared);
+            if (_knownMaps.Count > KnownMaps) _knownMaps.RemoveRange(KnownMaps, _knownMaps.Count - KnownMaps);
         }
 
         /// <summary>V3.05 : temps de construction d'un changement de zone par image (ms), sous l'écran de chargement.</summary>
@@ -994,6 +1018,7 @@ namespace EdS.Game
                 _loading.EndHold();
                 FrameProbe.EndTrace(0);
             }
+            _knownMaps.Clear();   // V3.05 (2e partie)
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
             if (_adventure == null) return;
             _homeCarry = null;   // V2.53.3 (relecture de la PR #231) : aucune pose ne survit à l'aventure
