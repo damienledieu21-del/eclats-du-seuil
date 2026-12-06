@@ -1262,6 +1262,41 @@ namespace EdS.Runtime
             return true;
         }
 
+        /// <summary>
+        /// V3.05 (3e partie) : carte de la zone derrière la porte <paramref name="doorId"/> de la zone en cours, telle que <see cref="Map"/> la
+        /// donnera une fois la porte passée (fenêtre du secteur d'arrivée comprise), pour préparer son sol pendant que le personnage
+        /// s'approche. Null pour une porte inconnue, une scène, ou une zone à l'abri (pièce, dessous : pas de sol à préparer). Rien ne
+        /// change dans l'aventure : la session d'arrivée est construite à part (comme <see cref="Pass"/> le fait avant d'écrire), sur la
+        /// partie telle qu'elle est maintenant, puis oubliée ; la porte passée plus tard refait la sienne. Une carte un peu différente à
+        /// l'arrivée (le monde a avancé) ne fait que manquer le sol préparé (clé de la carte).
+        /// </summary>
+        public AdventureMap? ArrivalMap(string doorId)
+        {
+            if (doorId is null) throw new ArgumentNullException(nameof(doorId));
+            Door? door = _zone.DoorOf(doorId);
+            if (door is null || _story.SceneIn(door.To) is not null || _story.SceneIn(_zone.Id) is not null) return null;
+            ZoneDefinition? target = _zones.FirstOrDefault(z => z.Id == door.To);
+            if (target is null || target.Sheltered) return null;
+            Door? arrival = target.DoorOf(door.ToDoor);
+            if (arrival is null) return null;
+            WorldSave here = World.Save();
+            var moved = new WorldSave(target.Id, here.WorldTick, here.Sessions, here.Consumed, here.Character, sectors: here.Sectors);
+            WorldSession next = Build(moved, target, null, arrival.Id);
+            next.UseRebuilds(_rebuilds);   // comme Commit : les lieux reconstruits changent l'espace de la carte
+            // Une copie de l'aventure, sur la zone et la session d'arrivée, sans carte gardée : seule sa carte est lue (sur ce fil).
+            var preview = (AdventureSession)MemberwiseClone();
+            preview._zone = target;
+            preview.World = next;
+            preview._map = null;
+            preview._mapSession = -1;
+            preview._mapSpace = null;
+            preview._mapSector = null;
+            preview._regionMap = null;
+            preview._regionSession = -1;
+            preview._regionSpace = null;
+            return preview.Map;
+        }
+
         // --- Scènes jouées (sous-lot V1.9.6) ------------------------------------------------------------------------------
 
         /// <summary>

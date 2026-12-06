@@ -43,10 +43,20 @@ namespace EdS.Game
         private float _worst;
         private int _long;
         private int _frames;
+        private readonly Func<string, bool> _ready;
+        private readonly Func<string> _prepared;
+        private string _next;
+        private float _prepareFrom;
 
-        private DoorTrial(AdventureSession adventure, List<string> doors, MethodInfo pass, FieldInfo zone, string path)
+        /// <summary>V3.05 (3e partie) : attente au plus de la zone préparée avant de passer la porte (s).</summary>
+        public const float PrepareSeconds = 60f;
+
+        private DoorTrial(AdventureSession adventure, List<string> doors, MethodInfo pass, FieldInfo zone, string path, Func<string, bool> ready,
+            Func<string> prepared)
         {
             _adventure = adventure;
+            _ready = ready;
+            _prepared = prepared;
             _doors = doors;
             _pass = pass;
             _zone = zone;
@@ -62,7 +72,9 @@ namespace EdS.Game
         /// L'essai demandé par le fichier <see cref="TriggerName"/>, ou null (pas de fichier, pas dans les Vallons, ou code du jeu changé : le
         /// motif va au rapport).
         /// </summary>
-        public static DoorTrial Requested(AdventureSession adventure)
+        /// <param name="ready">V3.05 (3e partie) : prépare la zone derrière une porte (comme en s'en approchant) et dit si c'est fini ; null : rien.</param>
+        /// <param name="prepared">Ce que la dernière préparation a donné (rapport).</param>
+        public static DoorTrial Requested(AdventureSession adventure, Func<string, bool> ready = null, Func<string> prepared = null)
         {
             if (adventure == null || Application.isEditor) return null;
             string folder = Application.persistentDataPath, trigger = Path.Combine(folder, TriggerName), path = Path.Combine(folder, ReportName);
@@ -81,7 +93,7 @@ namespace EdS.Game
                     return null;
                 }
                 List<string> doors = EssaiRoutes.Route(route).Where(s => s.Door != null).Select(s => s.Door).ToList();
-                var trial = new DoorTrial(adventure, doors, pass, zone, path);
+                var trial = new DoorTrial(adventure, doors, pass, zone, path, ready, prepared);
                 trial._report.AppendLine("Essai des portes dans le jeu construit (parcours " + route + ") — " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
                 trial._report.AppendLine(SystemInfo.graphicsDeviceName + " · " + SystemInfo.processorType + " · " + SystemInfo.systemMemorySize + " Mo · "
                     + Screen.width + "×" + Screen.height);
@@ -112,15 +124,29 @@ namespace EdS.Game
                 return;
             }
             if (Time.realtimeSinceStartup < _readyAt) return;
-            if (_door != null)
-                _report.AppendLine("   porte « " + _door + " » : pire image " + (_worst * 1000f).ToString("0") + " ms, images de plus de "
-                    + (LongSeconds * 1000f).ToString("0") + " ms : " + _long + " sur " + _frames);
-            if (_index >= _doors.Count)
+            if (_next == null)
             {
-                Finish("Fin : terminé");
-                return;
+                if (_door != null)
+                    _report.AppendLine("   porte « " + _door + " » : pire image " + (_worst * 1000f).ToString("0") + " ms, images de plus de "
+                        + (LongSeconds * 1000f).ToString("0") + " ms : " + _long + " sur " + _frames);
+                _door = null;
+                if (_index >= _doors.Count)
+                {
+                    Finish("Fin : terminé");
+                    return;
+                }
+                _next = _doors[_index++];
+                _prepareFrom = Time.realtimeSinceStartup;
             }
-            string door = _doors[_index++];
+            // V3.05 (3e partie) : la zone derrière la porte se prépare d'abord, comme quand le personnage s'en approche.
+            if (_ready != null)
+            {
+                bool done = _ready(_next);
+                if (!done && Time.realtimeSinceStartup - _prepareFrom < PrepareSeconds) return;
+                _report.AppendLine("   préparée en approchant : " + (done ? _prepared?.Invoke() ?? "oui" : "pas finie après " + PrepareSeconds.ToString("0") + " s"));
+            }
+            string door = _next;
+            _next = null;
             object zone = _zone.GetValue(_adventure);
             object found = zone?.GetType().GetMethod("DoorOf")?.Invoke(zone, new object[] { door });
             if (found == null)

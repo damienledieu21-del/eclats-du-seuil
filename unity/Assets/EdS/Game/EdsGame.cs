@@ -358,7 +358,8 @@ namespace EdS.Game
                 foreach (bool _ in OpenAdventure()) yield return null;
                 _ready = true;
                 FrameProbe.Mark("aventure ouverte");
-                _doorTrial = DoorTrial.Requested(_adventure);   // V3.05 (3e partie)
+                _doorTrial = DoorTrial.Requested(_adventure, door => _arrival.ReadyFor(_adventure, door, _knownMaps), () => _arrival.Outcome
+                    + " en " + _arrival.Seconds.ToString("0.0") + " s, carte d'arrivée " + _arrival.MapMs.ToString("0") + " ms");   // V3.05 (3e partie)
                 FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads + " (d'avance : " + StyleShelf.Hits + ")");   // V3.03
                 StyleShelf.SaveUsed();
                 StyleCatalog.EndUploads();   // V3.03 (4/n)
@@ -767,6 +768,9 @@ namespace EdS.Game
         /// <summary>V3.05 (3e partie) : essai des portes du jeu construit en cours, ou null.</summary>
         private DoorTrial _doorTrial;
 
+        /// <summary>V3.05 (3e partie) : zone suivante préparée en approchant d'une porte (carte, relief, sol).</summary>
+        private readonly ArrivalPrep _arrival = new ArrivalPrep();
+
         /// <summary>V3.05 : changement de zone en cours de construction, morceau par morceau (null sinon).</summary>
         private IEnumerator<bool> _changing;
 
@@ -1046,6 +1050,7 @@ namespace EdS.Game
                 FrameProbe.EndTrace(0);
             }
             _knownMaps.Clear();   // V3.05 (2e partie)
+            _arrival.Forget();   // V3.05 (3e partie)
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
             if (_adventure == null) return;
             _homeCarry = null;   // V2.53.3 (relecture de la PR #231) : aucune pose ne survit à l'aventure
@@ -1892,6 +1897,9 @@ namespace EdS.Game
                     _doorTrial.Frame(_changing != null || _buildWait >= 0 || _loading.Holding);
                     if (_doorTrial.Done) _doorTrial = null;
                 }
+                // V3.05 (3e partie) : la zone derrière la porte la plus proche se prépare (pas pendant un changement de zone ni un combat).
+                _arrival.Tick(_adventure, _knownMaps, _doorTrial != null || _changing != null || _buildWait >= 0 || _loading.Active || InFight());
+                Remember(_arrival.TakePrepared());
                 UpdateAdventure();
                 return;
             }

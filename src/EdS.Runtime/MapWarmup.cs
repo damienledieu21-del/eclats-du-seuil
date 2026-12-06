@@ -46,7 +46,17 @@ namespace EdS.Runtime
         public static Prepared Prepare(AdventureSession session, IReadOnlyList<Prepared>? earlier)
         {
             if (session is null) throw new ArgumentNullException(nameof(session));
-            AdventureMap map = session.Map;
+            return Prepare(session.Map, earlier);
+        }
+
+        /// <summary>
+        /// V3.05 (3e partie) : comme <see cref="Prepare(AdventureSession, IReadOnlyList{Prepared})"/>, pour une carte déjà faite (la carte
+        /// d'arrivée d'une porte, <see cref="AdventureSession.ArrivalMap"/>) : rien d'autre que cette carte n'est lu, sur n'importe quel fil,
+        /// tant que personne d'autre ne la touche.
+        /// </summary>
+        public static Prepared Prepare(AdventureMap map, IReadOnlyList<Prepared>? earlier)
+        {
+            if (map is null) throw new ArgumentNullException(nameof(map));
             AdventureMap whole = map.Whole;
             Prepared? same = null;
             if (earlier != null)

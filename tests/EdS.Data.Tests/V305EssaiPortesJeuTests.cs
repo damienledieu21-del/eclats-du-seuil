@@ -20,7 +20,7 @@ public sealed class V305EssaiPortesJeuTests
         Assert.Contains("if (adventure == null || Application.isEditor) return null;", trial, StringComparison.Ordinal);
         Assert.Contains("File.Delete(trigger);", trial, StringComparison.Ordinal);   // un seul essai par demande
         Assert.Contains("public const string TriggerName = \"essai-portes.txt\";", trial, StringComparison.Ordinal);
-        Assert.Contains("_doorTrial = DoorTrial.Requested(_adventure);", game, StringComparison.Ordinal);
+        Assert.Contains("_doorTrial = DoorTrial.Requested(_adventure, door => _arrival.ReadyFor(", game, StringComparison.Ordinal);
         Assert.Contains("_doorTrial.Frame(_changing != null || _buildWait >= 0 || _loading.Holding);", game, StringComparison.Ordinal);
         // Le parcours des portes est celui de l'essai de l'éditeur.
         Assert.NotEmpty(EssaiRoutes.Route("sombres"));

@@ -649,17 +649,15 @@ namespace EdS.Game
             // agrandis : la finesse suit la taille du terrain (autant de points par mètre qu'avant, au plus 1025 sur ordinateur, 513 sur
             // téléphone).
             bool phone = Application.isMobilePlatform;
-            float side = Mathf.Max(width, depth);
-            int finest = DeviceQuality.Scene.GroundResolution;   // V2.90 : 512 sur PC modeste et téléphone, 1 024 sinon
-            data.heightmapResolution = Resolution(side / 0.34f, finest, 256) + 1;
-            data.alphamapResolution = Resolution(side / 0.34f, finest, 256);
+            data.heightmapResolution = HeightResolution(width, depth);
+            data.alphamapResolution = MixResolution(width, depth);
             data.size = new Vector3(width, TerrainHeight, depth);
             int hres = data.heightmapResolution;
             FrameProbe.Lap("sol : grilles du terrain");   // V3.03 (9/n)
             // V2.90 (essai du 1er décembre 2026 : chaque entrée dans les Vallons prenait 38 à 50 s ici, sur un seul cœur) : les grilles d'un sol
             // déjà calculé pour la même carte sont reprises (GroundCache) ; sinon elles sont calculées en parallèle, une rangée par tâche
             // (le relief, les taches et les routes ne sont que lus).
-            string key = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{data.alphamapResolution}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}");
+            string key = GroundKey(cacheKey, catalog, x0, z0, width, depth, hres, data.alphamapResolution, rivers, fields);
             bool cached = GroundCache.TryGet(key, out float[,] heights, out float[,,] maps);
             FrameProbe.Lap(cached ? "sol : relu (mémoire ou disque)" : "sol : clé");   // V3.03 (7/n)
             // Couches dans l'ordre de StyleGround (terre, roche, herbe) ; une couche sans texture prend celle d'une autre. Essai du 27 octobre
@@ -710,6 +708,87 @@ namespace EdS.Game
             terrain.heightmapPixelError = DeviceQuality.Scene.TerrainError;   // V2.63 : 5 sur PC modeste
             terrain.drawTreesAndFoliage = false;
             return go;
+        }
+
+        /// <summary>V3.05 (3e partie) : finesse de la carte des hauteurs d'un terrain de <paramref name="width"/> × <paramref name="depth"/> m.</summary>
+        private static int HeightResolution(float width, float depth) =>
+            Resolution(Mathf.Max(width, depth) / 0.34f, DeviceQuality.Scene.GroundResolution, 256) + 1;   // V2.90 : 512 sur PC modeste et téléphone, 1 024 sinon
+
+        /// <summary>V3.05 (3e partie) : finesse du mélange des couches d'un terrain de <paramref name="width"/> × <paramref name="depth"/> m.</summary>
+        private static int MixResolution(float width, float depth) =>
+            Resolution(Mathf.Max(width, depth) / 0.34f, DeviceQuality.Scene.GroundResolution, 256);
+
+        /// <summary>V2.90 : clé d'un sol gardé (GroundCache) ; null sans <paramref name="cacheKey"/>. V3.05 (3e partie) : partagée avec <see cref="PrepareGround"/>.</summary>
+        private static string GroundKey(string cacheKey, StyleCatalog catalog, float x0, float z0, float width, float depth, int hres, int res,
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers, IReadOnlyList<StyleField> fields)
+        {
+            if (cacheKey == null) return null;
+            bool phone = Application.isMobilePlatform;
+            return cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{res}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}");
+        }
+
+        /// <summary>
+        /// V3.05 (3e partie) (jeu construit, 6 décembre 2026 : 2,4 à 9,6 s pour revenir dans les Vallons, surtout l'attente du sol d'un coin
+        /// pas encore visité) : prépare sur un fil de calcul le sol qu'un décor de mêmes données (<see cref="GroundDeferred"/>, même clé)
+        /// demandera : relu du disque s'il y est, sinon calculé avec <paramref name="relief"/> (celui de l'aire entière de la carte). Null :
+        /// rien à préparer (pas de clé, pas de terrain peint, sol déjà en mémoire).
+        /// </summary>
+        public static GroundPrep PrepareGround(float minX, float minZ, float maxX, float maxZ, IReadOnlyList<StyleSpot> spots,
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers, IReadOnlyList<StyleRoad> roads, IReadOnlyList<StyleField> fields,
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> floors, string cacheKey, GroundRelief relief)
+        {
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            if (cacheKey == null || catalog == null || !CanPaintGround) return null;
+            float margin = catalog.ForestMargin;
+            float x0 = minX - margin, z0 = minZ - margin, width = maxX - minX + 2f * margin, depth = maxZ - minZ + 2f * margin;
+            int hres = HeightResolution(width, depth), res = MixResolution(width, depth);
+            string key = GroundKey(cacheKey, catalog, x0, z0, width, depth, hres, res, rivers, fields);
+            if (GroundCache.InMemory(key)) return null;
+            bool extra = !Application.isMobilePlatform && (catalog.RoadColor != null || catalog.FieldColor != null);
+            var compute = new GroundCompute(relief, x0, z0, width, depth, hres, res, extra, spots, rivers, roads, fields, floors);
+            return new GroundPrep(key, GroundCache.DiskReader(key), compute);
+        }
+
+        /// <summary>
+        /// V3.05 (3e partie) : un sol préparé d'avance (<see cref="PrepareGround"/>) : lu du disque ou calculé sur un fil de calcul ;
+        /// <see cref="Keep"/> (fil du jeu) le garde en mémoire une fois prêt, où le décor de la zone le reprendra.
+        /// </summary>
+        public sealed class GroundPrep
+        {
+            private readonly string _key;
+            private readonly System.Threading.Tasks.Task<((float[,] Heights, float[,,] Maps) Grids, bool FromDisk)> _task;
+
+            internal GroundPrep(string key, System.Func<(float[,] Heights, float[,,] Maps)?> disk, GroundCompute compute)
+            {
+                _key = key;
+                _task = System.Threading.Tasks.Task.Run(() =>
+                {
+                    (float[,] Heights, float[,,] Maps)? read = disk?.Invoke();
+                    ((float[,] Heights, float[,,] Maps) Grids, bool FromDisk) result = read.HasValue ? (read.Value, true) : (compute.Run(), false);
+                    return result;
+                });
+            }
+
+            /// <summary>Le sol est-il prêt (ou le calcul en échec) ?</summary>
+            public bool Done => _task.IsCompleted;
+
+            /// <summary>Relu du disque (plutôt que calculé) ; vrai seulement une fois <see cref="Done"/>.</summary>
+            public bool FromDisk => _task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion && _task.Result.FromDisk;
+
+            /// <summary>Garde le sol prêt en mémoire (écrit sur le disque s'il a été calculé) ; faux s'il n'est pas prêt ou en échec.</summary>
+            public bool Keep()
+            {
+                if (!_task.IsCompleted) return false;
+                if (_task.Status != System.Threading.Tasks.TaskStatus.RanToCompletion)
+                {
+                    Debug.LogWarning("Sol préparé d'avance : échec (" + _task.Exception?.GetBaseException().Message + ")");
+                    return false;
+                }
+                var (grids, fromDisk) = _task.Result;
+                if (fromDisk) GroundCache.KeepRead(_key, grids.Heights, grids.Maps);
+                else GroundCache.Keep(_key, grids.Heights, grids.Maps);
+                return true;
+            }
         }
 
         /// <summary>V3.04 : pose les grilles d'un sol sur son terrain (hauteurs, puis mélange des couches).</summary>

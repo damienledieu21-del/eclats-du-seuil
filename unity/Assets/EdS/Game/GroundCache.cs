@@ -127,6 +127,41 @@ namespace EdS.Game
 
         public static void Keep(string key, float[,] heights, float[,,] maps) => Keep(key, heights, maps, true);
 
+        /// <summary>V3.05 (3e partie) : le sol de clé <paramref name="key"/> est-il gardé en mémoire ?</summary>
+        public static bool InMemory(string key)
+        {
+            for (int i = 0; key != null && i < Kept; i++)
+                if (Keys[i] == key) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// V3.05 (3e partie) : lecture du sol de clé <paramref name="key"/> gardé sur le disque, à faire sur un fil de calcul (le dossier et
+        /// le numéro du jeu construit sont pris ici, sur le fil du jeu) ; elle rend null sans fichier valable. Null : pas de disque (éditeur).
+        /// </summary>
+        public static Func<(float[,] Heights, float[,,] Maps)?> DiskReader(string key)
+        {
+            string folder = Folder;
+            if (folder == null || key == null) return null;
+            string disk = DiskKey(key), path = Path.Combine(folder, GroundFile.FileName(disk));
+            return () =>
+            {
+                try
+                {
+                    if (!File.Exists(path) || !GroundFile.TryRead(File.ReadAllBytes(path), disk, out float[,] heights, out float[,,] maps)) return null;
+                    File.SetLastWriteTimeUtc(path, DateTime.UtcNow);   // le plus récent reste gardé
+                    return (heights, maps);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    return null;
+                }
+            };
+        }
+
+        /// <summary>V3.05 (3e partie) : garde en mémoire un sol relu du disque (sans le réécrire).</summary>
+        public static void KeepRead(string key, float[,] heights, float[,,] maps) => Keep(key, heights, maps, false);
+
         private static void Keep(string key, float[,] heights, float[,,] maps, bool disk)
         {
             if (key == null || heights == null || maps == null) return;
