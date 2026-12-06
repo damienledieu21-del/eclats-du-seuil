@@ -301,6 +301,7 @@ namespace EdS.Game
                 while (!_groundJob.Done && !_finishing)
                 {
                     FrameProbe.Lap("zone : attente du sol");
+                    FrameProbe.Wait("sol");
                     yield return false;   // V3.05 (2e partie) : rien à faire cette image (pas d'attente active)
                 }
                 FrameProbe.Lap("zone : sol attendu");
@@ -373,6 +374,7 @@ namespace EdS.Game
                 while (!grassJob.Done && !_finishing)
                 {
                     FrameProbe.Lap("zone : attente de l'herbe");
+                    FrameProbe.Wait("herbe");
                     yield return false;   // V3.05 (2e partie) : rien à faire cette image (pas d'attente active)
                 }
                 FrameProbe.Lap("zone : herbe attendue");

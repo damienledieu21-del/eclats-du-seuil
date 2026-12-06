@@ -27,7 +27,8 @@ public sealed class V305PortesTests
         Assert.True(update > 0 && step > update && preview > step);
         Assert.Contains("while (more && _changing.Current && slice.Elapsed.TotalMilliseconds < ChangeSliceMs);", game, StringComparison.Ordinal);
         // La carte de la nouvelle zone est préparée sur un fil de calcul, attendue sans tourner à vide, son relief repris s'il vaut.
-        Assert.Contains("while (!warm.IsCompleted) yield return false;", game, StringComparison.Ordinal);
+        Assert.Contains("while (!warm.IsCompleted)", game, StringComparison.Ordinal);
+        Assert.Contains("FrameProbe.Wait(\"carte\");\n                yield return false;", game.Replace("\r\n", "\n"), StringComparison.Ordinal);
         Assert.Contains("foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;", game, StringComparison.Ordinal);
         // Les repères de la nouvelle zone aussi, et l'interface cachée pendant la construction.
         Assert.Contains("_markers = new WorldMarkers(_adventure, stepwiseMarkers);", game, StringComparison.Ordinal);

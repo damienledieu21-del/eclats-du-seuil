@@ -773,7 +773,11 @@ namespace EdS.Game
         /// </summary>
         private IEnumerable<bool> ChangeSteps(System.Threading.Tasks.Task<MapWarmup.Prepared> warm)
         {
-            while (!warm.IsCompleted) yield return false;
+            while (!warm.IsCompleted)
+            {
+                FrameProbe.Wait("carte");
+                yield return false;
+            }
             if (warm.Status == System.Threading.Tasks.TaskStatus.RanToCompletion)
             {
                 _prepared = warm.Result;
