@@ -336,3 +336,21 @@ l'attente de l'herbe (34 à 84 images) et la pose des cases du sol (environ 1,4 
 
 **Reste** : l'herbe préparée d'avance (elle dépend du pont et de la place pavée, posés pendant le décor) ; la pose des cases du sol en
 plusieurs images.
+
+## 16. Herbe préparée en approchant d'une porte (V3.05, 4e partie, 6 décembre 2026)
+
+En approchant d'une porte, l'herbe du décor d'arrivée se calcule aussi d'avance (`SpaceView.PrepareGrass`, `StyleGrass.Prepare`) : même
+filtre que le décor (`GrassFilter`), même clé, même place pavée (`SquareOf`), même tablier du pont (`DeckOf`), hauteur du sol d'après le
+relief préparé (`StyleWorld.StandHeightFor`). Le décor reprend une herbe encore en calcul ; une herbe n'est gardée qu'une fois (3 gardées).
+
+Essai des portes du jeu construit (même parcours, nouveau jeu construit : rien sur le disque) :
+
+| Passage (coin pas encore visité) | Avant (V3.05, 2e partie) | Sol préparé (§15) | Sol et herbe préparés |
+|---|---|---|---|
+| Égouts -> Vallons (déversoir, bouche du marché) | 7,8 et 8,1 s | 4,9 et 4,8 s | **3,1 et 3,5 s** |
+| Galeries -> Vallons | 17,8 s | 5,1 s | **3,2 s** |
+| Vallons -> Envers (deux failles) | 5,6 et 7,9 s | 4,2 et 5,9 s | **2,4 et 3,6 s** |
+| Envers -> Vallons (deux failles) | 2,6 et 9,6 s | 3,4 et 7,4 s | **3,5 et 5,0 s** |
+
+Plus aucune attente du sol ni de l'herbe. Ce qui reste sous l'écran : deux morceaux d'une seule image, la pose des cases du sol (environ
+1,4 s) et un morceau des repères (0,8 à 1,6 s). Une image de 1,6 s juste après l'arrivée par le déversoir (une seule fois) : à suivre.
