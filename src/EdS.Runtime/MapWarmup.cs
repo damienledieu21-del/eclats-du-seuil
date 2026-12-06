@@ -51,7 +51,7 @@ namespace EdS.Runtime
             Prepared? same = null;
             if (earlier != null)
                 foreach (Prepared p in earlier)
-                    if (p != null && p.Whole.Signature == whole.Signature)
+                    if (p != null && whole.SameContent(p.Whole))
                     {
                         same = p;
                         break;

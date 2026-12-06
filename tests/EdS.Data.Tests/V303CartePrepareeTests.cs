@@ -67,6 +67,8 @@ public sealed class V303CartePrepareeTests : IDisposable
         // Rien de repris d'une carte d'une autre signature, ni deux fois.
         Assert.False(map.Whole.Adopt(earlier.Whole));
         Assert.False(map.Whole.Adopt(null));
+        Assert.True(map.Whole.SameContent(earlier.Whole));
+        Assert.False(map.Whole.SameContent(null));
     }
 
     [Fact]
