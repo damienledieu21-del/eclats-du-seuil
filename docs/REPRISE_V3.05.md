@@ -39,3 +39,5 @@ Chaque étape : une branche et une PR, mesures avant et après dans le jeu const
 - Étapes 3 et 4, première forme (PR « V3.05, 2e partie ») : zones revisitées reprises (relief, Bourg, champs), attentes sans attente active,
   écran noir court pour les portes (l'écran peint seulement si la construction dure plus de 0,8 s).
 - Reste : la zone suivante construite pendant que le joueur marche vers une porte (deux décors à la fois), et la mesure dans le jeu construit.
+- 3e partie (PR #324) : portes mesurées dans le jeu construit (`DoorTrial`, [PERFS §15](PERFS.md)) ; zone suivante préparée en approchant
+  d'une porte : carte, relief et sol (`ArrivalPrep`). Reste : l'herbe préparée d'avance ; deux décors tenus à la fois.
