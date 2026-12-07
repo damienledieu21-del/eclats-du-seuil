@@ -79,7 +79,9 @@ public sealed class V305DeuxDecorsTests
         Assert.Contains("CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius,", Game("ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("CellStreamView.DropNext();   // ses cases du sol aussi", Game("ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("if (_next != null && _next._key == key)", cells, StringComparison.Ordinal);
-        Assert.Contains("_next._root.SetActive(false);", cells, StringComparison.Ordinal);
+        // V3.05 (8e partie) : racine active, rien de montré (réactivée, elle refaisait chaque case : 0,8 s d'une image au village).
+        Assert.Contains("view._concealment.Hide(view._root);", cells, StringComparison.Ordinal);
+        Assert.DoesNotContain("_next._root.SetActive(false);", cells, StringComparison.Ordinal);
         Assert.Contains("while (!view._terrain.FarReady && total.Elapsed.TotalMilliseconds < budget)", cells, StringComparison.Ordinal);
         // V3.05 (8e partie) : au changement de zone, le décor caché est repris s'il est celui de l'arrivée, sinon jeté (PopulateSteps).
         Assert.Contains("else DropNext();", Game("ArenaView.cs"), StringComparison.Ordinal);

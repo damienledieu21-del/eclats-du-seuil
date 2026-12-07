@@ -171,6 +171,7 @@ namespace EdS.Game
                 {
                     reuse = _next;
                     _next = null;
+                    reuse._concealment.Show();
                 }
                 else if (_aside != null && _aside._key == key && _aside._root != null)
                 {
@@ -238,6 +239,7 @@ namespace EdS.Game
                 }
             }
             _current._root.SetActive(true);
+            FrameProbe.Lap("zone : cases du sol montrées");   // V3.05 (8e partie) : relevé à part
             StyleWorld.ViewDistance = (float)profile.ViewMeters;
         }
 
@@ -273,7 +275,6 @@ namespace EdS.Game
             if (_next == null)
             {
                 _next = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers, zoneForest);
-                _next._root.SetActive(false);
             }
             CellStreamView view = _next;
             view._terrain.Update(center.x, center.y, Time.unscaledTime);
@@ -288,6 +289,9 @@ namespace EdS.Game
             }
             var clock = Stopwatch.StartNew();
             view._terrain.Work(() => clock.Elapsed.TotalMilliseconds >= budgetMs, view);
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,8 s d'une image en montrant les cases du village préparées racine inactive) :
+            // racine active, rien de montré (Concealment) ; ce qui vient d'être fait est caché aussitôt.
+            view._concealment.Hide(view._root);
             view._prepMs += clock.Elapsed.TotalMilliseconds;
             view._prepFrames++;
         }

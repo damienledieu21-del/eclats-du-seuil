@@ -322,10 +322,14 @@ namespace EdS.Game
         /// V3.05 (7e partie) : cache ce qui est déjà posé de ce décor (à refaire après chaque morceau : les nouveaux objets aussi) ; il devient
         /// <see cref="Concealed"/>.
         /// </summary>
-        public void Conceal()
+        /// <param name="still">
+        /// V3.05 (8e partie) : animations sans calcul (décor gardé de côté, longtemps caché) ; sinon elles tournent, invisibles (décor
+        /// construit caché : elles sont prêtes quand il est montré, au lieu de toutes démarrer à la même image).
+        /// </param>
+        public void Conceal(bool still = false)
         {
             Concealed = true;
-            _concealment.Hide(_root);
+            _concealment.Hide(_root, still);
         }
 
         /// <summary>V3.05 (7e partie) : montre ce décor caché (<see cref="Conceal"/>) : rendus, lumières et terrain reviennent.</summary>
@@ -372,7 +376,7 @@ namespace EdS.Game
             if (_envers) StyleWorld.SetEnvers(false);
             StyleWorld.ForgetProbe(_reflections);
             if (_reflections != null) _reflections.enabled = false;   // relecture indépendante de la PR #329 : ni sa boîte de reflets
-            Conceal();   // le relief reste : la zone d'arrivée a déjà posé le sien (ShowAdventureSessionSteps)
+            Conceal(true);   // le relief reste : la zone d'arrivée a déjà posé le sien (ShowAdventureSessionSteps)
         }
 
         /// <summary>V3.05 (8e partie) : reprend ce décor mis de côté (<see cref="Stash"/>) : de nouveau dessiné, ce qu'il partage reposé.</summary>
@@ -3123,7 +3127,7 @@ namespace EdS.Game
         private readonly List<(Animator Animator, AnimatorCullingMode Mode)> _animators = new List<(Animator, AnimatorCullingMode)>();
         private readonly List<(Animation Animation, AnimationCullingType Type)> _animations = new List<(Animation, AnimationCullingType)>();
 
-        public void Hide(GameObject root)
+        public void Hide(GameObject root, bool still = true)
         {
             if (root == null) return;
             foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
@@ -3146,6 +3150,7 @@ namespace EdS.Game
                     p.Pause(false);
                     _particles.Add(p);
                 }
+            if (!still) return;
             foreach (Animator a in root.GetComponentsInChildren<Animator>(true))
                 if (a.cullingMode != AnimatorCullingMode.CullCompletely)
                 {

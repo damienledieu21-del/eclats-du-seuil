@@ -46,7 +46,7 @@ public sealed class V305PortesSansEcranTests
         string stashBody = Between(view, "public void Stash()", "public void Unstash()");
         Assert.Contains("if (_envers) StyleWorld.SetEnvers(false);", stashBody, StringComparison.Ordinal);
         Assert.Contains("StyleWorld.ForgetProbe(_reflections);", stashBody, StringComparison.Ordinal);
-        Assert.Contains("Conceal();", stashBody, StringComparison.Ordinal);
+        Assert.Contains("Conceal(true);", stashBody, StringComparison.Ordinal);
         Assert.Contains("_reflections.enabled = false;", stashBody, StringComparison.Ordinal);
         Assert.DoesNotContain("SetRelief", stashBody, StringComparison.Ordinal);   // la zone d'arrivée a déjà posé son relief
         Assert.Contains("if (_reflections != null) StyleWorld.UseProbe(_reflections);", view, StringComparison.Ordinal);
@@ -165,8 +165,10 @@ public sealed class V305PortesSansEcranTests
     [Fact]
     public void Un_decor_cache_ne_s_anime_pas_et_un_voyage_demande_ne_survit_pas_a_l_aventure()
     {
-        string conceal = Between(Game("SpaceView.cs"), "public void Conceal()", "public void Reveal()");
-        Assert.Contains("_concealment.Hide(_root);", conceal, StringComparison.Ordinal);
+        string conceal = Between(Game("SpaceView.cs"), "public void Conceal(bool still = false)", "public void Reveal()");
+        Assert.Contains("_concealment.Hide(_root, still);", conceal, StringComparison.Ordinal);
+        // Gardé de côté : animations sans calcul ; construit caché : elles tournent, prêtes quand il est montré.
+        Assert.Contains("Conceal(true);   // le relief reste", Game("SpaceView.cs"), StringComparison.Ordinal);
         string hidden = Between(Game("SpaceView.cs"), "public sealed class Concealment", "public void Show()");
         // Animations sans calcul, jamais désactivées (réactivées, elles se refont) ; sons coupés, particules en pause.
         Assert.Contains("a.cullingMode = AnimatorCullingMode.CullCompletely;", hidden, StringComparison.Ordinal);
