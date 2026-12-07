@@ -377,12 +377,14 @@ namespace EdS.Game
             StyleWorld.Deck(0f, 0f, 0f, 0f, 0f);
             if (_envers) StyleWorld.SetEnvers(false);
             StyleWorld.ForgetProbe(_reflections);
+            if (_reflections != null) _reflections.enabled = false;   // relecture indépendante de la PR #329 : ni sa boîte de reflets
             Conceal();   // le relief reste : la zone d'arrivée a déjà posé le sien (ShowAdventureSessionSteps)
         }
 
         /// <summary>V3.05 (8e partie) : reprend ce décor mis de côté (<see cref="Stash"/>) : de nouveau dessiné, ce qu'il partage reposé.</summary>
         public void Unstash()
         {
+            if (_reflections != null) _reflections.enabled = true;
             Reveal();
             Reassert();
         }

@@ -398,6 +398,9 @@ namespace EdS.Game
                 string key = decor != null ? SpaceView.KeyOf(decor, map) : null;
                 SpaceView kept = _aside != null && key != null && _aside.Key == key ? _aside : null;
                 if (kept != null) _aside = null;
+                // Relecture indépendante de la PR #329 : le relief de la zone d'arrivée, déjà posé, survit à la destruction du décor quitté
+                // (Destroy le remet à plat) : le décor repris ne le repose pas (le constructeur d'un décor neuf, si).
+                var arrivalRelief = StyleWorld.ReliefState;
                 if (_space != null)
                 {
                     if (KeepAside && _space.Stashable)
@@ -412,6 +415,7 @@ namespace EdS.Game
                 if (kept != null)
                 {
                     _space = kept;
+                    StyleWorld.RestoreRelief(arrivalRelief);
                     _space.Unstash();
                     _space.Reset();
                     _areaSight = CombatDisplay.SightObstacles(decor);

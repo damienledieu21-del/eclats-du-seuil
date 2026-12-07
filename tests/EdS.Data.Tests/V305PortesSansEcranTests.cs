@@ -32,6 +32,10 @@ public sealed class V305PortesSansEcranTests
         int unstash = populate.IndexOf("_space.Unstash();", StringComparison.Ordinal);
         Assert.True(stash > 0 && unstash > stash);
         Assert.Contains("if (KeepAside && _space.Stashable)", populate, StringComparison.Ordinal);
+        // Relecture indépendante de la PR #329 : le relief de l'arrivée, remis à plat par la destruction du décor quitté, est reposé.
+        int saved = populate.IndexOf("var arrivalRelief = StyleWorld.ReliefState;", StringComparison.Ordinal);
+        int restored = populate.IndexOf("StyleWorld.RestoreRelief(arrivalRelief);", StringComparison.Ordinal);
+        Assert.True(saved > 0 && saved < populate.IndexOf("_space.Destroy();", StringComparison.Ordinal) && restored > saved && restored < unstash);
         Assert.Contains("_aside?.Destroy(false);", arena, StringComparison.Ordinal);
         string view = Game("SpaceView.cs");
         Assert.Contains("public bool Stashable => !_indoor && !_cave && BuildDone;", view, StringComparison.Ordinal);
@@ -39,6 +43,7 @@ public sealed class V305PortesSansEcranTests
         Assert.Contains("if (_envers) StyleWorld.SetEnvers(false);", stashBody, StringComparison.Ordinal);
         Assert.Contains("StyleWorld.ForgetProbe(_reflections);", stashBody, StringComparison.Ordinal);
         Assert.Contains("Conceal();", stashBody, StringComparison.Ordinal);
+        Assert.Contains("_reflections.enabled = false;", stashBody, StringComparison.Ordinal);
         Assert.DoesNotContain("SetRelief", stashBody, StringComparison.Ordinal);   // la zone d'arrivée a déjà posé son relief
         Assert.Contains("if (_reflections != null) StyleWorld.UseProbe(_reflections);", view, StringComparison.Ordinal);
     }
