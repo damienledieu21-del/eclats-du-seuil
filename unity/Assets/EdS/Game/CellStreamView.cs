@@ -156,14 +156,32 @@ namespace EdS.Game
             }
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
-            string key = map.Signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + (map.Envers ? "|envers" : "") + "|"
-                + covered.x.ToString(CultureInfo.InvariantCulture) + "," + covered.y.ToString(CultureInfo.InvariantCulture) + ","
-                + covered.width.ToString(CultureInfo.InvariantCulture) + "," + covered.height.ToString(CultureInfo.InvariantCulture)
-                + "|" + zoneForest.ToString("R", CultureInfo.InvariantCulture);   // V3.00 : forêts de la zone
+            string key = KeyOf(map, covered, zoneForest, profile, relief);
             if (_current != null && _current._key != key)
             {
                 _current.Destroy();
                 _current = null;
+            }
+            if (_current == null && _next != null && _next._key == key)
+            {
+                // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) : reprises ; seul ce qui manque encore
+                // sous les pieds du personnage et à l'horizon est fait ici, le reste en marchant.
+                CellStreamView view = _next;
+                _next = null;
+                _current = view;
+                view._terrain.Update(center.HasValue ? center.Value.x : (map.MinX + map.MaxX) / 2,
+                    center.HasValue ? center.Value.y : (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
+                FrameProbe.Lap("zone : cases du sol préparées reprises");
+                var total = System.Diagnostics.Stopwatch.StartNew();
+                while (!(view._terrain.Streamer.DetailReady && view._terrain.FarReady) && total.Elapsed.TotalMilliseconds < budget)
+                {
+                    var slice = System.Diagnostics.Stopwatch.StartNew();
+                    view._terrain.Warm(view, () => slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs
+                        || total.Elapsed.TotalMilliseconds >= budget);
+                    FrameProbe.Lap("zone : cases du sol (morceau)");
+                    yield return true;
+                    if (_current != view || _requests != request) yield break;
+                }
             }
             if (_current == null)
             {
@@ -190,6 +208,65 @@ namespace EdS.Game
             }
             _current._root.SetActive(true);
             StyleWorld.ViewDistance = (float)profile.ViewMeters;
+        }
+
+        private static string KeyOf(AdventureMap map, Rect covered, double zoneForest, StreamingProfile profile, GroundRelief relief) =>
+            map.Signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + (map.Envers ? "|envers" : "") + "|"
+            + covered.x.ToString(CultureInfo.InvariantCulture) + "," + covered.y.ToString(CultureInfo.InvariantCulture) + ","
+            + covered.width.ToString(CultureInfo.InvariantCulture) + "," + covered.height.ToString(CultureInfo.InvariantCulture)
+            + "|" + zoneForest.ToString("R", CultureInfo.InvariantCulture);   // V3.00 : forêts de la zone
+
+        /// <summary>
+        /// V3.05 (7e partie) : cases du sol de la fenêtre voisine (celle du décor caché, <see cref="ArenaView.PrepareNext"/>), préparées en
+        /// marchant, racine inactive (rien à l'écran) ; reprises par <see cref="UseSteps"/> au passage si c'est la même vue. Null : aucune.
+        /// </summary>
+        private static CellStreamView _next;
+
+        private double _prepMs;
+        private int _prepFrames;
+        private bool _prepLogged;
+
+        /// <summary>
+        /// V3.05 (7e partie) : une image de préparation des cases de la fenêtre voisine (<paramref name="map"/>, sol de son décor
+        /// <paramref name="covered"/>), autour de <paramref name="center"/> (le personnage), au plus <paramref name="budgetMs"/>.
+        /// </summary>
+        public static void StepNext(AdventureMap map, Rect covered, double zoneForest, Vector2 center, double budgetMs)
+        {
+            Forget();
+            if (_current == null || map == null || map.Indoor || map.Region == null) return;
+            StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
+            GroundRelief relief = StyleWorld.Relief;
+            string key = KeyOf(map, covered, zoneForest, profile, relief);
+            if (key == _current._key) return;
+            if (_next != null && (_next._key != key || _next._root == null)) DropNext();
+            if (_next == null)
+            {
+                _next = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers, zoneForest);
+                _next._root.SetActive(false);
+            }
+            CellStreamView view = _next;
+            view._terrain.Update(center.x, center.y, Time.unscaledTime);
+            if (view._terrain.Idle)
+            {
+                // Relevé (journal du jeu, essai des portes) : les cases de la fenêtre voisine prêtes, en combien d'images et de temps.
+                if (!view._prepLogged)
+                    UnityEngine.Debug.Log("Cases du sol de la fenêtre voisine prêtes : " + view._prepFrames + " images, travail "
+                        + (view._prepMs / 1000.0).ToString("0.0") + " s");
+                view._prepLogged = true;
+                return;
+            }
+            var clock = Stopwatch.StartNew();
+            view._terrain.Work(() => clock.Elapsed.TotalMilliseconds >= budgetMs, view);
+            view._prepMs += clock.Elapsed.TotalMilliseconds;
+            view._prepFrames++;
+        }
+
+        /// <summary>V3.05 (7e partie) : jette les cases préparées de la fenêtre voisine (sans toucher à la vue montrée).</summary>
+        public static void DropNext()
+        {
+            if (_next == null) return;
+            _next.Destroy();
+            _next = null;
         }
 
         /// <summary>Une image : la caméra en <paramref name="camera"/> ; construit au plus le budget de temps de la machine.</summary>

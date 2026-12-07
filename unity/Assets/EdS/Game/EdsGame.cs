@@ -2664,13 +2664,24 @@ namespace EdS.Game
             AdventureMap windowMap = a.Map;
             bool windowChanged = a.MapChanges != _shownMapChanges;
             var rebuild = System.Diagnostics.Stopwatch.StartNew();
+            // Relevé des morceaux de la fenêtre refaite (journal du jeu), sans gêner celui d'un changement de zone.
+            bool trace = windowChanged && !FrameProbe.Tracing;
+            if (trace)
+            {
+                FrameProbe.Lap("marche : avant la fenêtre");
+                FrameProbe.BeginTrace();
+            }
             bool promotedNext = windowChanged && _arena.PromoteNext(windowMap);   // V3.05 (7e partie) : le décor caché, s'il est celui de cette fenêtre
+            if (trace) FrameProbe.Lap("marche : décor caché repris, ancien décor retiré");
             // V3.05 (6e partie) : en marchant d'un secteur à l'autre, les cases du sol autour du personnage, budget court (les lointaines en marchant).
             _arena.Populate(_combat, windowMap, true, WalkingWarmCenter(a), StreamingProfile.DoorWarmBudgetMs);
             if (windowChanged)
+            {
+                if (trace) FrameProbe.Lap("marche : fin de la fenêtre");
                 Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + to + ", session renouvelée"
                     + (promotedNext ? ", décor caché repris" : "") + ") : "
-                    + (rebuild.ElapsedMilliseconds / 1000f).ToString("0.0") + " s d'une seule image");
+                    + (rebuild.ElapsedMilliseconds / 1000f).ToString("0.0") + " s d'une seule image" + (trace ? " ; " + FrameProbe.EndTrace(8) : ""));
+            }
             _shownMapChanges = a.MapChanges;
             if (from != null && to != null && from != to) _arena.Carry(_combat, _sectorCrowd, to);
             _shownRebinds = a.Combat.Rebinds;

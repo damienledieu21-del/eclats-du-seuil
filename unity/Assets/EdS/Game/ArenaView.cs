@@ -94,6 +94,7 @@ namespace EdS.Game
             if (_space.Key == key) return;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             _next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };
+            _nextMap = map;
             _nextMs = clock.Elapsed.TotalMilliseconds;   // relevé : la première image du décor caché (ce que le constructeur pose)
             _nextFrames = 1;
             _next.Conceal();   // relecture indépendante de la PR #328 : racine active (bornes et traitements justes), rien de dessiné
@@ -105,7 +106,15 @@ namespace EdS.Game
         /// </summary>
         public void StepNext(double budgetMs)
         {
-            if (_next == null || _next.BuildDone) return;
+            if (_next == null) return;
+            if (_next.BuildDone)
+            {
+                // V3.05 (7e partie) : le décor caché fini, les cases du sol de sa fenêtre, autour du personnage.
+                if (_player != null)
+                    CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius,
+                        new Vector2(_player.transform.position.x, _player.transform.position.z), budgetMs);
+                return;
+            }
             var clock = System.Diagnostics.Stopwatch.StartNew();
             while (clock.Elapsed.TotalMilliseconds < budgetMs && _next.Step())
                 if (_next.Waiting) break;
@@ -120,11 +129,16 @@ namespace EdS.Game
         private double _nextMs;
         private int _nextFrames;
 
+        /// <summary>V3.05 (7e partie) : carte de la fenêtre du décor caché (ses cases du sol), ou null.</summary>
+        private AdventureMap _nextMap;
+
         /// <summary>V3.05 (7e partie) : jette le décor caché (sans toucher au décor montré).</summary>
         public void DropNext()
         {
             _next?.Destroy(false);
             _next = null;
+            _nextMap = null;
+            CellStreamView.DropNext();   // ses cases du sol aussi
         }
 
         /// <summary>
@@ -146,6 +160,7 @@ namespace EdS.Game
             _space?.Destroy();
             _space = _next;
             _next = null;
+            _nextMap = null;   // ses cases du sol préparées sont reprises par le décor suivant (CellStreamView.UseSteps)
             StyleWorld.RestoreRelief(relief);
             _space.Reveal();
             _space.Reassert();

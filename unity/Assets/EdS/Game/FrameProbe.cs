@@ -105,6 +105,9 @@ namespace EdS.Game
             _waits[what] = n + 1;
         }
 
+        /// <summary>V3.05 (7e partie) : un relevé cumulé est-il en cours (changement de zone) ?</summary>
+        public static bool Tracing => _trace != null;
+
         /// <summary>V3.05 (2e partie) : commence à cumuler les morceaux (un changement de zone, sur plusieurs images).</summary>
         public static void BeginTrace()
         {
