@@ -147,7 +147,7 @@ public sealed class V253PerfsTests
         string space = Script("Game", "SpaceView.cs");
         Assert.Contains("SmallCasters();", space);
         // Revue Codex de la PR #265 : les intérieurs et les souterrains (retours anticipés du constructeur) passent aussi par SmallCasters.
-        Assert.Contains("Cave(space, map);\n                SmallCasters();", space);
+        Assert.Contains("foreach (bool step in Cave(space, map)) yield return step;\n                SmallCasters();", space);
         Assert.Contains("Interior(space, map);\n                SmallCasters();", space);
         Assert.Equal(3, space.Split("\n            ").Count(l => l.TrimStart().StartsWith("SmallCasters();", StringComparison.Ordinal)));
         Assert.Contains("OccluderRules.Reach(", space);

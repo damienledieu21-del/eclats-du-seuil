@@ -51,3 +51,8 @@ Chaque étape : une branche et une PR, mesures avant et après dans le jeu const
 - 7e partie (PR #328) : deux décors à la fois en marchant ([PERFS §19](PERFS.md)) : décor et cases du sol de la fenêtre voisine construits
   cachés en marchant, repris au passage : moins de 0,05 s au passage d'un secteur (1,1 s avant). Reste : la première image du décor caché
   (0,25 s), les portes vers les Vallons sans écran, le retour de l'Envers vers le village (5 à 6 s).
+- 8e partie (PR #329) : portes sans écran ([PERFS §20](PERFS.md)) : décor, repères et cases du sol d'une zone du dehors gardés de côté
+  et repris au retour ; dehors et dessous derrière une porte construits cachés pendant l'approche ; écran noir dès l'image de la porte ;
+  voyage rapide sous l'écran noir ; décor posé par morceaux, formes, places et murets sur un fil de calcul ; relief aplani aux places qui ne
+  changent pas avec l'heure. Portes vers les Vallons 0,2 à 0,4 s (2,3 à 2,7 s avant), Envers vers le village 1,2 s (5,4 à 6,4 s),
+  voyage sans image figée. Reste : la première créature d'un genre posée (0,1 à 0,4 s d'une image).

@@ -1298,7 +1298,8 @@ namespace EdS.Runtime
             Door? door = _zone.DoorOf(doorId);
             if (door is null || _story.SceneIn(door.To) is not null || _story.SceneIn(_zone.Id) is not null) return null;
             ZoneDefinition? target = _zones.FirstOrDefault(z => z.Id == door.To);
-            if (target is null || target.Sheltered) return null;
+            // V3.05 (8e partie) : un dessous aussi (son décor se construit caché pendant l'approche) ; pas une pièce.
+            if (target is null || target.Indoor) return null;
             Door? arrival = target.DoorOf(door.ToDoor);
             if (arrival is null) return null;
             WorldSave here = World.Save();
@@ -1320,6 +1321,20 @@ namespace EdS.Runtime
             preview._regionSession = -1;
             preview._regionSpace = null;
             return preview.Map;
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) (relecture indépendante de la PR #329) : place (mètres) de la porte d'arrivée derrière la porte
+        /// <paramref name="doorId"/> de la zone en cours, là où le personnage paraîtra (les cases du sol d'un décor préparé s'y font) ;
+        /// null sans porte ou sans arrivée.
+        /// </summary>
+        public (double X, double Z)? ArrivalPoint(string doorId)
+        {
+            if (doorId is null) throw new ArgumentNullException(nameof(doorId));
+            Door? door = _zone.DoorOf(doorId);
+            ZoneDefinition? target = door is null ? null : _zones.FirstOrDefault(z => z.Id == door.To);
+            Door? arrival = door is null ? null : target?.DoorOf(door.ToDoor);
+            return arrival is null ? null : (Meters(arrival.Position.X), Meters(arrival.Position.Z));
         }
 
         // --- Scènes jouées (sous-lot V1.9.6) ------------------------------------------------------------------------------
@@ -2308,7 +2323,11 @@ namespace EdS.Runtime
                         // V2.51 : l'Envers, reflet de la région (ses routes sont celles de la surface, voir Roads).
                         _zone.Envers,
                         // V2.52b : les secrets de la zone (coffres, stèles), dessinés dans le décor.
-                        _zone.Secrets.Select(x => new MapSecret(x.Id, x.Kind, Meters(x.Position.X), Meters(x.Position.Z))));
+                        _zone.Secrets.Select(x => new MapSecret(x.Id, x.Kind, Meters(x.Position.X), Meters(x.Position.Z))),
+                        // V3.05 (8e partie) (relecture indépendante de la PR #329) : le relief aplani aux places qui ne changent pas avec l'heure
+                        // (PNJ à leur place de jour) : une zone revisitée à une autre heure garde son relief, qui peut être repris.
+                        NpcsByDay().Select(n => (n.X, n.Z)).Concat(SafePoints().Select(s => (s.X, s.Z))).Concat(Workshops().Select(w => (w.X, w.Z)))
+                            .Concat(Nodes().Select(n => (n.X, n.Z))).Concat(Doors().Select(d => (d.X, d.Z))));
 
         private static double Meters(Fixed f) => f.Raw / 10000.0;
 

@@ -69,8 +69,24 @@ namespace EdS.Game
             if (_session == null || index >= _destinations.Count) return;
             _travelNotice = null;
             TravelDestination d = _destinations[index];
-            if (_session.Travel(d.Zone, d.SafePoint) == TravelRefusal.None) _request = Request.Close;
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,7 s figé au clic avant l'écran de chargement) : le voyage est demandé au jeu,
+            // qui met l'écran noir d'abord et voyage à l'image suivante (TakeTravel).
+            if (_session.CanTravel(d.Zone, d.SafePoint) == TravelRefusal.None)
+            {
+                _travelChosen = d;
+                _request = Request.Close;
+            }
         }
+
+        /// <summary>V3.05 (8e partie) : le voyage choisi, pris une seule fois par le jeu ; null sinon.</summary>
+        public TravelDestination TakeTravel()
+        {
+            TravelDestination d = _travelChosen;
+            _travelChosen = null;
+            return d;
+        }
+
+        private TravelDestination _travelChosen;
 
         /// <summary>Une image de la colonne du voyage rapide : points sûrs découverts, et la raison si le voyage n'est pas possible.</summary>
         private void RefreshTravel(AdventureSession a)

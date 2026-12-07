@@ -358,8 +358,11 @@ namespace EdS.Game
                 foreach (bool _ in OpenAdventure()) yield return null;
                 _ready = true;
                 FrameProbe.Mark("aventure ouverte");
-                _doorTrial = DoorTrial.Requested(_adventure, door => _arrival.ReadyFor(_adventure, door, _knownMaps), () => _arrival.Outcome
-                    + " en " + _arrival.Seconds.ToString("0.0") + " s, carte d'arrivée " + _arrival.MapMs.ToString("0") + " ms");   // V3.05 (3e partie)
+                // V3.05 (8e partie) : une porte vers le dehors attend aussi le décor caché de l'arrivée, comme un joueur qui s'en approche.
+                _doorTrial = DoorTrial.Requested(_adventure, door => _arrival.ReadyFor(_adventure, door, _knownMaps) && !_arrival.WindowPending
+                    && !_arena.NextBuilding, () => _arrival.Outcome
+                    + " en " + _arrival.Seconds.ToString("0.0") + " s, carte d'arrivée " + _arrival.MapMs.ToString("0") + " ms",   // V3.05 (3e partie)
+                    TravelLater);   // V3.05 (8e partie) : le voyage comme dans le jeu (écran noir, puis voyage)
                 FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads + " (d'avance : " + StyleShelf.Hits + ")");   // V3.03
                 StyleShelf.SaveUsed();
                 StyleCatalog.EndUploads();   // V3.03 (4/n)
@@ -512,8 +515,11 @@ namespace EdS.Game
             _prepared = null;
             FrameProbe.Lap("démarrage : relief");   // V3.03 (9/n)
             _markers?.Destroy();   // revue Codex de la PR #210 : une nouvelle partie lancée sur une sauvegarde chargée ne garde pas les anciens repères
+            DropMarkersAside();   // V3.05 (8e partie) : ni les repères gardés de côté
+            _arena?.DropAside();   // ni le décor et les cases du sol d'une autre partie
             // V3.03 (11/n) : les repères par morceaux, une image chacun (tous posés avant la suite).
-            _markers = new WorldMarkers(_adventure, true);
+            _markers = new WorldMarkers(_adventure, true) { Signature = WorldMarkers.SignatureOf(_adventure) };
+            _markersOutdoors = !_adventure.Indoors && !_adventure.Map.Underground;   // essai du 7 décembre 2026 : pas ceux des égouts
             while (_markers.Step())
             {
                 FrameProbe.Lap("démarrage : repères et PNJ (morceau)");
@@ -765,6 +771,16 @@ namespace EdS.Game
 
         private float _markersSeconds, _populateSeconds;
 
+        /// <summary>V3.05 (8e partie) : voyage rapide à faire à la prochaine image (l'écran noir est déjà là), ou null.</summary>
+        private TravelDestination _travelLater;
+
+        /// <summary>V3.05 (8e partie) : voyage de l'essai des portes, par le même chemin que le livre (écran noir, puis voyage).</summary>
+        private void TravelLater(TravelDestination destination)
+        {
+            _travelLater = destination;
+            _loading.StartQuickHold();
+        }
+
         /// <summary>V3.05 (3e partie) : essai des portes du jeu construit en cours, ou null.</summary>
         private DoorTrial _doorTrial;
 
@@ -891,7 +907,19 @@ namespace EdS.Game
             // Intérieurs : une autre zone (une porte passée) a ses propres repères ; un fondu au noir marque le passage.
             if (_markers != null && _shownZone != _adventure.CurrentZone)
             {
-                _markers.Destroy();
+                // V3.05 (8e partie) (portes sans écran) : les repères d'une zone du dehors sont gardés de côté (une porte, l'Envers) ; ceux de la
+                // zone d'arrivée, gardés de côté et de même empreinte, sont repris au lieu d'être refaits.
+                string signature = WorldMarkers.SignatureOf(_adventure);
+                WorldMarkers kept = _markersAside != null && _markersAside.Signature == signature ? _markersAside : null;
+                if (kept != null) _markersAside = null;
+                if (ArenaView.KeepAside && _markersOutdoors)
+                {
+                    DropMarkersAside();
+                    _markersAside = _markers;
+                    _markers.Hide();
+                }
+                else _markers.Destroy();
+                _markers = null;
                 FrameProbe.Lap("zone : repères d'avant retirés");   // V3.05 (5e partie) : relevé à part
                 // Revue Codex de la PR #144 : le relief de la nouvelle zone avant ses repères. V3.05 : celui préparé sur un fil de calcul, s'il vaut.
                 bool fits = _prepared != null && _prepared.Fits(_adventure.Map);
@@ -899,12 +927,22 @@ namespace EdS.Game
                 FrameProbe.Lap(fits ? "zone : relief préparé posé" : "zone : relief calculé ici");
                 _prepared = null;
                 var markerClock = System.Diagnostics.Stopwatch.StartNew();
-                _markers = new WorldMarkers(_adventure, stepwiseMarkers);   // V3.05 : par morceaux au changement de zone
-                while (_markers.Step())
+                if (kept != null)
                 {
-                    FrameProbe.Lap("zone : repères (morceau)");   // V3.05 (2e partie)
-                    yield return true;
+                    _markers = kept;
+                    _markers.Resume(_adventure);
+                    FrameProbe.Lap("zone : repères gardés repris");
                 }
+                else
+                {
+                    _markers = new WorldMarkers(_adventure, stepwiseMarkers) { Signature = signature };   // V3.05 : par morceaux au changement de zone
+                    while (_markers.Step())
+                    {
+                        FrameProbe.Lap("zone : repères (morceau)");   // V3.05 (2e partie)
+                        yield return true;
+                    }
+                }
+                _markersOutdoors = !_adventure.Indoors && !_adventure.Map.Underground;   // essai du 7 décembre 2026 : pas ceux des égouts
                 _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 if (_shownZone != null) _fade = 1f;
@@ -939,7 +977,7 @@ namespace EdS.Game
                 : _stage?.Paint(id) ?? (_adventure.IsBoss(id) ? new Color(0.55f, 0.2f, 0.75f) : (Color?)null);
             EchoContext(_adventure);   // revue Codex de la PR #115 : avant Populate, qui habille les échos une seule fois
             var populateClock = System.Diagnostics.Stopwatch.StartNew();
-            _arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone
+            // V3.05 (8e partie) : le décor caché de l'arrivée (préparé en approchant de la porte) est repris par PopulateSteps ; un autre est jeté là.
             // V3.05 (6e partie) (accord de Damien du 6 décembre 2026) : à une porte ou un voyage, les cases du sol autour du personnage d'abord,
             // avec un budget plus court ; à l'ouverture du jeu, comme avant.
             Vector2? warmCenter = null;
@@ -970,6 +1008,18 @@ namespace EdS.Game
 
         /// <summary>Intérieurs : zone affichée (une autre après une porte : repères refaits, fondu au noir).</summary>
         private string _shownZone;
+
+        /// <summary>V3.05 (8e partie) : repères d'une zone du dehors gardés de côté (repris au retour, même empreinte), ou null.</summary>
+        private WorldMarkers _markersAside;
+
+        /// <summary>V3.05 (8e partie) : les repères montrés sont-ils ceux d'une zone du dehors (à garder de côté en passant une porte) ?</summary>
+        private bool _markersOutdoors;
+
+        private void DropMarkersAside()
+        {
+            _markersAside?.Destroy();
+            _markersAside = null;
+        }
 
         /// <summary>V2.63 : images restantes avant de rendre la mémoire des ressources qui ne servent plus (-1 : rien à faire).</summary>
         private int _unloadIn = -1;
@@ -1064,9 +1114,16 @@ namespace EdS.Game
                 _loading.EndHold();
                 FrameProbe.EndTrace(0);
             }
+            if (_travelLater != null)   // relecture indépendante de la PR #329 : un voyage demandé ne passe pas à la partie suivante
+            {
+                _travelLater = null;
+                _loading.EndHold();
+            }
             _knownMaps.Clear();   // V3.05 (2e partie)
             _arrival.Forget();   // V3.05 (3e partie)
             _arena?.DropNext();   // V3.05 (7e partie)
+            _arena?.DropAside();   // V3.05 (8e partie) : décor et cases du sol gardés de côté
+            DropMarkersAside();
             _doorTrial?.Stop();
             _doorTrial = null;   // relecture indépendante de la PR #324 : l'essai des portes s'arrête avec l'aventure
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
@@ -1275,7 +1332,32 @@ namespace EdS.Game
                     Say(string.Format(a.Text("text.ui.save_failed"), e.Message));
                 }
             }
-            if (a.Opened != _shownSession) ChangeSession(a);
+            // V3.05 (8e partie) : un voyage rapide demandé à l'image d'avant (écran noir déjà là) se fait maintenant, sous l'écran ; un voyage
+            // choisi à cette image met l'écran noir d'abord (le voyage lui-même est long : 0,7 s sur le PC de l'essai).
+            if (_travelLater != null)
+            {
+                TravelDestination later = _travelLater;
+                _travelLater = null;
+                // Relecture indépendante de la PR #329 : refusé, ou sans nouvelle session, l'écran noir ne reste pas.
+                if (a.Travel(later.Zone, later.SafePoint) != TravelRefusal.None || a.Opened == _shownSession) _loading.EndHold();
+            }
+            else if (_book != null && _book.TakeTravel() is TravelDestination chosenTravel)
+            {
+                _travelLater = chosenTravel;
+                _loading.StartQuickHold();
+                return;
+            }
+            if (a.Opened != _shownSession)
+            {
+                ChangeSession(a);
+                // V3.05 (8e partie) (essai du 7 décembre 2026 : l'image de la porte durait jusqu'à 0,6 s avant l'écran noir) : tant que la
+                // construction attend, rien d'autre ne tourne (ni horizon, ni passants, ni musique de la zone quittée).
+                if (_buildWait >= 0)
+                {
+                    _loading.Tick(Time.unscaledDeltaTime);
+                    return;
+                }
+            }
             else FollowRebind(a);
             // V3.05 (relecture indépendante de la PR #322) : une construction de zone commencée à cette image : rien d'autre ne touche la
             // partie (la carte se prépare sur un fil de calcul).
@@ -1333,6 +1415,14 @@ namespace EdS.Game
                 Move(player);
                 a.Advance(Time.deltaTime);
                 FrameProbe.Lap("monde (Advance)");
+                // V3.05 (8e partie) (portes sans écran ; essai du 7 décembre 2026 : l'image de la porte passée durait jusqu'à 0,6 s, le décor
+                // d'avant encore montré) : une porte passée à cette image met l'écran noir tout de suite, et le reste de l'image (horizon,
+                // passants, musique de l'ancienne zone) attend la suivante.
+                if (a.Opened != _shownSession)
+                {
+                    ChangeSession(a);
+                    return;
+                }
                 // Sous-lot V2.28b (3) : un passage fait à cette image est suivi avant l'affichage de cette image (sinon une image montrait
                 // le nouveau moteur avec les corps de l'ancien : personnage caché, créatures figées).
                 if (a.Opened == _shownSession) FollowRebind(a);
@@ -1921,8 +2011,10 @@ namespace EdS.Game
                 _arrival.Tick(_adventure, _knownMaps, prepBusy);
                 Remember(_arrival.TakePrepared());
                 // V3.05 (7e partie) (deux décors à la fois) : le décor de la fenêtre voisine préparée se construit caché, par petits morceaux.
-                if (!prepBusy && _arrival.TakeReadyWindow(_adventure) is AdventureMap window) _arena.PrepareNext(window);
-                _arena.StepNext(NextDecorBudgetMs, !prepBusy);
+                // V3.05 (8e partie) : pendant l'essai des portes aussi (il prépare lui-même la zone derrière chaque porte).
+                bool decorBusy = _changing != null || _buildWait >= 0 || _loading.Active || InFight();
+                if (!decorBusy && _arrival.TakeReadyWindow(_adventure, out Vector2? center) is AdventureMap window) _arena.PrepareNext(window, center);
+                _arena.StepNext(NextDecorBudgetMs, !decorBusy);
                 UpdateAdventure();
                 return;
             }

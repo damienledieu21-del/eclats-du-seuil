@@ -118,5 +118,34 @@ public sealed class V305PorteApprocheeTests : IDisposable
         Assert.True(a.UseDoor(), string.Join(" | ", a.DrainMessages()));
         // Dans les Vallons : la porte du moulin mène à une pièce (pas de sol à préparer).
         Assert.Null(a.ArrivalMap("porte_moulin_interieur"));
+        // V3.05 (8e partie) : un dessous, si (son décor se construit caché pendant l'approche).
+        AdventureMap? sewers = a.ArrivalMap("porte_egouts_marche");
+        Assert.NotNull(sewers);
+        Assert.True(sewers!.Underground);
+    }
+
+    [Fact]
+    public void Le_relief_d_une_zone_ne_depend_pas_de_l_heure_de_la_visite()
+    {
+        // Relecture indépendante de la PR #329 : le relief des Vallons s'aplanit aux places de jour des villageois (pas à celles de l'heure).
+        (AdventureSession a, _) = AtTheRift();
+        Assert.True(a.UseDoor(), string.Join(" | ", a.DrainMessages()));
+        AdventureMap map = a.Map;
+        Assert.NotEmpty(a.NpcsByDay());
+        Assert.All(a.NpcsByDay(), n => Assert.Contains((n.X, n.Z), map.ReliefClearings));
+        Assert.All(a.SafePoints(), s => Assert.Contains((s.X, s.Z), map.ReliefClearings));
+    }
+
+    [Fact]
+    public void L_arrivee_d_une_porte_est_la_ou_le_personnage_parait()
+    {
+        (AdventureSession a, _) = AtTheRift();
+        Assert.Throws<ArgumentNullException>(() => a.ArrivalPoint(null!));
+        Assert.Null(a.ArrivalPoint("porte_qui_n_existe_pas"));
+        (double X, double Z) at = a.ArrivalPoint("faille_des_vallons")!.Value;
+        Assert.True(a.UseDoor(), string.Join(" | ", a.DrainMessages()));
+        a.Advance(0.05);
+        Assert.True(a.TryPlayerPosition(out double x, out double z));
+        Assert.True(Math.Abs(x - at.X) < 6 && Math.Abs(z - at.Z) < 6, $"{x},{z} contre {at.X},{at.Z}");
     }
 }

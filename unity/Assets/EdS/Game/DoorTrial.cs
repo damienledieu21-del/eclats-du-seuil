@@ -75,7 +75,9 @@ namespace EdS.Game
         /// </summary>
         /// <param name="ready">V3.05 (3e partie) : prépare la zone derrière une porte (comme en s'en approchant) et dit si c'est fini ; null : rien.</param>
         /// <param name="prepared">Ce que la dernière préparation a donné (rapport).</param>
-        public static DoorTrial Requested(AdventureSession adventure, Func<string, bool> ready = null, Func<string> prepared = null)
+        /// <param name="travel">V3.05 (8e partie) : voyage rapide par le chemin du jeu (écran noir, puis voyage à l'image suivante) ; null : direct.</param>
+        public static DoorTrial Requested(AdventureSession adventure, Func<string, bool> ready = null, Func<string> prepared = null,
+            Action<TravelDestination> travel = null)
         {
             if (adventure == null || Application.isEditor) return null;
             string folder = Application.persistentDataPath, trigger = Path.Combine(folder, TriggerName), path = Path.Combine(folder, ReportName);
@@ -94,7 +96,7 @@ namespace EdS.Game
                     return null;
                 }
                 List<string> doors = EssaiRoutes.Route(route).Where(s => s.Door != null).Select(s => s.Door).ToList();
-                var trial = new DoorTrial(adventure, doors, pass, zone, path, ready, prepared);
+                var trial = new DoorTrial(adventure, doors, pass, zone, path, ready, prepared) { _travelBy = travel };
                 trial._report.AppendLine("Essai des portes dans le jeu construit (parcours " + route + ") — " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
                 trial._report.AppendLine(SystemInfo.graphicsDeviceName + " · " + SystemInfo.processorType + " · " + SystemInfo.systemMemorySize + " Mo · "
                     + Screen.width + "×" + Screen.height);
@@ -261,7 +263,8 @@ namespace EdS.Game
             if (next == null) return false;
             _visited.Add(next.Zone + "/" + next.SafePoint);
             _travels++;
-            if (_adventure.Travel(next.Zone, next.SafePoint) != TravelRefusal.None) return TravelStep();
+            if (_travelBy != null) _travelBy(next);   // possible : vérifié au choix (CanTravel)
+            else if (_adventure.Travel(next.Zone, next.SafePoint) != TravelRefusal.None) return TravelStep();
             _travel = next.Zone + " / " + next.SafePoint;
             _door = "voyage";
             _worst = 0f;
@@ -273,6 +276,7 @@ namespace EdS.Game
         }
 
         private bool _afterDoors;
+        private Action<TravelDestination> _travelBy;
         private readonly HashSet<string> _visited = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>Arrête l'essai (aventure quittée) ; le rapport le dit.</summary>

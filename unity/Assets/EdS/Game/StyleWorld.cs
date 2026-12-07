@@ -1159,6 +1159,15 @@ namespace EdS.Game
 
         private static ReflectionProbe _probe;
 
+        /// <summary>V3.05 (8e partie) : la sonde des reflets d'un décor gardé de côté, reprise quand il est montré de nouveau.</summary>
+        public static void UseProbe(ReflectionProbe probe) => _probe = probe;
+
+        /// <summary>V3.05 (8e partie) : un décor mis de côté rend la sonde partagée si c'est la sienne.</summary>
+        public static void ForgetProbe(ReflectionProbe probe)
+        {
+            if (_probe == probe) _probe = null;
+        }
+
         /// <summary>
         /// Essai réaliste 4 : sonde de reflets prise une fois au-dessus de l'eau (<paramref name="center"/>, sur <paramref name="size"/>), pour
         /// que la vraie eau reflète les berges, les arbres et le moulin ; l'eau elle-même (<paramref name="water"/>, couche « TransparentFX »)
@@ -1299,9 +1308,9 @@ namespace EdS.Game
                 return;
             }
             map = map.Whole;   // sous-lot V2.28c : le relief de l'aire entière, même quand la carte est une fenêtre (aucune couture)
-            if (_reliefKey == map.Signature) return;
+            if (_reliefKey == map.ReliefSignature) return;   // V3.05 (8e partie) : pas recalculé quand seuls les PNJ ont bougé
             SetRelief(prepared ?? GroundRelief.For(map));
-            _reliefKey = map.Signature;
+            _reliefKey = map.ReliefSignature;
         }
 
         /// <summary>Revue Codex de la PR #144 : <see cref="Ground"/> peut-il faire un terrain (catalogue et au moins une texture de sol) ?</summary>

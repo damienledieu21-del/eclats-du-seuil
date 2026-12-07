@@ -84,14 +84,15 @@ namespace EdS.Game
         /// V3.05 (7e partie) : commence le décor caché de <paramref name="map"/> (une fenêtre voisine de l'aire montrée), s'il n'est pas déjà
         /// celui en cours ; un autre décor caché est jeté sans rien changer au décor montré.
         /// </summary>
-        public void PrepareNext(AdventureMap map)
+        /// <param name="center">Centre (mètres) des cases du sol du décor caché (l'arrivée derrière une porte) ; null : le personnage.</param>
+        public void PrepareNext(AdventureMap map, Vector2? center = null)
         {
             CombatSpace decor = map?.Space;
             if (decor == null || _space == null) return;
             string key = SpaceView.KeyOf(decor, map);
             if (_next != null && _next.Key == key) return;
             DropNext();
-            if (_space.Key == key) return;
+            if (_space.Key == key || _aside != null && _aside.Key == key) return;   // V3.05 (8e partie) : déjà là, ou gardé de côté
             var clock = System.Diagnostics.Stopwatch.StartNew();
             // Revue Codex de la PR #328 : le relief (partagé, qui place aussi les personnages) reste celui du décor montré ; celui du décor
             // caché ne vaut que pendant sa construction (StepNext) et une fois montré (PromoteNext).
@@ -100,6 +101,7 @@ namespace EdS.Game
             _nextRelief = StyleWorld.ReliefState;
             StyleWorld.RestoreRelief(shown);
             _nextMap = map;
+            _nextCenter = center;
             _nextMs = clock.Elapsed.TotalMilliseconds;   // relevé : la première image du décor caché (ce que le constructeur pose)
             _nextFrames = 1;
             _next.Conceal();   // relecture indépendante de la PR #328 : racine active (bornes et traitements justes), rien de dessiné
@@ -117,12 +119,13 @@ namespace EdS.Game
             {
                 // V3.05 (7e partie) : le décor caché fini, les cases du sol de sa fenêtre, autour du personnage, à chaque image (essai du
                 // 7 décembre 2026 : arrêtées pendant une autre préparation, elles n'étaient plus autour de lui au passage).
-                if (_player != null)
+                if (_nextCenter != null || _player != null)
                 {
                     var shownRelief = StyleWorld.ReliefState;
                     StyleWorld.RestoreRelief(_nextRelief);   // les cases de sa fenêtre, sur son relief
-                    CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius,
-                        new Vector2(_player.transform.position.x, _player.transform.position.z), budgetMs);
+                    // Relecture indépendante de la PR #329 : derrière une porte, autour de l'arrivée (pas du personnage, dans une autre zone).
+                    Vector2 at = _nextCenter ?? new Vector2(_player.transform.position.x, _player.transform.position.z);
+                    CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius, at, budgetMs, _next.Key);
                     StyleWorld.RestoreRelief(shownRelief);
                 }
                 return;
@@ -146,11 +149,37 @@ namespace EdS.Game
         private double _nextMs;
         private int _nextFrames;
 
+        /// <summary>V3.05 (8e partie) : un décor caché est-il encore en construction (essai des portes : l'attendre) ?</summary>
+        public bool NextBuilding => _next != null && !_next.BuildDone;
+
         /// <summary>V3.05 (7e partie) : carte de la fenêtre du décor caché (ses cases du sol), ou null.</summary>
         private AdventureMap _nextMap;
+        private Vector2? _nextCenter;   // V3.05 (8e partie) : centre des cases du sol du décor caché (null : le personnage)
 
         /// <summary>Revue Codex de la PR #328 : relief du décor caché, posé seulement pendant sa construction et quand il est montré.</summary>
         private (GroundRelief Relief, string Key) _nextRelief;
+
+        /// <summary>
+        /// V3.05 (8e partie) (portes sans écran) : un décor du dehors et ses cases du sol sont gardés de côté en passant une porte, sauf sur
+        /// téléphone (mémoire).
+        /// </summary>
+        public static bool KeepAside => DeviceQuality.Tier != DeviceTier.Phone;
+
+        /// <summary>V3.05 (8e partie) : décor du dehors gardé de côté (<see cref="SpaceView.Stash"/>), repris au retour (même clé), ou null.</summary>
+        private SpaceView _aside;
+
+        private void DropAsideDecor()
+        {
+            _aside?.Destroy(false);   // il a déjà rendu ce qu'il partageait (Stash)
+            _aside = null;
+        }
+
+        /// <summary>V3.05 (8e partie) : jette le décor et les cases du sol gardés de côté (aventure quittée).</summary>
+        public void DropAside()
+        {
+            DropAsideDecor();
+            CellStreamView.DropAside();
+        }
 
         /// <summary>V3.05 (7e partie) : jette le décor caché (sans toucher au décor montré).</summary>
         public void DropNext()
@@ -368,22 +397,82 @@ namespace EdS.Game
             // Sous-lot V2.28b (3) : le décor est celui de l'espace de la carte (l'aire entière d'une zone à plusieurs secteurs : tous les
             // secteurs ouverts, gardé d'un passage à l'autre) ; sans carte, celui du combat.
             CombatSpace decor = combat.Space != null && map != null && map.Space != null ? map.Space : combat.Space;
+            bool cellsAside = false;   // V3.05 (8e partie) : le décor quitté gardé de côté : ses cases du sol aussi
             if (_space != null && decor != null && _space.Key == SpaceView.KeyOf(decor, map)) _space.Reset();
             else
             {
-                if (_space != null) _space.Destroy();
-                _space = decor != null ? new SpaceView(decor, _root.transform, map) : null;
-                _areaSight = decor != null ? CombatDisplay.SightObstacles(decor) : null;
+                // V3.05 (8e partie) (portes sans écran) : le décor du dehors qu'on quitte est gardé de côté (un seul) ; celui de l'arrivée,
+                // gardé de côté avec la même clé, est repris tel quel au lieu d'être refait.
+                string key = decor != null ? SpaceView.KeyOf(decor, map) : null;
+                SpaceView kept = _aside != null && key != null && _aside.Key == key ? _aside : null;
+                if (kept != null) _aside = null;
+                // Le décor caché de l'arrivée (porte ou fenêtre voisine, construit en approchant), sinon jeté (il ne vaut plus).
+                SpaceView hidden = kept == null && _next != null && key != null && _next.Key == key ? _next : null;
+                var hiddenRelief = _nextRelief;
+                if (hidden != null)
+                {
+                    _next = null;
+                    _nextMap = null;   // ses cases du sol préparées sont reprises plus bas (CellStreamView.UseSteps)
+                }
+                else DropNext();
+                // Relecture indépendante de la PR #329 : le relief de la zone d'arrivée, déjà posé, survit à la destruction du décor quitté
+                // (Destroy le remet à plat) : le décor repris ne le repose pas (le constructeur d'un décor neuf, si).
+                var arrivalRelief = StyleWorld.ReliefState;
                 if (_space != null)
                 {
-                    yield return true;   // V3.01 : le sol posé
-                    while (_space.Step()) yield return !_space.Waiting;   // V3.05 (2e partie) : false : attendre l'image suivante
+                    if (KeepAside && _space.Stashable)
+                    {
+                        DropAsideDecor();
+                        _aside = _space;
+                        _aside.Stash();
+                        cellsAside = true;   // ses cases du sol aussi (CellStreamView.UseSteps)
+                    }
+                    else _space.Destroy();
+                }
+                _space = null;
+                if (kept != null)
+                {
+                    _space = kept;
+                    StyleWorld.RestoreRelief(arrivalRelief);
+                    _space.Unstash();
+                    _space.Reset();
+                    _areaSight = CombatDisplay.SightObstacles(decor);
+                    FrameProbe.Lap("zone : décor gardé repris");
+                }
+                else if (hidden != null)
+                {
+                    // Ce qui reste de sa construction se fait ici, sur son relief, puis il est montré.
+                    _space = hidden;
+                    _space.SliceMs = SpaceView.LoadSliceMs;
+                    StyleWorld.RestoreRelief(hiddenRelief);
+                    FrameProbe.Lap("zone : décor caché repris");
+                    while (_space.Step())
+                    {
+                        _space.Conceal();
+                        yield return !_space.Waiting;
+                    }
+                    _space.Conceal();
+                    _space.Reveal();
+                    _space.Reassert();
+                    _space.Reset();
+                    _areaSight = CombatDisplay.SightObstacles(decor);
+                    FrameProbe.Lap("zone : décor caché fini");
+                }
+                else
+                {
+                    _space = decor != null ? new SpaceView(decor, _root.transform, map) : null;
+                    _areaSight = decor != null ? CombatDisplay.SightObstacles(decor) : null;
+                    if (_space != null)
+                    {
+                        yield return true;   // V3.01 : le sol posé
+                        while (_space.Step()) yield return !_space.Waiting;   // V3.05 (2e partie) : false : attendre l'image suivante
+                    }
                 }
             }
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :
             // ressortir d'une maison ne le refait pas) ; caché dans une pièce, une arène ou une zone sans région.
             foreach (bool step in CellStreamView.UseSteps(_space != null ? map : null, _space != null ? _space.Covered : default(Rect),
-                         _space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs))
+                         _space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs, _space?.Key, cellsAside))
                 yield return step;   // V3.02 (6/n) : par morceaux
             FrameProbe.Lap("zone : cases du sol");   // V2.90 : relevé des chargements de zone
             _obstacles = CombatDisplay.SightObstacles(combat.Space);   // sous-lot 11.9 : la vue (obstacles bas exclus)
@@ -423,8 +512,16 @@ namespace EdS.Game
             }
 
             List<OtherState> others = combat.Others().ToList();
+            var bodiesSlice = System.Diagnostics.Stopwatch.StartNew();
             for (int i = 0; i < others.Count; i++)
             {
+                // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,1 à 0,5 s d'une image) : les créatures par morceaux d'au plus LoadSliceMs ms.
+                if (bodiesSlice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
+                {
+                    FrameProbe.Lap("zone : corps et créatures (morceau)");
+                    yield return true;
+                    bodiesSlice.Restart();
+                }
                 OtherState other = others[i];
                 // Ennemis en arc de cercle devant le joueur, alliés à ses côtés.
                 float spread = others.Count == 1 ? 0f : Mathf.Lerp(-40f, 40f, i / (float)(others.Count - 1));
@@ -433,6 +530,9 @@ namespace EdS.Game
                     : new Vector3(2.5f * (i % 2 == 0 ? -1f : 1f), 0f, -1.5f);
                 GameObject body = Body(other, position);
                 body.transform.LookAt(new Vector3(0f, body.transform.position.y, 0f));
+                // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,8 à 1,3 s d'une image au village, après les morceaux de créatures) : chaque
+                // animation se prépare ici, comptée dans son morceau, et pas toutes ensemble à la fin de l'image.
+                foreach (Animator animator in body.GetComponentsInChildren<Animator>()) animator.Update(0f);
             }
             if (_space != null) Place(combat, true);
             FrameProbe.Lap("zone : corps et créatures");   // V2.90 : relevé des chargements de zone

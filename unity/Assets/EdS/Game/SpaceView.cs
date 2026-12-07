@@ -77,11 +77,11 @@ namespace EdS.Game
         public IReadOnlyList<CameraBox> CameraBlockers => _cameraBoxes;
         private readonly List<ZoneView> _zones = new List<ZoneView>();
         private readonly Dictionary<string, long> _firstSeen = new Dictionary<string, long>();
-        private readonly Material _fill;
-        private readonly Material _water;
+        private Material _fill;
+        private Material _water;
 
         /// <summary>V2.44.3 : eau qui gèle en hiver (copie de l'eau, <c>_IceAllowed</c> à 1) : la seule bande praticable du lac.</summary>
-        private readonly Material _ice;
+        private Material _ice;
 
         /// <summary>V2.44.3 : copie de <paramref name="water"/> qui gèle (EdS/Eau) ; la même sans ce shader.</summary>
         internal static Material IceOf(Material water)
@@ -91,21 +91,21 @@ namespace EdS.Game
             ice.SetFloat("_IceAllowed", 1f);
             return ice;
         }
-        private readonly GameObject _terrain;
+        private GameObject _terrain;
 
         /// <summary>Essai réaliste : polygones d'eau dont le lit est creusé dans le terrain (vide sans la vraie eau ou sans terrain).</summary>
-        private readonly List<List<Vector3>> _rivers;
+        private List<List<Vector3>> _rivers;
         private Vector3 _roofMin;
         private Vector3 _roofMax;
         private bool _hasRoof;
 
         /// <summary>Vallons agrandis : routes et champs de la carte de l'aventure (vides hors aventure), taches du sol rangées par cases.</summary>
-        private readonly IReadOnlyList<StyleRoad> _roads;
+        private IReadOnlyList<StyleRoad> _roads;
 
         /// <summary>Intérieurs : portes de la zone (vide hors aventure).</summary>
-        private readonly IReadOnlyList<MapDoor> _doors;
-        private readonly IReadOnlyList<StyleField> _fields;
-        private readonly SpotGrid _spots;
+        private IReadOnlyList<MapDoor> _doors;
+        private IReadOnlyList<StyleField> _fields;
+        private SpotGrid _spots;
         private readonly List<StyleGrass> _crops = new List<StyleGrass>();
 
         /// <summary>Relecture des Vallons agrandis : maillages faits par le code (rendus à la destruction du décor).</summary>
@@ -138,6 +138,7 @@ namespace EdS.Game
             foreach (SpaceObstacle o in space.Obstacles) key.Append('|').Append(o.Id).Append(':').Append(o.Points.Count);
             if (map != null)
                 foreach (StyleRoad road in map.Roads) key.Append('/').Append(road.Id);
+            if (map != null && map.Envers) key.Append("|envers");   // V3.05 (8e partie) : jamais le décor de la surface gardé de côté pour l'Envers
             return key.ToString();
         }
 
@@ -145,12 +146,35 @@ namespace EdS.Game
         {
             Key = KeyOf(space, map);
             _space = space;
-            foreach (SpaceObstacle o in space.Obstacles)
-                _shapes.Add((Raw(o.Points.Min(p => p.X.Raw)), Raw(o.Points.Min(p => p.Z.Raw)), Raw(o.Points.Max(p => p.X.Raw)), Raw(o.Points.Max(p => p.Z.Raw)),
-                    o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList()));
+            _root = new GameObject("Décor");
+            _root.transform.SetParent(parent, false);
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,25 s d'une image pour le constructeur du décor caché de la fenêtre voisine) :
+            // tout le décor se pose par morceaux, les formes, les champs et le sol compris (Begin, puis Dress).
+            _dressing = Begin(space, map).GetEnumerator();
+        }
+
+        /// <summary>V3.05 (8e partie) : le début du décor (formes, routes, champs, relief, eau, sol, bords, Bourg), puis la suite (Dress).</summary>
+        private IEnumerable<bool> Begin(CombatSpace space, AdventureMap map)
+        {
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,14 à 0,22 s d'une image pour le décor caché) : les formes des obstacles et les
+            // places du sol (données seules, rien de Unity) sur un fil de calcul ; le décor attend, sans bloquer l'image.
+            // Fin forcée (Finish) : attendu ici ; en échec, refait sur ce fil (jamais un décor sans ses formes).
+            var shapesAndSpots = System.Threading.Tasks.Task.Run(() => (ShapesOf(space), new SpotGrid(Spots(space))));
+            while (!shapesAndSpots.IsCompleted && !_finishing)
+            {
+                FrameProbe.Wait("formes et places");
+                yield return false;
+            }
+            try { shapesAndSpots.Wait(); }
+            catch (System.AggregateException e) { Debug.LogWarning("Décor : formes et places refaites sur le fil du jeu (" + e.GetBaseException().Message + ")"); }
+            (List<(float MinX, float MinZ, float MaxX, float MaxZ, List<(double X, double Z)> Points)> shapes, SpotGrid spots) =
+                shapesAndSpots.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? shapesAndSpots.Result : (ShapesOf(space), new SpotGrid(Spots(space)));
+            _shapes.AddRange(shapes);
+            _spots = spots;
             _roads = map != null ? map.Roads : (IReadOnlyList<StyleRoad>)new List<StyleRoad>();
             _doors = map != null ? map.Doors : (IReadOnlyList<MapDoor>)new List<MapDoor>();
-            _spots = new SpotGrid(Spots(space));
+            FrameProbe.Lap("zone : formes et places");
+            yield return true;   // V3.05 (8e partie) : une image entre deux
             if (map != null)
             {
                 // Relecture indépendante de la PR #166 : champs placés d'après l'aire entière (mêmes champs d'une fenêtre à l'autre, aucune
@@ -160,8 +184,7 @@ namespace EdS.Game
             }
             else _fields = new List<StyleField>();
             FrameProbe.Lap("zone : routes, taches et champs");   // V3.03 (9/n)
-            _root = new GameObject("Décor");
-            _root.transform.SetParent(parent, false);
+            yield return true;   // V3.05 (8e partie)
             _envers = map != null && map.Envers;   // V2.51b : l'Envers, reflet de la surface
             // Revue Codex de la PR #261 (P2) : le feuillage est construit d'emblée à l'automne mort de l'Envers (avant sa copie sombre).
             if (_envers) _worldSeason = AtelierTrees.Season(EnversLook.DecorSeason(true, _worldSeason));
@@ -179,9 +202,9 @@ namespace EdS.Game
             if (map != null && map.Underground)
             {
                 _rivers = new List<List<Vector3>>();
-                Cave(space, map);
+                foreach (bool step in Cave(space, map)) yield return step;
                 SmallCasters();   // revue Codex de la PR #265 : bougies et lanternes aussi
-                return;
+                yield break;
             }
             // Intérieurs : une pièce (plancher, murs, meubles, lumières), sans terrain, herbe ni ciel.
             if (map != null && map.Indoor)
@@ -189,7 +212,7 @@ namespace EdS.Game
                 _rivers = new List<List<Vector3>>();
                 Interior(space, map);
                 SmallCasters();   // revue Codex de la PR #265 : bougies et lanternes aussi
-                return;
+                yield break;
             }
             float minX = Raw(space.Min.X.Raw), minZ = Raw(space.Min.Z.Raw), maxX = Raw(space.Max.X.Raw), maxZ = Raw(space.Max.Z.Raw);
             // Essai réaliste : un terrain peint (terre, roche, herbe) à la place du sol simple, s'il y a des textures de sol. Essai du 27 octobre
@@ -202,6 +225,7 @@ namespace EdS.Game
                 _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList(),
                 map != null ? map.Signature + "|" + _fields.Count : null, out _groundJob);   // V2.90 : sol repris d'une visite à l'autre (GroundCache)
             FrameProbe.Lap("zone : sol et relief");   // V2.90 : relevé des chargements de zone
+            yield return true;   // V3.05 (8e partie)
             bool terrain = _terrain != null;
             // Sous-lot V2.27 : rectangle déjà couvert par ce sol (le terrain peint et sa marge, ou le pavé simple) ; le terrain de la région
             // chargé par cases (CellStreamView) n'est pas fait dessous.
@@ -236,8 +260,13 @@ namespace EdS.Game
             _obstacleParts.Clear();   // V2.43.3 : ce qui dessine chaque obstacle de cette vue
             // V3.01 (relevé du jeu construit : la zone d'un seul tenant, 10,7 s d'une image au lancement) : la suite du décor se pose par
             // morceaux (Dress), d'un seul coup (Finish, ArenaView.Populate) ou une image par morceau (Step, ouverture du jeu).
-            _dressing = Dress(space, map, terrain, minX, minZ, maxX, maxZ).GetEnumerator();
+            foreach (bool step in Dress(space, map, terrain, minX, minZ, maxX, maxZ)) yield return step;
         }
+
+        /// <summary>V3.05 (8e partie) : boîtes et contours des obstacles (sur un fil de calcul : rien de Unity).</summary>
+        private static List<(float MinX, float MinZ, float MaxX, float MaxZ, List<(double X, double Z)> Points)> ShapesOf(CombatSpace space) =>
+            space.Obstacles.Select(o => (Raw(o.Points.Min(p => p.X.Raw)), Raw(o.Points.Min(p => p.Z.Raw)), Raw(o.Points.Max(p => p.X.Raw)),
+                Raw(o.Points.Max(p => p.Z.Raw)), o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList())).ToList();
 
         /// <summary>V3.01 : la suite du décor, morceau par morceau (null une fois posée, et pour une pièce ou un dessous).</summary>
         private IEnumerator<bool> _dressing;
@@ -287,47 +316,27 @@ namespace EdS.Game
         /// </summary>
         public bool Concealed { get; private set; }
 
-        private readonly List<Renderer> _hiddenRenderers = new List<Renderer>();
-        private readonly List<Light> _hiddenLights = new List<Light>();
-        private readonly List<Terrain> _hiddenTerrains = new List<Terrain>();
+        private readonly Concealment _concealment = new Concealment();
 
         /// <summary>
         /// V3.05 (7e partie) : cache ce qui est déjà posé de ce décor (à refaire après chaque morceau : les nouveaux objets aussi) ; il devient
         /// <see cref="Concealed"/>.
         /// </summary>
-        public void Conceal()
+        /// <param name="still">
+        /// V3.05 (8e partie) : animations sans calcul (décor gardé de côté, longtemps caché) ; sinon elles tournent, invisibles (décor
+        /// construit caché : elles sont prêtes quand il est montré, au lieu de toutes démarrer à la même image).
+        /// </param>
+        public void Conceal(bool still = false)
         {
             Concealed = true;
-            foreach (Renderer r in _root.GetComponentsInChildren<Renderer>(true))
-                if (!r.forceRenderingOff)
-                {
-                    r.forceRenderingOff = true;
-                    _hiddenRenderers.Add(r);
-                }
-            foreach (Light l in _root.GetComponentsInChildren<Light>(true))
-                if (l.enabled)
-                {
-                    l.enabled = false;
-                    _hiddenLights.Add(l);
-                }
-            foreach (Terrain t in _root.GetComponentsInChildren<Terrain>(true))
-                if (t.drawHeightmap)
-                {
-                    t.drawHeightmap = false;
-                    _hiddenTerrains.Add(t);
-                }
+            _concealment.Hide(_root, still);
         }
 
         /// <summary>V3.05 (7e partie) : montre ce décor caché (<see cref="Conceal"/>) : rendus, lumières et terrain reviennent.</summary>
         public void Reveal()
         {
             Concealed = false;
-            foreach (Renderer r in _hiddenRenderers) if (r != null) r.forceRenderingOff = false;
-            foreach (Light l in _hiddenLights) if (l != null) l.enabled = true;
-            foreach (Terrain t in _hiddenTerrains) if (t != null) t.drawHeightmap = true;
-            _hiddenRenderers.Clear();
-            _hiddenLights.Clear();
-            _hiddenTerrains.Clear();
+            _concealment.Show();
         }
 
         /// <summary>V3.05 (7e partie) : sonde des reflets à prendre quand ce décor caché sera montré (centre et taille), sinon null.</summary>
@@ -341,12 +350,41 @@ namespace EdS.Game
         {
             StyleWorld.Deck(_deck.X0, _deck.Z0, _deck.X1, _deck.Z1, _deck.Rise);
             if (_envers) StyleWorld.SetEnvers(true);
+            if (_cave) StyleWorld.SetCave(true);   // V3.05 (8e partie) : un dessous construit caché pendant l'approche de sa porte
+            if (_reflections != null) StyleWorld.UseProbe(_reflections);   // V3.05 (8e partie) : un décor gardé de côté reprend sa sonde
             // Relecture indépendante de la PR #328 : la sonde des reflets (partagée) est prise maintenant, le décor montré.
             if (_reflectLater is (Vector3 center, Vector3 size))
             {
                 _reflections = StyleWorld.Reflections(_root.transform, center, size, _waters);
                 _reflectLater = null;
             }
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) (portes sans écran) : un décor du dehors peut être gardé de côté quand on passe une porte (ni intérieur, ni
+        /// grotte, fini) ; il est repris tel quel au retour (<see cref="Unstash"/>).
+        /// </summary>
+        public bool Stashable => !_indoor && !_cave && BuildDone;
+
+        /// <summary>
+        /// V3.05 (8e partie) : met ce décor de côté : il n'est plus dessiné (<see cref="Conceal"/>) et rend ce qu'il partage (tablier du pont,
+        /// monde de l'Envers, sonde des reflets), comme <see cref="Destroy()"/>, sans rien détruire.
+        /// </summary>
+        public void Stash()
+        {
+            StyleWorld.Deck(0f, 0f, 0f, 0f, 0f);
+            if (_envers) StyleWorld.SetEnvers(false);
+            StyleWorld.ForgetProbe(_reflections);
+            if (_reflections != null) _reflections.enabled = false;   // relecture indépendante de la PR #329 : ni sa boîte de reflets
+            Conceal(true);   // le relief reste : la zone d'arrivée a déjà posé le sien (ShowAdventureSessionSteps)
+        }
+
+        /// <summary>V3.05 (8e partie) : reprend ce décor mis de côté (<see cref="Stash"/>) : de nouveau dessiné, ce qu'il partage reposé.</summary>
+        public void Unstash()
+        {
+            if (_reflections != null) _reflections.enabled = true;
+            Reveal();
+            Reassert();
         }
 
         /// <summary>V3.01 : pose le morceau suivant du décor ; faux quand tout est posé.</summary>
@@ -411,9 +449,21 @@ namespace EdS.Game
                 yield return true;
             }
             // V3.02 (4/n) : les obstacles et les maisons par paquets d'au plus LoadSliceMs ms (5,1 s d'une seule image sur le PC de Damien).
+            StartWalls(space);   // V3.05 (8e partie)
             var slice = System.Diagnostics.Stopwatch.StartNew();
             foreach (SpaceObstacle obstacle in space.Obstacles)
             {
+                if (_walls.TryGetValue(obstacle.Id, out var wall) && !wall.IsCompleted && !_finishing)
+                {
+                    // V3.05 (8e partie) : le muret de cette haie se calcule encore : rien à faire cette image.
+                    FrameProbe.Lap("zone : obstacles (paquet)");
+                    while (!wall.IsCompleted && !_finishing)
+                    {
+                        FrameProbe.Wait("muret");
+                        yield return false;
+                    }
+                    slice.Restart();
+                }
                 double before = slice.Elapsed.TotalMilliseconds;
                 Obstacle(obstacle);
                 double took = slice.Elapsed.TotalMilliseconds - before;
@@ -423,6 +473,7 @@ namespace EdS.Game
                 yield return true;
                 slice.Restart();
             }
+            _walls.Clear();   // V3.05 (8e partie) : les maillages calculés ne sont plus utiles
             FrameProbe.Lap("zone : obstacles et maisons");   // V2.90 : relevé des chargements de zone
             yield return true;
             OpenGates(space, map);   // V2.25.2 : la barrière du moulin, ouverte, quand son obstacle n'est plus là
@@ -440,10 +491,13 @@ namespace EdS.Game
             _rebuildOccluders.Clear();
             Pavements();
             FrameProbe.Lap("zone : pavés");   // V3.05
-            Fields();
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,3 à 0,6 s d'une image pour les champs, 0,1 à 0,45 s pour les villageois) :
+            // les champs et les villageois par morceaux d'au plus SliceMs ms.
+            foreach (bool step in FieldsSteps()) yield return step;
             FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
             yield return true;
-            if (!_envers) Villagers(map);   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
+            if (!_envers)   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
+                foreach (bool step in VillagersSteps(map)) yield return step;
             ResidentsOf(map);   // V2.58 : les habitants du Bourg et des hameaux, construits autour de la caméra
             FrameProbe.Lap("zone : villageois et habitants");   // V2.90 : relevé des chargements de zone
             yield return true;
@@ -1667,23 +1721,38 @@ namespace EdS.Game
         /// (<see cref="TownModels.Villagers"/>), habillés des personnages de Mixamo du catalogue (dossiers Paysan, Garde, Sentinelle), qui
         /// bavardent, regardent autour d'eux, cueillent ou passent ; le tiers sur téléphone. Le moteur ne les connaît pas : ils n'arrêtent rien.
         /// </summary>
-        private void Villagers(AdventureMap map)
+        private IEnumerable<bool> VillagersSteps(AdventureMap map)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
-            if (map == null || catalog == null || catalog.Villagers <= 0) return;
+            if (map == null || catalog == null || catalog.Villagers <= 0) yield break;
             int max = Application.isMobilePlatform ? catalog.Villagers / 3 : Mathf.RoundToInt(catalog.Villagers * DeviceQuality.Scene.Villagers);   // V2.63 : moitié sur PC modeste
             _errands = VillageDay.Spots(map);   // sous-lot V2.3 : les courses de la journée
-            Villagers(TownModels.Villagers(map, _fields, max));
+            FrameProbe.Lap("zone : villageois (courses)");
+            yield return true;
+            foreach (bool step in VillagersSteps(TownModels.Villagers(map, _fields, max))) yield return step;
         }
 
         /// <summary>Habille et pose les villageois d'affichage <paramref name="villagers"/> (bourg ou intérieur).</summary>
         private void Villagers(IEnumerable<StyleVillager> villagers)
         {
+            foreach (bool _ in VillagersSteps(villagers)) { }
+        }
+
+        /// <summary>V3.05 (8e partie) : <see cref="Villagers(IEnumerable{StyleVillager})"/> par morceaux d'au plus SliceMs ms.</summary>
+        private IEnumerable<bool> VillagersSteps(IEnumerable<StyleVillager> villagers)
+        {
             StyleCatalog catalog = StyleCatalog.Loaded;
-            if (catalog == null || catalog.Villagers <= 0) return;
+            if (catalog == null || catalog.Villagers <= 0) yield break;
             bool humans = HumanBodies.Usable(catalog);   // sous-lot V2.9.2 : les corps humains, si les personnages de Mixamo manquent
+            var slice = System.Diagnostics.Stopwatch.StartNew();
             foreach (StyleVillager v in villagers)
             {
+                if (slice.Elapsed.TotalMilliseconds >= SliceMs)
+                {
+                    FrameProbe.Lap("zone : villageois (morceau)");
+                    yield return true;
+                    slice.Restart();
+                }
                 if (catalog.Character(v.Character) == null && !humans) continue;
                 GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 body.name = v.Id + " (villageois)";
@@ -1904,9 +1973,10 @@ namespace EdS.Game
         /// Vallons agrandis : les champs des lieux de culture (<see cref="TownRules.Fields"/>, comme la carte peinte) : blé mûr ou vert en
         /// rangs (touffes dessinées par la carte graphique, comme l'herbe, plus hautes et dorées), labours en billons de terre.
         /// </summary>
-        private void Fields()
+        private IEnumerable<bool> FieldsSteps()
         {
-            if (_fields.Count == 0) return;
+            if (_fields.Count == 0) yield break;
+            var slice = System.Diagnostics.Stopwatch.StartNew();
             StyleCatalog catalog = StyleCatalog.Loaded;
             float step = DeviceQuality.Scene.WheatStep;   // relecture : moins de blé sur téléphone
             var ripe = new List<(double X, double Z, double Yaw, double Scale)>();
@@ -1920,10 +1990,18 @@ namespace EdS.Game
                     DrapedShape("Labour", TownShapes.Furrows(field, soilTile, StyleWorld.HasRelief ? DrapeStep : 0), soil, out _, out _);   // V2.24 : découpé, drapé
                 }
                 else (field.Crop == 0 ? ripe : green).AddRange(TownShapes.CropSpots(field, step));
+                if (slice.Elapsed.TotalMilliseconds < SliceMs) continue;
+                FrameProbe.Lap("zone : champs (morceau)");
+                yield return true;
+                slice.Restart();
             }
+            FrameProbe.Lap("zone : champs (labours)");
+            yield return true;
             StyleGrass wheat = StyleGrass.CreateCrop(ripe, new Color(0.42f, 0.34f, 0.12f), new Color(0.86f, 0.72f, 0.36f));
-            StyleGrass young = StyleGrass.CreateCrop(green, new Color(0.18f, 0.3f, 0.08f), new Color(0.5f, 0.66f, 0.24f));
             if (wheat != null) _crops.Add(wheat);
+            FrameProbe.Lap("zone : champs (blé mûr)");
+            yield return true;
+            StyleGrass young = StyleGrass.CreateCrop(green, new Color(0.18f, 0.3f, 0.08f), new Color(0.5f, 0.66f, 0.24f));
             if (young != null) _crops.Add(young);
         }
 
@@ -2130,10 +2208,52 @@ namespace EdS.Game
         {
             float x0 = points.Min(p => p.x), x1 = points.Max(p => p.x), z0 = points.Min(p => p.z), z1 = points.Max(p => p.z);
             Material stone = Stone(out float tile);
+            // V3.05 (8e partie) : le muret calculé et drapé d'avance sur un fil de calcul (StartWalls), sinon ici.
+            // Un calcul encore en cours n'est attendu ici qu'en fin forcée (Finish).
+            (Draped Data, float Top) wall = _walls.TryGetValue(id, out var job) && !job.IsFaulted && !job.IsCanceled
+                ? job.Result
+                : WallData(id, x0, z0, x1, z1, tile, _root.transform.localToWorldMatrix, _root.transform.worldToLocalMatrix,
+                    StyleWorld.HasRelief ? (System.Func<float, float, float>)StyleWorld.StandHeight : null);
+            GameObject go = DrapedObject(id + " (muret de pierres sèches)", wall.Data, stone, out float low, out float high);   // V2.24 : le muret suit le sol affiché
+            _occluders.Add(new Occluder { Transform = go.transform, Renderer = go.GetComponent<Renderer>(), Lower = true, Min = new Vector3(x0, low, z0), Max = new Vector3(x1, wall.Top + high, z1) });
+        }
+
+        /// <summary>V3.05 (8e partie) : murets de pierres sèches en calcul (identifiant de la haie → maillage drapé et hauteur du muret).</summary>
+        private readonly Dictionary<string, System.Threading.Tasks.Task<(Draped Data, float Top)>> _walls =
+            new Dictionary<string, System.Threading.Tasks.Task<(Draped, float)>>();
+
+        /// <summary>
+        /// V3.05 (8e partie) (essai du 7 décembre 2026 : 0,24 à 0,79 s d'une image pour le muret « haie_ouest », 118 728 sommets) : les
+        /// murets de toutes les haies de l'espace, calculés et posés sur le sol du moment (figé : <see cref="StyleWorld.StandHeightNow"/>)
+        /// sur un fil de calcul, avant la boucle des obstacles qui attend chacun sans bloquer l'image. Mêmes maillages qu'avant.
+        /// </summary>
+        private void StartWalls(CombatSpace space)
+        {
+            _walls.Clear();
+            Material stone = null;
+            float tile = 1f;
+            Matrix4x4 toWorld = _root.transform.localToWorldMatrix, toLocal = _root.transform.worldToLocalMatrix;
+            System.Func<float, float, float> height = StyleWorld.HasRelief ? StyleWorld.StandHeightNow() : null;
+            // Un identifiant porté par deux haies (aucune aujourd'hui) : chacune refait son muret à sa place, comme avant.
+            var twice = new HashSet<string>(space.Obstacles.GroupBy(o => o.Id).Where(g => g.Count() > 1).Select(g => g.Key));
+            foreach (SpaceObstacle obstacle in space.Obstacles)
+            {
+                if (StyleRules.FenceFor(obstacle.Id) != StyleFence.Hedge || VineLook.IsRow(obstacle.Id) || twice.Contains(obstacle.Id)) continue;
+                if (stone == null) stone = Stone(out tile);
+                string id = obstacle.Id;
+                float x0 = obstacle.Points.Min(p => Raw(p.X.Raw)), x1 = obstacle.Points.Max(p => Raw(p.X.Raw));
+                float z0 = obstacle.Points.Min(p => Raw(p.Z.Raw)), z1 = obstacle.Points.Max(p => Raw(p.Z.Raw));
+                float t = tile;
+                _walls[id] = System.Threading.Tasks.Task.Run(() => WallData(id, x0, z0, x1, z1, t, toWorld, toLocal, height));
+            }
+        }
+
+        /// <summary>V3.05 (8e partie) : maillage drapé d'un muret et sa hauteur (sans Unity : fil de calcul possible).</summary>
+        private static (Draped Data, float Top) WallData(string id, float x0, float z0, float x1, float z1, float tile, Matrix4x4 toWorld,
+            Matrix4x4 toLocal, System.Func<float, float, float> height)
+        {
             StyleMesh wall = StyleShapes.DryStoneWall(x0, z0, x1, z1, id, tile);
-            GameObject go = DrapedShape(id + " (muret de pierres sèches)", wall, stone, out float low, out float high);   // V2.24 : le muret suit le sol affiché
-            float top = (float)wall.Bounds().Max.Y;
-            _occluders.Add(new Occluder { Transform = go.transform, Renderer = go.GetComponent<Renderer>(), Lower = true, Min = new Vector3(x0, low, z0), Max = new Vector3(x1, top + high, z1) });
+            return (Drape(wall, toWorld, toLocal, height, wall.Vertices.Count >= ParallelVertices), (float)wall.Bounds().Max.Y);
         }
 
         /// <summary>Pierre brute du catalogue (muret, culées, socles), sinon la pierre des murs, sinon une couleur.</summary>
@@ -2203,42 +2323,72 @@ namespace EdS.Game
         /// </summary>
         private GameObject DrapedShape(string name, StyleMesh shape, Material material, out float low, out float high)
         {
-            low = 0f;
-            high = 0f;
             Transform parent = _root.transform;
-            var vertices = new Vector3[shape.Vertices.Count];
+            Draped data = Drape(shape, parent.localToWorldMatrix, parent.worldToLocalMatrix,
+                StyleWorld.HasRelief ? (System.Func<float, float, float>)StyleWorld.StandHeight : null,
+                shape.Vertices.Count >= ParallelVertices);
+            return DrapedObject(name, data, material, out low, out high);
+        }
+
+        /// <summary>V3.05 (8e partie) : sommets drapés, UV et triangles d'un maillage fait par le code, prêts pour Unity.</summary>
+        private sealed class Draped
+        {
+            public Vector3[] Vertices;
+            public Vector2[] Uvs;
+            public int[] Triangles;
+            public float Low, High;
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) : la partie de <see cref="DrapedShape"/> sans Unity (sommets posés sur le sol <paramref name="height"/>, null
+        /// sans relief), faisable sur un fil de calcul : <paramref name="toWorld"/> et <paramref name="toLocal"/> sont les repères du parent.
+        /// </summary>
+        private static Draped Drape(StyleMesh shape, Matrix4x4 toWorld, Matrix4x4 toLocal, System.Func<float, float, float> height, bool parallel)
+        {
+            var data = new Draped { Vertices = new Vector3[shape.Vertices.Count] };
+            Vector3[] vertices = data.Vertices;
             for (int i = 0; i < vertices.Length; i++) vertices[i] = new Vector3((float)shape.Vertices[i].X, (float)shape.Vertices[i].Y, (float)shape.Vertices[i].Z);
-            if (StyleWorld.HasRelief && vertices.Length > 0)
+            if (height != null && vertices.Length > 0)
             {
                 // L'objet est posé sans décalage sous parent : ses repères sont ceux de parent.
-                Matrix4x4 toWorld = parent.localToWorldMatrix, toLocal = parent.worldToLocalMatrix;
                 var heights = new float[vertices.Length];
                 void Drop(int i)
                 {
                     Vector3 w = toWorld.MultiplyPoint3x4(vertices[i]);
-                    float h = StyleWorld.StandHeight(w.x, w.z);
+                    float h = height(w.x, w.z);
                     heights[i] = h;
                     vertices[i] = toLocal.MultiplyPoint3x4(new Vector3(w.x, w.y + h, w.z));
                 }
                 // V3.05 (essai automatique du 5 décembre 2026 : 9,3 s d'une image pour la place pavée de l'Envers, 2 880 sommets) : en parallèle
                 // seulement pour un grand maillage ; un petit se fait sur le fil du jeu (une boucle parallèle attend aussi ses aides, qui peuvent
                 // attendre un fil libre derrière les calculs de fond : sol, herbe, navigation).
-                if (vertices.Length >= ParallelVertices) System.Threading.Tasks.Parallel.For(0, vertices.Length, Drop);
+                if (parallel) System.Threading.Tasks.Parallel.For(0, vertices.Length, Drop);
                 else for (int i = 0; i < vertices.Length; i++) Drop(i);
-                low = float.MaxValue;
-                high = float.MinValue;
+                data.Low = float.MaxValue;
+                data.High = float.MinValue;
                 foreach (float h in heights)
                 {
-                    low = Mathf.Min(low, h);
-                    high = Mathf.Max(high, h);
+                    data.Low = Mathf.Min(data.Low, h);
+                    data.High = Mathf.Max(data.High, h);
                 }
             }
+            data.Uvs = shape.Uvs.Select(uv => new Vector2((float)uv.U, (float)uv.V)).ToArray();
+            data.Triangles = shape.Triangles.ToArray();
+            return data;
+        }
+
+        /// <summary>V3.05 (8e partie) : l'objet Unity d'un maillage drapé (fil du jeu).</summary>
+        private GameObject DrapedObject(string name, Draped data, Material material, out float low, out float high)
+        {
+            low = data.Low;
+            high = data.High;
+            Transform parent = _root.transform;
             var mesh = new Mesh { name = name };
             _meshes.Add(mesh);
-            if (vertices.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.vertices = vertices;
-            mesh.uv = shape.Uvs.Select(uv => new Vector2((float)uv.U, (float)uv.V)).ToArray();
-            mesh.triangles = shape.Triangles.ToArray();
+            if (data.Vertices.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = data.Vertices;
+            mesh.uv = data.Uvs;
+            mesh.triangles = data.Triangles;
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
@@ -2959,6 +3109,83 @@ namespace EdS.Game
                 _renderer.SetPropertyBlock(_block);
             }
             _body.SetActive(true);
+        }
+    }
+
+    /// <summary>
+    /// V3.05 (8e partie) : ce qu'un décor ou des repères cachés, leur racine restant active (une racine désactivée puis réactivée refait
+    /// chaque animation : 1,3 s d'une image au retour au village, essai du 7 décembre 2026), ne montrent ni ne font plus : rendus, lumières,
+    /// terrains et sons coupés, particules en pause, animations sans calcul (culling complet, sans les désactiver). <see cref="Hide"/> peut
+    /// être refait (nouveaux objets) ; <see cref="Show"/> rend chaque élément tel qu'il était.
+    /// </summary>
+    public sealed class Concealment
+    {
+        private readonly List<Renderer> _renderers = new List<Renderer>();
+        private readonly List<Behaviour> _switched = new List<Behaviour>();
+        private readonly List<Terrain> _terrains = new List<Terrain>();
+        private readonly List<ParticleSystem> _particles = new List<ParticleSystem>();
+        private readonly List<(Animator Animator, AnimatorCullingMode Mode)> _animators = new List<(Animator, AnimatorCullingMode)>();
+        private readonly List<(Animation Animation, AnimationCullingType Type)> _animations = new List<(Animation, AnimationCullingType)>();
+
+        public void Hide(GameObject root, bool still = true)
+        {
+            if (root == null) return;
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+                if (!r.forceRenderingOff)
+                {
+                    r.forceRenderingOff = true;
+                    _renderers.Add(r);
+                }
+            foreach (Light l in root.GetComponentsInChildren<Light>(true)) Switch(l);
+            foreach (AudioSource a in root.GetComponentsInChildren<AudioSource>(true)) Switch(a);
+            foreach (Terrain t in root.GetComponentsInChildren<Terrain>(true))
+                if (t.drawHeightmap)
+                {
+                    t.drawHeightmap = false;
+                    _terrains.Add(t);
+                }
+            foreach (ParticleSystem p in root.GetComponentsInChildren<ParticleSystem>(true))
+                if (p.isPlaying)
+                {
+                    p.Pause(false);
+                    _particles.Add(p);
+                }
+            if (!still) return;
+            foreach (Animator a in root.GetComponentsInChildren<Animator>(true))
+                if (a.cullingMode != AnimatorCullingMode.CullCompletely)
+                {
+                    _animators.Add((a, a.cullingMode));
+                    a.cullingMode = AnimatorCullingMode.CullCompletely;
+                }
+            foreach (Animation a in root.GetComponentsInChildren<Animation>(true))
+                if (a.cullingType != AnimationCullingType.BasedOnRenderers)
+                {
+                    _animations.Add((a, a.cullingType));
+                    a.cullingType = AnimationCullingType.BasedOnRenderers;
+                }
+        }
+
+        private void Switch(Behaviour part)
+        {
+            if (!part.enabled) return;
+            part.enabled = false;
+            _switched.Add(part);
+        }
+
+        public void Show()
+        {
+            foreach (Renderer r in _renderers) if (r != null) r.forceRenderingOff = false;
+            foreach (Behaviour b in _switched) if (b != null) b.enabled = true;
+            foreach (Terrain t in _terrains) if (t != null) t.drawHeightmap = true;
+            foreach (ParticleSystem p in _particles) if (p != null) p.Play(false);
+            foreach ((Animator a, AnimatorCullingMode mode) in _animators) if (a != null) a.cullingMode = mode;
+            foreach ((Animation a, AnimationCullingType type) in _animations) if (a != null) a.cullingType = type;
+            _renderers.Clear();
+            _switched.Clear();
+            _terrains.Clear();
+            _particles.Clear();
+            _animators.Clear();
+            _animations.Clear();
         }
     }
 }

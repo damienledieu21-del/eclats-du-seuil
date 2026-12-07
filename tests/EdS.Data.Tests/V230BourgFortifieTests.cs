@@ -169,7 +169,8 @@ public class V230BourgFortifieTests
             a.Advance(0.05);
             AdventureMap map = a.RegionMap;
             var without = new AdventureMap(new CombatSpace(map.Space.Min, map.Space.Max, map.Space.Obstacles.Where(o => !o.Id.Contains("_ville", StringComparison.Ordinal))),
-                map.Places, map.Roads, map.Clearings, map.Doors, map.Indoor, map.Speakers, map.Gates, map.Region);
+                map.Places, map.Roads, map.Clearings, map.Doors, map.Indoor, map.Speakers, map.Gates, map.Region,
+                reliefClearings: map.ReliefClearings);   // V3.05 (8e partie) : les mêmes places dégagées du relief
             GroundRelief with = GroundRelief.For(map), plain = GroundRelief.For(without);
             for (double x = -100; x <= 140; x += 4)
                 for (double z = -70; z <= 100; z += 4)

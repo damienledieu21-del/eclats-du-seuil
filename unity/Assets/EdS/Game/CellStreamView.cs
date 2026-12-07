@@ -142,7 +142,12 @@ namespace EdS.Game
         /// porte) ; null : le centre de l'aire.</param>
         /// <param name="warmBudgetMs">V3.05 (6e partie) : budget total des cases au chargement (<see cref="StreamingProfile.DoorWarmBudgetMs"/>
         /// pour une porte) ; négatif : <see cref="StreamingProfile.WarmBudgetMs"/>.</param>
-        public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1, Vector2? center = null, double warmBudgetMs = -1)
+        /// <param name="decorKey">V3.05 (8e partie) : clé du décor de la carte (<see cref="SpaceView.KeyOf"/>), à la place de la signature de la carte
+        /// (qui suit les places des PNJ : elle change d'une visite à l'autre sans que le sol change) ; null : la signature.</param>
+        /// <param name="keepAside">V3.05 (8e partie) : le décor quitté a été gardé de côté : la vue montrée, si elle change, l'est aussi (sinon
+        /// détruite : fenêtre voisine reprise en marchant, intérieur ou dessous quitté).</param>
+        public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1, Vector2? center = null, double warmBudgetMs = -1,
+            string decorKey = null, bool keepAside = false)
         {
             double budget = warmBudgetMs >= 0 ? warmBudgetMs : StreamingProfile.WarmBudgetMs;
             int request = ++_requests;   // V3.02 (relecture indépendante) : une autre demande entre deux morceaux arrête celle-ci
@@ -156,26 +161,51 @@ namespace EdS.Game
             }
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
-            string key = KeyOf(map, covered, zoneForest, profile, relief);
+            string key = KeyOf(decorKey ?? map.Signature, map.Envers, covered, zoneForest, profile, relief);
+            // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) ; V3.05 (8e partie) (portes sans écran) :
+            // ou celles d'une zone du dehors gardées de côté en passant une porte (une seule vue) : reprises.
+            CellStreamView reuse = null;
+            if (_current == null || _current._key != key)
+            {
+                if (_next != null && _next._key == key)
+                {
+                    reuse = _next;
+                    _next = null;
+                    reuse._concealment.Show();
+                }
+                else if (_aside != null && _aside._key == key && _aside._root != null)
+                {
+                    reuse = _aside;
+                    _aside = null;
+                    reuse._concealment.Show();
+                }
+            }
             if (_current != null && _current._key != key)
             {
-                _current.Destroy();
+                // Gardée de côté avec son décor (essai du 7 décembre 2026 : décidé ici à part, le décor et ses cases gardés pouvaient différer).
+                if (keepAside)
+                {
+                    DropAside();
+                    _aside = _current;
+                    // Essai du 7 décembre 2026 (1,3 s d'une image en reprenant les cases du village) : la racine reste active (réactivée, elle
+                    // refaisait chaque terrain) ; rien n'est montré (Concealment).
+                    _aside._concealment.Hide(_aside._root);
+                }
+                else _current.Destroy();
                 _current = null;
             }
-            if (_current == null && _next != null && _next._key == key)
+            if (_current == null && reuse != null)
             {
-                // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) : reprises ; seul ce qui manque encore
-                // sous les pieds du personnage (une case de l'anneau de détail sans aucun maillage) est fait ici, le reste en marchant (essai
-                // du 7 décembre 2026 : attendre l'horizon, puis le détail, prenait tout le budget ; les cases neuves de l'anneau de détail ont
-                // déjà le maillage de l'anneau 1).
-                CellStreamView view = _next;
-                _next = null;
+                // Le sol n'a jamais de trou (une case pas encore faite est couverte par le terrain lointain) : seul un terrain lointain
+                // inachevé est fini ici ; le détail suit en marchant (essai du 7 décembre 2026 : attendre l'horizon, puis le détail autour
+                // d'un point d'arrivée loin de là où l'on était, prenait tout le budget, jusqu'à 0,5 s).
+                CellStreamView view = reuse;
                 _current = view;
                 view._terrain.Update(center.HasValue ? center.Value.x : (map.MinX + map.MaxX) / 2,
                     center.HasValue ? center.Value.y : (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
                 FrameProbe.Lap("zone : cases du sol préparées reprises");
                 var total = System.Diagnostics.Stopwatch.StartNew();
-                while (!view._terrain.Streamer.DetailCovered && total.Elapsed.TotalMilliseconds < budget)
+                while (!view._terrain.FarReady && total.Elapsed.TotalMilliseconds < budget)
                 {
                     var slice = System.Diagnostics.Stopwatch.StartNew();
                     view._terrain.Warm(view, () => slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs
@@ -209,11 +239,12 @@ namespace EdS.Game
                 }
             }
             _current._root.SetActive(true);
+            FrameProbe.Lap("zone : cases du sol montrées");   // V3.05 (8e partie) : relevé à part
             StyleWorld.ViewDistance = (float)profile.ViewMeters;
         }
 
-        private static string KeyOf(AdventureMap map, Rect covered, double zoneForest, StreamingProfile profile, GroundRelief relief) =>
-            map.Signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + (map.Envers ? "|envers" : "") + "|"
+        private static string KeyOf(string signature, bool envers, Rect covered, double zoneForest, StreamingProfile profile, GroundRelief relief) =>
+            signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + (envers ? "|envers" : "") + "|"
             + covered.x.ToString(CultureInfo.InvariantCulture) + "," + covered.y.ToString(CultureInfo.InvariantCulture) + ","
             + covered.width.ToString(CultureInfo.InvariantCulture) + "," + covered.height.ToString(CultureInfo.InvariantCulture)
             + "|" + zoneForest.ToString("R", CultureInfo.InvariantCulture);   // V3.00 : forêts de la zone
@@ -232,19 +263,18 @@ namespace EdS.Game
         /// V3.05 (7e partie) : une image de préparation des cases de la fenêtre voisine (<paramref name="map"/>, sol de son décor
         /// <paramref name="covered"/>), autour de <paramref name="center"/> (le personnage), au plus <paramref name="budgetMs"/>.
         /// </summary>
-        public static void StepNext(AdventureMap map, Rect covered, double zoneForest, Vector2 center, double budgetMs)
+        public static void StepNext(AdventureMap map, Rect covered, double zoneForest, Vector2 center, double budgetMs, string decorKey = null)
         {
             Forget();
             if (_current == null || map == null || map.Indoor || map.Region == null) return;
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
-            string key = KeyOf(map, covered, zoneForest, profile, relief);
+            string key = KeyOf(decorKey ?? map.Signature, map.Envers, covered, zoneForest, profile, relief);
             if (key == _current._key) return;
             if (_next != null && (_next._key != key || _next._root == null)) DropNext();
             if (_next == null)
             {
                 _next = new CellStreamView(key, map.Whole, map.Region, profile, relief, covered, map.Envers, zoneForest);
-                _next._root.SetActive(false);
             }
             CellStreamView view = _next;
             view._terrain.Update(center.x, center.y, Time.unscaledTime);
@@ -259,8 +289,28 @@ namespace EdS.Game
             }
             var clock = Stopwatch.StartNew();
             view._terrain.Work(() => clock.Elapsed.TotalMilliseconds >= budgetMs, view);
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,8 s d'une image en montrant les cases du village préparées racine inactive) :
+            // racine active, rien de montré (Concealment) ; ce qui vient d'être fait est caché aussitôt.
+            view._concealment.Hide(view._root);
             view._prepMs += clock.Elapsed.TotalMilliseconds;
             view._prepFrames++;
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) (portes sans écran) : cases du sol d'une zone du dehors gardées de côté en passant une porte (racine inactive),
+        /// reprises au retour (même clé) ; null : aucune.
+        /// </summary>
+        private static CellStreamView _aside;
+
+        /// <summary>V3.05 (8e partie) : ce que ces cases gardées de côté ne montrent plus.</summary>
+        private readonly Concealment _concealment = new Concealment();
+
+        /// <summary>V3.05 (8e partie) : jette les cases gardées de côté.</summary>
+        public static void DropAside()
+        {
+            if (_aside == null) return;
+            _aside.Destroy();
+            _aside = null;
         }
 
         /// <summary>V3.05 (7e partie) : jette les cases préparées de la fenêtre voisine (sans toucher à la vue montrée).</summary>

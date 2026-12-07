@@ -415,3 +415,30 @@ n'était donc ni relevée ni reprise) ; et la reprise des cases attendait l'hori
 Reste : la première image du décor caché (son constructeur, environ 0,25 s : routes, champs, hauteurs du sol), les portes vers les Vallons
 (2,3 à 2,7 s sous l'écran de chargement) et le retour de l'Envers vers le village (5,4 à 6,4 s, à suivre).
 
+
+## 20. Portes sans écran : décor, repères et cases du sol gardés de côté ou construits cachés (V3.05, 8e partie, 7 décembre 2026)
+
+Une zone du dehors quittée par une porte (moulin, égouts, galeries, failles de l'Envers) n'est plus détruite : son décor, ses repères et ses
+cases du sol sont **gardés de côté** (un seul de chaque, sauf sur téléphone : `ArenaView.KeepAside`), racine active mais rien de montré,
+allumé, entendu ni animé (`Concealment` : une racine désactivée puis réactivée refaisait chaque animation et chaque terrain, jusqu'à 1,3 s
+d'une image), puis repris tels quels au retour (même clé). Le dehors ou le dessous derrière une porte se construit **caché** pendant que le
+joueur approche (`ArrivalPrep` puis `ArenaView.PrepareNext`, ses cases du sol autour du point d'arrivée). L'écran noir court vient dès
+l'image de la porte ; le voyage rapide met l'écran noir d'abord et voyage à l'image suivante. Le décor se pose par morceaux d'au plus
+quelques millisecondes : champs, villageois, 5e vague, créatures ; les formes des obstacles, les places du sol et les murets de pierres
+sèches (jusqu'à 118 728 sommets) se calculent sur un fil de calcul. Le relief ne s'aplanit plus qu'aux places qui ne changent pas avec
+l'heure (PNJ à leur place de jour, points sûrs, ateliers, nœuds, portes : `AdventureMap.ReliefClearings`) : une zone revisitée à une
+autre heure garde son relief, qui est repris au lieu d'être recalculé.
+
+| Essai des portes (jeu construit, PC de l'essai) | Avant (§18, §19) | Maintenant |
+|---|---|---|
+| Portes vers les Vallons (moulin, égouts, galeries, failles des terres corrompues) | **2,3 à 2,7 s** sous l'écran | **0,2 à 0,4 s** de construction, pire image 0,15 à 0,22 s (0,47 s à la sortie du moulin) |
+| Envers vers le village | **5,4 à 6,4 s** | **1,2 s** (dont 0,6 s de travail), pire image 0,73 s |
+| Vallons vers l'Envers | 1,4 à 2,8 s | 0,4 à 0,5 s, pire image 0,25 à 0,32 s |
+| Pièces et dessous (moulin, égouts, galeries) | | 0,0 à 0,6 s, pire image 0,07 à 0,35 s |
+| Voyage rapide | 3,1 s, pire image 0,85 s | 0,8 s sous l'écran noir, pire image 0,27 s |
+| Marche d'un secteur à l'autre | moins de 0,05 s | moins de 0,05 s (inchangé) |
+
+Au retour au village, les animations de chaque créature se préparent dans son morceau (`Animator.Update(0)`), et non plus toutes à la
+fin de l'image (1,0 s d'une image avant). Ce qui reste au-dessus de 0,2 s d'une image : la première créature d'un genre posée (son modèle chargé, 0,1 à 0,4 s), un terrain lointain
+refait autour d'un point d'arrivée loin du départ (0,12 à 0,2 s), et le premier rendu d'un lieu jamais vu (textures envoyées à la carte
+graphique, compté dans « reste »).

@@ -92,7 +92,8 @@ public sealed class V301ResteTests
         Assert.Contains("while (_space.Step()) yield return !_space.Waiting;", arena, StringComparison.Ordinal);   // V3.05 : false pendant une attente
         Assert.Contains("foreach (bool _ in PopulateSteps(combat, map, carry, warmCenter, warmBudgetMs)) { }", arena, StringComparison.Ordinal);
         string view = Script("Game", "SpaceView.cs");
-        Assert.Contains("_dressing = Dress(space, map, terrain, minX, minZ, maxX, maxZ).GetEnumerator();", view, StringComparison.Ordinal);
+        Assert.Contains("_dressing = Begin(space, map).GetEnumerator();", view, StringComparison.Ordinal);
+        Assert.Contains("foreach (bool step in Dress(space, map, terrain, minX, minZ, maxX, maxZ)) yield return step;", view, StringComparison.Ordinal);
         int dress = view.IndexOf("private IEnumerable<bool> Dress(", StringComparison.Ordinal);
         Assert.True(dress > 0);
         Assert.True(view.Substring(dress).Split("yield return true;").Length - 1 >= 10, "un morceau par relevé de la zone");
