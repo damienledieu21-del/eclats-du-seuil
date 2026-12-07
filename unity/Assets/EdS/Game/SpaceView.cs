@@ -191,7 +191,7 @@ namespace EdS.Game
             if (map != null && map.Underground)
             {
                 _rivers = new List<List<Vector3>>();
-                Cave(space, map);
+                foreach (bool step in Cave(space, map)) yield return step;
                 SmallCasters();   // revue Codex de la PR #265 : bougies et lanternes aussi
                 yield break;
             }

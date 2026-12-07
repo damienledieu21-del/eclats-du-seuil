@@ -67,7 +67,8 @@ namespace EdS.Game
         }
 
         /// <summary>Construit la grotte de <paramref name="map"/> (un dessous).</summary>
-        private void Cave(CombatSpace space, AdventureMap map)
+        /// <remarks>V3.05 (8e partie) (essai du 7 décembre 2026 : 0,3 à 0,35 s d'une image pour les égouts et les galeries) : par morceaux.</remarks>
+        private IEnumerable<bool> Cave(CombatSpace space, AdventureMap map)
         {
             _cave = true;
             _mine = MineLooks.IsMine(space.Obstacles);   // V2.47.2 : la mine de la carrière (pièces du kit de mine)
@@ -98,9 +99,18 @@ namespace EdS.Game
             RockWall("Roche est", new Vector3(maxX + 1f, h / 2f, (minZ + maxZ) / 2f), new Vector3(2f, h, maxZ - minZ + 4f), rock, rockTile);
             RockWall("Roche nord", new Vector3((minX + maxX) / 2f, h / 2f, maxZ + 1f), new Vector3(maxX - minX + 4f, h, 2f), rock, rockTile);
             RockWall("Roche sud", new Vector3((minX + maxX) / 2f, h / 2f, minZ - 1f), new Vector3(maxX - minX + 4f, h, 2f), rock, rockTile);
+            FrameProbe.Lap("zone : grotte, sol et parois");
+            yield return true;
 
+            var caveSlice = System.Diagnostics.Stopwatch.StartNew();
             foreach (SpaceObstacle o in space.Obstacles)
             {
+                if (caveSlice.Elapsed.TotalMilliseconds >= SliceMs)
+                {
+                    FrameProbe.Lap("zone : grotte (morceau)");
+                    yield return true;
+                    caveSlice.Restart();
+                }
                 CavePiece piece = CaveLooks.PieceFor(o.Id);
                 if (piece == CavePiece.None && GalleryObstacle(o, rock, rockTile)) continue;   // V2.50b : pièces des galeries cristallines
                 if (piece == CavePiece.None && DrownedObstacle(o, rock, rockTile, wood, woodTile)) continue;   // V2.50.1b : pièces des grottes noyées
@@ -138,6 +148,8 @@ namespace EdS.Game
             if (_sewer) SewerBridgesAndArches(space, rock, rockTile, wood, woodTile);   // V2.49.2 : passerelles du canal, voûtes
             if (_gallery) GalleryBridges(space, rock, rockTile);   // V2.50b : ponts de pierre sur le gouffre
             if (_drowned) DrownedStalactites(space, rock, rockTile);   // V2.50.1b : stalactites au plafond des grottes noyées
+            FrameProbe.Lap("zone : grotte, pièces");
+            yield return true;
 
             // Le rideau d'eau, vu de dedans, sur les portes qui mènent dehors, tourné vers la grotte ; le jour du dehors passe à travers.
             foreach (MapDoor door in map.Doors)

@@ -1308,9 +1308,9 @@ namespace EdS.Game
                 return;
             }
             map = map.Whole;   // sous-lot V2.28c : le relief de l'aire entière, même quand la carte est une fenêtre (aucune couture)
-            if (_reliefKey == map.Signature) return;
+            if (_reliefKey == map.ReliefSignature) return;   // V3.05 (8e partie) : pas recalculé quand seuls les PNJ ont bougé
             SetRelief(prepared ?? GroundRelief.For(map));
-            _reliefKey = map.Signature;
+            _reliefKey = map.ReliefSignature;
         }
 
         /// <summary>Revue Codex de la PR #144 : <see cref="Ground"/> peut-il faire un terrain (catalogue et au moins une texture de sol) ?</summary>

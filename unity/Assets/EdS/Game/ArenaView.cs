@@ -91,7 +91,7 @@ namespace EdS.Game
             string key = SpaceView.KeyOf(decor, map);
             if (_next != null && _next.Key == key) return;
             DropNext();
-            if (_space.Key == key) return;
+            if (_space.Key == key || _aside != null && _aside.Key == key) return;   // V3.05 (8e partie) : déjà là, ou gardé de côté
             var clock = System.Diagnostics.Stopwatch.StartNew();
             // Revue Codex de la PR #328 : le relief (partagé, qui place aussi les personnages) reste celui du décor montré ; celui du décor
             // caché ne vaut que pendant sa construction (StepNext) et une fois montré (PromoteNext).

@@ -1,3 +1,7 @@
+using EdS.Domain.Space;
+using EdS.Runtime;
+using static EdS.Data.Tests.V228b2PassageTests;
+
 namespace EdS.Data.Tests;
 
 /// <summary>
@@ -105,6 +109,20 @@ public sealed class V305PortesSansEcranTests
     }
 
     [Fact]
+    public void Rien_ne_tourne_pendant_l_attente_de_la_construction_et_le_voyage_passe_sous_l_ecran_noir()
+    {
+        string game = Game("EdsGame.cs");
+        string top = Between(game, "if (a.Opened != _shownSession)\n            {\n                ChangeSession(a);", "else FollowRebind(a);");
+        Assert.Contains("if (_buildWait >= 0)", top, StringComparison.Ordinal);
+        Assert.Contains("_book.TakeTravel() is TravelDestination chosenTravel", game, StringComparison.Ordinal);
+        Assert.Contains("if (a.Travel(later.Zone, later.SafePoint) != TravelRefusal.None) _loading.EndHold();", game, StringComparison.Ordinal);
+        Assert.DoesNotContain("_session.Travel(d.Zone, d.SafePoint)", Game("AdventureBook.Travel.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (_travelBy != null) _travelBy(next);", Game("DoorTrial.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (_reliefKey == map.ReliefSignature) return;", Game("StyleWorld.cs"), StringComparison.Ordinal);
+        Assert.Contains("foreach (bool step in Cave(space, map)) yield return step;", Game("SpaceView.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Le_decor_les_champs_les_villageois_la_5e_vague_et_les_creatures_par_morceaux()
     {
         string view = Game("SpaceView.cs");
@@ -115,5 +133,25 @@ public sealed class V305PortesSansEcranTests
         Assert.Contains("foreach (bool step in VillagersSteps(map)) yield return step;", view, StringComparison.Ordinal);
         Assert.Contains("foreach (bool part in Wave5Decor(adventure, byDay, catalog)) yield return part;", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("FrameProbe.Lap(\"zone : corps et créatures (morceau)\");", Game("ArenaView.cs"), StringComparison.Ordinal);
+    }
+}
+
+/// <summary>V3.05 (8e partie) : le relief affiché n'est pas recalculé quand seuls les PNJ ont bougé (places dégagées de la carte).</summary>
+[Trait("Category", "Runtime")]
+public sealed class V305ReliefSignatureTests
+{
+    private static AdventureMap Map(IEnumerable<(double X, double Z)> clearings, IEnumerable<MapPlace>? places = null) =>
+        new AdventureMap(new CombatSpace(At(0, 0), At(200, 200), new[] { new SpaceObstacle("maison1", new[] { At(10, 10), At(20, 10), At(20, 20), At(10, 20) }) }),
+            places ?? Array.Empty<MapPlace>(), new[] { new StyleRoad("rue", new[] { (0.0, 100.0), (200.0, 100.0) }, 4, false) }, clearings);
+
+    [Fact]
+    public void Des_places_degagees_differentes_ne_changent_pas_l_empreinte_du_relief()
+    {
+        AdventureMap a = Map(new[] { (50.0, 50.0) }), b = Map(new[] { (60.0, 70.0) });
+        Assert.NotEqual(a.Signature, b.Signature);   // la carte peinte, elle, suit les places dégagées
+        Assert.Equal(a.ReliefSignature, b.ReliefSignature);
+        // Un lieu (il compte pour le relief : places calmes) change l'empreinte.
+        AdventureMap c = Map(new[] { (50.0, 50.0) }, new[] { new MapPlace("place_du_village", "Place", 40, 40, 80, 80) });
+        Assert.NotEqual(a.ReliefSignature, c.ReliefSignature);
     }
 }

@@ -388,10 +388,20 @@ namespace EdS.Runtime
                 key.Append('/').Append(r.Id).Append(r.Paved ? "#" : "=").Append(FormattableString.Invariant($"{r.Width}"));
                 foreach ((double x, double z) in r.Points) key.Append(FormattableString.Invariant($"{x},{z};"));
             }
+            // V3.05 (8e partie) : ce qui décide du relief (GroundRelief) : aire, obstacles, routes, lieux, région ; sans les places dégagées
+            // (elles suivent les PNJ) ni les portes.
+            var relief = new System.Text.StringBuilder(key.ToString());
+            foreach (MapPlace p in Places) relief.Append(FormattableString.Invariant($"@{p.Id}:{p.MinX},{p.MinZ},{p.MaxX},{p.MaxZ}"));
             foreach ((double x, double z) in Clearings) key.Append(FormattableString.Invariant($"o{x},{z}"));
             foreach (MapDoor d in Doors) key.Append(FormattableString.Invariant($"+{d.Id}@{d.Building}:{d.X},{d.Z}"));
-            if (Region != null) key.Append(FormattableString.Invariant($"#région:{Region.OriginX}/{Region.OriginZ}/{Region.Columns}/{Region.Rows}"));
+            if (Region != null)
+            {
+                string grid = FormattableString.Invariant($"#région:{Region.OriginX}/{Region.OriginZ}/{Region.Columns}/{Region.Rows}");
+                key.Append(grid);
+                relief.Append(grid);
+            }
             Signature = key.ToString();
+            ReliefSignature = relief.ToString();
         }
 
         /// <summary>
@@ -399,6 +409,13 @@ namespace EdS.Runtime
         /// donnent la même image : une halte ne la repeint pas (elle prend quelques secondes sur la grande carte) ; une porte ouverte la change.
         /// </summary>
         public string Signature { get; }
+
+        /// <summary>
+        /// V3.05 (8e partie) (essai du 7 décembre 2026 : relief recalculé, 0,1 s, à chaque zone ou fenêtre) : ce qui décide du relief affiché
+        /// (<see cref="GroundRelief"/>) en texte : aire, obstacles, routes, lieux et région, sans les places dégagées (elles suivent les PNJ)
+        /// ni les portes. Deux cartes de même empreinte ont le même relief.
+        /// </summary>
+        public string ReliefSignature { get; }
 
         private static double Meters(long raw) => raw / 10000.0;
 

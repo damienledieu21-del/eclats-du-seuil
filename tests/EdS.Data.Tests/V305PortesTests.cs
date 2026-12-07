@@ -37,7 +37,7 @@ public sealed class V305PortesTests
         Assert.Contains("if (_changing != null)   // V3.05 : une construction de zone en cours s'arrête avec l'aventure", game, StringComparison.Ordinal);
         Assert.Contains("if (EdsGame.ZoneChanging) return;", Script("Editor", "EdsAutoTrial.cs"), StringComparison.Ordinal);
         // Relecture indépendante de la PR #322 : l'image qui lance la construction s'arrête là aussi (la carte se prépare sur un fil de calcul).
-        int changeCall = game.IndexOf("if (a.Opened != _shownSession) ChangeSession(a);", StringComparison.Ordinal);
+        int changeCall = game.IndexOf("if (a.Opened != _shownSession)\n            {\n                ChangeSession(a);", StringComparison.Ordinal);
         int stop = game.IndexOf("if (_changing != null)", changeCall, StringComparison.Ordinal);
         int warmNav = game.IndexOf("WarmNavigation(a);", changeCall, StringComparison.Ordinal);
         Assert.True(changeCall > 0 && stop > changeCall && warmNav > stop);

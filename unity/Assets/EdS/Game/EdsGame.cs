@@ -361,7 +361,8 @@ namespace EdS.Game
                 // V3.05 (8e partie) : une porte vers le dehors attend aussi le décor caché de l'arrivée, comme un joueur qui s'en approche.
                 _doorTrial = DoorTrial.Requested(_adventure, door => _arrival.ReadyFor(_adventure, door, _knownMaps) && !_arrival.WindowPending
                     && !_arena.NextBuilding, () => _arrival.Outcome
-                    + " en " + _arrival.Seconds.ToString("0.0") + " s, carte d'arrivée " + _arrival.MapMs.ToString("0") + " ms");   // V3.05 (3e partie)
+                    + " en " + _arrival.Seconds.ToString("0.0") + " s, carte d'arrivée " + _arrival.MapMs.ToString("0") + " ms",   // V3.05 (3e partie)
+                    TravelLater);   // V3.05 (8e partie) : le voyage comme dans le jeu (écran noir, puis voyage)
                 FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads + " (d'avance : " + StyleShelf.Hits + ")");   // V3.03
                 StyleShelf.SaveUsed();
                 StyleCatalog.EndUploads();   // V3.03 (4/n)
@@ -769,6 +770,16 @@ namespace EdS.Game
         }
 
         private float _markersSeconds, _populateSeconds;
+
+        /// <summary>V3.05 (8e partie) : voyage rapide à faire à la prochaine image (l'écran noir est déjà là), ou null.</summary>
+        private TravelDestination _travelLater;
+
+        /// <summary>V3.05 (8e partie) : voyage de l'essai des portes, par le même chemin que le livre (écran noir, puis voyage).</summary>
+        private void TravelLater(TravelDestination destination)
+        {
+            _travelLater = destination;
+            _loading.StartQuickHold();
+        }
 
         /// <summary>V3.05 (3e partie) : essai des portes du jeu construit en cours, ou null.</summary>
         private DoorTrial _doorTrial;
@@ -1316,7 +1327,31 @@ namespace EdS.Game
                     Say(string.Format(a.Text("text.ui.save_failed"), e.Message));
                 }
             }
-            if (a.Opened != _shownSession) ChangeSession(a);
+            // V3.05 (8e partie) : un voyage rapide demandé à l'image d'avant (écran noir déjà là) se fait maintenant, sous l'écran ; un voyage
+            // choisi à cette image met l'écran noir d'abord (le voyage lui-même est long : 0,7 s sur le PC de l'essai).
+            if (_travelLater != null)
+            {
+                TravelDestination later = _travelLater;
+                _travelLater = null;
+                if (a.Travel(later.Zone, later.SafePoint) != TravelRefusal.None) _loading.EndHold();
+            }
+            else if (_book != null && _book.TakeTravel() is TravelDestination chosenTravel)
+            {
+                _travelLater = chosenTravel;
+                _loading.StartQuickHold();
+                return;
+            }
+            if (a.Opened != _shownSession)
+            {
+                ChangeSession(a);
+                // V3.05 (8e partie) (essai du 7 décembre 2026 : l'image de la porte durait jusqu'à 0,6 s avant l'écran noir) : tant que la
+                // construction attend, rien d'autre ne tourne (ni horizon, ni passants, ni musique de la zone quittée).
+                if (_buildWait >= 0)
+                {
+                    _loading.Tick(Time.unscaledDeltaTime);
+                    return;
+                }
+            }
             else FollowRebind(a);
             // V3.05 (relecture indépendante de la PR #322) : une construction de zone commencée à cette image : rien d'autre ne touche la
             // partie (la carte se prépare sur un fil de calcul).
