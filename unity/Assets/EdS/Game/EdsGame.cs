@@ -1922,7 +1922,7 @@ namespace EdS.Game
                 Remember(_arrival.TakePrepared());
                 // V3.05 (7e partie) (deux décors à la fois) : le décor de la fenêtre voisine préparée se construit caché, par petits morceaux.
                 if (!prepBusy && _arrival.TakeReadyWindow() is AdventureMap window) _arena.PrepareNext(window);
-                if (!prepBusy) _arena.StepNext(NextDecorBudgetMs);
+                _arena.StepNext(NextDecorBudgetMs, !prepBusy);
                 UpdateAdventure();
                 return;
             }

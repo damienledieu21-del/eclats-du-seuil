@@ -104,17 +104,20 @@ namespace EdS.Game
         /// V3.05 (7e partie) : avance le décor caché d'au plus <paramref name="budgetMs"/> ms à cette image (un morceau commencé va à son
         /// terme) ; rien s'il attend un calcul de fond (sol, herbe) ou s'il est fini.
         /// </summary>
-        public void StepNext(double budgetMs)
+        /// <param name="decor">Faux : seules les cases du sol suivent le personnage (une préparation de porte ou de fenêtre est en cours).</param>
+        public void StepNext(double budgetMs, bool decor = true)
         {
             if (_next == null) return;
             if (_next.BuildDone)
             {
-                // V3.05 (7e partie) : le décor caché fini, les cases du sol de sa fenêtre, autour du personnage.
+                // V3.05 (7e partie) : le décor caché fini, les cases du sol de sa fenêtre, autour du personnage, à chaque image (essai du
+                // 7 décembre 2026 : arrêtées pendant une autre préparation, elles n'étaient plus autour de lui au passage).
                 if (_player != null)
                     CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius,
                         new Vector2(_player.transform.position.x, _player.transform.position.z), budgetMs);
                 return;
             }
+            if (!decor) return;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             while (clock.Elapsed.TotalMilliseconds < budgetMs && _next.Step())
                 if (_next.Waiting) break;
