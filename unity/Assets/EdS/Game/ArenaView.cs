@@ -93,7 +93,12 @@ namespace EdS.Game
             DropNext();
             if (_space.Key == key) return;
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            // Revue Codex de la PR #328 : le relief (partagé, qui place aussi les personnages) reste celui du décor montré ; celui du décor
+            // caché ne vaut que pendant sa construction (StepNext) et une fois montré (PromoteNext).
+            var shown = StyleWorld.ReliefState;
             _next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };
+            _nextRelief = StyleWorld.ReliefState;
+            StyleWorld.RestoreRelief(shown);
             _nextMap = map;
             _nextMs = clock.Elapsed.TotalMilliseconds;   // relevé : la première image du décor caché (ce que le constructeur pose)
             _nextFrames = 1;
@@ -113,14 +118,23 @@ namespace EdS.Game
                 // V3.05 (7e partie) : le décor caché fini, les cases du sol de sa fenêtre, autour du personnage, à chaque image (essai du
                 // 7 décembre 2026 : arrêtées pendant une autre préparation, elles n'étaient plus autour de lui au passage).
                 if (_player != null)
+                {
+                    var shownRelief = StyleWorld.ReliefState;
+                    StyleWorld.RestoreRelief(_nextRelief);   // les cases de sa fenêtre, sur son relief
                     CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius,
                         new Vector2(_player.transform.position.x, _player.transform.position.z), budgetMs);
+                    StyleWorld.RestoreRelief(shownRelief);
+                }
                 return;
             }
             if (!decor) return;
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            var shown = StyleWorld.ReliefState;
+            StyleWorld.RestoreRelief(_nextRelief);   // revue Codex de la PR #328 : ses morceaux, sur son relief
             while (clock.Elapsed.TotalMilliseconds < budgetMs && _next.Step())
                 if (_next.Waiting) break;
+            _nextRelief = StyleWorld.ReliefState;
+            StyleWorld.RestoreRelief(shown);
             _next.Conceal();   // ce que ces morceaux ont posé
             _nextMs += clock.Elapsed.TotalMilliseconds;
             _nextFrames++;
@@ -134,6 +148,9 @@ namespace EdS.Game
 
         /// <summary>V3.05 (7e partie) : carte de la fenêtre du décor caché (ses cases du sol), ou null.</summary>
         private AdventureMap _nextMap;
+
+        /// <summary>Revue Codex de la PR #328 : relief du décor caché, posé seulement pendant sa construction et quand il est montré.</summary>
+        private (GroundRelief Relief, string Key) _nextRelief;
 
         /// <summary>V3.05 (7e partie) : jette le décor caché (sans toucher au décor montré).</summary>
         public void DropNext()
@@ -157,8 +174,9 @@ namespace EdS.Game
                 DropNext();
                 return false;
             }
-            var relief = StyleWorld.ReliefState;
+            StyleWorld.RestoreRelief(_nextRelief);   // revue Codex de la PR #328 : le relief du décor caché, qui devient celui montré
             _next.Finish();
+            var relief = StyleWorld.ReliefState;
             _next.Conceal();
             _space?.Destroy();
             _space = _next;

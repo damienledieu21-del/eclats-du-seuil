@@ -32,10 +32,10 @@ public sealed class V305DeuxDecorsTests
     {
         string arena = Game("ArenaView.cs");
         int promote = arena.IndexOf("public bool PromoteNext(AdventureMap map)", StringComparison.Ordinal);
-        string body = arena.Substring(promote, 1200);
+        string body = arena.Substring(promote, 1500);
         string[] order =
         {
-            "var relief = StyleWorld.ReliefState;", "_next.Finish();", "_space?.Destroy();", "_space = _next;",
+            "StyleWorld.RestoreRelief(_nextRelief);", "_next.Finish();", "var relief = StyleWorld.ReliefState;", "_space?.Destroy();", "_space = _next;",
             "StyleWorld.RestoreRelief(relief);", "_space.Reveal();", "_space.Reassert();", "_areaSight = CombatDisplay.SightObstacles(decor);",
         };
         int at = 0;
@@ -57,7 +57,15 @@ public sealed class V305DeuxDecorsTests
     public void Le_jeu_construit_le_decor_cache_par_petits_morceaux_et_le_reprend_en_marchant()
     {
         string game = Game("EdsGame.cs");
-        Assert.Contains("if (!prepBusy && _arrival.TakeReadyWindow() is AdventureMap window) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
+        Assert.Contains("if (!prepBusy && _arrival.TakeReadyWindow(_adventure) is AdventureMap window) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
+        // Revue Codex de la PR #328 : fenêtre prête rendue seulement dans sa zone et sa session, gardée quand la préparation suivante commence.
+        string prep = Game("ArrivalPrep.cs");
+        Assert.Contains("adventure.CurrentZone != _readyZone || adventure.Opened != _readyOpened", prep, StringComparison.Ordinal);
+        int drop = prep.IndexOf("private void Drop()", StringComparison.Ordinal);
+        Assert.DoesNotContain("_readyWindow = null;", prep.Substring(drop, prep.IndexOf("private void Start(", drop, StringComparison.Ordinal) - drop), StringComparison.Ordinal);
+        // Et le relief du décor caché ne vaut que pendant sa construction et une fois montré.
+        string arena = Game("ArenaView.cs");
+        Assert.Equal(3, CountOf(arena, "StyleWorld.RestoreRelief(_nextRelief);"));
         Assert.Contains("_arena.StepNext(NextDecorBudgetMs, !prepBusy);", game, StringComparison.Ordinal);
         Assert.Equal(2, CountOf(game, "PromoteNext("));
         // Essai du 7 décembre 2026 : la carte lue avant la comparaison (MapChanges n'est compté qu'à la lecture de la carte).
