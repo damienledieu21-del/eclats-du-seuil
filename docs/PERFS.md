@@ -391,3 +391,27 @@ L'essai des portes du jeu construit fait aussi trois marches de 40 s (est, nord,
 
 Le décor refait en marchant tient encore dans une seule image (environ 1,1 s) : la suite est de le construire par morceaux pendant
 l'approche, l'ancien encore montré (deux décors à la fois).
+
+## 19. Deux décors à la fois en marchant d'un secteur à l'autre (V3.05, 7e partie, 7 décembre 2026)
+
+Quand la fenêtre voisine est préparée (sol et herbe prêts, §18), son décor se construit **caché** pendant que le personnage marche vers elle
+(`ArenaView.PrepareNext`, 6 ms par image) : racine active (les bornes des modèles restent justes), rien de dessiné (`SpaceView.Conceal`),
+ni tablier du pont, ni sonde des reflets, ni Envers posés tant qu'il est caché (`SpaceView.Reassert`). Une fois ce décor fini, les cases du
+sol de sa fenêtre se préparent aussi, racine inactive, autour du personnage à chaque image (`CellStreamView.StepNext`). Au passage, le décor
+caché remplace le décor montré (`ArenaView.PromoteNext`) et ses cases sont reprises (`CellStreamView.UseSteps`) ; seule une case de
+l'anneau de détail sans aucun maillage serait faite tout de suite (`CellStreamer.DetailCovered`), le détail suit avec le budget de chaque
+image.
+
+Deux défauts trouvés en chemin : au passage d'un secteur, la fenêtre était comparée avant que la carte soit relue (la fenêtre nouvelle
+n'était donc ni relevée ni reprise) ; et la reprise des cases attendait l'horizon, puis le détail, ce qui prenait tout le budget.
+
+| Marche d'un secteur à l'autre (jeu construit, essai des portes) | Avant (§18) | Maintenant |
+|---|---|---|
+| Fenêtre refaite au passage (une image) | **1,1 et 1,2 s** | **moins de 0,05 s** (décor caché repris, cases reprises) |
+| Pire image des marches vers le nord et l'ouest (40 s) | 1,18 et 1,08 s | **0,28 et 0,23 s** |
+| Décor caché, construit en marchant | | 7 à 10 images, 0,5 à 0,9 s de travail |
+| Cases du sol de la fenêtre voisine, en marchant | | environ 300 images, 1,7 à 2,0 s de travail |
+
+Reste : la première image du décor caché (son constructeur, environ 0,25 s : routes, champs, hauteurs du sol), les portes vers les Vallons
+(2,3 à 2,7 s sous l'écran de chargement) et le retour de l'Envers vers le village (5,4 à 6,4 s, à suivre).
+

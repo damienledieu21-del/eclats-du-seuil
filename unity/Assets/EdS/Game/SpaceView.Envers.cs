@@ -158,7 +158,7 @@ namespace EdS.Game
         /// </summary>
         private void EnversDecor(CombatSpace space, AdventureMap map)
         {
-            StyleWorld.SetEnvers(true);
+            if (!Concealed) StyleWorld.SetEnvers(true);   // V3.05 (7e partie) : caché, à la place du décor montré (Reassert)
             DeviceTier tier = DeviceQuality.Tier;
             // Relecture des PR #260 et #261 : les formes flottantes et le semis ne sont plus construits sur toute l'aire (768 cases) mais par
             // case autour de la caméra, au fil des images (EnversFrame, EnversLook.CellsNear).

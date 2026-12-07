@@ -91,6 +91,7 @@ namespace EdS.Game
         {
             _approach.Forget();
             Drop();
+            _readyWindow = null;
         }
 
         private void Drop()
@@ -109,6 +110,8 @@ namespace EdS.Game
         {
             Drop();
             _clock = Stopwatch.StartNew();
+            _mapZone = adventure.CurrentZone;   // revue Codex de la PR #328 : la zone et la session de la carte préparée
+            _mapOpened = adventure.Opened;
             AdventureMap map;
             try
             {
@@ -187,8 +190,34 @@ namespace EdS.Game
             else if (_grass == null && _ground == null && _groundOutcome != null) End(_groundOutcome + ", herbe déjà prête");
         }
 
+        /// <summary>
+        /// V3.05 (7e partie) : la carte de la dernière fenêtre voisine préparée (sol et herbe prêts), une seule fois, pour en construire le
+        /// décor caché ; sinon null.
+        /// </summary>
+        /// <remarks>
+        /// Revue Codex de la PR #328 : une fenêtre prête n'est rendue que dans la zone et la session où elle a été préparée (une préparation
+        /// finie pendant ou après un changement de zone est jetée) ; une préparation suivante commencée à la même image ne l'efface pas.
+        /// </remarks>
+        public AdventureMap TakeReadyWindow(AdventureSession adventure)
+        {
+            AdventureMap map = _readyWindow;
+            _readyWindow = null;
+            if (map == null || adventure == null || adventure.CurrentZone != _readyZone || adventure.Opened != _readyOpened) return null;
+            return map;
+        }
+
+        private AdventureMap _readyWindow;
+        private string _readyZone, _mapZone;
+        private int _readyOpened, _mapOpened;
+
         private void End(string outcome)
         {
+            if (_map != null && Door != null && Door.StartsWith(WindowPrefix, StringComparison.Ordinal) && !outcome.Contains("échec"))
+            {
+                _readyWindow = _map;
+                _readyZone = _mapZone;
+                _readyOpened = _mapOpened;
+            }
             _map = null;
             _groundOutcome = null;
             _approach.End();
