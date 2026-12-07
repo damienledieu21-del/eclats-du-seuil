@@ -77,11 +77,11 @@ namespace EdS.Game
         public IReadOnlyList<CameraBox> CameraBlockers => _cameraBoxes;
         private readonly List<ZoneView> _zones = new List<ZoneView>();
         private readonly Dictionary<string, long> _firstSeen = new Dictionary<string, long>();
-        private readonly Material _fill;
-        private readonly Material _water;
+        private Material _fill;
+        private Material _water;
 
         /// <summary>V2.44.3 : eau qui gèle en hiver (copie de l'eau, <c>_IceAllowed</c> à 1) : la seule bande praticable du lac.</summary>
-        private readonly Material _ice;
+        private Material _ice;
 
         /// <summary>V2.44.3 : copie de <paramref name="water"/> qui gèle (EdS/Eau) ; la même sans ce shader.</summary>
         internal static Material IceOf(Material water)
@@ -91,21 +91,21 @@ namespace EdS.Game
             ice.SetFloat("_IceAllowed", 1f);
             return ice;
         }
-        private readonly GameObject _terrain;
+        private GameObject _terrain;
 
         /// <summary>Essai réaliste : polygones d'eau dont le lit est creusé dans le terrain (vide sans la vraie eau ou sans terrain).</summary>
-        private readonly List<List<Vector3>> _rivers;
+        private List<List<Vector3>> _rivers;
         private Vector3 _roofMin;
         private Vector3 _roofMax;
         private bool _hasRoof;
 
         /// <summary>Vallons agrandis : routes et champs de la carte de l'aventure (vides hors aventure), taches du sol rangées par cases.</summary>
-        private readonly IReadOnlyList<StyleRoad> _roads;
+        private IReadOnlyList<StyleRoad> _roads;
 
         /// <summary>Intérieurs : portes de la zone (vide hors aventure).</summary>
-        private readonly IReadOnlyList<MapDoor> _doors;
-        private readonly IReadOnlyList<StyleField> _fields;
-        private readonly SpotGrid _spots;
+        private IReadOnlyList<MapDoor> _doors;
+        private IReadOnlyList<StyleField> _fields;
+        private SpotGrid _spots;
         private readonly List<StyleGrass> _crops = new List<StyleGrass>();
 
         /// <summary>Relecture des Vallons agrandis : maillages faits par le code (rendus à la destruction du décor).</summary>
@@ -145,12 +145,24 @@ namespace EdS.Game
         {
             Key = KeyOf(space, map);
             _space = space;
+            _root = new GameObject("Décor");
+            _root.transform.SetParent(parent, false);
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,25 s d'une image pour le constructeur du décor caché de la fenêtre voisine) :
+            // tout le décor se pose par morceaux, les formes, les champs et le sol compris (Begin, puis Dress).
+            _dressing = Begin(space, map).GetEnumerator();
+        }
+
+        /// <summary>V3.05 (8e partie) : le début du décor (formes, routes, champs, relief, eau, sol, bords, Bourg), puis la suite (Dress).</summary>
+        private IEnumerable<bool> Begin(CombatSpace space, AdventureMap map)
+        {
             foreach (SpaceObstacle o in space.Obstacles)
                 _shapes.Add((Raw(o.Points.Min(p => p.X.Raw)), Raw(o.Points.Min(p => p.Z.Raw)), Raw(o.Points.Max(p => p.X.Raw)), Raw(o.Points.Max(p => p.Z.Raw)),
                     o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList()));
             _roads = map != null ? map.Roads : (IReadOnlyList<StyleRoad>)new List<StyleRoad>();
             _doors = map != null ? map.Doors : (IReadOnlyList<MapDoor>)new List<MapDoor>();
             _spots = new SpotGrid(Spots(space));
+            FrameProbe.Lap("zone : formes et places");
+            yield return true;   // V3.05 (8e partie) : une image entre deux
             if (map != null)
             {
                 // Relecture indépendante de la PR #166 : champs placés d'après l'aire entière (mêmes champs d'une fenêtre à l'autre, aucune
@@ -160,8 +172,7 @@ namespace EdS.Game
             }
             else _fields = new List<StyleField>();
             FrameProbe.Lap("zone : routes, taches et champs");   // V3.03 (9/n)
-            _root = new GameObject("Décor");
-            _root.transform.SetParent(parent, false);
+            yield return true;   // V3.05 (8e partie)
             _envers = map != null && map.Envers;   // V2.51b : l'Envers, reflet de la surface
             // Revue Codex de la PR #261 (P2) : le feuillage est construit d'emblée à l'automne mort de l'Envers (avant sa copie sombre).
             if (_envers) _worldSeason = AtelierTrees.Season(EnversLook.DecorSeason(true, _worldSeason));
@@ -181,7 +192,7 @@ namespace EdS.Game
                 _rivers = new List<List<Vector3>>();
                 Cave(space, map);
                 SmallCasters();   // revue Codex de la PR #265 : bougies et lanternes aussi
-                return;
+                yield break;
             }
             // Intérieurs : une pièce (plancher, murs, meubles, lumières), sans terrain, herbe ni ciel.
             if (map != null && map.Indoor)
@@ -189,7 +200,7 @@ namespace EdS.Game
                 _rivers = new List<List<Vector3>>();
                 Interior(space, map);
                 SmallCasters();   // revue Codex de la PR #265 : bougies et lanternes aussi
-                return;
+                yield break;
             }
             float minX = Raw(space.Min.X.Raw), minZ = Raw(space.Min.Z.Raw), maxX = Raw(space.Max.X.Raw), maxZ = Raw(space.Max.Z.Raw);
             // Essai réaliste : un terrain peint (terre, roche, herbe) à la place du sol simple, s'il y a des textures de sol. Essai du 27 octobre
@@ -202,6 +213,7 @@ namespace EdS.Game
                 _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList(),
                 map != null ? map.Signature + "|" + _fields.Count : null, out _groundJob);   // V2.90 : sol repris d'une visite à l'autre (GroundCache)
             FrameProbe.Lap("zone : sol et relief");   // V2.90 : relevé des chargements de zone
+            yield return true;   // V3.05 (8e partie)
             bool terrain = _terrain != null;
             // Sous-lot V2.27 : rectangle déjà couvert par ce sol (le terrain peint et sa marge, ou le pavé simple) ; le terrain de la région
             // chargé par cases (CellStreamView) n'est pas fait dessous.
@@ -236,7 +248,7 @@ namespace EdS.Game
             _obstacleParts.Clear();   // V2.43.3 : ce qui dessine chaque obstacle de cette vue
             // V3.01 (relevé du jeu construit : la zone d'un seul tenant, 10,7 s d'une image au lancement) : la suite du décor se pose par
             // morceaux (Dress), d'un seul coup (Finish, ArenaView.Populate) ou une image par morceau (Step, ouverture du jeu).
-            _dressing = Dress(space, map, terrain, minX, minZ, maxX, maxZ).GetEnumerator();
+            foreach (bool step in Dress(space, map, terrain, minX, minZ, maxX, maxZ)) yield return step;
         }
 
         /// <summary>V3.01 : la suite du décor, morceau par morceau (null une fois posée, et pour une pièce ou un dessous).</summary>
@@ -341,12 +353,38 @@ namespace EdS.Game
         {
             StyleWorld.Deck(_deck.X0, _deck.Z0, _deck.X1, _deck.Z1, _deck.Rise);
             if (_envers) StyleWorld.SetEnvers(true);
+            if (_reflections != null) StyleWorld.UseProbe(_reflections);   // V3.05 (8e partie) : un décor gardé de côté reprend sa sonde
             // Relecture indépendante de la PR #328 : la sonde des reflets (partagée) est prise maintenant, le décor montré.
             if (_reflectLater is (Vector3 center, Vector3 size))
             {
                 _reflections = StyleWorld.Reflections(_root.transform, center, size, _waters);
                 _reflectLater = null;
             }
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) (portes sans écran) : un décor du dehors peut être gardé de côté quand on passe une porte (ni intérieur, ni
+        /// grotte, fini) ; il est repris tel quel au retour (<see cref="Unstash"/>).
+        /// </summary>
+        public bool Stashable => !_indoor && !_cave && BuildDone;
+
+        /// <summary>
+        /// V3.05 (8e partie) : met ce décor de côté : il n'est plus dessiné (<see cref="Conceal"/>) et rend ce qu'il partage (tablier du pont,
+        /// monde de l'Envers, sonde des reflets), comme <see cref="Destroy()"/>, sans rien détruire.
+        /// </summary>
+        public void Stash()
+        {
+            StyleWorld.Deck(0f, 0f, 0f, 0f, 0f);
+            if (_envers) StyleWorld.SetEnvers(false);
+            StyleWorld.ForgetProbe(_reflections);
+            Conceal();   // le relief reste : la zone d'arrivée a déjà posé le sien (ShowAdventureSessionSteps)
+        }
+
+        /// <summary>V3.05 (8e partie) : reprend ce décor mis de côté (<see cref="Stash"/>) : de nouveau dessiné, ce qu'il partage reposé.</summary>
+        public void Unstash()
+        {
+            Reveal();
+            Reassert();
         }
 
         /// <summary>V3.01 : pose le morceau suivant du décor ; faux quand tout est posé.</summary>
@@ -440,10 +478,13 @@ namespace EdS.Game
             _rebuildOccluders.Clear();
             Pavements();
             FrameProbe.Lap("zone : pavés");   // V3.05
-            Fields();
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,3 à 0,6 s d'une image pour les champs, 0,1 à 0,45 s pour les villageois) :
+            // les champs et les villageois par morceaux d'au plus SliceMs ms.
+            foreach (bool step in FieldsSteps()) yield return step;
             FrameProbe.Lap("zone : pavés et champs");   // V2.90 : relevé des chargements de zone
             yield return true;
-            if (!_envers) Villagers(map);   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
+            if (!_envers)   // essai réaliste 8 : les villageois du bourg (V2.51b : personne dans l'Envers)
+                foreach (bool step in VillagersSteps(map)) yield return step;
             ResidentsOf(map);   // V2.58 : les habitants du Bourg et des hameaux, construits autour de la caméra
             FrameProbe.Lap("zone : villageois et habitants");   // V2.90 : relevé des chargements de zone
             yield return true;
@@ -1667,23 +1708,38 @@ namespace EdS.Game
         /// (<see cref="TownModels.Villagers"/>), habillés des personnages de Mixamo du catalogue (dossiers Paysan, Garde, Sentinelle), qui
         /// bavardent, regardent autour d'eux, cueillent ou passent ; le tiers sur téléphone. Le moteur ne les connaît pas : ils n'arrêtent rien.
         /// </summary>
-        private void Villagers(AdventureMap map)
+        private IEnumerable<bool> VillagersSteps(AdventureMap map)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
-            if (map == null || catalog == null || catalog.Villagers <= 0) return;
+            if (map == null || catalog == null || catalog.Villagers <= 0) yield break;
             int max = Application.isMobilePlatform ? catalog.Villagers / 3 : Mathf.RoundToInt(catalog.Villagers * DeviceQuality.Scene.Villagers);   // V2.63 : moitié sur PC modeste
             _errands = VillageDay.Spots(map);   // sous-lot V2.3 : les courses de la journée
-            Villagers(TownModels.Villagers(map, _fields, max));
+            FrameProbe.Lap("zone : villageois (courses)");
+            yield return true;
+            foreach (bool step in VillagersSteps(TownModels.Villagers(map, _fields, max))) yield return step;
         }
 
         /// <summary>Habille et pose les villageois d'affichage <paramref name="villagers"/> (bourg ou intérieur).</summary>
         private void Villagers(IEnumerable<StyleVillager> villagers)
         {
+            foreach (bool _ in VillagersSteps(villagers)) { }
+        }
+
+        /// <summary>V3.05 (8e partie) : <see cref="Villagers(IEnumerable{StyleVillager})"/> par morceaux d'au plus SliceMs ms.</summary>
+        private IEnumerable<bool> VillagersSteps(IEnumerable<StyleVillager> villagers)
+        {
             StyleCatalog catalog = StyleCatalog.Loaded;
-            if (catalog == null || catalog.Villagers <= 0) return;
+            if (catalog == null || catalog.Villagers <= 0) yield break;
             bool humans = HumanBodies.Usable(catalog);   // sous-lot V2.9.2 : les corps humains, si les personnages de Mixamo manquent
+            var slice = System.Diagnostics.Stopwatch.StartNew();
             foreach (StyleVillager v in villagers)
             {
+                if (slice.Elapsed.TotalMilliseconds >= SliceMs)
+                {
+                    FrameProbe.Lap("zone : villageois (morceau)");
+                    yield return true;
+                    slice.Restart();
+                }
                 if (catalog.Character(v.Character) == null && !humans) continue;
                 GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 body.name = v.Id + " (villageois)";
@@ -1904,9 +1960,10 @@ namespace EdS.Game
         /// Vallons agrandis : les champs des lieux de culture (<see cref="TownRules.Fields"/>, comme la carte peinte) : blé mûr ou vert en
         /// rangs (touffes dessinées par la carte graphique, comme l'herbe, plus hautes et dorées), labours en billons de terre.
         /// </summary>
-        private void Fields()
+        private IEnumerable<bool> FieldsSteps()
         {
-            if (_fields.Count == 0) return;
+            if (_fields.Count == 0) yield break;
+            var slice = System.Diagnostics.Stopwatch.StartNew();
             StyleCatalog catalog = StyleCatalog.Loaded;
             float step = DeviceQuality.Scene.WheatStep;   // relecture : moins de blé sur téléphone
             var ripe = new List<(double X, double Z, double Yaw, double Scale)>();
@@ -1920,10 +1977,18 @@ namespace EdS.Game
                     DrapedShape("Labour", TownShapes.Furrows(field, soilTile, StyleWorld.HasRelief ? DrapeStep : 0), soil, out _, out _);   // V2.24 : découpé, drapé
                 }
                 else (field.Crop == 0 ? ripe : green).AddRange(TownShapes.CropSpots(field, step));
+                if (slice.Elapsed.TotalMilliseconds < SliceMs) continue;
+                FrameProbe.Lap("zone : champs (morceau)");
+                yield return true;
+                slice.Restart();
             }
+            FrameProbe.Lap("zone : champs (labours)");
+            yield return true;
             StyleGrass wheat = StyleGrass.CreateCrop(ripe, new Color(0.42f, 0.34f, 0.12f), new Color(0.86f, 0.72f, 0.36f));
-            StyleGrass young = StyleGrass.CreateCrop(green, new Color(0.18f, 0.3f, 0.08f), new Color(0.5f, 0.66f, 0.24f));
             if (wheat != null) _crops.Add(wheat);
+            FrameProbe.Lap("zone : champs (blé mûr)");
+            yield return true;
+            StyleGrass young = StyleGrass.CreateCrop(green, new Color(0.18f, 0.3f, 0.08f), new Color(0.5f, 0.66f, 0.24f));
             if (young != null) _crops.Add(young);
         }
 

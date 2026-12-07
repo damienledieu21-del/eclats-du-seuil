@@ -78,7 +78,7 @@ public sealed class V305DeuxDecorsTests
         string cells = Game("CellStreamView.cs");
         Assert.Contains("CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius,", Game("ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("CellStreamView.DropNext();   // ses cases du sol aussi", Game("ArenaView.cs"), StringComparison.Ordinal);
-        Assert.Contains("if (_current == null && _next != null && _next._key == key)", cells, StringComparison.Ordinal);
+        Assert.Contains("if (_next != null && _next._key == key)", cells, StringComparison.Ordinal);
         Assert.Contains("_next._root.SetActive(false);", cells, StringComparison.Ordinal);
         Assert.Contains("while (!view._terrain.Streamer.DetailCovered && total.Elapsed.TotalMilliseconds < budget)", cells, StringComparison.Ordinal);
         Assert.Contains("_arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone", game, StringComparison.Ordinal);

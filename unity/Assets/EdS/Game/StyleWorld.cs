@@ -1159,6 +1159,15 @@ namespace EdS.Game
 
         private static ReflectionProbe _probe;
 
+        /// <summary>V3.05 (8e partie) : la sonde des reflets d'un décor gardé de côté, reprise quand il est montré de nouveau.</summary>
+        public static void UseProbe(ReflectionProbe probe) => _probe = probe;
+
+        /// <summary>V3.05 (8e partie) : un décor mis de côté rend la sonde partagée si c'est la sienne.</summary>
+        public static void ForgetProbe(ReflectionProbe probe)
+        {
+            if (_probe == probe) _probe = null;
+        }
+
         /// <summary>
         /// Essai réaliste 4 : sonde de reflets prise une fois au-dessus de l'eau (<paramref name="center"/>, sur <paramref name="size"/>), pour
         /// que la vraie eau reflète les berges, les arbres et le moulin ; l'eau elle-même (<paramref name="water"/>, couche « TransparentFX »)

@@ -285,7 +285,8 @@ namespace EdS.Game
             }
             FrameProbe.Lap("zone : repères, points sûrs, ateliers, portes");
             // Sous-lot V2.11 (5e vague) : le fournil de Firmin, l'étal de Bertille, les champs, le hameau, les fêtes et le cœur du Seuil.
-            if (!adventure.Indoors && catalog != null) Wave5Decor(adventure, byDay, catalog);
+            if (!adventure.Indoors && catalog != null)
+                foreach (bool part in Wave5Decor(adventure, byDay, catalog)) yield return part;
             FrameProbe.Lap("zone : repères, décor de la 5e vague");
             if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
             {
@@ -324,10 +325,11 @@ namespace EdS.Game
         /// Bertille, l'épouvantail et le foin des champs, la charrette du hameau, guirlande et bannières quand le bourg est en fête, cristaux et
         /// feu follet au cœur du Seuil. Chaque objet absent du catalogue n'est simplement pas posé.
         /// </summary>
-        private void Wave5Decor(AdventureSession adventure, Dictionary<string, WorldMarker> byDay, StyleCatalog catalog)
+        /// <remarks>V3.05 (8e partie) (essai du 7 décembre 2026 : 0,1 à 0,43 s d'une image) : par parties, une image entre deux.</remarks>
+        private IEnumerable<bool> Wave5Decor(AdventureSession adventure, Dictionary<string, WorldMarker> byDay, StyleCatalog catalog)
         {
             AdventureMap map = adventure.RegionMap;
-            if (map == null) return;
+            if (map == null) yield break;
             List<IReadOnlyList<(double X, double Z)>> obstacles = Wave5View.Polygons(map.Obstacles);
             Transform root = _root.transform;
             WorldMarker Npc(string word) => byDay.Values.FirstOrDefault(n => StyleRules.Key(n.Id) == "npc" + word);
@@ -373,6 +375,8 @@ namespace EdS.Game
                 Wave5View.PlaceNear(root, Wave5Role.HayBales, "foin 1", fields.CenterX, fields.CenterZ, 140, 7, 0.8, obstacles, 20);
                 Wave5View.PlaceNear(root, Wave5Role.HayBales, "foin 2", fields.CenterX, fields.CenterZ, 160, 8.5, 0.8, obstacles, 75);
             }
+            FrameProbe.Lap("zone : repères, décor de la 5e vague (fournil et champs)");
+            yield return true;
             // Décision de Damien du 9 novembre 2026 : les tours en ruine aux ruines, sur ordinateur seulement (Wave5 : jamais sur téléphone, où
             // les ruines restent en formes simples), à la taille du lieu, le long de son plus grand côté.
             // V2.25.2 : les murs en ruine de l'atelier (mur_nord, mur_sud) sont dans ce lieu : les tours de l'Asset Store ne sont plus posées.
@@ -391,6 +395,8 @@ namespace EdS.Game
             }
             if (Place("hameau") is MapPlace hamlet)
                 Wave5View.PlaceNear(root, Wave5Role.Cart, "charrette", hamlet.CenterX, hamlet.CenterZ, 250, 5, 2.2, obstacles, 70);
+            FrameProbe.Lap("zone : repères, décor de la 5e vague (hameau)");
+            yield return true;
             // Les fêtes : décor posé une fois, montré pendant une fête du jeu (V2.10 : marché, foire, moissons, veillée) ou si le réglage « Human
             // Festival » du catalogue est coché (essai), caché sinon (Sync).
             _festiveForced = catalog.HumanFestival;
@@ -412,6 +418,8 @@ namespace EdS.Game
                 bool shown = _festiveForced || adventure.Festive;
                 foreach (GameObject g in _festive) g.SetActive(shown);
             }
+            FrameProbe.Lap("zone : repères, décor de la 5e vague (fêtes)");
+            yield return true;
             // Le cœur du Seuil : le grand cristal, une couronne de cristaux lumineux et le feu follet qui flotte.
             if (Place("coeur_du_seuil") is MapPlace heart)
             {
@@ -1141,6 +1149,62 @@ namespace EdS.Game
             Material material = ArenaView.MakeMaterial(color);
             _owned.Add(material);
             return material;
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) (portes sans écran) : ce qui décide des repères posés (zone, dedans ou dehors, jour du monde, carte de l'aire,
+        /// PNJ qui passent ici, nœuds, points sûrs, ateliers, portes, enseignes et panneaux) : des repères gardés de côté ne sont repris
+        /// que pour la même empreinte (le reste suit déjà à chaque image : <see cref="Sync"/>, <see cref="Walk"/>).
+        /// </summary>
+        public static string SignatureOf(AdventureSession adventure)
+        {
+            var text = new System.Text.StringBuilder();
+            text.Append(adventure.CurrentZone).Append('|').Append(adventure.Indoors ? 1 : 0).Append('|').Append(adventure.World.Zone.Time.Day)
+                .Append('|').Append(adventure.RegionMap?.Signature);
+            void Ids(string part, IEnumerable<WorldMarker> list)
+            {
+                text.Append('|').Append(part);
+                foreach (WorldMarker m in list) text.Append(',').Append(m.Id);
+            }
+            Ids("pnj", adventure.NpcStage());
+            Ids("noeuds", adventure.Nodes());
+            Ids("surs", adventure.SafePoints());
+            Ids("ateliers", adventure.Workshops());
+            Ids("portes", adventure.Doors());
+            Ids("enseignes", adventure.ShopSigns());
+            Ids("panneaux", adventure.WaySigns());
+            return text.ToString();
+        }
+
+        /// <summary>V3.05 (8e partie) : empreinte de la zone de ces repères (<see cref="SignatureOf"/>), posée par qui les construit.</summary>
+        public string Signature { get; set; }
+
+        /// <summary>V3.05 (8e partie) : repères d'une zone du dehors posés de côté (rien de montré ni d'allumé) quand on passe une porte.</summary>
+        public void Hide()
+        {
+            if (_root != null) _root.SetActive(false);
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) : repères gardés de côté repris (même empreinte) : montrés, chaque PNJ à sa place du moment (présent ou caché à
+        /// sa porte, sans le faire marcher depuis sa place d'avant), le reste relu (<see cref="Sync"/>).
+        /// </summary>
+        public void Resume(AdventureSession adventure)
+        {
+            if (_root != null) _root.SetActive(true);
+            _npcAge = 1f;   // relu à la prochaine marche (activités)
+            foreach (WorldMarker npc in adventure.NpcStage())
+                if (_npcs.TryGetValue(npc.Id, out Marker m))
+                {
+                    m.Data = npc;
+                    m.Present = npc.Present;
+                    m.Shown = npc.Present;
+                    m.Dirty = true;
+                    m.Walking = false;
+                    m.Route.Reset();
+                    m.Body.transform.position = new Vector3((float)npc.X, m.Base + StyleWorld.StandHeight((float)npc.X, (float)npc.Z), (float)npc.Z);
+                }
+            Sync(adventure);
         }
 
         public void Destroy()

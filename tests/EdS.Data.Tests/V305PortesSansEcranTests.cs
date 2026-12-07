@@ -1,0 +1,91 @@
+namespace EdS.Data.Tests;
+
+/// <summary>
+/// V3.05 (8e partie) : portes sans écran. Le décor, les cases du sol et les repères d'une zone du dehors sont gardés de côté quand on passe
+/// une porte (un seul de chaque, sauf sur téléphone), puis repris tels quels au retour ; l'écran noir vient dès l'image de la porte ; le
+/// décor, les champs, les villageois, la 5e vague et les créatures se posent par morceaux. Scripts Unity : vérifié dans leurs sources.
+/// </summary>
+[Trait("Category", "Runtime")]
+public sealed class V305PortesSansEcranTests
+{
+    private static string Game(string file) =>
+        File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", file)).Replace("\r\n", "\n");
+
+    private static string Between(string text, string from, string to)
+    {
+        int start = text.IndexOf(from, StringComparison.Ordinal);
+        Assert.True(start >= 0, from);
+        int end = text.IndexOf(to, start + from.Length, StringComparison.Ordinal);
+        Assert.True(end > start, to);
+        return text.Substring(start, end - start);
+    }
+
+    [Fact]
+    public void Le_decor_du_dehors_est_garde_de_cote_et_repris_avec_la_meme_cle()
+    {
+        string arena = Game("ArenaView.cs");
+        Assert.Contains("public static bool KeepAside => DeviceQuality.Tier != DeviceTier.Phone;", arena, StringComparison.Ordinal);
+        string populate = Between(arena, "public IEnumerable<bool> PopulateSteps(", "CellStreamView.UseSteps(");
+        Assert.Contains("SpaceView kept = _aside != null && key != null && _aside.Key == key ? _aside : null;", populate, StringComparison.Ordinal);
+        // Le décor quitté est mis de côté (il rend ce qu'il partage) avant que celui de l'arrivée reprenne le sien.
+        int stash = populate.IndexOf("_aside.Stash();", StringComparison.Ordinal);
+        int unstash = populate.IndexOf("_space.Unstash();", StringComparison.Ordinal);
+        Assert.True(stash > 0 && unstash > stash);
+        Assert.Contains("if (KeepAside && _space.Stashable)", populate, StringComparison.Ordinal);
+        Assert.Contains("_aside?.Destroy(false);", arena, StringComparison.Ordinal);
+        string view = Game("SpaceView.cs");
+        Assert.Contains("public bool Stashable => !_indoor && !_cave && BuildDone;", view, StringComparison.Ordinal);
+        string stashBody = Between(view, "public void Stash()", "public void Unstash()");
+        Assert.Contains("if (_envers) StyleWorld.SetEnvers(false);", stashBody, StringComparison.Ordinal);
+        Assert.Contains("StyleWorld.ForgetProbe(_reflections);", stashBody, StringComparison.Ordinal);
+        Assert.Contains("Conceal();", stashBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("SetRelief", stashBody, StringComparison.Ordinal);   // la zone d'arrivée a déjà posé son relief
+        Assert.Contains("if (_reflections != null) StyleWorld.UseProbe(_reflections);", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Les_cases_du_sol_et_les_reperes_du_dehors_aussi()
+    {
+        string cells = Game("CellStreamView.cs");
+        Assert.Contains("if (ArenaView.KeepAside && (reuse == null || fromAside))", cells, StringComparison.Ordinal);
+        Assert.Contains("_aside._root.SetActive(false);", cells, StringComparison.Ordinal);
+        Assert.Contains("else if (_aside != null && _aside._key == key && _aside._root != null)", cells, StringComparison.Ordinal);
+        string markers = Game("WorldMarkers.cs");
+        string signature = Between(markers, "public static string SignatureOf(AdventureSession adventure)", "public string Signature");
+        foreach (string part in new[] { "adventure.CurrentZone", "adventure.Indoors", "Time.Day", "RegionMap?.Signature", "NpcStage()", "Nodes()",
+                     "SafePoints()", "Workshops()", "Doors()", "ShopSigns()", "WaySigns()" })
+            Assert.Contains(part, signature, StringComparison.Ordinal);
+        string resume = Between(markers, "public void Resume(AdventureSession adventure)", "public void Destroy()");
+        Assert.Contains("m.Body.transform.position = new Vector3(", resume, StringComparison.Ordinal);   // à sa place du moment, sans marcher
+        Assert.Contains("Sync(adventure);", resume, StringComparison.Ordinal);
+        string game = Game("EdsGame.cs");
+        Assert.Contains("WorldMarkers kept = _markersAside != null && _markersAside.Signature == signature ? _markersAside : null;", game, StringComparison.Ordinal);
+        Assert.Contains("if (ArenaView.KeepAside && _markersOutdoors)", game, StringComparison.Ordinal);
+        Assert.Contains("_markers.Resume(_adventure);", game, StringComparison.Ordinal);
+        // Aventure quittée ou nouvelle partie : rien de gardé de côté.
+        Assert.Contains("_arena?.DropAside();", game, StringComparison.Ordinal);
+        Assert.True(game.Split("DropMarkersAside();").Length - 1 >= 3);
+    }
+
+    [Fact]
+    public void L_ecran_noir_vient_des_l_image_de_la_porte()
+    {
+        string game = Game("EdsGame.cs");
+        string after = Between(game, "a.Advance(Time.deltaTime);", "foreach (CombatFeedback feedback in _combat.DrainFeedback())");
+        Assert.Contains("if (a.Opened != _shownSession)\n                {\n                    ChangeSession(a);\n                    return;\n                }", after,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Le_decor_les_champs_les_villageois_la_5e_vague_et_les_creatures_par_morceaux()
+    {
+        string view = Game("SpaceView.cs");
+        Assert.Contains("_dressing = Begin(space, map).GetEnumerator();", view, StringComparison.Ordinal);
+        string ctor = Between(view, "public SpaceView(CombatSpace space, Transform parent, AdventureMap map = null)", "private IEnumerable<bool> Begin(");
+        Assert.DoesNotContain("WindowFields", ctor, StringComparison.Ordinal);   // le constructeur ne fait plus que la racine
+        Assert.Contains("foreach (bool step in FieldsSteps()) yield return step;", view, StringComparison.Ordinal);
+        Assert.Contains("foreach (bool step in VillagersSteps(map)) yield return step;", view, StringComparison.Ordinal);
+        Assert.Contains("foreach (bool part in Wave5Decor(adventure, byDay, catalog)) yield return part;", Game("WorldMarkers.cs"), StringComparison.Ordinal);
+        Assert.Contains("FrameProbe.Lap(\"zone : corps et créatures (morceau)\");", Game("ArenaView.cs"), StringComparison.Ordinal);
+    }
+}

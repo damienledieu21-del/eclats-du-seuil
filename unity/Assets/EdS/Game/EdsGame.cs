@@ -512,8 +512,11 @@ namespace EdS.Game
             _prepared = null;
             FrameProbe.Lap("démarrage : relief");   // V3.03 (9/n)
             _markers?.Destroy();   // revue Codex de la PR #210 : une nouvelle partie lancée sur une sauvegarde chargée ne garde pas les anciens repères
+            DropMarkersAside();   // V3.05 (8e partie) : ni les repères gardés de côté
+            _arena?.DropAside();   // ni le décor et les cases du sol d'une autre partie
             // V3.03 (11/n) : les repères par morceaux, une image chacun (tous posés avant la suite).
-            _markers = new WorldMarkers(_adventure, true);
+            _markers = new WorldMarkers(_adventure, true) { Signature = WorldMarkers.SignatureOf(_adventure) };
+            _markersOutdoors = !_adventure.Indoors;
             while (_markers.Step())
             {
                 FrameProbe.Lap("démarrage : repères et PNJ (morceau)");
@@ -891,7 +894,19 @@ namespace EdS.Game
             // Intérieurs : une autre zone (une porte passée) a ses propres repères ; un fondu au noir marque le passage.
             if (_markers != null && _shownZone != _adventure.CurrentZone)
             {
-                _markers.Destroy();
+                // V3.05 (8e partie) (portes sans écran) : les repères d'une zone du dehors sont gardés de côté (une porte, l'Envers) ; ceux de la
+                // zone d'arrivée, gardés de côté et de même empreinte, sont repris au lieu d'être refaits.
+                string signature = WorldMarkers.SignatureOf(_adventure);
+                WorldMarkers kept = _markersAside != null && _markersAside.Signature == signature ? _markersAside : null;
+                if (kept != null) _markersAside = null;
+                if (ArenaView.KeepAside && _markersOutdoors)
+                {
+                    DropMarkersAside();
+                    _markersAside = _markers;
+                    _markers.Hide();
+                }
+                else _markers.Destroy();
+                _markers = null;
                 FrameProbe.Lap("zone : repères d'avant retirés");   // V3.05 (5e partie) : relevé à part
                 // Revue Codex de la PR #144 : le relief de la nouvelle zone avant ses repères. V3.05 : celui préparé sur un fil de calcul, s'il vaut.
                 bool fits = _prepared != null && _prepared.Fits(_adventure.Map);
@@ -899,12 +914,22 @@ namespace EdS.Game
                 FrameProbe.Lap(fits ? "zone : relief préparé posé" : "zone : relief calculé ici");
                 _prepared = null;
                 var markerClock = System.Diagnostics.Stopwatch.StartNew();
-                _markers = new WorldMarkers(_adventure, stepwiseMarkers);   // V3.05 : par morceaux au changement de zone
-                while (_markers.Step())
+                if (kept != null)
                 {
-                    FrameProbe.Lap("zone : repères (morceau)");   // V3.05 (2e partie)
-                    yield return true;
+                    _markers = kept;
+                    _markers.Resume(_adventure);
+                    FrameProbe.Lap("zone : repères gardés repris");
                 }
+                else
+                {
+                    _markers = new WorldMarkers(_adventure, stepwiseMarkers) { Signature = signature };   // V3.05 : par morceaux au changement de zone
+                    while (_markers.Step())
+                    {
+                        FrameProbe.Lap("zone : repères (morceau)");   // V3.05 (2e partie)
+                        yield return true;
+                    }
+                }
+                _markersOutdoors = !_adventure.Indoors;
                 _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 if (_shownZone != null) _fade = 1f;
@@ -970,6 +995,18 @@ namespace EdS.Game
 
         /// <summary>Intérieurs : zone affichée (une autre après une porte : repères refaits, fondu au noir).</summary>
         private string _shownZone;
+
+        /// <summary>V3.05 (8e partie) : repères d'une zone du dehors gardés de côté (repris au retour, même empreinte), ou null.</summary>
+        private WorldMarkers _markersAside;
+
+        /// <summary>V3.05 (8e partie) : les repères montrés sont-ils ceux d'une zone du dehors (à garder de côté en passant une porte) ?</summary>
+        private bool _markersOutdoors;
+
+        private void DropMarkersAside()
+        {
+            _markersAside?.Destroy();
+            _markersAside = null;
+        }
 
         /// <summary>V2.63 : images restantes avant de rendre la mémoire des ressources qui ne servent plus (-1 : rien à faire).</summary>
         private int _unloadIn = -1;
@@ -1067,6 +1104,8 @@ namespace EdS.Game
             _knownMaps.Clear();   // V3.05 (2e partie)
             _arrival.Forget();   // V3.05 (3e partie)
             _arena?.DropNext();   // V3.05 (7e partie)
+            _arena?.DropAside();   // V3.05 (8e partie) : décor et cases du sol gardés de côté
+            DropMarkersAside();
             _doorTrial?.Stop();
             _doorTrial = null;   // relecture indépendante de la PR #324 : l'essai des portes s'arrête avec l'aventure
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
@@ -1333,6 +1372,14 @@ namespace EdS.Game
                 Move(player);
                 a.Advance(Time.deltaTime);
                 FrameProbe.Lap("monde (Advance)");
+                // V3.05 (8e partie) (portes sans écran ; essai du 7 décembre 2026 : l'image de la porte passée durait jusqu'à 0,6 s, le décor
+                // d'avant encore montré) : une porte passée à cette image met l'écran noir tout de suite, et le reste de l'image (horizon,
+                // passants, musique de l'ancienne zone) attend la suivante.
+                if (a.Opened != _shownSession)
+                {
+                    ChangeSession(a);
+                    return;
+                }
                 // Sous-lot V2.28b (3) : un passage fait à cette image est suivi avant l'affichage de cette image (sinon une image montrait
                 // le nouveau moteur avec les corps de l'ancien : personnage caché, créatures figées).
                 if (a.Opened == _shownSession) FollowRebind(a);

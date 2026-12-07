@@ -31,7 +31,7 @@ public sealed class V305PortesTests
         Assert.Contains("FrameProbe.Wait(\"carte\");\n                yield return false;", game.Replace("\r\n", "\n"), StringComparison.Ordinal);
         Assert.Contains("foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;", game, StringComparison.Ordinal);
         // Les repères de la nouvelle zone aussi, et l'interface cachée pendant la construction.
-        Assert.Contains("_markers = new WorldMarkers(_adventure, stepwiseMarkers);", game, StringComparison.Ordinal);
+        Assert.Contains("_markers = new WorldMarkers(_adventure, stepwiseMarkers) { Signature = signature };", game, StringComparison.Ordinal);
         Assert.Contains("&& !TalentsOpen && _changing == null;", game, StringComparison.Ordinal);
         // Quitter l'aventure arrête une construction en cours ; l'essai automatique attend la fin d'une construction.
         Assert.Contains("if (_changing != null)   // V3.05 : une construction de zone en cours s'arrête avec l'aventure", game, StringComparison.Ordinal);

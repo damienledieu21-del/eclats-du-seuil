@@ -157,19 +157,42 @@ namespace EdS.Game
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
             string key = KeyOf(map, covered, zoneForest, profile, relief);
+            // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) ; V3.05 (8e partie) (portes sans écran) :
+            // ou celles d'une zone du dehors gardées de côté en passant une porte (une seule vue) : reprises.
+            CellStreamView reuse = null;
+            bool fromAside = false;
+            if (_current == null || _current._key != key)
+            {
+                if (_next != null && _next._key == key)
+                {
+                    reuse = _next;
+                    _next = null;
+                }
+                else if (_aside != null && _aside._key == key && _aside._root != null)
+                {
+                    reuse = _aside;
+                    _aside = null;
+                    fromAside = true;
+                }
+            }
             if (_current != null && _current._key != key)
             {
-                _current.Destroy();
+                // Gardée de côté au changement de zone (pas quand la fenêtre voisine préparée en marchant la remplace).
+                if (ArenaView.KeepAside && (reuse == null || fromAside))
+                {
+                    DropAside();
+                    _aside = _current;
+                    _aside._root.SetActive(false);
+                }
+                else _current.Destroy();
                 _current = null;
             }
-            if (_current == null && _next != null && _next._key == key)
+            if (_current == null && reuse != null)
             {
-                // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) : reprises ; seul ce qui manque encore
-                // sous les pieds du personnage (une case de l'anneau de détail sans aucun maillage) est fait ici, le reste en marchant (essai
-                // du 7 décembre 2026 : attendre l'horizon, puis le détail, prenait tout le budget ; les cases neuves de l'anneau de détail ont
-                // déjà le maillage de l'anneau 1).
-                CellStreamView view = _next;
-                _next = null;
+                // Seul ce qui manque encore sous les pieds du personnage (une case de l'anneau de détail sans aucun maillage) est fait ici, le
+                // reste en marchant (essai du 7 décembre 2026 : attendre l'horizon, puis le détail, prenait tout le budget ; les cases neuves
+                // de l'anneau de détail ont déjà le maillage de l'anneau 1).
+                CellStreamView view = reuse;
                 _current = view;
                 view._terrain.Update(center.HasValue ? center.Value.x : (map.MinX + map.MaxX) / 2,
                     center.HasValue ? center.Value.y : (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
@@ -261,6 +284,20 @@ namespace EdS.Game
             view._terrain.Work(() => clock.Elapsed.TotalMilliseconds >= budgetMs, view);
             view._prepMs += clock.Elapsed.TotalMilliseconds;
             view._prepFrames++;
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) (portes sans écran) : cases du sol d'une zone du dehors gardées de côté en passant une porte (racine inactive),
+        /// reprises au retour (même clé) ; null : aucune.
+        /// </summary>
+        private static CellStreamView _aside;
+
+        /// <summary>V3.05 (8e partie) : jette les cases gardées de côté.</summary>
+        public static void DropAside()
+        {
+            if (_aside == null) return;
+            _aside.Destroy();
+            _aside = null;
         }
 
         /// <summary>V3.05 (7e partie) : jette les cases préparées de la fenêtre voisine (sans toucher à la vue montrée).</summary>

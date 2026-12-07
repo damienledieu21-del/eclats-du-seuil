@@ -152,6 +152,28 @@ namespace EdS.Game
         /// <summary>Revue Codex de la PR #328 : relief du décor caché, posé seulement pendant sa construction et quand il est montré.</summary>
         private (GroundRelief Relief, string Key) _nextRelief;
 
+        /// <summary>
+        /// V3.05 (8e partie) (portes sans écran) : un décor du dehors et ses cases du sol sont gardés de côté en passant une porte, sauf sur
+        /// téléphone (mémoire).
+        /// </summary>
+        public static bool KeepAside => DeviceQuality.Tier != DeviceTier.Phone;
+
+        /// <summary>V3.05 (8e partie) : décor du dehors gardé de côté (<see cref="SpaceView.Stash"/>), repris au retour (même clé), ou null.</summary>
+        private SpaceView _aside;
+
+        private void DropAsideDecor()
+        {
+            _aside?.Destroy(false);   // il a déjà rendu ce qu'il partageait (Stash)
+            _aside = null;
+        }
+
+        /// <summary>V3.05 (8e partie) : jette le décor et les cases du sol gardés de côté (aventure quittée).</summary>
+        public void DropAside()
+        {
+            DropAsideDecor();
+            CellStreamView.DropAside();
+        }
+
         /// <summary>V3.05 (7e partie) : jette le décor caché (sans toucher au décor montré).</summary>
         public void DropNext()
         {
@@ -371,13 +393,39 @@ namespace EdS.Game
             if (_space != null && decor != null && _space.Key == SpaceView.KeyOf(decor, map)) _space.Reset();
             else
             {
-                if (_space != null) _space.Destroy();
-                _space = decor != null ? new SpaceView(decor, _root.transform, map) : null;
-                _areaSight = decor != null ? CombatDisplay.SightObstacles(decor) : null;
+                // V3.05 (8e partie) (portes sans écran) : le décor du dehors qu'on quitte est gardé de côté (un seul) ; celui de l'arrivée,
+                // gardé de côté avec la même clé, est repris tel quel au lieu d'être refait.
+                string key = decor != null ? SpaceView.KeyOf(decor, map) : null;
+                SpaceView kept = _aside != null && key != null && _aside.Key == key ? _aside : null;
+                if (kept != null) _aside = null;
                 if (_space != null)
                 {
-                    yield return true;   // V3.01 : le sol posé
-                    while (_space.Step()) yield return !_space.Waiting;   // V3.05 (2e partie) : false : attendre l'image suivante
+                    if (KeepAside && _space.Stashable)
+                    {
+                        DropAsideDecor();
+                        _aside = _space;
+                        _aside.Stash();
+                    }
+                    else _space.Destroy();
+                }
+                _space = null;
+                if (kept != null)
+                {
+                    _space = kept;
+                    _space.Unstash();
+                    _space.Reset();
+                    _areaSight = CombatDisplay.SightObstacles(decor);
+                    FrameProbe.Lap("zone : décor gardé repris");
+                }
+                else
+                {
+                    _space = decor != null ? new SpaceView(decor, _root.transform, map) : null;
+                    _areaSight = decor != null ? CombatDisplay.SightObstacles(decor) : null;
+                    if (_space != null)
+                    {
+                        yield return true;   // V3.01 : le sol posé
+                        while (_space.Step()) yield return !_space.Waiting;   // V3.05 (2e partie) : false : attendre l'image suivante
+                    }
                 }
             }
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :
@@ -423,8 +471,16 @@ namespace EdS.Game
             }
 
             List<OtherState> others = combat.Others().ToList();
+            var bodiesSlice = System.Diagnostics.Stopwatch.StartNew();
             for (int i = 0; i < others.Count; i++)
             {
+                // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,1 à 0,5 s d'une image) : les créatures par morceaux d'au plus LoadSliceMs ms.
+                if (bodiesSlice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
+                {
+                    FrameProbe.Lap("zone : corps et créatures (morceau)");
+                    yield return true;
+                    bodiesSlice.Restart();
+                }
                 OtherState other = others[i];
                 // Ennemis en arc de cercle devant le joueur, alliés à ses côtés.
                 float spread = others.Count == 1 ? 0f : Mathf.Lerp(-40f, 40f, i / (float)(others.Count - 1));
