@@ -142,7 +142,10 @@ namespace EdS.Game
         /// porte) ; null : le centre de l'aire.</param>
         /// <param name="warmBudgetMs">V3.05 (6e partie) : budget total des cases au chargement (<see cref="StreamingProfile.DoorWarmBudgetMs"/>
         /// pour une porte) ; négatif : <see cref="StreamingProfile.WarmBudgetMs"/>.</param>
-        public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1, Vector2? center = null, double warmBudgetMs = -1)
+        /// <param name="decorKey">V3.05 (8e partie) : clé du décor de la carte (<see cref="SpaceView.KeyOf"/>), à la place de la signature de la carte
+        /// (qui suit les places des PNJ : elle change d'une visite à l'autre sans que le sol change) ; null : la signature.</param>
+        public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1, Vector2? center = null, double warmBudgetMs = -1,
+            string decorKey = null)
         {
             double budget = warmBudgetMs >= 0 ? warmBudgetMs : StreamingProfile.WarmBudgetMs;
             int request = ++_requests;   // V3.02 (relecture indépendante) : une autre demande entre deux morceaux arrête celle-ci
@@ -156,7 +159,7 @@ namespace EdS.Game
             }
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
-            string key = KeyOf(map, covered, zoneForest, profile, relief);
+            string key = KeyOf(decorKey ?? map.Signature, map.Envers, covered, zoneForest, profile, relief);
             // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) ; V3.05 (8e partie) (portes sans écran) :
             // ou celles d'une zone du dehors gardées de côté en passant une porte (une seule vue) : reprises.
             CellStreamView reuse = null;
@@ -189,16 +192,16 @@ namespace EdS.Game
             }
             if (_current == null && reuse != null)
             {
-                // Seul ce qui manque encore sous les pieds du personnage (une case de l'anneau de détail sans aucun maillage) est fait ici, le
-                // reste en marchant (essai du 7 décembre 2026 : attendre l'horizon, puis le détail, prenait tout le budget ; les cases neuves
-                // de l'anneau de détail ont déjà le maillage de l'anneau 1).
+                // Le sol n'a jamais de trou (une case pas encore faite est couverte par le terrain lointain) : seul un terrain lointain
+                // inachevé est fini ici ; le détail suit en marchant (essai du 7 décembre 2026 : attendre l'horizon, puis le détail autour
+                // d'un point d'arrivée loin de là où l'on était, prenait tout le budget, jusqu'à 0,5 s).
                 CellStreamView view = reuse;
                 _current = view;
                 view._terrain.Update(center.HasValue ? center.Value.x : (map.MinX + map.MaxX) / 2,
                     center.HasValue ? center.Value.y : (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
                 FrameProbe.Lap("zone : cases du sol préparées reprises");
                 var total = System.Diagnostics.Stopwatch.StartNew();
-                while (!view._terrain.Streamer.DetailCovered && total.Elapsed.TotalMilliseconds < budget)
+                while (!view._terrain.FarReady && total.Elapsed.TotalMilliseconds < budget)
                 {
                     var slice = System.Diagnostics.Stopwatch.StartNew();
                     view._terrain.Warm(view, () => slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs
@@ -235,8 +238,8 @@ namespace EdS.Game
             StyleWorld.ViewDistance = (float)profile.ViewMeters;
         }
 
-        private static string KeyOf(AdventureMap map, Rect covered, double zoneForest, StreamingProfile profile, GroundRelief relief) =>
-            map.Signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + (map.Envers ? "|envers" : "") + "|"
+        private static string KeyOf(string signature, bool envers, Rect covered, double zoneForest, StreamingProfile profile, GroundRelief relief) =>
+            signature + "|" + profile.Tier + "|" + (relief.IsFlat ? "plat" : "relief") + (envers ? "|envers" : "") + "|"
             + covered.x.ToString(CultureInfo.InvariantCulture) + "," + covered.y.ToString(CultureInfo.InvariantCulture) + ","
             + covered.width.ToString(CultureInfo.InvariantCulture) + "," + covered.height.ToString(CultureInfo.InvariantCulture)
             + "|" + zoneForest.ToString("R", CultureInfo.InvariantCulture);   // V3.00 : forêts de la zone
@@ -255,13 +258,13 @@ namespace EdS.Game
         /// V3.05 (7e partie) : une image de préparation des cases de la fenêtre voisine (<paramref name="map"/>, sol de son décor
         /// <paramref name="covered"/>), autour de <paramref name="center"/> (le personnage), au plus <paramref name="budgetMs"/>.
         /// </summary>
-        public static void StepNext(AdventureMap map, Rect covered, double zoneForest, Vector2 center, double budgetMs)
+        public static void StepNext(AdventureMap map, Rect covered, double zoneForest, Vector2 center, double budgetMs, string decorKey = null)
         {
             Forget();
             if (_current == null || map == null || map.Indoor || map.Region == null) return;
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
-            string key = KeyOf(map, covered, zoneForest, profile, relief);
+            string key = KeyOf(decorKey ?? map.Signature, map.Envers, covered, zoneForest, profile, relief);
             if (key == _current._key) return;
             if (_next != null && (_next._key != key || _next._root == null)) DropNext();
             if (_next == null)

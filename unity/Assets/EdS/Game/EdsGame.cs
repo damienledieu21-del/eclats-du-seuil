@@ -358,7 +358,9 @@ namespace EdS.Game
                 foreach (bool _ in OpenAdventure()) yield return null;
                 _ready = true;
                 FrameProbe.Mark("aventure ouverte");
-                _doorTrial = DoorTrial.Requested(_adventure, door => _arrival.ReadyFor(_adventure, door, _knownMaps), () => _arrival.Outcome
+                // V3.05 (8e partie) : une porte vers le dehors attend aussi le décor caché de l'arrivée, comme un joueur qui s'en approche.
+                _doorTrial = DoorTrial.Requested(_adventure, door => _arrival.ReadyFor(_adventure, door, _knownMaps) && !_arrival.WindowPending
+                    && !_arena.NextBuilding, () => _arrival.Outcome
                     + " en " + _arrival.Seconds.ToString("0.0") + " s, carte d'arrivée " + _arrival.MapMs.ToString("0") + " ms");   // V3.05 (3e partie)
                 FrameProbe.Mark("étagères du catalogue lues : " + StyleShelf.Loads + " (d'avance : " + StyleShelf.Hits + ")");   // V3.03
                 StyleShelf.SaveUsed();
@@ -516,7 +518,7 @@ namespace EdS.Game
             _arena?.DropAside();   // ni le décor et les cases du sol d'une autre partie
             // V3.03 (11/n) : les repères par morceaux, une image chacun (tous posés avant la suite).
             _markers = new WorldMarkers(_adventure, true) { Signature = WorldMarkers.SignatureOf(_adventure) };
-            _markersOutdoors = !_adventure.Indoors;
+            _markersOutdoors = !_adventure.Indoors && !_adventure.Map.Underground;   // essai du 7 décembre 2026 : pas ceux des égouts
             while (_markers.Step())
             {
                 FrameProbe.Lap("démarrage : repères et PNJ (morceau)");
@@ -929,7 +931,7 @@ namespace EdS.Game
                         yield return true;
                     }
                 }
-                _markersOutdoors = !_adventure.Indoors;
+                _markersOutdoors = !_adventure.Indoors && !_adventure.Map.Underground;   // essai du 7 décembre 2026 : pas ceux des égouts
                 _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 if (_shownZone != null) _fade = 1f;
@@ -964,7 +966,7 @@ namespace EdS.Game
                 : _stage?.Paint(id) ?? (_adventure.IsBoss(id) ? new Color(0.55f, 0.2f, 0.75f) : (Color?)null);
             EchoContext(_adventure);   // revue Codex de la PR #115 : avant Populate, qui habille les échos une seule fois
             var populateClock = System.Diagnostics.Stopwatch.StartNew();
-            _arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone
+            // V3.05 (8e partie) : le décor caché de l'arrivée (préparé en approchant de la porte) est repris par PopulateSteps ; un autre est jeté là.
             // V3.05 (6e partie) (accord de Damien du 6 décembre 2026) : à une porte ou un voyage, les cases du sol autour du personnage d'abord,
             // avec un budget plus court ; à l'ouverture du jeu, comme avant.
             Vector2? warmCenter = null;
@@ -1968,8 +1970,10 @@ namespace EdS.Game
                 _arrival.Tick(_adventure, _knownMaps, prepBusy);
                 Remember(_arrival.TakePrepared());
                 // V3.05 (7e partie) (deux décors à la fois) : le décor de la fenêtre voisine préparée se construit caché, par petits morceaux.
-                if (!prepBusy && _arrival.TakeReadyWindow(_adventure) is AdventureMap window) _arena.PrepareNext(window);
-                _arena.StepNext(NextDecorBudgetMs, !prepBusy);
+                // V3.05 (8e partie) : pendant l'essai des portes aussi (il prépare lui-même la zone derrière chaque porte).
+                bool decorBusy = _changing != null || _buildWait >= 0 || _loading.Active || InFight();
+                if (!decorBusy && _arrival.TakeReadyWindow(_adventure) is AdventureMap window) _arena.PrepareNext(window);
+                _arena.StepNext(NextDecorBudgetMs, !decorBusy);
                 UpdateAdventure();
                 return;
             }

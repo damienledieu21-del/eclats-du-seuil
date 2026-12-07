@@ -138,6 +138,7 @@ namespace EdS.Game
             foreach (SpaceObstacle o in space.Obstacles) key.Append('|').Append(o.Id).Append(':').Append(o.Points.Count);
             if (map != null)
                 foreach (StyleRoad road in map.Roads) key.Append('/').Append(road.Id);
+            if (map != null && map.Envers) key.Append("|envers");   // V3.05 (8e partie) : jamais le décor de la surface gardé de côté pour l'Envers
             return key.ToString();
         }
 

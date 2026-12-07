@@ -122,7 +122,7 @@ namespace EdS.Game
                     var shownRelief = StyleWorld.ReliefState;
                     StyleWorld.RestoreRelief(_nextRelief);   // les cases de sa fenêtre, sur son relief
                     CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius,
-                        new Vector2(_player.transform.position.x, _player.transform.position.z), budgetMs);
+                        new Vector2(_player.transform.position.x, _player.transform.position.z), budgetMs, _next.Key);
                     StyleWorld.RestoreRelief(shownRelief);
                 }
                 return;
@@ -145,6 +145,9 @@ namespace EdS.Game
 
         private double _nextMs;
         private int _nextFrames;
+
+        /// <summary>V3.05 (8e partie) : un décor caché est-il encore en construction (essai des portes : l'attendre) ?</summary>
+        public bool NextBuilding => _next != null && !_next.BuildDone;
 
         /// <summary>V3.05 (7e partie) : carte de la fenêtre du décor caché (ses cases du sol), ou null.</summary>
         private AdventureMap _nextMap;
@@ -398,6 +401,15 @@ namespace EdS.Game
                 string key = decor != null ? SpaceView.KeyOf(decor, map) : null;
                 SpaceView kept = _aside != null && key != null && _aside.Key == key ? _aside : null;
                 if (kept != null) _aside = null;
+                // Le décor caché de l'arrivée (porte ou fenêtre voisine, construit en approchant), sinon jeté (il ne vaut plus).
+                SpaceView hidden = kept == null && _next != null && key != null && _next.Key == key ? _next : null;
+                var hiddenRelief = _nextRelief;
+                if (hidden != null)
+                {
+                    _next = null;
+                    _nextMap = null;   // ses cases du sol préparées sont reprises plus bas (CellStreamView.UseSteps)
+                }
+                else DropNext();
                 // Relecture indépendante de la PR #329 : le relief de la zone d'arrivée, déjà posé, survit à la destruction du décor quitté
                 // (Destroy le remet à plat) : le décor repris ne le repose pas (le constructeur d'un décor neuf, si).
                 var arrivalRelief = StyleWorld.ReliefState;
@@ -421,6 +433,25 @@ namespace EdS.Game
                     _areaSight = CombatDisplay.SightObstacles(decor);
                     FrameProbe.Lap("zone : décor gardé repris");
                 }
+                else if (hidden != null)
+                {
+                    // Ce qui reste de sa construction se fait ici, sur son relief, puis il est montré.
+                    _space = hidden;
+                    _space.SliceMs = SpaceView.LoadSliceMs;
+                    StyleWorld.RestoreRelief(hiddenRelief);
+                    FrameProbe.Lap("zone : décor caché repris");
+                    while (_space.Step())
+                    {
+                        _space.Conceal();
+                        yield return !_space.Waiting;
+                    }
+                    _space.Conceal();
+                    _space.Reveal();
+                    _space.Reassert();
+                    _space.Reset();
+                    _areaSight = CombatDisplay.SightObstacles(decor);
+                    FrameProbe.Lap("zone : décor caché fini");
+                }
                 else
                 {
                     _space = decor != null ? new SpaceView(decor, _root.transform, map) : null;
@@ -435,7 +466,7 @@ namespace EdS.Game
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :
             // ressortir d'une maison ne le refait pas) ; caché dans une pièce, une arène ou une zone sans région.
             foreach (bool step in CellStreamView.UseSteps(_space != null ? map : null, _space != null ? _space.Covered : default(Rect),
-                         _space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs))
+                         _space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs, _space?.Key))
                 yield return step;   // V3.02 (6/n) : par morceaux
             FrameProbe.Lap("zone : cases du sol");   // V2.90 : relevé des chargements de zone
             _obstacles = CombatDisplay.SightObstacles(combat.Space);   // sous-lot 11.9 : la vue (obstacles bas exclus)

@@ -67,9 +67,32 @@ public sealed class V305PortesSansEcranTests
         Assert.Contains("WorldMarkers kept = _markersAside != null && _markersAside.Signature == signature ? _markersAside : null;", game, StringComparison.Ordinal);
         Assert.Contains("if (ArenaView.KeepAside && _markersOutdoors)", game, StringComparison.Ordinal);
         Assert.Contains("_markers.Resume(_adventure);", game, StringComparison.Ordinal);
+        Assert.Contains("_markersOutdoors = !_adventure.Indoors && !_adventure.Map.Underground;", game, StringComparison.Ordinal);
+        // Les cases du sol gardées sont reconnues par la clé du décor (la signature de la carte suit les places des PNJ).
+        Assert.Contains("string key = KeyOf(decorKey ?? map.Signature, map.Envers, covered, zoneForest, profile, relief);", cells, StringComparison.Ordinal);
+        Assert.Contains("_space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs, _space?.Key))", Game("ArenaView.cs"), StringComparison.Ordinal);
+        Assert.Contains("while (!view._terrain.FarReady && total.Elapsed.TotalMilliseconds < budget)", cells, StringComparison.Ordinal);
         // Aventure quittée ou nouvelle partie : rien de gardé de côté.
         Assert.Contains("_arena?.DropAside();", game, StringComparison.Ordinal);
         Assert.True(game.Split("DropMarkersAside();").Length - 1 >= 3);
+    }
+
+    [Fact]
+    public void Le_decor_du_dehors_derriere_une_porte_se_construit_cache_en_approchant()
+    {
+        string prep = Game("ArrivalPrep.cs");
+        Assert.Contains("(Door.StartsWith(WindowPrefix, StringComparison.Ordinal) || !_map.Indoor && !_map.Underground)", prep, StringComparison.Ordinal);
+        string arena = Game("ArenaView.cs");
+        string populate = Between(arena, "public IEnumerable<bool> PopulateSteps(", "CellStreamView.UseSteps(");
+        Assert.Contains("SpaceView hidden = kept == null && _next != null && key != null && _next.Key == key ? _next : null;", populate, StringComparison.Ordinal);
+        Assert.Contains("else DropNext();", populate, StringComparison.Ordinal);
+        int finish = populate.IndexOf("StyleWorld.RestoreRelief(hiddenRelief);", StringComparison.Ordinal);
+        Assert.True(finish > 0 && populate.IndexOf("_space.Reassert();", finish, StringComparison.Ordinal) > finish);
+        string game = Game("EdsGame.cs");
+        Assert.Contains("bool decorBusy = _changing != null || _buildWait >= 0 || _loading.Active || InFight();", game, StringComparison.Ordinal);
+        Assert.Contains("&& !_arena.NextBuilding", game, StringComparison.Ordinal);
+        Assert.DoesNotContain("_arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone", game,
+            StringComparison.Ordinal);
     }
 
     [Fact]

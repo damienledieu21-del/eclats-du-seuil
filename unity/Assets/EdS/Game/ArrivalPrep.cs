@@ -207,12 +207,19 @@ namespace EdS.Game
         }
 
         private AdventureMap _readyWindow;
+
+        /// <summary>V3.05 (8e partie) : une fenêtre ou une arrivée prête attend d'être prise (essai des portes : attendre son décor caché).</summary>
+        public bool WindowPending => _readyWindow != null;
+
         private string _readyZone, _mapZone;
         private int _readyOpened, _mapOpened;
 
         private void End(string outcome)
         {
-            if (_map != null && Door != null && Door.StartsWith(WindowPrefix, StringComparison.Ordinal) && !outcome.Contains("échec"))
+            // V3.05 (8e partie) (portes sans écran) : le dehors derrière une porte (pas une pièce ni un dessous) aussi : son décor se
+            // construit caché pendant l'approche, comme celui d'une fenêtre voisine.
+            if (_map != null && Door != null && !outcome.Contains("échec")
+                && (Door.StartsWith(WindowPrefix, StringComparison.Ordinal) || !_map.Indoor && !_map.Underground))
             {
                 _readyWindow = _map;
                 _readyZone = _mapZone;

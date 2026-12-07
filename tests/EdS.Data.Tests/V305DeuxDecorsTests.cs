@@ -57,7 +57,7 @@ public sealed class V305DeuxDecorsTests
     public void Le_jeu_construit_le_decor_cache_par_petits_morceaux_et_le_reprend_en_marchant()
     {
         string game = Game("EdsGame.cs");
-        Assert.Contains("if (!prepBusy && _arrival.TakeReadyWindow(_adventure) is AdventureMap window) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
+        Assert.Contains("if (!decorBusy && _arrival.TakeReadyWindow(_adventure) is AdventureMap window) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
         // Revue Codex de la PR #328 : fenêtre prête rendue seulement dans sa zone et sa session, gardée quand la préparation suivante commence.
         string prep = Game("ArrivalPrep.cs");
         Assert.Contains("adventure.CurrentZone != _readyZone || adventure.Opened != _readyOpened", prep, StringComparison.Ordinal);
@@ -66,7 +66,7 @@ public sealed class V305DeuxDecorsTests
         // Et le relief du décor caché ne vaut que pendant sa construction et une fois montré.
         string arena = Game("ArenaView.cs");
         Assert.Equal(3, CountOf(arena, "StyleWorld.RestoreRelief(_nextRelief);"));
-        Assert.Contains("_arena.StepNext(NextDecorBudgetMs, !prepBusy);", game, StringComparison.Ordinal);
+        Assert.Contains("_arena.StepNext(NextDecorBudgetMs, !decorBusy);", game, StringComparison.Ordinal);
         Assert.Equal(2, CountOf(game, "PromoteNext("));
         // Essai du 7 décembre 2026 : la carte lue avant la comparaison (MapChanges n'est compté qu'à la lecture de la carte).
         int read = game.IndexOf("AdventureMap windowMap = a.Map;", StringComparison.Ordinal);
@@ -80,8 +80,9 @@ public sealed class V305DeuxDecorsTests
         Assert.Contains("CellStreamView.DropNext();   // ses cases du sol aussi", Game("ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("if (_next != null && _next._key == key)", cells, StringComparison.Ordinal);
         Assert.Contains("_next._root.SetActive(false);", cells, StringComparison.Ordinal);
-        Assert.Contains("while (!view._terrain.Streamer.DetailCovered && total.Elapsed.TotalMilliseconds < budget)", cells, StringComparison.Ordinal);
-        Assert.Contains("_arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone", game, StringComparison.Ordinal);
+        Assert.Contains("while (!view._terrain.FarReady && total.Elapsed.TotalMilliseconds < budget)", cells, StringComparison.Ordinal);
+        // V3.05 (8e partie) : au changement de zone, le décor caché est repris s'il est celui de l'arrivée, sinon jeté (PopulateSteps).
+        Assert.Contains("else DropNext();", Game("ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("_arena?.DropNext();", game, StringComparison.Ordinal);
         Assert.Contains("_next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };", Game("ArenaView.cs"), StringComparison.Ordinal);
         // Relecture indépendante de la PR #328 : racine active (bornes justes), rien de dessiné ni d'allumé, rien de partagé posé.

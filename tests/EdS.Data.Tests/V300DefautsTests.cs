@@ -197,7 +197,7 @@ public sealed class V300DefautsTests : IDisposable
         Assert.Contains("CellDecor.ZoneForest(trees, hole, RegionForestEvery, MaxRegionForestTrees);", trees, StringComparison.Ordinal);
         Assert.Contains("public const int MaxRegionForestTrees = 500;", trees, StringComparison.Ordinal);
         Assert.Contains("if (terrain) RegionForest(map);", Script("Game", "SpaceView.cs"), StringComparison.Ordinal);
-        Assert.Contains("_space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs)", Script("Game", "ArenaView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs, _space?.Key)", Script("Game", "ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("if (CellDecor.ZoneOwns(t.X, t.Z, _hole, _zoneForest)) continue;", Script("Game", "CellStreamView.cs"), StringComparison.Ordinal);
     }
 
