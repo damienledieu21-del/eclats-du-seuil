@@ -354,6 +354,7 @@ namespace EdS.Game
         {
             StyleWorld.Deck(_deck.X0, _deck.Z0, _deck.X1, _deck.Z1, _deck.Rise);
             if (_envers) StyleWorld.SetEnvers(true);
+            if (_cave) StyleWorld.SetCave(true);   // V3.05 (8e partie) : un dessous construit caché pendant l'approche de sa porte
             if (_reflections != null) StyleWorld.UseProbe(_reflections);   // V3.05 (8e partie) : un décor gardé de côté reprend sa sonde
             // Relecture indépendante de la PR #328 : la sonde des reflets (partagée) est prise maintenant, le décor montré.
             if (_reflectLater is (Vector3 center, Vector3 size))

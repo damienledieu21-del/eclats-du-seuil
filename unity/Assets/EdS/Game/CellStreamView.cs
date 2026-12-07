@@ -144,8 +144,10 @@ namespace EdS.Game
         /// pour une porte) ; négatif : <see cref="StreamingProfile.WarmBudgetMs"/>.</param>
         /// <param name="decorKey">V3.05 (8e partie) : clé du décor de la carte (<see cref="SpaceView.KeyOf"/>), à la place de la signature de la carte
         /// (qui suit les places des PNJ : elle change d'une visite à l'autre sans que le sol change) ; null : la signature.</param>
+        /// <param name="keepAside">V3.05 (8e partie) : le décor quitté a été gardé de côté : la vue montrée, si elle change, l'est aussi (sinon
+        /// détruite : fenêtre voisine reprise en marchant, intérieur ou dessous quitté).</param>
         public static IEnumerable<bool> UseSteps(AdventureMap map, Rect covered, double zoneForest = -1, Vector2? center = null, double warmBudgetMs = -1,
-            string decorKey = null)
+            string decorKey = null, bool keepAside = false)
         {
             double budget = warmBudgetMs >= 0 ? warmBudgetMs : StreamingProfile.WarmBudgetMs;
             int request = ++_requests;   // V3.02 (relecture indépendante) : une autre demande entre deux morceaux arrête celle-ci
@@ -163,7 +165,6 @@ namespace EdS.Game
             // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) ; V3.05 (8e partie) (portes sans écran) :
             // ou celles d'une zone du dehors gardées de côté en passant une porte (une seule vue) : reprises.
             CellStreamView reuse = null;
-            bool fromAside = false;
             if (_current == null || _current._key != key)
             {
                 if (_next != null && _next._key == key)
@@ -175,13 +176,12 @@ namespace EdS.Game
                 {
                     reuse = _aside;
                     _aside = null;
-                    fromAside = true;
                 }
             }
             if (_current != null && _current._key != key)
             {
-                // Gardée de côté au changement de zone (pas quand la fenêtre voisine préparée en marchant la remplace).
-                if (ArenaView.KeepAside && (reuse == null || fromAside))
+                // Gardée de côté avec son décor (essai du 7 décembre 2026 : décidé ici à part, le décor et ses cases gardés pouvaient différer).
+                if (keepAside)
                 {
                     DropAside();
                     _aside = _current;

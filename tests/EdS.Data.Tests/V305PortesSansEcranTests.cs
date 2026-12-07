@@ -56,7 +56,8 @@ public sealed class V305PortesSansEcranTests
     public void Les_cases_du_sol_et_les_reperes_du_dehors_aussi()
     {
         string cells = Game("CellStreamView.cs");
-        Assert.Contains("if (ArenaView.KeepAside && (reuse == null || fromAside))", cells, StringComparison.Ordinal);
+        Assert.Contains("string decorKey = null, bool keepAside = false)", cells, StringComparison.Ordinal);
+        Assert.Contains("cellsAside = true;   // ses cases du sol aussi", Game("ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("_aside._root.SetActive(false);", cells, StringComparison.Ordinal);
         Assert.Contains("else if (_aside != null && _aside._key == key && _aside._root != null)", cells, StringComparison.Ordinal);
         string markers = Game("WorldMarkers.cs");
@@ -74,7 +75,7 @@ public sealed class V305PortesSansEcranTests
         Assert.Contains("_markersOutdoors = !_adventure.Indoors && !_adventure.Map.Underground;", game, StringComparison.Ordinal);
         // Les cases du sol gardées sont reconnues par la clé du décor (la signature de la carte suit les places des PNJ).
         Assert.Contains("string key = KeyOf(decorKey ?? map.Signature, map.Envers, covered, zoneForest, profile, relief);", cells, StringComparison.Ordinal);
-        Assert.Contains("_space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs, _space?.Key))", Game("ArenaView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs, _space?.Key, cellsAside))", Game("ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("while (!view._terrain.FarReady && total.Elapsed.TotalMilliseconds < budget)", cells, StringComparison.Ordinal);
         // Aventure quittée ou nouvelle partie : rien de gardé de côté.
         Assert.Contains("_arena?.DropAside();", game, StringComparison.Ordinal);
@@ -85,7 +86,10 @@ public sealed class V305PortesSansEcranTests
     public void Le_decor_du_dehors_derriere_une_porte_se_construit_cache_en_approchant()
     {
         string prep = Game("ArrivalPrep.cs");
-        Assert.Contains("(Door.StartsWith(WindowPrefix, StringComparison.Ordinal) || !_map.Indoor && !_map.Underground)", prep, StringComparison.Ordinal);
+        Assert.Contains("(Door.StartsWith(WindowPrefix, StringComparison.Ordinal) || !_map.Indoor)", prep, StringComparison.Ordinal);
+        // Un dessous aussi : il ne pose son monde de grotte qu'une fois montré.
+        Assert.Contains("if (!Concealed) StyleWorld.SetCave(true);", Game("SpaceView.Cave.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (_cave) StyleWorld.SetCave(true);", Game("SpaceView.cs"), StringComparison.Ordinal);
         string arena = Game("ArenaView.cs");
         string populate = Between(arena, "public IEnumerable<bool> PopulateSteps(", "CellStreamView.UseSteps(");
         Assert.Contains("SpaceView hidden = kept == null && _next != null && key != null && _next.Key == key ? _next : null;", populate, StringComparison.Ordinal);

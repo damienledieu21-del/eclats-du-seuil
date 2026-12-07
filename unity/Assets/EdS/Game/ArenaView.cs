@@ -393,6 +393,7 @@ namespace EdS.Game
             // Sous-lot V2.28b (3) : le décor est celui de l'espace de la carte (l'aire entière d'une zone à plusieurs secteurs : tous les
             // secteurs ouverts, gardé d'un passage à l'autre) ; sans carte, celui du combat.
             CombatSpace decor = combat.Space != null && map != null && map.Space != null ? map.Space : combat.Space;
+            bool cellsAside = false;   // V3.05 (8e partie) : le décor quitté gardé de côté : ses cases du sol aussi
             if (_space != null && decor != null && _space.Key == SpaceView.KeyOf(decor, map)) _space.Reset();
             else
             {
@@ -420,6 +421,7 @@ namespace EdS.Game
                         DropAsideDecor();
                         _aside = _space;
                         _aside.Stash();
+                        cellsAside = true;   // ses cases du sol aussi (CellStreamView.UseSteps)
                     }
                     else _space.Destroy();
                 }
@@ -466,7 +468,7 @@ namespace EdS.Game
             // Sous-lot V2.27 : terrain de la région chargé par cases autour de la caméra (gardé d'une session à l'autre de la même zone :
             // ressortir d'une maison ne le refait pas) ; caché dans une pièce, une arène ou une zone sans région.
             foreach (bool step in CellStreamView.UseSteps(_space != null ? map : null, _space != null ? _space.Covered : default(Rect),
-                         _space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs, _space?.Key))
+                         _space != null ? _space.RegionForestRadius : -1, warmCenter, warmBudgetMs, _space?.Key, cellsAside))
                 yield return step;   // V3.02 (6/n) : par morceaux
             FrameProbe.Lap("zone : cases du sol");   // V2.90 : relevé des chargements de zone
             _obstacles = CombatDisplay.SightObstacles(combat.Space);   // sous-lot 11.9 : la vue (obstacles bas exclus)

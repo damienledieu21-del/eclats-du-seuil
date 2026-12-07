@@ -219,7 +219,7 @@ namespace EdS.Game
             // V3.05 (8e partie) (portes sans écran) : le dehors derrière une porte (pas une pièce ni un dessous) aussi : son décor se
             // construit caché pendant l'approche, comme celui d'une fenêtre voisine.
             if (_map != null && Door != null && !outcome.Contains("échec")
-                && (Door.StartsWith(WindowPrefix, StringComparison.Ordinal) || !_map.Indoor && !_map.Underground))
+                && (Door.StartsWith(WindowPrefix, StringComparison.Ordinal) || !_map.Indoor))
             {
                 _readyWindow = _map;
                 _readyZone = _mapZone;

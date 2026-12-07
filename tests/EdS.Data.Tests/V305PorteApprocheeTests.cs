@@ -118,5 +118,9 @@ public sealed class V305PorteApprocheeTests : IDisposable
         Assert.True(a.UseDoor(), string.Join(" | ", a.DrainMessages()));
         // Dans les Vallons : la porte du moulin mène à une pièce (pas de sol à préparer).
         Assert.Null(a.ArrivalMap("porte_moulin_interieur"));
+        // V3.05 (8e partie) : un dessous, si (son décor se construit caché pendant l'approche).
+        AdventureMap? sewers = a.ArrivalMap("porte_egouts_marche");
+        Assert.NotNull(sewers);
+        Assert.True(sewers!.Underground);
     }
 }

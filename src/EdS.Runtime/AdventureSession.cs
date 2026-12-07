@@ -1298,7 +1298,8 @@ namespace EdS.Runtime
             Door? door = _zone.DoorOf(doorId);
             if (door is null || _story.SceneIn(door.To) is not null || _story.SceneIn(_zone.Id) is not null) return null;
             ZoneDefinition? target = _zones.FirstOrDefault(z => z.Id == door.To);
-            if (target is null || target.Sheltered) return null;
+            // V3.05 (8e partie) : un dessous aussi (son décor se construit caché pendant l'approche) ; pas une pièce.
+            if (target is null || target.Indoor) return null;
             Door? arrival = target.DoorOf(door.ToDoor);
             if (arrival is null) return null;
             WorldSave here = World.Save();

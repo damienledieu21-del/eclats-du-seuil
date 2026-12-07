@@ -76,7 +76,7 @@ namespace EdS.Game
             _sewer = SewerLooks.IsSewer(space.Obstacles);   // V2.49.2 : les égouts du Bourg
             _gallery = GalleryLooks.IsGallery(space.Obstacles);   // V2.50b : les galeries sous les pierres du Seuil
             _drowned = DrownedLooks.IsDrowned(space.Obstacles);   // V2.50.1b : les grottes noyées du lac
-            StyleWorld.SetCave(true);
+            if (!Concealed) StyleWorld.SetCave(true);   // V3.05 (8e partie) : caché, à la place du décor montré (Reassert)
             float minX = Raw(space.Min.X.Raw), minZ = Raw(space.Min.Z.Raw), maxX = Raw(space.Max.X.Raw), maxZ = Raw(space.Max.Z.Raw);
             Material rock = Built(StyleSurface.Stone, new Color(0.3f, 0.29f, 0.28f), out float rockTile);
             Material dark = Tinted(rock, new Color(0.55f, 0.55f, 0.6f), "roche sombre");
