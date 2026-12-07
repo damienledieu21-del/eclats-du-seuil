@@ -112,12 +112,16 @@ namespace EdS.Game
             _clock = Stopwatch.StartNew();
             _mapZone = adventure.CurrentZone;   // revue Codex de la PR #328 : la zone et la session de la carte préparée
             _mapOpened = adventure.Opened;
+            _mapCenter = null;
             AdventureMap map;
             try
             {
                 // V3.05 (6e partie) : « fenêtre sXX_YY » : la fenêtre voisine de l'aire, vers laquelle le personnage marche.
-                map = door.StartsWith(WindowPrefix, StringComparison.Ordinal) ? adventure.WindowMap(door.Substring(WindowPrefix.Length))
-                    : adventure.ArrivalMap(door);
+                bool window = door.StartsWith(WindowPrefix, StringComparison.Ordinal);
+                map = window ? adventure.WindowMap(door.Substring(WindowPrefix.Length)) : adventure.ArrivalMap(door);
+                // V3.05 (8e partie) (relecture indépendante de la PR #329) : derrière une porte, les cases du sol se préparent autour de
+                // l'arrivée (autour du personnage pour une fenêtre voisine).
+                if (!window && map != null && adventure.ArrivalPoint(door) is (double X, double Z) at) _mapCenter = new Vector2((float)at.X, (float)at.Z);
             }
             catch (Exception e)
             {
@@ -198,15 +202,24 @@ namespace EdS.Game
         /// Revue Codex de la PR #328 : une fenêtre prête n'est rendue que dans la zone et la session où elle a été préparée (une préparation
         /// finie pendant ou après un changement de zone est jetée) ; une préparation suivante commencée à la même image ne l'efface pas.
         /// </remarks>
-        public AdventureMap TakeReadyWindow(AdventureSession adventure)
+        public AdventureMap TakeReadyWindow(AdventureSession adventure, out Vector2? center)
         {
             AdventureMap map = _readyWindow;
+            center = _readyCenter;
             _readyWindow = null;
-            if (map == null || adventure == null || adventure.CurrentZone != _readyZone || adventure.Opened != _readyOpened) return null;
+            _readyCenter = null;
+            if (map == null || adventure == null || adventure.CurrentZone != _readyZone || adventure.Opened != _readyOpened)
+            {
+                center = null;
+                return null;
+            }
             return map;
         }
 
         private AdventureMap _readyWindow;
+
+        /// <summary>V3.05 (8e partie) : centre (mètres) des cases du sol de la préparation prête ou en cours ; null : autour du personnage.</summary>
+        private Vector2? _readyCenter, _mapCenter;
 
         /// <summary>V3.05 (8e partie) : une fenêtre ou une arrivée prête attend d'être prise (essai des portes : attendre son décor caché).</summary>
         public bool WindowPending => _readyWindow != null;
@@ -216,12 +229,13 @@ namespace EdS.Game
 
         private void End(string outcome)
         {
-            // V3.05 (8e partie) (portes sans écran) : le dehors derrière une porte (pas une pièce ni un dessous) aussi : son décor se
+            // V3.05 (8e partie) (portes sans écran) : le dehors ou le dessous derrière une porte (pas une pièce) aussi : son décor se
             // construit caché pendant l'approche, comme celui d'une fenêtre voisine.
             if (_map != null && Door != null && !outcome.Contains("échec")
                 && (Door.StartsWith(WindowPrefix, StringComparison.Ordinal) || !_map.Indoor))
             {
                 _readyWindow = _map;
+                _readyCenter = _mapCenter;
                 _readyZone = _mapZone;
                 _readyOpened = _mapOpened;
             }

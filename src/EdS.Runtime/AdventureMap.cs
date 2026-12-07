@@ -305,6 +305,13 @@ namespace EdS.Runtime
         /// <summary>Vallons agrandis : places à garder dégagées des champs (PNJ, points sûrs, ateliers, nœuds de récolte), en mètres.</summary>
         public IReadOnlyList<(double X, double Z)> Clearings { get; }
 
+        /// <summary>
+        /// V3.05 (8e partie) (relecture indépendante de la PR #329) : places dégagées qui aplanissent le relief (<see cref="GroundRelief"/>) :
+        /// celles qui ne changent pas avec l'heure (PNJ à leur place de jour, points sûrs, ateliers, nœuds, portes) ; par défaut
+        /// <see cref="Clearings"/>. Le relief d'une zone ne dépend ainsi plus de l'heure de la visite.
+        /// </summary>
+        public IReadOnlyList<(double X, double Z)> ReliefClearings { get; }
+
         /// <summary>Intérieurs : portes de la zone (vide sans porte).</summary>
         public IReadOnlyList<MapDoor> Doors { get; }
 
@@ -353,7 +360,8 @@ namespace EdS.Runtime
         public AdventureMap(CombatSpace space, IEnumerable<MapPlace> places, IEnumerable<StyleRoad>? roads = null,
             IEnumerable<(double X, double Z)>? clearings = null, IEnumerable<MapDoor>? doors = null, bool indoor = false,
             IEnumerable<(string Id, double X, double Z)>? speakers = null, IEnumerable<SpaceObstacle>? gates = null, RegionGrid? region = null,
-            bool underground = false, bool envers = false, IEnumerable<MapSecret>? secrets = null)
+            bool underground = false, bool envers = false, IEnumerable<MapSecret>? secrets = null,
+            IEnumerable<(double X, double Z)>? reliefClearings = null)
         {
             Secrets = (secrets ?? Array.Empty<MapSecret>()).ToList();
             Envers = envers && !indoor;
@@ -370,6 +378,7 @@ namespace EdS.Runtime
             Places = (places ?? Array.Empty<MapPlace>()).ToList();
             Roads = (roads ?? Array.Empty<StyleRoad>()).ToList();
             Clearings = (clearings ?? Array.Empty<(double X, double Z)>()).ToList();
+            ReliefClearings = reliefClearings != null ? reliefClearings.ToList() : Clearings;
             Doors = (doors ?? Array.Empty<MapDoor>()).ToList();
             Indoor = indoor;
             Underground = underground && !indoor;
@@ -388,10 +397,17 @@ namespace EdS.Runtime
                 key.Append('/').Append(r.Id).Append(r.Paved ? "#" : "=").Append(FormattableString.Invariant($"{r.Width}"));
                 foreach ((double x, double z) in r.Points) key.Append(FormattableString.Invariant($"{x},{z};"));
             }
-            // V3.05 (8e partie) : ce qui décide du relief (GroundRelief) : aire, obstacles, routes, lieux, région ; sans les places dégagées
-            // (elles suivent les PNJ) ni les portes.
+            // V3.05 (8e partie) : tout ce qui décide du relief (GroundRelief) : aire, obstacles, routes, lieux, portes des passages, places
+            // dégagées du relief, région ; pas les places dégagées des PNJ à l'heure du moment (elles ne touchent pas au relief). Même
+            // empreinte, même relief.
             var relief = new System.Text.StringBuilder(key.ToString());
             foreach (MapPlace p in Places) relief.Append(FormattableString.Invariant($"@{p.Id}:{p.MinX},{p.MinZ},{p.MaxX},{p.MaxZ}"));
+            foreach (SpaceObstacle g in Gates)
+            {
+                relief.Append('!').Append(g.Id).Append(':');
+                foreach (GroundVector p in g.Points) relief.Append(p.X.Raw).Append(',').Append(p.Z.Raw).Append(';');
+            }
+            foreach ((double x, double z) in ReliefClearings) relief.Append(FormattableString.Invariant($"o{x},{z}"));
             foreach ((double x, double z) in Clearings) key.Append(FormattableString.Invariant($"o{x},{z}"));
             foreach (MapDoor d in Doors) key.Append(FormattableString.Invariant($"+{d.Id}@{d.Building}:{d.X},{d.Z}"));
             if (Region != null)

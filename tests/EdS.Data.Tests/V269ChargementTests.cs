@@ -12,7 +12,8 @@ public class V269ChargementTests
     public void L_ecran_est_montre_avant_la_construction_de_la_zone()
     {
         string game = Game("EdsGame.cs");
-        Assert.Contains("if (a.Opened != _shownSession) ChangeSession(a);", game, StringComparison.Ordinal);
+        // V3.05 (8e partie) : le changement de session, puis rien d'autre tant que la construction attend.
+        Assert.Contains("if (a.Opened != _shownSession)\n            {\n                ChangeSession(a);", game, StringComparison.Ordinal);
         int hold = game.IndexOf("_loading.StartHold(", StringComparison.Ordinal);
         int build = game.IndexOf("                ShowAdventureSession();\n            }\n            catch (Exception e)", StringComparison.Ordinal);
         Assert.True(hold > 0 && build > hold, "l'écran de chargement doit être tenu avant la construction de la zone");

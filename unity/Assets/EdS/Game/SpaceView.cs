@@ -158,13 +158,17 @@ namespace EdS.Game
         {
             // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,14 à 0,22 s d'une image pour le décor caché) : les formes des obstacles et les
             // places du sol (données seules, rien de Unity) sur un fil de calcul ; le décor attend, sans bloquer l'image.
+            // Fin forcée (Finish) : attendu ici ; en échec, refait sur ce fil (jamais un décor sans ses formes).
             var shapesAndSpots = System.Threading.Tasks.Task.Run(() => (ShapesOf(space), new SpotGrid(Spots(space))));
-            while (!shapesAndSpots.IsCompleted)
+            while (!shapesAndSpots.IsCompleted && !_finishing)
             {
                 FrameProbe.Wait("formes et places");
                 yield return false;
             }
-            (List<(float MinX, float MinZ, float MaxX, float MaxZ, List<(double X, double Z)> Points)> shapes, SpotGrid spots) = shapesAndSpots.Result;
+            try { shapesAndSpots.Wait(); }
+            catch (System.AggregateException e) { Debug.LogWarning("Décor : formes et places refaites sur le fil du jeu (" + e.GetBaseException().Message + ")"); }
+            (List<(float MinX, float MinZ, float MaxX, float MaxZ, List<(double X, double Z)> Points)> shapes, SpotGrid spots) =
+                shapesAndSpots.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? shapesAndSpots.Result : (ShapesOf(space), new SpotGrid(Spots(space)));
             _shapes.AddRange(shapes);
             _spots = spots;
             _roads = map != null ? map.Roads : (IReadOnlyList<StyleRoad>)new List<StyleRoad>();
@@ -312,9 +316,7 @@ namespace EdS.Game
         /// </summary>
         public bool Concealed { get; private set; }
 
-        private readonly List<Renderer> _hiddenRenderers = new List<Renderer>();
-        private readonly List<Light> _hiddenLights = new List<Light>();
-        private readonly List<Terrain> _hiddenTerrains = new List<Terrain>();
+        private readonly Concealment _concealment = new Concealment();
 
         /// <summary>
         /// V3.05 (7e partie) : cache ce qui est déjà posé de ce décor (à refaire après chaque morceau : les nouveaux objets aussi) ; il devient
@@ -323,36 +325,14 @@ namespace EdS.Game
         public void Conceal()
         {
             Concealed = true;
-            foreach (Renderer r in _root.GetComponentsInChildren<Renderer>(true))
-                if (!r.forceRenderingOff)
-                {
-                    r.forceRenderingOff = true;
-                    _hiddenRenderers.Add(r);
-                }
-            foreach (Light l in _root.GetComponentsInChildren<Light>(true))
-                if (l.enabled)
-                {
-                    l.enabled = false;
-                    _hiddenLights.Add(l);
-                }
-            foreach (Terrain t in _root.GetComponentsInChildren<Terrain>(true))
-                if (t.drawHeightmap)
-                {
-                    t.drawHeightmap = false;
-                    _hiddenTerrains.Add(t);
-                }
+            _concealment.Hide(_root);
         }
 
         /// <summary>V3.05 (7e partie) : montre ce décor caché (<see cref="Conceal"/>) : rendus, lumières et terrain reviennent.</summary>
         public void Reveal()
         {
             Concealed = false;
-            foreach (Renderer r in _hiddenRenderers) if (r != null) r.forceRenderingOff = false;
-            foreach (Light l in _hiddenLights) if (l != null) l.enabled = true;
-            foreach (Terrain t in _hiddenTerrains) if (t != null) t.drawHeightmap = true;
-            _hiddenRenderers.Clear();
-            _hiddenLights.Clear();
-            _hiddenTerrains.Clear();
+            _concealment.Show();
         }
 
         /// <summary>V3.05 (7e partie) : sonde des reflets à prendre quand ce décor caché sera montré (centre et taille), sinon null.</summary>
@@ -3125,6 +3105,82 @@ namespace EdS.Game
                 _renderer.SetPropertyBlock(_block);
             }
             _body.SetActive(true);
+        }
+    }
+
+    /// <summary>
+    /// V3.05 (8e partie) : ce qu'un décor ou des repères cachés, leur racine restant active (une racine désactivée puis réactivée refait
+    /// chaque animation : 1,3 s d'une image au retour au village, essai du 7 décembre 2026), ne montrent ni ne font plus : rendus, lumières,
+    /// terrains et sons coupés, particules en pause, animations sans calcul (culling complet, sans les désactiver). <see cref="Hide"/> peut
+    /// être refait (nouveaux objets) ; <see cref="Show"/> rend chaque élément tel qu'il était.
+    /// </summary>
+    public sealed class Concealment
+    {
+        private readonly List<Renderer> _renderers = new List<Renderer>();
+        private readonly List<Behaviour> _switched = new List<Behaviour>();
+        private readonly List<Terrain> _terrains = new List<Terrain>();
+        private readonly List<ParticleSystem> _particles = new List<ParticleSystem>();
+        private readonly List<(Animator Animator, AnimatorCullingMode Mode)> _animators = new List<(Animator, AnimatorCullingMode)>();
+        private readonly List<(Animation Animation, AnimationCullingType Type)> _animations = new List<(Animation, AnimationCullingType)>();
+
+        public void Hide(GameObject root)
+        {
+            if (root == null) return;
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+                if (!r.forceRenderingOff)
+                {
+                    r.forceRenderingOff = true;
+                    _renderers.Add(r);
+                }
+            foreach (Light l in root.GetComponentsInChildren<Light>(true)) Switch(l);
+            foreach (AudioSource a in root.GetComponentsInChildren<AudioSource>(true)) Switch(a);
+            foreach (Terrain t in root.GetComponentsInChildren<Terrain>(true))
+                if (t.drawHeightmap)
+                {
+                    t.drawHeightmap = false;
+                    _terrains.Add(t);
+                }
+            foreach (ParticleSystem p in root.GetComponentsInChildren<ParticleSystem>(true))
+                if (p.isPlaying)
+                {
+                    p.Pause(false);
+                    _particles.Add(p);
+                }
+            foreach (Animator a in root.GetComponentsInChildren<Animator>(true))
+                if (a.cullingMode != AnimatorCullingMode.CullCompletely)
+                {
+                    _animators.Add((a, a.cullingMode));
+                    a.cullingMode = AnimatorCullingMode.CullCompletely;
+                }
+            foreach (Animation a in root.GetComponentsInChildren<Animation>(true))
+                if (a.cullingType != AnimationCullingType.BasedOnRenderers)
+                {
+                    _animations.Add((a, a.cullingType));
+                    a.cullingType = AnimationCullingType.BasedOnRenderers;
+                }
+        }
+
+        private void Switch(Behaviour part)
+        {
+            if (!part.enabled) return;
+            part.enabled = false;
+            _switched.Add(part);
+        }
+
+        public void Show()
+        {
+            foreach (Renderer r in _renderers) if (r != null) r.forceRenderingOff = false;
+            foreach (Behaviour b in _switched) if (b != null) b.enabled = true;
+            foreach (Terrain t in _terrains) if (t != null) t.drawHeightmap = true;
+            foreach (ParticleSystem p in _particles) if (p != null) p.Play(false);
+            foreach ((Animator a, AnimatorCullingMode mode) in _animators) if (a != null) a.cullingMode = mode;
+            foreach ((Animation a, AnimationCullingType type) in _animations) if (a != null) a.cullingType = type;
+            _renderers.Clear();
+            _switched.Clear();
+            _terrains.Clear();
+            _particles.Clear();
+            _animators.Clear();
+            _animations.Clear();
         }
     }
 }

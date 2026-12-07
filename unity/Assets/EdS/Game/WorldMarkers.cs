@@ -1160,7 +1160,9 @@ namespace EdS.Game
         {
             var text = new System.Text.StringBuilder();
             text.Append(adventure.CurrentZone).Append('|').Append(adventure.Indoors ? 1 : 0).Append('|').Append(adventure.World.Zone.Time.Day)
-                .Append('|').Append(adventure.RegionMap?.Signature);
+                // Relecture indépendante de la PR #329 : l'empreinte du relief (sans les PNJ à leur place de l'heure, qui changent les places
+                // dégagées : les repères les replacent à chaque image), pas celle de la carte peinte.
+                .Append('|').Append(adventure.RegionMap?.ReliefSignature);
             void Ids(string part, IEnumerable<WorldMarker> list)
             {
                 text.Append('|').Append(part);
@@ -1182,8 +1184,12 @@ namespace EdS.Game
         /// <summary>V3.05 (8e partie) : repères d'une zone du dehors posés de côté (rien de montré ni d'allumé) quand on passe une porte.</summary>
         public void Hide()
         {
-            if (_root != null) _root.SetActive(false);
+            // Relevé de l'essai du 7 décembre 2026 (1,3 s d'une image au retour au village) : la racine reste active (réactivée, elle refaisait
+            // chaque animation des villageois) ; rien n'est montré, allumé, entendu ni animé (Concealment).
+            _concealment.Hide(_root);
         }
+
+        private readonly Concealment _concealment = new Concealment();
 
         /// <summary>
         /// V3.05 (8e partie) : repères gardés de côté repris (même empreinte) : montrés, chaque PNJ à sa place du moment (présent ou caché à
@@ -1191,7 +1197,7 @@ namespace EdS.Game
         /// </summary>
         public void Resume(AdventureSession adventure)
         {
-            if (_root != null) _root.SetActive(true);
+            _concealment.Show();
             _npcAge = 1f;   // relu à la prochaine marche (activités)
             foreach (WorldMarker npc in adventure.NpcStage())
                 if (_npcs.TryGetValue(npc.Id, out Marker m))

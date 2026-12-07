@@ -84,7 +84,8 @@ namespace EdS.Game
         /// V3.05 (7e partie) : commence le décor caché de <paramref name="map"/> (une fenêtre voisine de l'aire montrée), s'il n'est pas déjà
         /// celui en cours ; un autre décor caché est jeté sans rien changer au décor montré.
         /// </summary>
-        public void PrepareNext(AdventureMap map)
+        /// <param name="center">Centre (mètres) des cases du sol du décor caché (l'arrivée derrière une porte) ; null : le personnage.</param>
+        public void PrepareNext(AdventureMap map, Vector2? center = null)
         {
             CombatSpace decor = map?.Space;
             if (decor == null || _space == null) return;
@@ -100,6 +101,7 @@ namespace EdS.Game
             _nextRelief = StyleWorld.ReliefState;
             StyleWorld.RestoreRelief(shown);
             _nextMap = map;
+            _nextCenter = center;
             _nextMs = clock.Elapsed.TotalMilliseconds;   // relevé : la première image du décor caché (ce que le constructeur pose)
             _nextFrames = 1;
             _next.Conceal();   // relecture indépendante de la PR #328 : racine active (bornes et traitements justes), rien de dessiné
@@ -117,12 +119,13 @@ namespace EdS.Game
             {
                 // V3.05 (7e partie) : le décor caché fini, les cases du sol de sa fenêtre, autour du personnage, à chaque image (essai du
                 // 7 décembre 2026 : arrêtées pendant une autre préparation, elles n'étaient plus autour de lui au passage).
-                if (_player != null)
+                if (_nextCenter != null || _player != null)
                 {
                     var shownRelief = StyleWorld.ReliefState;
                     StyleWorld.RestoreRelief(_nextRelief);   // les cases de sa fenêtre, sur son relief
-                    CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius,
-                        new Vector2(_player.transform.position.x, _player.transform.position.z), budgetMs, _next.Key);
+                    // Relecture indépendante de la PR #329 : derrière une porte, autour de l'arrivée (pas du personnage, dans une autre zone).
+                    Vector2 at = _nextCenter ?? new Vector2(_player.transform.position.x, _player.transform.position.z);
+                    CellStreamView.StepNext(_nextMap, _next.Covered, _next.RegionForestRadius, at, budgetMs, _next.Key);
                     StyleWorld.RestoreRelief(shownRelief);
                 }
                 return;
@@ -151,6 +154,7 @@ namespace EdS.Game
 
         /// <summary>V3.05 (7e partie) : carte de la fenêtre du décor caché (ses cases du sol), ou null.</summary>
         private AdventureMap _nextMap;
+        private Vector2? _nextCenter;   // V3.05 (8e partie) : centre des cases du sol du décor caché (null : le personnage)
 
         /// <summary>Revue Codex de la PR #328 : relief du décor caché, posé seulement pendant sa construction et quand il est montré.</summary>
         private (GroundRelief Relief, string Key) _nextRelief;

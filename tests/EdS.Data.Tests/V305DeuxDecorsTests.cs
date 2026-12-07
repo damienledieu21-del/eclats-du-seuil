@@ -57,7 +57,7 @@ public sealed class V305DeuxDecorsTests
     public void Le_jeu_construit_le_decor_cache_par_petits_morceaux_et_le_reprend_en_marchant()
     {
         string game = Game("EdsGame.cs");
-        Assert.Contains("if (!decorBusy && _arrival.TakeReadyWindow(_adventure) is AdventureMap window) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
+        Assert.Contains("if (!decorBusy && _arrival.TakeReadyWindow(_adventure, out Vector2? center) is AdventureMap window) _arena.PrepareNext(window, center);", game, StringComparison.Ordinal);
         // Revue Codex de la PR #328 : fenêtre prête rendue seulement dans sa zone et sa session, gardée quand la préparation suivante commence.
         string prep = Game("ArrivalPrep.cs");
         Assert.Contains("adventure.CurrentZone != _readyZone || adventure.Opened != _readyOpened", prep, StringComparison.Ordinal);
@@ -90,7 +90,7 @@ public sealed class V305DeuxDecorsTests
         Assert.Contains("_next.Conceal();   // ce que ces morceaux ont posé", Game("ArenaView.cs"), StringComparison.Ordinal);
         string view = Game("SpaceView.cs");
         Assert.Contains("r.forceRenderingOff = true;", view, StringComparison.Ordinal);
-        Assert.Contains("l.enabled = false;", view, StringComparison.Ordinal);
+        Assert.Contains("foreach (Light l in root.GetComponentsInChildren<Light>(true)) Switch(l);", view, StringComparison.Ordinal);   // V3.05 (8e partie) : Concealment
         Assert.Contains("t.drawHeightmap = false;", view, StringComparison.Ordinal);
         Assert.Equal(2, CountOf(view, "if (!Concealed) StyleWorld.Deck(x0, z0, x1, z1, BridgeRise);"));
         Assert.Contains("if (Concealed) _reflectLater = (center, size);", view, StringComparison.Ordinal);

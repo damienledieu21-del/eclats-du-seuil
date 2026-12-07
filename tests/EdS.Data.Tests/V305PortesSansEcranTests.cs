@@ -58,11 +58,12 @@ public sealed class V305PortesSansEcranTests
         string cells = Game("CellStreamView.cs");
         Assert.Contains("string decorKey = null, bool keepAside = false)", cells, StringComparison.Ordinal);
         Assert.Contains("cellsAside = true;   // ses cases du sol aussi", Game("ArenaView.cs"), StringComparison.Ordinal);
-        Assert.Contains("_aside._root.SetActive(false);", cells, StringComparison.Ordinal);
+        Assert.Contains("_aside._concealment.Hide(_aside._root);", cells, StringComparison.Ordinal);   // racine active : rien à refaire au retour
+        Assert.Contains("reuse._concealment.Show();", cells, StringComparison.Ordinal);
         Assert.Contains("else if (_aside != null && _aside._key == key && _aside._root != null)", cells, StringComparison.Ordinal);
         string markers = Game("WorldMarkers.cs");
         string signature = Between(markers, "public static string SignatureOf(AdventureSession adventure)", "public string Signature");
-        foreach (string part in new[] { "adventure.CurrentZone", "adventure.Indoors", "Time.Day", "RegionMap?.Signature", "NpcStage()", "Nodes()",
+        foreach (string part in new[] { "adventure.CurrentZone", "adventure.Indoors", "Time.Day", "RegionMap?.ReliefSignature", "NpcStage()", "Nodes()",
                      "SafePoints()", "Workshops()", "Doors()", "ShopSigns()", "WaySigns()" })
             Assert.Contains(part, signature, StringComparison.Ordinal);
         string resume = Between(markers, "public void Resume(AdventureSession adventure)", "public void Destroy()");
@@ -119,7 +120,7 @@ public sealed class V305PortesSansEcranTests
         string top = Between(game, "if (a.Opened != _shownSession)\n            {\n                ChangeSession(a);", "else FollowRebind(a);");
         Assert.Contains("if (_buildWait >= 0)", top, StringComparison.Ordinal);
         Assert.Contains("_book.TakeTravel() is TravelDestination chosenTravel", game, StringComparison.Ordinal);
-        Assert.Contains("if (a.Travel(later.Zone, later.SafePoint) != TravelRefusal.None) _loading.EndHold();", game, StringComparison.Ordinal);
+        Assert.Contains("if (a.Travel(later.Zone, later.SafePoint) != TravelRefusal.None || a.Opened == _shownSession) _loading.EndHold();", game, StringComparison.Ordinal);
         Assert.DoesNotContain("_session.Travel(d.Zone, d.SafePoint)", Game("AdventureBook.Travel.cs"), StringComparison.Ordinal);
         Assert.Contains("if (_travelBy != null) _travelBy(next);", Game("DoorTrial.cs"), StringComparison.Ordinal);
         Assert.Contains("if (_reliefKey == map.ReliefSignature) return;", Game("StyleWorld.cs"), StringComparison.Ordinal);
@@ -156,6 +157,35 @@ public sealed class V305PortesSansEcranTests
         string drape = Between(view, "private static Draped Drape(", "private GameObject DrapedObject(");
         Assert.DoesNotContain("new Mesh", drape, StringComparison.Ordinal);
         Assert.DoesNotContain("StyleWorld.", drape, StringComparison.Ordinal);
+        // Relecture indépendante de la PR #329 : fin forcée attendue, échec refait sur le fil du jeu.
+        Assert.Contains("while (!shapesAndSpots.IsCompleted && !_finishing)", view, StringComparison.Ordinal);
+        Assert.Contains("? shapesAndSpots.Result : (ShapesOf(space), new SpotGrid(Spots(space)))", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Un_decor_cache_ne_s_anime_pas_et_un_voyage_demande_ne_survit_pas_a_l_aventure()
+    {
+        string conceal = Between(Game("SpaceView.cs"), "public void Conceal()", "public void Reveal()");
+        Assert.Contains("_concealment.Hide(_root);", conceal, StringComparison.Ordinal);
+        string hidden = Between(Game("SpaceView.cs"), "public sealed class Concealment", "public void Show()");
+        // Animations sans calcul, jamais désactivées (réactivées, elles se refont) ; sons coupés, particules en pause.
+        Assert.Contains("a.cullingMode = AnimatorCullingMode.CullCompletely;", hidden, StringComparison.Ordinal);
+        Assert.Contains("a.cullingType = AnimationCullingType.BasedOnRenderers;", hidden, StringComparison.Ordinal);
+        Assert.Contains("foreach (AudioSource a in root.GetComponentsInChildren<AudioSource>(true)) Switch(a);", hidden, StringComparison.Ordinal);
+        Assert.Contains("p.Pause(false);", hidden, StringComparison.Ordinal);
+        Assert.DoesNotContain("SetActive", hidden, StringComparison.Ordinal);
+        // Les repères gardés de côté aussi : racine active.
+        string markers = Game("WorldMarkers.cs");
+        Assert.Contains("_concealment.Hide(_root);", Between(markers, "public void Hide()", "public void Resume("), StringComparison.Ordinal);
+        Assert.DoesNotContain("_root.SetActive(", Between(markers, "public void Hide()", "public void Destroy()"), StringComparison.Ordinal);
+        string game = Game("EdsGame.cs");
+        string leave = Between(game, "private void LeaveAdventure()", "_knownMaps.Clear();");
+        Assert.Contains("_travelLater = null;", leave, StringComparison.Ordinal);
+        Assert.Contains("|| a.Opened == _shownSession) _loading.EndHold();", game, StringComparison.Ordinal);
+        // Les cases du sol d'un décor préparé derrière une porte : autour de l'arrivée.
+        Assert.Contains("Vector2 at = _nextCenter ?? new Vector2(_player.transform.position.x, _player.transform.position.z);", Game("ArenaView.cs"), StringComparison.Ordinal);
+        Assert.Contains("adventure.ArrivalPoint(door) is (double X, double Z) at", Game("ArrivalPrep.cs"), StringComparison.Ordinal);
+        Assert.Contains(".Append('|').Append(adventure.RegionMap?.ReliefSignature);", Game("WorldMarkers.cs"), StringComparison.Ordinal);
     }
 }
 
@@ -163,12 +193,14 @@ public sealed class V305PortesSansEcranTests
 [Trait("Category", "Runtime")]
 public sealed class V305ReliefSignatureTests
 {
-    private static AdventureMap Map(IEnumerable<(double X, double Z)> clearings, IEnumerable<MapPlace>? places = null) =>
+    private static AdventureMap Map(IEnumerable<(double X, double Z)> clearings, IEnumerable<MapPlace>? places = null,
+        IEnumerable<(double X, double Z)>? reliefClearings = null) =>
         new AdventureMap(new CombatSpace(At(0, 0), At(200, 200), new[] { new SpaceObstacle("maison1", new[] { At(10, 10), At(20, 10), At(20, 20), At(10, 20) }) }),
-            places ?? Array.Empty<MapPlace>(), new[] { new StyleRoad("rue", new[] { (0.0, 100.0), (200.0, 100.0) }, 4, false) }, clearings);
+            places ?? Array.Empty<MapPlace>(), new[] { new StyleRoad("rue", new[] { (0.0, 100.0), (200.0, 100.0) }, 4, false) }, clearings,
+            reliefClearings: reliefClearings ?? new[] { (30.0, 30.0) });
 
     [Fact]
-    public void Des_places_degagees_differentes_ne_changent_pas_l_empreinte_du_relief()
+    public void Des_places_degagees_de_l_heure_differentes_ne_changent_pas_l_empreinte_du_relief()
     {
         AdventureMap a = Map(new[] { (50.0, 50.0) }), b = Map(new[] { (60.0, 70.0) });
         Assert.NotEqual(a.Signature, b.Signature);   // la carte peinte, elle, suit les places dégagées
@@ -176,5 +208,21 @@ public sealed class V305ReliefSignatureTests
         // Un lieu (il compte pour le relief : places calmes) change l'empreinte.
         AdventureMap c = Map(new[] { (50.0, 50.0) }, new[] { new MapPlace("place_du_village", "Place", 40, 40, 80, 80) });
         Assert.NotEqual(a.ReliefSignature, c.ReliefSignature);
+        // Relecture indépendante de la PR #329 : les places dégagées du relief, elles, changent l'empreinte (même empreinte, même relief).
+        AdventureMap d = Map(new[] { (50.0, 50.0) }, reliefClearings: new[] { (90.0, 30.0) });
+        Assert.NotEqual(a.ReliefSignature, d.ReliefSignature);
+    }
+
+    [Fact]
+    public void Le_relief_s_aplanit_aux_places_du_relief_et_pas_a_celles_de_l_heure()
+    {
+        ReliefSettings settings = new ReliefSettings();
+        AdventureMap a = Map(new[] { (150.0, 150.0) }), b = Map(new[] { (160.0, 40.0) });
+        GroundRelief ra = GroundRelief.Reference(a, settings), rb = GroundRelief.Reference(b, settings);
+        foreach ((double x, double z) in new[] { (30.0, 30.0), (150.0, 150.0), (160.0, 40.0), (75.0, 120.0) })
+            Assert.Equal(ra.Height(x, z), rb.Height(x, z));
+        // Sans places du relief données : celles de la carte, comme avant.
+        var plain = new AdventureMap(a.Space, a.Places, a.Roads, a.Clearings);
+        Assert.Equal(plain.Clearings, plain.ReliefClearings);
     }
 }

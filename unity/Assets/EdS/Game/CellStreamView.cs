@@ -176,6 +176,7 @@ namespace EdS.Game
                 {
                     reuse = _aside;
                     _aside = null;
+                    reuse._concealment.Show();
                 }
             }
             if (_current != null && _current._key != key)
@@ -185,7 +186,9 @@ namespace EdS.Game
                 {
                     DropAside();
                     _aside = _current;
-                    _aside._root.SetActive(false);
+                    // Essai du 7 décembre 2026 (1,3 s d'une image en reprenant les cases du village) : la racine reste active (réactivée, elle
+                    // refaisait chaque terrain) ; rien n'est montré (Concealment).
+                    _aside._concealment.Hide(_aside._root);
                 }
                 else _current.Destroy();
                 _current = null;
@@ -294,6 +297,9 @@ namespace EdS.Game
         /// reprises au retour (même clé) ; null : aucune.
         /// </summary>
         private static CellStreamView _aside;
+
+        /// <summary>V3.05 (8e partie) : ce que ces cases gardées de côté ne montrent plus.</summary>
+        private readonly Concealment _concealment = new Concealment();
 
         /// <summary>V3.05 (8e partie) : jette les cases gardées de côté.</summary>
         public static void DropAside()

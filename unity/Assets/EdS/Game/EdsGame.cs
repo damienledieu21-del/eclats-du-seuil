@@ -1114,6 +1114,11 @@ namespace EdS.Game
                 _loading.EndHold();
                 FrameProbe.EndTrace(0);
             }
+            if (_travelLater != null)   // relecture indépendante de la PR #329 : un voyage demandé ne passe pas à la partie suivante
+            {
+                _travelLater = null;
+                _loading.EndHold();
+            }
             _knownMaps.Clear();   // V3.05 (2e partie)
             _arrival.Forget();   // V3.05 (3e partie)
             _arena?.DropNext();   // V3.05 (7e partie)
@@ -1333,7 +1338,8 @@ namespace EdS.Game
             {
                 TravelDestination later = _travelLater;
                 _travelLater = null;
-                if (a.Travel(later.Zone, later.SafePoint) != TravelRefusal.None) _loading.EndHold();
+                // Relecture indépendante de la PR #329 : refusé, ou sans nouvelle session, l'écran noir ne reste pas.
+                if (a.Travel(later.Zone, later.SafePoint) != TravelRefusal.None || a.Opened == _shownSession) _loading.EndHold();
             }
             else if (_book != null && _book.TakeTravel() is TravelDestination chosenTravel)
             {
@@ -2007,7 +2013,7 @@ namespace EdS.Game
                 // V3.05 (7e partie) (deux décors à la fois) : le décor de la fenêtre voisine préparée se construit caché, par petits morceaux.
                 // V3.05 (8e partie) : pendant l'essai des portes aussi (il prépare lui-même la zone derrière chaque porte).
                 bool decorBusy = _changing != null || _buildWait >= 0 || _loading.Active || InFight();
-                if (!decorBusy && _arrival.TakeReadyWindow(_adventure) is AdventureMap window) _arena.PrepareNext(window);
+                if (!decorBusy && _arrival.TakeReadyWindow(_adventure, out Vector2? center) is AdventureMap window) _arena.PrepareNext(window, center);
                 _arena.StepNext(NextDecorBudgetMs, !decorBusy);
                 UpdateAdventure();
                 return;
