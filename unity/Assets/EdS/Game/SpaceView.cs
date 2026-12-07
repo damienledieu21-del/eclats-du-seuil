@@ -156,12 +156,19 @@ namespace EdS.Game
         /// <summary>V3.05 (8e partie) : le début du décor (formes, routes, champs, relief, eau, sol, bords, Bourg), puis la suite (Dress).</summary>
         private IEnumerable<bool> Begin(CombatSpace space, AdventureMap map)
         {
-            foreach (SpaceObstacle o in space.Obstacles)
-                _shapes.Add((Raw(o.Points.Min(p => p.X.Raw)), Raw(o.Points.Min(p => p.Z.Raw)), Raw(o.Points.Max(p => p.X.Raw)), Raw(o.Points.Max(p => p.Z.Raw)),
-                    o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList()));
+            // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,14 à 0,22 s d'une image pour le décor caché) : les formes des obstacles et les
+            // places du sol (données seules, rien de Unity) sur un fil de calcul ; le décor attend, sans bloquer l'image.
+            var shapesAndSpots = System.Threading.Tasks.Task.Run(() => (ShapesOf(space), new SpotGrid(Spots(space))));
+            while (!shapesAndSpots.IsCompleted)
+            {
+                FrameProbe.Wait("formes et places");
+                yield return false;
+            }
+            (List<(float MinX, float MinZ, float MaxX, float MaxZ, List<(double X, double Z)> Points)> shapes, SpotGrid spots) = shapesAndSpots.Result;
+            _shapes.AddRange(shapes);
+            _spots = spots;
             _roads = map != null ? map.Roads : (IReadOnlyList<StyleRoad>)new List<StyleRoad>();
             _doors = map != null ? map.Doors : (IReadOnlyList<MapDoor>)new List<MapDoor>();
-            _spots = new SpotGrid(Spots(space));
             FrameProbe.Lap("zone : formes et places");
             yield return true;   // V3.05 (8e partie) : une image entre deux
             if (map != null)
@@ -251,6 +258,11 @@ namespace EdS.Game
             // morceaux (Dress), d'un seul coup (Finish, ArenaView.Populate) ou une image par morceau (Step, ouverture du jeu).
             foreach (bool step in Dress(space, map, terrain, minX, minZ, maxX, maxZ)) yield return step;
         }
+
+        /// <summary>V3.05 (8e partie) : boîtes et contours des obstacles (sur un fil de calcul : rien de Unity).</summary>
+        private static List<(float MinX, float MinZ, float MaxX, float MaxZ, List<(double X, double Z)> Points)> ShapesOf(CombatSpace space) =>
+            space.Obstacles.Select(o => (Raw(o.Points.Min(p => p.X.Raw)), Raw(o.Points.Min(p => p.Z.Raw)), Raw(o.Points.Max(p => p.X.Raw)),
+                Raw(o.Points.Max(p => p.Z.Raw)), o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList())).ToList();
 
         /// <summary>V3.01 : la suite du décor, morceau par morceau (null une fois posée, et pour une pièce ou un dessous).</summary>
         private IEnumerator<bool> _dressing;
@@ -453,9 +465,21 @@ namespace EdS.Game
                 yield return true;
             }
             // V3.02 (4/n) : les obstacles et les maisons par paquets d'au plus LoadSliceMs ms (5,1 s d'une seule image sur le PC de Damien).
+            StartWalls(space);   // V3.05 (8e partie)
             var slice = System.Diagnostics.Stopwatch.StartNew();
             foreach (SpaceObstacle obstacle in space.Obstacles)
             {
+                if (_walls.TryGetValue(obstacle.Id, out var wall) && !wall.IsCompleted && !_finishing)
+                {
+                    // V3.05 (8e partie) : le muret de cette haie se calcule encore : rien à faire cette image.
+                    FrameProbe.Lap("zone : obstacles (paquet)");
+                    while (!wall.IsCompleted && !_finishing)
+                    {
+                        FrameProbe.Wait("muret");
+                        yield return false;
+                    }
+                    slice.Restart();
+                }
                 double before = slice.Elapsed.TotalMilliseconds;
                 Obstacle(obstacle);
                 double took = slice.Elapsed.TotalMilliseconds - before;
@@ -465,6 +489,7 @@ namespace EdS.Game
                 yield return true;
                 slice.Restart();
             }
+            _walls.Clear();   // V3.05 (8e partie) : les maillages calculés ne sont plus utiles
             FrameProbe.Lap("zone : obstacles et maisons");   // V2.90 : relevé des chargements de zone
             yield return true;
             OpenGates(space, map);   // V2.25.2 : la barrière du moulin, ouverte, quand son obstacle n'est plus là
@@ -2199,10 +2224,52 @@ namespace EdS.Game
         {
             float x0 = points.Min(p => p.x), x1 = points.Max(p => p.x), z0 = points.Min(p => p.z), z1 = points.Max(p => p.z);
             Material stone = Stone(out float tile);
+            // V3.05 (8e partie) : le muret calculé et drapé d'avance sur un fil de calcul (StartWalls), sinon ici.
+            // Un calcul encore en cours n'est attendu ici qu'en fin forcée (Finish).
+            (Draped Data, float Top) wall = _walls.TryGetValue(id, out var job) && !job.IsFaulted && !job.IsCanceled
+                ? job.Result
+                : WallData(id, x0, z0, x1, z1, tile, _root.transform.localToWorldMatrix, _root.transform.worldToLocalMatrix,
+                    StyleWorld.HasRelief ? (System.Func<float, float, float>)StyleWorld.StandHeight : null);
+            GameObject go = DrapedObject(id + " (muret de pierres sèches)", wall.Data, stone, out float low, out float high);   // V2.24 : le muret suit le sol affiché
+            _occluders.Add(new Occluder { Transform = go.transform, Renderer = go.GetComponent<Renderer>(), Lower = true, Min = new Vector3(x0, low, z0), Max = new Vector3(x1, wall.Top + high, z1) });
+        }
+
+        /// <summary>V3.05 (8e partie) : murets de pierres sèches en calcul (identifiant de la haie → maillage drapé et hauteur du muret).</summary>
+        private readonly Dictionary<string, System.Threading.Tasks.Task<(Draped Data, float Top)>> _walls =
+            new Dictionary<string, System.Threading.Tasks.Task<(Draped, float)>>();
+
+        /// <summary>
+        /// V3.05 (8e partie) (essai du 7 décembre 2026 : 0,24 à 0,79 s d'une image pour le muret « haie_ouest », 118 728 sommets) : les
+        /// murets de toutes les haies de l'espace, calculés et posés sur le sol du moment (figé : <see cref="StyleWorld.StandHeightNow"/>)
+        /// sur un fil de calcul, avant la boucle des obstacles qui attend chacun sans bloquer l'image. Mêmes maillages qu'avant.
+        /// </summary>
+        private void StartWalls(CombatSpace space)
+        {
+            _walls.Clear();
+            Material stone = null;
+            float tile = 1f;
+            Matrix4x4 toWorld = _root.transform.localToWorldMatrix, toLocal = _root.transform.worldToLocalMatrix;
+            System.Func<float, float, float> height = StyleWorld.HasRelief ? StyleWorld.StandHeightNow() : null;
+            // Un identifiant porté par deux haies (aucune aujourd'hui) : chacune refait son muret à sa place, comme avant.
+            var twice = new HashSet<string>(space.Obstacles.GroupBy(o => o.Id).Where(g => g.Count() > 1).Select(g => g.Key));
+            foreach (SpaceObstacle obstacle in space.Obstacles)
+            {
+                if (StyleRules.FenceFor(obstacle.Id) != StyleFence.Hedge || VineLook.IsRow(obstacle.Id) || twice.Contains(obstacle.Id)) continue;
+                if (stone == null) stone = Stone(out tile);
+                string id = obstacle.Id;
+                float x0 = obstacle.Points.Min(p => Raw(p.X.Raw)), x1 = obstacle.Points.Max(p => Raw(p.X.Raw));
+                float z0 = obstacle.Points.Min(p => Raw(p.Z.Raw)), z1 = obstacle.Points.Max(p => Raw(p.Z.Raw));
+                float t = tile;
+                _walls[id] = System.Threading.Tasks.Task.Run(() => WallData(id, x0, z0, x1, z1, t, toWorld, toLocal, height));
+            }
+        }
+
+        /// <summary>V3.05 (8e partie) : maillage drapé d'un muret et sa hauteur (sans Unity : fil de calcul possible).</summary>
+        private static (Draped Data, float Top) WallData(string id, float x0, float z0, float x1, float z1, float tile, Matrix4x4 toWorld,
+            Matrix4x4 toLocal, System.Func<float, float, float> height)
+        {
             StyleMesh wall = StyleShapes.DryStoneWall(x0, z0, x1, z1, id, tile);
-            GameObject go = DrapedShape(id + " (muret de pierres sèches)", wall, stone, out float low, out float high);   // V2.24 : le muret suit le sol affiché
-            float top = (float)wall.Bounds().Max.Y;
-            _occluders.Add(new Occluder { Transform = go.transform, Renderer = go.GetComponent<Renderer>(), Lower = true, Min = new Vector3(x0, low, z0), Max = new Vector3(x1, top + high, z1) });
+            return (Drape(wall, toWorld, toLocal, height, wall.Vertices.Count >= ParallelVertices), (float)wall.Bounds().Max.Y);
         }
 
         /// <summary>Pierre brute du catalogue (muret, culées, socles), sinon la pierre des murs, sinon une couleur.</summary>
@@ -2272,42 +2339,72 @@ namespace EdS.Game
         /// </summary>
         private GameObject DrapedShape(string name, StyleMesh shape, Material material, out float low, out float high)
         {
-            low = 0f;
-            high = 0f;
             Transform parent = _root.transform;
-            var vertices = new Vector3[shape.Vertices.Count];
+            Draped data = Drape(shape, parent.localToWorldMatrix, parent.worldToLocalMatrix,
+                StyleWorld.HasRelief ? (System.Func<float, float, float>)StyleWorld.StandHeight : null,
+                shape.Vertices.Count >= ParallelVertices);
+            return DrapedObject(name, data, material, out low, out high);
+        }
+
+        /// <summary>V3.05 (8e partie) : sommets drapés, UV et triangles d'un maillage fait par le code, prêts pour Unity.</summary>
+        private sealed class Draped
+        {
+            public Vector3[] Vertices;
+            public Vector2[] Uvs;
+            public int[] Triangles;
+            public float Low, High;
+        }
+
+        /// <summary>
+        /// V3.05 (8e partie) : la partie de <see cref="DrapedShape"/> sans Unity (sommets posés sur le sol <paramref name="height"/>, null
+        /// sans relief), faisable sur un fil de calcul : <paramref name="toWorld"/> et <paramref name="toLocal"/> sont les repères du parent.
+        /// </summary>
+        private static Draped Drape(StyleMesh shape, Matrix4x4 toWorld, Matrix4x4 toLocal, System.Func<float, float, float> height, bool parallel)
+        {
+            var data = new Draped { Vertices = new Vector3[shape.Vertices.Count] };
+            Vector3[] vertices = data.Vertices;
             for (int i = 0; i < vertices.Length; i++) vertices[i] = new Vector3((float)shape.Vertices[i].X, (float)shape.Vertices[i].Y, (float)shape.Vertices[i].Z);
-            if (StyleWorld.HasRelief && vertices.Length > 0)
+            if (height != null && vertices.Length > 0)
             {
                 // L'objet est posé sans décalage sous parent : ses repères sont ceux de parent.
-                Matrix4x4 toWorld = parent.localToWorldMatrix, toLocal = parent.worldToLocalMatrix;
                 var heights = new float[vertices.Length];
                 void Drop(int i)
                 {
                     Vector3 w = toWorld.MultiplyPoint3x4(vertices[i]);
-                    float h = StyleWorld.StandHeight(w.x, w.z);
+                    float h = height(w.x, w.z);
                     heights[i] = h;
                     vertices[i] = toLocal.MultiplyPoint3x4(new Vector3(w.x, w.y + h, w.z));
                 }
                 // V3.05 (essai automatique du 5 décembre 2026 : 9,3 s d'une image pour la place pavée de l'Envers, 2 880 sommets) : en parallèle
                 // seulement pour un grand maillage ; un petit se fait sur le fil du jeu (une boucle parallèle attend aussi ses aides, qui peuvent
                 // attendre un fil libre derrière les calculs de fond : sol, herbe, navigation).
-                if (vertices.Length >= ParallelVertices) System.Threading.Tasks.Parallel.For(0, vertices.Length, Drop);
+                if (parallel) System.Threading.Tasks.Parallel.For(0, vertices.Length, Drop);
                 else for (int i = 0; i < vertices.Length; i++) Drop(i);
-                low = float.MaxValue;
-                high = float.MinValue;
+                data.Low = float.MaxValue;
+                data.High = float.MinValue;
                 foreach (float h in heights)
                 {
-                    low = Mathf.Min(low, h);
-                    high = Mathf.Max(high, h);
+                    data.Low = Mathf.Min(data.Low, h);
+                    data.High = Mathf.Max(data.High, h);
                 }
             }
+            data.Uvs = shape.Uvs.Select(uv => new Vector2((float)uv.U, (float)uv.V)).ToArray();
+            data.Triangles = shape.Triangles.ToArray();
+            return data;
+        }
+
+        /// <summary>V3.05 (8e partie) : l'objet Unity d'un maillage drapé (fil du jeu).</summary>
+        private GameObject DrapedObject(string name, Draped data, Material material, out float low, out float high)
+        {
+            low = data.Low;
+            high = data.High;
+            Transform parent = _root.transform;
             var mesh = new Mesh { name = name };
             _meshes.Add(mesh);
-            if (vertices.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.vertices = vertices;
-            mesh.uv = shape.Uvs.Select(uv => new Vector2((float)uv.U, (float)uv.V)).ToArray();
-            mesh.triangles = shape.Triangles.ToArray();
+            if (data.Vertices.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = data.Vertices;
+            mesh.uv = data.Uvs;
+            mesh.triangles = data.Triangles;
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();

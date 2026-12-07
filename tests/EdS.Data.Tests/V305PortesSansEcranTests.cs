@@ -138,6 +138,25 @@ public sealed class V305PortesSansEcranTests
         Assert.Contains("foreach (bool part in Wave5Decor(adventure, byDay, catalog)) yield return part;", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("FrameProbe.Lap(\"zone : corps et créatures (morceau)\");", Game("ArenaView.cs"), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Les_formes_les_places_et_les_murets_se_calculent_sur_un_fil_de_calcul()
+    {
+        string view = Game("SpaceView.cs");
+        Assert.Contains("System.Threading.Tasks.Task.Run(() => (ShapesOf(space), new SpotGrid(Spots(space))))", view, StringComparison.Ordinal);
+        Assert.Contains("FrameProbe.Wait(\"formes et places\");", view, StringComparison.Ordinal);
+        // Murets : lancés avant la boucle des obstacles, sur le sol figé du moment ; la boucle attend sans bloquer l'image.
+        string dress = Between(view, "private IEnumerable<bool> Dress(", "OpenGates(space, map);");
+        Assert.Contains("StartWalls(space);", dress, StringComparison.Ordinal);
+        Assert.Contains("FrameProbe.Wait(\"muret\");", dress, StringComparison.Ordinal);
+        Assert.Contains("StyleWorld.HasRelief ? StyleWorld.StandHeightNow() : null", view, StringComparison.Ordinal);
+        // Le calcul (sans Unity) et l'objet (fil du jeu) sont séparés ; un drapé direct passe par les deux mêmes étapes.
+        string draped = Between(view, "private GameObject DrapedShape(", "private sealed class Draped");
+        Assert.Contains("return DrapedObject(name, data, material, out low, out high);", draped, StringComparison.Ordinal);
+        string drape = Between(view, "private static Draped Drape(", "private GameObject DrapedObject(");
+        Assert.DoesNotContain("new Mesh", drape, StringComparison.Ordinal);
+        Assert.DoesNotContain("StyleWorld.", drape, StringComparison.Ordinal);
+    }
 }
 
 /// <summary>V3.05 (8e partie) : le relief affiché n'est pas recalculé quand seuls les PNJ ont bougé (places dégagées de la carte).</summary>
