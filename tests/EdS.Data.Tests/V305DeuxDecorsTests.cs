@@ -60,6 +60,12 @@ public sealed class V305DeuxDecorsTests
         Assert.Contains("if (!prepBusy && _arrival.TakeReadyWindow() is AdventureMap window) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
         Assert.Contains("if (!prepBusy) _arena.StepNext(NextDecorBudgetMs);", game, StringComparison.Ordinal);
         Assert.Equal(2, CountOf(game, "PromoteNext("));
+        // Essai du 7 décembre 2026 : la carte lue avant la comparaison (MapChanges n'est compté qu'à la lecture de la carte).
+        int read = game.IndexOf("AdventureMap windowMap = a.Map;", StringComparison.Ordinal);
+        int compare = game.IndexOf("bool windowChanged = a.MapChanges != _shownMapChanges;", StringComparison.Ordinal);
+        Assert.True(read >= 0 && compare > read);
+        Assert.Contains("bool promotedNext = windowChanged && _arena.PromoteNext(windowMap);", game, StringComparison.Ordinal);
+        Assert.Contains("Décor caché de la fenêtre voisine prêt : ", Game("ArenaView.cs"), StringComparison.Ordinal);
         Assert.Contains("_arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone", game, StringComparison.Ordinal);
         Assert.Contains("_arena?.DropNext();", game, StringComparison.Ordinal);
         Assert.Contains("_next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };", Game("ArenaView.cs"), StringComparison.Ordinal);

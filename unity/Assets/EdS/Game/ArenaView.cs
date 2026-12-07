@@ -92,7 +92,10 @@ namespace EdS.Game
             if (_next != null && _next.Key == key) return;
             DropNext();
             if (_space.Key == key) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             _next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };
+            _nextMs = clock.Elapsed.TotalMilliseconds;   // relevé : la première image du décor caché (ce que le constructeur pose)
+            _nextFrames = 1;
             _next.Conceal();   // relecture indépendante de la PR #328 : racine active (bornes et traitements justes), rien de dessiné
         }
 
@@ -107,7 +110,15 @@ namespace EdS.Game
             while (clock.Elapsed.TotalMilliseconds < budgetMs && _next.Step())
                 if (_next.Waiting) break;
             _next.Conceal();   // ce que ces morceaux ont posé
+            _nextMs += clock.Elapsed.TotalMilliseconds;
+            _nextFrames++;
+            // Relevé (journal du jeu, essai des portes) : le décor caché fini, en combien d'images et de temps de travail.
+            if (_next.BuildDone)
+                Debug.Log("Décor caché de la fenêtre voisine prêt : " + _nextFrames + " images, travail " + (_nextMs / 1000.0).ToString("0.0") + " s");
         }
+
+        private double _nextMs;
+        private int _nextFrames;
 
         /// <summary>V3.05 (7e partie) : jette le décor caché (sans toucher au décor montré).</summary>
         public void DropNext()

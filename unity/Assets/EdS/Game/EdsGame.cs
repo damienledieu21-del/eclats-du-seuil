@@ -2659,11 +2659,14 @@ namespace EdS.Game
             string from = _shownSector, to = a.World.Sector;
             if (from != null && to != null && from != to) _arena.HandOver(a.World, _sectorCrowd, from);
             _combat = a.Combat;
+            // V3.05 (7e partie) (essai du 7 décembre 2026 : aucune fenêtre relevée en marchant) : la carte est lue avant la comparaison (elle
+            // n'est refaite, et MapChanges compté, qu'à sa lecture) ; avant, le décor était refait sans être vu comme une fenêtre nouvelle.
+            AdventureMap windowMap = a.Map;
             bool windowChanged = a.MapChanges != _shownMapChanges;
             var rebuild = System.Diagnostics.Stopwatch.StartNew();
-            bool promotedNext = windowChanged && _arena.PromoteNext(a.Map);   // V3.05 (7e partie) : le décor caché, s'il est celui de cette fenêtre
+            bool promotedNext = windowChanged && _arena.PromoteNext(windowMap);   // V3.05 (7e partie) : le décor caché, s'il est celui de cette fenêtre
             // V3.05 (6e partie) : en marchant d'un secteur à l'autre, les cases du sol autour du personnage, budget court (les lointaines en marchant).
-            _arena.Populate(_combat, a.Map, true, WalkingWarmCenter(a), StreamingProfile.DoorWarmBudgetMs);
+            _arena.Populate(_combat, windowMap, true, WalkingWarmCenter(a), StreamingProfile.DoorWarmBudgetMs);
             if (windowChanged)
                 Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + to + ", session renouvelée"
                     + (promotedNext ? ", décor caché repris" : "") + ") : "
