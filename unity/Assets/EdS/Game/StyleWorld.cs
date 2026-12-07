@@ -1270,6 +1270,16 @@ namespace EdS.Game
 
         private static string _reliefKey;
 
+        /// <summary>V3.05 (7e partie) : relief posé et sa clé (gardés quand un décor caché remplace le décor montré).</summary>
+        public static (GroundRelief Relief, string Key) ReliefState => (_relief, _reliefKey);
+
+        /// <summary>V3.05 (7e partie) : remet le relief gardé (<see cref="ReliefState"/>).</summary>
+        public static void RestoreRelief((GroundRelief Relief, string Key) state)
+        {
+            _relief = state.Relief ?? GroundRelief.Flat;
+            _reliefKey = state.Key;
+        }
+
         /// <summary>
         /// Revue Codex de la PR #144 (2e tour) : pose le relief de la zone de <paramref name="map"/> (plat sans carte, dans une pièce, ou sans
         /// terrain peint : le sol de remplacement est un pavé plat). Appelé avant de construire les repères d'une zone (qui précèdent le décor

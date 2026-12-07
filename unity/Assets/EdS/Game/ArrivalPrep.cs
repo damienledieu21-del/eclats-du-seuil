@@ -101,6 +101,7 @@ namespace EdS.Game
             _grass = null;
             _groundOutcome = null;
             _map = null;
+            _readyWindow = null;
             _warm = null;
             _prepared = null;
         }
@@ -187,8 +188,23 @@ namespace EdS.Game
             else if (_grass == null && _ground == null && _groundOutcome != null) End(_groundOutcome + ", herbe déjà prête");
         }
 
+        /// <summary>
+        /// V3.05 (7e partie) : la carte de la dernière fenêtre voisine préparée (sol et herbe prêts), une seule fois, pour en construire le
+        /// décor caché ; sinon null.
+        /// </summary>
+        public AdventureMap TakeReadyWindow()
+        {
+            AdventureMap map = _readyWindow;
+            _readyWindow = null;
+            return map;
+        }
+
+        private AdventureMap _readyWindow;
+
         private void End(string outcome)
         {
+            if (_map != null && Door != null && Door.StartsWith(WindowPrefix, StringComparison.Ordinal) && !outcome.Contains("échec"))
+                _readyWindow = _map;
             _map = null;
             _groundOutcome = null;
             _approach.End();

@@ -1,0 +1,75 @@
+namespace EdS.Data.Tests;
+
+/// <summary>
+/// V3.05 (7e partie) : deux décors à la fois. Le décor de la fenêtre voisine se construit caché pendant que le personnage marche vers elle,
+/// sans toucher au décor montré (tablier du pont, relief, Envers), puis le remplace au passage. Scripts Unity : vérifié dans leurs sources.
+/// </summary>
+[Trait("Category", "Runtime")]
+public sealed class V305DeuxDecorsTests
+{
+    private static string Game(string file) =>
+        File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", file));
+
+    [Fact]
+    public void Un_decor_cache_jete_ne_touche_pas_au_decor_montre()
+    {
+        string view = Game("SpaceView.cs");
+        int destroy = view.IndexOf("public void Destroy(bool shared)", StringComparison.Ordinal);
+        Assert.True(destroy > 0);
+        string body = view.Substring(destroy, Math.Min(4000, view.Length - destroy));
+        // Le tablier, le relief et les mondes ne sont remis à zéro que pour le décor montré ; l'Envers non plus.
+        int shared = body.IndexOf("if (shared)", StringComparison.Ordinal);
+        Assert.True(shared > 0);
+        Assert.True(body.IndexOf("StyleWorld.Deck(0f, 0f, 0f, 0f, 0f);", StringComparison.Ordinal) > shared);
+        Assert.True(body.IndexOf("StyleWorld.SetRelief(null);", StringComparison.Ordinal) > shared);
+        Assert.True(body.IndexOf("else _envers = false;", StringComparison.Ordinal) < body.IndexOf("ReleaseEnvers();", StringComparison.Ordinal));
+        Assert.Contains("public void Destroy() => Destroy(true);", view, StringComparison.Ordinal);
+        Assert.Contains("_next?.Destroy(false);", Game("ArenaView.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Au_passage_le_decor_cache_prend_la_place_avec_le_relief_le_pont_et_l_Envers()
+    {
+        string arena = Game("ArenaView.cs");
+        int promote = arena.IndexOf("public bool PromoteNext(AdventureMap map)", StringComparison.Ordinal);
+        string body = arena.Substring(promote, 1200);
+        string[] order =
+        {
+            "var relief = StyleWorld.ReliefState;", "_next.Finish();", "_space?.Destroy();", "_space = _next;",
+            "StyleWorld.RestoreRelief(relief);", "_space.Reassert();", "_space.Show(true);", "_areaSight = CombatDisplay.SightObstacles(decor);",
+        };
+        int at = 0;
+        foreach (string step in order)
+        {
+            int next = body.IndexOf(step, at, StringComparison.Ordinal);
+            Assert.True(next >= 0, step);
+            at = next;
+        }
+        Assert.Contains("_next.Key != SpaceView.KeyOf(decor, map)", body, StringComparison.Ordinal);
+        string view = Game("SpaceView.cs");
+        Assert.Contains("StyleWorld.Deck(_deck.X0, _deck.Z0, _deck.X1, _deck.Z1, _deck.Rise);", view, StringComparison.Ordinal);
+        Assert.Contains("if (_envers) StyleWorld.SetEnvers(true);", view, StringComparison.Ordinal);
+        // Le décor gardé (même clé) n'est pas refait par Populate.
+        Assert.Contains("if (_space != null && decor != null && _space.Key == SpaceView.KeyOf(decor, map)) _space.Reset();", arena, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Le_jeu_construit_le_decor_cache_par_petits_morceaux_et_le_reprend_en_marchant()
+    {
+        string game = Game("EdsGame.cs");
+        Assert.Contains("if (_arrival.TakeReadyWindow() is AdventureMap window && !prepBusy) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
+        Assert.Contains("if (!prepBusy) _arena.StepNext(NextDecorBudgetMs);", game, StringComparison.Ordinal);
+        Assert.Equal(2, CountOf(game, "PromoteNext("));
+        Assert.Contains("_arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone", game, StringComparison.Ordinal);
+        Assert.Contains("_arena?.DropNext();", game, StringComparison.Ordinal);
+        Assert.Contains("_next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };", Game("ArenaView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_next.Show(false);", Game("ArenaView.cs"), StringComparison.Ordinal);
+    }
+
+    private static int CountOf(string text, string part)
+    {
+        int count = 0;
+        for (int i = text.IndexOf(part, StringComparison.Ordinal); i >= 0; i = text.IndexOf(part, i + 1, StringComparison.Ordinal)) count++;
+        return count;
+    }
+}

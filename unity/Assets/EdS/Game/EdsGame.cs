@@ -939,6 +939,7 @@ namespace EdS.Game
                 : _stage?.Paint(id) ?? (_adventure.IsBoss(id) ? new Color(0.55f, 0.2f, 0.75f) : (Color?)null);
             EchoContext(_adventure);   // revue Codex de la PR #115 : avant Populate, qui habille les échos une seule fois
             var populateClock = System.Diagnostics.Stopwatch.StartNew();
+            _arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone
             // V3.05 (6e partie) (accord de Damien du 6 décembre 2026) : à une porte ou un voyage, les cases du sol autour du personnage d'abord,
             // avec un budget plus court ; à l'ouverture du jeu, comme avant.
             Vector2? warmCenter = null;
@@ -1065,6 +1066,7 @@ namespace EdS.Game
             }
             _knownMaps.Clear();   // V3.05 (2e partie)
             _arrival.Forget();   // V3.05 (3e partie)
+            _arena?.DropNext();   // V3.05 (7e partie)
             _doorTrial?.Stop();
             _doorTrial = null;   // relecture indépendante de la PR #324 : l'essai des portes s'arrête avec l'aventure
             GroundCache.Clear();   // V2.90 (relecture indépendante de la PR #304) : sols et herbe gardés oubliés en quittant l'aventure
@@ -1915,9 +1917,12 @@ namespace EdS.Game
                 }
                 // V3.05 (3e partie) : la zone derrière la porte la plus proche se prépare (pas pendant un changement de zone ni un combat).
                 // V3.05 (6e partie) : pendant les marches de l'essai des portes aussi (fenêtres voisines préparées).
-                _arrival.Tick(_adventure, _knownMaps, (_doorTrial != null && _doorTrial.Walk == null) || _changing != null || _buildWait >= 0
-                    || _loading.Active || InFight());
+                bool prepBusy = (_doorTrial != null && _doorTrial.Walk == null) || _changing != null || _buildWait >= 0 || _loading.Active || InFight();
+                _arrival.Tick(_adventure, _knownMaps, prepBusy);
                 Remember(_arrival.TakePrepared());
+                // V3.05 (7e partie) (deux décors à la fois) : le décor de la fenêtre voisine préparée se construit caché, par petits morceaux.
+                if (_arrival.TakeReadyWindow() is AdventureMap window && !prepBusy) _arena.PrepareNext(window);
+                if (!prepBusy) _arena.StepNext(NextDecorBudgetMs);
                 UpdateAdventure();
                 return;
             }
@@ -2620,6 +2625,9 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>V3.05 (7e partie) : temps par image (ms) donné au décor caché de la fenêtre voisine.</summary>
+        private const double NextDecorBudgetMs = 6;
+
         /// <summary>V3.05 (6e partie) : le personnage, centre des cases du sol refaites en marchant ; null s'il n'est pas posé.</summary>
         private static Vector2? WalkingWarmCenter(AdventureSession a) =>
             a.TryPlayerPosition(out double x, out double z) ? new Vector2((float)x, (float)z) : (Vector2?)null;
@@ -2639,11 +2647,12 @@ namespace EdS.Game
                 if (a.MapChanges != _shownMapChanges && _combat != null)
                 {
                     var clock = System.Diagnostics.Stopwatch.StartNew();
+                    bool promoted = _arena.PromoteNext(map);   // V3.05 (7e partie) : le décor caché, s'il est celui de cette fenêtre
                     _arena.Populate(_combat, map, true, WalkingWarmCenter(a), StreamingProfile.DoorWarmBudgetMs);
                     _shownMapChanges = a.MapChanges;
                     // V3.05 (6e partie) : relevé (journal du jeu, essai des portes) du décor refait en marchant d'une fenêtre à l'autre.
-                    Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + a.World.Sector + ") : "
-                        + (clock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s d'une seule image");
+                    Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + a.World.Sector + (promoted ? ", décor caché repris" : "")
+                        + ") : " + (clock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s d'une seule image");
                 }
                 return;
             }
@@ -2652,10 +2661,12 @@ namespace EdS.Game
             _combat = a.Combat;
             bool windowChanged = a.MapChanges != _shownMapChanges;
             var rebuild = System.Diagnostics.Stopwatch.StartNew();
+            bool promotedNext = windowChanged && _arena.PromoteNext(a.Map);   // V3.05 (7e partie) : le décor caché, s'il est celui de cette fenêtre
             // V3.05 (6e partie) : en marchant d'un secteur à l'autre, les cases du sol autour du personnage, budget court (les lointaines en marchant).
             _arena.Populate(_combat, a.Map, true, WalkingWarmCenter(a), StreamingProfile.DoorWarmBudgetMs);
             if (windowChanged)
-                Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + to + ", session renouvelée) : "
+                Debug.Log("Fenêtre de l'aire refaite en marchant (" + a.CurrentZone + ", secteur " + to + ", session renouvelée"
+                    + (promotedNext ? ", décor caché repris" : "") + ") : "
                     + (rebuild.ElapsedMilliseconds / 1000f).ToString("0.0") + " s d'une seule image");
             _shownMapChanges = a.MapChanges;
             if (from != null && to != null && from != to) _arena.Carry(_combat, _sectorCrowd, to);

@@ -70,6 +70,77 @@ namespace EdS.Game
         // Sous-lot 11.6 : combat positionné (null sinon) ; places du tick précédent et du tick affiché, pour glisser entre les deux.
         private SpaceView _space;
 
+        /// <summary>
+        /// V3.05 (7e partie) (deux décors à la fois ; essai du 6 décembre 2026 : 1,1 s d'une seule image en marchant d'un secteur à l'autre) :
+        /// le décor de la fenêtre voisine, construit caché par petits morceaux pendant que le personnage marche vers elle ; il remplace le
+        /// décor montré au passage (<see cref="PromoteNext"/>) ; null : aucun.
+        /// </summary>
+        private SpaceView _next;
+
+        /// <summary>V3.05 (7e partie) : temps de construction par morceau (ms) du décor caché, pendant que le jeu tourne.</summary>
+        public const double NextSliceMs = 8;
+
+        /// <summary>
+        /// V3.05 (7e partie) : commence le décor caché de <paramref name="map"/> (une fenêtre voisine de l'aire montrée), s'il n'est pas déjà
+        /// celui en cours ; un autre décor caché est jeté sans rien changer au décor montré.
+        /// </summary>
+        public void PrepareNext(AdventureMap map)
+        {
+            CombatSpace decor = map?.Space;
+            if (decor == null || _space == null) return;
+            string key = SpaceView.KeyOf(decor, map);
+            if (_next != null && _next.Key == key) return;
+            DropNext();
+            if (_space.Key == key) return;
+            _next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };
+            _next.Show(false);
+        }
+
+        /// <summary>
+        /// V3.05 (7e partie) : avance le décor caché d'au plus <paramref name="budgetMs"/> ms à cette image (un morceau commencé va à son
+        /// terme) ; rien s'il attend un calcul de fond (sol, herbe) ou s'il est fini.
+        /// </summary>
+        public void StepNext(double budgetMs)
+        {
+            if (_next == null || _next.BuildDone) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (clock.Elapsed.TotalMilliseconds < budgetMs && _next.Step())
+                if (_next.Waiting) break;
+        }
+
+        /// <summary>V3.05 (7e partie) : jette le décor caché (sans toucher au décor montré).</summary>
+        public void DropNext()
+        {
+            _next?.Destroy(false);
+            _next = null;
+        }
+
+        /// <summary>
+        /// V3.05 (7e partie) : au passage dans la fenêtre de <paramref name="map"/> : si le décor caché est le sien, il est fini (ce qui reste)
+        /// et remplace le décor montré (le relief, le tablier du pont et l'Envers suivent) ; le décor suivant (<see cref="Populate"/>) le
+        /// garde alors au lieu de le refaire. Faux sinon (le décor caché, d'une autre fenêtre, est jeté).
+        /// </summary>
+        public bool PromoteNext(AdventureMap map)
+        {
+            CombatSpace decor = map?.Space;
+            if (_next == null || decor == null || _next.Key != SpaceView.KeyOf(decor, map))
+            {
+                DropNext();
+                return false;
+            }
+            var relief = StyleWorld.ReliefState;
+            _next.Finish();
+            _space?.Destroy();
+            _space = _next;
+            _next = null;
+            StyleWorld.RestoreRelief(relief);
+            _space.Reassert();
+            _space.SliceMs = SpaceView.LoadSliceMs;
+            _space.Show(true);
+            _areaSight = CombatDisplay.SightObstacles(decor);
+            return true;
+        }
+
         /// <summary>V2.44.3 : racine du décor de l'espace affiché (neige posée), ou null.</summary>
         public Transform DecorRoot => _space?.Root;
 
