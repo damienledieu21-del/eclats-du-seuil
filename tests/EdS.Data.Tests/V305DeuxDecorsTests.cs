@@ -36,7 +36,7 @@ public sealed class V305DeuxDecorsTests
         string[] order =
         {
             "var relief = StyleWorld.ReliefState;", "_next.Finish();", "_space?.Destroy();", "_space = _next;",
-            "StyleWorld.RestoreRelief(relief);", "_space.Reassert();", "_space.Show(true);", "_areaSight = CombatDisplay.SightObstacles(decor);",
+            "StyleWorld.RestoreRelief(relief);", "_space.Reveal();", "_space.Reassert();", "_areaSight = CombatDisplay.SightObstacles(decor);",
         };
         int at = 0;
         foreach (string step in order)
@@ -57,13 +57,23 @@ public sealed class V305DeuxDecorsTests
     public void Le_jeu_construit_le_decor_cache_par_petits_morceaux_et_le_reprend_en_marchant()
     {
         string game = Game("EdsGame.cs");
-        Assert.Contains("if (_arrival.TakeReadyWindow() is AdventureMap window && !prepBusy) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
+        Assert.Contains("if (!prepBusy && _arrival.TakeReadyWindow() is AdventureMap window) _arena.PrepareNext(window);", game, StringComparison.Ordinal);
         Assert.Contains("if (!prepBusy) _arena.StepNext(NextDecorBudgetMs);", game, StringComparison.Ordinal);
         Assert.Equal(2, CountOf(game, "PromoteNext("));
         Assert.Contains("_arena.DropNext();   // V3.05 (7e partie) : le décor caché d'une fenêtre voisine ne vaut plus dans une autre zone", game, StringComparison.Ordinal);
         Assert.Contains("_arena?.DropNext();", game, StringComparison.Ordinal);
         Assert.Contains("_next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };", Game("ArenaView.cs"), StringComparison.Ordinal);
-        Assert.Contains("_next.Show(false);", Game("ArenaView.cs"), StringComparison.Ordinal);
+        // Relecture indépendante de la PR #328 : racine active (bornes justes), rien de dessiné ni d'allumé, rien de partagé posé.
+        Assert.Contains("_next.Conceal();   // relecture indépendante de la PR #328", Game("ArenaView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_next.Conceal();   // ce que ces morceaux ont posé", Game("ArenaView.cs"), StringComparison.Ordinal);
+        string view = Game("SpaceView.cs");
+        Assert.Contains("r.forceRenderingOff = true;", view, StringComparison.Ordinal);
+        Assert.Contains("l.enabled = false;", view, StringComparison.Ordinal);
+        Assert.Contains("t.drawHeightmap = false;", view, StringComparison.Ordinal);
+        Assert.Equal(2, CountOf(view, "if (!Concealed) StyleWorld.Deck(x0, z0, x1, z1, BridgeRise);"));
+        Assert.Contains("if (Concealed) _reflectLater = (center, size);", view, StringComparison.Ordinal);
+        Assert.Contains("if (!Concealed) StyleWorld.SetEnvers(true);", Game("SpaceView.Envers.cs"), StringComparison.Ordinal);
+        Assert.DoesNotContain("_root.SetActive(", view, StringComparison.Ordinal);
     }
 
     private static int CountOf(string text, string part)

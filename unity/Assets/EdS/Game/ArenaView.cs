@@ -93,7 +93,7 @@ namespace EdS.Game
             DropNext();
             if (_space.Key == key) return;
             _next = new SpaceView(decor, _root.transform, map) { SliceMs = NextSliceMs };
-            _next.Show(false);
+            _next.Conceal();   // relecture indépendante de la PR #328 : racine active (bornes et traitements justes), rien de dessiné
         }
 
         /// <summary>
@@ -106,6 +106,7 @@ namespace EdS.Game
             var clock = System.Diagnostics.Stopwatch.StartNew();
             while (clock.Elapsed.TotalMilliseconds < budgetMs && _next.Step())
                 if (_next.Waiting) break;
+            _next.Conceal();   // ce que ces morceaux ont posé
         }
 
         /// <summary>V3.05 (7e partie) : jette le décor caché (sans toucher au décor montré).</summary>
@@ -130,13 +131,14 @@ namespace EdS.Game
             }
             var relief = StyleWorld.ReliefState;
             _next.Finish();
+            _next.Conceal();
             _space?.Destroy();
             _space = _next;
             _next = null;
             StyleWorld.RestoreRelief(relief);
+            _space.Reveal();
             _space.Reassert();
             _space.SliceMs = SpaceView.LoadSliceMs;
-            _space.Show(true);
             _areaSight = CombatDisplay.SightObstacles(decor);
             return true;
         }

@@ -268,7 +268,6 @@ namespace EdS.Game
         /// <summary>V3.04 : <see cref="Finish"/> en cours : on attend un calcul au lieu de rendre la main à l'image suivante.</summary>
         private bool _finishing;
 
-        /// <summary>V3.01 : pose le morceau suivant du décor ; faux quand tout est posé.</summary>
         /// <summary>V3.05 (7e partie) : tablier du pont posé par ce décor (flèche nulle : pas de pont).</summary>
         private (float X0, float Z0, float X1, float Z1, float Rise) _deck;
 
@@ -281,8 +280,58 @@ namespace EdS.Game
         /// <summary>V3.05 (7e partie) : la construction est-elle finie (plus rien à faire par <see cref="Step"/>) ?</summary>
         public bool BuildDone => _dressing == null;
 
-        /// <summary>V3.05 (7e partie) : montre ou cache ce décor (un décor construit caché pendant que le précédent est montré).</summary>
-        public void Show(bool shown) => _root.SetActive(shown);
+        /// <summary>
+        /// V3.05 (7e partie) (relecture indépendante de la PR #328 : une racine inactive fausse les bornes des modèles et leurs traitements) :
+        /// décor construit caché, sa racine active : ses rendus ne sont pas dessinés, ses lumières éteintes, son terrain pas dessiné (voir
+        /// <see cref="Conceal"/>) ; il ne pose ni le tablier du pont, ni la sonde des reflets, ni le monde de l'Envers (<see cref="Reassert"/>).
+        /// </summary>
+        public bool Concealed { get; private set; }
+
+        private readonly List<Renderer> _hiddenRenderers = new List<Renderer>();
+        private readonly List<Light> _hiddenLights = new List<Light>();
+        private readonly List<Terrain> _hiddenTerrains = new List<Terrain>();
+
+        /// <summary>
+        /// V3.05 (7e partie) : cache ce qui est déjà posé de ce décor (à refaire après chaque morceau : les nouveaux objets aussi) ; il devient
+        /// <see cref="Concealed"/>.
+        /// </summary>
+        public void Conceal()
+        {
+            Concealed = true;
+            foreach (Renderer r in _root.GetComponentsInChildren<Renderer>(true))
+                if (!r.forceRenderingOff)
+                {
+                    r.forceRenderingOff = true;
+                    _hiddenRenderers.Add(r);
+                }
+            foreach (Light l in _root.GetComponentsInChildren<Light>(true))
+                if (l.enabled)
+                {
+                    l.enabled = false;
+                    _hiddenLights.Add(l);
+                }
+            foreach (Terrain t in _root.GetComponentsInChildren<Terrain>(true))
+                if (t.drawHeightmap)
+                {
+                    t.drawHeightmap = false;
+                    _hiddenTerrains.Add(t);
+                }
+        }
+
+        /// <summary>V3.05 (7e partie) : montre ce décor caché (<see cref="Conceal"/>) : rendus, lumières et terrain reviennent.</summary>
+        public void Reveal()
+        {
+            Concealed = false;
+            foreach (Renderer r in _hiddenRenderers) if (r != null) r.forceRenderingOff = false;
+            foreach (Light l in _hiddenLights) if (l != null) l.enabled = true;
+            foreach (Terrain t in _hiddenTerrains) if (t != null) t.drawHeightmap = true;
+            _hiddenRenderers.Clear();
+            _hiddenLights.Clear();
+            _hiddenTerrains.Clear();
+        }
+
+        /// <summary>V3.05 (7e partie) : sonde des reflets à prendre quand ce décor caché sera montré (centre et taille), sinon null.</summary>
+        private (Vector3 Center, Vector3 Size)? _reflectLater;
 
         /// <summary>
         /// V3.05 (7e partie) : ce décor devient celui qu'on voit (le précédent vient d'être détruit, ce qui a remis à zéro le tablier du pont
@@ -292,8 +341,15 @@ namespace EdS.Game
         {
             StyleWorld.Deck(_deck.X0, _deck.Z0, _deck.X1, _deck.Z1, _deck.Rise);
             if (_envers) StyleWorld.SetEnvers(true);
+            // Relecture indépendante de la PR #328 : la sonde des reflets (partagée) est prise maintenant, le décor montré.
+            if (_reflectLater is (Vector3 center, Vector3 size))
+            {
+                _reflections = StyleWorld.Reflections(_root.transform, center, size, _waters);
+                _reflectLater = null;
+            }
         }
 
+        /// <summary>V3.01 : pose le morceau suivant du décor ; faux quand tout est posé.</summary>
         public bool Step()
         {
             if (_dressing == null) return false;
@@ -437,8 +493,10 @@ namespace EdS.Game
             {
                 float rx0 = _rivers.Min(r => r.Min(p => p.x)), rx1 = _rivers.Max(r => r.Max(p => p.x));
                 float rz0 = _rivers.Min(r => r.Min(p => p.z)), rz1 = _rivers.Max(r => r.Max(p => p.z));
-                _reflections = StyleWorld.Reflections(_root.transform, new Vector3((rx0 + rx1) / 2f, 1.5f, (rz0 + rz1) / 2f),
-                    new Vector3(maxX - minX + 40f, 40f, maxZ - minZ + 40f), _waters);
+                var center = new Vector3((rx0 + rx1) / 2f, 1.5f, (rz0 + rz1) / 2f);
+                var size = new Vector3(maxX - minX + 40f, 40f, maxZ - minZ + 40f);
+                if (Concealed) _reflectLater = (center, size);   // V3.05 (7e partie) : prise quand ce décor sera montré (Reassert)
+                else _reflections = StyleWorld.Reflections(_root.transform, center, size, _waters);
             }
             FrameProbe.Lap("zone : reflets de la rivière");   // V3.05 (5e partie) : dernier morceau du décor, relevé à part
         }
@@ -2386,7 +2444,7 @@ namespace EdS.Game
             _deck = (x0, z0, x1, z1, BridgeRise);   // V3.05 (7e partie) : repris quand ce décor devient celui qu'on voit (Reassert)
             if (StoneBridge(x0, z0, x1, z1))
             {
-                StyleWorld.Deck(x0, z0, x1, z1, BridgeRise);
+                if (!Concealed) StyleWorld.Deck(x0, z0, x1, z1, BridgeRise);   // caché : le tablier du décor montré reste
                 return;
             }
             Material wood = Built(StyleSurface.Wood, new Color(0.55f, 0.4f, 0.24f), out float woodTile);
@@ -2396,7 +2454,7 @@ namespace EdS.Game
             Shape("Pont (planches et poutres)", bridge.Wood, wood);
             Shape("Pont (rambardes)", bridge.Bark, bark);
             Shape("Pont (culées)", bridge.Stone, stone);
-            StyleWorld.Deck(x0, z0, x1, z1, BridgeRise);
+            if (!Concealed) StyleWorld.Deck(x0, z0, x1, z1, BridgeRise);   // caché : le tablier du décor montré reste
         }
 
         /// <summary>

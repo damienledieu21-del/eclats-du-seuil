@@ -1921,7 +1921,7 @@ namespace EdS.Game
                 _arrival.Tick(_adventure, _knownMaps, prepBusy);
                 Remember(_arrival.TakePrepared());
                 // V3.05 (7e partie) (deux décors à la fois) : le décor de la fenêtre voisine préparée se construit caché, par petits morceaux.
-                if (_arrival.TakeReadyWindow() is AdventureMap window && !prepBusy) _arena.PrepareNext(window);
+                if (!prepBusy && _arrival.TakeReadyWindow() is AdventureMap window) _arena.PrepareNext(window);
                 if (!prepBusy) _arena.StepNext(NextDecorBudgetMs);
                 UpdateAdventure();
                 return;
