@@ -530,6 +530,9 @@ namespace EdS.Game
                     : new Vector3(2.5f * (i % 2 == 0 ? -1f : 1f), 0f, -1.5f);
                 GameObject body = Body(other, position);
                 body.transform.LookAt(new Vector3(0f, body.transform.position.y, 0f));
+                // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,8 à 1,3 s d'une image au village, après les morceaux de créatures) : chaque
+                // animation se prépare ici, comptée dans son morceau, et pas toutes ensemble à la fin de l'image.
+                foreach (Animator animator in body.GetComponentsInChildren<Animator>()) animator.Update(0f);
             }
             if (_space != null) Place(combat, true);
             FrameProbe.Lap("zone : corps et créatures");   // V2.90 : relevé des chargements de zone

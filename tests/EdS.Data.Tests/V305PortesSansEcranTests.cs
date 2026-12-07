@@ -138,6 +138,8 @@ public sealed class V305PortesSansEcranTests
         Assert.Contains("foreach (bool step in VillagersSteps(map)) yield return step;", view, StringComparison.Ordinal);
         Assert.Contains("foreach (bool part in Wave5Decor(adventure, byDay, catalog)) yield return part;", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("FrameProbe.Lap(\"zone : corps et créatures (morceau)\");", Game("ArenaView.cs"), StringComparison.Ordinal);
+        // Chaque animation d'une créature se prépare dans son morceau (pas toutes à la fin de l'image).
+        Assert.Contains("foreach (Animator animator in body.GetComponentsInChildren<Animator>()) animator.Update(0f);", Game("ArenaView.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
