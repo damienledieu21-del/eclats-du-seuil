@@ -48,3 +48,6 @@ Chaque étape : une branche et une PR, mesures avant et après dans le jeu const
 - 6e partie (PR #327) : cases du sol autour du personnage, budget 0,5 s à une porte ; fenêtre voisine préparée en marchant ; marches et
   voyages dans l'essai des portes ([PERFS §18](PERFS.md)) : portes vers les Vallons 2,3 à 2,7 s, marche d'un secteur à l'autre 1,1 s d'une
   image (5 s avant). Reste : le décor refait en marchant par morceaux (deux décors à la fois), puis les portes sans écran.
+- 7e partie (PR #328) : deux décors à la fois en marchant ([PERFS §19](PERFS.md)) : décor et cases du sol de la fenêtre voisine construits
+  cachés en marchant, repris au passage : moins de 0,05 s au passage d'un secteur (1,1 s avant). Reste : la première image du décor caché
+  (0,25 s), les portes vers les Vallons sans écran, le retour de l'Envers vers le village (5 à 6 s).
