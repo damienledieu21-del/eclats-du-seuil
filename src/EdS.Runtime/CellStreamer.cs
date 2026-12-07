@@ -170,6 +170,12 @@ namespace EdS.Runtime
         /// <summary>L'anneau 0 voulu est entièrement construit au détail.</summary>
         public bool DetailReady => _slots.Values.All(s => s.Wanted != 0 || s.Built == 0);
 
+        /// <summary>
+        /// V3.05 (7e partie) : chaque case de l'anneau 0 voulu a un maillage, au détail ou plus grossier (rien de vide sous le personnage ;
+        /// le détail suit, avec le budget de chaque image).
+        /// </summary>
+        public bool DetailCovered => _slots.Values.All(s => s.Wanted != 0 || s.Built != Far);
+
         /// <summary>Secteurs de simulation (V2.26, <c>s&lt;col&gt;_&lt;rang&gt;</c>) qui ont au moins une case au détail, dans l'ordre des noms.</summary>
         public IReadOnlyList<string> DetailSectors =>
             _slots.Values.Where(s => s.Built == 0).Select(s => s.Cell.SectorName).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();

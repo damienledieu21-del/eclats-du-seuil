@@ -173,6 +173,25 @@ public class V227StreamingTests : IDisposable
     }
 
     [Fact]
+    public void Apres_un_pas_d_une_case_l_anneau_de_detail_reste_couvert_le_detail_suit()
+    {
+        // V3.05 (7e partie) : cases du sol préparées en marchant, reprises au passage d'une fenêtre sans attendre le détail.
+        StreamingProfile p = StreamingProfile.For(DeviceTier.Modest);
+        var s = new CellStreamer(Grid, p);
+        s.Update(0, 0, 0);
+        Assert.False(s.DetailCovered);   // rien de construit
+        while (s.TryNext(out CellChange c)) s.Complete(c);
+        Assert.True(s.DetailReady && s.DetailCovered);
+        (double ax, double az) = s.Corner(s.Anchor);
+        s.Update(ax + RegionGrid.CellMeters + p.HysteresisMeters + 1, az + RegionGrid.CellMeters / 2, 1);
+        Assert.Equal(1, s.AnchorChanges);
+        Assert.False(s.DetailReady);   // les cases neuves de l'anneau 0 sont encore à la finesse de l'anneau 1
+        Assert.True(s.DetailCovered);   // mais aucune n'est vide
+        while (s.TryNext(out CellChange c)) s.Complete(c);
+        Assert.True(s.DetailReady && s.DetailCovered);
+    }
+
+    [Fact]
     public void L_ancrage_ne_bouge_qu_au_dela_de_l_hysteresis()
     {
         var s = new CellStreamer(Grid, StreamingProfile.For(DeviceTier.Phone));

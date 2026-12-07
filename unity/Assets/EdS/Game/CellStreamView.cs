@@ -165,8 +165,9 @@ namespace EdS.Game
             if (_current == null && _next != null && _next._key == key)
             {
                 // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) : reprises ; seul ce qui manque encore
-                // sous les pieds du personnage (anneau de détail) est fait ici, le reste en marchant (essai du 7 décembre 2026 : attendre aussi
-                // l'horizon prenait tout le budget).
+                // sous les pieds du personnage (une case de l'anneau de détail sans aucun maillage) est fait ici, le reste en marchant (essai
+                // du 7 décembre 2026 : attendre l'horizon, puis le détail, prenait tout le budget ; les cases neuves de l'anneau de détail ont
+                // déjà le maillage de l'anneau 1).
                 CellStreamView view = _next;
                 _next = null;
                 _current = view;
@@ -174,7 +175,7 @@ namespace EdS.Game
                     center.HasValue ? center.Value.y : (map.MinZ + map.MaxZ) / 2, Time.unscaledTime);
                 FrameProbe.Lap("zone : cases du sol préparées reprises");
                 var total = System.Diagnostics.Stopwatch.StartNew();
-                while (!view._terrain.Streamer.DetailReady && total.Elapsed.TotalMilliseconds < budget)
+                while (!view._terrain.Streamer.DetailCovered && total.Elapsed.TotalMilliseconds < budget)
                 {
                     var slice = System.Diagnostics.Stopwatch.StartNew();
                     view._terrain.Warm(view, () => slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs
