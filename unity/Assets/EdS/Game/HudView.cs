@@ -1135,6 +1135,12 @@ namespace EdS.Game
             float lk = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
             float lx = screen.x * lk, ly = (Screen.height - screen.y) * lk - 16f;
             float lw = Mathf.Min(400f, (float)LabelLayout.TextWidth(text, LabelFont));
+            // V3.07 (défaut 8 de l'essai joué du 8 décembre 2026 : « …NTIE DE MAËLLE ») : l'étiquette d'un PNJ près du bord reste entière
+            // dans l'écran (décalée vers l'intérieur ; largeur comptée un peu large, les capitales grasses dépassent l'estimation). Les noms
+            // des PNJ sont déjà décalés de même avant leur mise en place (WorldMarkers.Labels) : ici, rien ne bouge plus pour eux.
+            double kept = LabelLayout.KeepInside(lx, lw * LabelLayout.EdgeWidthFactor, Screen.width * lk, LabelLayout.EdgeMargin);
+            if (double.IsNaN(kept)) return;
+            lx = (float)kept;
             if (_layout != null && _layout.CoversPanels(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)) return;
             if (_labelCount == _labelPool.Count)
             {
@@ -1144,8 +1150,7 @@ namespace EdS.Game
             }
             UiText label = _labelPool[_labelCount++];
             label.Show(true);
-            float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
-            At(label.Rect, screen.x * k, (Screen.height - screen.y) * k - 16f, 400f, LabelHeight, 0.5f, 0.5f);
+            At(label.Rect, lx, ly, 400f, LabelHeight, 0.5f, 0.5f);
             label.Value = text;
             label.Color = color;
         }

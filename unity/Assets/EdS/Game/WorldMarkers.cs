@@ -1135,6 +1135,12 @@ namespace EdS.Game
                 Vector3 screen = camera.WorldToScreenPoint(new Vector3(at.x, m.Height + StyleWorld.StandHeight(at.x, at.z), at.z));
                 if (screen.z <= 0f) continue;
                 string text = m.Label ?? m.Data.Name;   // sous-lot V2.3 : et son activité
+                // V3.07 (défaut 8 de l'essai joué du 8 décembre 2026) : un nom près du bord est décalé vers l'intérieur avant la mise en place,
+                // pour que deux noms voisins ne se chevauchent pas une fois décalés (HudView.Label garde la même place) ; hors de l'écran, aucun.
+                double inside = LabelLayout.KeepInside(screen.x, System.Math.Min(400.0, LabelLayout.TextWidth(text, HudView.LabelFont))
+                    * LabelLayout.EdgeWidthFactor / k, Screen.width, LabelLayout.EdgeMargin / k);
+                if (double.IsNaN(inside)) continue;
+                screen.x = (float)inside;
                 _layout.Add(m.Data.Id, text, screen.x, screen.y, LabelLayout.TextWidth(text, HudView.LabelFont) / k, h, m.Rank * 1000.0 - Mathf.Sqrt(d2), at.x, at.z);
                 _shown.Add(m);
                 _screens.Add(screen);
