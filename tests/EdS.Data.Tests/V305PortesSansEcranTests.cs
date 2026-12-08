@@ -117,7 +117,7 @@ public sealed class V305PortesSansEcranTests
     public void Rien_ne_tourne_pendant_l_attente_de_la_construction_et_le_voyage_passe_sous_l_ecran_noir()
     {
         string game = Game("EdsGame.cs");
-        string top = Between(game, "if (a.Opened != _shownSession)\n            {\n                ChangeSession(a);", "else FollowRebind(a);");
+        string top = Between(game, "if (a.Opened != _shownSession)\n            {\n                ChangeSession(a);", "FollowRebind(a);");   // V3.09 : else { FollowRebind(a); … }
         Assert.Contains("if (_buildWait >= 0)", top, StringComparison.Ordinal);
         Assert.Contains("_book.TakeTravel() is TravelDestination chosenTravel", game, StringComparison.Ordinal);
         Assert.Contains("if (a.Travel(later.Zone, later.SafePoint) != TravelRefusal.None || a.Opened == _shownSession) _loading.EndHold();", game, StringComparison.Ordinal);

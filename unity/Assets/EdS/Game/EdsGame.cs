@@ -104,6 +104,9 @@ namespace EdS.Game
         private bool _crowdAsked;
         private int _shownSession;
 
+        /// <summary>V3.09 : le héros était à terre à la dernière image de la session montrée (sa reprise se construit par morceaux).</summary>
+        private bool _wasDefeated;
+
         /// <summary>
         /// Sous-lot V2.28b (2b) : rebranchements du pont affichés (passage de secteur, session renouvelée) : les corps sont refaits avec les
         /// identités du moteur d'arrivée, sans fondu (même zone, même partie).
@@ -777,7 +780,11 @@ namespace EdS.Game
         private void ChangeSession(AdventureSession a)
         {
             bool zoneChange = _shownZone != null && (a.CurrentZone != _shownZone || a.Travels != _shownTravels);
-            if (_buildWait < 0 && zoneChange)
+            // V3.09 (essai joué du 8 décembre 2026, soir, défaut 3 : une image de 0,4 à 0,6 s à la reprise après une chute : la zone
+            // reconstruite d'un bloc, créatures et carte comprises) : la reprise se construit aussi par morceaux, sous un écran noir court.
+            bool revive = !zoneChange && _shownZone != null && _wasDefeated;
+            bool stepped = zoneChange || revive;
+            if (_buildWait < 0 && stepped)
             {
                 _changeFrame = Time.realtimeSinceStartup - _updateStart;
                 LoadingScreen screen = a.LoadingHere();
@@ -785,7 +792,7 @@ namespace EdS.Game
                 // prend sa place (StepChange). Un voyage garde l'écran peint d'emblée.
                 _changeScreen = screen;
                 _changeText = a.Text(screen.TextKey);
-                if (a.Travels != _shownTravels) _loading.StartHold(screen, _changeText);
+                if (!revive && a.Travels != _shownTravels) _loading.StartHold(screen, _changeText);
                 else _loading.StartQuickHold();
                 _buildWait = 1;
                 return;
@@ -799,8 +806,9 @@ namespace EdS.Game
             string from = _shownZone;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             // V3.05 (essai automatique du 5 décembre 2026 : 4 à 18 s d'une seule image en revenant dans les Vallons) : un changement de zone se
-            // construit par morceaux sous l'écran de chargement, une image après l'autre (StepChange) ; le monde attend.
-            if (zoneChange)
+            // construit par morceaux sous l'écran de chargement, une image après l'autre (StepChange) ; le monde attend. V3.09 : la reprise
+            // après une chute aussi.
+            if (stepped)
             {
                 // La carte, le Bourg, les champs et le relief de la nouvelle zone se calculent d'abord sur un fil de calcul (1,3 à 1,5 s d'une
                 // image dans les Vallons, essai du 5 décembre 2026) : rien d'autre ne touche la partie pendant ce temps (le monde attend).
@@ -1190,6 +1198,7 @@ namespace EdS.Game
                 _loading.EndHold();
             }
             _knownMaps.Clear();   // V3.05 (2e partie)
+            _wasDefeated = false;   // V3.09 : une partie rouverte ne reprend pas une chute d'avant
             _arrival.Forget();   // V3.05 (3e partie)
             _arena?.DropNext();   // V3.05 (7e partie)
             _arena?.DropAside();   // V3.05 (8e partie) : décor et cases du sol gardés de côté
@@ -1431,7 +1440,11 @@ namespace EdS.Game
                     return;
                 }
             }
-            else FollowRebind(a);
+            else
+            {
+                FollowRebind(a);
+                _wasDefeated = a.World.IsDefeated;   // V3.09 : lu à la session suivante (reprise après une chute : ChangeSession)
+            }
             // V3.05 (relecture indépendante de la PR #322) : une construction de zone commencée à cette image : rien d'autre ne touche la
             // partie (la carte se prépare sur un fil de calcul).
             if (_changing != null)
