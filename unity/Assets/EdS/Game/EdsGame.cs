@@ -439,6 +439,20 @@ namespace EdS.Game
             string data = Path.Combine(_repoRoot, "data", "v0"), scenarios = Path.Combine(_repoRoot, "scenarios"), save = SavePath;
             return System.Threading.Tasks.Task.Run(() =>
             {
+                // V3.09 (essai joué du 8 décembre 2026, soir, défaut 6 : l'écran titre à 3 à 6 images par seconde pendant la lecture) : le fil
+                // de lecture passe après le jeu et le rendu (un processeur de quatre cœurs : sans cela, l'écran titre attendait).
+                System.Threading.Thread worker = System.Threading.Thread.CurrentThread;
+                System.Threading.ThreadPriority before = worker.Priority;
+                try
+                {
+                    worker.Priority = System.Threading.ThreadPriority.BelowNormal;
+                }
+                catch (Exception)
+                {
+                    // une plateforme qui refuse : la lecture se fait quand même
+                }
+                try
+                {
                 AdventureSession session = AdventureSession.Load(data, scenarios, save);
                 // V3.03 (9/n) : carte, Bourg, champs et relief de la zone calculés ici plutôt que sur le fil du jeu ; un échec n'empêche pas
                 // la partie (le fil du jeu les recalcule alors, et montre l'erreur comme avant).
@@ -452,6 +466,18 @@ namespace EdS.Game
                     Debug.LogWarning("Carte de la zone préparée d'avance : échec, recalculée à l'ouverture (" + e.Message + ")");
                 }
                 return (session, prepared);
+                }
+                finally
+                {
+                    try
+                    {
+                        worker.Priority = before;   // le fil revient au groupe commun tel qu'il était
+                    }
+                    catch (Exception)
+                    {
+                        // rien à rendre
+                    }
+                }
             });
         }
 
@@ -1491,6 +1517,7 @@ namespace EdS.Game
             _shownGathers = a.GathersAnnounced;
             FrameProbe.Lap("commandes et retours");
             _markers.Sync(a);
+            FrameProbe.Lap("repères : nœuds, étals, enseignes");   // V3.09 : relevé plus fin des repères (défauts 3 et 7 de l'essai du soir)
             _markers.Walk(a, Time.deltaTime, _arena);   // sous-lot V2.1 : les villageois rentrent chez eux la nuit ; V2.3 : et suivent leur journée, corps des pièces compris
             player = _combat.Player();
             FrameProbe.Lap("repères et villageois en marche");

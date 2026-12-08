@@ -528,11 +528,15 @@ namespace EdS.Game
                 Vector3 position = other.IsEnemy
                     ? Quaternion.Euler(0f, spread, 0f) * new Vector3(0f, 0f, 6f)
                     : new Vector3(2.5f * (i % 2 == 0 ? -1f : 1f), 0f, -1.5f);
+                double bodyStart = bodiesSlice.Elapsed.TotalMilliseconds;
                 GameObject body = Body(other, position);
                 body.transform.LookAt(new Vector3(0f, body.transform.position.y, 0f));
                 // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,8 à 1,3 s d'une image au village, après les morceaux de créatures) : chaque
                 // animation se prépare ici, comptée dans son morceau, et pas toutes ensemble à la fin de l'image.
                 foreach (Animator animator in body.GetComponentsInChildren<Animator>()) animator.Update(0f);
+                // V3.09 (essai joué du 8 décembre 2026, soir, défaut 3 : un morceau de 0,2 à 0,28 s à la reprise) : un corps lent est nommé.
+                double bodyMs = bodiesSlice.Elapsed.TotalMilliseconds - bodyStart;
+                if (bodyMs >= SlowBodyMs) Debug.Log("Corps lent : " + other.Id + " · " + bodyMs.ToString("0") + " ms");
             }
             if (_space != null) Place(combat, true);
             FrameProbe.Lap("zone : corps et créatures");   // V2.90 : relevé des chargements de zone
@@ -1257,6 +1261,9 @@ namespace EdS.Game
             shaded.a = color.a;
             return shaded;
         }
+
+        /// <summary>V3.09 : durée (ms) au-delà de laquelle la mise en place d'un corps est écrite dans le journal du jeu (relevé des saccades).</summary>
+        public const double SlowBodyMs = 40.0;
 
         internal static void ApplyColor(Material material, Color color)
         {

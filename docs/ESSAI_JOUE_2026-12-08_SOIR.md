@@ -55,7 +55,12 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
 
 - Défaut 2 : « Nouvelle partie » lit la partie sur un fil de calcul et l'ouvre par morceaux (`ReopenAdventure`, comme le retour à l'écran
   titre de la V3.06) ; l'écran titre reste plein (son fondu de sortie attend que la partie soit prête : `TitleView.Tick`), rien de
-  l'ancienne partie ne se montre entre-temps.
+  l'ancienne partie ne se montre entre-temps. Mesuré dans le jeu construit (20 h 04) : sous l'écran titre, aucune image de plus de
+  0,34 s (le rendu de l'écran titre, défaut 6) ; puis l'introduction et le créateur. Reste une image de 0,95 s à la première image dans la
+  zone (« repères et villageois en marche » 0,48 s, « corps et créatures (morceau) » 0,28 s), de la même famille que le défaut 7 : non
+  corrigée ici.
+- Défaut 1 vu dans le jeu construit : l'étoile de la boussole au nord-est ; le filon entre la roue du moulin et la rivière ; « F : récolter
+  Minerai de fer », « Récolte : Minerai de fer ×1 (+12 en Minage) », le filon revenu 20 s après ; le texte de l'étape dans le journal.
 
 - Défaut 1 (réponse de Damien, B : « Filon côté village ») : un filon de fer au pied du moulin, côté rivière (`filon_moulin`, (2, 8),
   lieu du moulin de niveau 1, à plus de 3 m de la porte du moulin et des places d'Odile, hors de portée des loups du moulin ; même modèle
