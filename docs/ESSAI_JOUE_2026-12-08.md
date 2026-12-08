@@ -93,11 +93,14 @@ vraie touche « & / 1 » d'un clavier AZERTY, la compétence part. Le jeu n'est 
 
 - Défaut 7 : le texte de l'étape de la porte dit « près de l'enclume, la touche K ouvre l'atelier ; au doigt, le bouton Atelier ».
 - Défaut 8 : une étiquette de la scène près du bord de l'écran est décalée vers l'intérieur et reste entière (`LabelLayout.KeepInside`,
-  appelé par `HudView.Label`) ; une étiquette dont le point est hors de l'écran n'est pas montrée.
+  largeur estimée × 1,1, marge de 8) ; les noms des PNJ le sont avant leur mise en place (`WorldMarkers.Labels`), pour que deux noms
+  voisins ne se chevauchent pas une fois décalés, les autres étiquettes dans `HudView.Label`. Une étiquette dont le point est hors de
+  l'écran n'est plus montrée (avant, elle y débordait à moitié).
 - Défaut 9 : le muret `haie_est` (de x = 0 à 17, en z = 19 à 20) passait sur le bras nord de la rivière (x de 4 à 7), 18 m au nord du gué.
   Il est coupé en deux, une partie sur chaque berge (`haie_est` de 7 à 17, `haie_est_rive_ouest` de 0 à 4), dans `vallons.json` et
-  `vallons_chef.json` ; la rivière bloque déjà le passage entre les deux, rien ne change pour le déplacement. Un test vérifie qu'aucun
-  muret des zones livrées ne passe sur l'eau.
+  `vallons_chef.json` ; la rivière bloque déjà le passage entre les deux, rien ne change pour le déplacement. Seule la vue (l'eau ne la
+  bloque pas) s'ouvre sur les 3 m au-dessus de la rivière que le muret cachait. Un test vérifie qu'aucun muret des zones livrées ne
+  passe sur l'eau.
 
 ## Questions pour Damien (posées le 8 décembre 2026, 11 h 30)
 

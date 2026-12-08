@@ -63,6 +63,19 @@ public sealed class V307EssaiTests
         string hud = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "HudView.cs"));
         Assert.Contains("LabelLayout.KeepInside(lx,", hud);
         Assert.Contains("At(label.Rect, lx, ly,", hud);
+        // Les noms des PNJ sont décalés avant leur mise en place (deux noms voisins ne se chevauchent pas une fois décalés).
+        string markers = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "WorldMarkers.cs"));
+        int keep = markers.IndexOf("LabelLayout.KeepInside(screen.x,", StringComparison.Ordinal);
+        Assert.True(keep > 0 && keep < markers.IndexOf("_layout.Add(m.Data.Id", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Decaler_deux_fois_ne_bouge_plus()
+    {
+        // HudView.Label décale à nouveau un nom déjà décalé par WorldMarkers.Labels : il ne doit plus bouger.
+        double once = LabelLayout.KeepInside(3, 300, 1280, LabelLayout.EdgeMargin);
+        Assert.Equal(once, LabelLayout.KeepInside(once, 300, 1280, LabelLayout.EdgeMargin), 9);
+        Assert.Equal(1.1, LabelLayout.EdgeWidthFactor);
     }
 
     /// <summary>Aucun muret (obstacle « haie… », hors roselières) ne passe sur l'eau (obstacle « riviere… ») dans les zones livrées.</summary>

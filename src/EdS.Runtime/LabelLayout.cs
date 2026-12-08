@@ -134,6 +134,12 @@ namespace EdS.Runtime
         /// <summary>Largeur approchée d'un texte (gras) : 0,56 fois la taille de police par caractère, plus une marge.</summary>
         public static double TextWidth(string? text, double fontSize) => ((text?.Length ?? 0) * 0.56 + 1) * Math.Max(0, fontSize);
 
+        /// <summary>V3.07 : facteur de la largeur estimée d'une étiquette pour la garder dans l'écran (capitales grasses un peu plus larges).</summary>
+        public const double EdgeWidthFactor = 1.1;
+
+        /// <summary>V3.07 : marge (unités de l'interface de référence) gardée entre une étiquette et le bord de l'écran.</summary>
+        public const double EdgeMargin = 8;
+
         /// <summary>
         /// V3.07 (défaut 8 de l'essai joué du 8 décembre 2026 : « …NTIE DE MAËLLE », étiquette coupée au bord gauche de l'écran) : centre
         /// horizontal d'une étiquette de largeur <paramref name="width"/> gardée entière dans un écran de largeur <paramref name="screenWidth"/>

@@ -1136,8 +1136,9 @@ namespace EdS.Game
             float lx = screen.x * lk, ly = (Screen.height - screen.y) * lk - 16f;
             float lw = Mathf.Min(400f, (float)LabelLayout.TextWidth(text, LabelFont));
             // V3.07 (défaut 8 de l'essai joué du 8 décembre 2026 : « …NTIE DE MAËLLE ») : l'étiquette d'un PNJ près du bord reste entière
-            // dans l'écran (décalée vers l'intérieur ; largeur comptée large, les capitales grasses sont plus larges que l'estimation).
-            double kept = LabelLayout.KeepInside(lx, lw * 1.25f, Screen.width * lk, 8f);
+            // dans l'écran (décalée vers l'intérieur ; largeur comptée un peu large, les capitales grasses dépassent l'estimation). Les noms
+            // des PNJ sont déjà décalés de même avant leur mise en place (WorldMarkers.Labels) : ici, rien ne bouge plus pour eux.
+            double kept = LabelLayout.KeepInside(lx, lw * LabelLayout.EdgeWidthFactor, Screen.width * lk, LabelLayout.EdgeMargin);
             if (double.IsNaN(kept)) return;
             lx = (float)kept;
             if (_layout != null && _layout.CoversPanels(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)) return;
