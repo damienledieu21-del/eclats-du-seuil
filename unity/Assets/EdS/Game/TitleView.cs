@@ -125,7 +125,9 @@ namespace EdS.Game
             _shown += unscaledDelta;
             if (_leaving >= 0f)
             {
-                _leaving += unscaledDelta;
+                // V3.08 (essai joué du 8 décembre 2026, soir) : « Nouvelle partie » ouvre la partie par morceaux derrière l'écran ; son fondu
+                // de sortie attend qu'elle soit prête (canShow), l'écran reste plein : rien de l'ancienne partie ne se montre entre-temps.
+                if (canShow) _leaving += unscaledDelta;
                 if (TitleScreen.Finished(_leaving)) Cancel();
                 return;
             }

@@ -442,8 +442,8 @@ namespace EdS.Runtime
                 "node:herbes_pre", "node:herbes_foret", "node:herbes_lac", "node:herbes_verger");
             yield return Waiting("C_RE_MI_C14", c, "Champignons souterrains", mine);
             yield return Waiting("C_RE_MI_C16", c, "Cristaux de roche ordinaires", mine);
-            // Filons de fer : trois tailles pour les sept filons des Vallons (taille choisie une fois pour toutes, affichage seulement).
-            yield return Linked("C_RE_MI_D01", c, "Filon de fer (petit)", "node:filon_ouest", "node:filon_tour");
+            // Filons de fer : trois tailles pour les huit filons des Vallons (V3.08 : celui du moulin) (taille choisie une fois pour toutes, affichage seulement).
+            yield return Linked("C_RE_MI_D01", c, "Filon de fer (petit)", "node:filon_ouest", "node:filon_tour", "node:filon_moulin");   // V3.08 : le filon du moulin
             yield return Linked("C_RE_MI_D02", c, "Filon de fer (moyen)", "node:filon_centre", "node:filon_pierres");
             yield return Linked("C_RE_MI_D03", c, "Filon de fer (grand)", "node:filon_est");
             yield return Waiting("C_RE_MI_D04", c, "Filon de cuivre", mine);
