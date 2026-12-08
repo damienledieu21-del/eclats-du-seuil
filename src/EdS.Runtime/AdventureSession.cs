@@ -2085,6 +2085,46 @@ namespace EdS.Runtime
         private WalkPaths? _paths;
         private int _pathsSession = -1;
         private CombatSpace? _pathsSpace;
+        private System.Threading.Tasks.Task<WalkPaths>? _pathsTask;
+        private int _pathsTaskSession = -1;
+        private CombatSpace? _pathsTaskSpace;
+
+        /// <summary>
+        /// V3.06 (essai joué du 8 décembre 2026 : 0,2 à 0,27 s d'une image à la reprise d'une partie et après une chute) : comme
+        /// <see cref="Paths"/>, sans attendre : une grille à refaire se calcule sur un fil de calcul (l'espace de la zone n'est que lu), null
+        /// en attendant (les PNJ marchent alors en ligne droite, puis reprennent leur trajet). Mêmes trajets ensuite.
+        /// </summary>
+        public WalkPaths? PathsReady
+        {
+            get
+            {
+                CombatSpace? space = World.Zone.Setup.Space;
+                if (_paths != null && _pathsSession == Opened && CombatDisplay.SameSpace(_pathsSpace, space)) return _paths;
+                if (space is null) return null;
+                if (_pathsTask != null && _pathsTaskSession == Opened && ReferenceEquals(_pathsTaskSpace, space))
+                {
+                    if (!_pathsTask.IsCompleted) return null;
+                    System.Threading.Tasks.Task<WalkPaths> done = _pathsTask;
+                    _pathsTask = null;
+                    if (done.Status != System.Threading.Tasks.TaskStatus.RanToCompletion) return Paths;   // en échec : sur ce fil, comme avant
+                    _paths = done.Result;
+                    _pathsSession = Opened;
+                    _pathsSpace = space;
+                    return _paths;
+                }
+                // La grille des marcheurs (construite d'ordinaire à la première recherche, sur le fil du jeu) aussi : ce jeu de trajets n'est
+                // encore vu de personne d'autre.
+                _pathsTask = System.Threading.Tasks.Task.Run(() =>
+                {
+                    var paths = new WalkPaths(space);
+                    paths.Navigator.Grid(paths.Radius);
+                    return paths;
+                });
+                _pathsTaskSession = Opened;
+                _pathsTaskSpace = space;
+                return null;
+            }
+        }
 
         /// <summary>
         /// Sous-lot V2.8 (recherche de chemin) : trajets des PNJ et des passants de la zone ouverte (ils contournent son décor) ; recalculés
@@ -2416,6 +2456,9 @@ namespace EdS.Runtime
                     ObjectiveKind.Passage => NpcWith(EffectKind.OpenPassage, o.Id),
                     _ => null,
                 };
+                // V3.06 (essai joué du 8 décembre 2026 : l'étoile montrait Maëlle alors qu'il fallait d'abord du minerai à la carrière) : ce
+                // qu'il faut d'abord se procurer pour l'étape (objet à livrer, ferrure à poser…) : l'étoile mène à sa source.
+                if (World.InStoryZone && FirstNeed(o) is MapMarker need) return need;
                 // Sous-lot V2.3.1 : là où le PNJ se tient à cette heure (il change de lieu dans sa journée).
                 string? npcZone = npc is null ? null : World.NpcZone(npc);
                 if (npc != null && npcZone == HereKey) return At(World.NpcPosition(npc));
@@ -2447,6 +2490,9 @@ namespace EdS.Runtime
                         return nearest is null ? null : At(nearest.Position);
                     case ObjectiveKind.Fact when _zone.Bosses.FirstOrDefault(b => b.Fact == o.Id) is { } boss && boss.Forms[0].Placement is CombatantPlacement chef:
                         return At(chef.Position);
+                    case ObjectiveKind.Collect:
+                        // V3.06 : un objet à récolter ou à fabriquer : sa source la plus proche.
+                        return SourceOf(o.Id, (int)Math.Min(o.Value, int.MaxValue), 0);
                     case ObjectiveKind.Practice when o.Id != "drink":
                         // V2.99 (défaut 7 de l'essai du 3 décembre 2026 : « aucun loup trouvé derrière le moulin ») : les gestes du réveil se font
                         // sur les loups du moulin : le plus proche en vie, sinon sa place.
@@ -2459,6 +2505,44 @@ namespace EdS.Runtime
                 }
                 return null;
             }
+        }
+
+        /// <summary>
+        /// V3.06 : ce qui manque d'abord pour l'étape <paramref name="o"/> (les objets que le PNJ prend : livraison, ou réponse qui ouvre le
+        /// passage) : où se le procurer ; null si rien ne manque, ou sans source connue ici.
+        /// </summary>
+        private MapMarker? FirstNeed(Objective o)
+        {
+            IEnumerable<StoryEffect> takes = o.Kind == ObjectiveKind.Deliver ? o.Delivery
+                : o.Kind == ObjectiveKind.Passage ? _story.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices)
+                    .Where(c => c.Effects.Any(e => e.Kind == EffectKind.OpenPassage && e.Id == o.Id)).Take(1).SelectMany(c => c.Effects)
+                : Enumerable.Empty<StoryEffect>();
+            foreach (StoryEffect e in takes)
+                if (e.Kind == EffectKind.TakeItem && SourceOf(e.Id, (int)Math.Min(e.Value, int.MaxValue), 0) is MapMarker source) return source;
+            return null;
+        }
+
+        /// <summary>
+        /// V3.06 : où se procurer ce qui manque pour avoir <paramref name="count"/> <paramref name="item"/> : le nœud de récolte de l'objet le
+        /// plus proche (de saison, prêt de préférence) ; pour un objet qui se fabrique, la source de ce qui manque de ses composants, puis
+        /// l'atelier de la recette. Null si le sac en a assez, ou sans source dans la zone.
+        /// </summary>
+        private MapMarker? SourceOf(string item, int count, int depth)
+        {
+            int have = World.Inventory.Count(item);
+            if (have >= count || depth > 3 || !World.InStoryZone) return null;
+            string label = Text("text.ui.map.objective");
+            GroundVector from = Me ?? _zone.Entry.Position;
+            GatheringNode? node = _crafting.Nodes.Where(n => n.Item == item && World.NodeInSeason(n.Id))
+                .OrderBy(n => World.IsNodeReady(n.Id) ? 0 : 1).ThenBy(n => Distance2(from, n.Position)).ThenBy(n => n.Id, StringComparer.Ordinal).FirstOrDefault();
+            if (node != null) return new MapMarker(MapMarkerKind.Objective, label, Meters(node.Position.X), Meters(node.Position.Z));
+            if (!(_crafting.Recipes.FirstOrDefault(r => r.Output.Item == item && r.Output.Count > 0) is Recipe recipe)) return null;
+            int crafts = (count - have + recipe.Output.Count - 1) / recipe.Output.Count;
+            foreach ((string input, int n) in recipe.Inputs)
+                if (SourceOf(input, n * crafts, depth + 1) is MapMarker part) return part;
+            return _zone.Places.FirstOrDefault(p => p.Id == recipe.Place) is Place place
+                ? new MapMarker(MapMarkerKind.Objective, label, (Meters(place.Min.X) + Meters(place.Max.X)) / 2, (Meters(place.Min.Z) + Meters(place.Max.Z)) / 2)
+                : null;
         }
 
         /// <summary>

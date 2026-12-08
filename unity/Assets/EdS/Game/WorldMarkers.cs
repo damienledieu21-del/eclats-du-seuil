@@ -1001,7 +1001,7 @@ namespace EdS.Game
         public void Walk(AdventureSession adventure, float deltaTime, ArenaView arena = null)
         {
             _npcAge += deltaTime;
-            WalkPaths paths = adventure.Paths;   // sous-lot V2.8
+            WalkPaths paths = adventure.PathsReady;   // sous-lot V2.8 ; V3.06 : grille refaite sur un fil de calcul (null en attendant)
             if (_npcAge >= 0.5f)
             {
                 _npcAge = 0f;

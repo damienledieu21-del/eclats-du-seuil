@@ -1173,7 +1173,7 @@ namespace EdS.Game
             {
                 case "odile":
                 case "retour": return "F : parler";
-                case "frapper": return "1 · 2 · 3 · 4";
+                case "frapper": return "1 · 2";   // V3.06 (essai joué du 8 décembre 2026) : les deux compétences du niveau 1
                 case "garder": return "Clic droit / Maj";
                 case "parer": return "Espace";
                 case "boire": return "P : potion";
