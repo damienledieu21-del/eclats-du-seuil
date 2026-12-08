@@ -467,6 +467,50 @@ namespace EdS.Game
             else if (task.Exception != null) Debug.LogWarning("Partie lue d'avance : échec, relue au démarrage (" + task.Exception.GetBaseException().Message + ")");
         }
 
+        /// <summary>
+        /// V3.06 : rouvre l'aventure derrière l'écran titre après « Quitter l'aventure » : la partie lue sur un fil de calcul
+        /// (<see cref="StartPreload"/>), puis ouverte par morceaux (<see cref="OpenAdventure"/>), une image entre chacun ; le jeu reste « en
+        /// préparation » (<see cref="_ready"/> faux) jusqu'au dernier.
+        /// </summary>
+        private IEnumerator ReopenAdventure()
+        {
+            // Relecture indépendante de la PR #330 : une erreur ne laisse jamais le jeu « en préparation » (l'écran titre attendrait
+            // toujours) : elle est montrée, et l'entraînement s'ouvre comme pour une aventure indisponible.
+            System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> reading = null;
+            try
+            {
+                reading = StartPreload();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+            if (reading != null) yield return FinishPreload(reading);
+            IEnumerator<bool> steps = OpenAdventure().GetEnumerator();
+            while (true)
+            {
+                bool more;
+                try
+                {
+                    more = steps.MoveNext();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    _adventure = null;
+                    _preloaded = null;
+                    _prepared = null;
+                    Load(0, null);
+                    Say("Aventure indisponible : " + e.Message);
+                    more = false;
+                }
+                if (!more) break;
+                yield return null;
+            }
+            _ready = true;
+            FrameProbe.Mark("aventure rouverte");
+        }
+
         /// <summary>Ouvre l'aventure (sauvegarde reprise, ou nouvelle partie) ; si le monde ne se charge pas, l'entraînement à la place.</summary>
         private void StartAdventure()
         {
@@ -1255,7 +1299,10 @@ namespace EdS.Game
                 // comme au lancement (Continuer, Nouvelle partie, Réglages, Quitter), la partie rechargée derrière lui.
                 _paused = false;   // relecture indépendante : on quittait depuis la pause ; « Continuer » ne doit pas y retomber
                 _title.Begin();
-                StartAdventure();
+                // V3.06 (essai joué du 8 décembre 2026 : 2,5 à 3,6 s d'une seule image figée en revenant à l'écran titre) : la partie relue sur
+                // un fil de calcul puis ouverte par morceaux, comme au lancement ; l'écran titre s'anime, « Continuer » attend la fin.
+                _ready = false;
+                StartCoroutine(ReopenAdventure());
                 return;
             }
             // Revue Codex de la PR #49 : une image où un dialogue était ouvert ne lit pas les commandes de combat, même si la réponse choisie

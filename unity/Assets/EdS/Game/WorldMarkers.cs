@@ -998,10 +998,13 @@ namespace EdS.Game
         /// cref="AdventureSession.NpcStage"/>), puis disparaît ; quand il revient, il apparaît à la porte et marche jusqu'à sa place. Le cœur
         /// le tient déjà pour parti (on ne lui parle plus ici dès l'heure de son créneau) : ce n'est que l'affichage.
         /// </remarks>
+        /// <summary>V3.06 : temps (ms) de la marche des villageois par image au-delà duquel un trajet à refaire attend l'image suivante.</summary>
+        public const double PlanBudgetMs = 6;
+
         public void Walk(AdventureSession adventure, float deltaTime, ArenaView arena = null)
         {
             _npcAge += deltaTime;
-            WalkPaths paths = adventure.Paths;   // sous-lot V2.8
+            WalkPaths paths = adventure.PathsReady;   // sous-lot V2.8 ; V3.06 : grille refaite sur un fil de calcul (null en attendant)
             if (_npcAge >= 0.5f)
             {
                 _npcAge = 0f;
@@ -1025,11 +1028,15 @@ namespace EdS.Game
                         }
                     }
             }
+            var planning = System.Diagnostics.Stopwatch.StartNew();
             foreach (Marker m in _npcs.Values)
             {
                 Vector3 at = m.Body.transform.position;
                 // V2.24 : le corps suit le sol affiché (sa hauteur au-dessus du sol reste la même).
                 var target = new Vector3((float)m.Data.X, m.Base + StyleWorld.StandHeight((float)m.Data.X, (float)m.Data.Z), (float)m.Data.Z);
+                // V3.06 (essai joué du 8 décembre 2026 : 0,14 à 0,19 s d'une image quand tous refont leur trajet à la fois) : au plus
+                // PlanBudgetMs ms par image ; un villageois dont le trajet est à refaire attend l'image suivante, tel quel.
+                if (m.Shown && planning.Elapsed.TotalMilliseconds >= PlanBudgetMs && m.Route.WouldPlan(paths, at.x, at.z, target.x, target.z)) continue;
                 // Sous-lot V2.8 : il vise le prochain point de passage de son trajet (le but lui-même si la ligne droite est libre).
                 Vector3 aim = target;
                 if (m.Shown)

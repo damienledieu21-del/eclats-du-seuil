@@ -103,7 +103,7 @@ namespace EdS.Runtime
         {
             // Relecture de la PR #113 : un autre jeu de trajets (zone rouverte, décor changé : AdventureSession.Paths reconstruit) relance
             // aussi le trajet, même vers le même but.
-            if (!_planned || !ReferenceEquals(paths, _paths) || Math.Abs(gx - _goalX) > Reach || Math.Abs(gz - _goalZ) > Reach)
+            if (Replans(paths, gx, gz))
             {
                 _planned = true;
                 _paths = paths;
@@ -136,6 +136,26 @@ namespace EdS.Runtime
                 if (_route.Count == 0) return (x, z);
             }
         }
+
+        /// <summary>
+        /// V3.06 (essai joué du 8 décembre 2026 : 0,14 à 0,19 s d'une image quand tous les villageois refont leur trajet à la fois) :
+        /// <see cref="Next"/> depuis (<paramref name="x"/>, <paramref name="z"/>) chercherait-il un trajet (premier but, autres trajets, but
+        /// déplacé ; revue Codex de la PR #330 : ou reprise au bout d'un chemin partiel) ? Rien n'est changé.
+        /// </summary>
+        public bool WouldPlan(WalkPaths? paths, double x, double z, double gx, double gz)
+        {
+            if (Replans(paths, gx, gz)) return true;
+            if (_route is null || _complete || _resumes >= MaxResumes) return false;
+            for (int i = _at; i < _route.Count; i++)
+            {
+                (double px, double pz) = _route[i];
+                if ((px - x) * (px - x) + (pz - z) * (pz - z) > Reach * Reach) return false;
+            }
+            return true;
+        }
+
+        private bool Replans(WalkPaths? paths, double gx, double gz) =>
+            !_planned || !ReferenceEquals(paths, _paths) || Math.Abs(gx - _goalX) > Reach || Math.Abs(gz - _goalZ) > Reach;
 
         private void Plan(WalkPaths? paths, double x, double z)
         {
