@@ -1198,7 +1198,6 @@ namespace EdS.Game
                 _loading.EndHold();
             }
             _knownMaps.Clear();   // V3.05 (2e partie)
-            _wasDefeated = false;   // V3.09 : une partie rouverte ne reprend pas une chute d'avant
             _arrival.Forget();   // V3.05 (3e partie)
             _arena?.DropNext();   // V3.05 (7e partie)
             _arena?.DropAside();   // V3.05 (8e partie) : décor et cases du sol gardés de côté
@@ -1213,6 +1212,7 @@ namespace EdS.Game
             _markers?.Destroy();
             _markers = null;
             _shownZone = null;
+            _wasDefeated = false;   // V3.09 : une partie rouverte ne reprend pas une chute d'avant
             _adventure = null;
             // Relecture de l'essai 7 : la musique est détruite ; la prochaine aventure la recrée (ses ambiances comprises).
             _music?.Destroy();
