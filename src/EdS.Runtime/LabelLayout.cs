@@ -133,5 +133,19 @@ namespace EdS.Runtime
 
         /// <summary>Largeur approchée d'un texte (gras) : 0,56 fois la taille de police par caractère, plus une marge.</summary>
         public static double TextWidth(string? text, double fontSize) => ((text?.Length ?? 0) * 0.56 + 1) * Math.Max(0, fontSize);
+
+        /// <summary>
+        /// V3.07 (défaut 8 de l'essai joué du 8 décembre 2026 : « …NTIE DE MAËLLE », étiquette coupée au bord gauche de l'écran) : centre
+        /// horizontal d'une étiquette de largeur <paramref name="width"/> gardée entière dans un écran de largeur <paramref name="screenWidth"/>
+        /// (avec <paramref name="margin"/> de chaque côté) ; NaN si son point d'ancrage (<paramref name="x"/>) est hors de l'écran (rien à
+        /// montrer). Une étiquette plus large que l'écran est centrée.
+        /// </summary>
+        public static double KeepInside(double x, double width, double screenWidth, double margin)
+        {
+            if (double.IsNaN(x) || double.IsNaN(width) || screenWidth <= 0 || x < 0 || x > screenWidth) return double.NaN;
+            double half = Math.Max(0, width) / 2 + Math.Max(0, margin);
+            if (2 * half >= screenWidth) return screenWidth / 2;
+            return Math.Max(half, Math.Min(screenWidth - half, x));
+        }
     }
 }

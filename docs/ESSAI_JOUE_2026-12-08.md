@@ -37,9 +37,9 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
 | 4 | M | Réveil, étape « frapper » : « touches 1 à 4 » et « 1 · 2 · 3 · 4 », alors que le héros n'a que deux compétences au niveau 1. | Corrigé (V3.06) |
 | 5 | G | Nouvelle partie : en allant parler à Odile (étape 1), un loup du moulin vient sur le héros avant l'étape qui apprend à combattre ; mort en 25 s la première fois. | Question 1 |
 | 6 | M | Création : la tenue change à peine l'aspect (« Acier bleuté » et « Lin écru » semblent pareils). Les teintes sont légères, voulues pour les villageois. | Question 2 |
-| 7 | M | Texte de la quête : « la forge de Maëlle, juste au nord de la place du village (K) » : on ne comprend pas que K ouvre l'atelier. | À reprendre avec le texte |
-| 8 | M | Étiquettes de PNJ coupées au bord gauche de l'écran (« …NTIE DE MAËLLE »). | Non corrigé |
-| 9 | M | Un muret de pierres sèches traverse la rivière près du gué. | Non corrigé |
+| 7 | M | Texte de la quête : « la forge de Maëlle, juste au nord de la place du village (K) » : on ne comprend pas que K ouvre l'atelier. | Corrigé (V3.07) |
+| 8 | M | Étiquettes de PNJ coupées au bord gauche de l'écran (« …NTIE DE MAËLLE »). | Corrigé (V3.07) |
+| 9 | M | Un muret de pierres sèches traverse la rivière près du gué. | Corrigé (V3.07) |
 
 Remarque : au clavier à distance de l'essai, la touche « 1 » envoyée avec Maj ne lançait pas la compétence (Maj lève la garde) ; avec la
 vraie touche « & / 1 » d'un clavier AZERTY, la compétence part. Le jeu n'est pas en cause.
@@ -88,6 +88,16 @@ vraie touche « & / 1 » d'un clavier AZERTY, la compétence part. Le jeu n'est 
    teinte les assombrit encore (dans le jeu construit, « Bleu de guède » paraissait noir, « Toile claire » kaki). La teinte du héros y est
    donc « peinte » : chaque canal, en linéaire, vaut la teinte × 0,5 ÷ la moyenne de l'étoffe (`HumanWardrobe.HeroPaint`,
    `HeroFabricLinear`), après une saturation de 1,5. Vérifié dans le créateur du jeu construit (quatre aperçus successifs).
+
+## Corrections de la V3.07 (8 décembre 2026)
+
+- Défaut 7 : le texte de l'étape de la porte dit « près de l'enclume, la touche K ouvre l'atelier ; au doigt, le bouton Atelier ».
+- Défaut 8 : une étiquette de la scène près du bord de l'écran est décalée vers l'intérieur et reste entière (`LabelLayout.KeepInside`,
+  appelé par `HudView.Label`) ; une étiquette dont le point est hors de l'écran n'est pas montrée.
+- Défaut 9 : le muret `haie_est` (de x = 0 à 17, en z = 19 à 20) passait sur le bras nord de la rivière (x de 4 à 7), 18 m au nord du gué.
+  Il est coupé en deux, une partie sur chaque berge (`haie_est` de 7 à 17, `haie_est_rive_ouest` de 0 à 4), dans `vallons.json` et
+  `vallons_chef.json` ; la rivière bloque déjà le passage entre les deux, rien ne change pour le déplacement. Un test vérifie qu'aucun
+  muret des zones livrées ne passe sur l'eau.
 
 ## Questions pour Damien (posées le 8 décembre 2026, 11 h 30)
 
