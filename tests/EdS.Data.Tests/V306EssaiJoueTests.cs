@@ -138,3 +138,28 @@ public sealed class V306SourcesTests
         Assert.Contains("case \"frapper\": return \"1 · 2\";", Game("StoryStage.cs"), StringComparison.Ordinal);
     }
 }
+
+/// <summary>V3.06 (décision de Damien du 8 décembre 2026 : « mets des couleurs plus franches ») : les tenues du héros.</summary>
+[Trait("Category", "Runtime")]
+public sealed class V306TenuesTests
+{
+    private static double Saturation((double R, double G, double B) c) => Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B));
+
+    [Fact]
+    public void Chaque_tenue_du_heros_a_sa_couleur_franche()
+    {
+        int[] tints = Enumerable.Range(0, HumanLooks.Palettes.Length).Select(HeroLooks.ClothesTint).ToArray();
+        Assert.Equal(tints.Length, tints.Distinct().Count());   // treize couleurs différentes (« Lin écru » et « Toile claire » ne se confondent plus)
+        Assert.All(tints, t => Assert.InRange(t, HumanWardrobe.HeroTints, HumanWardrobe.Tints.Length - 1));
+        // Plus franches que les teintes des villageois d'avant : vert de saule, rouille, bleu de guède, rouge des sentinelles, prune.
+        foreach ((int palette, int villager) in new[] { (1, 2), (2, 3), (3, 4), (6, 6), (9, 9) })
+            Assert.True(Saturation(HumanWardrobe.Color(HeroLooks.ClothesTint(palette), 0)) > 2 * Saturation(HumanWardrobe.Color(villager, 0)),
+                HeroLooks.PaletteNames[palette]);
+        // « Acier bleuté » n'est plus la teinte neutre.
+        Assert.NotEqual(0, HeroLooks.ClothesTint(12));
+        Assert.True(Saturation(HumanWardrobe.Color(HeroLooks.ClothesTint(12), 0)) > 0.15);
+        // Les villageois gardent leurs teintes légères ; les fêtes, les leurs.
+        Assert.Equal(((byte)222, (byte)236, (byte)206), HumanWardrobe.Tints[2]);
+        Assert.All(Enumerable.Range(1, 12).SelectMany(HumanWardrobe.FeastTints), t => Assert.InRange(t, 16, HumanWardrobe.HeroTints - 1));
+    }
+}

@@ -196,7 +196,15 @@ namespace EdS.Runtime
             (206, 240, 180), (250, 240, 170), (240, 214, 170), (190, 200, 245), (255, 196, 150), (240, 170, 170),
             (186, 206, 255), (250, 180, 176), (180, 190, 240), (232, 234, 245), (250, 226, 170), (236, 190, 160),
             (200, 186, 230), (250, 196, 150), (246, 236, 214), (226, 176, 180), (238, 246, 255), (206, 226, 255),
+            // V3.06 (décision de Damien du 8 décembre 2026 : « mets des couleurs plus franches ») : les tenues du héros (indices 40 à 52,
+            // HeroLooks.ClothesTint), plus franches que celles des villageois : lin écru, vert de saule, rouille, bleu de guède, toile
+            // claire, tabard bleu, rouge des sentinelles, robe de laine, tablier de cuir, prune, vert de forêt, cuir sombre, acier bleuté.
+            (238, 222, 184), (156, 196, 128), (204, 112, 70), (96, 128, 204), (250, 246, 234), (64, 96, 196), (196, 52, 48),
+            (222, 206, 178), (156, 108, 72), (132, 64, 132), (66, 120, 66), (88, 70, 58), (150, 170, 200),
         };
+
+        /// <summary>V3.06 : premier indice des tenues du héros dans <see cref="Tints"/> (une par tenue de <c>HumanLooks.Palettes</c>).</summary>
+        public const int HeroTints = 40;
 
         /// <summary>
         /// Sous-lot F6 : les deux teintes de la tenue de la fête d'Orsédia n° <paramref name="feast"/> (1 à 12, indices de <see cref="Tints"/>),

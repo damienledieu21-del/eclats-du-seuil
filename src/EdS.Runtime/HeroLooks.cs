@@ -42,8 +42,12 @@ namespace EdS.Runtime
             "Tablier de cuir", "Prune", "Vert de forêt", "Cuir sombre", "Acier bleuté",
         };
 
-        /// <summary>Teinte des vrais vêtements (indice de <see cref="HumanWardrobe.Tints"/>) pour chaque tenue de <see cref="HumanLooks.Palettes"/>.</summary>
-        private static readonly int[] ClothesTints = { 1, 2, 3, 4, 1, 5, 6, 7, 8, 9, 10, 11, 0 };
+        /// <summary>
+        /// Teinte des vrais vêtements (indice de <see cref="HumanWardrobe.Tints"/>) pour chaque tenue de <see cref="HumanLooks.Palettes"/> ;
+        /// V3.06 (décision de Damien du 8 décembre 2026 : « mets des couleurs plus franches », essai joué du jour : « Acier bleuté » et « Lin
+        /// écru » semblaient pareils) : les teintes franches du héros, à partir de <see cref="HumanWardrobe.HeroTints"/>.
+        /// </summary>
+        private static readonly int[] ClothesTints = Enumerable.Range(HumanWardrobe.HeroTints, 13).ToArray();
 
         /// <summary>Teinte des vrais vêtements qui rappelle la tenue peinte <paramref name="palette"/> (hors bornes : neutre).</summary>
         public static int ClothesTint(int palette) => palette >= 0 && palette < ClothesTints.Length ? ClothesTints[palette] : 0;
