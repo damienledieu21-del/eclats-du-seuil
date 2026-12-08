@@ -594,11 +594,20 @@ namespace EdS.Game
             Color color = Paint?.Invoke(other.Id) ?? (!other.IsEnemy ? new Color(0.3f, 0.8f, 0.4f)
                 : other.View.Kind == CombatantKind.Dummy ? new Color(0.6f, 0.45f, 0.3f)
                 : new Color(0.85f, 0.2f, 0.2f));
+            var watch = System.Diagnostics.Stopwatch.StartNew();   // V3.09 : relevé d'un corps lent (défaut 3 de l'essai du soir)
             GameObject body = Body(other.Id, shape, color, position);
+            double made = watch.Elapsed.TotalMilliseconds;
             Fit(body, other.View);
+            double fitted = watch.Elapsed.TotalMilliseconds;
             Look(other.Id, body, false);
+            double total = watch.Elapsed.TotalMilliseconds;
+            if (total >= SlowBodyMs)
+                Debug.Log("Corps lent (détail) : " + other.Id + " · corps " + made.ToString("0") + " · taille " + (fitted - made).ToString("0") + " · aspect "
+                    + (total - fitted).ToString("0") + " ms (habit " + _lastDressMs.ToString("0") + ", écho " + _lastEchoMs.ToString("0") + ")");
             return body;
         }
+
+        private double _lastDressMs, _lastEchoMs;
 
         /// <summary>
         /// Essai de style : habille le corps s'il a un modèle (le chevalier, les loups, les sangliers ; depuis l'essai réaliste, l'archer, le
@@ -608,7 +617,9 @@ namespace EdS.Game
         {
             StyleSlot slot = StyleRules.ForCombatant(id, player);
             // Sous-lot V1.9.8 : Croc-Gris est un loup bien plus grand que les autres (StyleRules.BeastHeight).
+            var dressWatch = System.Diagnostics.Stopwatch.StartNew();
             StyleBody look = StyleLook.Dress(body, slot, id, slot == StyleSlot.Hero || slot == StyleSlot.Character ? 1.8f : (float)StyleRules.BeastHeight(id));
+            _lastDressMs = dressWatch.Elapsed.TotalMilliseconds;
             if (look != null) _looks[id] = look;
             if (look != null && !player && StyleRules.Cubs(id) > 0 && !_cubs.ContainsKey(id)) _cubsPending.Add(id);
             // Sous-lot V2.4 : un cerf ou un lièvre sans modèle prend sa forme simple (corps, pattes, bois ou oreilles). Revue Codex
@@ -620,6 +631,7 @@ namespace EdS.Game
                 : EchoLooks.Of(id, _fromSeuil != null && _fromSeuil.Contains(id), _slainBefore != null && _slainBefore(id),
                     _afterDeath != null && _afterDeath(id));
             if (echo != EchoKind.None && !_ghosts.Dress(id, body, echo, look != null ? look.Height : 1.6f)) Echo(body);
+            _lastEchoMs = dressWatch.Elapsed.TotalMilliseconds - _lastDressMs;
         }
 
         /// <summary>
