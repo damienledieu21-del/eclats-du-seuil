@@ -87,6 +87,14 @@ public sealed class V306TrajetsTests
             var plain = new Walker { StraightWhenBlocked = true };
             var fresh = new WalkPaths(a.World.Zone.Setup.Space!);
             Assert.Equal(plain.Next(fresh, -18, -12, 20, 10), route.Next(ready, -18, -12, 20, 10));
+            // V3.06 : un trajet à refaire se voit d'avance, sans rien changer (budget des villageois par image).
+            var walker = new Walker { StraightWhenBlocked = true };
+            Assert.True(walker.WouldPlan(ready, -18, -12, 20, 10));
+            (double X, double Z) first = walker.Next(ready, -18, -12, 20, 10);
+            Assert.False(walker.WouldPlan(ready, -18, -12, 20, 10));
+            Assert.True(walker.WouldPlan(ready, -18, -12, 40, 30));   // but déplacé
+            Assert.True(walker.WouldPlan(fresh, -18, -12, 20, 10));   // autres trajets
+            Assert.Equal(first, walker.Next(ready, -18, -12, 20, 10));
         }
         finally
         {
@@ -125,7 +133,7 @@ public sealed class V306SourcesTests
     {
         Assert.Contains("WalkPaths paths = adventure.PathsReady;", Game("WorldMarkers.cs"), StringComparison.Ordinal);
         // Au plus quelques millisecondes de trajets refaits par image (les autres villageois attendent l'image suivante).
-        Assert.Contains("if (m.Shown && planning.Elapsed.TotalMilliseconds >= PlanBudgetMs && m.Route.WouldPlan(paths, target.x, target.z)) continue;",
+        Assert.Contains("if (m.Shown && planning.Elapsed.TotalMilliseconds >= PlanBudgetMs && m.Route.WouldPlan(paths, at.x, at.z, target.x, target.z)) continue;",
             Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("case \"frapper\": return \"1 · 2\";", Game("StoryStage.cs"), StringComparison.Ordinal);
     }

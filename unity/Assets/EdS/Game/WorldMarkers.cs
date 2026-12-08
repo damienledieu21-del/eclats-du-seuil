@@ -1036,7 +1036,7 @@ namespace EdS.Game
                 var target = new Vector3((float)m.Data.X, m.Base + StyleWorld.StandHeight((float)m.Data.X, (float)m.Data.Z), (float)m.Data.Z);
                 // V3.06 (essai joué du 8 décembre 2026 : 0,14 à 0,19 s d'une image quand tous refont leur trajet à la fois) : au plus
                 // PlanBudgetMs ms par image ; un villageois dont le trajet est à refaire attend l'image suivante, tel quel.
-                if (m.Shown && planning.Elapsed.TotalMilliseconds >= PlanBudgetMs && m.Route.WouldPlan(paths, target.x, target.z)) continue;
+                if (m.Shown && planning.Elapsed.TotalMilliseconds >= PlanBudgetMs && m.Route.WouldPlan(paths, at.x, at.z, target.x, target.z)) continue;
                 // Sous-lot V2.8 : il vise le prochain point de passage de son trajet (le but lui-même si la ligne droite est libre).
                 Vector3 aim = target;
                 if (m.Shown)

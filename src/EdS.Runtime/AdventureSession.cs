@@ -2496,7 +2496,7 @@ namespace EdS.Runtime
                         return At(chef.Position);
                     case ObjectiveKind.Collect:
                         // V3.06 : un objet à récolter ou à fabriquer : sa source la plus proche.
-                        return SourceOf(o.Id, (int)Math.Min(o.Value, int.MaxValue), 0);
+                        return SourceOf(o.Id, o.Value, 0);
                     case ObjectiveKind.Practice when o.Id != "drink":
                         // V2.99 (défaut 7 de l'essai du 3 décembre 2026 : « aucun loup trouvé derrière le moulin ») : les gestes du réveil se font
                         // sur les loups du moulin : le plus proche en vie, sinon sa place.
@@ -2521,7 +2521,7 @@ namespace EdS.Runtime
                 : o.Kind == ObjectiveKind.Passage ? PassageEffects(o.Id)
                 : Enumerable.Empty<StoryEffect>();
             foreach (StoryEffect e in takes)
-                if (e.Kind == EffectKind.TakeItem && SourceOf(e.Id, (int)Math.Min(e.Value, int.MaxValue), 0) is MapMarker source) return source;
+                if (e.Kind == EffectKind.TakeItem && SourceOf(e.Id, e.Value, 0) is MapMarker source) return source;
             return null;
         }
 
@@ -2544,7 +2544,8 @@ namespace EdS.Runtime
         /// plus proche (de saison, prêt de préférence) ; pour un objet qui se fabrique, la source de ce qui manque de ses composants, puis
         /// l'atelier de la recette. Null si le sac en a assez, ou sans source dans la zone.
         /// </summary>
-        private MapMarker? SourceOf(string item, int count, int depth)
+        /// <remarks>Revue Codex de la PR #330 : les quantités se multiplient d'une recette à l'autre ; elles sont bornées (jamais de dépassement).</remarks>
+        private MapMarker? SourceOf(string item, long count, int depth)
         {
             int have = World.Inventory.Available(item);   // relecture indépendante de la PR #330 : comme la livraison (ni réservés, ni gardés)
             if (have >= count || depth > 3 || !World.InStoryZone) return null;
@@ -2557,9 +2558,9 @@ namespace EdS.Runtime
             foreach (Recipe recipe in _crafting.Recipes.Where(r => r.Output.Item == item && r.Output.Count > 0))
             {
                 if (!(_zone.Places.FirstOrDefault(p => p.Id == recipe.Place) is Place place)) continue;
-                int crafts = (count - have + recipe.Output.Count - 1) / recipe.Output.Count;
+                long crafts = (count - have) / recipe.Output.Count + ((count - have) % recipe.Output.Count == 0 ? 0 : 1);
                 foreach ((string input, int n) in recipe.Inputs)
-                    if (SourceOf(input, checked(n * crafts), depth + 1) is MapMarker part) return part;
+                    if (SourceOf(input, n <= 0 ? 0 : crafts > long.MaxValue / n ? long.MaxValue : n * crafts, depth + 1) is MapMarker part) return part;
                 return new MapMarker(MapMarkerKind.Objective, label, (Meters(place.Min.X) + Meters(place.Max.X)) / 2, (Meters(place.Min.Z) + Meters(place.Max.Z)) / 2);
             }
             return null;
