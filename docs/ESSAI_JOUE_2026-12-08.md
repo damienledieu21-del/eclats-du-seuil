@@ -77,7 +77,19 @@ vraie touche « & / 1 » d'un clavier AZERTY, la compétence part. Le jeu n'est 
 - Restait : « repères et villageois en marche » 0,14 à 0,19 s à la reprise (tous les trajets refaits à la fois) : correction 5, mesurée
   seulement par les tests.
 
-## Questions pour Damien
+## Réponses de Damien (8 décembre 2026)
+
+13 h 59 : « On laisse, oui mets des couleurs plus franches ».
+
+1. Défaut 5 : rien ne change ; le loup du moulin peut venir dès la première étape du réveil.
+2. Défaut 6 : **V3.06b**, les treize tenues du héros ont leurs propres teintes, franches (`HumanWardrobe.Tints`, indices 40 à 52 ;
+   `HeroLooks.ClothesTint`) ; « Acier bleuté » n'est plus la teinte neutre. Les villageois et les fêtes gardent les leurs.
+   Les étoffes du pack sont sombres et brunes (moyenne mesurée des cartes de couleur : sRGB environ 0,26 ; 0,22 ; 0,14) : une simple
+   teinte les assombrit encore (dans le jeu construit, « Bleu de guède » paraissait noir, « Toile claire » kaki). La teinte du héros y est
+   donc « peinte » : chaque canal, en linéaire, vaut la teinte × 0,5 ÷ la moyenne de l'étoffe (`HumanWardrobe.HeroPaint`,
+   `HeroFabricLinear`), après une saturation de 1,5. Vérifié dans le créateur du jeu construit (quatre aperçus successifs).
+
+## Questions pour Damien (posées le 8 décembre 2026, 11 h 30)
 
 1. Défaut 5 : au tout début d'une nouvelle partie, les loups du moulin viennent sur le héros pendant qu'il va parler à Odile, avant
    l'étape qui apprend à frapper. Le 3 décembre, tu as gardé le loup du moulin aussi fort au niveau 1. Est-ce qu'on le laisse aussi venir
