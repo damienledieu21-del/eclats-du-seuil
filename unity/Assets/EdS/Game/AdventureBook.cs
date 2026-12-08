@@ -78,7 +78,7 @@ namespace EdS.Game
         {
             public RectTransform Block;
             public UiText Name, Step, Progress;
-            public Image Bar;
+            public Image Bar, Edge;
             public UiButton Track;
             public readonly List<UiButton> Rewards = new List<UiButton>();
             public string Quest;
@@ -594,6 +594,7 @@ namespace EdS.Game
                     q.Rewards.Add(pick);
                 }
                 q.Block = block;
+                q.Edge = edge;
                 q.Name = name;
                 q.Step = step;
                 q.Bar = bar;
@@ -655,6 +656,7 @@ namespace EdS.Game
                 return;
             }
             IReadOnlyList<JournalEntry> quests = a.Journal(_journalTab);
+            float top = 196f;   // V3.07 : chaque quête prend la place de son texte (JournalLayout)
             _journalEmpty.Value = quests.Count > 0 ? "" : a.Journal().Count == 0 ? a.Text("text.ui.journal_empty") : a.Text("text.ui.journal.empty_tab");
             for (int i = 0; i < _quests.Count; i++)
             {
@@ -666,6 +668,15 @@ namespace EdS.Game
                 block.Quest = q.Id;
                 block.Name.Value = q.Name + (q.Done ? " · " + a.Text("text.ui.quest_done_mark") : "");
                 block.Step.Value = q.Step ?? "";
+                // V3.07 (aperçu du jeu construit du 8 décembre 2026 : le texte de l'étape de la porte, sur cinq lignes, passait sous le titre
+                // de la quête suivante) : la quête grandit avec son texte, les suivantes descendent d'autant.
+                float extra = (float)JournalLayout.StepHeight(block.Step.Value) - (float)JournalLayout.MinStepHeight;
+                UiKit.Place(block.Block, new Vector2(60f, top), new Vector2(840f, 100f + extra), Vector2.zero);
+                UiKit.Place(block.Edge.rectTransform, new Vector2(0f, 4f), new Vector2(3f, 86f + extra), Vector2.zero);
+                UiKit.Place(block.Step.Rect, new Vector2(18f, 34f), new Vector2(640f, 48f + extra), Vector2.zero);
+                for (int r = 0; r < block.Rewards.Count; r++)
+                    UiKit.Place(block.Rewards[r].Rect, new Vector2(18f + r * 214f, 96f + extra), new Vector2(206f, 34f), new Vector2(0f, 1f));
+                top += 108f + extra;
                 block.Progress.Value = q.Progress ?? (q.Done ? "fait" : "");
                 block.Bar.fillAmount = q.Done ? 1f : HudView.Progress(q.Progress);
                 UiKit.Show(block.Bar, q.Progress != null || q.Done);

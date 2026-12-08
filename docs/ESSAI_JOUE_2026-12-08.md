@@ -92,6 +92,9 @@ vraie touche « & / 1 » d'un clavier AZERTY, la compétence part. Le jeu n'est 
 ## Corrections de la V3.07 (8 décembre 2026)
 
 - Défaut 7 : le texte de l'étape de la porte dit « près de l'enclume, la touche K ouvre l'atelier ; au doigt, le bouton Atelier ».
+  Vu dans le jeu construit : sur cinq lignes, ce texte passait sous le titre de la quête suivante du journal (« Le réveil ·
+  accomplie ») ; chaque quête du journal prend maintenant la place de son texte (`JournalLayout`, estimation du nombre de lignes),
+  les suivantes descendent d'autant ; un texte de deux lignes garde la place d'avant.
 - Défaut 8 : une étiquette de la scène près du bord de l'écran est décalée vers l'intérieur et reste entière (`LabelLayout.KeepInside`,
   largeur estimée × 1,1, marge de 8) ; les noms des PNJ le sont avant leur mise en place (`WorldMarkers.Labels`), pour que deux noms
   voisins ne se chevauchent pas une fois décalés, les autres étiquettes dans `HudView.Label`. Une étiquette dont le point est hors de

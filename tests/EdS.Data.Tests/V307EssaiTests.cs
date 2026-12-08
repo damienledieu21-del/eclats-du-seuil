@@ -34,6 +34,23 @@ public sealed class V307EssaiTests
         return null;
     }
 
+    [Fact]
+    public void Le_journal_laisse_la_place_d_un_long_texte_d_etape()
+    {
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "data", "v0", "world", "texts", "fr.json")));
+        string passage = Find(doc.RootElement, "text.quest.traces.passage")!;
+        // Le texte de la porte prend cinq lignes (vu dans le jeu construit) : sa quête grandit, la suivante descend.
+        Assert.True(JournalLayout.Lines(passage, JournalLayout.StepFont, JournalLayout.StepWidth) >= 5);
+        Assert.True(JournalLayout.StepHeight(passage) >= 5 * JournalLayout.LineHeight);
+        // Un texte court garde la place d'avant (deux lignes, 48).
+        Assert.Equal(JournalLayout.MinStepHeight, JournalLayout.StepHeight("Parle à Odile, sur la place du village."));
+        Assert.Equal(JournalLayout.MinStepHeight, JournalLayout.StepHeight(null));
+        Assert.Equal(3, JournalLayout.Lines("a\nb\nc", 18, 640));
+        string book = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "AdventureBook.cs"));
+        Assert.Contains("JournalLayout.StepHeight(block.Step.Value)", book);
+        Assert.Contains("top += 108f + extra;", book);
+    }
+
     [Theory]
     [InlineData(5, 200, 1280, 8, 108)]       // au bord gauche (« …NTIE DE MAËLLE ») : décalée vers l'intérieur
     [InlineData(1275, 200, 1280, 8, 1172)]   // au bord droit
