@@ -73,12 +73,14 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
 
 Demande de Damien (8 décembre 2026, 20 h 20) : « Corrige tout ». Le relevé des saccades est plus fin (repères : nœuds et étals, emploi du
 temps, trajets, PNJ montrés, corps des PNJ ; un corps de créature ou de PNJ lent est nommé dans le journal du jeu), puis trois essais du
-jeu construit (20 h 47, 21 h 18 et 21 h 4x).
+jeu construit (20 h 47, 21 h 18 et 21 h 45).
 
 - Défaut 3 (reprise après une chute) : la zone était reconstruite d'un bloc, en une image (les « morceaux » de créatures, 0,2 s, tous dans
   la même image ; une créature seule à 0,19 s au premier essai, aucune au-dessus de 40 ms au second), plus la carte. La reprise passe maintenant par la construction
   par morceaux des changements de zone, sous un écran noir court (`ChangeSession` : le héros était à terre à la dernière image de la
-  session montrée). Mesure dans le jeu construit : voir la PR de la V3.09.
+  session montrée ; relu aussi après le monde de l'image, relecture indépendante). Mesuré dans le jeu construit (21 h 47) : écran noir
+  court, trois images de construction (0,17 s au plus, les créatures dessous), puis une image de 0,34 s au premier rendu du village (rendu,
+  comme après une porte), au lieu d'une image de 0,44 à 0,60 s en pleine vue.
 - Défaut 4 (Odile) : **non reproduit**. Sans toucher le clavier, Odile reste à sa place devant le moulin (huit secondes d'observation ; sa
   place vient de l'heure, (−8, 3) le matin). Les « Approche-toi encore… » venaient du jeu à distance : touches en retard, et une caméra
   basse qui se tourne derrière le héros quand il marche de côté ; la portée pour parler est de 3 m.
