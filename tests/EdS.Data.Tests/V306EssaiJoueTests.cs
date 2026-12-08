@@ -158,6 +158,17 @@ public sealed class V306TenuesTests
         // Sur l'étoffe sombre du pack, une teinte du héros éclaircit (gain) : « Bleu de guède » n'est plus noir ; celles des villageois non.
         Assert.True(HumanWardrobe.Color(HeroLooks.ClothesTint(3), 0).B > 1.2);
         Assert.True(HumanWardrobe.Color(4, 0).B <= 1.0);
+        // Sur une étoffe brune (0,35 ; 0,25 ; 0,15), la tenue bleue reste bleue, la verte verte, la rouille rouge ; aucun canal nul.
+        (double R, double G, double B) Over(int palette) { var c = HumanWardrobe.Color(HeroLooks.ClothesTint(palette), 0); return (c.R * 0.35, c.G * 0.25, c.B * 0.15); }
+        var bleu = Over(3); Assert.True(bleu.B > bleu.R && bleu.B > bleu.G);
+        var vert = Over(1); Assert.True(vert.G > vert.R && vert.G > vert.B);
+        var rouille = Over(2); Assert.True(rouille.R > rouille.G && rouille.R > rouille.B);
+        for (int p = 0; p < HumanLooks.Palettes.Length; p++)
+            for (int w = 0; w <= 2; w++)
+            {
+                var c = HumanWardrobe.Color(HeroLooks.ClothesTint(p), w);
+                Assert.True(c.R > 0 && c.G > 0 && c.B > 0 && c.R < 4 && c.G < 4 && c.B < 4);
+            }
                 // « Acier bleuté » n'est plus la teinte neutre.
         Assert.NotEqual(0, HeroLooks.ClothesTint(12));
         Assert.True(Saturation(HumanWardrobe.Color(HeroLooks.ClothesTint(12), 0)) > 0.15);

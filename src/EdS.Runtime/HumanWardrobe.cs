@@ -213,6 +213,16 @@ namespace EdS.Runtime
         public const double HeroGain = 1.8;
 
         /// <summary>
+        /// V3.06 (deuxième aperçu : avec le seul gain, « Bleu de guède » restait bleu nuit presque noir) : l'étoffe du pack est brune, elle a
+        /// peu de bleu à multiplier ; l'écart de la teinte du héros à son gris est multiplié par ce facteur (chaque canal au moins
+        /// <see cref="HeroFloor"/>), pour que la nuance l'emporte sur le brun de l'étoffe.
+        /// </summary>
+        public const double HeroSaturation = 2.5;
+
+        /// <summary>V3.06 : plancher d'un canal d'une teinte du héros après <see cref="HeroSaturation"/> (jamais nul ni négatif).</summary>
+        public const double HeroFloor = 0.06;
+
+        /// <summary>
         /// Sous-lot F6 : les deux teintes de la tenue de la fête d'Orsédia n° <paramref name="feast"/> (1 à 12, indices de <see cref="Tints"/>),
         /// ou celles des fêtes d'avant (<see cref="FestiveTints"/>) hors de 1 à 12.
         /// </summary>
@@ -674,9 +684,13 @@ namespace EdS.Runtime
             R = (R + (grey - R) * fade) * dark;
             G = (G + (grey - G) * fade) * dark * (w == 2 ? 0.97 : 1.0);
             B = (B + (grey - B) * fade) * dark * (w == 2 ? 0.90 : 1.0);
-            double gain = tint >= HeroTints && tint < Tints.Length ? HeroGain : 1.0;   // V3.06 : les tenues du héros
-            return (R * gain, G * gain, B * gain);
+            if (tint < HeroTints || tint >= Tints.Length) return (R, G, B);
+            // V3.06 : les tenues du héros, plus saturées puis éclaircies (l'étoffe brune du pack ne les éteint plus).
+            double mid = (R + G + B) / 3.0;
+            return (Hero(R, mid), Hero(G, mid), Hero(B, mid));
         }
+
+        private static double Hero(double channel, double mid) => Math.Max(HeroFloor, mid + (channel - mid) * HeroSaturation) * HeroGain;
 
         /// <summary>Lissé d'une pièce selon l'usure (un tissu neuf a un peu de lustre, un tissu usé aucun).</summary>
         public static double Smoothness(int wear) => new[] { 0.22, 0.14, 0.06 }[Math.Max(0, Math.Min(2, wear))];
