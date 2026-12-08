@@ -474,8 +474,39 @@ namespace EdS.Game
         /// </summary>
         private IEnumerator ReopenAdventure()
         {
-            yield return FinishPreload(StartPreload());
-            foreach (bool _ in OpenAdventure()) yield return null;
+            // Relecture indépendante de la PR #330 : une erreur ne laisse jamais le jeu « en préparation » (l'écran titre attendrait
+            // toujours) : elle est montrée, et l'entraînement s'ouvre comme pour une aventure indisponible.
+            System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> reading = null;
+            try
+            {
+                reading = StartPreload();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+            if (reading != null) yield return FinishPreload(reading);
+            IEnumerator<bool> steps = OpenAdventure().GetEnumerator();
+            while (true)
+            {
+                bool more;
+                try
+                {
+                    more = steps.MoveNext();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    _adventure = null;
+                    _preloaded = null;
+                    _prepared = null;
+                    Load(0, null);
+                    Say("Aventure indisponible : " + e.Message);
+                    more = false;
+                }
+                if (!more) break;
+                yield return null;
+            }
             _ready = true;
             FrameProbe.Mark("aventure rouverte");
         }

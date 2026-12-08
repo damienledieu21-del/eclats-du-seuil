@@ -2086,7 +2086,6 @@ namespace EdS.Runtime
         private int _pathsSession = -1;
         private CombatSpace? _pathsSpace;
         private System.Threading.Tasks.Task<WalkPaths>? _pathsTask;
-        private int _pathsTaskSession = -1;
         private CombatSpace? _pathsTaskSpace;
 
         /// <summary>
@@ -2099,9 +2098,15 @@ namespace EdS.Runtime
             get
             {
                 CombatSpace? space = World.Zone.Setup.Space;
-                if (_paths != null && _pathsSession == Opened && CombatDisplay.SameSpace(_pathsSpace, space)) return _paths;
+                // Relecture indépendante de la PR #330 : une nouvelle session sur le même espace (chute, halte) garde la grille, qui vaut
+                // toujours.
+                if (_paths != null && CombatDisplay.SameSpace(_pathsSpace, space))
+                {
+                    _pathsSession = Opened;
+                    return _paths;
+                }
                 if (space is null) return null;
-                if (_pathsTask != null && _pathsTaskSession == Opened && ReferenceEquals(_pathsTaskSpace, space))
+                if (_pathsTask != null && ReferenceEquals(_pathsTaskSpace, space))
                 {
                     if (!_pathsTask.IsCompleted) return null;
                     System.Threading.Tasks.Task<WalkPaths> done = _pathsTask;
@@ -2120,7 +2125,6 @@ namespace EdS.Runtime
                     paths.Navigator.Grid(paths.Radius);
                     return paths;
                 });
-                _pathsTaskSession = Opened;
                 _pathsTaskSpace = space;
                 return null;
             }
@@ -2514,13 +2518,26 @@ namespace EdS.Runtime
         private MapMarker? FirstNeed(Objective o)
         {
             IEnumerable<StoryEffect> takes = o.Kind == ObjectiveKind.Deliver ? o.Delivery
-                : o.Kind == ObjectiveKind.Passage ? _story.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices)
-                    .Where(c => c.Effects.Any(e => e.Kind == EffectKind.OpenPassage && e.Id == o.Id)).Take(1).SelectMany(c => c.Effects)
+                : o.Kind == ObjectiveKind.Passage ? PassageEffects(o.Id)
                 : Enumerable.Empty<StoryEffect>();
             foreach (StoryEffect e in takes)
                 if (e.Kind == EffectKind.TakeItem && SourceOf(e.Id, (int)Math.Min(e.Value, int.MaxValue), 0) is MapMarker source) return source;
             return null;
         }
+
+        /// <summary>
+        /// V3.06 (relecture indépendante de la PR #330 : l'étoile est relue à chaque image) : effets de la réponse qui ouvre le passage
+        /// <paramref name="passage"/> (cherchée une fois dans les dialogues), vide sans elle.
+        /// </summary>
+        private IReadOnlyList<StoryEffect> PassageEffects(string passage)
+        {
+            if (!_passageEffects.TryGetValue(passage, out IReadOnlyList<StoryEffect>? effects))
+                _passageEffects[passage] = effects = _story.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices)
+                    .FirstOrDefault(c => c.Effects.Any(e => e.Kind == EffectKind.OpenPassage && e.Id == passage))?.Effects ?? Array.Empty<StoryEffect>();
+            return effects;
+        }
+
+        private readonly Dictionary<string, IReadOnlyList<StoryEffect>> _passageEffects = new Dictionary<string, IReadOnlyList<StoryEffect>>(StringComparer.Ordinal);
 
         /// <summary>
         /// V3.06 : où se procurer ce qui manque pour avoir <paramref name="count"/> <paramref name="item"/> : le nœud de récolte de l'objet le
@@ -2529,20 +2546,23 @@ namespace EdS.Runtime
         /// </summary>
         private MapMarker? SourceOf(string item, int count, int depth)
         {
-            int have = World.Inventory.Count(item);
+            int have = World.Inventory.Available(item);   // relecture indépendante de la PR #330 : comme la livraison (ni réservés, ni gardés)
             if (have >= count || depth > 3 || !World.InStoryZone) return null;
             string label = Text("text.ui.map.objective");
             GroundVector from = Me ?? _zone.Entry.Position;
             GatheringNode? node = _crafting.Nodes.Where(n => n.Item == item && World.NodeInSeason(n.Id))
                 .OrderBy(n => World.IsNodeReady(n.Id) ? 0 : 1).ThenBy(n => Distance2(from, n.Position)).ThenBy(n => n.Id, StringComparer.Ordinal).FirstOrDefault();
             if (node != null) return new MapMarker(MapMarkerKind.Objective, label, Meters(node.Position.X), Meters(node.Position.Z));
-            if (!(_crafting.Recipes.FirstOrDefault(r => r.Output.Item == item && r.Output.Count > 0) is Recipe recipe)) return null;
-            int crafts = (count - have + recipe.Output.Count - 1) / recipe.Output.Count;
-            foreach ((string input, int n) in recipe.Inputs)
-                if (SourceOf(input, n * crafts, depth + 1) is MapMarker part) return part;
-            return _zone.Places.FirstOrDefault(p => p.Id == recipe.Place) is Place place
-                ? new MapMarker(MapMarkerKind.Objective, label, (Meters(place.Min.X) + Meters(place.Max.X)) / 2, (Meters(place.Min.Z) + Meters(place.Max.Z)) / 2)
-                : null;
+            // Relecture indépendante de la PR #330 : la première recette de l'objet dont l'atelier est dans cette zone.
+            foreach (Recipe recipe in _crafting.Recipes.Where(r => r.Output.Item == item && r.Output.Count > 0))
+            {
+                if (!(_zone.Places.FirstOrDefault(p => p.Id == recipe.Place) is Place place)) continue;
+                int crafts = (count - have + recipe.Output.Count - 1) / recipe.Output.Count;
+                foreach ((string input, int n) in recipe.Inputs)
+                    if (SourceOf(input, checked(n * crafts), depth + 1) is MapMarker part) return part;
+                return new MapMarker(MapMarkerKind.Objective, label, (Meters(place.Min.X) + Meters(place.Max.X)) / 2, (Meters(place.Min.Z) + Meters(place.Max.Z)) / 2);
+            }
+            return null;
         }
 
         /// <summary>

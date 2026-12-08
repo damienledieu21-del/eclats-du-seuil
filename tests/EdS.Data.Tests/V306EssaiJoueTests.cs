@@ -79,6 +79,10 @@ public sealed class V306TrajetsTests
             Assert.True(ready!.Navigator.HasGrid(ready.Radius));   // la grille aussi, préparée sur le fil de calcul
             Assert.Same(ready, a.PathsReady);
             Assert.Same(ready, a.Paths);   // la même que l'accès direct (pas refaite)
+            int opened = a.Opened;
+            Assert.True(a.Rest());   // une halte : nouvelle session sur le même espace, la grille est gardée
+            Assert.NotEqual(opened, a.Opened);
+            Assert.Same(ready, a.PathsReady);
             var route = new Walker { StraightWhenBlocked = true };
             var plain = new Walker { StraightWhenBlocked = true };
             var fresh = new WalkPaths(a.World.Zone.Setup.Space!);
@@ -108,7 +112,12 @@ public sealed class V306SourcesTests
         Assert.Contains("StartCoroutine(ReopenAdventure());", path, StringComparison.Ordinal);
         Assert.Contains("_ready = false;", path, StringComparison.Ordinal);
         Assert.DoesNotContain("StartAdventure();", path, StringComparison.Ordinal);
-        Assert.Contains("yield return FinishPreload(StartPreload());", game, StringComparison.Ordinal);
+        Assert.Contains("if (reading != null) yield return FinishPreload(reading);", game, StringComparison.Ordinal);
+        // Relecture indépendante de la PR #330 : une erreur montrée, jamais « en préparation » pour toujours.
+        string reopen = game.Substring(game.IndexOf("private IEnumerator ReopenAdventure()", StringComparison.Ordinal), 1800);
+        Assert.Contains("more = steps.MoveNext();", reopen, StringComparison.Ordinal);
+        Assert.Contains("Say(\"Aventure indisponible : \" + e.Message);", reopen, StringComparison.Ordinal);
+        Assert.Contains("_ready = true;", reopen, StringComparison.Ordinal);
     }
 
     [Fact]
