@@ -18,6 +18,9 @@ public sealed class V309PetitsDefautsTests
         Assert.Contains("if (!revive && a.Travels != _shownTravels) _loading.StartHold(screen, _changeText);", game);
         Assert.Contains("_wasDefeated = a.World.IsDefeated;", game);
         Assert.Contains("_wasDefeated = false;", game);
+        // Relecture indépendante : aussi après le monde de l'image (une chute à cette image, reprise prise à la suivante).
+        int advance = game.IndexOf("FrameProbe.Lap(\"monde (Advance)\");", StringComparison.Ordinal);
+        Assert.True(advance > 0 && game.IndexOf("if (a.Opened == _shownSession) _wasDefeated = a.World.IsDefeated;", advance, StringComparison.Ordinal) > advance);
         int change = game.IndexOf("private void ChangeSession(AdventureSession a)", StringComparison.Ordinal);
         int steps = game.IndexOf("if (stepped)", change, StringComparison.Ordinal);
         int direct = game.IndexOf("ShowAdventureSession();", change, StringComparison.Ordinal);

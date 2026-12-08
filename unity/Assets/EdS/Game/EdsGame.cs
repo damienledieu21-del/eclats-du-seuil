@@ -1501,6 +1501,8 @@ namespace EdS.Game
                 Move(player);
                 a.Advance(Time.deltaTime);
                 FrameProbe.Lap("monde (Advance)");
+                // V3.09 (relecture indépendante) : une chute à cette image compte pour une reprise prise dès l'image suivante.
+                if (a.Opened == _shownSession) _wasDefeated = a.World.IsDefeated;
                 // V3.05 (8e partie) (portes sans écran ; essai du 7 décembre 2026 : l'image de la porte passée durait jusqu'à 0,6 s, le décor
                 // d'avant encore montré) : une porte passée à cette image met l'écran noir tout de suite, et le reste de l'image (horizon,
                 // passants, musique de l'ancienne zone) attend la suivante.

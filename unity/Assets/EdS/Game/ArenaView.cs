@@ -534,9 +534,10 @@ namespace EdS.Game
                 // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,8 à 1,3 s d'une image au village, après les morceaux de créatures) : chaque
                 // animation se prépare ici, comptée dans son morceau, et pas toutes ensemble à la fin de l'image.
                 foreach (Animator animator in body.GetComponentsInChildren<Animator>()) animator.Update(0f);
-                // V3.09 (essai joué du 8 décembre 2026, soir, défaut 3 : un morceau de 0,2 à 0,28 s à la reprise) : un corps lent est nommé.
-                double bodyMs = bodiesSlice.Elapsed.TotalMilliseconds - bodyStart;
-                if (bodyMs >= SlowBodyMs) Debug.Log("Corps lent : " + other.Id + " · " + bodyMs.ToString("0") + " ms");
+                // V3.09 (essai joué du 8 décembre 2026, soir, défaut 3 : un morceau de 0,2 à 0,28 s à la reprise) : un corps lent est nommé
+                // par Body (détail : corps, taille, aspect) ; ici, ce qui suit (orientation, animations préparées), s'il est lent.
+                double afterMs = bodiesSlice.Elapsed.TotalMilliseconds - bodyStart - _lastBodyMs;
+                if (afterMs >= SlowBodyMs) Debug.Log("Corps lent (animations) : " + other.Id + " · " + afterMs.ToString("0") + " ms");
             }
             if (_space != null) Place(combat, true);
             FrameProbe.Lap("zone : corps et créatures");   // V2.90 : relevé des chargements de zone
@@ -601,13 +602,14 @@ namespace EdS.Game
             double fitted = watch.Elapsed.TotalMilliseconds;
             Look(other.Id, body, false);
             double total = watch.Elapsed.TotalMilliseconds;
+            _lastBodyMs = total;
             if (total >= SlowBodyMs)
                 Debug.Log("Corps lent (détail) : " + other.Id + " · corps " + made.ToString("0") + " · taille " + (fitted - made).ToString("0") + " · aspect "
                     + (total - fitted).ToString("0") + " ms (habit " + _lastDressMs.ToString("0") + ", écho " + _lastEchoMs.ToString("0") + ")");
             return body;
         }
 
-        private double _lastDressMs, _lastEchoMs;
+        private double _lastDressMs, _lastEchoMs, _lastBodyMs;
 
         /// <summary>
         /// Essai de style : habille le corps s'il a un modèle (le chevalier, les loups, les sangliers ; depuis l'essai réaliste, l'archer, le
