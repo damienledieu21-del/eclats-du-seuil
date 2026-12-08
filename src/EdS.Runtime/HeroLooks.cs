@@ -47,7 +47,7 @@ namespace EdS.Runtime
         /// V3.06 (décision de Damien du 8 décembre 2026 : « mets des couleurs plus franches », essai joué du jour : « Acier bleuté » et « Lin
         /// écru » semblaient pareils) : les teintes franches du héros, à partir de <see cref="HumanWardrobe.HeroTints"/>.
         /// </summary>
-        private static readonly int[] ClothesTints = Enumerable.Range(HumanWardrobe.HeroTints, 13).ToArray();
+        private static readonly int[] ClothesTints = Enumerable.Range(HumanWardrobe.HeroTints, HumanLooks.Palettes.Length).ToArray();
 
         /// <summary>Teinte des vrais vêtements qui rappelle la tenue peinte <paramref name="palette"/> (hors bornes : neutre).</summary>
         public static int ClothesTint(int palette) => palette >= 0 && palette < ClothesTints.Length ? ClothesTints[palette] : 0;
