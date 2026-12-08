@@ -163,6 +163,9 @@ public sealed class V306TenuesTests
         var bleu = Over(3); Assert.True(bleu.B > bleu.R && bleu.B > bleu.G);
         var vert = Over(1); Assert.True(vert.G > vert.R && vert.G > vert.B);
         var rouille = Over(2); Assert.True(rouille.R > rouille.G && rouille.R > rouille.B);
+        // « Rouille » se distingue de « Rouge des sentinelles » (plus de vert : orangée) ; « Toile claire » reste claire et neutre (pas kaki).
+        var rouge = Over(6); Assert.True(rouille.G / rouille.R > 2 * (rouge.G / rouge.R));
+        var toile = HumanWardrobe.Color(HeroLooks.ClothesTint(4), 0); Assert.True(toile.B > toile.R && toile.R > 1.5);
         for (int p = 0; p < HumanLooks.Palettes.Length; p++)
             for (int w = 0; w <= 2; w++)
             {

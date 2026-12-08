@@ -210,17 +210,24 @@ namespace EdS.Runtime
         /// V3.06 (aperçu du jeu construit du 8 décembre 2026 : sur l'étoffe sombre du pack, « Bleu de guède » paraissait noir) : gain des
         /// teintes du héros (plus de 1 : la couleur éclaircit l'étoffe au lieu de seulement l'assombrir, sa nuance se voit).
         /// </summary>
-        public const double HeroGain = 1.8;
+        public const double HeroGain = 2.0;
 
         /// <summary>
         /// V3.06 (deuxième aperçu : avec le seul gain, « Bleu de guède » restait bleu nuit presque noir) : l'étoffe du pack est brune, elle a
         /// peu de bleu à multiplier ; l'écart de la teinte du héros à son gris est multiplié par ce facteur (chaque canal au moins
         /// <see cref="HeroFloor"/>), pour que la nuance l'emporte sur le brun de l'étoffe.
         /// </summary>
-        public const double HeroSaturation = 2.5;
+        public const double HeroSaturation = 2.0;
 
         /// <summary>V3.06 : plancher d'un canal d'une teinte du héros après <see cref="HeroSaturation"/> (jamais nul ni négatif).</summary>
         public const double HeroFloor = 0.06;
+
+        /// <summary>
+        /// V3.06 (troisième aperçu : « Toile claire » paraissait kaki, « Rouille » aussi rouge que « Rouge des sentinelles ») : correction du brun
+        /// des étoffes du pack (moyenne mesurée des cartes de couleur Peasant et Ranger, en sRGB : environ 0,26 ; 0,22 ; 0,14, soit en linéaire
+        /// 1 ; 0,8 ; 0,43) : le vert et surtout le bleu des teintes du héros sont relevés, une teinte neutre reste neutre sur l'étoffe.
+        /// </summary>
+        public static readonly double[] HeroFabricCorrection = { 1.0, 1.1, 1.45 };
 
         /// <summary>
         /// Sous-lot F6 : les deux teintes de la tenue de la fête d'Orsédia n° <paramref name="feast"/> (1 à 12, indices de <see cref="Tints"/>),
@@ -685,9 +692,9 @@ namespace EdS.Runtime
             G = (G + (grey - G) * fade) * dark * (w == 2 ? 0.97 : 1.0);
             B = (B + (grey - B) * fade) * dark * (w == 2 ? 0.90 : 1.0);
             if (tint < HeroTints || tint >= Tints.Length) return (R, G, B);
-            // V3.06 : les tenues du héros, plus saturées puis éclaircies (l'étoffe brune du pack ne les éteint plus).
+            // V3.06 : les tenues du héros, plus saturées, éclaircies et corrigées du brun de l'étoffe du pack (qui ne les éteint plus).
             double mid = (R + G + B) / 3.0;
-            return (Hero(R, mid), Hero(G, mid), Hero(B, mid));
+            return (Hero(R, mid) * HeroFabricCorrection[0], Hero(G, mid) * HeroFabricCorrection[1], Hero(B, mid) * HeroFabricCorrection[2]);
         }
 
         private static double Hero(double channel, double mid) => Math.Max(HeroFloor, mid + (channel - mid) * HeroSaturation) * HeroGain;
