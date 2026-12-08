@@ -431,7 +431,9 @@ public sealed class V255EcranTitreTests
         // Revue Codex de la PR #210 (garde-fous sur le texte du code Unity, non exécutable ici).
         string code = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
         Assert.Contains("private bool BackupSave()", code);
-        Assert.Contains("if (BackupSave()) StartAdventure();", code);
+        // V3.08 : la nouvelle partie (sauvegarde mise de côté) s'ouvre par morceaux derrière l'écran titre.
+        Assert.Contains("if (BackupSave())", code);
+        Assert.Contains("StartCoroutine(ReopenAdventure());", code);
         Assert.Contains("Nouvelle partie annulée", code);
         int start = code.IndexOf("private void StartAdventure()", StringComparison.Ordinal);
         int show = code.IndexOf("foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;", start, StringComparison.Ordinal);   // V3.01

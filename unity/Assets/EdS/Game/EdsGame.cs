@@ -1915,7 +1915,14 @@ namespace EdS.Game
                 if (_title.TakeChoice() == TitleAction.NewGame && _adventure != null && !_adventure.IsNewGame)
                 {
                     // Revue Codex de la PR #210 : si l'ancienne sauvegarde ne peut pas être mise de côté, la nouvelle partie est annulée (on reprend l'ancienne) et le joueur est prévenu.
-                    if (BackupSave()) StartAdventure();
+                    if (BackupSave())
+                    {
+                        // V3.08 (essai joué du 8 décembre 2026, soir : une image figée de 2,5 s après « Oui, effacer et recommencer ») : la
+                        // nouvelle partie lue sur un fil de calcul puis ouverte par morceaux, comme au retour à l'écran titre ; l'écran titre reste
+                        // plein (son fondu de sortie attend, TitleView.Tick) tant qu'elle n'est pas prête.
+                        _ready = false;
+                        StartCoroutine(ReopenAdventure());
+                    }
                     else Say("Nouvelle partie annulée : l'ancienne sauvegarde n'a pas pu être mise de côté. Ta partie est reprise.");   // l'écran titre est encore là : le réveil et le créateur attendent sa fin
                 }
             }
