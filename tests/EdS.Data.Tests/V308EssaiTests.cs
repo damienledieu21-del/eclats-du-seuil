@@ -26,6 +26,29 @@ public sealed class V308EssaiTests
     }
 
     [Fact]
+    public void Un_filon_de_fer_au_pied_du_moulin_pour_la_quete()
+    {
+        // Défaut 1, choix de Damien (B) : la carrière reste au niveau 6 ; un filon de fer côté village, dans le lieu du moulin (niveau 1).
+        using var crafting = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "data", "v0", "world", "crafting.json")));
+        var node = crafting.RootElement.GetProperty("data").GetProperty("nodes").EnumerateArray().Single(n => n.GetProperty("id").GetString() == "filon_moulin");
+        Assert.Equal("item.minerai_de_fer", node.GetProperty("item").GetString());
+        Assert.Equal((2.0, 8.0), (node.GetProperty("position")[0].GetDouble(), node.GetProperty("position")[1].GetDouble()));
+        Assert.Equal(20000, node.GetProperty("respawnMs").GetInt32());
+        using var zone = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "data", "v0", "world", "zones", "vallons.json")));
+        var places = zone.RootElement.GetProperty("data").GetProperty("places").EnumerateArray().ToDictionary(p => p.GetProperty("id").GetString()!);
+        Assert.Equal(6, places["carriere"].GetProperty("minLevel").GetInt32());   // inchangé
+        Assert.Equal(6, places["ruines"].GetProperty("minLevel").GetInt32());
+        var moulin = places["moulin"];
+        Assert.True(2 >= moulin.GetProperty("min")[0].GetDouble() && 2 <= moulin.GetProperty("max")[0].GetDouble()
+            && 8 >= moulin.GetProperty("min")[1].GetDouble() && 8 <= moulin.GetProperty("max")[1].GetDouble());
+        Assert.Equal(1, moulin.GetProperty("minLevel").GetInt32());
+        // Loin de la porte du moulin (-6,8 ; 9) et des places d'Odile : F n'y récolte pas à la place de parler ou d'entrer.
+        foreach ((double x, double z) in new[] { (-6.8, 9.0), (-8.0, 3.0), (2.6, 1.0), (-3.0, 5.2), (-4.0, 4.8) })
+            Assert.True(Math.Sqrt((2 - x) * (2 - x) + (8 - z) * (8 - z)) > 5);
+        Assert.Equal("C_RE_MI_D01", EdS.Runtime.LotCModels.ForNode("filon_moulin"));
+    }
+
+    [Fact]
     public void Le_rapport_de_l_essai_pose_la_question_de_la_carriere()
     {
         string report = File.ReadAllText(Path.Combine(Root, "docs", "ESSAI_JOUE_2026-12-08_SOIR.md"));

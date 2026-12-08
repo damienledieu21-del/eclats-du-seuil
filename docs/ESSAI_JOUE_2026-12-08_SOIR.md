@@ -35,7 +35,7 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
 
 | # | Gravité | Défaut | Suite |
 |---|---|---|---|
-| 1 | B | « Les traces sous le moulin », étape de la porte : les trois minerais de fer ne se trouvent qu'à la **carrière** (filons en (31, −14), (44, −2), (54, 4)), lieu de **niveau minimum 6**, et le chemin passe par les **ruines** (niveau 6) juste après le gué, où le sanglier attaque. Pour un héros de niveau 1, le sanglier a 272 PV (170 au niveau 1) et sa charge 62 dégâts bruts (25) : **trois chutes en trois essais**, en quelques secondes. Le plan des Vallons met pourtant la carrière dans le chapitre 1 (« niveaux 1 à 5 », [PLAN_VALLONS_SOLO](PLAN_VALLONS_SOLO.md)). | Question 1 |
+| 1 | B | « Les traces sous le moulin », étape de la porte : les trois minerais de fer ne se trouvent qu'à la **carrière** (filons en (31, −14), (44, −2), (54, 4)), lieu de **niveau minimum 6**, et le chemin passe par les **ruines** (niveau 6) juste après le gué, où le sanglier attaque. Pour un héros de niveau 1, le sanglier a 272 PV (170 au niveau 1) et sa charge 62 dégâts bruts (25) : **trois chutes en trois essais**, en quelques secondes. Le plan des Vallons met pourtant la carrière dans le chapitre 1 (« niveaux 1 à 5 », [PLAN_VALLONS_SOLO](PLAN_VALLONS_SOLO.md)). | Corrigé (V3.08, réponse B) |
 | 2 | G | « Nouvelle partie » : une image figée de **2,5 s** juste après « Oui, effacer et recommencer » (« démarrage : partie lue » 1,4 s, « zone : repères, PNJ » 0,5 s) : la partie était ouverte d'un bloc. | Corrigé (V3.08) |
 | 3 | M | Chute puis reprise : une image de 0,4 à 0,6 s (« zone : corps et créatures (morceau) » 0,2 s : une seule créature prend plus que la tranche de 6 ms ; « zone : carte demandée » 0,07 à 0,14 s). | Non corrigé |
 | 4 | M | Réveil, étape 1 : Odile se déplace devant le moulin pendant qu'on va lui parler ; trois « Approche-toi encore d'Odile… » avant le dialogue (le retard des touches à distance aggrave). | Non corrigé |
@@ -57,6 +57,13 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
   titre de la V3.06) ; l'écran titre reste plein (son fondu de sortie attend que la partie soit prête : `TitleView.Tick`), rien de
   l'ancienne partie ne se montre entre-temps.
 
+- Défaut 1 (réponse de Damien, B : « Filon côté village ») : un filon de fer au pied du moulin, côté rivière (`filon_moulin`, (2, 8),
+  lieu du moulin de niveau 1, à plus de 3 m de la porte du moulin et des places d'Odile, hors de portée des loups du moulin ; même modèle
+  que le petit filon de la carrière). Il réapparaît en 20 s au lieu de 60 s : les trois minerais de la quête se récoltent en moins d'une
+  minute. La carrière et les ruines restent au niveau 6. L'étoile de la quête (boussole, carte) mène à ce filon, le plus proche ; le texte
+  de l'étape dit « au filon au pied du moulin, côté rivière (la carrière, à l'est de la rivière, en a d'autres, mais ses bêtes sont bien
+  plus fortes) ».
+
 ## Questions pour Damien (posées le 8 décembre 2026, 19 h)
 
 1. Défaut 1 : la carrière et les ruines (niveau minimum 6) sont sur le chemin de l'étape de la porte, dès le niveau 1. Que faire ?
@@ -64,3 +71,5 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
      chapitre 1, niveaux 1 à 5) ; leurs créatures montent avec le joueur comme partout (deux niveaux sous lui).
    - **B** : la carrière et les ruines restent au niveau 6 ; un filon de fer de plus côté village (au moulin, niveau 1) pour la quête.
    - **C** : rien ne change ; le texte de la quête dit qu'il faut être plus fort (niveau 6) pour aller à la carrière.
+
+   **Réponse de Damien (8 décembre 2026, 19 h) : B, « Filon côté village »** (corrigé dans la V3.08).

@@ -1061,6 +1061,15 @@
         "xp": 12
       },
       {
+        "id": "filon_moulin",
+        "profession": "minage",
+        "item": "item.minerai_de_fer",
+        "count": 1,
+        "position": [2, 8],
+        "respawnMs": 20000,
+        "xp": 12
+      },
+      {
         "id": "herbes_village",
         "profession": "herboristerie",
         "item": "item.herbe_de_l_aube",
