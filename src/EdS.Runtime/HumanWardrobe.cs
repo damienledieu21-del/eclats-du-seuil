@@ -207,6 +207,12 @@ namespace EdS.Runtime
         public const int HeroTints = 40;
 
         /// <summary>
+        /// V3.06 (aperçu du jeu construit du 8 décembre 2026 : sur l'étoffe sombre du pack, « Bleu de guède » paraissait noir) : gain des
+        /// teintes du héros (plus de 1 : la couleur éclaircit l'étoffe au lieu de seulement l'assombrir, sa nuance se voit).
+        /// </summary>
+        public const double HeroGain = 1.8;
+
+        /// <summary>
         /// Sous-lot F6 : les deux teintes de la tenue de la fête d'Orsédia n° <paramref name="feast"/> (1 à 12, indices de <see cref="Tints"/>),
         /// ou celles des fêtes d'avant (<see cref="FestiveTints"/>) hors de 1 à 12.
         /// </summary>
@@ -668,7 +674,8 @@ namespace EdS.Runtime
             R = (R + (grey - R) * fade) * dark;
             G = (G + (grey - G) * fade) * dark * (w == 2 ? 0.97 : 1.0);
             B = (B + (grey - B) * fade) * dark * (w == 2 ? 0.90 : 1.0);
-            return (R, G, B);
+            double gain = tint >= HeroTints && tint < Tints.Length ? HeroGain : 1.0;   // V3.06 : les tenues du héros
+            return (R * gain, G * gain, B * gain);
         }
 
         /// <summary>Lissé d'une pièce selon l'usure (un tissu neuf a un peu de lustre, un tissu usé aucun).</summary>

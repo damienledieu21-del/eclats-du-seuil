@@ -155,7 +155,10 @@ public sealed class V306TenuesTests
         foreach ((int palette, int villager) in new[] { (1, 2), (2, 3), (3, 4), (6, 6), (9, 9) })
             Assert.True(Saturation(HumanWardrobe.Color(HeroLooks.ClothesTint(palette), 0)) > 2 * Saturation(HumanWardrobe.Color(villager, 0)),
                 HeroLooks.PaletteNames[palette]);
-        // « Acier bleuté » n'est plus la teinte neutre.
+        // Sur l'étoffe sombre du pack, une teinte du héros éclaircit (gain) : « Bleu de guède » n'est plus noir ; celles des villageois non.
+        Assert.True(HumanWardrobe.Color(HeroLooks.ClothesTint(3), 0).B > 1.2);
+        Assert.True(HumanWardrobe.Color(4, 0).B <= 1.0);
+                // « Acier bleuté » n'est plus la teinte neutre.
         Assert.NotEqual(0, HeroLooks.ClothesTint(12));
         Assert.True(Saturation(HumanWardrobe.Color(HeroLooks.ClothesTint(12), 0)) > 0.15);
         // Les villageois gardent leurs teintes légères ; les fêtes, les leurs.
