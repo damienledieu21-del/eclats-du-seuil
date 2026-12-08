@@ -1028,6 +1028,7 @@ namespace EdS.Game
                         }
                     }
             }
+            FrameProbe.Lap("repères : emploi du temps des PNJ");   // V3.09 : relevé plus fin (défauts 3 et 7 de l'essai du soir)
             var planning = System.Diagnostics.Stopwatch.StartNew();
             foreach (Marker m in _npcs.Values)
             {
@@ -1059,11 +1060,13 @@ namespace EdS.Game
                     m.Route.Reset();
                     moving = false;
                 }
+                FrameProbe.Lap("repères : trajets des PNJ");
                 if (m.Dirty)
                 {
                     m.Dirty = false;
                     m.Body.SetActive(m.Shown);
                     if (arena != null) arena.ShowSpeaker(m.Data.Id, m.Shown);
+                    FrameProbe.Lap("repères : PNJ montrés ou cachés");
                 }
                 m.Walking = moving;
                 if (moving)
@@ -1080,12 +1083,18 @@ namespace EdS.Game
                         else if (way.sqrMagnitude > 0.0001f) m.RestYaw = Quaternion.LookRotation(way).eulerAngles.y + 180f;
                     }
                 }
+                double bodyBefore = planning.Elapsed.TotalMilliseconds;
                 if (m.Look != null) m.Look.Update(m.Body.transform.position, false, deltaTime);
                 else if (arena != null && m.Data != null)
                 {
                     Vector3 here = m.Body.transform.position;
                     arena.MoveSpeaker(m.Data.Id, here.x, here.z, deltaTime);
                 }
+                // V3.09 : relevé d'un corps de PNJ lent (défaut 7 de l'essai du soir : 0,08 à 0,27 s à la première image).
+                double bodyMs = planning.Elapsed.TotalMilliseconds - bodyBefore;
+                if (bodyMs >= 20.0) Debug.Log("PNJ lent : " + (m.Data != null ? m.Data.Id : "?") + (m.Look != null ? " (repère)" : " (corps de la pièce)") + " · "
+                    + bodyMs.ToString("0") + " ms" + (moving ? " · en marche" : ""));
+                FrameProbe.Lap("repères : corps des PNJ");
             }
         }
 

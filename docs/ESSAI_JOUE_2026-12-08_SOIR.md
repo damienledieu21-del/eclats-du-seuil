@@ -37,11 +37,11 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
 |---|---|---|---|
 | 1 | B | « Les traces sous le moulin », étape de la porte : les trois minerais de fer ne se trouvent qu'à la **carrière** (filons en (31, −14), (44, −2), (54, 4)), lieu de **niveau minimum 6**, et le chemin passe par les **ruines** (niveau 6) juste après le gué, où le sanglier attaque. Pour un héros de niveau 1, le sanglier a 272 PV (170 au niveau 1) et sa charge 62 dégâts bruts (25) : **trois chutes en trois essais**, en quelques secondes. Le plan des Vallons met pourtant la carrière dans le chapitre 1 (« niveaux 1 à 5 », [PLAN_VALLONS_SOLO](PLAN_VALLONS_SOLO.md)). | Corrigé (V3.08, réponse B) |
 | 2 | G | « Nouvelle partie » : une image figée de **2,5 s** juste après « Oui, effacer et recommencer » (« démarrage : partie lue » 1,4 s, « zone : repères, PNJ » 0,5 s) : la partie était ouverte d'un bloc. | Corrigé (V3.08) |
-| 3 | M | Chute puis reprise : une image de 0,4 à 0,6 s (« zone : corps et créatures (morceau) » 0,2 s : une seule créature prend plus que la tranche de 6 ms ; « zone : carte demandée » 0,07 à 0,14 s). | Non corrigé |
-| 4 | M | Réveil, étape 1 : Odile se déplace devant le moulin pendant qu'on va lui parler ; trois « Approche-toi encore d'Odile… » avant le dialogue (le retard des touches à distance aggrave). | Non corrigé |
-| 5 | M | Sous l'auvent de la forge, la caméra vient contre le héros : on ne voit plus que l'établi, puis le sol, et plus le héros ; sous l'auvent du moulin, les poteaux cachent le combat contre le premier loup. | Non corrigé |
-| 6 | M | Écran titre, pendant le choix « Nouvelle partie » et sa confirmation : 2 à 6 images par seconde (150 à 580 ms par image, rendu) sur ce PC. | Non corrigé |
-| 7 | M | Premières images dans la zone après « Continuer » au lancement : 1,1 s deux fois (« monde (Advance) » 0,3 s, passants 0,2 s, horizon et musique 0,1 s chacun). | Non corrigé |
+| 3 | M | Chute puis reprise : une image de 0,4 à 0,6 s (« zone : corps et créatures (morceau) » 0,2 s : une seule créature prend plus que la tranche de 6 ms ; « zone : carte demandée » 0,07 à 0,14 s). | Corrigé (V3.09) |
+| 4 | M | Réveil, étape 1 : Odile se déplace devant le moulin pendant qu'on va lui parler ; trois « Approche-toi encore d'Odile… » avant le dialogue (le retard des touches à distance aggrave). | Non reproduit (V3.09) |
+| 5 | M | Sous l'auvent de la forge, la caméra vient contre le héros : on ne voit plus que l'établi, puis le sol, et plus le héros ; sous l'auvent du moulin, les poteaux cachent le combat contre le premier loup. | Non reproduit (V3.09) |
+| 6 | M | Écran titre, pendant le choix « Nouvelle partie » et sa confirmation : 2 à 6 images par seconde (150 à 580 ms par image, rendu) sur ce PC. | Analysé, non corrigé (V3.09) |
+| 7 | M | Premières images dans la zone après « Continuer » au lancement : 1,1 s deux fois (« monde (Advance) » 0,3 s, passants 0,2 s, horizon et musique 0,1 s chacun). | Analysé, non corrigé (V3.09) |
 
 ## Relevé des images lentes (jeu construit, essai de 18 h 33)
 
@@ -55,7 +55,12 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
 
 - Défaut 2 : « Nouvelle partie » lit la partie sur un fil de calcul et l'ouvre par morceaux (`ReopenAdventure`, comme le retour à l'écran
   titre de la V3.06) ; l'écran titre reste plein (son fondu de sortie attend que la partie soit prête : `TitleView.Tick`), rien de
-  l'ancienne partie ne se montre entre-temps.
+  l'ancienne partie ne se montre entre-temps. Mesuré dans le jeu construit (20 h 04) : sous l'écran titre, aucune image de plus de
+  0,34 s (le rendu de l'écran titre, défaut 6) ; puis l'introduction et le créateur. Reste une image de 0,95 s à la première image dans la
+  zone (« repères et villageois en marche » 0,48 s, « corps et créatures (morceau) » 0,28 s), de la même famille que le défaut 7 : non
+  corrigée ici.
+- Défaut 1 vu dans le jeu construit : l'étoile de la boussole au nord-est ; le filon entre la roue du moulin et la rivière ; « F : récolter
+  Minerai de fer », « Récolte : Minerai de fer ×1 (+12 en Minage) », le filon revenu 20 s après ; le texte de l'étape dans le journal.
 
 - Défaut 1 (réponse de Damien, B : « Filon côté village ») : un filon de fer au pied du moulin, côté rivière (`filon_moulin`, (2, 8),
   lieu du moulin de niveau 1, à plus de 3 m de la porte du moulin et des places d'Odile, hors de portée des loups du moulin ; même modèle
@@ -63,6 +68,33 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
   minute. La carrière et les ruines restent au niveau 6. L'étoile de la quête (boussole, carte) mène à ce filon, le plus proche ; le texte
   de l'étape dit « au filon au pied du moulin, côté rivière (la carrière, à l'est de la rivière, en a d'autres, mais ses bêtes sont bien
   plus fortes) ».
+
+## V3.09 : les petits défauts (8 décembre 2026, soir)
+
+Demande de Damien (8 décembre 2026, 20 h 20) : « Corrige tout ». Le relevé des saccades est plus fin (repères : nœuds et étals, emploi du
+temps, trajets, PNJ montrés, corps des PNJ ; un corps de créature ou de PNJ lent est nommé dans le journal du jeu), puis trois essais du
+jeu construit (20 h 47, 21 h 18 et 21 h 45).
+
+- Défaut 3 (reprise après une chute) : la zone était reconstruite d'un bloc, en une image (les « morceaux » de créatures, 0,2 s, tous dans
+  la même image ; une créature seule à 0,19 s au premier essai, aucune au-dessus de 40 ms au second), plus la carte. La reprise passe maintenant par la construction
+  par morceaux des changements de zone, sous un écran noir court (`ChangeSession` : le héros était à terre à la dernière image de la
+  session montrée ; relu aussi après le monde de l'image, relecture indépendante). Mesuré dans le jeu construit (21 h 47) : écran noir
+  court, trois images de construction (0,17 s au plus, les créatures dessous), puis une image de 0,34 s au premier rendu du village (rendu,
+  comme après une porte), au lieu d'une image de 0,44 à 0,60 s en pleine vue.
+- Défaut 4 (Odile) : **non reproduit**. Sans toucher le clavier, Odile reste à sa place devant le moulin (huit secondes d'observation ; sa
+  place vient de l'heure, (−8, 3) le matin). Les « Approche-toi encore… » venaient du jeu à distance : touches en retard, et une caméra
+  basse qui se tourne derrière le héros quand il marche de côté ; la portée pour parler est de 3 m.
+- Défaut 5 (caméra sous l'auvent de la forge) : **non reproduit** avec la caméra à son inclinaison : le héros reste visible, la vue est
+  serrée (environ 2 m). L'image de l'essai (héros caché, le sol) venait de la souris en mode « souris libre », qui avait couché la caméra
+  vers le sol pendant les clics à distance dans la fenêtre du jeu.
+- Défaut 6 (écran titre lent) : il ne l'est que pendant les 5 à 7 s où la partie s'ouvre derrière lui (après « Quitter l'aventure » ou
+  « Nouvelle partie ») : 100 à 250 ms par image, dont 2 à 8 ms de scripts du jeu, le reste hors des scripts (rendu, envoi des textures) ;
+  au repos, l'écran titre est fluide. La lecture de la partie sur un fil de calcul est passée en priorité « sous la normale » : sans effet
+  mesurable. Non corrigé ; le menu répond pendant ce temps.
+- Défaut 7 (premières images dans la zone) : après « Continuer », la première image dure 0,8 à 1,4 s (monde 0,06 à 0,46 s, passants et
+  habitants 0,08 à 0,29 s, neige posée 0,12 s, musique 0,08 s, horizon 0,07 s, saisons 0,04 à 0,11 s) ; après « Nouvelle partie », 0,3 à
+  0,5 s (« repères : corps des PNJ » 0,15 à 0,27 s, aucun PNJ seul au-dessus de 40 ms). Beaucoup de petits premiers passages, sans cause
+  unique : non corrigé, à reprendre dans un chantier de performances (préparer ces premiers passages sous l'écran titre).
 
 ## Questions pour Damien (posées le 8 décembre 2026, 19 h)
 
