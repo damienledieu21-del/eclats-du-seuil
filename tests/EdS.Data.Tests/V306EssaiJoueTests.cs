@@ -124,6 +124,9 @@ public sealed class V306SourcesTests
     public void Les_villageois_prennent_les_trajets_sans_attendre()
     {
         Assert.Contains("WalkPaths paths = adventure.PathsReady;", Game("WorldMarkers.cs"), StringComparison.Ordinal);
+        // Au plus quelques millisecondes de trajets refaits par image (les autres villageois attendent l'image suivante).
+        Assert.Contains("if (m.Shown && planning.Elapsed.TotalMilliseconds >= PlanBudgetMs && m.Route.WouldPlan(paths, target.x, target.z)) continue;",
+            Game("WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("case \"frapper\": return \"1 · 2\";", Game("StoryStage.cs"), StringComparison.Ordinal);
     }
 }

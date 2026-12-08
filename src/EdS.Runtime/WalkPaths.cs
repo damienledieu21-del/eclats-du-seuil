@@ -99,11 +99,18 @@ namespace EdS.Runtime
         /// Point à viser depuis (x, z) vers le but (gx, gz) : le trajet est recalculé si le but a changé (de plus de <see cref="Reach"/>).
         /// <paramref name="paths"/> null : ligne droite.
         /// </summary>
+        /// <summary>
+        /// V3.06 (essai joué du 8 décembre 2026 : 0,14 à 0,19 s d'une image quand tous les villageois refont leur trajet à la fois) :
+        /// <see cref="Next"/> referait-il le trajet (premier but, autres trajets, but déplacé) ?
+        /// </summary>
+        public bool WouldPlan(WalkPaths? paths, double gx, double gz) =>
+            !_planned || !ReferenceEquals(paths, _paths) || Math.Abs(gx - _goalX) > Reach || Math.Abs(gz - _goalZ) > Reach;
+
         public (double X, double Z) Next(WalkPaths? paths, double x, double z, double gx, double gz)
         {
             // Relecture de la PR #113 : un autre jeu de trajets (zone rouverte, décor changé : AdventureSession.Paths reconstruit) relance
             // aussi le trajet, même vers le même but.
-            if (!_planned || !ReferenceEquals(paths, _paths) || Math.Abs(gx - _goalX) > Reach || Math.Abs(gz - _goalZ) > Reach)
+            if (WouldPlan(paths, gx, gz))
             {
                 _planned = true;
                 _paths = paths;

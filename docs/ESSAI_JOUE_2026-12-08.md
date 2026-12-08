@@ -64,6 +64,18 @@ vraie touche « & / 1 » d'un clavier AZERTY, la compétence part. Le jeu n'est 
    navigation) se calcule hors du fil du jeu ; en attendant, les villageois marchent en ligne droite, puis reprennent leur trajet. Mêmes
    trajets qu'avant.
 4. **Réveil** : « touches 1 et 2 ; au doigt, boutons 1 et 2 », et « 1 · 2 » dans la bulle.
+5. **Villageois** : au plus 6 ms de trajets refaits par image ; ceux qui restent attendent l'image suivante (relevé de la mesure ci-dessous :
+   0,14 à 0,19 s d'une image quand tous refont leur trajet à la fois).
+6. Relecture indépendante : une erreur pendant la réouverture est montrée (jamais « en préparation » pour toujours) ; une nouvelle session
+   sur le même espace (chute, halte) garde la grille des trajets ; l'étoile compte les objets disponibles comme la livraison.
+
+### Mesure dans le jeu construit (8 décembre 2026, 11 h 58 à 12 h 00, corrections 1 à 4)
+
+- « Quitter l'aventure » puis « Continuer » : plus aucune image de plus de 0,3 s (2,5 à 3,6 s avant) ; l'écran « Préparation du monde… »
+  s'anime pendant la relecture, puis l'écran titre revient.
+- Partie de Damien : l'étoile de la boussole est à l'est (le filon de la carrière), plus au nord-ouest avec le Bourg.
+- Restait : « repères et villageois en marche » 0,14 à 0,19 s à la reprise (tous les trajets refaits à la fois) : correction 5, mesurée
+  seulement par les tests.
 
 ## Questions pour Damien
 
