@@ -207,27 +207,25 @@ namespace EdS.Runtime
         public const int HeroTints = 40;
 
         /// <summary>
-        /// V3.06 (aperçu du jeu construit du 8 décembre 2026 : sur l'étoffe sombre du pack, « Bleu de guède » paraissait noir) : gain des
-        /// teintes du héros (plus de 1 : la couleur éclaircit l'étoffe au lieu de seulement l'assombrir, sa nuance se voit).
+        /// V3.06 (aperçus du jeu construit du 8 décembre 2026 : sur l'étoffe sombre et brune du pack, « Bleu de guède » paraissait noir,
+        /// « Toile claire » kaki, « Rouille » aussi rouge que « Rouge des sentinelles ») : une teinte du héros est « peinte » sur l'étoffe.
+        /// Chaque canal, en linéaire, vaut la teinte × <see cref="HeroPaint"/> ÷ la moyenne de l'étoffe (<see cref="HeroFabricLinear"/>) :
+        /// une fois multipliée par la texture, la tenue a à peu près la couleur choisie (la texture n'en garde que les détails). Avant, l'écart
+        /// de la teinte à son gris est multiplié par <see cref="HeroSaturation"/> (chaque canal au moins <see cref="HeroFloor"/>).
         /// </summary>
-        public const double HeroGain = 2.0;
+        public const double HeroPaint = 0.5;
 
         /// <summary>
-        /// V3.06 (deuxième aperçu : avec le seul gain, « Bleu de guède » restait bleu nuit presque noir) : l'étoffe du pack est brune, elle a
-        /// peu de bleu à multiplier ; l'écart de la teinte du héros à son gris est multiplié par ce facteur (chaque canal au moins
-        /// <see cref="HeroFloor"/>), pour que la nuance l'emporte sur le brun de l'étoffe.
+        /// V3.06 : moyenne linéaire des cartes de couleur des étoffes du pack (Peasant et Ranger, mesurée le 8 décembre 2026 : sRGB environ
+        /// 0,26 ; 0,22 ; 0,14 pour les variantes claires, plus sombres pour les autres).
         /// </summary>
-        public const double HeroSaturation = 2.0;
+        public static readonly double[] HeroFabricLinear = { 0.07, 0.055, 0.03 };
+
+        /// <summary>V3.06 : facteur de l'écart d'une teinte du héros à son gris (couleurs franches).</summary>
+        public const double HeroSaturation = 1.5;
 
         /// <summary>V3.06 : plancher d'un canal d'une teinte du héros après <see cref="HeroSaturation"/> (jamais nul ni négatif).</summary>
-        public const double HeroFloor = 0.06;
-
-        /// <summary>
-        /// V3.06 (troisième aperçu : « Toile claire » paraissait kaki, « Rouille » aussi rouge que « Rouge des sentinelles ») : correction du brun
-        /// des étoffes du pack (moyenne mesurée des cartes de couleur Peasant et Ranger, en sRGB : environ 0,26 ; 0,22 ; 0,14, soit en linéaire
-        /// 1 ; 0,8 ; 0,43) : le vert et surtout le bleu des teintes du héros sont relevés, une teinte neutre reste neutre sur l'étoffe.
-        /// </summary>
-        public static readonly double[] HeroFabricCorrection = { 1.0, 1.1, 1.45 };
+        public const double HeroFloor = 0.03;
 
         /// <summary>
         /// Sous-lot F6 : les deux teintes de la tenue de la fête d'Orsédia n° <paramref name="feast"/> (1 à 12, indices de <see cref="Tints"/>),
@@ -692,12 +690,19 @@ namespace EdS.Runtime
             G = (G + (grey - G) * fade) * dark * (w == 2 ? 0.97 : 1.0);
             B = (B + (grey - B) * fade) * dark * (w == 2 ? 0.90 : 1.0);
             if (tint < HeroTints || tint >= Tints.Length) return (R, G, B);
-            // V3.06 : les tenues du héros, plus saturées, éclaircies et corrigées du brun de l'étoffe du pack (qui ne les éteint plus).
+            // V3.06 : les tenues du héros, plus saturées et peintes sur l'étoffe brune du pack (qui ne les éteint plus).
             double mid = (R + G + B) / 3.0;
-            return (Hero(R, mid) * HeroFabricCorrection[0], Hero(G, mid) * HeroFabricCorrection[1], Hero(B, mid) * HeroFabricCorrection[2]);
+            return (Hero(R, mid, 0), Hero(G, mid, 1), Hero(B, mid, 2));
         }
 
-        private static double Hero(double channel, double mid) => Math.Max(HeroFloor, mid + (channel - mid) * HeroSaturation) * HeroGain;
+        /// <summary>V3.06 : un canal (sRGB) d'une teinte du héros peint sur l'étoffe du pack (voir <see cref="HeroPaint"/>) ; sRGB, peut dépasser 1.</summary>
+        private static double Hero(double channel, double mid, int index)
+        {
+            double c = Math.Min(1.0, Math.Max(HeroFloor, mid + (channel - mid) * HeroSaturation));
+            double linear = c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+            double x = linear * HeroPaint / HeroFabricLinear[index];
+            return x <= 0.0031308 ? x * 12.92 : 1.055 * Math.Pow(x, 1.0 / 2.4) - 0.055;
+        }
 
         /// <summary>Lissé d'une pièce selon l'usure (un tissu neuf a un peu de lustre, un tissu usé aucun).</summary>
         public static double Smoothness(int wear) => new[] { 0.22, 0.14, 0.06 }[Math.Max(0, Math.Min(2, wear))];
