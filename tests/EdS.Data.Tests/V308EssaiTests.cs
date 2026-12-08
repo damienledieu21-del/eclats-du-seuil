@@ -46,6 +46,15 @@ public sealed class V308EssaiTests
         foreach ((double x, double z) in new[] { (-6.8, 9.0), (-8.0, 3.0), (2.6, 1.0), (-3.0, 5.2), (-4.0, 4.8) })
             Assert.True(Math.Sqrt((2 - x) * (2 - x) + (8 - z) * (8 - z)) > 5);
         Assert.Equal("C_RE_MI_D01", EdS.Runtime.LotCModels.ForNode("filon_moulin"));
+        // Hors de tout obstacle des Vallons (le moulin : x de -6 à 0 ; la rivière : à partir de x = 4), à au moins 1,5 m de chacun.
+        using var vallons = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "scenarios", "zones", "vallons.json")));
+        foreach (var o in vallons.RootElement.GetProperty("data").GetProperty("space").GetProperty("obstacles").EnumerateArray())
+        {
+            double[] xs = o.GetProperty("points").EnumerateArray().Select(p => p[0].GetDouble()).ToArray();
+            double[] zs = o.GetProperty("points").EnumerateArray().Select(p => p[1].GetDouble()).ToArray();
+            double dx = Math.Max(0, Math.Max(xs.Min() - 2, 2 - xs.Max())), dz = Math.Max(0, Math.Max(zs.Min() - 8, 8 - zs.Max()));
+            Assert.True(Math.Sqrt(dx * dx + dz * dz) >= 1.5, "filon du moulin trop près de " + o.GetProperty("id").GetString());
+        }
     }
 
     [Fact]
