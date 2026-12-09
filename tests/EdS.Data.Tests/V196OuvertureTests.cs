@@ -110,7 +110,7 @@ public class V196OuvertureTests
     /// compétences à tour de rôle et boit une potion sous 40 % de ses PV. S'arrête quand <paramref name="over"/> est vrai, à sa mort, ou au bout
     /// de <paramref name="seconds"/> secondes. Rend les PV restants (0 s'il tombe).
     /// </summary>
-    private static long Battle(WorldSession s, Func<string?> target, Func<SessionStep, bool> over, PilotProfile? profile, int seconds = 300)
+    internal static long Battle(WorldSession s, Func<string?> target, Func<SessionStep, bool> over, PilotProfile? profile, int seconds = 300)
     {
         CombatEngine e = s.Zone.Engine;
         CombatPilot? pilot = profile is PilotProfile p0 ? new CombatPilot(e, "bastion", p0) : null;
@@ -771,7 +771,7 @@ public class V196OuvertureTests
     }
 
     /// <summary>Le pré, l'entrée posée à quelques pas de Croc-Gris (les loups du pré restent hors de portée d'aggro).</summary>
-    private static WorldSession CrocArena(SavedCharacter hero)
+    internal static WorldSession CrocArena(SavedCharacter hero)
     {
         JsonObject root = JsonNode.Parse(File.ReadAllText(ZoneJsonReader.PathIn(DataDirectory, "zone.vallons")))!.AsObject();
         root["data"]!["safePoints"]![0]!["position"] = new JsonArray(-4, 34);

@@ -5010,6 +5010,26 @@
                     "do": "trust",
                     "id": "npc.maelle",
                     "value": 1
+                  },
+                  {
+                    "do": "giveItem",
+                    "id": "item.hachette_du_bucheron",
+                    "value": 1
+                  },
+                  {
+                    "do": "giveItem",
+                    "id": "item.targe_d_osier",
+                    "value": 1
+                  },
+                  {
+                    "do": "giveItem",
+                    "id": "item.brassards_de_cuir",
+                    "value": 1
+                  },
+                  {
+                    "do": "giveItem",
+                    "id": "item.gants_de_cuir",
+                    "value": 1
                   }
                 ],
                 "next": "faite"
@@ -27124,7 +27144,43 @@
               "kind": "fact",
               "id": "fact.traces.recit"
             },
-            "effects": []
+            "effects": [
+              {
+                "do": "giveItem",
+                "id": "item.gambison",
+                "value": 1
+              },
+              {
+                "do": "giveItem",
+                "id": "item.coiffe_de_cuir",
+                "value": 1
+              },
+              {
+                "do": "giveItem",
+                "id": "item.braies_de_toile",
+                "value": 1
+              },
+              {
+                "do": "giveItem",
+                "id": "item.bottes_de_cuir",
+                "value": 1
+              },
+              {
+                "do": "giveItem",
+                "id": "item.cape_de_laine",
+                "value": 1
+              },
+              {
+                "do": "giveItem",
+                "id": "item.ceinture_de_corde",
+                "value": 1
+              },
+              {
+                "do": "giveItem",
+                "id": "item.epaulieres_de_cuir",
+                "value": 1
+              }
+            ]
           },
           {
             "id": "traces",
@@ -27560,6 +27616,11 @@
           {
             "do": "giveMoney",
             "value": 80
+          },
+          {
+            "do": "giveItem",
+            "id": "item.anneau_de_cuivre",
+            "value": 1
           }
         ]
       },
@@ -27608,6 +27669,11 @@
           {
             "do": "giveMoney",
             "value": 60
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_de_contes",
+            "value": 2
           }
         ]
       },
@@ -27652,6 +27718,11 @@
           {
             "do": "giveMoney",
             "value": 100
+          },
+          {
+            "do": "giveItem",
+            "id": "item.anneau_de_cuivre",
+            "value": 1
           }
         ],
         "rewardChoice": [
