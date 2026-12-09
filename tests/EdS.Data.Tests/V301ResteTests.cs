@@ -129,7 +129,7 @@ public sealed class V301ResteTests
         Assert.Contains("if (_adventure == null || !_ready || _title.Pending) return;", game, StringComparison.Ordinal);
         // « Quitter l'aventure » sauve avant de rouvrir l'écran titre.
         int leave = game.IndexOf("LeaveAdventure();   // la partie est sauvegardée", StringComparison.Ordinal);
-        Assert.True(leave > 0 && leave < game.IndexOf("StartCoroutine(ReopenAdventure());", leave, StringComparison.Ordinal));   // V3.06 : relue sur un fil de calcul
+        Assert.True(leave > 0 && leave < game.IndexOf("StartCoroutine(ReopenAdventure(true));", leave, StringComparison.Ordinal));   // V3.06 : relue sur un fil de calcul
     }
 
     [Fact]

@@ -299,34 +299,11 @@ namespace EdS.Game
         /// Sinon, avec le réglage « clic maintenu », le clic gauche tenu hors de l'interface la tourne ; le bouton du milieu aussi. Aucune
         /// rotation automatique : <paramref name="playerYaw"/> et <paramref name="playerMoving"/> ne servent plus qu'à garder la signature.
         /// </summary>
-        public void Follow(Vector3 player, float playerYaw, bool playerMoving, float deltaTime, bool freeLook = false)
+        public void Follow(Vector3 player, float playerYaw, bool playerMoving, float deltaTime, bool freeLook = false, bool readInput = true)
         {
-            // V2.90 : la molette ne touche pas la distance pendant le portrait. V2.99 (relecture indépendante de la PR #316) : ni quand un écran
-            // est ouvert (la molette y fait autre chose : le zoom de la grande carte, une liste).
-            float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;
-            if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, _indoors));
-            // Par position : A / E en AZERTY, Q / E en QWERTY (voir Keys) ; tenues, elles tournent en douceur.
-            float turn = (float)CameraRules.TurnSpeed * deltaTime;
-            if (!_portrait && Input.GetKey(Keys.TurnLeft)) _yaw -= turn;
-            if (!_portrait && Input.GetKey(Keys.TurnRight)) _yaw += turn;
-            // Clic gauche maintenu (réglage) : seulement s'il commence hors de l'interface (boutons, carte, écrans).
-            if (!ClickLook || freeLook) _dragging = false;
-            else if (Input.GetMouseButtonDown(0)) _dragging = Input.touchCount == 0 && !Blocked && !OverInterface();
-            else if (!Input.GetMouseButton(0)) _dragging = false;
-            // Même cause que la garde (essai du 12.9) : un bouton du milieu simulé par des doigts ne tourne pas la caméra.
-            bool look = !_portrait && (freeLook || _dragging || PointerInput.MouseLook(Input.touchCount, Input.GetMouseButton(2)));
-            if (look)
-            {
-                _yaw += Input.GetAxis("Mouse X") * 3f * Sensitivity;
-                float tilt = Input.GetAxis("Mouse Y");
-                if (tilt != 0f)
-                {
-                    _pitch = (float)CameraRules.Tilt(_pitch, tilt, Sensitivity, InvertY);
-                    _unsaved = true;
-                }
-            }
-            _yaw = (float)CameraRules.Wrap(_yaw);
-            if (_unsaved && Time.time - _savedAt >= 0.5f) Save();
+            // V3.10 (relecture indépendante de la PR #335) : la répétition des premières images, sous l'écran titre ou de chargement, pose
+            // la vue sans lire ni touches, ni souris, ni molette (readInput faux).
+            if (readInput) ReadInput(freeLook, deltaTime);
 
             // Le point visé suit le joueur en douceur ; l'orientation et l'inclinaison répondent tout de suite à la souris (plus de retard
             // sur la rotation), la distance glisse vers celle demandée.
@@ -378,6 +355,37 @@ namespace EdS.Game
             Transform t = _camera.transform;
             t.position = position + rotation * new Vector3((float)right, (float)up, 0f);
             t.rotation = rotation * Quaternion.Euler(0f, 0f, (float)roll);
+        }
+
+        /// <summary>V3.10 : ce que <see cref="Follow"/> lit du joueur (molette, touches de rotation, glisser, souris), à part.</summary>
+        private void ReadInput(bool freeLook, float deltaTime)
+        {
+            // V2.90 : la molette ne touche pas la distance pendant le portrait. V2.99 (relecture indépendante de la PR #316) : ni quand un écran
+            // est ouvert (la molette y fait autre chose : le zoom de la grande carte, une liste).
+            float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;
+            if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, _indoors));
+            // Par position : A / E en AZERTY, Q / E en QWERTY (voir Keys) ; tenues, elles tournent en douceur.
+            float turn = (float)CameraRules.TurnSpeed * deltaTime;
+            if (!_portrait && Input.GetKey(Keys.TurnLeft)) _yaw -= turn;
+            if (!_portrait && Input.GetKey(Keys.TurnRight)) _yaw += turn;
+            // Clic gauche maintenu (réglage) : seulement s'il commence hors de l'interface (boutons, carte, écrans).
+            if (!ClickLook || freeLook) _dragging = false;
+            else if (Input.GetMouseButtonDown(0)) _dragging = Input.touchCount == 0 && !Blocked && !OverInterface();
+            else if (!Input.GetMouseButton(0)) _dragging = false;
+            // Même cause que la garde (essai du 12.9) : un bouton du milieu simulé par des doigts ne tourne pas la caméra.
+            bool look = !_portrait && (freeLook || _dragging || PointerInput.MouseLook(Input.touchCount, Input.GetMouseButton(2)));
+            if (look)
+            {
+                _yaw += Input.GetAxis("Mouse X") * 3f * Sensitivity;
+                float tilt = Input.GetAxis("Mouse Y");
+                if (tilt != 0f)
+                {
+                    _pitch = (float)CameraRules.Tilt(_pitch, tilt, Sensitivity, InvertY);
+                    _unsaved = true;
+                }
+            }
+            _yaw = (float)CameraRules.Wrap(_yaw);
+            if (_unsaved && Time.time - _savedAt >= 0.5f) Save();
         }
 
         /// <summary>Le pointeur est-il sur un élément de l'interface (uGUI) ?</summary>

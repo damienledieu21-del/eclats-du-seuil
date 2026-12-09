@@ -506,11 +506,11 @@ namespace EdS.Game
         /// (<see cref="StartPreload"/>), puis ouverte par morceaux (<see cref="OpenAdventure"/>), une image entre chacun ; le jeu reste « en
         /// préparation » (<see cref="_ready"/> faux) jusqu'au dernier.
         /// </summary>
-        private IEnumerator ReopenAdventure()
+        private IEnumerator ReopenAdventure(bool releaseLeft = false)
         {
             // Relecture indépendante de la PR #330 : une erreur ne laisse jamais le jeu « en préparation » (l'écran titre attendrait
             // toujours) : elle est montrée, et l'entraînement s'ouvre comme pour une aventure indisponible.
-            if (PerfTrial.Release) yield return ReleaseLeftAdventure();   // V3.10 (chantier des performances, défaut 6)
+            if (releaseLeft && PerfTrial.Release) yield return ReleaseLeftAdventure();   // V3.10 (chantier des performances, défaut 6) : après « Quitter l'aventure » seulement
             System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> reading = null;
             try
             {
@@ -1015,7 +1015,6 @@ namespace EdS.Game
         private System.Diagnostics.Stopwatch _changeWork;
         private int _changeFrames;
 
-        /// <summary>Affiche la session de zone en cours (au départ, après une halte ou une reprise).</summary>
         /// <summary>V3.10 : images où le monde est dessiné derrière l'écran opaque après la répétition (<see cref="RehearseShown"/>).</summary>
         public const int WarmRenders = 2;
 
@@ -1043,11 +1042,9 @@ namespace EdS.Game
             var clock = System.Diagnostics.Stopwatch.StartNew();
             // Mesure du 9 décembre 2026 : sans grille de navigation prête, la première recherche de chemin d'une créature la construisait sur
             // le fil du jeu, jusqu'à 4,4 s quelques secondes après « Continuer » ; les grilles se préparent donc dès l'écran titre.
-            WarmNavigation(a);
-            bool blocked = _camera.Blocked;
-            _camera.Blocked = true;   // ni molette ni clic pour la vue pendant la répétition
             try
             {
+                WarmNavigation(a);
                 _markers.Sync(a);
                 _markers.Walk(a, deltaTime, _arena);
                 FrameProbe.Lap("répétition : repères, PNJ et leurs corps");
@@ -1068,7 +1065,7 @@ namespace EdS.Game
                 if (_arena.Player != null)
                 {
                     _camera.Place();
-                    _camera.Follow(_arena.Player.position, _playerYaw, false, 0f, false);
+                    _camera.Follow(_arena.Player.position, _playerYaw, false, 0f, false, false);   // sans lire touches, souris ni molette
                 }
                 Vector3 eye = _camera.Camera.transform.position;
                 if (_scars == null) _scars = new ScarsView();
@@ -1090,13 +1087,16 @@ namespace EdS.Game
                 _arena.Night(eye, a.IsNight, deltaTime);
                 FrameProbe.Lap("répétition : décor, météo et nuit");
             }
-            finally
+            catch (Exception e)
             {
-                _camera.Blocked = blocked;
+                // Relecture indépendante de la PR #335 : une préparation facultative ; une erreur est écrite, jamais l'aventure perdue (la
+                // première image vue fera ce travail, comme avant).
+                Debug.LogException(e);
             }
             Debug.Log("Premières images répétées (V3.10) : " + a.CurrentZone + (deltaTime > 0f ? " (pas suivant)" : "") + " en " + clock.ElapsedMilliseconds + " ms");
         }
 
+        /// <summary>Affiche la session de zone en cours (au départ, après une halte ou une reprise).</summary>
         private void ShowAdventureSession()
         {
             foreach (bool _ in ShowAdventureSessionSteps(false)) { }
@@ -1463,7 +1463,7 @@ namespace EdS.Game
                 // V3.06 (essai joué du 8 décembre 2026 : 2,5 à 3,6 s d'une seule image figée en revenant à l'écran titre) : la partie relue sur
                 // un fil de calcul puis ouverte par morceaux, comme au lancement ; l'écran titre s'anime, « Continuer » attend la fin.
                 _ready = false;
-                StartCoroutine(ReopenAdventure());
+                StartCoroutine(ReopenAdventure(true));
                 return;
             }
             // Revue Codex de la PR #49 : une image où un dialogue était ouvert ne lit pas les commandes de combat, même si la réponse choisie

@@ -79,8 +79,14 @@ public sealed class V310PerformancesTests
         foreach (string absent in new[] { "Advance(", "Input.", "_stage", "_worldEvents", "_music", "Voices(", "Life(", "_footsteps",
             "_arena.Sync(", "ShowGear(", "DrainMessages", "Time.deltaTime" })
             Assert.DoesNotContain(absent, rehearsal, StringComparison.Ordinal);
-        Assert.Contains("_camera.Blocked = true;", rehearsal, StringComparison.Ordinal);
-        Assert.Contains("_camera.Blocked = blocked;", rehearsal, StringComparison.Ordinal);
+        // Relecture indépendante : la vue se pose sans lire touches ni souris ; une erreur n'arrête jamais l'ouverture de l'aventure.
+        Assert.Contains("_camera.Follow(_arena.Player.position, _playerYaw, false, 0f, false, false);", rehearsal, StringComparison.Ordinal);
+        Assert.Contains("catch (Exception e)", rehearsal, StringComparison.Ordinal);
+        Assert.Contains("Debug.LogException(e);", rehearsal, StringComparison.Ordinal);
+        string rig = Game("CameraRig.cs");
+        Assert.Contains("if (readInput) ReadInput(freeLook, deltaTime);", rig, StringComparison.Ordinal);
+        string follow = Between(rig, "public void Follow(", "private void ReadInput(");
+        Assert.DoesNotContain("Input.", follow.Replace("ReadInput(", "", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.Contains("public void Place() => _placed = false;", Game("CameraRig.cs"), StringComparison.Ordinal);
     }
 
@@ -88,8 +94,8 @@ public sealed class V310PerformancesTests
     public void La_memoire_de_la_partie_quittee_est_rendue_avant_de_la_relire()
     {
         string game = Game("EdsGame.cs");
-        string reopen = Between(game, "private IEnumerator ReopenAdventure()", "private IEnumerator ReleaseLeftAdventure()");
-        int release = reopen.IndexOf("if (PerfTrial.Release) yield return ReleaseLeftAdventure();", StringComparison.Ordinal);
+        string reopen = Between(game, "private IEnumerator ReopenAdventure(bool releaseLeft = false)", "private IEnumerator ReleaseLeftAdventure()");
+        int release = reopen.IndexOf("if (releaseLeft && PerfTrial.Release) yield return ReleaseLeftAdventure();", StringComparison.Ordinal);
         int read = reopen.IndexOf("reading = StartPreload();", StringComparison.Ordinal);
         Assert.True(release > 0 && read > release);
         string left = Between(game, "private IEnumerator ReleaseLeftAdventure()", "private void StartAdventure()");
@@ -98,6 +104,9 @@ public sealed class V310PerformancesTests
         Assert.True(frame > 0 && unload > frame);
         Assert.Contains("while (unload != null && !unload.isDone) yield return null;", left, StringComparison.Ordinal);
         Assert.Contains("GC.Collect();", left, StringComparison.Ordinal);
+        // Relecture indépendante : seulement après « Quitter l'aventure » (la nouvelle partie garde le héros de l'écran titre en vie).
+        Assert.Contains("StartCoroutine(ReopenAdventure(true));", game, StringComparison.Ordinal);
+        Assert.Contains("private IEnumerator ReopenAdventure(bool releaseLeft = false)", game, StringComparison.Ordinal);
     }
 
     [Fact]
