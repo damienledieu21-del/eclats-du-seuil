@@ -52,6 +52,9 @@ public sealed class V289SaccadesTests
         Assert.Contains("_clock.Elapsed.TotalMilliseconds >= WinterLook.ScanBudgetMs", snow, StringComparison.Ordinal);
         Assert.True(WinterLook.ScanBudgetMs > 0 && WinterLook.ScanBudgetMs <= 3);
         string game = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
-        Assert.Contains("FrameProbe.Frame();", game, StringComparison.Ordinal);
+        // V3.10 : l'image se compte depuis FrameEdges (avant tout autre script), ajouté par le jeu au lancement.
+        Assert.Contains("gameObject.AddComponent<FrameEdges>();", game, StringComparison.Ordinal);
+        string edges = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "FrameEdges.cs"));
+        Assert.Contains("FrameProbe.Frame();", edges, StringComparison.Ordinal);
     }
 }

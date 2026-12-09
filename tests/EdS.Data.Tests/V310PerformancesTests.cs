@@ -48,28 +48,32 @@ public sealed class V310PerformancesTests
         int gear = open.IndexOf("FrameProbe.Lap(\"démarrage : équipement du héros\");", StringComparison.Ordinal);
         int rehearse = open.IndexOf("if (_title.Pending && PerfTrial.Rehearsal)", StringComparison.Ordinal);
         Assert.True(gear > 0 && rehearse > gear);
-        Assert.Contains("RehearseShown(_adventure);", open, StringComparison.Ordinal);
+        Assert.Contains("RehearseShown(_adventure, pass == 0 ? 0f : RehearsalDelta);", open, StringComparison.Ordinal);
+        Assert.Contains("for (int pass = 0; pass < RehearsalPasses; pass++)", open, StringComparison.Ordinal);
         Assert.Contains("_warmRenders = WarmRenders;", open, StringComparison.Ordinal);
         Assert.Contains("for (int i = 0; i < WarmRenders; i++) yield return true;", open, StringComparison.Ordinal);
         // Après une porte ou une reprise : sous l'écran de chargement, rendu compris (une image chacun : yield return false).
         string change = Between(game, "private IEnumerable<bool> ChangeSteps(", "private readonly List<MapWarmup.Prepared> _knownMaps");
-        Assert.Contains("RehearseShown(_adventure);", change, StringComparison.Ordinal);
+        Assert.Contains("RehearseShown(_adventure, pass == 0 ? 0f : RehearsalDelta);", change, StringComparison.Ordinal);
         Assert.Contains("for (int i = 0; i < WarmRenders; i++) yield return false;", change, StringComparison.Ordinal);
         // Le monde est dessiné derrière l'écran opaque pendant ces images seulement.
         Assert.Contains("bool warm = _warmRenders > 0;", game, StringComparison.Ordinal);
         Assert.Contains("if (warm) _warmRenders--;", game, StringComparison.Ordinal);
         Assert.Contains("public const int WarmRenders = 2;", game, StringComparison.Ordinal);
+        Assert.Contains("public const int RehearsalPasses = 3;", game, StringComparison.Ordinal);
+        Assert.Contains("public const float RehearsalDelta = 1f / 30f;", game, StringComparison.Ordinal);
     }
 
     [Fact]
     public void La_repetition_ne_fait_ni_avancer_le_monde_ni_jouer_de_son()
     {
         string game = Game("EdsGame.cs");
-        string rehearsal = Between(game, "private void RehearseShown(AdventureSession a)", "private void ShowAdventureSession()");
+        string rehearsal = Between(game, "private void RehearseShown(AdventureSession a, float deltaTime)", "private void ShowAdventureSession()");
         // Ce que fait la première image de la zone (après les commandes) : repères, PNJ, foule, saisons, neige, habitants, décor, nuit.
-        foreach (string call in new[] { "_markers.Sync(a);", "_markers.Walk(a, 0f, _arena);", "_arena.SyncCrowd(a.World, _sectorCrowd, _combat, 0f);",
-            "_seasonView.Sync(a, 0f);", "_snowCover.Sync(0f,", "_arena.Residents(", "_scars.Sync(a, eye, 0f);", "_caravans.Sync(a, eye);",
-            "_corruption.Sync(a, eye);", "_arena.SyncSpace(_combat, eye, 0f);", "_arena.Night(eye, a.IsNight, 0f);", "_camera.Place();" })
+        foreach (string call in new[] { "WarmNavigation(a);", "_markers.Sync(a);", "_markers.Walk(a, deltaTime, _arena);",
+            "_arena.SyncCrowd(a.World, _sectorCrowd, _combat, deltaTime);", "_seasonView.Sync(a, deltaTime);", "_snowCover.Sync(deltaTime,",
+            "_arena.Residents(", "_scars.Sync(a, eye, deltaTime);", "_caravans.Sync(a, eye);", "_corruption.Sync(a, eye);",
+            "_arena.SyncSpace(_combat, eye, deltaTime);", "_arena.Night(eye, a.IsNight, deltaTime);", "_camera.Place();" })
             Assert.Contains(call, rehearsal, StringComparison.Ordinal);
         // Ni monde, ni commandes, ni mise en scène (le réveil), ni cloche des événements, ni voix, pas ou musique, ni corps du héros.
         foreach (string absent in new[] { "Advance(", "Input.", "_stage", "_worldEvents", "_music", "Voices(", "Life(", "_footsteps",
@@ -122,6 +126,9 @@ public sealed class V310PerformancesTests
         int lap = game.IndexOf("FrameProbe.Lap(\"rendu des caméras\");", gui, StringComparison.Ordinal);
         int title = game.IndexOf("_title.OnGui();", gui, StringComparison.Ordinal);
         Assert.True(gui > 0 && lap > gui && title > lap);
+        Assert.Contains("FrameProbe.Frame();", edges, StringComparison.Ordinal);
+        Assert.DoesNotContain("FrameProbe.Frame();", game, StringComparison.Ordinal);
+        Assert.Contains("FrameProbe.Lap(\"scripts passés avant le jeu (corps, animations, interface)\");", game, StringComparison.Ordinal);
         string probe = Game("FrameProbe.cs");
         Assert.Contains("FrameTimingManager.CaptureFrameTimings();", probe, StringComparison.Ordinal);
         Assert.Contains("Write(line + Details());", probe, StringComparison.Ordinal);
@@ -129,5 +136,15 @@ public sealed class V310PerformancesTests
         Assert.Contains("GlobalMemoryStatusEx", Game("PcMemory.cs"), StringComparison.Ordinal);
         string build = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Editor", "EdsPcBuild.cs"));
         Assert.Contains("PlayerSettings.enableFrameTimingStats = true;", build, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void La_carte_peinte_se_calcule_en_priorite_basse()
+    {
+        string map = Game("PaintedMap.cs");
+        Assert.Contains("() => LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel)), cancel)", map, StringComparison.Ordinal);
+        string low = Game("LowPriority.cs");
+        Assert.Contains("worker.Priority = ThreadPriority.BelowNormal;", low, StringComparison.Ordinal);
+        Assert.Contains("worker.Priority = before;", low, StringComparison.Ordinal);
     }
 }

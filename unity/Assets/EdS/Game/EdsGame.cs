@@ -656,8 +656,11 @@ namespace EdS.Game
             // la zone sont répétées (repères et PNJ, décor, puis deux rendus du monde derrière l'écran opaque) ; « Continuer » ne les paie plus.
             if (_title.Pending && PerfTrial.Rehearsal)
             {
-                yield return true;
-                RehearseShown(_adventure);
+                for (int pass = 0; pass < RehearsalPasses; pass++)
+                {
+                    yield return true;
+                    RehearseShown(_adventure, pass == 0 ? 0f : RehearsalDelta);
+                }
                 FrameProbe.Mark("premières images répétées");
                 _warmRenders = WarmRenders;
                 for (int i = 0; i < WarmRenders; i++) yield return true;
@@ -927,8 +930,11 @@ namespace EdS.Game
             // images de la nouvelle zone sont répétées sous l'écran de chargement, rendu du monde compris.
             if (PerfTrial.Rehearsal)
             {
-                yield return false;
-                RehearseShown(_adventure);
+                for (int pass = 0; pass < RehearsalPasses; pass++)
+                {
+                    yield return false;
+                    RehearseShown(_adventure, pass == 0 ? 0f : RehearsalDelta);
+                }
                 _warmRenders = WarmRenders;
                 for (int i = 0; i < WarmRenders; i++) yield return false;
             }
@@ -1017,6 +1023,13 @@ namespace EdS.Game
         private int _warmRenders;
 
         /// <summary>
+        /// V3.10 (mesure du 9 décembre 2026 : à temps nul, ni passants ni PNJ ne marchent, et leurs premiers pas restaient pour la première
+        /// image vue, 0,15 s) : la répétition se fait en trois images, la première à temps nul (pose), les suivantes d'un trentième de seconde.
+        /// </summary>
+        public const int RehearsalPasses = 3;
+        public const float RehearsalDelta = 1f / 30f;
+
+        /// <summary>
         /// V3.10 (chantier des performances, défaut 7 de l'essai joué du 8 décembre 2026, soir : après « Continuer », une première image de
         /// 0,8 à 1,4 s, faite de beaucoup de premiers passages) : sous l'écran titre ou l'écran de chargement, fait une fois ce que la
         /// première image de la zone ferait (<see cref="UpdateAdventure"/>, après les commandes) : repères, PNJ et leurs corps, foule, saisons,
@@ -1024,22 +1037,25 @@ namespace EdS.Game
         /// marée, décor de l'espace (plantes et Bourg les plus proches), météo et nuit. Le monde n'avance pas (temps nul) ; rien n'est lu au
         /// clavier ; ni son (cloche des événements, voix, pas, musique), ni corps du héros (l'écran titre le montre), ni mise en scène.
         /// </summary>
-        private void RehearseShown(AdventureSession a)
+        private void RehearseShown(AdventureSession a, float deltaTime)
         {
             if (a == null || _arena == null || _combat == null || _markers == null || _camera == null) return;
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            // Mesure du 9 décembre 2026 : sans grille de navigation prête, la première recherche de chemin d'une créature la construisait sur
+            // le fil du jeu, jusqu'à 4,4 s quelques secondes après « Continuer » ; les grilles se préparent donc dès l'écran titre.
+            WarmNavigation(a);
             bool blocked = _camera.Blocked;
             _camera.Blocked = true;   // ni molette ni clic pour la vue pendant la répétition
             try
             {
                 _markers.Sync(a);
-                _markers.Walk(a, 0f, _arena);
+                _markers.Walk(a, deltaTime, _arena);
                 FrameProbe.Lap("répétition : repères, PNJ et leurs corps");
-                _arena.SyncCrowd(a.World, _sectorCrowd, _combat, 0f);
+                _arena.SyncCrowd(a.World, _sectorCrowd, _combat, deltaTime);
                 if (_seasonView == null) _seasonView = new SeasonView();
-                _seasonView.Sync(a, 0f);
+                _seasonView.Sync(a, deltaTime);
                 if (_snowCover == null) _snowCover = new SnowCover();
-                _snowCover.Sync(0f, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot);
+                _snowCover.Sync(deltaTime, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot);
                 FrameProbe.Lap("répétition : foule, saisons, neige");
                 HumanBodies.GameSeason = a.WardrobeSeason;
                 HumanBodies.Festival = a.Festive;
@@ -1056,29 +1072,29 @@ namespace EdS.Game
                 }
                 Vector3 eye = _camera.Camera.transform.position;
                 if (_scars == null) _scars = new ScarsView();
-                _scars.Sync(a, eye, 0f);
+                _scars.Sync(a, eye, deltaTime);
                 if (_caravans == null) _caravans = new CaravansView();
                 _caravans.Sync(a, eye);
                 if (_corruption == null) _corruption = new CorruptionDecorView();
                 _corruption.Sync(a, eye);
                 FrameProbe.Lap("répétition : cicatrices, caravanes, corruption");
-                _arena.Gates(a, 0f);
-                _arena.Rebuilds(a, 0f);
+                _arena.Gates(a, deltaTime);
+                _arena.Rebuilds(a, deltaTime);
                 _arena.Season(EnversLook.DecorSeason(a.InEnvers, (int)a.WardrobeSeason));
                 _arena.Vines(a.World.VineNow, a.World.SeasonIndex);
                 _arena.Tide(a.World.Tide == EdS.World.TideLevel.High);
                 StyleWorld.SetEnversMinute((int)a.World.Zone.Time.Minute);
                 _arena.EnversFrame(eye, Time.time, a.InEnvers ? (float)EnversLook.AshDensity(a.SurfaceWeather) : 0f);
-                _arena.SyncSpace(_combat, eye, 0f);
+                _arena.SyncSpace(_combat, eye, deltaTime);
                 _arena.Weather(_weatherLook);
-                _arena.Night(eye, a.IsNight, 0f);
+                _arena.Night(eye, a.IsNight, deltaTime);
                 FrameProbe.Lap("répétition : décor, météo et nuit");
             }
             finally
             {
                 _camera.Blocked = blocked;
             }
-            Debug.Log("Premières images répétées (V3.10) : " + a.CurrentZone + " en " + clock.ElapsedMilliseconds + " ms");
+            Debug.Log("Premières images répétées (V3.10) : " + a.CurrentZone + (deltaTime > 0f ? " (pas suivant)" : "") + " en " + clock.ElapsedMilliseconds + " ms");
         }
 
         private void ShowAdventureSession()
@@ -2111,7 +2127,9 @@ namespace EdS.Game
         private void Update()
         {
             StartupProfile.Frame();   // V3.03 (6/n) : à chaque image, écran titre compris
-            FrameProbe.Frame();   // V2.89 : relevé des saccades (Logs/EssaiAuto/saccades.txt)
+            // V2.89 : relevé des saccades (Logs/EssaiAuto/saccades.txt). V3.10 : l'image se compte depuis FrameEdges (avant tout script) ;
+            // ici, le temps des scripts passés avant le jeu (corps, animations, interface).
+            FrameProbe.Lap("scripts passés avant le jeu (corps, animations, interface)");
             if (_adventure == null) FrameProbe.Place = "";   // écran titre, entraînement, réseau : pas de lieu
             _logo.Tick(Time.unscaledDeltaTime);   // V2.54 : le logo avance même pendant la préparation des données
             // V2.53 (audit des performances) : F9 montre ou cache les images par seconde et le temps d'une image (essai du soir).

@@ -23,6 +23,10 @@ namespace EdS.Game
             }
         }
 
-        private void Update() => FrameProbe.Lap("entre deux images : affichage, carte graphique, physique, entrées");
+        private void Update()
+        {
+            FrameProbe.Lap("entre deux images : affichage, carte graphique, physique, entrées");
+            FrameProbe.Frame();   // V3.10 : l'image commence ici, avant tout autre script (EdsGame.Update y posait le début avant)
+        }
     }
 }
