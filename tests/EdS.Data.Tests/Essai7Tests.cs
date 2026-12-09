@@ -433,7 +433,8 @@ public class Essai7MoodTests : IDisposable
         Assert.Equal(DialogueRefusal.None, a.Choose(1));   // après « J'irai écouter à cette porte. » : la livraison de la ferrure
         a.Advance(0.05);
         Assert.Equal(1, a.QuestsAnnounced);
-        Assert.Equal(2, a.LootAnnounced);   // sous-lot V1.1 : la récompense finale donne aussi des pièces (le bruit des pièces)
+        // Sous-lot V1.1 : la récompense finale donne aussi des pièces (le bruit des pièces) ; V3.12 (choix A3 de Damien) : et un anneau de cuivre.
+        Assert.Equal(3, a.LootAnnounced);
     }
 
     [Fact]
