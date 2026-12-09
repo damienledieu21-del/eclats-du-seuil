@@ -100,7 +100,13 @@ namespace EdS.Runtime
 
         /// <summary>Même image ; <paramref name="cancel"/> l'interrompt (une image qui n'est plus voulue : <see cref="OperationCanceledException"/>).</summary>
         public static byte[] Paint(AdventureMap map, int width, int height, double margin, System.Threading.CancellationToken cancel) =>
-            Paint(map, width, height, margin, cancel, Math.Max(1, Environment.ProcessorCount / 2));
+            Paint(map, width, height, margin, cancel, DefaultThreads);
+
+        /// <summary>
+        /// Fils par défaut : la moitié des cœurs, de 1 à 64 (revue Codex de la PR #339 : une machine de 130 cœurs ou plus ne dépasse pas la
+        /// borne de <see cref="Paint(AdventureMap, int, int, double, System.Threading.CancellationToken, int)"/>).
+        /// </summary>
+        public static int DefaultThreads => Math.Max(1, Math.Min(64, Environment.ProcessorCount / 2));
 
         /// <summary>
         /// Même image, calculée sur <paramref name="threads"/> fils au plus (1 à 64). V3.11.2 (défaut 8 de l'essai joué du 9 décembre 2026 :

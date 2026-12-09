@@ -31,6 +31,9 @@ public sealed class V3112CarteUnFilTests
         AdventureMap map = Map();
         Assert.Throws<ArgumentOutOfRangeException>(() => MapPainter.Paint(map, 10, 10, MapPainter.Margin, default, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => MapPainter.Paint(map, 10, 10, MapPainter.Margin, default, 65));
+        Assert.InRange(MapPainter.DefaultThreads, 1, 64);   // revue Codex de la PR #339
+        Assert.Contains("Math.Max(1, Math.Min(64, Environment.ProcessorCount / 2))",
+            File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "MapPainter.cs")), StringComparison.Ordinal);
         using var cancel = new CancellationTokenSource();
         cancel.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => MapPainter.Paint(map, 50, 50, MapPainter.Margin, cancel.Token, 1));
