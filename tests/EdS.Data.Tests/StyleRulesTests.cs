@@ -191,7 +191,8 @@ public class StyleRulesTests
         string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "SpaceView.cs"));
         Assert.Contains("AddModelOccluders(tree);", view, StringComparison.Ordinal);
         Assert.Contains("AddModelOccluders(rock);", view, StringComparison.Ordinal);
-        Assert.Contains("_occluders.Add(new Occluder { Transform = r.transform, Renderer = r, Lower = false, Min = box.min, Max = box.max });", view, StringComparison.Ordinal);
+        // V3.11 : la boîte du modèle sert aussi d'enveloppe pour le moulin (la caméra dedans le fait passer en transparence).
+        Assert.Contains("_occluders.Add(new Occluder { Transform = r.transform, Renderer = r, Lower = false, Min = box.min, Max = box.max,", view, StringComparison.Ordinal);
     }
 
     [Fact]

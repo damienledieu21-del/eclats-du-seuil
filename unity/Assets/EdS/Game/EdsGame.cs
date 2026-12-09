@@ -816,7 +816,10 @@ namespace EdS.Game
             // V3.09 (essai joué du 8 décembre 2026, soir, défaut 3 : une image de 0,4 à 0,6 s à la reprise après une chute : la zone
             // reconstruite d'un bloc, créatures et carte comprises) : la reprise se construit aussi par morceaux, sous un écran noir court.
             bool revive = !zoneChange && _shownZone != null && _wasDefeated;
-            bool stepped = zoneChange || revive;
+            // V3.11 (essai joué du 9 décembre 2026, défaut 1 : « Faire halte » figeait le jeu 11,2 s, la zone reconstruite d'un bloc ; défaut 2 :
+            // la carte refaite par la halte n'était pas gardée, la reprise suivante la recalculait 2,3 s) : tout changement de session après
+            // la première (porte, voyage, reprise, halte) se construit par morceaux, sa carte préparée sur un fil de calcul puis gardée.
+            bool stepped = _shownZone != null;
             if (_buildWait < 0 && stepped)
             {
                 _changeFrame = Time.realtimeSinceStartup - _updateStart;

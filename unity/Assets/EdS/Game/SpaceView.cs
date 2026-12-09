@@ -968,7 +968,9 @@ namespace EdS.Game
                 GameObject mill = StyleLook.Building(_root.transform, StyleProp.Mill, id, Center(points), 0f, side);
                 if (mill != null)
                 {
-                    AddModelOccluders(mill);
+                    // V3.11 (essai joué du 9 décembre 2026, défaut 5 : sous l'avant-toit, côté rivière, le dessous du toit couvrait la moitié à deux
+                    // tiers de l'écran) : la caméra dans la boîte du moulin le fait passer en transparence, comme le porche d'une maison (V3.00).
+                    AddModelOccluders(mill, true);
                     return;
                 }
                 Material walls = Built(StyleSurface.Plaster, new Color(0.62f, 0.58f, 0.5f), out float wallTile);
@@ -2537,14 +2539,15 @@ namespace EdS.Game
         /// Essai de style (revue Codex de la PR #55) : un arbre ou un rocher des packs garde la coupe du décor qu'il remplace : chacune de ses
         /// parties est retirée tant que le modèle (sa boîte entière) se trouve entre la caméra et le joueur.
         /// </summary>
-        private void AddModelOccluders(GameObject model)
+        private void AddModelOccluders(GameObject model, bool shell = false)
         {
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
             if (renderers == null || renderers.Length == 0) return;
             Bounds box = renderers[0].bounds;
             foreach (Renderer r in renderers) box.Encapsulate(r.bounds);
             foreach (Renderer r in renderers)
-                _occluders.Add(new Occluder { Transform = r.transform, Renderer = r, Lower = false, Min = box.min, Max = box.max });
+                _occluders.Add(new Occluder { Transform = r.transform, Renderer = r, Lower = false, Min = box.min, Max = box.max,
+                    HasShell = shell, ShellMin = shell ? box.min : Vector3.zero, ShellMax = shell ? box.max : Vector3.zero });
         }
 
         /// <summary>

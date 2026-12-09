@@ -2526,6 +2526,42 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// V3.11 (essai joué du 9 décembre 2026, défaut 7 : « le journal ne compte pas les minerais ») : ce qu'il faut réunir pour l'étape en
+        /// cours de la quête <paramref name="quest"/> (objets que le PNJ prend : livraison, ou réponse qui ouvre le passage), compté dans le
+        /// sac : « Ferrure 0/1 · Minerai de fer 2/3 ». Pour un objet qui se fabrique et qui manque, les composants de la première recette de
+        /// la zone (comme l'étoile, <see cref="SourceOf"/>), un seul niveau. Null sans rien à réunir. Lu à chaque ouverture du journal (le sac
+        /// change sans que l'histoire change).
+        /// </summary>
+        public string? StepNeeds(string quest)
+        {
+            Narrative? n = World.Narrative;
+            if (n is null || quest is null || !n.IsActive(quest) || n.IsChoosingReward(quest) || !(n.CurrentStep(quest) is QuestStep step)) return null;
+            Objective o = step.Objective;
+            IEnumerable<StoryEffect> takes = o.Kind == ObjectiveKind.Deliver ? o.Delivery
+                : o.Kind == ObjectiveKind.Passage ? PassageEffects(o.Id)
+                : Enumerable.Empty<StoryEffect>();
+            var parts = new List<string>();
+            foreach (StoryEffect e in takes)
+            {
+                if (e.Kind != EffectKind.TakeItem || e.Value <= 0) continue;
+                long have = World.Inventory.Available(e.Id);
+                parts.Add(ItemName(e.Id) + " " + Math.Min(have, e.Value) + "/" + e.Value);
+                if (have >= e.Value) continue;
+                Recipe? recipe = _crafting.Recipes.FirstOrDefault(r => r.Output.Item == e.Id && r.Output.Count > 0 && _zone.Places.Any(p => p.Id == r.Place));
+                if (recipe is null) continue;
+                long missing = e.Value - have;
+                long crafts = missing / recipe.Output.Count + (missing % recipe.Output.Count == 0 ? 0 : 1);
+                foreach ((string input, int count) in recipe.Inputs)
+                {
+                    if (count <= 0) continue;
+                    long need = crafts > long.MaxValue / count ? long.MaxValue : count * crafts;
+                    parts.Add(ItemName(input) + " " + Math.Min(World.Inventory.Available(input), need) + "/" + need);
+                }
+            }
+            return parts.Count == 0 ? null : string.Join(" · ", parts);
+        }
+
+        /// <summary>
         /// V3.06 (relecture indépendante de la PR #330 : l'étoile est relue à chaque image) : effets de la réponse qui ouvre le passage
         /// <paramref name="passage"/> (cherchée une fois dans les dialogues), vide sans elle.
         /// </summary>
