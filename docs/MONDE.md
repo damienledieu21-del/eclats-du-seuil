@@ -611,6 +611,24 @@ Demande de Damien du 5 novembre 2026, avant son essai complet sous Unity : un ch
 
 Limites : le pilote de l'ouverture annonce ses gestes à l'histoire (un second test les fait faire au moteur, contre **un seul** loup : contre les trois loups du moulin à la fois, le pilote de mesure tombe au niveau 1 avec l'équipement de départ, question posée à Damien) ; l'ouverture n'a pas de bouton « passer le tutoriel » ; la victoire sur Croc-Gris est annoncée par son fait dans les pilotes des chapitres (son combat a son test) ; l'ordre de la scène n'est pas imposé (on peut combattre l'écho avant de parler à Ysolde) ; la salle du souvenir a l'aménagement provisoire d'une maison (statues, la porte de lumière en autel) en attendant la PR B ; Ysolde et Croc-Gris n'ont pas de modèle à eux ; le croc a l'icône provisoire des quêtes ; les figurants (Seuillards) ne sont pas des PNJ.
 
+## Équipement du chapitre 1 (V3.12, choix A3 de Damien du 9 décembre 2026)
+
+Combats simulés par le moteur avec l'équipement qu'a vraiment un joueur (l'épée et l'écu du novice) : Croc-Gris restait invaincu du
+niveau 2 au niveau 6, même bien joué ; trois loups tuaient le héros à partir du niveau 4 (ils gagnent 18 PV par niveau, le héros 5) ;
+le chapitre 1 rapporte environ 470 pièces, loin du prix d'un équipement. Les quêtes du chapitre 1 donnent donc de l'équipement, sans
+toucher aux monstres :
+
+- **Odile**, première étape de la mission (après son récit, quelle que soit la réponse) : le coffre des veilleurs du moulin, gambison,
+  coiffe de cuir, braies de toile, bottes de cuir, cape de laine, ceinture de corde, épaulières de cuir ;
+- **Maëlle**, quand elle pose la ferrure : hachette du bûcheron, targe d'osier, brassards de cuir, gants de cuir (avant la halte qui ouvre
+  la porte : l'équipement porté compte dès la halte suivante) ;
+- **quêtes secondaires** : la ferrure de rechange et les flèches perdues, un anneau de cuivre chacune ; le pain du matin, deux livres de
+  contes.
+
+Mesuré (`V312EquipementChapitre1Tests`) : au niveau 4, avec l'équipement de la quête principale et une parade sur deux, Croc-Gris est
+vaincu ; avec tout l'équipement du chapitre, avec au moins 20 % des PV ; trois loups sont vaincus sans parade du niveau 2 au niveau 5.
+Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipement d'Odile et de Maëlle ».
+
 ## Chapitre 1 enrichi, suite : le village (sous-lot V1.9.7)
 
 **PR A2** de la demande de Damien du 5 novembre 2026 (chapitre 1, niveaux 1 à 5) : cinq quêtes de plus au village, le village vivant (répliques de jour et de nuit, réactions aux choix du joueur), et les trois corrections demandées sur la PR #94. Fiches et mots nouveaux : [ECRITURE.md](ECRITURE.md), section 3 septies. Textes et valeurs **proposés**, à relire par Damien (document de relecture : questions numérotées, puis tous les textes avec leur clé).

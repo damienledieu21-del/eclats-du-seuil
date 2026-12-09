@@ -302,7 +302,10 @@ public class Lot125StoryTests
         Assert.Equal(new[] { "QuestStarted quest.traces_sous_le_moulin/enquete", "FactLearned fact.traces.recit", "FactLearned fact.odile.vexee",
             "TrustChanged npc.odile -1" }, events.Select(e => e.ToString()));
         // Au tick suivant, l'objectif de l'enquête (le récit appris) est rempli : étape suivante.
-        Assert.Equal(new[] { "StepCompleted quest.traces_sous_le_moulin/enquete" }, session.Step().Story.Select(e => e.ToString()));
+        // V3.12 (choix A3 de Damien) : l'étape franchie, Odile donne le coffre des veilleurs du moulin.
+        Assert.Equal(new[] { "StepCompleted quest.traces_sous_le_moulin/enquete", "ItemGiven item.gambison 1", "ItemGiven item.coiffe_de_cuir 1",
+            "ItemGiven item.braies_de_toile 1", "ItemGiven item.bottes_de_cuir 1", "ItemGiven item.cape_de_laine 1", "ItemGiven item.ceinture_de_corde 1",
+            "ItemGiven item.epaulieres_de_cuir 1" }, session.Step().Story.Select(e => e.ToString()));
         Assert.Equal("traces", session.Narrative.CurrentStep(Mission)!.Id);
         session.Talk("npc.odile", out DialogueView? again);
         Assert.Equal("en_cours", again!.Node);

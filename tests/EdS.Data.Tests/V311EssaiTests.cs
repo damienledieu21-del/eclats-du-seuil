@@ -52,10 +52,11 @@ public sealed class V311EssaiTests : IDisposable
         string texts = File.ReadAllText(Path.Combine(DataDirectory, "world", "texts", "fr.json"));
         // Défaut 6 : le joueur demande à Maëlle de poser la ferrure ; la porte s'ouvre à la halte suivante (comme le dit le journal).
         Assert.Contains("\"text.maelle.ferrure.poser\": \"La ferrure tiendra : pose-la sur la porte du moulin.\"", texts, StringComparison.Ordinal);
-        Assert.Contains("\"text.maelle.faite\": \"Voilà. La porte du moulin s'ouvrira après ta prochaine halte.\"", texts, StringComparison.Ordinal);
+        Assert.Contains("\"text.maelle.faite\": \"Voilà. La porte du moulin s'ouvrira après ta prochaine halte.", texts, StringComparison.Ordinal);   // V3.12 : suite
         // Question 1 (choix C de Damien) : le niveau conseillé de la meute, dès l'entrée du pré.
-        Assert.Contains("Méfie-toi de la meute (niveau 4 conseillé).\"", texts, StringComparison.Ordinal);
-        Assert.Contains("Vaincs trois loups pour approcher (niveau 4 conseillé).\"", texts, StringComparison.Ordinal);
+        // V3.12 (choix A3 de Damien) : avec l'équipement donné au chapitre 1.
+        Assert.Contains("Méfie-toi de la meute (niveau 4 conseillé, avec l'équipement d'Odile et de Maëlle).\"", texts, StringComparison.Ordinal);
+        Assert.Contains("Vaincs trois loups pour approcher (niveau 4 conseillé, avec l'équipement d'Odile et de Maëlle).\"", texts, StringComparison.Ordinal);
         Assert.Contains("\"text.ui.journal.needs\": \"À réunir :\"", texts, StringComparison.Ordinal);
     }
 
