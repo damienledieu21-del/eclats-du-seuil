@@ -32,6 +32,11 @@ namespace EdS.Game
         /// </summary>
         private static MapImages _images;
 
+        private static int _painting;
+
+        /// <summary>V3.11.2 : une image de la carte est en train de se peindre (relevé des saccades, <see cref="FrameProbe"/>).</summary>
+        public static bool Painting => System.Threading.Volatile.Read(ref _painting) > 0;
+
         private static MapImages Images
         {
             get
@@ -39,8 +44,20 @@ namespace EdS.Game
                 if (_images == null)
                 {
                     // V3.10 (chantier des performances, défaut 6) : la carte se peint en priorité basse (LowPriority) : le rendu passe avant.
-                    _images = new MapImages((map, width, height, cancel) => System.Threading.Tasks.Task.Run(
-                        () => LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel)), cancel),
+                    // V3.11.2 (défaut 8 de l'essai joué du 9 décembre 2026) : sur un seul fil, celui qui est en priorité basse (les fils du
+                    // partage gardaient la priorité normale) ; Painting compte les calculs en cours, pour le relevé des saccades.
+                    _images = new MapImages((map, width, height, cancel) => System.Threading.Tasks.Task.Run(() =>
+                    {
+                        System.Threading.Interlocked.Increment(ref _painting);
+                        try
+                        {
+                            return LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
+                        }
+                        finally
+                        {
+                            System.Threading.Interlocked.Decrement(ref _painting);
+                        }
+                    }, cancel),
                         DeviceQuality.Tier == DeviceTier.Phone || DeviceQuality.Tier == DeviceTier.Modest ? 1024 : 2048);   // V2.80
                     _images.Evicted += e =>
                     {

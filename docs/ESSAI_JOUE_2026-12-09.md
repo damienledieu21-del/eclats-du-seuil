@@ -27,7 +27,7 @@ non touchées). Aucune erreur dans le journal du jeu.
 | 5 | P | Toit du moulin vu de près (côté rivière, deux fois) : un grand aplat brun sans texture couvre la moitié à deux tiers de l'écran ; on ne voit que les jambes du héros. | Corrigé (V3.11) |
 | 6 | P | Dialogue de Maëlle : elle demande « Tu veux que je la pose sur la porte du moulin ? » et la réponse du joueur dit « je la pose » ; puis « La porte du moulin s'ouvrira à ton prochain passage », alors qu'elle s'ouvre à la halte suivante (le journal le dit). | Corrigé (V3.11) |
 | 7 | P | Le journal ne montre pas le compte des minerais (0/3 à 3/3) pendant l'étape. | Corrigé (V3.11) |
-| 8 | P | Au village, juste après la halte, 10 s d'images de 100 à 330 ms (rendu des caméras 50 à 275 ms, carte graphique 40 à 85 ms), pendant que la carte se repeint en priorité basse. Non attribué (GTX 470). | À mesurer |
+| 8 | P | Au village, juste après la halte, 10 s d'images de 100 à 330 ms (rendu des caméras 50 à 275 ms, carte graphique 40 à 85 ms), pendant que la carte se repeint en priorité basse. Non attribué (GTX 470). | Piste corrigée (V3.11.2), à mesurer |
 
 ## Mesures
 
@@ -73,4 +73,14 @@ besoin ; question 2, A ; puis la V3.11.
 - **Défaut 6** : « La ferrure tiendra : pose-la sur la porte du moulin. » ; « La porte du moulin s'ouvrira après ta prochaine halte. »
 - **Défaut 7** : le journal montre ce qu'il faut réunir pour l'étape, compté dans le sac : « À réunir : Ferrure 0/1 · Minerai de fer 2/3 »
   (objets que le PNJ prend ; pour un objet qui se fabrique et qui manque, les composants de sa recette).
+
+## V3.11.2 — carte peinte sur un seul fil (9 décembre 2026)
+
+- **Défaut 8, piste** : la carte se peint « en priorité basse » depuis la V3.10, mais seul le fil qui lance le calcul était abaissé ; le
+  calcul se partageait ensuite entre deux fils du partage (la moitié des cœurs), restés en **priorité normale** : deux des quatre cœurs du
+  PC de Damien étaient pris au jeu et au rendu pendant les 10 à 20 s de la peinture (au titre, puis après la halte, qui change la carte).
+  Le jeu peint désormais sur **un seul fil**, celui qui est abaissé (`MapPainter.Paint(…, threads: 1)`, mêmes pixels, testé) ; la carte
+  met plus de temps à paraître, sans gêner les images.
+- **Relevé** : une ligne de saccade finit par « carte en peinture » quand une image de la carte se calcule. À mesurer au prochain essai :
+  si les images lentes restent sans « carte en peinture », la cause est ailleurs (autres calculs de fond : sol, herbe, chemins).
 

@@ -100,6 +100,7 @@ namespace EdS.Game
             }
             string memory = PcMemory.Text();
             if (memory != null) text.Append(" · ").Append(memory);
+            if (PaintedMap.Painting) text.Append(" · carte en peinture");   // V3.11.2 (défaut 8 de l'essai joué du 9 décembre 2026)
             return text.ToString();
         }
 
