@@ -20,6 +20,7 @@ public sealed class V3112CarteUnFilTests
     public void Un_seul_fil_memes_pixels()
     {
         AdventureMap map = Map();
+        Assert.False(GroundRelief.For(map.Whole).IsFlat);   // relecture indépendante : l'ombrage du relief est aussi calculé
         Assert.Equal(MapPainter.Paint(map, 300, 300), MapPainter.Paint(map, 300, 300, MapPainter.Margin, default, 1));
         Assert.Equal(MapPainter.Paint(map, 300, 300), MapPainter.Paint(map, 300, 300, MapPainter.Margin, default, 3));
     }
