@@ -132,10 +132,12 @@ namespace EdS.World
     /// </summary>
     public static class WorkshopRooms
     {
-        public static readonly IReadOnlyDictionary<string, string> Places = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["forge_couverte"] = "forge",
-        };
+        /// <summary>Revue Codex de la PR #342 (P1) : une table vraiment immuable (aucun état global modifiable).</summary>
+        public static readonly IReadOnlyDictionary<string, string> Places = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["forge_couverte"] = "forge",
+            });
 
         /// <summary>La pièce <paramref name="room"/> vaut-elle le lieu d'atelier <paramref name="place"/> ?</summary>
         public static bool Serves(string room, string place) => Places.TryGetValue(room, out string? served) && served == place;

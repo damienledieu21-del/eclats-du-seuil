@@ -62,6 +62,9 @@ public sealed class V313EssaiSoirTests : IDisposable
             .Select(f => JsonNode.Parse(File.ReadAllText(f))!["data"]!.AsObject())
             .SelectMany(z => z["places"]!.AsArray().Select(p => ((string)z["id"]!, (string)p!["id"]!))).ToList();
         Assert.NotEmpty(WorkshopRooms.Places);
+        // Revue Codex de la PR #342 (P1) : la table ne se modifie pas, même convertie.
+        Assert.True(((IDictionary<string, string>)WorkshopRooms.Places).IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => ((IDictionary<string, string>)WorkshopRooms.Places)["forge_couverte"] = "moulin");
         foreach ((string room, string place) in WorkshopRooms.Places)
         {
             Assert.Contains(places, p => p.Item2 == room && p.Item1 != "zone.vallons");   // une pièce d'intérieur
