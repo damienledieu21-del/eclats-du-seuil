@@ -51,6 +51,23 @@ public sealed class V313HalteTests : IDisposable
     }
 
     [Fact]
+    public void Un_passage_ouvert_loin_du_secteur_compte_aussi()
+    {
+        // Revue Codex de la PR #343 (P2) : un passage loin du secteur simulé (le pont effondré, à l'est) est dans l'aire entière de la carte.
+        var progression = ProgressionJsonReader.ReadFile(ProgressionJsonReader.PathIn(DataDirectory), ShippedData).Progression!;
+        SavedCharacter hero = PlayerCharacters.Create(AdventureSession.PlayerId, AdventureSession.PlayerClass, progression);
+        string save = Path.Combine(_folder, "loin", "sauvegarde.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(save)!);
+        SaveStore.Write(save, new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(), hero));
+        AdventureSession a = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), save);
+        a.Advance(0.05);
+        Assert.DoesNotContain(a.World.Zone.Setup.Space!.Obstacles, o => o.Id == "ravin_pont_effondre_passage");
+        Assert.False(a.PassageAwaitsHalt);
+        Assert.True(a.World.OpenPassage("pont_effondre"));
+        Assert.True(a.PassageAwaitsHalt);
+    }
+
+    [Fact]
     public void Le_jeu_prepare_la_halte_suivante()
     {
         string prep = Game("ArrivalPrep.cs");

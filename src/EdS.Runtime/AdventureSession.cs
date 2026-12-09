@@ -1292,7 +1292,9 @@ namespace EdS.Runtime
         /// </summary>
         public bool PassageAwaitsHalt =>
             !_zone.Indoor && _story.SceneIn(_zone.Id) is null   // relecture indépendante : comme HaltMap (rien à préparer sinon)
-            && World.Zone.Setup.Space is CombatSpace space
+            // Revue Codex de la PR #343 (P2) : l'aire entière (un passage ouvert loin du secteur simulé change aussi la carte), sinon l'espace
+            // de la session.
+            && (World.AreaSpace ?? World.Zone.Setup.Space) is CombatSpace space
             && _zone.Passages.Any(p => World.IsPassageOpen(p.Id) && space.Obstacles.Any(o => o.Id == p.Obstacle));
 
         /// <summary>
