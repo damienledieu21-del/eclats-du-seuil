@@ -23,16 +23,22 @@ public sealed class V3111VoyageTests
         {
             JsonObject boar = s["data"]!["combatants"]!.AsArray().Single(c => (string)c!["id"]! == "sanglier")!.AsObject();
             boar["position"] = new JsonArray(x, z);
-            if (calm && boar["behavior"] is JsonObject behavior) behavior["aggroRange"] = 1;
+            if (calm) Assert.IsType<JsonObject>(boar["behavior"])["aggroRange"] = 1;   // relecture indépendante : réglage vérifié
         });
-        return (Play(zone, Hero(), consumed: Bourg), zone);
+        WorldSession w = Play(zone, Hero(), consumed: Bourg);
+        // Relecture indépendante de la PR #338 : 2 s de jeu, pour qu'un sanglier qui devait remarquer le personnage l'ait fait.
+        if (calm)
+        {
+            for (int i = 0; i < 40; i++) w.Step();
+            Assert.False(w.Zone.Engine.View("sanglier").Engaged);
+        }
+        return (w, zone);
     }
 
     [Fact]
     public void Un_ennemi_calme_a_8_m_n_empeche_plus_le_voyage()
     {
         (WorldSession w, ZoneDefinition zone) = WithBoar(-10, -12, calm: true);
-        Assert.False(w.Zone.Engine.View("sanglier").Engaged);
         Assert.False(w.InCombatForTravel);
         Assert.Equal(TravelRefusal.None, w.CanTravel(zone, "place_du_bourg"));
         Assert.True(w.InCombat);   // la halte et les talents gardent les 12 m
@@ -42,7 +48,6 @@ public sealed class V3111VoyageTests
     public void Un_ennemi_calme_a_4_m_empeche_le_voyage()
     {
         (WorldSession w, ZoneDefinition zone) = WithBoar(-14, -12, calm: true);
-        Assert.False(w.Zone.Engine.View("sanglier").Engaged);
         Assert.True(w.InCombatForTravel);
         Assert.Equal(TravelRefusal.InCombat, w.CanTravel(zone, "place_du_bourg"));
     }

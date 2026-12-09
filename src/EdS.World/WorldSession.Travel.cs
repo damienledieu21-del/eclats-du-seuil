@@ -55,7 +55,7 @@ namespace EdS.World
     /// Sous-lot V1.1 : points sûrs découverts et voyage rapide. Un point sûr d'une zone du dehors est découvert quand le personnage, présent
     /// et vivant, s'en approche à <see cref="DiscoverRange"/> (celui où commence une session l'est d'emblée) ; sa clé
     /// (<see cref="ZoneDefinition.SafePointKey"/>) entre au registre du monde, gardé dans la sauvegarde. Le voyage rapide mène à un point sûr
-    /// découvert, hors combat (<see cref="InCombat"/>, la règle de la halte et des talents) ; il reprend le chemin d'une porte (sauvegarde,
+    /// découvert, hors combat (<see cref="InCombatForTravel"/> depuis V3.11.1, moins stricte que la règle de la halte) ; il reprend le chemin d'une porte (sauvegarde,
     /// puis nouvelle session au point d'arrivée : <c>AdventureSession.Travel</c>). Gratuit dans la vague 1 (le prix éventuel sera un réglage).
     /// </summary>
     public sealed partial class WorldSession
