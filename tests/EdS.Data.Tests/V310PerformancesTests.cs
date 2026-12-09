@@ -151,7 +151,7 @@ public sealed class V310PerformancesTests
     public void La_carte_peinte_se_calcule_en_priorite_basse()
     {
         string map = Game("PaintedMap.cs");
-        Assert.Contains("() => LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel)), cancel)", map, StringComparison.Ordinal);
+        Assert.Contains("return LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));", map, StringComparison.Ordinal);   // V3.11.2 : un seul fil
         string low = Game("LowPriority.cs");
         Assert.Contains("worker.Priority = ThreadPriority.BelowNormal;", low, StringComparison.Ordinal);
         Assert.Contains("worker.Priority = before;", low, StringComparison.Ordinal);

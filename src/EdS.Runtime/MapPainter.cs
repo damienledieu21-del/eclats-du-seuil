@@ -99,9 +99,25 @@ namespace EdS.Runtime
         public static double ReliefStep(double width, double depth) => Math.Max(1, Math.Ceiling(Math.Max(width, depth) / ReliefCells));
 
         /// <summary>Même image ; <paramref name="cancel"/> l'interrompt (une image qui n'est plus voulue : <see cref="OperationCanceledException"/>).</summary>
-        public static byte[] Paint(AdventureMap map, int width, int height, double margin, System.Threading.CancellationToken cancel)
+        public static byte[] Paint(AdventureMap map, int width, int height, double margin, System.Threading.CancellationToken cancel) =>
+            Paint(map, width, height, margin, cancel, DefaultThreads);
+
+        /// <summary>
+        /// Fils par défaut : la moitié des cœurs, de 1 à 64 (revue Codex de la PR #339 : une machine de 130 cœurs ou plus ne dépasse pas la
+        /// borne de <see cref="Paint(AdventureMap, int, int, double, System.Threading.CancellationToken, int)"/>).
+        /// </summary>
+        public static int DefaultThreads => Math.Max(1, Math.Min(64, Environment.ProcessorCount / 2));
+
+        /// <summary>
+        /// Même image, calculée sur <paramref name="threads"/> fils au plus (1 à 64). V3.11.2 (défaut 8 de l'essai joué du 9 décembre 2026 :
+        /// 10 s d'images lentes au village après la halte, pendant que la carte se repeignait) : avec 1, tout le calcul reste sur le fil
+        /// appelant, celui que le jeu passe en priorité basse ; les fils du partage (la moitié des cœurs par défaut) gardaient la priorité
+        /// normale et prenaient deux des quatre cœurs du PC de Damien au rendu. Mêmes pixels, quel que soit le nombre de fils.
+        /// </summary>
+        public static byte[] Paint(AdventureMap map, int width, int height, double margin, System.Threading.CancellationToken cancel, int threads)
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
+            if (threads < 1 || threads > 64) throw new ArgumentOutOfRangeException(nameof(threads));
             if (width < 1 || width > 2048) throw new ArgumentOutOfRangeException(nameof(width));
             if (height < 1 || height > 2048) throw new ArgumentOutOfRangeException(nameof(height));
             if (margin < 0 || margin > 100) throw new ArgumentOutOfRangeException(nameof(margin));
@@ -272,7 +288,7 @@ namespace EdS.Runtime
             int gw = (int)Math.Ceiling(w / step) + 2, gd = (int)Math.Ceiling(d / step) + 2;
             double[,]? ground = relief.IsFlat ? null : new double[gw, gd];
             if (ground != null)
-                System.Threading.Tasks.Parallel.For(0, gw, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2), CancellationToken = cancel }, i =>
+                For(gw, threads, cancel, i =>
                 {
                     for (int j = 0; j < gd; j++) ground[i, j] = relief.Height(x0 + i * step, z0 + j * step);
                 });
@@ -287,8 +303,7 @@ namespace EdS.Runtime
             var pixels = new byte[checked(width * height * 4)];
             // Vallons agrandis : une ligne par tâche (chaque pixel ne dépend que de sa place : mêmes pixels, quel que soit l'ordre).
             // Relecture : la moitié des cœurs au plus (la carte se peint pendant qu'on joue).
-            var options = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2), CancellationToken = cancel };
-            System.Threading.Tasks.Parallel.For(0, height, options, row =>
+            For(height, threads, cancel, row =>
             {
                 var c = new double[3];
                 double z = z0 + (row + 0.5) * d / height;
@@ -461,6 +476,25 @@ namespace EdS.Runtime
                 }
             });
             return pixels;
+        }
+
+        /// <summary>
+        /// V3.11.2 : <paramref name="body"/> pour 0 à <paramref name="count"/> - 1, sur <paramref name="threads"/> fils au plus ; avec un seul,
+        /// une simple boucle sur le fil appelant (aucune tâche du partage). <paramref name="cancel"/> l'interrompt
+        /// (<see cref="OperationCanceledException"/>).
+        /// </summary>
+        private static void For(int count, int threads, System.Threading.CancellationToken cancel, Action<int> body)
+        {
+            if (threads == 1)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    body(i);
+                }
+                return;
+            }
+            System.Threading.Tasks.Parallel.For(0, count, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = cancel }, body);
         }
 
         private static readonly double[] Night = { 0.06, 0.05, 0.045 }, Beam = { 0.3, 0.2, 0.12 }, Furniture = { 0.33, 0.22, 0.13 };
