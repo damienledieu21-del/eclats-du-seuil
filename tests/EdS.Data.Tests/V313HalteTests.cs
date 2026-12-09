@@ -64,15 +64,18 @@ public sealed class V313HalteTests : IDisposable
         Assert.DoesNotContain(a.World.Zone.Setup.Space!.Obstacles, o => o.Id == "ravin_pont_effondre_passage");
         Assert.False(a.PassageAwaitsHalt);
         Assert.True(a.World.OpenPassage("pont_effondre"));
-        Assert.True(a.PassageAwaitsHalt);
+        Assert.Equal(new[] { "pont_effondre" }, a.PassagesAwaitingHalt);
+        // Revue Codex de la PR #343 (2e tour) : un autre passage ouvert dans la même session s'ajoute (la préparation se refait).
+        Assert.True(a.World.OpenPassage("moulin"));
+        Assert.Equal(new[] { "moulin", "pont_effondre" }, a.PassagesAwaitingHalt);
     }
 
     [Fact]
     public void Le_jeu_prepare_la_halte_suivante()
     {
         string prep = Game("ArrivalPrep.cs");
-        Assert.Contains("if (door == null && near == null && !busy && adventure.PassageAwaitsHalt)", prep, StringComparison.Ordinal);
-        Assert.Contains("map = door == HaltKey ? adventure.HaltMap()", prep, StringComparison.Ordinal);
-        Assert.Contains("if (door == HaltKey && map != null && adventure.HaltPoint() is (double, double) halt)", prep, StringComparison.Ordinal);
+        Assert.Contains("door = _approach.Choose(adventure.CurrentZone, adventure.Opened, HaltKey + \" \" + string.Join(\",\", adventure.PassagesAwaitingHalt), false);", prep, StringComparison.Ordinal);
+        Assert.Contains("map = halt ? adventure.HaltMap()", prep, StringComparison.Ordinal);
+        Assert.Contains("if (halt && map != null && adventure.HaltPoint() is (double, double) point)", prep, StringComparison.Ordinal);
     }
 }

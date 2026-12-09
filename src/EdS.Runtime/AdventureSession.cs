@@ -1290,12 +1290,19 @@ namespace EdS.Runtime
         /// qu'à la session suivante : halte, voyage, reprise) : la carte suivante change, son sol et son herbe sont à préparer d'avance
         /// (<see cref="HaltMap"/>).
         /// </summary>
-        public bool PassageAwaitsHalt =>
-            !_zone.Indoor && _story.SceneIn(_zone.Id) is null   // relecture indépendante : comme HaltMap (rien à préparer sinon)
+        public bool PassageAwaitsHalt => PassagesAwaitingHalt.Count > 0;
+
+        /// <summary>
+        /// V3.13 : passages de <see cref="PassageAwaitsHalt"/>, dans l'ordre de la zone (revue Codex de la PR #343, 2e tour : la préparation se
+        /// refait quand un autre passage s'ouvre dans la même session). Vide dans une pièce ou une scène (comme <see cref="HaltMap"/>).
+        /// </summary>
+        public IReadOnlyList<string> PassagesAwaitingHalt =>
+            _zone.Indoor || _story.SceneIn(_zone.Id) is not null   // relecture indépendante : comme HaltMap (rien à préparer sinon)
             // Revue Codex de la PR #343 (P2) : l'aire entière (un passage ouvert loin du secteur simulé change aussi la carte), sinon l'espace
             // de la session.
-            && (World.AreaSpace ?? World.Zone.Setup.Space) is CombatSpace space
-            && _zone.Passages.Any(p => World.IsPassageOpen(p.Id) && space.Obstacles.Any(o => o.Id == p.Obstacle));
+            || !((World.AreaSpace ?? World.Zone.Setup.Space) is CombatSpace space)
+                ? Array.Empty<string>()
+                : _zone.Passages.Where(p => World.IsPassageOpen(p.Id) && space.Obstacles.Any(o => o.Id == p.Obstacle)).Select(p => p.Id).ToList();
 
         /// <summary>
         /// V3.13 (relecture indépendante) : place (mètres) du dernier point sûr, où la session suivante s'ouvrira (les cases du sol de la
