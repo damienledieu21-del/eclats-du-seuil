@@ -1001,7 +1001,9 @@ namespace EdS.Game
             if (_loading.Quick) _fade = 0f;
             _loading.EndHold();
             _changeClock.Stop();
-            Debug.Log("Changement de zone : " + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
+            // Relecture indépendante de la PR V3.11 : une halte ou une reprise dans la même zone passe aussi par ici ; le journal le dit.
+            string kind = _changeFrom == _adventure.CurrentZone ? "Halte ou reprise : " : "";
+            Debug.Log("Changement de zone : " + kind + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
                 + " s, construction du décor " + (_changeClock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s, par morceaux (repères "
                 + _markersSeconds.ToString("0.0") + " s, créatures " + _populateSeconds.ToString("0.0") + " s) ; " + _changeFrames + " images, travail "
                 + (_changeWork != null ? _changeWork.ElapsedMilliseconds / 1000f : 0f).ToString("0.0") + " s ; " + FrameProbe.EndTrace(10));   // V3.05 (2e partie)
