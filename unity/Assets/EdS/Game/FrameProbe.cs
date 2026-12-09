@@ -67,6 +67,7 @@ namespace EdS.Game
             // 1,6 à 4,9 s) était écrite sur l'image suivante, en « reste (rendu…) », comme une première image du sol figée.
             float frame = FrameClock.IsRunning ? (float)FrameClock.Elapsed.TotalSeconds : 0f;
             FrameClock.Restart();
+            FrameTimingManager.CaptureFrameTimings();   // V3.10 : temps vus par Unity (processeur, fil du rendu, carte graphique)
             if (_watched > 0)
             {
                 _watched--;
@@ -77,8 +78,29 @@ namespace EdS.Game
             string line = Log.Close(frame, collections - _collections, Place, when);
             _collections = collections;
             // Relecture indépendante de la PR #303 : une image sans le focus (éditeur en arrière-plan, point d'arrêt) n'est pas une saccade du jeu.
-            if (line != null && Application.isFocused) Write(line);
+            if (line != null && Application.isFocused) Write(line + Details());
             Clock.Restart();
+        }
+
+        private static readonly FrameTiming[] Timings = new FrameTiming[1];
+
+        /// <summary>
+        /// V3.10 (chantier des performances, défaut 6) : ce qui s'ajoute à une ligne de saccade : les temps relevés par Unity pour une image
+        /// récente (quelques images de retard, le temps que la carte graphique rende les siens) et la mémoire du PC (<see cref="PcMemory"/>).
+        /// </summary>
+        private static string Details()
+        {
+            var text = new System.Text.StringBuilder();
+            if (FrameTimingManager.IsFeatureEnabled() && FrameTimingManager.GetLatestTimings(1, Timings) > 0)
+            {
+                FrameTiming t = Timings[0];
+                text.Append(" · Unity (image récente) : processeur ").Append(t.cpuMainThreadFrameTime.ToString("0")).Append(" ms dont attente de l'affichage ")
+                    .Append(t.cpuMainThreadPresentWaitTime.ToString("0")).Append(" ms, fil du rendu ").Append(t.cpuRenderThreadFrameTime.ToString("0"))
+                    .Append(" ms, carte graphique ").Append(t.gpuFrameTime.ToString("0")).Append(" ms");
+            }
+            string memory = PcMemory.Text();
+            if (memory != null) text.Append(" · ").Append(memory);
+            return text.ToString();
         }
 
         /// <summary>Clôt le morceau <paramref name="name"/> (une chaîne fixe : rien n'est alloué) : le temps depuis le morceau précédent.</summary>

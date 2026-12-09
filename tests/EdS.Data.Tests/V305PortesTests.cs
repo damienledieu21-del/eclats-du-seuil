@@ -44,7 +44,8 @@ public sealed class V305PortesTests
         // Revue Codex de la PR #322 (P2) : ni dessin ni boutons du souvenir pendant la construction.
         Assert.Contains("if (_changing == null) _stage?.Draw(_adventure,", game, StringComparison.Ordinal);
         // 2e partie : la caméra ne dessine pas le monde sous l'écran de chargement, morceaux de 120 ms.
-        Assert.Contains("_camera.Cover(_title.Covers || _changing != null);", game, StringComparison.Ordinal);
+        // V3.10 : sauf pendant les deux images du rendu répété (le monde dessiné derrière l'écran opaque).
+        Assert.Contains("_camera.Cover(!warm && (_title.Covers || _changing != null));", game, StringComparison.Ordinal);
         Assert.Contains("public const double ChangeSliceMs = 120;", game, StringComparison.Ordinal);
         // Une attente du sol ou de l'herbe rend la main jusqu'à l'image suivante (pas d'attente active sous l'écran de chargement).
         string view = Script("Game", "SpaceView.cs");

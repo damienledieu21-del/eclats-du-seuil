@@ -118,12 +118,12 @@ public sealed class V306SourcesTests
         int quit = game.IndexOf("if (!creating && _quitAdventure)", StringComparison.Ordinal);
         int end = game.IndexOf("return;", quit, StringComparison.Ordinal);
         string path = game.Substring(quit, end - quit);
-        Assert.Contains("StartCoroutine(ReopenAdventure());", path, StringComparison.Ordinal);
+        Assert.Contains("StartCoroutine(ReopenAdventure(true));", path, StringComparison.Ordinal);   // V3.10 : la mémoire de la partie quittée rendue d'abord
         Assert.Contains("_ready = false;", path, StringComparison.Ordinal);
         Assert.DoesNotContain("StartAdventure();", path, StringComparison.Ordinal);
         Assert.Contains("if (reading != null) yield return FinishPreload(reading);", game, StringComparison.Ordinal);
         // Relecture indépendante de la PR #330 : une erreur montrée, jamais « en préparation » pour toujours.
-        string reopen = game.Substring(game.IndexOf("private IEnumerator ReopenAdventure()", StringComparison.Ordinal), 1800);
+        string reopen = game.Substring(game.IndexOf("private IEnumerator ReopenAdventure(", StringComparison.Ordinal), 1800);
         Assert.Contains("more = steps.MoveNext();", reopen, StringComparison.Ordinal);
         Assert.Contains("Say(\"Aventure indisponible : \" + e.Message);", reopen, StringComparison.Ordinal);
         Assert.Contains("_ready = true;", reopen, StringComparison.Ordinal);
