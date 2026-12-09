@@ -27,8 +27,7 @@ non touchées). Aucune erreur dans le journal du jeu.
 | 5 | P | Toit du moulin vu de près (côté rivière, deux fois) : un grand aplat brun sans texture couvre la moitié à deux tiers de l'écran ; on ne voit que les jambes du héros. | À corriger (V3.11 proposée) |
 | 6 | P | Dialogue de Maëlle : elle demande « Tu veux que je la pose sur la porte du moulin ? » et la réponse du joueur dit « je la pose » ; puis « La porte du moulin s'ouvrira à ton prochain passage », alors qu'elle s'ouvre à la halte suivante (le journal le dit). | À corriger (V3.11 proposée) |
 | 7 | P | Le journal ne montre pas le compte des minerais (0/3 à 3/3) pendant l'étape. | À corriger (V3.11 proposée) |
-| 8 | P | Fiche du personnage : « Expérience 180 / 180 » et « Niveau 2 : niveau 3 à 180 points », le héros reste niveau 2 (le niveau passe à la halte suivante, comme la vie maximale) ; la phrase ne le dit pas. | À vérifier, puis à corriger |
-| 9 | P | Au village, juste après la halte, 10 s d'images de 100 à 330 ms (rendu des caméras 50 à 275 ms, carte graphique 40 à 85 ms), pendant que la carte se repeint en priorité basse. Non attribué (GTX 470). | À mesurer |
+| 8 | P | Au village, juste après la halte, 10 s d'images de 100 à 330 ms (rendu des caméras 50 à 275 ms, carte graphique 40 à 85 ms), pendant que la carte se repeint en priorité basse. Non attribué (GTX 470). | À mesurer |
 
 ## Mesures
 
@@ -51,4 +50,4 @@ non touchées). Aucune erreur dans le journal du jeu.
 
 ## Suite proposée (V3.11)
 
-Défauts 1, 2, 5, 6, 7 et 8 (sans décision de jeu), puis 3 et 4 selon les réponses.
+Défauts 1, 2, 5, 6 et 7 (sans décision de jeu), mesure du défaut 8, puis 3 et 4 selon les réponses.
