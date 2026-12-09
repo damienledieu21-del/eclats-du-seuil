@@ -126,12 +126,6 @@ namespace EdS.World
     }
 
     /// <summary>
-    /// Sous-lot 12.6 (plan : métiers, XP de métier séparée) : récolte et fabrication d'un personnage. Chaque métier a sa propre expérience :
-    /// récolter et fabriquer n'en donnent qu'au métier concerné, jamais au combat, et combattre n'en donne à aucun métier. Une fabrication
-    /// bien en dessous du niveau du métier forme moins (moitié à 2 niveaux d'écart, quart à 4). Un nœud récolté repousse après son délai,
-    /// dans la session. Chaque opération est atomique.
-    /// </summary>
-    /// <summary>
     /// V3.13 (défaut 2 de l'essai joué du 9 décembre 2026, soir : dans la forge couverte de Maëlle, à côté de l'enclume, l'atelier répondait
     /// « Pas ici ») : pièces d'intérieur qui valent l'atelier de la zone de l'histoire dont elles sont le prolongement (pièce → lieu des
     /// recettes et des réparations). Les deux lieux existent (vérifié par les tests des données).
@@ -147,6 +141,12 @@ namespace EdS.World
         public static bool Serves(string room, string place) => Places.TryGetValue(room, out string? served) && served == place;
     }
 
+    /// <summary>
+    /// Sous-lot 12.6 (plan : métiers, XP de métier séparée) : récolte et fabrication d'un personnage. Chaque métier a sa propre expérience :
+    /// récolter et fabriquer n'en donnent qu'au métier concerné, jamais au combat, et combattre n'en donne à aucun métier. Une fabrication
+    /// bien en dessous du niveau du métier forme moins (moitié à 2 niveaux d'écart, quart à 4). Un nœud récolté repousse après son délai,
+    /// dans la session. Chaque opération est atomique.
+    /// </summary>
     public sealed class Workshop
     {
         /// <summary>Distance de récolte : écart au nœud, au plus (provisoire, comme la parole).</summary>
