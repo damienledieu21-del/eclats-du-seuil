@@ -2528,8 +2528,8 @@ namespace EdS.Runtime
         /// <summary>
         /// V3.11 (essai joué du 9 décembre 2026, défaut 7 : « le journal ne compte pas les minerais ») : ce qu'il faut réunir pour l'étape en
         /// cours de la quête <paramref name="quest"/> (objets que le PNJ prend : livraison, ou réponse qui ouvre le passage), compté dans le
-        /// sac : « Ferrure 0/1 · Minerai de fer 2/3 ». Pour un objet qui se fabrique et qui manque, les composants de la première recette de
-        /// la zone (comme l'étoile, <see cref="SourceOf"/>), un seul niveau. Null sans rien à réunir. Lu à chaque ouverture du journal (le sac
+        /// sac : « Ferrure 0/1 · Minerai de fer 2/3 ». Pour un objet qui se fabrique et qui manque, les composants de sa première recette,
+        /// un seul niveau. Null sans rien à réunir. Lu à chaque ouverture du journal (le sac
         /// change sans que l'histoire change).
         /// </summary>
         public string? StepNeeds(string quest)
@@ -2547,7 +2547,9 @@ namespace EdS.Runtime
                 long have = World.Inventory.Available(e.Id);
                 parts.Add(ItemName(e.Id) + " " + Math.Min(have, e.Value) + "/" + e.Value);
                 if (have >= e.Value) continue;
-                Recipe? recipe = _crafting.Recipes.FirstOrDefault(r => r.Output.Item == e.Id && r.Output.Count > 0 && _zone.Places.Any(p => p.Id == r.Place));
+                // Relecture indépendante de la PR V3.11 : la première recette de l'objet, où que l'on soit (le compte ne change pas en
+                // entrant dans une maison).
+                Recipe? recipe = _crafting.Recipes.FirstOrDefault(r => r.Output.Item == e.Id && r.Output.Count > 0);
                 if (recipe is null) continue;
                 long missing = e.Value - have;
                 long crafts = missing / recipe.Output.Count + (missing % recipe.Output.Count == 0 ? 0 : 1);
