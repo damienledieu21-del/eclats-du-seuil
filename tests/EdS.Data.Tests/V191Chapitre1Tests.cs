@@ -128,6 +128,9 @@ public class V191Chapitre1Tests
         Choose(w, 0, "recit");
         Assert.Contains($"QuestStarted {Mission}/enquete", Choose(w, 0));
         Assert.Contains($"StepCompleted {Mission}/enquete", Ticks(w));
+        // V3.12 (choix A3 de Damien ; relecture indépendante de la PR #340) : le coffre des veilleurs d'Odile est dans le sac.
+        Assert.All(new[] { "item.gambison", "item.coiffe_de_cuir", "item.braies_de_toile", "item.bottes_de_cuir", "item.cape_de_laine",
+            "item.ceinture_de_corde", "item.epaulieres_de_cuir" }, id => Assert.Equal(1, w.Inventory.Available(id)));
         // Les traces mènent au moulin.
         w = Go(w, Moulin, out List<string> moulin);
         Assert.Contains($"StepCompleted {Mission}/traces", moulin);
@@ -136,6 +139,9 @@ public class V191Chapitre1Tests
         Assert.Equal(CraftRefusal.None, w.Craft("recipe.ferrure", out _));
         Say(w, "npc.maelle", "ferrure");
         Choose(w, 0, "faite");
+        // V3.12 : les pièces de forge de Maëlle.
+        Assert.All(new[] { "item.hachette_du_bucheron", "item.targe_d_osier", "item.brassards_de_cuir", "item.gants_de_cuir" },
+            id => Assert.Equal(1, w.Inventory.Available(id)));
         Assert.Contains($"StepCompleted {Mission}/passage", Ticks(w));
         // Le pré des loups, ses éclats.
         w = Go(w, Pre, out List<string> pre);
