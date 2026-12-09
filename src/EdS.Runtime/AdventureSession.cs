@@ -1285,6 +1285,50 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// V3.13 (défaut 1 de l'essai joué du 9 décembre 2026, soir : 12,8 s d'écran de chargement au voyage qui suit la pose de la ferrure) :
+        /// un passage de la zone est ouvert au registre du monde mais son obstacle est encore dans l'espace de la session (il ne disparaît
+        /// qu'à la session suivante : halte, voyage, reprise) : la carte suivante change, son sol et son herbe sont à préparer d'avance
+        /// (<see cref="HaltMap"/>).
+        /// </summary>
+        public bool PassageAwaitsHalt =>
+            World.Zone.Setup.Space is CombatSpace space
+            && _zone.Passages.Any(p => World.IsPassageOpen(p.Id) && space.Obstacles.Any(o => o.Id == p.Obstacle));
+
+        /// <summary>
+        /// V3.13 : carte de la prochaine session dans cette zone, ouverte au dernier point sûr (comme une halte ou une reprise : passages ouverts
+        /// pris en compte), telle que <see cref="Map"/> la donnera, pour préparer son sol pendant qu'on joue encore. Null dans une scène ou une
+        /// pièce. Rien ne change dans l'aventure (comme <see cref="ArrivalMap"/>) ; une halte ailleurs ne fait que manquer la préparation.
+        /// </summary>
+        public AdventureMap? HaltMap()
+        {
+            if (_story.SceneIn(_zone.Id) is not null || _zone.Indoor) return null;
+            WorldSave save = World.Save();
+            (string? at, GroundVector? place) = WorldSession.SafeArrival(save, _zone, _progression, World.LastSafePoint, ZoneId, _arrivalRings);
+            return PreviewMap(_zone, Build(save, _zone, at, null, place));
+        }
+
+        /// <summary>
+        /// Carte d'une session construite à part (<paramref name="next"/>, dans <paramref name="zone"/>), sans rien garder dans l'aventure :
+        /// saisons, instant civil et lieux reconstruits comme <see cref="Commit"/> ; seule la carte d'une copie de l'aventure est lue.
+        /// </summary>
+        private AdventureMap PreviewMap(ZoneDefinition zone, WorldSession next)
+        {
+            UseBooks(next);
+            if (CivilTimeFor() is long civil) next.SetCivilTime(civil);
+            var preview = (AdventureSession)MemberwiseClone();
+            preview._zone = zone;
+            preview.World = next;
+            preview._map = null;
+            preview._mapSession = -1;
+            preview._mapSpace = null;
+            preview._mapSector = null;
+            preview._regionMap = null;
+            preview._regionSession = -1;
+            preview._regionSpace = null;
+            return preview.Map;
+        }
+
+        /// <summary>
         /// V3.05 (3e partie) : carte de la zone derrière la porte <paramref name="doorId"/> de la zone en cours, telle que <see cref="Map"/> la
         /// donnera une fois la porte passée (fenêtre du secteur d'arrivée comprise), pour préparer son sol pendant que le personnage
         /// s'approche. Null pour une porte inconnue, une scène, ou une zone à l'abri (pièce, dessous : pas de sol à préparer). Rien ne
@@ -1306,21 +1350,8 @@ namespace EdS.Runtime
             var moved = new WorldSave(target.Id, here.WorldTick, here.Sessions, here.Consumed, here.Character, sectors: here.Sectors);
             WorldSession next = Build(moved, target, null, arrival.Id);
             // Relecture indépendante de la PR #324 : comme Commit (saisons et instant civil : le lac gelé change la carte ; lieux
-            // reconstruits), sans rien garder dans l'aventure ; les boss du monde ne touchent pas la carte.
-            UseBooks(next);
-            if (CivilTimeFor() is long civil) next.SetCivilTime(civil);
-            // Une copie de l'aventure, sur la zone et la session d'arrivée, sans carte gardée : seule sa carte est lue (sur ce fil).
-            var preview = (AdventureSession)MemberwiseClone();
-            preview._zone = target;
-            preview.World = next;
-            preview._map = null;
-            preview._mapSession = -1;
-            preview._mapSpace = null;
-            preview._mapSector = null;
-            preview._regionMap = null;
-            preview._regionSession = -1;
-            preview._regionSpace = null;
-            return preview.Map;
+            // reconstruits), sans rien garder dans l'aventure ; les boss du monde ne touchent pas la carte. V3.13 : PreviewMap.
+            return PreviewMap(target, next);
         }
 
         /// <summary>
