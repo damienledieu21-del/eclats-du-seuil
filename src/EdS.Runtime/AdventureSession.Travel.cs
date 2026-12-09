@@ -34,10 +34,11 @@ namespace EdS.Runtime
     }
 
     /// <summary>
-    /// Sous-lot V1.1 : le voyage rapide entre les points sûrs découverts (zones du dehors), proposé par la carte. Il marche hors combat (la
-    /// règle de la halte et des talents : <see cref="WorldSession.InCombat"/>), sans dialogue ouvert ni reprise à faire, et reprend le chemin
-    /// d'une porte : la session d'arrivée est préparée, la partie sauvegardée dans la zone d'arrivée, puis la session s'ouvre au point sûr
-    /// (PV pleins ; niveau, équipement et talents pris en compte, comme à une halte). Gratuit dans la vague 1.
+    /// Sous-lot V1.1 : le voyage rapide entre les points sûrs découverts (zones du dehors), proposé par la carte. Il marche hors combat
+    /// (V3.11.1, choix A2 de Damien : <see cref="WorldSession.InCombatForTravel"/>, moins stricte que la règle de la halte), sans dialogue
+    /// ouvert ni reprise à faire, et reprend le chemin d'une porte : la session d'arrivée est préparée, la partie sauvegardée dans la zone
+    /// d'arrivée, puis la session s'ouvre au point sûr (PV pleins ; niveau, équipement et talents pris en compte, comme à une halte). Gratuit
+    /// dans la vague 1.
     /// </summary>
     public sealed partial class AdventureSession
     {

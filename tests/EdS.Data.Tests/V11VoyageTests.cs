@@ -158,8 +158,9 @@ public class V11VoyageTests : IDisposable
     [Fact]
     public void Pas_de_voyage_pres_d_un_ennemi()
     {
-        // Un sanglier à 8 m de l'entrée : en plein combat (règle de la halte et des talents), le voyage est refusé ; rien ne change.
-        (string data, string scenarios) = Copy(s => Creature(s, "sanglier")["position"] = new JsonArray(-10, -12));
+        // Un sanglier à 4 m de l'entrée : en plein combat, le voyage est refusé ; rien ne change (V3.11.1, choix A2 de Damien : un ennemi
+        // calme ne compte pour le voyage qu'à moins de 5 m ; il était à 8 m).
+        (string data, string scenarios) = Copy(s => Creature(s, "sanglier")["position"] = new JsonArray(-14, -12));
         string savePath = SavePath;
         AdventureSession a = Adventure(savePath, data, scenarios);
         a.DrainMessages();

@@ -22,7 +22,7 @@ non touchées). Aucune erreur dans le journal du jeu.
 |---|---|---|---|
 | 1 | G | « Faire halte » (place du village) fige le jeu **11,2 s** d'une seule image (l'écran reste gris foncé) : la zone est reconstruite d'un bloc (cases du sol 1,5 s, attente du sol 1,4 s, routes, taches et champs 1,4 s, obstacles 0,9 s, attente de l'herbe 0,7 s…). Une halte change de session dans la même zone : elle ne passe ni par la construction par morceaux des changements de zone (V3.05) ni par celle de la reprise après une chute (V3.09). | Corrigé (V3.11) |
 | 2 | M | La reprise après une chute attend **2,3 s** la carte de la zone (117 images d'attente « carte ») ; l'écran noir court devient l'écran peint. La carte de la zone a été recalculée en entier sur un fil de calcul, alors que celle de l'ouverture est gardée (`FinishPreload`) ; cause à trouver (piste : la halte d'avant a ouvert le passage du moulin, la carte gardée ne vaut plus). | Corrigé (V3.11) |
-| 3 | M | Près du filon du moulin, un **sanglier de l'autre rive** (272 PV) accroche le héros : il annonce une charge en boucle (2,3 s, 1,2 s, 3,0 s, 4,0 s…) sans jamais venir, et tant qu'il est accroché le voyage rapide est refusé (« Pas de voyage en plein combat »). À chaque passage près du filon. | Diagnostic corrigé (V3.11), question 2 reposée |
+| 3 | M | Près du filon du moulin, un **sanglier de l'autre rive** (272 PV) accroche le héros : il annonce une charge en boucle (2,3 s, 1,2 s, 3,0 s, 4,0 s…) sans jamais venir, et tant qu'il est accroché le voyage rapide est refusé (« Pas de voyage en plein combat »). À chaque passage près du filon. | Corrigé (V3.11.1, choix A2) |
 | 4 | M | Au pré des loups, la meute (Croc-Gris et deux loups) tue le héros de niveau 2 en 8 s environ depuis 178 PV, potion bue ; juste avant, deux loups au mur du moulin lui avaient pris 170 PV. | Niveau conseillé (V3.11, choix C) |
 | 5 | P | Toit du moulin vu de près (côté rivière, deux fois) : un grand aplat brun sans texture couvre la moitié à deux tiers de l'écran ; on ne voit que les jambes du héros. | Corrigé (V3.11) |
 | 6 | P | Dialogue de Maëlle : elle demande « Tu veux que je la pose sur la porte du moulin ? » et la réponse du joueur dit « je la pose » ; puis « La porte du moulin s'ouvrira à ton prochain passage », alors qu'elle s'ouvre à la halte suivante (le journal le dit). | Corrigé (V3.11) |
@@ -62,7 +62,9 @@ besoin ; question 2, A ; puis la V3.11.
   rapide était refusé par **le loup du moulin, calme, à 9,2 m** : la règle « en plein combat » compte tout ennemi vivant à moins de 12 m,
   engagé ou non. Le sanglier n'était que dans le cadre de cible (la cible du personnage), avec le minuteur de sa charge. Le choix A ne
   corrige donc pas ce défaut : nouvelle question posée à Damien le 9 décembre 2026 (A2 : seuls les ennemis engagés, et ceux à moins de
-  5 m, bloquent le voyage ; B2 : éloigner encore le filon ; C2 : laisser). Rien n'est changé en attendant.
+  5 m, bloquent le voyage ; B2 : éloigner encore le filon ; C2 : laisser). Réponse de Damien (9 décembre 2026, 11 h 40) : « A2 ».
+  **V3.11.1** : pour le voyage rapide, un ennemi calme ne compte qu'à moins de 5 m ; un ennemi engagé, à moins de 12 m ou s'il vise le
+  personnage à sa laisse (`WorldSession.InCombatForTravel`). La halte, les talents, l'équipement et le reste gardent les 12 m.
 - **Défaut 1 et 2** : toute session après la première (porte, voyage, reprise, **halte**) se construit par morceaux sous l'écran de
   chargement ; sa carte est préparée sur un fil de calcul puis gardée parmi les cartes connues (la reprise suivante la reprend). La carte
   gardée à l'ouverture ne valait plus après la halte, qui avait ouvert le passage du moulin (contenu de la carte changé).
