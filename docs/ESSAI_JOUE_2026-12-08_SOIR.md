@@ -40,8 +40,8 @@ Gravité : **B** bloquant, **G** gênant, **M** mineur.
 | 3 | M | Chute puis reprise : une image de 0,4 à 0,6 s (« zone : corps et créatures (morceau) » 0,2 s : une seule créature prend plus que la tranche de 6 ms ; « zone : carte demandée » 0,07 à 0,14 s). | Corrigé (V3.09) |
 | 4 | M | Réveil, étape 1 : Odile se déplace devant le moulin pendant qu'on va lui parler ; trois « Approche-toi encore d'Odile… » avant le dialogue (le retard des touches à distance aggrave). | Non reproduit (V3.09) |
 | 5 | M | Sous l'auvent de la forge, la caméra vient contre le héros : on ne voit plus que l'établi, puis le sol, et plus le héros ; sous l'auvent du moulin, les poteaux cachent le combat contre le premier loup. | Non reproduit (V3.09) |
-| 6 | M | Écran titre, pendant le choix « Nouvelle partie » et sa confirmation : 2 à 6 images par seconde (150 à 580 ms par image, rendu) sur ce PC. | Analysé, non corrigé (V3.09) |
-| 7 | M | Premières images dans la zone après « Continuer » au lancement : 1,1 s deux fois (« monde (Advance) » 0,3 s, passants 0,2 s, horizon et musique 0,1 s chacun). | Analysé, non corrigé (V3.09) |
+| 6 | M | Écran titre, pendant le choix « Nouvelle partie » et sa confirmation : 2 à 6 images par seconde (150 à 580 ms par image, rendu) sur ce PC. | Corrigé (V3.10) |
+| 7 | M | Premières images dans la zone après « Continuer » au lancement : 1,1 s deux fois (« monde (Advance) » 0,3 s, passants 0,2 s, horizon et musique 0,1 s chacun). | Corrigé (V3.10) |
 
 ## Relevé des images lentes (jeu construit, essai de 18 h 33)
 
@@ -95,6 +95,48 @@ jeu construit (20 h 47, 21 h 18 et 21 h 45).
   habitants 0,08 à 0,29 s, neige posée 0,12 s, musique 0,08 s, horizon 0,07 s, saisons 0,04 à 0,11 s) ; après « Nouvelle partie », 0,3 à
   0,5 s (« repères : corps des PNJ » 0,15 à 0,27 s, aucun PNJ seul au-dessus de 40 ms). Beaucoup de petits premiers passages, sans cause
   unique : non corrigé, à reprendre dans un chantier de performances (préparer ces premiers passages sous l'écran titre).
+
+## V3.10 : chantier des performances (9 décembre 2026)
+
+Demande de Damien (9 décembre 2026, 0 h 51) : « Fait 1 puis enchaîne 2 » (le chantier des performances, puis un essai joué complet).
+Mesures dans le jeu construit, sur le PC de Damien (i5 760, quatre cœurs ; GTX 470 ; 8 Go, dont 84 à 93 % pris pendant les essais,
+l'éditeur Unity ouvert). Le relevé des saccades découpe maintenant toute l'image : scripts passés avant le jeu, rendu des caméras,
+OnGUI, « entre deux images » (affichage, carte graphique, physique, entrées), temps de Unity (`FrameTimingManager`) et mémoire du PC.
+
+Ce que le relevé a montré (essai de 1 h 52) :
+
+- Écran titre lent (défaut 6) : ni les scripts ni la mémoire gérée, mais le rendu (« rendu des caméras » 60 à 180 ms) pendant que la
+  carte peinte de la zone se calcule en arrière-plan (environ 20 s sur ce processeur à quatre cœurs) : les fils de rendu de Unity
+  attendaient un cœur libre.
+- Premières images (défaut 7) : sous Mono, chaque méthode est compilée à son premier appel ; la première image payait aussi les premiers
+  pas des passants et des PNJ, leurs corps, et surtout la grille de navigation des créatures, construite sur le fil du jeu à la première
+  recherche de chemin (jusqu'à 4,4 s, quelques secondes après « Continuer ») car sa préparation d'avance ne commençait qu'à la première
+  image de l'aventure.
+
+Corrections :
+
+- Le code des projets portables (environ 19 000 méthodes) est compilé d'avance sur un fil de calcul en priorité basse au lancement
+  (4,6 à 5,3 s, pendant le logo et le chargement) (`CodeWarmup`).
+- Sous l'écran titre (et sous l'écran de chargement d'une porte ou d'une reprise), les premières images de la zone sont répétées en trois
+  passes : grilles de navigation lancées, repères, PNJ et leurs corps, foule, saisons, neige, habitants, vue posée sur le personnage,
+  cicatrices, caravanes, terres corrompues, portes, chantiers, décor, météo et nuit ; le monde n'avance pas, aucun son, ni commande ; puis
+  deux rendus du monde derrière l'écran opaque (textures, modèles et shaders prêts) (`RehearseShown`).
+- La carte peinte se calcule en priorité basse (`LowPriority`) : le rendu passe avant.
+- En revenant à l'écran titre, les modèles et textures de la partie quittée sont rendus à la mémoire avant de la relire.
+- Un fichier `essai-perf.txt` du dossier des données coupe une préparation pour la mesurer (« sans-code », « sans-repetition »,
+  « sans-liberation ») ; sans fichier, tout est actif.
+
+Mesuré dans le jeu construit (2 h 31, même parcours : « Continuer », retour à l'écran titre, « Continuer », retour à l'écran titre) :
+
+| Moment | Avant (V3.09, 8 décembre 21 h 45 ; V3.10 sans les corrections du 2e temps, 1 h 52) | V3.10 |
+|---|---|---|
+| Lancement jusqu'à l'aventure ouverte | 36,7 s | 36,6 s (répétition comprise, 0,4 s) |
+| Premières images après « Continuer » | 0,73 s puis 0,37 s ; puis 4,4 s (grille de navigation) | 0,18 s, 0,11 s, 0,14 s |
+| « Continuer » après un retour à l'écran titre | 0,51 s puis 1,64 s | 0,11 s (une seule image au-dessus de 0,1 s) |
+| Écran titre après « Quitter l'aventure » | des dizaines d'images de 0,11 à 0,3 s | deux morceaux de construction à 0,12 s, une image à 0,15 s |
+
+Limites : une image de 0,1 à 0,14 s reste aux premières secondes (corps des PNJ qui entrent dans la vue, 75 à 80 ms) ; la mémoire du PC
+était prise à 84 à 93 % pendant ces essais (éditeur Unity ouvert), ce qui rend les mesures variables d'un essai à l'autre.
 
 ## Questions pour Damien (posées le 8 décembre 2026, 19 h)
 

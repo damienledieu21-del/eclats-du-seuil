@@ -40,7 +40,7 @@ public class V286FinitionsTests
         int quit = game.IndexOf("_quitAdventure = false;", StringComparison.Ordinal);
         string after = game.Substring(quit, 900);
         Assert.Contains("_title.Begin();", after, StringComparison.Ordinal);
-        Assert.Contains("StartCoroutine(ReopenAdventure());", after, StringComparison.Ordinal);   // V3.06 : la partie relue sur un fil de calcul
+        Assert.Contains("StartCoroutine(ReopenAdventure(true));", after, StringComparison.Ordinal);   // V3.06 : la partie relue sur un fil de calcul
         Assert.DoesNotContain("Load(0, null);", after, StringComparison.Ordinal);
         Assert.Contains("_paused = false;", after, StringComparison.Ordinal);   // relecture : « Continuer » ne retombe pas dans la pause
         string title = Game("TitleView.cs");

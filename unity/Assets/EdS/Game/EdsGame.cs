@@ -252,6 +252,11 @@ namespace EdS.Game
             _logo.Start();
             _title.Begin();
             FrameProbe.Mark("début");   // V3.00 : étapes du lancement dans le journal du jeu (gel d'une minute sur le PC de Damien)
+            // V3.10 (chantier des performances) : essai demandé par un fichier, code du monde compilé d'avance (fil de calcul), relevé des
+            // saccades découpé jusqu'à la fin de l'image.
+            PerfTrial.Read();
+            if (PerfTrial.Code) CodeWarmup.Start();
+            gameObject.AddComponent<FrameEdges>();
             // Correctif du sous-lot 11.8 (essai sur le Note8) : une erreur de démarrage (shader absent du jeu construit…) s'affiche au lieu
             // de laisser l'écran bloqué sur « Préparation des données du jeu… ».
             try
@@ -501,10 +506,11 @@ namespace EdS.Game
         /// (<see cref="StartPreload"/>), puis ouverte par morceaux (<see cref="OpenAdventure"/>), une image entre chacun ; le jeu reste « en
         /// préparation » (<see cref="_ready"/> faux) jusqu'au dernier.
         /// </summary>
-        private IEnumerator ReopenAdventure()
+        private IEnumerator ReopenAdventure(bool releaseLeft = false)
         {
             // Relecture indépendante de la PR #330 : une erreur ne laisse jamais le jeu « en préparation » (l'écran titre attendrait
             // toujours) : elle est montrée, et l'entraînement s'ouvre comme pour une aventure indisponible.
+            if (releaseLeft && PerfTrial.Release) yield return ReleaseLeftAdventure();   // V3.10 (chantier des performances, défaut 6) : après « Quitter l'aventure » seulement
             System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> reading = null;
             try
             {
@@ -538,6 +544,20 @@ namespace EdS.Game
             }
             _ready = true;
             FrameProbe.Mark("aventure rouverte");
+        }
+
+        /// <summary>
+        /// V3.10 (chantier des performances, défaut 6 de l'essai joué du 8 décembre 2026, soir : l'écran titre lent après « Quitter
+        /// l'aventure ») : la partie quittée est détruite à la fin de l'image ; ses modèles, textures et sons faits pendant le jeu sont ensuite
+        /// rendus à la mémoire (avec la mémoire gérée), avant de relire la partie.
+        /// </summary>
+        private IEnumerator ReleaseLeftAdventure()
+        {
+            yield return null;
+            AsyncOperation unload = Resources.UnloadUnusedAssets();
+            while (unload != null && !unload.isDone) yield return null;
+            GC.Collect();
+            FrameProbe.Mark("mémoire de la partie quittée rendue");
         }
 
         /// <summary>Ouvre l'aventure (sauvegarde reprise, ou nouvelle partie) ; si le monde ne se charge pas, l'entraînement à la place.</summary>
@@ -632,6 +652,19 @@ namespace EdS.Game
             _visibleGear = GearLooks.For(_adventure.World.Inventory, _visibleGear);
             _arena.ShowGear(_adventure.InScene ? NoGear : _visibleGear);
             FrameProbe.Lap("démarrage : équipement du héros");
+            // V3.10 (chantier des performances, défaut 7 de l'essai du 8 décembre 2026, soir) : sous l'écran titre, les premières images de
+            // la zone sont répétées (repères et PNJ, décor, puis deux rendus du monde derrière l'écran opaque) ; « Continuer » ne les paie plus.
+            if (_title.Pending && PerfTrial.Rehearsal)
+            {
+                for (int pass = 0; pass < RehearsalPasses; pass++)
+                {
+                    yield return true;
+                    RehearseShown(_adventure, pass == 0 ? 0f : RehearsalDelta);
+                }
+                FrameProbe.Mark("premières images répétées");
+                _warmRenders = WarmRenders;
+                for (int i = 0; i < WarmRenders; i++) yield return true;
+            }
             if (!_adventure.IsNewGame && !_adventure.Indoors && !_title.Pending) StartLoading();   // V2.53 : la reprise d'une sauvegarde montre le lieu où elle reprend (l'écran titre, s'il est là, tient ce rôle)
             if (_adventure.IsNewGame)
             {
@@ -893,6 +926,18 @@ namespace EdS.Game
             else if (warm.Exception != null) Debug.LogWarning("Carte de la zone préparée d'avance : échec, recalculée (" + warm.Exception.GetBaseException().Message + ")");
             FrameProbe.Lap("zone : carte préparée (fil de calcul)");
             foreach (bool step in ShowAdventureSessionSteps(true)) yield return step;
+            // V3.10 (chantier des performances ; reste du défaut 3 : 0,34 s au premier rendu après une porte ou une reprise) : les premières
+            // images de la nouvelle zone sont répétées sous l'écran de chargement, rendu du monde compris.
+            if (PerfTrial.Rehearsal)
+            {
+                for (int pass = 0; pass < RehearsalPasses; pass++)
+                {
+                    yield return false;
+                    RehearseShown(_adventure, pass == 0 ? 0f : RehearsalDelta);
+                }
+                _warmRenders = WarmRenders;
+                for (int i = 0; i < WarmRenders; i++) yield return false;
+            }
         }
 
         /// <summary>
@@ -969,6 +1014,87 @@ namespace EdS.Game
         /// <summary>V3.05 (2e partie) : temps passé dans la construction (hors rendu et reste de l'image) et nombre d'images.</summary>
         private System.Diagnostics.Stopwatch _changeWork;
         private int _changeFrames;
+
+        /// <summary>V3.10 : images où le monde est dessiné derrière l'écran opaque après la répétition (<see cref="RehearseShown"/>).</summary>
+        public const int WarmRenders = 2;
+
+        /// <summary>V3.10 : images de rendu répété encore à faire (la caméra du monde ne se couvre pas pendant ce temps).</summary>
+        private int _warmRenders;
+
+        /// <summary>
+        /// V3.10 (mesure du 9 décembre 2026 : à temps nul, ni passants ni PNJ ne marchent, et leurs premiers pas restaient pour la première
+        /// image vue, 0,15 s) : la répétition se fait en trois images, la première à temps nul (pose), les suivantes d'un trentième de seconde.
+        /// </summary>
+        public const int RehearsalPasses = 3;
+        public const float RehearsalDelta = 1f / 30f;
+
+        /// <summary>
+        /// V3.10 (chantier des performances, défaut 7 de l'essai joué du 8 décembre 2026, soir : après « Continuer », une première image de
+        /// 0,8 à 1,4 s, faite de beaucoup de premiers passages) : sous l'écran titre ou l'écran de chargement, fait une fois ce que la
+        /// première image de la zone ferait (<see cref="UpdateAdventure"/>, après les commandes) : repères, PNJ et leurs corps, foule, saisons,
+        /// neige, villageois et habitants, vue posée sur le personnage, cicatrices, caravanes, terres corrompues, portes, chantiers, vigne,
+        /// marée, décor de l'espace (plantes et Bourg les plus proches), météo et nuit. Le monde n'avance pas (temps nul) ; rien n'est lu au
+        /// clavier ; ni son (cloche des événements, voix, pas, musique), ni corps du héros (l'écran titre le montre), ni mise en scène.
+        /// </summary>
+        private void RehearseShown(AdventureSession a, float deltaTime)
+        {
+            if (a == null || _arena == null || _combat == null || _markers == null || _camera == null) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            // Mesure du 9 décembre 2026 : sans grille de navigation prête, la première recherche de chemin d'une créature la construisait sur
+            // le fil du jeu, jusqu'à 4,4 s quelques secondes après « Continuer » ; les grilles se préparent donc dès l'écran titre.
+            try
+            {
+                WarmNavigation(a);
+                _markers.Sync(a);
+                _markers.Walk(a, deltaTime, _arena);
+                FrameProbe.Lap("répétition : repères, PNJ et leurs corps");
+                _arena.SyncCrowd(a.World, _sectorCrowd, _combat, deltaTime);
+                if (_seasonView == null) _seasonView = new SeasonView();
+                _seasonView.Sync(a, deltaTime);
+                if (_snowCover == null) _snowCover = new SnowCover();
+                _snowCover.Sync(deltaTime, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot);
+                FrameProbe.Lap("répétition : foule, saisons, neige");
+                HumanBodies.GameSeason = a.WardrobeSeason;
+                HumanBodies.Festival = a.Festive;
+                HumanBodies.Feast = a.FeastNumber;
+                StyleWorld.SetFeast(a.FeastMood);
+                _arena.Village(a.World.Zone.Time.Minute);
+                _arena.Residents(a.WorldMinute(a.Combat.TickProgress), a.WardrobeSeason, a.Festive, a.MarketCrowdShown, 1.1 * a.World.Zone.Clock.DayLengthMs / 1440.0 / 1000.0);
+                FrameProbe.Lap("répétition : village et habitants");
+                _camera.Blockers = _arena.CameraBlockers;
+                if (_arena.Player != null)
+                {
+                    _camera.Place();
+                    _camera.Follow(_arena.Player.position, _playerYaw, false, 0f, false, false);   // sans lire touches, souris ni molette
+                }
+                Vector3 eye = _camera.Camera.transform.position;
+                if (_scars == null) _scars = new ScarsView();
+                _scars.Sync(a, eye, deltaTime);
+                if (_caravans == null) _caravans = new CaravansView();
+                _caravans.Sync(a, eye);
+                if (_corruption == null) _corruption = new CorruptionDecorView();
+                _corruption.Sync(a, eye);
+                FrameProbe.Lap("répétition : cicatrices, caravanes, corruption");
+                _arena.Gates(a, deltaTime);
+                _arena.Rebuilds(a, deltaTime);
+                _arena.Season(EnversLook.DecorSeason(a.InEnvers, (int)a.WardrobeSeason));
+                _arena.Vines(a.World.VineNow, a.World.SeasonIndex);
+                _arena.Tide(a.World.Tide == EdS.World.TideLevel.High);
+                StyleWorld.SetEnversMinute((int)a.World.Zone.Time.Minute);
+                _arena.EnversFrame(eye, Time.time, a.InEnvers ? (float)EnversLook.AshDensity(a.SurfaceWeather) : 0f);
+                _arena.SyncSpace(_combat, eye, deltaTime);
+                _arena.Weather(_weatherLook);
+                _arena.Night(eye, a.IsNight, deltaTime);
+                FrameProbe.Lap("répétition : décor, météo et nuit");
+            }
+            catch (Exception e)
+            {
+                // Relecture indépendante de la PR #335 : une préparation facultative ; une erreur est écrite, jamais l'aventure perdue (la
+                // première image vue fera ce travail, comme avant).
+                Debug.LogException(e);
+            }
+            Debug.Log("Premières images répétées (V3.10) : " + a.CurrentZone + (deltaTime > 0f ? " (pas suivant)" : "") + " en " + clock.ElapsedMilliseconds + " ms");
+        }
 
         /// <summary>Affiche la session de zone en cours (au départ, après une halte ou une reprise).</summary>
         private void ShowAdventureSession()
@@ -1337,7 +1463,7 @@ namespace EdS.Game
                 // V3.06 (essai joué du 8 décembre 2026 : 2,5 à 3,6 s d'une seule image figée en revenant à l'écran titre) : la partie relue sur
                 // un fil de calcul puis ouverte par morceaux, comme au lancement ; l'écran titre s'anime, « Continuer » attend la fin.
                 _ready = false;
-                StartCoroutine(ReopenAdventure());
+                StartCoroutine(ReopenAdventure(true));
                 return;
             }
             // Revue Codex de la PR #49 : une image où un dialogue était ouvert ne lit pas les commandes de combat, même si la réponse choisie
@@ -2001,7 +2127,9 @@ namespace EdS.Game
         private void Update()
         {
             StartupProfile.Frame();   // V3.03 (6/n) : à chaque image, écran titre compris
-            FrameProbe.Frame();   // V2.89 : relevé des saccades (Logs/EssaiAuto/saccades.txt)
+            // V2.89 : relevé des saccades (Logs/EssaiAuto/saccades.txt). V3.10 : l'image se compte depuis FrameEdges (avant tout script) ;
+            // ici, le temps des scripts passés avant le jeu (corps, animations, interface).
+            FrameProbe.Lap("scripts passés avant le jeu (corps, animations, interface)");
             if (_adventure == null) FrameProbe.Place = "";   // écran titre, entraînement, réseau : pas de lieu
             _logo.Tick(Time.unscaledDeltaTime);   // V2.54 : le logo avance même pendant la préparation des données
             // V2.53 (audit des performances) : F9 montre ou cache les images par seconde et le temps d'une image (essai du soir).
@@ -2012,7 +2140,11 @@ namespace EdS.Game
             if (_title.Pending || _creatorAfterTitle) TickTitle();   // V2.55
             // V3.01 (relevé du jeu construit : écran titre à 6 à 10 images/s) : la caméra du jeu ne dessine rien sous un écran titre opaque.
             // V3.05 (2e partie) : de même sous l'écran de chargement d'une zone en construction (chaque image ne coûte plus que la construction).
-            if (_camera != null) _camera.Cover(_title.Covers || _changing != null);
+            // V3.10 (chantier des performances) : sauf pendant les images du rendu répété (_warmRenders), le monde dessiné une fois derrière
+            // l'écran opaque pour que ses textures, modèles et shaders soient prêts avant la première image vue.
+            bool warm = _warmRenders > 0;
+            if (_camera != null) _camera.Cover(!warm && (_title.Covers || _changing != null));
+            if (warm) _warmRenders--;
 
             LockInput(Overlay);   // V2.54 : sous le logo, aucun clic de l'interface ne passe
             if (!_ready || _startupError != null) return;   // sous-lot 11.8 : données en préparation, ou démarrage impossible
@@ -3017,8 +3149,16 @@ namespace EdS.Game
         private bool _fpsShown;
         private string _fpsText = "";
 
+        /// <summary>V3.10 : dernière image où <see cref="OnGUI"/> a posé « rendu des caméras » (une fois par image).</summary>
+        private int _guiFrame = -1;
+
         private void OnGUI()
         {
+            if (Time.frameCount != _guiFrame)   // V3.10 : relevé des saccades, le rendu des caméras (avant le premier OnGUI de l'image)
+            {
+                _guiFrame = Time.frameCount;
+                FrameProbe.Lap("rendu des caméras");
+            }
             _title.OnGui();   // V3.01 : les clics du menu titre, un à un (avant tout contrôle qui les prendrait)
             bool locked = Overlay;
             GUI.enabled = !locked;   // V2.54 : sous le logo, aucun contrôle de l'interface ne répond

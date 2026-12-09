@@ -38,7 +38,10 @@ namespace EdS.Game
             {
                 if (_images == null)
                 {
-                    _images = new MapImages(null, DeviceQuality.Tier == DeviceTier.Phone || DeviceQuality.Tier == DeviceTier.Modest ? 1024 : 2048);   // V2.80
+                    // V3.10 (chantier des performances, défaut 6) : la carte se peint en priorité basse (LowPriority) : le rendu passe avant.
+                    _images = new MapImages((map, width, height, cancel) => System.Threading.Tasks.Task.Run(
+                        () => LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel)), cancel),
+                        DeviceQuality.Tier == DeviceTier.Phone || DeviceQuality.Tier == DeviceTier.Modest ? 1024 : 2048);   // V2.80
                     _images.Evicted += e =>
                     {
                         if (e.Tag is Texture2D t) UnityEngine.Object.Destroy(t);

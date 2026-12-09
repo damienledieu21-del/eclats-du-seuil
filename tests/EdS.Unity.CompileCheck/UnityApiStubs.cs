@@ -10,6 +10,10 @@ namespace UnityEngine
     public class Behaviour : Component { public bool enabled { get; set; } }
     public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(System.Collections.IEnumerator routine) => null; }
     public sealed class Coroutine { }
+    public sealed class WaitForEndOfFrame { }
+    [System.AttributeUsage(System.AttributeTargets.Class)] public sealed class DefaultExecutionOrderAttribute : System.Attribute { public DefaultExecutionOrderAttribute(int order) { } }
+    public struct FrameTiming { public double cpuFrameTime; public double cpuMainThreadFrameTime; public double cpuMainThreadPresentWaitTime; public double cpuRenderThreadFrameTime; public double gpuFrameTime; }
+    public static class FrameTimingManager { public static void CaptureFrameTimings() { } public static uint GetLatestTimings(uint numFrames, FrameTiming[] timings) => 0; public static bool IsFeatureEnabled() => false; }
     public class Animator : Behaviour { public bool enabled { get; set; } public void Update(float deltaTime) { } public Avatar avatar { get; set; } public bool applyRootMotion { get; set; } public AnimatorCullingMode cullingMode { get; set; } public RuntimeAnimatorController runtimeAnimatorController { get; set; } public Vector3 GetIKPosition(AvatarIKGoal goal) => default; public void SetIKPosition(AvatarIKGoal goal, Vector3 position) { } public void SetIKPositionWeight(AvatarIKGoal goal, float value) { } public Vector3 bodyPosition { get; set; } public Transform GetBoneTransform(HumanBodyBones bone) => null; public bool isHuman => false; }
     public enum AvatarIKGoal { LeftFoot = 0, RightFoot = 1, LeftHand = 2, RightHand = 3 }
     public enum HumanBodyBones { Hips = 0, LeftFoot = 5, RightFoot = 6, Spine = 7, Chest = 8, Neck = 9, Head = 10 }
@@ -376,7 +380,7 @@ namespace UnityEditor
     public class PlatformIconKind { }
     public class PlatformIcon { public int maxLayerCount => 1; public UnityEngine.Texture2D GetTexture(int layer) => null; public void SetTexture(UnityEngine.Texture2D texture, int layer) { } }
     public static class PlayerSettings
-    { public static string companyName { get; set; } public static string productName { get; set; }
+    { public static string companyName { get; set; } public static string productName { get; set; } public static bool enableFrameTimingStats { get; set; }
         public static UnityEngine.Texture2D[] GetIcons(UnityEditor.Build.NamedBuildTarget target, IconKind kind) => null;
         public static void SetIcons(UnityEditor.Build.NamedBuildTarget target, UnityEngine.Texture2D[] icons, IconKind kind) { }
         public static PlatformIcon[] GetPlatformIcons(UnityEditor.Build.NamedBuildTarget target, PlatformIconKind kind) => null;

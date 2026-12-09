@@ -69,6 +69,9 @@ namespace EdS.Game.Editor
             // sauvegardes de l'ancien nom sont reprises au lancement (SaveMigration).
             PlayerSettings.companyName = SaveMigration.Company;
             PlayerSettings.productName = SaveMigration.Product;
+            // V3.10 (chantier des performances) : les temps relevés par Unity (processeur, fil du rendu, carte graphique) dans le relevé des
+            // saccades du jeu construit (FrameProbe).
+            PlayerSettings.enableFrameTimingStats = true;
             BuildReport report;
             // V3.03 : familles lourdes du catalogue rangées sur des étagères le temps de la construction (lues au premier usage dans le jeu).
             try
