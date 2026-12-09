@@ -249,6 +249,13 @@ namespace EdS.Game
             Save();
         }
 
+        /// <summary>
+        /// V3.10 (chantier des performances) : la vue est reposée tout de suite sur le personnage au prochain <see cref="Follow"/> (point visé
+        /// et distance pris tels quels, sans glisser depuis l'ancienne place) : la répétition des premières images d'une zone, sous l'écran
+        /// titre ou l'écran de chargement, dessine le monde depuis la vue d'arrivée.
+        /// </summary>
+        public void Place() => _placed = false;
+
         private void Save()
         {
             PlayerPrefs.SetFloat(DistanceKey, _distance);

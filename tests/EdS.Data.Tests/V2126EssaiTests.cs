@@ -230,7 +230,7 @@ public sealed class V2126EssaiTests
         Assert.Equal(1, CountOf(rig, "CameraRules.ClearDistance("));   // V2.96 (défaut 19) : dans ClearAt ; la montée cherche ses rayons seulement contre un mur
         Assert.Contains("held = Mathf.Min(held, _clear);", rig);
         Assert.Equal(3, CountOf(space, "_cameraBoxes.Add("));   // V2.90 : aussi les murs et rochers du décor (ObstacleCameraBox)
-        Assert.Equal(3, CountOf(game, "_camera.Blockers = _arena.CameraBlockers;"));
+        Assert.Equal(4, CountOf(game, "_camera.Blockers = _arena.CameraBlockers;"));   // V3.10 : aussi la répétition des premières images
         Assert.DoesNotContain("Physics.", rig);
     }
 

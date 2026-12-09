@@ -108,7 +108,7 @@ public sealed class V301ResteTests
         // La caméra du jeu ne dessine rien sous un écran titre opaque.
         Assert.Contains("public bool Covers => _pending && (_shown < 0f || TitleScreen.Opacity(_shown, _leaving) >= 1f);", title, StringComparison.Ordinal);
         string game = Script("Game", "EdsGame.cs");
-        Assert.Contains("if (_camera != null) _camera.Cover(_title.Covers || _changing != null);", game, StringComparison.Ordinal);   // V3.05 : aussi sous le chargement d'une zone
+        Assert.Contains("if (_camera != null) _camera.Cover(!warm && (_title.Covers || _changing != null));", game, StringComparison.Ordinal);   // V3.05 : aussi sous le chargement d'une zone ; V3.10 : sauf le rendu répété
         string rig = Script("Game", "CameraRig.cs");
         Assert.Contains("_camera.cullingMask = 0;", rig, StringComparison.Ordinal);
         Assert.Contains("else _camera.cullingMask = _maskBeforeCover;", rig, StringComparison.Ordinal);
