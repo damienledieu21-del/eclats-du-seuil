@@ -248,12 +248,29 @@ namespace EdS.Game
         {
             if (adventure == null) return;
             if (_roofs.Count > 0 && adventure.TryPlayerPosition(out double px, out double pz))
+            {
+                // V3.13 (défaut 5 de l'essai joué du 9 décembre 2026, soir : derrière le moulin, le toit de son atelier couvrait tout l'écran) :
+                // les règles de l'auvent de la forge (AwningRules) : le toit s'efface quand le joueur en est à moins de 7 m, que la caméra y
+                // entre ou que la ligne de vue caméra-joueur passe au-dessus de lui ; il revient un peu plus loin (pas de clignotement).
+                Camera camera = Camera.main;
                 foreach ((GameObject roof, Vector3 center, float halfX, float halfZ) in _roofs)
                 {
                     if (roof == null) continue;
-                    bool under = Mathf.Abs((float)px - center.x) <= halfX && Mathf.Abs((float)pz - center.z) <= halfZ;
-                    if (roof.activeSelf == under) roof.SetActive(!under);
+                    double minX = center.x - (halfX - RoofMargin), maxX = center.x + (halfX - RoofMargin);
+                    double minZ = center.z - (halfZ - RoofMargin), maxZ = center.z + (halfZ - RoofMargin);
+                    bool hidden = !roof.activeSelf;
+                    double player = AwningRules.Distance(minX, maxX, minZ, maxZ, px, pz);
+                    bool hide;
+                    if (camera != null)
+                    {
+                        Vector3 eye = camera.transform.position;
+                        hide = AwningRules.ShouldHide(hidden, player, AwningRules.Distance(minX, maxX, minZ, maxZ, eye.x, eye.z),
+                            AwningRules.SegmentDistance(minX, maxX, minZ, maxZ, eye.x, eye.z, px, pz));
+                    }
+                    else hide = AwningRules.ShouldHide(hidden, player, null);
+                    if (hide != hidden) roof.SetActive(!hide);
                 }
+            }
             MarketPhase phase = adventure.MarketPhaseNow;
             if (phase != _shown)
             {

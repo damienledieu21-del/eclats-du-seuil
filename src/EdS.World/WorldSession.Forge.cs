@@ -248,7 +248,7 @@ namespace EdS.World
                 TradeRefusal open = FullTrade(merchant);   // revue Codex de la PR #135 : pas de réparation à la porte
                 return open == TradeRefusal.None ? RepairRefusal.None : open == TradeRefusal.Closed ? RepairRefusal.Closed : RepairRefusal.NotHere;
             }
-            return rules.Places.Any(p => ((INarrativeWorld)this).InPlace(p)) ? RepairRefusal.None : RepairRefusal.NotHere;
+            return rules.Places.Any(AtWorkshop) ? RepairRefusal.None : RepairRefusal.NotHere;   // V3.13 : la forge couverte aussi
         }
 
         /// <summary>

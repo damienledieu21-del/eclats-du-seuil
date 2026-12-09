@@ -126,6 +126,24 @@ namespace EdS.World
     }
 
     /// <summary>
+    /// V3.13 (défaut 2 de l'essai joué du 9 décembre 2026, soir : dans la forge couverte de Maëlle, à côté de l'enclume, l'atelier répondait
+    /// « Pas ici ») : pièces d'intérieur qui valent l'atelier de la zone de l'histoire dont elles sont le prolongement (pièce → lieu des
+    /// recettes et des réparations). Les deux lieux existent (vérifié par les tests des données).
+    /// </summary>
+    public static class WorkshopRooms
+    {
+        /// <summary>Revue Codex de la PR #342 (P1) : une table vraiment immuable (aucun état global modifiable).</summary>
+        public static readonly IReadOnlyDictionary<string, string> Places = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["forge_couverte"] = "forge",
+            });
+
+        /// <summary>La pièce <paramref name="room"/> vaut-elle le lieu d'atelier <paramref name="place"/> ?</summary>
+        public static bool Serves(string room, string place) => Places.TryGetValue(room, out string? served) && served == place;
+    }
+
+    /// <summary>
     /// Sous-lot 12.6 (plan : métiers, XP de métier séparée) : récolte et fabrication d'un personnage. Chaque métier a sa propre expérience :
     /// récolter et fabriquer n'en donnent qu'au métier concerné, jamais au combat, et combattre n'en donne à aucun métier. Une fabrication
     /// bien en dessous du niveau du métier forme moins (moitié à 2 niveaux d'écart, quart à 4). Un nœud récolté repousse après son délai,
