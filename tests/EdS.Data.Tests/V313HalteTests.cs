@@ -39,8 +39,12 @@ public sealed class V313HalteTests : IDisposable
         Assert.True(a.World.OpenPassage("moulin"));
         Assert.True(a.PassageAwaitsHalt);
         Assert.Equal(before, a.Map.Signature);
+        int opened = a.Opened;
         AdventureMap next = a.HaltMap()!;
         Assert.NotEqual(before, next.Signature);
+        // Rien ne change dans l'aventure (relecture indépendante) : même session, même carte ; la halte s'ouvrira au dernier point sûr.
+        Assert.Equal((opened, before), (a.Opened, a.Map.Signature));
+        Assert.Equal((-18.0, -12.0), a.HaltPoint());
         Assert.True(a.Rest());
         Assert.False(a.PassageAwaitsHalt);
         Assert.Equal(next.Signature, a.Map.Signature);
@@ -52,5 +56,6 @@ public sealed class V313HalteTests : IDisposable
         string prep = Game("ArrivalPrep.cs");
         Assert.Contains("if (door == null && near == null && !busy && adventure.PassageAwaitsHalt)", prep, StringComparison.Ordinal);
         Assert.Contains("map = door == HaltKey ? adventure.HaltMap()", prep, StringComparison.Ordinal);
+        Assert.Contains("if (door == HaltKey && map != null && adventure.HaltPoint() is (double, double) halt)", prep, StringComparison.Ordinal);
     }
 }

@@ -1291,8 +1291,16 @@ namespace EdS.Runtime
         /// (<see cref="HaltMap"/>).
         /// </summary>
         public bool PassageAwaitsHalt =>
-            World.Zone.Setup.Space is CombatSpace space
+            !_zone.Indoor && _story.SceneIn(_zone.Id) is null   // relecture indépendante : comme HaltMap (rien à préparer sinon)
+            && World.Zone.Setup.Space is CombatSpace space
             && _zone.Passages.Any(p => World.IsPassageOpen(p.Id) && space.Obstacles.Any(o => o.Id == p.Obstacle));
+
+        /// <summary>
+        /// V3.13 (relecture indépendante) : place (mètres) du dernier point sûr, où la session suivante s'ouvrira (les cases du sol de la
+        /// halte préparée s'y font) ; null sans point sûr connu.
+        /// </summary>
+        public (double X, double Z)? HaltPoint() =>
+            _zone.SafePoints.FirstOrDefault(s => s.Id == World.LastSafePoint) is SafePoint sp ? (Meters(sp.Position.X), Meters(sp.Position.Z)) : null;
 
         /// <summary>
         /// V3.13 : carte de la prochaine session dans cette zone, ouverte au dernier point sûr (comme une halte ou une reprise : passages ouverts

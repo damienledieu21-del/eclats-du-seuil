@@ -128,6 +128,8 @@ namespace EdS.Game
                 // V3.05 (8e partie) (relecture indépendante de la PR #329) : derrière une porte, les cases du sol se préparent autour de
                 // l'arrivée (autour du personnage pour une fenêtre voisine).
                 if (!window && map != null && adventure.ArrivalPoint(door) is (double X, double Z) at) _mapCenter = new Vector2((float)at.X, (float)at.Z);
+                // V3.13 (relecture indépendante) : la halte suivante, autour du dernier point sûr (là où elle s'ouvrira).
+                if (door == HaltKey && map != null && adventure.HaltPoint() is (double, double) halt) _mapCenter = new Vector2((float)halt.Item1, (float)halt.Item2);
             }
             catch (Exception e)
             {
