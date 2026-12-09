@@ -57,6 +57,12 @@ namespace EdS.Game
             _nextLook = Time.unscaledTime + LookSeconds;
             string near = busy ? null : NearestDoor(adventure);
             string door = _approach.Choose(adventure.CurrentZone, adventure.Opened, near, busy);
+            // V3.13 (défaut 1 de l'essai joué du 9 décembre 2026, soir : 12,8 s d'écran de chargement au voyage qui suivait la pose de la
+            // ferrure) : un passage ouvert pendant la session change la carte de la suivante : son sol et son herbe se préparent d'avance,
+            // une fois, sans porte proche.
+            // Revue Codex de la PR #343 (2e tour) : une préparation par ensemble de passages (un autre passage ouvert la refait).
+            if (door == null && near == null && !busy && adventure.PassageAwaitsHalt)
+                door = _approach.Choose(adventure.CurrentZone, adventure.Opened, HaltKey + " " + string.Join(",", adventure.PassagesAwaitingHalt), false);
             // Revue Codex de la PR #327 : sans porte proche, chaque fenêtre voisine à portée, la plus proche d'abord (une déjà préparée
             // laisse sa place à la suivante : en longeant un bord, celle vers laquelle on marche vient aussi).
             if (door == null && near == null && !busy)
@@ -118,10 +124,14 @@ namespace EdS.Game
             {
                 // V3.05 (6e partie) : « fenêtre sXX_YY » : la fenêtre voisine de l'aire, vers laquelle le personnage marche.
                 bool window = door.StartsWith(WindowPrefix, StringComparison.Ordinal);
-                map = window ? adventure.WindowMap(door.Substring(WindowPrefix.Length)) : adventure.ArrivalMap(door);
+                bool halt = door.StartsWith(HaltKey, StringComparison.Ordinal);
+                map = halt ? adventure.HaltMap()   // V3.13 : la prochaine session, au dernier point sûr
+                    : window ? adventure.WindowMap(door.Substring(WindowPrefix.Length)) : adventure.ArrivalMap(door);
                 // V3.05 (8e partie) (relecture indépendante de la PR #329) : derrière une porte, les cases du sol se préparent autour de
                 // l'arrivée (autour du personnage pour une fenêtre voisine).
                 if (!window && map != null && adventure.ArrivalPoint(door) is (double X, double Z) at) _mapCenter = new Vector2((float)at.X, (float)at.Z);
+                // V3.13 (relecture indépendante) : la halte suivante, autour du dernier point sûr (là où elle s'ouvrira).
+                if (halt && map != null && adventure.HaltPoint() is (double, double) point) _mapCenter = new Vector2((float)point.Item1, (float)point.Item2);
             }
             catch (Exception e)
             {
@@ -250,6 +260,12 @@ namespace EdS.Game
 
         /// <summary>V3.05 (6e partie) : préfixe des fenêtres voisines préparées (à la place d'un nom de porte).</summary>
         public const string WindowPrefix = "fenêtre ";
+
+        /// <summary>
+        /// V3.13 : la prochaine session préparée (après l'ouverture d'un passage), à la place d'un nom de porte, suivie des passages qui
+        /// l'attendent.
+        /// </summary>
+        public const string HaltKey = "halte suivante";
 
         /// <summary>
         /// V3.05 (6e partie) (essai du 6 décembre 2026 : 5 s d'une seule image en marchant d'un secteur à l'autre) : les fenêtres voisines de

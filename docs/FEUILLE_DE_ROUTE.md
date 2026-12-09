@@ -317,6 +317,8 @@ Décidé par Damien le 25 octobre 2026 : voir les Vallons avec des modèles et d
 
 **Réponses de Damien du 8 décembre 2026, 13 h 59** ([essai joué du 8 décembre](ESSAI_JOUE_2026-12-08.md#réponses-de-damien-8-décembre-2026)) : « On laisse, oui mets des couleurs plus franches » : (1) au début d'une nouvelle partie, le loup du moulin peut venir sur le héros dès la première étape du réveil (rien ne change) ; (2) les tenues du héros ont des couleurs plus franches que celles des villageois (V3.06b).
 
+**Demande de Damien du 9 décembre 2026, 21 h 18** (essai joué du 9 décembre, soir) : « Lance le défaut 1 » : **V3.13 (halte préparée)**, le passage ouvert (la ferrure posée), la carte de la session suivante est connue (`AdventureSession.HaltMap`, au dernier point sûr) et son sol et son herbe se préparent pendant qu'on joue (`ArrivalPrep`, « halte suivante »), comme derrière une porte : le voyage ou la halte qui suit ne les calcule plus sous l'écran de chargement (12,8 s mesurées, dont 2,0 s de travail).
+
 **Réponse de Damien du 9 décembre 2026, vers 17 h 45** (équilibrage mesuré par le moteur : Croc-Gris invaincu avec l'équipement du novice, du niveau 2 au niveau 6) : **A3**, les quêtes du chapitre 1 donnent un équipement complet du niveau 4, les monstres ne changent pas. **V3.12** : coffre d'Odile (sept pièces), pièces de forge de Maëlle (quatre), deux anneaux et deux livres des quêtes secondaires ([MONDE.md](MONDE.md#équipement-du-chapitre-1-v312-choix-a3-de-damien-du-9-décembre-2026)).
 
 **Réponse de Damien du 9 décembre 2026, 11 h 40** (question 2 reposée) : « A2 ». **V3.11.1** : pour le voyage rapide, seuls les ennemis engagés et ceux à moins de 5 m comptent ; la halte, les talents et le reste gardent la règle des 12 m.
