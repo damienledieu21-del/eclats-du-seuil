@@ -584,7 +584,7 @@ namespace EdS.World
         {
             Workshop workshop = Workshop ?? throw new InvalidOperationException("Partie sans métiers.");
             Recipe? r = workshop.Book.Recipes.FirstOrDefault(x => x.Id == recipe);
-            bool inTown = r != null && ((INarrativeWorld)this).InPlace(r.Place);
+            bool inTown = r != null && AtWorkshop(r.Place);   // V3.13 : la forge couverte vaut la forge
             bool atHome = !inTown && r != null && HomeWorkshopFor(r);   // V2.53.2 : l'atelier de la maison, plus lent
             if (atHome && Zone.WorldTick < _homeCraftReadyTick) { done = null; return CraftRefusal.HomeTooSoon; }
             CraftRefusal refusal = workshop.Craft(recipe, inTown || atHome, Inventory, strikes, _character.Id, Zone.Time.Day,
@@ -599,7 +599,7 @@ namespace EdS.World
         {
             Workshop workshop = Workshop ?? throw new InvalidOperationException("Partie sans métiers.");
             Recipe? r = workshop.Book.Recipes.FirstOrDefault(x => x.Id == recipe);
-            bool inTown = r != null && ((INarrativeWorld)this).InPlace(r.Place);
+            bool inTown = r != null && AtWorkshop(r.Place);   // V3.13 : la forge couverte vaut la forge
             bool atHome = !inTown && r != null && HomeWorkshopFor(r);   // V2.53.2 : l'atelier de la maison
             if (atHome && Zone.WorldTick < _homeCraftReadyTick) return CraftRefusal.HomeTooSoon;
             return workshop.Check(recipe, inTown || atHome, Inventory);
@@ -1324,6 +1324,19 @@ namespace EdS.World
             if (Definition is null) return false;
             CombatantView me = Zone.Engine.View(CombatantId);
             return me.IsPresent && !me.IsDead && me.Position is GroundVector p && Definition.PlacesAt(p).Any(x => x.Id == place);
+        }
+
+        /// <summary>
+        /// V3.13 (défaut 2 de l'essai joué du 9 décembre 2026, soir) : le personnage, présent et vivant, est à l'atelier <paramref name="place"/>
+        /// (lieu des recettes et des réparations) : dans ce lieu, ou dans une pièce d'intérieur qui le vaut (<see cref="WorkshopRooms"/>, la
+        /// forge couverte de Maëlle pour la forge).
+        /// </summary>
+        public bool AtWorkshop(string place)
+        {
+            if (((INarrativeWorld)this).InPlace(place)) return true;
+            if (Definition is null) return false;
+            CombatantView me = Zone.Engine.View(CombatantId);
+            return me.IsPresent && !me.IsDead && me.Position is GroundVector p && Definition.PlacesAt(p).Any(x => WorkshopRooms.Serves(x.Id, place));
         }
 
         /// <summary>Intérieurs : zone de l'histoire et des métiers (null pour une partie sur une simulation donnée).</summary>

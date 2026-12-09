@@ -63,6 +63,12 @@ namespace EdS.Game
         private readonly Dictionary<string, Cell> _slots = new Dictionary<string, Cell>();
         private readonly List<Cell> _bag = new List<Cell>();
         private UiText _bagTitle, _xpValue, _xpNote, _health, _endurance, _points;
+
+        /// <summary>
+        /// V3.13 (défaut 3 de l'essai joué du 9 décembre 2026, soir : des clics dans le sac sans effet ni message visible) : le résultat du
+        /// dernier objet porté depuis le sac, lu dans la fiche (le message du jeu reste caché derrière elle).
+        /// </summary>
+        private UiText _bagStatus;
         private SavedCharacter _pointsFor;
         private Image _xpBar;
         private readonly List<UiText> _attributes = new List<UiText>();
@@ -320,6 +326,7 @@ namespace EdS.Game
             UiKit.Place(_xpBar.rectTransform, new Vector2(730f, 522f), new Vector2(712f, 14f), Vector2.zero);
             _xpBar.fillMethod = Image.FillMethod.Horizontal;
             _xpNote = Text(page, UiFace.Body, 16f, UiKit.Muted, TextAnchor.MiddleLeft, 730f, 552f, 712f, 22f, 0f, 0.5f);
+            _bagStatus = Text(page, UiFace.Bold, 15f, UiKit.Dawn, TextAnchor.MiddleLeft, 730f, 576f, 712f, 20f, 0f, 0.5f);   // V3.13
 
             Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 730f, 600f, 300f, 20f, 0f, 0.5f, 14f, true).Value = "Métiers";
             for (int i = 0; i < 3; i++)
@@ -345,7 +352,14 @@ namespace EdS.Game
         {
             if (_session == null || place < 0 || place >= _session.World.Inventory.Stacks.Count) return;
             ItemDefinition item = _session.Item(_session.World.Inventory.Stacks[place].Item);
-            if (item.Type == ItemType.Equipment) _session.Equip(place);
+            if (item.Type == ItemType.Equipment)
+            {
+                // V3.13 (défaut 3 de l'essai joué du 9 décembre 2026, soir) : le résultat se lit dans la fiche, et dans le journal du jeu.
+                InventoryRefusal refusal = _session.Equip(place);
+                string said = _session.Text(refusal == InventoryRefusal.None ? "text.ui.equipped" : "text.ui.inventory." + refusal.ToString().ToLowerInvariant());
+                if (_bagStatus != null) _bagStatus.Value = item.Name + " : " + said;
+                Debug.Log("Sac : porter " + item.Id + " (place " + place + ") : " + refusal);
+            }
             else if (item.Type == ItemType.Boon) _session.UseBoon(place);   // sous-lot V1.8c : plat, élixir, huile ou pierre d'arme
         }
 

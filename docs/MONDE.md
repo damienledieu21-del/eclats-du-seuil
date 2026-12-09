@@ -629,6 +629,16 @@ Mesuré (`V312EquipementChapitre1Tests`) : au niveau 4, avec l'équipement de la
 vaincu ; avec tout l'équipement du chapitre, avec au moins 20 % des PV ; trois loups sont vaincus sans parade du niveau 2 au niveau 5.
 Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipement d'Odile et de Maëlle ».
 
+## Forge couverte et toits des ateliers (V3.13, essai joué du 9 décembre 2026, soir)
+
+- **La forge couverte de Maëlle vaut la forge** (`WorkshopRooms` : pièce `forge_couverte` de `zone.forge` → lieu `forge` des Vallons) :
+  on y fabrique les recettes de la forge et on y fait réparer, à côté de l'enclume, comme dehors (`WorldSession.AtWorkshop`). Chaque
+  pièce de la table existe dans un intérieur et sert un lieu des recettes ou des réparations (testé).
+- **Fiche** : le résultat d'un objet porté depuis le sac s'écrit dans la fiche, sous l'expérience (« Gants de cuir : Équipé : effet à
+  ta prochaine halte. », ou le refus), et dans le journal du jeu (`Sac : porter …`).
+- **Toits des ateliers couverts** (dont celui du moulin) : ils suivent les règles de l'auvent de la forge (`AwningRules`) : effacés quand le
+  joueur en est à moins de 7 m, que la caméra y entre ou que la ligne de vue caméra-joueur passe au-dessus.
+
 ## Chapitre 1 enrichi, suite : le village (sous-lot V1.9.7)
 
 **PR A2** de la demande de Damien du 5 novembre 2026 (chapitre 1, niveaux 1 à 5) : cinq quêtes de plus au village, le village vivant (répliques de jour et de nuit, réactions aux choix du joueur), et les trois corrections demandées sur la PR #94. Fiches et mots nouveaux : [ECRITURE.md](ECRITURE.md), section 3 septies. Textes et valeurs **proposés**, à relire par Damien (document de relecture : questions numérotées, puis tous les textes avec leur clé).
