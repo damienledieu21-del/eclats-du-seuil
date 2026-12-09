@@ -317,6 +317,8 @@ Décidé par Damien le 25 octobre 2026 : voir les Vallons avec des modèles et d
 
 **Réponses de Damien du 8 décembre 2026, 13 h 59** ([essai joué du 8 décembre](ESSAI_JOUE_2026-12-08.md#réponses-de-damien-8-décembre-2026)) : « On laisse, oui mets des couleurs plus franches » : (1) au début d'une nouvelle partie, le loup du moulin peut venir sur le héros dès la première étape du réveil (rien ne change) ; (2) les tenues du héros ont des couleurs plus franches que celles des villageois (V3.06b).
 
+**Réponse de Damien du 9 décembre 2026, 11 h 40** (question 2 reposée) : « A2 ». **V3.11.1** : pour le voyage rapide, seuls les ennemis engagés et ceux à moins de 5 m comptent ; la halte, les talents et le reste gardent la règle des 12 m.
+
 **Réponse de Damien du 9 décembre 2026, 9 h 41** (questions de l'[essai joué du 9 décembre, nuit](ESSAI_JOUE_2026-12-09.md)) : « Je choisi tes recommandations puis 3.11 ». Meute du pré des loups : **C**, le niveau conseillé dans le journal (puis B, l'affaiblir, si les essais montrent encore des chutes en série). Sanglier : **A** ; le diagnostic s'est révélé faux (voir le rapport : un loup calme à 9 m bloquait le voyage), question reposée le même jour. Puis la **V3.11** (halte sans gel, carte à la reprise, toit du moulin, textes de Maëlle, compte des objets à réunir).
 
 **Demande de Damien du 9 décembre 2026, 0 h 51** (après la fusion de la V3.09) : « Fait 1 puis enchaîne 2 » : chantier **V3.10, performances** (écran titre lent et premières images dans la zone, défauts 6 et 7 de l'[essai joué du 8 décembre, soir](ESSAI_JOUE_2026-12-08_SOIR.md#v310--chantier-des-performances-9-décembre-2026)), puis un **essai joué complet**.

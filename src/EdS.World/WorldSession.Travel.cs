@@ -17,7 +17,11 @@ namespace EdS.World
     {
         None = 0,
 
-        /// <summary>En plein combat : un ennemi vivant à moins de <see cref="WorldSession.CombatRange"/>, ou un ennemi engagé qui vise le personnage.</summary>
+        /// <summary>
+        /// En plein combat pour le voyage (<see cref="WorldSession.InCombatForTravel"/>, V3.11.1) : un ennemi vivant à moins de
+        /// <see cref="WorldSession.TravelCombatRange"/>, un ennemi engagé à moins de <see cref="WorldSession.CombatRange"/>, ou un ennemi
+        /// engagé qui vise le personnage.
+        /// </summary>
         InCombat = 1,
 
         /// <summary>Destination inconnue : zone ou point sûr absent des données, ou intérieur (on y entre par sa porte).</summary>
@@ -51,7 +55,7 @@ namespace EdS.World
     /// Sous-lot V1.1 : points sûrs découverts et voyage rapide. Un point sûr d'une zone du dehors est découvert quand le personnage, présent
     /// et vivant, s'en approche à <see cref="DiscoverRange"/> (celui où commence une session l'est d'emblée) ; sa clé
     /// (<see cref="ZoneDefinition.SafePointKey"/>) entre au registre du monde, gardé dans la sauvegarde. Le voyage rapide mène à un point sûr
-    /// découvert, hors combat (<see cref="InCombat"/>, la règle de la halte et des talents) ; il reprend le chemin d'une porte (sauvegarde,
+    /// découvert, hors combat (<see cref="InCombatForTravel"/> depuis V3.11.1, moins stricte que la règle de la halte) ; il reprend le chemin d'une porte (sauvegarde,
     /// puis nouvelle session au point d'arrivée : <c>AdventureSession.Travel</c>). Gratuit dans la vague 1 (le prix éventuel sera un réglage).
     /// </summary>
     public sealed partial class WorldSession
@@ -59,8 +63,14 @@ namespace EdS.World
         /// <summary>Distance d'un point sûr qui le fait découvrir (provisoire : celle de la halte).</summary>
         public static readonly Fixed DiscoverRange = Fixed.FromInt(5);
 
-        /// <summary>Pas de voyage avec un ennemi vivant à moins de cette distance (règle de la halte et des talents, provisoire).</summary>
+        /// <summary>En plein combat avec un ennemi vivant à moins de cette distance (règle de la halte et des talents, provisoire).</summary>
         public static readonly Fixed CombatRange = Fixed.FromInt(12);
+
+        /// <summary>
+        /// V3.11.1 (choix A2 de Damien, 9 décembre 2026) : pour le voyage rapide, un ennemi calme ne compte qu'à moins de cette distance
+        /// (l'essai joué du 9 décembre : un loup calme à 9 m refusait le voyage depuis le filon du moulin).
+        /// </summary>
+        public static readonly Fixed TravelCombatRange = Fixed.FromInt(5);
 
         /// <summary>Le point sûr <paramref name="safePoint"/> de <paramref name="zone"/> est découvert (clé au registre du monde).</summary>
         /// <summary>Sous-lot V2.7 : fait qui révèle le point sûr secret <paramref name="safePoint"/> de la zone de l'histoire, ou null.</summary>
@@ -316,28 +326,40 @@ namespace EdS.World
         /// brume engagé qui part à la levée, une bête restée loin). Une créature sans population (une forme de chef) compte où qu'elle soit,
         /// comme avant.</para>
         /// </summary>
-        public bool InCombat
+        public bool InCombat => Threatened(CombatRange, CombatRange);
+
+        /// <summary>
+        /// V3.11.1 (choix A2 de Damien, 9 décembre 2026) : en plein combat pour le voyage rapide. Seuls les ennemis engagés (comme
+        /// <see cref="InCombat"/> : à moins de <see cref="CombatRange"/>, ou qui visent le personnage à leur laisse) et ceux à moins de
+        /// <see cref="TravelCombatRange"/> l'empêchent ; un ennemi calme plus loin, non (moins stricte que la halte). La halte, les talents et le reste gardent
+        /// <see cref="InCombat"/>.
+        /// </summary>
+        public bool InCombatForTravel => Threatened(TravelCombatRange, CombatRange);
+
+        /// <summary>
+        /// Règle commune de <see cref="InCombat"/> et <see cref="InCombatForTravel"/> : absent ou tombé ; un ennemi engagé qui vise le
+        /// personnage, à sa laisse ; un ennemi vivant à moins de <paramref name="engagedRange"/> s'il est engagé, de
+        /// <paramref name="calmRange"/> sinon (écart entre les centres). Une bête qui fuit ne compte jamais.
+        /// </summary>
+        private bool Threatened(Fixed calmRange, Fixed engagedRange)
         {
-            get
+            CombatantView me = Zone.Engine.View(CombatantId);
+            if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector p)) return true;
+            long calm = checked(calmRange.Raw * calmRange.Raw), engaged = checked(engagedRange.Raw * engagedRange.Raw);
+            foreach (string id in Zone.Engine.CombatantIds)
             {
-                CombatantView me = Zone.Engine.View(CombatantId);
-                if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector p)) return true;
-                long limit = checked(CombatRange.Raw * CombatRange.Raw);
-                foreach (string id in Zone.Engine.CombatantIds)
+                if (id == CombatantId) continue;
+                CombatantView v = Zone.Engine.View(id);
+                if (v.Team == me.Team || !v.IsPresent || v.IsDead) continue;
+                if (v.Flees) continue;   // revue Codex de la PR #104 (tour 3) : un cerf ou un lièvre n'est pas un combat
+                if (v.Engaged && v.CurrentTarget == CombatantId && WithinLeash(v, me)) return true;
+                if (v.Position is GroundVector q)
                 {
-                    if (id == CombatantId) continue;
-                    CombatantView v = Zone.Engine.View(id);
-                    if (v.Team == me.Team || !v.IsPresent || v.IsDead) continue;
-                    if (v.Flees) continue;   // revue Codex de la PR #104 (tour 3) : un cerf ou un lièvre n'est pas un combat
-                    if (v.Engaged && v.CurrentTarget == CombatantId && WithinLeash(v, me)) return true;
-                    if (v.Position is GroundVector q)
-                    {
-                        long dx = checked(q.X.Raw - p.X.Raw), dz = checked(q.Z.Raw - p.Z.Raw);
-                        if (checked(dx * dx + dz * dz) <= limit) return true;
-                    }
+                    long dx = checked(q.X.Raw - p.X.Raw), dz = checked(q.Z.Raw - p.Z.Raw);
+                    if (checked(dx * dx + dz * dz) <= (v.Engaged ? engaged : calm)) return true;
                 }
-                return false;
             }
+            return false;
         }
 
         /// <summary>
@@ -376,7 +398,7 @@ namespace EdS.World
             if (zone is null || zone.Sheltered || zone.Envers || safePoint is null || zone.SafePoints.All(s => s.Id != safePoint)) return TravelRefusal.UnknownPlace;
             if (!IsDiscovered(zone, safePoint)) return TravelRefusal.NotDiscovered;
             if (_defeated || !Zone.Engine.View(CombatantId).IsPresent || Zone.Engine.View(CombatantId).IsDead) return TravelRefusal.Unavailable;
-            if (InCombat) return TravelRefusal.InCombat;
+            if (InCombatForTravel) return TravelRefusal.InCombat;   // V3.11.1 (choix A2 de Damien)
             return IsAt(zone, safePoint) ? TravelRefusal.AlreadyHere : TravelRefusal.None;
         }
     }
