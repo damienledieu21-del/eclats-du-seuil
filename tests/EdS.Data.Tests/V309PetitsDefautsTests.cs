@@ -14,7 +14,7 @@ public sealed class V309PetitsDefautsTests
         // Défaut 3 : la reprise (même zone, héros à terre à la dernière image) passe par la construction par morceaux sous un écran noir court.
         string game = Game("EdsGame.cs");
         Assert.Contains("bool revive = !zoneChange && _shownZone != null && _wasDefeated;", game);
-        Assert.Contains("bool stepped = zoneChange || revive;", game);
+        Assert.Contains("bool stepped = _shownZone != null;", game);   // V3.11 : toute session après la première (la halte aussi)
         Assert.Contains("if (!revive && a.Travels != _shownTravels) _loading.StartHold(screen, _changeText);", game);
         Assert.Contains("_wasDefeated = a.World.IsDefeated;", game);
         Assert.Contains("_wasDefeated = false;", game);

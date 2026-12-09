@@ -816,7 +816,10 @@ namespace EdS.Game
             // V3.09 (essai joué du 8 décembre 2026, soir, défaut 3 : une image de 0,4 à 0,6 s à la reprise après une chute : la zone
             // reconstruite d'un bloc, créatures et carte comprises) : la reprise se construit aussi par morceaux, sous un écran noir court.
             bool revive = !zoneChange && _shownZone != null && _wasDefeated;
-            bool stepped = zoneChange || revive;
+            // V3.11 (essai joué du 9 décembre 2026, défaut 1 : « Faire halte » figeait le jeu 11,2 s, la zone reconstruite d'un bloc ; défaut 2 :
+            // la carte refaite par la halte n'était pas gardée, la reprise suivante la recalculait 2,3 s) : tout changement de session après
+            // la première (porte, voyage, reprise, halte) se construit par morceaux, sa carte préparée sur un fil de calcul puis gardée.
+            bool stepped = _shownZone != null;
             if (_buildWait < 0 && stepped)
             {
                 _changeFrame = Time.realtimeSinceStartup - _updateStart;
@@ -998,7 +1001,9 @@ namespace EdS.Game
             if (_loading.Quick) _fade = 0f;
             _loading.EndHold();
             _changeClock.Stop();
-            Debug.Log("Changement de zone : " + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
+            // Relecture indépendante de la PR V3.11 : une halte ou une reprise dans la même zone passe aussi par ici ; le journal le dit.
+            string kind = _changeFrom == _adventure.CurrentZone ? "Halte ou reprise : " : "";
+            Debug.Log("Changement de zone : " + kind + _changeFrom + " -> " + _adventure.CurrentZone + " : image du changement " + _changeFrame.ToString("0.0")
                 + " s, construction du décor " + (_changeClock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s, par morceaux (repères "
                 + _markersSeconds.ToString("0.0") + " s, créatures " + _populateSeconds.ToString("0.0") + " s) ; " + _changeFrames + " images, travail "
                 + (_changeWork != null ? _changeWork.ElapsedMilliseconds / 1000f : 0f).ToString("0.0") + " s ; " + FrameProbe.EndTrace(10));   // V3.05 (2e partie)

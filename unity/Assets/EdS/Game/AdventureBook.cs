@@ -667,7 +667,9 @@ namespace EdS.Game
                 JournalEntry q = quests[i];
                 block.Quest = q.Id;
                 block.Name.Value = q.Name + (q.Done ? " · " + a.Text("text.ui.quest_done_mark") : "");
-                block.Step.Value = q.Step ?? "";
+                // V3.11 (essai joué du 9 décembre 2026, défaut 7) : ce qu'il faut réunir pour l'étape, compté dans le sac.
+                string needs = q.Done ? null : a.StepNeeds(q.Id);
+                block.Step.Value = (q.Step ?? "") + (needs != null ? "\n" + a.Text("text.ui.journal.needs") + " " + needs : "");
                 // V3.07 (aperçu du jeu construit du 8 décembre 2026 : le texte de l'étape de la porte, sur cinq lignes, passait sous le titre
                 // de la quête suivante) : la quête grandit avec son texte, les suivantes descendent d'autant.
                 float extra = (float)JournalLayout.StepHeight(block.Step.Value) - (float)JournalLayout.MinStepHeight;
