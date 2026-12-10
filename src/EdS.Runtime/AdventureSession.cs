@@ -1356,19 +1356,31 @@ namespace EdS.Runtime
         public AdventureMap? ArrivalMap(string doorId)
         {
             if (doorId is null) throw new ArgumentNullException(nameof(doorId));
-            Door? door = _zone.DoorOf(doorId);
-            if (door is null || _story.SceneIn(door.To) is not null || _story.SceneIn(_zone.Id) is not null) return null;
-            ZoneDefinition? target = _zones.FirstOrDefault(z => z.Id == door.To);
-            // V3.05 (8e partie) : un dessous aussi (son décor se construit caché pendant l'approche) ; pas une pièce.
-            if (target is null || target.Indoor) return null;
-            Door? arrival = target.DoorOf(door.ToDoor);
-            if (arrival is null) return null;
+            if (!DoorPrepares(doorId)) return null;
+            Door door = _zone.DoorOf(doorId)!;
+            ZoneDefinition target = _zones.First(z => z.Id == door.To);
+            Door arrival = target.DoorOf(door.ToDoor)!;
             WorldSave here = World.Save();
             var moved = new WorldSave(target.Id, here.WorldTick, here.Sessions, here.Consumed, here.Character, sectors: here.Sectors);
             WorldSession next = Build(moved, target, null, arrival.Id);
             // Relecture indépendante de la PR #324 : comme Commit (saisons et instant civil : le lac gelé change la carte ; lieux
             // reconstruits), sans rien garder dans l'aventure ; les boss du monde ne touchent pas la carte. V3.13 : PreviewMap.
             return PreviewMap(target, next);
+        }
+
+        /// <summary>
+        /// V3.14.2 (essai joué du 10 décembre 2026) : <see cref="ArrivalMap"/> donnerait-elle une carte pour <paramref name="doorId"/>, sans
+        /// la construire ? Faux pour une porte inconnue, une scène (ici ou derrière), une pièce ou une porte d'arrivée absente : la porte de
+        /// la forge et celle de l'intérieur du moulin, à 14 et 16 m de la place du village, n'ont rien à préparer.
+        /// </summary>
+        public bool DoorPrepares(string doorId)
+        {
+            if (doorId is null) throw new ArgumentNullException(nameof(doorId));
+            Door? door = _zone.DoorOf(doorId);
+            if (door is null || _story.SceneIn(door.To) is not null || _story.SceneIn(_zone.Id) is not null) return false;
+            ZoneDefinition? target = _zones.FirstOrDefault(z => z.Id == door.To);
+            // V3.05 (8e partie) : un dessous aussi (son décor se construit caché pendant l'approche) ; pas une pièce.
+            return target is not null && !target.Indoor && target.DoorOf(door.ToDoor) is not null;
         }
 
         /// <summary>
