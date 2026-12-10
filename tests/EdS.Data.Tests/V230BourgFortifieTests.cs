@@ -87,8 +87,8 @@ public class V230BourgFortifieTests
             }
         }
         SafePoint market = zone.SafePoints.Single(s => s.Id == "place_du_marche_de_la_ville");
-        Assert.Equal((-1010.0, -77.0), P(market.Position));
-        Assert.False(Blocked(town, -1010, -77, 3));
+        Assert.Equal((-1012.0, -53.0), P(market.Position));   // V3.14.5 : à 7 m du puits (avant : (−1 010 ; −77), 31 m)
+        Assert.False(Blocked(town, -1012, -53, 3));
         Assert.Contains(zone.Places, p => p.Id == "place_du_marche_de_la_ville");
         Assert.Contains(zone.Places, p => p.Id == "eglise_de_la_ville");
         // Rien d'autre de la région dans l'enceinte, sauf les bâtiments du bourg déménagés au V2.30.1 et le panneau de la place du marché.
@@ -108,6 +108,7 @@ public class V230BourgFortifieTests
             safePoint: "porte_est_du_bourg");
         V228b2PassageTests.WalkTo(w, -860, -60);
         V228b2PassageTests.WalkTo(w, -1008, -79);
+        V228b2PassageTests.WalkTo(w, -1012, -54);   // V3.14.5 : le point sûr est à 7 m du puits
         Assert.True(w.Registered("zone.vallons/safe/place_du_marche_de_la_ville"));
     }
 

@@ -69,6 +69,12 @@ internal static class GrandeCarteLieux
     }
 
     /// <summary>Le point sûr est dans un lieu de la région, à plus de 3 m de tout obstacle et à moins de 6 m d'une route.</summary>
+    /// <summary>
+    /// V3.14.5 (essai complet du 10 décembre 2026, décision de Damien du même soir : « à 7 m du lieu ») : points sûrs rapprochés de leur lieu
+    /// au point de quitter le bord du chemin ; la règle des carrefours (V2.28) ne vaut plus pour eux.
+    /// </summary>
+    public static readonly string[] OffRoad = { "arbre_millenaire", "hameau_des_mineurs", "pied_de_la_cascade", "place_du_marche_de_la_ville" };
+
     public static void SafePointClear(string id)
     {
         ZoneDefinition zone = Vallons.Value;
@@ -76,7 +82,8 @@ internal static class GrandeCarteLieux
         (double x, double z) = P(s.Position);
         Assert.All(zone.Setup.Space!.Obstacles, o => Assert.True(GroundRelief.PolygonDistance(Shape(o), x, z) > 3, $"{id} contre {o.Id}"));
         Assert.NotEmpty(zone.PlacesAt(s.Position));
-        Assert.True(TownRules.RoadAt(x, z, AdventureSession.Roads(zone)).Edge < 6, $"{id} loin des routes");
+        // V3.14.5 (décision de Damien du 10 décembre 2026) : à 7 m de leur lieu, hors du bord du chemin.
+        if (!OffRoad.Contains(id)) Assert.True(TownRules.RoadAt(x, z, AdventureSession.Roads(zone)).Edge < 6, $"{id} loin des routes");
     }
 
     /// <summary>Remplissage (cases de <paramref name="step"/> m) d'une fenêtre, sans les obstacles <paramref name="without"/>.</summary>

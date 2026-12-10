@@ -1,3 +1,4 @@
+using EdS.Data.Zones;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
 using EdS.Runtime;
@@ -111,5 +112,49 @@ public class V3145EssaiCompletTests : IDisposable
         string echo = NextLife(a, "loup1", second, 400);
         Assert.True(a.World.ReturnedFromDeath(echo));
         Assert.Equal(EchoKind.Returned, EchoLooks.Of(echo, afterDeath: true));
+    }
+
+    /// <summary>
+    /// Défaut 2 (décision de Damien : « rapprocher à 10 m », puis « à 7 m du lieu » pour les trois loin du chemin) : chaque point sûr qui
+    /// nommait un lieu sans le montrer est à 10 m au plus de son repère, dégagé (plus de 3 m de tout obstacle), dans un lieu, hors de l'aggro
+    /// des créatures (6 m de marge) et à 5 m au moins de toute porte. « Pied du fort », « Lacets du col » et « Lisière des terres grises » ne
+    /// bougent pas.
+    /// </summary>
+    [Fact]
+    public void Les_points_surs_sont_a_10_m_de_leur_lieu()
+    {
+        ZoneDefinition zone = GrandeCarteLieux.Vallons.Value;
+        var obstacles = zone.Setup.Space!.Obstacles;
+        var repere = new Dictionary<string, string[]>
+        {
+            ["gue_de_la_vallee"] = new[] { "riviere_vallee_gue_sud" },
+            ["chateau_viticole"] = new[] { "maison_chateau_vignes" },
+            ["pontons_du_lac"] = new[] { "riviere_grand_lac" },
+            ["hameau_des_mineurs"] = new[] { "maison_mineur_mine_4" },
+            ["place_du_marche_de_la_ville"] = new[] { "puits_ville_marche" },
+            ["arbre_millenaire"] = new[] { "arbre_millenaire_foret" },
+            ["pied_de_la_cascade"] = new[] { "falaise_cascade" },
+            ["parvis_de_l_abbaye"] = new[] { "eboulement_ruine_facade_nord_abbaye", "eboulement_ruine_facade_sud_abbaye" },
+        };
+        var scenario = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scenarios", "zones", "vallons.json")))!["data"]!["combatants"]!.AsArray();
+        foreach ((string id, string[] marks) in repere)
+        {
+            (double x, double z) = GrandeCarteLieux.SafePoint(id);
+            double d = marks.Min(m => GroundRelief.PolygonDistance(GrandeCarteLieux.Shape(obstacles.Single(o => o.Id == m)), x, z));
+            Assert.True(d <= 10, $"{id} à {d:0.0} m de son repère");
+            GrandeCarteLieux.SafePointClear(id);
+            foreach (var c in scenario)
+                if (c!["behavior"]?["aggroRange"] is System.Text.Json.Nodes.JsonNode aggro && c["position"] is System.Text.Json.Nodes.JsonArray p)
+                    Assert.True(Math.Sqrt(Math.Pow((double)p[0]! - x, 2) + Math.Pow((double)p[1]! - z, 2)) >= (double)aggro + 6, $"{id} près de {c["id"]}");
+            Assert.All(zone.Doors, door =>
+            {
+                (double dx, double dz) = GrandeCarteLieux.P(door.Position);
+                Assert.True(Math.Sqrt((dx - x) * (dx - x) + (dz - z) * (dz - z)) >= 5, $"{id} sur la porte {door.Id}");
+            });
+        }
+        // Ceux-là restent où ils étaient (cas limites, recommandation retenue par Damien).
+        Assert.Equal((1170.0, 874.0), GrandeCarteLieux.SafePoint("pied_du_fort"));
+        Assert.Equal((1300.0, -566.0), GrandeCarteLieux.SafePoint("lisiere_des_terres_grises"));
+        Assert.Equal((1600.0, 855.0), GrandeCarteLieux.SafePoint("lacets_du_col"));
     }
 }

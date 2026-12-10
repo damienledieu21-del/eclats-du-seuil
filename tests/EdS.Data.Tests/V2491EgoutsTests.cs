@@ -120,7 +120,7 @@ public sealed class V2491EgoutsTests : IDisposable
             Assert.DoesNotContain(vallons.Setup.Space!.Obstacles, o => GroundRelief.PolygonDistance(o.Points.Select(P).ToList(), x, z) < 0.5);
         // De la place du marché à la bouche ; du marché au déversoir par la poterne sud.
         Assert.True(Walks((-1060, -130), (-960, -20), SafePoint("place_du_marche_de_la_ville"), (bx, bz)));
-        Assert.True(Walks((-1200, -360), (-990, -60), SafePoint("place_du_marche_de_la_ville"), (dx, dz)));
+        Assert.True(Walks((-1200, -360), (-990, -45), SafePoint("place_du_marche_de_la_ville"), (dx, dz)));   // V3.14.5 : fenêtre jusqu'au point sûr, à 7 m du puits
     }
 
     [Fact]
