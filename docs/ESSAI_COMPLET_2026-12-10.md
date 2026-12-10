@@ -172,3 +172,12 @@ Le relevé du moteur couvre ces lieux (accès, portes), mais pas leur image :
 - les autres dessous : grottes noyées, crypte de l'abbaye et de la chapelle, égouts, galeries du Seuil et des éclats, mine (filons et cristaux), grotte de la cascade ;
 - les douze lieux de l'Envers au-delà de l'autel de l'Aube ;
 - les chapitres 2 à 5 joués de bout en bout (le chapitre 2 a été essayé au moteur le même jour, [ESSAI_JOUE_2026-12-10_SOIR.md](ESSAI_JOUE_2026-12-10_SOIR.md)).
+
+## Réponses de Damien (10 décembre 2026, vers 22 h 45)
+
+1. **Loup du réveil** : **rendu normal**. Pendant le réveil, les loups du moulin qui reviennent gardent leur rendu ordinaire. L'écho reste pour les bêtes revenues hors du tutoriel.
+2. **Points sûrs** : **rapprochés à 10 m au plus de leur repère**, sans toucher aux chemins ni aux créatures. Cela concerne le gué, le château, les pontons, les mineurs, le marché, l'arbre millénaire, la cascade et l'abbaye.
+   - « Pied du fort », « Lacets du col » et « Lisière des terres grises » **ne bougent pas** (cas limites, recommandation retenue).
+3. **Abbaye, pontons, feu de camp** : **commander des modèles**. Le budget en crédits Tripo reste à fixer : Damien a demandé combien il en reste, et je ne peux pas voir le solde de son compte depuis la session.
+4. **Petits défauts 11 à 17** : **tous corrigés d'un coup**.
+5. et 6. : pas encore de réponse (régénération hors combat, niveau des lieux affiché, tri des créatures près des chemins).
