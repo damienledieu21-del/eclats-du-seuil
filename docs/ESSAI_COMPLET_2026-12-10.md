@@ -28,7 +28,7 @@ Ce document est un rapport : **aucune règle, donnée ni code du jeu n'a changé
 - **Sondes moteur** pour vérifier ce que j'ai vu en jeu : le loup du réveil, les morsures, le rôdeur du chemin du nord.
 - **Sauvegardes de Damien** : remises à l'identique à la fin. Les cinq fichiers ont été comparés octet par octet avec la copie faite avant l'essai.
 
-**Limite importante.** Entre deux captures, le jeu continue de tourner pendant que je réfléchis : plusieurs secondes s'écoulent. Je ne peux donc pas juger le combat en temps réel (parade parfaite, esquive, rythme). Mes deux chutes en jeu viennent de là, pas d'un défaut : au moteur, depuis la même sauvegarde, la morsure du loup fait 9 PV toutes les 1,5 s. Le ressenti du combat reste à juger par Damien.
+**Limite importante.** Entre deux captures, le jeu continue de tourner pendant que je réfléchis : plusieurs secondes s'écoulent. Je ne peux donc pas juger le combat en temps réel (parade parfaite, esquive, rythme). Mes deux chutes en jeu viennent de là, pas d'un défaut : au moteur, depuis la même sauvegarde, la morsure du loup fait 9 PV (10 bruts, moins l'armure) toutes les 1,5 s. Le ressenti du combat reste à juger par Damien.
 
 ## Ce qui marche bien
 
@@ -64,9 +64,9 @@ Classement : **majeur** (gêne le jeu ou trompe le joueur), **moyen** (se voit t
    - Proposition : pendant le réveil, ces loups reviennent **avec leur rendu ordinaire** (pas d'écho). Question 1.
 2. **Les points sûrs sont souvent loin de ce qu'ils nomment, et la caméra plonge.**
    - Avec la vue par défaut, on voit environ 15 m autour du héros. Après un voyage rapide, on arrive dans l'herbe, au bord d'un chemin, sans voir le lieu.
-   - Distance entre le point sûr et l'élément bâti le plus proche (relevé sur les données) :
+   - Distance entre le point sûr et le repère du lieu le plus proche (relevé sur les données, au rectangle englobant de l'obstacle ; rochers, haies, arbres ordinaires et rivières mis à part) :
 
-     | Point sûr | Élément bâti le plus proche | Distance |
+     | Point sûr | Repère le plus proche | Distance |
      |---|---|---|
      | Gué de la vallée | cabane du pêcheur (rivière à 26 m) | 66 m |
      | Pied du fort | palissade du fort | 56 m |
@@ -74,8 +74,8 @@ Classement : **majeur** (gêne le jeu ou trompe le joueur), **moyen** (se voit t
      | Pontons du lac | maisons sur pilotis | 33 m |
      | Hameau des mineurs | première maison | 32 m |
      | Place du marché du Bourg | puits | 31 m |
-     | Arbre millénaire | l'arbre lui-même | 29 m |
-     | Pied de la cascade | falaise de la cascade | 26 m |
+     | Arbre millénaire | l'arbre lui-même (le cercle des druides est à 18 m) | 29 m |
+     | Pied de la cascade | falaise de la cascade (des rochers à 14 m) | 26 m |
      | Parvis de l'abbaye | façade en ruine | 22 m |
      | Lacets du col | tour de guet isolée | 141 m |
      | Lisière des terres grises | premier arbre mort à 119 m, ravin à 359 m | – |
@@ -100,10 +100,10 @@ Classement : **majeur** (gêne le jeu ou trompe le joueur), **moyen** (se voit t
 6. **Neige des hauteurs** (pied de la tour de signal) :
    - sol blanc uniforme, surexposé, sans relief ;
    - fougères et touffes d'herbe vert vif posées dessus.
-7. **Feu de camp de Gaspard et four de Firmin** :
-   - le feu de camp est un disque orange plat (cylindre « braises ») ;
-   - le four est une sphère ;
-   - ce sont des marqueurs provisoires, pas de vrais modèles (bûches, pierres, flammes).
+7. **Feu de camp de Gaspard** :
+   - c'est un disque orange plat (le marqueur d'atelier « braises », un cylindre) ;
+   - aucun vrai feu (bûches, pierres, flammes) ;
+   - le four de Firmin a aussi pour marqueur une sphère, mais un modèle de four du catalogue (`BreadOven`) est posé à côté quand il existe : je ne l'ai pas vu en jeu, donc pas jugé.
 8. **Caméra cachée par le décor** :
    - au pied du moulin, la caméra se colle au mur : pendant tout un combat, le loup n'est jamais visible ;
    - en forêt, un sapin couvre la moitié de l'écran ;
@@ -156,7 +156,7 @@ Classement : **majeur** (gêne le jeu ou trompe le joueur), **moyen** (se voit t
    - **B** : garder les points sûrs, mais tourner la caméra vers le repère à l'arrivée ;
    - **C** : une vue par défaut moins plongeante ou un dézoom plus loin à la molette ;
    - A et C peuvent aller ensemble.
-3. **Abbaye, pontons, feu de camp, four** (défauts 3, 7 et 9) :
+3. **Abbaye, pontons, feu de camp** (défauts 3, 7 et 9) :
    - commander des modèles (dépense de crédits, ton accord) ;
    - ou les faire en code d'ici là (murs de nef et de cloître en pierre, pontons en planches, feu de bûches) ;
    - ou attendre.
