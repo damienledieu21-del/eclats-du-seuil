@@ -320,7 +320,14 @@ namespace EdS.Game
             // Sous-lot V1.5 (relecture indépendante de la PR #71) : la fin d'un glissé n'est pas un clic (uGUI envoie les deux quand le doigt
             // se lève sur l'image d'où il est parti).
             ClickWatch.Clicked(name);
-            if (eventData.dragging) return;
+            if (eventData.dragging)
+            {
+                // V3.14.1 (essai joué du 10 décembre 2026, matin : des clics du sac sans effet ni ligne au journal) : un clic pris pour la fin
+                // d'un glissé est écrit, avec le déplacement entre l'appui et le relâchement.
+                Debug.Log("Clic pris pour un glissé : « " + name + " » (déplacement " + (eventData.position - eventData.pressPosition).magnitude.ToString("0")
+                    + " px, glissé par « " + (eventData.pointerDrag != null ? eventData.pointerDrag.name : "rien") + " »)");
+                return;
+            }
             if (eventData.button == PointerEventData.InputButton.Right) Right?.Invoke();
             else if (eventData.button == PointerEventData.InputButton.Left) Left?.Invoke();
         }
@@ -414,6 +421,37 @@ namespace EdS.Game
         public static void Clicked(string name)
         {
             if (name == _name) _frame = -1;
+        }
+
+        private static readonly List<RaycastResult> _hits = new List<RaycastResult>();
+
+        /// <summary>
+        /// V3.14.1 (essai joué du 10 décembre 2026, matin : les clics sur les cases de droite du sac ne faisaient rien, sans « Sac : porter »
+        /// ni « Relâché sans clic » au journal) : à l'appui et au relâchement du bouton gauche, quand un écran de l'aventure est ouvert,
+        /// écrit les trois premiers éléments de l'interface sous la souris (nom, parent, toile, ordre), pour trouver ce qui prend le clic.
+        /// </summary>
+        public static void TraceClicks(bool screenOpen)
+        {
+            if (!screenOpen || EventSystem.current == null) return;
+            bool down = Input.GetMouseButtonDown(0), up = Input.GetMouseButtonUp(0);
+            if (!down && !up) return;
+            Vector3 mouse = Input.mousePosition;
+            var data = new PointerEventData(EventSystem.current) { position = new Vector2(mouse.x, mouse.y) };
+            _hits.Clear();
+            EventSystem.current.RaycastAll(data, _hits);
+            var line = new System.Text.StringBuilder(up ? "Clic (relâché) à " : "Clic (appui) à ");
+            line.Append(((int)data.position.x).ToString()).Append(", ").Append(((int)data.position.y).ToString()).Append(" :");
+            if (_hits.Count == 0) line.Append(" rien");
+            for (int i = 0; i < _hits.Count && i < 3; i++)
+            {
+                GameObject go = _hits[i].gameObject;
+                Transform parent = go.transform.parent;
+                Canvas canvas = go.GetComponentInParent<Canvas>();
+                line.Append(i == 0 ? " « " : " ; « ").Append(go.name).Append(" » dans « ").Append(parent != null ? parent.name : "rien").Append(" »")
+                    .Append(" (").Append(canvas != null ? canvas.name : "sans toile").Append(", ").Append(_hits[i].sortingOrder.ToString())
+                    .Append(", ").Append(_hits[i].depth.ToString()).Append(")");
+            }
+            Debug.Log(line.ToString());
         }
 
         /// <summary>À appeler à chaque image de l'aventure.</summary>
