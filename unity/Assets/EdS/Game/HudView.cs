@@ -130,6 +130,7 @@ namespace EdS.Game
         private readonly List<UiText> _floatPool = new List<UiText>();
         private int _floatCount;
         private RectTransform _messages;
+        private Vector3 _messagesHome;   // V3.14.5 : place des annonces hors de la bannière « Niveau N »
         private readonly UiText[] _toasts = new UiText[MaxToasts];
         private readonly string[] _toastValues = new string[MaxToasts];
         private int _toastCount;
@@ -647,6 +648,7 @@ namespace EdS.Game
             // Annonces : trois lignes au plus, la plus récente en bas.
             UiBox a = l[HudPart.Toasts];
             At(_messages, a);
+            _messagesHome = _messages.localPosition;
             float lineH = a.H / MaxToasts;
             for (int i = 0; i < MaxToasts; i++)
             {
@@ -1511,6 +1513,10 @@ namespace EdS.Game
                 }
                 if (_levelUpAge >= 3.2f) UiKit.Show(_levelUp, false);
             }
+            // V3.14.5 (essai complet du 10 décembre 2026, défaut 14 : « Niveau 2 » écrit par-dessus quatre annonces) : tant que la bannière
+            // se voit, les annonces descendent sous elle, puis reviennent à leur place.
+            bool banner = _levelUpAge < 3.2f;
+            _messages.localPosition = banner ? _messagesHome + new Vector3(0f, -(_levelUp.rect.height * _levelUp.lossyScale.y / Mathf.Max(0.0001f, _messages.lossyScale.y) + 20f), 0f) : _messagesHome;
         }
     }
 }

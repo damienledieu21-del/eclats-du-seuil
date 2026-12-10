@@ -157,4 +157,96 @@ public class V3145EssaiCompletTests : IDisposable
         Assert.Equal((1300.0, -566.0), GrandeCarteLieux.SafePoint("lisiere_des_terres_grises"));
         Assert.Equal((1600.0, 855.0), GrandeCarteLieux.SafePoint("lacets_du_col"));
     }
+
+    /// <summary>
+    /// Défaut 16 (mini-carte noire pendant les minutes du calcul de l'aire entière) : l'image peinte est gardée sur le disque et relue ; un
+    /// fichier abîmé ou d'une autre taille est ignoré ; la clé change avec la carte, la taille et la version.
+    /// </summary>
+    [Fact]
+    public void La_carte_peinte_se_garde_sur_le_disque()
+    {
+        string dir = Path.Combine(_folder, "cartes");
+        var area = new EdS.Domain.Space.CombatSpace(V228b2PassageTests.At(0, 0), V228b2PassageTests.At(40, 30));
+        var map = new AdventureMap(area, Array.Empty<MapPlace>());
+        var other = new AdventureMap(new EdS.Domain.Space.CombatSpace(V228b2PassageTests.At(0, 0), V228b2PassageTests.At(41, 30)), Array.Empty<MapPlace>());
+        (int w, int h) = MapPainter.Size(map);
+        byte[] pixels = MapPainter.Paint(map, w, h);
+        string key = MapImageCache.Key(map, w, h, "1.0");
+        Assert.Equal(64, key.Length);
+        Assert.Equal(key, MapImageCache.Key(map, w, h, "1.0"));
+        Assert.NotEqual(key, MapImageCache.Key(other, w, h, "1.0"));
+        Assert.NotEqual(key, MapImageCache.Key(map, w, h, "1.1"));
+        Assert.NotEqual(key, MapImageCache.Key(map, w * 2, h, "1.0"));
+
+        Assert.False(MapImageCache.TryLoad(dir, key, pixels.Length, out _));   // rien encore
+        MapImageCache.Save(dir, key, pixels);
+        Assert.True(MapImageCache.TryLoad(dir, key, pixels.Length, out byte[] back));
+        Assert.Equal(pixels, back);
+        Assert.False(MapImageCache.TryLoad(dir, key, pixels.Length + 4, out _));   // une autre taille : ignorée
+        Assert.False(MapImageCache.TryLoad(dir, key, pixels.Length - 4, out _));   // trop longue pour ce qu'on attend : ignorée
+
+        File.WriteAllBytes(Path.Combine(dir, key + MapImageCache.Extension), new byte[] { 1, 2, 3 });   // abîmée
+        Assert.False(MapImageCache.TryLoad(dir, key, pixels.Length, out _));
+
+        // Au plus MaxFiles fichiers : les plus anciens partent.
+        for (int i = 0; i < MapImageCache.MaxFiles + 3; i++)
+        {
+            MapImageCache.Save(dir, "k" + i.ToString("00"), new byte[] { (byte)i });
+            File.SetLastWriteTimeUtc(Path.Combine(dir, "k" + i.ToString("00") + MapImageCache.Extension), DateTime.UtcNow.AddMinutes(i - 100));
+        }
+        MapImageCache.Trim(dir);
+        Assert.Equal(MapImageCache.MaxFiles, Directory.GetFiles(dir, "*" + MapImageCache.Extension).Length);
+        Assert.False(File.Exists(Path.Combine(dir, "k00" + MapImageCache.Extension)));
+    }
+
+    /// <summary>
+    /// Défauts 11, 12, 13 et 15 : le réveil passé se dit « passée » au journal ; Odile vexée répond avant de fermer le dialogue ; l'atelier
+    /// connaît l'objet fabriqué de chaque recette (son icône) ; l'indication d'une faille dit « passer la faille ».
+    /// </summary>
+    [Fact]
+    public void Journal_odile_atelier_et_failles()
+    {
+        AdventureSession a = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), Path.Combine(_folder, "partie.json"));
+        a.Advance(0.05);
+        Walk(a, (-8.5, 2));
+        Assert.True(a.Interact());   // première rencontre : le réveil commence
+        a.CloseDialogue();
+        a.Advance(0.2);
+        Assert.True(a.Interact());
+        int skip = a.DialogueAnswers.ToList().FindIndex(t => t == a.Text("text.ch1.odile.reveil.passer"));
+        Assert.True(skip >= 0, string.Join(" | ", a.DialogueAnswers));
+        Assert.Equal(DialogueRefusal.None, a.Choose(skip));
+        a.Advance(0.1);
+        JournalEntry reveil = a.Journal().Single(e => e.Id == "quest.reveil");
+        Assert.True(reveil.Done && reveil.Skipped);
+        Assert.Contains(Narrative.SkippedFact("quest.reveil"), a.World.Narrative!.Facts);
+        Assert.Equal("passée", a.Text("text.ui.quest_skipped_mark"));
+
+        // Odile : « Racontez-moi. », puis le soupçon : sa réponse vexée s'affiche, avec une réponse pour partir.
+        for (int i = 0; i < 4 && a.Dialogue is DialogueView d && d.Node != "recit"; i++) Assert.Equal(DialogueRefusal.None, a.Choose(0));
+        Assert.Equal("recit", a.Dialogue!.Node);
+        int soupcon = a.DialogueAnswers.ToList().FindIndex(t => t == a.Text("text.odile.recit.soupcon"));
+        Assert.True(soupcon >= 0, string.Join(" | ", a.DialogueAnswers));
+        Assert.Equal(DialogueRefusal.None, a.Choose(soupcon));
+        Assert.Equal("recit_soupcon", a.Dialogue!.Node);
+        Assert.Contains("menteuse", a.Text(a.Dialogue.Text), StringComparison.Ordinal);
+        Assert.Equal(new[] { a.Text("text.odile.recit.soupcon_partir") }, a.DialogueAnswers);
+        Assert.True(a.World.Narrative!.Knows("fact.odile.vexee"));
+        Assert.Equal(DialogueRefusal.None, a.Choose(0));
+        Assert.Null(a.Dialogue);
+
+        // Atelier : chaque recette dit l'objet qu'elle fait (les meubles ont chacun le leur).
+        IReadOnlyList<RecipeEntry> recipes = a.Recipes();
+        Assert.All(recipes, r => Assert.StartsWith("item.", r.OutputItem, StringComparison.Ordinal));
+        Assert.Equal("item.meuble_lit", recipes.Single(r => r.Id == "recipe.meuble_lit").OutputItem);
+        Assert.Equal("item.meuble_coffre", recipes.Single(r => r.Id == "recipe.meuble_coffre").OutputItem);
+
+        // Failles et autres genres de portes.
+        Assert.Equal("text.ui.door_hint.faille", AdventureSession.WaterHintKey(WaterPass.Dry, DoorKind.Rift));
+        Assert.Equal("text.ui.door_hint", AdventureSession.WaterHintKey(WaterPass.Dry, DoorKind.Door));
+        Assert.Equal("text.ui.tide.dive_hint", AdventureSession.WaterHintKey(WaterPass.Dive, DoorKind.Rift));
+        Assert.Equal("F : passer la faille (Faille vers l'Envers)", string.Format(a.Text("text.ui.door_hint.faille"), "Faille vers l'Envers"));
+        foreach (string key in new[] { "text.ui.door_hint.escalier", "text.ui.door_hint.puits", "text.ui.door_hint.trappe" })
+            Assert.StartsWith("F : ", a.Text(key), StringComparison.Ordinal);
+    }
 }
