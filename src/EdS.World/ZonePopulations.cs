@@ -61,6 +61,9 @@ namespace EdS.World
     /// <item><b>laisse</b> (essai du 22 octobre 2026 : « il faut suffisamment s'éloigner pour que l'ennemi lâche ») : engagée, si l'écart entre
     /// les bords de son emprise et de sa cible dépasse sa laisse, elle quitte la zone (pas de mort : ni butin ni expérience) et une nouvelle
     /// vie calme et soignée la remplace à sa place au tick suivant ;</item>
+    /// <item><b>bête bloquée</b> (V3.14, essai joué du 10 décembre 2026) : engagée, loin de sa cible (au-delà de sa portée et de
+    /// <see cref="StalledMargin"/>) et sans avancer de <see cref="StalledStep"/> pendant <see cref="StalledMs"/> (une porte fermée, une haie
+    /// entre elles, aucun chemin) : elle lâche comme pour la laisse ;</item>
     /// <item>une place occupée retarde l'arrivée d'une seconde ; au plafond des combattants de la session, la population attend la session
     /// suivante (<see cref="PopulationEventKind.Exhausted"/>).</item>
     /// </list>
@@ -70,6 +73,19 @@ namespace EdS.World
     {
         /// <summary>V2.96 (défaut 8) : délai de réapparition (ms) d'une vie pressée (<see cref="Step"/>).</summary>
         public const long HurriedRespawnMs = 5000;
+
+        /// <summary>
+        /// V3.14 (essai joué du 10 décembre 2026, défaut 1) : durée (ms) au bout de laquelle une bête engagée qui n'approche plus sa cible
+        /// lâche. Le second loup du moulin, appelé par la meute, restait engagé derrière la porte condamnée : le personnage restait « en plein
+        /// combat » à 20 m de lui (ni sac, ni halte, ni voyage).
+        /// </summary>
+        public const long StalledMs = 8000;
+
+        /// <summary>V3.14 : écart (m) au-delà de la portée de la bête (entre les bords) à partir duquel elle peut être bloquée.</summary>
+        public static readonly Fixed StalledMargin = Fixed.FromInt(3);
+
+        /// <summary>V3.14 : déplacement (m) qui compte comme une avance (une bête qui poursuit bouge bien plus).</summary>
+        public static readonly Fixed StalledStep = Fixed.One;
 
         /// <summary>
         /// V2.96 (défaut 8) : tick de réapparition d'une vie pressée qui devait revenir à <paramref name="due"/> : au plus
@@ -90,6 +106,12 @@ namespace EdS.World
             public long? RespawnAt;
             public bool Leashing;
             public bool Exhausted;
+
+            /// <summary>V3.14 : place de la bête engagée et loin de sa cible au début de l'attente en cours ; null sinon.</summary>
+            public GroundVector? StallAt;
+
+            /// <summary>V3.14 : tick du début de l'attente en cours (<see cref="StallAt"/>).</summary>
+            public long StallSince;
 
             /// <summary>Créature rare de la nuit absente de la zone (pas encore venue, partie ou morte).</summary>
             public bool Dormant;
@@ -222,7 +244,8 @@ namespace EdS.World
                         life.Died = true;   // sous-lot V2.9.1
                     }
                     else if (v.HasLeft || refused) life.RespawnAt = now;   // laisse (ou arrivée refusée) : une vie calme la remplace aussitôt
-                    else if (!life.Leashing && !Flees(life.Population) && v.IsPresent && v.Engaged && LeashedAway(engine, life))
+                    else if (!v.Engaged) life.StallAt = null;   // V3.14 : l'attente ne compte qu'engagée
+                    else if (!life.Leashing && !Flees(life.Population) && v.IsPresent && v.Engaged && LeashedAway(engine, life, now))
                     {
                         // Revue Codex de la PR #45 : un départ refusé par le pilote (plafond de commandes, refus atomique) ne fait pas échouer le
                         // tick ; la laisse est retentée au tick suivant.
@@ -324,7 +347,8 @@ namespace EdS.World
             }
             if (life.Withdrawing || life.Leashing || !v.IsPresent) return null;
             // Relecture de la PR #104 : une bête qui fuit n'a pas de laisse (elle reste où sa fuite l'a menée : aucune vie usée).
-            if (!Flees(life.Population) && v.Engaged && LeashedAway(engine, life))
+            if (!v.Engaged) life.StallAt = null;   // V3.14
+            if (!Flees(life.Population) && v.Engaged && LeashedAway(engine, life, now))
             {
                 if (TryLeave(zone, life.Current))
                 {
@@ -373,10 +397,41 @@ namespace EdS.World
         /// La bête engagée <paramref name="life"/> est-elle trop loin (cible au-delà de la laisse, ou hors de son territoire) ? V2.97 : sa
         /// vue entière (et sa cible) n'est fabriquée qu'ici, pour une bête présente et engagée.
         /// </summary>
-        private static bool LeashedAway(CombatEngine engine, Life life)
+        private static bool LeashedAway(CombatEngine engine, Life life, long now)
         {
             CombatantView v = engine.View(life.Current);
-            return (v.CurrentTarget is string target && Beyond(v, engine.View(target), life.Population.LeashRange)) || OutOfTerritory(v, life.Population);
+            return (v.CurrentTarget is string target && Beyond(v, engine.View(target), life.Population.LeashRange)) || OutOfTerritory(v, life.Population)
+                || Stalled(engine, v, life, now);
+        }
+
+        /// <summary>
+        /// V3.14 (essai joué du 10 décembre 2026, défaut 1) : la bête engagée <paramref name="v"/> est bloquée : sa cible, présente et vivante,
+        /// est au-delà de sa portée et de <see cref="StalledMargin"/> (entre les bords), et elle n'a pas bougé de <see cref="StalledStep"/>
+        /// depuis <see cref="StalledMs"/> : sans chemin jusqu'à elle, le moteur la fait attendre, tournée vers sa cible (sous-lot V2.8), ou elle
+        /// pousse contre une porte, une haie. À portée (elle se bat, elle tient sa place d'anneau ou sa bande de tir, elle annonce une
+        /// attaque), l'attente repart de zéro. Sans comportement (bête pilotée par le scénario), jamais.
+        /// </summary>
+        private static bool Stalled(CombatEngine engine, CombatantView v, Life life, long now)
+        {
+            if (!(life.Population.Template.Behavior is AssailantBehavior behavior) || !(v.CurrentTarget is string target) || !(v.Position is GroundVector at)
+                || !(v.Radius is Fixed ra))
+            {
+                life.StallAt = null;
+                return false;
+            }
+            CombatantView t = engine.View(target);
+            if (!t.IsPresent || t.IsDead || !(t.Position is GroundVector p) || !(t.Radius is Fixed rb) || !Beyond(at, ra, p, rb, behavior.MaxRange + StalledMargin))
+            {
+                life.StallAt = null;
+                return false;
+            }
+            if (!(life.StallAt is GroundVector since) || Beyond(at, Fixed.Zero, since, Fixed.Zero, StalledStep))
+            {
+                life.StallAt = at;
+                life.StallSince = now;
+                return false;
+            }
+            return checked((now - life.StallSince) * engine.TickMilliseconds) >= StalledMs;
         }
 
         private PopulationEvent? Respawn(Zone zone, Life life, long now, long tickMs, int reserved)
@@ -439,6 +494,7 @@ namespace EdS.World
             life.Current = id;
             life.RespawnAt = null;
             life.Leashing = false;
+            life.StallAt = null;   // V3.14
             if (life.Died) _afterDeath.Add(id);   // sous-lot V2.9.1 : un écho
             life.Died = false;
             _byCreature[id] = life.Population;

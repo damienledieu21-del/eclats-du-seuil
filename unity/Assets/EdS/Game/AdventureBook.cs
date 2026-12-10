@@ -358,7 +358,9 @@ namespace EdS.Game
                 InventoryRefusal refusal = _session.Equip(place);
                 string said = _session.Text(refusal == InventoryRefusal.None ? "text.ui.equipped" : "text.ui.inventory." + refusal.ToString().ToLowerInvariant());
                 if (_bagStatus != null) _bagStatus.Value = item.Name + " : " + said;
-                Debug.Log("Sac : porter " + item.Id + " (place " + place + ") : " + refusal);
+                // V3.14 (essai joué du 10 décembre 2026) : en plein combat, le journal dit qui le tient (ennemi, état, écart).
+                Debug.Log("Sac : porter " + item.Id + " (place " + place + ") : " + refusal
+                    + (refusal == InventoryRefusal.InCombat ? " : " + (_session.World.GearCombatHolder ?? "plus personne") : string.Empty));
             }
             else if (item.Type == ItemType.Boon) _session.UseBoon(place);   // sous-lot V1.8c : plat, élixir, huile ou pierre d'arme
         }

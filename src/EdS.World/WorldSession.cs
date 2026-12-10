@@ -1480,19 +1480,19 @@ namespace EdS.World
 
         /// <summary>
         /// Porte l'équipement de la place <paramref name="place"/> de l'inventaire, au niveau actuel du personnage, à la place où il va
-        /// (<see cref="Inventory.PlaceFor"/>). Sous-lot V1.2 : hors combat seulement (<see cref="InCombat"/>, la règle de la halte, des talents
-        /// et du voyage) ; sinon <see cref="InventoryRefusal.InCombat"/> et rien ne change.
+        /// (<see cref="Inventory.PlaceFor"/>). Sous-lot V1.2 : hors combat seulement ; V3.14 (choix de Damien du 10 décembre 2026) : la règle du
+        /// voyage (<see cref="InCombatForGear"/>) ; sinon <see cref="InventoryRefusal.InCombat"/> et rien ne change.
         /// </summary>
-        public InventoryRefusal Equip(int place) => InCombat ? InventoryRefusal.InCombat : Inventory.Equip(place, Level);
+        public InventoryRefusal Equip(int place) => InCombatForGear ? InventoryRefusal.InCombat : Inventory.Equip(place, Level);
 
         /// <summary>Sous-lot V1.2 : porte l'objet de la place <paramref name="place"/> à la place d'équipement <paramref name="slot"/>, hors combat.</summary>
-        public InventoryRefusal EquipTo(int place, string slot) => InCombat ? InventoryRefusal.InCombat : Inventory.EquipTo(place, slot, Level);
+        public InventoryRefusal EquipTo(int place, string slot) => InCombatForGear ? InventoryRefusal.InCombat : Inventory.EquipTo(place, slot, Level);
 
         /// <summary>Sous-lot V1.2 : ôte l'objet porté à <paramref name="slot"/>, hors combat (jamais d'une place obligatoire).</summary>
-        public InventoryRefusal Unequip(string slot) => InCombat ? InventoryRefusal.InCombat : Inventory.Unequip(slot);
+        public InventoryRefusal Unequip(string slot) => InCombatForGear ? InventoryRefusal.InCombat : Inventory.Unequip(slot);
 
         /// <summary>Sous-lot V1.2 : échange deux places d'une même sorte (les anneaux, les reliques), hors combat.</summary>
-        public InventoryRefusal Swap(string first, string second) => InCombat ? InventoryRefusal.InCombat : Inventory.Swap(first, second);
+        public InventoryRefusal Swap(string first, string second) => InCombatForGear ? InventoryRefusal.InCombat : Inventory.Swap(first, second);
 
         /// <summary>Simule un tick ; rend l'expérience et le butin gagnés à ce tick (créatures vaincues).</summary>
         public SessionStep Step()
