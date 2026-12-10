@@ -79,7 +79,9 @@ public sealed class V313EssaiSoirTests : IDisposable
         string book = Game("AdventureBook.cs");
         Assert.Contains("InventoryRefusal refusal = _session.Equip(place);", book, StringComparison.Ordinal);
         Assert.Contains("if (_bagStatus != null) _bagStatus.Value = item.Name + \" : \" + said;", book, StringComparison.Ordinal);
-        Assert.Contains("Debug.Log(\"Sac : porter \" + item.Id + \" (place \" + place + \") : \" + refusal);", book, StringComparison.Ordinal);
+        // V3.14 : la ligne du journal nomme aussi ce qui tient le combat (V314EssaiNuitTests).
+        Assert.Contains("Debug.Log(\"Sac : porter \" + item.Id + \" (place \" + place + \") : \" + refusal", book, StringComparison.Ordinal);
+        Assert.Contains("_session.World.GearCombatHolder", book, StringComparison.Ordinal);
         string shops = Game("ShopsView.cs");
         Assert.Contains("hide = AwningRules.ShouldHide(hidden, player, AwningRules.Distance(minX, maxX, minZ, maxZ, eye.x, eye.z),", shops, StringComparison.Ordinal);
         Assert.Contains("if (hide != hidden) roof.SetActive(!hide);", shops, StringComparison.Ordinal);

@@ -629,6 +629,20 @@ Mesuré (`V312EquipementChapitre1Tests`) : au niveau 4, avec l'équipement de la
 vaincu ; avec tout l'équipement du chapitre, avec au moins 20 % des PV ; trois loups sont vaincus sans parade du niveau 2 au niveau 5.
 Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipement d'Odile et de Maëlle ».
 
+## Loups du moulin, bête bloquée et équipement (V3.14, essai joué du 10 décembre 2026, nuit)
+
+- **Premier loup** (`loup1`, celui de l'étape « frapper ») : en (−3 ; 18,2), contre la porte du moulin, au sud de la haie, même aggro
+  (7 m ; demande de Damien du 10 décembre 2026). Plusieurs tests copient `loup1` comme loup modèle : son aggro ne change pas. Le chemin de la place du village à la porte du moulin (le repère de l'étape 1), à Odile et au
+  filon du moulin ne l'engage plus ; on va le chercher derrière le moulin.
+- **Bête bloquée** (`ZonePopulations.Stalled`) : une bête engagée dont la cible est au-delà de sa portée et de 3 m (entre les bords), et
+  qui n'a pas bougé d'un mètre depuis **8 s**, lâche comme pour la laisse (elle s'en va, une vie calme la remplace chez elle). Le second
+  loup du moulin (`loup2`, au pré), appelé par la meute, restait engagé contre la porte condamnée et tenait le personnage « en plein
+  combat » à 20 m (sa laisse) : ni sac, ni halte, ni voyage.
+- **Équipement** (choix de Damien du 10 décembre 2026) : sac, fiche, retrait et échange suivent la règle du voyage rapide
+  (`WorldSession.InCombatForGear`) : un ennemi engagé, ou qui vise le personnage à sa laisse, ou un ennemi calme à moins de **5 m** ; la
+  halte, les talents et le reste gardent les 12 m. Un refus « en plein combat » du sac nomme dans le journal du jeu ce qui le tient
+  (`WorldSession.GearCombatHolder`).
+
 ## Forge couverte et toits des ateliers (V3.13, essai joué du 9 décembre 2026, soir)
 
 - **La forge couverte de Maëlle vaut la forge** (`WorkshopRooms` : pièce `forge_couverte` de `zone.forge` → lieu `forge` des Vallons) :

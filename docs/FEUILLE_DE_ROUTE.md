@@ -315,6 +315,8 @@ Décidé par Damien le 25 octobre 2026 : voir les Vallons avec des modèles et d
 
 ## Décisions validées
 
+**Demandes de Damien du 10 décembre 2026, 2 h 19** ([essai joué du 10 décembre, nuit](ESSAI_JOUE_2026-12-10_NUIT.md)) : « Corrige tout d'un coup et éloigne le loup qui attaque dès le début », puis, à la question posée : l'équipement suit la règle du voyage (**5 m, comme A2**). **V3.14** : `loup1` recule contre la porte du moulin, en (−3 ; 18,2) (**remplace la réponse (1) du 8 décembre**, « le loup du moulin peut venir sur le héros dès la première étape ») ; une bête engagée qui n'avance plus vers sa cible lâche au bout de 8 s ; sac, fiche, retrait et échange d'équipement refusés seulement par un ennemi engagé (ou qui vise le personnage, à sa laisse) ou un ennemi calme à moins de 5 m.
+
 **Réponses de Damien du 8 décembre 2026, 13 h 59** ([essai joué du 8 décembre](ESSAI_JOUE_2026-12-08.md#réponses-de-damien-8-décembre-2026)) : « On laisse, oui mets des couleurs plus franches » : (1) au début d'une nouvelle partie, le loup du moulin peut venir sur le héros dès la première étape du réveil (rien ne change) ; (2) les tenues du héros ont des couleurs plus franches que celles des villageois (V3.06b).
 
 **Demande de Damien du 9 décembre 2026, 21 h 18** (essai joué du 9 décembre, soir) : « Lance le défaut 1 » : **V3.13 (halte préparée)**, le passage ouvert (la ferrure posée), la carte de la session suivante est connue (`AdventureSession.HaltMap`, au dernier point sûr) et son sol et son herbe se préparent pendant qu'on joue (`ArrivalPrep`, « halte suivante »), comme derrière une porte : le voyage ou la halte qui suit ne les calcule plus sous l'écran de chargement (12,8 s mesurées, dont 2,0 s de travail).

@@ -268,6 +268,12 @@ namespace EdS.Simulation.Engine
         /// <summary>Déplacement non bloqué par une altération encore active à ce tick (l'étourdissement immobilise) ; faux hors combat positionné.</summary>
         public bool CanMove { get; internal set; }
 
+        /// <summary>
+        /// V3.14 (relecture de la PR #344) : déplacement bloqué par une altération encore active à ce tick (étourdi, enraciné), pour tout
+        /// combattant d'un combat positionné, même à comportement (au contraire de <see cref="CanMove"/>) ; faux hors combat positionné.
+        /// </summary>
+        public bool MovementBlocked { get; internal set; }
+
         /// <summary>Sous-lot 11.4c : cible sélectionnée (commande <c>select</c>), vers laquelle le personnage se tourne en garde ; null sinon.</summary>
         public string? SelectedTarget { get; internal set; }
 
@@ -505,6 +511,7 @@ namespace EdS.Simulation.Engine
                 // Un mannequin ne marche pas ; revue Codex de la PR #33 (16e tour) : un ennemi à comportement non plus sur commande (move et stop
                 // lui sont refusés : il marche seul).
                 view.CanMove = !f.Out && (f.Character != null || f.Assailant != null) && f.Behavior is null && !Blocked(f, StatusBlocks.Movement, tick);
+                view.MovementBlocked = !f.Out && Blocked(f, StatusBlocks.Movement, tick);   // V3.14
                 view.SelectedTarget = body.Selected?.Id;
             }
             if (f.Assailant is { } assailant)

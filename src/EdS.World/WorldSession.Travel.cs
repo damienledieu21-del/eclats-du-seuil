@@ -337,14 +337,33 @@ namespace EdS.World
         public bool InCombatForTravel => Threatened(TravelCombatRange, CombatRange);
 
         /// <summary>
+        /// V3.14 (choix de Damien du 10 décembre 2026) : en plein combat pour changer d'équipement (sac, fiche) : même règle que le voyage
+        /// rapide (<see cref="InCombatForTravel"/>) ; un ennemi calme ne compte qu'à moins de <see cref="TravelCombatRange"/>. La halte, les
+        /// talents et le reste gardent <see cref="InCombat"/>.
+        /// </summary>
+        public bool InCombatForGear => InCombatForTravel;
+
+        /// <summary>
+        /// V3.14 (essai joué du 10 décembre 2026) : qui tient le personnage en plein combat pour l'équipement, pour le journal du jeu :
+        /// « absent ou tombé », ou l'identifiant de l'ennemi, engagé ou calme, et l'écart entre les centres (m) ; null hors combat.
+        /// </summary>
+        public string? GearCombatHolder => Threat(TravelCombatRange, CombatRange);
+
+        /// <summary>
         /// Règle commune de <see cref="InCombat"/> et <see cref="InCombatForTravel"/> : absent ou tombé ; un ennemi engagé qui vise le
         /// personnage, à sa laisse ; un ennemi vivant à moins de <paramref name="engagedRange"/> s'il est engagé, de
         /// <paramref name="calmRange"/> sinon (écart entre les centres). Une bête qui fuit ne compte jamais.
         /// </summary>
-        private bool Threatened(Fixed calmRange, Fixed engagedRange)
+        private bool Threatened(Fixed calmRange, Fixed engagedRange) => Threat(calmRange, engagedRange) != null;
+
+        /// <summary>
+        /// V3.14 : règle de <see cref="Threatened"/>, avec ce qui tient le combat : « absent ou tombé », ou l'identifiant du premier ennemi
+        /// qui compte (ordre stable du moteur), engagé ou calme, et l'écart entre les centres ; null hors combat.
+        /// </summary>
+        private string? Threat(Fixed calmRange, Fixed engagedRange)
         {
             CombatantView me = Zone.Engine.View(CombatantId);
-            if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector p)) return true;
+            if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector p)) return "absent ou tombé";
             long calm = checked(calmRange.Raw * calmRange.Raw), engaged = checked(engagedRange.Raw * engagedRange.Raw);
             foreach (string id in Zone.Engine.CombatantIds)
             {
@@ -352,15 +371,17 @@ namespace EdS.World
                 CombatantView v = Zone.Engine.View(id);
                 if (v.Team == me.Team || !v.IsPresent || v.IsDead) continue;
                 if (v.Flees) continue;   // revue Codex de la PR #104 (tour 3) : un cerf ou un lièvre n'est pas un combat
-                if (v.Engaged && v.CurrentTarget == CombatantId && WithinLeash(v, me)) return true;
-                if (v.Position is GroundVector q)
-                {
-                    long dx = checked(q.X.Raw - p.X.Raw), dz = checked(q.Z.Raw - p.Z.Raw);
-                    if (checked(dx * dx + dz * dz) <= (v.Engaged ? engaged : calm)) return true;
-                }
+                long d2 = v.Position is GroundVector q ? checked((q.X.Raw - p.X.Raw) * (q.X.Raw - p.X.Raw) + (q.Z.Raw - p.Z.Raw) * (q.Z.Raw - p.Z.Raw)) : -1;
+                if (v.Engaged && v.CurrentTarget == CombatantId && WithinLeash(v, me)) return Holder(id, "engagé, le vise", d2);
+                if (d2 >= 0 && d2 <= (v.Engaged ? engaged : calm)) return Holder(id, v.Engaged ? "engagé" : "calme", d2);
             }
-            return false;
+            return null;
         }
+
+        /// <summary>V3.14 : « loup2 (engagé, le vise, à 14 m) » ; écart tronqué au mètre (journal du jeu seulement).</summary>
+        private static string Holder(string id, string state, long squaredRaw) =>
+            squaredRaw < 0 ? id + " (" + state + ")"
+            : id + " (" + state + ", à " + (IntMath.Sqrt(squaredRaw) / Fixed.One.Raw).ToString(System.Globalization.CultureInfo.InvariantCulture) + " m)";
 
         /// <summary>
         /// Revue Codex de la PR #104 (tour 3) : <paramref name="creature"/> est à sa laisse du personnage (écart entre les bords) ; toujours
