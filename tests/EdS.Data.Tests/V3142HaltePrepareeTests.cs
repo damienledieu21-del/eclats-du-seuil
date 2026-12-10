@@ -23,6 +23,7 @@ public sealed class V3142HaltePrepareeTests : IDisposable
     {
         AdventureSession a = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), Path.Combine(_folder, "partie", "sauvegarde.json"));
         a.DrainMessages();
+        a.Advance(0.05);
         return a;
     }
 
@@ -38,6 +39,9 @@ public sealed class V3142HaltePrepareeTests : IDisposable
         Assert.False(a.DoorPrepares("porte_moulin_interieur"));
         Assert.False(a.DoorPrepares("porte_qui_n_existe_pas"));
         Assert.Throws<ArgumentNullException>(() => a.DoorPrepares(null!));
+        // Relecture indépendante : au moins une porte du village a quelque chose à préparer (sinon l'accord ci-dessous serait trivial).
+        string outdoor = doors.First(d => a.DoorPrepares(d));
+        Assert.NotNull(a.ArrivalMap(outdoor));
         // Même réponse que la carte d'arrivée, porte par porte, sans la construire.
         foreach (string door in doors.Take(12)) Assert.Equal(a.ArrivalMap(door) != null, a.DoorPrepares(door));
     }
@@ -46,7 +50,10 @@ public sealed class V3142HaltePrepareeTests : IDisposable
     public void Autour_de_la_place_du_village_aucune_porte_a_preparer_a_moins_de_trente_metres()
     {
         AdventureSession a = NewGame();
-        // La place du village (point sûr de la halte) : les portes qui préparent quelque chose sont toutes au-delà de la portée d'approche.
+        // La place du village (point sûr de la halte, où s'ouvre une nouvelle partie) : les portes qui préparent quelque chose sont toutes
+        // au-delà de la portée d'approche. (Tick lui-même, côté Unity, se voit dans le journal du jeu : « Porte approchée : halte suivante ».)
+        Assert.True(a.TryPlayerPosition(out double px, out double pz));
+        Assert.InRange(Math.Sqrt((px + 18) * (px + 18) + (pz + 12) * (pz + 12)), 0, 3);
         var preparing = a.Doors().Where(d => a.DoorPrepares(d.Id)).Select(d => (d.Id, d.X, d.Z));
         Assert.Null(DoorApproach.Nearest(preparing, -18, -12, DoorApproach.ApproachMeters));
         Assert.NotNull(DoorApproach.Nearest(a.Doors().Select(d => (d.Id, d.X, d.Z)), -18, -12, DoorApproach.ApproachMeters));
