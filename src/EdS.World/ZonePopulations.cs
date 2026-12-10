@@ -266,7 +266,9 @@ namespace EdS.World
                 if (life.RespawnAt is long wait && wait > now && hurried != null && hurried(life.Population))
                 {
                     long sooner = HurriedDue(wait, now, tickMs);
-                    if (sooner < wait) life.Hurried = true;   // V3.14.5 : revient pressée, sans rendu d'écho
+                    // V3.14.5 : revient pressée (son délai raccourci), sans rendu d'écho ; une vie dont le délai était déjà plus court que
+                    // celui de la vie pressée revient comme avant (un écho).
+                    if (sooner < wait) life.Hurried = true;
                     life.RespawnAt = sooner;
                 }
                 if (life.RespawnAt is long due && due <= now)

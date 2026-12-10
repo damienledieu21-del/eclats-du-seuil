@@ -793,7 +793,8 @@ namespace EdS.Game
                 card.Craft.Text.Value = a.Text("text.ui.craft");
                 card.Craft.Enable(possible);
                 // V3.14.5 (essai complet, défaut 13) : l'icône du produit (pack d'icônes, sinon celle du jeu), puis celle du métier.
-                card.Icon.sprite = (r.OutputItem.Length > 0 ? UiKit.ItemIcon(r.OutputItem, r.OutputIcon) : null) ?? UiKit.Icon(ProfessionIcon(r.Profession));
+                Sprite product = r.OutputItem.Length > 0 ? UiKit.ItemIcon(r.OutputItem, r.OutputIcon) : null;
+                card.Icon.sprite = product != null ? product : UiKit.Icon(ProfessionIcon(r.Profession));
             }
             _craftProfessions.Value = a.Text("text.ui.title.professions") + " : "
                 + string.Join("  ·  ", a.Professions().Select(p => $"{p.Name} niv. {p.Level}"));

@@ -131,6 +131,7 @@ namespace EdS.Game
         private int _floatCount;
         private RectTransform _messages;
         private Vector3 _messagesHome;   // V3.14.5 : place des annonces hors de la bannière « Niveau N »
+        private bool _messagesPushed;
         private readonly UiText[] _toasts = new UiText[MaxToasts];
         private readonly string[] _toastValues = new string[MaxToasts];
         private int _toastCount;
@@ -649,6 +650,7 @@ namespace EdS.Game
             UiBox a = l[HudPart.Toasts];
             At(_messages, a);
             _messagesHome = _messages.localPosition;
+            _messagesPushed = false;   // la mise en page a remis les annonces à leur place
             float lineH = a.H / MaxToasts;
             for (int i = 0; i < MaxToasts; i++)
             {
@@ -1515,8 +1517,14 @@ namespace EdS.Game
             }
             // V3.14.5 (essai complet du 10 décembre 2026, défaut 14 : « Niveau 2 » écrit par-dessus quatre annonces) : tant que la bannière
             // se voit, les annonces descendent sous elle, puis reviennent à leur place.
+            // Hauteur de la bannière au repos (sans son « pop »), dans les unités du parent des annonces.
             bool banner = _levelUpAge < 3.2f;
-            _messages.localPosition = banner ? _messagesHome + new Vector3(0f, -(_levelUp.rect.height * _levelUp.lossyScale.y / Mathf.Max(0.0001f, _messages.lossyScale.y) + 20f), 0f) : _messagesHome;
+            if (banner != _messagesPushed)
+            {
+                _messagesPushed = banner;
+                float rest = _levelUp.rect.height * _levelUp.parent.lossyScale.y / Mathf.Max(0.0001f, _messages.parent.lossyScale.y);
+                _messages.localPosition = banner ? _messagesHome + new Vector3(0f, -(rest + 20f), 0f) : _messagesHome;
+            }
         }
     }
 }

@@ -669,13 +669,17 @@ D'après le [rapport de l'essai complet](ESSAI_COMPLET_2026-12-10.md) :
     (V2.28) ne vaut plus pour eux (« à 7 m du lieu », décision de Damien de 23 h 10).
   - « Pied du fort », « Lacets du col » et « Lisière des terres grises » ne bougent pas.
 - **Petits défauts** :
-  - le journal dit « passée » une quête passée (fait `fact.<quête>.passee`, appris par `skipQuest`) ;
+  - le journal dit « passée » une quête passée (fait `fact.<quête>.passee`, appris par `skipQuest` ; une quête passée avant la V3.14.5
+    reste « accomplie », faute de fait) ;
   - Odile vexée répond avant de fermer le dialogue (nœud `recit_soupcon`) ;
   - l'atelier montre l'icône du produit de chaque recette, sinon celle du métier ;
   - la bannière « Niveau N » fait descendre les annonces sous elle ;
   - l'indication devant une porte suit son genre : « passer la faille », « prendre l'escalier », « descendre le puits », « passer la trappe ».
-- **Petite carte noire** : l'image peinte d'une aire entière (plusieurs minutes de calcul sur le PC de l'essai) est gardée dans le cache du
-  jeu (`MapImageCache`, dossier `cache/cartes`, 12 images au plus, une par construction du jeu) et relue au lieu d'être repeinte.
+- **Petite carte noire** :
+  - l'image peinte d'une aire entière (plusieurs minutes de calcul sur le PC de l'essai) est gardée dans le cache du jeu (`MapImageCache`,
+    dossier `cache/cartes`, 12 images au plus, une par construction du jeu) et relue au lieu d'être repeinte ;
+  - pendant qu'une image se repeint (par exemple après une halte, quand les places des PNJ de l'heure ont changé), celle d'avant de la
+    même aire reste montrée : « la même aire » se juge à son relief (`AdventureMap.ReliefSignature`), plus à sa signature entière.
 
 ## Ruines du chapitre 2 (V3.14.4, choix A de Damien du 10 décembre 2026, 19 h)
 

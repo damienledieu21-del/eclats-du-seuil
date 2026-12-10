@@ -13,8 +13,9 @@ namespace EdS.Runtime
     /// désormais gardée sur le disque (dossier de cache du jeu) : au lancement suivant, ou quand elle a été oubliée (une autre aire entière l'a
     /// remplacée, <see cref="MapImages.MaxWholes"/>), elle est relue en une fraction de seconde au lieu d'être repeinte. Affichage seulement.
     /// <list type="bullet">
-    /// <item>clé : empreinte SHA-256 de la signature de la carte (<see cref="AdventureMap.Signature"/> : aire, obstacles, routes, portes…), de la
-    /// taille de l'image et de la version du jeu : une porte ouverte, une autre taille ou un nouveau jeu donnent une autre image ;</item>
+    /// <item>clé : empreinte SHA-256 de la signature de la carte (<see cref="AdventureMap.Signature"/> : aire, obstacles, routes, portes…) et
+    /// de son relief (<see cref="AdventureMap.ReliefSignature"/> : lieux, passages), de la taille de l'image et de la construction du jeu :
+    /// une porte ouverte, une autre taille ou un nouveau jeu donnent une autre image ;</item>
     /// <item>fichier : les pixels RVBA compressés (gzip), écrits dans un fichier temporaire puis renommés (jamais un fichier à moitié écrit) ;</item>
     /// <item>un fichier illisible, tronqué ou de mauvaise taille est ignoré (l'image est repeinte) ;</item>
     /// <item>au plus <see cref="MaxFiles"/> fichiers : les plus anciens partent.</item>
@@ -33,7 +34,9 @@ namespace EdS.Runtime
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
             using SHA256 sha = SHA256.Create();
-            byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes((version ?? "") + "\n" + width + "x" + height + "\n" + map.Signature));
+            // La signature (obstacles, routes, places dégagées, portes) et l'empreinte du relief (lieux, passages, places du relief) : tout
+            // ce qui décide de l'image peinte.
+            byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes((version ?? "") + "\n" + width + "x" + height + "\n" + map.Signature + "\n" + map.ReliefSignature));
             var text = new StringBuilder(hash.Length * 2);
             foreach (byte b in hash) text.Append(b.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
             return text.ToString();
