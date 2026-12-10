@@ -1862,7 +1862,11 @@ namespace EdS.Game
             {
                 // V2.99 (défaut 11) : « F : parler au capitaine Bérenger » (la préposition contractée avec l'article du nom).
                 if (a.IsGuildmistress(npc.Id)) return Hint(a.Text("text.ui.guild_hint"), a.Text(npc.Name));
-                if (a.IsMerchant(npc.Id)) return Hint(a.Text("text.ui.trade_hint"), FrenchText.Plain(a.Text(npc.Name)));   // V2.99 : « avec le … »
+                // V3.14.3 (essai joué du 10 décembre 2026, chapitre 2) : l'invite suit ce que fait F (Interact) : « commercer » seulement si F
+                // ouvre la boutique (Renart, étal fermé avant son aveu : « parler ») ; et si la quête suivie attend qu'on lui parle, elle le
+                // rappelle (son bouton Parler, dans la boutique).
+                if (a.OpensShop(npc))
+                    return Hint(a.Text(a.AwaitsTalk(npc) ? "text.ui.trade_hint_talk" : "text.ui.trade_hint"), FrenchText.Plain(a.Text(npc.Name)));   // V2.99 : « avec le … »
                 return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(npc.Name)));
             }
             if (a.NodeForPrompt is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);   // V2.95 : marge de 0,5 m
@@ -3102,8 +3106,17 @@ namespace EdS.Game
             _hud.Companions(_combat is ICompanionCommands withCompanions ? withCompanions.Companions() : null, _companionControls.Selected, _companionControls.MenuOpen);
             // Revue Codex de la PR #34 : la fiche (nom, PV, annonce) apparaît et disparaît avec le corps de la cible, vue jugée à l'écran.
             _hud.Target(_combat.Others().FirstOrDefault(o => o.Id == player.TargetId && o.View.IsPresent && _arena.Shown(o.Id)), deltaTime);
-            _messages.RemoveAll(m => Time.time - m.Key > MessageSeconds);
-            foreach (KeyValuePair<float, string> message in _messages) _hud.Message(message.Value);
+            if (_adventure != null && _adventure.Dialogue != null)
+            {
+                // V3.14.3 (essai joué du 10 décembre 2026 : le texte du souvenir passé couvrait les réponses de Gaspard) : pendant un dialogue,
+                // les annonces attendent, sans vieillir ; elles reparaissent quand il se ferme.
+                for (int i = 0; i < _messages.Count; i++) _messages[i] = new KeyValuePair<float, string>(_messages[i].Key + Time.deltaTime, _messages[i].Value);   // même horloge que Time.time
+            }
+            else
+            {
+                _messages.RemoveAll(m => Time.time - m.Key > MessageSeconds);
+                foreach (KeyValuePair<float, string> message in _messages) _hud.Message(message.Value);
+            }
 
             if (_adventure != null)
             {

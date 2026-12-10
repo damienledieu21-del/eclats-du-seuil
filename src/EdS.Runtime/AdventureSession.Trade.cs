@@ -226,6 +226,13 @@ namespace EdS.Runtime
             return refusal;
         }
 
+        /// <summary>
+        /// V3.14.3 (essai joué du 10 décembre 2026, chapitre 2 : « Demande à Mathurin… », et F ouvrait sa boutique, avec un bouton Parler discret
+        /// dans le coin) : la quête montrée attend qu'on parle à celui qui sert la boutique ouverte. L'écran de la boutique le dit et fait
+        /// ressortir son bouton Parler ; la touche F, elle, ouvre toujours la boutique (choix gardé du 30 octobre 2026).
+        /// </summary>
+        public bool ShopkeeperAwaited => OpenMerchant is Merchant m && FollowedAwaitsTalk(_shopStaff ?? m.Npc);
+
         /// <summary>Ferme la boutique et parle à son marchand (son dialogue de l'histoire) ; faux s'il n'a rien à dire.</summary>
         public bool TalkToShopkeeper()
         {

@@ -915,13 +915,16 @@ namespace EdS.Runtime
         {
             get
             {
-                if (!World.InStoryZone || !(Me is GroundVector p) || !(World.Narrative is { } story)) return null;
-                if (_closerSaidFor != null && !story.AwaitsTalk(_closerSaidFor)) _closerSaidFor = null;
+                if (!World.InStoryZone || !(Me is GroundVector p) || World.Narrative is null) return null;
+                // V3.14.3 : la quête montrée (sans quête suivie aussi) ; son PNJ attendu, lu une seule fois.
+                string? awaited = FollowedTalkTarget();
+                if (_closerSaidFor != null && _closerSaidFor != awaited) _closerSaidFor = null;
+                if (awaited is null) return null;
                 Npc? best = null;
                 long bestD = long.MaxValue;
                 foreach (Npc n in HereNpcs)
                 {
-                    if (n.Id == _closerSaidFor || !story.AwaitsTalk(n.Id)) continue;
+                    if (n.Id == _closerSaidFor || n.Id != awaited) continue;
                     GroundVector at = World.NpcPosition(n);
                     if (!Within(p, at, QuestTalkNear) || Within(p, at, Narrative.TalkRange)) continue;
                     long d = Distance2(p, at);
@@ -1077,6 +1080,34 @@ namespace EdS.Runtime
             Say("text.ui.nothing_here");
             return false;
         }
+
+        /// <summary>
+        /// V3.14.3 (essai joué du 10 décembre 2026 : « F : commercer avec Renart », mais F ouvrait son dialogue, son étal étant fermé avant son
+        /// aveu) : la touche F ouvre-t-elle la boutique de <paramref name="npc"/> (marchand ou employé, boutique ouverte), comme le fait
+        /// <see cref="Interact"/> ? Faux : elle ouvre son dialogue (ou le tableau de la guilde, pour la maîtresse).
+        /// </summary>
+        public bool OpensShop(Npc npc)
+        {
+            if (npc is null) return false;
+            Merchant? staffShop = World.MerchantOf(npc.Id) is null ? ShopOfStaff(npc) : null;
+            if (staffShop != null) return World.CanTrade(staffShop.Id) == TradeRefusal.None;
+            return World.MerchantOf(npc.Id) is Merchant merchant && World.CanTrade(merchant.Id) == TradeRefusal.None;
+        }
+
+        /// <summary>V3.14.3 : la quête montrée (<see cref="Followed"/>) attend qu'on parle à <paramref name="npc"/> (l'invite de la touche F le rappelle).</summary>
+        public bool AwaitsTalk(Npc npc) => npc != null && FollowedAwaitsTalk(npc.Id);
+
+        /// <summary>
+        /// V3.14.3 (essai joué du 10 décembre 2026, chapitre 2) : l'étape en cours de la quête montrée sous la petite carte (<see cref="Followed"/> :
+        /// la quête suivie, sinon la première principale en cours) demande de parler à <paramref name="npc"/>. Une quête principale finie qui en
+        /// commence une autre (Gaspard et le bourg d'Aube) ne laisse aucune quête suivie : la suivante est montrée, et compte ici.
+        /// </summary>
+        private bool FollowedAwaitsTalk(string npc) => npc != null && npc == FollowedTalkTarget();
+
+        /// <summary>V3.14.3 : PNJ à qui l'étape en cours de la quête montrée demande de parler, ou null (lu une fois par appel, pas par PNJ).</summary>
+        private string? FollowedTalkTarget() =>
+            World.Narrative is { } story && Followed is JournalEntry q && !q.Done && !q.ChoosingReward
+            && story.CurrentStep(q.Id) is { Objective: { Kind: ObjectiveKind.Talk } o } ? o.Id : null;
 
         /// <summary>
         /// Revue Codex de la PR #135 : boutique dont <paramref name="npc"/> est un employé : un PNJ qui ne tient pas de boutique lui-même et

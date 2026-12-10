@@ -157,7 +157,10 @@ namespace EdS.Game
             _panel.sizeDelta = new Vector2(PanelWidth, PanelHeight);
             _panel.anchoredPosition = new Vector2(0f, -10f);
             UiKit.Fill(UiKit.Image(_panel, "Dalle", UiKit.WindowSprite(), Color.white, Image.Type.Sliced).rectTransform);
-            _title = Text(_panel, UiFace.Title, 40f, Color.white, TextAnchor.MiddleLeft, 60f, 62f, 600f, 50f, 0f, 0.5f, 3f);
+            // V3.14.3 (essai joué du 10 décembre 2026 : « MATHURIN L'AUBERGISTE » passait sous les onglets) : le titre s'arrête avant le
+            // premier onglet (x = 540) et rétrécit pour y tenir.
+            _title = Text(_panel, UiFace.Title, 40f, Color.white, TextAnchor.MiddleLeft, 60f, 62f, 468f, 50f, 0f, 0.5f, 3f);
+            _title.ShrinksToFit = true;
             _title.Gold();
             _subtitle = Text(_panel, UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleLeft, 62f, 104f, 900f, 22f, 0f, 0.5f, 12f, true);
             float tx = 540f;
