@@ -75,9 +75,9 @@ namespace EdS.World
         public const long HurriedRespawnMs = 5000;
 
         /// <summary>
-        /// V3.14 (essai joué du 10 décembre 2026, défaut 1) : durée (ms) au bout de laquelle une bête engagée qui n'approche plus sa cible
-        /// lâche. Le second loup du moulin, appelé par la meute, restait engagé derrière la porte condamnée : le personnage restait « en plein
-        /// combat » à 20 m de lui (ni sac, ni halte, ni voyage).
+        /// V3.14 (défaut n° 1 de l'essai joué du 10 décembre 2026, nuit) : durée (ms) au bout de laquelle une bête engagée qui n'approche
+        /// plus sa cible lâche. Le second loup du moulin, appelé par la meute, restait engagé derrière la porte condamnée : le personnage
+        /// restait « en plein combat » à 20 m de lui (ni sac, ni halte, ni voyage).
         /// </summary>
         public const long StalledMs = 8000;
 
@@ -409,14 +409,15 @@ namespace EdS.World
         /// est au-delà de sa portée et de <see cref="StalledMargin"/> (entre les bords), et elle n'a pas bougé de <see cref="StalledStep"/>
         /// depuis <see cref="StalledMs"/> : sans chemin jusqu'à elle, le moteur la fait attendre, tournée vers sa cible (sous-lot V2.8), ou elle
         /// pousse contre une porte, une haie. À portée (elle se bat, elle tient sa place d'anneau ou sa bande de tir, elle annonce une
-        /// attaque), l'attente repart de zéro. Sans comportement (bête pilotée par le scénario), jamais.
+        /// attaque), ou empêchée de marcher par une altération (étourdie, enracinée), l'attente repart de zéro ; une nouvelle cible aussi loin
+        /// ne la remet pas à zéro (elle n'a toujours pas bougé). Sans comportement (bête pilotée par le scénario), jamais.
         /// </summary>
         private static bool Stalled(CombatEngine engine, CombatantView v, Life life, long now)
         {
             if (!(life.Population.Template.Behavior is AssailantBehavior behavior) || !(v.CurrentTarget is string target) || !(v.Position is GroundVector at)
-                || !(v.Radius is Fixed ra))
+                || !(v.Radius is Fixed ra) || v.MovementBlocked)
             {
-                life.StallAt = null;
+                life.StallAt = null;   // relecture de la PR #344 : étourdie ou enracinée, elle ne peut pas marcher : l'attente repart après
                 return false;
             }
             CombatantView t = engine.View(target);

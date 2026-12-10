@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EdS.Data.Saves;
 using EdS.Data.Story;
 using EdS.Data.Zones;
@@ -156,5 +157,56 @@ public class V314EssaiNuitTests : IDisposable
         Assert.StartsWith("loup1 (", w.GearCombatHolder);
         Assert.Equal(InventoryRefusal.InCombat, w.Equip(0));
         Assert.Equal(InventoryRefusal.InCombat, w.Unequip("weapon"));
+    }
+
+    // --- Bête bloquée (moteur seul) -----------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Le personnage immobile au sud de la porte du moulin, à l'aggro de <c>loup2</c> (le premier loup éloigné, pour ne laisser que lui) ;
+    /// porte condamnée ou ouverte (passage du moulin). Rend le nombre de secondes jusqu'à la laisse de <c>loup2</c> (null : pas de laisse en
+    /// <paramref name="seconds"/>), l'écart entre les centres à ce moment, et ses secondes d'engagement avant.
+    /// </summary>
+    private static (double? LeashedAfter, double Distance, double EngagedFor) AtTheGate(bool open, double seconds)
+    {
+        ZoneDefinition zone = Zone(-2, 16.5, sc =>
+        {
+            foreach (JsonNode? c in sc["data"]!["combatants"]!.AsArray())
+                if ((string)c!["id"]! == "loup1") c["position"] = new JsonArray(-30, -30);
+        });
+        var consumed = new List<string> { PlayerCharacters.PlacesKey };
+        if (open) consumed.Add(zone.PassageKey("moulin"));
+        var w = new WorldSession(new WorldSave("zone.vallons", 0, 0, consumed, V11TestData.Hero(0).WithStory(SavedStory.Empty)), zone, ShippedData,
+            Progression, ItemsCatalog, Book(zone), null);
+        double t = 0, engagedFor = 0;
+        for (; t < seconds; t += 0.05)
+        {
+            SessionStep step = w.Step();
+            CombatantView wolf = w.Zone.Engine.View("loup2");
+            if (wolf.Engaged) engagedFor += 0.05;
+            GroundVector a = wolf.Position!.Value, b = w.Zone.Engine.View(w.CombatantId).Position!.Value;
+            double d = Math.Sqrt(Math.Pow((a.X.Raw - b.X.Raw) / (double)Fixed.One.Raw, 2) + Math.Pow((a.Z.Raw - b.Z.Raw) / (double)Fixed.One.Raw, 2));
+            if (step.Population.Any(e => e.Kind == PopulationEventKind.Leashed && e.Creature == "loup2")) return (t, d, engagedFor);
+            if (t + 0.05 >= seconds) return (null, d, engagedFor);
+        }
+        return (null, double.NaN, engagedFor);
+    }
+
+    [Fact]
+    public void Bloque_derriere_la_porte_condamnee_le_loup_lache_apres_le_delai_dans_sa_laisse()
+    {
+        (double? leashed, double distance, double engagedFor) = AtTheGate(open: false, 30);
+        Assert.NotNull(leashed);
+        // Pas la laisse (20 m entre les bords) : il lâche tout près du personnage, contre la porte ; pas avant d'avoir attendu le délai.
+        Assert.InRange(distance, 0, 8);
+        Assert.InRange(engagedFor, ZonePopulations.StalledMs / 1000.0, ZonePopulations.StalledMs / 1000.0 + 4);
+    }
+
+    [Fact]
+    public void Porte_ouverte_le_loup_rejoint_le_personnage_et_ne_lache_pas()
+    {
+        (double? leashed, double distance, double engagedFor) = AtTheGate(open: true, 20);
+        Assert.Null(leashed);
+        Assert.InRange(distance, 0, 2.5);   // au contact : il se bat
+        Assert.True(engagedFor > 15);
     }
 }
