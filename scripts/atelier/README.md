@@ -24,3 +24,17 @@ Variables : `BAKE_C` et `BAKE_N` (taille des textures, 2048 par défaut pour la 
 Les fichiers produits vont dans `unity/Assets/EdS/Modeles/Batiments/<id de l'obstacle>/` (voir docs/UNITY.md).
 
 Conventions : mètres, façade vers −Y dans Blender (+Z dans Unity), export FBX « Forward −Z, Up Y », un seul matériau, pied dans l'emprise de l'obstacle avec 6 % de marge.
+
+## Kit du lac (V3.15.2) : modèles de Tripo finis dans Blender
+
+Le dossier `lac/` contient ce qui a servi au kit du lac des Aubes et au feu de camp (`unity/Assets/EdS/Modeles/Resources/Lac/`), pour pouvoir le refaire :
+
+- `modeles.json` : les fiches (nom, taille en mètres, nombre de faces demandé, description envoyée à Tripo, style commun) ;
+- `tripo_lac.py <dossier de travail> [nom ...]` : commande les modèles (une tâche par fiche, 20 crédits chacune) et range les `.glb`. La clé est lue dans le fichier nommé par `TRIPO_KEY_FILE` (par défaut `~/.secrets/tripo_api_key`) : elle n'est jamais écrite ni affichée. **Chaque lancement dépense des crédits** : accord de Damien d'abord ;
+- `finir_lac.py <dossier de travail> <dossier de sortie> [nom ...]` : finition (un seul maillage, grand côté sur X, échelle de la fiche, pivot au sol au centre, sommets soudés puis allégés à 50 %, textures de 1 024 px, FBX), quatre rendus de contrôle par modèle et `mesures.json` ;
+- `mesures.json` : tailles, triangles et hauteur du tablier des modèles livrés (relues par `V3152LacTests`).
+
+```bash
+python tripo_lac.py /tmp/lac                       # dépense des crédits
+v/bin/python -I finir_lac.py /tmp/lac /tmp/lac/sortie
+```
