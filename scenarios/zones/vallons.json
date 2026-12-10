@@ -10778,8 +10778,8 @@
           }
         ],
         "position": [
-          16,
-          -6
+          11,
+          -43.5
         ],
         "facing": [
           -1,
@@ -10841,7 +10841,6 @@
         "speed": 4,
         "behavior": {
           "maxRange": 9,
-          "minRange": 6,
           "aggroRange": 12,
           "pack": false
         }

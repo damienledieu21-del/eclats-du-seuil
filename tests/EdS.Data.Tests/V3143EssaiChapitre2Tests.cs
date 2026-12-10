@@ -26,7 +26,7 @@ public class V3143EssaiChapitre2Tests : IDisposable
         if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
     }
 
-    private static AdventureSession Load(string save)
+    internal static AdventureSession Load(string save)
     {
         AdventureSession a = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), save);
         a.Advance(0.05);
@@ -39,12 +39,25 @@ public class V3143EssaiChapitre2Tests : IDisposable
     /// </summary>
     private AdventureSession ChapterTwo()
     {
-        string save = Path.Combine(_folder, "partie", "sauvegarde.json");
+        AdventureSession a = Load(ChapterTwoSave(_folder, 740, "camp_de_la_carriere"));
+        Assert.Null(a.SaveProblem);
+        Assert.Equal(6, a.World.Level);
+        a.DrainMessages();
+        return a;
+    }
+
+    /// <summary>
+    /// V3.14.4 : la sauvegarde du début du chapitre 2 (aussi celle de la fin du chapitre 1, chez Gaspard), écrite dans
+    /// <paramref name="folder"/> : <paramref name="xp"/> points d'expérience, reprise au point sûr <paramref name="resume"/> ; rend son chemin.
+    /// </summary>
+    internal static string ChapterTwoSave(string folder, long xp, string resume)
+    {
+        string save = Path.Combine(folder, "partie", "sauvegarde.json");
         AdventureSession fresh = Load(save);
         fresh.Save();
         JsonObject root = JsonNode.Parse(File.ReadAllText(save))!.AsObject();
         JsonObject data = root["data"]!.AsObject(), hero = data["character"]!.AsObject();
-        hero["xp"] = 740;
+        hero["xp"] = xp;
         var gear = new SortedDictionary<string, string>(StringComparer.Ordinal)
         {
             ["belt"] = "item.ceinture_de_corde", ["bracers"] = "item.brassards_de_cuir", ["chest"] = "item.gambison", ["cloak"] = "item.cape_de_laine",
@@ -66,17 +79,13 @@ public class V3143EssaiChapitre2Tests : IDisposable
             ["quest.traces_sous_le_moulin"] = new JsonObject { ["step"] = "gaspard", ["progress"] = 0 },
         };
         story["tracked"] = "quest.traces_sous_le_moulin";
-        data["resume"] = new JsonObject { ["safePoint"] = "camp_de_la_carriere" };
+        data["resume"] = new JsonObject { ["safePoint"] = resume };
         var consumed = data["consumed"]!.AsArray().Select(n => (string)n!).ToList();
         consumed.AddRange(new[] { "zone.vallons/passage/moulin", "zone.vallons/safe/camp_de_la_carriere" });
         data["consumed"] = new JsonArray(consumed.Distinct(StringComparer.Ordinal).OrderBy(c => c, StringComparer.Ordinal).Select(c => (JsonNode)c!).ToArray());
         File.WriteAllText(save, root.ToJsonString());
         File.Delete(save + ".bak");
-        AdventureSession a = Load(save);
-        Assert.Null(a.SaveProblem);
-        Assert.Equal(6, a.World.Level);
-        a.DrainMessages();
-        return a;
+        return save;
     }
 
     private static (double X, double Z) Pos(AdventureSession a)

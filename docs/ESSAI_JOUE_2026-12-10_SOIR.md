@@ -32,8 +32,8 @@ portes, touche F, voyage rapide, guilde. Ce passage est devenu un test (`V3143Es
 |---|---|---|---|
 | 1 | M | **Mathurin, attendu par la quête, ouvre sa boutique** : la quête dit « Demande à Mathurin… », l'invite dit « F : commercer avec Mathurin », et le dialogue n'est que derrière un petit bouton « Parler » gris, en bas à droite de la boutique (dans l'essai, sous la fenêtre de l'application Claude : impossible à cliquer). Rien ne dit que la quête attend ce bouton. | **Corrigé (V3.14.3)**, sans changer le choix du 30 octobre (F ouvre la boutique) : l'invite devient « F : commercer avec Mathurin l'aubergiste · pour ta quête : son bouton Parler » ; la boutique dit « Mathurin l'aubergiste a quelque chose à te dire pour ta quête » et son bouton devient « Parler (quête) », doré. Question 2 pour la suite |
 | 2 | P | « F : commercer avec Renart » alors que son étal est fermé jusqu'à son aveu : F ouvre son dialogue. L'invite ne suivait pas ce que fait F (et un employé qui sert, comme Perrine, avait « parler » alors que F ouvre la boutique). | **Corrigé (V3.14.3)** : l'invite suit `AdventureSession.OpensShop`, la même règle que la touche F |
-| 3 | G | **Les ruines tuent en quelques secondes** : l'archer qui fait le guet (l'objectif du chapitre) reste à 6 à 9 m, recule derrière les murs en ruine et fait pleuvoir ses flèches ; le sanglier à côté de la route charge. Au niveau 6 avec tout l'équipement du chapitre 1 : 310 PV perdus en moins de 10 s, deux fois, l'archer à 192/192. Les ruines sont au niveau 6 : dégâts ×2,5 (+30 % par niveau), charge du sanglier d'environ 60 PV. Dans la session du jeu, un pilote qui le poursuit sans faute le tue, mais perd 54 % de sa vie, et l'archer l'entraîne à 57 m au nord, chez les archers de la tour. | **Question 1 pour Damien** |
-| 4 | G | **La seule route entre le village et Gaspard traverse les ruines** : l'archer se tient sur la route (passage des ruines), le sanglier à 6 m d'elle. Au chapitre 1 (niveau 4 ou 5 chez Gaspard), le joueur qui passe perd 30 PV ; celui qui combat tombe (session du jeu : 3 chutes sur 3, au niveau 4 et au niveau 5). Après une chute, la reprise au camp de la carrière remet le joueur à 13 m du sanglier, qui s'engage dès qu'on prend la route. | **Question 1 pour Damien** |
+| 3 | G | **Les ruines tuent en quelques secondes** : l'archer qui fait le guet (l'objectif du chapitre) reste à 6 à 9 m, recule derrière les murs en ruine et fait pleuvoir ses flèches ; le sanglier à côté de la route charge. Au niveau 6 avec tout l'équipement du chapitre 1 : 310 PV perdus en moins de 10 s, deux fois, l'archer à 192/192. Les ruines sont au niveau 6 : dégâts ×2,5 (+30 % par niveau), charge du sanglier d'environ 60 PV. Dans la session du jeu, un pilote qui le poursuit sans faute le tue, mais perd 54 % de sa vie, et l'archer l'entraîne à 57 m au nord, chez les archers de la tour. | **Corrigé (V3.14.4, choix A)** |
+| 4 | G | **La seule route entre le village et Gaspard traverse les ruines** : l'archer se tient sur la route (passage des ruines), le sanglier à 6 m d'elle. Au chapitre 1 (niveau 4 ou 5 chez Gaspard), le joueur qui passe perd 30 PV ; celui qui combat tombe (session du jeu : 3 chutes sur 3, au niveau 4 et au niveau 5). Après une chute, la reprise au camp de la carrière remet le joueur à 13 m du sanglier, qui s'engage dès qu'on prend la route. | **Corrigé (V3.14.4, choix A)** |
 | 5 | P | Le texte du souvenir passé (« Un souvenir remonte » → Passer) restait affiché sur le dialogue de Gaspard pendant 5 s et cachait ses réponses. | **Corrigé (V3.14.3)** : pendant un dialogue, les annonces attendent sans vieillir ; elles reparaissent quand il se ferme |
 | 6 | P | Le titre de la boutique (« MATHURIN L'AUBERGISTE ») passait sous les onglets du livre. | **Corrigé (V3.14.3)** : le titre s'arrête avant le premier onglet et rétrécit pour y tenir |
 | 7 | P | Après Gaspard, aucune quête n'est suivie (la quête finie était suivie quand elle a commencé la suivante) : le bourg d'Aube est montré sous la petite carte, mais l'avis « approche-toi encore » et le rappel de la quête dans l'invite ne le comptaient pas. | **Corrigé (V3.14.3)** : ils suivent la quête montrée (la suivie, sinon la première principale en cours) |
@@ -63,8 +63,23 @@ d'expérience), 9 argent 30 cuivre.
    Parler (invite et bouton doré). Option : quand la quête attend ce marchand, F ouvre directement son dialogue (la boutique au F suivant).
    Recommandation de Claude : garder la V3.14.3, et passer à l'option si le rappel ne suffit pas à l'essai.
 
+## Réponse de Damien et V3.14.4 (10 décembre 2026, 19 h)
+
+Réponse de Damien : « 1 A et 2 on garde ».
+
+- **Question 1, choix A (V3.14.4)** : le sanglier part de (16 ; −6) à (11 ; −43,5), au bord du lac des Aubes (niveau 6, comme les
+  ruines), à 14 m du chemin du lac et à 32 m du camp de la carrière (son aggro : 10 m). L'archer qui fait le guet n'a plus de distance minimale :
+  il ne recule plus devant le Bastion, il garde son poste et tire (une laisse courte seule l'aurait renvoyé chez lui, vie pleine, chaque
+  fois qu'il reculait jusqu'à son bord). Sa laisse (20 m) le ramène s'il suit un joueur qui passe. Les ruines restent au niveau 6.
+- **Mesuré par la session du jeu** (pilote qui ne pare pas et ne boit pas) :
+  - niveau 6, du camp à l'archer : l'archer tombé à moins de 8 m de chez lui, 118 à 152 PV sur 310 restent (avant : deux chutes en
+    moins de 10 s dans l'essai joué) ;
+  - niveaux 4 et 5, du village à Gaspard : en passant, 30 PV perdus, plus de sanglier ; en combattant l'archer, aucune chute, 142 PV
+    sur 300 restent (avant : 3 chutes sur 3).
+- **Question 2** : la V3.14.3 est gardée.
+
 ## Au prochain essai
 
-- Les ruines après la réponse à la question 1 (archer, sanglier, route de Gaspard).
+- Les ruines (V3.14.4) : l'archer du guet à son poste, plus de sanglier sur la route de Gaspard.
 - Mathurin : l'invite « pour ta quête : son bouton Parler » et le bouton doré.
 - La meute et Croc-Gris (toujours pas essayés à la main).

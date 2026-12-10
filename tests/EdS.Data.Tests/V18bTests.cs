@@ -45,7 +45,7 @@ public class V18bTests
         // Le plus haut des lieux qui contiennent le point ; 1 hors de tout lieu.
         Assert.Equal(16, z.MinLevelAt(z.PopulationOf("bandit_epee1")!.Template.Placement!.Position));
         Assert.Equal(1, z.MinLevelAt(new EdS.Domain.Space.GroundVector(EdS.Domain.Numerics.Fixed.FromInt(10), EdS.Domain.Numerics.Fixed.FromInt(-6))));
-        // Relecture de la PR #83 (M7) : chaque créature est dans un lieu (loup6 dans la forêt des Loups, le sanglier dans les ruines).
+        // Relecture de la PR #83 (M7) : chaque créature est dans un lieu (loup6 dans la forêt des Loups, le sanglier dans les ruines, puis au bord du lac des Aubes depuis la V3.14.4, niveau 6 aussi).
         foreach (Population p in z.Populations)
             Assert.True(z.Places.Any(pl => pl.Contains(p.Template.Placement!.Position)), $"{p.Creature} hors de tout lieu");
         Assert.Equal((11, 6), (z.MinLevelAt(z.PopulationOf("loup6")!.Template.Placement!.Position), z.MinLevelAt(z.PopulationOf("sanglier")!.Template.Placement!.Position)));

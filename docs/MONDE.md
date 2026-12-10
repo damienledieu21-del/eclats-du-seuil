@@ -643,6 +643,20 @@ Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipe
   halte, les talents et le reste gardent les 12 m. Un refus « en plein combat » du sac nomme dans le journal du jeu ce qui le tient
   (`WorldSession.GearCombatHolder`).
 
+## Ruines du chapitre 2 (V3.14.4, choix A de Damien du 10 décembre 2026, 19 h)
+
+- **Sanglier** (`sanglier`) : de (16 ; −6), à 6 m de la route des ruines, à (11 ; −43,5), au bord du lac des Aubes (lieu de niveau 6,
+  comme les ruines : il garde son niveau), à 14 m du chemin du lac et à 32 m du camp de la carrière (aggro : 10 m). La seule route entre le village et Gaspard traverse les
+  ruines : il chargeait les joueurs du chapitre 1 et ceux qui reprenaient au camp.
+- **Archer du guet** (`archer`, l'objectif « ruines » du chapitre 2) : plus de distance minimale : il garde son poste dans les ruines et
+  tire, sans reculer devant le Bastion (il l'entraînait à 57 m au nord, chez les archers de la tour) ; sa laisse (20 m) le ramène s'il
+  suit un joueur qui passe. Les ruines restent au niveau 6. Les archers de la tour gardent leurs distances ; la mesure d'équilibre du
+  chapitre 2 (`V18EquilibreTests`, un groupe : archer et deux sangliers) garde un archer qui garde ses distances (inchangée : 205 PV sur
+  480 restent au Bastion qui ne se défend pas).
+- Mesuré par la session du jeu, pilote sans parade : au niveau 6, l'archer tombe à son poste, 118 à 152 PV sur 310 restent
+  (`V3144RuinesTests`) ; du village à Gaspard, plus de sanglier (niveaux 4 et 6, `V3144RuinesTests`), et l'archer vaincu sans chute aux
+  niveaux 4 et 5 (sonde de l'essai, 142 PV sur 300).
+
 ## Chapitre 2 joué, marchands attendus par la quête (V3.14.3, essai joué du 10 décembre 2026, soir)
 
 - **Touche F près d'un marchand** (choix gardé du 30 octobre 2026 : F ouvre la boutique, le bouton « Parler » ouvre le dialogue) :
