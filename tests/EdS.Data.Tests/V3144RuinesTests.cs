@@ -11,7 +11,7 @@ namespace EdS.Data.Tests;
 /// <summary>
 /// V3.14.4 (choix A de Damien du 10 décembre 2026, 19 h, après l'essai du soir : les ruines tuaient en moins de 10 s, et la seule route
 /// entre le village et Gaspard les traverse) : le sanglier quitte la route (il chargeait depuis (16 ; −6), à 6 m de la route des ruines,
-/// et la reprise au camp le remettait à 13 m) ; l'archer qui fait le guet garde son poste dans les ruines : il ne recule plus devant le
+/// et la reprise au camp le remettait à 13 m) pour le bord du lac des Aubes (lieu de niveau 6, comme les ruines) ; l'archer qui fait le guet garde son poste dans les ruines : il ne recule plus devant le
 /// Bastion (plus de distance minimale), donc plus jusqu'à la tour ; s'il suit un joueur qui passe, sa laisse (20 m) le ramène. Combats joués par la session du jeu, avec un pilote
 /// qui ne pare pas et ne boit pas (il sort seulement de la pluie de flèches annoncée).
 /// </summary>
@@ -135,6 +135,11 @@ public class V3144RuinesTests : IDisposable
             }
         }
         Assert.True(D(home, (26, -15)) > aggro + 2);
+        // Toujours dans un lieu de niveau 6 (le lac des Aubes) : il garde son niveau.
+        JsonObject lac = zone["data"]!["places"]!.AsArray().Single(p => (string)p!["id"]! == "lac")!.AsObject();
+        Assert.Equal(6, (int)lac["minLevel"]!);
+        Assert.InRange(home.X, (double)lac["min"]![0]!, (double)lac["max"]![0]!);
+        Assert.InRange(home.Z, (double)lac["min"]![1]!, (double)lac["max"]![1]!);
     }
 
     private static double Segment((double X, double Z) p, (double X, double Z) a, (double X, double Z) b)

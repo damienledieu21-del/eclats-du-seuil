@@ -645,8 +645,8 @@ Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipe
 
 ## Ruines du chapitre 2 (V3.14.4, choix A de Damien du 10 décembre 2026, 19 h)
 
-- **Sanglier** (`sanglier`) : de (16 ; −6), à 6 m de la route des ruines, à (11 ; −30), au sud, à plus de 12 m de la route des ruines,
-  du chemin de l'est, du chemin du lac et du camp de la carrière (aggro : 10 m). La seule route entre le village et Gaspard traverse les
+- **Sanglier** (`sanglier`) : de (16 ; −6), à 6 m de la route des ruines, à (11 ; −43,5), au bord du lac des Aubes (lieu de niveau 6,
+  comme les ruines : il garde son niveau), à 14 m du chemin du lac et à 32 m du camp de la carrière (aggro : 10 m). La seule route entre le village et Gaspard traverse les
   ruines : il chargeait les joueurs du chapitre 1 et ceux qui reprenaient au camp.
 - **Archer du guet** (`archer`, l'objectif « ruines » du chapitre 2) : plus de distance minimale : il garde son poste dans les ruines et
   tire, sans reculer devant le Bastion (il l'entraînait à 57 m au nord, chez les archers de la tour) ; sa laisse (20 m) le ramène s'il

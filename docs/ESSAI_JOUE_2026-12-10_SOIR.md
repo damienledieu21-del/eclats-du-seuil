@@ -67,8 +67,8 @@ d'expérience), 9 argent 30 cuivre.
 
 Réponse de Damien : « 1 A et 2 on garde ».
 
-- **Question 1, choix A (V3.14.4)** : le sanglier part de (16 ; −6) à (11 ; −30), au sud, à plus de 12 m de la route des ruines, du
-  chemin de l'est, du chemin du lac et du camp de la carrière (son aggro : 10 m). L'archer qui fait le guet n'a plus de distance minimale :
+- **Question 1, choix A (V3.14.4)** : le sanglier part de (16 ; −6) à (11 ; −43,5), au bord du lac des Aubes (niveau 6, comme les
+  ruines), à 14 m du chemin du lac et à 32 m du camp de la carrière (son aggro : 10 m). L'archer qui fait le guet n'a plus de distance minimale :
   il ne recule plus devant le Bastion, il garde son poste et tire (une laisse courte seule l'aurait renvoyé chez lui, vie pleine, chaque
   fois qu'il reculait jusqu'à son bord). Sa laisse (20 m) le ramène s'il suit un joueur qui passe. Les ruines restent au niveau 6.
 - **Mesuré par la session du jeu** (pilote qui ne pare pas et ne boit pas) :
