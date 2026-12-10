@@ -290,10 +290,17 @@ namespace EdS.Game
         }
 
         /// <summary>Porte de la zone en cours la plus proche du personnage, à moins de <see cref="DoorApproach.ApproachMeters"/> m, ou null.</summary>
+        /// <summary>
+        /// Porte la plus proche à moins de <see cref="DoorApproach.ApproachMeters"/> m, parmi celles qui ont quelque chose à préparer.
+        /// V3.14.2 (essai joué du 10 décembre 2026) : une pièce (la forge, l'intérieur du moulin, à 14 et 16 m de la place du village)
+        /// comptait comme porte proche : au village, la halte suivante (passage ouvert, V3.13) et les fenêtres voisines ne se préparaient
+        /// jamais, et approcher une pièce jetait une préparation déjà faite.
+        /// </summary>
         private static string NearestDoor(AdventureSession adventure)
         {
             if (!adventure.TryPlayerPosition(out double x, out double z)) return null;
-            return DoorApproach.Nearest(adventure.Doors().Select(d => (d.Id, d.X, d.Z)), x, z, DoorApproach.ApproachMeters);
+            return DoorApproach.Nearest(adventure.Doors().Where(d => adventure.DoorPrepares(d.Id)).Select(d => (d.Id, d.X, d.Z)), x, z,
+                DoorApproach.ApproachMeters);
         }
     }
 }
