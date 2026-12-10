@@ -316,7 +316,8 @@ public class InterfaceStyleTests
         Assert.Contains("_skillMessage = null;", skills, StringComparison.Ordinal);
         // Relecture indépendante de la PR #71 : la fin d'un glissé n'est pas un clic ; un lâcher sur la place de départ ne fait rien ; une
         // action sans effet (le personnage n'a pas changé) n'affiche ni ne sonne rien ; le motif d'un refus vient du cœur (un par cas).
-        Assert.Contains("if (eventData.dragging) return;", kit, StringComparison.Ordinal);
+        // V3.14.1 : la fin d'un glissé n'est toujours pas un clic ; elle est maintenant écrite dans le journal avant le retour.
+        Assert.Matches(@"if \(eventData\.dragging\)\s*\{[^}]*Clic pris pour un glissé[^}]*return;\s*\}", kit);
         Assert.Contains("bool home = ReferenceEquals(_dragSource, cell);", skills, StringComparison.Ordinal);
         Assert.Contains("if (refusal == null && ReferenceEquals(before, _session.World.Character)) return;", skills, StringComparison.Ordinal);
         Assert.Contains("_skillsStatus.Value = book.Locked ?? \"\";", skills, StringComparison.Ordinal);
