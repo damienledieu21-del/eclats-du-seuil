@@ -173,7 +173,9 @@ public class InterieursTests : IDisposable
     {
         ZoneDefinition vallons = Linked().Zones[0];
         IReadOnlyList<StyleRoad> roads = AdventureSession.Roads(vallons);
-        foreach (Door door in vallons.Doors.Where(d => d.Building != null))   // sous-lot V1.9.6 : la porte de la scène n'est pas dans un bâtiment
+        // V3.14.6 (demande de Damien du 11 décembre 2026 : « la roue directement dans la rivière ») : le moulin, poussé contre la rivière,
+        // tourne le dos au courant (sa roue dedans) ; sa porte reste sur sa façade ouest, même si la grand-rue passe au sud.
+        foreach (Door door in vallons.Doors.Where(d => d.Building != null && d.Building != "moulin"))   // sous-lot V1.9.6 : la porte de la scène n'est pas dans un bâtiment
         {
             SpaceObstacle building = vallons.Setup.Space!.Obstacles.Single(o => o.Id == door.Building);
             double minX = building.Points.Min(p => p.X.Raw) / 10000.0, maxX = building.Points.Max(p => p.X.Raw) / 10000.0;

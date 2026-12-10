@@ -325,6 +325,10 @@ la mine, du fort, des terres corrompues, des passages, du feu de camp et de l'au
 peut en racheter ; agent Fable permis pour les modèles et le travail pointilleux ; (4) **tous les petits défauts corrigés**. **V3.14.5**
 pour 1, 2 et 4.
 
+**Demande de Damien du 11 décembre 2026, 0 h 26** : « le bâtiment avec la roue à eau, je voudrais la déplacer pour que la roue soit
+directement dans la rivière et pas sur le côté ». **V3.14.6** : le moulin avance de 5,5 m vers l'est, sa roue dans `riviere_nord` ; sa
+porte, le filon et les places d'Odile (abri, nuit) le suivent ([MONDE.md](MONDE.md)).
+
 **Réponses de Damien du 10 décembre 2026, 19 h** ([essai joué du 10 décembre, soir](ESSAI_JOUE_2026-12-10_SOIR.md)) : « 1 A et 2 on garde ». (1) **Ruines du chapitre 2, choix A** : le sanglier quitte la route des ruines (de (16 ; −6) à (11 ; −43,5), au bord du lac des Aubes, lieu de niveau 6 comme les ruines, loin des chemins et du camp de la carrière) ; l'archer qui fait le guet garde son poste dans les ruines : il ne recule plus devant le Bastion (plus de distance minimale), donc plus jusqu'à la tour ; les ruines restent au niveau 6 (choix B seulement si un essai montre encore des chutes). **V3.14.4**. (2) **Marchands attendus par la quête** : la V3.14.3 est gardée (F ouvre la boutique ; l'invite et le bouton « Parler (quête) » doré le rappellent).
 
 **Réponses de Damien du 8 décembre 2026, 13 h 59** ([essai joué du 8 décembre](ESSAI_JOUE_2026-12-08.md#réponses-de-damien-8-décembre-2026)) : « On laisse, oui mets des couleurs plus franches » : (1) au début d'une nouvelle partie, le loup du moulin peut venir sur le héros dès la première étape du réveil (rien ne change) ; (2) les tenues du héros ont des couleurs plus franches que celles des villageois (V3.06b).

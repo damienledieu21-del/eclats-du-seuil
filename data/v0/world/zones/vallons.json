@@ -3384,7 +3384,7 @@
         "id": "porte_moulin_interieur",
         "name": "Moulin",
         "position": [
-          -6.8,
+          -1.3,
           9
         ],
         "to": "zone.moulin",
@@ -3739,7 +3739,7 @@
       {
         "npc": "npc.odile",
         "position": [
-          -4,
+          1.5,
           4.8
         ]
       },

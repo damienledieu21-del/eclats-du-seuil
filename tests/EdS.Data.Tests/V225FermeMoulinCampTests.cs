@@ -94,7 +94,8 @@ public class V225FermeMoulinCampTests : IDisposable
     private static readonly Dictionary<string, (string Model, double[] V)> Pieces = new Dictionary<string, (string, double[])>
     {
         ["grange"] = ("grange_vallons", new[] { -92.0, -80.0, -50.0, -42.0, 0, 1, -6.0, 6.0, -3.982, 3.982, 0.0 }),
-        ["moulin"] = ("moulin_vallons", new[] { -6.0, 0.0, 6.0, 12.0, -1, 0, -2.482, 3.5, -3.0, 3.0, 0.0 }),
+        ["moulin"] = ("moulin_vallons", new[] { -0.5, 5.5, 6.0, 12.0, -1, 0,   // V3.14.6 : déplacé de 5,5 m vers l'est, la roue dans la rivière
+             -2.482, 3.5, -3.0, 3.0, 0.0 }),
         ["tour"] = ("tour_vallons", new[] { 24.3, 31.7, 64.3, 71.7, 1, 0, -3.731, 3.731, -3.731, 3.731, 0.031 }),
         ["puits"] = ("puits_vallons", new[] { -1091.2, -1088.8, -36.2, -33.8, -1, 0, -1.39, 1.21, -1.2, 1.2, 0.19 }),
         ["etal1"] = ("etal_legumes_vallons", new[] { -1087.0, -1084.0, -29.0, -27.0, 0, -1, -1.75, 1.75, -1.3, 1.3, 0.3 }),

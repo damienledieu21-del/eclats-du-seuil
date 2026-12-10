@@ -643,6 +643,29 @@ Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipe
   halte, les talents et le reste gardent les 12 m. Un refus « en plein combat » du sac nomme dans le journal du jeu ce qui le tient
   (`WorldSession.GearCombatHolder`).
 
+## Le moulin, sa roue dans la rivière (V3.14.6, demande de Damien du 11 décembre 2026, 0 h 26)
+
+« Je voudrais la déplacer pour que la roue soit directement dans la rivière et pas sur le côté. »
+
+- **Le moulin** (obstacle `moulin`, modèle `moulin_vallons`) avance de 5,5 m vers l'est : son emprise passe de x −6..0 à x −0,5..5,5
+  (z 6..12, inchangé). Sa façade reste à l'ouest (sa porte) et sa roue, sur le mur est, tourne maintenant dans `riviere_nord` (x 4..7) au
+  lieu de rester sur la berge. Le moulin enjambe le bord de l'eau : son lieu (`moulin`, x −10..4) et celui de la rivière ne bougent pas.
+- **Ce qui suit le moulin** :
+
+  | Élément | Avant | Après |
+  |---|---|---|
+  | Porte `porte_moulin_interieur` | (−6,8 ; 9) | (−1,3 ; 9) |
+  | Filon `filon_moulin` | (2 ; 8) | (2,5 ; 14,5), au pied du mur nord, côté rivière |
+  | Odile, abri de pluie | (−3 ; 5,2) | (2,5 ; 5,2) |
+  | Odile, maison (21 h) et place de nuit | (−4 ; 4,8) | (1,5 ; 4,8) |
+
+  Sa place de jour reste en (−8 ; 3), là où la trouve le réveil.
+- **Exception à la règle des façades** (V1.9.6) : le moulin garde sa porte à l'ouest, même si la grand-rue passe au sud. Ainsi il tourne
+  le dos au courant, la roue dedans.
+- **Odile près de la porte** (essai du 1er décembre 2026) : la porte est maintenant à 8,6 m de sa place de jour. Le PNJ attendu par la
+  quête prend donc la touche F avant une porte jusqu'à 10 m (`QuestTalkNear`, 8 → 10 m).
+- À vérifier dans le jeu reconstruit : l'eau sous la roue, le replat du moulin au bord du creux de la rivière.
+
 ## Essai complet, premières corrections (V3.14.5, décisions de Damien du 10 décembre 2026, vers 22 h 45 et 23 h 10)
 
 D'après le [rapport de l'essai complet](ESSAI_COMPLET_2026-12-10.md) :

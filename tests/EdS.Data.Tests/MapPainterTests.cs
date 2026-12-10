@@ -51,7 +51,7 @@ public class MapPainterTests
         Assert.True(deck.R > deck.B + 0.1 && deck.R > 0.25, $"pont {deck}");
         var roof = At(image, width, height, map, -14, 9.2);           // toit de tuiles de l'abri (piliers de −16 à −12, 8 à 12)
         Assert.True(roof.R > roof.G + 0.12 && roof.R > roof.B + 0.2, $"toit {roof}");
-        var mill = At(image, width, height, map, -3, 9 + 2.6);        // crépi clair de la tour du moulin
+        var mill = At(image, width, height, map, 2.5, 9 + 2.6);       // crépi clair de la tour du moulin (V3.14.6 : x de −0,5 à 5,5)
         Assert.True(mill.R > 0.6 && mill.G > 0.55, $"moulin {mill}");
         var tree = At(image, width, height, map, -12, 4);             // arbre1
         Assert.True(tree.G > tree.R && tree.G > tree.B && tree.G < 0.6, $"arbre {tree}");

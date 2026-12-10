@@ -949,8 +949,11 @@ namespace EdS.Runtime
             }
         }
 
-        /// <summary>Distance (m) sous laquelle un PNJ attendu par la quête suivie prend la touche F avant une porte (essai du 1er décembre 2026).</summary>
-        public static readonly Fixed QuestTalkNear = Fixed.FromInt(8);
+        /// <summary>
+        /// Distance (m) sous laquelle un PNJ attendu par la quête suivie prend la touche F avant une porte (essai du 1er décembre 2026).
+        /// V3.14.6 : 8 → 10 m ; le moulin, poussé vers la rivière (sa roue dans le courant), a sa porte à 8,6 m d'Odile.
+        /// </summary>
+        public static readonly Fixed QuestTalkNear = Fixed.FromInt(10);
 
         /// <summary>PNJ dont l'avis « approche-toi » a déjà été donné (le F suivant passe la porte).</summary>
         private string? _closerSaidFor;

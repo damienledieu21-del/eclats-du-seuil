@@ -305,9 +305,9 @@ public class Lot124ZoneTests
         // Revue Codex de la PR #45 : l'emprise du personnage (0,5 m) doit tenir au point sûr : dans l'aire et hors des obstacles (les places
         // des créatures de départ ne comptent que si elles lui sont solides : pas dans les Vallons, contact traversable).
         JsonArray At(double x, double z) => new(x, z);
-        Assert.Equal("$.data.safePoints[0].position", FirstError(Zone(r => Data(r)["safePoints"]![0]!["position"] = At(-3, 9))));        // dans le moulin
+        Assert.Equal("$.data.safePoints[0].position", FirstError(Zone(r => Data(r)["safePoints"]![0]!["position"] = At(2, 9))));         // dans le moulin (V3.14.6 : de [−0,5 ; 6] à [5,5 ; 12])
         Assert.Equal("$.data.safePoints[0].position", FirstError(Zone(r => Data(r)["safePoints"]![0]!["position"] = At(-1907.75, -12))));  // au bord (V2.28c : celui de la région)
-        Assert.Equal("$.data.safePoints[0].position", FirstError(Zone(r => Data(r)["safePoints"]![0]!["position"] = At(-6.25, 9))));     // contre le moulin
+        Assert.Equal("$.data.safePoints[0].position", FirstError(Zone(r => Data(r)["safePoints"]![0]!["position"] = At(-0.75, 9))));     // contre le moulin
         Assert.True(Zone(r => Data(r)["safePoints"]![0]!["position"] = At(-1907.5, -12)).IsValid);                                    // bord exact
     }
 

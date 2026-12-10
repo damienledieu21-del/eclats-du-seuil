@@ -137,7 +137,7 @@ public class V314EssaiNuitTests : IDisposable
     public void Un_loup_calme_a_huit_metres_n_empeche_plus_de_s_equiper()
     {
         // Le loup du moulin, calme, à environ 8,5 m (à l’est du moulin) : plein combat pour la halte (12 m), pas pour l'équipement (5 m, comme le voyage).
-        WorldSession w = Open((3, 12));
+        WorldSession w = Open((3.4, 12.6));   // V3.14.6 : le moulin, déplacé vers la rivière (x jusqu'à 5,5, z jusqu'à 12) ; à 8,5 m du loup (aggro 7 m)
         GroundVector wolf = w.Zone.Engine.View("loup1").Position!.Value, me = w.Zone.Engine.View(w.CombatantId).Position!.Value;
         double d = Math.Sqrt(Math.Pow((wolf.X.Raw - me.X.Raw) / (double)Fixed.One.Raw, 2) + Math.Pow((wolf.Z.Raw - me.Z.Raw) / (double)Fixed.One.Raw, 2));
         Assert.InRange(d, 5.5, 11.5);
