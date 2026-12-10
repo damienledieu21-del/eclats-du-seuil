@@ -31,6 +31,9 @@ namespace EdS.Game
         private UiText _shopPurse, _shopBagTitle, _shopBuybackEmpty, _shopNote;
         private UiButton _shopTalk;
 
+        /// <summary>V3.14.3 : le bouton Parler doré, quand la quête suivie attend qu'on parle à celui qui sert (<see cref="AdventureSession.ShopkeeperAwaited"/>).</summary>
+        private UiButton _shopTalkQuest;
+
         /// <summary>Sous-lot V2.14 : marchander (étal du grand jour de marché, si la réputation le permet).</summary>
         private UiButton _shopHaggle;
         private Pager _offerPager;
@@ -99,6 +102,8 @@ namespace EdS.Game
             _shopNote.Wrap();
             _shopTalk = UiKit.Button(page, "Parler", "bouton_sobre", "", UiFace.Bold, 16f, UiKit.Ink, () => _session?.TalkToShopkeeper());
             UiKit.Place(_shopTalk.Rect, new Vector2(1440f, 834f), new Vector2(200f, 44f), new Vector2(1f, 0.5f));
+            _shopTalkQuest = UiKit.Button(page, "Parler (quête)", "bouton", "", UiFace.Bold, 16f, new Color(0.1f, 0.05f, 0.02f), () => _session?.TalkToShopkeeper());
+            UiKit.Place(_shopTalkQuest.Rect, new Vector2(1440f, 834f), new Vector2(200f, 44f), new Vector2(1f, 0.5f));
             _shopHaggle = UiKit.Button(page, "Marchander", "bouton_sobre", "", UiFace.Bold, 16f, UiKit.Ink, () => _session?.Haggle());
             UiKit.Place(_shopHaggle.Rect, new Vector2(1225f, 834f), new Vector2(200f, 44f), new Vector2(1f, 0.5f));
             BuildShopRepair(page);   // sous-lot V1.4 : réparer chez l'armurier (AdventureBook.Forge.cs)
@@ -207,7 +212,14 @@ namespace EdS.Game
             // Sous-lot V2.14 : enseigne et horaires, à la porte, pains chauds ou rupture, marchandage ; puis l'aide du sac.
             string notice = a.ShopNotice;
             _shopNote.Value = notice != null ? notice + "\n" + a.Text("text.ui.shop.bag_hint") : a.Text("text.ui.shop.bag_hint");
+            // V3.14.3 (essai joué du 10 décembre 2026, chapitre 2) : la quête suivie attend qu'on parle à celui qui sert : la boutique le dit
+            // et son bouton Parler passe en doré.
+            bool awaited = a.ShopkeeperAwaited;
+            if (awaited) _shopNote.Value = string.Format(a.Text("text.ui.shop.talk_awaited"), a.ShopName) + "\n" + _shopNote.Value;
             _shopTalk.Text.Value = a.Text("text.ui.shop.talk");
+            _shopTalkQuest.Text.Value = a.Text("text.ui.shop.talk_quest");
+            UiKit.Show(_shopTalk.Rect, !awaited);
+            UiKit.Show(_shopTalkQuest.Rect, awaited);
             _shopHaggle.Text.Value = a.Text("text.v214.haggle.button");
             UiKit.Show(_shopHaggle.Rect, a.CanHaggle);
             RefreshRepairButton(a, _shopRepair, true);

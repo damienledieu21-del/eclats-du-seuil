@@ -643,6 +643,21 @@ Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipe
   halte, les talents et le reste gardent les 12 m. Un refus « en plein combat » du sac nomme dans le journal du jeu ce qui le tient
   (`WorldSession.GearCombatHolder`).
 
+## Chapitre 2 joué, marchands attendus par la quête (V3.14.3, essai joué du 10 décembre 2026, soir)
+
+- **Touche F près d'un marchand** (choix gardé du 30 octobre 2026 : F ouvre la boutique, le bouton « Parler » ouvre le dialogue) :
+  l'invite suit ce que fait F (`AdventureSession.OpensShop`, la règle d'`Interact`) : « F : commercer avec… » seulement si la boutique
+  s'ouvre (Renart, étal fermé jusqu'à son aveu : « F : parler à… » ; un employé qui sert : « commercer »).
+- **Marchand attendu par la quête** (`AdventureSession.AwaitsTalk`, `ShopkeeperAwaited`) : l'invite le rappelle (« · pour ta quête :
+  son bouton Parler ») ; la boutique le dit au-dessus de l'aide du sac et son bouton devient « Parler (quête) », doré.
+- **Quête montrée** : l'avis « approche-toi encore » et ces rappels suivent la quête montrée sous la petite carte (`Followed` : la quête
+  suivie, sinon la première principale en cours). Une quête principale finie qui en commence une autre (Gaspard, puis le bourg d'Aube)
+  ne laissait aucune quête suivie, et ces aides ne comptaient plus le bourg.
+- **Annonces et dialogues** : pendant un dialogue, les annonces attendent sans vieillir (le texte d'un souvenir passé cachait les réponses
+  de Gaspard) ; **titre du livre** : il s'arrête avant le premier onglet et rétrécit pour y tenir.
+- Le chapitre 2 se joue par la session du jeu de bout en bout (`V3143EssaiChapitre2Tests`) ; l'équilibre des ruines (archer du guet,
+  sanglier près de la route) est une question posée à Damien ([essai du soir](ESSAI_JOUE_2026-12-10_SOIR.md)).
+
 ## Forge couverte et toits des ateliers (V3.13, essai joué du 9 décembre 2026, soir)
 
 - **La forge couverte de Maëlle vaut la forge** (`WorkshopRooms` : pièce `forge_couverte` de `zone.forge` → lieu `forge` des Vallons) :
