@@ -28,7 +28,7 @@ public class V284BloquantsTests
         int door = session.IndexOf("if (DoorInReach != null) return UseDoor();", StringComparison.Ordinal);
         Assert.True(talk > 0 && talk < door);
         // V3.14.3 : la quête montrée sous la petite carte (la suivie, sinon la première principale en cours), plus seulement la suivie.
-        Assert.Contains("!FollowedAwaitsTalk(n.Id)", session, StringComparison.Ordinal);
+        Assert.Contains("if (n.Id == _closerSaidFor || n.Id != awaited) continue;", session, StringComparison.Ordinal);
         string fr = Read("data", "v0", "world", "texts", "fr.json");
         Assert.Contains("\"text.ui.talk.closer\": \"Approche-toi encore {0} pour lui parler.\"", fr, StringComparison.Ordinal);   // V2.95 : « de »/« d' » dans {0}
         Assert.Contains("\"text.ui.talk.closer_hint\": \"F : approche-toi {0} pour lui parler\"", fr, StringComparison.Ordinal);

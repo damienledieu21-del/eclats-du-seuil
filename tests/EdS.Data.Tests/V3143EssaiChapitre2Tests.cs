@@ -219,4 +219,32 @@ public class V3143EssaiChapitre2Tests : IDisposable
         Assert.True(a.World.Narrative!.IsDone(Bourg));
         Assert.True(a.World.Narrative.Knows("fact.ch2.vers_les_champs"));
     }
+    [Fact]
+    public void Sans_PNJ_ni_quete_rien_n_est_attendu()
+    {
+        AdventureSession a = ChapterTwo();
+        Assert.False(a.OpensShop(null!));
+        Assert.False(a.AwaitsTalk(null!));
+        Assert.False(a.ShopkeeperAwaited);   // aucune boutique ouverte
+    }
+
+    private static string Read(params string[] parts) =>
+        File.ReadAllText(Path.Combine(new[] { Lot93UnityPackageTests.Root }.Concat(parts).ToArray())).Replace("\r\n", "\n");
+
+    [Fact]
+    public void L_invite_la_boutique_et_les_annonces_suivent_la_regle()
+    {
+        string game = Read("unity", "Assets", "EdS", "Game", "EdsGame.cs");
+        Assert.Contains("if (a.OpensShop(npc))", game, StringComparison.Ordinal);
+        Assert.Contains("a.AwaitsTalk(npc) ? \"text.ui.trade_hint_talk\" : \"text.ui.trade_hint\"", game, StringComparison.Ordinal);
+        Assert.DoesNotContain("if (a.IsMerchant(npc.Id)) return Hint(", game, StringComparison.Ordinal);
+        Assert.Contains("if (_adventure != null && _adventure.Dialogue != null)", game, StringComparison.Ordinal);
+        string shop = Read("unity", "Assets", "EdS", "Game", "AdventureBook.Merchant.cs");
+        Assert.Contains("bool awaited = a.ShopkeeperAwaited;", shop, StringComparison.Ordinal);
+        Assert.Contains("UiKit.Show(_shopTalkQuest.Rect, awaited);", shop, StringComparison.Ordinal);
+        string fr = Read("data", "v0", "world", "texts", "fr.json");
+        Assert.Contains("\"text.ui.trade_hint_talk\": \"F : commercer avec {0} · pour ta quête : son bouton Parler\"", fr, StringComparison.Ordinal);
+        Assert.Contains("\"text.ui.shop.talk_quest\": \"Parler (quête)\"", fr, StringComparison.Ordinal);
+        Assert.Contains("\"text.ui.shop.talk_awaited\":", fr, StringComparison.Ordinal);
+    }
 }
