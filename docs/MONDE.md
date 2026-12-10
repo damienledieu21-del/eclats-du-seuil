@@ -650,7 +650,9 @@ Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipe
   ruines : il chargeait les joueurs du chapitre 1 et ceux qui reprenaient au camp.
 - **Archer du guet** (`archer`, l'objectif « ruines » du chapitre 2) : plus de distance minimale : il garde son poste dans les ruines et
   tire, sans reculer devant le Bastion (il l'entraînait à 57 m au nord, chez les archers de la tour) ; sa laisse (20 m) le ramène s'il
-  suit un joueur qui passe. Les ruines restent au niveau 6. Les archers de la tour gardent leurs distances.
+  suit un joueur qui passe. Les ruines restent au niveau 6. Les archers de la tour gardent leurs distances ; la mesure d'équilibre du
+  chapitre 2 (`V18EquilibreTests`, un groupe : archer et deux sangliers) garde un archer qui garde ses distances (inchangée : 205 PV sur
+  480 restent au Bastion qui ne se défend pas).
 - Mesuré par la session du jeu, pilote sans parade : au niveau 6, l'archer tombe à son poste, 118 à 152 PV sur 310 restent
   (`V3144RuinesTests`) ; du village à Gaspard, plus de sanglier (niveaux 4 et 6, `V3144RuinesTests`), et l'archer vaincu sans chute aux
   niveaux 4 et 5 (sonde de l'essai, 142 PV sur 300).

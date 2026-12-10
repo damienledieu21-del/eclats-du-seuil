@@ -87,6 +87,9 @@ public class V18EquilibreTests
             {
                 string id = (string)c!["id"]!;
                 if (!boss && creatures.Contains(id)) { c["position"] = new JsonArray(-14 + 2 * k, -12 + (k % 2) * 2); k++; }
+                // V3.14.4 (choix A de Damien du 10 décembre 2026) : l'archer des ruines garde son poste sans reculer (plus de distance
+                // minimale) ; l'archer du chapitre 2 mesuré ici reste celui qui garde ses distances, comme ceux de la tour.
+                if (id == "archer" && c["behavior"] is JsonObject behavior && behavior["minRange"] is null) behavior["minRange"] = 6;
             }
             File.WriteAllText(Path.Combine(directory, "zones", "vallons.json"), zone.ToJsonString());
             File.Copy(ScenarioPath("zones/vallons_chef"), Path.Combine(directory, "zones", "vallons_chef.json"));
