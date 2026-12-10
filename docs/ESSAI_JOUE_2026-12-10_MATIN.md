@@ -31,7 +31,9 @@ sauvegardes avaient été copiées avant ; elles ont été remises à l'identiqu
 
 - `ClickWatch.TraceClicks` : quand un écran de l'aventure est ouvert, chaque appui et relâchement du bouton gauche est écrit dans
   `Player.log` avec les trois premiers éléments de l'interface sous la souris (« Clic (relâché) à 1187, 763 : « Fond » dans « Case » … »).
-  Un clic qui n'apparaît pas n'est jamais arrivé au jeu.
+  Un clic de souris qui n'apparaît pas n'est jamais arrivé au jeu (sauf s'il tombe sur l'image même où l'écran s'ouvre ou se ferme ;
+  au doigt, la trace suppose la souris simulée par le toucher, réglage par défaut d'Unity). La trace reste dans le jeu livré : une ligne
+  par appui ou relâchement, écran ouvert seulement.
 - `UiPointer` : un clic pris pour la fin d'un glissé est écrit (avant : ignoré sans trace).
 
 ## Au prochain essai

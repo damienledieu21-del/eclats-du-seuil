@@ -429,6 +429,8 @@ namespace EdS.Game
         /// V3.14.1 (essai joué du 10 décembre 2026, matin : les clics sur les cases de droite du sac ne faisaient rien, sans « Sac : porter »
         /// ni « Relâché sans clic » au journal) : à l'appui et au relâchement du bouton gauche, quand un écran de l'aventure est ouvert,
         /// écrit les trois premiers éléments de l'interface sous la souris (nom, parent, toile, ordre), pour trouver ce qui prend le clic.
+        /// Gardée dans le jeu livré (les essais se font sur lui) : une ligne par appui ou relâchement, écran ouvert seulement ; un appui et
+        /// un relâchement dans la même image ne font qu'une ligne « relâché ». Au doigt : seulement avec la souris simulée par le toucher.
         /// </summary>
         public static void TraceClicks(bool screenOpen)
         {
