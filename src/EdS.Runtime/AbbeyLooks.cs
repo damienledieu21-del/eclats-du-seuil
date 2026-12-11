@@ -179,8 +179,8 @@ namespace EdS.Runtime
         public const double OccluderHeight = 3.0;
 
         /// <summary>
-        /// Pas des modules le long d'un mur, selon la machine : sur un téléphone, chaque module est allongé (au plus
-        /// <see cref="CryptLooks.MaxStretch"/>) pour en poser moins ; le PC modeste et le PC fort gardent la longueur de la fiche.
+        /// Pas des modules le long d'un mur, selon la machine : sur un téléphone, chaque module est allongé d'environ 40 % pour en poser
+        /// moins (les modules remplissent ensuite l'emprise exactement) ; le PC modeste et le PC fort gardent la longueur de la fiche.
         /// </summary>
         public static double Pitch(DeviceTier tier) => tier == DeviceTier.Phone ? 1.4 : 1.0;
 
