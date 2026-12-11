@@ -202,7 +202,7 @@ namespace EdS.Game
             }
         }
         private float _moodAge = 99f;
-        private int _shownQuests, _shownLoot;
+        private int _shownQuests, _shownLoot, _shownExploits;   // V3.17 : hauts faits annoncés
         private string _startupError;
 
         /// <summary>
@@ -628,6 +628,7 @@ namespace EdS.Game
             _shownQuests = _adventure.QuestsAnnounced;
             _shownLoot = _adventure.LootAnnounced;
             _shownGathers = _adventure.GathersAnnounced;
+            _shownExploits = _adventure.ExploitsAnnounced;
             if (_music == null && _camera != null)
             {
                 // Revue Codex de la PR #63 : la musique part dès l'ouverture de l'aventure ; l'écouteur de la caméra doit exister avant elle
@@ -1662,6 +1663,14 @@ namespace EdS.Game
             if (a.GathersAnnounced > _shownGathers && _arena.Player != null)
                 _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 2.2f, Text = a.LastGather, Color = new Color(0.62f, 0.92f, 0.5f), Born = Time.time });
             _shownGathers = a.GathersAnnounced;
+            // V3.17 : un haut fait obtenu : la fanfare des quêtes et son nom en or au-dessus du personnage.
+            if (a.ExploitsAnnounced > _shownExploits)
+            {
+                UiSounds.Play(UiCue.QuestDone);
+                if (_arena.Player != null)
+                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 2.6f, Text = a.LastExploit, Color = new Color(1f, 0.84f, 0.42f), Born = Time.time });
+            }
+            _shownExploits = a.ExploitsAnnounced;
             FrameProbe.Lap("commandes et retours");
             _markers.Sync(a);
             FrameProbe.Lap("repères : nœuds, étals, enseignes");   // V3.09 : relevé plus fin des repères (défauts 3 et 7 de l'essai du soir)

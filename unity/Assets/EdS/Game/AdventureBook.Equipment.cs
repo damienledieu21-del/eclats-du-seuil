@@ -162,14 +162,15 @@ namespace EdS.Game
         }
 
         /// <summary>Place réelle du sac montrée par la case <paramref name="cell"/>, ou −1.</summary>
-        private int BagPlace(int cell) => cell < _visible.Count ? _visible[cell] : -1;
+        private int BagPlace(int cell) => BagOffset + cell < _visible.Count ? _visible[BagOffset + cell] : -1;   // V3.17 : page de l'inventaire
 
         /// <summary>Relecture de la PR #75 : comme <see cref="BagPlace"/>, d'après le sac tel qu'il est maintenant (pour un clic), ou −1.</summary>
         private int CurrentBagPlace(int cell)
         {
             if (_session == null) return -1;
             IReadOnlyList<int> visible = _session.InventoryPlaces(_filter);
-            return cell >= 0 && cell < visible.Count ? visible[cell] : -1;
+            int k = BagOffset + cell;   // V3.17 : page de l'inventaire
+            return cell >= 0 && k < visible.Count ? visible[k] : -1;
         }
 
         private void BuildCompare()
