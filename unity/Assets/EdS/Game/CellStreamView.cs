@@ -577,11 +577,13 @@ namespace EdS.Game
             if (!_envers)
                 foreach (Waterfall fall in SpaceView.ValleyFalls(_whole))
                     if (WaterfallLooks.InCell(fall, set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole)) SpaceView.FallPose(root.transform, fall, ground, (float)WaterfallLooks.WaterSurface(true, false));
-            bool cliffs = !_envers && SpaceView.ValleyReady(ValleyPiece.Cliff);
             foreach (CellRock rock in set.Rocks)
             {
+                // V3.15.8 : le kit n'est interrogé (et ne parle dans le journal) que pour un rocher de paroi de falaise : rien dans les zones sans falaise.
+                bool wall = !_envers && ValleyLooks.CliffRock(rock.Id);
+                bool cliffs = wall && SpaceView.ValleyReady(ValleyPiece.Cliff);
                 if (cliffs && ValleyLooks.CliffRock(rock.Id)) continue;   // V3.15.4 : la falaise a ses pans de roche
-                if (!cliffs && !_envers && ValleyLooks.CliffRock(rock.Id)) SpaceView.ValleyFallback(rock.Id.LastIndexOf('/') < 0 ? rock.Id : rock.Id.Substring(0, rock.Id.LastIndexOf('/')), "case");   // V3.15.8
+                if (wall && !cliffs) SpaceView.ValleyFallback(rock.Id.LastIndexOf('/') < 0 ? rock.Id : rock.Id.Substring(0, rock.Id.LastIndexOf('/')), "case");   // V3.15.8
                 var at = new Vector3((float)rock.X, (float)_relief.Height(rock.X, rock.Z), (float)rock.Z);
                 GameObject cellRock = StyleLook.Decor(root.transform, StyleSlot.Rock, rock.Id, at, 0f, (float)rock.Size * (1.0f + 0.003f * StyleRules.Variant(rock.Id + "/taille", 100)));
                 RockLook(rock.Id, cellRock);   // V3.15.8 : même teinte que les rochers de la zone

@@ -203,7 +203,7 @@ namespace EdS.Game
         /// paraissaient blanches au soleil (le tas d'éclats de la carrière : un disque blanc dans le pré). Les ruines prennent une copie
         /// assombrie de leurs matériaux (<see cref="RuinTint"/>), une par matériau, partagée et rendue avec la vue.
         /// </summary>
-        internal static readonly Color RuinTint = new Color(0.62f, 0.6f, 0.56f);
+        internal static readonly Color RuinTint = RockColor(RockLooks.RuinTint);   // V3.15.8 : une seule source, `RockLooks.RuinTint` (0,62 / 0,60 / 0,56, inchangée)
 
         private readonly System.Collections.Generic.Dictionary<Material, Material> _ruinMaterials = new System.Collections.Generic.Dictionary<Material, Material>();
 
@@ -236,7 +236,7 @@ namespace EdS.Game
         /// matériau d'origine (<see cref="StyleLook.Retint"/>, comme <see cref="RuinLook"/>), rendue avec la vue. Les gravats des ruines ont
         /// déjà leur teinte : ils ne passent pas ici.
         /// </summary>
-        internal static Color RockTint => RockColor(RockLooks.Tint);
+        internal static Color RockTint => RockColor(RockLooks.TintFor(null));   // TintFor : la règle pure ; les gravats n'y passent pas
 
         internal static Color RockColor((double R, double G, double B) tint) => new Color((float)tint.R, (float)tint.G, (float)tint.B);
 

@@ -50,20 +50,20 @@ namespace EdS.Game
 
         /// <summary>
         /// V3.15.8 (essai du 11 décembre 2026 : la falaise de la cascade restait pâle sans qu'on sache si le kit s'était retiré) : dit, une seule
-        /// fois par modèle, pourquoi un modèle du kit manque : introuvable dans <c>Resources/Vallee</c> (<c>Resources.Load</c> nul) ou chargé
-        /// mais rejeté par <see cref="Dressed"/> (aucune matière texturée).
+        /// fois par modèle, pourquoi un modèle du kit manque : introuvable dans <c>Resources/Vallee</c> (<c>Resources.Load</c> nul) ; chargé
+        /// mais rejeté par <see cref="Dressed"/> (aucune matière texturée), c'est <c>Dressed</c> qui avertit déjà. « Une seule fois » vaut par
+        /// zone chargée : <see cref="ForgetValley"/> vide les ensembles à chaque changement de zone.
         /// </summary>
         private static void ValleyMissing(ValleyPiece piece, string model)
         {
             if (!ValleyWarned.Add(model)) return;
-            bool loaded = Resources.Load<GameObject>(ValleyLooks.Folder + model) != null;
-            Debug.LogWarning(loaded
-                ? "Kit de la vallée : le modèle « " + model + " » (pièce " + piece + ") est chargé mais rejeté (matières sans texture : relancer « Préparer l'essai de style ») : l'ancien habit le remplace."
-                : "Kit de la vallée : le modèle « " + model + " » (pièce " + piece + ") est introuvable dans Resources/" + ValleyLooks.Folder + " : l'ancien habit le remplace.");
+            // Chargé mais rejeté par Dressed : Dressed a déjà averti (« sans texture »), pas de second avertissement.
+            if (Resources.Load<GameObject>(ValleyLooks.Folder + model) != null) return;
+            Debug.LogWarning("Kit de la vallée : le modèle « " + model + " » (pièce " + piece + ") est introuvable dans Resources/" + ValleyLooks.Folder + " : l'ancien habit le remplace.");
         }
 
         /// <summary>
-        /// V3.15.8 : une ligne d'information, une seule fois par obstacle, quand ce que porte <paramref name="obstacle"/> retombe sur l'ancien
+        /// V3.15.8 : une ligne d'information, une seule fois par obstacle (et par zone chargée : <see cref="ForgetValley"/> vide l'ensemble), quand ce que porte <paramref name="obstacle"/> retombe sur l'ancien
         /// habit faute des modèles du kit (<paramref name="where"/> : la zone ou une case).
         /// </summary>
         internal static void ValleyFallback(string obstacle, string where)
