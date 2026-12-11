@@ -399,7 +399,7 @@ public sealed class V252aEnversLieuxTests : IDisposable
         Refused(With(r => S(r, lore)["text"] = "pas une clé"), $"$.data.secrets[{lore}].text");
         Refused(With(r => S(r, lore)["id"] = Envers.Secrets[chest].Id), $"$.data.secrets[{lore}].id");
         // Dans un obstacle reflété (le moulin du village).
-        Refused(With(r => S(r, chest)["position"] = new JsonArray(-3.0, 9.0)), $"$.data.secrets[{chest}].position");
+        Refused(With(r => S(r, chest)["position"] = new JsonArray(2.0, 9.0)), $"$.data.secrets[{chest}].position");
         // En schéma 17, les secrets sont refusés ; sans eux, le document de schéma 17 reste lu.
         Refused(With(r => r["schemaVersion"] = 17), "$.data.secrets");
         ZoneLoadResult old = With(r => { r["schemaVersion"] = 17; r["data"]!.AsObject().Remove("secrets"); });
