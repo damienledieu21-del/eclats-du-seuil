@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using EdS.Data.Zones;
+using EdS.Domain.Numerics;
 using EdS.Domain.Space;
 using EdS.Runtime;
 using static EdS.Data.Tests.ScenarioTestData;
@@ -39,6 +40,15 @@ public sealed class V3156FortMineTests : IDisposable
     {
         var p = Points(o);
         return (p.Min(q => q.X), p.Min(q => q.Z), p.Max(q => q.X), p.Max(q => q.Z));
+    }
+
+    /// <summary>Une carte d'essai : des obstacles carrés (identifiant, centre, côté) et des routes, sur une aire de 400 m.</summary>
+    private static AdventureMap Map(IEnumerable<(string Id, double X, double Z, double Side)> blocks, params StyleRoad[] roads)
+    {
+        static GroundVector V(double x, double z) => new(Fixed.FromRaw((long)Math.Round(x * 10_000)), Fixed.FromRaw((long)Math.Round(z * 10_000)));
+        var obstacles = blocks.Select(b => new SpaceObstacle(b.Id, new[] { V(b.X - b.Side / 2, b.Z - b.Side / 2), V(b.X + b.Side / 2, b.Z - b.Side / 2),
+            V(b.X + b.Side / 2, b.Z + b.Side / 2), V(b.X - b.Side / 2, b.Z + b.Side / 2) }));
+        return new AdventureMap(new CombatSpace(V(-200, -200), V(200, 200), obstacles), Array.Empty<MapPlace>(), roads);
     }
 
     private static string Root(params string[] path) => Path.Combine(new[] { Lot93UnityPackageTests.Root }.Concat(path).ToArray());
@@ -415,11 +425,46 @@ public sealed class V3156FortMineTests : IDisposable
         Assert.Equal((arch.X, arch.Z), spots.A);
         Assert.Contains(spots.B, ends);
         Assert.Contains(spots.C, ends);
+        // Relecture indépendante de la PR #357 : seuls les piliers qu'une arche couvre perdent leur rocher. Ici, les deux.
+        Assert.Equal(new[] { "bloc_arche_col_passage_1", "bloc_arche_col_passage_2" }, FortMineLooks.ArchPillars(whole.Obstacles.Select(o => o.Id)).OrderBy(i => i, StringComparer.Ordinal));
         // Des piliers rapprochés : l'arche garde ses proportions.
         FortMineProp small = FortMineLooks.ArchFor("g", 0, 0, 6, 0);
         Assert.Equal(6 / FortMineLooks.ArchPillarShare, small.Width, 9);
         Assert.Equal(small.Width / sheet.Width, small.Height / sheet.Height, 9);
         Assert.Equal(0.0, small.Yaw);
+    }
+
+    [Fact]
+    public void Un_pilier_isole_n_a_pas_d_arche_et_garde_son_rocher()
+    {
+        // Relecture indépendante de la PR #357 : un seul pilier dans son groupe : aucune arche n'est posée, il n'est donc pas « couvert ».
+        AdventureMap one = Map(new[] { ("bloc_arche_col_passage_1", 0.0, 0.0, 1.6), ("bloc_eclat_corrompu_1", 30.0, 0.0, 1.2) });
+        var layout = FortMineLooks.Layout(one);
+        Assert.DoesNotContain(layout, p => p.Piece == FortMinePiece.Arch);
+        Assert.Single(layout, p => p.Piece == FortMinePiece.Shard);
+        Assert.Empty(FortMineLooks.ArchPillars(one.Obstacles.Select(o => o.Id)));
+        Assert.Equal(StyleSlot.Rock, StyleRules.ForObstacle("bloc_arche_col_passage_1"));
+        // Sans numéro, de même ; d'autres obstacles ne sont jamais des piliers couverts.
+        Assert.Empty(FortMineLooks.ArchPillars(new[] { "bloc_arche_col_passage", "bloc_culee_pont_des_murmures_passage_1", "bloc_culee_pont_des_murmures_passage_2", "tente_fort_1", "tente_fort_2" }));
+        Assert.Empty(FortMineLooks.ArchPillars(Array.Empty<string>()));
+        Assert.Throws<ArgumentNullException>(() => FortMineLooks.ArchPillars(null!));
+    }
+
+    [Fact]
+    public void Trois_piliers_une_arche_du_premier_au_dernier_celui_du_milieu_garde_son_rocher()
+    {
+        // Relecture indépendante de la PR #357 : l'arche va du premier au dernier pilier (par leur numéro) ; celui du milieu n'est pas sous
+        // ses pieds : il n'est pas couvert et garde son habit d'avant.
+        AdventureMap three = Map(new[] { ("bloc_arche_col_passage_2", 9.0, 3.0, 1.6), ("bloc_arche_col_passage_3", 20.0, 0.0, 1.6), ("bloc_arche_col_passage_1", 0.0, 0.0, 1.6) });
+        FortMineProp arch = Assert.Single(FortMineLooks.Layout(three), p => p.Piece == FortMinePiece.Arch);
+        Assert.Equal(10.0, arch.X, 6);
+        Assert.Equal(0.0, arch.Z, 6);
+        Assert.Equal(20.0 / FortMineLooks.ArchPillarShare, arch.Width, 6);
+        var covered = FortMineLooks.ArchPillars(three.Obstacles.Select(o => o.Id));
+        Assert.Equal(new[] { "bloc_arche_col_passage_1", "bloc_arche_col_passage_3" }, covered.OrderBy(i => i, StringComparer.Ordinal));
+        Assert.DoesNotContain("bloc_arche_col_passage_2", covered);
+        // Deux groupes : une arche chacun, chacune avec ses deux piliers.
+        Assert.Equal(4, FortMineLooks.ArchPillars(new[] { "bloc_arche_col_passage_1", "bloc_arche_col_passage_2", "bloc_arche_col_passage_est_1", "bloc_arche_col_passage_est_2" }).Count);
     }
 
     [Fact]
@@ -446,10 +491,21 @@ public sealed class V3156FortMineTests : IDisposable
         var sheet = FortMineLooks.SizeOf(FortMineLooks.BridgeModel);
         double k = bridge.Depth / sheet.Depth;
         Assert.Equal(sheet.Width * k, bridge.Width, 6);
-        Assert.Equal(sheet.Height * k, bridge.Height, 6);
+        // Relecture indépendante de la PR #357 : sa hauteur est bornée comme celle de l'arche (échelle de 1,3 au plus, ici 1,62 demandé).
+        Assert.True(k > FortMineLooks.BridgeMaxScale);
+        Assert.Equal(sheet.Height * FortMineLooks.BridgeMaxScale, bridge.Height, 6);
+        Assert.InRange(bridge.Height, 15.0, 16.0);
         Assert.InRange(bridge.Width, FortMineLooks.BridgeMinLength, FortMineLooks.BridgeMaxLength);
         // Sa chaussée est au niveau de la rive (une marche de 30 cm au-dessus), où le sol est pris : à son bout intact, pas dans la gorge.
-        Assert.Equal(FortMineLooks.BridgeDeck * k - FortMineLooks.BridgeDeckRise, bridge.Sink, 9);
+        Assert.Equal(FortMineLooks.BridgeDeck * FortMineLooks.BridgeMaxScale - FortMineLooks.BridgeDeckRise, bridge.Sink, 9);
+        // Des culées très écartées : la hauteur reste bornée, la chaussée au niveau de la rive ; rapprochées : une seule échelle.
+        FortMineProp wide = FortMineLooks.BridgeFor("g", (0, 0, 2, 2), (0, 62, 2, 64), -1, 0);
+        Assert.Equal(sheet.Height * FortMineLooks.BridgeMaxScale, wide.Height, 9);
+        Assert.Equal(FortMineLooks.BridgeDeck * FortMineLooks.BridgeMaxScale - FortMineLooks.BridgeDeckRise, wide.Sink, 9);
+        Assert.Equal(FortMineLooks.BridgeMaxLength, wide.Width);
+        FortMineProp narrow = FortMineLooks.BridgeFor("g", (0, 0, 2, 2), (0, 9.4, 2, 11.4), -1, 0);
+        Assert.Equal(narrow.Depth / sheet.Depth, narrow.Height / sheet.Height, 9);
+        Assert.Equal(FortMineLooks.BridgeDeck * narrow.Depth / sheet.Depth - FortMineLooks.BridgeDeckRise, narrow.Sink, 9);
         var spots = FortMineLooks.GroundSpots(bridge);
         Assert.Equal(spots.A, spots.B);
         Assert.Equal(spots.A, spots.C);
@@ -483,7 +539,7 @@ public sealed class V3156FortMineTests : IDisposable
         Assert.False(FortMineLooks.RailRoad("chemin_de_la_bouchette"));
         Assert.False(FortMineLooks.RailRoad(null));
         var others = whole.Roads.Where(r => r.Id != path.Id).ToList();
-        var boxes = whole.Obstacles.Where(o => !StyleRules.Ravine(o.Id)).Select(Box).ToList();
+        var boxes = whole.Obstacles.Select(Box).ToList();   // ravins et gorges compris (relecture indépendante de la PR #357)
         foreach (DeviceTier tier in new[] { DeviceTier.Full, DeviceTier.Modest, DeviceTier.Phone })
         {
             var layout = FortMineLooks.Layout(whole, tier);
@@ -503,7 +559,7 @@ public sealed class V3156FortMineTests : IDisposable
                 Assert.InRange(Math.Abs(ax * hit.DirX + az * hit.DirZ), 0.99, 1.0 + 1e-9);
                 Assert.True(r.Z > 350, r.Id + " n'est pas au nord du chemin");
                 Assert.Equal(0.0, r.Sink);
-                // À 2,5 m au moins (bord du rail) de toute place à garder dégagée et de toute autre route ; hors de tout obstacle.
+                // À 2,5 m au moins (bord du rail) de toute place à garder dégagée et de toute autre route ; hors de tout obstacle, ravins compris.
                 foreach ((double x, double z) in clear)
                     Assert.True(FortMineLooks.SegmentDistance(x, z, r.X, r.Z, ax, az, r.Width / 2) >= FortMineLooks.ClearGap + r.Depth / 2 - 1e-9, $"{r.Id} près de ({x:0.0} ; {z:0.0})");
                 for (int s = -1; s <= 1; s++)
@@ -541,6 +597,15 @@ public sealed class V3156FortMineTests : IDisposable
             // Le premier wagonnet est au bout de la voie, près de la bouche.
             Assert.InRange(carts[0].X, 1150, 1185);
         }
+        // Relecture indépendante de la PR #357 : une voie ne franchit ni ravin ni gorge. Un chemin de 80 m, un ravin en travers à son milieu.
+        var track = new StyleRoad("chemin_de_la_bouche", new[] { (-40.0, 0.0), (40.0, 0.0) }, 3, false);
+        var open = FortMineLooks.Layout(Map(Array.Empty<(string, double, double, double)>(), track)).Where(p => p.Piece == FortMinePiece.Rails).ToList();
+        var cut = FortMineLooks.Layout(Map(new[] { ("ravin_essai", 0.0, 5.0, 6.0) }, track));
+        var kept = cut.Where(p => p.Piece == FortMinePiece.Rails).ToList();
+        Assert.Equal(20, open.Count);
+        Assert.InRange(kept.Count, 15, 18);
+        Assert.All(kept, r => Assert.True(Math.Abs(r.X) - r.Width / 2 >= 3.0 + FortMineLooks.ObstacleGap, r.Id + " franchit le ravin"));
+        Assert.All(cut.Where(p => p.Piece == FortMinePiece.Cart), c => Assert.Contains(kept, r => r.X == c.X && r.Z == c.Z));
         Assert.Equal(1, FortMineLooks.Carts(DeviceTier.Phone));
         Assert.Equal(2, FortMineLooks.Carts(DeviceTier.Full));
         Assert.Equal(5.0, FortMineLooks.SegmentDistance(0, 5, 0, 0, 1, 0, 2), 9);
@@ -773,9 +838,10 @@ public sealed class V3156FortMineTests : IDisposable
         // Jamais dans l'Envers ni dans un dessous ; repli par pièce ; la zone ne pose que ce qui est sous sa fenêtre.
         Assert.Contains("if (_envers || _cave || _treeMap == null) return false;", kit);
         Assert.Contains("if (!FortMineLooks.Replaces(piece) || !FortMineReady(piece)) return false;", kit);
-        Assert.Contains("if (FortMineLooks.Loose(piece)) return true;", kit);
+        Assert.Contains("if (piece == FortMinePiece.Arch) return _fortMinePillars != null && _fortMinePillars.Contains(o.Id);", kit);
+        Assert.Contains("FortMineLooks.ArchPillars(whole.Obstacles.Select(o => o.Id));", kit);
         Assert.Contains("!FortMineLooks.Inside(prop, window.Value)) continue;", kit);
-        Assert.Contains("ready &= FortMineModel(models[i]) != null;", kit);
+        Assert.Contains("ready &= FortMineModel(models[i]) != null && FortMineShapeOf(models[i]).Known;", kit);
         Assert.Contains("FortMineLooks.Layout(whole, tier)", kit);
         Assert.Contains("if (FortMineLooks.Occludes(prop)) AddModelOccluders(look);", kit);
         Assert.Contains("FortMineLooks.FacingOf(prop.Yaw));", kit);
@@ -790,7 +856,12 @@ public sealed class V3156FortMineTests : IDisposable
         Assert.Contains("if (set.IsEmpty && fortMine.Count == 0) return root;", cells);
         Assert.Contains("SpaceView.FortMinePose(null, prop, fortMineGround);", cells);
         // Bornes d'un modèle mesurées une fois, sol pris aux points des règles ; pas de recherche de collision pour un modèle qui n'en a pas.
-        Assert.Contains("if (!FortMineShapes.TryGetValue(prop.Model, out shape))", kit);
+        Assert.Contains("if (FortMineShapes.TryGetValue(name, out shape)) return shape;", kit);
+        // Relecture indépendante de la PR #357 : sans bornes mesurables, jamais de pose à l'échelle d'import : repli, et un avertissement par modèle.
+        Assert.Contains("if (!shape.Known) return null;", kit);
+        Assert.Contains("if (!shape.Known) Debug.LogWarning(", kit);
+        Assert.Contains("Object.Destroy(probe);", kit);
+        Assert.DoesNotContain("Vector3.one", kit);
         Assert.Equal(1, kit.Split("StyleLook.VisibleBounds(").Length - 1);
         Assert.Contains("FortMineLooks.GroundSpots(prop);", kit);
         Assert.Contains("if (shape.Colliders)", kit);
@@ -800,7 +871,7 @@ public sealed class V3156FortMineTests : IDisposable
         Assert.Contains("CryptModel(FortMineLooks.Folder, name);", kit);
         Assert.DoesNotContain("Dictionary<string, GameObject>", kit);
         Assert.Contains("ForgetFortMine();", cave);
-        foreach (string cleared in new[] { "FortMinePieces.Clear();", "FortMineShapes.Clear();", "_fortMineMap = null;", "_fortMineLayout = null;", "_fortMineByObstacle = null;" })
+        foreach (string cleared in new[] { "FortMinePieces.Clear();", "FortMineShapes.Clear();", "_fortMineMap = null;", "_fortMineLayout = null;", "_fortMineByObstacle = null;", "_fortMinePillars = null;" })
             Assert.Contains(cleared, kit);
         // L'éditeur pose les matières du kit, instanciées pour les modèles répétés.
         Assert.Contains("FortMinePieces(notes);", style);

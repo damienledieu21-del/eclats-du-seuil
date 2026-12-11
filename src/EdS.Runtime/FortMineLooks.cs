@@ -198,7 +198,7 @@ namespace EdS.Runtime
 
         // --- Pièces des obstacles ----------------------------------------------------------------------------------------------------
 
-        private static readonly (string Prefix, FortMinePiece Piece)[] Prefixes =
+        private static readonly (string Prefix, string Numbered, FortMinePiece Piece)[] Prefixes = Numbered(new[]
         {
             ("tour_treuil_mine", FortMinePiece.Winch),
             ("maison_mineur_mine", FortMinePiece.MinerHouse),
@@ -215,7 +215,11 @@ namespace EdS.Runtime
             ("maison_refuge_du_col_passage", FortMinePiece.Refuge),
             ("bloc_culee_pont_des_murmures_passage", FortMinePiece.Bridge),
             ("maison_poste_de_peage_passage", FortMinePiece.TollPost),
-        };
+        });
+
+        /// <summary>Chaque début d'identifiant avec sa forme suivie de « _ », calculée une fois (<see cref="PieceFor"/> n'alloue rien).</summary>
+        private static (string, string, FortMinePiece)[] Numbered((string Prefix, FortMinePiece Piece)[] prefixes) =>
+            prefixes.Select(p => (p.Prefix, p.Prefix + "_", p.Piece)).ToArray();
 
         /// <summary>
         /// Pièce de l'obstacle <paramref name="id"/> : son identifiant est l'un des débuts connus, seul ou suivi de « _… »
@@ -225,8 +229,8 @@ namespace EdS.Runtime
         public static FortMinePiece PieceFor(string? id)
         {
             if (string.IsNullOrEmpty(id)) return FortMinePiece.None;
-            foreach ((string prefix, FortMinePiece piece) in Prefixes)
-                if (id == prefix || id!.StartsWith(prefix + "_", StringComparison.Ordinal)) return piece;
+            foreach ((string prefix, string numbered, FortMinePiece piece) in Prefixes)
+                if (id == prefix || id!.StartsWith(numbered, StringComparison.Ordinal)) return piece;
             return FortMinePiece.None;
         }
 
@@ -267,7 +271,8 @@ namespace EdS.Runtime
         /// <summary>
         /// L'obstacle qui porte cette pièce perd-il son habit d'avant quand les modèles de la pièce sont là ? Oui pour tout, sauf la faille
         /// (son creux sombre reste sous les tronçons) et les culées du pont (elles gardent leurs rochers de part et d'autre de la
-        /// chaussée). Les piliers de l'arche ne dessinent alors plus rien : l'arche, posée à part, les couvre.
+        /// chaussée). Les piliers de l'arche ne dessinent alors plus rien, mais seulement ceux qu'une arche du plan couvre
+        /// (<see cref="ArchPillars"/>) : un pilier isolé, ou un pilier du milieu d'un groupe de trois, garde son habit d'avant.
         /// </summary>
         public static bool Replaces(FortMinePiece piece) =>
             piece != FortMinePiece.None && piece != FortMinePiece.Rift && piece != FortMinePiece.Bridge && piece != FortMinePiece.Rails && piece != FortMinePiece.Cart;
@@ -458,6 +463,26 @@ namespace EdS.Runtime
         /// </summary>
         public const double ArchMaxScale = 1.2;
 
+        /// <summary>
+        /// Relecture indépendante de la PR #357 : les piliers qu'une arche du plan couvre vraiment, parmi les obstacles
+        /// <paramref name="ids"/> : le premier et le dernier (par leur numéro) de chaque groupe d'au moins deux piliers, ceux entre lesquels
+        /// <see cref="Layout"/> pose l'arche. Un pilier seul de son groupe n'a pas d'arche, et les piliers du milieu d'un groupe de trois
+        /// ou plus ne sont pas sous ses pieds : ils gardent leur habit d'avant (un rocher), au lieu de ne plus rien dessiner.
+        /// </summary>
+        public static IReadOnlyCollection<string> ArchPillars(IEnumerable<string> ids)
+        {
+            if (ids is null) throw new ArgumentNullException(nameof(ids));
+            var covered = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var group in ids.Where(i => PieceFor(i) == FortMinePiece.Arch).Distinct(StringComparer.Ordinal).GroupBy(GroupOf, StringComparer.Ordinal))
+            {
+                var ordered = group.OrderBy(i => NumberOf(i) ?? 0).ThenBy(i => i, StringComparer.Ordinal).ToList();
+                if (ordered.Count < 2) continue;
+                covered.Add(ordered[0]);
+                covered.Add(ordered[ordered.Count - 1]);
+            }
+            return covered;
+        }
+
         /// <summary>L'arche est enfoncée d'autant (m) : ses piliers ne flottent pas sur la pente du col.</summary>
         public const double ArchSink = 0.3;
 
@@ -481,13 +506,19 @@ namespace EdS.Runtime
         /// <summary>La travée du pont n'est ni plus courte ni plus longue que cela (m), quelle que soit l'échelle que lui donne sa largeur.</summary>
         public const double BridgeMinLength = 16.0, BridgeMaxLength = 40.0;
 
+        /// <summary>
+        /// Relecture indépendante de la PR #357 : comme l'arche, la hauteur du pont (ses pylônes, ses piles, et donc son enfoncement) ne
+        /// grandit pas de plus de cette part, quelle que soit l'échelle que demande l'intervalle entre les culées.
+        /// </summary>
+        public const double BridgeMaxScale = 1.3;
+
         /// <summary>La chaussée du pont prend cette part de l'intervalle entre les deux culées (elles restent visibles de part et d'autre).</summary>
         public const double BridgeGapShare = 0.8;
 
         /// <summary>
         /// La première travée du pont du groupe <paramref name="group"/> entre les culées d'emprises données (m) : large de
-        /// <see cref="BridgeGapShare"/> de l'intervalle entre elles, à l'échelle que donne cette largeur (aucun étirement ; longueur gardée
-        /// entre <see cref="BridgeMinLength"/> et <see cref="BridgeMaxLength"/>), elle part de leur face du côté de la rive et s'avance
+        /// <see cref="BridgeGapShare"/> de l'intervalle entre elles, à l'échelle que donne cette largeur (longueur gardée entre
+        /// <see cref="BridgeMinLength"/> et <see cref="BridgeMaxLength"/>, hauteur à la même échelle bornée par <see cref="BridgeMaxScale"/>), elle part de leur face du côté de la rive et s'avance
         /// au-dessus de la gorge, vers (<paramref name="outX"/>, <paramref name="outZ"/>) (vecteur unitaire le long d'un axe). Elle est
         /// enfoncée pour que sa chaussée soit au niveau de la rive (<see cref="BridgeDeck"/>, <see cref="BridgeDeckRise"/>) : ses piles
         /// descendent dans la gorge.
@@ -502,8 +533,9 @@ namespace EdS.Runtime
             double length = Math.Max(BridgeMinLength, Math.Min(BridgeMaxLength, sheet.Width * k));
             // Le bout de la rive : la face des culées opposée à la gorge.
             double startX = outX > 0 ? minX : outX < 0 ? maxX : (minX + maxX) / 2, startZ = outZ > 0 ? minZ : outZ < 0 ? maxZ : (minZ + maxZ) / 2;
+            double rise = Math.Min(BridgeMaxScale, k);   // échelle de la hauteur : celle de la chaussée aussi, pour qu'elle reste au niveau de la rive
             return new FortMineProp(group + "/pont", null, FortMinePiece.Bridge, BridgeModel, startX + outX * length / 2, startZ + outZ * length / 2, length, across,
-                sheet.Height * k, YawOf(outX, outZ), Math.Max(0.0, BridgeDeck * k - BridgeDeckRise));
+                sheet.Height * rise, YawOf(outX, outZ), Math.Max(0.0, BridgeDeck * rise - BridgeDeckRise));
         }
 
         /// <summary>
@@ -702,7 +734,8 @@ namespace EdS.Runtime
         /// <summary>
         /// Les voies de la mine : le long de chaque chemin à voie (<see cref="RailRoad"/>), à <see cref="RailRoadGap"/> de son bord, des
         /// tronçons de rails bout à bout sur chaque portion droite du chemin (au pas le plus proche de la fiche : ils la remplissent
-        /// exactement). Un tronçon n'est pas posé s'il touche un obstacle, s'approche à moins de <see cref="ClearGap"/> d'une place à
+        /// exactement). Un tronçon n'est pas posé s'il touche un obstacle (ravins et gorges compris : relecture indépendante de la PR #357,
+        /// une voie ne franchit pas un creux), s'approche à moins de <see cref="ClearGap"/> d'une place à
         /// garder dégagée ou d'une autre route. Puis les wagonnets (<see cref="Carts"/>) : le premier au bout de la voie (près de la
         /// bouche), les suivants vers son milieu, sur un tronçon posé, à <see cref="ClearGap"/> de toute route et de toute place.
         /// </summary>
@@ -724,7 +757,7 @@ namespace EdS.Runtime
                         double sx = x + ax * half * s, sz = z + az * half * s;
                         if (keepOff.Count > 0 && TownRules.RoadAt(sx, sz, keepOff).Edge < ClearGap + radius) return false;
                         foreach (var b in boxes)
-                            if (!StyleRules.Ravine(b.Id) && sx > b.MinX - ObstacleGap - radius && sx < b.MaxX + ObstacleGap + radius
+                            if (sx > b.MinX - ObstacleGap - radius && sx < b.MaxX + ObstacleGap + radius
                                 && sz > b.MinZ - ObstacleGap - radius && sz < b.MaxZ + ObstacleGap + radius) return false;
                     }
                     return true;

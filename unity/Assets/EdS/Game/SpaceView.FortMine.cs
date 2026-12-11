@@ -26,6 +26,7 @@ namespace EdS.Game
         private static DeviceTier _fortMineTier;
         private static IReadOnlyList<FortMineProp> _fortMineLayout;
         private static Dictionary<string, List<FortMineProp>> _fortMineByObstacle;
+        private static IReadOnlyCollection<string> _fortMinePillars;
 
         /// <summary>Bornes d'un modèle du kit tel qu'il est importé (taille, centre, pied) et présence de collisions, mesurées une fois.</summary>
         private struct FortMineShape
@@ -51,16 +52,47 @@ namespace EdS.Game
             _fortMineMap = null;
             _fortMineLayout = null;
             _fortMineByObstacle = null;
+            _fortMinePillars = null;
         }
 
-        /// <summary>Tous les modèles de la pièce sont-ils chargés, avec leurs matières ? Sinon ce qui la porte garde l'habit d'avant.</summary>
+        /// <summary>
+        /// Bornes du modèle <paramref name="name"/>, mesurées une seule fois sur une copie posée hors de toute racine (sur ses rendus
+        /// visibles) puis détruite. Relecture indépendante de la PR #357 : un modèle sans bornes mesurables (aucun rendu, taille nulle)
+        /// ne peut pas être mis à la taille de sa pièce : il n'est pas posé à son échelle d'import ; sa pièce n'est pas prête
+        /// (<see cref="FortMineReady"/>), tout ce qui la porte garde l'habit d'avant, et un avertissement le dit une fois par modèle.
+        /// </summary>
+        private static FortMineShape FortMineShapeOf(string name)
+        {
+            FortMineShape shape;
+            if (FortMineShapes.TryGetValue(name, out shape)) return shape;
+            GameObject model = FortMineModel(name);
+            if (model != null)
+            {
+                GameObject probe = Object.Instantiate(model);
+                Bounds b;
+                shape.Known = StyleLook.VisibleBounds(probe, out b) && b.size.x > 0.01f && b.size.y > 0.01f && b.size.z > 0.01f;
+                shape.Size = b.size;
+                shape.Center = b.center;
+                shape.Foot = b.min.y;
+                shape.Colliders = probe.GetComponentsInChildren<Collider>(true).Length > 0;
+                Object.Destroy(probe);
+                if (!shape.Known) Debug.LogWarning("Modèle « " + name + " » du kit de la mine et du fort sans bornes mesurables : habit d'avant gardé.");
+            }
+            FortMineShapes[name] = shape;
+            return shape;
+        }
+
+        /// <summary>
+        /// Tous les modèles de la pièce sont-ils chargés, avec leurs matières et des bornes mesurables ? Sinon ce qui la porte garde l'habit
+        /// d'avant.
+        /// </summary>
         internal static bool FortMineReady(FortMinePiece piece)
         {
             bool ready;
             if (FortMinePieces.TryGetValue(piece, out ready)) return ready;
             IReadOnlyList<string> models = FortMineLooks.ModelsOf(piece);
             ready = models.Count > 0;
-            for (int i = 0; i < models.Count; i++) ready &= FortMineModel(models[i]) != null;
+            for (int i = 0; i < models.Count; i++) ready &= FortMineModel(models[i]) != null && FortMineShapeOf(models[i]).Known;
             FortMinePieces[piece] = ready;
             return ready;
         }
@@ -84,6 +116,7 @@ namespace EdS.Game
                     if (!_fortMineByObstacle.TryGetValue(prop.Obstacle, out list)) _fortMineByObstacle[prop.Obstacle] = list = new List<FortMineProp>();
                     list.Add(prop);
                 }
+                _fortMinePillars = FortMineLooks.ArchPillars(whole.Obstacles.Select(o => o.Id));
                 _fortMineMap = whole;
                 _fortMineTier = tier;
             }
@@ -95,29 +128,19 @@ namespace EdS.Game
         /// la taille de la pièce d'après ses bornes réelles (quelle que soit l'échelle d'import ; échelle avant le lacet : pas de
         /// cisaillement), tournée, son centre sur celui de la pièce, son pied au sol le plus bas sous elle (<paramref name="height"/> :
         /// hauteur du sol affiché, aux points de <see cref="FortMineLooks.GroundSpots"/>) moins son enfoncement. Les bornes du modèle sont
-        /// mesurées une seule fois, sur sa première copie (hors de toute racine : sur ses rendus visibles), et gardées
-        /// (<see cref="FortMineShapes"/>) ; les copies suivantes sont posées par le calcul, sans relire leurs rendus ni chercher de
-        /// collision (un modèle sans collision n'en a jamais). Null si le modèle manque.
+        /// mesurées une seule fois (<see cref="FortMineShapeOf"/>) ; toutes les copies sont posées par le calcul, sans relire leurs rendus
+        /// ni chercher de collision (un modèle sans collision n'en a jamais). Null si le modèle manque ou n'a pas de bornes mesurables.
         /// </summary>
         internal static GameObject FortMinePose(Transform parent, FortMineProp prop, System.Func<float, float, float> height)
         {
             GameObject model = FortMineModel(prop.Model);
             if (model == null) return null;
+            FortMineShape shape = FortMineShapeOf(prop.Model);
+            if (!shape.Known) return null;   // jamais posé à l'échelle d'import : la pièce n'est pas prête, l'habit d'avant reste
             var look = new GameObject(prop.Id + " (" + model.name + ")");
             var pose = new GameObject("pose");
             pose.transform.SetParent(look.transform, false);
             Object.Instantiate(model, pose.transform, false);
-            FortMineShape shape;
-            if (!FortMineShapes.TryGetValue(prop.Model, out shape))
-            {
-                Bounds b;
-                shape.Known = StyleLook.VisibleBounds(look, out b) && b.size.x > 0.01f && b.size.y > 0.01f && b.size.z > 0.01f;
-                shape.Size = b.size;
-                shape.Center = b.center;
-                shape.Foot = b.min.y;
-                shape.Colliders = look.GetComponentsInChildren<Collider>(true).Length > 0;
-                FortMineShapes[prop.Model] = shape;
-            }
             if (shape.Colliders)
                 foreach (Collider c in look.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
             float x = (float)prop.X, z = (float)prop.Z, ground = 0f;
@@ -127,14 +150,9 @@ namespace EdS.Game
                 ground = Mathf.Min(height((float)spots.A.X, (float)spots.A.Z), Mathf.Min(height((float)spots.B.X, (float)spots.B.Z), height((float)spots.C.X, (float)spots.C.Z)));
             }
             Quaternion turn = Quaternion.Euler(0f, (float)prop.Yaw, 0f);
-            Vector3 scale = Vector3.one, center = Vector3.zero;
-            float foot = 0f;
-            if (shape.Known)
-            {
-                scale = new Vector3((float)prop.Width / shape.Size.x, (float)prop.Height / shape.Size.y, (float)prop.Depth / shape.Size.z);
-                center = new Vector3(shape.Center.x * scale.x, 0f, shape.Center.z * scale.z);
-                foot = shape.Foot * scale.y;
-            }
+            Vector3 scale = new Vector3((float)prop.Width / shape.Size.x, (float)prop.Height / shape.Size.y, (float)prop.Depth / shape.Size.z);
+            Vector3 center = new Vector3(shape.Center.x * scale.x, 0f, shape.Center.z * scale.z);
+            float foot = shape.Foot * scale.y;
             pose.transform.localScale = scale;
             if (parent != null) look.transform.SetParent(parent, false);
             look.transform.rotation = turn;
@@ -174,8 +192,9 @@ namespace EdS.Game
             FortMinePiece piece = FortMineLooks.PieceFor(o.Id);
             if (!FortMineLooks.Replaces(piece) || !FortMineReady(piece)) return false;
             FortMineLayout(_treeMap.Whole);
+            // Un pilier de l'arche ne s'efface que si une arche du plan le couvre ; isolé, ou au milieu de trois, il garde son rocher.
+            if (piece == FortMinePiece.Arch) return _fortMinePillars != null && _fortMinePillars.Contains(o.Id);
             _draped = true;   // chaque pièce est posée sur son sol : pas de relèvement d'ensemble (Obstacle)
-            if (FortMineLooks.Loose(piece)) return true;
             List<FortMineProp> props;
             if (_fortMineByObstacle == null || !_fortMineByObstacle.TryGetValue(o.Id, out props)) return true;
             (double, double, double, double)? window = FortMineWindow();

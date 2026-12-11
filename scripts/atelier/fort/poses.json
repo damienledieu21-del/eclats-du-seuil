@@ -89,7 +89,7 @@
    {"id": "maison_refuge_du_col_passage", "modele": "refuge_col_passage", "x": 2045.4, "z": 1149.2, "long": 6.753, "travers": 5, "haut": 4.673, "lacet": 180, "enfonce": 0}
   ]},
   {"nom": "pont_des_murmures", "rect": [-1545, 450, -1485, 490], "pieces": [
-   {"id": "bloc_culee_pont_des_murmures_passage/pont", "modele": "pont_murmures_passage", "x": -1513.805, "z": 470, "long": 35.611, "travers": 12, "haut": 19.67, "lacet": 180, "enfonce": 12.024}
+   {"id": "bloc_culee_pont_des_murmures_passage/pont", "modele": "pont_murmures_passage", "x": -1513.805, "z": 470, "long": 35.611, "travers": 12, "haut": 15.769, "lacet": 180, "enfonce": 9.58}
   ]},
   {"nom": "poste_de_peage", "rect": [-1872, -242, -1828, -202], "pieces": [
    {"id": "maison_poste_de_peage_passage", "modele": "poste_peage_passage", "x": -1842, "z": -214, "long": 6, "travers": 4.566, "haut": 5.24, "lacet": 180, "enfonce": 0}
