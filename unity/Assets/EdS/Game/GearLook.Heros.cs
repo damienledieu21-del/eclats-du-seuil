@@ -19,8 +19,14 @@ namespace EdS.Game
         /// <summary>L'os du cou (Mixamo « mixamorig:Neck », Quaternius « neck »), pour le col de la cape ; null sinon.</summary>
         private Transform _neck;
 
-        /// <summary>Les pieds du corps par rapport à son origine (m, vers le haut), mesurés sur ses rendus avant toute pièce portée.</summary>
-        private float _feet = -1f;
+        /// <summary>
+        /// Les pieds du corps par rapport à son origine (m, vers le haut), mesurés sur ses rendus avant toute pièce portée ; valables
+        /// seulement si <see cref="_feetKnown"/> (relecture indépendante de la PR #354 : plus de valeur qui sert aussi de « inconnu »).
+        /// </summary>
+        private float _feet;
+
+        /// <summary>Les rendus du corps ont pu être mesurés : sinon la cape garde l'échelle 1.</summary>
+        private bool _feetKnown;
 
         /// <summary>Relevé une fois, à la création : os du cou et hauteur des pieds.</summary>
         private void KitBody()
@@ -30,23 +36,29 @@ namespace EdS.Game
                 string n = t.name ?? "";
                 if (_neck == null && (n.EndsWith("Neck") || n.ToLowerInvariant() == "neck")) _neck = t;
             }
-            if (StyleLook.VisibleBounds(_body.gameObject, out Bounds b)) _feet = Vector3.Dot(b.min - _body.position, (_body.rotation * Vector3.up));
+            if (StyleLook.VisibleBounds(_body.gameObject, out Bounds b))
+            {
+                _feet = Vector3.Dot(b.min - _body.position, _body.rotation * Vector3.up);
+                _feetKnown = true;
+            }
         }
 
         /// <summary>
         /// Le modèle <paramref name="model"/> du kit pour cette machine (version légère sur téléphone, la pleine si la légère manque), ses
-        /// matières posées ; null sinon (jamais retenu : il arrive dès que la préparation est refaite).
+        /// matières posées ; null sinon. Cherché une seule fois, l'échec retenu aussi (relecture indépendante de la PR #354 : sinon
+        /// chaque changement d'équipement relisait Resources et répétait l'avertissement) : un modèle préparé après coup arrive au
+        /// prochain lancement du jeu (ou rechargement des scripts dans l'éditeur), comme les pièces des dessous.
         /// </summary>
         private static GameObject KitModel(string model)
         {
             if (string.IsNullOrEmpty(model)) return null;
             string key = HeroKit.ResourceFor(model, DeviceQuality.Tier);
             GameObject found;
-            if (KitModels.TryGetValue(key, out found) && found != null) return found;
+            if (KitModels.TryGetValue(key, out found)) return found;
             GameObject loaded = Resources.Load<GameObject>(key);
             if (loaded == null && key != HeroKit.Folder + model) loaded = Resources.Load<GameObject>(HeroKit.Folder + model);
             found = SpaceView.Dressed(loaded);
-            if (found != null) KitModels[key] = found;
+            KitModels[key] = found;
             return found;
         }
 
@@ -93,19 +105,22 @@ namespace EdS.Game
         /// modèle (<see cref="HeroKit.CloakGapAt"/>), qui s'éloigne des jambes vers l'ourlet ; tournée
         /// comme le corps (pas comme l'os, dont les axes changent d'un squelette à l'autre), à l'échelle du corps
         /// (<see cref="HeroKit.CloakScale"/>), puis enfant de l'os du dos, qu'elle suit. Sur PC elle se lève quand le héros avance
-        /// (<see cref="CapeSway"/>). Faux sans modèle.
+        /// (<see cref="CapeSway"/>). Sans mesure des pieds du corps, l'échelle est 1. Faux sans modèle, et pour un corps à squelette dont
+        /// l'os du haut du dos n'est pas reconnu (relecture indépendante de la PR #354 : la place du corps simple, faite pour une capsule,
+        /// ne lui convient pas : il garde l'habit d'avant). Le corps simple (capsule) la porte à sa place fixe.
         /// </summary>
         private bool KitCloak(ItemRarity rarity)
         {
+            if (_styled && _back == null) return false;
             GameObject prefab = KitModel(HeroKit.CloakModel);
             if (prefab == null) return false;
             GameObject holder = KitHolder("Cape (V3.15.3)", prefab, HeroKit.CloakModel, rarity);
-            if (_styled && _back != null)
+            if (_styled)
             {
-                Vector3 up = (_body.rotation * Vector3.up);
+                Vector3 up = _body.rotation * Vector3.up;
                 Transform bone = _neck != null ? _neck : _back;
                 float height = Vector3.Dot(bone.position - _body.position, up) - _feet;
-                float k = (float)HeroKit.CloakScale(_neck != null ? height : height + HeroKit.CollarAboveBack);
+                float k = _feetKnown ? (float)HeroKit.CloakScale(_neck != null ? height : height + HeroKit.CollarAboveBack) : 1f;
                 Vector3 collar = _neck != null ? _neck.position : _back.position + up * ((float)HeroKit.CollarAboveBack * k);
                 holder.transform.rotation = _body.rotation;
                 holder.transform.localScale = Vector3.one * k;

@@ -6,7 +6,8 @@ namespace EdS.Game
     /// <summary>
     /// V3.15.3 : la cape du héros (kit du héros) se lève vers l'arrière quand il avance et frémit à l'arrêt (<see cref="HeroKit.CloakLift"/>,
     /// <see cref="HeroKit.CloakTilt"/>) : une rotation autour du col, d'après l'allure mesurée du corps. Décor seulement (temps de l'image) ;
-    /// pas posé sur téléphone (<see cref="HeroKit.CloakSways"/>) ; arrêté en pause (le temps du jeu ne coule pas).
+    /// pas posé sur téléphone (<see cref="HeroKit.CloakSways"/>). En pause, le jeu met l'échelle du temps à 0 : <c>Time.deltaTime</c> vaut
+    /// alors 0 et <c>Time.time</c> ne coule plus ; <c>LateUpdate</c> sort aussitôt et la cape garde sa pose.
     /// </summary>
     public sealed class CapeSway : MonoBehaviour
     {
@@ -28,7 +29,7 @@ namespace EdS.Game
         {
             if (_body == null) return;
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            if (dt <= 0f) return;   // en pause (échelle du temps à 0) : rien ne bouge
             // L'allure vers l'avant seulement : à reculons ou de côté, la cape retombe.
             Vector3 moved = _body.position - _last;
             _last = _body.position;

@@ -115,6 +115,15 @@ namespace EdS.Runtime
         /// </summary>
         public static bool ReplacesBodyShield(ShieldLook look) => look == ShieldLook.Round || look == ShieldLook.Tower;
 
+        /// <summary>
+        /// Relecture indépendante de la PR #354 : le bouclier du kit est-il demandé pour le bouclier porté <paramref name="look"/> ?
+        /// Jamais sans bouclier ; toujours pour un corps qui n'a pas de bouclier dans son modèle (<paramref name="bodyHasShield"/> faux :
+        /// héros fait au créateur, corps simple) ; pour le paladin, qui a son écu, seulement s'il faut une autre forme
+        /// (<see cref="ReplacesBodyShield"/>). Demandé ne veut pas dire posé : sans son modèle, l'habit d'avant reste.
+        /// </summary>
+        public static bool UsesKitShield(ShieldLook look, bool bodyHasShield) =>
+            look != ShieldLook.None && (!bodyHasShield || ReplacesBodyShield(look));
+
         /// <summary>Le téléphone prend la version légère (environ 1 200 triangles par pièce au lieu de 3 000), les autres machines la pleine.</summary>
         public static bool Light(DeviceTier tier) => tier == DeviceTier.Phone;
 

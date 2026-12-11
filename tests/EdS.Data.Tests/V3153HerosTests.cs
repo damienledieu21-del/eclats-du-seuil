@@ -221,7 +221,19 @@ public sealed class V3153HerosTests
         Assert.True(HeroKit.ReplacesBodyShield(ShieldLook.Tower));
         foreach (WeaponLook look in Enum.GetValues<WeaponLook>().Where(l => l != WeaponLook.None)) Assert.Contains(HeroKit.WeaponModel(look), HeroKit.Models);
         foreach (ShieldLook look in Enum.GetValues<ShieldLook>().Where(l => l != ShieldLook.None)) Assert.Contains(HeroKit.ShieldModel(look), HeroKit.Models);
-        // Le catalogue livré : chaque arme et chaque bouclier prend un modèle du kit.
+        // Le bouclier du kit est demandé : jamais sans bouclier, toujours pour un corps sans bouclier, et pour le paladin seulement s'il
+        // faut une autre forme que son écu.
+        foreach (ShieldLook look in Enum.GetValues<ShieldLook>())
+        {
+            Assert.Equal(look != ShieldLook.None, HeroKit.UsesKitShield(look, false));
+            Assert.Equal(HeroKit.ReplacesBodyShield(look), HeroKit.UsesKitShield(look, true));
+        }
+        Assert.False(HeroKit.UsesKitShield(ShieldLook.Heater, true));
+        Assert.True(HeroKit.UsesKitShield(ShieldLook.Heater, false));
+        Assert.True(HeroKit.UsesKitShield(ShieldLook.Round, true));
+        Assert.True(HeroKit.UsesKitShield(ShieldLook.Tower, true));
+        // Le catalogue livré : chaque arme et chaque bouclier tombe sur un modèle du kit, et chaque modèle d'arme et de bouclier sert
+        // (sans décompte figé : le catalogue peut grandir).
         var worn = new List<(string Slot, string Id)>();
         void Walk(JsonNode? node)
         {
@@ -234,15 +246,17 @@ public sealed class V3153HerosTests
         }
         Walk(JsonNode.Parse(File.ReadAllText(Path.Combine(DataDirectory, "world", "items.json"))));
         string[] weapons = worn.Where(w => w.Slot == "weapon").Select(w => w.Id).ToArray(), shields = worn.Where(w => w.Slot == "shield").Select(w => w.Id).ToArray();
-        Assert.True(weapons.Length >= 13 && shields.Length >= 12);
-        Assert.Equal(3, weapons.Count(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w)) == HeroKit.MaceModel));
-        Assert.Equal(1, weapons.Count(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w)) == HeroKit.AxeModel));
-        Assert.Equal(2, weapons.Count(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w)) == HeroKit.HammerModel));
-        Assert.Equal(weapons.Length - 6, weapons.Count(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w)) == HeroKit.SwordModel));
-        Assert.Equal(4, shields.Count(s => HeroKit.ShieldModel(GearLooks.ShieldOf(s)) == HeroKit.RoundShieldModel));
-        Assert.Equal(3, shields.Count(s => HeroKit.ShieldModel(GearLooks.ShieldOf(s)) == HeroKit.TowerShieldModel));
-        Assert.Equal(shields.Length - 7, shields.Count(s => HeroKit.ShieldModel(GearLooks.ShieldOf(s)) == HeroKit.HeaterShieldModel));
-        Assert.True(worn.Count(w => w.Slot == "cloak") >= 7);
+        Assert.NotEmpty(weapons);
+        Assert.NotEmpty(shields);
+        Assert.Contains(worn, w => w.Slot == "cloak");
+        Assert.All(weapons, w => Assert.Contains(HeroKit.WeaponModel(GearLooks.WeaponOf(w)), HeroKit.Models));
+        Assert.All(shields, s => Assert.Contains(HeroKit.ShieldModel(GearLooks.ShieldOf(s)), HeroKit.Models));
+        var used = weapons.Select(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w))).Concat(shields.Select(s => HeroKit.ShieldModel(GearLooks.ShieldOf(s))))
+            .Append(HeroKit.CloakModel).Distinct().OrderBy(m => m, StringComparer.Ordinal);
+        Assert.Equal(HeroKit.Models.OrderBy(m => m, StringComparer.Ordinal), used);
+        // « Masse (et fléau) » : le fléau prend bien la masse du kit.
+        Assert.Equal(WeaponLook.Mace, GearLooks.WeaponOf("item.fleau_du_hameau"));
+        Assert.Equal(HeroKit.MaceModel, HeroKit.WeaponModel(GearLooks.WeaponOf("item.fleau_du_hameau")));
     }
 
     [Fact]
@@ -389,15 +403,21 @@ public sealed class V3153HerosTests
         int kitCloak = gear.IndexOf("if (KitCloak(rarity)) return;", StringComparison.Ordinal), oldCloak = gear.IndexOf("if (CloakModel(rarity)) return;", StringComparison.Ordinal);
         Assert.True(kitCloak > 0 && kitCloak < oldCloak);
         Assert.Contains("Shape(\"Cape\"", gear, StringComparison.Ordinal);
-        // Le bouclier du kit remplace celui du paladin seulement quand il est posé, et jamais son écu.
-        Assert.Contains("bool kit = gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0 || HeroKit.ReplacesBodyShield(gear.Shield))\n                && KitShield(gear.Shield, gear.ShieldRarity);", gear, StringComparison.Ordinal);
+        // Le bouclier du kit remplace celui du paladin seulement quand il est posé ; la décision est une règle pure (UsesKitShield).
+        // Fragments courts, sur une ligne (relecture indépendante de la PR #354 : rien qui dépende des fins de ligne ou de l'indentation).
+        Assert.Contains("HeroKit.UsesKitShield(gear.Shield, _styled && _shield.Count > 0) && KitShield(gear.Shield, gear.ShieldRarity)", gear, StringComparison.Ordinal);
         Assert.Contains("r.enabled = gear.Shield != ShieldLook.None && !kit;", gear, StringComparison.Ordinal);
-        Assert.Contains("if (!kit && gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0) && !ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);", gear, StringComparison.Ordinal);
+        Assert.Contains("if (!kit && gear.Shield != ShieldLook.None", gear, StringComparison.Ordinal);
+        Assert.Contains("!ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);", gear, StringComparison.Ordinal);
 
         string kit = Unity("Assets", "EdS", "Game", "GearLook.Heros.cs");
         Assert.Contains("string key = HeroKit.ResourceFor(model, DeviceQuality.Tier);", kit, StringComparison.Ordinal);
         Assert.Contains("found = SpaceView.Dressed(loaded);", kit, StringComparison.Ordinal);   // un modèle sans matière est écarté : repli
-        Assert.Contains("if (found != null) KitModels[key] = found;", kit, StringComparison.Ordinal);
+        Assert.Contains("if (KitModels.TryGetValue(key, out found)) return found;", kit, StringComparison.Ordinal);   // cherché une fois, échec compris
+        Assert.Contains("KitModels[key] = found;", kit, StringComparison.Ordinal);
+        Assert.DoesNotContain("_feet = -1f", kit, StringComparison.Ordinal);   // plus de valeur qui sert aussi de « inconnu »
+        Assert.Contains("_feetKnown ? (float)HeroKit.CloakScale(", kit, StringComparison.Ordinal);
+        Assert.Contains("if (_styled && _back == null) return false;", kit, StringComparison.Ordinal);   // squelette sans os du dos : habit d'avant
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(kit, @"if \(prefab == null\) return false;").Count);
         Assert.Contains("if (HeroKit.CloakSways(DeviceQuality.Tier)) holder.AddComponent<CapeSway>().Begin(_body);", kit, StringComparison.Ordinal);
         Assert.Contains("holder.transform.rotation = _body.rotation;", kit, StringComparison.Ordinal);   // tournée comme le corps, pas comme l'os

@@ -81,8 +81,7 @@ namespace EdS.Game
             }
             // V3.15.3 : le bouclier du kit du héros (rondache, écu, pavois). Un corps qui a déjà son bouclier dans son modèle (le paladin :
             // un écu) le garde pour un écu ; pour une rondache ou un pavois, il est caché et celui du kit le remplace.
-            bool kit = gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0 || HeroKit.ReplacesBodyShield(gear.Shield))
-                && KitShield(gear.Shield, gear.ShieldRarity);
+            bool kit = HeroKit.UsesKitShield(gear.Shield, _styled && _shield.Count > 0) && KitShield(gear.Shield, gear.ShieldRarity);
             foreach (Renderer r in _shield)
             {
                 r.enabled = gear.Shield != ShieldLook.None && !kit;
