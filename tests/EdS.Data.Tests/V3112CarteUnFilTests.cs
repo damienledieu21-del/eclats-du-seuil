@@ -43,7 +43,9 @@ public sealed class V3112CarteUnFilTests
     public void Le_jeu_peint_sur_un_fil_et_le_dit()
     {
         string painted = Game("PaintedMap.cs");
-        Assert.Contains("return LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));", painted, StringComparison.Ordinal);
+        // V3.14.5 : l'image peinte d'une aire entière est ensuite gardée dans le cache du jeu (MapImageCache).
+        Assert.Contains("byte[] pixels = LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));", painted, StringComparison.Ordinal);
+        Assert.Contains("MapImageCache.TryLoad(cache, key, width * height * 4, out byte[] kept)", painted, StringComparison.Ordinal);
         Assert.Contains("Interlocked.Increment(ref _painting);", painted, StringComparison.Ordinal);
         Assert.Contains("Interlocked.Decrement(ref _painting);", painted, StringComparison.Ordinal);
         Assert.Contains("if (PaintedMap.Painting) text.Append(\" · carte en peinture\");", Game("FrameProbe.cs"), StringComparison.Ordinal);

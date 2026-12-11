@@ -317,6 +317,14 @@ Décidé par Damien le 25 octobre 2026 : voir les Vallons avec des modèles et d
 
 **Demandes de Damien du 10 décembre 2026, 2 h 19** ([essai joué du 10 décembre, nuit](ESSAI_JOUE_2026-12-10_NUIT.md)) : « Corrige tout d'un coup et éloigne le loup qui attaque dès le début », puis, à la question posée : l'équipement suit la règle du voyage (**5 m, comme A2**). **V3.14** : `loup1` recule contre la porte du moulin, en (−3 ; 18,2) (**remplace la réponse (1) du 8 décembre**, « le loup du moulin peut venir sur le héros dès la première étape ») ; une bête engagée qui n'avance plus vers sa cible lâche au bout de 8 s ; sac, fiche, retrait et échange d'équipement refusés seulement par un ennemi engagé (ou qui vise le personnage, à sa laisse) ou un ennemi calme à moins de 5 m.
 
+**Réponses de Damien du 10 décembre 2026, vers 22 h 45 et 23 h 10** ([essai complet du 10 décembre](ESSAI_COMPLET_2026-12-10.md)) :
+(1) **loup du réveil, rendu normal** ; (2) **points sûrs rapprochés à 10 m de leur lieu**, sans toucher aux chemins ni aux créatures ;
+« Pied du fort », « Lacets du col » et « Lisière » ne bougent pas ; ceux dont le lieu est loin du chemin vont **à 7 m du lieu**, hors du
+bord du chemin ; (3) **modèles Tripo** de l'abbaye, du lac, du héros (cape, armes), de la vallée, de la forêt, des coteaux, des collines, de
+la mine, du fort, des terres corrompues, des passages, du feu de camp et de l'autel de l'Aube : plafond de 1 450 crédits sur 1 680, Damien
+peut en racheter ; agent Fable permis pour les modèles et le travail pointilleux ; (4) **tous les petits défauts corrigés**. **V3.14.5**
+pour 1, 2 et 4.
+
 **Réponses de Damien du 10 décembre 2026, 19 h** ([essai joué du 10 décembre, soir](ESSAI_JOUE_2026-12-10_SOIR.md)) : « 1 A et 2 on garde ». (1) **Ruines du chapitre 2, choix A** : le sanglier quitte la route des ruines (de (16 ; −6) à (11 ; −43,5), au bord du lac des Aubes, lieu de niveau 6 comme les ruines, loin des chemins et du camp de la carrière) ; l'archer qui fait le guet garde son poste dans les ruines : il ne recule plus devant le Bastion (plus de distance minimale), donc plus jusqu'à la tour ; les ruines restent au niveau 6 (choix B seulement si un essai montre encore des chutes). **V3.14.4**. (2) **Marchands attendus par la quête** : la V3.14.3 est gardée (F ouvre la boutique ; l'invite et le bouton « Parler (quête) » doré le rappellent).
 
 **Réponses de Damien du 8 décembre 2026, 13 h 59** ([essai joué du 8 décembre](ESSAI_JOUE_2026-12-08.md#réponses-de-damien-8-décembre-2026)) : « On laisse, oui mets des couleurs plus franches » : (1) au début d'une nouvelle partie, le loup du moulin peut venir sur le héros dès la première étape du réveil (rien ne change) ; (2) les tenues du héros ont des couleurs plus franches que celles des villageois (V3.06b).

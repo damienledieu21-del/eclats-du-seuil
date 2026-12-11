@@ -685,7 +685,7 @@ namespace EdS.Game
                 if (!used) continue;
                 JournalEntry q = quests[i];
                 block.Quest = q.Id;
-                block.Name.Value = q.Name + (q.Done ? " · " + a.Text("text.ui.quest_done_mark") : "");
+                block.Name.Value = q.Name + (q.Done ? " · " + a.Text(q.Skipped ? "text.ui.quest_skipped_mark" : "text.ui.quest_done_mark") : "");
                 // V3.11 (essai joué du 9 décembre 2026, défaut 7) : ce qu'il faut réunir pour l'étape, compté dans le sac.
                 string needs = q.Done ? null : a.StepNeeds(q.Id);
                 block.Step.Value = (q.Step ?? "") + (needs != null ? "\n" + a.Text("text.ui.journal.needs") + " " + needs : "");
@@ -792,7 +792,9 @@ namespace EdS.Game
                 card.State.Color = possible ? (r.LevelGap > 0 ? UiKit.Dawn : UiKit.Teal) : UiKit.Endurance;
                 card.Craft.Text.Value = a.Text("text.ui.craft");
                 card.Craft.Enable(possible);
-                card.Icon.sprite = UiKit.Icon(ProfessionIcon(r.Profession));
+                // V3.14.5 (essai complet, défaut 13) : l'icône du produit (pack d'icônes, sinon celle du jeu), puis celle du métier.
+                Sprite product = r.OutputItem.Length > 0 ? UiKit.ItemIcon(r.OutputItem, r.OutputIcon) : null;
+                card.Icon.sprite = product != null ? product : UiKit.Icon(ProfessionIcon(r.Profession));
             }
             _craftProfessions.Value = a.Text("text.ui.title.professions") + " : "
                 + string.Join("  ·  ", a.Professions().Select(p => $"{p.Name} niv. {p.Level}"));

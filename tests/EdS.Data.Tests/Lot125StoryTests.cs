@@ -296,8 +296,13 @@ public class Lot125StoryTests
         Assert.Empty(none);
         Assert.Equal(new[] { "text.odile.recit.aider", "text.odile.recit.soupcon" }, recit!.Options.Select(o => o.Text));
         // La réponse soupçonneuse vexe Odile (confiance −1) : la mission commence quand même.
-        Assert.Equal(DialogueRefusal.None, session.Choose(1, out DialogueView? end, out IReadOnlyList<StoryEvent> events));
+        // V3.14.5 (essai complet du 10 décembre 2026, défaut 12) : Odile répond, vexée, avant de fermer le dialogue.
+        Assert.Equal(DialogueRefusal.None, session.Choose(1, out DialogueView? vexed, out IReadOnlyList<StoryEvent> events));
+        Assert.Equal(("recit_soupcon", "text.odile.recit.soupcon_reponse"), (vexed!.Node, vexed.Text));
+        Assert.Equal(new[] { "text.odile.recit.soupcon_partir" }, vexed.Options.Select(o => o.Text));
+        Assert.Equal(DialogueRefusal.None, session.Choose(0, out DialogueView? end, out IReadOnlyList<StoryEvent> after));
         Assert.Null(end);
+        Assert.Empty(after);
         Assert.Null(session.Narrative!.Open);
         Assert.Equal(new[] { "QuestStarted quest.traces_sous_le_moulin/enquete", "FactLearned fact.traces.recit", "FactLearned fact.odile.vexee",
             "TrustChanged npc.odile -1" }, events.Select(e => e.ToString()));

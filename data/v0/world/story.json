@@ -2580,6 +2580,18 @@
                     "value": -1
                   }
                 ],
+                "next": "recit_soupcon"
+              }
+            ]
+          },
+          {
+            "id": "recit_soupcon",
+            "text": "text.odile.recit.soupcon_reponse",
+            "choices": [
+              {
+                "text": "text.odile.recit.soupcon_partir",
+                "conditions": [],
+                "effects": [],
                 "next": null
               }
             ]

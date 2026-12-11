@@ -43,15 +43,27 @@ namespace EdS.Game
             {
                 if (_images == null)
                 {
+                    // V3.14.5 (essai complet du 10 décembre 2026, défaut 16 : petite carte noire pendant les minutes du calcul) : l'image d'une
+                    // aire entière est relue du cache du jeu si elle y est (MapImageCache), sinon peinte puis gardée pour la fois suivante.
+                    // Chemin et version lus ici, sur le fil du jeu (l'API de Unity n'est pas permise dans la tâche de fond).
+                    string cache = System.IO.Path.Combine(Application.persistentDataPath, "cache", "cartes");
+                    // Identifiant de la construction du jeu : une carte peinte par une autre construction (un autre peintre) n'est jamais relue.
+                    // Dans l'éditeur (pas d'identifiant, le code change sans construction), pas de cache.
+                    string version = Application.isEditor || string.IsNullOrEmpty(Application.buildGUID) ? null : Application.buildGUID;
                     // V3.10 (chantier des performances, défaut 6) : la carte se peint en priorité basse (LowPriority) : le rendu passe avant.
                     // V3.11.2 (défaut 8 de l'essai joué du 9 décembre 2026) : sur un seul fil, celui qui est en priorité basse (les fils du
                     // partage gardaient la priorité normale) ; Painting compte les calculs en cours, pour le relevé des saccades.
                     _images = new MapImages((map, width, height, cancel) => System.Threading.Tasks.Task.Run(() =>
                     {
+                        bool whole = version != null && ReferenceEquals(map.Whole, map);
+                        string key = whole ? MapImageCache.Key(map, width, height, version) : null;
+                        if (whole && MapImageCache.TryLoad(cache, key, width * height * 4, out byte[] kept)) return kept;
                         System.Threading.Interlocked.Increment(ref _painting);
                         try
                         {
-                            return LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
+                            byte[] pixels = LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
+                            if (whole && !cancel.IsCancellationRequested) MapImageCache.Save(cache, key, pixels);
+                            return pixels;
                         }
                         finally
                         {
