@@ -10,6 +10,9 @@ Shader "EdS/Particule"
         _MainTex ("Texture", 2D) = "white" {}
         _Intensity ("Intensité", Float) = 1
         _White ("Couleur blanche (fondu)", Float) = 0
+        // V3.15.7 (chute gelée) : teinte (rgb) qui remplace celle des sommets selon a (0 : aucune, neutre) et multiple d'opacité (1 : neutre).
+        _Tint ("Teinte de remplacement (a : part)", Color) = (1, 1, 1, 0)
+        _Opacity ("Multiple d'opacité", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Source", Float) = 5
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination", Float) = 1
     }
@@ -39,6 +42,8 @@ Shader "EdS/Particule"
                 float4 _MainTex_ST;
                 float _Intensity;
                 float _White;
+                float4 _Tint;
+                float _Opacity;
             CBUFFER_END
 
             struct Attributes
@@ -70,7 +75,8 @@ Shader "EdS/Particule"
                 // Relecture de l'essai 7 : les textures de Kenney ont leur gris qui suit la transparence ; en fondu ordinaire (fumée,
                 // poussière), seule la transparence compte, sinon les bords sont sombres.
                 float3 rgb = lerp(t.rgb, float3(1, 1, 1), _White);
-                return float4(rgb * input.color.rgb * _Intensity, t.a * input.color.a);
+                float3 tinted = lerp(rgb * input.color.rgb, _Tint.rgb, _Tint.a);
+                return float4(tinted * _Intensity, saturate(t.a * input.color.a * _Opacity));
             }
             ENDHLSL
         }
@@ -96,6 +102,8 @@ Shader "EdS/Particule"
             float4 _MainTex_ST;
             float _Intensity;
             float _White;
+            float4 _Tint;
+            float _Opacity;
 
             struct Attributes
             {
@@ -124,7 +132,8 @@ Shader "EdS/Particule"
             {
                 float4 t = tex2D(_MainTex, input.uv);
                 float3 rgb = lerp(t.rgb, float3(1, 1, 1), _White);
-                return float4(rgb * input.color.rgb * _Intensity, t.a * input.color.a);
+                float3 tinted = lerp(rgb * input.color.rgb, _Tint.rgb, _Tint.a);
+                return float4(tinted * _Intensity, saturate(t.a * input.color.a * _Opacity));
             }
             ENDHLSL
         }

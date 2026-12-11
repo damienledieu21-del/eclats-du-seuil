@@ -61,6 +61,22 @@ namespace EdS.Game
             source.volume = baseVolume * Gain(bus);
         }
 
+        /// <summary>
+        /// V3.15.7 : change le volume de base d'une source déjà suivie par <see cref="Track"/> (la chute qui gèle : son grondement s'éteint) ;
+        /// le gain du canal s'y applique toujours. Sans effet pour une source non suivie.
+        /// </summary>
+        public static void Retrack(AudioSource source, float baseVolume)
+        {
+            if (source == null) return;
+            for (int i = 0; i < Loops.Count; i++)
+            {
+                if (Loops[i].Source != source) continue;
+                Loops[i].Base = baseVolume;
+                source.volume = baseVolume * Gain(Loops[i].Bus);
+                return;
+            }
+        }
+
         private static void Refresh()
         {
             for (int i = Loops.Count - 1; i >= 0; i--)

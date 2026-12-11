@@ -1029,4 +1029,101 @@ public sealed class V3154ValleeForetTests : IDisposable
         Assert.Contains("OwnMaterial(path, notes);", styleValley);
         Assert.Contains("ValleyLooks.Instanced(name)) material.enableInstancing = true;", styleValley);
     }
+
+    [Fact]
+    public void Chute_gelee_regles_pures_bornees()
+    {
+        // Le taux de gel : la glace montrée bornée à [0, 1] ; absente (NaN) : la chute coule.
+        Assert.Equal(0.0, WaterfallLooks.Freeze(double.NaN));
+        Assert.Equal(0.0, WaterfallLooks.Freeze(-0.5));
+        Assert.Equal(0.0, WaterfallLooks.Freeze(double.NegativeInfinity));
+        Assert.Equal(0.4, WaterfallLooks.Freeze(0.4));
+        Assert.Equal(1.0, WaterfallLooks.Freeze(1.0));
+        Assert.Equal(1.0, WaterfallLooks.Freeze(7.0));
+        Assert.Equal(1.0, WaterfallLooks.Freeze(double.PositiveInfinity));
+        double previous = double.MaxValue, previousSpray = double.MaxValue, previousMix = -1, previousOpacity = 0;
+        for (int i = 0; i <= 100; i++)
+        {
+            double f = i / 100.0;
+            double speed = WaterfallLooks.FlowSpeed(f), spray = WaterfallLooks.Spray(f), rumble = WaterfallLooks.Rumble(f);
+            var tint = WaterfallLooks.Tint(f);
+            Assert.InRange(speed, 0.0, 1.0);
+            Assert.InRange(spray, 0.0, 1.0);
+            Assert.Equal(spray, rumble);
+            Assert.True(speed <= previous && spray <= previousSpray, "décroissant : " + f);   // le gel ne fait que ralentir et éteindre
+            Assert.True(spray <= speed + 1e-12, "la brume tombe avant la nappe : " + f);
+            Assert.True(tint.Mix >= previousMix && tint.Opacity >= previousOpacity, "croissant : " + f);
+            Assert.InRange(tint.Mix, 0.0, WaterfallLooks.IceMix);
+            Assert.InRange(tint.Opacity, 1.0, WaterfallLooks.IceOpacity);
+            (previous, previousSpray, previousMix, previousOpacity) = (speed, spray, tint.Mix, tint.Opacity);
+        }
+        // Qui coule : tout comme avant (vitesse et débit pleins, teinte sans effet). Gelée : figée, muette, glace bleu pâle plus opaque.
+        Assert.Equal((1.0, 1.0, 1.0), (WaterfallLooks.FlowSpeed(0), WaterfallLooks.Spray(0), WaterfallLooks.Rumble(0)));
+        var water = WaterfallLooks.Tint(0);
+        Assert.Equal((0.0, 1.0), (water.Mix, water.Opacity));
+        Assert.Equal((0.0, 0.0, 0.0), (WaterfallLooks.FlowSpeed(1), WaterfallLooks.Spray(1), WaterfallLooks.Rumble(1)));
+        var ice = WaterfallLooks.Tint(1);
+        Assert.True(ice.B >= ice.G && ice.G > ice.R && ice.R > 0.5, "bleu pâle");
+        Assert.Equal((WaterfallLooks.IceMix, WaterfallLooks.IceOpacity), (ice.Mix, ice.Opacity));
+        Assert.True(ice.Opacity > 1.0);
+        // Valeur absente ou hors bornes : jamais de NaN, comme l'eau libre ou la glace pleine.
+        Assert.Equal(1.0, WaterfallLooks.FlowSpeed(double.NaN));
+        Assert.Equal(1.0, WaterfallLooks.Spray(double.NaN));
+        Assert.Equal(0.0, WaterfallLooks.Tint(double.NaN).Mix);
+        Assert.Equal(0.0, WaterfallLooks.Spray(2.5));
+        Assert.Equal(WaterfallLooks.IceMix, WaterfallLooks.Tint(9).Mix);
+        // Les débits de la brume et de l'écume, mis à l'échelle, sont nuls une fois gelée et entiers avant.
+        var fall = new Waterfall("falaise_x", "riviere_x", 100, 50, 0, -1, 4, 16, 5, 1.2);
+        Assert.Equal(WaterfallLooks.Mist(DeviceTier.Full, fall).PerSecond, WaterfallLooks.Mist(DeviceTier.Full, fall).PerSecond * WaterfallLooks.Spray(0));
+        Assert.Equal(0.0, WaterfallLooks.Foam(DeviceTier.Full).PerSecond * WaterfallLooks.Spray(1));
+    }
+
+    [Fact]
+    public void Chute_gelee_branchee_dans_unity_sans_allocation_ni_saut()
+    {
+        string Unity(params string[] path) => File.ReadAllText(Root(new[] { "unity" }.Concat(path).ToArray()));
+        string flow = Unity("Assets", "EdS", "Game", "WaterfallFlow.cs"), fallView = Unity("Assets", "EdS", "Game", "SpaceView.Cascade.cs");
+        string shader = Unity("Assets", "EdS", "Game", "Particule.shader"), mixer = Unity("Assets", "EdS", "Game", "SoundMixer.cs");
+        string stubs = File.ReadAllText(Root("tests", "EdS.Unity.CompileCheck", "UnityApiStubs.cs"));
+        // La glace montrée de la saison (0 sans saison montrée), passée par la règle pure ; identifiants gardés une fois.
+        Assert.Contains("SeasonView.HasLook ? (float)WaterfallLooks.Freeze(SeasonView.Shown.Ice) : 0f", flow);
+        Assert.Contains("Shader.PropertyToID(\"_Tint\")", flow);
+        Assert.Contains("Shader.PropertyToID(\"_Opacity\")", flow);
+        string update = flow.Substring(flow.IndexOf("private void Update()", StringComparison.Ordinal));
+        update = update.Substring(0, update.IndexOf("private void OnDestroy()", StringComparison.Ordinal));
+        // Le défilement suit un temps de flot accumulé (pas Time.time : aucun saut quand le gel change).
+        Assert.Contains("_flowTime += Time.deltaTime * WaterfallLooks.FlowSpeed(freeze);", update);
+        Assert.Contains("WaterfallLooks.Scroll(_flowTime)", update);
+        Assert.DoesNotContain("Time.time", update);
+        // Teinte écrite seulement à un changement ; particules et son seulement à un changement du gel.
+        Assert.Contains("if (_tinted != freeze)", update);
+        Assert.Contains("if (_frozen == freeze) return;", update);
+        Assert.True(update.IndexOf("if (_tinted != freeze)", StringComparison.Ordinal) < update.IndexOf("Water.SetColor(Tint,", StringComparison.Ordinal));
+        Assert.True(update.IndexOf("if (_frozen == freeze) return;", StringComparison.Ordinal) < update.IndexOf("Mist.emission", StringComparison.Ordinal));
+        Assert.True(update.IndexOf("if (_frozen == freeze) return;", StringComparison.Ordinal) < update.IndexOf("SoundMixer.Retrack(", StringComparison.Ordinal));
+        foreach (string banned in new[] { "new List", "new[]", "new Mesh", "GetComponent", "PropertyToID", "\"", "Find(" })
+            Assert.DoesNotContain(banned, update);
+        // La pose garde les systèmes de particules et la source du son, avec leur débit et leur volume de plein été.
+        Assert.Contains("flow.Mist = FallPuffs(", fallView);
+        Assert.Contains("flow.Foam = FallPuffs(", fallView);
+        Assert.Contains("flow.Rumble = FallSound(", fallView);
+        Assert.Contains("SoundMixer.Retrack(", flow);
+        Assert.Contains("public static void Retrack(AudioSource source, float baseVolume)", mixer);
+        // Le shader : propriétés neutres par défaut (les fumées ne changent pas), dans les deux rendus.
+        Assert.Contains("_Tint (\"Teinte de remplacement (a : part)\", Color) = (1, 1, 1, 0)", shader);
+        Assert.Contains("_Opacity (\"Multiple d'opacité\", Float) = 1", shader);
+        Assert.Equal(2, shader.Split("lerp(rgb * input.color.rgb, _Tint.rgb, _Tint.a)").Length - 1);
+        Assert.Equal(2, shader.Split("saturate(t.a * input.color.a * _Opacity)").Length - 1);
+        Assert.Equal(2, shader.Split("float4 _Tint;").Length - 1);
+        Assert.Equal(2, shader.Split("float _Opacity;").Length - 1);
+        Assert.Contains("float _Opacity;\n            CBUFFER_END", shader.Replace("\r\n", "\n"));   // dans le tampon par matériau (lot SRP)
+        // Les autres matériaux de ce shader ne reçoivent ni teinte ni opacité.
+        foreach (string other in new[] { "Effects.cs", "StyleWeather.cs", "WorldMarkers.Campfire.cs" })
+        {
+            string text = Unity("Assets", "EdS", "Game", other);
+            Assert.DoesNotContain("_Tint", text);
+            Assert.DoesNotContain("_Opacity", text);
+        }
+        Assert.Contains("public void SetColor(int id, Color c)", stubs);
+    }
 }
