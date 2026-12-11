@@ -60,4 +60,4 @@ v/bin/python -I vallee/finir_vallee.py <bruts> <fini> <rendus> tous
 v/bin/python -I vallee/apercu_vallee.py unity/Assets/EdS/Modeles/Resources/Vallee scenarios/zones/vallons.json <images>
 ```
 
-`vallee/poses.json` liste, pour chaque lieu rendu, les pièces que posent `ValleyLooks.Layout` et `ValleyLooks.OpenBridges` dans son rectangle ; le test `Les_rendus_de_controle_posent_ce_que_posent_les_regles` refuse qu'il s'en écarte.
+`vallee/poses.json` liste, pour chaque lieu rendu, les pièces que posent `ValleyLooks.Layout` et `ValleyLooks.OpenBridges` dans son rectangle, et la nappe de la chute d'eau (`WaterfallLooks.Sheet`) ; il se refait avec `EDS_VALLEE_POSES=<chemin> dotnet test --filter Les_rendus_de_controle` ; le test `Les_rendus_de_controle_posent_ce_que_posent_les_regles` refuse qu'il s'en écarte.

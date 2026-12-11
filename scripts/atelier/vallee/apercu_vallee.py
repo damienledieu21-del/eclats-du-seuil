@@ -4,8 +4,8 @@
 #   à passer en JPEG ensuite : « kit_vallee_modeles » pour la planche, « kit_vallee_<lieu> » pour chaque lieu de poses.json).
 # Chaque lieu est posé comme dans le jeu, d'après poses.json (les pièces de ValleyLooks.Layout et du pont ouvert dans le rectangle du lieu ;
 # le test V3154ValleeForetTests vérifie que ce fichier dit bien ce que posent les règles) : taille de la pièce d'après les bornes du modèle,
-# lacet de Unity, enfoncement. Le reste du lieu vient du scénario : eau en bleu, autres obstacles en blocs gris, arbres en fûts. Un poteau
-# rouge de 1,8 m donne l'échelle du héros. Sol plat (le relief du jeu n'est pas rendu). Workbench, texture de couleur. Aucun réseau.
+# lacet de Unity, enfoncement. Le reste du lieu vient du scénario : eau en bleu, nappe de la chute d'eau en blanc (sans sa texture ni sa brume), autres obstacles en blocs gris (dans le jeu : des rochers du catalogue), arbres en fûts. Un poteau
+# rouge de 1,8 m donne l'échelle du héros. Sol plat (le relief du jeu n'est pas rendu), lits des rivières creusés. Workbench, texture de couleur. Aucun réseau.
 import bpy, json, math, os, sys
 from mathutils import Vector
 
@@ -92,7 +92,9 @@ def scene_of(folder, scenario, out, sheet):
     x0, z0, x1, z1 = sheet["rect"]
     grass, water, rock, bark, red = flat((0.33, 0.42, 0.22)), flat((0.2, 0.42, 0.62)), flat((0.5, 0.5, 0.48)), flat((0.3, 0.22, 0.15)), flat((0.8, 0.15, 0.1))
     m = 60
-    prism([(x0 - m, z0 - m), (x1 + m, z0 - m), (x1 + m, z1 + m), (x0 - m, z1 + m)], -0.6, 0.0, grass, "sol")
+    # Le sol, et sous lui une nappe d'eau : chaque rivière y creuse son lit (comme dans le jeu, où l'eau coule sous le niveau des berges).
+    land = prism([(x0 - m, z0 - m), (x1 + m, z0 - m), (x1 + m, z1 + m), (x0 - m, z1 + m)], -0.32, 0.0, grass, "sol")
+    prism([(x0 - m, z0 - m), (x1 + m, z0 - m), (x1 + m, z1 + m), (x0 - m, z1 + m)], -0.6, -0.3, water, "eau")
     dressed = {p["id"].split("/")[0] for p in sheet["pieces"]}
     for o in scenario["data"]["space"]["obstacles"]:
         pts = [(p[0], p[1]) for p in o["points"]]
@@ -100,8 +102,11 @@ def scene_of(folder, scenario, out, sheet):
             continue
         oid = o["id"]
         if oid.startswith("riviere"):
-            if oid not in dressed:   # le passage du pont ouvert : la rive, pas d'eau (comme dans le jeu)
-                prism(pts, 0.0, 0.05, water, oid)
+            cutter = prism(pts, -1.0, 1.0, water, oid)   # le lit, creusé aussi sous le pont ouvert
+            cut = land.modifiers.new(oid, "BOOLEAN"); cut.operation = "DIFFERENCE"; cut.object = cutter; cut.solver = "EXACT"
+            bpy.context.view_layer.objects.active = land
+            bpy.ops.object.modifier_apply(modifier=cut.name)
+            bpy.data.objects.remove(cutter)
         elif oid in dressed or oid.startswith("falaise") or oid.startswith("bois") or oid.startswith("foret"):
             continue
         elif oid.startswith("arbre"):
@@ -112,6 +117,19 @@ def scene_of(folder, scenario, out, sheet):
             prism(pts, 0.0, 0.6 if oid.startswith("bloc_ancrage") else 1.4, rock, oid)
     for piece in sheet["pieces"]:
         place(folder, piece)
+    if "nappe" in sheet:   # la chute d'eau : la nappe de WaterfallLooks.Sheet (trois sommets par rang), et l'écume à son pied
+        rows = sheet["nappe"]
+        verts = [(x, z, y) for x, y, z in rows]
+        faces = []
+        for i in range(len(rows) // 3 - 1):
+            for c in range(2):
+                a = 3 * i + c
+                faces.append((a, a + 3, a + 4, a + 1))
+        me = bpy.data.meshes.new("nappe"); me.from_pydata(verts, [], faces); me.update()
+        o = bpy.data.objects.new("chute d'eau", me); bpy.context.scene.collection.objects.link(o)
+        o.data.materials.append(flat((0.86, 0.94, 0.98)))
+        fx = sum(v[0] for v in verts[-3:]) / 3; fy = sum(v[1] for v in verts[-3:]) / 3
+        prism([(fx + 3.2 * math.cos(k * math.pi / 8), fy + 2.0 * math.sin(k * math.pi / 8)) for k in range(16)], -0.3, -0.24, flat((0.95, 0.97, 0.98)), "écume")
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     hero = sheet.get("heros", [cx, z0 + (z1 - z0) * 0.22])
     prism([(hero[0] + 0.22 * math.cos(k * math.pi / 4), hero[1] + 0.22 * math.sin(k * math.pi / 4)) for k in range(8)], 0.0, 1.8, red, "héros")
