@@ -145,11 +145,14 @@ namespace EdS.Runtime
             if (wanted.Ready) return wanted;
             Entry? best = null;
             // V2.96 : seulement une fenêtre de la même aire (les images ne sont plus oubliées à chaque porte : une autre zone en garde).
+            // V3.14.5 (essai complet du 10 décembre 2026, défaut 16 : petite carte noire après une halte) : « la même aire » se juge à son
+            // relief (ReliefSignature : aire, obstacles, routes, lieux, passages), pas à sa signature entière, qui change avec les places
+            // dégagées des PNJ de l'heure : l'image d'avant reste montrée pendant que la nouvelle se peint.
             foreach (Entry e in _entries)
-                if (e.Ready && e.IsWindow && e.Source.Whole.Signature == map.Whole.Signature && (best is null || e.Created > best.Created)) best = e;
+                if (e.Ready && e.IsWindow && e.Source.Whole.ReliefSignature == map.Whole.ReliefSignature && (best is null || e.Created > best.Created)) best = e;
             if (best != null) return best;
             foreach (Entry e in _entries)
-                if (e.Ready && !e.IsWindow && e.Source.Signature == map.Whole.Signature)
+                if (e.Ready && !e.IsWindow && e.Source.ReliefSignature == map.Whole.ReliefSignature)
                 {
                     e.Used = ++_clock;   // V2.96 (relecture de la PR #312) : montée à la place de sa fenêtre, elle sert
                     return e;

@@ -140,9 +140,13 @@ namespace EdS.Runtime
 
         public bool ChoosingReward => RewardChoices.Count > 0;
 
+        /// <summary>V3.14.5 (essai complet du 10 décembre 2026, défaut 11) : finie parce que passée (« Je sais me battre »), pas accomplie.</summary>
+        public bool Skipped { get; }
+
         internal JournalEntry(string name, string? step, string? progress, bool done, string id = "", QuestCategory category = QuestCategory.Main,
-            bool tracked = false, IReadOnlyList<string>? rewardChoices = null)
+            bool tracked = false, IReadOnlyList<string>? rewardChoices = null, bool skipped = false)
         {
+            Skipped = done && skipped;
             Name = name;
             Step = step;
             Progress = progress;
@@ -176,9 +180,20 @@ namespace EdS.Runtime
         /// <summary>Sous-lot V1.4 : chance de rater sans adresse, et avec des frappes parfaites (pour cent ; 0 quand le niveau suffit).</summary>
         public (int Worst, int Best) Fail { get; }
 
+        /// <summary>
+        /// V3.14.5 (essai complet du 10 décembre 2026, défaut 13 : « tous les meubles ont l'icône du coffre ») : l'objet fabriqué et son icône
+        /// peinte, pour que l'atelier montre le produit plutôt que l'icône du métier.
+        /// </summary>
+        public string OutputItem { get; }
+
+        /// <summary>V3.14.5 : icône peinte de l'objet fabriqué (nom de fichier sans extension) ; vide si inconnue.</summary>
+        public string OutputIcon { get; }
+
         internal RecipeEntry(string id, string name, string profession, int level, string inputs, string output, CraftRefusal refusal, bool quality = false,
-            int levelGap = 0, (int, int) fail = default)
+            int levelGap = 0, (int, int) fail = default, string outputItem = "", string outputIcon = "")
         {
+            OutputItem = outputItem;
+            OutputIcon = outputIcon;
             Quality = quality;
             LevelGap = levelGap;
             Fail = fail;
@@ -1186,16 +1201,27 @@ namespace EdS.Runtime
         public string? DoorHint => DoorInReach is not Door door ? null
             : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), FrenchText.Inside(FrenchText.Of(Text(wanted.Name))))   // essai du 1er décembre 2026
             : string.Format(Text(World.DoorAwaitsRebuild(door.Id) ? "text.ui.rebuild.door_closed_hint"
-                : World.DoorAwaitsHome(door.Id) ? "text.ui.home.door_closed_hint" : WaterHintKey(World.DoorWaterPass(door.Id))), door.Name,
+                : World.DoorAwaitsHome(door.Id) ? "text.ui.home.door_closed_hint" : WaterHintKey(World.DoorWaterPass(door.Id), door.Kind)), door.Name,
                 Seconds(door.Water?.DiveMs ?? 0), Seconds(World.BreathMs));
 
-        /// <summary>V2.50.1 : clé de l'indication devant une porte, selon son eau (à sec : « passer la porte »).</summary>
-        private static string WaterHintKey(WaterPass pass) => pass switch
+        /// <summary>
+        /// V2.50.1 : clé de l'indication devant une porte, selon son eau (à sec : « passer la porte »). V3.14.5 (essai complet du 10 décembre
+        /// 2026, défaut 15) : à sec, selon le genre de la porte (« passer la faille », « prendre l'escalier », « descendre le puits »,
+        /// « passer la trappe »).
+        /// </summary>
+        public static string WaterHintKey(WaterPass pass, DoorKind kind = DoorKind.Door) => pass switch
         {
             WaterPass.Dive => "text.ui.tide.dive_hint",
             WaterPass.Drowned => "text.ui.tide.drowned_hint",
             WaterPass.NoBreath => "text.ui.tide.no_breath_hint",
-            _ => "text.ui.door_hint",
+            _ => kind switch
+            {
+                DoorKind.Rift => "text.ui.door_hint.faille",
+                DoorKind.Stairs => "text.ui.door_hint.escalier",
+                DoorKind.Shaft => "text.ui.door_hint.puits",
+                DoorKind.Hatch => "text.ui.door_hint.trappe",
+                _ => "text.ui.door_hint",
+            },
         };
 
         /// <summary>V2.50.1 : secondes entières d'une durée en millisecondes (arrondi à l'inférieur).</summary>
@@ -1656,7 +1682,8 @@ namespace EdS.Runtime
                 list.Add(new RecipeEntry(r.Id, Text(r.Name), Text(_crafting.Professions.First(p => p.Id == r.Profession).Name), r.RequiredLevel, inputs,
                     // Relecture indépendante de la PR #80 : sans petit jeu, l'adresse ne change rien (le meilleur cas est le pire).
                     $"{ItemName(r.Output.Item)} ×{r.Output.Count}", refusal, r.Quality, shop.LevelGap(r),
-                    (shop.Chances(r, 0).Fail, r.Quality ? shop.Chances(r, 100).Fail : shop.Chances(r, 0).Fail)));
+                    (shop.Chances(r, 0).Fail, r.Quality ? shop.Chances(r, 100).Fail : shop.Chances(r, 0).Fail),
+                    r.Output.Item, _items.Items.FirstOrDefault(i => i.Id == r.Output.Item)?.Icon ?? ""));
             }
             return list.Where(e => e.Refusal != CraftRefusal.NotHere).Concat(list.Where(e => e.Refusal == CraftRefusal.NotHere)).ToList();
         }
@@ -2038,7 +2065,8 @@ namespace EdS.Runtime
                 string? progress = step.Objective.Value > 1 && step.Objective.Kind != ObjectiveKind.Deliver ? $"{n.Progress(q.Id)}/{step.Objective.Value}" : null;
                 list.Add(new JournalEntry(Text(q.Name), Text(step.Text), progress, false, q.Id, q.Category, tracked));
             }
-            foreach (Quest q in quests.Where(q => n.IsDone(q.Id))) list.Add(new JournalEntry(Text(q.Name), null, null, true, q.Id, q.Category));
+            foreach (Quest q in quests.Where(q => n.IsDone(q.Id)))
+                list.Add(new JournalEntry(Text(q.Name), null, null, true, q.Id, q.Category, skipped: n.IsSkipped(q.Id)));
             return list;
         }
 

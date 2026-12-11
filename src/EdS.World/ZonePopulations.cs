@@ -130,6 +130,12 @@ namespace EdS.World
             /// première arrivée, une laisse ou un retour à ses heures ne passent pas par là.
             /// </summary>
             public bool Died;
+
+            /// <summary>
+            /// V3.14.5 (essai complet du 10 décembre 2026, défaut 1, décision de Damien : « rendu normal ») : la vie suivante revient pressée
+            /// (le loup du réveil pendant les gestes de l'ouverture) ; elle n'est pas un écho, même après une mort.
+            /// </summary>
+            public bool Hurried;
         }
 
         // Sous-lot V2.9.1 : vies revenues après la mort de la précédente (affichage des échos ; pas sauvegardé : une session nouvelle repart
@@ -138,7 +144,8 @@ namespace EdS.World
 
         /// <summary>
         /// Sous-lot V2.9.1 (revue Codex de la PR #115) : vrai si <paramref name="combatant"/> est une vie revenue après la mort de la précédente
-        /// (pas une première arrivée, une laisse ni un retour à ses heures sans mort). Affichage seulement.
+        /// (pas une première arrivée, une laisse ni un retour à ses heures sans mort). V3.14.5 : faux pour une vie revenue pressée (le loup du
+        /// réveil, <c>hurried</c> de <see cref="Step"/>), qui garde son rendu ordinaire. Affichage seulement.
         /// </summary>
         public bool ReturnedFromDeath(string combatant) => combatant != null && _afterDeath.Contains(combatant);
 
@@ -257,7 +264,13 @@ namespace EdS.World
                     }
                 }
                 if (life.RespawnAt is long wait && wait > now && hurried != null && hurried(life.Population))
-                    life.RespawnAt = HurriedDue(wait, now, tickMs);
+                {
+                    long sooner = HurriedDue(wait, now, tickMs);
+                    // V3.14.5 : revient pressée (son délai raccourci), sans rendu d'écho ; une vie dont le délai était déjà plus court que
+                    // celui de la vie pressée revient comme avant (un écho).
+                    if (sooner < wait) life.Hurried = true;
+                    life.RespawnAt = sooner;
+                }
                 if (life.RespawnAt is long due && due <= now)
                 {
                     PopulationEvent? e = Respawn(zone, life, now, tickMs, reserved);
@@ -496,8 +509,9 @@ namespace EdS.World
             life.RespawnAt = null;
             life.Leashing = false;
             life.StallAt = null;   // V3.14
-            if (life.Died) _afterDeath.Add(id);   // sous-lot V2.9.1 : un écho
+            if (life.Died && !life.Hurried) _afterDeath.Add(id);   // sous-lot V2.9.1 : un écho ; V3.14.5 : pas la vie pressée du réveil
             life.Died = false;
+            life.Hurried = false;
             _byCreature[id] = life.Population;
             return new PopulationEvent(PopulationEventKind.Respawned, t.Id, id, now);
         }

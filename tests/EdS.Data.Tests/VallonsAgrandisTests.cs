@@ -117,7 +117,8 @@ public class VallonsAgrandisTests
         Assert.Equal(32, roads.Count);   // V2.40 : rue de la porte nord, chemin du pont des Murmures, route de l'Est ;   // V2.33, V2.37, V2.38 : allée du château, chemins de la bouche et du fort ; V2.31, V2.32 : sentiers de la cascade, du pont suspendu et de l'arbre ; V2.30.1 : rues des boutiques et du marché, sentier de l'herboristerie, dans la ville
         // Chaque point sûr est au bord d'une route (à 6 m au plus) ; la grand-rue et le passage des ruines arrivent aux deux têtes du pont.
         // V2.7 : sauf la planque des contrebandiers, point sûr secret, loin des routes par nature.
-        foreach (SafePoint s in zone.SafePoints.Where(x => x.Id != "planque_des_contrebandiers"))
+        // V3.14.5 : les points sûrs à 7 m de leur lieu, hors du bord du chemin (GrandeCarteLieux.OffRoad), n'y sont plus tenus.
+        foreach (SafePoint s in zone.SafePoints.Where(x => x.Id != "planque_des_contrebandiers" && !GrandeCarteLieux.OffRoad.Contains(x.Id)))
             Assert.True(TownRules.RoadAt(s.Position.X.Raw / 10000.0, s.Position.Z.Raw / 10000.0, roads).Edge < 6, $"{s.Id} loin des routes");
         Assert.Equal("grand_rue", TownRules.RoadAt(3.3, -0.2, roads).Road!.Id);
         Assert.True(TownRules.RoadAt(3.3, -0.2, roads).Edge < 0);
