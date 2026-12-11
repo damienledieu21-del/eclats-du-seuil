@@ -319,7 +319,7 @@ public class SaisonsContenuTests
             root["data"]!["floor"] = "dessous";
             // Règle du dessous : aucune créature à moins de 8 m d'une porte. Quatre portes du village y manquent : elles sont déplacées d'autant
             // (V3.14.6 : celle du moulin, déplacée avec lui vers la rivière, est à 9,4 m du loup du moulin ; V3.14.7 : sur sa façade sud, à 13,9 m).
-            // V3.16 : l'archer 3 est passé derrière la tour (à 13,8 m de sa porte) : la porte de la tour reste à sa place.
+            // V3.16 : l'archer 3 est passé derrière la tour (à 14,3 m de sa porte) : la porte de la tour reste à sa place.
             var moved = new Dictionary<string, double[]>
             {
                 ["souvenir"] = new[] { -24.0, 17 }, ["porte_grange"] = new[] { -93.8, -50.4 },
