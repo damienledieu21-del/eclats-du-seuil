@@ -168,10 +168,18 @@ namespace EdS.Data.Items
         /// </summary>
         public bool CraftQuality { get; }
 
+        /// <summary>
+        /// V3.17 (catalogue version 9, sacs) : places qu'ajoute ce sac porté à l'inventaire (de 1 à <see cref="ItemValidator.MaxBagPlaces"/>) ;
+        /// 0 : l'objet n'est pas un sac. Seul un matériau à pile de 1 peut en être un.
+        /// </summary>
+        public int Bag { get; }
+
         internal ItemDefinition(string id, string name, ItemType type, ItemRarity rarity, int stack, string? slot, int requiredLevel, GearBonus bonus,
             long heal = 0, long cooldownMs = 0, ShieldGuard? guard = null, IEnumerable<string>? fits = null, string? icon = null, bool named = false,
-            string? set = null, ItemEffect? effect = null, BoonKind? boon = null, ItemQuality boonQuality = ItemQuality.Normal, bool craftQuality = false)
+            string? set = null, ItemEffect? effect = null, BoonKind? boon = null, ItemQuality boonQuality = ItemQuality.Normal, bool craftQuality = false,
+            int bag = 0)
         {
+            Bag = bag;
             CraftQuality = craftQuality;
             Boon = boon;
             BoonQuality = boonQuality;
@@ -349,6 +357,12 @@ namespace EdS.Data.Items
 
         public int InventorySize { get; }
 
+        /// <summary>
+        /// V3.17 (version 9) : places de sacs portés (sujet 35 : quatre sacs en plus des 24 places) ; 0 : aucun sac ne se porte. Chaque sac porté
+        /// ajoute ses places (<see cref="ItemDefinition.Bag"/>) à l'inventaire.
+        /// </summary>
+        public int BagSlots { get; }
+
         /// <summary>Sous-lot V1.2 : équipement de départ, dans l'ordre du fichier.</summary>
         public IReadOnlyList<StartingItem> Starting { get; }
 
@@ -447,8 +461,11 @@ namespace EdS.Data.Items
         internal ItemCatalog(int schemaVersion, string contentVersion, IEnumerable<EquipmentPlace> places, int inventorySize, IEnumerable<StartingItem> starting,
             IEnumerable<ItemDefinition> items, IEnumerable<LootTable> loot, IEnumerable<ItemSet>? sets = null, IEnumerable<PropertyDefinition>? properties = null,
             IEnumerable<RarityRoll>? rarityRolls = null, int superiorPercent = 0, int masterworkPercent = 0, int wearMax = ItemValidator.DefaultWearMax,
-            int wearPerFullHealth = 0, int wearLevelResistPercent = 0, IEnumerable<int>? wearRarityResistPercent = null, IEnumerable<int>? boonMinutes = null)
+            int wearPerFullHealth = 0, int wearLevelResistPercent = 0, IEnumerable<int>? wearRarityResistPercent = null, IEnumerable<int>? boonMinutes = null,
+            int bagSlots = 0)
         {
+            if (bagSlots < 0 || bagSlots > ItemValidator.MaxBagSlots) throw new ArgumentOutOfRangeException(nameof(bagSlots), bagSlots, $"Places de sacs hors de [0, {ItemValidator.MaxBagSlots}].");
+            BagSlots = bagSlots;
             BoonMinutes = Frozen.List(boonMinutes ?? new[] { BoonKinds.MinMinutes, BoonKinds.MinMinutes, BoonKinds.MinMinutes }, nameof(boonMinutes));
             if (BoonMinutes.Count != 3) throw new ArgumentException("Trois durées attendues (normale, supérieure, chef-d'œuvre).", nameof(boonMinutes));
             SuperiorPercent = superiorPercent;
@@ -776,10 +793,15 @@ namespace EdS.Data.Items
         /// <c>stack</c>, <c>boon</c> « meal », « elixir » ou « weapon », <c>quality</c> « normal », « superior » ou « masterwork », <c>bonus</c>
         /// aux statistiques) et <c>boons</c> (durée d'un objet de bonus de chaque qualité, en minutes de jeu, de 30 à 60). Version 8 (concours de
         /// pâtisserie, décision de Damien du 15 novembre 2026) : <c>craftQuality</c> facultatif sur un objet de soin (pâtisserie de concours :
-        /// elle prend une qualité de fabrication, normale, supérieure ou chef-d'œuvre, et la marque de son pâtissier). Une version antérieure
-        /// est refusée : le fichier se met à jour à la main.
+        /// elle prend une qualité de fabrication, normale, supérieure ou chef-d'œuvre, et la marque de son pâtissier). Version 9 (V3.17,
+        /// collections, sacs simples de la vague 4) : <c>bagSlots</c> facultatif à la racine (places de sacs portés, de 0 à
+        /// <see cref="MaxBagSlots"/> ; absent : 0) et <c>bag</c> facultatif sur un matériau à pile de 1 (places ajoutées à l'inventaire par ce
+        /// sac porté, de 1 à <see cref="MaxBagPlaces"/>). Une version antérieure est refusée : le fichier se met à jour à la main.
         /// </summary>
-        public const int CurrentSchemaVersion = 8;
+        public const int CurrentSchemaVersion = 9;
+
+        /// <summary>V3.17 (version 9) : places de sacs portés au plus, et places d'un sac au plus (sujet 35 : quatre sacs, 8 à 28 places).</summary>
+        public const int MaxBagSlots = 8, MaxBagPlaces = 32;
 
         /// <summary>Sous-lot V1.4 : part du bonus de base ajoutée par une qualité, au plus (le bonus de qualité ne dépasse jamais le bonus de base).</summary>
         public const int MaxQualityPercent = 100;
@@ -874,6 +896,7 @@ namespace EdS.Data.Items
             "guard" => item.Guard != null,
             "fits" => item.Fits != null,
             "stack" => item.Stack != null,
+            "bag" => item.Bag != null,   // V3.17 (version 9)
             "heal" => item.Heal != null,
             "cooldownMs" => item.CooldownMs != null,
             "named" => item.Named != null,
@@ -886,7 +909,7 @@ namespace EdS.Data.Items
         };
 
         private static readonly string[] EquipmentFields = { "slot", "requiredLevel", "bonus", "guard", "fits", "named", "set", "effects" };
-        private static readonly string[] MaterialFields = { "stack" };
+        private static readonly string[] MaterialFields = { "stack", "bag" };   // bag : version 9 (V3.17, sacs)
         private static readonly string[] ConsumableFields = { "stack", "heal", "cooldownMs", "craftQuality" };   // craftQuality : version 8
         private static readonly string[] BoonFields = { "stack", "boon", "quality", "bonus" };   // sous-lot V1.8c
 
@@ -922,6 +945,9 @@ namespace EdS.Data.Items
             if (d.InventorySize is null) Missing(report, "$.data.inventorySize", "nombre de places de l'inventaire");
             else if (d.InventorySize < 1 || d.InventorySize > MaxInventorySize)
                 report.Add("$.data.inventorySize", ValidationCode.OutOfRange, $"inventaire hors de [1, {MaxInventorySize}] places.");
+            // V3.17 (version 9) : places de sacs portés (facultatif : aucune) ; le plein (inventaire et sacs les plus grands) tient sous la borne.
+            int bagSlots = d.BagSlots ?? 0;
+            if (bagSlots < 0 || bagSlots > MaxBagSlots) report.Add("$.data.bagSlots", ValidationCode.OutOfRange, $"places de sacs hors de [0, {MaxBagSlots}].");
 
             int maxLevel = data.Rules.Progression.MaxLevel;
             var trees = new HashSet<string>(data.Classes.SelectMany(c => c.Definition.Trees).Select(t => t.Id), StringComparer.Ordinal);
@@ -1031,8 +1057,14 @@ namespace EdS.Data.Items
                 }
             }
             if (!report.IsValid || document.ContentVersion is null) return new ItemCatalogLoadResult(report, null);
+            int biggest = items.Count == 0 ? 0 : items.Max(x => x.Bag);
+            if (d.InventorySize!.Value + (long)bagSlots * biggest > MaxInventorySize)
+            {
+                report.Add("$.data.bagSlots", ValidationCode.OutOfRange, $"inventaire et sacs pleins au-delà de {MaxInventorySize} places.");
+                return new ItemCatalogLoadResult(report, null);
+            }
             var catalog = new ItemCatalog(document.SchemaVersion!.Value, document.ContentVersion, places, d.InventorySize!.Value, starting, items, loot, sets,
-                properties, rolls, superior, masterwork, wearMax, perFullHealth, levelResist, rarityResist, boonMinutes);
+                properties, rolls, superior, masterwork, wearMax, perFullHealth, levelResist, rarityResist, boonMinutes, bagSlots);
             // Chaque objet qui tire des propriétés en a assez de possibles pour sa sorte de place.
             for (int i = 0; i < d.Items!.Count; i++)
                 if (d.Items[i] is { Id: string id } && catalog.TryGetItem(id, out ItemDefinition item) && catalog.IsRollable(item)
@@ -1394,7 +1426,7 @@ namespace EdS.Data.Items
             }
             string[] own = type == ItemType.Equipment ? EquipmentFields : type == ItemType.Material ? MaterialFields : type == ItemType.Boon ? BoonFields : ConsumableFields;
             // Revue Codex de la PR #44 : un champ d'un autre type est refusé qu'il vienne du lecteur JSON (Present) ou d'un objet public renseigné.
-            foreach (string field in EquipmentFields.Concat(ConsumableFields).Concat(BoonFields).Distinct().Where(f => !own.Contains(f) && (item.Present.Contains(f) || IsSet(item, f))))
+            foreach (string field in EquipmentFields.Concat(ConsumableFields).Concat(BoonFields).Concat(MaterialFields).Distinct().Where(f => !own.Contains(f) && (item.Present.Contains(f) || IsSet(item, f))))
             {
                 report.Add($"{path}.{field}", ValidationCode.InvalidValue, $"champ « {field} » sans objet pour le type {item.Type}.");
                 ok = false;
@@ -1416,8 +1448,16 @@ namespace EdS.Data.Items
                     { report.Add(path + ".cooldownMs", ValidationCode.OutOfRange, $"recharge hors de [0, {MaxCooldownMs}] ms ou pas un multiple de {TickMs} ms."); ok = false; }
                     else cooldown = item.CooldownMs.Value;
                 }
+                // V3.17 (version 9) : un sac est un matériau à pile de 1 qui ajoute ses places à l'inventaire quand il est porté.
+                int bag = 0;
+                if (item.Bag is int bagPlaces)
+                {
+                    if (bagPlaces < 1 || bagPlaces > MaxBagPlaces) { report.Add(path + ".bag", ValidationCode.OutOfRange, $"places du sac hors de [1, {MaxBagPlaces}]."); ok = false; }
+                    else if (item.Stack is int st && st != 1) { report.Add(path + ".bag", ValidationCode.InvalidValue, "un sac ne s'empile pas : pile de 1."); ok = false; }
+                    else bag = bagPlaces;
+                }
                 return ok ? new ItemDefinition(item.Id!, item.Name!, type, rarity, item.Stack!.Value, null, 1, GearBonus.None, heal, cooldown, icon: item.Icon,
-                    craftQuality: item.CraftQuality ?? false) : null;
+                    craftQuality: item.CraftQuality ?? false, bag: bag) : null;
             }
             EquipmentPlace? place = null;
             string kinds = string.Join(", ", places.Select(p => p.Accepts).Distinct());
