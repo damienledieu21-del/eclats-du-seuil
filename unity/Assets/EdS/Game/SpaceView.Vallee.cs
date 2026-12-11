@@ -147,9 +147,23 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// Les passages de pont suspendu ouverts de cette vue (<see cref="ValleyLooks.OpenPassages"/>), si le modèle du pont est là : leur
+        /// lit est creusé comme celui de la rivière (<see cref="Rivers"/>) et le pont y est posé. Vide dans l'Envers ou sans le modèle (le
+        /// passage reste alors la bande de terre d'avant).
+        /// </summary>
+        private static IReadOnlyList<SpaceObstacle> ValleyPassages(CombatSpace space, AdventureMap map)
+        {
+            if (space == null || map == null || map.Whole.Envers || map.Indoor || map.Underground || !ValleyReady(ValleyPiece.Bridge))
+                return System.Array.Empty<SpaceObstacle>();
+            return ValleyLooks.OpenPassages(map.Whole.Obstacles, space.Obstacles,
+                (Raw(space.Min.X.Raw), Raw(space.Min.Z.Raw), Raw(space.Max.X.Raw), Raw(space.Max.Z.Raw)));
+        }
+
+        /// <summary>
         /// Après les obstacles de la session : les pièces sous la fenêtre peinte qui ne viennent pas d'un obstacle de la session (souches et
         /// troncs couchés, et pièces des obstacles de l'aire entière qui ne touchent pas la fenêtre sans marge : les cases ne les posent pas),
-        /// puis le pont suspendu des passages ouverts (<see cref="ValleyLooks.OpenBridges"/>), ses planches au niveau du sol.
+        /// puis le pont suspendu des passages ouverts (<see cref="ValleyPassages"/>), ses planches au niveau des berges au-dessus de l'eau,
+        /// et la chute d'eau de la cascade (<see cref="FallPose"/>).
         /// </summary>
         private void ValleyDecor(CombatSpace space, AdventureMap map)
         {
@@ -157,10 +171,19 @@ namespace EdS.Game
             IReadOnlyList<ValleyProp> layout = ValleyLayout(map.Whole);
             foreach (ValleyProp prop in ValleyLooks.Beyond(layout, space.Obstacles, ValleyWindow()))
                 if (ValleyReady(prop.Piece)) ValleyPlace(prop);
-            if (!ValleyReady(ValleyPiece.Bridge)) return;
-            foreach (ValleyProp bridge in ValleyLooks.OpenBridges(map.Whole.Obstacles, space.Obstacles,
-                (Raw(space.Min.X.Raw), Raw(space.Min.Z.Raw), Raw(space.Max.X.Raw), Raw(space.Max.Z.Raw))))
-                ValleyPlace(bridge);
+            // Pont suspendu des passages ouverts : l'eau coule dessous, dans son lit creusé (Rivers), et l'on marche sur ses planches.
+            foreach (SpaceObstacle passage in ValleyPassages(space, map))
+            {
+                List<Vector3> points = passage.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
+                if (_rivers.Count > 0) WaterSurface(passage.Id + " (sous le pont suspendu)", points, _water);
+                ValleyPlace(ValleyLooks.BridgeFor(passage.Id, points.Select(p => ((double)p.x, (double)p.z)).ToList()));
+            }
+            // Chute d'eau de la cascade, si son pied est sous la fenêtre de la zone (la case de son pied la pose sinon).
+            (double, double, double, double)? window = ValleyWindow();
+            System.Func<float, float, float> height = null;
+            if (StyleWorld.HasRelief) height = StyleWorld.GroundHeight;
+            foreach (Waterfall fall in ValleyFalls(map.Whole))
+                if (!window.HasValue || WaterfallLooks.Inside(fall, window.Value)) FallPose(_root.transform, fall, height);
         }
     }
 }

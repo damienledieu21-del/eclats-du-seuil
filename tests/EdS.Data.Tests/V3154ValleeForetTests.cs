@@ -439,13 +439,14 @@ public sealed class V3154ValleeForetTests : IDisposable
         Assert.Equal(4, anchors.Count);
         double reach = anchors.Max(b => Math.Abs(((b.X0 + b.X1) / 2 - bridge.X) * ax + ((b.Z0 + b.Z1) / 2 - bridge.Z) * az));
         Assert.InRange(bridge.Along / 2, reach - 1.0, reach + 1.0);
-        // Pas plus large que le passage, pas déformé au-delà de BridgeWiden ; ses planches au niveau du sol.
+        // Aussi large que le passage (on marche sur toute sa largeur, au-dessus de l'eau) ; hauteur de la fiche ; planches au niveau des berges.
         var sheet = ValleyLooks.SizeOf(ValleyLooks.BridgeModel);
         double k = bridge.Along / sheet.Long;
-        Assert.True(bridge.Across <= f.Length + 1e-9);
-        Assert.InRange(bridge.Across / (sheet.Short * k), 1.0, ValleyLooks.BridgeWiden + 1e-9);
+        Assert.Equal(f.Length, bridge.Across, 9);
+        Assert.All(points, p => Assert.True(Math.Abs((p.X - bridge.X) * f.DirX + (p.Z - bridge.Z) * f.DirZ) <= bridge.Across / 2 + 1e-6));
         Assert.Equal(sheet.Height * k, bridge.Height, 9);
         Assert.Equal(ValleyLooks.BridgeDeck * k - ValleyLooks.BridgeDeckRise, bridge.Sink, 9);
+        Assert.InRange(ValleyLooks.BridgeDeckRise, 0.0, 0.05);
         Assert.False(ValleyLooks.Occludes(bridge) && bridge.Height - bridge.Sink >= ValleyLooks.OccluderHeight);
         // Fermé (l'obstacle est dans la session) : pas de pont. Ouvert et dans la fenêtre : le pont. Hors de la fenêtre : état inconnu, rien.
         (double, double, double, double) around = (500, 950, 600, 1050), far = (-300, -300, -100, -100);
@@ -457,6 +458,11 @@ public sealed class V3154ValleeForetTests : IDisposable
         Assert.Empty(ValleyLooks.OpenBridges(whole.Obstacles.Where(o => o.Id != passage.Id), Array.Empty<SpaceObstacle>(), (-5000, -5000, 5000, 5000)));
         Assert.Throws<ArgumentNullException>(() => ValleyLooks.OpenBridges(null!, whole.Obstacles, around));
         Assert.Throws<ArgumentNullException>(() => ValleyLooks.OpenBridges(whole.Obstacles, null!, around));
+        // Le lit creusé sous le pont est celui du passage ouvert, et de lui seul.
+        Assert.Equal(new[] { passage.Id }, ValleyLooks.OpenPassages(whole.Obstacles, whole.Obstacles.Where(o => o.Id != passage.Id), around).Select(o => o.Id));
+        Assert.Empty(ValleyLooks.OpenPassages(whole.Obstacles, whole.Obstacles, around));
+        Assert.Throws<ArgumentNullException>(() => ValleyLooks.OpenPassages(null!, whole.Obstacles, around));
+        Assert.Throws<ArgumentNullException>(() => ValleyLooks.OpenPassages(whole.Obstacles, null!, around));
     }
 
     /// <summary>
@@ -582,8 +588,11 @@ public sealed class V3154ValleeForetTests : IDisposable
     {
         // scripts/atelier/vallee/poses.json (lu par apercu_vallee.py pour docs/cartes/kit_vallee_*.jpg) : chaque pièce d'un lieu est celle
         // des règles, et aucune pièce des règles dans le rectangle du lieu n'y manque.
+        // Pour refaire le fichier après un changement des règles : EDS_VALLEE_POSES=<chemin> dotnet test --filter Les_rendus_de_controle (il
+        // est alors écrit là, puis comparé comme d'habitude à celui du dépôt, que l'on remplace à la main).
         AdventureMap whole = Whole();
         var all = ValleyLooks.Layout(whole).Concat(ValleyLooks.OpenBridges(whole.Obstacles, Array.Empty<SpaceObstacle>(), (-5000, -5000, 5000, 5000))).ToList();
+        if (Environment.GetEnvironmentVariable("EDS_VALLEE_POSES") is string target && target.Length > 0) File.WriteAllText(target, PosesJson(whole, all));
         using JsonDocument poses = JsonDocument.Parse(File.ReadAllText(Root("scripts", "atelier", "vallee", "poses.json")));
         var scenes = poses.RootElement.GetProperty("scenes").EnumerateArray().ToList();
         Assert.Equal(new[] { "cascade", "cabane_du_pecheur", "pont_suspendu", "taniere_de_la_meute", "cabane_du_bucheron", "cercle_des_druides", "falaise_des_collines" },
@@ -606,9 +615,193 @@ public sealed class V3154ValleeForetTests : IDisposable
                 Assert.InRange(pieces[i].GetProperty("lacet").GetDouble(), inside[i].Yaw - 0.002, inside[i].Yaw + 0.002);
                 Assert.InRange(pieces[i].GetProperty("enfonce").GetDouble(), inside[i].Sink - 0.002, inside[i].Sink + 0.002);
             }
+            // La nappe de la chute d'eau du lieu (sommets x, y, z), s'il en a une.
+            var falls = WaterfallLooks.Falls(whole.Obstacles, all).Where(f => f.FootX >= r[0] && f.FootX <= r[2] && f.FootZ >= r[1] && f.FootZ <= r[3]).ToList();
+            Assert.Equal(falls.Count > 0, scene.TryGetProperty("nappe", out JsonElement nappe));
+            if (falls.Count > 0)
+            {
+                var sheet = WaterfallLooks.Sheet(Assert.Single(falls), WaterfallLooks.Segments(DeviceTier.Full));
+                var rows = nappe.EnumerateArray().Select(v => v.EnumerateArray().Select(c => c.GetDouble()).ToArray()).ToList();
+                Assert.Equal(sheet.Count, rows.Count);
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    Assert.InRange(rows[i][0], sheet[i].X - 0.002, sheet[i].X + 0.002);
+                    Assert.InRange(rows[i][1], sheet[i].Y - 0.002, sheet[i].Y + 0.002);
+                    Assert.InRange(rows[i][2], sheet[i].Z - 0.002, sheet[i].Z + 0.002);
+                }
+            }
             Assert.True(File.Exists(Root("docs", "cartes", "kit_vallee_" + scene.GetProperty("nom").GetString() + ".jpg")));
         }
         Assert.True(File.Exists(Root("docs", "cartes", "kit_vallee_modeles.jpg")));
+    }
+
+    [Fact]
+    public void Chute_d_eau_de_la_cascade_tiree_des_donnees()
+    {
+        AdventureMap whole = Whole();
+        var layout = ValleyLooks.Layout(whole);
+        Waterfall fall = Assert.Single(WaterfallLooks.Falls(whole.Obstacles, layout));
+        // Une seule chute dans les Vallons : la rivière de la vallée contre la grande paroi de la cascade.
+        Assert.Equal("falaise_cascade", fall.Cliff);
+        Assert.Equal("riviere_vallee_amont_chute", fall.Water);
+        var cliff = Box(whole.Obstacles.First(o => o.Id == "falaise_cascade"));
+        var basin = Box(whole.Obstacles.First(o => o.Id == "riviere_vallee_bassin_chute"));
+        // Sur la face sud de la falaise (celle du bassin), là où la rivière la touche ; elle tombe vers le sud.
+        Assert.Equal(cliff.Z0, fall.Z, 6);
+        Assert.Equal((0.0, -1.0), (fall.OutX, fall.OutZ));
+        Assert.Equal((590.1 + 587.5) / 2, fall.X, 6);
+        Assert.InRange(fall.X, basin.X0, basin.X1);   // au-dessus du bassin
+        Assert.InRange(fall.Width, WaterfallLooks.MinWidth, WaterfallLooks.MaxWidth);
+        Assert.Equal((590.1 - 587.5) * WaterfallLooks.Spread, fall.Width, 6);
+        // Hauteur : celle du pan de falaise au-dessus, sous sa crête ; la lèvre dans la roche, le pied dans l'eau entre la paroi et le bassin.
+        ValleyProp above = layout.Where(p => p.Obstacle == "falaise_cascade").OrderBy(p => Math.Abs(p.X - fall.X)).First();
+        Assert.Equal((above.Height - above.Sink) * WaterfallLooks.LipShare, fall.Lip, 9);
+        Assert.InRange(fall.Lip, 13.0, 19.0);
+        Assert.Equal((cliff.Z1 - cliff.Z0) * WaterfallLooks.InsetShare, fall.Inset, 9);
+        Assert.True(fall.Inset < (cliff.Z1 - cliff.Z0) / 2, "la lèvre reste du côté de la face");
+        Assert.InRange(fall.FootZ, basin.Z1, cliff.Z0);
+        var river = Points(whole.Obstacles.First(o => o.Id == fall.Water));
+        Assert.True(StyleRules.InsideDistance(fall.FootX, fall.FootZ, river) > -2.5, "le pied de la chute est dans l'eau, ou à son bord");
+        // Sans les pans du kit dans la mise en place, ou sans eau contre une falaise : aucune chute.
+        Assert.Empty(WaterfallLooks.Falls(whole.Obstacles, Array.Empty<ValleyProp>()));
+        Assert.Empty(WaterfallLooks.Falls(whole.Obstacles.Where(o => o.Id != fall.Water), layout));
+        Assert.Throws<ArgumentNullException>(() => WaterfallLooks.Falls(null!, layout));
+        Assert.Throws<ArgumentNullException>(() => WaterfallLooks.Falls(whole.Obstacles, null!));
+        // Sur un téléphone (pans plus longs), la chute est à la même place.
+        Waterfall phone = Assert.Single(WaterfallLooks.Falls(whole.Obstacles, ValleyLooks.Layout(whole, DeviceTier.Phone)));
+        Assert.Equal((fall.X, fall.Z, fall.Width), (phone.X, phone.Z, phone.Width));
+        // Zone ou case : une seule des deux la pose.
+        RegionGrid grid = whole.Region!;
+        foreach ((double, double, double, double)? hole in new (double, double, double, double)?[] { null, (500, 1000, 700, 1200), (0, 0, 100, 100), (500, 1000, 700, fall.FootZ) })
+        {
+            int cells = grid.Cells.Count(c =>
+            {
+                double x0 = grid.OriginX + c.Column * (double)RegionGrid.CellMeters, z0 = grid.OriginZ + c.Row * (double)RegionGrid.CellMeters;
+                return WaterfallLooks.InCell(fall, x0, z0, x0 + RegionGrid.CellMeters, z0 + RegionGrid.CellMeters, hole);
+            });
+            Assert.Equal(1, cells + (hole.HasValue && WaterfallLooks.Inside(fall, hole.Value) ? 1 : 0));
+        }
+    }
+
+    [Fact]
+    public void Nappe_de_la_chute_en_arc_de_la_levre_au_pied()
+    {
+        var fall = new Waterfall("falaise_x", "riviere_x", 100, 50, 0, -1, 4, 16, 5, 1.2);
+        foreach (int segments in new[] { 6, 10, 16 })
+        {
+            var sheet = WaterfallLooks.Sheet(fall, segments);
+            var triangles = WaterfallLooks.Triangles(segments);
+            Assert.Equal(3 * (segments + 1), sheet.Count);
+            Assert.Equal(12 * segments, triangles.Count);
+            Assert.All(triangles, i => Assert.InRange(i, 0, sheet.Count - 1));
+            // La lèvre : à sa hauteur, en retrait dans la roche, transparente (l'eau sort de la falaise).
+            Assert.All(sheet.Take(3), v => Assert.Equal(16.0, v.Y, 9));
+            Assert.All(sheet.Take(3), v => Assert.Equal(55.0, v.Z, 9));
+            Assert.All(sheet.Take(3), v => Assert.Equal(0.0, v.Alpha, 9));
+            Assert.Equal(new[] { 98.0, 100.0, 102.0 }, sheet.Take(3).Select(v => v.X).OrderBy(x => x));
+            // Le pied : au sol, devant la face, élargi, blanc d'écume.
+            var foot = sheet.Skip(3 * segments).ToList();
+            Assert.All(foot, v => Assert.Equal(0.0, v.Y, 9));
+            Assert.Equal(new[] { 48.8, 48.5, 48.8 }, foot.Select(v => Math.Round(v.Z, 6)));   // le milieu bombé vers le large
+            Assert.Equal(4 * (1 + WaterfallLooks.Widen), foot.Max(v => v.X) - foot.Min(v => v.X), 9);
+            Assert.All(foot, v => Assert.Equal(1.0, v.White, 9));
+            for (int i = 1; i <= segments; i++)
+            {
+                // Elle descend et s'éloigne de la falaise à chaque rang, de plus en plus raide ; la texture avance avec la longueur de l'arc.
+                Assert.True(sheet[3 * i + 1].Y < sheet[3 * i - 2].Y);
+                Assert.True(sheet[3 * i + 1].Z < sheet[3 * i - 2].Z);
+                Assert.True(sheet[3 * i + 1].V > sheet[3 * i - 2].V);
+                Assert.Equal(sheet[3 * i].V, sheet[3 * i + 2].V, 9);
+                Assert.True(sheet[3 * i].Alpha < sheet[3 * i + 1].Alpha, "bords plus transparents que le milieu");
+                Assert.InRange(sheet[3 * i + 1].Alpha, 0.0, 1.0);
+                if (i > 1) Assert.True(sheet[3 * i - 2].Y - sheet[3 * i + 1].Y > sheet[3 * i - 5].Y - sheet[3 * i - 2].Y, "la chute s'accélère");
+            }
+            // Longueur de l'arc : plus que la hauteur, moins que hauteur + avancée ; en tours de texture.
+            Assert.InRange(sheet[^1].V * WaterfallLooks.StreakMeters, 16.0, 16.0 + 6.2);
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => WaterfallLooks.Sheet(fall, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WaterfallLooks.Sheet(fall, 65));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WaterfallLooks.Triangles(0));
+        // Machines : version réduite sur téléphone (moins de rangs, brume légère, pas d'écume).
+        Assert.True(WaterfallLooks.Segments(DeviceTier.Phone) < WaterfallLooks.Segments(DeviceTier.Modest) && WaterfallLooks.Segments(DeviceTier.Modest) < WaterfallLooks.Segments(DeviceTier.Full));
+        Assert.True(WaterfallLooks.Mist(DeviceTier.Phone, fall).Max <= 8 && WaterfallLooks.Mist(DeviceTier.Full, fall).Max <= 30);
+        Assert.True(WaterfallLooks.Mist(DeviceTier.Phone, fall).PerSecond < WaterfallLooks.Mist(DeviceTier.Modest, fall).PerSecond);
+        Assert.Equal((0.0, 0), WaterfallLooks.Foam(DeviceTier.Phone));
+        Assert.True(WaterfallLooks.Foam(DeviceTier.Full).Max > WaterfallLooks.Foam(DeviceTier.Modest).Max && WaterfallLooks.Foam(DeviceTier.Full).Max <= 48);
+    }
+
+    [Fact]
+    public void Texture_de_la_chute_qui_defile_sans_couture()
+    {
+        const int w = 64, h = 128;
+        var pixels = Enumerable.Range(0, w * h).Select(i => WaterfallLooks.Streak(i % w, i / w, w, h)).ToArray();
+        Assert.Equal(pixels, Enumerable.Range(0, w * h).Select(i => WaterfallLooks.Streak(i % w, i / w, w, h)));   // toujours la même
+        // Elle se répète de haut en bas (et de gauche à droite) : le défilement n'a pas de couture.
+        for (int x = 0; x < w; x++)
+        {
+            Assert.Equal(WaterfallLooks.Streak(x, 0, w, h), WaterfallLooks.Streak(x, h, w, h));
+            Assert.Equal(WaterfallLooks.Streak(x, 5, w, h), WaterfallLooks.Streak(x + w, 5 - h, w, h));
+            Assert.True(Math.Abs(WaterfallLooks.Streak(x, 0, w, h) - WaterfallLooks.Streak(x, h - 1, w, h)) <= 40, "saut au raccord de la colonne " + x);
+        }
+        // Des filets : des colonnes claires et d'autres presque vides, chacune variant le long de sa course.
+        Assert.True(pixels.Max() > 200 && pixels.Min() < 40);
+        Assert.InRange(pixels.Average(p => (double)p), 60, 170);
+        Assert.True(Enumerable.Range(0, w).Count(x => Enumerable.Range(0, h).Max(y => (int)pixels[y * w + x]) - Enumerable.Range(0, h).Min(y => (int)pixels[y * w + x]) > 30) > w / 2);
+        Assert.Throws<ArgumentOutOfRangeException>(() => WaterfallLooks.Streak(0, 0, 0, 8));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WaterfallLooks.Streak(0, 0, 8, 0));
+        // Défilement : dans [0, 1[, périodique, vers le bas (le décalage décroît), sans saut hors du tour.
+        Assert.Equal(0.0, WaterfallLooks.Scroll(0));
+        double period = 1 / WaterfallLooks.ScrollPerSecond;
+        for (double t = 0.01; t < 5; t += 0.037)
+        {
+            Assert.InRange(WaterfallLooks.Scroll(t), 0.0, 1.0);
+            Assert.True(WaterfallLooks.Scroll(t) < 1.0);
+            Assert.Equal(WaterfallLooks.Scroll(t), WaterfallLooks.Scroll(t + period), 6);
+        }
+        Assert.True(WaterfallLooks.Scroll(0.2) < WaterfallLooks.Scroll(0.1));
+    }
+
+    [Fact]
+    public void Rochers_du_bassin_et_ancrages_du_pont_gardent_les_rochers_du_jeu()
+    {
+        // Autour du bassin de la cascade et aux quatre coins du pont : des obstacles « bloc… », habillés par un rocher du catalogue
+        // (StyleSlot.Rock, comme les blocs de la carrière), pas par ce kit. (Les rendus de contrôle Blender les montrent en blocs gris.)
+        AdventureMap whole = Whole();
+        var blocks = whole.Obstacles.Where(o => o.Id.StartsWith("bloc_rocher_chute", StringComparison.Ordinal) || o.Id.StartsWith("bloc_ancrage_pont_suspendu", StringComparison.Ordinal)).ToList();
+        Assert.Equal(10, blocks.Count);
+        Assert.All(blocks, o => Assert.Equal(StyleSlot.Rock, StyleRules.ForObstacle(o.Id)));
+        Assert.All(blocks, o => Assert.Equal(ValleyPiece.None, ValleyLooks.PieceFor(o.Id)));
+    }
+
+    private static readonly (string Nom, double X0, double Z0, double X1, double Z1)[] Scenes =
+    {
+        ("cascade", 545, 1040, 635, 1095), ("cabane_du_pecheur", 372, 680, 402, 706), ("pont_suspendu", 522, 980, 556, 1012),
+        ("taniere_de_la_meute", -1200, 1045, -1160, 1080), ("cabane_du_bucheron", -538, 455, -502, 485), ("cercle_des_druides", -872, 758, -828, 802),
+        ("falaise_des_collines", -700, 1262, -600, 1290),
+    };
+
+    private static string PosesJson(AdventureMap whole, List<ValleyProp> all)
+    {
+        static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+        var json = new System.Text.StringBuilder("{\n \"scenes\": [\n");
+        for (int i = 0; i < Scenes.Length; i++)
+        {
+            var sc = Scenes[i];
+            json.Append("  {\"nom\": \"" + sc.Nom + "\", \"rect\": [" + F(sc.X0) + ", " + F(sc.Z0) + ", " + F(sc.X1) + ", " + F(sc.Z1) + "],");
+            foreach (Waterfall f in WaterfallLooks.Falls(whole.Obstacles, all).Where(f => f.FootX >= sc.X0 && f.FootX <= sc.X1 && f.FootZ >= sc.Z0 && f.FootZ <= sc.Z1))
+                json.Append(" \"nappe\": [" + string.Join(", ", WaterfallLooks.Sheet(f, WaterfallLooks.Segments(DeviceTier.Full)).Select(v => "[" + F(v.X) + ", " + F(v.Y) + ", " + F(v.Z) + "]")) + "],");
+            json.Append(" \"pieces\": [\n");
+            var inside = all.Where(p => p.X >= sc.X0 && p.X <= sc.X1 && p.Z >= sc.Z0 && p.Z <= sc.Z1).ToList();
+            for (int k = 0; k < inside.Count; k++)
+            {
+                ValleyProp p = inside[k];
+                json.Append("   {\"id\": \"" + p.Id + "\", \"modele\": \"" + p.Model + "\", \"x\": " + F(p.X) + ", \"z\": " + F(p.Z) + ", \"long\": " + F(p.Along)
+                    + ", \"travers\": " + F(p.Across) + ", \"haut\": " + F(p.Height) + ", \"lacet\": " + F(p.Yaw) + ", \"enfonce\": " + F(p.Sink) + "}" + (k + 1 < inside.Count ? "," : "") + "\n");
+            }
+            json.Append("  ]}" + (i + 1 < Scenes.Length ? "," : "") + "\n");
+        }
+        json.Append(" ]\n}\n");
+        return json.ToString();
     }
 
     [Fact]
@@ -664,7 +857,30 @@ public sealed class V3154ValleeForetTests : IDisposable
         Assert.Contains("ValleyDecor(space, map);", view);
         Assert.Contains("if (_envers || _cave || map == null) return;", valley);
         Assert.Contains("ValleyLooks.Beyond(layout, space.Obstacles, ValleyWindow())", valley);
-        Assert.Contains("ValleyLooks.OpenBridges(map.Whole.Obstacles, space.Obstacles,", valley);
+        // Pont : seulement sur un passage ouvert, jamais dans l'Envers ni sans son modèle ; son lit est creusé comme celui de la rivière
+        // (le précédent : la coupure sous le pont du village) et l'eau coule dessous ; le héros reste à la hauteur des berges.
+        Assert.Contains("if (space == null || map == null || map.Whole.Envers || map.Indoor || map.Underground || !ValleyReady(ValleyPiece.Bridge))", valley);
+        Assert.Contains("return ValleyLooks.OpenPassages(map.Whole.Obstacles, space.Obstacles,", valley);
+        Assert.Contains("foreach (SpaceObstacle o in ValleyPassages(space, map))", view);
+        Assert.True(view.IndexOf("foreach (SpaceObstacle o in ValleyPassages(space, map))", StringComparison.Ordinal) > view.IndexOf("private static List<List<Vector3>> Rivers(", StringComparison.Ordinal));
+        Assert.Contains("if (_rivers.Count > 0) WaterSurface(passage.Id + \" (sous le pont suspendu)\", points, _water);", valley);
+        Assert.Contains("ValleyPlace(ValleyLooks.BridgeFor(passage.Id,", valley);
+        // Chute d'eau : zone ou case selon son pied, jamais dans l'Envers, seulement avec les pans de falaise ; pas d'allocation par image.
+        string fallView = Unity("Assets", "EdS", "Game", "SpaceView.Cascade.cs"), flow = Unity("Assets", "EdS", "Game", "WaterfallFlow.cs");
+        Assert.Contains("if (!window.HasValue || WaterfallLooks.Inside(fall, window.Value)) FallPose(_root.transform, fall, height);", valley);
+        Assert.Contains("if (WaterfallLooks.InCell(fall, set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole)) SpaceView.FallPose(root.transform, fall, ground);", cells);
+        Assert.Contains("if (whole == null || whole.Envers || !ValleyReady(ValleyPiece.Cliff)) return System.Array.Empty<Waterfall>();", fallView);
+        Assert.Contains("WaterfallLooks.Sheet(fall, segments)", fallView);
+        Assert.Contains("WaterfallLooks.Streak(x, y, StreakWidth, StreakHeight)", fallView);
+        Assert.Contains("WaterfallLooks.Mist(tier, fall)", fallView);
+        Assert.Contains("if (foamMax > 0)", fallView);
+        Assert.Contains("Water.SetTextureOffset(\"_MainTex\", new Vector2(0f, (float)WaterfallLooks.Scroll(Time.time)));", flow);
+        string update = flow.Substring(flow.IndexOf("private void Update()", StringComparison.Ordinal), flow.IndexOf("private void OnDestroy()", StringComparison.Ordinal) - flow.IndexOf("private void Update()", StringComparison.Ordinal));
+        Assert.DoesNotContain("new List", update);
+        Assert.DoesNotContain("new[]", update);
+        Assert.DoesNotContain("new Mesh", update);
+        Assert.DoesNotContain("GetComponent", update);
+        Assert.DoesNotContain(" + \"", update);
         // Les cases posent les pièces hors de la fenêtre, avec le même repli, et laissent les rochers des falaises habillées.
         Assert.Contains("ValleyLooks.ForCell(SpaceView.ValleyLayout(_whole), set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole).Where(p => SpaceView.ValleyReady(p.Piece))", cells);
         Assert.Contains("if (set.IsEmpty && valley.Count == 0) return root;", cells);

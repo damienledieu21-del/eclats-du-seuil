@@ -90,7 +90,7 @@ namespace EdS.Runtime
     /// machine et d'une vue à l'autre : pans de falaise bout à bout le long de chaque falaise (deux variantes, sans trou ni débord), cabanes
     /// la porte vers le sentier, gueule de la tanière au fond du fer à cheval, pierres du cercle des druides tournées vers l'arbre
     /// millénaire (levées ou brisées), et, sans obstacle, souches et troncs couchés (cour du bûcheron, abords de la tanière, sous-bois des
-    /// forêts). Le pont suspendu se pose à part, quand son passage est ouvert (<see cref="OpenBridges"/>). Onze modèles Tripo
+    /// forêts). Le pont suspendu se pose à part, quand son passage est ouvert (<see cref="OpenBridges"/>), et la chute d'eau de la cascade vient de <see cref="WaterfallLooks"/>. Onze modèles Tripo
     /// (<see cref="Models"/>, cherchés dans <see cref="AssetFolder"/>). La vue de la zone pose les pièces dont le centre est sous sa fenêtre
     /// peinte (<see cref="ForZone"/>), les cases les autres (<see cref="ForCell"/>) : ni double, ni manque. Si un modèle d'une pièce manque,
     /// Unity garde l'habit d'avant (paroi de rochers, maison du catalogue, rocher). Affichage seulement : aucun obstacle, aucune règle,
@@ -584,50 +584,56 @@ namespace EdS.Runtime
         /// <summary>Le pont dépasse la rivière de cette longueur (m) sur chaque rive : ses poteaux sont sur la berge.</summary>
         public const double BridgeBank = 3.2;
 
-        /// <summary>Le tablier est élargi au plus de cette part par rapport à sa fiche (il couvre le passage sans devenir une place).</summary>
-        public const double BridgeWiden = 1.6;
-
-        /// <summary>Le dessus des planches est à cette hauteur (m) au-dessus du sol du passage : on marche dessus, sans s'y enfoncer.</summary>
-        public const double BridgeDeckRise = 0.04;
+        /// <summary>
+        /// Le dessus des planches est à cette hauteur (m) au-dessus du sol des berges : on marche dessus (le héros reste à la hauteur du
+        /// sol, le lit creusé sous lui), sans s'y enfoncer.
+        /// </summary>
+        public const double BridgeDeckRise = 0.02;
 
         /// <summary>
         /// Le pont suspendu du passage <paramref name="id"/> d'emprise <paramref name="points"/> (le tronçon de rivière qu'il enjambe : son
-        /// grand axe suit le courant) : posé en travers, long de la largeur de l'eau et de <see cref="BridgeBank"/> sur chaque rive, à
-        /// l'échelle de sa fiche (élargi au plus de <see cref="BridgeWiden"/>, jamais plus large que le passage), enfoncé pour que ses
-        /// planches soient au niveau du sol (<see cref="BridgeDeck"/>) : ses poteaux et leurs dés de pierre s'ancrent dans les berges.
+        /// grand axe suit le courant) : posé en travers, long de la largeur de l'eau et de <see cref="BridgeBank"/> sur chaque rive, haut
+        /// comme sa fiche à cette longueur, et **aussi large que le passage** (on marche sur toute la largeur du passage : hors du tablier,
+        /// on marcherait au-dessus de l'eau ; ses planches, posées en travers, s'allongent d'autant). Il est enfoncé pour que ses planches
+        /// soient au niveau des berges (<see cref="BridgeDeck"/>) : ses poteaux et leurs dés de pierre s'ancrent dans les rives.
         /// </summary>
         public static ValleyProp BridgeFor(string id, IReadOnlyList<(double X, double Z)> points)
         {
             var f = FrameOf(points);
             var sheet = SizeOf(BridgeModel);
             double along = f.Depth + 2 * BridgeBank, k = along / sheet.Long;
-            double across = Math.Min(f.Length, sheet.Short * k * BridgeWiden);
-            double u = (f.A0 + f.A0 + f.Length) / 2;
-            return new ValleyProp(id, id, ValleyPiece.Bridge, BridgeModel, u * f.DirX + f.Mid * f.NormalX, u * f.DirZ + f.Mid * f.NormalZ, along, across,
+            double u = f.A0 + f.Length / 2;
+            return new ValleyProp(id, id, ValleyPiece.Bridge, BridgeModel, u * f.DirX + f.Mid * f.NormalX, u * f.DirZ + f.Mid * f.NormalZ, along, f.Length,
                 sheet.Height * k, Turn(YawOf(f.NormalX, f.NormalZ)), Math.Max(0.0, BridgeDeck * k - BridgeDeckRise));
         }
 
         /// <summary>
-        /// Les ponts suspendus à poser : ceux dont le passage est ouvert, c'est-à-dire dont l'obstacle, présent dans l'aire entière
-        /// (<paramref name="whole"/>), n'est plus dans la session (<paramref name="session"/>) alors que son emprise touche la fenêtre de la
-        /// session (<paramref name="window"/>, m : fermé, il y serait). Un passage hors de la fenêtre n'a pas d'état connu : pas de pont.
+        /// Les passages de pont suspendu ouverts : ceux dont l'obstacle, présent dans l'aire entière (<paramref name="whole"/>), n'est plus
+        /// dans la session (<paramref name="session"/>) alors que son emprise touche la fenêtre de la session (<paramref name="window"/>,
+        /// m : fermé, il y serait). Un passage hors de la fenêtre n'a pas d'état connu : il n'est pas rendu. Sous chacun, le lit de la
+        /// rivière est creusé et l'eau coule (comme sous le pont du village) ; on marche sur le tablier, au niveau des berges.
         /// </summary>
-        public static IReadOnlyList<ValleyProp> OpenBridges(IEnumerable<SpaceObstacle> whole, IEnumerable<SpaceObstacle> session,
+        public static IReadOnlyList<SpaceObstacle> OpenPassages(IEnumerable<SpaceObstacle> whole, IEnumerable<SpaceObstacle> session,
             (double MinX, double MinZ, double MaxX, double MaxZ) window)
         {
             if (whole is null) throw new ArgumentNullException(nameof(whole));
             if (session is null) throw new ArgumentNullException(nameof(session));
             var present = new HashSet<string>(session.Select(o => o.Id), StringComparer.Ordinal);
-            var result = new List<ValleyProp>();
+            var result = new List<SpaceObstacle>();
             foreach (SpaceObstacle o in whole)
             {
-                if (PieceFor(o.Id) != ValleyPiece.Bridge || present.Contains(o.Id)) continue;
-                var pts = o.Points.Select(p => (X: p.X.Raw / 10000.0, Z: p.Z.Raw / 10000.0)).ToList();
-                if (pts.Count < 3 || pts.Max(p => p.X) < window.MinX || pts.Min(p => p.X) > window.MaxX || pts.Max(p => p.Z) < window.MinZ || pts.Min(p => p.Z) > window.MaxZ) continue;
-                result.Add(BridgeFor(o.Id, pts));
+                if (PieceFor(o.Id) != ValleyPiece.Bridge || present.Contains(o.Id) || o.Points.Count < 3) continue;
+                if (o.Points.Max(p => p.X.Raw) / 10000.0 < window.MinX || o.Points.Min(p => p.X.Raw) / 10000.0 > window.MaxX
+                    || o.Points.Max(p => p.Z.Raw) / 10000.0 < window.MinZ || o.Points.Min(p => p.Z.Raw) / 10000.0 > window.MaxZ) continue;
+                result.Add(o);
             }
             return result;
         }
+
+        /// <summary>Les ponts suspendus à poser : un par passage ouvert (<see cref="OpenPassages"/>, <see cref="BridgeFor"/>).</summary>
+        public static IReadOnlyList<ValleyProp> OpenBridges(IEnumerable<SpaceObstacle> whole, IEnumerable<SpaceObstacle> session,
+            (double MinX, double MinZ, double MaxX, double MaxZ) window) =>
+            OpenPassages(whole, session, window).Select(o => BridgeFor(o.Id, o.Points.Select(p => (X: p.X.Raw / 10000.0, Z: p.Z.Raw / 10000.0)).ToList())).ToList();
 
         // --- Partage entre la zone et les cases --------------------------------------------------------------------------------------------
 
