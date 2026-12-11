@@ -24,3 +24,21 @@ Variables : `BAKE_C` et `BAKE_N` (taille des textures, 2048 par défaut pour la 
 Les fichiers produits vont dans `unity/Assets/EdS/Modeles/Batiments/<id de l'obstacle>/` (voir docs/UNITY.md).
 
 Conventions : mètres, façade vers −Y dans Blender (+Z dans Unity), export FBX « Forward −Z, Up Y », un seul matériau, pied dans l'emprise de l'obstacle avec 6 % de marge.
+
+## Kit du héros (V3.15.3) : modèles de Tripo finis dans Blender
+
+Le dossier `heros/` contient ce qui a servi au kit du héros (`unity/Assets/EdS/Modeles/Resources/Heros/` : cape, masse, hache, marteau, rondache), pour pouvoir le refaire :
+
+- `modeles.json` : les fiches (nom, genre, hauteur finie en mètres, nombre de faces demandé, description envoyée à Tripo, style commun ; pour une arme la part « prise » ; pour la cape « serrer », « epaule », « ourlet », « doublure » ; pour la rondache « epaisseur ») ;
+- `tripo_heros.py <dossier de travail> <nom> [nom ...]` : commande les modèles nommés (une tâche par fiche, 20 crédits chacune ; sans nom, rien n'est commandé) et range les `.glb`. La clé est lue dans le fichier nommé par `TRIPO_KEY_FILE` (par défaut `~/.secrets/tripo_api_key`) : elle n'est jamais écrite ni affichée. Le dossier de travail est créé avant toute commande, l'identifiant de chaque tâche noté dès sa création dans `depenses.json`, puis sa dépense réelle (`consumed_credit` : le compte est partagé, le solde ne dit rien). Une commande qui ferait dépasser le budget du kit (100 crédits) est refusée avant tout appel payant. **Chaque lancement dépense des crédits** : accord de Damien d'abord ;
+- `finir_heros.py <dossier de travail> <dossier de sortie> [nom ...]` : finition selon le genre. Arme : manche debout, tête en haut, côté lourd de la tête vers l'avant, pivot à la prise. Cape : dos seul (coupe au plan des épaules), resserrée, pans de manches ôtés, envers doublé d'une teinte unie, pivot au col. Bouclier : corps ramené à l'épaisseur voulue, pivot au centre du dos. Puis sommets soudés, allégement à 50 %, textures de 1 024 px, masque de métal de 512 px (sauf la cape), FBX plein et FBX léger (`_leger`, 40 %), et `mesures.json` ;
+- `apercu_heros.py <dossier du kit fini> <dossier des images>` : rendus de contrôle (Cycles, processeur, quatre minutes environ) : planche, versions légères, mannequin équipé de face et de dos (`docs/cartes/kit_heros_*.jpg`) ;
+- `mesures.json` : tailles, bornes et triangles des modèles livrés ; `depenses.json` : les cinq tâches et leurs crédits (relus par `V3153HerosTests`).
+
+```bash
+python tripo_heros.py /tmp/heros cape_heros                       # dépense des crédits
+v/bin/python -I finir_heros.py /tmp/heros /tmp/heros/sortie
+v/bin/python -I apercu_heros.py /tmp/heros/sortie /tmp/heros/rendus
+```
+
+Conventions du kit : mètres, l'avant du héros vers −Y dans Blender (+Z dans Unity), export FBX « Forward −Z, Up Y », un seul matériau du nom du modèle.
