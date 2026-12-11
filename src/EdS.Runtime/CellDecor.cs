@@ -328,6 +328,18 @@ namespace EdS.Runtime
         private static bool WolfPlace(AdventureMap map, double x, double z) =>
             map.Places.Any(p => StyleRules.Key(p.Id).Contains("foret") && StyleRules.Key(p.Id).Contains("loup") && x >= p.MinX && x <= p.MaxX && z >= p.MinZ && z <= p.MaxZ);
 
+        /// <summary>
+        /// V3.15.4 : le pied de l'arbre de la maille (<paramref name="c"/>, <paramref name="r"/>) des nappes de forêt (grille du monde de
+        /// <see cref="ForestSpacing"/> m, la même que <see cref="For"/>), ou null pour une clairière (une maille sur six). Un décor posé
+        /// dans un sous-bois (souches, troncs couchés : <see cref="ValleyLooks"/>) s'en écarte.
+        /// </summary>
+        public static (double X, double Z)? ForestSpot(long c, long r)
+        {
+            uint h = Hash(c, r);
+            if (h % 6u == 0u) return null;
+            return ((c + 0.15 + 0.7 * ((h >> 3) % 1000u) / 1000.0) * ForestSpacing, (r + 0.15 + 0.7 * ((h >> 13) % 1000u) / 1000.0) * ForestSpacing);
+        }
+
         private static uint Hash(long c, long r)
         {
             unchecked

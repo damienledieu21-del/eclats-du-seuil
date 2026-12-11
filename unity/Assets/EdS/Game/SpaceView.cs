@@ -480,6 +480,7 @@ namespace EdS.Game
             OpenIce(space, map);   // V2.44.3 : la bande du lac gelé, ouverte (obstacle retiré), reste dessinée, en glace
             SeuilDecor(space);   // V2.25.2 : cercle de cailloux et touffes autour des pierres du Seuil de l'atelier
             QuarryDecor();   // V2.25.2 : accessoires de la carrière devant le front de taille de l'atelier
+            ValleyDecor(space, map);   // V3.15.4 : souches, troncs couchés, pont suspendu ouvert et pièces du kit de la vallée absentes de la session
             BourgDecor();   // V2.30.2 : palissade, tours et portes du Bourg fortifié (modèles de l'atelier)
             SewerEntrances();   // V2.49.2 : bouche d'égout du marché et déversoir du fossé (entrées des égouts)
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
@@ -858,6 +859,8 @@ namespace EdS.Game
             if (_envers && EnversLieuObstacle(obstacle)) return;   // V2.52b : pièces des douze lieux, construites par case autour de la caméra
             if (_envers && EnversObstacle(obstacle)) return;   // V2.51b : arbres morts, ruines inversées, éclats noirs, autel de l'Aube
             List<Vector3> points = obstacle.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
+            // V3.15.4 : falaises, cabanes du pêcheur et du bûcheron, tanière et pierres des druides prennent les modèles de leur kit ; sans eux, l'habit d'avant.
+            if (ValleyObstacle(obstacle, points)) return;
             // Relecture indépendante de la PR #167 : gorge et ravins de la surface étendue, en creux de roche sombre (prisme bas, non occultant).
             if (StyleRules.Ravine(id))
             {
