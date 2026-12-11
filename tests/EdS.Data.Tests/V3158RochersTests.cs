@@ -103,6 +103,15 @@ public sealed class V3158RochersTests
     }
 
     [Fact]
+    public void RetintTeintAussiLesRendusInactifs()
+    {
+        // Codex (PR #360) : CellStreamView prépare le décor d'une case sous une racine désactivée.
+        string body = Body(Game("StyleLook.cs"), "internal static void Retint(");
+        Assert.Contains("GetComponentsInChildren<Renderer>(true)", body);
+        Assert.DoesNotContain("GetComponentsInChildren<Renderer>()", body);
+    }
+
+    [Fact]
     public void LeKitDeLaValleeDitPourquoiIlSeRetire()
     {
         string kit = Game("SpaceView.Vallee.cs"), cells = Game("CellStreamView.cs");

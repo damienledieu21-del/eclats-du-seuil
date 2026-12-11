@@ -786,7 +786,8 @@ namespace EdS.Game
         internal static void Retint(GameObject model, Color tint, Dictionary<Material, Material> cache, List<Material> owned, string label)
         {
             if (model == null) return;
-            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+            // Codex (PR #360) : les cases préparent leur décor sous une racine désactivée ; sans includeInactive, aucun rendu ne serait teinté.
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
             {
                 Material[] shared = renderer.sharedMaterials;
                 bool changed = false;
