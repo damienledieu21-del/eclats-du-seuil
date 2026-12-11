@@ -293,6 +293,7 @@ namespace EdS.Game.Editor
             AbbeyPieces(notes);   // V3.15.1 : matières du kit de l'abbaye en ruine (Resources/Abbaye)
             RatModel(notes);   // V2.49.2 : le rat animé de Tripo (Resources/Rats), sa marche en « Legacy » et sa matière
             CavePieces(notes);   // chantier V2.46 : matières du kit de grotte (Resources/Grotte, chargé par son nom en jeu)
+            ValleyPieces(notes);   // V3.15.4 : matières du kit de la vallée, de la cascade et de la forêt (Resources/Vallee)
             catalog.Feasts = FeastPieces(notes);   // sous-lot F4 : modèles Tripo des fêtes d'Orsédia (FeastLooks)
             OwnTrees(catalog, notes);   // V2.25.4 : arbres de l'atelier (14 essences, LOD, imposteurs, saisons) et arbre millénaire
             // Intérieurs (demande de Damien du 28 octobre 2026 : « de beaux intérieurs bien détaillés ») : meubles et objets de Poly Haven
