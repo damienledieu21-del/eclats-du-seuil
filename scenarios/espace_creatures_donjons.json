@@ -1,0 +1,1484 @@
+{
+  "$schema": "../data/schemas/scenario.schema.json",
+  "schemaVersion": 24,
+  "kind": "scenario",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "seed": 318,
+    "durationMs": 12000,
+    "truces": [
+      [
+        "cavernes",
+        "bandits"
+      ],
+      [
+        "cavernes",
+        "echos"
+      ],
+      [
+        "cavernes",
+        "cristaux"
+      ],
+      [
+        "bandits",
+        "echos"
+      ],
+      [
+        "bandits",
+        "cristaux"
+      ],
+      [
+        "echos",
+        "cristaux"
+      ]
+    ],
+    "space": {
+      "bounds": {
+        "min": [
+          -64,
+          -32
+        ],
+        "max": [
+          64,
+          32
+        ]
+      },
+      "obstacles": []
+    },
+    "combatants": [
+      {
+        "id": "eveille_a",
+        "type": "character",
+        "team": "joueurs",
+        "initiative": 0,
+        "class": "class.bastion",
+        "build": {
+          "level": 30,
+          "attributes": {
+            "force": 30,
+            "dexterite": 10,
+            "intelligence": 6,
+            "vitalite": 30,
+            "volonte": 15,
+            "endurance": 20
+          },
+          "talents": {
+            "talent.bastion.rempart.garde_stable": 3,
+            "talent.bastion.rempart.echo_defensif": 1,
+            "talent.bastion.rempart.peau_de_fer": 5,
+            "talent.bastion.rempart.souffle_du_roc": 4,
+            "talent.bastion.rempart.poids_du_rempart": 5,
+            "talent.bastion.rempart.rempart_eternel": 1,
+            "talent.bastion.gardien.egide_reactive": 3,
+            "talent.bastion.gardien.vigilance": 5,
+            "talent.bastion.contrecoup.riposte_precise": 2
+          },
+          "activeSkills": [
+            "skill.bastion.frappe_du_rempart",
+            "skill.bastion.heurt_de_bouclier",
+            "skill.bastion.provocation",
+            "skill.bastion.onde_de_rupture"
+          ],
+          "ultimate": "skill.bastion.bastion_absolu",
+          "passiveSkills": [
+            "skill.bastion.endurance_du_roc",
+            "skill.bastion.bouclier_lourd",
+            "skill.bastion.reserve_de_charges",
+            "skill.bastion.posture_de_fer"
+          ]
+        },
+        "position": [
+          -48,
+          -16
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.5
+      },
+      {
+        "id": "chauve_souris1",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 45,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 800,
+        "intervalMs": 1100,
+        "attacks": [
+          {
+            "id": "morsure_de_chauve_souris",
+            "rawDamage": 5,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 0.8
+          }
+        ],
+        "position": [
+          -48.0,
+          -13.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.3,
+        "speed": 5.5,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 7,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "salamandre1",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 190,
+        "armor": 5,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 500,
+        "intervalMs": 1600,
+        "attacks": [
+          {
+            "id": "bond_de_salamandre",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 6,
+            "telegraphMs": 900,
+            "width": 1.2,
+            "guardable": true,
+            "charge": true
+          },
+          {
+            "id": "morsure_froide",
+            "rawDamage": 13,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.1
+          }
+        ],
+        "position": [
+          -45.4,
+          -17.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 4.6,
+        "behavior": {
+          "maxRange": 0.6,
+          "aggroRange": 4.5,
+          "pack": false
+        }
+      },
+      {
+        "id": "crabe1",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 260,
+        "armor": 35,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "pince",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "balayage_de_pinces",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "cone",
+            "range": 2.6,
+            "angle": 120,
+            "telegraphMs": 1200,
+            "guardable": true
+          }
+        ],
+        "position": [
+          -50.6,
+          -17.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.7,
+        "speed": 2.8,
+        "behavior": {
+          "maxRange": 0.8,
+          "aggroRange": 6,
+          "pack": true
+        }
+      },
+      {
+        "id": "eveille_b",
+        "type": "character",
+        "team": "joueurs",
+        "initiative": 0,
+        "class": "class.bastion",
+        "build": {
+          "level": 30,
+          "attributes": {
+            "force": 30,
+            "dexterite": 10,
+            "intelligence": 6,
+            "vitalite": 30,
+            "volonte": 15,
+            "endurance": 20
+          },
+          "talents": {
+            "talent.bastion.rempart.garde_stable": 3,
+            "talent.bastion.rempart.echo_defensif": 1,
+            "talent.bastion.rempart.peau_de_fer": 5,
+            "talent.bastion.rempart.souffle_du_roc": 4,
+            "talent.bastion.rempart.poids_du_rempart": 5,
+            "talent.bastion.rempart.rempart_eternel": 1,
+            "talent.bastion.gardien.egide_reactive": 3,
+            "talent.bastion.gardien.vigilance": 5,
+            "talent.bastion.contrecoup.riposte_precise": 2
+          },
+          "activeSkills": [
+            "skill.bastion.frappe_du_rempart",
+            "skill.bastion.heurt_de_bouclier",
+            "skill.bastion.provocation",
+            "skill.bastion.onde_de_rupture"
+          ],
+          "ultimate": "skill.bastion.bastion_absolu",
+          "passiveSkills": [
+            "skill.bastion.endurance_du_roc",
+            "skill.bastion.bouclier_lourd",
+            "skill.bastion.reserve_de_charges",
+            "skill.bastion.posture_de_fer"
+          ]
+        },
+        "position": [
+          -16,
+          -16
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.5
+      },
+      {
+        "id": "crapaud1",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 150,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1200,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "crachat",
+            "rawDamage": 9,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 9
+          },
+          {
+            "id": "flaque_acide",
+            "rawDamage": 6,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "persistent",
+            "radius": 2,
+            "center": "target",
+            "telegraphMs": 1200,
+            "persistentMs": 5000,
+            "tickMs": 1000,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -16.0,
+          -9.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 8,
+          "minRange": 4,
+          "aggroRange": 10,
+          "pack": false
+        }
+      },
+      {
+        "id": "molosse1",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 140,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 700,
+        "intervalMs": 1400,
+        "attacks": [
+          {
+            "id": "morsure_de_molosse",
+            "rawDamage": 11,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "ruee_de_molosse",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 7,
+            "telegraphMs": 900,
+            "width": 1.2,
+            "guardable": true,
+            "charge": true
+          }
+        ],
+        "position": [
+          -13.4,
+          -17.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 5.2,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "bandit_brute1",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 420,
+        "armor": 20,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2200,
+        "attacks": [
+          {
+            "id": "coup_de_masse",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.6
+          },
+          {
+            "id": "ecrasement_de_brute",
+            "rawDamage": 30,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "stun"
+              }
+            ],
+            "shape": "circle",
+            "radius": 2.5,
+            "center": "self",
+            "telegraphMs": 1500,
+            "holdPosition": true
+          },
+          {
+            "id": "bourrade",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 4,
+            "telegraphMs": 1000,
+            "width": 1.6,
+            "guardable": true,
+            "push": 3
+          }
+        ],
+        "position": [
+          -18.6,
+          -17.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.65,
+        "speed": 3.6,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 9,
+          "pack": true
+        }
+      },
+      {
+        "id": "eveille_c",
+        "type": "character",
+        "team": "joueurs",
+        "initiative": 0,
+        "class": "class.bastion",
+        "build": {
+          "level": 30,
+          "attributes": {
+            "force": 30,
+            "dexterite": 10,
+            "intelligence": 6,
+            "vitalite": 30,
+            "volonte": 15,
+            "endurance": 20
+          },
+          "talents": {
+            "talent.bastion.rempart.garde_stable": 3,
+            "talent.bastion.rempart.echo_defensif": 1,
+            "talent.bastion.rempart.peau_de_fer": 5,
+            "talent.bastion.rempart.souffle_du_roc": 4,
+            "talent.bastion.rempart.poids_du_rempart": 5,
+            "talent.bastion.rempart.rempart_eternel": 1,
+            "talent.bastion.gardien.egide_reactive": 3,
+            "talent.bastion.gardien.vigilance": 5,
+            "talent.bastion.contrecoup.riposte_precise": 2
+          },
+          "activeSkills": [
+            "skill.bastion.frappe_du_rempart",
+            "skill.bastion.heurt_de_bouclier",
+            "skill.bastion.provocation",
+            "skill.bastion.onde_de_rupture"
+          ],
+          "ultimate": "skill.bastion.bastion_absolu",
+          "passiveSkills": [
+            "skill.bastion.endurance_du_roc",
+            "skill.bastion.bouclier_lourd",
+            "skill.bastion.reserve_de_charges",
+            "skill.bastion.posture_de_fer"
+          ]
+        },
+        "position": [
+          16,
+          -16
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.5
+      },
+      {
+        "id": "bandit_alchimiste1",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 120,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 2100,
+        "attacks": [
+          {
+            "id": "fiole",
+            "rawDamage": 10,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 11
+          },
+          {
+            "id": "feu_gregeois",
+            "rawDamage": 7,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "persistent",
+            "radius": 2.5,
+            "center": "target",
+            "telegraphMs": 1400,
+            "persistentMs": 6000,
+            "tickMs": 1000,
+            "holdPosition": false
+          }
+        ],
+        "position": [
+          16.0,
+          -9.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4,
+        "behavior": {
+          "maxRange": 10,
+          "minRange": 6,
+          "aggroRange": 13,
+          "pack": false
+        }
+      },
+      {
+        "id": "noye_echo1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 210,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1400,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "etreinte_glacee",
+            "rawDamage": 13,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "rale_des_noyes",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "cone",
+            "range": 4,
+            "angle": 90,
+            "telegraphMs": 1300
+          }
+        ],
+        "position": [
+          18.6,
+          -17.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 0.6,
+          "aggroRange": 8,
+          "encircle": true
+        }
+      },
+      {
+        "id": "mineur_echo1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 190,
+        "armor": 10,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 1800,
+        "attacks": [
+          {
+            "id": "coup_de_pioche",
+            "rawDamage": 15,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "target",
+            "range": 1.5
+          },
+          {
+            "id": "percee_de_pioche",
+            "rawDamage": 24,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 5,
+            "telegraphMs": 1100,
+            "width": 1.2,
+            "guardable": true
+          }
+        ],
+        "position": [
+          13.4,
+          -17.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 3.8,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 8,
+          "pack": true
+        }
+      },
+      {
+        "id": "eveille_d",
+        "type": "character",
+        "team": "joueurs",
+        "initiative": 0,
+        "class": "class.bastion",
+        "build": {
+          "level": 30,
+          "attributes": {
+            "force": 30,
+            "dexterite": 10,
+            "intelligence": 6,
+            "vitalite": 30,
+            "volonte": 15,
+            "endurance": 20
+          },
+          "talents": {
+            "talent.bastion.rempart.garde_stable": 3,
+            "talent.bastion.rempart.echo_defensif": 1,
+            "talent.bastion.rempart.peau_de_fer": 5,
+            "talent.bastion.rempart.souffle_du_roc": 4,
+            "talent.bastion.rempart.poids_du_rempart": 5,
+            "talent.bastion.rempart.rempart_eternel": 1,
+            "talent.bastion.gardien.egide_reactive": 3,
+            "talent.bastion.gardien.vigilance": 5,
+            "talent.bastion.contrecoup.riposte_precise": 2
+          },
+          "activeSkills": [
+            "skill.bastion.frappe_du_rempart",
+            "skill.bastion.heurt_de_bouclier",
+            "skill.bastion.provocation",
+            "skill.bastion.onde_de_rupture"
+          ],
+          "ultimate": "skill.bastion.bastion_absolu",
+          "passiveSkills": [
+            "skill.bastion.endurance_du_roc",
+            "skill.bastion.bouclier_lourd",
+            "skill.bastion.reserve_de_charges",
+            "skill.bastion.posture_de_fer"
+          ]
+        },
+        "position": [
+          48,
+          -16
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.5
+      },
+      {
+        "id": "gisant1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 330,
+        "armor": 30,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2100,
+        "attacks": [
+          {
+            "id": "poing_de_gisant",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.5
+          },
+          {
+            "id": "fauchage_de_pierre",
+            "rawDamage": 26,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "cone",
+            "range": 3,
+            "angle": 140,
+            "telegraphMs": 1400,
+            "guardable": true
+          }
+        ],
+        "position": [
+          48.0,
+          -13.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.65,
+        "speed": 3.0,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 6,
+          "pack": false
+        },
+        "statusResistance": 0.3
+      },
+      {
+        "id": "moine_echo_chantre1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 120,
+        "armor": 0,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2400,
+        "attacks": [
+          {
+            "id": "psaume_des_morts",
+            "rawDamage": 8,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bastionAbsolute",
+                "target": "allAllies"
+              }
+            ],
+            "shape": "target",
+            "range": 10
+          },
+          {
+            "id": "plainte",
+            "rawDamage": 10,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "target",
+            "range": 10
+          }
+        ],
+        "position": [
+          54.1,
+          -19.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 3.8,
+        "behavior": {
+          "maxRange": 9,
+          "minRange": 6,
+          "aggroRange": 11,
+          "pack": true
+        }
+      },
+      {
+        "id": "moine_echo_copiste1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 130,
+        "armor": 0,
+        "magicResistance": 15,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "encre_noire",
+            "rawDamage": 12,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 11
+          },
+          {
+            "id": "verset_d_anatheme",
+            "rawDamage": 20,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 10,
+            "telegraphMs": 1300,
+            "width": 1.2
+          }
+        ],
+        "position": [
+          41.9,
+          -19.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 3.8,
+        "behavior": {
+          "maxRange": 10,
+          "minRange": 6,
+          "aggroRange": 12,
+          "pack": false
+        }
+      },
+      {
+        "id": "eveille_e",
+        "type": "character",
+        "team": "joueurs",
+        "initiative": 0,
+        "class": "class.bastion",
+        "build": {
+          "level": 30,
+          "attributes": {
+            "force": 30,
+            "dexterite": 10,
+            "intelligence": 6,
+            "vitalite": 30,
+            "volonte": 15,
+            "endurance": 20
+          },
+          "talents": {
+            "talent.bastion.rempart.garde_stable": 3,
+            "talent.bastion.rempart.echo_defensif": 1,
+            "talent.bastion.rempart.peau_de_fer": 5,
+            "talent.bastion.rempart.souffle_du_roc": 4,
+            "talent.bastion.rempart.poids_du_rempart": 5,
+            "talent.bastion.rempart.rempart_eternel": 1,
+            "talent.bastion.gardien.egide_reactive": 3,
+            "talent.bastion.gardien.vigilance": 5,
+            "talent.bastion.contrecoup.riposte_precise": 2
+          },
+          "activeSkills": [
+            "skill.bastion.frappe_du_rempart",
+            "skill.bastion.heurt_de_bouclier",
+            "skill.bastion.provocation",
+            "skill.bastion.onde_de_rupture"
+          ],
+          "ultimate": "skill.bastion.bastion_absolu",
+          "passiveSkills": [
+            "skill.bastion.endurance_du_roc",
+            "skill.bastion.bouclier_lourd",
+            "skill.bastion.reserve_de_charges",
+            "skill.bastion.posture_de_fer"
+          ]
+        },
+        "position": [
+          -48,
+          16
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.5
+      },
+      {
+        "id": "moine_echo_chapelain1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 440,
+        "armor": 15,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2200,
+        "attacks": [
+          {
+            "id": "coup_de_crosse",
+            "rawDamage": 21,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.6
+          },
+          {
+            "id": "glas_du_chapelain",
+            "rawDamage": 28,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "stun"
+              }
+            ],
+            "shape": "circle",
+            "radius": 3,
+            "center": "self",
+            "telegraphMs": 1500,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -48.0,
+          19.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.65,
+        "speed": 3.6,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 9,
+          "pack": true
+        }
+      },
+      {
+        "id": "rampant1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 85,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 400,
+        "intervalMs": 1000,
+        "attacks": [
+          {
+            "id": "griffure_de_rampant",
+            "rawDamage": 8,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 0.9
+          }
+        ],
+        "position": [
+          -45.4,
+          14.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.4,
+        "speed": 4.8,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 4,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "fossoyeur_echo1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 230,
+        "armor": 10,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1400,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "coup_de_pelle",
+            "rawDamage": 15,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.6
+          },
+          {
+            "id": "revers_de_pelle",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 3.5,
+            "telegraphMs": 1100,
+            "width": 1.6,
+            "guardable": true,
+            "push": 3
+          },
+          {
+            "id": "pelletee_de_terre",
+            "rawDamage": 12,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "cone",
+            "range": 4,
+            "angle": 70,
+            "telegraphMs": 1200
+          }
+        ],
+        "position": [
+          -50.6,
+          14.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 3.6,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 8,
+          "pack": false
+        }
+      },
+      {
+        "id": "eveille_f",
+        "type": "character",
+        "team": "joueurs",
+        "initiative": 0,
+        "class": "class.bastion",
+        "build": {
+          "level": 30,
+          "attributes": {
+            "force": 30,
+            "dexterite": 10,
+            "intelligence": 6,
+            "vitalite": 30,
+            "volonte": 15,
+            "endurance": 20
+          },
+          "talents": {
+            "talent.bastion.rempart.garde_stable": 3,
+            "talent.bastion.rempart.echo_defensif": 1,
+            "talent.bastion.rempart.peau_de_fer": 5,
+            "talent.bastion.rempart.souffle_du_roc": 4,
+            "talent.bastion.rempart.poids_du_rempart": 5,
+            "talent.bastion.rempart.rempart_eternel": 1,
+            "talent.bastion.gardien.egide_reactive": 3,
+            "talent.bastion.gardien.vigilance": 5,
+            "talent.bastion.contrecoup.riposte_precise": 2
+          },
+          "activeSkills": [
+            "skill.bastion.frappe_du_rempart",
+            "skill.bastion.heurt_de_bouclier",
+            "skill.bastion.provocation",
+            "skill.bastion.onde_de_rupture"
+          ],
+          "ultimate": "skill.bastion.bastion_absolu",
+          "passiveSkills": [
+            "skill.bastion.endurance_du_roc",
+            "skill.bastion.bouclier_lourd",
+            "skill.bastion.reserve_de_charges",
+            "skill.bastion.posture_de_fer"
+          ]
+        },
+        "position": [
+          -16,
+          16
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.5
+      },
+      {
+        "id": "feu_follet1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 70,
+        "armor": 0,
+        "magicResistance": 40,
+        "target": null,
+        "firstAttackMs": 1100,
+        "intervalMs": 1800,
+        "attacks": [
+          {
+            "id": "etincelle",
+            "rawDamage": 9,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 9
+          }
+        ],
+        "position": [
+          -16.0,
+          23.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.35,
+        "speed": 4.5,
+        "behavior": {
+          "maxRange": 8,
+          "minRange": 5,
+          "aggroRange": 9,
+          "pack": false
+        }
+      },
+      {
+        "id": "eclat_vivant1",
+        "type": "assailant",
+        "team": "cristaux",
+        "initiative": 0,
+        "health": 110,
+        "armor": 15,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "dard_d_eclat",
+            "rawDamage": 10,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 10
+          },
+          {
+            "id": "rayon_d_eclat",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 10,
+            "telegraphMs": 1200,
+            "width": 1
+          }
+        ],
+        "position": [
+          -9.9,
+          12.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.45,
+        "speed": 3.6,
+        "behavior": {
+          "maxRange": 9,
+          "minRange": 5,
+          "aggroRange": 11,
+          "pack": false
+        }
+      },
+      {
+        "id": "traqueur_envers1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 170,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 300,
+        "intervalMs": 1300,
+        "attacks": [
+          {
+            "id": "laceration",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 1.1
+          },
+          {
+            "id": "bond_de_l_envers",
+            "rawDamage": 26,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 8,
+            "telegraphMs": 900,
+            "width": 1.2,
+            "charge": true
+          }
+        ],
+        "position": [
+          -18.6,
+          14.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 5.4,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 5,
+          "pack": false
+        }
+      },
+      {
+        "id": "eveille_g",
+        "type": "character",
+        "team": "joueurs",
+        "initiative": 0,
+        "class": "class.bastion",
+        "build": {
+          "level": 30,
+          "attributes": {
+            "force": 30,
+            "dexterite": 10,
+            "intelligence": 6,
+            "vitalite": 30,
+            "volonte": 15,
+            "endurance": 20
+          },
+          "talents": {
+            "talent.bastion.rempart.garde_stable": 3,
+            "talent.bastion.rempart.echo_defensif": 1,
+            "talent.bastion.rempart.peau_de_fer": 5,
+            "talent.bastion.rempart.souffle_du_roc": 4,
+            "talent.bastion.rempart.poids_du_rempart": 5,
+            "talent.bastion.rempart.rempart_eternel": 1,
+            "talent.bastion.gardien.egide_reactive": 3,
+            "talent.bastion.gardien.vigilance": 5,
+            "talent.bastion.contrecoup.riposte_precise": 2
+          },
+          "activeSkills": [
+            "skill.bastion.frappe_du_rempart",
+            "skill.bastion.heurt_de_bouclier",
+            "skill.bastion.provocation",
+            "skill.bastion.onde_de_rupture"
+          ],
+          "ultimate": "skill.bastion.bastion_absolu",
+          "passiveSkills": [
+            "skill.bastion.endurance_du_roc",
+            "skill.bastion.bouclier_lourd",
+            "skill.bastion.reserve_de_charges",
+            "skill.bastion.posture_de_fer"
+          ]
+        },
+        "position": [
+          16,
+          16
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.5
+      },
+      {
+        "id": "eveille_echo1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 380,
+        "armor": 20,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "taille_de_l_eveille",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.6
+          },
+          {
+            "id": "onde_brisee",
+            "rawDamage": 28,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "cone",
+            "range": 5,
+            "angle": 90,
+            "telegraphMs": 1300
+          },
+          {
+            "id": "percee_de_l_eveille",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 6,
+            "telegraphMs": 1000,
+            "width": 1.4,
+            "guardable": true,
+            "push": 2
+          }
+        ],
+        "position": [
+          16.0,
+          19.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 4.2,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 9,
+          "pack": false
+        },
+        "statusResistance": 0.3
+      }
+    ],
+    "commands": []
+  }
+}

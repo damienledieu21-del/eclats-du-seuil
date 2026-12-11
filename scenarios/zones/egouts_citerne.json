@@ -590,12 +590,248 @@
           "aggroRange": 8,
           "encircle": true
         }
+      },
+      {
+        "id": "crapaud_egout1",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 150,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1200,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "crachat",
+            "rawDamage": 9,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 9
+          },
+          {
+            "id": "flaque_acide",
+            "rawDamage": 6,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "persistent",
+            "radius": 2,
+            "center": "target",
+            "telegraphMs": 1200,
+            "persistentMs": 5000,
+            "tickMs": 1000,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          12,
+          10.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 8,
+          "minRange": 4,
+          "aggroRange": 10,
+          "pack": false
+        }
+      },
+      {
+        "id": "crapaud_egout2",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 150,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1200,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "crachat",
+            "rawDamage": 9,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 9
+          },
+          {
+            "id": "flaque_acide",
+            "rawDamage": 6,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "persistent",
+            "radius": 2,
+            "center": "target",
+            "telegraphMs": 1200,
+            "persistentMs": 5000,
+            "tickMs": 1000,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -20,
+          19
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 8,
+          "minRange": 4,
+          "aggroRange": 10,
+          "pack": false
+        }
+      },
+      {
+        "id": "noye_echo_egout1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 210,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1400,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "etreinte_glacee",
+            "rawDamage": 13,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "rale_des_noyes",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "cone",
+            "range": 4,
+            "angle": 90,
+            "telegraphMs": 1300
+          }
+        ],
+        "position": [
+          21,
+          26.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 0.6,
+          "aggroRange": 8,
+          "encircle": true
+        }
+      },
+      {
+        "id": "noye_echo_egout2",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 210,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1400,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "etreinte_glacee",
+            "rawDamage": 13,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "rale_des_noyes",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "cone",
+            "range": 4,
+            "angle": 90,
+            "telegraphMs": 1300
+          }
+        ],
+        "position": [
+          -20,
+          26.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 0.6,
+          "aggroRange": 8,
+          "encircle": true
+        }
       }
     ],
     "truces": [
       [
         "rats",
         "echos"
+      ],
+      [
+        "echos",
+        "cavernes"
+      ],
+      [
+        "rats",
+        "cavernes"
       ]
     ],
     "commands": []

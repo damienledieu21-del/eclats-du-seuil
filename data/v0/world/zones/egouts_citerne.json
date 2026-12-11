@@ -100,6 +100,34 @@
         "leashRange": 12,
         "loot": "loot.rat_geant",
         "family": "rat_geant"
+      },
+      {
+        "creature": "crapaud_egout1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.crapaud",
+        "family": "crapaud"
+      },
+      {
+        "creature": "crapaud_egout2",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.crapaud",
+        "family": "crapaud"
+      },
+      {
+        "creature": "noye_echo_egout1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "noye_echo_egout2",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
       }
     ],
     "passages": [],

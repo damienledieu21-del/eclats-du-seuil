@@ -433,12 +433,354 @@
           "aggroRange": 13,
           "pack": false
         }
+      },
+      {
+        "id": "noye_echo_noyees1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 210,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1400,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "etreinte_glacee",
+            "rawDamage": 13,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "rale_des_noyes",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "cone",
+            "range": 4,
+            "angle": 90,
+            "telegraphMs": 1300
+          }
+        ],
+        "position": [
+          0,
+          18.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 0.6,
+          "aggroRange": 8,
+          "encircle": true
+        }
+      },
+      {
+        "id": "noye_echo_noyees2",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 210,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1400,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "etreinte_glacee",
+            "rawDamage": 13,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "rale_des_noyes",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "cone",
+            "range": 4,
+            "angle": 90,
+            "telegraphMs": 1300
+          }
+        ],
+        "position": [
+          -18,
+          36
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 0.6,
+          "aggroRange": 8,
+          "encircle": true
+        }
+      },
+      {
+        "id": "noye_echo_noyees3",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 210,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1400,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "etreinte_glacee",
+            "rawDamage": 13,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "rale_des_noyes",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "cone",
+            "range": 4,
+            "angle": 90,
+            "telegraphMs": 1300
+          }
+        ],
+        "position": [
+          16,
+          38
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 0.6,
+          "aggroRange": 8,
+          "encircle": true
+        }
+      },
+      {
+        "id": "crabe_noyees3",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 260,
+        "armor": 35,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "pince",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "balayage_de_pinces",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "cone",
+            "range": 2.6,
+            "angle": 120,
+            "telegraphMs": 1200,
+            "guardable": true
+          }
+        ],
+        "position": [
+          -22,
+          17
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.7,
+        "speed": 2.8,
+        "behavior": {
+          "maxRange": 0.8,
+          "aggroRange": 6,
+          "pack": true
+        }
+      },
+      {
+        "id": "crabe_noyees4",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 260,
+        "armor": 35,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "pince",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "balayage_de_pinces",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "cone",
+            "range": 2.6,
+            "angle": 120,
+            "telegraphMs": 1200,
+            "guardable": true
+          }
+        ],
+        "position": [
+          -14,
+          10
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.7,
+        "speed": 2.8,
+        "behavior": {
+          "maxRange": 0.8,
+          "aggroRange": 6,
+          "pack": true
+        }
+      },
+      {
+        "id": "feu_follet_noyees1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 70,
+        "armor": 0,
+        "magicResistance": 40,
+        "target": null,
+        "firstAttackMs": 1100,
+        "intervalMs": 1800,
+        "attacks": [
+          {
+            "id": "etincelle",
+            "rawDamage": 9,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 9
+          }
+        ],
+        "position": [
+          14,
+          8
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.35,
+        "speed": 4.5,
+        "behavior": {
+          "maxRange": 8,
+          "minRange": 5,
+          "aggroRange": 9,
+          "pack": false
+        }
       }
     ],
     "truces": [
       [
         "echos",
         "bandits"
+      ],
+      [
+        "echos",
+        "cavernes"
+      ],
+      [
+        "bandits",
+        "cavernes"
       ]
     ],
     "commands": []

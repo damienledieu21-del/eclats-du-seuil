@@ -577,6 +577,275 @@
           "aggroRange": 7,
           "pack": true
         }
+      },
+      {
+        "id": "eveille_echo_salle1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 380,
+        "armor": 20,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "taille_de_l_eveille",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.6
+          },
+          {
+            "id": "onde_brisee",
+            "rawDamage": 28,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "cone",
+            "range": 5,
+            "angle": 90,
+            "telegraphMs": 1300
+          },
+          {
+            "id": "percee_de_l_eveille",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 6,
+            "telegraphMs": 1000,
+            "width": 1.4,
+            "guardable": true,
+            "push": 2
+          }
+        ],
+        "position": [
+          -17,
+          21
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 4.2,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 9,
+          "pack": false
+        },
+        "statusResistance": 0.3
+      },
+      {
+        "id": "feu_follet_salle1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 70,
+        "armor": 0,
+        "magicResistance": 40,
+        "target": null,
+        "firstAttackMs": 1100,
+        "intervalMs": 1800,
+        "attacks": [
+          {
+            "id": "etincelle",
+            "rawDamage": 9,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 9
+          }
+        ],
+        "position": [
+          -12,
+          27
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.35,
+        "speed": 4.5,
+        "behavior": {
+          "maxRange": 8,
+          "minRange": 5,
+          "aggroRange": 9,
+          "pack": false
+        }
+      },
+      {
+        "id": "feu_follet_salle2",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 70,
+        "armor": 0,
+        "magicResistance": 40,
+        "target": null,
+        "firstAttackMs": 1100,
+        "intervalMs": 1800,
+        "attacks": [
+          {
+            "id": "etincelle",
+            "rawDamage": 9,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 9
+          }
+        ],
+        "position": [
+          12,
+          27
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.35,
+        "speed": 4.5,
+        "behavior": {
+          "maxRange": 8,
+          "minRange": 5,
+          "aggroRange": 9,
+          "pack": false
+        }
+      },
+      {
+        "id": "eclat_vivant_salle1",
+        "type": "assailant",
+        "team": "cristaux",
+        "initiative": 0,
+        "health": 110,
+        "armor": 15,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "dard_d_eclat",
+            "rawDamage": 10,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 10
+          },
+          {
+            "id": "rayon_d_eclat",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 10,
+            "telegraphMs": 1200,
+            "width": 1
+          }
+        ],
+        "position": [
+          -20,
+          16
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.45,
+        "speed": 3.6,
+        "behavior": {
+          "maxRange": 9,
+          "minRange": 5,
+          "aggroRange": 11,
+          "pack": false
+        }
+      },
+      {
+        "id": "traqueur_envers_salle1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 170,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 300,
+        "intervalMs": 1300,
+        "attacks": [
+          {
+            "id": "laceration",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 1.1
+          },
+          {
+            "id": "bond_de_l_envers",
+            "rawDamage": 26,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 8,
+            "telegraphMs": 900,
+            "width": 1.2,
+            "charge": true
+          }
+        ],
+        "position": [
+          8,
+          15
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 5.4,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 5,
+          "pack": false
+        }
       }
     ],
     "truces": [

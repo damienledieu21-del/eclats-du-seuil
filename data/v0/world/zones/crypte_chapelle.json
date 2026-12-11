@@ -39,9 +39,138 @@
           17
         ],
         "minLevel": 6
+      },
+      {
+        "id": "ossuaire_des_humbles",
+        "name": "Ossuaire des humbles",
+        "min": [
+          -30,
+          -3
+        ],
+        "max": [
+          -6,
+          17
+        ],
+        "minLevel": 6
+      },
+      {
+        "id": "caveau_des_bedeaux",
+        "name": "Caveau des bedeaux",
+        "min": [
+          6,
+          -3
+        ],
+        "max": [
+          30,
+          17
+        ],
+        "minLevel": 7
       }
     ],
-    "populations": [],
+    "populations": [
+      {
+        "creature": "rat_crypte4",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "rat"
+      },
+      {
+        "creature": "rat_crypte5",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "rat"
+      },
+      {
+        "creature": "rat_crypte6",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "rat"
+      },
+      {
+        "creature": "rat_geant_crypte1",
+        "respawnMs": 180000,
+        "leashRange": 12,
+        "loot": "loot.rat_geant_crypte",
+        "family": "rat_geant"
+      },
+      {
+        "creature": "chauve_souris_chapelle1",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "chauve_souris_chapelle2",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "chauve_souris_chapelle3",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "rampant_chapelle1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "rampant_chapelle2",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "fossoyeur_echo_chapelle1",
+        "respawnMs": 180000,
+        "leashRange": 12,
+        "loot": "loot.mineur_echo",
+        "family": "echo"
+      },
+      {
+        "creature": "moine_echo_chapelle1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "moine_echo_chapelle2",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "gisant_chapelle1",
+        "respawnMs": 240000,
+        "leashRange": 10,
+        "loot": "loot.gisant",
+        "family": "echo"
+      },
+      {
+        "creature": "feu_follet_chapelle1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
+      },
+      {
+        "creature": "moine_echo_copiste_chapelle1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      }
+    ],
     "passages": [],
     "chiefs": [
       {

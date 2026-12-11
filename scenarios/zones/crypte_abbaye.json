@@ -640,7 +640,514 @@
           "aggroRange": 8,
           "encircle": true
         }
+      },
+      {
+        "id": "gisant_crypte1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 330,
+        "armor": 30,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2100,
+        "attacks": [
+          {
+            "id": "poing_de_gisant",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.5
+          },
+          {
+            "id": "fauchage_de_pierre",
+            "rawDamage": 26,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "cone",
+            "range": 3,
+            "angle": 140,
+            "telegraphMs": 1400,
+            "guardable": true
+          }
+        ],
+        "position": [
+          -8.5,
+          17.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.65,
+        "speed": 3.0,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 6,
+          "pack": false
+        },
+        "statusResistance": 0.3
+      },
+      {
+        "id": "gisant_crypte2",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 330,
+        "armor": 30,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2100,
+        "attacks": [
+          {
+            "id": "poing_de_gisant",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.5
+          },
+          {
+            "id": "fauchage_de_pierre",
+            "rawDamage": 26,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "cone",
+            "range": 3,
+            "angle": 140,
+            "telegraphMs": 1400,
+            "guardable": true
+          }
+        ],
+        "position": [
+          8.5,
+          17.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.65,
+        "speed": 3.0,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 6,
+          "pack": false
+        },
+        "statusResistance": 0.3
+      },
+      {
+        "id": "chauve_souris_crypte1",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 45,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 800,
+        "intervalMs": 1100,
+        "attacks": [
+          {
+            "id": "morsure_de_chauve_souris",
+            "rawDamage": 5,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 0.8
+          }
+        ],
+        "position": [
+          22,
+          17
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.3,
+        "speed": 5.5,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 7,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "chauve_souris_crypte2",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 45,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 800,
+        "intervalMs": 1100,
+        "attacks": [
+          {
+            "id": "morsure_de_chauve_souris",
+            "rawDamage": 5,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 0.8
+          }
+        ],
+        "position": [
+          21,
+          18.3
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.3,
+        "speed": 5.5,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 7,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "chauve_souris_crypte3",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 45,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 800,
+        "intervalMs": 1100,
+        "attacks": [
+          {
+            "id": "morsure_de_chauve_souris",
+            "rawDamage": 5,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 0.8
+          }
+        ],
+        "position": [
+          23,
+          18.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.3,
+        "speed": 5.5,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 7,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "rampant_crypte1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 85,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 400,
+        "intervalMs": 1000,
+        "attacks": [
+          {
+            "id": "griffure_de_rampant",
+            "rawDamage": 8,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 0.9
+          }
+        ],
+        "position": [
+          -12,
+          30
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.4,
+        "speed": 4.8,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 4,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "rampant_crypte2",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 85,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 400,
+        "intervalMs": 1000,
+        "attacks": [
+          {
+            "id": "griffure_de_rampant",
+            "rawDamage": 8,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 0.9
+          }
+        ],
+        "position": [
+          -10.6,
+          31.2
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.4,
+        "speed": 4.8,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 4,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "rampant_crypte3",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 85,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 400,
+        "intervalMs": 1000,
+        "attacks": [
+          {
+            "id": "griffure_de_rampant",
+            "rawDamage": 8,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 0.9
+          }
+        ],
+        "position": [
+          -12.8,
+          31.6
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.4,
+        "speed": 4.8,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 4,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "rat_crypte1",
+        "type": "assailant",
+        "team": "rats",
+        "initiative": 0,
+        "health": 55,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 900,
+        "intervalMs": 1200,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 6,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 0.8
+          }
+        ],
+        "position": [
+          -22,
+          15
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.3,
+        "speed": 4.5,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 6,
+          "pack": true
+        }
+      },
+      {
+        "id": "rat_crypte2",
+        "type": "assailant",
+        "team": "rats",
+        "initiative": 0,
+        "health": 55,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 900,
+        "intervalMs": 1200,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 6,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 0.8
+          }
+        ],
+        "position": [
+          -21,
+          16.3
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.3,
+        "speed": 4.5,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 6,
+          "pack": true
+        }
+      },
+      {
+        "id": "rat_crypte3",
+        "type": "assailant",
+        "team": "rats",
+        "initiative": 0,
+        "health": 55,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 900,
+        "intervalMs": 1200,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 6,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 0.8
+          }
+        ],
+        "position": [
+          -23,
+          16.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.3,
+        "speed": 4.5,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 6,
+          "pack": true
+        }
       }
+    ],
+    "truces": [
+      [
+        "echos",
+        "cavernes"
+      ],
+      [
+        "echos",
+        "rats"
+      ],
+      [
+        "cavernes",
+        "rats"
+      ]
     ],
     "commands": []
   }

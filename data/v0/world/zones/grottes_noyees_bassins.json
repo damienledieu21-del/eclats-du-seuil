@@ -89,6 +89,40 @@
         "leashRange": 12,
         "loot": "loot.echo",
         "family": "echo"
+      },
+      {
+        "creature": "crabe_noyees1",
+        "respawnMs": 150000,
+        "leashRange": 10,
+        "loot": "loot.crabe",
+        "family": "crabe"
+      },
+      {
+        "creature": "crabe_noyees2",
+        "respawnMs": 150000,
+        "leashRange": 10,
+        "loot": "loot.crabe",
+        "family": "crabe"
+      },
+      {
+        "creature": "crapaud_noyees1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.crapaud",
+        "family": "crapaud"
+      },
+      {
+        "creature": "molosse_noyees1",
+        "respawnMs": 120000,
+        "leashRange": 16,
+        "family": "molosse"
+      },
+      {
+        "creature": "bandit_brute_noyees1",
+        "respawnMs": 300000,
+        "leashRange": 12,
+        "loot": "loot.bandit_brute",
+        "family": "bandit"
       }
     ],
     "passages": [],

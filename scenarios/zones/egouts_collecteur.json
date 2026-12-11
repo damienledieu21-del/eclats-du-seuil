@@ -727,6 +727,314 @@
           "aggroRange": 8,
           "encircle": true
         }
+      },
+      {
+        "id": "molosse_egout1",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 140,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 700,
+        "intervalMs": 1400,
+        "attacks": [
+          {
+            "id": "morsure_de_molosse",
+            "rawDamage": 11,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "ruee_de_molosse",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 7,
+            "telegraphMs": 900,
+            "width": 1.2,
+            "guardable": true,
+            "charge": true
+          }
+        ],
+        "position": [
+          2,
+          23
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 5.2,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "molosse_egout2",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 140,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 700,
+        "intervalMs": 1400,
+        "attacks": [
+          {
+            "id": "morsure_de_molosse",
+            "rawDamage": 11,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "ruee_de_molosse",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 7,
+            "telegraphMs": 900,
+            "width": 1.2,
+            "guardable": true,
+            "charge": true
+          }
+        ],
+        "position": [
+          3.6,
+          24.2
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 5.2,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "bandit_alchimiste_egout1",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 120,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 2100,
+        "attacks": [
+          {
+            "id": "fiole",
+            "rawDamage": 10,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 11
+          },
+          {
+            "id": "feu_gregeois",
+            "rawDamage": 7,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "persistent",
+            "radius": 2.5,
+            "center": "target",
+            "telegraphMs": 1400,
+            "persistentMs": 6000,
+            "tickMs": 1000,
+            "holdPosition": false
+          }
+        ],
+        "position": [
+          17,
+          22
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4,
+        "behavior": {
+          "maxRange": 10,
+          "minRange": 6,
+          "aggroRange": 13,
+          "pack": false
+        }
+      },
+      {
+        "id": "bandit_alchimiste_egout2",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 120,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 2100,
+        "attacks": [
+          {
+            "id": "fiole",
+            "rawDamage": 10,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 11
+          },
+          {
+            "id": "feu_gregeois",
+            "rawDamage": 7,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "persistent",
+            "radius": 2.5,
+            "center": "target",
+            "telegraphMs": 1400,
+            "persistentMs": 6000,
+            "tickMs": 1000,
+            "holdPosition": false
+          }
+        ],
+        "position": [
+          -23.5,
+          22.6
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4,
+        "behavior": {
+          "maxRange": 10,
+          "minRange": 6,
+          "aggroRange": 13,
+          "pack": false
+        }
+      },
+      {
+        "id": "bandit_brute_egout1",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 420,
+        "armor": 20,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2200,
+        "attacks": [
+          {
+            "id": "coup_de_masse",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.6
+          },
+          {
+            "id": "ecrasement_de_brute",
+            "rawDamage": 30,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "stun"
+              }
+            ],
+            "shape": "circle",
+            "radius": 2.5,
+            "center": "self",
+            "telegraphMs": 1500,
+            "holdPosition": true
+          },
+          {
+            "id": "bourrade",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 4,
+            "telegraphMs": 1000,
+            "width": 1.6,
+            "guardable": true,
+            "push": 3
+          }
+        ],
+        "position": [
+          10,
+          37
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.65,
+        "speed": 3.6,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 9,
+          "pack": true
+        }
       }
     ],
     "truces": [

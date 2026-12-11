@@ -486,6 +486,22 @@
         "value": 120
       },
       {
+        "item": "item.aile_de_chauve_souris",
+        "value": 6
+      },
+      {
+        "item": "item.peau_de_salamandre",
+        "value": 90
+      },
+      {
+        "item": "item.pince_de_crabe",
+        "value": 30
+      },
+      {
+        "item": "item.glande_de_crapaud",
+        "value": 25
+      },
+      {
         "item": "item.cape_du_vieux_brunot",
         "value": 7600
       },

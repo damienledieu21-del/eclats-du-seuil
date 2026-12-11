@@ -75,6 +75,39 @@
         "leashRange": 14,
         "loot": "loot.echo",
         "family": "echo"
+      },
+      {
+        "creature": "araignee_cristal_mine1",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "araignee_cristal"
+      },
+      {
+        "creature": "araignee_cristal_mine2",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "araignee_cristal"
+      },
+      {
+        "creature": "feu_follet_mine1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
+      },
+      {
+        "creature": "feu_follet_mine2",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
+      },
+      {
+        "creature": "mineur_echo_mine4",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.mineur_echo",
+        "family": "echo"
       }
     ],
     "passages": [],
