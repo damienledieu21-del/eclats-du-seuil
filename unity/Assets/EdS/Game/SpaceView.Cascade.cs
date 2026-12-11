@@ -125,16 +125,20 @@ namespace EdS.Game
             WaterfallFlow flow = root.AddComponent<WaterfallFlow>();
             flow.Water = water;
             flow.Sheet = mesh;
-            FallSound(root, fall, new Vector3((float)fall.FootX, sunk + 1f, (float)fall.FootZ));
+            flow.Rumble = FallSound(root, fall, new Vector3((float)fall.FootX, sunk + 1f, (float)fall.FootZ), out flow.RumbleBase);
             if (_fallMist == null) return root;
             var foot = new Vector3((float)fall.FootX, sunk + 0.15f, (float)fall.FootZ);
             (double mistRate, int mistMax, double mistSize) = WaterfallLooks.Mist(tier, fall);
-            FallPuffs(root.transform, "Brume de la chute", foot, (float)fall.Width * 0.5f, (float)mistRate, mistMax, (float)mistSize, (float)mistSize * 1.6f,
+            flow.Mist = FallPuffs(root.transform, "Brume de la chute", foot, (float)fall.Width * 0.5f, (float)mistRate, mistMax, (float)mistSize, (float)mistSize * 1.6f,
                 3.2f, 5f, 0.25f, 0.7f, -0.015f, new Color(1f, 1f, 1f, 0.26f), 2.6f);
+            flow.MistRate = (float)mistRate;
             (double foamRate, int foamMax) = WaterfallLooks.Foam(tier);
             if (foamMax > 0)
-                FallPuffs(root.transform, "Écume de la chute", foot, (float)fall.Width * 0.45f, (float)foamRate, foamMax, 0.35f, 0.75f,
+            {
+                flow.Foam = FallPuffs(root.transform, "Écume de la chute", foot, (float)fall.Width * 0.45f, (float)foamRate, foamMax, 0.35f, 0.75f,
                     0.5f, 0.9f, 1.4f, 3.2f, 0.9f, new Color(1f, 1f, 1f, 0.75f), 1.5f);
+                flow.FoamRate = (float)foamRate;
+            }
             return root;
         }
 
@@ -142,11 +146,12 @@ namespace EdS.Game
         /// Le grondement de la chute (<see cref="WaterfallLooks.Sound"/>) : la boucle de la rivière du catalogue en son 3D à son pied, sur le
         /// canal de l'ambiance (comme les braises du four de Firmin). Rien sans catalogue ou sans cette boucle.
         /// </summary>
-        private static void FallSound(GameObject root, Waterfall fall, Vector3 at)
+        private static AudioSource FallSound(GameObject root, Waterfall fall, Vector3 at, out float baseVolume)
         {
+            baseVolume = 0f;
             StyleCatalog catalog = StyleCatalog.Loaded;
             AudioClip clip = catalog != null ? catalog.AmbienceClip(StyleAmbience.River) : null;
-            if (clip == null) return;
+            if (clip == null) return null;
             var go = new GameObject("Grondement de la chute");
             go.transform.SetParent(root.transform, false);
             go.transform.position = at;
@@ -160,16 +165,18 @@ namespace EdS.Game
             source.minDistance = (float)near;
             source.maxDistance = (float)far;
             source.pitch = (float)pitch;
-            SoundMixer.Track(source, SoundBus.Ambience, catalog.AmbienceVolume * (float)gain);
+            baseVolume = catalog.AmbienceVolume * (float)gain;
+            SoundMixer.Track(source, SoundBus.Ambience, baseVolume);
             source.time = clip.length * StyleRules.Variant(fall.Cliff, 100) / 100f;
             source.Play();
+            return source;
         }
 
         /// <summary>
         /// Un système de bouffées blanches au pied de la chute (brume lente qui monte et grossit, ou écume vive qui jaillit et retombe) :
         /// émises d'un disque de rayon <paramref name="radius"/>, vers le haut ; sans éclairage ni ombre.
         /// </summary>
-        private static void FallPuffs(Transform parent, string name, Vector3 at, float radius, float rate, int max, float size0, float size1,
+        private static ParticleSystem FallPuffs(Transform parent, string name, Vector3 at, float radius, float rate, int max, float size0, float size1,
             float life0, float life1, float speed0, float speed1, float gravity, Color color, float grow)
         {
             var go = new GameObject(name);
@@ -213,6 +220,7 @@ namespace EdS.Game
             renderer.receiveShadows = false;
             renderer.sharedMaterial = _fallMist;
             system.Play();
+            return system;
         }
     }
 }

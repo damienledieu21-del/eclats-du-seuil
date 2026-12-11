@@ -75,7 +75,7 @@ namespace EdS.Runtime
     /// de la vallée au pied de <c>falaise_cascade</c>) : place, largeur et hauteur sont tirées des données (les sommets de l'eau contre la
     /// falaise, le pan de falaise au-dessus). La nappe (<see cref="Sheet"/>) quitte la lèvre en retrait dans la roche et retombe en arc
     /// devant la face, de plus en plus blanche ; sa texture de filets d'eau (<see cref="Streak"/>) défile vers le bas
-    /// (<see cref="Scroll"/>). Écume et brume au pied (<see cref="Mist"/>, <see cref="Foam"/>). Affichage seulement : aucun obstacle,
+    /// (<see cref="Scroll"/>). En hiver elle gèle (V3.15.7 : <see cref="Freeze"/>). Écume et brume au pied (<see cref="Mist"/>, <see cref="Foam"/>). Affichage seulement : aucun obstacle,
     /// aucune règle ; rien dans l'Envers.
     /// </summary>
     public static class WaterfallLooks
@@ -259,6 +259,46 @@ namespace EdS.Runtime
         public static double WaterSurface(bool cell, bool carved) => cell ? CellWater : carved ? StyleRules.WaterLevel : PrismWater;
 
         public const double CellWater = 0.03, PrismWater = 0.12;
+
+        /// <summary>
+        /// V3.15.7 (demande de Damien du 11 décembre 2026 : la chute gèle en hiver) : le taux de gel de la chute (0 : elle coule ; 1 : prise
+        /// par la glace) d'après la glace du lac montrée (<paramref name="ice"/>, de 0 à 1 : <c>SeasonLook.Ice</c>, le même calendrier, le
+        /// même serveur en réseau). Borné à [0, 1] ; une valeur absente (NaN) vaut 0 (la chute coule). Affichage seulement.
+        /// </summary>
+        public static double Freeze(double ice) => double.IsNaN(ice) ? 0.0 : Math.Max(0.0, Math.Min(1.0, ice));
+
+        /// <summary>Part de la vitesse de défilement de la nappe (1 : plein ; 0 : figée une fois gelée), pour un taux de gel (<see cref="Freeze"/>).</summary>
+        public static double FlowSpeed(double freeze) => 1.0 - Freeze(freeze);
+
+        /// <summary>
+        /// Part du débit de la brume et de l'écume (1 : plein ; 0 : nul une fois gelée) : plus vite perdu que l'écoulement (le carré du
+        /// reste), la brume tombe avant que la nappe ne s'arrête.
+        /// </summary>
+        public static double Spray(double freeze)
+        {
+            double rest = 1.0 - Freeze(freeze);
+            return rest * rest;
+        }
+
+        /// <summary>Part du volume du grondement (1 : plein ; 0 : nul une fois gelée), comme <see cref="Spray"/>.</summary>
+        public static double Rumble(double freeze) => Spray(freeze);
+
+        /// <summary>La teinte de la glace : bleu pâle (rouge, vert, bleu), et la part de la teinte de la nappe qu'elle remplace une fois gelée.</summary>
+        public const double IceR = 0.80, IceG = 0.92, IceB = 1.0, IceMix = 0.85;
+
+        /// <summary>L'opacité de la nappe prise par la glace, en multiple de celle de l'eau (plus opaque ; le résultat reste borné à 1 par le shader).</summary>
+        public const double IceOpacity = 1.45;
+
+        /// <summary>
+        /// La teinte de la nappe pour un taux de gel : <c>R, G, B</c> et <c>Mix</c> (part de la teinte de l'eau remplacée par cette couleur :
+        /// 0, l'eau ; au plus <see cref="IceMix"/>, la glace bleu pâle) et <c>Opacity</c> (multiple de l'opacité de l'eau : 1, puis
+        /// <see cref="IceOpacity"/>). À 0 : l'eau, sans rien changer (<c>Mix</c> 0, <c>Opacity</c> 1).
+        /// </summary>
+        public static (double R, double G, double B, double Mix, double Opacity) Tint(double freeze)
+        {
+            double f = Freeze(freeze);
+            return (IceR, IceG, IceB, IceMix * f, 1.0 + (IceOpacity - 1.0) * f);
+        }
 
         /// <summary>L'écume qui jaillit au pied selon la machine : gouttes à la seconde et au plus tant à la fois ; aucune sur un téléphone.</summary>
         public static (double PerSecond, int Max) Foam(DeviceTier tier) =>
