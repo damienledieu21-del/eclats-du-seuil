@@ -34,6 +34,27 @@ public sealed class V3156FortMineTests : IDisposable
         return a.Map.Whole;
     }
 
+    /// <summary>
+    /// Fusion des kits de décembre 2026 (abbaye, lac, vallée, fort et mine) : aucun obstacle des Vallons n'est habillé par deux kits (chaque
+    /// pièce n'est posée qu'une fois, par le premier kit qui la prend dans <c>SpaceView.ObstacleShape</c>).
+    /// </summary>
+    [Fact]
+    public void Aucun_obstacle_n_est_habille_par_deux_kits()
+    {
+        AdventureMap whole = Whole();
+        var twice = whole.Obstacles.Select(o => (o.Id, Kits: new[]
+            {
+                AbbeyLooks.HasModels(AbbeyLooks.PieceFor(o.Id)) ? "abbaye" : null,
+                LakeLooks.PieceFor(o.Id) != LakePiece.None ? "lac" : null,
+                ValleyLooks.PieceFor(o.Id) != ValleyPiece.None ? "vallée" : null,
+                FortMineLooks.PieceFor(o.Id) != FortMinePiece.None ? "fort et mine" : null,
+            }.Where(k => k != null).ToList()))
+            .Where(o => o.Kits.Count > 1).Select(o => o.Id + " : " + string.Join(", ", o.Kits)).ToList();
+        Assert.Empty(twice);
+        Assert.Contains(whole.Obstacles, o => FortMineLooks.PieceFor(o.Id) != FortMinePiece.None);
+        Assert.Contains(whole.Obstacles, o => ValleyLooks.PieceFor(o.Id) != ValleyPiece.None);
+    }
+
     private static List<(double X, double Z)> Points(SpaceObstacle o) => o.Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList();
 
     private static (double X0, double Z0, double X1, double Z1) Box(SpaceObstacle o)
@@ -853,7 +874,7 @@ public sealed class V3156FortMineTests : IDisposable
         // Les cases : pièces hors de la fenêtre, même repli, rien dans l'Envers ; une case peut n'avoir qu'elles.
         Assert.Contains("FortMineLooks.ForCell(SpaceView.FortMineLayout(_whole),", cells);
         Assert.Contains("List<FortMineProp> fortMine = _envers ? new List<FortMineProp>()", cells);
-        Assert.Contains("if (set.IsEmpty && fortMine.Count == 0) return root;", cells);
+        Assert.Contains("if (set.IsEmpty && valley.Count == 0 && fortMine.Count == 0) return root;", cells);   // une case peut n'avoir que les pièces de la vallée ou du fort
         Assert.Contains("SpaceView.FortMinePose(null, prop, fortMineGround);", cells);
         // Bornes d'un modèle mesurées une fois, sol pris aux points des règles ; pas de recherche de collision pour un modèle qui n'en a pas.
         Assert.Contains("if (FortMineShapes.TryGetValue(name, out shape)) return shape;", kit);

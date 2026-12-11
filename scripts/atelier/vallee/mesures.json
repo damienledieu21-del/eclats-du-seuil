@@ -1,0 +1,124 @@
+{
+ "falaise_vallee": {
+  "code": "V01",
+  "nom": "falaise_vallee",
+  "taille": [
+   12.02,
+   9.5,
+   12.9
+  ],
+  "triangles": 4999,
+  "relief": true
+ },
+ "falaise_eboulis_vallee": {
+  "code": "V02",
+  "nom": "falaise_eboulis_vallee",
+  "taille": [
+   11.99,
+   8.16,
+   13.18
+  ],
+  "triangles": 4999,
+  "relief": true
+ },
+ "cabane_pecheur_vallee": {
+  "code": "V03",
+  "nom": "cabane_pecheur_vallee",
+  "taille": [
+   4.99,
+   4.2,
+   3.73
+  ],
+  "triangles": 10000,
+  "relief": true
+ },
+ "pont_suspendu_vallee": {
+  "code": "V04",
+  "nom": "pont_suspendu_vallee",
+  "taille": [
+   9.61,
+   2.62,
+   3.38
+  ],
+  "triangles": 7000,
+  "relief": true,
+  "tablier": 1.07
+ },
+ "taniere_foret": {
+  "code": "V05",
+  "nom": "taniere_foret",
+  "taille": [
+   4.98,
+   4.64,
+   3.43
+  ],
+  "triangles": 6000,
+  "relief": true
+ },
+ "rocher_taniere_foret": {
+  "code": "V06",
+  "nom": "rocher_taniere_foret",
+  "taille": [
+   4.53,
+   3.75,
+   3.67
+  ],
+  "triangles": 4000,
+  "relief": true
+ },
+ "cabane_bucheron_foret": {
+  "code": "V07",
+  "nom": "cabane_bucheron_foret",
+  "taille": [
+   6.01,
+   4.28,
+   4.11
+  ],
+  "triangles": 9999,
+  "relief": true
+ },
+ "pierre_druide_foret": {
+  "code": "V08",
+  "nom": "pierre_druide_foret",
+  "taille": [
+   0.94,
+   0.93,
+   4.0
+  ],
+  "triangles": 3000,
+  "relief": true
+ },
+ "pierre_druide_couchee_foret": {
+  "code": "V09",
+  "nom": "pierre_druide_couchee_foret",
+  "taille": [
+   1.91,
+   1.86,
+   2.16
+  ],
+  "triangles": 2999,
+  "relief": true
+ },
+ "souche_foret": {
+  "code": "V10",
+  "nom": "souche_foret",
+  "taille": [
+   1.79,
+   1.73,
+   1.05
+  ],
+  "triangles": 2500,
+  "relief": true
+ },
+ "tronc_couche_foret": {
+  "code": "V11",
+  "nom": "tronc_couche_foret",
+  "taille": [
+   4.98,
+   2.01,
+   1.61
+  ],
+  "triangles": 3500,
+  "relief": true
+ }
+}

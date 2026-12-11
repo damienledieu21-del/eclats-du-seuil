@@ -1238,6 +1238,55 @@ Décision de Damien du 19 novembre 2026 ([CADRAGE](CADRAGE.md) § 7 undecies : �
 - **À essayer** : entrer par la bouche de la mine (devant les planches, au carreau), descendre par l'ascenseur puis les échelles, vérifier les lanternes des étais, la rivière et la passerelle, la lueur violette des cristaux au fond.
 
 
+## La vallée, la cascade et la forêt des Loups (V3.15.4, 11 décembre 2026)
+
+Décision de Damien du 10 décembre 2026 (« modèles Tripo… de la vallée, de la forêt », « je veux vraiment que tout soit au Max ») : les lieux de la vallée et de la cascade (V2.31) et de la forêt (V2.32) prennent les modèles de leur kit. Règles pures dans `EdS.Runtime/ValleyLooks.cs` (testées : `V3154ValleeForetTests`), pose dans `SpaceView.Vallee.cs` et, hors de la fenêtre de la zone, dans `CellStreamView`. **Affichage seulement** : aucun obstacle, aucune règle, aucune donnée du moteur ne change.
+
+- **Kit** : onze modèles générés par Tripo, à plat dans `Assets/EdS/Modeles/Resources/Vallee` (`<nom>.fbx`, `<nom>_couleur.jpg`, `<nom>_normale.png`, textures de 1 024 px). Tripo respecte mal les proportions demandées : les tailles sont celles des modèles reçus (`scripts/atelier/vallee/mesures.json`), jamais étirés par l'atelier.
+
+| Modèle | Taille (long × large × haut) | Triangles | Sert à |
+| --- | --- | --- | --- |
+| `falaise_vallee` | 12 × 9,5 × 12,9 m | 4 999 | pan de falaise en strates, sommet moussu (variante 1) |
+| `falaise_eboulis_vallee` | 12 × 8,2 × 13,2 m | 4 999 | pan de falaise fissuré, éboulis au pied (variante 2) |
+| `cabane_pecheur_vallee` | 5 × 4,2 × 3,7 m | 10 000 | cabane du pêcheur : planches grises, chaume, nasses et filets |
+| `pont_suspendu_vallee` | 9,6 × 2,6 × 3,4 m | 7 000 | pont suspendu : planches, cordes, quatre poteaux sur dés de pierre |
+| `taniere_foret` | 5 × 4,6 × 3,4 m | 6 000 | gueule de la tanière : rochers sombres, crâne de cerf, racines |
+| `rocher_taniere_foret` | 4,5 × 3,8 × 3,7 m | 4 000 | rocher moussu de la tanière, os rongés au pied |
+| `cabane_bucheron_foret` | 6 × 4,3 × 4,1 m | 9 999 | cabane du bûcheron : rondins, bardeaux moussus, tas de bois |
+| `pierre_druide_foret` | 0,9 × 0,9 × 4 m | 3 000 | pierre levée aux spirales gravées (variante 1) |
+| `pierre_druide_couchee_foret` | 1,9 × 1,9 × 2,2 m | 2 999 | pierre brisée, son sommet tombé à son pied (variante 2) |
+| `souche_foret` | 1,8 × 1,7 × 1,05 m | 2 500 | souche aux champignons |
+| `tronc_couche_foret` | 5 × 2 × 1,6 m | 3 500 | tronc couché moussu |
+
+- **Quelle pièce pour quel obstacle** (`ValleyLooks.PieceFor`, par le début de l'identifiant) : `falaise…` (cascade, collines, crête), `maison_cabane_du_pecheur…`, `maison_cabane_du_bucheron…`, `bloc_taniere…`, `bloc_cercle_des_druides…`, et le passage `riviere_vallee_pont_suspendu…`. Les ancrages du pont et les rochers du bassin gardent leur rocher. Souches et troncs couchés n'ont pas d'obstacle (décor).
+- **Pose** (`ValleyLooks.Layout`, une fois par aire : 176 pans de falaise, 2 cabanes, 5 rochers de tanière, 9 pierres, environ 440 souches et troncs sur un PC fort) :
+  - **falaises** : chaque bande est découpée le long de son grand axe (la crête en biais garde son sens) en pans égaux au pas le plus proche de 12 m, sur toute l'épaisseur de l'emprise ; chaque pan déborde de 35 % sur ses voisins (les rochers s'amincissent vers leurs bouts), sans dépasser les bouts ; les deux variantes alternent sans jamais trois pans pareils de suite, un demi-tour sur deux, hauteur de 9 à 14 m (± 10 %). La paroi de la cascade (14 m d'épaisseur) est une grande paroi : pans de 20 m, hauts de 18 à 19 m ;
+  - **cabanes** : dans leur emprise, proportions gardées (au plus 15 % d'étirement), la porte vers celui des deux grands côtés le plus proche d'un sentier ; la lanterne de porte reste, du côté de la porte ;
+  - **tanière** : la gueule (crâne de cerf, os) sur le bloc du fond du fer à cheval, tournée vers l'ouverture (le sud) ; un rocher moussu sur chacun des quatre autres blocs, chacun remplissant son emprise ;
+  - **cercle des druides** : six pierres levées (environ 4 m) et trois brisées (numéros multiples de trois), une face vers l'arbre millénaire, chacune dans son emprise ;
+  - **souches et troncs couchés** : cinq dans la cour du bûcheron (rien devant la porte), quatre autour de la tanière (dehors), et un semis dans les lieux de forêt (une maille de 30 m sur trois), toujours à 3 m au moins d'un sentier, hors des obstacles et à l'écart des pieds des arbres des nappes (`CellDecor.ForestSpot`) ;
+  - **pont suspendu** (`ValleyLooks.OpenPassages`, `BridgeFor`) : posé seulement quand le passage est **ouvert** (son obstacle n'est plus dans la session alors que son emprise touche la fenêtre), en travers de la rivière, ses poteaux sur les berges entre les ancrages. Comme sous le pont du village (le précédent : la coupure entre `riviere_sud` et `riviere_nord`), le **lit est creusé** sous lui (`SpaceView.Rivers` reçoit le passage ouvert) et l'**eau coule dessous** ; le héros reste à la hauteur des berges (`StyleWorld.StandHeight` ne suit pas le lit), donc **sur les planches**, posées 2 cm au-dessus du sol (le modèle est enfoncé de la hauteur de son tablier). Le tablier est **aussi large que le passage** (6 m : on marche sur toute sa largeur, jamais au-dessus de l'eau à côté du pont) ; le modèle est donc élargi 2,3 fois (ses planches, posées en travers, s'allongent). Fermé, le passage reste de l'eau, comme avant.
+- **Chute d'eau de la cascade** (demande de Damien du 11 décembre 2026 ; `EdS.Runtime/WaterfallLooks.cs`, `SpaceView.Cascade.cs`, `WaterfallFlow.cs`) : une chute tombe là où une eau vient toucher une falaise du kit (`WaterfallLooks.Falls` : aux Vallons, une seule, la rivière de la vallée contre `falaise_cascade`, en (588,8 ; 1 078), face au bassin). Tout vient des données : la place (le milieu des sommets de l'eau contre la falaise), la largeur (celle de l'eau, × 1,6 : 4,2 m), la hauteur (86 % du pan de falaise au-dessus : environ 15,5 m). La **nappe** (`Sheet` : 16 rangs de trois sommets, 10 sur un PC modeste, 6 sur un téléphone) quitte la lèvre en retrait dans la roche, retombe en arc jusqu'à l'eau, s'élargit et blanchit ; sa **texture de filets d'eau** est faite par le code (`Streak`, 64 × 128, sans couture) et **défile** vers le bas (`Scroll`, 0,85 tour par seconde ; `WaterfallFlow.Update` : un décalage de texture et une clarté, aucune allocation), assombrie la nuit. Au pied, **brume** qui monte (30 bouffées au plus, 16 sur un PC modeste, 8 sur un téléphone) et **écume** qui jaillit (48, 24, aucune sur un téléphone). Shader « EdS/Particule » (sans éclairage, déjà dans les builds) : l'eau du jeu (`StyleWorld.Water`, « EdS/Eau ») ne convient pas à une nappe verticale, ses vagues étant projetées sur le sol. La zone la pose si son pied est sous sa fenêtre, la case de son pied sinon. Sans les pans de falaise du kit, pas de chute (comme avant) ; jamais dans l'Envers.
+- **Rochers du bassin et ancrages du pont** (`bloc_rocher_chute_1` à `6`, `bloc_ancrage_pont_suspendu_chute_1` à `4`) : ils ne sont pas de ce kit ; en jeu ce sont des rochers du catalogue (`StyleSlot.Rock`, comme les blocs de la carrière). Les blocs gris des images de contrôle ne sont qu'un raccourci du rendu Blender.
+- **Zone et cases** : la vue de la zone pose les pièces dont le centre est sous sa fenêtre peinte (`SpaceView.Covered`) : avec leur obstacle s'il est dans la session (`ValleyObstacle`), sinon d'après l'aire entière (`ValleyDecor`, `ValleyLooks.Beyond` : décor sans obstacle et obstacles qui ne touchent pas la fenêtre sans marge) ; les cases posent les autres (`ValleyLooks.ForCell`), et ne posent plus les rochers de paroi des falaises (`ValleyLooks.CliffRock`). Ni double, ni manque (essai sur les vraies données, dix fenêtres).
+- **Machines** : sur un téléphone, pans de falaise allongés (pas × 1,4 : 126 au lieu de 176) et pas de semis dans les sous-bois (les cours restent) ; sur un PC modeste, la moitié du semis, et les petites pièces ne projettent pas d'ombre. Les grandes pièces (3 m et plus) sont des occulteurs, comme les murs.
+- **Repli** : s'il manque un modèle d'une pièce (ou ses matières, avant « Préparer l'essai de style »), tout ce qui porte cette pièce garde son habit d'avant (paroi de rochers, maison du catalogue, rocher), dans la zone comme dans les cases ; souches, troncs et pont ne sont alors pas posés (il n'y avait rien). Rien dans l'Envers ni dans un dessous.
+- **Atelier** (`scripts/atelier/vallee/`) : `modeles.json` (fiches et descriptions données à Tripo), `tripo_vallee.py` (génération ; l'identifiant de chaque tâche est noté dès sa création ; clé lue hors du dépôt), `finir_vallee.py` (Blender : un seul maillage, long côté sur X, échelle unique, allègement, pivot au sol, textures 1 024 px, export FBX, `mesures.json`), `apercu_vallee.py` et `poses.json` (rendus de contrôle ; `poses.json` se refait avec `EDS_VALLEE_POSES=<chemin> dotnet test --filter Les_rendus_de_controle`).
+- **Images de contrôle** (Blender, pas Unity ; pièces posées d'après `ValleyLooks`, sol plat, eau en bleu dans son lit, nappe de la chute en blanc sans sa texture ni sa brume, autres obstacles en blocs gris, héros en rouge) : [les onze modèles](cartes/kit_vallee_modeles.jpg), [cascade](cartes/kit_vallee_cascade.jpg), [falaise des collines](cartes/kit_vallee_falaise_des_collines.jpg), [cabane du pêcheur](cartes/kit_vallee_cabane_du_pecheur.jpg), [pont suspendu](cartes/kit_vallee_pont_suspendu.jpg), [tanière](cartes/kit_vallee_taniere_de_la_meute.jpg), [cabane du bûcheron](cartes/kit_vallee_cabane_du_bucheron.jpg), [cercle des druides](cartes/kit_vallee_cercle_des_druides.jpg).
+- **Relecture indépendante de la PR #355** (11 décembre 2026) :
+  - souches et troncs restent à 2,5 m au moins des places où l'on s'arrête (`ValleyLooks.KeepClear` : places de jour des PNJ, points sûrs, ateliers, nœuds de récolte, portes, secrets ; 143 places et 40 portes aux Vallons). Les places qui changent avec l'heure (`Clearings`, `Speakers`) ne comptent pas : la mise en place reste la même à toute heure ;
+  - les arbres que la vue de la zone dessine sous sa fenêtre dans les grandes forêts (`SpaceView.RegionForest`) sont les places des cases (`CellDecor.HoleTrees`, donc des pieds de `ForestSpot`) : souches et troncs s'en écartaient déjà, un essai le montre sur trois fenêtres de la forêt profonde ;
+  - `ValleyPose` mesure les bornes de chaque modèle une seule fois (première copie), puis pose par le calcul ; plus de recherche de collision sur un modèle qui n'en a pas ;
+  - occulteurs : chaque pan de falaise (un maillage, un rendu) reste un occulteur, car on peut marcher derrière une falaise partout, pas seulement près d'un chemin. Coût : au plus 48 pans sous la fenêtre peinte la plus chargée (essai), soit moins de la moitié des occulteurs des rochers de paroi d'avant (un rocher et son rocher de pied tous les 3,2 m) ;
+  - les matières des modèles répétés (pans de falaise, souches, troncs, rochers de tanière, pierres) sont instanciées par l'éditeur (`ValleyLooks.Instanced`), comme celles des pièces du Bourg ;
+  - la règle « un passage ouvert du pont donne un lit à creuser » est une règle pure testée (`ValleyLooks.PassageBeds`), lue par `SpaceView.Rivers` et par le décor ;
+  - `WaterfallFlow` garde ses identifiants de propriété (`Shader.PropertyToID`) ;
+  - hauteurs : la zone (`StyleWorld.StandHeight`) et les cases (`_relief.Height`) lisent le même relief (`StyleWorld.Relief`), donc une pièce a le même sol des deux côtés du raccord ; seul le pied de la chute différait (lit creusé dans la zone, eau posée à plat dans les cases) : il finit maintenant à la surface de l'eau réellement dessinée (`WaterfallLooks.WaterSurface`) ;
+  - **son de la chute** : un grondement posé à son pied (`WaterfallLooks.Sound` : la boucle de la rivière du catalogue, plus grave, en son 3D sur le canal de l'ambiance, comme les braises du four de Firmin ; plein jusqu'à 6,5 m, éteint à 58 m). Sans cette boucle au catalogue, pas de grondement (la nappe de la rivière s'entend déjà à moins de 30 m de l'eau).
+- **Limites** : rien n'a été vu dans Unity (compilation contre les bouchons et tests seulement) : la chute d'eau, sa brume et le pont au-dessus de son lit creusé sont à juger en jeu. La chute ne gèle pas l'hiver ; son grondement reprend la boucle de la rivière (pas de son propre). Sur le pont, le héros marche à la hauteur des berges, sur un tablier plat (pas de tablier bombé ou surélevé : `StyleWorld.Deck` ne connaît qu'un pont, droit sur x, celui du village) ; les planches du modèle sont inégales de quelques centimètres ; ses poteaux, élargis avec lui, sont plus épais que sur la fiche. Souches et troncs n'arrêtent pas la marche (le moteur ne les connaît pas). Un tronc peut croiser un arbre d'un bois (`bois…`, autre grille que les nappes) s'il en est à plus de 2 m de l'emprise. La pierre levée, fine, est élargie jusqu'à 1,8 fois pour tenir son emprise. Les deux pans de bout de la crête dépassent son emprise d'un coin de moins de 1,6 m.
+- **À vérifier en jeu par Damien** : après « Préparer l'essai de style », 1) au pied de la cascade (612 ; 1 052), la paroi domine le bassin, l'eau tombe de la falaise dans la rivière avec sa brume, et les falaises se suivent sans trou vers l'ouest ; 2) la cabane du pêcheur (gué sud) et celle du bûcheron (−520 ; 470) ont leur porte du côté du sentier ; 3) passages de la vallée ouverts, le pont suspendu enjambe la rivière, l'eau coule dessous et l'on marche sur ses planches sur toute la largeur du passage ; 4) la tanière (−1 180 ; 1 064) s'ouvre au sud, la meute devant la gueule ; 5) les neuf pierres entourent l'arbre millénaire ; 6) en forêt, aucune souche sur un sentier.
+
+
 ## Les cryptes de l'abbaye et de la chapelle (chantier V2.48.2, 22 novembre 2026)
 
 - **Une crypte** est un dessous dessiné par `SpaceView.Cave` (pénombre, ni pluie ni neige, ni leur son) ; ses obstacles prennent une pièce du **kit de crypte** (`SpaceView.Crypt`, `CryptLooks.PieceFor`) : mur maçonné et pilier (**occulteurs**, modèle ou forme simple), gisant, sarcophage, ossuaire, grille, candélabre et bougies (**lumières chaudes**), autel funéraire, tombeau de l'abbé, coffre (celui du kit de mine). Chaque pièce garde la hauteur de sa fiche, quelle que soit son emprise (`MineLooks.Fit`).
@@ -1290,6 +1339,56 @@ Décision de Damien du 19 novembre 2026 ([CADRAGE](CADRAGE.md) § 7 undecies : �
   1. entrer par les roselières (au nord du lac, à l'est des pontons, après le pont de la rivière des champs) ;
   2. passer le chenal à pied à marée basse, puis en plongée à marée haute ;
   3. vaincre le capitaine, puis prendre le siphon avec la coquille de souffle.
+## Le lac des Aubes, ses pontons et le feu de camp (V3.15.2, 11 décembre 2026)
+
+Essai complet du 10 décembre 2026, défauts 7 (« le feu de camp de Gaspard est un disque orange plat ») et 9 (« Pontons du lac : aucun ponton ni barque »). **Affichage seulement** : aucun obstacle, aucune donnée de zone, aucune règle du moteur ne change ; rien dans l'Envers ni dans les dessous.
+
+- **Kit du lac** : 9 modèles Tripo finis dans Blender (`scripts/atelier/lac/`, fiches `modeles.json`, mesures `mesures.json`), dans `Assets/EdS/Modeles/Resources/Lac/<nom>.fbx` avec `<nom>_couleur.jpg` et `<nom>_normale.png` (`LakeLooks.Models`). Les matières sont préparées par `EdsStyle.LakePieces` (menu « Préparer l'essai de style », à relancer après la mise à jour).
+
+  | Modèle | Taille (m) | Triangles | Rôle |
+  | --- | --- | --- | --- |
+  | `ponton_lac` | 4,0 × 1,93 × 1,6 | 7 973 | tronçon droit de ponton (tablier à 1,38 m du pied des pieux) |
+  | `ponton_bout_lac` | 3,2 × 2,95 × 3,42 | 8 960 | plate-forme du bout : quatre pieux d'amarrage, lanterne, tonneaux |
+  | `barque_lac` | 3,8 × 2,13 × 1,05 | 6 982 | barque amarrée, rames à bord |
+  | `barque_au_sec_lac` | 3,8 × 1,82 × 1,38 | 5 969 | barque tirée au sec, sur ses cales |
+  | `cabane_pilotis_lac` | 4,71 × 6,0 × 6,29 | 11 917 | cabane de pêcheur sur pilotis, porche et échelle au pignon |
+  | `roseliere_lac` | 3,5 × 3,03 × 2,59 | 7 966 | touffe de roseaux et de massettes |
+  | `ruine_ile_lac` | 6,0 × 5,7 × 3,87 | 9 966 | ruine de l'île des saules dormants |
+  | `feu_de_camp_lac` | 1,9 × 1,87 × 1,43 | 6 973 | feu de camp : cercle de pierres, bûches, braises, marmite au trépied |
+  | `sechoir_filets_lac` | 3,0 × 1,16 × 2,62 | 6 962 | séchoir à filets (filet retouché en maille de chanvre) |
+
+- **Obstacles du marais** (`SpaceView.Lac.cs`, `LakeLooks.PieceFor`) :
+  - `maison_pilotis_marais_1..3` : la **cabane sur pilotis**, le porche tourné vers le bord de l'eau le plus proche (`LakeLooks.CabinYaw` ; le sud s'il n'y a pas d'eau). Elle tient dans son emprise de 6 × 5 m, élargie d'un cinquième au plus (`LakeLooks.Fit`). Occulteur, et boîte de caméra comme une maison ;
+  - `haie_roseliere_marais_1..5` : quatre **touffes de roseaux** de 3,5 m le long des 14 m, chacune tournée et grandie d'après son identifiant (`LakeLooks.ReedTufts`), posée sur son sol ;
+  - `eboulement_ruine_ile_marais` : la **ruine de l'île**, ajustée à ses 6 × 5 m. Occulteur.
+  - **Repli** : sans son modèle (ou modèle sans matière), l'obstacle garde l'habit d'avant (maison du catalogue, muret de pierres sèches, rochers de l'éboulement).
+- **Pontons** (`LakeLooks.Layout`, posés par `SpaceView.LakeDecor`) : il n'y a pas d'obstacle de ponton. Chaque ponton part du **point de la rive le plus proche** du lieu qu'il sert, perpendiculaire à la rive, vers le large. Aucun hasard : la liste est la même à chaque chargement.
+
+  | Ponton | Lieu servi | Pièces |
+  | --- | --- | --- |
+  | `ponton_du_chemin` | bout du chemin des pontons (3,55 ; −873,3 : le chemin, prolongé de 14 m, mène au pied du ponton ; relecture de la PR #352), lieu « Pontons du lac » | 5 tronçons, plate-forme, branche en L de 2 tronçons, 2 barques, 1 barque au sec, 1 séchoir, 4 touffes de roseaux |
+  | `ponton_cabane_1` | cabane 1 (−90 ; −884) | 2 tronçons, 1 barque, 2 touffes |
+  | `ponton_cabane_2` | cabane 2 (40 ; −856) | 3 tronçons, plate-forme, 1 barque, 1 barque au sec, 1 séchoir, 2 touffes |
+  | `ponton_cabane_3` | cabane 3 (300 ; −840) | 2 tronçons, 1 barque, 1 barque au sec, 2 touffes |
+  | `ponton_de_peche` | poste de pêche « ponton de l'ouest » du petit lac du village (−9 ; −54) | 2 tronçons, 1 barque, 2 touffes |
+
+  - **Hauteurs** : le dessus du tablier est à 15 cm au-dessus de la rive, soit 45 cm au-dessus de l'eau (`StyleRules.WaterLevel`) ; les pieux descendent dans le lit. Le premier tronçon commence 0,6 m en retrait de la rive.
+  - **Barques** : à 2,3 m de l'axe du ponton, parallèles à lui à 7° près, à leur ligne d'eau. Elles **se balancent** (`BoatBob`, `LakeLooks.Bob` : 2,5 cm, 2° de roulis, chacune à son rythme).
+  - **Sur la rive** : barque au sec et séchoir à 2,2 m au moins de tout obstacle, de l'eau et du bord des chemins (`LakeLooks.Clear`) ; une pièce qui ne tient pas n'est pas posée.
+  - **Hiver** : aucun ponton ne touche la bande de glace praticable (`riviere_glace_du_lac_marais`) : le chemin d'hiver vers l'île reste libre. Un ponton trop long pour son eau est raccourci.
+  - On ne marche pas sur les pontons : le lac reste un obstacle (décision de gameplay inchangée). Voir les limites ci-dessous.
+- **Feu de camp de Gaspard** (`WorldMarkers.Campfire.cs`, atelier `feu_de_camp`) : le modèle `feu_de_camp_lac` remplace le cylindre « braises » (qui reste en repli, sans le modèle). Par le code :
+  - **flammes** en particules du jeu (« EdS/Particule », additif, sans éclairage ni ombre), des bûches jusque sous la marmite (0,62 m) ;
+  - **braises** : trois lueurs lentes à plat sur les cendres ; **étincelles** sur ordinateur seulement ; **vapeur** légère au-dessus de la marmite (`Effects.Smoke`) ;
+  - **lueur chaude** : une lumière ponctuelle sans ombre (portée 7 m), qui vacille (`LakeLooks.CampfireFlicker`) ;
+  - **budget** (`LakeLooks.CampfireBudget`, d'après `DeviceQuality`) : téléphone 10 flammes, pas d'étincelles ; bon PC 28 flammes et 12 étincelles ; PC modeste (facteur 0,6) 17 et 7.
+- **Limites** :
+  - rien n'a été vu dans Unity depuis la session : les scripts sont compilés contre les stubs (`EdS.Unity.CompileCheck`) et les règles testées (`V3152LacTests`), mais les hauteurs (tablier, ligne d'eau des barques), le sens du porche et la force des flammes sont à juger à l'écran ;
+  - on ne peut pas monter sur un ponton (le lac est un obstacle) ; le rendre praticable serait un changement de données et de gameplay, à décider par Damien ;
+  - la cabane a un toit de bardeaux (un premier essai au toit de chaume sortait déchiqueté et a été refait) ; la barque « retournée » demandée est sortie à l'endroit sur ses cales : gardée comme barque au sec ;
+  - pas de lanterne de nuit propre aux cabanes ni de son de feu ; la neige de l'hiver ne couvre pas ces modèles.
+- **À essayer** : relancer « Préparer l'essai de style » ; aller au point sûr « Pontons du lac » (grand ponton, barques qui bougent, séchoir) ; longer la rive vers l'est jusqu'aux cabanes 2 et 3 ; regarder le poste de pêche du petit lac au sud du village ; aller voir Gaspard à son feu, de jour puis de nuit.
+
 ## Villageois vivants (chantier V2.58, 27 novembre 2026)
 
 Règles et journées : [MONDE.md](MONDE.md#villageois-vivants-chantier-v258-27-novembre-2026). Dans le jeu (`SpaceView.Residents.cs`) : dans les Vallons, les habitants **les plus proches de la caméra** reçoivent un corps (personnage du catalogue de leur métier : paysan, boulanger, forgeron, marchand ; enfants à 72 %), 10 au plus en qualité Basse (le PC de Damien), 18 en Moyenne, 28 en Haute ; ils suivent leur journée sur les routes, rentrent chez eux (ils disparaissent à leur porte), s'abritent sous l'averse, vont sur la place les jours de fête. Ils regardent le joueur qui passe, le saluent (la phrase s'affiche au-dessus d'eux, comme les noms des PNJ) et bavardent entre eux.
