@@ -306,8 +306,15 @@ public class V196OuvertureTests
             a.Advance(0.05);
             Assert.True(a.World.Narrative!.AwaitsTalk("npc.odile"));
             // Devant la porte du moulin, Odile à quelques mètres : l'indication et F parlent d'elle, une fois.
-            Walk(a, -1.3, 8.4);   // V3.14.6 : la porte du moulin, déplacé vers la rivière
+            // V3.14.7 : la porte du moulin sur sa façade sud (2 ; 5,2), à 10,24 m de la place de jour d'Odile : on s'arrête du côté de la
+            // rivière, à plus de 11 m d'elle (l'ancienne QuestTalkNear) et à moins de 12,5 m (la nouvelle).
+            Walk(a, 2.0, 2.5);
+            Walk(a, 3.4, 4.5);
             Assert.Equal("porte_moulin_interieur", a.DoorInReach?.Id);
+            GroundVector me = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+            GroundVector odile = a.World.NpcPosition(a.World.Narrative!.Book.Npc("npc.odile"));
+            double far = Math.Sqrt(Math.Pow((me.X.Raw - odile.X.Raw) / 1e4, 2) + Math.Pow((me.Z.Raw - odile.Z.Raw) / 1e4, 2));
+            Assert.InRange(far, 11.0, AdventureSession.QuestTalkNear.Raw / 1e4);
             Assert.Equal("npc.odile", a.QuestNpcNearby?.Id);
             Assert.Contains("approche-toi", a.DoorHint, StringComparison.Ordinal);
             a.DrainMessages();

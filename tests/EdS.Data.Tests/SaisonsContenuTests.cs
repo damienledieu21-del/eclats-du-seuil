@@ -318,7 +318,7 @@ public class SaisonsContenuTests
             root["schemaVersion"] = ZoneValidator.CurrentSchemaVersion;
             root["data"]!["floor"] = "dessous";
             // Règle du dessous : aucune créature à moins de 8 m d'une porte. Quatre portes du village y manquent : elles sont déplacées d'autant
-            // (V3.14.6 : celle du moulin, déplacée avec lui vers la rivière, est à 9,4 m du loup du moulin).
+            // (V3.14.6 : celle du moulin, déplacée avec lui vers la rivière, est à 9,4 m du loup du moulin ; V3.14.7 : sur sa façade sud, à 13,9 m).
             var moved = new Dictionary<string, double[]>
             {
                 ["souvenir"] = new[] { -24.0, 17 }, ["porte_grange"] = new[] { -93.8, -50.4 },
