@@ -388,6 +388,7 @@ namespace EdS.Game
             foreach (Material material in _echoMaterials.Values)
                 if (material != null) Object.Destroy(material);
             _echoMaterials.Clear();
+            DungeonCreatureLook.Release();   // V3.18 (relecture indépendante) : matières partagées des créatures des donjons
             _ghosts.Clear();
             _baseColors.Clear();
             if (_player != null && keptBody == null) Object.Destroy(_player);

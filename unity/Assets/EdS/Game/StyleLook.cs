@@ -738,9 +738,8 @@ namespace EdS.Game
             else if (rat == null && dungeon != null && dungeon.Fallback == DungeonFallback.Wolf)
             {
                 // V3.18 : bête nouvelle des donjons sur le loup de repli : sa couleur virée à la teinte de l'espèce.
-                var tint = new Color((float)dungeon.Tint.R, (float)dungeon.Tint.G, (float)dungeon.Tint.B);
-                foreach (Renderer r in look.GetComponentsInChildren<Renderer>())
-                    foreach (Material m in r.materials) ArenaView.ApplyColor(m, BaseColor(m) * tint);
+                // Relecture indépendante de la PR #364 : une matière teintée partagée par espèce et par matière d'origine, jamais une par créature.
+                DungeonCreatureLook.Tint(look, dungeon);
             }
             else if (rat != null && SewerLooks.IsSmallRat(id))
             {
