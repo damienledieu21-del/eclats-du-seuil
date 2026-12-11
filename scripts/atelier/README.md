@@ -56,3 +56,19 @@ Le dossier `lac/` contient ce qui a servi au kit du lac des Aubes et au feu de c
 python tripo_lac.py /tmp/lac                       # dépense des crédits
 v/bin/python -I finir_lac.py /tmp/lac /tmp/lac/sortie
 ```
+
+## Kit des coteaux, des hautes collines et de l'autel de l'Aube (V3.15.5)
+
+Le dossier `coteaux/` contient ce qui a servi aux douze modèles de `unity/Assets/EdS/Modeles/Resources/Coteaux/`, pour pouvoir les refaire :
+
+- `modeles.json` : les fiches (code, nom, taille en mètres ajustée au modèle reçu, triangles visés, description envoyée à Tripo, style commun ; les bêtes ont leur propre style, le style commun interdisant les animaux) ;
+- `tripo_coteaux.py <bruts> <code|tous>…` : commande les modèles (une tâche par fiche, 20 crédits chacune). La clé est lue dans le fichier nommé par `TRIPO_KEY_FILE` (par défaut `~/.secrets/tripo_api_key`) : elle n'est jamais écrite ni affichée. Le dossier de la fiche est créé et l'identifiant de la tâche noté avant l'attente : une commande interrompue est reprise sans seconde dépense. **Chaque lancement dépense des crédits** : accord de Damien d'abord. `tripo_coteaux.py <bruts> compte` relit ce que chaque tâche a coûté (`consumed_credit` ; le compte est partagé, la baisse du solde ne dit rien) ;
+- `depenses.json` : les douze tâches du 11 décembre 2026 et leurs crédits (240 en tout, aucune refaite) ;
+- `finir_coteaux.py <bruts> <sortie> <rendus> <code|tous>…` : finition (un seul maillage, grand côté sur X, « tourner » de la fiche, échelle sans étirement, puis **alléger, souder, exporter**, dans cet ordre ; pivot au sol au centre, textures de 1 024 px, FBX), une planche de contrôle par modèle et `mesures.json` (tailles et triangles, relus par `CoteauxLooks.SizeOf` et `V3155CoteauxCollinesTests`) ;
+- `apercu_coteaux.py <modèles finis> <scenarios/zones/vallons.json> <images> [planche] [lieu…]` : la planche des douze modèles et chaque lieu posé comme dans le jeu, d'après `poses.json` (écrit par le test : `EDS_COTEAUX_POSES=<chemin> dotnet test --filter Les_rendus_de_controle`) ; les images, passées en JPEG, sont `docs/cartes/kit_coteaux_*.jpg`.
+
+```bash
+python -I coteaux/tripo_coteaux.py <bruts> tous                       # dépense des crédits
+v/bin/python -I coteaux/finir_coteaux.py <bruts> <sortie> <rendus> tous
+v/bin/python -I coteaux/apercu_coteaux.py <sortie> ../../scenarios/zones/vallons.json <images>
+```
