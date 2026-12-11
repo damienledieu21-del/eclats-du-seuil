@@ -1,21 +1,32 @@
 {
-  "commentaire": "Fiches du kit du héros (V3.15.3) : cape, masse, hache, marteau et rondache. hauteur : taille du modèle fini le long de son grand axe, mis debout (m) : elle fixe l'échelle ; Tripo ne respecte pas les proportions demandées, les autres dimensions sont celles du modèle reçu (mesures.json). genre : « arme » (manche debout, tête en haut, pivot à la prise, à la part « prise » de la hauteur depuis le pommeau ; le fer ou la table de frappe vers l'avant), « cape » (Tripo a rendu un manteau fermé, à emmanchures : seul le dos est gardé, coupé au plan des épaules, resserré en largeur de « serrer », ses pans de manches ôtés (demi-largeurs « epaule » au col et « ourlet » en bas, m), doublé d'un envers uni ; pivot au col, sur l'axe du corps, le dos de la cape vers l'arrière), « bouclier » (Tripo a rendu un tambour : son corps est ramené à « epaisseur » (m), l'umbo et la face gardés ; disque debout, la face vers l'avant, pivot au centre du dos). Une description et le style font 1 024 caractères au plus.",
+  "commentaire": "Fiches du kit du héros (V3.15.3) : cape, masse, hache, marteau, rondache, puis (reprise du 11 décembre 2026) cape refaite, épée, écu et pavois. hauteur : taille du modèle fini le long de son grand axe, mis debout (m) : elle fixe l'échelle ; Tripo ne respecte pas les proportions demandées, les autres dimensions sont celles du modèle reçu (mesures.json). genre : « arme » (manche debout, tête en haut, ou pointe en haut avec « tete » : « bas » pour l'épée, dont le large est la garde ; pivot à la prise, à la part « prise » de la hauteur depuis le pommeau ; le fer, la table de frappe ou le tranchant vers l'avant), « cape » (pan pendu à son col, resserré en largeur de « serrer », écarté du dos par « profil » : [profondeur sous le col, écart de l'envers à l'axe du cou], en mètres ; pivot au col, sur l'axe du corps, le dos de la cape vers l'arrière), « bouclier » (planche debout, la face vers l'avant, pivot au centre du dos ; « rond » : sangles ramenées dans le disque ; un corps plus épais que « epaisseur » (m) y est ramené, l'umbo et la face gardés). Une description et le style font 1 024 caractères au plus.",
   "style": "Stylized realism, medieval fantasy game asset, hand-painted look with realistic proportions, muted natural colours, worn steel, dark oiled wood and leather, soft even lighting baked in the texture, no cast shadows. Single isolated object on a plain background, no ground, no base plate, no stand, no character, no mannequin, no hand.",
   "modeles": [
     {
       "nom": "cape_heros",
       "genre": "cape",
-      "hauteur": 1.15,
+      "hauteur": 1.12,
       "faces": 10000,
-      "description": "A long medieval hero's cloak floating alone in the air, shaped exactly as if worn on the shoulders of an invisible standing person: a short stand-up collar closed at the throat by a round bronze brooch, the cloth resting over both shoulders, then falling straight down the back in deep heavy vertical folds to calf length, slightly wider at the hem. Open at the front, no hood, no sleeves. Thick deep crimson red wool with a narrow embroidered gold border along every edge, darker red lining inside. Completely empty inside: no body, no head, no arms, no bust.",
-      "serrer": 0.8,
-      "doublure": [
-        0.16,
-        0.035,
-        0.04
-      ],
-      "epaule": 0.25,
-      "ourlet": 0.37
+      "description": "A hero's cape: one single flat panel of heavy cloth hanging freely straight down from its top edge, like a banner or a curtain, seen from behind. The top edge is a short band collar 30 cm wide with a round bronze brooch at each end joined by a small chain; below it the cloth widens to 70 cm at the bottom hem and falls 120 cm long in six deep regular vertical folds. It is only a sheet of fabric a few millimetres thick: no sleeves, no arm holes, no front panels, no hood, no shoulders, not a coat, not a robe, not a tunic, nothing inside. Thick deep crimson red wool with a narrow embroidered gold border along the side edges and the hem, the same red on the other side.",
+      "serrer": 0.88,
+      "profil": [
+        [
+          0.0,
+          0.06
+        ],
+        [
+          0.2,
+          0.1
+        ],
+        [
+          0.6,
+          0.15
+        ],
+        [
+          1.12,
+          0.28
+        ]
+      ]
     },
     {
       "nom": "masse_heros",
@@ -47,7 +58,31 @@
       "hauteur": 0.62,
       "faces": 6000,
       "description": "A medieval round wooden shield (rondache) standing upright, seen as a flat disc 62 cm across and 5 cm thick. Front: eight radial oak planks painted in faded quarters of deep red and cream, a riveted steel rim all around, a domed steel boss in the centre, four small steel studs. Back: bare dark planks with a leather arm strap and a wooden hand grip. Worn paint, scratches and nicks on the rim. Perfectly circular and flat.",
-      "epaisseur": 0.045
+      "epaisseur": 0.045,
+      "rond": true
+    },
+    {
+      "nom": "epee_heros",
+      "genre": "arme",
+      "tete": "bas",
+      "hauteur": 1.0,
+      "prise": 0.1,
+      "faces": 6000,
+      "description": "A one-handed medieval knight's arming sword standing perfectly upright, point at the top, pommel at the bottom. A straight double-edged steel blade 80 cm long and 5 cm wide with a central fuller, tapering to a sharp point; a straight steel cross-guard 18 cm wide with slightly flared ends; a grip wrapped in dark brown leather with a twisted wire; a round wheel pommel of steel with a small bronze inlay. Total length 100 cm. Polished worn steel with a few nicks on the edges. Perfectly straight, flat and symmetrical."
+    },
+    {
+      "nom": "ecu_heros",
+      "genre": "bouclier",
+      "hauteur": 0.78,
+      "faces": 6000,
+      "description": "A medieval knight's heater shield standing upright, seen from the front: a flat board 78 cm tall and 58 cm wide, only 4 cm thick, with a straight top edge, straight upper sides and two curved lower sides meeting in a point at the bottom. Front: oak planks covered with painted leather, deep blue field with a broad cream chevron, a riveted steel rim all around, a few steel studs. Back: bare dark wood with two leather arm straps and a padded cushion. Worn paint, scratches and dents. Perfectly flat and symmetrical, very thin."
+    },
+    {
+      "nom": "pavois_heros",
+      "genre": "bouclier",
+      "hauteur": 1.12,
+      "faces": 6000,
+      "description": "A medieval pavise tower shield standing upright, seen from the front: a tall rectangular board 112 cm tall and 62 cm wide, only 5 cm thick, with slightly rounded top corners and a raised vertical ridge running down the middle. Front: thick oak planks covered with painted canvas, dark green field with a cream vertical band, steel reinforcement bands across the top and bottom, a riveted steel rim all around, rows of steel studs. Back: bare dark planks with a leather arm strap and a wooden hand grip. Worn paint, scratches and nicks. Perfectly flat, rectangular and symmetrical, very thin."
     }
   ]
 }

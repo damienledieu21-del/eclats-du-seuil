@@ -6,7 +6,7 @@ Chaque modèle : une tâche text_to_model (texture et PBR), suivie jusqu'à la f
 Une description (fiche et style) fait 1 024 caractères au plus (au-delà, Tripo refuse la tâche, sans dépense).
 Le dossier de travail est créé avant toute commande ; l'identifiant de chaque tâche est noté dans <dossier>/depenses.json dès sa création,
 puis sa dépense réelle (champ « consumed_credit » de la tâche : le compte est partagé avec d'autres ateliers, le solde ne dit rien).
-Budget du kit : 100 crédits (BUDGET) ; une commande qui le dépasserait (20 crédits prévus par tâche) est refusée avant tout appel payant.
+Budget du kit : 180 crédits (BUDGET : 100, puis 80 pour la reprise) ; une commande qui le dépasserait (20 crédits prévus par tâche) est refusée avant tout appel payant.
 """
 import json
 import os
@@ -16,7 +16,7 @@ import urllib.request
 
 API = "https://api.tripo3d.ai/v2/openapi"
 HERE = os.path.dirname(os.path.abspath(__file__))
-BUDGET = 100
+BUDGET = 180   # 100 crédits (10 décembre 2026), puis 80 de plus pour la reprise du 11 décembre (cape refaite, épée, écu, pavois)
 PLANNED = 20   # crédits d'une génération text_to_model texturée
 
 

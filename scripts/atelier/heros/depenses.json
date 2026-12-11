@@ -1,11 +1,12 @@
 {
- "commentaire": "Dépenses Tripo du kit du héros (V3.15.3), relevées par tâche (champ consumed_credit). Budget : 100 crédits.",
+ "commentaire": "Dépenses Tripo du kit du héros (V3.15.3), relevées par tâche (champ consumed_credit). Budget : 100 crédits (10 décembre 2026), puis 80 de plus pour la reprise du 11 décembre (cape refaite, épée, écu, pavois).",
  "taches": [
   {
    "nom": "cape_heros",
    "tache": "1ef2888c-0d73-45ad-9c88-21543c429dce",
    "etat": "success",
-   "credits": 20
+   "credits": 20,
+   "note": "non utilisée : Tripo a rendu un manteau fermé (remplacée par la tâche de la reprise)"
   },
   {
    "nom": "masse_heros",
@@ -30,7 +31,31 @@
    "tache": "fe348a49-a1eb-4471-b18e-a6fefcf98c3a",
    "etat": "success",
    "credits": 20
+  },
+  {
+   "nom": "cape_heros",
+   "tache": "4e947dce-f67d-406e-b7bd-cd469a13266d",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "nom": "epee_heros",
+   "tache": "555ef1d6-3ab2-4b87-9022-f1ac272f53ba",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "nom": "ecu_heros",
+   "tache": "2be64cf9-f576-4b10-af16-83462f7849fa",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "nom": "pavois_heros",
+   "tache": "cacf0c99-5085-499f-be55-3e1acc8b15bf",
+   "etat": "success",
+   "credits": 20
   }
  ],
- "total": 100
+ "total": 180
 }

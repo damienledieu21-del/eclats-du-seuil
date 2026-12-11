@@ -1,9 +1,10 @@
 """Kit du héros (V3.15.3) : rendus de contrôle dans Blender (Cycles, processeur), d'après les fichiers finis (FBX et textures).
 
 Usage :  python -I apercu_heros.py <dossier du kit fini> <dossier des images>
-- kit_heros_planche.jpg : les cinq modèles, de face et de dos (trois quarts) ;
+- kit_heros_planche.jpg : les huit modèles, de face et de dos (trois quarts) ;
 - kit_heros_equipe.jpg : un mannequin de formes simples (1,80 m ; ce n'est pas le héros du jeu, dont le modèle n'est pas dans le dépôt)
-  portant la cape au col, la rondache à l'avant-bras gauche et une arme dans la main droite (masse, hache, marteau), de face et de dos ;
+  portant la cape au col, un bouclier à l'avant-bras gauche (rondache, écu, pavois) et une arme dans la main droite (masse, hache,
+  marteau, épée), de face et de dos ;
 - kit_heros_leger.jpg : les versions légères (téléphone).
 Mêmes conventions que la pose dans Unity (HeroKit) : l'avant vers -Y de Blender, pivot de l'arme à la prise, de la cape au col, de la
 rondache au centre de son dos.
@@ -17,7 +18,8 @@ from mathutils import Matrix, Vector
 
 args = [a for a in sys.argv[1:] if not a.startswith("-")]
 KIT, SHOTS = args[0], args[1]
-COLLAR, CLOAK_BACK = 1.5, 0.03   # HeroKit.CollarHeight, HeroKit.CloakBack
+COLLAR, CLOAK_BACK = 1.5, 0.0   # HeroKit.CollarHeight, HeroKit.CloakBack
+APART = {"rondache_heros": 0.05, "ecu_heros": 0.08, "pavois_heros": 0.09}   # HeroKit.ShieldApartOf
 
 
 def reset():
@@ -111,7 +113,7 @@ def limb(a, b, radius, mat, at):
         bpy.context.active_object.data.materials.append(mat)
 
 
-def mannequin(at, weapon, light=False):
+def mannequin(at, weapon, shield, light=False):
     """Mannequin de 1,80 m tourné vers -Y ; sa droite est vers -X (le +X d'Unity)."""
     suffix = "_leger" if light else ""
     at = Vector(at)
@@ -134,8 +136,8 @@ def mannequin(at, weapon, light=False):
     model("cape_heros" + suffix, Matrix.Translation(at + Vector((0, CLOAK_BACK, COLLAR))))   # le col au cou, un peu en arrière (HeroKit)
     model(weapon + suffix, Matrix.Translation(at + right))
     middle = (Vector((0.27, 0.02, 1.13)) + left) / 2
-    # La rondache : son dos contre l'avant-bras, la face vers l'extérieur (la gauche du mannequin, +X).
-    model("rondache_heros" + suffix, Matrix.Translation(at + middle + Vector((0.06, 0, 0))) @ Matrix.Rotation(math.radians(90), 4, "Z"))
+    # Le bouclier : son dos contre l'avant-bras, la face vers l'extérieur (la gauche du mannequin, +X).
+    model(shield + suffix, Matrix.Translation(at + middle + Vector((APART[shield], 0, 0))) @ Matrix.Rotation(math.radians(90), 4, "Z"))
 
 
 def shoot(scene, path, target, direction, scale, size):
@@ -166,22 +168,24 @@ def board(light=False):
     LOADED.clear()
     suffix = "_leger" if light else ""
     # Rang de devant : vus de face ; rang de derrière : les mêmes, retournés (dos de la cape et de la rondache).
-    spots = {"cape_heros": (-1.5, 1.25), "masse_heros": (-0.6, 0.2), "hache_heros": (-0.05, 0.2), "marteau_heros": (0.55, 0.2), "rondache_heros": (1.4, 0.4)}
+    spots = {"cape_heros": (-2.6, 1.22), "masse_heros": (-1.9, 0.2), "hache_heros": (-1.45, 0.2), "marteau_heros": (-0.95, 0.2), "epee_heros": (-0.45, 0.15),
+             "rondache_heros": (0.3, 0.4), "ecu_heros": (1.2, 0.45), "pavois_heros": (2.1, 0.6)}
     for row, turn in ((0, 0.0), (1, 180.0)):
         for name, (x, z) in spots.items():
             model(name + suffix, Matrix.Translation((x, 0, z + row * 1.45)) @ Matrix.Rotation(math.radians(turn + 25), 4, "Z"))
     os.makedirs(SHOTS, exist_ok=True)
-    shoot(scene, os.path.join(SHOTS, "kit_heros_leger.jpg" if light else "kit_heros_planche.jpg"), (0, 0, 1.45), (0, -1, 0.12), 3.9, (1800, 1400))
+    shoot(scene, os.path.join(SHOTS, "kit_heros_leger.jpg" if light else "kit_heros_planche.jpg"), (-0.2, 0, 1.45), (0, -1, 0.12), 5.9, (2200, 1150))
 
 
 def worn():
     scene = reset()
     LOADED.clear()
     ground(scene)
-    for i, weapon in enumerate(("masse_heros", "hache_heros", "marteau_heros")):
-        mannequin(((i - 1) * 1.3, 0, 0), weapon)
+    sets = (("masse_heros", "rondache_heros"), ("hache_heros", "ecu_heros"), ("marteau_heros", "pavois_heros"), ("epee_heros", "ecu_heros"))
+    for i, (weapon, shield) in enumerate(sets):
+        mannequin(((i - 1.5) * 1.3, 0, 0), weapon, shield)
     for name, direction in (("kit_heros_equipe", (-0.45, -1, 0.3)), ("kit_heros_equipe_dos", (0.5, 1, 0.3))):
-        shoot(scene, os.path.join(SHOTS, name + ".jpg"), (0, 0, 0.95), direction, 4.0, (1800, 1100))
+        shoot(scene, os.path.join(SHOTS, name + ".jpg"), (0, 0, 0.95), direction, 5.2, (2200, 1100))
 
 
 if os.environ.get("VUES", "tout") == "tout":
