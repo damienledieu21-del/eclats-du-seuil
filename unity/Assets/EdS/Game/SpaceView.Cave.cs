@@ -28,6 +28,7 @@ namespace EdS.Game
             CryptModels.Clear();
             MineModels.Clear();
             ForgetFortMine();   // V3.15.6 : pièces prêtes, bornes et mise en place du kit de la mine et du fort
+            GearLook.KitModels.Clear();   // V3.15.3 : le kit du héros aussi (CI de la PR #354 : garde de V263PcModesteTests)
         }
 
         /// <summary>

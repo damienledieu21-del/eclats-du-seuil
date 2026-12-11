@@ -288,6 +288,7 @@ namespace EdS.Game.Editor
             SewerPieces(notes);   // chantier V2.49.2 : matières du kit d'égout (Resources/Egouts), quand l'atelier l'aura livré
             DrownedPieces(notes);   // chantier V2.50.1b : matières du kit de grotte noyée (Resources/Noyees), quand l'atelier l'aura livré
             LakePieces(notes);   // V3.15.2 : matières du kit du lac des Aubes et du feu de camp (Resources/Lac)
+            HeroPieces(notes);   // V3.15.3 : matières du kit du héros (Resources/Heros : cape, masse, hache, marteau, rondache)
             EnversPieces(notes);   // chantier V2.51b : matières du kit de l'Envers (Resources/Envers)
             EnversLieuxPieces(notes);   // chantier V2.52b : kit des douze lieux de l'Envers et ses créatures (Resources/Envers2)
             AbbeyPieces(notes);   // V3.15.1 : matières du kit de l'abbaye en ruine (Resources/Abbaye)

@@ -1,0 +1,202 @@
+{
+ "cape_heros": {
+  "bas": [
+   -0.3,
+   0.114,
+   -1.12
+  ],
+  "couleur": true,
+  "genre": "cape",
+  "haut": [
+   0.301,
+   0.464,
+   0.001
+  ],
+  "metal": false,
+  "nom": "cape_heros",
+  "normale": true,
+  "taille": [
+   0.601,
+   0.35,
+   1.121
+  ],
+  "triangles": 4994,
+  "triangles_avant": 9992,
+  "triangles_leger": 1998
+ },
+ "ecu_heros": {
+  "bas": [
+   -0.273,
+   -0.043,
+   -0.39
+  ],
+  "couleur": true,
+  "genre": "bouclier",
+  "haut": [
+   0.276,
+   0.157,
+   0.391
+  ],
+  "metal": true,
+  "nom": "ecu_heros",
+  "normale": true,
+  "taille": [
+   0.549,
+   0.201,
+   0.78
+  ],
+  "triangles": 2995,
+  "triangles_avant": 5990,
+  "triangles_leger": 1198
+ },
+ "epee_heros": {
+  "bas": [
+   -0.028,
+   -0.1,
+   -0.1
+  ],
+  "couleur": true,
+  "genre": "arme",
+  "haut": [
+   0.028,
+   0.1,
+   0.9
+  ],
+  "metal": true,
+  "nom": "epee_heros",
+  "normale": true,
+  "taille": [
+   0.056,
+   0.2,
+   1.0
+  ],
+  "triangles": 3000,
+  "triangles_avant": 6000,
+  "triangles_leger": 1200
+ },
+ "hache_heros": {
+  "bas": [
+   -0.045,
+   -0.172,
+   -0.123
+  ],
+  "couleur": true,
+  "genre": "arme",
+  "haut": [
+   0.045,
+   0.092,
+   0.598
+  ],
+  "metal": true,
+  "nom": "hache_heros",
+  "normale": true,
+  "taille": [
+   0.09,
+   0.264,
+   0.72
+  ],
+  "triangles": 2999,
+  "triangles_avant": 5998,
+  "triangles_leger": 1199
+ },
+ "marteau_heros": {
+  "bas": [
+   -0.07,
+   -0.231,
+   -0.128
+  ],
+  "couleur": true,
+  "genre": "arme",
+  "haut": [
+   0.073,
+   0.142,
+   0.671
+  ],
+  "metal": true,
+  "nom": "marteau_heros",
+  "normale": true,
+  "taille": [
+   0.143,
+   0.374,
+   0.799
+  ],
+  "triangles": 2988,
+  "triangles_avant": 5978,
+  "triangles_leger": 1195
+ },
+ "masse_heros": {
+  "bas": [
+   -0.11,
+   -0.114,
+   -0.127
+  ],
+  "couleur": true,
+  "genre": "arme",
+  "haut": [
+   0.11,
+   0.109,
+   0.623
+  ],
+  "metal": true,
+  "nom": "masse_heros",
+  "normale": true,
+  "taille": [
+   0.22,
+   0.223,
+   0.751
+  ],
+  "triangles": 3000,
+  "triangles_avant": 6000,
+  "triangles_leger": 1200
+ },
+ "pavois_heros": {
+  "bas": [
+   -0.297,
+   -0.053,
+   -0.561
+  ],
+  "couleur": true,
+  "genre": "bouclier",
+  "haut": [
+   0.301,
+   0.197,
+   0.56
+  ],
+  "metal": true,
+  "nom": "pavois_heros",
+  "normale": true,
+  "taille": [
+   0.598,
+   0.25,
+   1.121
+  ],
+  "triangles": 2995,
+  "triangles_avant": 5990,
+  "triangles_leger": 1198
+ },
+ "rondache_heros": {
+  "bas": [
+   -0.31,
+   -0.084,
+   -0.31
+  ],
+  "couleur": true,
+  "genre": "bouclier",
+  "haut": [
+   0.31,
+   0.027,
+   0.31
+  ],
+  "metal": true,
+  "nom": "rondache_heros",
+  "normale": true,
+  "taille": [
+   0.62,
+   0.111,
+   0.619
+  ],
+  "triangles": 2990,
+  "triangles_avant": 5982,
+  "triangles_leger": 1196
+ }
+}
