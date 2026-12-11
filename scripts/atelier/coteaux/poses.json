@@ -1,0 +1,88 @@
+{
+ "scenes": [
+  {"nom": "chateau", "rect": [-1352, -738, -1308, -718], "pieces": [
+   {"id": "maison_chateau_vignes", "modele": "chateau_viticole_coteaux", "x": -1330, "z": -728, "long": 24, "travers": 12, "haut": 14.229, "lacet": 0, "enfonce": 0.12},
+   {"id": "tour_chateau_vignes_ouest", "modele": "tour_chateau_coteaux", "x": -1343, "z": -728, "long": 6.4, "travers": 6.4, "haut": 19.2, "lacet": 270, "enfonce": 0.12},
+   {"id": "tour_chateau_vignes_est", "modele": "tour_chateau_coteaux", "x": -1317, "z": -728, "long": 6.4, "travers": 6.4, "haut": 19.2, "lacet": 90, "enfonce": 0.12}
+  ]},
+  {"nom": "domaine", "rect": [-1372, -738, -1288, -686], "pieces": [
+   {"id": "maison_chateau_vignes", "modele": "chateau_viticole_coteaux", "x": -1330, "z": -728, "long": 24, "travers": 12, "haut": 14.229, "lacet": 0, "enfonce": 0.12},
+   {"id": "tour_chateau_vignes_ouest", "modele": "tour_chateau_coteaux", "x": -1343, "z": -728, "long": 6.4, "travers": 6.4, "haut": 19.2, "lacet": 270, "enfonce": 0.12},
+   {"id": "tour_chateau_vignes_est", "modele": "tour_chateau_coteaux", "x": -1317, "z": -728, "long": 6.4, "travers": 6.4, "haut": 19.2, "lacet": 90, "enfonce": 0.12},
+   {"id": "grange_pressoir_vignes", "modele": "pressoir_coteaux", "x": -1356, "z": -700, "long": 10, "travers": 8, "haut": 6.17, "lacet": 180, "enfonce": 0.12},
+   {"id": "grange_chai_vignes", "modele": "chai_coteaux", "x": -1303, "z": -700, "long": 12, "travers": 6.445, "haut": 3.607, "lacet": 180, "enfonce": 0.12},
+   {"id": "grange_pressoir_vignes/cuve/1", "modele": "cuve_coteaux", "x": -1363.2, "z": -702.6, "long": 2, "travers": 1.52, "haut": 2.07, "lacet": 210, "enfonce": 0.05},
+   {"id": "grange_pressoir_vignes/cuve/2", "modele": "cuve_coteaux", "x": -1363.6, "z": -699.4, "long": 1.8, "travers": 1.368, "haut": 1.863, "lacet": 20, "enfonce": 0.05},
+   {"id": "grange_pressoir_vignes/charrette/3", "modele": "charrette_vendange_coteaux", "x": -1351.4, "z": -707.4, "long": 3.79, "travers": 2.29, "haut": 2.47, "lacet": 258, "enfonce": 0.05},
+   {"id": "grange_chai_vignes/cuve/1", "modele": "cuve_coteaux", "x": -1294.8, "z": -702.4, "long": 2.1, "travers": 1.596, "haut": 2.174, "lacet": 290, "enfonce": 0.05},
+   {"id": "grange_chai_vignes/charrette/2", "modele": "charrette_vendange_coteaux", "x": -1307.8, "z": -707.6, "long": 3.601, "travers": 2.176, "haut": 2.347, "lacet": 280, "enfonce": 0.05}
+  ]},
+  {"nom": "pressoir", "rect": [-1370, -712, -1342, -692], "pieces": [
+   {"id": "grange_pressoir_vignes", "modele": "pressoir_coteaux", "x": -1356, "z": -700, "long": 10, "travers": 8, "haut": 6.17, "lacet": 180, "enfonce": 0.12},
+   {"id": "grange_pressoir_vignes/cuve/1", "modele": "cuve_coteaux", "x": -1363.2, "z": -702.6, "long": 2, "travers": 1.52, "haut": 2.07, "lacet": 210, "enfonce": 0.05},
+   {"id": "grange_pressoir_vignes/cuve/2", "modele": "cuve_coteaux", "x": -1363.6, "z": -699.4, "long": 1.8, "travers": 1.368, "haut": 1.863, "lacet": 20, "enfonce": 0.05},
+   {"id": "grange_pressoir_vignes/charrette/3", "modele": "charrette_vendange_coteaux", "x": -1351.4, "z": -707.4, "long": 3.79, "travers": 2.29, "haut": 2.47, "lacet": 258, "enfonce": 0.05}
+  ]},
+  {"nom": "chai", "rect": [-1316, -712, -1288, -692], "pieces": [
+   {"id": "grange_chai_vignes", "modele": "chai_coteaux", "x": -1303, "z": -700, "long": 12, "travers": 6.445, "haut": 3.607, "lacet": 180, "enfonce": 0.12},
+   {"id": "grange_chai_vignes/cuve/1", "modele": "cuve_coteaux", "x": -1294.8, "z": -702.4, "long": 2.1, "travers": 1.596, "haut": 2.174, "lacet": 290, "enfonce": 0.05},
+   {"id": "grange_chai_vignes/charrette/2", "modele": "charrette_vendange_coteaux", "x": -1307.8, "z": -707.6, "long": 3.601, "travers": 2.176, "haut": 2.347, "lacet": 280, "enfonce": 0.05}
+  ]},
+  {"nom": "vignes", "rect": [-1436, -704, -1396, -658], "pieces": [
+   {"id": "charrette_vignes/-1455/-700", "modele": "charrette_vendange_coteaux", "x": -1409.355, "z": -680.75, "long": 3.79, "travers": 2.29, "haut": 2.47, "lacet": 104, "enfonce": 0.05}
+  ]},
+  {"nom": "enclos", "rect": [-186, 1084, -146, 1116], "pieces": [
+   {"id": "mur_enclos_bergers_ouest/0", "modele": "enclos_pierre_collines", "x": -182, "z": 1090.28, "long": 4.56, "travers": 1.22, "haut": 1.413, "lacet": 270, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_ouest/1", "modele": "enclos_pierre_collines", "x": -182, "z": 1094.168, "long": 4.56, "travers": 1.22, "haut": 1.436, "lacet": 90, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_ouest/2", "modele": "enclos_pierre_collines", "x": -182, "z": 1098.056, "long": 4.56, "travers": 1.22, "haut": 1.368, "lacet": 270, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_ouest/3", "modele": "enclos_pierre_collines", "x": -182, "z": 1101.944, "long": 4.56, "travers": 1.22, "haut": 1.334, "lacet": 90, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_ouest/4", "modele": "enclos_pierre_collines", "x": -182, "z": 1105.832, "long": 4.56, "travers": 1.22, "haut": 1.413, "lacet": 270, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_ouest/5", "modele": "enclos_pierre_collines", "x": -182, "z": 1109.72, "long": 4.56, "travers": 1.22, "haut": 1.413, "lacet": 90, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_nord/0", "modele": "enclos_pierre_collines", "x": -179.72, "z": 1112, "long": 4.56, "travers": 1.22, "haut": 1.377, "lacet": 0, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_nord/1", "modele": "enclos_pierre_collines", "x": -175.8, "z": 1112, "long": 4.56, "travers": 1.22, "haut": 1.334, "lacet": 180, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_nord/2", "modele": "enclos_pierre_collines", "x": -171.88, "z": 1112, "long": 4.56, "travers": 1.22, "haut": 1.446, "lacet": 0, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_nord/3", "modele": "enclos_pierre_collines", "x": -167.96, "z": 1112, "long": 4.56, "travers": 1.22, "haut": 1.392, "lacet": 180, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_nord/4", "modele": "enclos_pierre_collines", "x": -164.04, "z": 1112, "long": 4.56, "travers": 1.22, "haut": 1.367, "lacet": 0, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_nord/5", "modele": "enclos_pierre_collines", "x": -160.12, "z": 1112, "long": 4.56, "travers": 1.22, "haut": 1.402, "lacet": 180, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_nord/6", "modele": "enclos_pierre_collines", "x": -156.2, "z": 1112, "long": 4.56, "travers": 1.22, "haut": 1.415, "lacet": 0, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_nord/7", "modele": "enclos_pierre_collines", "x": -152.28, "z": 1112, "long": 4.56, "travers": 1.22, "haut": 1.446, "lacet": 180, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_sud/0", "modele": "enclos_pierre_collines", "x": -179.72, "z": 1088, "long": 4.56, "travers": 1.22, "haut": 1.43, "lacet": 180, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_sud/1", "modele": "enclos_pierre_collines", "x": -175.8, "z": 1088, "long": 4.56, "travers": 1.22, "haut": 1.397, "lacet": 0, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_sud/2", "modele": "enclos_pierre_collines", "x": -171.88, "z": 1088, "long": 4.56, "travers": 1.22, "haut": 1.33, "lacet": 180, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_sud/3", "modele": "enclos_pierre_collines", "x": -167.96, "z": 1088, "long": 4.56, "travers": 1.22, "haut": 1.368, "lacet": 0, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_sud/4", "modele": "enclos_pierre_collines", "x": -164.04, "z": 1088, "long": 4.56, "travers": 1.22, "haut": 1.319, "lacet": 180, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_sud/5", "modele": "enclos_pierre_collines", "x": -160.12, "z": 1088, "long": 4.56, "travers": 1.22, "haut": 1.382, "lacet": 0, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_sud/6", "modele": "enclos_pierre_collines", "x": -156.2, "z": 1088, "long": 4.56, "travers": 1.22, "haut": 1.423, "lacet": 180, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_sud/7", "modele": "enclos_pierre_collines", "x": -152.28, "z": 1088, "long": 4.56, "travers": 1.22, "haut": 1.378, "lacet": 0, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_est_nord/0", "modele": "enclos_pierre_collines", "x": -150, "z": 1106.28, "long": 4.56, "travers": 1.22, "haut": 1.405, "lacet": 270, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_est_nord/1", "modele": "enclos_pierre_collines", "x": -150, "z": 1109.72, "long": 4.56, "travers": 1.22, "haut": 1.392, "lacet": 90, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_est_sud/0", "modele": "enclos_pierre_collines", "x": -150, "z": 1090.28, "long": 4.56, "travers": 1.22, "haut": 1.448, "lacet": 90, "enfonce": 0.1},
+   {"id": "mur_enclos_bergers_est_sud/1", "modele": "enclos_pierre_collines", "x": -150, "z": 1093.72, "long": 4.56, "travers": 1.22, "haut": 1.367, "lacet": 270, "enfonce": 0.1},
+   {"id": "mouton/mur_enclos_bergers/0/0", "modele": "mouton_collines", "x": -176.096, "z": 1094.057, "long": 1.238, "travers": 0.436, "haut": 0.951, "lacet": 197, "enfonce": 0.02},
+   {"id": "mouton/mur_enclos_bergers/1/0", "modele": "mouton_collines", "x": -170.189, "z": 1092.914, "long": 1.309, "travers": 0.461, "haut": 1.006, "lacet": 18, "enfonce": 0.02},
+   {"id": "chevre/mur_enclos_bergers/2/0", "modele": "chevre_collines", "x": -163.771, "z": 1091.609, "long": 1.339, "travers": 0.48, "haut": 1.183, "lacet": 199, "enfonce": 0.02},
+   {"id": "mouton/mur_enclos_bergers/3/0", "modele": "mouton_collines", "x": -155.776, "z": 1092.466, "long": 1.158, "travers": 0.408, "haut": 0.889, "lacet": 148, "enfonce": 0.02},
+   {"id": "mouton/mur_enclos_bergers/0/1", "modele": "mouton_collines", "x": -175.116, "z": 1101.795, "long": 1.268, "travers": 0.446, "haut": 0.974, "lacet": 282, "enfonce": 0.02},
+   {"id": "mouton/mur_enclos_bergers/1/1", "modele": "mouton_collines", "x": -170.743, "z": 1099.184, "long": 1.252, "travers": 0.441, "haut": 0.961, "lacet": 245, "enfonce": 0.02},
+   {"id": "mouton/mur_enclos_bergers/2/1", "modele": "mouton_collines", "x": -163.217, "z": 1098.939, "long": 1.144, "travers": 0.403, "haut": 0.879, "lacet": 300, "enfonce": 0.02},
+   {"id": "chevre/mur_enclos_bergers/3/1", "modele": "chevre_collines", "x": -153.816, "z": 1101.142, "long": 1.323, "travers": 0.474, "haut": 1.169, "lacet": 359, "enfonce": 0.02},
+   {"id": "chevre/mur_enclos_bergers/0/2", "modele": "chevre_collines", "x": -176.011, "z": 1107.086, "long": 1.143, "travers": 0.41, "haut": 1.01, "lacet": 27, "enfonce": 0.02},
+   {"id": "mouton/mur_enclos_bergers/1/2", "modele": "mouton_collines", "x": -171.041, "z": 1105.046, "long": 1.367, "travers": 0.481, "haut": 1.05, "lacet": 304, "enfonce": 0.02},
+   {"id": "mouton/mur_enclos_bergers/2/2", "modele": "mouton_collines", "x": -163.643, "z": 1105.984, "long": 1.301, "travers": 0.458, "haut": 0.999, "lacet": 57, "enfonce": 0.02},
+   {"id": "mouton/mur_enclos_bergers/3/2", "modele": "mouton_collines", "x": -156.5, "z": 1106.025, "long": 1.323, "travers": 0.466, "haut": 1.016, "lacet": 54, "enfonce": 0.02}
+  ]},
+  {"nom": "bergerie", "rect": [-148, 1088, -112, 1112], "pieces": [
+   {"id": "grange_bergerie_bergers", "modele": "bergerie_collines", "x": -130, "z": 1100, "long": 14.036, "travers": 7.84, "haut": 5.489, "lacet": 180, "enfonce": 0.12},
+   {"id": "grange_bergerie_bergers/chevre/1", "modele": "chevre_collines", "x": -134.5, "z": 1106.8, "long": 1.2, "travers": 0.43, "haut": 1.06, "lacet": 310, "enfonce": 0.02},
+   {"id": "grange_bergerie_bergers/mouton/2", "modele": "mouton_collines", "x": -128.5, "z": 1107.4, "long": 1.313, "travers": 0.462, "haut": 1.008, "lacet": 60, "enfonce": 0.02},
+   {"id": "grange_bergerie_bergers/mouton/3", "modele": "mouton_collines", "x": -126, "z": 1093.4, "long": 1.188, "travers": 0.418, "haut": 0.912, "lacet": 160, "enfonce": 0.02},
+   {"id": "grange_bergerie_bergers/chevre/4", "modele": "chevre_collines", "x": -136, "z": 1092.8, "long": 1.32, "travers": 0.473, "haut": 1.166, "lacet": 230, "enfonce": 0.02}
+  ]},
+  {"nom": "cairn", "rect": [335, 1269, 349, 1282], "pieces": [
+   {"id": "bloc_cairn_bergers_3", "modele": "cairn_collines", "x": 342, "z": 1275.5, "long": 2, "travers": 1.785, "haut": 3.209, "lacet": 0, "enfonce": 0.08}
+  ]},
+  {"nom": "autel_de_l_aube", "rect": [1647, -483, 1665, -467], "envers": true, "pieces": [
+   {"id": "envers_autel_de_l_aube", "modele": "autel_aube", "x": 1656, "z": -477, "long": 2, "travers": 1.68, "haut": 1.65, "lacet": 0, "enfonce": 0.03}
+  ]}
+ ]
+}

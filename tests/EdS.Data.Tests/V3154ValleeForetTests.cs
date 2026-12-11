@@ -1003,7 +1003,7 @@ public sealed class V3154ValleeForetTests : IDisposable
         Assert.Contains("ValleyPlace(ValleyLooks.BridgeFor(bed.Id, bed.Points));", valley);
         // Les cases : pièces hors de la fenêtre, même repli ; plus de rochers sur les falaises habillées ; la chute si son pied est chez elles.
         Assert.Contains("ValleyLooks.ForCell(SpaceView.ValleyLayout(_whole),", cells);
-        Assert.Contains("if (set.IsEmpty && valley.Count == 0 && fortMine.Count == 0) return root;", cells);   // V3.15.6 : ou que celles du fort
+        Assert.Contains("valley.Count == 0", cells);   // une case peut n'avoir que les pièces de la vallée (avec celles des autres kits)
         Assert.Contains("if (cliffs && ValleyLooks.CliffRock(rock.Id)) continue;", cells);
         Assert.Contains("WaterfallLooks.InCell(fall,", cells);
         Assert.Contains("WaterfallLooks.WaterSurface(true, false)", cells);

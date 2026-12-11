@@ -35,7 +35,7 @@ public sealed class V3156FortMineTests : IDisposable
     }
 
     /// <summary>
-    /// Fusion des kits de décembre 2026 (abbaye, lac, vallée, fort et mine) : aucun obstacle des Vallons n'est habillé par deux kits (chaque
+    /// Fusion des kits de décembre 2026 (abbaye, lac, vallée, fort et mine, coteaux et collines) : aucun obstacle des Vallons n'est habillé par deux kits (chaque
     /// pièce n'est posée qu'une fois, par le premier kit qui la prend dans <c>SpaceView.ObstacleShape</c>).
     /// </summary>
     [Fact]
@@ -48,6 +48,7 @@ public sealed class V3156FortMineTests : IDisposable
                 LakeLooks.PieceFor(o.Id) != LakePiece.None ? "lac" : null,
                 ValleyLooks.PieceFor(o.Id) != ValleyPiece.None ? "vallée" : null,
                 FortMineLooks.PieceFor(o.Id) != FortMinePiece.None ? "fort et mine" : null,
+                CoteauxLooks.PieceFor(o.Id) != CoteauxPiece.None ? "coteaux et collines" : null,   // V3.15.5
             }.Where(k => k != null).ToList()))
             .Where(o => o.Kits.Count > 1).Select(o => o.Id + " : " + string.Join(", ", o.Kits)).ToList();
         Assert.Empty(twice);
@@ -874,7 +875,7 @@ public sealed class V3156FortMineTests : IDisposable
         // Les cases : pièces hors de la fenêtre, même repli, rien dans l'Envers ; une case peut n'avoir qu'elles.
         Assert.Contains("FortMineLooks.ForCell(SpaceView.FortMineLayout(_whole),", cells);
         Assert.Contains("List<FortMineProp> fortMine = _envers ? new List<FortMineProp>()", cells);
-        Assert.Contains("if (set.IsEmpty && valley.Count == 0 && fortMine.Count == 0) return root;", cells);   // une case peut n'avoir que les pièces de la vallée ou du fort
+        Assert.Contains("fortMine.Count == 0", cells);   // une case peut n'avoir que les pièces du fort (avec celles des autres kits)
         Assert.Contains("SpaceView.FortMinePose(null, prop, fortMineGround);", cells);
         // Bornes d'un modèle mesurées une fois, sol pris aux points des règles ; pas de recherche de collision pour un modèle qui n'en a pas.
         Assert.Contains("if (FortMineShapes.TryGetValue(name, out shape)) return shape;", kit);

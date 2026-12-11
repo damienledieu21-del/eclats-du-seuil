@@ -1,0 +1,90 @@
+{
+ "commentaire": "Dépenses Tripo du kit des coteaux, des hautes collines et de l'autel de l'Aube (V3.15.5), relevées par tâche (champ consumed_credit, 11 décembre 2026). Budget de Damien pour ce kit : 240 crédits. Douze générations, aucune refaite.",
+ "taches": [
+  {
+   "code": "C01",
+   "nom": "chateau_viticole_coteaux",
+   "tache": "344046e4-cebf-4884-a3a5-5ebda6da84e4",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "C02",
+   "nom": "tour_chateau_coteaux",
+   "tache": "ac37c0d7-4354-4ec0-b178-942a65b0ce99",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "C03",
+   "nom": "pressoir_coteaux",
+   "tache": "c039a460-f6ac-490e-977a-b82f0e57bb57",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "C04",
+   "nom": "chai_coteaux",
+   "tache": "8b13f2ad-60f5-476c-8e04-797f98eef2ea",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "C05",
+   "nom": "cuve_coteaux",
+   "tache": "3914a5c5-42fc-4973-8241-492cdc4c1620",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "C06",
+   "nom": "charrette_vendange_coteaux",
+   "tache": "0d82a635-6f5c-4afe-b15f-2ba4650fbf9b",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "H07",
+   "nom": "bergerie_collines",
+   "tache": "1262bfaf-83d6-4e8f-8e65-03df6e473d7a",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "H08",
+   "nom": "enclos_pierre_collines",
+   "tache": "c6d5eae5-9669-4a2d-8d09-5ca2e47a8870",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "H09",
+   "nom": "cairn_collines",
+   "tache": "64dc84db-ffb1-44c7-9d75-cd77b62e62c5",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "H10",
+   "nom": "mouton_collines",
+   "tache": "397efc88-fcc6-4750-9b79-a0b390f5e397",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "H11",
+   "nom": "chevre_collines",
+   "tache": "0f753b9e-6110-4518-90d8-a5c4077a8a29",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "A12",
+   "nom": "autel_aube",
+   "tache": "8b5d8fd9-f6c4-4035-8f5f-df8bc8728fd5",
+   "etat": "success",
+   "credits": 20
+  }
+ ],
+ "total": 240
+}
