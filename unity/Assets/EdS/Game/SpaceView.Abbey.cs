@@ -48,6 +48,25 @@ namespace EdS.Game
                 (float)module.Yaw, true);
         }
 
+        /// <summary>
+        /// Revue Codex de la PR #353 : les modules sous la fenêtre peinte (<see cref="Covered"/>) des pièces de l'abbaye absentes de la session
+        /// (elles ne touchent pas sa fenêtre sans marge) : les cases ne les posent pas, la zone les pose d'après l'aire entière.
+        /// </summary>
+        private void AbbeyBeyond(CombatSpace space, AdventureMap map)
+        {
+            if (_envers || map == null || ReferenceEquals(map.Whole, map) || !AbbeyReady) return;
+            Rect window = Covered;
+            if (window.width <= 0f || window.height <= 0f) return;
+            System.Func<float, float, float> height = null;
+            if (StyleWorld.HasRelief) height = StyleWorld.StandHeight;
+            foreach (var (obstacle, module) in AbbeyLooks.BeyondSession(map.Whole.Obstacles, space.Obstacles,
+                (window.x, window.y, window.x + window.width, window.y + window.height), DeviceQuality.Tier))
+            {
+                GameObject look = AbbeyPose(_root.transform, obstacle, module, height);
+                if (look != null && AbbeyLooks.Occludes(module.Model)) AddModelOccluders(look);
+            }
+        }
+
         /// <summary>Dessine l'obstacle <paramref name="o"/> s'il est une pièce de l'abbaye habillée par le kit ; faux sinon (l'habit d'avant).</summary>
         private bool AbbeyObstacle(SpaceObstacle o, List<Vector3> points)
         {

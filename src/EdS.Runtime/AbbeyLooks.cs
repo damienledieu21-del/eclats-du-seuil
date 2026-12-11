@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EdS.Domain.Space;
 
 namespace EdS.Runtime
 {
@@ -314,6 +315,31 @@ namespace EdS.Runtime
         /// son grand axe), au nord du reste sud. Le modèle se tient de ce côté de l'emprise.
         /// </summary>
         public static bool PortalAtLowEnd(string id) => ("_" + (id ?? string.Empty) + "_").Contains("_nord_");
+
+        /// <summary>
+        /// Revue Codex de la PR #353 : la vue de la zone pose tous les modules dont le centre est sous sa fenêtre peinte
+        /// (<paramref name="covered"/> : la fenêtre de la session et sa marge, <c>SpaceView.Covered</c>), les cases aucun. Or la session ne
+        /// reçoit que les obstacles qui touchent sa fenêtre sans marge (<see cref="AdventureMap.WindowOf"/>) : voici les modules sous
+        /// <paramref name="covered"/> des obstacles de l'aire entière (<paramref name="whole"/>) absents de la session
+        /// (<paramref name="session"/>), que la zone pose d'après l'aire entière ; sans eux, les tours de la porterie manquaient (secteur s14_07).
+        /// Dans l'ordre de l'aire, puis des modules.
+        /// </summary>
+        public static IReadOnlyList<(string Obstacle, AbbeyModule Module)> BeyondSession(IEnumerable<SpaceObstacle> whole,
+            IEnumerable<SpaceObstacle> session, (double MinX, double MinZ, double MaxX, double MaxZ) covered, DeviceTier tier = DeviceTier.Full)
+        {
+            if (whole is null) throw new ArgumentNullException(nameof(whole));
+            if (session is null) throw new ArgumentNullException(nameof(session));
+            var present = new HashSet<string>(session.Select(o => o.Id), StringComparer.Ordinal);
+            var result = new List<(string, AbbeyModule)>();
+            foreach (SpaceObstacle o in whole)
+            {
+                if (present.Contains(o.Id) || !HasModels(PieceFor(o.Id))) continue;
+                var points = o.Points.Select(p => (X: p.X.Raw / 10000.0, Z: p.Z.Raw / 10000.0)).ToList();
+                foreach (AbbeyModule m in Modules(o.Id, points, tier))
+                    if (Inside(m, covered.MinX, covered.MinZ, covered.MaxX, covered.MaxZ)) result.Add((o.Id, m));
+            }
+            return result;
+        }
 
         /// <summary>Le centre du module est-il dans le rectangle donné (bords compris) ? La zone pose ceux de sa fenêtre, les cases les autres.</summary>
         public static bool Inside(AbbeyModule module, double minX, double minZ, double maxX, double maxZ) =>

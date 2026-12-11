@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EdS.Data.Json;
 using EdS.Data.Zones;
+using EdS.Domain.Space;
 using EdS.Runtime;
 using static EdS.Data.Tests.ScenarioTestData;
 
@@ -322,6 +323,45 @@ public sealed class V3151AbbayeTests : IDisposable
         return a.Map.Whole;
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #353 : la session ne reçoit que les obstacles qui touchent sa fenêtre (<see cref="AdventureMap.WindowOf"/>), la
+    /// vue pose sous sa fenêtre peinte (la fenêtre et sa marge de forêt, 45 m) et les cases le reste. Les pièces entre les deux (les tours de la
+    /// porterie, z ≈ 80, pour une fenêtre qui commence à z = 114) sont posées par la zone d'après l'aire entière : ni double, ni manque.
+    /// </summary>
+    [Fact]
+    public void Sous_la_fenetre_peinte_la_zone_pose_aussi_les_pieces_absentes_de_sa_session()
+    {
+        AdventureMap whole = Whole();
+        RegionGrid grid = whole.Region!;
+        var all = Abbey().SelectMany(o => AbbeyLooks.Modules(o.Id, o.Points).Select(m => (o.Id, m.Index))).OrderBy(k => k).ToList();
+        int beyondTotal = 0;
+        foreach ((double sx, double sz) in new[] { (1600.0, 178.0), (1500.0, 178.0), (1700.0, -120.0), (1350.0, 40.0), (1664.0, 64.0) })
+        {
+            const double margin = 45;
+            CombatSpace session = AdventureMap.WindowOf(whole.Space, ((long)(sx * 10_000), (long)(sz * 10_000), (long)((sx + 128) * 10_000), (long)((sz + 128) * 10_000)));
+            (double, double, double, double) covered = (session.Min.X.Raw / 10000.0 - margin, session.Min.Z.Raw / 10000.0 - margin,
+                session.Max.X.Raw / 10000.0 + margin, session.Max.Z.Raw / 10000.0 + margin);
+            (double cx0, double cz0, double cx1, double cz1) = covered;
+            var zone = session.Obstacles.Where(o => AbbeyLooks.HasModels(AbbeyLooks.PieceFor(o.Id)))
+                .SelectMany(o => AbbeyLooks.Modules(o.Id, o.Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList())
+                    .Where(m => AbbeyLooks.Inside(m, cx0, cz0, cx1, cz1)).Select(m => (o.Id, m.Index))).ToList();
+            var beyond = AbbeyLooks.BeyondSession(whole.Obstacles, session.Obstacles, covered).Select(b => (b.Obstacle, b.Module.Index)).ToList();
+            var cells = grid.Cells.SelectMany(c => CellDecor.For(whole, grid, c, covered, abbeyKit: true).Ruins).Select(r => (r.Obstacle, r.Module.Index)).ToList();
+            Assert.Equal(all, zone.Concat(beyond).Concat(cells).OrderBy(k => k));
+            Assert.All(beyond, b => Assert.DoesNotContain(session.Obstacles, o => o.Id == b.Obstacle));
+            beyondTotal += beyond.Count;
+        }
+        Assert.True(beyondTotal > 0, "aucune fenêtre ne laisse de pièce entre la session et la fenêtre peinte");
+        // La première fenêtre (z de 114 à 370) : les tours de la porterie, sous la fenêtre peinte, sont posées par la zone.
+        CombatSpace first = AdventureMap.WindowOf(whole.Space, (16_000_000, 1_780_000, 17_280_000, 3_060_000));
+        Assert.Equal(114.0, first.Min.Z.Raw / 10000.0);
+        var towers = AbbeyLooks.BeyondSession(whole.Obstacles, first.Obstacles, (first.Min.X.Raw / 10000.0 - 45, first.Min.Z.Raw / 10000.0 - 45,
+            first.Max.X.Raw / 10000.0 + 45, first.Max.Z.Raw / 10000.0 + 45));
+        Assert.Contains(towers, t => t.Module.Model == "tour_porterie_abbaye");
+        Assert.Throws<ArgumentNullException>(() => { AbbeyLooks.BeyondSession(null!, first.Obstacles, (0, 0, 1, 1)); });
+        Assert.Throws<ArgumentNullException>(() => { AbbeyLooks.BeyondSession(whole.Obstacles, null!, (0, 0, 1, 1)); });
+    }
+
     [Fact]
     public void La_zone_et_les_cases_se_partagent_les_modules_sans_double_ni_manque()
     {
@@ -372,6 +412,9 @@ public sealed class V3151AbbayeTests : IDisposable
         Assert.Contains("AbbeyLooks.Inside(module, window.x, window.y, window.x + window.width, window.y + window.height)", abbey);
         Assert.Contains("if (look != null && AbbeyLooks.Occludes(module.Model)) AddModelOccluders(look);", abbey);
         Assert.Contains("_draped = true;", abbey);
+        // Revue Codex de la PR #353 : après les obstacles de la session, les pièces de l'aire entière sous la fenêtre peinte.
+        Assert.Contains("AbbeyBeyond(space, map);", view);
+        Assert.Contains("AbbeyLooks.BeyondSession(map.Whole.Obstacles, space.Obstacles,", abbey);
         // Les cases posent les modules hors de la fenêtre, avec le même repli et la même machine.
         Assert.Contains("CellDecor.For(_whole, _grid, cell, _hole, abbeyKit: SpaceView.AbbeyReady, tier: DeviceQuality.Tier)", cells);
         Assert.Contains("foreach (CellRuin ruin in set.Ruins)", cells);
