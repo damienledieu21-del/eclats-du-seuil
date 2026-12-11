@@ -417,13 +417,14 @@ public sealed class V3152LacTests
                     Assert.True(ToSegment(p.X, p.Z, road.Points[i], road.Points[i + 1]) >= road.Width / 2 + LakeLooks.AshoreClearance, p.Id + " sur " + road.Id);
             Assert.All(stops, s => Assert.True(Math.Sqrt(Math.Pow(s.X - p.X, 2) + Math.Pow(s.Z - p.Z, 2)) >= 4, p.Id));
         }
-        // Les tabliers non plus ne coupent aucun chemin : le grand ponton prolonge le chemin des pontons, à 15 m au moins de son bout.
+        // Les tabliers non plus ne coupent aucun chemin : le grand ponton prolonge le chemin des pontons (relecture de la PR #352 : le chemin,
+        // prolongé jusqu'à la rive, mène à son pied ; son bout reste à 3,5 m au moins du premier tronçon).
         foreach (LakePlacement p in Placed.Value.Where(p => p.Prop == LakeProp.Jetty || p.Prop == LakeProp.JettyEnd))
             foreach (StyleRoad road in Roads.Value)
                 for (int i = 0; i + 1 < road.Points.Count; i++)
                     Assert.True(ToSegment(p.X, p.Z, road.Points[i], road.Points[i + 1]) >= road.Width / 2 + 2, p.Id + " sur " + road.Id);
         // Une pièce de rive qui tomberait sur un obstacle ou sur un chemin n'est pas posée.
-        Assert.False(LakeLooks.Clear(0, -860, LakeLooks.AshoreClearance, Obstacles, Roads.Value));   // le bout du chemin des pontons
+        Assert.False(LakeLooks.Clear(3.55, -873.3, LakeLooks.AshoreClearance, Obstacles, Roads.Value));   // le bout du chemin des pontons
         Assert.False(LakeLooks.Clear(-90, -884, LakeLooks.AshoreClearance, Obstacles, Roads.Value));   // la première cabane
         Assert.False(LakeLooks.Clear(0, -1000, LakeLooks.AshoreClearance, Obstacles, Roads.Value));   // le milieu du lac
         var blocked = Obstacles.Concat(new[] { Water("rocher_essai", -40, -900, 60, -855) }).ToList();
@@ -465,6 +466,9 @@ public sealed class V3152LacTests
             Assert.InRange(b.Pitch, -LakeLooks.BobPitch, LakeLooks.BobPitch);
         }
         Assert.Equal(LakeLooks.Bob("a", 3.2), LakeLooks.Bob("a", 3.2));
+        // Relecture de la PR #352 : la phase, calculée une fois à la pose, donne le même balancement.
+        Assert.Equal(LakeLooks.Bob("ponton_du_chemin/barque1", 7.7), LakeLooks.Bob(LakeLooks.BobPhase("ponton_du_chemin/barque1"), 7.7));
+        Assert.InRange(LakeLooks.BobPhase("x"), 0, 2 * Math.PI);
         Assert.NotEqual(LakeLooks.Bob("ponton_du_chemin/barque1", 3.2), LakeLooks.Bob("ponton_du_chemin/barque2", 3.2));
         Assert.True(LakeLooks.BobHeight < LakeLooks.BoatDraft / 4);   // elle ne sort jamais de l'eau
     }
@@ -490,6 +494,7 @@ public sealed class V3152LacTests
         Assert.Equal((10, 0, 9.0), LakeLooks.CampfireBudget(true, 1));
         Assert.Equal((28, 12, 26.0), LakeLooks.CampfireBudget(false, 1));
         Assert.Equal(LakeLooks.CampfireBudget(false, 1), LakeLooks.CampfireBudget(false, 5));
+        Assert.Equal(LakeLooks.CampfireBudget(false, 1), LakeLooks.CampfireBudget(false, double.NaN));   // relecture de la PR #352
         var modest = LakeLooks.CampfireBudget(false, 0.6);
         Assert.Equal((17, 7, 16.0), modest);
         Assert.Equal(LakeLooks.CampfireBudget(false, 0.4), LakeLooks.CampfireBudget(false, 0));
@@ -516,7 +521,8 @@ public sealed class V3152LacTests
         Assert.Contains("_envers", lac);   // rien dans l'Envers
         Assert.Contains("_cave", lac);   // ni dans un dessous
         Assert.Contains("StyleRules.WaterLevel", lac);
-        Assert.Contains("LakeLooks.Bob(", Unity("Assets", "EdS", "Game", "BoatBob.cs"));
+        Assert.Contains("LakeLooks.Bob(_phase, Time.time)", Unity("Assets", "EdS", "Game", "BoatBob.cs"));
+        Assert.Contains("_phase = LakeLooks.BobPhase(id);", Unity("Assets", "EdS", "Game", "BoatBob.cs"));
         // Aucune collision ajoutée : affichage seulement.
         Assert.DoesNotContain("AddComponent<BoxCollider>", lac);
         Assert.DoesNotContain("AddComponent<MeshCollider>", lac);

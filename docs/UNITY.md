@@ -1309,7 +1309,7 @@ Essai complet du 10 décembre 2026, défauts 7 (« le feu de camp de Gaspard est
   | `sechoir_filets_lac` | 3,0 × 1,16 × 2,62 | 6 962 | séchoir à filets (filet retouché en maille de chanvre) |
 
 - **Obstacles du marais** (`SpaceView.Lac.cs`, `LakeLooks.PieceFor`) :
-  - `maison_pilotis_marais_1..3` : la **cabane sur pilotis**, le porche tourné vers le lac (`LakeLooks.CabinYaw` : le sud). Elle tient dans son emprise de 6 × 5 m, élargie d'un cinquième au plus (`LakeLooks.Fit`). Occulteur, et boîte de caméra comme une maison ;
+  - `maison_pilotis_marais_1..3` : la **cabane sur pilotis**, le porche tourné vers le bord de l'eau le plus proche (`LakeLooks.CabinYaw` ; le sud s'il n'y a pas d'eau). Elle tient dans son emprise de 6 × 5 m, élargie d'un cinquième au plus (`LakeLooks.Fit`). Occulteur, et boîte de caméra comme une maison ;
   - `haie_roseliere_marais_1..5` : quatre **touffes de roseaux** de 3,5 m le long des 14 m, chacune tournée et grandie d'après son identifiant (`LakeLooks.ReedTufts`), posée sur son sol ;
   - `eboulement_ruine_ile_marais` : la **ruine de l'île**, ajustée à ses 6 × 5 m. Occulteur.
   - **Repli** : sans son modèle (ou modèle sans matière), l'obstacle garde l'habit d'avant (maison du catalogue, muret de pierres sèches, rochers de l'éboulement).
@@ -1317,7 +1317,7 @@ Essai complet du 10 décembre 2026, défauts 7 (« le feu de camp de Gaspard est
 
   | Ponton | Lieu servi | Pièces |
   | --- | --- | --- |
-  | `ponton_du_chemin` | bout du chemin des pontons (0 ; −860), lieu « Pontons du lac » | 5 tronçons, plate-forme, branche en L de 2 tronçons, 2 barques, 1 barque au sec, 1 séchoir, 4 touffes de roseaux |
+  | `ponton_du_chemin` | bout du chemin des pontons (3,55 ; −873,3 : le chemin, prolongé de 14 m, mène au pied du ponton ; relecture de la PR #352), lieu « Pontons du lac » | 5 tronçons, plate-forme, branche en L de 2 tronçons, 2 barques, 1 barque au sec, 1 séchoir, 4 touffes de roseaux |
   | `ponton_cabane_1` | cabane 1 (−90 ; −884) | 2 tronçons, 1 barque, 2 touffes |
   | `ponton_cabane_2` | cabane 2 (40 ; −856) | 3 tronçons, plate-forme, 1 barque, 1 barque au sec, 1 séchoir, 2 touffes |
   | `ponton_cabane_3` | cabane 3 (300 ; −840) | 2 tronçons, 1 barque, 1 barque au sec, 2 touffes |

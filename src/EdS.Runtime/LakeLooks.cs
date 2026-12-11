@@ -283,7 +283,7 @@ namespace EdS.Runtime
         /// </summary>
         public static readonly IReadOnlyList<LakeJetty> Jetties = new[]
         {
-            new LakeJetty("ponton_du_chemin", 0, -860, GrandLac, 5, true, 2, 2, true, true, 4),
+            new LakeJetty("ponton_du_chemin", 3.55, -873.3, GrandLac, 5, true, 2, 2, true, true, 4),
             new LakeJetty("ponton_cabane_1", -90, -884, GrandLac, 2, false, 0, 1, false, false, 2),
             new LakeJetty("ponton_cabane_2", 40, -856, GrandLac, 3, true, 0, 1, true, true, 2),
             new LakeJetty("ponton_cabane_3", 300, -840, GrandLac, 2, false, 0, 1, true, false, 2),
@@ -352,9 +352,17 @@ namespace EdS.Runtime
         /// Balancement d'une barque amarrée à l'instant <paramref name="seconds"/> (temps de l'image : décor seulement), décalé d'après son
         /// identifiant pour que deux barques ne bougent pas ensemble : hauteur (m), roulis et tangage (degrés), bornés par les amplitudes.
         /// </summary>
-        public static (double Height, double Roll, double Pitch) Bob(string id, double seconds)
+        public static (double Height, double Roll, double Pitch) Bob(string id, double seconds) => Bob(BobPhase(id), seconds);
+
+        /// <summary>
+        /// Phase de la houle de la barque <paramref name="id"/> (radians, fixée par son identifiant). Relecture indépendante de la PR #352 :
+        /// calculée une fois à la pose (<c>BoatBob.Begin</c>), pas à chaque image (une chaîne et un hachage par barque et par image).
+        /// </summary>
+        public static double BobPhase(string id) => Unit(id + "/houle") * Math.PI * 2;
+
+        /// <summary>Balancement d'une barque de phase <paramref name="phase"/> (<see cref="BobPhase"/>) à l'instant <paramref name="seconds"/>.</summary>
+        public static (double Height, double Roll, double Pitch) Bob(double phase, double seconds)
         {
-            double phase = Unit(id + "/houle") * Math.PI * 2;
             return (BobHeight * Math.Sin(seconds * 1.1 + phase), BobRoll * Math.Sin(seconds * 0.8 + phase * 1.7), BobPitch * Math.Sin(seconds * 0.63 + phase * 0.6));
         }
 
@@ -616,7 +624,7 @@ namespace EdS.Runtime
         public static (int Flames, int Sparks, double Rate) CampfireBudget(bool mobile, double particles)
         {
             if (mobile) return (10, 0, 9);
-            double k = Math.Max(0.4, Math.Min(1, particles));
+            double k = double.IsNaN(particles) ? 1 : Math.Max(0.4, Math.Min(1, particles));   // relecture de la PR #352 : NaN → plein
             return ((int)Math.Round(28 * k), (int)Math.Round(12 * k), Math.Round(26 * k));
         }
 

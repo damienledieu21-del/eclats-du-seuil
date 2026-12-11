@@ -1586,7 +1586,7 @@ Galeries cristallines sous le cercle des pierres levées, au cœur des terres co
 Le V2.36 laissait « pontons et barques : avec leurs modèles ». Ils sont là depuis le V3.15.2 (11 décembre 2026), **en décor seulement** : aucun obstacle ajouté, les données de zone et le moteur ne changent pas. Détail de l'affichage : [UNITY.md](UNITY.md#le-lac-des-aubes-ses-pontons-et-le-feu-de-camp-v3152-11-décembre-2026).
 
 - **Cinq pontons**, placés d'après la rive (`LakeLooks.Layout`, sans hasard) :
-  - le **grand ponton** au bout du chemin des pontons : 23 m vers le large, une plate-forme, une branche en L vers l'est, deux barques amarrées ; sur la rive, une barque au sec et un séchoir à filets ;
+  - le **grand ponton** au bout du chemin des pontons (prolongé de 14 m, de (0 ; −860) à la rive en (3,55 ; −873,3), pour mener au pied du ponton ; relecture de la PR #352) : 23 m vers le large, une plate-forme, une branche en L vers l'est, deux barques amarrées ; sur la rive, une barque au sec et un séchoir à filets ;
   - un **petit ponton devant chacune des trois cabanes sur pilotis**, avec sa barque ;
   - le **ponton de pêche** du petit lac du village, au poste « ponton de l'ouest ».
 - **Cabanes sur pilotis** (`maison_pilotis_marais_1..3`) : cabanes de pêcheur en planches grises, le porche tourné vers le lac.

@@ -84,6 +84,7 @@ namespace EdS.Game
                 GameObject model = CryptModel(LakeLooks.Folder, name);
                 if (model == null) continue;   // pièce pas encore livrée : rien (il n'y avait rien avant)
                 bool ashore = p.Prop == LakeProp.BoatAshore || p.Prop == LakeProp.NetRack;
+                // Tabliers au-dessus d'une rive à 0 : le relief garde le sol à 0 au bord de l'eau (GroundRelief, « l'eau reste dans le creux »).
                 float y = (float)LakeLooks.BaseHeight(p.Prop, water, ashore ? Ground(x, z, 1.2f) - 0.03f : 0f);
                 GameObject look = LakePose(model, p.Id, x, y, z, (float)p.Yaw, Vector3.one * (float)p.Scale, (float)LakeLooks.SizeOf(name).Long);
                 if (LakeLooks.Afloat(p.Prop)) look.AddComponent<BoatBob>().Begin(p.Id);
