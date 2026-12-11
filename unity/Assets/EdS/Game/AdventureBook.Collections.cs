@@ -415,7 +415,7 @@ namespace EdS.Game
                 _bagSlots[i].Text.Value = worn ? a.Item(inv.Bags[i]).Name + " +" + a.Item(inv.Bags[i]).Bag : a.Text("text.ui.bag.empty_slot");
                 _bagSlots[i].Text.Color = worn ? UiKit.Dawn : UiKit.Muted;
             }
-            _bagPager.Refresh(System.Math.Max(_visible.Count, inv.Capacity));
+            _bagPager.Refresh(_filter == InventoryFilter.All ? inv.Capacity : _visible.Count);   // un filtre feuillette ses seules places
         }
 
         /// <summary>V3.17 : rang de la première case de la page de l'inventaire montrée (24 cases par page).</summary>

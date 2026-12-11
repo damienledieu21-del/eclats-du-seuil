@@ -292,9 +292,12 @@ namespace EdS.Runtime
         {
             if (!(_collectionsBook is CollectionsBook book)) return Array.Empty<BookEntry>();
             SavedCollections state = World.CollectionsState;
+            // Un livre pas encore lu que le personnage a sur lui (sac ou porté) montre son titre ; les autres restent « Pas encore trouvé ».
+            bool Owned(string item) => World.Inventory.Count(item) > 0 || World.Inventory.Equipped.Values.Contains(item);
             return book.Books.Select(b => state.Books.Contains(b.Id)
                 ? new BookEntry(b.Id, b.Item, true, Text(b.Title), Text(b.Author), Text("text.ui.collections.book_category." + b.Category), b.Pages.Select(Text).ToList())
-                : new BookEntry(b.Id, b.Item, false, Text("text.ui.collections.not_found"), "", Text("text.ui.collections.book_category." + b.Category), Array.Empty<string>()))
+                : new BookEntry(b.Id, b.Item, false, Owned(b.Item) ? Text(b.Title) : Text("text.ui.collections.not_found"), Owned(b.Item) ? Text(b.Author) : "",
+                    Text("text.ui.collections.book_category." + b.Category), Array.Empty<string>()))
                 .ToList();
         }
 
