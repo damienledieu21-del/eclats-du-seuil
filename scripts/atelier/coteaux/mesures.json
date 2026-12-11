@@ -1,0 +1,134 @@
+{
+ "chateau_viticole_coteaux": {
+  "code": "C01",
+  "nom": "chateau_viticole_coteaux",
+  "taille": [
+   24.0,
+   12.65,
+   15.0
+  ],
+  "triangles": 14000,
+  "relief": true
+ },
+ "tour_chateau_coteaux": {
+  "code": "C02",
+  "nom": "tour_chateau_coteaux",
+  "taille": [
+   4.24,
+   4.23,
+   16.0
+  ],
+  "triangles": 6999,
+  "relief": true
+ },
+ "pressoir_coteaux": {
+  "code": "C03",
+  "nom": "pressoir_coteaux",
+  "taille": [
+   10.0,
+   7.71,
+   6.17
+  ],
+  "triangles": 11999,
+  "relief": true
+ },
+ "chai_coteaux": {
+  "code": "C04",
+  "nom": "chai_coteaux",
+  "taille": [
+   12.01,
+   5.16,
+   3.61
+  ],
+  "triangles": 11997,
+  "relief": true
+ },
+ "cuve_coteaux": {
+  "code": "C05",
+  "nom": "cuve_coteaux",
+  "taille": [
+   2.0,
+   1.52,
+   2.07
+  ],
+  "triangles": 2999,
+  "relief": true
+ },
+ "charrette_vendange_coteaux": {
+  "code": "C06",
+  "nom": "charrette_vendange_coteaux",
+  "taille": [
+   3.79,
+   2.29,
+   2.47
+  ],
+  "triangles": 5000,
+  "relief": true
+ },
+ "bergerie_collines": {
+  "code": "H07",
+  "nom": "bergerie_collines",
+  "taille": [
+   9.99,
+   8.37,
+   5.86
+  ],
+  "triangles": 11999,
+  "relief": true
+ },
+ "enclos_pierre_collines": {
+  "code": "H08",
+  "nom": "enclos_pierre_collines",
+  "taille": [
+   4.0,
+   1.22,
+   1.38
+  ],
+  "triangles": 3000,
+  "relief": true
+ },
+ "cairn_collines": {
+  "code": "H09",
+  "nom": "cairn_collines",
+  "taille": [
+   1.58,
+   1.41,
+   2.8
+  ],
+  "triangles": 2999,
+  "relief": true
+ },
+ "mouton_collines": {
+  "code": "H10",
+  "nom": "mouton_collines",
+  "taille": [
+   1.25,
+   0.44,
+   0.96
+  ],
+  "triangles": 2500,
+  "relief": true
+ },
+ "chevre_collines": {
+  "code": "H11",
+  "nom": "chevre_collines",
+  "taille": [
+   1.2,
+   0.43,
+   1.06
+  ],
+  "triangles": 2500,
+  "relief": true
+ },
+ "autel_aube": {
+  "code": "A12",
+  "nom": "autel_aube",
+  "taille": [
+   2.0,
+   1.68,
+   1.65
+  ],
+  "triangles": 6000,
+  "relief": true
+ }
+}
