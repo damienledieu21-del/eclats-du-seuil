@@ -1290,6 +1290,56 @@ Décision de Damien du 19 novembre 2026 ([CADRAGE](CADRAGE.md) § 7 undecies : �
   1. entrer par les roselières (au nord du lac, à l'est des pontons, après le pont de la rivière des champs) ;
   2. passer le chenal à pied à marée basse, puis en plongée à marée haute ;
   3. vaincre le capitaine, puis prendre le siphon avec la coquille de souffle.
+## Le lac des Aubes, ses pontons et le feu de camp (V3.15.2, 11 décembre 2026)
+
+Essai complet du 10 décembre 2026, défauts 7 (« le feu de camp de Gaspard est un disque orange plat ») et 9 (« Pontons du lac : aucun ponton ni barque »). **Affichage seulement** : aucun obstacle, aucune donnée de zone, aucune règle du moteur ne change ; rien dans l'Envers ni dans les dessous.
+
+- **Kit du lac** : 9 modèles Tripo finis dans Blender (`scripts/atelier/lac/`, fiches `modeles.json`, mesures `mesures.json`), dans `Assets/EdS/Modeles/Resources/Lac/<nom>.fbx` avec `<nom>_couleur.jpg` et `<nom>_normale.png` (`LakeLooks.Models`). Les matières sont préparées par `EdsStyle.LakePieces` (menu « Préparer l'essai de style », à relancer après la mise à jour).
+
+  | Modèle | Taille (m) | Triangles | Rôle |
+  | --- | --- | --- | --- |
+  | `ponton_lac` | 4,0 × 1,93 × 1,6 | 7 973 | tronçon droit de ponton (tablier à 1,38 m du pied des pieux) |
+  | `ponton_bout_lac` | 3,2 × 2,95 × 3,42 | 8 960 | plate-forme du bout : quatre pieux d'amarrage, lanterne, tonneaux |
+  | `barque_lac` | 3,8 × 2,13 × 1,05 | 6 982 | barque amarrée, rames à bord |
+  | `barque_au_sec_lac` | 3,8 × 1,82 × 1,38 | 5 969 | barque tirée au sec, sur ses cales |
+  | `cabane_pilotis_lac` | 4,71 × 6,0 × 6,29 | 11 917 | cabane de pêcheur sur pilotis, porche et échelle au pignon |
+  | `roseliere_lac` | 3,5 × 3,03 × 2,59 | 7 966 | touffe de roseaux et de massettes |
+  | `ruine_ile_lac` | 6,0 × 5,7 × 3,87 | 9 966 | ruine de l'île des saules dormants |
+  | `feu_de_camp_lac` | 1,9 × 1,87 × 1,43 | 6 973 | feu de camp : cercle de pierres, bûches, braises, marmite au trépied |
+  | `sechoir_filets_lac` | 3,0 × 1,16 × 2,62 | 6 962 | séchoir à filets (filet retouché en maille de chanvre) |
+
+- **Obstacles du marais** (`SpaceView.Lac.cs`, `LakeLooks.PieceFor`) :
+  - `maison_pilotis_marais_1..3` : la **cabane sur pilotis**, le porche tourné vers le bord de l'eau le plus proche (`LakeLooks.CabinYaw` ; le sud s'il n'y a pas d'eau). Elle tient dans son emprise de 6 × 5 m, élargie d'un cinquième au plus (`LakeLooks.Fit`). Occulteur, et boîte de caméra comme une maison ;
+  - `haie_roseliere_marais_1..5` : quatre **touffes de roseaux** de 3,5 m le long des 14 m, chacune tournée et grandie d'après son identifiant (`LakeLooks.ReedTufts`), posée sur son sol ;
+  - `eboulement_ruine_ile_marais` : la **ruine de l'île**, ajustée à ses 6 × 5 m. Occulteur.
+  - **Repli** : sans son modèle (ou modèle sans matière), l'obstacle garde l'habit d'avant (maison du catalogue, muret de pierres sèches, rochers de l'éboulement).
+- **Pontons** (`LakeLooks.Layout`, posés par `SpaceView.LakeDecor`) : il n'y a pas d'obstacle de ponton. Chaque ponton part du **point de la rive le plus proche** du lieu qu'il sert, perpendiculaire à la rive, vers le large. Aucun hasard : la liste est la même à chaque chargement.
+
+  | Ponton | Lieu servi | Pièces |
+  | --- | --- | --- |
+  | `ponton_du_chemin` | bout du chemin des pontons (3,55 ; −873,3 : le chemin, prolongé de 14 m, mène au pied du ponton ; relecture de la PR #352), lieu « Pontons du lac » | 5 tronçons, plate-forme, branche en L de 2 tronçons, 2 barques, 1 barque au sec, 1 séchoir, 4 touffes de roseaux |
+  | `ponton_cabane_1` | cabane 1 (−90 ; −884) | 2 tronçons, 1 barque, 2 touffes |
+  | `ponton_cabane_2` | cabane 2 (40 ; −856) | 3 tronçons, plate-forme, 1 barque, 1 barque au sec, 1 séchoir, 2 touffes |
+  | `ponton_cabane_3` | cabane 3 (300 ; −840) | 2 tronçons, 1 barque, 1 barque au sec, 2 touffes |
+  | `ponton_de_peche` | poste de pêche « ponton de l'ouest » du petit lac du village (−9 ; −54) | 2 tronçons, 1 barque, 2 touffes |
+
+  - **Hauteurs** : le dessus du tablier est à 15 cm au-dessus de la rive, soit 45 cm au-dessus de l'eau (`StyleRules.WaterLevel`) ; les pieux descendent dans le lit. Le premier tronçon commence 0,6 m en retrait de la rive.
+  - **Barques** : à 2,3 m de l'axe du ponton, parallèles à lui à 7° près, à leur ligne d'eau. Elles **se balancent** (`BoatBob`, `LakeLooks.Bob` : 2,5 cm, 2° de roulis, chacune à son rythme).
+  - **Sur la rive** : barque au sec et séchoir à 2,2 m au moins de tout obstacle, de l'eau et du bord des chemins (`LakeLooks.Clear`) ; une pièce qui ne tient pas n'est pas posée.
+  - **Hiver** : aucun ponton ne touche la bande de glace praticable (`riviere_glace_du_lac_marais`) : le chemin d'hiver vers l'île reste libre. Un ponton trop long pour son eau est raccourci.
+  - On ne marche pas sur les pontons : le lac reste un obstacle (décision de gameplay inchangée). Voir les limites ci-dessous.
+- **Feu de camp de Gaspard** (`WorldMarkers.Campfire.cs`, atelier `feu_de_camp`) : le modèle `feu_de_camp_lac` remplace le cylindre « braises » (qui reste en repli, sans le modèle). Par le code :
+  - **flammes** en particules du jeu (« EdS/Particule », additif, sans éclairage ni ombre), des bûches jusque sous la marmite (0,62 m) ;
+  - **braises** : trois lueurs lentes à plat sur les cendres ; **étincelles** sur ordinateur seulement ; **vapeur** légère au-dessus de la marmite (`Effects.Smoke`) ;
+  - **lueur chaude** : une lumière ponctuelle sans ombre (portée 7 m), qui vacille (`LakeLooks.CampfireFlicker`) ;
+  - **budget** (`LakeLooks.CampfireBudget`, d'après `DeviceQuality`) : téléphone 10 flammes, pas d'étincelles ; bon PC 28 flammes et 12 étincelles ; PC modeste (facteur 0,6) 17 et 7.
+- **Limites** :
+  - rien n'a été vu dans Unity depuis la session : les scripts sont compilés contre les stubs (`EdS.Unity.CompileCheck`) et les règles testées (`V3152LacTests`), mais les hauteurs (tablier, ligne d'eau des barques), le sens du porche et la force des flammes sont à juger à l'écran ;
+  - on ne peut pas monter sur un ponton (le lac est un obstacle) ; le rendre praticable serait un changement de données et de gameplay, à décider par Damien ;
+  - la cabane a un toit de bardeaux (un premier essai au toit de chaume sortait déchiqueté et a été refait) ; la barque « retournée » demandée est sortie à l'endroit sur ses cales : gardée comme barque au sec ;
+  - pas de lanterne de nuit propre aux cabanes ni de son de feu ; la neige de l'hiver ne couvre pas ces modèles.
+- **À essayer** : relancer « Préparer l'essai de style » ; aller au point sûr « Pontons du lac » (grand ponton, barques qui bougent, séchoir) ; longer la rive vers l'est jusqu'aux cabanes 2 et 3 ; regarder le poste de pêche du petit lac au sud du village ; aller voir Gaspard à son feu, de jour puis de nuit.
+
 ## Villageois vivants (chantier V2.58, 27 novembre 2026)
 
 Règles et journées : [MONDE.md](MONDE.md#villageois-vivants-chantier-v258-27-novembre-2026). Dans le jeu (`SpaceView.Residents.cs`) : dans les Vallons, les habitants **les plus proches de la caméra** reçoivent un corps (personnage du catalogue de leur métier : paysan, boulanger, forgeron, marchand ; enfants à 72 %), 10 au plus en qualité Basse (le PC de Damien), 18 en Moyenne, 28 en Haute ; ils suivent leur journée sur les routes, rentrent chez eux (ils disparaissent à leur porte), s'abritent sous l'averse, vont sur la place les jours de fête. Ils regardent le joueur qui passe, le saluent (la phrase s'affiche au-dessus d'eux, comme les noms des PNJ) et bavardent entre eux.
@@ -1423,6 +1473,36 @@ Les pièces des douze lieux de l'Envers (V2.52a) et les secrets sont dessinés p
 - **Créatures** (`Resources/Envers2/Creatures`) : le **chien de cendre** (marche « Legacy ») pour les chiens de l'Envers ; le **spectre reflet** (statique : la marche bipède a échoué chez Tripo) pour les moines renversés et l'abbé renversé, qui flotte en ondulant (`EnversFloat`, `EnversLieux.WraithBob`). Sans modèle : le loup et le moine en robe, au rendu de faille.
 - **Repli** : chaque pièce sans modèle devient un prisme sombre ; un secret sans modèle, une boîte.
 - **Kit** : 13 modèles et 2 créatures Tripo du 27 novembre 2026 (dépense validée d'avance, environ 360 crédits réels), finis dans Blender (`Envers2/finir_envers2.py`, `Envers2/Creatures/finir_creatures.py` de l'AssetLab), à plat dans `Assets/EdS/Modeles/Resources/Envers2`.
+
+## L'abbaye en ruine des Vallons (V3.15.1, 11 décembre 2026)
+
+Essai complet du 10 décembre 2026, défaut 3 (« l'abbaye n'est que des rangées de rochers blancs et quelques poteaux sombres ; ni nef, ni murs, ni cloître reconnaissables ») : l'abbaye (V2.35) prend les modèles de son kit. Règles pures dans `EdS.Runtime/AbbeyLooks.cs` (testées : `V3151AbbayeTests`), pose dans `SpaceView.Abbey.cs` et, hors de la fenêtre de la zone, dans `CellStreamView`. **Affichage seulement** : aucun obstacle, aucune règle, aucune donnée du moteur ne change.
+
+- **Kit** : douze modèles (onze générés par Tripo, l'arcade effondrée taillée dans l'arcade debout par `kit_abbaye.py`) à plat dans `Assets/EdS/Modeles/Resources/Abbaye` (`<nom>.fbx`, `<nom>_couleur.jpg`, `<nom>_normale.png`, textures de 1 024 px), calcaire clair patiné, mousse et lierre :
+
+| Modèle | Taille (long × épais × haut) | Triangles | Sert à |
+| --- | --- | --- | --- |
+| `mur_nef_abbaye` | 8 × 1,2 × 11 m | 5 996 | pan de nef à fenêtre en ogive, contreforts |
+| `mur_effondre_abbaye` | 8 × 1,2 × 3,6 m | 3 996 | pan effondré de la nef et du dortoir |
+| `choeur_abbaye` | 12 × 1,4 × 15,5 m | 9 995 | grande verrière du chevet |
+| `facade_abbaye` | 4,2 × 1,2 × 13 m | 7 994 | reste de la façade ouest (pile à pinacle), de chaque côté du portail |
+| `arcade_cloitre_abbaye` | 10 × 1 × 4 m | 5 998 | arcade du cloître debout (cinq arcs sur mur bahut) |
+| `arcade_effondree_abbaye` | 10 × 1 × 3,4 m | 6 431 | arcade effondrée (une pile, des fûts brisés, le mur bahut) |
+| `statue_debout_abbaye` | 1 × 1 × 2,2 m | 3 999 | statue de moine encore debout |
+| `statue_brisee_abbaye` | 1 × 1 × 1,8 m | 3 992 | statue brisée (torse sans tête sur son socle) |
+| `enceinte_abbaye` | 9 × 1,2 × 2,5 m | 2 397 | pan d'enceinte debout |
+| `enceinte_ecroulee_abbaye` | 9 × 1,2 × 1,9 m | 2 397 | pan d'enceinte écroulé |
+| `tour_porterie_abbaye` | 4,4 × 4,4 × 7,5 m | 7 990 | tour ronde de la porterie, sommet éventré |
+| `mur_dortoir_abbaye` | 5 × 1 × 7 m | 3 998 | pan du dortoir à deux niveaux |
+
+- **Quelle pièce pour quel obstacle** (`AbbeyLooks.PieceFor`, par le début de l'identifiant, s'il porte le mot « abbaye ») : `eboulement_ruine_nef_…` (murs de la nef), `eboulement_ruine_choeur_…` (chevet : la verrière au milieu, un pan de nef de chaque côté), `eboulement_ruine_facade_…` (restes de façade, du côté du portail), `eboulement_ruine_cloitre_…` (arcades), `eboulement_ruine_dortoir_…`, `eboulement_ruine_enceinte_…`, `tour_porterie_…`, `bloc_statue_…` (statues 1 et 3 debout, 2 et 4 brisées). Les trois murets du jardin (`haie_jardin_abbaye_…`) gardent leur muret de pierres sèches.
+- **Pose** (`AbbeyLooks.Modules`) : un mur est découpé le long de son grand axe en modules égaux, au plus près de la longueur de la fiche ; ils remplissent l'emprise exactement, sans trou ni débord (119 modules pour toute l'abbaye : 64 d'enceinte, 15 de nef, 3 de chevet, 2 de façade, 11 d'arcades, 18 de dortoir, 4 statues, 2 tours). Variante debout ou effondrée (un quart des pans pour la nef, 45 % pour l'enceinte, jamais un mur tout effondré), sens (demi-tour) et hauteur (± 6 %) de chaque module sont tirés de l'identifiant de l'obstacle et du rang du module : les mêmes d'une partie, d'une machine et d'une vue à l'autre. Chaque module est posé sur le sol le plus bas sous lui (`SpaceView.AbbeyPose`), rempli par `PoseModel` (la pose de `FitSewerModel`, échelle avant le lacet). Tout module de plus de 3 m est un occulteur (il s'efface devant le héros) ; l'enceinte et les statues non.
+- **Zone et cases** : la vue de la zone pose les modules dont le centre est sous sa fenêtre (`SpaceView.Covered`), les cases (`CellDecor.For(…, abbeyKit: true)`, `CellDecorSet.Ruins`) les autres, à la place des rochers. La session ne reçoit que les obstacles qui touchent sa fenêtre sans marge : les pièces de l'abbaye entre cette fenêtre et la fenêtre peinte (par exemple les tours de la porterie, pour une fenêtre qui commence à z = 114) sont posées par la zone d'après l'aire entière (`AbbeyLooks.BeyondSession`, revue Codex de la PR #353). Ni double, ni manque dans les cases de détail (anneau 0) ; plus loin, rien n'est posé, comme avant (ni modules, ni rochers). Les modules posés par les cases n'ont pas d'occulteurs : un mur de plus de 3 m au bord de la fenêtre de la zone ne s'efface pas devant le héros (cas rare, accepté).
+- **Machines** : sur un téléphone, les modules sont allongés (pas × 1,4 : au moins un cinquième de modules en moins) ; le PC modeste garde la longueur des fiches (les modules répétés sont légers : 2 400 triangles pour l'enceinte, environ 442 000 pour les 119 modules de toute l'abbaye).
+- **Repli** : s'il manque un seul modèle du kit (ou ses matières, avant « Préparer l'essai de style »), l'abbaye garde partout son habit d'avant (paroi de rochers, tour de guet, rocher). Dans l'Envers, rien ne change : le reflet de l'abbaye garde ses propres pièces. Le décor du chantier du dortoir (`RebuildDecor`) est inchangé : ses murs en ruine sont maintenant ces modules.
+- **Atelier** (`scripts/atelier/`) : `kit_abbaye_fiches.json` (fiches : tailles, descriptions données à Tripo), `kit_abbaye_tripo.py` (génération, clé lue hors du dépôt), `kit_abbaye.py` (finition Blender : un seul maillage, long côté sur X, taille de la fiche, pivot au sol au centre, allègement, pierre ramenée à une même teinte de calcaire, textures 1 024 px, export FBX, planche de contrôle), `kit_abbaye_apercu.py` (aperçu d'ensemble de la pose). L'arcade effondrée est taillée dans l'arcade debout par le script (les deux essais de Tripo n'avaient pas les proportions d'un mur long et bas).
+- **Images de contrôle** (Blender, pas Unity ; pose calculée par `AbbeyLooks.Modules`, sol plat, héros en rouge) : [les douze modèles](cartes/kit_abbaye_modeles.jpg), [ensemble](cartes/kit_abbaye_apercu_ensemble.jpg), [nef](cartes/kit_abbaye_apercu_nef.jpg), [cloître](cartes/kit_abbaye_apercu_cloitre.jpg), [porterie](cartes/kit_abbaye_apercu_porterie.jpg).
+- **À vérifier en jeu par Damien** (rien n'a été vu dans Unity : compilation contre les stubs et tests seulement) : après « Préparer l'essai de style », aller à l'abbaye (est des Vallons) ; 1) la nef se reconnaît (deux longs murs à fenêtres en ogive, la grande verrière à l'est, les deux piles de façade à l'ouest) ; 2) le cloître a ses arcades et ses quatre statues, la porterie ses deux tours rondes au sud, l'enceinte fait le tour ; 3) on ne traverse aucun mur et on passe partout où l'on passait (brèche ouest, porterie, mur sud ouvert de la nef, portail) ; 4) les murs s'effacent quand ils cachent le héros ; 5) pas de trou ni de mur couché entre deux modules, pas de module qui flotte ou s'enfonce sur une pente ; 6) en s'éloignant, l'abbaye reste la même (pas de rochers qui reviennent) ; 7) la fluidité autour de l'abbaye (F9) n'est pas pire qu'avant ; 8) la teinte de la pierre va avec le reste des Vallons.
 
 ## La passe son des Vallons (chantier V2.54 « son », 27 novembre 2026)
 

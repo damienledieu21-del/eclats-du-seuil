@@ -426,7 +426,7 @@ namespace EdS.Game
                 renderer.receiveShadows = ring == 0;
                 // Sous-lot V2.28d (1) : le décor des cases de détail, calculé et construit ici, inactif (pendant la préparation de la case : le
                 // budget de l'image est compté entre deux préparations, une case de forêt peut le dépasser de quelques millisecondes).
-                if (ring == 0 && !_decor.ContainsKey(cell)) StageDecor(cell, BuildDecor(CellDecor.For(_whole, _grid, cell, _hole)));
+                if (ring == 0 && !_decor.ContainsKey(cell)) StageDecor(cell, BuildDecor(CellDecor.For(_whole, _grid, cell, _hole, abbeyKit: SpaceView.AbbeyReady, tier: DeviceQuality.Tier)));
                 else if (ring == 0) StageDecor(cell, null, keep: true);
                 else StageDecor(cell, null);
             }
@@ -558,6 +558,14 @@ namespace EdS.Game
             {
                 var at = new Vector3((float)rock.X, (float)_relief.Height(rock.X, rock.Z), (float)rock.Z);
                 StyleLook.Decor(root.transform, StyleSlot.Rock, rock.Id, at, 0f, (float)rock.Size * (1.0f + 0.003f * StyleRules.Variant(rock.Id + "/taille", 100)));
+            }
+            // V3.15.1 : les modules de l'abbaye en ruine hors de la fenêtre de la zone. Posés d'abord hors de toute racine (les bornes du
+            // modèle se mesurent sur ses rendus visibles, et la case comme la racine des cases peuvent être cachées pendant la préparation),
+            // puis rangés sous la case, à la même place : rien n'est dessiné entre les deux.
+            foreach (CellRuin ruin in set.Ruins)
+            {
+                GameObject look = SpaceView.AbbeyPose(null, ruin.Obstacle, ruin.Module, (x, z) => (float)_relief.Height(x, z));
+                if (look != null) look.transform.SetParent(root.transform, true);
             }
             return root;
         }

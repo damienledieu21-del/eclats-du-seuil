@@ -1,0 +1,128 @@
+{
+ "barque_au_sec_lac": {
+  "couleur": true,
+  "nom": "barque_au_sec_lac",
+  "normale": true,
+  "plat": 0.48,
+  "plat_m2": 1.86,
+  "taille": [
+   3.799,
+   1.816,
+   1.38
+  ],
+  "triangles": 5969,
+  "triangles_avant": 11941
+ },
+ "barque_lac": {
+  "couleur": true,
+  "nom": "barque_lac",
+  "normale": true,
+  "plat": 0.2,
+  "plat_m2": 2.42,
+  "taille": [
+   3.8,
+   2.134,
+   1.047
+  ],
+  "triangles": 6982,
+  "triangles_avant": 13964
+ },
+ "cabane_pilotis_lac": {
+  "couleur": true,
+  "nom": "cabane_pilotis_lac",
+  "normale": true,
+  "plat": 2.16,
+  "plat_m2": 4.88,
+  "taille": [
+   4.709,
+   6.003,
+   6.285
+  ],
+  "triangles": 11917,
+  "triangles_avant": 23835
+ },
+ "feu_de_camp_lac": {
+  "couleur": true,
+  "nom": "feu_de_camp_lac",
+  "normale": true,
+  "plat": 0.1,
+  "plat_m2": 1.33,
+  "taille": [
+   1.902,
+   1.865,
+   1.434
+  ],
+  "triangles": 6973,
+  "triangles_avant": 13947
+ },
+ "ponton_bout_lac": {
+  "couleur": true,
+  "nom": "ponton_bout_lac",
+  "normale": true,
+  "plat": 1.46,
+  "plat_m2": 7.1,
+  "taille": [
+   3.2,
+   2.952,
+   3.42
+  ],
+  "triangles": 8960,
+  "triangles_avant": 17922
+ },
+ "ponton_lac": {
+  "couleur": true,
+  "nom": "ponton_lac",
+  "normale": true,
+  "plat": 1.38,
+  "plat_m2": 5.79,
+  "taille": [
+   4.0,
+   1.93,
+   1.6
+  ],
+  "triangles": 7973,
+  "triangles_avant": 15949
+ },
+ "roseliere_lac": {
+  "couleur": true,
+  "nom": "roseliere_lac",
+  "normale": true,
+  "plat": 0.76,
+  "plat_m2": 0.04,
+  "taille": [
+   3.506,
+   3.025,
+   2.592
+  ],
+  "triangles": 7966,
+  "triangles_avant": 15934
+ },
+ "ruine_ile_lac": {
+  "couleur": true,
+  "nom": "ruine_ile_lac",
+  "normale": true,
+  "plat": 0.12,
+  "plat_m2": 9.32,
+  "taille": [
+   6.0,
+   5.695,
+   3.871
+  ],
+  "triangles": 9966,
+  "triangles_avant": 19932
+ },
+ "sechoir_filets_lac": {
+  "couleur": true,
+  "nom": "sechoir_filets_lac",
+  "normale": true,
+  "plat": 0.08,
+  "plat_m2": 0.91,
+  "taille": [
+   2.999,
+   1.162,
+   2.622
+  ],
+  "triangles": 6962,
+  "triangles_avant": 13924
+ }
+}

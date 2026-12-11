@@ -1,0 +1,100 @@
+{
+  "commentaire": "Fiches du kit du lac des Aubes et des marais (V3.15.2). taille : longueur, largeur, hauteur (m) ; la longueur (grand côté horizontal, mis sur X) fixe l'échelle. tourner : degrés autour de la verticale, appliqués ensuite, pour mettre l'avant vers -Y de Blender (+Z dans Unity) : la cabane, dont le porche est au pignon. filet : retouche de la texture (zones claires et unies passées en maille de chanvre, voir finir_lac.py). Une description et le style font 1 024 caractères au plus.",
+  "style": "Stylized realism, medieval fantasy game asset, hand-painted look with realistic proportions, silver-grey weathered patinated wood, muted natural colours, soft even lighting baked in the texture, no cast shadows. Single isolated object on a plain background, flat bottom, no ground, no terrain, no water, no base plate, no characters.",
+  "modeles": [
+    {
+      "nom": "ponton_lac",
+      "taille": [
+        4.0,
+        1.6,
+        2.3
+      ],
+      "faces": 16000,
+      "description": "One straight section of a medieval wooden fishing jetty (lake pier boardwalk module). A flat rectangular deck 4 m long and 1.6 m wide made of thick rough grey planks laid crosswise with small gaps, nailed on two long squared beams. Six round log piles, three along each long side, go straight down 1.6 m below the deck and stick up 0.35 m above it; diagonal cross braces link the piles under the deck. The lower third of the piles is dark, wet and green with algae. Both short ends are cut clean and open so sections can be chained end to end. No railing, no rope, nothing on the deck."
+    },
+    {
+      "nom": "ponton_bout_lac",
+      "taille": [
+        3.2,
+        3.2,
+        3.4
+      ],
+      "faces": 18000,
+      "description": "The square end platform of a medieval wooden fishing jetty. A flat square deck 3 m by 3 m of thick rough grey planks on squared beams, carried by four thick round log piles at the corners going 1.6 m straight down below the deck; the four corner piles rise 1 m above the deck as mooring posts, each wrapped with coils of thick hemp rope. On the deck: a small wooden barrel, a wicker fish basket, a folded fishing net with cork floats, and one taller post holding a small iron lantern. Lower part of the piles dark and green with algae. Symmetrical, same look from all four sides."
+    },
+    {
+      "nom": "barque_lac",
+      "taille": [
+        3.8,
+        1.4,
+        0.75
+      ],
+      "faces": 14000,
+      "description": "A small medieval flat-bottomed wooden rowing boat for lake fishing, 3.8 m long and 1.4 m wide, empty of people. Clinker-built hull of overlapping grey-brown weathered planks with visible ribs inside, pointed bow, flat stern, two plank benches, two oars lying inside along the benches, a coil of rope and a small wicker fish trap at the bow, a little tar on the seams. Upright, hull complete down to the keel."
+    },
+    {
+      "nom": "barque_au_sec_lac",
+      "taille": [
+        3.8,
+        1.5,
+        0.85
+      ],
+      "faces": 12000,
+      "description": "A small medieval wooden rowing boat turned upside down for storage on the shore, 3.8 m long: the clinker hull of overlapping grey weathered planks faces up, keel on top, resting on two short log trestles laid across under the gunwales. Patches of tar and moss on the hull, one oar leaning along its side, a folded fishing net draped over the stern.",
+      "note": "Demandée retournée, Tripo l'a rendue à l'endroit sur ses cales : gardée comme barque tirée au sec."
+    },
+    {
+      "nom": "cabane_pilotis_lac",
+      "taille": [
+        6.0,
+        5.0,
+        6.6
+      ],
+      "faces": 24000,
+      "description": "A sturdy medieval fisherman's cabin on stilts, clean chunky stylized shapes. One room, walls of thick vertical light silver-grey weathered planks, 6 m wide and 5 m deep, raised on nine thick log stilts 1.2 m high with diagonal braces. Steep gabled roof of neat rows of large overlapping wooden shingles, grey-brown with green moss, a small square stone chimney. On the front long side: a plank door in the middle, a covered porch along the whole front with a log rail, a short plank stair down to the ground. One small shuttered window on each side wall. A barrel on the porch, a fishing net hanging on the front wall. Solid closed volumes, crisp silhouette, no thatch, no loose fibres.",
+      "note": "Deuxième essai (le premier, au toit de chaume, sortait déchiqueté) : toit de bardeaux.",
+      "tourner": -90
+    },
+    {
+      "nom": "roseliere_lac",
+      "taille": [
+        3.5,
+        2.0,
+        2.4
+      ],
+      "faces": 16000,
+      "description": "A dense clump of marsh reeds and cattails (bulrush), 3.5 m long, 2 m deep and up to 2.4 m tall: hundreds of tall slender green and straw-yellow reed stems and long blades growing straight up from a low flat muddy tussock, with brown cigar-shaped cattail heads and a few feathery beige reed plumes at the top, shorter sedge grass around the foot. Thick and opaque in the middle, irregular top line."
+    },
+    {
+      "nom": "ruine_ile_lac",
+      "taille": [
+        6.0,
+        5.0,
+        4.6
+      ],
+      "faces": 20000,
+      "description": "The ruin of a very old small stone shrine on a lake island, footprint 6 m by 5 m, 4.5 m at its highest. Two crumbling walls of large grey limestone blocks meet at one corner; one wall keeps half of a pointed arch window, the other ends in a broken pillar. A cracked stone slab floor, fallen blocks and a toppled carved standing stone lie inside, a worn stone altar stands against the corner. Thick moss, ivy and ferns on the stones, weathered and rounded edges. No roof."
+    },
+    {
+      "nom": "feu_de_camp_lac",
+      "taille": [
+        1.9,
+        1.9,
+        1.7
+      ],
+      "faces": 14000,
+      "description": "A medieval traveller's campfire, unlit. A ring 1.3 m across of twelve rounded grey field stones blackened with soot on the inside; in the middle a bed of grey ash and black charcoal with dull orange glowing embers, and five split logs leaning together in a low cone, their ends charred black. Over the fire a tripod of three iron rods 1.6 m tall tied at the top, with a chain and hook holding a small black iron cooking pot 0.8 m above the embers. A few spare split logs stacked beside the stone ring. No flames, no smoke, no fire."
+    },
+    {
+      "nom": "sechoir_filets_lac",
+      "taille": [
+        3.0,
+        1.0,
+        2.3
+      ],
+      "faces": 14000,
+      "description": "A medieval fisherman's net drying rack. Two pairs of crossed grey weathered wooden poles 2.2 m tall planted upright, joined at the top by a long horizontal pole 3 m long; a large brown hemp fishing net with cork floats and small stone weights hangs over the pole and drapes down to the ground on both sides. A row of small dried fish hangs on a string at one end, a wicker basket and a coil of rope sit at the foot.",
+      "filet": true
+    }
+  ]
+}

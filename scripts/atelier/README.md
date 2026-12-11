@@ -3,6 +3,7 @@
 Décision de Damien du 9 novembre 2026 : nous fabriquons nous-mêmes les modèles 3D du jeu. Ils sont à nous (tous droits réservés, comme le dépôt).
 
 - `atelier_lib.py` : bibliothèque commune. Elle contient les matières (moellons, pierre de taille, enduit vieilli, chêne, tuiles avec mousse, pavés, pain…) et les constructeurs (boîtes, poutres, lots de milliers de pièces avec une teinte propre à chacune).
+- `kit_abbaye_fiches.json`, `kit_abbaye_tripo.py`, `kit_abbaye.py`, `kit_abbaye_apercu.py` : le kit de l'abbaye en ruine (V3.15.1), douze modèles (onze générés par Tripo d'après des descriptions, l'arcade effondrée taillée dans l'arcade debout) finis dans Blender (voir plus bas).
 - `boulangerie_firmin.py` : la boulangerie de Firmin, pour l'obstacle `maison2` des Vallons (14,5 × 11 m, porte au milieu du sud). Elle se compose de la maison à colombages et du fournil avec son cul-de-four.
 
 Chaque bâtiment se construit en deux versions :
@@ -25,6 +26,36 @@ Les fichiers produits vont dans `unity/Assets/EdS/Modeles/Batiments/<id de l'obs
 
 Conventions : mètres, façade vers −Y dans Blender (+Z dans Unity), export FBX « Forward −Z, Up Y », un seul matériau, pied dans l'emprise de l'obstacle avec 6 % de marge.
 
+## Kit de l'abbaye en ruine (V3.15.1)
+
+Les modèles de ce kit ne sont pas construits par script : ils sont générés par Tripo d'après les descriptions des fiches, puis finis dans Blender comme les kits de novembre (un seul maillage, long côté sur X, taille de la fiche, pivot au sol au centre, allègement, textures 1 024 px).
+
+```bash
+# 1. Génération (dépense : 20 crédits par modèle). La clé n'est jamais dans le dépôt : fichier nommé par TRIPO_KEY_FILE (défaut ~/.secrets/tripo_api_key).
+python -I kit_abbaye_tripo.py <bruts> tous            # ou des codes : A01 A05…
+python -I kit_abbaye_tripo.py <bruts> compte          # crédits comptés par Tripo pour chaque tâche, et leur somme
+# 2. Finition : <nom>.fbx, <nom>_couleur.jpg, <nom>_normale.png à plat, et une planche de contrôle par modèle (face, côté, dessus, oblique).
+v/bin/python -I kit_abbaye.py <bruts> <fini> <rendus> tous
+# 3. Copier <fini>/* dans unity/Assets/EdS/Modeles/Resources/Abbaye/ ; les tailles de kit_abbaye_fiches.json sont celles d'AbbeyLooks (test V3151AbbayeTests).
+# 4. Aperçu d'ensemble de la pose (modules.json : la liste des modules d'AbbeyLooks.Modules pour les obstacles de l'abbaye).
+v/bin/python -I kit_abbaye_apercu.py <modules.json> <fini> <images>
+```
+
+L'arcade effondrée (A06) n'a pas de description : elle est taillée dans l'arcade debout (A05) par `kit_abbaye.py` (« coupe » de la fiche).
+
+## Kit du lac (V3.15.2) : modèles de Tripo finis dans Blender
+
+Le dossier `lac/` contient ce qui a servi au kit du lac des Aubes et au feu de camp (`unity/Assets/EdS/Modeles/Resources/Lac/`), pour pouvoir le refaire :
+
+- `modeles.json` : les fiches (nom, taille en mètres, nombre de faces demandé, description envoyée à Tripo, style commun) ;
+- `tripo_lac.py <dossier de travail> [nom ...]` : commande les modèles (une tâche par fiche, 20 crédits chacune) et range les `.glb`. La clé est lue dans le fichier nommé par `TRIPO_KEY_FILE` (par défaut `~/.secrets/tripo_api_key`) : elle n'est jamais écrite ni affichée. **Chaque lancement dépense des crédits** : accord de Damien d'abord ;
+- `finir_lac.py <dossier de travail> <dossier de sortie> [nom ...]` : finition (un seul maillage, grand côté sur X, échelle de la fiche, pivot au sol au centre, sommets soudés puis allégés à 50 %, textures de 1 024 px, FBX), quatre rendus de contrôle par modèle et `mesures.json` ;
+- `mesures.json` : tailles, triangles et hauteur du tablier des modèles livrés (relues par `V3152LacTests`).
+
+```bash
+python tripo_lac.py /tmp/lac                       # dépense des crédits
+v/bin/python -I finir_lac.py /tmp/lac /tmp/lac/sortie
+```
 ## Kit du héros (V3.15.3) : modèles de Tripo finis dans Blender
 
 Le dossier `heros/` contient ce qui a servi au kit du héros (`unity/Assets/EdS/Modeles/Resources/Heros/` : cape, masse, hache, marteau, épée, rondache, écu, pavois), pour pouvoir le refaire :

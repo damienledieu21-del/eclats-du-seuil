@@ -287,9 +287,11 @@ namespace EdS.Game.Editor
             GalleryPieces(notes);   // chantier V2.50b : matières du kit de galeries cristallines (Resources/Galeries), quand l'atelier l'aura livré
             SewerPieces(notes);   // chantier V2.49.2 : matières du kit d'égout (Resources/Egouts), quand l'atelier l'aura livré
             DrownedPieces(notes);   // chantier V2.50.1b : matières du kit de grotte noyée (Resources/Noyees), quand l'atelier l'aura livré
+            LakePieces(notes);   // V3.15.2 : matières du kit du lac des Aubes et du feu de camp (Resources/Lac)
             HeroPieces(notes);   // V3.15.3 : matières du kit du héros (Resources/Heros : cape, masse, hache, marteau, rondache)
             EnversPieces(notes);   // chantier V2.51b : matières du kit de l'Envers (Resources/Envers)
             EnversLieuxPieces(notes);   // chantier V2.52b : kit des douze lieux de l'Envers et ses créatures (Resources/Envers2)
+            AbbeyPieces(notes);   // V3.15.1 : matières du kit de l'abbaye en ruine (Resources/Abbaye)
             RatModel(notes);   // V2.49.2 : le rat animé de Tripo (Resources/Rats), sa marche en « Legacy » et sa matière
             CavePieces(notes);   // chantier V2.46 : matières du kit de grotte (Resources/Grotte, chargé par son nom en jeu)
             catalog.Feasts = FeastPieces(notes);   // sous-lot F4 : modèles Tripo des fêtes d'Orsédia (FeastLooks)
@@ -680,6 +682,19 @@ namespace EdS.Game.Editor
                 .Where(p => CryptLooks.NameOf(p) != null).Distinct().OrderBy(p => p, System.StringComparer.Ordinal).ToList();
             foreach (string path in paths) OwnMaterial(path, notes);
             if (paths.Count > 0) notes.Add("Crypte : " + paths.Count + " modèles du kit (" + string.Join(", ", paths.Select(CryptLooks.NameOf)) + ").");
+        }
+
+        /// <summary>
+        /// V3.15.1 : le kit de l'abbaye en ruine des Vallons (<see cref="AbbeyLooks.AssetFolder"/>, reconnu par <see cref="AbbeyLooks.NameOf"/>) :
+        /// même traitement que les kits de crypte et d'égout. Sans dossier : rien, sans erreur (l'abbaye garde son habit d'avant).
+        /// </summary>
+        private static void AbbeyPieces(List<string> notes)
+        {
+            if (!AssetDatabase.IsValidFolder(AbbeyLooks.AssetFolder)) return;
+            List<string> paths = (AssetDatabase.FindAssets("t:Model", new[] { AbbeyLooks.AssetFolder }) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => AbbeyLooks.NameOf(p) != null).Distinct().OrderBy(p => p, System.StringComparer.Ordinal).ToList();
+            foreach (string path in paths) OwnMaterial(path, notes);
+            if (paths.Count > 0) notes.Add("Abbaye : " + paths.Count + " modèles du kit (" + string.Join(", ", paths.Select(AbbeyLooks.NameOf)) + ").");
         }
 
         /// <summary>
