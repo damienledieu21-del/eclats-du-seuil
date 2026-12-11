@@ -239,6 +239,27 @@ namespace EdS.Runtime
             return tier == DeviceTier.Phone ? (2.0, 8, 1.6 * k) : tier == DeviceTier.Modest ? (4.0, 16, 1.8 * k) : (7.0, 30, 2.0 * k);
         }
 
+        /// <summary>
+        /// Le grondement de la chute, posé à son pied (la boucle de la rivière du catalogue, plus grave et plus forte, en son 3D comme les
+        /// braises du four de Firmin) : entendu plein jusqu'à <c>Near</c> m, éteint à <c>Far</c> m ; <c>Gain</c> fois le volume de
+        /// l'ambiance ; <c>Pitch</c> : hauteur de lecture. Plus la chute est haute, plus elle porte.
+        /// </summary>
+        public static (double Near, double Far, double Gain, double Pitch) Sound(Waterfall fall)
+        {
+            double k = Math.Max(0.5, Math.Min(1.5, fall.Lip / 12.0));
+            return (5.0 * k, 45.0 * k, 1.6, 0.8);
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #355 : hauteur (m, par rapport au sol affiché au pied de la face) où finit la nappe : la surface
+        /// de l'eau réellement dessinée. Dans la zone, la vraie eau coule dans son lit creusé (<see cref="StyleRules.WaterLevel"/>, sous le
+        /// sol) ; sans vraie eau, c'est le dessus du prisme d'eau posé au sol (<see cref="PrismWater"/>) ; dans une case (lit non creusé),
+        /// l'eau est une nappe plate posée juste au-dessus du relief (<see cref="CellWater"/>).
+        /// </summary>
+        public static double WaterSurface(bool cell, bool carved) => cell ? CellWater : carved ? StyleRules.WaterLevel : PrismWater;
+
+        public const double CellWater = 0.03, PrismWater = 0.12;
+
         /// <summary>L'écume qui jaillit au pied selon la machine : gouttes à la seconde et au plus tant à la fois ; aucune sur un téléphone.</summary>
         public static (double PerSecond, int Max) Foam(DeviceTier tier) =>
             tier == DeviceTier.Phone ? (0.0, 0) : tier == DeviceTier.Modest ? (14.0, 24) : (28.0, 48);

@@ -66,12 +66,24 @@ namespace EdS.Game
             return _valleyLayout;
         }
 
+        /// <summary>Bornes d'un modèle du kit tel qu'il est importé (taille, centre, pied) et présence de collisions, mesurées une fois.</summary>
+        private struct ValleyShape
+        {
+            public Vector3 Size, Center;
+            public float Foot;
+            public bool Colliders, Known;
+        }
+
+        private static readonly Dictionary<string, ValleyShape> ValleyShapes = new Dictionary<string, ValleyShape>();
+
         /// <summary>
-        /// Pose la pièce <paramref name="prop"/> sous <paramref name="parent"/> (actif, ou null pour la racine de la scène : les bornes se
-        /// mesurent sur les rendus visibles) : une copie du modèle mise à la taille de la pièce d'après ses bornes réelles (quelle que soit
-        /// l'échelle d'import ; échelle avant le lacet : pas de cisaillement), tournée, son centre sur celui de la pièce, son pied au sol le
-        /// plus bas sous elle (<paramref name="height"/> : hauteur du sol affiché ; centre et deux bouts du grand côté) moins son
-        /// enfoncement. Sans collision. Null si le modèle manque.
+        /// Pose la pièce <paramref name="prop"/> sous <paramref name="parent"/> (ou à la racine de la scène) : une copie du modèle mise à
+        /// la taille de la pièce d'après ses bornes réelles (quelle que soit l'échelle d'import ; échelle avant le lacet : pas de
+        /// cisaillement), tournée, son centre sur celui de la pièce, son pied au sol le plus bas sous elle (<paramref name="height"/> :
+        /// hauteur du sol affiché ; centre et deux bouts du grand côté) moins son enfoncement. Relecture indépendante de la PR #355 : les
+        /// bornes du modèle sont mesurées une seule fois, sur sa première copie (hors de toute racine : sur ses rendus visibles), et gardées
+        /// (<see cref="ValleyShapes"/>) ; les copies suivantes sont posées par le calcul, sans relire leurs rendus ni chercher de collision
+        /// (un modèle sans collision n'en a jamais). Null si le modèle manque.
         /// </summary>
         internal static GameObject ValleyPose(Transform parent, ValleyProp prop, System.Func<float, float, float> height)
         {
@@ -81,12 +93,19 @@ namespace EdS.Game
             var pose = new GameObject("pose");
             pose.transform.SetParent(look.transform, false);
             Object.Instantiate(model, pose.transform, false);
-            foreach (Collider c in look.GetComponentsInChildren<Collider>()) Object.Destroy(c);
-            look.transform.SetParent(parent, false);
-            Bounds b;
-            if (StyleLook.VisibleBounds(look, out b) && b.size.x > 0.01f && b.size.y > 0.01f && b.size.z > 0.01f)
-                pose.transform.localScale = new Vector3((float)prop.Along / b.size.x, (float)prop.Height / b.size.y, (float)prop.Across / b.size.z);
-            look.transform.localRotation = Quaternion.Euler(0f, (float)prop.Yaw, 0f);
+            ValleyShape shape;
+            if (!ValleyShapes.TryGetValue(prop.Model, out shape))
+            {
+                Bounds b;
+                shape.Known = StyleLook.VisibleBounds(look, out b) && b.size.x > 0.01f && b.size.y > 0.01f && b.size.z > 0.01f;
+                shape.Size = b.size;
+                shape.Center = b.center;
+                shape.Foot = b.min.y;
+                shape.Colliders = look.GetComponentsInChildren<Collider>(true).Length > 0;
+                ValleyShapes[prop.Model] = shape;
+            }
+            if (shape.Colliders)
+                foreach (Collider c in look.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
             float x = (float)prop.X, z = (float)prop.Z, ground = 0f;
             if (height != null)
             {
@@ -94,8 +113,19 @@ namespace EdS.Game
                 float hx = (float)(ax * prop.Along / 2), hz = (float)(az * prop.Along / 2);
                 ground = Mathf.Min(height(x, z), Mathf.Min(height(x - hx, z - hz), height(x + hx, z + hz)));
             }
-            if (StyleLook.VisibleBounds(look, out b))
-                look.transform.position += new Vector3(x - b.center.x, ground - (float)prop.Sink - b.min.y, z - b.center.z);
+            Quaternion turn = Quaternion.Euler(0f, (float)prop.Yaw, 0f);
+            Vector3 scale = Vector3.one, center = Vector3.zero;
+            float foot = 0f;
+            if (shape.Known)
+            {
+                scale = new Vector3((float)prop.Along / shape.Size.x, (float)prop.Height / shape.Size.y, (float)prop.Across / shape.Size.z);
+                center = new Vector3(shape.Center.x * scale.x, 0f, shape.Center.z * scale.z);
+                foot = shape.Foot * scale.y;
+            }
+            pose.transform.localScale = scale;
+            if (parent != null) look.transform.SetParent(parent, false);
+            look.transform.rotation = turn;
+            look.transform.position = new Vector3(x, ground - (float)prop.Sink - foot, z) - turn * center;
             return look;
         }
 
@@ -147,22 +177,9 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// Les passages de pont suspendu ouverts de cette vue (<see cref="ValleyLooks.OpenPassages"/>), si le modèle du pont est là : leur
-        /// lit est creusé comme celui de la rivière (<see cref="Rivers"/>) et le pont y est posé. Vide dans l'Envers ou sans le modèle (le
-        /// passage reste alors la bande de terre d'avant).
-        /// </summary>
-        private static IReadOnlyList<SpaceObstacle> ValleyPassages(CombatSpace space, AdventureMap map)
-        {
-            if (space == null || map == null || map.Whole.Envers || map.Indoor || map.Underground || !ValleyReady(ValleyPiece.Bridge))
-                return System.Array.Empty<SpaceObstacle>();
-            return ValleyLooks.OpenPassages(map.Whole.Obstacles, space.Obstacles,
-                (Raw(space.Min.X.Raw), Raw(space.Min.Z.Raw), Raw(space.Max.X.Raw), Raw(space.Max.Z.Raw)));
-        }
-
-        /// <summary>
         /// Après les obstacles de la session : les pièces sous la fenêtre peinte qui ne viennent pas d'un obstacle de la session (souches et
         /// troncs couchés, et pièces des obstacles de l'aire entière qui ne touchent pas la fenêtre sans marge : les cases ne les posent pas),
-        /// puis le pont suspendu des passages ouverts (<see cref="ValleyPassages"/>), ses planches au niveau des berges au-dessus de l'eau,
+        /// puis le pont suspendu des passages ouverts (<see cref="ValleyLooks.PassageBeds"/>), ses planches au niveau des berges au-dessus de l'eau,
         /// et la chute d'eau de la cascade (<see cref="FallPose"/>).
         /// </summary>
         private void ValleyDecor(CombatSpace space, AdventureMap map)
@@ -172,18 +189,18 @@ namespace EdS.Game
             foreach (ValleyProp prop in ValleyLooks.Beyond(layout, space.Obstacles, ValleyWindow()))
                 if (ValleyReady(prop.Piece)) ValleyPlace(prop);
             // Pont suspendu des passages ouverts : l'eau coule dessous, dans son lit creusé (Rivers), et l'on marche sur ses planches.
-            foreach (SpaceObstacle passage in ValleyPassages(space, map))
+            foreach (var bed in ValleyLooks.PassageBeds(map, space, ValleyReady(ValleyPiece.Bridge)))
             {
-                List<Vector3> points = passage.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
-                if (_rivers.Count > 0) WaterSurface(passage.Id + " (sous le pont suspendu)", points, _water);
-                ValleyPlace(ValleyLooks.BridgeFor(passage.Id, points.Select(p => ((double)p.x, (double)p.z)).ToList()));
+                if (_rivers.Count > 0) WaterSurface(bed.Id + " (sous le pont suspendu)", bed.Points.Select(p => new Vector3((float)p.X, 0f, (float)p.Z)).ToList(), _water);
+                ValleyPlace(ValleyLooks.BridgeFor(bed.Id, bed.Points));
             }
             // Chute d'eau de la cascade, si son pied est sous la fenêtre de la zone (la case de son pied la pose sinon).
             (double, double, double, double)? window = ValleyWindow();
             System.Func<float, float, float> height = null;
             if (StyleWorld.HasRelief) height = StyleWorld.GroundHeight;
+            float fallWater = (float)WaterfallLooks.WaterSurface(false, _rivers.Count > 0);
             foreach (Waterfall fall in ValleyFalls(map.Whole))
-                if (!window.HasValue || WaterfallLooks.Inside(fall, window.Value)) FallPose(_root.transform, fall, height);
+                if (!window.HasValue || WaterfallLooks.Inside(fall, window.Value)) FallPose(_root.transform, fall, height, fallWater);
         }
     }
 }

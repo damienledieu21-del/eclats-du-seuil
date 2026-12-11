@@ -369,6 +369,34 @@ namespace EdS.Runtime
         /// <summary>Écart gardé (m) entre une pièce du décor et une route, un obstacle, un arbre des nappes de forêt.</summary>
         public const double ScatterRoadGap = 3.0, ScatterObstacleGap = 2.0, ScatterTreeGap = 0.8;
 
+        /// <summary>Écart gardé (m) entre le bord d'une pièce du décor et une place à garder dégagée (<see cref="KeepClear"/>).</summary>
+        public const double ScatterClearGap = 2.5;
+
+        /// <summary>
+        /// Relecture indépendante de la PR #355 : les places de l'aire où l'on s'arrête, où une souche ou un tronc couché gênerait : les
+        /// places dégagées qui ne changent pas avec l'heure (<see cref="AdventureMap.ReliefClearings"/> : PNJ à leur place de jour, points
+        /// sûrs, ateliers, nœuds de récolte, portes), les portes (<see cref="AdventureMap.Doors"/>) et les secrets (coffres, stèles). Les
+        /// places qui changent avec l'heure (<see cref="AdventureMap.Clearings"/>, <see cref="AdventureMap.Speakers"/>) n'y sont pas : la
+        /// mise en place doit rester la même à toute heure, d'une visite à l'autre.
+        /// </summary>
+        public static IReadOnlyList<(double X, double Z)> KeepClear(AdventureMap whole)
+        {
+            if (whole is null) throw new ArgumentNullException(nameof(whole));
+            var result = new List<(double X, double Z)>(whole.ReliefClearings);
+            result.AddRange(whole.Doors.Select(d => (d.X, d.Z)));
+            result.AddRange(whole.Secrets.Select(c => (c.X, c.Z)));
+            return result;
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #355 : modèles posés par dizaines (pans de falaise, souches, troncs, rochers de la tanière,
+        /// pierres) : leur matière est instanciée par l'éditeur, comme celles des pièces du Bourg ; les pièces uniques (cabanes, pont,
+        /// gueule de la tanière) non.
+        /// </summary>
+        public static bool Instanced(string? model) =>
+            model == CliffModel || model == ScreeCliffModel || model == StumpModel || model == LogModel || model == DenRockModel
+            || model == StoneModel || model == BrokenStoneModel;
+
         /// <summary>Une pièce d'une cour (bûcheron, tanière) reste à cet écart (m) des obstacles ; places essayées, en parts de la distance au centre.</summary>
         public const double YardGap = 0.4;
 
@@ -491,9 +519,13 @@ namespace EdS.Runtime
                 }
             }
             // Décor sans obstacle : hors de tout obstacle, de toute route et des arbres des nappes.
+            var clear = KeepClear(whole);
             bool Free(double x, double z, double radius, double gap)
             {
                 if (whole.Roads.Count > 0 && TownRules.RoadAt(x, z, whole.Roads).Edge < ScatterRoadGap + radius) return false;
+                double keep = ScatterClearGap + radius;
+                foreach ((double px, double pz) in clear)
+                    if ((px - x) * (px - x) + (pz - z) * (pz - z) < keep * keep) return false;
                 foreach (var b in boxes)
                     if (x > b.MinX - gap - radius && x < b.MaxX + gap + radius && z > b.MinZ - gap - radius && z < b.MaxZ + gap + radius) return false;
                 return true;
@@ -627,6 +659,23 @@ namespace EdS.Runtime
                     || o.Points.Max(p => p.Z.Raw) / 10000.0 < window.MinZ || o.Points.Min(p => p.Z.Raw) / 10000.0 > window.MaxZ) continue;
                 result.Add(o);
             }
+            return result;
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #355 : les lits de rivière à creuser pour la vue de la session <paramref name="session"/> de
+        /// la carte <paramref name="map"/> : l'emprise (m) de chaque passage de pont suspendu ouvert (<see cref="OpenPassages"/>, fenêtre :
+        /// celle de la session). Aucun si le modèle du pont manque (<paramref name="bridgeReady"/> faux : le passage reste la bande de terre
+        /// d'avant, on ne marche pas au-dessus d'un trou), dans l'Envers, dans une pièce ou dans un dessous. La vue creuse ces lits comme
+        /// ceux des rivières, y fait couler l'eau et pose un pont sur chacun (<see cref="BridgeFor"/>).
+        /// </summary>
+        public static IReadOnlyList<(string Id, IReadOnlyList<(double X, double Z)> Points)> PassageBeds(AdventureMap? map, CombatSpace? session, bool bridgeReady)
+        {
+            var result = new List<(string, IReadOnlyList<(double X, double Z)>)>();
+            if (map is null || session is null || !bridgeReady || map.Indoor || map.Underground || map.Whole.Envers) return result;
+            foreach (SpaceObstacle o in OpenPassages(map.Whole.Obstacles, session.Obstacles,
+                (session.Min.X.Raw / 10000.0, session.Min.Z.Raw / 10000.0, session.Max.X.Raw / 10000.0, session.Max.Z.Raw / 10000.0)))
+                result.Add((o.Id, o.Points.Select(p => (X: p.X.Raw / 10000.0, Z: p.Z.Raw / 10000.0)).ToList()));
             return result;
         }
 

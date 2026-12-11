@@ -569,7 +569,7 @@ namespace EdS.Game
             // La chute d'eau de la cascade, quand son pied est dans la case et hors de la fenêtre de la zone.
             if (!_envers)
                 foreach (Waterfall fall in SpaceView.ValleyFalls(_whole))
-                    if (WaterfallLooks.InCell(fall, set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole)) SpaceView.FallPose(root.transform, fall, ground);
+                    if (WaterfallLooks.InCell(fall, set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole)) SpaceView.FallPose(root.transform, fall, ground, (float)WaterfallLooks.WaterSurface(true, false));
             bool cliffs = !_envers && SpaceView.ValleyReady(ValleyPiece.Cliff);
             foreach (CellRock rock in set.Rocks)
             {

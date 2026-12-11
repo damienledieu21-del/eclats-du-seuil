@@ -2062,8 +2062,8 @@ namespace EdS.Game
             foreach (SpaceObstacle o in OpenIceStrips(space, map))
                 rivers.Add(o.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList());
             // V3.15.4 : le passage du pont suspendu, ouvert (obstacle retiré), garde son lit creusé : l'eau coule sous le pont.
-            foreach (SpaceObstacle o in ValleyPassages(space, map))
-                rivers.Add(o.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList());
+            foreach (var bed in ValleyLooks.PassageBeds(map, space, ValleyReady(ValleyPiece.Bridge)))
+                rivers.Add(bed.Points.Select(p => new Vector3((float)p.X, 0f, (float)p.Z)).ToList());
             if (BridgeGap(space) is (float x0, float z0, float x1, float z1))
                 rivers.Add(new List<Vector3> { new Vector3(x0, 0f, z0), new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1), new Vector3(x0, 0f, z1) });
             return rivers;

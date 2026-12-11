@@ -16,11 +16,13 @@ namespace EdS.Game
         /// <summary>Clarté de la nappe en pleine nuit (part de celle du jour).</summary>
         internal const float NightLight = 0.32f;
 
+        private static readonly int MainTex = Shader.PropertyToID("_MainTex"), Intensity = Shader.PropertyToID("_Intensity");
+
         private void Update()
         {
             if (Water == null) return;
-            Water.SetTextureOffset("_MainTex", new Vector2(0f, (float)WaterfallLooks.Scroll(Time.time)));
-            Water.SetFloat("_Intensity", Mathf.Lerp(1f, NightLight, StyleWorld.NightShare));
+            Water.SetTextureOffset(MainTex, new Vector2(0f, (float)WaterfallLooks.Scroll(Time.time)));
+            Water.SetFloat(Intensity, Mathf.Lerp(1f, NightLight, StyleWorld.NightShare));
         }
 
         private void OnDestroy()

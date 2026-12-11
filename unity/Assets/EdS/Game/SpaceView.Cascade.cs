@@ -83,10 +83,10 @@ namespace EdS.Game
         private static IReadOnlyList<ValleyProp> _valleyFallsLayout;
 
         /// <summary>
-        /// Pose la chute <paramref name="fall"/> sous <paramref name="parent"/> : la nappe (son pied à la hauteur du sol affiché au pied de
-        /// la face, <paramref name="height"/>, un peu en dessous : elle plonge dans l'eau du lit), l'écume et la brume. Null sans le shader.
+        /// Pose la chute <paramref name="fall"/> sous <paramref name="parent"/> : la nappe (son pied à la surface de l'eau : le sol affiché au
+        /// pied de la face, <paramref name="height"/>, plus <paramref name="surface"/>, <see cref="WaterfallLooks.WaterSurface"/>), l'écume, la brume et son grondement. Null sans le shader.
         /// </summary>
-        internal static GameObject FallPose(Transform parent, Waterfall fall, System.Func<float, float, float> height)
+        internal static GameObject FallPose(Transform parent, Waterfall fall, System.Func<float, float, float> height, float surface)
         {
             Material water = FallWater();
             if (water == null) return null;
@@ -95,7 +95,7 @@ namespace EdS.Game
             IReadOnlyList<WaterfallVertex> sheet = WaterfallLooks.Sheet(fall, segments);
             IReadOnlyList<int> faces = WaterfallLooks.Triangles(segments);
             float ground = height == null ? 0f : height((float)fall.X, (float)fall.Z);
-            float sunk = ground + (float)StyleRules.WaterLevel;   // la nappe finit à la surface de l'eau, dans le lit
+            float sunk = ground + surface;   // la nappe finit à la surface de l'eau réellement dessinée (WaterfallLooks.WaterSurface)
             var vertices = new Vector3[sheet.Count];
             var uv = new Vector2[sheet.Count];
             var colors = new Color[sheet.Count];
@@ -125,6 +125,7 @@ namespace EdS.Game
             WaterfallFlow flow = root.AddComponent<WaterfallFlow>();
             flow.Water = water;
             flow.Sheet = mesh;
+            FallSound(root, fall, new Vector3((float)fall.FootX, sunk + 1f, (float)fall.FootZ));
             if (_fallMist == null) return root;
             var foot = new Vector3((float)fall.FootX, sunk + 0.15f, (float)fall.FootZ);
             (double mistRate, int mistMax, double mistSize) = WaterfallLooks.Mist(tier, fall);
@@ -135,6 +136,33 @@ namespace EdS.Game
                 FallPuffs(root.transform, "Écume de la chute", foot, (float)fall.Width * 0.45f, (float)foamRate, foamMax, 0.35f, 0.75f,
                     0.5f, 0.9f, 1.4f, 3.2f, 0.9f, new Color(1f, 1f, 1f, 0.75f), 1.5f);
             return root;
+        }
+
+        /// <summary>
+        /// Le grondement de la chute (<see cref="WaterfallLooks.Sound"/>) : la boucle de la rivière du catalogue en son 3D à son pied, sur le
+        /// canal de l'ambiance (comme les braises du four de Firmin). Rien sans catalogue ou sans cette boucle.
+        /// </summary>
+        private static void FallSound(GameObject root, Waterfall fall, Vector3 at)
+        {
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            AudioClip clip = catalog != null ? catalog.AmbienceClip(StyleAmbience.River) : null;
+            if (clip == null) return;
+            var go = new GameObject("Grondement de la chute");
+            go.transform.SetParent(root.transform, false);
+            go.transform.position = at;
+            (double near, double far, double gain, double pitch) = WaterfallLooks.Sound(fall);
+            AudioSource source = go.AddComponent<AudioSource>();
+            source.clip = clip;
+            source.loop = true;
+            source.playOnAwake = true;   // une case est préparée cachée : le son part quand elle se montre
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = (float)near;
+            source.maxDistance = (float)far;
+            source.pitch = (float)pitch;
+            SoundMixer.Track(source, SoundBus.Ambience, catalog.AmbienceVolume * (float)gain);
+            source.time = clip.length * StyleRules.Variant(fall.Cliff, 100) / 100f;
+            source.Play();
         }
 
         /// <summary>
