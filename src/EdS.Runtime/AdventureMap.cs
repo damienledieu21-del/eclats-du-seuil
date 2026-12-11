@@ -116,8 +116,12 @@ namespace EdS.Runtime
         public double CenterX => (MinX + MaxX) / 2;
         public double CenterZ => (MinZ + MaxZ) / 2;
 
-        public MapPlace(string id, string name, double minX, double minZ, double maxX, double maxZ)
+        /// <summary>V3.16 : niveau de départ du lieu (<see cref="PlaceLevels"/>), null sans réglage de niveau (affichage seulement).</summary>
+        public int? Level { get; }
+
+        public MapPlace(string id, string name, double minX, double minZ, double maxX, double maxZ, int? level = null)
         {
+            Level = level;
             Id = id;
             Name = name;
             MinX = minX;

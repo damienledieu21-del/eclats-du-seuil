@@ -2473,7 +2473,8 @@ namespace EdS.Runtime
 
         private AdventureMap BuildMap(CombatSpace space) =>
             new AdventureMap(space,
-                        _zone.Places.Select(p => new MapPlace(p.Id, p.Name, Meters(p.Min.X), Meters(p.Min.Z), Meters(p.Max.X), Meters(p.Max.Z))),
+                        _zone.Places.Select(p => new MapPlace(p.Id, p.Name, Meters(p.Min.X), Meters(p.Min.Z), Meters(p.Max.X), Meters(p.Max.Z),
+                            PlaceLevels.StartOf(_zone, p))),   // V3.16 : niveau de départ du lieu, montré sur la carte
                         Roads(Reflected),   // V2.51 : dans l'Envers, les routes de la surface (cases en reflet)
                         // Vallons agrandis : là où l'on s'arrête (PNJ, points sûrs, ateliers, nœuds de récolte) reste dégagé des champs.
                         Npcs().Select(n => (n.X, n.Z)).Concat(SafePoints().Select(s => (s.X, s.Z))).Concat(Workshops().Select(w => (w.X, w.Z)))
@@ -2778,9 +2779,12 @@ namespace EdS.Runtime
                 ? (_zone.MinLevelAt(p), s.CreatureLevel(_zone.MinLevelAt(p), World.EnteredLevel))
                 : ((int, int)?)null;
 
-        /// <summary>Sous-lot V1.8 : nom du lieu et niveau de ses créatures pour l'affichage (« Moulin · niveau 3 »).</summary>
-        public string PlaceLabel => PlaceLevel is (int _, int creatures)
-            ? string.Format(CultureInfo.InvariantCulture, Text("text.ui.place_level"), PlaceName, creatures) : PlaceName;
+        /// <summary>
+        /// Sous-lot V1.8 : nom du lieu et son niveau pour l'affichage. V3.16 (décision de Damien du 11 décembre 2026, défaut 19 de l'essai
+        /// complet du 10 décembre) : le niveau de départ du lieu (« Village · niveau 1+ »), et non plus celui de ses créatures pour ce
+        /// personnage (qui s'ajustent toujours à lui : un héros de niveau 25 lisait « niveau 23 » partout, le village compris).
+        /// </summary>
+        public string PlaceLabel => PlaceLevel is (int min, int _) ? PlaceLevels.Label(Text("text.ui.place_level"), PlaceName, min) : PlaceName;
 
         /// <summary>Essai réaliste 6 : nom de la zone (« Vallons d'Aube »), sous le nom du lieu près de la petite carte.</summary>
         public string ZoneName => _zone.Name;
