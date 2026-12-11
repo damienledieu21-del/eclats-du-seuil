@@ -1033,6 +1033,7 @@ namespace EdS.Game
                 GameObject rock = StyleLook.Decor(_root.transform, StyleSlot.Rock, id, Center(points), 0f, width * 1.1f);
                 if (rock != null)
                 {
+                    RockLook(rock);   // V3.15.8 : rochers du catalogue assombris et réchauffés (presque blancs au soleil)
                     AddModelOccluders(rock);
                     return;
                 }
@@ -2307,6 +2308,7 @@ namespace EdS.Game
                 if (drape) at.y = Ground(at.x, at.z, 0.4f);
                 GameObject rock = StyleLook.Decor(_root.transform, StyleSlot.Rock, part, at, 0f, depth * (1.0f + 0.003f * StyleRules.Variant(part + "/taille", 100)));
                 if (rock == null) continue;
+                RockLook(rock);   // V3.15.8
                 AddModelOccluders(rock);
                 placed++;
                 // Second rang, plus petit, et un bloc tombé de temps en temps, dans l'emprise (côté de l'aire : vers le plus petit x ou z) :
@@ -2315,14 +2317,22 @@ namespace EdS.Game
                 Vector3 foot = at + dir * 1.6f - normal * (depth * 0.3f);
                 if (drape) foot.y = Ground(foot.x, foot.z, 0.4f);
                 GameObject small = StyleLook.Decor(_root.transform, StyleSlot.Rock, low, foot, 0f, depth * (0.45f + 0.003f * StyleRules.Variant(low, 100)));
-                if (small != null) AddModelOccluders(small);
+                if (small != null)
+                {
+                    RockLook(small);   // V3.15.8
+                    AddModelOccluders(small);
+                }
                 if (i % 3 == 1)
                 {
                     string fallen = part + "/eboulis";
                     Vector3 front = at - dir * 0.8f - normal * (depth * 0.4f);
                     if (drape) front.y = Ground(front.x, front.z, 0.4f);
                     GameObject block = StyleLook.Decor(_root.transform, StyleSlot.Rock, fallen, front, 0f, 0.9f + 0.006f * StyleRules.Variant(fallen, 100));
-                    if (block != null) AddModelOccluders(block);
+                    if (block != null)
+                    {
+                        RockLook(block);   // V3.15.8
+                        AddModelOccluders(block);
+                    }
                 }
             }
             _draped = drape && placed > 0;

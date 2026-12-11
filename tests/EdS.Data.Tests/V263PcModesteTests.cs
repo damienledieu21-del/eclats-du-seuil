@@ -76,6 +76,10 @@ public class V263PcModesteTests
         // Les caches de modèles des dessous sont vidés (sinon ils retiennent leurs maillages et textures).
         string cave = Game("SpaceView.Cave.cs");
         foreach (string cache in new[] { "CaveModels.Clear();", "CryptModels.Clear();", "MineModels.Clear();" }) Assert.Contains(cache, cave);
+        // V3.15.8 : le kit de la vallée aussi (pièces prêtes, bornes, mise en place de l'aire, avertissements), à côté de ceux des autres kits.
+        string valley = Game("SpaceView.Vallee.cs");
+        Assert.Contains("ForgetValley();", cave);
+        foreach (string cache in new[] { "ValleyPieces.Clear();", "ValleyShapes.Clear();", "_valleyLayout = null;", "_valleyMap = null;" }) Assert.Contains(cache, valley);
         // Garde de texte (pas un test de comportement) : aucun autre dictionnaire statique de modèles par nom à vider.
         foreach (string file in Directory.GetFiles(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game"), "*.cs"))
         {

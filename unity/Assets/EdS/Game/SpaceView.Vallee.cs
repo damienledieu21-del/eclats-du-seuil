@@ -37,8 +37,50 @@ namespace EdS.Game
             IReadOnlyList<string> models = ValleyLooks.ModelsOf(piece);
             ready = models.Count > 0;
             for (int i = 0; i < models.Count; i++) ready &= ValleyModel(models[i]) != null;
+            if (!ready)
+                for (int i = 0; i < models.Count; i++)
+                    if (ValleyModel(models[i]) == null) ValleyMissing(piece, models[i]);   // V3.15.8 : dit pourquoi, une fois par modèle
             ValleyPieces[piece] = ready;
             return ready;
+        }
+
+        /// <summary>Modèles déjà signalés (un avertissement par modèle) et obstacles déjà signalés en repli (une ligne par obstacle).</summary>
+        private static readonly HashSet<string> ValleyWarned = new HashSet<string>();
+        private static readonly HashSet<string> ValleyFallbacks = new HashSet<string>();
+
+        /// <summary>
+        /// V3.15.8 (essai du 11 décembre 2026 : la falaise de la cascade restait pâle sans qu'on sache si le kit s'était retiré) : dit, une seule
+        /// fois par modèle, pourquoi un modèle du kit manque : introuvable dans <c>Resources/Vallee</c> (<c>Resources.Load</c> nul) ou chargé
+        /// mais rejeté par <see cref="Dressed"/> (aucune matière texturée).
+        /// </summary>
+        private static void ValleyMissing(ValleyPiece piece, string model)
+        {
+            if (!ValleyWarned.Add(model)) return;
+            bool loaded = Resources.Load<GameObject>(ValleyLooks.Folder + model) != null;
+            Debug.LogWarning(loaded
+                ? "Kit de la vallée : le modèle « " + model + " » (pièce " + piece + ") est chargé mais rejeté (matières sans texture : relancer « Préparer l'essai de style ») : l'ancien habit le remplace."
+                : "Kit de la vallée : le modèle « " + model + " » (pièce " + piece + ") est introuvable dans Resources/" + ValleyLooks.Folder + " : l'ancien habit le remplace.");
+        }
+
+        /// <summary>
+        /// V3.15.8 : une ligne d'information, une seule fois par obstacle, quand ce que porte <paramref name="obstacle"/> retombe sur l'ancien
+        /// habit faute des modèles du kit (<paramref name="where"/> : la zone ou une case).
+        /// </summary>
+        internal static void ValleyFallback(string obstacle, string where)
+        {
+            if (ValleyFallbacks.Add(obstacle)) Debug.Log("Kit de la vallée : « " + obstacle + " » garde l'ancien habit (" + where + ").");
+        }
+
+        /// <summary>V3.15.8 : change de zone : les pièces prêtes, bornes, mise en place de l'aire et avertissements du kit sont oubliés avec les modèles.</summary>
+        private static void ForgetValley()
+        {
+            ValleyPieces.Clear();
+            ValleyShapes.Clear();
+            ValleyWarned.Clear();
+            ValleyFallbacks.Clear();
+            _valleyLayout = null;
+            _valleyByObstacle = null;
+            _valleyMap = null;
         }
 
         /// <summary>
@@ -158,6 +200,7 @@ namespace EdS.Game
         {
             if (_envers || _cave || _treeMap == null) return false;
             ValleyPiece piece = ValleyLooks.PieceFor(o.Id);
+            if (piece != ValleyPiece.None && piece != ValleyPiece.Bridge && !ValleyReady(piece)) ValleyFallback(o.Id, "zone, pièce " + piece);   // V3.15.8
             if (piece == ValleyPiece.None || piece == ValleyPiece.Bridge || !ValleyReady(piece)) return false;
             ValleyLayout(_treeMap.Whole);
             List<ValleyProp> props;

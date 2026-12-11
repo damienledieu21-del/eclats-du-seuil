@@ -778,6 +778,36 @@ namespace EdS.Game
         internal static Color BaseColor(Material m) =>
             m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
 
+        /// <summary>
+        /// V3.15.8 : les matériaux de <paramref name="model"/> remplacés par leur copie teintée (couleur de base multipliée par
+        /// <paramref name="tint"/>), même mécanisme que les gravats des ruines (<c>RuinLook</c>) : une copie par matériau d'origine, gardée dans
+        /// <paramref name="cache"/> et déclarée dans <paramref name="owned"/> (la vue la rend à sa destruction), jamais une par instance.
+        /// </summary>
+        internal static void Retint(GameObject model, Color tint, Dictionary<Material, Material> cache, List<Material> owned, string label)
+        {
+            if (model == null) return;
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                Material[] shared = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < shared.Length; i++)
+                {
+                    Material source = shared[i];
+                    if (source == null) continue;
+                    if (!cache.TryGetValue(source, out Material tinted) || tinted == null)
+                    {
+                        tinted = new Material(source) { name = source.name + " (" + label + ")" };
+                        owned.Add(tinted);
+                        ArenaView.ApplyColor(tinted, BaseColor(source) * tint);
+                        cache[source] = tinted;
+                    }
+                    shared[i] = tinted;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = shared;
+            }
+        }
+
         /// <summary>Le matériau a-t-il une texture sur <paramref name="property"/> ?</summary>
         private static bool Textured(Material m, string property) => m.HasProperty(property) && m.GetTexture(property) != null;
 

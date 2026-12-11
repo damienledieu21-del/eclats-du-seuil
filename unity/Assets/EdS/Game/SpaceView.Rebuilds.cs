@@ -230,6 +230,25 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>
+        /// V3.15.8 (essai en jeu du 11 décembre 2026 : rochers du catalogue presque blancs, crème, lisses) : teinte des rochers du catalogue
+        /// posés par la zone (<see cref="RockLooks.Tint"/>, assombrie et réchauffée par rapport à <see cref="RuinTint"/>), une copie par
+        /// matériau d'origine (<see cref="StyleLook.Retint"/>, comme <see cref="RuinLook"/>), rendue avec la vue. Les gravats des ruines ont
+        /// déjà leur teinte : ils ne passent pas ici.
+        /// </summary>
+        internal static Color RockTint => RockColor(RockLooks.Tint);
+
+        internal static Color RockColor((double R, double G, double B) tint) => new Color((float)tint.R, (float)tint.G, (float)tint.B);
+
+        private readonly System.Collections.Generic.Dictionary<Material, Material> _rockMaterials = new System.Collections.Generic.Dictionary<Material, Material>();
+
+        private void RockLook(GameObject rock)
+        {
+            var made = new System.Collections.Generic.List<Material>();
+            StyleLook.Retint(rock, RockTint, _rockMaterials, made, "rocher, V3.15.8");
+            foreach (Material m in made) Own(m);
+        }
+
         /// <summary>Relecture indépendante de la PR #225 : les matériaux de l'échafaudage, rendus avec la vue (<see cref="Destroy"/>).</summary>
         private void ReleaseRebuilds()
         {
