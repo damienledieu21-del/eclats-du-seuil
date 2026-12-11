@@ -643,6 +643,44 @@ Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipe
   halte, les talents et le reste gardent les 12 m. Un refus « en plein combat » du sac nomme dans le journal du jeu ce qui le tient
   (`WorldSession.GearCombatHolder`).
 
+## Essai complet, premières corrections (V3.14.5, décisions de Damien du 10 décembre 2026, vers 22 h 45 et 23 h 10)
+
+D'après le [rapport de l'essai complet](ESSAI_COMPLET_2026-12-10.md) :
+
+- **Loup du réveil** (défaut 1, « rendu normal ») : pendant les gestes du réveil, la vie d'un loup du moulin qui revient pressée (5 s,
+  V2.96) n'est pas un écho (`ZonePopulations`, vie `Hurried`) : elle garde son rendu ordinaire. Une fois le réveil passé, une bête revenue
+  après sa mort redevient un écho (règle du 5 novembre 2026).
+- **Points sûrs à 7 m de leur lieu** (défaut 2) :
+
+  | Point sûr | Avant | Après | Repère |
+  |---|---|---|---|
+  | Gué de la vallée | (376 ; 626) | (342,5 ; 646) | le gué (7 m) |
+  | Château viticole | (−1 326 ; −656) | (−1 326 ; −715) | le château (7 m) |
+  | Pontons du lac | (4 ; −856) | (2,5 ; −866,5) | la rive (9 m) |
+  | Hameau des mineurs | (1 000 ; 151) | (1 017,5 ; 133) | une maison (7 m) |
+  | Place du marché du Bourg | (−1 010 ; −77) | (−1 012 ; −53) | le puits (7 m) |
+  | Arbre millénaire | (−824 ; 802) | (−843,5 ; 788) | l'arbre (7 m) |
+  | Pied de la cascade | (612 ; 1 052) | (608,5 ; 1 071) | la falaise (7 m) |
+  | Parvis de l'abbaye | (1 678 ; 166) | (1 692,5 ; 161) | la façade (7 m) |
+
+  - Chaque nouvelle place est dégagée (plus de 3 m de tout obstacle), sur une pente de 25° au plus, hors de l'aggro des créatures (6 m de
+    marge) et à 5 m au moins des portes.
+  - Le hameau, l'arbre, la cascade et le marché quittent le bord du chemin (19 à 24 m). La règle des points sûrs « aux carrefours »
+    (V2.28) ne vaut plus pour eux (« à 7 m du lieu », décision de Damien de 23 h 10).
+  - « Pied du fort », « Lacets du col » et « Lisière des terres grises » ne bougent pas.
+- **Petits défauts** :
+  - le journal dit « passée » une quête passée (fait `fact.<quête>.passee`, appris par `skipQuest` ; une quête passée avant la V3.14.5
+    reste « accomplie », faute de fait) ;
+  - Odile vexée répond avant de fermer le dialogue (nœud `recit_soupcon`) ;
+  - l'atelier montre l'icône du produit de chaque recette, sinon celle du métier ;
+  - la bannière « Niveau N » fait descendre les annonces sous elle ;
+  - l'indication devant une porte suit son genre : « passer la faille », « prendre l'escalier », « descendre le puits », « passer la trappe ».
+- **Petite carte noire** :
+  - l'image peinte d'une aire entière (plusieurs minutes de calcul sur le PC de l'essai) est gardée dans le cache du jeu (`MapImageCache`,
+    dossier `cache/cartes`, 12 images au plus, une par construction du jeu) et relue au lieu d'être repeinte ;
+  - pendant qu'une image se repeint (par exemple après une halte, quand les places des PNJ de l'heure ont changé), celle d'avant de la
+    même aire reste montrée : « la même aire » se juge à son relief (`AdventureMap.ReliefSignature`), plus à sa signature entière.
+
 ## Ruines du chapitre 2 (V3.14.4, choix A de Damien du 10 décembre 2026, 19 h)
 
 - **Sanglier** (`sanglier`) : de (16 ; −6), à 6 m de la route des ruines, à (11 ; −43,5), au bord du lac des Aubes (lieu de niveau 6,

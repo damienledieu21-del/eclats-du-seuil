@@ -77,24 +77,24 @@
         "id": "place_du_marche_de_la_ville",
         "name": "Place du marché du Bourg",
         "position": [
-          -1010,
-          -77
+          -1012,
+          -53
         ]
       },
       {
         "id": "pontons_du_lac",
         "name": "Pontons du lac",
         "position": [
-          4,
-          -856
+          2.5,
+          -866.5
         ]
       },
       {
         "id": "hameau_des_mineurs",
         "name": "Hameau des mineurs",
         "position": [
-          1000,
-          151
+          1017.5,
+          133
         ]
       },
       {
@@ -109,8 +109,8 @@
         "id": "gue_de_la_vallee",
         "name": "Gué de la vallée",
         "position": [
-          376,
-          626
+          342.5,
+          646
         ]
       },
       {
@@ -134,31 +134,31 @@
         "name": "Château viticole",
         "position": [
           -1326,
-          -656
+          -715
         ]
       },
       {
         "id": "pied_de_la_cascade",
         "name": "Pied de la cascade",
         "position": [
-          612,
-          1052
+          608.5,
+          1071
         ]
       },
       {
         "id": "arbre_millenaire",
         "name": "Arbre millénaire",
         "position": [
-          -824,
-          802
+          -843.5,
+          788
         ]
       },
       {
         "id": "parvis_de_l_abbaye",
         "name": "Parvis de l'abbaye",
         "position": [
-          1678,
-          166
+          1692.5,
+          161
         ]
       },
       {

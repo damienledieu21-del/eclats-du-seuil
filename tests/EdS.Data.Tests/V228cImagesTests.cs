@@ -144,6 +144,31 @@ public class V228cImagesTests
         Assert.True(kept < 64L * 1024 * 1024, $"{kept / (1024 * 1024)} Mo gardés");
         Assert.True(clock.Elapsed < TimeSpan.FromMinutes(3), clock.Elapsed.ToString());
     }
+
+    [Fact]
+    public void L_aire_d_avant_reste_montree_quand_seules_les_places_des_PNJ_changent()
+    {
+        // V3.14.5 (essai complet du 10 décembre 2026, défaut 16 : petite carte noire après une halte) : les places dégagées des PNJ de
+        // l'heure changent la signature de l'aire, pas son relief : l'image d'avant reste montrée pendant que la nouvelle se peint.
+        var painter = new Painter();
+        var images = new MapImages(painter.Paint);
+        var space = new CombatSpace(At(0, 0), At(1100, 200));
+        // Comme dans le jeu (AdventureSession.BuildMap) : les places des PNJ de l'heure, et celles de leur place de jour pour le relief.
+        var day = new[] { (10.0, 10.0) };
+        var morning = new AdventureMap(space, Array.Empty<MapPlace>(), clearings: new[] { (10.0, 10.0) }, reliefClearings: day);
+        var evening = new AdventureMap(space, Array.Empty<MapPlace>(), clearings: new[] { (50.0, 20.0) }, reliefClearings: day);
+        Assert.NotEqual(morning.Signature, evening.Signature);
+        Assert.Equal(morning.ReliefSignature, evening.ReliefSignature);
+        images.For(morning);
+        painter.Finish(morning);
+        Assert.Same(morning, images.Shown(evening)!.Source);   // le soir se peint : le matin, prêt, est montré
+        Assert.Same(morning, images.Shown(Window(evening, 0, 384))!.Source);
+        painter.Finish(evening);
+        Assert.Same(evening, images.Shown(evening)!.Source);
+        // Une autre aire (autre relief) n'est jamais montrée à la place.
+        Assert.Null(images.Shown(Area(900, 300)));
+    }
+
 }
 
 /// <summary>
@@ -155,4 +180,5 @@ public class V228cImagesTests
 public sealed class MesureMemoireCollection
 {
     public const string Name = "Mesure de mémoire (seule)";
+
 }

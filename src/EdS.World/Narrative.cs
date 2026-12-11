@@ -1468,10 +1468,20 @@ namespace EdS.World
             if (!_quests.TryGetValue(quest, out (int Step, long Progress) skipped) || skipped.Step < 0) return false;
             _quests[quest] = (-1, 0L);
             if (_tracked == quest) _tracked = null;
+            _facts.Add(SkippedFact(quest));   // V3.14.5 : le journal la dit « passée », pas « accomplie »
             Revision++;
             events.Add(new StoryEvent(StoryEventKind.QuestSkipped, quest));
             return true;
         }
+
+        /// <summary>
+        /// V3.14.5 (essai complet du 10 décembre 2026, défaut 11) : fait appris quand la quête <paramref name="quest"/> est passée (effet
+        /// <c>skipQuest</c>) : « fact.quest.reveil.passee ». Gardé dans la sauvegarde avec les autres faits ; le journal dit la quête « passée ».
+        /// </summary>
+        public static string SkippedFact(string quest) => "fact." + quest + ".passee";
+
+        /// <summary>V3.14.5 : la quête <paramref name="quest"/> est finie parce qu'elle a été passée.</summary>
+        public bool IsSkipped(string quest) => IsDone(quest) && _facts.Contains(SkippedFact(quest));
 
         /// <summary>
         /// Applique des effets en entier ou pas du tout : les passages à ouvrir doivent trouver place au registre du monde, les pièces données

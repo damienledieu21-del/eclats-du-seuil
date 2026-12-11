@@ -66,7 +66,8 @@ public sealed class V228c3RegionTests : IDisposable
         ZoneDefinition zone = Zone();
         Assert.InRange(zone.SafePoints.Count, 14, ZoneValidator.MaxSafePoints);
         IReadOnlyList<StyleRoad> roads = AdventureSession.Roads(zone);
-        foreach (string id in new[] { "porte_est_du_bourg", "pontons_du_lac", "hameau_des_mineurs", "pied_du_fort", "gue_de_la_vallee", "bergerie",
+        // V3.14.5 : le hameau des mineurs quitte le bord du chemin (à 7 m de ses maisons, GrandeCarteLieux.OffRoad).
+        foreach (string id in new[] { "porte_est_du_bourg", "pontons_du_lac", "pied_du_fort", "gue_de_la_vallee", "bergerie",
             "lisiere_des_terres_grises", "chateau_viticole" })
         {
             SafePoint s = zone.SafePoints.Single(p => p.Id == id);
@@ -106,7 +107,8 @@ public sealed class V228c3RegionTests : IDisposable
                     Assert.True(zone.PlacesAt(G(x, z)).Any(), $"{road.Id} hors de tout lieu en ({x:0.0}, {z:0.0})");
                 }
             }
-        foreach (string id in new[] { "porte_est_du_bourg", "pontons_du_lac", "hameau_des_mineurs", "pied_du_fort", "gue_de_la_vallee", "bergerie",
+        // V3.14.5 : le hameau des mineurs quitte le bord du chemin (à 7 m de ses maisons, GrandeCarteLieux.OffRoad).
+        foreach (string id in new[] { "porte_est_du_bourg", "pontons_du_lac", "pied_du_fort", "gue_de_la_vallee", "bergerie",
             "lisiere_des_terres_grises", "chateau_viticole" })
             Assert.NotEmpty(zone.PlacesAt(zone.SafePoints.Single(p => p.Id == id).Position));
         Assert.Equal(20, zone.MinLevelAt(zone.SafePoints.Single(p => p.Id == "pied_du_fort").Position));
