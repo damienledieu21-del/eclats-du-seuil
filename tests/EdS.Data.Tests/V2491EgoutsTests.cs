@@ -55,7 +55,9 @@ public sealed class V2491EgoutsTests : IDisposable
 
     private static (double X, double Z) Max(ZoneDefinition z) => (z.Setup.Space!.Max.X.Raw / 1e4, z.Setup.Space!.Max.Z.Raw / 1e4);
 
-    private static IEnumerable<CombatantSetup> Fighters(ZoneDefinition z) => z.Setup.Combatants.Concat(z.Chiefs.SelectMany(b => b.Forms));
+    // V3.18 : les créatures ajoutées le 11 décembre 2026 (au moins huit sortes par donjon) ont leurs propres tests (V318CreaturesDonjonsTests :
+    // portes, obstacles, chemins, trêves, apparences) ; ces tests-ci gardent les créatures et les chefs du chantier d'origine.
+    private static IEnumerable<CombatantSetup> Fighters(ZoneDefinition z) => z.Setup.Combatants.Where(c => !V318TestData.Added(c.Id)).Concat(z.Chiefs.SelectMany(b => b.Forms));
 
     // --- Données ---------------------------------------------------------------------------------------------------------
 
@@ -376,8 +378,8 @@ public sealed class V2491EgoutsTests : IDisposable
         // rats rejoignent les contrebandiers et les échos ; ils ne se battent pas entre eux (une trêve par niveau).
         Assert.Equal(new[] { "bandits", "rats" }, Fighters(Sewer(0)).Select(c => c.Team).Distinct().OrderBy(t => t, StringComparer.Ordinal));
         Assert.Equal(new[] { "echos", "rats" }, Fighters(Sewer(1)).Select(c => c.Team).Distinct().OrderBy(t => t, StringComparer.Ordinal));
-        Assert.Equal(new[] { ("rats", "bandits") }, Sewer(0).Setup.Truces.Select(t => (t.A, t.B)));
-        Assert.Equal(new[] { ("rats", "echos") }, Sewer(1).Setup.Truces.Select(t => (t.A, t.B)));
+        Assert.Equal(new[] { ("rats", "bandits") }, Sewer(0).Setup.Truces.Select(t => (t.A, t.B)).Take(1));   // V3.18 : la première ; les bêtes des cavernes ont les leurs
+        Assert.Equal(new[] { ("rats", "echos") }, Sewer(1).Setup.Truces.Select(t => (t.A, t.B)).Take(1));
     }
 
     [Fact]
