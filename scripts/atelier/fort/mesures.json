@@ -1,0 +1,212 @@
+{
+ "treuil_mine": {
+  "code": "F01",
+  "nom": "treuil_mine",
+  "taille": [
+   4.99,
+   4.43,
+   8.03
+  ],
+  "triangles": 8000,
+  "relief": true
+ },
+ "wagonnet_mine": {
+  "code": "F02",
+  "nom": "wagonnet_mine",
+  "taille": [
+   1.89,
+   0.78,
+   1.03
+  ],
+  "triangles": 3000,
+  "relief": true
+ },
+ "rails_mine": {
+  "code": "F03",
+  "nom": "rails_mine",
+  "taille": [
+   3.99,
+   1.12,
+   0.36
+  ],
+  "triangles": 2000,
+  "relief": true
+ },
+ "maison_mineur_mine": {
+  "code": "F04",
+  "nom": "maison_mineur_mine",
+  "taille": [
+   5.99,
+   5.48,
+   5.26
+  ],
+  "triangles": 9999,
+  "relief": true
+ },
+ "maison_mineur_bois_mine": {
+  "code": "F05",
+  "nom": "maison_mineur_bois_mine",
+  "taille": [
+   6.0,
+   5.16,
+   4.51
+  ],
+  "triangles": 10000,
+  "relief": true
+ },
+ "chapelle_mineurs_mine": {
+  "code": "F06",
+  "nom": "chapelle_mineurs_mine",
+  "taille": [
+   7.19,
+   9.0,
+   11.34
+  ],
+  "triangles": 10000,
+  "relief": true
+ },
+ "donjon_fort": {
+  "code": "F07",
+  "nom": "donjon_fort",
+  "taille": [
+   14.0,
+   11.92,
+   32.35
+  ],
+  "triangles": 13998,
+  "relief": true
+ },
+ "tour_angle_fort": {
+  "code": "F08",
+  "nom": "tour_angle_fort",
+  "taille": [
+   5.98,
+   5.86,
+   15.4
+  ],
+  "triangles": 8000,
+  "relief": true
+ },
+ "tente_fort": {
+  "code": "F09",
+  "nom": "tente_fort",
+  "taille": [
+   4.39,
+   4.25,
+   3.91
+  ],
+  "triangles": 4999,
+  "relief": true
+ },
+ "cage_fort": {
+  "code": "F10",
+  "nom": "cage_fort",
+  "taille": [
+   3.01,
+   2.68,
+   3.05
+  ],
+  "triangles": 5000,
+  "relief": true
+ },
+ "tour_guet_fort": {
+  "code": "F11",
+  "nom": "tour_guet_fort",
+  "taille": [
+   6.01,
+   4.61,
+   15.49
+  ],
+  "triangles": 8000,
+  "relief": true
+ },
+ "pierre_levee_corrompue": {
+  "code": "F12",
+  "nom": "pierre_levee_corrompue",
+  "taille": [
+   2.34,
+   1.8,
+   5.01
+  ],
+  "triangles": 4000,
+  "relief": true
+ },
+ "pierre_levee_fendue_corrompue": {
+  "code": "F13",
+  "nom": "pierre_levee_fendue_corrompue",
+  "taille": [
+   3.92,
+   2.22,
+   4.18
+  ],
+  "triangles": 4000,
+  "relief": true
+ },
+ "eclat_corrompu": {
+  "code": "F14",
+  "nom": "eclat_corrompu",
+  "taille": [
+   2.2,
+   2.15,
+   2.62
+  ],
+  "triangles": 3000,
+  "relief": true
+ },
+ "faille_corrompue": {
+  "code": "F15",
+  "nom": "faille_corrompue",
+  "taille": [
+   10.0,
+   4.62,
+   1.61
+  ],
+  "triangles": 3999,
+  "relief": true
+ },
+ "arche_col_passage": {
+  "code": "F16",
+  "nom": "arche_col_passage",
+  "taille": [
+   21.49,
+   9.83,
+   18.3
+  ],
+  "triangles": 9999,
+  "relief": true
+ },
+ "refuge_col_passage": {
+  "code": "F17",
+  "nom": "refuge_col_passage",
+  "taille": [
+   7.0,
+   5.96,
+   5.57
+  ],
+  "triangles": 9999,
+  "relief": true
+ },
+ "pont_murmures_passage": {
+  "code": "F18",
+  "nom": "pont_murmures_passage",
+  "taille": [
+   21.96,
+   7.4,
+   12.13
+  ],
+  "triangles": 9999,
+  "relief": true,
+  "tablier": 7.6
+ },
+ "poste_peage_passage": {
+  "code": "F19",
+  "nom": "poste_peage_passage",
+  "taille": [
+   6.0,
+   3.97,
+   5.24
+  ],
+  "triangles": 10000,
+  "relief": true
+ }
+}
