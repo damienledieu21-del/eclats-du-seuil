@@ -1,0 +1,36 @@
+{
+ "commentaire": "Dépenses Tripo du kit du héros (V3.15.3), relevées par tâche (champ consumed_credit). Budget : 100 crédits.",
+ "taches": [
+  {
+   "nom": "cape_heros",
+   "tache": "1ef2888c-0d73-45ad-9c88-21543c429dce",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "nom": "masse_heros",
+   "tache": "6a707477-c0da-4b95-9d38-22ed74888fac",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "nom": "hache_heros",
+   "tache": "b47d7b4d-a18c-4aed-a7ac-45ad7a8fa1df",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "nom": "marteau_heros",
+   "tache": "73996734-acb5-4503-8466-217f368d8797",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "nom": "rondache_heros",
+   "tache": "fe348a49-a1eb-4471-b18e-a6fefcf98c3a",
+   "etat": "success",
+   "credits": 20
+  }
+ ],
+ "total": 100
+}

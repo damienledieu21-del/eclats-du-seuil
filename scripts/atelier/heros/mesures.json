@@ -1,0 +1,132 @@
+{
+ "cape_heros": {
+  "bas": [
+   -0.307,
+   -0.002,
+   -1.15
+  ],
+  "couleur": true,
+  "doublure": 2009,
+  "genre": "cape",
+  "haut": [
+   0.307,
+   0.267,
+   0.0
+  ],
+  "metal": false,
+  "nom": "cape_heros",
+  "normale": true,
+  "taille": [
+   0.614,
+   0.269,
+   1.15
+  ],
+  "triangles": 4052,
+  "triangles_avant": 9994,
+  "triangles_leger": 1620
+ },
+ "hache_heros": {
+  "bas": [
+   -0.045,
+   -0.172,
+   -0.123
+  ],
+  "couleur": true,
+  "doublure": 0,
+  "genre": "arme",
+  "haut": [
+   0.045,
+   0.092,
+   0.598
+  ],
+  "metal": true,
+  "nom": "hache_heros",
+  "normale": true,
+  "taille": [
+   0.09,
+   0.264,
+   0.72
+  ],
+  "triangles": 2998,
+  "triangles_avant": 5998,
+  "triangles_leger": 1198
+ },
+ "marteau_heros": {
+  "bas": [
+   -0.07,
+   -0.23,
+   -0.128
+  ],
+  "couleur": true,
+  "doublure": 0,
+  "genre": "arme",
+  "haut": [
+   0.073,
+   0.142,
+   0.672
+  ],
+  "metal": true,
+  "nom": "marteau_heros",
+  "normale": true,
+  "taille": [
+   0.143,
+   0.373,
+   0.8
+  ],
+  "triangles": 2988,
+  "triangles_avant": 5978,
+  "triangles_leger": 1194
+ },
+ "masse_heros": {
+  "bas": [
+   -0.11,
+   -0.115,
+   -0.127
+  ],
+  "couleur": true,
+  "doublure": 0,
+  "genre": "arme",
+  "haut": [
+   0.11,
+   0.109,
+   0.623
+  ],
+  "metal": true,
+  "nom": "masse_heros",
+  "normale": true,
+  "taille": [
+   0.22,
+   0.224,
+   0.75
+  ],
+  "triangles": 3000,
+  "triangles_avant": 6000,
+  "triangles_leger": 1200
+ },
+ "rondache_heros": {
+  "bas": [
+   -0.31,
+   -0.083,
+   -0.31
+  ],
+  "couleur": true,
+  "doublure": 0,
+  "genre": "bouclier",
+  "haut": [
+   0.31,
+   0.026,
+   0.31
+  ],
+  "metal": true,
+  "nom": "rondache_heros",
+  "normale": true,
+  "taille": [
+   0.62,
+   0.109,
+   0.62
+  ],
+  "triangles": 2990,
+  "triangles_avant": 5982,
+  "triangles_leger": 1196
+ }
+}

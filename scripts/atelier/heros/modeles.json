@@ -1,0 +1,53 @@
+{
+  "commentaire": "Fiches du kit du héros (V3.15.3) : cape, masse, hache, marteau et rondache. hauteur : taille du modèle fini le long de son grand axe, mis debout (m) : elle fixe l'échelle ; Tripo ne respecte pas les proportions demandées, les autres dimensions sont celles du modèle reçu (mesures.json). genre : « arme » (manche debout, tête en haut, pivot à la prise, à la part « prise » de la hauteur depuis le pommeau ; le fer ou la table de frappe vers l'avant), « cape » (Tripo a rendu un manteau fermé, à emmanchures : seul le dos est gardé, coupé au plan des épaules, resserré en largeur de « serrer », ses pans de manches ôtés (demi-largeurs « epaule » au col et « ourlet » en bas, m), doublé d'un envers uni ; pivot au col, sur l'axe du corps, le dos de la cape vers l'arrière), « bouclier » (Tripo a rendu un tambour : son corps est ramené à « epaisseur » (m), l'umbo et la face gardés ; disque debout, la face vers l'avant, pivot au centre du dos). Une description et le style font 1 024 caractères au plus.",
+  "style": "Stylized realism, medieval fantasy game asset, hand-painted look with realistic proportions, muted natural colours, worn steel, dark oiled wood and leather, soft even lighting baked in the texture, no cast shadows. Single isolated object on a plain background, no ground, no base plate, no stand, no character, no mannequin, no hand.",
+  "modeles": [
+    {
+      "nom": "cape_heros",
+      "genre": "cape",
+      "hauteur": 1.15,
+      "faces": 10000,
+      "description": "A long medieval hero's cloak floating alone in the air, shaped exactly as if worn on the shoulders of an invisible standing person: a short stand-up collar closed at the throat by a round bronze brooch, the cloth resting over both shoulders, then falling straight down the back in deep heavy vertical folds to calf length, slightly wider at the hem. Open at the front, no hood, no sleeves. Thick deep crimson red wool with a narrow embroidered gold border along every edge, darker red lining inside. Completely empty inside: no body, no head, no arms, no bust.",
+      "serrer": 0.8,
+      "doublure": [
+        0.16,
+        0.035,
+        0.04
+      ],
+      "epaule": 0.25,
+      "ourlet": 0.37
+    },
+    {
+      "nom": "masse_heros",
+      "genre": "arme",
+      "hauteur": 0.75,
+      "prise": 0.17,
+      "faces": 6000,
+      "description": "A one-handed medieval flanged mace standing perfectly upright, head at the top. A straight round shaft of dark oiled wood reinforced with two steel bands, a grip wrapped in brown leather strips at the bottom ending in a small round steel pommel, and at the top a heavy steel head made of seven thick symmetrical triangular flanges around a core, with a short blunt finial. Total length 75 cm, the head 14 cm wide. Worn polished steel with small nicks. Perfectly straight and symmetrical."
+    },
+    {
+      "nom": "hache_heros",
+      "genre": "arme",
+      "hauteur": 0.72,
+      "prise": 0.17,
+      "faces": 6000,
+      "description": "A one-handed medieval bearded battle axe standing perfectly upright, head at the top. A straight slightly oval haft of dark oiled ash wood, a grip wrapped in brown leather strips at the bottom with a small steel end cap, and at the top a single forged steel axe head on one side only: a wide curved cutting edge with a long downward beard, a flat hammer poll on the opposite side, the head fixed by a steel langet and rivets. Total length 72 cm, the blade 20 cm tall. Worn steel, bright sharpened edge, a few engraved knot lines on the cheek. Perfectly straight haft, thin flat blade."
+    },
+    {
+      "nom": "marteau_heros",
+      "genre": "arme",
+      "hauteur": 0.8,
+      "prise": 0.16,
+      "faces": 6000,
+      "description": "A one-handed medieval war hammer standing perfectly upright, head at the top. A straight round haft of dark oiled wood with two long steel langets, a grip wrapped in brown leather strips at the bottom ending in a steel pommel ring, and at the top a massive rectangular steel hammer head set crosswise: a square striking face with bevelled edges on one side, a short thick blunt beak on the other side, and a small pyramid spike on top. Total length 80 cm, the head 20 cm wide. Worn dark steel with brighter edges and small dents. Perfectly straight and symmetrical."
+    },
+    {
+      "nom": "rondache_heros",
+      "genre": "bouclier",
+      "hauteur": 0.62,
+      "faces": 6000,
+      "description": "A medieval round wooden shield (rondache) standing upright, seen as a flat disc 62 cm across and 5 cm thick. Front: eight radial oak planks painted in faded quarters of deep red and cream, a riveted steel rim all around, a domed steel boss in the centre, four small steel studs. Back: bare dark planks with a leather arm strap and a wooden hand grip. Worn paint, scratches and nicks on the rim. Perfectly circular and flat.",
+      "epaisseur": 0.045
+    }
+  ]
+}
