@@ -315,6 +315,14 @@ Décidé par Damien le 25 octobre 2026 : voir les Vallons avec des modèles et d
 
 ## Décisions validées
 
+**Réponses de Damien du 11 décembre 2026, vers 20 h 40** (après l'inventaire de ce qui reste dans les Vallons, [plan des Vallons au max](PLAN_VALLONS_AU_MAX.md)) :
+(1) **finir les Vallons au max** : tout ce qui reste, avec plusieurs agents en parallèle, puis un grand essai de bout en bout ;
+(2) **les points de vie remontent lentement hors combat**, quelques secondes après la fin du combat (potions et plats restent utiles en
+combat) ; (3) **le nom d'un lieu affiche son niveau de départ** (par exemple « niveau 1+ »), les créatures s'ajustant toujours au joueur ;
+(4) **au moins 8 sortes de monstres par donjon**, avec de **nouvelles créatures** (modèles Tripo) : **remplace la décision du 22 novembre
+2026** « bestiaire existant, sans créature nouvelle » pour les donjons. Le tri des créatures trop près des chemins et des portes
+(question 6 de l'essai complet du 10 décembre) est proposé par Claude dans la PR des réglages.
+
 **Demandes de Damien du 10 décembre 2026, 2 h 19** ([essai joué du 10 décembre, nuit](ESSAI_JOUE_2026-12-10_NUIT.md)) : « Corrige tout d'un coup et éloigne le loup qui attaque dès le début », puis, à la question posée : l'équipement suit la règle du voyage (**5 m, comme A2**). **V3.14** : `loup1` recule contre la porte du moulin, en (−3 ; 18,2) (**remplace la réponse (1) du 8 décembre**, « le loup du moulin peut venir sur le héros dès la première étape ») ; une bête engagée qui n'avance plus vers sa cible lâche au bout de 8 s ; sac, fiche, retrait et échange d'équipement refusés seulement par un ennemi engagé (ou qui vise le personnage, à sa laisse) ou un ennemi calme à moins de 5 m.
 
 **Réponses de Damien du 10 décembre 2026, vers 22 h 45 et 23 h 10** ([essai complet du 10 décembre](ESSAI_COMPLET_2026-12-10.md)) :
