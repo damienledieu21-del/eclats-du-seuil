@@ -135,6 +135,8 @@ namespace EdS.Runtime
             ("trompette", new[] { "mushroom" }), ("raisin", new[] { "grape", "fruit" }),   // V2.44.2 : vendanges
             // Grand Solitaire : butin du boss du monde (trophée, mantelet, appel de la monture).
             ("trophee", new[] { "trophy", "plaque" }), ("mantelet", new[] { "cloak", "cape", "mantle" }), ("appel", new[] { "horn", "whistle" }),
+            // V3.17 : livres à lire et sacs.
+            ("livre", new[] { "book", "tome" }), ("besace", new[] { "bag", "satchel", "sack" }),
             // Cuisine et boulangerie : ingrédients, pâtisseries et plats.
             ("farine", new[] { "flour", "sack", "powder" }), ("levain", new[] { "dough", "jar" }), ("beurre", new[] { "butter" }),
             ("oeufs", new[] { "egg" }), ("lait", new[] { "milk", "bottle" }), ("sucre", new[] { "sugar", "powder" }), ("pomme", new[] { "apple", "fruit" }),

@@ -413,7 +413,30 @@ namespace EdS.Runtime
         private static IEnumerable<LotCModel> Loot()
         {
             const string c = "07_Butins";
-            yield return Linked("C_BU_GS_A08", c, "Trophée des Trois Bornes", "item:item.trophee_des_trois_bornes");
+            // V3.17 : les trophées des chefs se posent dans la maison sur le socle du Trophée des Trois Bornes, en attendant leurs propres
+            // modèles (crédits Tripo à décider : question à Damien dans la PR).
+            yield return Linked("C_BU_GS_A08", c, "Trophée des Trois Bornes", "item:item.trophee_des_trois_bornes",
+                "item:item.trophee_gardien_du_seuil",
+                "item:item.trophee_croc_gris",
+                "item:item.trophee_chef_des_bandits",
+                "item:item.trophee_chef_des_pilleurs",
+                "item:item.trophee_bete_des_eboulis",
+                "item:item.trophee_gardien_des_cristaux",
+                "item:item.trophee_gardien_de_l_ossuaire",
+                "item:item.trophee_sacristain",
+                "item:item.trophee_abbe_sans_repos",
+                "item:item.trophee_bete_de_la_citerne",
+                "item:item.trophee_passeur_des_contrebandiers",
+                "item:item.trophee_capitaine_des_pilleurs",
+                "item:item.trophee_echo_de_l_epave",
+                "item:item.trophee_veilleur_des_eclats",
+                "item:item.trophee_ours_des_eclats",
+                "item:item.trophee_gardien_de_la_grotte",
+                "item:item.trophee_reflet_du_gardien",
+                "item:item.trophee_ombre_du_vieux_brunot",
+                "item:item.trophee_reflet_de_machefer",
+                "item:item.trophee_abbe_renverse",
+                "item:item.trophee_gardien_de_la_source");
             string[] names =
             {
                 "Épieu de batelier", "Couteau de corde", "Gilet de rive", "Cape courte de toile", "Nasse miniature",
