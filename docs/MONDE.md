@@ -644,34 +644,75 @@ Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipe
   halte, les talents et le reste gardent les 12 m. Un refus « en plein combat » du sac nomme dans le journal du jeu ce qui le tient
   (`WorldSession.GearCombatHolder`).
 
-## Le moulin, sa roue dans la rivière (V3.14.6, demande de Damien du 11 décembre 2026, 0 h 26)
+## Le moulin, sa roue dans la rivière (V3.14.6 et V3.14.7, demande de Damien du 11 décembre 2026, 0 h 26)
 
 « Je voudrais la déplacer pour que la roue soit directement dans la rivière et pas sur le côté. »
 
-- **Le moulin** (obstacle `moulin`, modèle `moulin_vallons`) avance de 5,5 m vers l'est : son emprise passe de x −6..0 à x −0,5..5,5
-  (z 6..12, inchangé). Sa façade reste à l'ouest (sa porte) et sa roue, sur le mur est, tourne maintenant dans `riviere_nord` (x 4..7) au
-  lieu de rester sur la berge. Le moulin enjambe le bord de l'eau : son lieu (`moulin`, x −10..4) et celui de la rivière ne bougent pas.
-- **Ce qui suit le moulin** :
+**Le modèle** (`moulin_vallons`, `TownModels.OwnFootCenter`, `OwnPartCenter`) : sa façade, avec la porte, regarde +z du modèle ; sa roue
+est du côté x négatif d'Unity (Blender X 2,22 – 3,45, signe de x changé), donc **à droite de la façade vue de dehors** ; elle tourne
+autour de l'axe x du modèle (son plan contient l'axe avant-arrière) et le courant de son bief va vers l'arrière (−z du modèle). La vue
+tourne la façade vers la porte (`TownRules.FacingOf`, puis `TownModels.OwnFacing`, sans exception pour le moulin). Façade à l'ouest, la
+roue est au **sud** ; façade au sud, elle est à l'**est**, son plan nord-sud, le long de `riviere_nord` (x 4..7).
 
-  | Élément | Avant | Après |
-  |---|---|---|
-  | Porte `porte_moulin_interieur` | (−6,8 ; 9) | (−1,3 ; 9) |
-  | Filon `filon_moulin` | (2 ; 8) | (−3 ; 4,2), au pied du coin sud-ouest, côté village |
-  | Odile, abri de pluie | (−3 ; 5,2) | (2,5 ; 5,2) |
-  | Odile, maison (21 h) et place de nuit | (−4 ; 4,8) | (2,5 ; 4,6) |
-  | Apprentie, abri de pluie (sous l'auvent) | (−1,5 ; 5,3) | (1 ; 5,3) |
+### V3.14.6 : le moulin contre la rivière
 
-  - La place de jour d'Odile reste en (−8 ; 3), là où la trouve le réveil.
-  - Le filon ne va pas au nord du moulin, côté rivière : il y serait à moins de 7,5 m du loup du moulin (aggro 7 m), qui ne doit pas
-    attaquer sur le chemin du filon (V3.14). Il est à 14 m du loup, à plus de 5 m de la porte et des places d'Odile. L'étape « passage »
-    dit maintenant « côté village ».
-- **Chemin du moulin** (`chemin_du_moulin`) : après l'abri, il tourne vers l'est jusqu'à la porte, puis remonte vers la vieille porte de
-  la haie : (−9 ; 1), (−10 ; 8), **(−3,2 ; 9,5)**, (−3 ; 17)… au lieu de (−9 ; 1), (−10 ; 8), (−9 ; 13), (−3 ; 17)… Il passait à 3 m de
-  l'ancienne porte, il serait passé à 8 m de la nouvelle. Le moulin est ainsi tourné vers une route à l'ouest, comme le veut la règle des
-  façades (V1.9.6), sa roue dans le courant. Les Vallons gardent 32 routes (le plafond des schémas anciens).
-- **Odile près de la porte** (essai du 1er décembre 2026) : la porte est maintenant à 9 m de sa place de jour. Le PNJ attendu par la
-  quête prend donc la touche F avant une porte jusqu'à 11 m (`QuestTalkNear`, 8 → 11 m ; portée de la porte : 2 m).
-- À vérifier dans le jeu reconstruit : l'eau sous la roue, le replat du moulin au bord du creux de la rivière.
+- **Le moulin** (obstacle `moulin`) avance de 5,5 m vers l'est : son emprise passe de x −6..0 à x −0,5..5,5 (z 6..12, inchangé). Il
+  enjambe le bord de l'eau : son lieu (`moulin`, x −10..4) et celui de la rivière ne bougent pas. Sa façade (sa porte) restait à l'ouest :
+  la V3.14.6 croyait la roue sur le mur opposé à la porte, donc à l'est, dans la rivière. **C'était faux** : elle était au sud (V3.14.7).
+- **Ce qui suivait le moulin** : porte (−6,8 ; 9) → (−1,3 ; 9) ; filon (2 ; 8) → (−3 ; 4,2), au pied du coin sud-ouest, côté village ;
+  Odile, abri de pluie (−3 ; 5,2) → (2,5 ; 5,2), maison (21 h) et place de nuit (−4 ; 4,8) → (2,5 ; 4,6) ; apprentie, abri de pluie
+  (−1,5 ; 5,3) → (1 ; 5,3). Le chemin du moulin passait devant la porte de l'ouest : (−9 ; 1), (−10 ; 8), (−3,2 ; 9,5), (−3 ; 17)…
+  `QuestTalkNear` 8 → 11 m (porte à 9 m de la place de jour d'Odile).
+
+### V3.14.7 : la roue à l'est, dans la rivière (essai en jeu du 11 décembre 2026)
+
+**Essai en jeu du matin** : le moulin a sa façade (porte) à l'ouest et sa **roue sur le mur sud, face au pont** ; la rivière longe son
+mur est. La roue n'est toujours pas dans la rivière.
+
+**Correction** : la porte passe sur la **façade sud**, vers la grand-rue (la règle générale des façades le veut aussi : la grand-rue est la
+route la plus proche). Le modèle tourne d'un quart de tour ; sa roue tombe sur le mur **est**, **dans `riviere_nord`**, son plan
+nord-sud parallèle au courant. L'emprise ne change pas : posée façade au sud, elle donne exactement ce qu'il faut (le calcul suit la
+pose de la vue : centre de l'emprise au centre de l'obstacle, roue au centre attendu de ses rendus) :
+
+| Pièce (façade au sud, emprise x −0,5..5,5, z 6..12) | x | z |
+|---|---|---|
+| Corps (murs) | −0,2 à 4,2 (mur est 0,2 m dans l'eau) | — |
+| Roue (largeur 1,23 m, diamètre 3,50 m) | 4,22 à 5,45 (centre 4,835, à 0,84 m de la berge) | 7,25 à 10,75 |
+| Eau du bief | 4,55 à 5,45 | 6,6 à 11,4 |
+
+**Sens de rotation** : la rivière des Vallons coule vers le **sud** (de la cascade au grand lac, sous le pont de la grand-rue :
+[PLAN_GRANDE_CARTE.md](PLAN_GRANDE_CARTE.md)). Façade au sud, le courant du bief du modèle irait vers le nord, à contre-courant : pour ce
+moulin, la roue tourne et l'eau du bief défile **à l'envers** (`TownModels.MillFlowSign`, `ValleyRiverFlow`, `MillTurn.Sign`), aubes
+basses vers le sud, comme la rivière. Affichage seulement.
+
+**Avant / après** :
+
+| Élément | V3.14.6 | V3.14.7 |
+|---|---|---|
+| Façade du moulin (porte) | ouest | **sud** (grand-rue) |
+| Roue | mur sud, face au pont, hors de l'eau | **mur est, dans `riviere_nord`** (x 4,22 à 5,45) |
+| Roue et eau du bief | vers l'est (bief qui se jette dans la rivière) | **vers le sud**, avec la rivière |
+| Emprise `moulin` | x −0,5..5,5, z 6..12 | inchangée |
+| Porte `porte_moulin_interieur` | (−1,3 ; 9), mur ouest | **(2 ; 5,2)**, mur sud, au milieu du corps, à 0,8 m du mur |
+| Chemin du moulin | (−9 ; 1), (−10 ; 8), (−3,2 ; 9,5), (−3 ; 17)… | (−9 ; 1), (−10 ; 8), **(−9 ; 13)**, (−3 ; 17)… (tracé d'avant la V3.14.6) |
+| Filon `filon_moulin` | (−3 ; 4,2), coin sud-ouest | **(−3 ; 9)**, au pied du mur ouest, côté chemin |
+| Odile, abri de pluie | (2,5 ; 5,2) | **(−3,8 ; 3,9)** |
+| Odile, maison (21 h) et place de nuit | (2,5 ; 4,6) | **(−4,5 ; 3,6)** |
+| Apprentie, abri de pluie | (1 ; 5,3) | **(−3 ; 4,6)** |
+| `QuestTalkNear` | 11 m | **12,5 m** |
+
+- **Places** : le filon est à plus de 5 m de la porte (6,3 m) et de toutes les places d'Odile (jour (−8 ; 3), rivière (2,6 ; 1), abri,
+  maison, nuit : 5,2 m au plus près, l'abri), à 1,5 m au moins de tout obstacle (2,5 m du moulin), dans le lieu `moulin`, et à 9,2 m du
+  loup du moulin (aggro 7 m) ; les places d'Odile sont à plus de 5 m de la porte (abri 5,9 m, maison 6,7 m) ; aucune place dans un
+  obstacle. La place de jour d'Odile (−8 ; 3) et sa place à la rivière (2,6 ; 1) ne bougent pas. L'étape « passage » dit maintenant
+  « au filon au pied du moulin, côté ouest ».
+- **Odile près de la porte** (essai du 1er décembre 2026) : la porte est à 10,24 m de sa place de jour ; à portée de la porte (2 m), le
+  personnage en est à 12,24 m au plus : le PNJ attendu prend la touche F devant une porte jusqu'à **12,5 m**.
+- **Chemin du moulin** : la porte n'est plus à l'ouest ; il reprend son tracé d'avant (le vantail ouest de la barrière du moulin, ouvert,
+  touche de nouveau de 0,15 m le bord du chemin, écart déjà signalé). Le moulin n'est plus une exception à la règle des façades.
+- Tests : `V3147MoulinRoueTests` (roue dans la rivière, porte, sens de rotation), coordonnées suivies dans les essais existants.
+- À vérifier dans le jeu reconstruit : la roue dans l'eau sur le mur est, son sens (aubes basses vers le pont), la porte face à la
+  grand-rue.
 
 ## Essai complet, premières corrections (V3.14.5, décisions de Damien du 10 décembre 2026, vers 22 h 45 et 23 h 10)
 

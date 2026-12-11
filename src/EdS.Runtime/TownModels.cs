@@ -412,7 +412,9 @@ namespace EdS.Runtime
         /// V2.25 : centre de l'emprise dans le repère d'un modèle de l'atelier (m, comme <see cref="OwnChimney"/>), quand il n'est pas son
         /// pivot : le moulin est recentré sur ses murs (Blender X 2,20, Y 2,70) mais son emprise de 6 × 6 (bief compris) a son centre 0,50
         /// plus à droite (X 2,70), soit x −0,50 dans Unity (signe de x changé). Le modèle est posé ce point au centre de l'obstacle.
-        /// (0, 0) pour les autres.
+        /// (0, 0) pour les autres. V3.14.7 : dans le repère d'Unity, la façade (la porte) du moulin regarde +z, ses murs vont de x −1,70 à
+        /// 2,70 autour de ce centre et sa roue de x −2,95 à −1,72 : la roue est à droite de la façade vue de dehors. Façade au sud, la roue
+        /// est donc à l'est (façade à l'ouest, elle était au sud).
         /// </summary>
         public static (double X, double Z) OwnFootCenter(string? model) =>
             StyleRules.Key(model ?? string.Empty) == "moulinvallons" ? (2.20 - 2.70, 0.0) : (0.0, 0.0);
@@ -461,6 +463,31 @@ namespace EdS.Runtime
         /// 1 unité par mètre) : il décroît pour que l'eau descende le courant, ramené dans ]−1 ; 0].
         /// </summary>
         public static double MillWaterOffset(double seconds) => -((MillWaterSpeed * Math.Max(0.0, seconds)) % 1.0);
+
+        /// <summary>
+        /// V3.14.7 : décalage de v de l'eau du bief dans le sens <paramref name="sign"/> (<see cref="MillFlowSign"/>) : +1 comme
+        /// <see cref="MillWaterOffset(double)"/>, dans ]−1 ; 0] ; −1 à l'envers (l'eau remonte le v du modèle), dans [0 ; 1[.
+        /// </summary>
+        public static double MillWaterOffset(double seconds, int sign) => sign < 0 ? -MillWaterOffset(seconds) : MillWaterOffset(seconds);
+
+        /// <summary>
+        /// V3.14.7 : sens où coule la rivière des Vallons sous le moulin (<c>riviere_nord</c>, puis <c>riviere_sud</c>), vecteur unitaire au
+        /// sol : vers le sud (−z), de la cascade au grand lac, sous le pont de la grand-rue (PLAN_GRANDE_CARTE.md, « Rivière »).
+        /// </summary>
+        public static readonly (double X, double Z) ValleyRiverFlow = (0.0, -1.0);
+
+        /// <summary>
+        /// V3.14.7 (essai en jeu du 11 décembre 2026 : le moulin a sa roue dans la rivière, façade au sud) : sens de la roue et de l'eau du
+        /// bief d'un moulin posé façade vers <paramref name="facing"/> au bord d'une rivière qui coule vers <paramref name="river"/>. Le courant
+        /// du bief du modèle va vers son arrière (−z du modèle, soit −<paramref name="facing"/> dans le monde) : +1 s'il ne remonte pas la
+        /// rivière (même sens, ou en travers, comme le bief qui s'y jette), −1 s'il la remonte : la roue tourne et l'eau du bief défile alors
+        /// à l'envers, dans le sens de la rivière. Affichage seulement.
+        /// </summary>
+        public static int MillFlowSign((int X, int Z) facing, (double X, double Z) river) =>
+            -(facing.X * river.X + facing.Z * river.Z) < -1e-9 ? -1 : 1;
+
+        /// <summary>V3.14.7 : vitesse signée de la roue (degrés par seconde, comme <see cref="MillWheelDegreesPerSecond"/>) dans le sens <paramref name="sign"/>.</summary>
+        public static double MillWheelDegreesPerSecondFor(int sign) => sign < 0 ? -MillWheelDegreesPerSecond : MillWheelDegreesPerSecond;
 
         /// <summary>Écart (m) de la lumière de porte d'un bâtiment de l'atelier : à droite de la porte, devant la façade.</summary>
         public const double OwnLanternAside = 0.4, OwnLanternAhead = 0.4;

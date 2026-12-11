@@ -21,8 +21,9 @@ namespace EdS.Data.Tests;
 [Trait("Category", "World")]
 public class V314EssaiNuitTests : IDisposable
 {
-    // V3.14.6 : le moulin déplacé vers la rivière ; sa porte (−1,3 ; 9) et le filon (−3 ; 4,2) le suivent.
-    private static readonly (double X, double Z) PorteMoulin = (-1.8, 8), Odile = (-8.5, 2), Filon = (-3, 3.4);
+    // V3.14.6 : le moulin déplacé vers la rivière. V3.14.7 : sa porte sur la façade sud (2 ; 5,2), le filon à l'ouest du moulin (−3 ; 9) ;
+    // on s'arrête devant chacun.
+    private static readonly (double X, double Z) PorteMoulin = (2, 4.4), Odile = (-8.5, 2), Filon = (-3.6, 8.4);
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "eds_v314_" + Guid.NewGuid().ToString("N"));
 
@@ -98,7 +99,7 @@ public class V314EssaiNuitTests : IDisposable
         Assert.Empty(Walk(a, PorteMoulin, 30));
         Assert.Empty(Walk(a, Odile, 15));
         Assert.Empty(Walk(a, Filon, 20));
-        Assert.False(a.World.InCombatForGear);   // le loup calme du moulin, à 14 m du filon (V3.14.6)
+        Assert.False(a.World.InCombatForGear);   // le loup calme du moulin, à 9,2 m du filon (V3.14.7)
         // Il rôde toujours derrière le moulin, contre la haie du nord (texte de l'étape « frapper »), au sud de la haie : on peut l'atteindre.
         GroundVector home = a.World.Zone.Engine.View("loup1").Position!.Value;
         Assert.InRange(home.Z.Raw / (double)Fixed.One.Raw, 16.5, 18.4);
@@ -138,7 +139,7 @@ public class V314EssaiNuitTests : IDisposable
     public void Un_loup_calme_a_huit_metres_n_empeche_plus_de_s_equiper()
     {
         // Le loup du moulin, calme, à environ 8,5 m (au nord du moulin, au bord de la rivière) : plein combat pour la halte (12 m), pas pour l'équipement (5 m, comme le voyage).
-        WorldSession w = Open((3.4, 12.6));   // V3.14.6 : le moulin, déplacé vers la rivière (x jusqu'à 5,5, z jusqu'à 12) ; à 8,5 m du loup (aggro 7 m)
+        WorldSession w = Open((3.4, 12.6));   // V3.14.6 : le moulin, déplacé vers la rivière (x jusqu'à 5,5, z jusqu'à 12 ; V3.14.7 : même emprise) ; à 8,5 m du loup (aggro 7 m)
         GroundVector wolf = w.Zone.Engine.View("loup1").Position!.Value, me = w.Zone.Engine.View(w.CombatantId).Position!.Value;
         double d = Math.Sqrt(Math.Pow((wolf.X.Raw - me.X.Raw) / (double)Fixed.One.Raw, 2) + Math.Pow((wolf.Z.Raw - me.Z.Raw) / (double)Fixed.One.Raw, 2));
         Assert.InRange(d, 5.5, 11.5);

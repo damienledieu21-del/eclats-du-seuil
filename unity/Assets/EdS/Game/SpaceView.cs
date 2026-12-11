@@ -1267,7 +1267,7 @@ namespace EdS.Game
             // Revue Codex de la PR #145 : les exceptions d'orientation de l'atelier (la grange) valent aussi pour les bâtiments du bourg.
             facing = TownModels.OwnFacing(id, facing);
             GameObject model = PlaceModel(kind, id, x0, z0, x1, z1, own.Model, facing, TownModels.OwnFit(facing), false, true);
-            OwnParts(own, model);
+            OwnParts(own, model, facing);
             return true;
         }
 
@@ -1292,7 +1292,7 @@ namespace EdS.Game
             (int X, int Z) facing = TownModels.OwnFacing(id, TownRules.FacingOf(id, x0, z0, x1, z1, _roads, _doors));
             StyleBuilding kind = StyleRules.FenceFor(id) == StyleFence.Palisade ? StyleBuilding.Stall : StyleBuilding.None;
             GameObject model = PlaceModel(kind, id, x0, z0, x1, z1, own.Model, facing, TownModels.OwnFit(facing), false, true);
-            OwnParts(own, model);
+            OwnParts(own, model, facing);
             Gate(id, model, openGate);   // V2.25.2 : vantaux et chaînes de la barrière du moulin
             if (StyleRules.Key(id) == "frontdetaille") _quarryFront = (x0, z0, x1, z1, facing);
             return true;
@@ -1494,9 +1494,10 @@ namespace EdS.Game
         /// V2.25 : pièces animées d'un modèle de l'atelier, posées dans son repère : la roue (<see cref="BuildingLook.Wheel"/>) tourne
         /// autour de son axe x, passant par le centre de ses rendus (roue symétrique), à <see cref="TownModels.MillWheelDegreesPerSecond"/>,
         /// aubes basses dans le sens du courant ; l'eau (<see cref="BuildingLook.Water"/>) prend une eau dont la texture défile le long
-        /// de v à <see cref="TownModels.MillWaterSpeed"/> (<see cref="MillTurn"/>).
+        /// de v à <see cref="TownModels.MillWaterSpeed"/> (<see cref="MillTurn"/>). V3.14.7 : roue et eau dans le sens de la rivière
+        /// (<see cref="TownModels.MillFlowSign"/> d'après la façade <paramref name="facing"/> : à l'envers pour le moulin façade au sud).
         /// </summary>
-        private void OwnParts(BuildingLook own, GameObject model)
+        private void OwnParts(BuildingLook own, GameObject model, (int X, int Z) facing)
         {
             if (model == null || (own.Wheel == null && own.Water == null)) return;
             Transform frame = model.transform.parent;
@@ -1525,6 +1526,7 @@ namespace EdS.Game
             MillTurn turn = model.AddComponent<MillTurn>();
             turn.Axle = axle;
             turn.Water = stream;
+            turn.Sign = TownModels.MillFlowSign(facing, TownModels.ValleyRiverFlow);
         }
 
         /// <summary>
