@@ -272,10 +272,12 @@ def finish(sheet, work, out):
     light = obj.copy()
     light.data = obj.data.copy()
     bpy.context.scene.collection.objects.link(light)
+    # Revue Codex de la PR #354 : la version pleine est soudée avant son export (exportée d'abord, elle gardait ses coutures
+    # dédoublées, donc des frontières de lissage sur PC). La copie légère est prise avant la soudure : elle s'allège encore, puis se soude.
+    weld(obj)
     export(obj, os.path.join(out, name + ".fbx"))
     decimate(light, LEGER)
     weld(light)
-    weld(obj)
     light.name = light.data.name = name + "_leger"
     export(light, os.path.join(out, name + "_leger.fbx"))
     lo, hi = bounds(obj)

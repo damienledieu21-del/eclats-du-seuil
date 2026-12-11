@@ -63,7 +63,7 @@ public sealed class V3153HerosTests
                 Assert.Equal("Kaydara FBX Binary", System.Text.Encoding.ASCII.GetString(head));
             }
             long full = new FileInfo(Path.Combine(Kit, model + ".fbx")).Length, light = new FileInfo(Path.Combine(Kit, model + HeroKit.LightSuffix + ".fbx")).Length;
-            Assert.True(full > 100_000 && light > 40_000 && light < full * 0.6, model);
+            Assert.True(full > 100_000 && light > 40_000 && light < full * 0.75, model);   // soudée, la pleine pèse moins : le compte exact des triangles est dans les mesures
             Assert.Equal((1024, 1024), JpegSize(Path.Combine(Kit, model + "_couleur.jpg")));
             Assert.Equal((1024, 1024), PngSize(Path.Combine(Kit, model + "_normale.png")));
             string metal = Path.Combine(Kit, model + "_metal.png");
@@ -180,6 +180,10 @@ public sealed class V3153HerosTests
         string finish = File.ReadAllText(Path.Combine(Atelier, "finir_heros.py"));
         int decimated = finish.IndexOf("    decimate(obj, RATIO)", StringComparison.Ordinal), welded = finish.IndexOf("    weld(obj)", StringComparison.Ordinal);
         Assert.True(decimated > 0 && decimated < welded);
+        // Revue Codex de la PR #354 : chaque version est soudée avant son export (la pleine aussi).
+        int exported = finish.IndexOf("    export(obj, os.path.join(out, name + \".fbx\"))", StringComparison.Ordinal);
+        int lightWelded = finish.IndexOf("    weld(light)", StringComparison.Ordinal), lightExported = finish.IndexOf("    export(light,", StringComparison.Ordinal);
+        Assert.True(welded < exported && exported < lightWelded && lightWelded < lightExported);
     }
 
     [Theory]
