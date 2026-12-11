@@ -1,0 +1,98 @@
+{
+ "scenes": [
+  {"nom": "village_des_mineurs", "rect": [895, 85, 1095, 145], "pieces": [
+   {"id": "maison_mineur_mine_1", "modele": "maison_mineur_mine", "x": 915, "z": 105, "long": 6, "travers": 5, "haut": 4.799, "lacet": 0, "enfonce": 0},
+   {"id": "maison_mineur_mine_2", "modele": "maison_mineur_bois_mine", "x": 940, "z": 100, "long": 6, "travers": 5, "haut": 4.37, "lacet": 0, "enfonce": 0},
+   {"id": "maison_mineur_mine_3", "modele": "maison_mineur_mine", "x": 965, "z": 105, "long": 6, "travers": 5, "haut": 4.799, "lacet": 0, "enfonce": 0},
+   {"id": "maison_mineur_mine_4", "modele": "maison_mineur_bois_mine", "x": 1025, "z": 125, "long": 6, "travers": 5, "haut": 4.37, "lacet": 0, "enfonce": 0},
+   {"id": "maison_mineur_mine_5", "modele": "maison_mineur_mine", "x": 1045, "z": 118, "long": 6, "travers": 5, "haut": 4.799, "lacet": 0, "enfonce": 0},
+   {"id": "maison_mineur_mine_6", "modele": "maison_mineur_bois_mine", "x": 1064, "z": 128, "long": 6, "travers": 5, "haut": 4.37, "lacet": 0, "enfonce": 0},
+   {"id": "chapelle_des_mineurs_mine", "modele": "chapelle_mineurs_mine", "x": 1084, "z": 116, "long": 6, "travers": 8.637, "haut": 9.463, "lacet": 0, "enfonce": 0}
+  ]},
+  {"nom": "carreau_de_la_mine", "rect": [1040, 320, 1210, 372], "pieces": [
+   {"id": "tour_treuil_mine", "modele": "treuil_mine", "x": 1150, "z": 330, "long": 5, "travers": 5, "haut": 8.046, "lacet": 0, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/2", "modele": "rails_mine", "x": 1058.139, "z": 354.72, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/3", "modele": "rails_mine", "x": 1062.139, "z": 354.609, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/4", "modele": "rails_mine", "x": 1066.139, "z": 354.498, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/5", "modele": "rails_mine", "x": 1070.139, "z": 354.387, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/6", "modele": "rails_mine", "x": 1074.139, "z": 354.276, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/7", "modele": "rails_mine", "x": 1078.139, "z": 354.165, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/8", "modele": "rails_mine", "x": 1082.139, "z": 354.054, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/9", "modele": "rails_mine", "x": 1086.139, "z": 353.943, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/10", "modele": "rails_mine", "x": 1090.139, "z": 353.831, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/11", "modele": "rails_mine", "x": 1094.139, "z": 353.72, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/12", "modele": "rails_mine", "x": 1098.139, "z": 353.609, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/13", "modele": "rails_mine", "x": 1102.139, "z": 353.498, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/14", "modele": "rails_mine", "x": 1106.139, "z": 353.387, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/15", "modele": "rails_mine", "x": 1110.139, "z": 353.276, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/16", "modele": "rails_mine", "x": 1114.139, "z": 353.165, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/17", "modele": "rails_mine", "x": 1118.139, "z": 353.054, "long": 4.002, "travers": 1.12, "haut": 0.36, "lacet": 1.591, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/18", "modele": "rails_mine", "x": 1121.652, "z": 353.115, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/19", "modele": "rails_mine", "x": 1125.589, "z": 353.365, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/20", "modele": "rails_mine", "x": 1129.527, "z": 353.615, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/21", "modele": "rails_mine", "x": 1133.464, "z": 353.865, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/22", "modele": "rails_mine", "x": 1137.402, "z": 354.115, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/23", "modele": "rails_mine", "x": 1141.339, "z": 354.365, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/24", "modele": "rails_mine", "x": 1145.277, "z": 354.615, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/25", "modele": "rails_mine", "x": 1149.214, "z": 354.865, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/26", "modele": "rails_mine", "x": 1153.152, "z": 355.115, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/27", "modele": "rails_mine", "x": 1157.089, "z": 355.365, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/28", "modele": "rails_mine", "x": 1161.027, "z": 355.615, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/29", "modele": "rails_mine", "x": 1164.964, "z": 355.865, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/30", "modele": "rails_mine", "x": 1168.902, "z": 356.115, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/31", "modele": "rails_mine", "x": 1172.839, "z": 356.365, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/32", "modele": "rails_mine", "x": 1176.777, "z": 356.615, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/rail/33", "modele": "rails_mine", "x": 1180.714, "z": 356.865, "long": 3.945, "travers": 1.12, "haut": 0.36, "lacet": 356.367, "enfonce": 0},
+   {"id": "chemin_de_la_bouche/wagonnet/1", "modele": "wagonnet_mine", "x": 1180.714, "z": 356.865, "long": 1.89, "travers": 0.78, "haut": 1.03, "lacet": 356.367, "enfonce": -0.306},
+   {"id": "chemin_de_la_bouche/wagonnet/2", "modele": "wagonnet_mine", "x": 1141.339, "z": 354.365, "long": 1.89, "travers": 0.78, "haut": 1.03, "lacet": 176.367, "enfonce": -0.306}
+  ]},
+  {"nom": "fort_des_bandits", "rect": [1132, 922, 1268, 1068], "pieces": [
+   {"id": "tour_angle_fort_sud_ouest", "modele": "tour_angle_fort", "x": 1140, "z": 930, "long": 6, "travers": 6, "haut": 11.589, "lacet": 180, "enfonce": 0},
+   {"id": "tour_angle_fort_sud_est", "modele": "tour_angle_fort", "x": 1260, "z": 930, "long": 6, "travers": 6, "haut": 11.589, "lacet": 180, "enfonce": 0},
+   {"id": "tour_angle_fort_nord_ouest", "modele": "tour_angle_fort", "x": 1140, "z": 1060, "long": 6, "travers": 6, "haut": 11.589, "lacet": 180, "enfonce": 0},
+   {"id": "tour_angle_fort_nord_est", "modele": "tour_angle_fort", "x": 1260, "z": 1060, "long": 6, "travers": 6, "haut": 11.589, "lacet": 180, "enfonce": 0},
+   {"id": "tour_donjon_fort", "modele": "donjon_fort", "x": 1220, "z": 1040, "long": 14, "travers": 13.708, "haut": 24.263, "lacet": 180, "enfonce": 0},
+   {"id": "tente_fort_1", "modele": "tente_fort", "x": 1160, "z": 975, "long": 4.4, "travers": 4.26, "haut": 3.919, "lacet": 81.119, "enfonce": 0},
+   {"id": "tente_fort_2", "modele": "tente_fort", "x": 1172, "z": 990, "long": 4.4, "travers": 4.26, "haut": 3.919, "lacet": 107.354, "enfonce": 0},
+   {"id": "tente_fort_3", "modele": "tente_fort", "x": 1228, "z": 970, "long": 4.4, "travers": 4.26, "haut": 3.919, "lacet": 291.89, "enfonce": 0},
+   {"id": "tente_fort_4", "modele": "tente_fort", "x": 1240, "z": 990, "long": 4.4, "travers": 4.26, "haut": 3.919, "lacet": 257.661, "enfonce": 0},
+   {"id": "palissade_cage_fort", "modele": "cage_fort", "x": 1205, "z": 965, "long": 3, "travers": 3, "haut": 3.04, "lacet": 270, "enfonce": 0}
+  ]},
+  {"nom": "tour_de_guet", "rect": [1722, 802, 1758, 838], "pieces": [
+   {"id": "tour_de_guet_isolee_fort", "modele": "tour_guet_fort", "x": 1740, "z": 820, "long": 6, "travers": 5.293, "haut": 12, "lacet": 0, "enfonce": 0}
+  ]},
+  {"nom": "cercle_des_pierres_levees", "rect": [1532, -660, 1600, -590], "pieces": [
+   {"id": "bloc_pierre_levee_corrompu_1", "modele": "pierre_levee_corrompue", "x": 1592.05, "z": -617.75, "long": 2.345, "travers": 1.804, "haut": 5.02, "lacet": 251.478, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_2", "modele": "pierre_levee_corrompue", "x": 1584.8, "z": -605.2, "long": 2.513, "travers": 1.933, "haut": 5.381, "lacet": 216.008, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_3", "modele": "pierre_levee_fendue_corrompue", "x": 1572.25, "z": -597.95, "long": 3.125, "travers": 1.77, "haut": 3.332, "lacet": 183.891, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_4", "modele": "pierre_levee_corrompue", "x": 1557.75, "z": -597.95, "long": 2.41, "travers": 1.854, "haut": 5.16, "lacet": 154.919, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_5", "modele": "pierre_levee_corrompue", "x": 1545.2, "z": -605.2, "long": 2.504, "travers": 1.926, "haut": 5.361, "lacet": 128.146, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_8", "modele": "pierre_levee_corrompue", "x": 1545.2, "z": -644.8, "long": 2.537, "travers": 1.951, "haut": 5.431, "lacet": 51.854, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_9", "modele": "pierre_levee_fendue_corrompue", "x": 1557.75, "z": -652.05, "long": 3.125, "travers": 1.77, "haut": 3.332, "lacet": 25.081, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_10", "modele": "pierre_levee_corrompue", "x": 1572.25, "z": -652.05, "long": 2.148, "travers": 1.652, "haut": 4.599, "lacet": 356.109, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_11", "modele": "pierre_levee_corrompue", "x": 1584.8, "z": -644.8, "long": 2.429, "travers": 1.868, "haut": 5.2, "lacet": 323.992, "enfonce": 0.15},
+   {"id": "bloc_pierre_levee_corrompu_12", "modele": "pierre_levee_fendue_corrompue", "x": 1592.05, "z": -632.25, "long": 3.125, "travers": 1.77, "haut": 3.332, "lacet": 288.522, "enfonce": 0.15}
+  ]},
+  {"nom": "faille_et_eclat", "rect": [1805, -715, 1912, -610], "pieces": [
+   {"id": "bloc_eclat_corrompu_4", "modele": "eclat_corrompu", "x": 1820, "z": -620, "long": 2.1, "travers": 2.052, "haut": 2.726, "lacet": 268, "enfonce": 0.1},
+   {"id": "ravin_faille_corrompu_3/0", "modele": "faille_corrompue", "x": 1853.713, "z": -653.713, "long": 10.501, "travers": 3.564, "haut": 0.846, "lacet": 45, "enfonce": 0.12},
+   {"id": "ravin_faille_corrompu_3/1", "modele": "faille_corrompue", "x": 1860.509, "z": -660.509, "long": 10.501, "travers": 3.564, "haut": 0.824, "lacet": 225, "enfonce": 0.12},
+   {"id": "ravin_faille_corrompu_3/2", "modele": "faille_corrompue", "x": 1867.305, "z": -667.305, "long": 10.501, "travers": 3.564, "haut": 0.932, "lacet": 45, "enfonce": 0.12},
+   {"id": "ravin_faille_corrompu_3/3", "modele": "faille_corrompue", "x": 1874.102, "z": -674.102, "long": 10.501, "travers": 3.564, "haut": 0.86, "lacet": 225, "enfonce": 0.12},
+   {"id": "ravin_faille_corrompu_3/4", "modele": "faille_corrompue", "x": 1880.898, "z": -680.898, "long": 10.501, "travers": 3.564, "haut": 0.846, "lacet": 45, "enfonce": 0.12},
+   {"id": "ravin_faille_corrompu_3/5", "modele": "faille_corrompue", "x": 1887.695, "z": -687.695, "long": 10.501, "travers": 3.564, "haut": 0.83, "lacet": 225, "enfonce": 0.12},
+   {"id": "ravin_faille_corrompu_3/6", "modele": "faille_corrompue", "x": 1894.491, "z": -694.491, "long": 10.501, "travers": 3.564, "haut": 0.951, "lacet": 45, "enfonce": 0.12},
+   {"id": "ravin_faille_corrompu_3/7", "modele": "faille_corrompue", "x": 1901.288, "z": -701.288, "long": 10.501, "travers": 3.564, "haut": 0.849, "lacet": 225, "enfonce": 0.12}
+  ]},
+  {"nom": "col_des_cretes_de_fer", "rect": [2030, 1135, 2120, 1180], "pieces": [
+   {"id": "bloc_arche_col_passage/arche", "modele": "arche_col_passage", "x": 2100, "z": 1157.6, "long": 34.413, "travers": 11.796, "haut": 21.96, "lacet": 54.395, "enfonce": 0.3},
+   {"id": "maison_refuge_du_col_passage", "modele": "refuge_col_passage", "x": 2045.4, "z": 1149.2, "long": 6.753, "travers": 5, "haut": 4.673, "lacet": 180, "enfonce": 0}
+  ]},
+  {"nom": "pont_des_murmures", "rect": [-1545, 450, -1485, 490], "pieces": [
+   {"id": "bloc_culee_pont_des_murmures_passage/pont", "modele": "pont_murmures_passage", "x": -1513.805, "z": 470, "long": 35.611, "travers": 12, "haut": 19.67, "lacet": 180, "enfonce": 12.024}
+  ]},
+  {"nom": "poste_de_peage", "rect": [-1872, -242, -1828, -202], "pieces": [
+   {"id": "maison_poste_de_peage_passage", "modele": "poste_peage_passage", "x": -1842, "z": -214, "long": 6, "travers": 4.566, "haut": 5.24, "lacet": 180, "enfonce": 0}
+  ]}
+ ]
+}
