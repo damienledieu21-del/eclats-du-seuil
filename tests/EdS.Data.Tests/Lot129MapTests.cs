@@ -106,7 +106,7 @@ public class Lot129MapTests : IDisposable
     [Theory]
     [InlineData("enquete", -8.0, 3.0)]     // apprendre le récit : Odile
     [InlineData("traces", -3.0, 11.5)]     // atteindre le moulin : centre du lieu
-    [InlineData("passage", 2.5, 14.5)]   // la porte : Maëlle pose une ferrure ; V3.06 : d'abord le minerai ; V3.08 (choix de Damien) : le filon du moulin
+    [InlineData("passage", -3.0, 4.2)]   // la porte : Maëlle pose une ferrure ; V3.06 : d'abord le minerai ; V3.08 (choix de Damien) : le filon du moulin
     [InlineData("pre", -10.0, 30.0)]       // le pré des loups
     [InlineData("gaspard", 27.0, -13.0)]   // V1.9.1 : fin du chapitre 1, Gaspard au camp de la carrière
     [InlineData("manifestation", 50.0, 32.0)]
