@@ -181,10 +181,6 @@ public class InterieursTests : IDisposable
             (int X, int Z) side = TownRules.DoorSide(minX, minZ, maxX, maxZ, door.Position.X.Raw / 10000.0, door.Position.Z.Raw / 10000.0);
             Assert.Equal(TownRules.Facing(minX, minZ, maxX, maxZ, roads), side);
         }
-        // V3.14.6 (demande de Damien du 11 décembre 2026 : « la roue directement dans la rivière ») : le moulin, poussé contre la rivière,
-        // tourne le dos au courant (sa roue dedans) : porte et façade à l'ouest, où passe le chemin du moulin (la grand-rue passe au sud).
-        Assert.Equal((-1, 0), TownRules.Facing(-0.5, 6, 5.5, 12, roads));
-        Assert.Contains(vallons.Doors, d => d.Building == "moulin" && TownRules.DoorSide(-0.5, 6, 5.5, 12, d.Position.X.Raw / 10000.0, d.Position.Z.Raw / 10000.0) == (-1, 0));
         // Côté le plus proche du point, d'un axe à l'autre.
         Assert.Equal((0, -1), TownRules.DoorSide(0, 0, 10, 6, 5, -1));
         Assert.Equal((0, 1), TownRules.DoorSide(0, 0, 10, 6, 4, 7.5));

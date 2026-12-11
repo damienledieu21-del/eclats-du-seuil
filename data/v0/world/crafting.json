@@ -1065,7 +1065,7 @@
         "profession": "minage",
         "item": "item.minerai_de_fer",
         "count": 1,
-        "position": [-3, 4.2],
+        "position": [-3, 9],
         "respawnMs": 20000,
         "xp": 12
       },

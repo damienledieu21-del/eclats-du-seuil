@@ -260,8 +260,9 @@ public class V2252DecorTests : IDisposable
 
     /// <summary>
     /// La barrière (6 × 1, porte_moulin) a son avant au nord ; ses vantaux tournent sur leurs axes vers le moulin (sud). Fermée, elle tient
-    /// dans l'emprise ; ouverte, ses vantaux restent hors de tout obstacle. Le vantail droit (ouest) touchait de 0,15 m le bord du chemin
-    /// du moulin (écart signalé à Damien) ; V3.14.6 : le chemin remonte tout droit de la porte du moulin, le vantail en reste à 0,9 m.
+    /// dans l'emprise ; ouverte, ses vantaux restent hors de tout obstacle, mais le vantail droit (ouest) touche de 0,15 m le bord du chemin
+    /// du moulin (écart signalé à Damien : la réservation de 3,05 m côté moulin n'est pas tout à fait libre). V3.14.7 : le chemin du moulin
+    /// reprend ses points d'avant la V3.14.6 (la porte du moulin passe au sud, sur la grand-rue), l'écart de 0,15 m revient.
     /// </summary>
     [Fact]
     public void Les_vantaux_s_ouvrent_vers_le_moulin()
@@ -293,7 +294,7 @@ public class V2252DecorTests : IDisposable
         var leafD = Footprint(cx, cz, yaw, 2.40, 2.69, -0.19, 2.479);
         Assert.Empty(Hits(map, leafG.Concat(leafD), "porte_moulin", "haie_ouest", "haie_est"));
         Assert.True(RoadEdge(map, leafG) > 0.8);
-        Assert.True(RoadEdge(map, leafD) > 0.8);
+        Assert.Equal(-0.15, Math.Round(RoadEdge(map, leafD), 2), 2);
     }
 
     [Fact]

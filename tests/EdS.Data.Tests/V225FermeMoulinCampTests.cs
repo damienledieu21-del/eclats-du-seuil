@@ -94,7 +94,7 @@ public class V225FermeMoulinCampTests : IDisposable
     private static readonly Dictionary<string, (string Model, double[] V)> Pieces = new Dictionary<string, (string, double[])>
     {
         ["grange"] = ("grange_vallons", new[] { -92.0, -80.0, -50.0, -42.0, 0, 1, -6.0, 6.0, -3.982, 3.982, 0.0 }),
-        ["moulin"] = ("moulin_vallons", new[] { -0.5, 5.5, 6.0, 12.0, -1, 0,   // V3.14.6 : déplacé de 5,5 m vers l'est, la roue dans la rivière
+        ["moulin"] = ("moulin_vallons", new[] { -0.5, 5.5, 6.0, 12.0, 0, -1,   // V3.14.6 : déplacé de 5,5 m vers l'est ; V3.14.7 : façade au sud
              -2.482, 3.5, -3.0, 3.0, 0.0 }),
         ["tour"] = ("tour_vallons", new[] { 24.3, 31.7, 64.3, 71.7, 1, 0, -3.731, 3.731, -3.731, 3.731, 0.031 }),
         ["puits"] = ("puits_vallons", new[] { -1091.2, -1088.8, -36.2, -33.8, -1, 0, -1.39, 1.21, -1.2, 1.2, 0.19 }),
@@ -151,31 +151,40 @@ public class V225FermeMoulinCampTests : IDisposable
     }
 
     /// <summary>
-    /// Le moulin : son emprise de 6 × 6 (bief compris) a son centre 0,50 m à droite du pivot (centre des murs). Posé façade à l'ouest, vers
-    /// le chemin du moulin, la roue et le bief (à droite de la façade, Blender X 4,65 – 5,70) sont au sud, dans l'emprise, et l'eau du bief
-    /// (Blender +Y, vers l'arrière) coule vers l'est, vers la rivière.
+    /// Le moulin : son emprise de 6 × 6 (bief compris) a son centre 0,50 m à droite du pivot (centre des murs). V3.14.7 (essai en jeu du
+    /// 11 décembre 2026) : posé façade au sud, vers la grand-rue (sa porte), la roue et le bief (à droite de la façade, Blender X 4,65 – 5,70)
+    /// sont à l'est, dans l'emprise et dans la rivière (x 4 – 7) ; le courant du bief du modèle (Blender +Y, vers l'arrière) irait vers le
+    /// nord, contre la rivière : la vue le fait couler à l'envers (<see cref="TownModels.MillFlowSign"/>, <c>V3147MoulinRoueTests</c>).
+    /// Avant (façade à l'ouest), la roue était au sud, face au pont.
     /// </summary>
     [Fact]
-    public void Le_moulin_est_recentre_sur_son_emprise_et_son_bief_coule_vers_la_riviere()
+    public void Le_moulin_est_recentre_sur_son_emprise_et_son_bief_est_dans_la_riviere()
     {
         Assert.Equal((-0.5, 0.0), TownModels.OwnFootCenter("moulin_vallons"));
         Assert.Equal((0.0, 0.0), TownModels.OwnFootCenter("grange_vallons"));
         AdventureMap map = Vallons().Map;
         var b = Box(map.Obstacles.First(o => o.Id == "moulin"));
         (int X, int Z) facing = Facing(map, "moulin", b);
-        Assert.Equal((-1, 0), facing);
-        // Les murs (X −2,20 – 2,20 recentrés), centrés 0,50 m au nord du centre de l'obstacle (z 9).
-        var walls = World("moulin_vallons", -3.0, 9.0, facing, 0.0, 0.0);
-        Assert.Equal((-3.0, 9.5), (Math.Round(walls.X, 6), Math.Round(walls.Z, 6)));
-        // Axe de la roue (repère du jeu X 3,00) : au sud des murs, dans l'emprise.
-        var axle = World("moulin_vallons", -3.0, 9.0, facing, 3.0, 0.0);
-        Assert.Equal((-3.0, 6.5), (Math.Round(axle.X, 6), Math.Round(axle.Z, 6)));
-        Assert.InRange(axle.Z, b.MinZ, walls.Z);
-        // Le courant du bief (de Y −2,4 à Y 2,4) va vers l'est, vers la rivière (x 4 – 7).
-        var upstream = World("moulin_vallons", -3.0, 9.0, facing, 3.0, -2.4);
-        var downstream = World("moulin_vallons", -3.0, 9.0, facing, 3.0, 2.4);
+        Assert.Equal((0, -1), facing);
+        double cx = (b.MinX + b.MaxX) / 2, cz = (b.MinZ + b.MaxZ) / 2;
+        Assert.Equal((2.5, 9.0), (cx, cz));
+        // Les murs (X −2,20 – 2,20 recentrés), centrés 0,50 m à l'ouest du centre de l'obstacle ; leur mur est en x 4,20.
+        var walls = World("moulin_vallons", cx, cz, facing, 0.0, 0.0);
+        Assert.Equal((2.0, 9.0), (Math.Round(walls.X, 6), Math.Round(walls.Z, 6)));
+        Assert.Equal(4.2, Math.Round(World("moulin_vallons", cx, cz, facing, 2.2, 0.0).X, 6));
+        Assert.Equal(-0.2, Math.Round(World("moulin_vallons", cx, cz, facing, -2.2, 0.0).X, 6));
+        // Axe de la roue (repère du jeu X 3,00) : à l'est des murs, dans l'emprise et dans la rivière.
+        var axle = World("moulin_vallons", cx, cz, facing, 3.0, 0.0);
+        Assert.Equal((5.0, 9.0), (Math.Round(axle.X, 6), Math.Round(axle.Z, 6)));
         var river = Box(map.Obstacles.First(o => o.Id == "riviere_nord"));
-        Assert.True(downstream.X > upstream.X && downstream.X <= b.MaxX && downstream.X < river.MinX);
+        Assert.InRange(axle.X, Math.Max(walls.X, river.MinX), Math.Min(b.MaxX, river.MaxX));
+        // L'eau du bief (de Y −2,4 à Y 2,4, X 2,552 – 3,448) est dans la rivière, le long du courant ; le courant du modèle va vers le nord.
+        var upstream = World("moulin_vallons", cx, cz, facing, 3.0, -2.4);
+        var downstream = World("moulin_vallons", cx, cz, facing, 3.0, 2.4);
+        Assert.Equal(upstream.X, downstream.X, 6);
+        Assert.True(downstream.Z > upstream.Z && upstream.Z >= b.MinZ && downstream.Z <= b.MaxZ);
+        foreach (double x in new[] { 2.552, 3.448 })
+            Assert.InRange(World("moulin_vallons", cx, cz, facing, x, 0.0).X, river.MinX, river.MaxX);
         // Centres des pièces animées, repère d'Unity (x = −X).
         Assert.Equal((-2.835, 1.8, 0.0), TownModels.OwnPartCenter("moulin_vallons", "roue"));
         Assert.Equal((-3.0, 0.15, 0.0), TownModels.OwnPartCenter("moulin_vallons", "eau"));
