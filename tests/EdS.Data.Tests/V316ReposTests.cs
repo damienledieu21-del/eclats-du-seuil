@@ -452,6 +452,48 @@ public class V316ReposMondeTests : IDisposable
     }
 
     [Fact]
+    public void Potion_bue_avant_la_chute_elle_est_partie_refusee_elle_reste_et_le_motif_s_affiche()
+    {
+        // Défaut 10 de l'essai joué du 10 décembre 2026 (soir) : « P appuyée à 65 PV juste avant la seconde chute : le sac montrait encore
+        // 2 potions après la reprise. Bue trop tard, ou rendue avec la chute ? » Vérifié : une potion que le moteur a bue quitte le sac pour
+        // de bon (la chute ne la rend pas) ; une potion refusée (recharge partagée de 20 s après la précédente) n'est pas bue et reste au sac
+        // — avant la V3.16, sans un mot.
+        (double x, double z) = Start();
+        SavedCharacter hero = V11TestData.Hero(0, new ItemStack("item.potion_de_soin", 3));
+        AdventureSession a = Open("zone.vallons", "vallons", hero, ("sanglier5", x + 3, z, 200, Never));
+        Assert.Equal(3, a.World.Inventory.Count("item.potion_de_soin"));
+        bool drunk = false, refused = false;
+        for (int i = 0; i < 20 * 60 && !a.World.IsDefeated; i++)
+        {
+            CombatantView me = Me(a);
+            if (!drunk && me.Health < me.MaxHealth)
+            {
+                Assert.True(a.Drink());
+                drunk = true;
+                a.DrainMessages();
+                a.Advance(0.05);
+                Assert.Equal(2, a.World.Inventory.Count("item.potion_de_soin"));   // bue : partie du sac au tick même
+                continue;
+            }
+            if (drunk && !refused && me.Health < me.MaxHealth)
+            {
+                // Blessé de nouveau avant la fin de la recharge partagée (20 s) : refusée, avec son motif ; rien ne change.
+                a.DrainMessages();
+                Assert.False(a.Drink());
+                Assert.Contains(a.DrainMessages(), m => m.StartsWith("Trop tôt pour boire encore", StringComparison.Ordinal));
+                Assert.Equal(2, a.World.Inventory.Count("item.potion_de_soin"));
+                refused = true;
+            }
+            a.Advance(0.05);
+        }
+        Assert.True(drunk && refused);
+        Assert.True(a.World.IsDefeated);
+        Assert.True(a.Continue());
+        a.Advance(0.05);
+        Assert.Equal(2, a.World.Inventory.Count("item.potion_de_soin"));   // la chute ne rend pas la potion bue, et ne prend pas les autres
+    }
+
+    [Fact]
     public void Mort_pas_de_repos_et_la_reprise_rend_les_PV()
     {
         (double x, double z) = Start();

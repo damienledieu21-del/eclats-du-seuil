@@ -182,6 +182,8 @@
       "text.ui.too_far": "Trop loin.",
       "text.ui.no_potion": "Aucun objet de soin dans le sac.",
       "text.ui.potion_full": "Vie pleine : pas besoin de boire.",
+      "text.ui.potion_cooldown": "Trop tôt pour boire encore : {0} s.",
+      "text.ui.potion_not_now": "Impossible de boire maintenant (étourdi ou à cheval).",
       "text.ui.refused": "Refusé : {0}",
       "text.ui.gathered": "Récolté : {0} ×{1} (+{2} en {3})",
       "text.ui.crafted": "Fabriqué : {0} ×{1} (+{2} en {3})",

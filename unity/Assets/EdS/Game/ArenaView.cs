@@ -511,7 +511,21 @@ namespace EdS.Game
             _shield.SetActive(false);
             }
 
-            List<OtherState> others = combat.Others().ToList();
+            List<OtherState> all = combat.Others().ToList();
+            // V3.16 (défaut 9 de l'essai joué du 10 décembre 2026, soir : 5,7 à 8,4 s de créatures sous l'écran du voyage rapide) : dans un
+            // combat positionné, seuls les corps proches du personnage se font sous l'écran (BodyBuild.AtLoad), les plus proches d'abord ; les
+            // autres viennent ensuite, quelques-uns par image (Discover).
+            List<OtherState> others = all;
+            if (_space != null && combat.Player().View.Position is EdS.Domain.Space.GroundVector at)
+            {
+                var spots = new List<(double X, double Z)?>(all.Count);
+                foreach (OtherState o in all)
+                    spots.Add(o.View.IsPresent && o.View.Position is EdS.Domain.Space.GroundVector q ? (q.X.Raw / 10000.0, q.Z.Raw / 10000.0) : ((double, double)?)null);
+                int[] now = BodyBuild.AtLoad(spots, at.X.Raw / 10000.0, at.Z.Raw / 10000.0, out int[] later);
+                others = new List<OtherState>(now.Length);
+                foreach (int k in now) others.Add(all[k]);
+                if (later.Length > 0) Debug.Log("Corps faits après l'écran : " + later.Length + " sur " + all.Count + " (V3.16)");
+            }
             var bodiesSlice = System.Diagnostics.Stopwatch.StartNew();
             for (int i = 0; i < others.Count; i++)
             {
@@ -878,9 +892,37 @@ namespace EdS.Game
         /// </summary>
         private void Discover(ICombatClient combat)
         {
+            // V3.16 (défaut 9 de l'essai joué du 10 décembre 2026, soir) : les corps qui manquent (arrivés en route, ou laissés pour après
+            // l'écran de chargement) se font les plus proches d'abord, dans le budget de l'image (au moins un par image : une réapparition
+            // reste immédiate).
+            _missing.Clear();
+            _missingSpots.Clear();
             foreach (OtherState other in combat.Others())
-                if (!_bodies.ContainsKey(other.Id)) Body(other, Vector3.zero).SetActive(false);
+                if (!_bodies.ContainsKey(other.Id))
+                {
+                    _missing.Add(other);
+                    _missingSpots.Add(other.View.Position is EdS.Domain.Space.GroundVector q ? (q.X.Raw / 10000.0, q.Z.Raw / 10000.0) : ((double, double)?)null);
+                }
+            if (_missing.Count == 0) return;
+            Vector3 me = _player != null ? _player.transform.position : Vector3.zero;
+            int[] order = BodyBuild.AtLoad(_missingSpots, me.x, me.z, out int[] later);
+            _discoverWatch.Reset();
+            _discoverWatch.Start();
+            int built = 0;
+            foreach (int[] part in new[] { order, later })
+                foreach (int k in part)
+                {
+                    if (!BodyBuild.Continue(built, _discoverWatch.Elapsed.TotalMilliseconds)) return;
+                    GameObject body = Body(_missing[k], Vector3.zero);
+                    foreach (Animator animator in body.GetComponentsInChildren<Animator>()) animator.Update(0f);
+                    body.SetActive(false);
+                    built++;
+                }
         }
+
+        private readonly List<OtherState> _missing = new List<OtherState>();
+        private readonly List<(double X, double Z)?> _missingSpots = new List<(double X, double Z)?>();
+        private readonly System.Diagnostics.Stopwatch _discoverWatch = new System.Diagnostics.Stopwatch();
 
         private GameObject Body(string id, PrimitiveType shape, Color color, Vector3 position)
         {

@@ -1661,6 +1661,22 @@ namespace EdS.Runtime
                 Say("text.ui.potion_full");
                 return false;
             }
+            // V3.16 (défaut 10 de l'essai joué du 10 décembre 2026, soir : « P appuyée à 65 PV juste avant la chute : le sac montrait encore
+            // 2 potions après la reprise ») : le moteur refusait la potion sans rien dire (recharge partagée de 20 s après la précédente,
+            // étourdi, à cheval, déjà tombé) ; elle n'était donc pas bue, et restait au sac. Le motif s'affiche désormais.
+            long tick = World.Zone.Engine.CurrentTick;
+            if (me.IsDead || !me.IsPresent) return false;
+            if (me.ConsumableReadyTick > tick)
+            {
+                double seconds = Math.Ceiling((me.ConsumableReadyTick - tick) * World.Zone.Engine.TickMilliseconds / 1000.0);
+                Say("text.ui.potion_cooldown", seconds.ToString("0", CultureInfo.InvariantCulture));
+                return false;
+            }
+            if (me.Mounted || !me.CanCast)
+            {
+                Say("text.ui.potion_not_now");
+                return false;
+            }
             try
             {
                 World.Drink(best);   // Eaten et Meals suivent la consommation confirmée par le moteur (DrinkMessages)
