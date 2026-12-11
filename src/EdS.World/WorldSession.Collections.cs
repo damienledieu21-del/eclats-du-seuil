@@ -516,17 +516,21 @@ namespace EdS.World
 
         /// <summary>
         /// V3.17 : porte le sac de la place <paramref name="place"/> de l'inventaire (dans la place de sacs <paramref name="slot"/>, ou la première
-        /// libre) ; voir <see cref="Inventory.EquipBag"/>. Les sacs ne changent rien au combat : permis à tout moment. Refusé : rien ne change.
+        /// libre) ; voir <see cref="Inventory.EquipBag"/>. Relecture indépendante de la PR #363 : comme tout l'équipement, pas en combat
+        /// (<see cref="InCombatForGear"/>, <see cref="InventoryRefusal.InCombat"/>). Les objets emportés au combat (réservés) restent réservés.
+        /// Refusé : rien ne change.
         /// </summary>
         public InventoryRefusal EquipBag(int place, int? slot = null)
         {
+            if (InCombatForGear) return InventoryRefusal.InCombat;
             InventoryRefusal refusal = Inventory.EquipBag(place, slot);
             if (refusal == InventoryRefusal.None) _collectionsDirty = true;
             return refusal;
         }
 
-        /// <summary>V3.17 : ôte le sac de la place de sacs <paramref name="slot"/> ; voir <see cref="Inventory.UnequipBag"/>.</summary>
-        public InventoryRefusal UnequipBag(int slot) => Inventory.UnequipBag(slot);
+        /// <summary>V3.17 : ôte le sac de la place de sacs <paramref name="slot"/> ; voir <see cref="Inventory.UnequipBag"/>. Pas en combat
+        /// (<see cref="InventoryRefusal.InCombat"/>) ; refusé : rien ne change.</summary>
+        public InventoryRefusal UnequipBag(int slot) => InCombatForGear ? InventoryRefusal.InCombat : Inventory.UnequipBag(slot);
 
         // --- Bibliothèque ---------------------------------------------------------------------------------------------------------
 

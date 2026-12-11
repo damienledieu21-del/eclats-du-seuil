@@ -26,7 +26,7 @@ public class GrandSolitaireMondeTests
     private static readonly Lazy<ItemCatalog> Items = new(() => ItemJsonReader.ReadFile(ItemJsonReader.PathIn(DataDirectory), ShippedData).Catalog!);
     private static string ScenariosDirectory => Path.Combine(AppContext.BaseDirectory, "scenarios");
     private static TextCatalog Texts => StoryJsonReader.ReadTextsFile(StoryJsonReader.TextsPathIn(DataDirectory)).Texts!;
-    private static readonly Lazy<WorldBossBook> Book = new(() => Load().Book!);
+    internal static readonly Lazy<WorldBossBook> Book = new(() => Load().Book!);
 
     private static WorldBossLoadResult Load(Action<JsonObject>? mutate = null)
     {
@@ -37,9 +37,9 @@ public class GrandSolitaireMondeTests
 
     private static JsonObject B(JsonObject root) => root["data"]!["bosses"]![0]!.AsObject();
 
-    private static WorldBossDefinition Boss => Book.Value.Boss("grand_solitaire");
+    internal static WorldBossDefinition Boss => Book.Value.Boss("grand_solitaire");
 
-    private static WorldSession Open(WorldSave? save = null, string? safePoint = null)
+    internal static WorldSession Open(WorldSave? save = null, string? safePoint = null)
     {
         ZoneDefinition zone = Zone();
         var hero = PlayerCharacters.Create("bastion", "class.bastion", Progression);
@@ -50,7 +50,7 @@ public class GrandSolitaireMondeTests
     }
 
     /// <summary>Première occurrence planifiée à partir du 1er septembre 2027 (fenêtres de 6 h, une chance sur deux).</summary>
-    private static WorldBossOccurrence FirstOccurrence(long fromWindow = -1)
+    internal static WorldBossOccurrence FirstOccurrence(long fromWindow = -1)
     {
         long w = fromWindow >= 0 ? fromWindow : WorldBossSchedule.WindowOf(Boss, new DateTimeOffset(2027, 9, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds());
         while (true)
@@ -60,7 +60,7 @@ public class GrandSolitaireMondeTests
         }
     }
 
-    private static void At(WorldSession w, long serverMs)
+    internal static void At(WorldSession w, long serverMs)
     {
         w.SetCivilTime(serverMs / 1000);
         w.Step();

@@ -3409,6 +3409,7 @@
       "text.ui.bag.refus.notbag": "Ce n'est pas un sac.",
       "text.ui.bag.refus.bagslotsfull": "Tes places de sacs sont prises : ôte d'abord un sac.",
       "text.ui.bag.refus.bagnotempty": "Vide d'abord ce sac : tes affaires n'y tiendraient plus.",
+      "text.ui.bag.refus.incombat": "En plein combat : change de sac hors combat.",
       "text.ui.bag.refus.other": "Impossible pour l'instant.",
       "text.ui.book.read_hint": "Un livre : lis-le pour le ranger dans ta bibliothèque.",
       "text.ui.collections.category.exploration": "Exploration",

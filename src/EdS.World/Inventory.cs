@@ -146,9 +146,11 @@ namespace EdS.World
         /// <summary>
         /// V3.17 : porte le sac de la place <paramref name="place"/> de l'inventaire : il quitte l'inventaire et ajoute ses places. Avec
         /// <paramref name="slot"/>, il prend la place de sacs donnée et le sac qui l'occupait revient dans l'inventaire (échange) ; sinon, la
-        /// première place de sacs libre. Refusé sans rien changer : pas un sac (<see cref="InventoryRefusal.NotBag"/>), place vide, places de sacs
-        /// toutes prises (<see cref="InventoryRefusal.BagSlotsFull"/>), ou un échange qui laisserait plus d'objets que de places
-        /// (<see cref="InventoryRefusal.BagNotEmpty"/>).
+        /// première place de sacs libre. Les sacs sont rangés sans trou : <paramref name="slot"/> désigne une place occupée (échange) ou la
+        /// première libre (<c>Bags.Count</c>) ; une place plus loin, ou hors de <see cref="ItemCatalog.BagSlots"/>, est refusée
+        /// (<see cref="InventoryRefusal.WrongSlot"/>, relecture indépendante de la PR #363). Refusé sans rien changer : pas un sac
+        /// (<see cref="InventoryRefusal.NotBag"/>), place vide, places de sacs toutes prises (<see cref="InventoryRefusal.BagSlotsFull"/>), ou un
+        /// échange qui laisserait plus d'objets que de places (<see cref="InventoryRefusal.BagNotEmpty"/>).
         /// </summary>
         public InventoryRefusal EquipBag(int place, int? slot = null)
         {
@@ -160,7 +162,7 @@ namespace EdS.World
             string? replaced = null;
             if (slot is int k)
             {
-                if (k < 0 || k >= _catalog.BagSlots) return InventoryRefusal.WrongSlot;
+                if (k < 0 || k >= _catalog.BagSlots || k > bags.Count) return InventoryRefusal.WrongSlot;
                 if (k < bags.Count) { replaced = bags[k]; bags[k] = stack.Item; }
                 else bags.Add(stack.Item);
             }

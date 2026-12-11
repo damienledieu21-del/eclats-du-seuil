@@ -405,6 +405,13 @@ Calculs purs (`EdS.World/Tides.cs`) : la **marée** vient de l'heure du monde (`
   (1 à 32 places). Le plein (24 places et quatre sacs les plus grands) reste sous la borne de 200 places. Une version antérieure est refusée
   (le fichier se met à jour à la main, comme avant).
 - **Sauvegarde version 34** : `character.collections` et `character.bags`, voir [MONDE.md](MONDE.md#sauvegarde).
+- **Entrées inconnues à la reprise (politique assumée, relecture indépendante de la PR #363)** : un sac porté (`character.bags`) absent
+  du catalogue d'objets est traité comme tout objet inconnu de l'inventaire ou de l'équipement : `Inventory.From` refuse la partie
+  (`ArgumentException`, la sauvegarde reste intacte sur le disque mais le jeu ne la reprend pas), parce qu'un objet ne disparaît jamais en
+  silence du sac du joueur. Un objet connu qui n'est plus un sac (`bag` retiré) revient dans l'inventaire avec un compte rendu, s'il y tient ;
+  sinon la partie est refusée comme un inventaire trop plein. À l'inverse, une entrée des collections (espèce, haut fait, livre, trophée,
+  titre affiché) inconnue du catalogue `collections.json` est retirée avec un compte rendu (`SavedCollections.Filtered`,
+  `WorldSession.CollectionNotes`) sans rendre la partie illisible : ces entrées ne valent rien en jeu et le catalogue peut en retirer.
 
 ## Altérations (sous-lot 7.2)
 

@@ -533,6 +533,237 @@ public class V317CollectionsTests
         Assert.Equal(3, w.CollectionNotes.Count);
     }
 
+    // --- Relecture indépendante de la PR #363 -----------------------------------------------------------------------------------
+
+    [Fact]
+    public void Place_de_sacs_au_dela_de_la_premiere_libre_refusee()
+    {
+        // Les sacs sont rangés sans trou : une place désignée est occupée (échange) ou la première libre ; plus loin, refusé sans rien changer.
+        Inventory inv = Bagged(0, "item.besace_de_toile", "item.besace_de_toile", "item.sac_des_profondeurs");
+        Assert.Equal(InventoryRefusal.WrongSlot, inv.EquipBag(0, 1));
+        Assert.Equal(InventoryRefusal.WrongSlot, inv.EquipBag(0, -1));
+        Assert.Equal((24, 3, 0), (inv.Capacity, inv.Stacks.Count, inv.Bags.Count));
+        Assert.Equal(InventoryRefusal.None, inv.EquipBag(0, 0));   // la première libre
+        Assert.Equal(InventoryRefusal.WrongSlot, inv.EquipBag(0, 2));
+        Assert.Equal(InventoryRefusal.WrongSlot, inv.EquipBag(0, 3));
+        Assert.Equal((32, 2, 1), (inv.Capacity, inv.Stacks.Count, inv.Bags.Count));
+        Assert.Equal(InventoryRefusal.None, inv.EquipBag(0, 1));
+        Assert.Equal(new[] { "item.besace_de_toile", "item.besace_de_toile" }, inv.Bags);
+    }
+
+    /// <summary>Personnage d'une vraie partie de version 33 : inventaire, équipement, maison (posée, coffre, besoins donnés), histoire, métiers,
+    /// pêche, corruption, fête, événements, apparence, expérience et argent.</summary>
+    private static SavedCharacter RichV33()
+    {
+        var stacks = new[] { new ItemStack("item.potion_de_soin", 3), new ItemStack("item.bois", 12), new ItemStack("item.gambison", 1) };
+        var worn = new Dictionary<string, string> { ["shield"] = "item.ecu_du_novice", ["shard"] = "item.eclat_du_seuil_endormi" };
+        var placed = new[] { new SavedPiece("meuble_lit", 0, 4, 0), new SavedPiece("meuble_etabli", 10, 4, 0) };
+        return PlayerCharacters.Create("bastion", "class.bastion", Progression)
+            .WithXp(2400)
+            .WithItems(stacks, worn)
+            .WithMoney(4321)
+            .WithProfessions(new Dictionary<string, long> { ["bucheronnage"] = 1 })
+            .WithStory(new SavedStory(new[] { "fact.croc_gris.vaincu" }))
+            .WithHome(new SavedHome(1, new[] { new KeyValuePair<string, long>("planches", 4) }, placed, new[] { new ItemStack("item.planche", 5) }))
+            .WithFishing(new SavedFishing(7, new[] { new SavedCatch("item.gardon", 2, 21) }))
+            .WithCorruption(new SavedCorruption(new[] { new KeyValuePair<string, long>("pierres_ouest", 6) }))
+            .WithFeasts(new SavedFeasts(new[] { new SavedFeast("festival.lanternes", 12) }))
+            .WithEvents(new[] { new SavedEvent("zone.vallons/attaque_hameau", 1, 0, 1, EventOutcome.Won) });
+    }
+
+    [Fact]
+    public void Sauvegarde_v33_riche_relue_puis_ecrite_en_v34_sans_perte()
+    {
+        string v34 = SaveJsonReader.Write(new WorldSave("zone.vallons", 1234, 3, new[] { PlayerCharacters.PlacesKey, "zone.vallons/safe/place_du_bourg" }, RichV33(),
+            resume: new SavedResume("place_du_bourg")));
+        foreach (string field in new[] { "\"inventory\"", "\"equipment\"", "\"home\"", "\"story\"", "\"professions\"", "\"fishing\"", "\"corruption\"", "\"feasts\"", "\"events\"" })
+            Assert.Contains(field, v34, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"collections\"", v34, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"bags\"", v34, StringComparison.Ordinal);
+        string v33 = v34.Replace("\"schemaVersion\": 34", "\"schemaVersion\": 33", StringComparison.Ordinal);
+        SaveLoadResult read = SaveJsonReader.Read(v33);
+        Assert.True(read.IsValid, read.Report.ToString());
+        Assert.True(read.Save!.Character!.Collections.IsEmpty);
+        Assert.Empty(read.Save.Character.Bags);
+        Assert.Equal(v34, SaveJsonReader.Write(read.Save));   // réécrite en v34 octet pour octet : rien de perdu
+        Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json")).IsValid(JsonDocument.Parse(v34).RootElement));
+        // Reprise en jeu puis sauvegarde : l'inventaire, l'équipement, la maison et le reste passent tels quels ; le bestiaire commence vide.
+        WorldSession w = Calm(read.Save.Character);
+        w.Step();
+        SavedCharacter after = w.Save().Character!;
+        SavedCharacter before = read.Save.Character;
+        Assert.Equal(before.Inventory.Append(new ItemStack("item.trophee_croc_gris", 1)), after.Inventory);   // + la pièce du trophée de Croc-Gris
+        Assert.Equal(before.Equipment, after.Equipment);
+        Assert.Equal((before.Money, before.Xp), (after.Money, after.Xp));
+        Assert.Equal(before.Home!.Placed.Select(p => (p.Piece, p.X, p.Z)), after.Home!.Placed.Select(p => (p.Piece, p.X, p.Z)));
+        Assert.Equal(before.Home.Chest, after.Home.Chest);
+        Assert.Equal(before.Fishing!.Casts, after.Fishing!.Casts);
+        Assert.Contains("fact.croc_gris.vaincu", after.Story.Facts);
+        Assert.Empty(after.Bags);
+        Assert.Single(after.Collections.Trophies);   // le fait de Croc-Gris remet son trophée
+        // Un objet « collections » vide (limite assumée) est accepté puis réécrit sans le champ.
+        string empty = v34.Replace("\"character\": {", "\"character\": {\n      \"collections\": {},", StringComparison.Ordinal);
+        SaveLoadResult blank = SaveJsonReader.Read(empty);
+        Assert.True(blank.IsValid, blank.Report.ToString());
+        Assert.Equal(v34, SaveJsonReader.Write(blank.Save!));
+    }
+
+    /// <summary>Frappe le loup <paramref name="wolf"/> jusqu'à sa mort : (mort ?, expériences gagnées).</summary>
+    private static (bool Dead, int Gains) Strike(WorldSession w, string wolf)
+    {
+        int gains = 0;
+        for (int i = 0; i < 1200; i++)
+        {
+            if (i % 20 == 0)
+                try { w.Zone.Engine.Submit(new CombatCommand(w.Zone.Engine.CurrentTick * 50, w.CombatantId, "skill.bastion.frappe_du_rempart", wolf)); }
+                catch (ArgumentException) { }
+                catch (InvalidOperationException) { }
+            gains += w.Step().Experience.Count;
+            if (w.Zone.Engine.View(wolf).IsDead) return (true, gains);
+        }
+        return (false, gains);
+    }
+
+    [Fact]
+    public void Bestiaire_une_mort_comptee_une_fois_avec_la_meme_garde_que_l_experience()
+    {
+        // Une mort n'est donnée qu'une fois par vie (registre de la zone, FirstTime) ; le bestiaire passe par la même garde que l'expérience
+        // (même boucle de récompense, après FirstTime, la présence et HurtByCharacter) : une victoire, une seule entrée.
+        WorldSession first = Near(PlayerCharacters.Create("bastion", "class.bastion", Progression));
+        (bool dead, int gains) = Strike(first, first.CurrentCreature("loup1"));
+        Assert.True(dead);
+        Assert.Equal((1, 1L), (gains, first.CollectionsState.WinsOf("species.loup")));
+        // La même mort ne se recompte pas pendant que la partie continue.
+        for (int i = 0; i < 3 * WorldSession.CollectionsCheckTicks; i++) gains += first.Step().Experience.Count;
+        Assert.Equal((1, 1L), (gains, first.CollectionsState.WinsOf("species.loup")));
+        // Reprise de la sauvegarde (clés de mort purgées, V2.26) : le loup d'une session nouvelle est une nouvelle vie, une nouvelle victoire.
+        WorldSave saved = SaveJsonReader.Read(SaveJsonReader.Write(first.Save())).Save!;
+        Assert.Equal(1, saved.Character!.Collections.WinsOf("species.loup"));
+        WorldSession again = Near(saved.Character);
+        (bool deadAgain, int gainsAgain) = Strike(again, again.CurrentCreature("loup1"));
+        Assert.True(deadAgain);
+        Assert.Equal((1, 2L), (gainsAgain, again.CollectionsState.WinsOf("species.loup")));
+    }
+
+    [Fact]
+    public void Bestiaire_meme_garde_que_l_experience_bete_tuee_par_une_bete_forme_du_boss()
+    {
+        // Une bête tuée par d'autres bêtes (HurtByCharacter faux, V2.4, vérifié au moteur par V24AnimauxTests), une mort déjà vue (FirstTime
+        // faux) ou une forme du Grand Solitaire ne donnent rien : le bestiaire est compté dans la même boucle de récompense, après ces gardes.
+        // Dans le monde, les bêtes visent toujours le personnage présent : la mêlée de bêtes seules ne se met pas en scène en session (essayé).
+        string source = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.World", "WorldSession.cs"));
+        int reward = source.IndexOf("private void Reward(", StringComparison.Ordinal);
+        int end = source.IndexOf("experience = gains;", reward, StringComparison.Ordinal);
+        string body = source[reward..end];
+        int count = body.IndexOf("CountVictory(", StringComparison.Ordinal);
+        Assert.True(count > 0);
+        Assert.Equal(count, body.LastIndexOf("CountVictory(", StringComparison.Ordinal));   // un seul appel
+        foreach (string guard in new[] { "!e.FirstTime", "if (IsWorldBossForm(e.Combatant)) continue;", "if (!here || !creature.HurtByCharacter) continue;" })
+        {
+            int at = body.IndexOf(guard, StringComparison.Ordinal);
+            Assert.InRange(at, 0, count);
+        }
+        Assert.Single(Regex.Matches(source, @"CountVictory\("));   // compté nulle part ailleurs dans la session
+    }
+
+    [Fact]
+    public void Bestiaire_creature_d_evenement_comptee_une_fois_pour_l_espece_de_son_modele()
+    {
+        // L'attaque du hameau (V2.5) n'a que des loups du pré : chaque victoire donnant de l'expérience compte une fois, au bestiaire du loup.
+        ZoneDefinition zone = V25EvenementsTests.Weak(86, -38);
+        EventOccurrence o = V25EvenementsTests.First(zone, "attaque_hameau");
+        WorldSession w = V25EvenementsTests.Session(zone, WorldEventSchedule.TickAt(V25EvenementsTests.Clock, o.StartAt) - 5);
+        w.UseCollections(Catalog);
+        var deaths = new List<string>();
+        for (int i = 0; i < 10; i++) deaths.AddRange(w.Step().Experience.Select(x => x.Source.Combatant));
+        CombatEngine e = w.Zone.Engine;
+        for (int i = 0; i < 120 * 20; i++)
+        {
+            string? target = w.WorldEvents.SelectMany(v => v.Creatures).FirstOrDefault(t => e.View(t).IsPresent && !e.View(t).IsDead);
+            CombatantView me = e.View(w.CombatantId);
+            if (me.IsDead || target is null) break;
+            CombatantView it = e.View(target);
+            long now = e.CurrentTick * 50;
+            string[] skills = w.Character.ActiveSkills.Append(w.Character.Ultimate).OfType<string>().ToArray();
+            try { e.Submit(new CombatCommand(now, w.CombatantId, skills[i % skills.Length], target)); }
+            catch (ArgumentException) { }
+            if (me.Position is EdS.Domain.Space.GroundVector a && it.Position is EdS.Domain.Space.GroundVector b)
+            {
+                double dx = (b.X.Raw - a.X.Raw) / 1e4, dz = (b.Z.Raw - a.Z.Raw) / 1e4, d = Math.Sqrt(dx * dx + dz * dz);
+                try
+                {
+                    e.Submit(d > 2.2
+                        ? new CombatCommand(now, w.CombatantId, new EdS.Domain.Space.GroundVector(EdS.Domain.Numerics.Fixed.FromRaw((long)(dx / d * 1e4)), EdS.Domain.Numerics.Fixed.FromRaw((long)(dz / d * 1e4))))
+                        : new CombatCommand(now, w.CombatantId, CombatAction.Stop));
+                }
+                catch (ArgumentException) { }
+            }
+            deaths.AddRange(w.Step().Experience.Select(x => x.Source.Combatant));
+        }
+        for (int i = 0; i < 3; i++) deaths.AddRange(w.Step().Experience.Select(x => x.Source.Combatant));
+        Assert.Contains(deaths, c => c.StartsWith("loup1_ev", StringComparison.Ordinal));   // des créatures de l'événement, vaincues
+        Assert.Equal(deaths.Count, deaths.Distinct().Count());
+        // Une victoire, une seule entrée au bestiaire : toutes espèces confondues, autant de victoires que d'expériences gagnées.
+        Assert.Equal(deaths.Count, w.CollectionsState.Bestiary.Values.Sum());
+        Assert.True(w.CollectionsState.WinsOf("species.loup") >= deaths.Count(c => c.StartsWith("loup1_ev", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Bestiaire_le_grand_solitaire_ne_compte_pas_comme_une_bete_son_trophee_une_fois()
+    {
+        WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+        WorldSession w = GrandSolitaireMondeTests.Open();
+        w.UseCollections(Catalog);
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + GrandSolitaireMondeTests.Boss.SignsMs + 2000);
+        WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
+        Assert.True(e.Damage(w.CombatantId, e.MaxHealth));
+        GrandSolitaireMondeTests.At(w, e.NowMs + 1000);
+        for (int i = 0; i < 2 * WorldSession.CollectionsCheckTicks; i++) w.Step();
+        Assert.Empty(w.CollectionsState.Bestiary);   // le boss du monde n'est pas une bête du bestiaire
+        Assert.Contains("trophy.grand_solitaire", w.CollectionsState.Trophies);
+        Assert.Contains("exploit.grand_solitaire", w.CollectionsState.Exploits);
+        Assert.Single(w.DrainCollectionEvents(), x => x.Kind == CollectionEventKind.ExploitUnlocked && x.Id == "exploit.grand_solitaire");
+        // Ses formes dans le moteur ne sont l'espèce de personne (une mort de forme n'est jamais une victoire du bestiaire).
+        foreach (string form in GrandSolitaireMondeTests.Boss.Phases.Select(p => p.Form!.Id))
+            Assert.Null(Catalog.SpeciesOf(form));
+        for (int i = 0; i < 2 * WorldSession.CollectionsCheckTicks; i++) w.Step();
+        Assert.DoesNotContain(w.DrainCollectionEvents(), x => x.Id == "exploit.grand_solitaire");
+    }
+
+    [Fact]
+    public void Sacs_en_session_refuses_en_combat_reserve_du_combat_intacte()
+    {
+        var stacks = new List<ItemStack> { new ItemStack("item.potion_de_soin", 3), new ItemStack("item.besace_de_toile", 1) };
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithItems(stacks, new Dictionary<string, string>());
+        // En combat (le loup engagé) : refusé, rien ne bouge, la réserve des potions emportées reste la même.
+        WorldSession fight = Near(hero);
+        for (int i = 0; i < 200 && !fight.InCombatForGear; i++) fight.Step();
+        Assert.True(fight.InCombatForGear);
+        int reserved = fight.Inventory.Reserved("item.potion_de_soin");
+        Assert.True(reserved > 0);
+        var before = fight.Inventory.Stacks.ToList();
+        int bag = before.FindIndex(st => st.Item == "item.besace_de_toile");
+        Assert.Equal(InventoryRefusal.InCombat, fight.EquipBag(bag));
+        Assert.Equal(InventoryRefusal.InCombat, fight.UnequipBag(0));
+        Assert.Equal(before, fight.Inventory.Stacks);
+        Assert.Empty(fight.Inventory.Bags);
+        Assert.Equal(reserved, fight.Inventory.Reserved("item.potion_de_soin"));
+        // Au calme : permis ; la réserve et les potions restent.
+        WorldSession calm = Calm(hero);
+        calm.Step();
+        int kept = calm.Inventory.Reserved("item.potion_de_soin");
+        Assert.True(kept > 0);
+        Assert.Equal(InventoryRefusal.None, calm.EquipBag(calm.Inventory.Stacks.ToList().FindIndex(st => st.Item == "item.besace_de_toile")));
+        Assert.Equal((32, kept, 3), (calm.Inventory.Capacity, calm.Inventory.Reserved("item.potion_de_soin"), calm.Inventory.Count("item.potion_de_soin")));
+        // Plein au-delà de 24 (potions réservées comprises) : ôter le sac est refusé, rien ne bouge.
+        while (calm.Inventory.Stacks.Count < 30) Assert.Equal(InventoryRefusal.None, calm.Inventory.Add(new ItemStack("item.gambison", 1)));
+        var full = calm.Inventory.Stacks.ToList();
+        Assert.Equal(InventoryRefusal.BagNotEmpty, calm.UnequipBag(0));
+        Assert.Equal(full, calm.Inventory.Stacks);
+        Assert.Equal(new[] { "item.besace_de_toile" }, calm.Inventory.Bags);
+        Assert.Equal(kept, calm.Inventory.Reserved("item.potion_de_soin"));
+    }
+
     // --- Dans l'aventure (écrans) -----------------------------------------------------------------------------------------------
 
     [Fact]

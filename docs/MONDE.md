@@ -1843,7 +1843,18 @@ matériau à pile de 1 (places ajoutées). Quatre sacs : besace de toile (8, com
 rare : forge niveau 4, six peaux de loup, quatre bobines de fil, deux ferrures ; tanneur du Bourg), sac du guetteur (12, rare : premier
 contrat de la guilde), sac des profondeurs (16, très rare : « Ce que le lac garde »). `Inventory.EquipBag` (première place libre, ou
 échange à une place donnée) et `UnequipBag` sont atomiques : refusés (pas un sac, places prises, objets qui ne tiendraient plus), rien ne
-change. Au chargement, un sac inconnu est refusé comme un objet inconnu ; un objet qui n'est plus un sac revient dans l'inventaire (note).
+change. Les sacs sont rangés sans trou : une place donnée est occupée (échange) ou la première libre ; plus loin, `WrongSlot`. Dans la partie
+(`WorldSession.EquipBag`, `UnequipBag`), comme tout l'équipement, **pas en combat** (`InCombat`) ; les potions emportées au combat
+(réservées) restent réservées et comptent dans les places. Au chargement, un sac inconnu est refusé comme un objet inconnu (politique dans
+[DONNEES.md](DONNEES.md#collections-et-sacs-v317)) ; un objet qui n'est plus un sac revient dans l'inventaire (note).
+
+**Limites assumées** (relecture indépendante de la PR #363) :
+- un objet `collections` vide (`{}`) dans une sauvegarde v34 est accepté, puis réécrit sans le champ (même partie, forme canonique) ;
+- le compteur des vérifications périodiques (`_collectionsTicks` : trophées et hauts faits toutes les 20 ticks, cible du bonus tous les
+  5 ticks) n'est pas sauvegardé : leur phase dépend du moment où la session est créée. Le résultat reste déterministe pour les mêmes
+  entrées (la session repart toujours de zéro), et chaque changement du bonus passe par une commande `gear` journalisée ;
+- les annonces nées hors d'un `Step` (lecture d'un livre, titre affiché, sac porté) sont gardées dans la file et données au prochain
+  `Collect` de l'aventure (`AdventureSession.Collect`), pas au moment même.
 
 ## Sauvegarde
 
