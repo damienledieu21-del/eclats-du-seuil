@@ -27,6 +27,7 @@ namespace EdS.Game
             CaveModels.Clear();
             CryptModels.Clear();
             MineModels.Clear();
+            ForgetFortMine();   // V3.15.6 : pièces prêtes, bornes et mise en place du kit de la mine et du fort
         }
 
         /// <summary>

@@ -291,6 +291,7 @@ namespace EdS.Game.Editor
             EnversPieces(notes);   // chantier V2.51b : matières du kit de l'Envers (Resources/Envers)
             EnversLieuxPieces(notes);   // chantier V2.52b : kit des douze lieux de l'Envers et ses créatures (Resources/Envers2)
             AbbeyPieces(notes);   // V3.15.1 : matières du kit de l'abbaye en ruine (Resources/Abbaye)
+            FortMinePieces(notes);   // V3.15.6 : matières du kit de la mine, du fort, des terres corrompues et des passages (Resources/FortMine)
             RatModel(notes);   // V2.49.2 : le rat animé de Tripo (Resources/Rats), sa marche en « Legacy » et sa matière
             CavePieces(notes);   // chantier V2.46 : matières du kit de grotte (Resources/Grotte, chargé par son nom en jeu)
             ValleyPieces(notes);   // V3.15.4 : matières du kit de la vallée, de la cascade et de la forêt (Resources/Vallee)
