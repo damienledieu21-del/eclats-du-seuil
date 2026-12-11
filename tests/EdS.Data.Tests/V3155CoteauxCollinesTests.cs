@@ -742,7 +742,7 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
         // Les cases : pièces hors de la fenêtre, même repli, rien dans l'Envers ; une case peut n'avoir qu'elles.
         Assert.Contains("CoteauxLooks.ForCell(SpaceView.CoteauxLayout(_whole),", cells);
         Assert.Contains("if (SpaceView.CoteauxReady(prop.Piece)) result.Add(prop);", cells);
-        Assert.Contains("if (set.IsEmpty && coteaux.Count == 0) return root;", cells);
+        Assert.Contains("coteaux.Count == 0", cells);   // une case peut n'avoir que les pièces des coteaux (avec celles des autres kits)
         Assert.Contains("SpaceView.CoteauxPose(null, prop, ground);", cells);
         Assert.Contains("if (_envers) return result;   // rien du kit dans l'Envers", cells);
         // L'autel de l'Aube : la seule pièce de l'Envers, avant l'ancien modèle et le bloc clair, qui restent le repli.

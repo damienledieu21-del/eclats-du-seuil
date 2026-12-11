@@ -481,6 +481,7 @@ namespace EdS.Game
             AbbeyBeyond(space, map);   // revue Codex de la PR #353 : les pièces de l'abbaye sous la fenêtre peinte, absentes de la session
             SeuilDecor(space);   // V2.25.2 : cercle de cailloux et touffes autour des pierres du Seuil de l'atelier
             QuarryDecor();   // V2.25.2 : accessoires de la carrière devant le front de taille de l'atelier
+            ValleyDecor(space, map);   // V3.15.4 : souches, troncs couchés, pont suspendu ouvert et pièces du kit de la vallée absentes de la session
             BourgDecor();   // V2.30.2 : palissade, tours et portes du Bourg fortifié (modèles de l'atelier)
             SewerEntrances();   // V2.49.2 : bouche d'égout du marché et déversoir du fossé (entrées des égouts)
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
@@ -861,6 +862,8 @@ namespace EdS.Game
             if (_envers && EnversLieuObstacle(obstacle)) return;   // V2.52b : pièces des douze lieux, construites par case autour de la caméra
             if (_envers && EnversObstacle(obstacle)) return;   // V2.51b : arbres morts, ruines inversées, éclats noirs, autel de l'Aube
             List<Vector3> points = obstacle.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
+            // V3.15.4 : falaises, cabanes du pêcheur et du bûcheron, tanière et pierres des druides prennent les modèles de leur kit ; sans eux, l'habit d'avant.
+            if (ValleyObstacle(obstacle, points)) return;
             // Relecture indépendante de la PR #167 : gorge et ravins de la surface étendue, en creux de roche sombre (prisme bas, non occultant).
             if (StyleRules.Ravine(id))
             {
@@ -2064,6 +2067,9 @@ namespace EdS.Game
             // V2.44.3 (revue Codex de la PR #232) : la bande du lac gelé, ouverte (obstacle retiré), garde son lit creusé sous la glace.
             foreach (SpaceObstacle o in OpenIceStrips(space, map))
                 rivers.Add(o.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList());
+            // V3.15.4 : le passage du pont suspendu, ouvert (obstacle retiré), garde son lit creusé : l'eau coule sous le pont.
+            foreach (var bed in ValleyLooks.PassageBeds(map, space, ValleyReady(ValleyPiece.Bridge)))
+                rivers.Add(bed.Points.Select(p => new Vector3((float)p.X, 0f, (float)p.Z)).ToList());
             if (BridgeGap(space) is (float x0, float z0, float x1, float z1))
                 rivers.Add(new List<Vector3> { new Vector3(x0, 0f, z0), new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1), new Vector3(x0, 0f, z1) });
             return rivers;

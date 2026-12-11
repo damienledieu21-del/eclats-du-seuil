@@ -500,10 +500,14 @@ namespace EdS.Game
             var root = new GameObject("Décor " + set.Cell.Name);
             root.SetActive(false);   // préparé, pas encore montré
             root.transform.SetParent(_root.transform, false);
+            // V3.15.4 : les pièces du kit de la vallée et de la forêt dont le centre est dans la case, hors de la fenêtre de la zone (falaises,
+            // cabanes, tanière, pierres des druides, souches et troncs couchés) ; rien dans l'Envers. Une case peut n'avoir qu'elles.
+            List<ValleyProp> valley = _envers ? new List<ValleyProp>()
+                : ValleyLooks.ForCell(SpaceView.ValleyLayout(_whole), set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole).Where(p => SpaceView.ValleyReady(p.Piece)).ToList();
             // V3.15.5 : les pièces du kit des coteaux et des collines dont le centre est dans la case, hors de la fenêtre de la zone (château,
             // bergerie, enclos, cairns, cuves, charrettes, bêtes) ; rien dans l'Envers. Une case peut n'avoir qu'elles.
             List<CoteauxProp> coteaux = CoteauxProps(set);
-            if (set.IsEmpty && coteaux.Count == 0) return root;
+            if (set.IsEmpty && valley.Count == 0 && coteaux.Count == 0) return root;
             var flat = new List<Vector3>();
             var flatTris = new List<int>();
             foreach (IReadOnlyList<(double X, double Z)> poly in set.Water) Fan(poly, 0.03f, false, flat, flatTris);
@@ -557,8 +561,22 @@ namespace EdS.Game
             AddMesh(root, "Troncs", trunks, trunkTris, _trunk, true);
             AddMesh(root, "Feuillus", crowns, crownTris, _leaves, true);
             AddMesh(root, "Résineux", needles, needleTris, _needles, true);
+            // Posées d'abord hors de toute racine (les bornes du modèle se mesurent sur ses rendus visibles, et la case est cachée pendant sa
+            // préparation), puis rangées sous la case, à la même place : rien n'est dessiné entre les deux.
+            System.Func<float, float, float> ground = (x, z) => (float)_relief.Height(x, z);
+            foreach (ValleyProp prop in valley)
+            {
+                GameObject look = SpaceView.ValleyPose(null, prop, ground);
+                if (look != null) look.transform.SetParent(root.transform, true);
+            }
+            // La chute d'eau de la cascade, quand son pied est dans la case et hors de la fenêtre de la zone.
+            if (!_envers)
+                foreach (Waterfall fall in SpaceView.ValleyFalls(_whole))
+                    if (WaterfallLooks.InCell(fall, set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole)) SpaceView.FallPose(root.transform, fall, ground, (float)WaterfallLooks.WaterSurface(true, false));
+            bool cliffs = !_envers && SpaceView.ValleyReady(ValleyPiece.Cliff);
             foreach (CellRock rock in set.Rocks)
             {
+                if (cliffs && ValleyLooks.CliffRock(rock.Id)) continue;   // V3.15.4 : la falaise a ses pans de roche
                 var at = new Vector3((float)rock.X, (float)_relief.Height(rock.X, rock.Z), (float)rock.Z);
                 StyleLook.Decor(root.transform, StyleSlot.Rock, rock.Id, at, 0f, (float)rock.Size * (1.0f + 0.003f * StyleRules.Variant(rock.Id + "/taille", 100)));
             }
@@ -573,8 +591,7 @@ namespace EdS.Game
             // V3.15.5 : de même pour les pièces du kit des coteaux et des collines.
             if (coteaux.Count > 0)
             {
-                System.Func<float, float, float> ground = (x, z) => (float)_relief.Height(x, z);
-                foreach (CoteauxProp prop in coteaux)
+                foreach (CoteauxProp prop in coteaux)   // même sol que la vallée (ground, plus haut)
                 {
                     GameObject look = SpaceView.CoteauxPose(null, prop, ground);
                     if (look != null) look.transform.SetParent(root.transform, true);
