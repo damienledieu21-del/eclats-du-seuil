@@ -1,0 +1,60 @@
+{
+ "scenes": [
+  {"nom": "cascade", "rect": [545, 1040, 635, 1095], "pieces": [
+   {"id": "falaise_cascade/0", "modele": "falaise_vallee", "x": 573.5, "z": 1085, "long": 27, "travers": 14, "haut": 18.473, "lacet": 0, "enfonce": 0.35},
+   {"id": "falaise_cascade/1", "modele": "falaise_eboulis_vallee", "x": 590, "z": 1085, "long": 27, "travers": 14, "haut": 18.676, "lacet": 180, "enfonce": 0.35},
+   {"id": "falaise_cascade/2", "modele": "falaise_vallee", "x": 606.5, "z": 1085, "long": 27, "travers": 14, "haut": 18.635, "lacet": 0, "enfonce": 0.35},
+   {"id": "falaise_crete/64", "modele": "falaise_eboulis_vallee", "x": 553.253, "z": 1086.926, "long": 16.317, "travers": 5.991, "haut": 12.755, "lacet": 194.386, "enfonce": 0.35}
+  ]},
+  {"nom": "cabane_du_pecheur", "rect": [372, 680, 402, 706], "pieces": [
+   {"id": "maison_cabane_du_pecheur_chute", "modele": "cabane_pecheur_vallee", "x": 387.7, "z": 693.1, "long": 5, "travers": 4, "haut": 3.552, "lacet": 180, "enfonce": 0}
+  ]},
+  {"nom": "pont_suspendu", "rect": [522, 980, 556, 1012], "pieces": [
+   {"id": "riviere_vallee_pont_suspendu_chute", "modele": "pont_suspendu_vallee", "x": 538.739, "z": 996.482, "long": 9.453, "travers": 4.123, "haut": 3.325, "lacet": 30.801, "enfonce": 1.012}
+  ]},
+  {"nom": "taniere_de_la_meute", "rect": [-1200, 1045, -1160, 1080], "pieces": [
+   {"id": "bloc_taniere_foret_1", "modele": "rocher_taniere_foret", "x": -1187, "z": 1060, "long": 4.4, "travers": 3.6, "haut": 3.688, "lacet": 270, "enfonce": 0.2},
+   {"id": "bloc_taniere_foret_2", "modele": "rocher_taniere_foret", "x": -1185, "z": 1066, "long": 5, "travers": 4.8, "haut": 4.284, "lacet": 0, "enfonce": 0.2},
+   {"id": "bloc_taniere_foret_3", "modele": "taniere_foret", "x": -1180, "z": 1068, "long": 5, "travers": 3, "haut": 3.444, "lacet": 180, "enfonce": 0.15},
+   {"id": "bloc_taniere_foret_4", "modele": "rocher_taniere_foret", "x": -1175, "z": 1066, "long": 5, "travers": 4.8, "haut": 4.111, "lacet": 0, "enfonce": 0.2},
+   {"id": "bloc_taniere_foret_5", "modele": "rocher_taniere_foret", "x": -1173, "z": 1060, "long": 4.4, "travers": 3.6, "haut": 3.527, "lacet": 270, "enfonce": 0.2},
+   {"id": "bloc_taniere_foret/tronc/1", "modele": "tronc_couche_foret", "x": -1181.5, "z": 1073.5, "long": 5.478, "travers": 2.211, "haut": 1.771, "lacet": 188, "enfonce": 0.132},
+   {"id": "bloc_taniere_foret/souche/2", "modele": "souche_foret", "x": -1192.5, "z": 1066, "long": 1.79, "travers": 1.73, "haut": 1.05, "lacet": 240, "enfonce": 0.05},
+   {"id": "bloc_taniere_foret/souche/3", "modele": "souche_foret", "x": -1168, "z": 1062.5, "long": 1.611, "travers": 1.557, "haut": 0.945, "lacet": 20, "enfonce": 0.05},
+   {"id": "bloc_taniere_foret/tronc/4", "modele": "tronc_couche_foret", "x": -1167, "z": 1070, "long": 4.731, "travers": 1.91, "haut": 1.53, "lacet": 295, "enfonce": 0.114}
+  ]},
+  {"nom": "cabane_du_bucheron", "rect": [-538, 455, -502, 485], "pieces": [
+   {"id": "maison_cabane_du_bucheron_foret", "modele": "cabane_bucheron_foret", "x": -520, "z": 470, "long": 6, "travers": 4.914, "haut": 4.103, "lacet": 0, "enfonce": 0},
+   {"id": "maison_cabane_du_bucheron_foret/souche/1", "modele": "souche_foret", "x": -514.4, "z": 471.8, "long": 1.79, "travers": 1.73, "haut": 1.05, "lacet": 20, "enfonce": 0.05},
+   {"id": "maison_cabane_du_bucheron_foret/souche/2", "modele": "souche_foret", "x": -525.4, "z": 470.6, "long": 1.522, "travers": 1.471, "haut": 0.893, "lacet": 140, "enfonce": 0.05},
+   {"id": "maison_cabane_du_bucheron_foret/souche/3", "modele": "souche_foret", "x": -513.7, "z": 467.4, "long": 2.059, "travers": 1.99, "haut": 1.208, "lacet": 250, "enfonce": 0.05},
+   {"id": "maison_cabane_du_bucheron_foret/tronc/4", "modele": "tronc_couche_foret", "x": -519.2, "z": 464.4, "long": 4.98, "travers": 2.01, "haut": 1.61, "lacet": 4, "enfonce": 0.12},
+   {"id": "maison_cabane_du_bucheron_foret/tronc/5", "modele": "tronc_couche_foret", "x": -526.4, "z": 466.6, "long": 4.482, "travers": 1.809, "haut": 1.449, "lacet": 78, "enfonce": 0.108},
+   {"id": "souche_foret/-18/15", "modele": "souche_foret", "x": -530.112, "z": 466.848, "long": 1.747, "travers": 1.688, "haut": 1.025, "lacet": 235, "enfonce": 0.05}
+  ]},
+  {"nom": "cercle_des_druides", "rect": [-872, 758, -828, 802], "pieces": [
+   {"id": "bloc_cercle_des_druides_foret_1", "modele": "pierre_druide_foret", "x": -834.6, "z": 784.4, "long": 1.4, "travers": 1.385, "haut": 3.712, "lacet": 257.487, "enfonce": 0.1},
+   {"id": "bloc_cercle_des_druides_foret_2", "modele": "pierre_druide_foret", "x": -840.15, "z": 792.6, "long": 1.7, "travers": 1.682, "haut": 3.77, "lacet": 223.863, "enfonce": 0.1},
+   {"id": "bloc_cercle_des_druides_foret_3", "modele": "pierre_druide_couchee_foret", "x": -849.45, "z": 796, "long": 1.1, "travers": 1.071, "haut": 2.16, "lacet": 188.217, "enfonce": 0.1},
+   {"id": "bloc_cercle_des_druides_foret_4", "modele": "pierre_druide_foret", "x": -858.95, "z": 793.25, "long": 1.7, "travers": 1.682, "haut": 4.192, "lacet": 150.066, "enfonce": 0.1},
+   {"id": "bloc_cercle_des_druides_foret_5", "modele": "pierre_druide_foret", "x": -865.05, "z": 785.5, "long": 1.4, "travers": 1.385, "haut": 4.461, "lacet": 110.075, "enfonce": 0.1},
+   {"id": "bloc_cercle_des_druides_foret_6", "modele": "pierre_druide_couchee_foret", "x": -865.4, "z": 775.6, "long": 1.4, "travers": 1.363, "haut": 2.16, "lacet": 69.946, "enfonce": 0.1},
+   {"id": "bloc_cercle_des_druides_foret_7", "modele": "pierre_druide_foret", "x": -859.85, "z": 767.4, "long": 1.7, "travers": 1.682, "haut": 4.106, "lacet": 31.758, "enfonce": 0.1},
+   {"id": "bloc_cercle_des_druides_foret_8", "modele": "pierre_druide_foret", "x": -850.55, "z": 764, "long": 1.1, "travers": 1.088, "haut": 3.808, "lacet": 356.135, "enfonce": 0.1},
+   {"id": "bloc_cercle_des_druides_foret_9", "modele": "pierre_druide_couchee_foret", "x": -841.05, "z": 766.75, "long": 1.7, "travers": 1.655, "haut": 2.16, "lacet": 322.536, "enfonce": 0.1},
+   {"id": "tronc_foret/-28/25", "modele": "tronc_couche_foret", "x": -835.944, "z": 760.464, "long": 4.338, "travers": 1.751, "haut": 1.402, "lacet": 340, "enfonce": 0.105}
+  ]},
+  {"nom": "falaise_des_collines", "rect": [-700, 1262, -600, 1290], "pieces": [
+   {"id": "falaise_collines/66", "modele": "falaise_eboulis_vallee", "x": -699.798, "z": 1280, "long": 16.275, "travers": 6, "haut": 12.536, "lacet": 180, "enfonce": 0.35},
+   {"id": "falaise_collines/67", "modele": "falaise_vallee", "x": -687.782, "z": 1280, "long": 16.275, "travers": 6, "haut": 12.291, "lacet": 0, "enfonce": 0.35},
+   {"id": "falaise_collines/68", "modele": "falaise_eboulis_vallee", "x": -675.766, "z": 1280, "long": 16.275, "travers": 6, "haut": 12.298, "lacet": 180, "enfonce": 0.35},
+   {"id": "falaise_collines/69", "modele": "falaise_vallee", "x": -663.75, "z": 1280, "long": 16.275, "travers": 6, "haut": 12.058, "lacet": 0, "enfonce": 0.35},
+   {"id": "falaise_collines/70", "modele": "falaise_vallee", "x": -651.734, "z": 1280, "long": 16.275, "travers": 6, "haut": 13.818, "lacet": 0, "enfonce": 0.35},
+   {"id": "falaise_collines/71", "modele": "falaise_eboulis_vallee", "x": -639.718, "z": 1280, "long": 16.275, "travers": 6, "haut": 14.392, "lacet": 180, "enfonce": 0.35},
+   {"id": "falaise_collines/72", "modele": "falaise_vallee", "x": -627.702, "z": 1280, "long": 16.275, "travers": 6, "haut": 13.223, "lacet": 0, "enfonce": 0.35},
+   {"id": "falaise_collines/73", "modele": "falaise_eboulis_vallee", "x": -615.686, "z": 1280, "long": 16.275, "travers": 6, "haut": 11.953, "lacet": 180, "enfonce": 0.35},
+   {"id": "falaise_collines/74", "modele": "falaise_vallee", "x": -603.67, "z": 1280, "long": 16.275, "travers": 6, "haut": 12.058, "lacet": 0, "enfonce": 0.35},
+   {"id": "souche_foret/-21/42", "modele": "souche_foret", "x": -620.304, "z": 1269.624, "long": 1.703, "travers": 1.646, "haut": 0.999, "lacet": 104, "enfonce": 0.05}
+  ]}
+ ]
+}
