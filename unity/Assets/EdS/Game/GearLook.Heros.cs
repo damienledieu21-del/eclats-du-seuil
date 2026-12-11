@@ -14,7 +14,12 @@ namespace EdS.Game
     /// </summary>
     public sealed partial class GearLook
     {
-        private static readonly Dictionary<string, GameObject> KitModels = new Dictionary<string, GameObject>();
+        /// <summary>
+        /// Les modèles du kit déjà cherchés (null : absent ou sans matière). Vidé à chaque changement de zone avec les caches des
+        /// dessous (<see cref="SpaceView.ForgetZoneModels"/>, mémoire du PC modeste, V2.63) : un modèle encore porté reste chargé, il
+        /// est seulement retrouvé au prochain changement d'équipement ; un modèle préparé après coup arrive alors aussi.
+        /// </summary>
+        internal static readonly Dictionary<string, GameObject> KitModels = new Dictionary<string, GameObject>();
 
         /// <summary>L'os du cou (Mixamo « mixamorig:Neck », Quaternius « neck »), pour le col de la cape ; null sinon.</summary>
         private Transform _neck;
@@ -47,7 +52,7 @@ namespace EdS.Game
         /// Le modèle <paramref name="model"/> du kit pour cette machine (version légère sur téléphone, la pleine si la légère manque), ses
         /// matières posées ; null sinon. Cherché une seule fois, l'échec retenu aussi (relecture indépendante de la PR #354 : sinon
         /// chaque changement d'équipement relisait Resources et répétait l'avertissement) : un modèle préparé après coup arrive au
-        /// prochain lancement du jeu (ou rechargement des scripts dans l'éditeur), comme les pièces des dessous.
+        /// prochain changement de zone (le cache y est vidé), comme les pièces des dessous.
         /// </summary>
         private static GameObject KitModel(string model)
         {

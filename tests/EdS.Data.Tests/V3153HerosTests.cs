@@ -415,6 +415,8 @@ public sealed class V3153HerosTests
         Assert.Contains("found = SpaceView.Dressed(loaded);", kit, StringComparison.Ordinal);   // un modèle sans matière est écarté : repli
         Assert.Contains("if (KitModels.TryGetValue(key, out found)) return found;", kit, StringComparison.Ordinal);   // cherché une fois, échec compris
         Assert.Contains("KitModels[key] = found;", kit, StringComparison.Ordinal);
+        // Vidé à chaque changement de zone avec les caches des dessous (mémoire du PC modeste, garde de V263PcModesteTests).
+        Assert.Contains("GearLook.KitModels.Clear();", Unity("Assets", "EdS", "Game", "SpaceView.Cave.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("_feet = -1f", kit, StringComparison.Ordinal);   // plus de valeur qui sert aussi de « inconnu »
         Assert.Contains("_feetKnown ? (float)HeroKit.CloakScale(", kit, StringComparison.Ordinal);
         Assert.Contains("if (_styled && _back == null) return false;", kit, StringComparison.Ordinal);   // squelette sans os du dos : habit d'avant
