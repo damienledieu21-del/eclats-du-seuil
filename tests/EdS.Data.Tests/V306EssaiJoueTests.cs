@@ -44,7 +44,7 @@ public sealed class V306EssaiJoueTests : IDisposable
         MapMarker? ore = AtTheLockedDoor().Objective;
         Assert.NotNull(ore);
         // V3.08 (choix de Damien du 8 décembre 2026, essai du soir : la carrière est de niveau 6) : le filon du moulin, côté village.
-        Assert.Equal((2.0, 8.0), (ore!.X, ore.Z));
+        Assert.Equal((-3.0, 4.2), (ore!.X, ore.Z));
         MapMarker? forge = AtTheLockedDoor(new ItemStack("item.minerai_de_fer", 3)).Objective;
         Assert.Equal((-20.0, forge!.Z), (forge.X, forge.Z));   // le centre de la forge de Maëlle (-23..-17)
         AdventureSession ready = AtTheLockedDoor(new ItemStack("item.ferrure", 1));
@@ -57,7 +57,7 @@ public sealed class V306EssaiJoueTests : IDisposable
     public void Deux_minerais_ne_suffisent_pas()
     {
         MapMarker? ore = AtTheLockedDoor(new ItemStack("item.minerai_de_fer", 2)).Objective;
-        Assert.Equal((2.0, 8.0), (ore!.X, ore.Z));   // encore le filon du moulin
+        Assert.Equal((-3.0, 4.2), (ore!.X, ore.Z));   // encore le filon du moulin
     }
 }
 

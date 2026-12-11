@@ -643,6 +643,35 @@ Le niveau conseillé de la meute le dit : « niveau 4 conseillé, avec l'équipe
   halte, les talents et le reste gardent les 12 m. Un refus « en plein combat » du sac nomme dans le journal du jeu ce qui le tient
   (`WorldSession.GearCombatHolder`).
 
+## Le moulin, sa roue dans la rivière (V3.14.6, demande de Damien du 11 décembre 2026, 0 h 26)
+
+« Je voudrais la déplacer pour que la roue soit directement dans la rivière et pas sur le côté. »
+
+- **Le moulin** (obstacle `moulin`, modèle `moulin_vallons`) avance de 5,5 m vers l'est : son emprise passe de x −6..0 à x −0,5..5,5
+  (z 6..12, inchangé). Sa façade reste à l'ouest (sa porte) et sa roue, sur le mur est, tourne maintenant dans `riviere_nord` (x 4..7) au
+  lieu de rester sur la berge. Le moulin enjambe le bord de l'eau : son lieu (`moulin`, x −10..4) et celui de la rivière ne bougent pas.
+- **Ce qui suit le moulin** :
+
+  | Élément | Avant | Après |
+  |---|---|---|
+  | Porte `porte_moulin_interieur` | (−6,8 ; 9) | (−1,3 ; 9) |
+  | Filon `filon_moulin` | (2 ; 8) | (−3 ; 4,2), au pied du coin sud-ouest, côté village |
+  | Odile, abri de pluie | (−3 ; 5,2) | (2,5 ; 5,2) |
+  | Odile, maison (21 h) et place de nuit | (−4 ; 4,8) | (2,5 ; 4,6) |
+  | Apprentie, abri de pluie (sous l'auvent) | (−1,5 ; 5,3) | (1 ; 5,3) |
+
+  - La place de jour d'Odile reste en (−8 ; 3), là où la trouve le réveil.
+  - Le filon ne va pas au nord du moulin, côté rivière : il y serait à moins de 7,5 m du loup du moulin (aggro 7 m), qui ne doit pas
+    attaquer sur le chemin du filon (V3.14). Il est à 14 m du loup, à plus de 5 m de la porte et des places d'Odile. L'étape « passage »
+    dit maintenant « côté village ».
+- **Chemin du moulin** (`chemin_du_moulin`) : après l'abri, il tourne vers l'est jusqu'à la porte, puis remonte vers la vieille porte de
+  la haie : (−9 ; 1), (−10 ; 8), **(−3,2 ; 9,5)**, (−3 ; 17)… au lieu de (−9 ; 1), (−10 ; 8), (−9 ; 13), (−3 ; 17)… Il passait à 3 m de
+  l'ancienne porte, il serait passé à 8 m de la nouvelle. Le moulin est ainsi tourné vers une route à l'ouest, comme le veut la règle des
+  façades (V1.9.6), sa roue dans le courant. Les Vallons gardent 32 routes (le plafond des schémas anciens).
+- **Odile près de la porte** (essai du 1er décembre 2026) : la porte est maintenant à 9 m de sa place de jour. Le PNJ attendu par la
+  quête prend donc la touche F avant une porte jusqu'à 11 m (`QuestTalkNear`, 8 → 11 m ; portée de la porte : 2 m).
+- À vérifier dans le jeu reconstruit : l'eau sous la roue, le replat du moulin au bord du creux de la rivière.
+
 ## Essai complet, premières corrections (V3.14.5, décisions de Damien du 10 décembre 2026, vers 22 h 45 et 23 h 10)
 
 D'après le [rapport de l'essai complet](ESSAI_COMPLET_2026-12-10.md) :
