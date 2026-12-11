@@ -248,7 +248,7 @@ namespace EdS.Game
                     oven.Rank = 2;
                     continue;
                 }
-                if (workshop.Id == "feu_de_camp")
+                if (workshop.Id == LakeLooks.CampfireWorkshop)
                 {
                     Marker fire = Add(workshop, PrimitiveType.Cylinder, new Vector3(1.0f, 0.12f, 1.0f), 0.12f, new Color(0.95f, 0.45f, 0.12f), 1.2f, NpcLabelRange);
                     fire.Rank = 2;
@@ -256,6 +256,9 @@ namespace EdS.Game
                     embers.EnableKeyword("_EMISSION");
                     embers.SetColor("_EmissionColor", new Color(0.95f, 0.4f, 0.1f));
                     fire.Body.GetComponent<Renderer>().sharedMaterial = embers;
+                    // V3.15.2 (essai complet du 10 décembre 2026, défaut 7 : « un disque orange plat ») : le vrai feu de camp (cercle de pierres,
+                    // bûches, marmite au trépied ; flammes, étincelles et lueur par le code) ; sans son modèle, le cylindre « braises » reste.
+                    Campfire(fire);
                     continue;
                 }
                 Marker w = Add(workshop, PrimitiveType.Cube, new Vector3(1.2f, 0.8f, 0.7f), 0.4f, new Color(0.3f, 0.3f, 0.34f), 1.6f, NpcLabelRange);
@@ -983,6 +986,7 @@ namespace EdS.Game
                 m.Body.transform.rotation = Quaternion.Euler(0f, (float)yaw, 0f);
             }
             if (_fire != null) _fire.intensity = _fireBase * (0.85f + 0.15f * Mathf.PerlinNoise(Time.time * 3f, 0.5f));
+            CampfireFlicker();   // V3.15.2 : la lueur du feu de camp vacille
             FadeAwnings(player);
         }
 

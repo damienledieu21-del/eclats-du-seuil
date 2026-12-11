@@ -35,7 +35,7 @@ namespace EdS.Game
         /// son arrivée) : il serait blanc. Il est écarté (null), et la forme de remplacement, de la couleur de la roche, le remplace ; un
         /// avertissement le dit une fois par modèle.
         /// </summary>
-        private static GameObject Dressed(GameObject model)
+        internal static GameObject Dressed(GameObject model)
         {
             if (model == null) return null;
             // Relecture indépendante de la PR #301 : n'importe quelle texture compte (Shader Graph, autres noms), et une matière de couleur
