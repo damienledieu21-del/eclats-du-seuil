@@ -486,6 +486,7 @@ namespace EdS.Game
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
             DrownedEntrances();   // V2.50.1b : entrée des grottes noyées dans les roselières du marais
             LakeDecor();   // V3.15.2 : pontons, barques, séchoirs et roseaux du lac des Aubes (affichage seulement)
+            CoteauxDecor(space, map);   // V3.15.5 : cuves, charrettes, moutons, chèvres et pièces du kit des coteaux absentes de la session
             FrameProbe.Lap("zone : portes, Bourg, entrées");   // V2.90 : relevé des chargements de zone
             yield return true;
             _rebuildKey = null;   // V2.43.3 : décor des chantiers refait à la première relecture (Rebuilds)
@@ -883,6 +884,8 @@ namespace EdS.Game
             if (!_envers && AbbeyObstacle(obstacle, points)) return;
             // V3.15.2 : cabanes sur pilotis, roselières et ruine de l'île du marais du lac (kit du lac) ; sans leur modèle, l'habit d'avant.
             if (LakeObstacle(obstacle, points)) return;
+            // V3.15.5 : château, tours, pressoir, chai, bergerie, enclos et cairns prennent les modèles de leur kit ; sans eux, l'habit d'avant.
+            if (CoteauxObstacle(obstacle, points)) return;
             // V2.30.2 : un obstacle du Bourg fortifié habillé par les modèles de l'atelier (posés par BourgDecor) n'a pas de forme faite par le code.
             // V2.30.5 : un tronçon du fossé est creusé dans le relief (GroundRelief.Moat) : sans ses modules, aucune forme.
             if (BourgModels.IsDitch(id) && !BourgCovers(id)) return;

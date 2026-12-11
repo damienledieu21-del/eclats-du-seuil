@@ -27,6 +27,7 @@ namespace EdS.Game
             CaveModels.Clear();
             CryptModels.Clear();
             MineModels.Clear();
+            ForgetCoteaux();   // V3.15.5 : ce qui dépend des modèles du kit des coteaux et des collines
         }
 
         /// <summary>

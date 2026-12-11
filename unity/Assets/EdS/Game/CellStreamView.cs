@@ -500,7 +500,10 @@ namespace EdS.Game
             var root = new GameObject("Décor " + set.Cell.Name);
             root.SetActive(false);   // préparé, pas encore montré
             root.transform.SetParent(_root.transform, false);
-            if (set.IsEmpty) return root;
+            // V3.15.5 : les pièces du kit des coteaux et des collines dont le centre est dans la case, hors de la fenêtre de la zone (château,
+            // bergerie, enclos, cairns, cuves, charrettes, bêtes) ; rien dans l'Envers. Une case peut n'avoir qu'elles.
+            List<CoteauxProp> coteaux = CoteauxProps(set);
+            if (set.IsEmpty && coteaux.Count == 0) return root;
             var flat = new List<Vector3>();
             var flatTris = new List<int>();
             foreach (IReadOnlyList<(double X, double Z)> poly in set.Water) Fan(poly, 0.03f, false, flat, flatTris);
@@ -567,7 +570,27 @@ namespace EdS.Game
                 GameObject look = SpaceView.AbbeyPose(null, ruin.Obstacle, ruin.Module, (x, z) => (float)_relief.Height(x, z));
                 if (look != null) look.transform.SetParent(root.transform, true);
             }
+            // V3.15.5 : de même pour les pièces du kit des coteaux et des collines.
+            if (coteaux.Count > 0)
+            {
+                System.Func<float, float, float> ground = (x, z) => (float)_relief.Height(x, z);
+                foreach (CoteauxProp prop in coteaux)
+                {
+                    GameObject look = SpaceView.CoteauxPose(null, prop, ground);
+                    if (look != null) look.transform.SetParent(root.transform, true);
+                }
+            }
             return root;
+        }
+
+        /// <summary>V3.15.5 : les pièces du kit des coteaux et des collines de la case (<see cref="CoteauxLooks.ForCell"/>) dont le modèle est là ; aucune dans l'Envers.</summary>
+        private List<CoteauxProp> CoteauxProps(CellDecorSet set)
+        {
+            var result = new List<CoteauxProp>();
+            if (_envers) return result;
+            foreach (CoteauxProp prop in CoteauxLooks.ForCell(SpaceView.CoteauxLayout(_whole), set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole))
+                if (SpaceView.CoteauxReady(prop.Piece)) result.Add(prop);
+            return result;
         }
 
         /// <summary>Pas de la subdivision des polygones drapés (m) : revue Codex de la PR #173, le ravin suit le relief au lieu de le couper.</summary>

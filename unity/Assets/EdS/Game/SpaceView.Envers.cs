@@ -71,6 +71,8 @@ namespace EdS.Game
                 var glow = piece == EnversPiece.DawnAltar ? EnversLook.AltarGlow : EnversLook.RiftGlow;
                 CaveGlow(o.Id, cx, cz, new Color((float)glow.R, (float)glow.G, (float)glow.B), (float)EnversLook.AltarGlowIntensity, (float)EnversLook.AltarGlowRange);
             }
+            // V3.15.5 : l'autel de l'Aube prend le modèle du kit des coteaux et des collines ; sans lui, l'habit d'avant.
+            if (piece == EnversPiece.DawnAltar && CoteauxAltar(o, x0, z0, x1, z1)) return true;
             GameObject model = CryptModel(EnversLook.Folder, EnversLook.ModelFor(piece));
             if (model != null && EnversLook.Tiled(piece) && Footprint(model, out float modelLong, out float modelShort))
             {
