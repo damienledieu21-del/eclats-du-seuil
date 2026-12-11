@@ -478,6 +478,7 @@ namespace EdS.Game
             yield return true;
             OpenGates(space, map);   // V2.25.2 : la barrière du moulin, ouverte, quand son obstacle n'est plus là
             OpenIce(space, map);   // V2.44.3 : la bande du lac gelé, ouverte (obstacle retiré), reste dessinée, en glace
+            AbbeyBeyond(space, map);   // revue Codex de la PR #353 : les pièces de l'abbaye sous la fenêtre peinte, absentes de la session
             SeuilDecor(space);   // V2.25.2 : cercle de cailloux et touffes autour des pierres du Seuil de l'atelier
             QuarryDecor();   // V2.25.2 : accessoires de la carrière devant le front de taille de l'atelier
             BourgDecor();   // V2.30.2 : palissade, tours et portes du Bourg fortifié (modèles de l'atelier)
@@ -877,6 +878,8 @@ namespace EdS.Game
                 Prism(id, points, 0.12f, water, false, 4f);
                 return;
             }
+            // V3.15.1 : l'abbaye en ruine des Vallons prend les modules de son kit (nef, cloître, enceinte…) ; sans le kit, l'habit d'avant.
+            if (!_envers && AbbeyObstacle(obstacle, points)) return;
             // V2.30.2 : un obstacle du Bourg fortifié habillé par les modèles de l'atelier (posés par BourgDecor) n'a pas de forme faite par le code.
             // V2.30.5 : un tronçon du fossé est creusé dans le relief (GroundRelief.Moat) : sans ses modules, aucune forme.
             if (BourgModels.IsDitch(id) && !BourgCovers(id)) return;

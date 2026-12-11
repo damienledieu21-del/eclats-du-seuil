@@ -43,6 +43,20 @@ namespace EdS.Runtime
         public double Size { get; }
     }
 
+    /// <summary>V3.15.1 : un module de l'abbaye en ruine (<see cref="AbbeyLooks.Modules"/>) dans une case, hors de la fenêtre de la zone.</summary>
+    public readonly struct CellRuin
+    {
+        public CellRuin(string obstacle, AbbeyModule module)
+        {
+            Obstacle = obstacle;
+            Module = module;
+        }
+
+        /// <summary>Identifiant de l'obstacle habillé.</summary>
+        public string Obstacle { get; }
+        public AbbeyModule Module { get; }
+    }
+
     /// <summary>Sous-lot V2.28d (1) : un morceau de route dans une case (ligne brisée coupée à la case).</summary>
     public sealed class CellRoad
     {
@@ -65,9 +79,10 @@ namespace EdS.Runtime
     {
         internal CellDecorSet(RegionCell cell, double minX, double minZ, double maxX, double maxZ, List<IReadOnlyList<(double X, double Z)>> water,
             List<IReadOnlyList<(double X, double Z)>> ravines, List<CellRoad> roads, List<CellRock> rocks, List<CellTree> trees,
-            List<IReadOnlyList<(double X, double Z)>>? ice = null)
+            List<IReadOnlyList<(double X, double Z)>>? ice = null, List<CellRuin>? ruins = null)
         {
             Ice = ice ?? new List<IReadOnlyList<(double X, double Z)>>();
+            Ruins = ruins ?? new List<CellRuin>();
             Cell = cell;
             MinX = minX;
             MinZ = minZ;
@@ -99,7 +114,10 @@ namespace EdS.Runtime
         public IReadOnlyList<CellRock> Rocks { get; }
         public IReadOnlyList<CellTree> Trees { get; }
 
-        public bool IsEmpty => Water.Count == 0 && Ice.Count == 0 && Ravines.Count == 0 && Roads.Count == 0 && Rocks.Count == 0 && Trees.Count == 0;
+        /// <summary>V3.15.1 : modules de l'abbaye en ruine dont le centre est dans la case et hors de la fenêtre de la zone (vide sans le kit).</summary>
+        public IReadOnlyList<CellRuin> Ruins { get; }
+
+        public bool IsEmpty => Water.Count == 0 && Ice.Count == 0 && Ravines.Count == 0 && Roads.Count == 0 && Rocks.Count == 0 && Trees.Count == 0 && Ruins.Count == 0;
     }
 
     /// <summary>
@@ -123,8 +141,13 @@ namespace EdS.Runtime
         public const double RoadGap = 2.5, ObstacleGap = 1.5;
 
         /// <summary>Le décor de la case <paramref name="cell"/> de <paramref name="grid"/>, d'après la carte de l'aire entière.</summary>
+        /// <remarks>
+        /// V3.15.1 : avec <paramref name="abbeyKit"/> (le kit de l'abbaye est chargé, jamais dans l'Envers), les obstacles de l'abbaye en ruine
+        /// donnent leurs modules (<see cref="CellDecorSet.Ruins"/>, pas des modules de <paramref name="tier"/>) au lieu des rochers de leur
+        /// paroi : ceux dont le centre est dans la case et hors de la fenêtre (la zone pose les autres, <see cref="AbbeyLooks.Inside"/>).
+        /// </remarks>
         public static CellDecorSet For(AdventureMap whole, RegionGrid grid, RegionCell cell, (double MinX, double MinZ, double MaxX, double MaxZ)? hole = null,
-            int maxTrees = MaxTreesPerCell)
+            int maxTrees = MaxTreesPerCell, bool abbeyKit = false, DeviceTier tier = DeviceTier.Full)
         {
             if (maxTrees < 0) throw new ArgumentOutOfRangeException(nameof(maxTrees));
             if (whole is null) throw new ArgumentNullException(nameof(whole));
@@ -138,6 +161,7 @@ namespace EdS.Runtime
             var ravines = new List<IReadOnlyList<(double X, double Z)>>();
             var roads = new List<CellRoad>();
             var rocks = new List<CellRock>();
+            var ruins = new List<CellRuin>();
             var trees = new List<CellTree>();
 
             // Obstacles qui touchent la case (boîtes, pour les arbres).
@@ -157,6 +181,12 @@ namespace EdS.Runtime
                     foreach (var r in rects) AddClipped(WinterLook.IceWater(o.Id) ? ice : water, o.Points, r);
                 else if (StyleRules.Ravine(o.Id))
                     foreach (var r in rects) AddClipped(ravines, o.Points, r);
+                else if (abbeyKit && !whole.Envers && AbbeyLooks.HasModels(AbbeyLooks.PieceFor(o.Id)))
+                {
+                    foreach (AbbeyModule m in AbbeyLooks.Modules(o.Id, o.Points, tier))
+                        if (Owns(m.X, m.Z, x0, z0, x1, z1) && !(hole is (double hx0, double hz0, double hx1, double hz1) && AbbeyLooks.Inside(m, hx0, hz0, hx1, hz1)))
+                            ruins.Add(new CellRuin(o.Id, m));
+                }
                 else if (StyleRules.RockFace(o.Id))
                     foreach (var spot in StyleRules.RockFaceSpots(o.Points, x0, z0, x1, z1, 0))
                         if (Owns(spot.X, spot.Z, x0, z0, x1, z1) && InAny(rects, spot.X, spot.Z))
@@ -231,7 +261,7 @@ namespace EdS.Runtime
             if (candidates.Count > maxTrees)
                 candidates = candidates.OrderBy(t => t.Key).ThenBy(t => t.Tree.X).ThenBy(t => t.Tree.Z).Take(maxTrees).ToList();
             trees.AddRange(candidates.Select(t => t.Tree));
-            return new CellDecorSet(cell, x0, z0, x1, z1, water, ravines, roads, rocks, trees, ice);
+            return new CellDecorSet(cell, x0, z0, x1, z1, water, ravines, roads, rocks, trees, ice, ruins);
         }
 
         /// <summary>
