@@ -655,13 +655,25 @@ namespace EdS.Game
             // l'abbé renversé (il flotte en ondulant ; bras et robe animés depuis V2.55), le chien de cendre animé ; sans modèle, le corps d'avant (robe du clergé, loup).
             string enversName = EnversLieux.CreatureModel(id);
             GameObject enversPrefab = enversName != null ? Resources.Load<GameObject>(EnversLieux.CreatureFolder + enversName) : null;
-            HumanLook? human = humans && enversPrefab == null ? HumanBodies.Wanted(catalog, slot, id, lookId) : null;
+            // V3.18 (décision de Damien du 11 décembre 2026) : une créature nouvelle des donjons prend son modèle (Resources/Donjons/Creatures,
+            // au nom de DungeonCreatures.ModelOf) dès qu'il existe : le gisant relevé a le sien, avec ses animations. Sans modèle, son repli :
+            // corps humain, loup à sa taille (teinté plus bas), ou rien ici pour un feu follet ou un éclat vivant (boule de lumière faite par
+            // DungeonCreatureLook, jamais un corps humain).
+            DungeonSpecies dungeon = DungeonCreatures.Of(id);
+            GameObject dungeonPrefab = dungeon != null ? Resources.Load<GameObject>(DungeonCreatures.Folder + dungeon.Model) : null;
+            if (dungeon != null && dungeonPrefab == null && dungeon.Fallback == DungeonFallback.Orb) return null;
+            HumanLook? human = humans && enversPrefab == null && dungeonPrefab == null ? HumanBodies.Wanted(catalog, slot, id, lookId) : null;
             // V2.49.2 : les rats prennent le rat animé de Tripo (Resources/Rats) ; sans lui, le modèle de leur place (le loup), en repli.
             GameObject rat = human == null && StyleRules.IsRat(id) ? Resources.Load<GameObject>(SewerLooks.RatFolder + SewerLooks.RatModel) : null;
             // V2.50b (décision de Damien du 26 novembre 2026) : les créatures de cristal prennent leur modèle animé (Resources/Galeries/Creatures),
             // traité comme celui du rat ; sans lui, le modèle de leur place (loup ou ours), teinté de cristal plus bas.
             string crystalName = human == null ? GalleryLooks.CreatureModel(id) : null;
             if (rat == null && crystalName != null) rat = Resources.Load<GameObject>(GalleryLooks.CreatureFolder + crystalName);
+            if (rat == null && human == null && dungeonPrefab != null)
+            {
+                rat = dungeonPrefab;   // traité comme le rat : il regarde déjà devant lui, ses animations sont les siennes
+                height = (float)dungeon.Height;
+            }
             if (rat == null && enversPrefab != null)
             {
                 rat = enversPrefab;   // traité comme le rat : il regarde déjà devant lui, sa marche est la sienne
@@ -723,6 +735,13 @@ namespace EdS.Game
                 foreach (Renderer r in look.GetComponentsInChildren<Renderer>())
                     foreach (Material m in r.materials) ArenaView.ApplyColor(m, BaseColor(m) * tint);
             }
+            else if (rat == null && dungeon != null && dungeon.Fallback == DungeonFallback.Wolf)
+            {
+                // V3.18 : bête nouvelle des donjons sur le loup de repli : sa couleur virée à la teinte de l'espèce.
+                var tint = new Color((float)dungeon.Tint.R, (float)dungeon.Tint.G, (float)dungeon.Tint.B);
+                foreach (Renderer r in look.GetComponentsInChildren<Renderer>())
+                    foreach (Material m in r.materials) ArenaView.ApplyColor(m, BaseColor(m) * tint);
+            }
             else if (rat != null && SewerLooks.IsSmallRat(id))
             {
                 // V2.49.2 : le petit rat, un peu plus gris que le rat géant (même modèle).
@@ -756,6 +775,7 @@ namespace EdS.Game
             // V2.50b : une créature de cristal sur son propre modèle n'a que ses propres animations (marche ; attente pour le golem depuis V2.55) : pas les clips du loup ou de l'ours.
             AnimationClip[] clips = catalog.Clips(slot, id);
             if (rat != null && crystalName != null) clips = null;
+            if (rat != null && dungeonPrefab != null && rat == dungeonPrefab) clips = null;   // V3.18 : attente, marche, attaque et mort du modèle
             if (rat != null && enversPrefab != null && rat == enversPrefab) clips = null;   // V2.52b : la marche du chien ; V2.55 : celles du spectre
             if (clips != null && clips.Length > 0)
             {
