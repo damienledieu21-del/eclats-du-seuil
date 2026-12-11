@@ -4,6 +4,7 @@ Décision de Damien du 9 novembre 2026 : nous fabriquons nous-mêmes les modèle
 
 - `atelier_lib.py` : bibliothèque commune. Elle contient les matières (moellons, pierre de taille, enduit vieilli, chêne, tuiles avec mousse, pavés, pain…) et les constructeurs (boîtes, poutres, lots de milliers de pièces avec une teinte propre à chacune).
 - `kit_abbaye_fiches.json`, `kit_abbaye_tripo.py`, `kit_abbaye.py`, `kit_abbaye_apercu.py` : le kit de l'abbaye en ruine (V3.15.1), douze modèles (onze générés par Tripo d'après des descriptions, l'arcade effondrée taillée dans l'arcade debout) finis dans Blender (voir plus bas).
+- `fort/` : le kit de la mine, du fort des bandits, des terres corrompues et des passages (V3.15.6), dix-neuf modèles générés par Tripo et finis dans Blender (voir plus bas).
 - `boulangerie_firmin.py` : la boulangerie de Firmin, pour l'obstacle `maison2` des Vallons (14,5 × 11 m, porte au milieu du sud). Elle se compose de la maison à colombages et du fournil avec son cul-de-four.
 
 Chaque bâtiment se construit en deux versions :
@@ -42,3 +43,19 @@ v/bin/python -I kit_abbaye_apercu.py <modules.json> <fini> <images>
 ```
 
 L'arcade effondrée (A06) n'a pas de description : elle est taillée dans l'arcade debout (A05) par `kit_abbaye.py` (« coupe » de la fiche).
+
+## Kit de la mine, du fort, des terres corrompues et des passages (V3.15.6)
+
+Dix-neuf modèles générés par Tripo d'après les descriptions de `fort/modeles.json` (F01 à F19), puis finis dans Blender. Ordre de la finition, pour chaque modèle : un seul maillage, long côté au sol sur X, « tourner » de la fiche (l'avant vers −Y), mise à l'échelle sans étirement, **allègement, puis soudure, puis export** (pivot au sol au centre, textures de 1 024 px, FBX « Forward −Z, Up Y »). Tripo respecte mal les proportions : les mesures du modèle fini (`fort/mesures.json`) font foi, et `FortMineLooks.SizeOf` les reprend (test `V3156FortMineTests`).
+
+```bash
+# 1. Génération (dépense : 20 crédits par modèle). La clé n'est jamais dans le dépôt : fichier nommé par TRIPO_KEY_FILE (défaut ~/.secrets/tripo_api_key).
+python -I fort/tripo_fort.py <bruts> tous            # ou des codes : F01 F07… ; l'identifiant de chaque tâche est noté dès sa création
+python -I fort/tripo_fort.py <bruts> compte          # crédits comptés par Tripo pour chaque tâche (consumed_credit), et leur somme
+# 2. Finition : <nom>.fbx, <nom>_couleur.jpg, <nom>_normale.png à plat, mesures.json, et une planche de contrôle par modèle.
+v/bin/python -I fort/finir_fort.py <bruts> <finis> <rendus> tous
+# 3. Copier <finis>/* dans unity/Assets/EdS/Modeles/Resources/FortMine/, puis reporter mesures.json dans FortMineLooks.Sizes (et « tablier » dans BridgeDeck).
+# 4. Poses des rendus : EDS_FORT_POSES=<chemin> dotnet test --filter Les_rendus_de_controle, puis remplacer fort/poses.json par ce fichier.
+# 5. Rendus de contrôle (planche des modèles et neuf lieux), à passer en JPEG dans docs/cartes/kit_fort_*.jpg.
+v/bin/python -I fort/apercu_fort.py <FortMine> scenarios/zones/vallons.json data/v0/world/zones/vallons.json <images>
+```
