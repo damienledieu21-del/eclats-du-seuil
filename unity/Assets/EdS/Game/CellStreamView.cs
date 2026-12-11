@@ -504,10 +504,14 @@ namespace EdS.Game
             // cabanes, tanière, pierres des druides, souches et troncs couchés) ; rien dans l'Envers. Une case peut n'avoir qu'elles.
             List<ValleyProp> valley = _envers ? new List<ValleyProp>()
                 : ValleyLooks.ForCell(SpaceView.ValleyLayout(_whole), set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole).Where(p => SpaceView.ValleyReady(p.Piece)).ToList();
+            // V3.15.6 : les pièces du kit de la mine, du fort, des terres corrompues et des passages dont le centre est dans la case, hors de
+            // la fenêtre de la zone ; rien dans l'Envers. Une case peut n'avoir qu'elles.
+            List<FortMineProp> fortMine = _envers ? new List<FortMineProp>()
+                : FortMineLooks.ForCell(SpaceView.FortMineLayout(_whole), set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole).Where(p => SpaceView.FortMineReady(p.Piece)).ToList();
             // V3.15.5 : les pièces du kit des coteaux et des collines dont le centre est dans la case, hors de la fenêtre de la zone (château,
             // bergerie, enclos, cairns, cuves, charrettes, bêtes) ; rien dans l'Envers. Une case peut n'avoir qu'elles.
             List<CoteauxProp> coteaux = CoteauxProps(set);
-            if (set.IsEmpty && valley.Count == 0 && coteaux.Count == 0) return root;
+            if (set.IsEmpty && valley.Count == 0 && fortMine.Count == 0 && coteaux.Count == 0) return root;
             var flat = new List<Vector3>();
             var flatTris = new List<int>();
             foreach (IReadOnlyList<(double X, double Z)> poly in set.Water) Fan(poly, 0.03f, false, flat, flatTris);
@@ -586,6 +590,13 @@ namespace EdS.Game
             foreach (CellRuin ruin in set.Ruins)
             {
                 GameObject look = SpaceView.AbbeyPose(null, ruin.Obstacle, ruin.Module, (x, z) => (float)_relief.Height(x, z));
+                if (look != null) look.transform.SetParent(root.transform, true);
+            }
+            // V3.15.6 : de même pour les pièces du kit de la mine et du fort (posées hors de toute racine, puis rangées sous la case).
+            System.Func<float, float, float> fortMineGround = (x, z) => (float)_relief.Height(x, z);
+            foreach (FortMineProp prop in fortMine)
+            {
+                GameObject look = SpaceView.FortMinePose(null, prop, fortMineGround);
                 if (look != null) look.transform.SetParent(root.transform, true);
             }
             // V3.15.5 : de même pour les pièces du kit des coteaux et des collines.

@@ -1,0 +1,225 @@
+{
+ "commentaire": "Fiches du kit de la mine, du fort des bandits, des terres corrompues et des passages (V3.15.6). taille : long côté au sol, petit côté au sol, hauteur du modèle fini (m). Le long côté (mis sur X) fixe l'échelle : Tripo respecte mal les proportions, donc le modèle reçu n'est jamais étiré et les deux autres mesures sont celles du modèle fini (finir_fort.py les écrit dans mesures.json, que reprend FortMineLooks.SizeOf). tourner : degrés autour de la verticale, appliqués après la mise du long côté sur X (l'avant d'une maison, d'une tente ou du donjon vers −Y de Blender, +Z de Unity ; le bout intact du pont vers +X). alleger : triangles visés. echelle « hauteur » : la hauteur (et non le long côté) fixe l'échelle (pierres levées, éclat). tablier : mesurer la hauteur du dessus de la chaussée (pont). Une description et le style font 1 024 caractères au plus.",
+ "style": "Stylized realistic medieval fantasy game asset, hand-painted PBR look, muted natural colours, soft even overcast lighting, no cast shadows. Single isolated object centered on a plain neutral grey background, flat bottom, no ground plane, no terrain, no grass, no water, no people, no animals, no text.",
+ "modeles": [
+  {
+   "code": "F01",
+   "nom": "treuil_mine",
+   "taille": [
+    5.0,
+    5.0,
+    7.5
+   ],
+   "alleger": 8000,
+   "description": "A medieval mine headframe with its winch, 5 meters wide, 5 meters deep, 7.5 meters tall. A square tower frame of heavy weathered timber beams with diagonal braces standing over a low round stone shaft curb, a big wooden winding drum with a crank and a thick hemp rope running over a large spoked wooden pulley wheel at the top, an iron-banded ore bucket hanging in the middle, a small mossy plank roof over the wheel, a ladder on one side. Sturdy, compact, one single structure."
+  },
+  {
+   "code": "F02",
+   "nom": "wagonnet_mine",
+   "taille": [
+    1.9,
+    1.1,
+    1.3
+   ],
+   "alleger": 3000,
+   "description": "A medieval wooden mine cart, 1.9 meters long, 1.1 meters wide, 1.3 meters tall. A deep tapered box of thick dark weathered planks bound with rusty riveted iron bands and corner plates, four small rusty iron flanged wheels on two axles, an iron coupling hook at each end, heaped full of grey rough ore rocks with a few dull orange amber-veined stones. One single cart, wheels on the ground."
+  },
+  {
+   "code": "F03",
+   "nom": "rails_mine",
+   "taille": [
+    4.0,
+    1.3,
+    0.3
+   ],
+   "alleger": 2000,
+   "description": "One straight section of a narrow medieval mine cart track, 4 meters long, 1.3 meters wide, very low and flat. Two parallel rusty wrought-iron rails spiked on eight thick rough weathered wooden sleepers laid crosswise at even spacing, a thin bed of grey crushed stone ballast between and under the sleepers. Perfectly straight and horizontal, both ends cut clean so sections can be chained end to end. Only the track, nothing on it."
+  },
+  {
+   "code": "F04",
+   "nom": "maison_mineur_mine",
+   "taille": [
+    6.0,
+    5.0,
+    5.2
+   ],
+   "alleger": 10000,
+   "tourner": 180,
+   "description": "A small medieval miner's cottage, 6 meters long, 5 meters wide, 5 meters tall. Walls of rough grey quarry stone blocks with dark timber lintels, a steep roof of thick grey slate slabs with a mossy ridge, a squat stone chimney on one gable, one stout plank door in the middle of a long wall with a stone step, two small shuttered windows, a pickaxe and a shovel leaning beside the door, a wooden bench, an oil lantern on a hook, a small stack of firewood against the wall. Compact rectangular building."
+  },
+  {
+   "code": "F05",
+   "nom": "maison_mineur_bois_mine",
+   "taille": [
+    6.0,
+    5.0,
+    4.8
+   ],
+   "alleger": 10000,
+   "tourner": 180,
+   "description": "A poor medieval miner's house, 6 meters long, 5 meters wide, 4.8 meters tall. A low base of grey quarry stone, upper walls of dark weathered vertical planks, a roof of worn wooden shingles patched with slate and weighed down with stones, a crooked stone chimney, one plank door in the middle of a long wall under a small lean-to porch on two posts, one shuttered window, a wheelbarrow full of grey rock and a barrel against the wall, washing line with rags, coils of rope and a miner's basket by the door. Compact rectangular building."
+  },
+  {
+   "code": "F06",
+   "nom": "chapelle_mineurs_mine",
+   "taille": [
+    9.0,
+    6.0,
+    9.0
+   ],
+   "alleger": 10000,
+   "tourner": -90,
+   "description": "A small medieval stone chapel of a mining village, 9 meters long, 6 meters wide, 9 meters tall. Thick walls of rough grey quarry stone with buttresses, a steep grey slate roof, a small open stone bell-cote with one bronze bell on top of the front gable, a pointed-arch oak door with iron hinges in the middle of the front gable wall under a tiny round window, narrow pointed windows on the long sides, a weathered stone cross, a miner's lamp hanging by the door, moss at the foot of the walls. Compact rectangular building, the door on a short end."
+  },
+  {
+   "code": "F07",
+   "nom": "donjon_fort",
+   "taille": [
+    14.0,
+    14.0,
+    17.0
+   ],
+   "alleger": 14000,
+   "tourner": 180,
+   "description": "The keep of a bandit fort, a massive square tower 14 meters wide, 14 meters deep, 17 meters tall. A battered lower half of big rough grey stone blocks with arrow slits and a heavy iron-studded door at ground level on the front, an overhanging upper storey of dark weathered timber hoardings on corbels, a steep roof of wooden shingles with a small lookout turret, tattered red banners with a black skull, wooden shields and antlers nailed to the walls, torches in iron brackets, patched repairs with planks. Solid, heavy, one single tower."
+  },
+  {
+   "code": "F08",
+   "nom": "tour_angle_fort",
+   "taille": [
+    6.0,
+    6.0,
+    10.0
+   ],
+   "alleger": 8000,
+   "description": "A corner watchtower of a bandit log palisade fort, 6 meters wide, 6 meters deep, 10 meters tall. A square tower of thick sharpened upright logs lashed with ropes and iron bands, closed log walls up to an open covered fighting platform with a plank parapet on all four sides, a pointed roof of rough wooden shingles on four posts, wooden shields hung on the parapet, a tattered red banner, an iron fire basket, spikes at the foot. Sturdy, vertical, one single tower, the same on all four sides."
+  },
+  {
+   "code": "F09",
+   "nom": "tente_fort",
+   "taille": [
+    4.4,
+    4.4,
+    3.4
+   ],
+   "alleger": 5000,
+   "tourner": 180,
+   "description": "A round medieval bandit camp tent, 4.4 meters in diameter, 3.4 meters tall. A conical tent of patched dirty brown and faded red canvas and stitched animal hides stretched over wooden poles that stick out at the top, an open front flap tied back showing a dark inside, guy ropes pegged close to the wall, a rolled bedroll, a small chest and a crate of loot by the entrance, a shield and a spear leaning against the canvas, a hanging lantern. One single compact tent."
+  },
+  {
+   "code": "F10",
+   "nom": "cage_fort",
+   "taille": [
+    3.0,
+    3.0,
+    2.8
+   ],
+   "alleger": 5000,
+   "description": "A medieval prisoner cage in a bandit camp, 3 meters wide, 3 meters deep, 2.8 meters tall. A square cage of thick rough wooden bars lashed with rope and reinforced with rusty riveted iron bands and corner plates, a flat roof of bars, a barred door with a big iron padlock and chain on the front, a floor of planks strewn with straw, an empty wooden bowl, iron shackles hanging from a bar. You can see through between the bars. One single cage."
+  },
+  {
+   "code": "F11",
+   "nom": "tour_guet_fort",
+   "taille": [
+    6.0,
+    6.0,
+    12.0
+   ],
+   "alleger": 8000,
+   "description": "A lone medieval bandit lookout tower on a mountain road, 6 meters wide, 6 meters deep, 12 meters tall. Four tall splayed legs of rough tree trunks with crossed diagonal braces, a long ladder, and on top a square covered lookout platform with a plank parapet and a pointed roof of wooden shingles, a signal horn and an iron fire basket, a tattered red banner on a pole, wooden shields hung on the parapet, a rope and bucket hanging down. Weathered grey-brown wood, one single tower."
+  },
+  {
+   "code": "F12",
+   "nom": "pierre_levee_corrompue",
+   "taille": [
+    2.4,
+    1.7,
+    5.0
+   ],
+   "alleger": 4000,
+   "echelle": "hauteur",
+   "description": "One corrupted ancient standing stone (menhir), 5 meters tall, 2.4 meters wide, 1.7 meters thick. A tall rough upright slab of dark grey-black basalt, slightly tapered with a jagged top, its faces carved with worn spirals and runes, split by branching cracks that glow dull violet, clusters of sharp dark purple crystals growing out of the cracks and at its foot, black dead roots clinging to the base, ash-grey lichen. One single upright stone, vertical."
+  },
+  {
+   "code": "F13",
+   "nom": "pierre_levee_fendue_corrompue",
+   "taille": [
+    2.4,
+    1.7,
+    4.2
+   ],
+   "alleger": 4000,
+   "echelle": "hauteur",
+   "description": "One corrupted ancient standing stone split in two, 4.2 meters tall, 2.4 meters wide, 1.7 meters thick. A leaning upright slab of dark grey-black basalt cleft from top to bottom by a wide jagged fissure glowing violet, the two halves held apart by a big cluster of sharp purple crystals bursting through, a broken-off corner lying tight against its foot, worn carved spirals and runes, black dead roots and ash-grey lichen. Compact, one single group, upright."
+  },
+  {
+   "code": "F14",
+   "nom": "eclat_corrompu",
+   "taille": [
+    1.4,
+    1.4,
+    2.6
+   ],
+   "alleger": 3000,
+   "echelle": "hauteur",
+   "description": "A corrupted crystal shard outcrop, 2.6 meters tall, 1.4 meters wide. A tight cluster of five jagged angular crystal shards of dark violet and black glassy stone with faintly glowing purple edges, one tall central shard and smaller ones leaning outward, bursting up through a small mound of cracked black rock slabs and grey ash, thin glowing violet veins on the rocks. Sharp, menacing. One single compact cluster."
+  },
+  {
+   "code": "F15",
+   "nom": "faille_corrompue",
+   "taille": [
+    10.0,
+    2.5,
+    0.9
+   ],
+   "alleger": 4000,
+   "description": "One straight section of a corrupted fissure in the earth, 10 meters long, 2.5 meters wide, 0.9 meters tall, very long and low. Two long ragged lips of upheaved cracked black rock slabs and scorched grey earth running side by side, and between them a narrow deep dark crack lined with small sharp violet crystals glowing purple from below, thin glowing veins spreading over the slabs, a few dead black roots. Straight, low, both short ends cut clean so sections can be chained end to end."
+  },
+  {
+   "code": "F16",
+   "nom": "arche_col_passage",
+   "taille": [
+    21.5,
+    3.5,
+    11.0
+   ],
+   "alleger": 10000,
+   "description": "A monumental ancient stone arch standing across a mountain pass road, 21 meters wide, 3.5 meters thick, 11 meters tall. Two massive square pillars of huge weathered grey stone blocks and one single wide round arch of big voussoirs joining them, an open passage 14 meters wide and 8 meters high under it, a worn carved keystone with a sun emblem, faded carved runes on the pillars, rusty iron torch brackets, lichen, moss and small tufts of dry grass on top, a few fallen blocks tight against the pillar feet. Completely open, no door, no gate."
+  },
+  {
+   "code": "F17",
+   "nom": "refuge_col_passage",
+   "taille": [
+    7.0,
+    5.0,
+    4.8
+   ],
+   "alleger": 10000,
+   "description": "A medieval mountain pass refuge hut, 7 meters long, 5 meters wide, 4.8 meters tall. Low thick walls of dry grey fieldstone, a heavy roof of big slate slabs weighed down with stones and patches of moss, a broad stone chimney on one gable, one low stout plank door in the middle of a long wall with a wooden lintel, one tiny shuttered window, a big stack of firewood under the eave, a pair of snowshoes and a coil of rope hanging by the door, a lantern on a hook, a wooden bench. Compact, squat rectangular building."
+  },
+  {
+   "code": "F18",
+   "nom": "pont_murmures_passage",
+   "taille": [
+    22.0,
+    14.5,
+    9.0
+   ],
+   "alleger": 10000,
+   "tablier": true,
+   "description": "The ruined first span of a monumental ancient stone bridge, broken off, 22 meters long, 14 meters wide. A wide, perfectly flat and level paved roadway with low stone parapets on both sides, carried by one big round arch between two massive piers of huge weathered grey stone blocks; at one end two tall carved stone pylons with worn statues flank the roadway, at the other end the bridge is snapped off in a jagged break with hanging blocks. Moss, ivy and lichen, carved worn runes on the parapets. The roadway is horizontal, not arched."
+  },
+  {
+   "code": "F19",
+   "nom": "poste_peage_passage",
+   "taille": [
+    6.0,
+    5.0,
+    5.0
+   ],
+   "alleger": 10000,
+   "tourner": 180,
+   "description": "A medieval road toll post guardhouse, 6 meters long, 5 meters wide, 5 meters tall. Lower walls of grey stone, upper walls half-timbered with pale plaster, a steep roof of red-brown clay tiles, a short chimney, one stout door in the middle of a long wall under a plank awning on two posts, a counter window with an open shutter beside the door, a hanging wooden sign painted with a gold coin, an iron-bound toll chest and a small table, a rack with two halberds, a lantern, a barrel. Compact rectangular building."
+  }
+ ]
+}

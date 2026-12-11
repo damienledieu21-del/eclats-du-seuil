@@ -482,6 +482,7 @@ namespace EdS.Game
             SeuilDecor(space);   // V2.25.2 : cercle de cailloux et touffes autour des pierres du Seuil de l'atelier
             QuarryDecor();   // V2.25.2 : accessoires de la carrière devant le front de taille de l'atelier
             ValleyDecor(space, map);   // V3.15.4 : souches, troncs couchés, pont suspendu ouvert et pièces du kit de la vallée absentes de la session
+            FortMineDecor(space, map);   // V3.15.6 : rails, wagonnets, failles, arche, pont et pièces du kit de la mine et du fort absentes de la session
             BourgDecor();   // V2.30.2 : palissade, tours et portes du Bourg fortifié (modèles de l'atelier)
             SewerEntrances();   // V2.49.2 : bouche d'égout du marché et déversoir du fossé (entrées des égouts)
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
@@ -887,6 +888,9 @@ namespace EdS.Game
             if (!_envers && AbbeyObstacle(obstacle, points)) return;
             // V3.15.2 : cabanes sur pilotis, roselières et ruine de l'île du marais du lac (kit du lac) ; sans leur modèle, l'habit d'avant.
             if (LakeObstacle(obstacle, points)) return;
+            // V3.15.6 : treuil, maisons de mineur, chapelle, donjon, tours, tentes, cage, pierres levées, éclats, arche, refuge et poste de
+            // péage prennent les modèles de leur kit ; sans eux, l'habit d'avant.
+            if (FortMineObstacle(obstacle, points)) return;
             // V3.15.5 : château, tours, pressoir, chai, bergerie, enclos et cairns prennent les modèles de leur kit ; sans eux, l'habit d'avant.
             if (CoteauxObstacle(obstacle, points)) return;
             // V2.30.2 : un obstacle du Bourg fortifié habillé par les modèles de l'atelier (posés par BourgDecor) n'a pas de forme faite par le code.
