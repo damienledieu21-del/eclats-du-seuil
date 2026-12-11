@@ -5,6 +5,7 @@ Décision de Damien du 9 novembre 2026 : nous fabriquons nous-mêmes les modèle
 - `atelier_lib.py` : bibliothèque commune. Elle contient les matières (moellons, pierre de taille, enduit vieilli, chêne, tuiles avec mousse, pavés, pain…) et les constructeurs (boîtes, poutres, lots de milliers de pièces avec une teinte propre à chacune).
 - `kit_abbaye_fiches.json`, `kit_abbaye_tripo.py`, `kit_abbaye.py`, `kit_abbaye_apercu.py` : le kit de l'abbaye en ruine (V3.15.1), douze modèles (onze générés par Tripo d'après des descriptions, l'arcade effondrée taillée dans l'arcade debout) finis dans Blender (voir plus bas).
 - `boulangerie_firmin.py` : la boulangerie de Firmin, pour l'obstacle `maison2` des Vallons (14,5 × 11 m, porte au milieu du sud). Elle se compose de la maison à colombages et du fournil avec son cul-de-four.
+- `vallee/` : le kit de la vallée, de la cascade et de la forêt (V3.15.4), onze modèles générés par Tripo d'après des descriptions, finis dans Blender (voir plus bas).
 
 Chaque bâtiment se construit en deux versions :
 1. une version **détaillée** (pierre par pierre, tuile par tuile ; environ 380 000 triangles) pour les images ;
@@ -56,6 +57,23 @@ Le dossier `lac/` contient ce qui a servi au kit du lac des Aubes et au feu de c
 python tripo_lac.py /tmp/lac                       # dépense des crédits
 v/bin/python -I finir_lac.py /tmp/lac /tmp/lac/sortie
 ```
+## Kit de la vallée, de la cascade et de la forêt (V3.15.4)
+
+Ces modèles ne sont pas construits par script : Tripo les génère d'après les descriptions de `vallee/modeles.json`, puis Blender les finit (un seul maillage, long côté au sol sur X, avant vers −Y, échelle unique, pivot au sol au centre, allègement au nombre de triangles de la fiche, textures de 1 024 px). Tripo respecte mal les proportions : le modèle reçu n'est jamais étiré, et ses mesures (`vallee/mesures.json`) deviennent les tailles de `ValleyLooks.SizeOf`.
+
+```bash
+# 1. Génération (dépense : 20 crédits par modèle). La clé n'est jamais dans le dépôt : fichier nommé par TRIPO_KEY_FILE (défaut ~/.secrets/tripo_api_key).
+#    L'identifiant de chaque tâche est écrit dans <bruts>/<code>/tache.json dès sa création ; une tâche réussie n'est refaite qu'avec REFAIRE=1.
+python -I vallee/tripo_vallee.py <bruts> tous          # ou des codes : V01 V04…
+python -I vallee/tripo_vallee.py <bruts> compte        # crédits comptés par Tripo pour chaque tâche (anciennes comprises), et leur somme
+# 2. Finition : <nom>.fbx, <nom>_couleur.jpg, <nom>_normale.png à plat, une planche de contrôle par modèle, et vallee/mesures.json.
+v/bin/python -I vallee/finir_vallee.py <bruts> <fini> <rendus> tous
+# 3. Copier <fini>/* dans unity/Assets/EdS/Modeles/Resources/Vallee/ et reporter mesures.json dans ValleyLooks.Sizes (test V3154ValleeForetTests).
+# 4. Rendus de contrôle (docs/cartes/kit_vallee_*.jpg, PNG à passer en JPEG) : la planche des modèles et chaque lieu de vallee/poses.json.
+v/bin/python -I vallee/apercu_vallee.py unity/Assets/EdS/Modeles/Resources/Vallee scenarios/zones/vallons.json <images>
+```
+
+`vallee/poses.json` liste, pour chaque lieu rendu, les pièces que posent `ValleyLooks.Layout` et `ValleyLooks.OpenBridges` dans son rectangle, et la nappe de la chute d'eau (`WaterfallLooks.Sheet`) ; il se refait avec `EDS_VALLEE_POSES=<chemin> dotnet test --filter Les_rendus_de_controle` ; le test `Les_rendus_de_controle_posent_ce_que_posent_les_regles` refuse qu'il s'en écarte.
 ## Kit du héros (V3.15.3) : modèles de Tripo finis dans Blender
 
 Le dossier `heros/` contient ce qui a servi au kit du héros (`unity/Assets/EdS/Modeles/Resources/Heros/` : cape, masse, hache, marteau, épée, rondache, écu, pavois), pour pouvoir le refaire :
