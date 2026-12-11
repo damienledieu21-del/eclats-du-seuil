@@ -577,12 +577,16 @@ namespace EdS.Game
             if (!_envers)
                 foreach (Waterfall fall in SpaceView.ValleyFalls(_whole))
                     if (WaterfallLooks.InCell(fall, set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole)) SpaceView.FallPose(root.transform, fall, ground, (float)WaterfallLooks.WaterSurface(true, false));
-            bool cliffs = !_envers && SpaceView.ValleyReady(ValleyPiece.Cliff);
             foreach (CellRock rock in set.Rocks)
             {
+                // V3.15.8 : le kit n'est interrogé (et ne parle dans le journal) que pour un rocher de paroi de falaise : rien dans les zones sans falaise.
+                bool wall = !_envers && ValleyLooks.CliffRock(rock.Id);
+                bool cliffs = wall && SpaceView.ValleyReady(ValleyPiece.Cliff);
                 if (cliffs && ValleyLooks.CliffRock(rock.Id)) continue;   // V3.15.4 : la falaise a ses pans de roche
+                if (wall && !cliffs) SpaceView.ValleyFallback(rock.Id.LastIndexOf('/') < 0 ? rock.Id : rock.Id.Substring(0, rock.Id.LastIndexOf('/')), "case");   // V3.15.8
                 var at = new Vector3((float)rock.X, (float)_relief.Height(rock.X, rock.Z), (float)rock.Z);
-                StyleLook.Decor(root.transform, StyleSlot.Rock, rock.Id, at, 0f, (float)rock.Size * (1.0f + 0.003f * StyleRules.Variant(rock.Id + "/taille", 100)));
+                GameObject cellRock = StyleLook.Decor(root.transform, StyleSlot.Rock, rock.Id, at, 0f, (float)rock.Size * (1.0f + 0.003f * StyleRules.Variant(rock.Id + "/taille", 100)));
+                RockLook(rock.Id, cellRock);   // V3.15.8 : même teinte que les rochers de la zone
             }
             // V3.15.1 : les modules de l'abbaye en ruine hors de la fenêtre de la zone. Posés d'abord hors de toute racine (les bornes du
             // modèle se mesurent sur ses rendus visibles, et la case comme la racine des cases peuvent être cachées pendant la préparation),
@@ -836,6 +840,16 @@ namespace EdS.Game
             StyleWorld.ViewDistance = 0f;
         }
 
+        private readonly Dictionary<Material, Material> _rockMaterials = new Dictionary<Material, Material>();
+        private readonly List<Material> _rockOwned = new List<Material>();
+
+        /// <summary>V3.15.8 : un rocher du catalogue d'une case prend la teinte des rochers (<see cref="RockLooks"/>), une copie par matériau, rendue avec la vue.</summary>
+        private void RockLook(string id, GameObject rock)
+        {
+            if (rock == null || !RockLooks.Tinted(id)) return;
+            StyleLook.Retint(rock, SpaceView.RockTint, _rockMaterials, _rockOwned, "rocher, V3.15.8");
+        }
+
         private void Destroy()
         {
             _terrain.Cancel();
@@ -849,6 +863,9 @@ namespace EdS.Game
             _pool.Clear();
             if (_root != null) Object.Destroy(_root);
             if (_material != null) Object.Destroy(_material);
+            foreach (Material m in _rockOwned) if (m != null) Object.Destroy(m);
+            _rockOwned.Clear();
+            _rockMaterials.Clear();
             foreach (Material m in new[] { _ravine, _road, _trunk, _leaves, _needles }) if (m != null) Object.Destroy(m);
             if (_water != null && _water != StyleWorld.Water()) Object.Destroy(_water);
             if (_ice != null && _ice != _water && _ice != StyleWorld.Water()) Object.Destroy(_ice);
