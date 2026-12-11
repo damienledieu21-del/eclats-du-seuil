@@ -587,7 +587,7 @@ namespace EdS.Game
         private List<CoteauxProp> CoteauxProps(CellDecorSet set)
         {
             var result = new List<CoteauxProp>();
-            if (_envers) return result;
+            if (_envers) return result;   // rien du kit dans l'Envers
             foreach (CoteauxProp prop in CoteauxLooks.ForCell(SpaceView.CoteauxLayout(_whole), set.MinX, set.MinZ, set.MaxX, set.MaxZ, _hole))
                 if (SpaceView.CoteauxReady(prop.Piece)) result.Add(prop);
             return result;

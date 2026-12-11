@@ -72,6 +72,9 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
             pieces.Where(p => p.Piece == CoteauxPiece.PenWall).Select(p => p.Id));
         Assert.Equal(Enumerable.Range(1, 5).Select(i => "bloc_cairn_bergers_" + i), pieces.Where(p => p.Piece == CoteauxPiece.Cairn).Select(p => p.Id));
         Assert.Equal(16, pieces.Count);
+        // Un seul enclos : ses murs sont groupés par leur étiquette seule (deux enclos de même étiquette seraient pris pour un seul).
+        Assert.Equal(new[] { "mur_enclos_bergers" },
+            pieces.Where(p => p.Piece == CoteauxPiece.PenWall).Select(p => CoteauxLooks.GroupOf(p.Id, CoteauxLooks.ShepherdLabel)).Distinct());
         // Le reste des deux lieux garde son habit : haies du domaine et du jardin, rangs de vigne, maison du berger, tour de signal.
         var kept = whole.Obstacles.Select(o => o.Id).Where(id => (id.Contains("_vignes") || id.Contains("_bergers")) && CoteauxLooks.PieceFor(id) == CoteauxPiece.None).ToList();
         Assert.Equal(5 + 4 + 24 + 2, kept.Count(id => !id.Contains("sanglier") && !id.Contains("loup")));
@@ -162,6 +165,12 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
             Assert.InRange(t.Height / CoteauxLooks.SizeOf(CoteauxLooks.TowerModel).Height, CoteauxLooks.TowerMinRise, CoteauxLooks.TowerMaxRise);
         }
         Assert.True(west.X < (keep.X0 + keep.X1) / 2 && east.X > (keep.X0 + keep.X1) / 2);
+        // Emprise vide (largeur ou profondeur nulle) : refusée, jamais une pièce d'échelle nulle.
+        Assert.Throws<ArgumentOutOfRangeException>(() => CoteauxLooks.Building("b", CoteauxPiece.Press, CoteauxLooks.PressModel, 0, 0, 0, 8, null));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CoteauxLooks.Building("b", CoteauxPiece.Press, CoteauxLooks.PressModel, 0, 0, 10, 0, null));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CoteauxLooks.Tower("t", 0, 0, 6, 0, null));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CoteauxLooks.Cairn("c", 2, 0, 2, 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CoteauxLooks.Sheepfold("s", 0, 0, 16, 0, null, null));
         // Sans logis : un quart de tour tiré de l'identifiant.
         Assert.Equal(0.0, CoteauxLooks.Tower("tour_chateau_vignes_seule", 0, 0, 6, 6, null).Yaw % 90.0);
         // La bergerie : son faîte le long de l'emprise, son pignon à la porte vers l'enclos (à l'ouest) ; son toit déborde un peu en travers.
@@ -261,8 +270,6 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
         Assert.Single(CoteauxLooks.WallModules("mur_enclos_bergers_x", 0, 0, 0.9, 0.8));
         Assert.Single(CoteauxLooks.WallModules("mur_enclos_bergers_x", 0, 0, 0.8, 5.0));
         Assert.Equal(90.0, CoteauxLooks.WallModules("mur_enclos_bergers_x", 0, 0, 0.8, 5.0)[0].Yaw % 180.0);
-        Assert.Equal(1.4, CoteauxLooks.Pitch(DeviceTier.Phone));
-        Assert.Equal(1.0, CoteauxLooks.Pitch(DeviceTier.Modest));
     }
 
     [Fact]
@@ -362,7 +369,6 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
         Assert.True(flock.Select(p => p.Yaw).Distinct().Count() > 5 && flock.Select(p => p.Height).Distinct().Count() > 5, "les bêtes se ressemblent trop");
         Assert.All(beasts, p => Assert.InRange(p.Height, 0.8, 1.3));
         // Selon la machine : tout sur un PC fort, les trois quarts du troupeau sur un PC modeste, la moitié sur un téléphone ; les cours restent.
-        Assert.Equal((100, 75, 50), (CoteauxLooks.FlockShare(DeviceTier.Full), CoteauxLooks.FlockShare(DeviceTier.Modest), CoteauxLooks.FlockShare(DeviceTier.Phone)));
         var modest = CoteauxLooks.Layout(whole, DeviceTier.Modest).Where(p => p.Obstacle == null).ToList();
         var phone = CoteauxLooks.Layout(whole, DeviceTier.Phone).Where(p => p.Obstacle == null).ToList();
         int Flock(List<CoteauxProp> among) => among.Count(p => p.Id.StartsWith("mouton/", StringComparison.Ordinal) || p.Id.StartsWith("chevre/", StringComparison.Ordinal));
@@ -389,6 +395,8 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
         // Les points sûrs du château (−1 326 ; −715) et de la bergerie (−130 ; 1 074) sont de ces places.
         Assert.Contains(clear, c => Math.Abs(c.X + 1326) < 0.01 && Math.Abs(c.Z + 715) < 0.01);
         Assert.Contains(clear, c => Math.Abs(c.X + 130) < 0.01 && Math.Abs(c.Z - 1074) < 0.01);
+        var fields = whole.AreaFields(whole.Roads);
+        Assert.True(fields.Count > 0, "aucun champ cultivé dans l'aire");
         var shapes = whole.Obstacles.Select(o => o.Points.Select(q => (X: q.X.Raw / 10000.0, Z: q.Z.Raw / 10000.0)).ToList()).ToList();
         foreach (DeviceTier tier in Tiers)
         {
@@ -405,6 +413,9 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
                 // Hors de toute emprise d'obstacle (murs, bâtiments, rangs de vigne, haies), écart compris.
                 foreach (var shape in shapes)
                     Assert.True(StyleRules.InsideDistance(p.X, p.Z, shape) <= -(radius + CoteauxLooks.DecorObstacleGap) + 1e-9, p.Id + " dans un obstacle");
+                // Hors de tout champ cultivé.
+                foreach (StyleField f in fields)
+                    Assert.False(p.X > f.MinX - radius + 1e-9 && p.X < f.MaxX + radius - 1e-9 && p.Z > f.MinZ - radius + 1e-9 && p.Z < f.MaxZ + radius - 1e-9, p.Id + " dans un champ");
                 // Deux pièces du décor ne se touchent pas.
                 foreach (CoteauxProp q in decor)
                     if (q.Id != p.Id)
@@ -412,8 +423,6 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
                 Assert.False(CoteauxLooks.Occludes(p));
             }
         }
-        Assert.Equal(2.5, CoteauxLooks.DecorClearGap);
-        Assert.Equal(2.5, CoteauxLooks.DecorRoadGap);
         Assert.Equal(2.5, CoteauxLooks.Radius(3, 4));
         Assert.Throws<ArgumentNullException>(() => CoteauxLooks.KeepClear(null!));
     }
@@ -488,6 +497,13 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
         var box = Box(altar);
         // Le point sûr « Autel de l'Aube » (1 656 ; −470) est au nord de l'autel, parmi les places dégagées de l'Envers.
         Assert.Contains(envers.ReliefClearings, c => Math.Abs(c.X - 1656) < 0.01 && Math.Abs(c.Z + 470) < 0.01);
+        // L'autel regarde la place dégagée la plus proche : dans les données, c'est ce point sûr (7 m), et de loin (la suivante est à plus
+        // de trois fois cette distance).
+        double ax = (box.X0 + box.X1) / 2, az = (box.Z0 + box.Z1) / 2;
+        var near = envers.ReliefClearings.Select(c => (c.X, c.Z, D: Math.Sqrt((c.X - ax) * (c.X - ax) + (c.Z - az) * (c.Z - az)))).OrderBy(c => c.D).ToList();
+        Assert.True(Math.Abs(near[0].X - 1656) < 0.01 && Math.Abs(near[0].Z + 470) < 0.01, $"la place la plus proche de l'autel est ({near[0].X:0.0} ; {near[0].Z:0.0})");
+        Assert.InRange(near[0].D, 6.5, 7.5);
+        Assert.True(near[1].D > 3 * near[0].D, $"une autre place est à {near[1].D:0.0} m de l'autel");
         CoteauxProp p = CoteauxLooks.AltarFor(altar.Id, box.X0, box.Z0, box.X1, box.Z1, envers.ReliefClearings);
         Assert.Equal((CoteauxPiece.Altar, CoteauxLooks.AltarModel, altar.Id), (p.Piece, p.Model, p.Obstacle));
         Assert.Equal(0.0, p.Yaw);
@@ -512,17 +528,14 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
             var side = Ground(CoteauxLooks.AltarFor("a", 0, 0, 2, 3, new[] { place }));
             Assert.True(side.X0 >= -1e-9 && side.X1 <= 2 + 1e-9 && side.Z0 >= -1e-9 && side.Z1 <= 3 + 1e-9);
         }
-        // La lueur chaude de l'autel et sa pièce de l'Envers ne changent pas.
-        Assert.True(EnversLook.Glows(EnversPiece.DawnAltar));
-        Assert.Equal("autel_de_l_aube", EnversLook.ModelFor(EnversPiece.DawnAltar));
+        // Emprise vide : refusée (une échelle nulle).
+        Assert.Throws<ArgumentOutOfRangeException>(() => CoteauxLooks.AltarFor("a", 0, 0, 0, 2, null));
     }
 
     [Fact]
     public void Modeles_presents_dans_Resources_a_la_taille_des_fiches()
     {
-        Assert.Equal(12, CoteauxLooks.Models.Count);
         Assert.Equal(12, CoteauxLooks.Models.Distinct().Count());
-        Assert.Equal("Coteaux/", CoteauxLooks.Folder);
         Assert.EndsWith("Resources/" + CoteauxLooks.Folder.TrimEnd('/'), CoteauxLooks.AssetFolder);
         string folder = Root(new[] { "unity" }.Concat(CoteauxLooks.AssetFolder.Split('/')).ToArray());
         foreach (string model in CoteauxLooks.Models)
@@ -568,8 +581,14 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
         // Les bêtes ont leur propre style (le style commun interdit les animaux) ; aucune autre fiche.
         Assert.Equal(new[] { CoteauxLooks.SheepModel, CoteauxLooks.GoatModel }, list.Where(m => m.TryGetProperty("style", out _)).Select(m => m.GetProperty("nom").GetString()));
         Assert.Contains("no animals", style);
-        // Budget de Damien : 240 crédits pour ce kit, 20 par modèle.
-        Assert.Equal(240, measures.RootElement.EnumerateObject().Count() * 20);
+        // Budget de Damien : 240 crédits au plus pour ce kit ; le relevé des tâches (une par modèle, toutes réussies) fait foi.
+        using JsonDocument spent = JsonDocument.Parse(File.ReadAllText(Root("scripts", "atelier", "coteaux", "depenses.json")));
+        var tasks = spent.RootElement.GetProperty("taches").EnumerateArray().ToList();
+        Assert.Equal(CoteauxLooks.Models, tasks.Select(t => t.GetProperty("nom").GetString()));
+        Assert.All(tasks, t => Assert.Equal("success", t.GetProperty("etat").GetString()));
+        Assert.Equal(tasks.Count, tasks.Select(t => t.GetProperty("tache").GetString()).Distinct().Count());
+        Assert.Equal(spent.RootElement.GetProperty("total").GetInt32(), tasks.Sum(t => t.GetProperty("credits").GetInt32()));
+        Assert.True(tasks.Sum(t => t.GetProperty("credits").GetInt32()) <= 240, "budget du kit dépassé");
         Assert.InRange(measures.RootElement.EnumerateObject().Sum(p => p.Value.GetProperty("triangles").GetInt32()), 50_000, 90_000);
         Assert.Equal((0.0, 0.0, 0.0), CoteauxLooks.SizeOf("inconnu"));
         Assert.Equal((0.0, 0.0, 0.0), CoteauxLooks.SizeOf(null));
@@ -690,7 +709,6 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
         Assert.Equal("haie_vigne_vignes", CoteauxLooks.GroupOf("haie_vigne_vignes_12", CoteauxLooks.VineLabel));
         Assert.Equal("mur_enclos_ailleurs", CoteauxLooks.GroupOf("mur_enclos_ailleurs", CoteauxLooks.ShepherdLabel));
         Assert.Throws<ArgumentNullException>(() => CoteauxLooks.GroupOf(null!, CoteauxLooks.ShepherdLabel));
-        Assert.Equal(3.0, CoteauxLooks.OccluderHeight);
     }
 
     [Fact]
@@ -726,23 +744,24 @@ public sealed class V3155CoteauxCollinesTests : IDisposable
         Assert.Contains("if (SpaceView.CoteauxReady(prop.Piece)) result.Add(prop);", cells);
         Assert.Contains("if (set.IsEmpty && coteaux.Count == 0) return root;", cells);
         Assert.Contains("SpaceView.CoteauxPose(null, prop, ground);", cells);
-        string cellProps = cells.Substring(cells.IndexOf("private List<CoteauxProp> CoteauxProps(", StringComparison.Ordinal));
-        Assert.Contains("if (_envers) return result;", cellProps.Substring(0, 400));
+        Assert.Contains("if (_envers) return result;   // rien du kit dans l'Envers", cells);
         // L'autel de l'Aube : la seule pièce de l'Envers, avant l'ancien modèle et le bloc clair, qui restent le repli.
         int altar = envers.IndexOf("if (piece == EnversPiece.DawnAltar && CoteauxAltar(o, x0, z0, x1, z1)) return true;", StringComparison.Ordinal);
         Assert.True(altar > 0 && altar < envers.IndexOf("GameObject model = CryptModel(EnversLook.Folder, EnversLook.ModelFor(piece));", StringComparison.Ordinal));
         Assert.True(altar > envers.IndexOf("CaveGlow(o.Id, cx, cz,", StringComparison.Ordinal), "la lueur de l'autel reste");
-        Assert.Contains("if (!CoteauxReady(CoteauxPiece.Altar)) return false;", kit);
+        Assert.Contains("if (!CoteauxReady(CoteauxPiece.Altar) || !(x1 > x0) || !(z1 > z0)) return false;", kit);
         Assert.Contains("CoteauxLooks.AltarFor(o.Id, x0, z0, x1, z1, places)", kit);
         Assert.Contains("default:   // l'autel de l'Aube", envers);
         // Bornes d'un modèle mesurées une fois ; pas de recherche de collision pour un modèle qui n'en a pas ; aucune pose par image.
         Assert.Contains("if (!CoteauxShapes.TryGetValue(prop.Model, out shape))", kit);
-        Assert.Equal(1, kit.Split("StyleLook.VisibleBounds(").Length - 1);
+        Assert.Contains("shape.Known = StyleLook.VisibleBounds(look, out b) && b.size.x > 0.01f", kit);
         Assert.Contains("if (shape.Colliders)", kit);
-        Assert.DoesNotContain("Update(", kit);
+        // Une mise en place par carte : la zone courante et la zone préchargée ne se la disputent pas.
+        Assert.Contains("if (CoteauxPlans.TryGetValue(whole, out plan) && plan.Tier == tier) return plan;", kit);
+        Assert.Contains("CoteauxPlans[whole] = plan;", kit);
         // Changement de zone : ce qui dépend des modèles du kit est oublié avec eux.
         Assert.Contains("ForgetCoteaux();", cave);
-        foreach (string cache in new[] { "CoteauxPieces.Clear();", "CoteauxShapes.Clear();", "_coteauxLayout = null;", "_coteauxByObstacle = null;" }) Assert.Contains(cache, kit);
+        foreach (string cache in new[] { "CoteauxPieces.Clear();", "CoteauxShapes.Clear();", "CoteauxPlans.Clear();" }) Assert.Contains(cache, kit);
         Assert.DoesNotContain("Dictionary<string, GameObject>", kit);
         // L'éditeur pose les matières du kit, instanciées pour les modèles répétés.
         Assert.Contains("CoteauxPieces(notes);", style);

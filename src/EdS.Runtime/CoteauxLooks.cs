@@ -263,6 +263,9 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// Relecture indépendante de la PR #356 : une emprise vide (largeur ou profondeur nulle) donnerait une pièce d'échelle nulle ; les
+        /// pièces d'une seule tenue (<see cref="Building"/>, <see cref="Sheepfold"/>, <see cref="Tower"/>, <see cref="Cairn"/>,
+        /// <see cref="AltarFor"/>) la refusent (<see cref="ArgumentOutOfRangeException"/>) et <see cref="Layout"/> saute un tel obstacle.
         /// Le bâtiment de modèle <paramref name="model"/> sur l'emprise donnée : son grand côté suit le grand côté de l'emprise, sa porte
         /// (l'avant du modèle) regarde <see cref="Facing"/>. Le modèle garde ses proportions (échelle unique : il tient dans l'emprise),
         /// puis il est étiré au plus de <see cref="BuildingStretch"/> par côté pour la remplir.
@@ -270,6 +273,7 @@ namespace EdS.Runtime
         public static CoteauxProp Building(string id, CoteauxPiece piece, string model, double minX, double minZ, double maxX, double maxZ,
             IReadOnlyList<StyleRoad>? roads, (double X, double Z)? toward = null)
         {
+            if (!(maxX > minX) || !(maxZ > minZ)) throw new ArgumentOutOfRangeException(nameof(maxX), "emprise vide");
             double dx = maxX - minX, dz = maxZ - minZ, cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
             bool alongX = dx >= dz;
             (int X, int Z) facing = Facing(minX, minZ, maxX, maxZ, roads, toward);
@@ -297,6 +301,7 @@ namespace EdS.Runtime
         /// </summary>
         public static CoteauxProp Sheepfold(string id, double minX, double minZ, double maxX, double maxZ, IReadOnlyList<StyleRoad>? roads, (double X, double Z)? pen)
         {
+            if (!(maxX > minX) || !(maxZ > minZ)) throw new ArgumentOutOfRangeException(nameof(maxX), "emprise vide");
             double dx = maxX - minX, dz = maxZ - minZ, cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
             bool alongX = dx >= dz;
             (int X, int Z) low = alongX ? (-1, 0) : (0, -1), high = alongX ? (1, 0) : (0, 1), door = low;
@@ -337,6 +342,7 @@ namespace EdS.Runtime
         /// </summary>
         public static CoteauxProp Tower(string id, double minX, double minZ, double maxX, double maxZ, (double MinX, double MinZ, double MaxX, double MaxZ)? keep)
         {
+            if (!(maxX > minX) || !(maxZ > minZ)) throw new ArgumentOutOfRangeException(nameof(maxX), "emprise vide");
             double dx = maxX - minX, dz = maxZ - minZ, cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
             var sheet = SizeOf(TowerModel);
             double rise = Math.Max(TowerMinRise, Math.Min(TowerMaxRise, Math.Sqrt(dx / sheet.Long * (dz / sheet.Short))));
@@ -416,6 +422,7 @@ namespace EdS.Runtime
         /// </summary>
         public static CoteauxProp Cairn(string id, double minX, double minZ, double maxX, double maxZ)
         {
+            if (!(maxX > minX) || !(maxZ > minZ)) throw new ArgumentOutOfRangeException(nameof(maxX), "emprise vide");
             var sheet = SizeOf(CairnModel);
             double side = Math.Min(maxX - minX, maxZ - minZ), k = side / sheet.Long;
             double height = sheet.Height * CairnRise * (1.0 - CairnJitter + 2 * CairnJitter * StyleRules.Variant(id + "/haut", 101) / 100.0);
@@ -425,16 +432,19 @@ namespace EdS.Runtime
 
         // --- Autel de l'Aube -----------------------------------------------------------------------------------------------------------
 
-        /// <summary>L'autel regarde la place la plus proche (son point sûr) si elle est à moins de cette distance (m) ; sinon le nord.</summary>
+        /// <summary>L'autel regarde la place dégagée la plus proche si elle est à moins de cette distance (m) ; sinon le nord.</summary>
         public const double AltarReach = 30.0;
 
         /// <summary>
         /// L'autel de l'Aube sur l'emprise donnée (l'obstacle « envers_autel_de_l_aube » de l'Envers) : le modèle garde ses proportions et
         /// tient dans l'emprise ; son avant (le soleil levant gravé) regarde, au quart de tour près, la place la plus proche de
-        /// <paramref name="places"/> (le point sûr où l'on reprend après une défaite), à <see cref="AltarReach"/> m au plus ; sinon le nord.
+        /// <paramref name="places"/> (les places dégagées de l'aire, <see cref="AdventureMap.ReliefClearings"/> : points sûrs, mais aussi
+        /// PNJ, ateliers, nœuds et portes ; la carte ne dit pas lesquelles sont des points sûrs), à <see cref="AltarReach"/> m au plus ;
+        /// sinon le nord. Dans les données, la plus proche est bien son point sûr, 7 m au nord (vérifié par le test).
         /// </summary>
         public static CoteauxProp AltarFor(string id, double minX, double minZ, double maxX, double maxZ, IReadOnlyList<(double X, double Z)>? places)
         {
+            if (!(maxX > minX) || !(maxZ > minZ)) throw new ArgumentOutOfRangeException(nameof(maxX), "emprise vide");
             double dx = maxX - minX, dz = maxZ - minZ, cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
             var sheet = SizeOf(AltarModel);
             (int X, int Z) facing = (0, 1);
@@ -462,7 +472,7 @@ namespace EdS.Runtime
         /// <summary>Écart gardé (m) entre le bord d'une pièce du décor et une place à garder dégagée (<see cref="KeepClear"/>).</summary>
         public const double DecorClearGap = 2.5;
 
-        /// <summary>Écart gardé (m) entre le bord d'une pièce du décor et l'emprise d'un obstacle.</summary>
+        /// <summary>Écart gardé (m) entre le bord d'une pièce du décor et l'emprise d'un obstacle ; aucune pièce n'entre non plus dans un champ cultivé (<see cref="AdventureMap.AreaFields"/>).</summary>
         public const double DecorObstacleGap = 0.4;
 
         /// <summary>Une place prise est essayée plus loin du centre de sa cour, à ces parts de la distance ; au-delà, la pièce n'est pas posée.</summary>
@@ -528,7 +538,12 @@ namespace EdS.Runtime
         /// <summary>Une charrette attend à cette distance (m) du bout des rangs de vigne, du côté du château.</summary>
         public const double VineCartGap = 4.5;
 
-        /// <summary>Groupe d'un obstacle : son identifiant jusqu'à l'étiquette de son lieu comprise (« mur_enclos_bergers_est_nord » : « mur_enclos_bergers »).</summary>
+        /// <summary>
+        /// Groupe d'un obstacle : son identifiant jusqu'à l'étiquette de son lieu comprise (« mur_enclos_bergers_est_nord » :
+        /// « mur_enclos_bergers »). Relecture indépendante de la PR #356 : les murs d'enclos sont donc groupés par leur étiquette seule ;
+        /// deux enclos de même étiquette seraient pris pour un seul (un troupeau sur le rectangle qui les englobe). Les données n'en ont
+        /// qu'un (le test les compte) : un second enclos demandera un nom de groupe à lui (« mur_enclos2_bergers_… »).
+        /// </summary>
         public static string GroupOf(string id, string label)
         {
             if (id is null) throw new ArgumentNullException(nameof(id));
@@ -556,6 +571,9 @@ namespace EdS.Runtime
                 var pts = o.Points.Select(p => (X: p.X.Raw / 10000.0, Z: p.Z.Raw / 10000.0)).ToList();
                 boxes.Add((o.Id, pts, pts.Min(p => p.X), pts.Min(p => p.Z), pts.Max(p => p.X), pts.Max(p => p.Z)));
             }
+            // Relecture indépendante de la PR #356 : une aire sans aucune pièce du kit ni rang de vigne (un intérieur, un dessous, une autre
+            // région) n'a rien à mettre en place : ni places à garder dégagées, ni champs à relire.
+            if (!boxes.Any(b => PieceFor(b.Id) != CoteauxPiece.None || VineLook.IsRow(b.Id))) return result;
             var keeps = boxes.Where(b => PieceFor(b.Id) == CoteauxPiece.Chateau).ToList();
             (double MinX, double MinZ, double MaxX, double MaxZ)? NearestKeep(double x, double z)
             {
@@ -586,6 +604,7 @@ namespace EdS.Runtime
             foreach (var b in boxes)
             {
                 double cx = (b.MinX + b.MaxX) / 2, cz = (b.MinZ + b.MaxZ) / 2;
+                if (!(b.MaxX > b.MinX) || !(b.MaxZ > b.MinZ)) continue;   // emprise vide : aucune pièce
                 switch (PieceFor(b.Id))
                 {
                     case CoteauxPiece.Chateau:
@@ -622,6 +641,8 @@ namespace EdS.Runtime
 
             // Décor sans obstacle : hors de tout obstacle, à l'écart des routes et des places où l'on s'arrête, et sans se toucher.
             var clear = KeepClear(whole);
+            // Relecture indépendante de la PR #356 : ni dans un champ cultivé (ses sillons et ses villageois au travail sont posés par la vue).
+            IReadOnlyList<StyleField> fields = whole.AreaFields(whole.Roads);
             var placed = new List<(double X, double Z, double Radius)>();
             bool Free(double x, double z, double radius)
             {
@@ -629,6 +650,8 @@ namespace EdS.Runtime
                 double keep = DecorClearGap + radius;
                 foreach ((double px, double pz) in clear)
                     if ((px - x) * (px - x) + (pz - z) * (pz - z) < keep * keep) return false;
+                foreach (StyleField f in fields)
+                    if (x > f.MinX - radius && x < f.MaxX + radius && z > f.MinZ - radius && z < f.MaxZ + radius) return false;
                 double gap = DecorObstacleGap + radius;
                 // Par la boîte d'abord, puis par le polygone (la falaise de la crête est une bande en biais : sa boîte couvre toute la bergerie).
                 foreach (var b in boxes)

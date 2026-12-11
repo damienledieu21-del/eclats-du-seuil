@@ -22,10 +22,21 @@ namespace EdS.Game
     public sealed partial class SpaceView
     {
         private static readonly Dictionary<CoteauxPiece, bool> CoteauxPieces = new Dictionary<CoteauxPiece, bool>();
-        private static AdventureMap _coteauxMap;
-        private static DeviceTier _coteauxTier;
-        private static IReadOnlyList<CoteauxProp> _coteauxLayout;
-        private static Dictionary<string, List<CoteauxProp>> _coteauxByObstacle;
+
+        /// <summary>La mise en place d'une aire pour une machine : toutes ses pièces, et celles de chaque obstacle.</summary>
+        private sealed class CoteauxPlan
+        {
+            public DeviceTier Tier;
+            public IReadOnlyList<CoteauxProp> Layout;
+            public readonly Dictionary<string, List<CoteauxProp>> ByObstacle = new Dictionary<string, List<CoteauxProp>>();
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #356 : une mise en place par carte (et non la dernière seulement). La zone courante construit
+        /// ses cases pendant que les cases de la zone suivante sont préchargées : avec une seule carte gardée, les deux alternaient et la
+        /// mise en place était recalculée à chaque case. Vidé au changement de zone (<see cref="ForgetCoteaux"/>).
+        /// </summary>
+        private static readonly Dictionary<AdventureMap, CoteauxPlan> CoteauxPlans = new Dictionary<AdventureMap, CoteauxPlan>();
 
         /// <summary>Bornes d'un modèle du kit tel qu'il est importé (taille, centre, pied) et présence de collisions, mesurées une fois.</summary>
         private struct CoteauxShape
@@ -45,9 +56,7 @@ namespace EdS.Game
         {
             CoteauxPieces.Clear();
             CoteauxShapes.Clear();
-            _coteauxMap = null;
-            _coteauxLayout = null;
-            _coteauxByObstacle = null;
+            CoteauxPlans.Clear();
         }
 
         /// <summary>Le modèle <paramref name="name"/> du kit des coteaux et des collines, ou null (cherché une seule fois).</summary>
@@ -70,23 +79,27 @@ namespace EdS.Game
         /// </summary>
         internal static IReadOnlyList<CoteauxProp> CoteauxLayout(AdventureMap whole)
         {
-            if (whole == null) return System.Array.Empty<CoteauxProp>();
+            CoteauxPlan plan = CoteauxPlanOf(whole);
+            return plan == null ? System.Array.Empty<CoteauxProp>() : plan.Layout;
+        }
+
+        /// <summary>La mise en place de l'aire <paramref name="whole"/> pour cette machine, gardée par carte ; null sans aire.</summary>
+        private static CoteauxPlan CoteauxPlanOf(AdventureMap whole)
+        {
+            if (whole == null) return null;
             DeviceTier tier = DeviceQuality.Tier;
-            if (_coteauxLayout == null || !ReferenceEquals(_coteauxMap, whole) || _coteauxTier != tier)
+            CoteauxPlan plan;
+            if (CoteauxPlans.TryGetValue(whole, out plan) && plan.Tier == tier) return plan;
+            plan = new CoteauxPlan { Tier = tier, Layout = CoteauxLooks.Layout(whole, tier) };
+            foreach (CoteauxProp prop in plan.Layout)
             {
-                _coteauxLayout = CoteauxLooks.Layout(whole, tier);
-                _coteauxByObstacle = new Dictionary<string, List<CoteauxProp>>();
-                foreach (CoteauxProp prop in _coteauxLayout)
-                {
-                    if (prop.Obstacle == null) continue;
-                    List<CoteauxProp> list;
-                    if (!_coteauxByObstacle.TryGetValue(prop.Obstacle, out list)) _coteauxByObstacle[prop.Obstacle] = list = new List<CoteauxProp>();
-                    list.Add(prop);
-                }
-                _coteauxMap = whole;
-                _coteauxTier = tier;
+                if (prop.Obstacle == null) continue;
+                List<CoteauxProp> list;
+                if (!plan.ByObstacle.TryGetValue(prop.Obstacle, out list)) plan.ByObstacle[prop.Obstacle] = list = new List<CoteauxProp>();
+                list.Add(prop);
             }
-            return _coteauxLayout;
+            CoteauxPlans[whole] = plan;
+            return plan;
         }
 
         /// <summary>
@@ -170,9 +183,9 @@ namespace EdS.Game
             if (_envers || _cave || _treeMap == null) return false;
             CoteauxPiece piece = CoteauxLooks.PieceFor(o.Id);
             if (piece == CoteauxPiece.None || !CoteauxReady(piece)) return false;
-            CoteauxLayout(_treeMap.Whole);
+            CoteauxPlan plan = CoteauxPlanOf(_treeMap.Whole);
             List<CoteauxProp> props;
-            if (_coteauxByObstacle == null || !_coteauxByObstacle.TryGetValue(o.Id, out props)) return false;
+            if (plan == null || !plan.ByObstacle.TryGetValue(o.Id, out props)) return false;
             (double, double, double, double)? window = CoteauxWindow();
             bool lantern = piece == CoteauxPiece.Chateau || piece == CoteauxPiece.Press || piece == CoteauxPiece.Cellar || piece == CoteauxPiece.Sheepfold;
             foreach (CoteauxProp prop in props)
@@ -203,12 +216,12 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// L'autel de l'Aube de l'Envers prend le modèle du kit, son soleil levant tourné vers son point sûr
-        /// (<see cref="CoteauxLooks.AltarFor"/>) ; faux sans le modèle : l'habit d'avant (ancien modèle de l'Envers, sinon un bloc clair).
+        /// L'autel de l'Aube de l'Envers prend le modèle du kit, son soleil levant tourné vers la place dégagée la plus proche, qui est
+        /// son point sûr (<see cref="CoteauxLooks.AltarFor"/>) ; faux sans le modèle : l'habit d'avant (ancien modèle de l'Envers, sinon un bloc clair).
         /// </summary>
         private bool CoteauxAltar(SpaceObstacle o, float x0, float z0, float x1, float z1)
         {
-            if (!CoteauxReady(CoteauxPiece.Altar)) return false;
+            if (!CoteauxReady(CoteauxPiece.Altar) || !(x1 > x0) || !(z1 > z0)) return false;
             IReadOnlyList<(double X, double Z)> places = _treeMap == null ? null : _treeMap.Whole.ReliefClearings;
             return CoteauxPlace(CoteauxLooks.AltarFor(o.Id, x0, z0, x1, z1, places)) != null;
         }
