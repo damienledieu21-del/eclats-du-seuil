@@ -37,6 +37,7 @@ def main():
     opener.addheaders = [("User-Agent", "curl/8.5.0")]
     urllib.request.install_opener(opener)   # téléchargements : même client simple que les appels
     out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)   # revue Codex de la PR #352 : avant toute commande payante (le journal des dépenses y est écrit)
     wanted = sys.argv[2:]
     with open(os.path.join(HERE, "modeles.json"), encoding="utf-8") as f:
         sheets = json.load(f)
