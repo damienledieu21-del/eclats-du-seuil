@@ -53,8 +53,8 @@ public class CompagnonsReferenceTests
     [Fact]
     public void Versions_du_lot()
     {
-        Assert.Equal(("0.36.0", 30, 24, 11), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
-        Assert.Equal((17, "0.18.0-provisoire"), (DataFormat.RulesSchemaVersion, ShippedData.Rules.ContentVersion));   // règles inchangées
+        Assert.Equal(("0.37.0", 31, 25, 12), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal((18, "0.19.0-provisoire"), (DataFormat.RulesSchemaVersion, ShippedData.Rules.ContentVersion));   // règles inchangées
     }
 
     [Fact]

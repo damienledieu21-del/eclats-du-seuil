@@ -593,6 +593,7 @@ namespace EdS.Runtime
             // Sous-lot F7 : réconfort d'un plat de fête, hors combat (monde) ; revue Codex de la PR #223 : relu avant chaque tick du lot.
             Combat.ComfortSource = () => World.ComfortWanted;
             Combat.SnowSource = () => World.SnowWanted;   // sous-lot V2.44.2 : la neige ralentit hors des chemins, hors combat
+            Combat.RestSource = () => World.RestWanted;   // V3.16 : les PV remontent lentement hors combat
             int steps = MustContinue ? 0 : Combat.Advance(seconds);
             if (steps > 0) EnforceCurfew();   // sous-lot V2.7 : la garde qui hait le personnage le chasse du bourg la nuit
             // Pêche et carnet : la touche s'annonce une fois.

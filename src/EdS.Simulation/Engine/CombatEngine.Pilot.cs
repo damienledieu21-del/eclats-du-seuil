@@ -193,6 +193,12 @@ namespace EdS.Simulation.Engine
         /// <summary>Sous-lot V2.44.2 : dans la neige hors des chemins (pas −10 %).</summary>
         public bool Snowbound { get; internal set; }
 
+        /// <summary>V3.16 : au repos hors combat (les PV remontent à chaque seconde pleine) ; tick de la mise au repos, null hors repos.</summary>
+        public long? RestedTick { get; internal set; }
+
+        /// <summary>V3.16 : au repos hors combat.</summary>
+        public bool Rested => RestedTick != null;
+
         /// <summary>Sous-lot V2.28d (2) : vitesse de la monture du personnage (m/s), null sans monture.</summary>
         public Fixed? MountSpeed { get; internal set; }
 
@@ -498,6 +504,7 @@ namespace EdS.Simulation.Engine
                 view.Mounted = f.Mounted;   // sous-lot V2.28d (2)
                 view.Comforted = f.Comforted;   // sous-lot F7
                 view.Snowbound = f.Snowbound;   // sous-lot V2.44.2
+                view.RestedTick = f.RestedTick;   // V3.16
                 view.MountSpeed = f.Character?.Mount?.Speed;
                 if (f.Mounted) view.CanCast = view.CanGuard = view.CanParry = view.CanDodge = view.DodgeAvailable = false;
             }
@@ -636,6 +643,13 @@ namespace EdS.Simulation.Engine
                     if (command.Direction != null) throw new ArgumentException("Seul un déplacement (move) ou une esquive (dodge) a une direction.", nameof(commands));
                     if (_setup.Space is null) throw new ArgumentException("Neige dans un combat sans espace (bloc space absent).", nameof(commands));
                     if (_byId[command.Actor].Character is null) throw new ArgumentException($"Neige pour « {command.Actor} », qui n'est pas un personnage.", nameof(commands));
+                }
+                else if (command.Action == CombatAction.Rest || command.Action == CombatAction.RestEnd)
+                {
+                    // V3.16 : mêmes contrôles que CombatSetup.Validate.
+                    if (command.Direction != null) throw new ArgumentException("Seul un déplacement (move) ou une esquive (dodge) a une direction.", nameof(commands));
+                    if (_setup.Space is null) throw new ArgumentException("Repos dans un combat sans espace (bloc space absent).", nameof(commands));
+                    if (_byId[command.Actor].Character is null) throw new ArgumentException($"Repos de « {command.Actor} », qui n'est pas un personnage.", nameof(commands));
                 }
                 else if (command.Action == CombatAction.Move ? command.Direction is not { } direction || !SpaceLimits.IsDirection(direction) : command.Direction != null)
                     throw new ArgumentException(command.Action == CombatAction.Move

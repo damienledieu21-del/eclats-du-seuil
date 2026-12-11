@@ -35,9 +35,10 @@ namespace EdS.Simulation.Engine
         /// <c>characterHitSinceCalm</c> ; le reste de l'errance se déduit du tick et des places), 7 depuis l'esquive (décision de Damien du
         /// 14 novembre 2026 : <c>dodgeStartTick</c>, <c>dodgeDirectionX</c>, <c>dodgeDirectionZ</c> ; bond, invulnérabilité et recharge s'en déduisent),
         /// 8 depuis les compagnons, 9 depuis la monture (sous-lot V2.28d (2) : <c>mounted</c>, en selle), 10 depuis le réconfort d'un plat de
-        /// fête (sous-lot F7 : <c>comforted</c>), 11 depuis la neige (sous-lot V2.44.2 : <c>snowbound</c>).
+        /// fête (sous-lot F7 : <c>comforted</c>), 11 depuis la neige (sous-lot V2.44.2 : <c>snowbound</c>), 12 depuis le repos hors combat
+        /// (V3.16 : <c>restedTick</c>, tick de la mise au repos, null hors repos).
         /// </summary>
-        public const int FormatVersion = 11;
+        public const int FormatVersion = 12;
 
         /// <summary>Prochain tick à simuler.</summary>
         public long Tick { get; }
@@ -233,6 +234,7 @@ namespace EdS.Simulation.Engine
                 .Field("mounted", f.Mounted).Field("mountedTick", f.MountedTick)   // sous-lot V2.28d (2), monture (format 9)
                 .Field("comforted", f.Comforted)   // sous-lot F7, réconfort d'un plat de fête (format 10)
                 .Field("snowbound", f.Snowbound)   // sous-lot V2.44.2, neige (format 11)
+                .Field("restedTick", f.RestedTick)   // V3.16, repos hors combat (format 12)
                 .Field("resonance", f.Resonance).Field("rampartCharges", f.RampartCharges)
                 .Field("nextTurn", f.NextTurn).Field("nextAttack", f.NextAttack).Field("nextAttackTick", f.NextAttackTick)
                 .Field("engaged", f.Engaged).Field("engagedTick", f.EngagedTick).Field("charged", f.Charged).Field("announcedToEnd", f.AnnouncedToEnd).Field("struck", f.Struck).Field("taunted", f.Taunted)
@@ -953,6 +955,11 @@ namespace EdS.Simulation.Engine
                 if (f.Snowbound)
                     Require(!f.IsDead && f.Character != null && _spatial && _setup.Commands.Any(c => c.Action == CombatAction.Snow && c.Actor == f.Id && c.AtMs / _tickMs <= Math.Max(0, previous)),
                         $"{who} dans la neige sans commande snow passée.");
+                // V3.16, repos (format 12) : un personnage vivant d'un combat positionné, au repos depuis une commande rest de son tick (passé).
+                if (f.RestedTick is long restedAt)
+                    Require(!f.IsDead && f.Character != null && _spatial && restedAt >= 0 && restedAt <= Math.Max(0, previous)
+                        && _setup.Commands.Any(c => c.Action == CombatAction.Rest && c.Actor == f.Id && c.AtMs / _tickMs == restedAt),
+                        $"{who} au repos sans commande rest à son tick.");
                 // 7e tour : les déclencheurs portés par une altération ont les mêmes bornes que les déclencheurs permanents.
                 foreach (TriggerSlot slot in f.Triggers.Concat(f.Statuses.Values.SelectMany(s => s.Slots ?? Array.Empty<TriggerSlot>())))
                 {
@@ -1055,7 +1062,10 @@ namespace EdS.Simulation.Engine
                     : (f.Gear.Equals(f.Character.Gear) || _setup.Commands.Any(c => c.Action == CombatAction.Gear && c.Actor == f.Id && c.AtMs / _tickMs <= previous
                         && f.Gear.Equals(c.Gear))) && (changed || f.GearHealthShift == 0) && Math.Abs(f.GearHealthShift) <= CounterCeiling,
                     $"Bonus d'équipement de {who} sans commande à son origine.");
-                Require(f.Result.Healed >= 0 && (f.Result.Healed == 0 || f.Character is { Consumables: { Count: > 0 } }), $"Soins de {who} impossibles.");
+                // V3.16 : ou un personnage qui s'est reposé (commande rest passée).
+                Require(f.Result.Healed >= 0 && (f.Result.Healed == 0 || f.Character is { Consumables: { Count: > 0 } }
+                    || (f.Character != null && _setup.Commands.Any(c => c.Action == CombatAction.Rest && c.Actor == f.Id && c.AtMs / _tickMs <= Math.Max(0, previous)))),
+                    $"Soins de {who} impossibles.");
                 // Charges des objets de soin dans [0, emportées] ; la recharge partagée ne dépasse pas la plus longue après le dernier tick simulé.
                 if (f.Character is { } carrier)
                     foreach (ConsumableSetup c in carrier.Consumables)
@@ -2119,6 +2129,7 @@ namespace EdS.Simulation.Engine
             f.MountedTick = n["mountedTick"].NullableLong;
             f.Comforted = n["comforted"].Bool;   // sous-lot F7, réconfort (format 10)
             f.Snowbound = n["snowbound"].Bool;   // sous-lot V2.44.2, neige (format 11)
+            f.RestedTick = n["restedTick"].NullableLong;   // V3.16, repos hors combat (format 12)
             f.Resonance = n["resonance"].Int;
             f.RampartCharges = n["rampartCharges"].Int;
             f.NextTurn = n["nextTurn"].Long;

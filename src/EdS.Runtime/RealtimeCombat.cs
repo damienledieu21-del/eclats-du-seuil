@@ -257,6 +257,9 @@ namespace EdS.Runtime
         /// <summary>Sous-lot F7 : le joueur est réconforté dans le moteur (marche à pied +10 %).</summary>
         public bool Comforted => _engine.View(PlayerId).Comforted;
 
+        /// <summary>V3.16 : le joueur se repose dans le moteur (hors combat, ses PV remontent à chaque seconde pleine).</summary>
+        public bool Rested => _engine.View(PlayerId).Rested;
+
         /// <summary>Sous-lot V2.28d (2b) : montée en cours (la seconde n'est pas écoulée).</summary>
         public bool Mounting => _mountAtTick != null;
 
@@ -474,6 +477,7 @@ namespace EdS.Runtime
             int used = MountIntentions(me);
             used += ComfortIntentions(me);   // sous-lot F7
             used += SnowIntentions(me);   // sous-lot V2.44.2
+            used += RestIntentions(me);   // V3.16 : repos hors combat
             IReadOnlyList<CombatCommand[]> groups = IntentionPlanner.Plan(me, checked(_engine.CurrentTick * _tickMs), _guardHeld, _parryRequested,
                 _slotRequested, TargetFor, _dodgeRequested && _setup.Space != null, _movement.Wished is int wished ? MoveInput.Direction(wished) : (GroundVector?)null);
             _slotRequested = null;
@@ -537,6 +541,21 @@ namespace EdS.Runtime
             if (me.IsDead || me.Snowbound == wanted || _setup.Space is null) return 0;
             long atMs = checked(_engine.CurrentTick * _tickMs);
             return TrySubmit(new[] { new CombatCommand(atMs, PlayerId, wanted ? CombatAction.Snow : CombatAction.SnowEnd) }) ? 1 : 0;
+        }
+
+        /// <summary>
+        /// V3.16 (décision de Damien du 11 décembre 2026) : le repos voulu par le monde (<c>WorldSession.RestWanted</c> : vivant, blessé,
+        /// hors combat depuis <c>combat.rest.delayMs</c>), lu avant chaque tick simulé ; null : jamais de repos.
+        /// </summary>
+        public Func<bool>? RestSource { get; set; }
+
+        /// <summary>V3.16 : envoie rest ou restEnd quand le moteur diffère de ce que veut le monde. Rend le nombre de commandes soumises.</summary>
+        private int RestIntentions(CombatantView me)
+        {
+            bool wanted = RestSource != null && _setup.Space != null && RestSource();
+            if (me.IsDead || me.Rested == wanted || _setup.Space is null) return 0;
+            long atMs = checked(_engine.CurrentTick * _tickMs);
+            return TrySubmit(new[] { new CombatCommand(atMs, PlayerId, wanted ? CombatAction.Rest : CombatAction.RestEnd) }) ? 1 : 0;
         }
 
         /// <summary>Sous-lot F7 : envoie comfort ou comfortEnd quand le moteur diffère de ce que veut le monde. Rend le nombre de commandes soumises.</summary>

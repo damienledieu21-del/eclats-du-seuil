@@ -79,6 +79,10 @@ namespace EdS.Game
         private Image _healthTrack, _healthFill, _enduranceTrack, _enduranceFill, _resonanceFill;
         private UiText _healthText, _enduranceText, _resonanceText, _effects;
         private long _shownHealth = -1, _shownMaxHealth = -1, _shownEndurance = -1, _shownMaxEndurance = -1;
+
+        // V3.16 : repos hors combat (les PV remontent) : « repos » sur la barre de vie, qui luit doucement.
+        private bool _shownResting;
+        private float _restGlow;
         private int _shownResonance = -1, _effectsKey = int.MinValue;
         private readonly List<Image> _charges = new List<Image>();
 
@@ -190,6 +194,9 @@ namespace EdS.Game
         private static RectTransform At(Component c, UiBox b) => At(c, b.X, b.Y, b.W, b.H);
 
         private static Image Panel(Transform parent, string name) => UiKit.Image(parent, name, UiV21Art.Panel, Color.white, Image.Type.Sliced);
+
+        /// <summary>V3.16 : teinte vers laquelle luit la barre de vie au repos (rouge clair, chaud).</summary>
+        private static readonly Color RestGlowColor = new Color(0.86f, 0.45f, 0.38f, 1f);
 
         private static Image Filled(Transform parent, string name, Color color, Image.FillMethod method)
         {
@@ -823,12 +830,18 @@ namespace EdS.Game
             _healthFill.fillAmount = healthFraction;
             _enduranceFill.fillAmount = Mathf.Clamp01(me.Endurance / (float)System.Math.Max(1, me.MaxEndurance));
             _danger = me.IsDead || me.Health == null ? 0f : Mathf.Clamp01((0.3f - healthFraction) / 0.3f);
-            if (health != _shownHealth || maxHealth != _shownMaxHealth)
+            bool resting = me.Rested && !me.IsDead && health < maxHealth;   // V3.16 : repos hors combat
+            if (health != _shownHealth || maxHealth != _shownMaxHealth || resting != _shownResting)
             {
                 _shownHealth = health;
                 _shownMaxHealth = maxHealth;
-                _healthText.Value = UiTexts.Get(HudTextsV21.Health) + "  " + health + " / " + maxHealth;
+                _shownResting = resting;
+                _healthText.Value = UiTexts.Get(HudTextsV21.Health) + "  " + health + " / " + maxHealth
+                    + (resting ? "  · " + UiTexts.Get(HudTextsV21.Resting) : "");
             }
+            // V3.16 : au repos, la barre luit doucement (un battement de 2 s vers un rouge plus clair) ; sinon sa couleur d'origine.
+            _restGlow = resting ? (_restGlow + deltaTime) % 2f : 0f;
+            _healthFill.color = resting ? Color.Lerp(UiV21Art.Blood, RestGlowColor, 0.5f - 0.5f * Mathf.Cos(_restGlow * Mathf.PI)) : UiV21Art.Blood;
             if (me.Endurance != _shownEndurance || me.MaxEndurance != _shownMaxEndurance)
             {
                 _shownEndurance = me.Endurance;
