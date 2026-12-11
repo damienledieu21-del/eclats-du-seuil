@@ -317,10 +317,11 @@ public class SaisonsContenuTests
             JsonObject root = JsonNode.Parse(text)!.AsObject();
             root["schemaVersion"] = ZoneValidator.CurrentSchemaVersion;
             root["data"]!["floor"] = "dessous";
-            // Règle du dessous : aucune créature à moins de 8 m d'une porte. Cinq portes du village y manquent : elles sont déplacées d'autant.
+            // Règle du dessous : aucune créature à moins de 8 m d'une porte. Quatre portes du village y manquent : elles sont déplacées d'autant
+            // (V3.14.6 : celle du moulin, déplacée avec lui vers la rivière, est à 9,4 m du loup du moulin).
             var moved = new Dictionary<string, double[]>
             {
-                ["souvenir"] = new[] { -24.0, 17 }, ["porte_grange"] = new[] { -93.8, -50.4 }, ["porte_moulin_interieur"] = new[] { -8.0, 6 },
+                ["souvenir"] = new[] { -24.0, 17 }, ["porte_grange"] = new[] { -93.8, -50.4 },
                 ["porte_tour"] = new[] { 23.2, 70.9 }, ["porte_dortoir_abbaye"] = new[] { 1658.0, 97 },
             };
             // V2.51a : un dessous n'a pas d'Envers : la faille de l'Envers est retirée.

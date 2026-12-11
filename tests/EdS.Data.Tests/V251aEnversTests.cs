@@ -141,7 +141,7 @@ public sealed class V251aEnversTests : IDisposable
         dir = CopyScenarios(s => s["data"]!["space"]!["bounds"]!["max"] = new JsonArray(2100, 1458));
         Refused(Read(ZoneJson("zone.envers_vallons"), dir), "$.data.mirror.scenario");
         // Une créature posée dans un obstacle reflété (le moulin) : l'aire composée est refusée.
-        dir = CopyScenarios(s => Combatant(s, "loup_echo_envers1")["position"] = new JsonArray(-3.0, 9.0));
+        dir = CopyScenarios(s => Combatant(s, "loup_echo_envers1")["position"] = new JsonArray(2.0, 9.0));   // V3.14.6 : le moulin, de [−0,5 ; 6] à [5,5 ; 12]
         Refused(Read(ZoneJson("zone.envers_vallons"), dir), "$.data.mirror");
         // La zone reflétée doit être celle du scénario reflété.
         JsonObject bad = ZoneJson("zone.envers_vallons");

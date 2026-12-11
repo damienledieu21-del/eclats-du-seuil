@@ -32,27 +32,29 @@ public sealed class V308EssaiTests
         using var crafting = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "data", "v0", "world", "crafting.json")));
         var node = crafting.RootElement.GetProperty("data").GetProperty("nodes").EnumerateArray().Single(n => n.GetProperty("id").GetString() == "filon_moulin");
         Assert.Equal("item.minerai_de_fer", node.GetProperty("item").GetString());
-        Assert.Equal((2.0, 8.0), (node.GetProperty("position")[0].GetDouble(), node.GetProperty("position")[1].GetDouble()));
+        // V3.14.6 : le moulin déplacé vers la rivière (sa roue dans le courant), le filon passe au pied de son coin sud-ouest, côté village,
+        // à 14 m du loup du moulin (aggro 7 m ; au nord, il en serait à moins de 7,5 m).
+        Assert.Equal((-3.0, 4.2), (node.GetProperty("position")[0].GetDouble(), node.GetProperty("position")[1].GetDouble()));
         Assert.Equal(20000, node.GetProperty("respawnMs").GetInt32());
         using var zone = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "data", "v0", "world", "zones", "vallons.json")));
         var places = zone.RootElement.GetProperty("data").GetProperty("places").EnumerateArray().ToDictionary(p => p.GetProperty("id").GetString()!);
         Assert.Equal(6, places["carriere"].GetProperty("minLevel").GetInt32());   // inchangé
         Assert.Equal(6, places["ruines"].GetProperty("minLevel").GetInt32());
         var moulin = places["moulin"];
-        Assert.True(2 >= moulin.GetProperty("min")[0].GetDouble() && 2 <= moulin.GetProperty("max")[0].GetDouble()
-            && 8 >= moulin.GetProperty("min")[1].GetDouble() && 8 <= moulin.GetProperty("max")[1].GetDouble());
+        Assert.True(-3 >= moulin.GetProperty("min")[0].GetDouble() && -3 <= moulin.GetProperty("max")[0].GetDouble()
+            && 4.2 >= moulin.GetProperty("min")[1].GetDouble() && 4.2 <= moulin.GetProperty("max")[1].GetDouble());
         Assert.Equal(1, moulin.GetProperty("minLevel").GetInt32());
-        // Loin de la porte du moulin (-6,8 ; 9) et des places d'Odile : F n'y récolte pas à la place de parler ou d'entrer.
-        foreach ((double x, double z) in new[] { (-6.8, 9.0), (-8.0, 3.0), (2.6, 1.0), (-3.0, 5.2), (-4.0, 4.8) })
-            Assert.True(Math.Sqrt((2 - x) * (2 - x) + (8 - z) * (8 - z)) > 5);
+        // Loin de la porte du moulin (−1,3 ; 9) et des places d'Odile : F n'y récolte pas à la place de parler ou d'entrer.
+        foreach ((double x, double z) in new[] { (-1.3, 9.0), (-8.0, 3.0), (2.6, 1.0), (2.5, 5.2), (2.5, 4.6) })
+            Assert.True(Math.Sqrt((-3 - x) * (-3 - x) + (4.2 - z) * (4.2 - z)) > 5);
         Assert.Equal("C_RE_MI_D01", EdS.Runtime.LotCModels.ForNode("filon_moulin"));
-        // Hors de tout obstacle des Vallons (le moulin : x de -6 à 0 ; la rivière : à partir de x = 4), à au moins 1,5 m de chacun.
+        // Hors de tout obstacle des Vallons (le moulin : x à partir de −0,5, z à partir de 6), à au moins 1,5 m de chacun.
         using var vallons = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "scenarios", "zones", "vallons.json")));
         foreach (var o in vallons.RootElement.GetProperty("data").GetProperty("space").GetProperty("obstacles").EnumerateArray())
         {
             double[] xs = o.GetProperty("points").EnumerateArray().Select(p => p[0].GetDouble()).ToArray();
             double[] zs = o.GetProperty("points").EnumerateArray().Select(p => p[1].GetDouble()).ToArray();
-            double dx = Math.Max(0, Math.Max(xs.Min() - 2, 2 - xs.Max())), dz = Math.Max(0, Math.Max(zs.Min() - 8, 8 - zs.Max()));
+            double dx = Math.Max(0, Math.Max(xs.Min() + 3, -3 - xs.Max())), dz = Math.Max(0, Math.Max(zs.Min() - 4.2, 4.2 - zs.Max()));
             Assert.True(Math.Sqrt(dx * dx + dz * dz) >= 1.5, "filon du moulin trop près de " + o.GetProperty("id").GetString());
         }
     }

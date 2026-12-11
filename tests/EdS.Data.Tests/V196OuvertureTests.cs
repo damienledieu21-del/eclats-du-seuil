@@ -306,7 +306,7 @@ public class V196OuvertureTests
             a.Advance(0.05);
             Assert.True(a.World.Narrative!.AwaitsTalk("npc.odile"));
             // Devant la porte du moulin, Odile à quelques mètres : l'indication et F parlent d'elle, une fois.
-            Walk(a, -6.8, 8.4);
+            Walk(a, -1.3, 8.4);   // V3.14.6 : la porte du moulin, déplacé vers la rivière
             Assert.Equal("porte_moulin_interieur", a.DoorInReach?.Id);
             Assert.Equal("npc.odile", a.QuestNpcNearby?.Id);
             Assert.Contains("approche-toi", a.DoorHint, StringComparison.Ordinal);
