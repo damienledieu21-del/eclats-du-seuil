@@ -877,6 +877,8 @@ namespace EdS.Game
                 Prism(id, points, 0.12f, water, false, 4f);
                 return;
             }
+            // V3.15.1 : l'abbaye en ruine des Vallons prend les modules de son kit (nef, cloître, enceinte…) ; sans le kit, l'habit d'avant.
+            if (!_envers && AbbeyObstacle(obstacle, points)) return;
             // V2.30.2 : un obstacle du Bourg fortifié habillé par les modèles de l'atelier (posés par BourgDecor) n'a pas de forme faite par le code.
             // V2.30.5 : un tronçon du fossé est creusé dans le relief (GroundRelief.Moat) : sans ses modules, aucune forme.
             if (BourgModels.IsDitch(id) && !BourgCovers(id)) return;

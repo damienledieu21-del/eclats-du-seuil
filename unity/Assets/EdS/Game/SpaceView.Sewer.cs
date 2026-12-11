@@ -28,13 +28,26 @@ namespace EdS.Game
         /// </summary>
         private bool FitSewerModel(GameObject model, string id, float x0, float z0, float x1, float z1, float height, bool occludes, float ground = 0f, float yaw = 0f, bool tile = false)
         {
-            if (model == null) return false;
+            GameObject look = PoseModel(_root.transform, model, id, x0, z0, x1, z1, height, ground, yaw, tile);
+            if (look == null) return false;
+            if (occludes) AddModelOccluders(look);
+            return true;
+        }
+
+        /// <summary>
+        /// V3.15.1 : la pose de <see cref="FitSewerModel"/> sans la vue (ni racine du décor, ni occulteur), pour le décor des cases
+        /// (<see cref="CellStreamView"/>) : une copie de <paramref name="model"/> sous <paramref name="parent"/> (actif, ou null pour la
+        /// racine de la scène : les bornes sont mesurées sur les rendus visibles), mise à la taille, tournée, recentrée sur l'emprise et posée au sol. Null sans modèle.
+        /// </summary>
+        internal static GameObject PoseModel(Transform parent, GameObject model, string id, float x0, float z0, float x1, float z1, float height, float ground, float yaw, bool tile)
+        {
+            if (model == null) return null;
             var look = new GameObject(id + " (" + model.name + ")");
             var pose = new GameObject("pose");
             pose.transform.SetParent(look.transform, false);
             GameObject copy = Object.Instantiate(model, pose.transform, false);
             foreach (Collider c in look.GetComponentsInChildren<Collider>()) Object.Destroy(c);
-            look.transform.SetParent(_root.transform, false);
+            look.transform.SetParent(parent, false);
             if (StyleLook.VisibleBounds(look, out Bounds b) && b.size.x > 0.01f && b.size.y > 0.01f && b.size.z > 0.01f)
             {
                 // Revue Codex de la PR #254 : une tuile de mur ou de canal est remplie exactement (SewerLooks.TileFit), jamais trouée.
@@ -45,8 +58,7 @@ namespace EdS.Game
             if (yaw != 0f) look.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             if (StyleLook.VisibleBounds(look, out b))
                 look.transform.position += new Vector3((x0 + x1) / 2f - b.center.x, ground - b.min.y, (z0 + z1) / 2f - b.center.z);
-            if (occludes) AddModelOccluders(look);
-            return true;
+            return look;
         }
 
         private readonly Dictionary<GameObject, Vector2> _footprints = new Dictionary<GameObject, Vector2>();
