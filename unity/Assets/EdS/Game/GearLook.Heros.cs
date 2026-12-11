@@ -7,8 +7,8 @@ namespace EdS.Game
 {
     /// <summary>
     /// V3.15.3 (décision de Damien du 10 décembre 2026 : « modèles Tripo… du héros (cape, armes) ») : le kit du héros
-    /// (<see cref="HeroKit"/>, <c>Resources/Heros/&lt;nom&gt;</c>) : la cape au col, qui se lève quand le héros avance ; la masse, la hache
-    /// et le marteau dans la main droite, tenus à leur prise ; la rondache sur l'avant-bras gauche pour les boucliers ronds. Version légère
+    /// (<see cref="HeroKit"/>, <c>Resources/Heros/&lt;nom&gt;</c>) : la cape au col, qui se lève quand le héros avance ; la masse, la hache,
+    /// le marteau et l'épée dans la main droite, tenus à leur prise ; la rondache, l'écu ou le pavois sur l'avant-bras gauche. Version légère
     /// sur téléphone. Sans son modèle (dossier absent, matières pas encore posées), chaque pièce rend faux et l'habit d'avant la remplace
     /// (modèles de la 5e vague, bouclier du paladin, formes simples). Affichage seulement.
     /// </summary>
@@ -68,8 +68,8 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// La masse, la hache ou le marteau du kit dans la main droite : le modèle est à sa taille réelle, manche dressé, pivot à la prise
-        /// (posé sur l'os de la main, comme les armes de la 5e vague) ; sur le flanc droit du corps simple. Faux sans modèle (ou pour l'épée).
+        /// La masse, la hache, le marteau ou l'épée du kit dans la main droite : le modèle est à sa taille réelle, manche dressé, pivot à la prise
+        /// (posé sur l'os de la main, comme les armes de la 5e vague) ; sur le flanc droit du corps simple. Faux sans modèle.
         /// </summary>
         private bool KitWeapon(WeaponLook look, ItemRarity rarity)
         {
@@ -89,7 +89,8 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// La cape du kit : son col (le pivot du modèle) à l'os du cou, ou au-dessus de l'os du haut du dos, un peu en arrière ; tournée
+        /// La cape du kit : son col (le pivot du modèle) à l'os du cou, ou au-dessus de l'os du haut du dos ; l'écart au dos est dans le
+        /// modèle (<see cref="HeroKit.CloakGapAt"/>), qui s'éloigne des jambes vers l'ourlet ; tournée
         /// comme le corps (pas comme l'os, dont les axes changent d'un squelette à l'autre), à l'échelle du corps
         /// (<see cref="HeroKit.CloakScale"/>), puis enfant de l'os du dos, qu'elle suit. Sur PC elle se lève quand le héros avance
         /// (<see cref="CapeSway"/>). Faux sans modèle.
@@ -125,9 +126,9 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// La rondache du kit pour un bouclier rond : le centre de son dos (le pivot du modèle) contre l'avant-bras gauche
+        /// Le bouclier du kit (rondache, écu ou pavois) : le centre de son dos (le pivot du modèle) contre l'avant-bras gauche
         /// (<see cref="HeroKit.ShieldAlong"/> de sa longueur depuis le coude), sa face vers l'extérieur du corps, à l'échelle de l'avant-bras ;
-        /// enfant de l'avant-bras, elle suit le bras. Au flanc gauche du corps simple. Faux sans modèle, pour un autre bouclier, ou pour un
+        /// enfant de l'avant-bras, il suit le bras. Au flanc gauche du corps simple. Faux sans modèle, ou pour un
         /// corps à squelette sans main gauche.
         /// </summary>
         private bool KitShield(ShieldLook look, ItemRarity rarity)
@@ -137,7 +138,7 @@ namespace EdS.Game
             if (prefab == null) return false;
             if (!_styled)
             {
-                GameObject simple = KitHolder("Rondache (V3.15.3)", prefab, name, rarity);
+                GameObject simple = KitHolder("Bouclier (V3.15.3 · " + name + ")", prefab, name, rarity);
                 float parentScale = Mathf.Max(0.01f, _body.lossyScale.y);
                 var at = HeroKit.SimpleShield;
                 simple.transform.SetParent(_body, false);
@@ -154,10 +155,10 @@ namespace EdS.Game
             along /= length;
             Vector3 outward = Across(along, -_body.right);
             float k = (float)HeroKit.ShieldScale(length);
-            GameObject holder = KitHolder("Rondache (V3.15.3)", prefab, name, rarity);
+            GameObject holder = KitHolder("Bouclier (V3.15.3 · " + name + ")", prefab, name, rarity);
             holder.transform.rotation = Quaternion.LookRotation(outward, Across(outward, (_body.rotation * Vector3.up)));
             holder.transform.localScale = Vector3.one * k;
-            holder.transform.position = arm.position + along * (length * (float)HeroKit.ShieldAlong) + outward * ((float)HeroKit.ShieldApart * k);
+            holder.transform.position = arm.position + along * (length * (float)HeroKit.ShieldAlong) + outward * ((float)HeroKit.ShieldApartOf(name) * k);
             holder.transform.SetParent(arm, true);
             return true;
         }

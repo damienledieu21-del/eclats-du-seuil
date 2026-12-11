@@ -11,8 +11,8 @@ namespace EdS.Game
     /// forme (masse, hache, marteau) cache l'épée et prend une forme simple dans la main droite. Sans modèle, l'arme et le bouclier sont des
     /// formes simples. La cape est toujours une forme simple dans le dos : aucun modèle de cape n'est dans les packs déposés (et aucun achat
     /// sans l'accord de Damien). Affichage seulement : rien ne revient vers le moteur.
-    /// V3.15.3 : le kit du héros (<see cref="HeroKit"/>, voir GearLook.Heros.cs) passe d'abord : cape, masse, hache, marteau et rondache de
-    /// l'atelier ; ce qui est décrit ci-dessus reste le repli quand un modèle du kit manque.
+    /// V3.15.3 : le kit du héros (<see cref="HeroKit"/>, voir GearLook.Heros.cs) passe d'abord : cape, masse, hache, marteau, épée, rondache, écu et
+    /// pavois de l'atelier ; ce qui est décrit ci-dessus reste le repli quand un modèle du kit manque.
     /// </summary>
     public sealed partial class GearLook
     {
@@ -79,15 +79,17 @@ namespace EdS.Game
                 r.enabled = sword;
                 Tint(r, gear.WeaponRarity);
             }
-            // V3.15.3 : un bouclier rond prend la rondache du kit du héros (le bouclier du paladin, un écu, est alors caché).
-            bool round = gear.Shield != ShieldLook.None && KitShield(gear.Shield, gear.ShieldRarity);
+            // V3.15.3 : le bouclier du kit du héros (rondache, écu, pavois). Un corps qui a déjà son bouclier dans son modèle (le paladin :
+            // un écu) le garde pour un écu ; pour une rondache ou un pavois, il est caché et celui du kit le remplace.
+            bool kit = gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0 || HeroKit.ReplacesBodyShield(gear.Shield))
+                && KitShield(gear.Shield, gear.ShieldRarity);
             foreach (Renderer r in _shield)
             {
-                r.enabled = gear.Shield != ShieldLook.None && !round;
+                r.enabled = gear.Shield != ShieldLook.None && !kit;
                 Tint(r, gear.ShieldRarity);
             }
             if (gear.Weapon != WeaponLook.None && (!_styled || !sword || _sword.Count == 0)) Weapon(gear.Weapon, gear.WeaponRarity);
-            if (!round && gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0) && !ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);
+            if (!kit && gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0) && !ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);
             if (gear.Cloak) Cloak(gear.CloakRarity);
         }
 
@@ -122,7 +124,7 @@ namespace EdS.Game
         private void Weapon(WeaponLook look, ItemRarity rarity)
         {
             // Sous-lot V2.11 (5e vague) : la vraie masse, la hache ou l'épée (le marteau : celui de la forge), sinon les formes simples.
-            if (KitWeapon(look, rarity)) return;   // V3.15.3 : la masse, la hache ou le marteau du kit du héros d'abord
+            if (KitWeapon(look, rarity)) return;   // V3.15.3 : la masse, la hache, le marteau ou l'épée du kit du héros d'abord
             if (WeaponModel(look, rarity)) return;
             Color metal = Color.Lerp(new Color(0.72f, 0.74f, 0.78f), AdventureBook.RarityColor(rarity), 0.35f), wood = new Color(0.42f, 0.28f, 0.16f);
             // Dans la main droite du modèle, sinon sur le flanc droit du corps simple (capsule de 2 m centrée à 1 m).

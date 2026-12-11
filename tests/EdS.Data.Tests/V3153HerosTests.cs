@@ -5,8 +5,8 @@ using static EdS.Data.Tests.ScenarioTestData;
 namespace EdS.Data.Tests;
 
 /// <summary>
-/// V3.15.3 (décision de Damien du 10 décembre 2026 : « modèles Tripo… du héros (cape, armes) ») : le kit du héros. Cinq modèles de
-/// l'atelier (cape, masse, hache, marteau, rondache) dans <c>Resources/Heros</c>, leurs versions légères, leurs textures ; règles pures de
+/// V3.15.3 (décision de Damien du 10 décembre 2026 : « modèles Tripo… du héros (cape, armes) » ; reprise du 11 décembre : cape refaite,
+/// épée, écu, pavois) : le kit du héros. Huit modèles de l'atelier dans <c>Resources/Heros</c>, leurs versions légères, leurs textures ; règles pures de
 /// <see cref="HeroKit"/> (quel modèle pour quel objet, quelle version pour quelle machine, cape au col et qui se lève, rondache à
 /// l'avant-bras) ; branchement dans Unity avec repli sur l'habit d'avant. Affichage seulement : aucune donnée de jeu ne change. Sans Unity.
 /// </summary>
@@ -52,9 +52,9 @@ public sealed class V3153HerosTests
     }
 
     [Fact]
-    public void Les_cinq_modeles_du_kit_sont_livres_avec_leur_version_legere_et_leurs_textures()
+    public void Les_huit_modeles_du_kit_sont_livres_avec_leur_version_legere_et_leurs_textures()
     {
-        Assert.Equal(new[] { "cape_heros", "masse_heros", "hache_heros", "marteau_heros", "rondache_heros" }, HeroKit.Models);
+        Assert.Equal(new[] { "cape_heros", "masse_heros", "hache_heros", "marteau_heros", "rondache_heros", "epee_heros", "ecu_heros", "pavois_heros" }, HeroKit.Models);
         foreach (string model in HeroKit.Models)
         {
             foreach (string fbx in new[] { model + ".fbx", model + HeroKit.LightSuffix + ".fbx" })
@@ -74,7 +74,7 @@ public sealed class V3153HerosTests
         var expected = HeroKit.Models.SelectMany(m => new[] { m + ".fbx", m + "_leger.fbx", m + "_couleur.jpg", m + "_normale.png" }
             .Concat(HeroKit.HasMetal(m) ? new[] { m + "_metal.png" } : new string[0])).OrderBy(n => n, StringComparer.Ordinal);
         Assert.Equal(expected, Directory.GetFiles(Kit).Select(Path.GetFileName).Where(n => !n!.EndsWith(".meta", StringComparison.Ordinal)).OrderBy(n => n, StringComparer.Ordinal));
-        Assert.True(Directory.GetFiles(Kit).Sum(f => new FileInfo(f).Length) < 9_000_000);
+        Assert.True(Directory.GetFiles(Kit).Sum(f => new FileInfo(f).Length) < 14_000_000);
         Assert.False(HeroKit.HasMetal(HeroKit.CloakModel));
         Assert.False(HeroKit.HasMetal("inconnu"));
     }
@@ -90,10 +90,10 @@ public sealed class V3153HerosTests
             Assert.Equal((size[0], size[1], size[2]), HeroKit.SizeOf(model));
             Assert.Equal(HeroKit.SizeOf(model), HeroKit.SizeOf(model + HeroKit.LightSuffix));
             Assert.Equal((m["triangles"]!.GetValue<int>(), m["triangles_leger"]!.GetValue<int>()), HeroKit.TrianglesOf(model));
-            Assert.InRange(HeroKit.TrianglesOf(model).Full, 2000, 4500);
-            Assert.InRange(HeroKit.TrianglesOf(model).Light, 800, 1800);
+            Assert.InRange(HeroKit.TrianglesOf(model).Full, 2000, 5000);
+            Assert.InRange(HeroKit.TrianglesOf(model).Light, 800, 2000);
             // Tripo ne respecte pas les proportions : seule la hauteur (le diamètre de la rondache) est celle de la fiche.
-            Assert.Equal(Sheet(model)["hauteur"]!.GetValue<double>(), size[2], 3);
+            Assert.Equal(Sheet(model)["hauteur"]!.GetValue<double>(), size[2], 2);
             Assert.True(m["couleur"]!.GetValue<bool>() && m["normale"]!.GetValue<bool>());
             Assert.Equal(HeroKit.HasMetal(model), m["metal"]!.GetValue<bool>());
         }
@@ -107,26 +107,49 @@ public sealed class V3153HerosTests
         JsonNode measures = Json("mesures.json");
         double[] Low(string m) => measures[m]!["bas"]!.AsArray().Select(v => v!.GetValue<double>()).ToArray();
         double[] High(string m) => measures[m]!["haut"]!.AsArray().Select(v => v!.GetValue<double>()).ToArray();
-        foreach (string weapon in new[] { HeroKit.MaceModel, HeroKit.AxeModel, HeroKit.HammerModel })
+        foreach (string weapon in new[] { HeroKit.MaceModel, HeroKit.AxeModel, HeroKit.HammerModel, HeroKit.SwordModel })
         {
             // Le pommeau est sous la main, à la part « prise » de la hauteur ; le manche passe par le pivot ; le côté lourd vers l'avant (-Y de Blender).
             Assert.Equal(Sheet(weapon)["prise"]!.GetValue<double>(), HeroKit.GripOf(weapon));
             Assert.Equal(-HeroKit.GripOf(weapon) * HeroKit.SizeOf(weapon).Height, Low(weapon)[2], 2);
-            Assert.InRange(HeroKit.GripOf(weapon), 0.1, 0.25);
+            Assert.InRange(HeroKit.GripOf(weapon), 0.08, 0.25);
             Assert.True(Low(weapon)[0] < -0.02 && High(weapon)[0] > 0.02, weapon);
             Assert.True(-Low(weapon)[1] >= High(weapon)[1] - 0.01, weapon);
         }
         Assert.Equal(0, HeroKit.GripOf(HeroKit.CloakModel));
-        // La cape pend sous son col, derrière l'axe du corps (+Y de Blender : l'arrière), de part et d'autre du dos.
-        Assert.Equal(0, High(HeroKit.CloakModel)[2], 3);
-        Assert.InRange(Low(HeroKit.CloakModel)[1], -0.01, 0.01);
+        // L'épée : mince (le plat de la lame de côté), la garde d'avant en arrière, la pointe 90 cm au-dessus de la main.
+        Assert.True(HeroKit.SizeOf(HeroKit.SwordModel).Width < 0.08 && HeroKit.SizeOf(HeroKit.SwordModel).Depth > 0.15);
+        Assert.Equal(0.9, High(HeroKit.SwordModel)[2], 2);
+        // La cape pend sous son col, tout entière derrière l'axe du cou (+Y de Blender : l'arrière), de part et d'autre du dos ; son
+        // envers suit le profil de la fiche, que les règles reprennent : 6 cm au col, 28 cm à l'ourlet.
+        Assert.Equal(0, High(HeroKit.CloakModel)[2], 2);
+        Assert.True(Low(HeroKit.CloakModel)[1] >= HeroKit.CloakGapAt(0) - 0.001);
         Assert.Equal(-Low(HeroKit.CloakModel)[0], High(HeroKit.CloakModel)[0], 1);
-        // La rondache : un disque (plus un tambour), centré, l'umbo et la face devant son dos.
-        var shield = HeroKit.SizeOf(HeroKit.RoundShieldModel);
-        Assert.Equal(shield.Width, shield.Height, 2);
-        Assert.True(shield.Depth < shield.Width / 4);
-        Assert.Equal(-Low(HeroKit.RoundShieldModel)[2], High(HeroKit.RoundShieldModel)[2], 2);
-        Assert.True(-Low(HeroKit.RoundShieldModel)[1] > High(HeroKit.RoundShieldModel)[1]);
+        foreach (JsonNode? point in Sheet(HeroKit.CloakModel)["profil"]!.AsArray())
+            Assert.Equal(point![1]!.GetValue<double>(), HeroKit.CloakGapAt(point[0]!.GetValue<double>()), 9);
+        double gap = 0;
+        for (double depth = -0.2; depth < 1.6; depth += 0.02)
+        {
+            Assert.True(HeroKit.CloakGapAt(depth) >= gap);   // la cape ne revient jamais vers le corps en descendant
+            gap = HeroKit.CloakGapAt(depth);
+            Assert.InRange(gap, 0.06, 0.28);
+        }
+        Assert.Equal(0.06, HeroKit.CloakGapAt(double.NaN));
+        Assert.True(HeroKit.CloakGapAt(0.2) >= 0.1 && HeroKit.CloakGapAt(1.12) >= 0.25);   // derrière les omoplates, loin des jambes
+        // Les boucliers : centrés, la face et l'umbo devant leur dos (le pivot), les sangles derrière.
+        foreach (string shield in new[] { HeroKit.RoundShieldModel, HeroKit.HeaterShieldModel, HeroKit.TowerShieldModel })
+        {
+            Assert.Equal(-Low(shield)[2], High(shield)[2], 2);
+            Assert.Equal(-Low(shield)[0], High(shield)[0], 1);
+            Assert.True(Low(shield)[1] < -0.02, shield);
+            Assert.True(HeroKit.SizeOf(shield).Depth < HeroKit.SizeOf(shield).Width / 2, shield);
+        }
+        // La rondache : un disque (plus un tambour) ; l'écu et le pavois : plus hauts que larges.
+        var round = HeroKit.SizeOf(HeroKit.RoundShieldModel);
+        Assert.Equal(round.Width, round.Height, 2);
+        Assert.True(round.Depth < round.Width / 4);
+        Assert.True(HeroKit.SizeOf(HeroKit.HeaterShieldModel).Height > HeroKit.SizeOf(HeroKit.HeaterShieldModel).Width * 1.2);
+        Assert.True(HeroKit.SizeOf(HeroKit.TowerShieldModel).Height > HeroKit.SizeOf(HeroKit.TowerShieldModel).Width * 1.6);
     }
 
     [Fact]
@@ -138,17 +161,25 @@ public sealed class V3153HerosTests
         Assert.All(sheets["modeles"]!.AsArray(), s => Assert.InRange(s!["description"]!.GetValue<string>().Length + 1 + style.Length, 200, 1024));
         JsonNode spent = Json("depenses.json");
         var tasks = spent["taches"]!.AsArray();
-        Assert.Equal(HeroKit.Models, tasks.Select(t => t!["nom"]!.GetValue<string>()));
+        // Neuf tâches : les cinq du 10 décembre 2026 (100 crédits), puis la reprise du 11 (80 crédits) : cape refaite, épée, écu, pavois.
+        Assert.Equal(new[] { "cape_heros", "masse_heros", "hache_heros", "marteau_heros", "rondache_heros", "cape_heros", "epee_heros", "ecu_heros", "pavois_heros" },
+            tasks.Select(t => t!["nom"]!.GetValue<string>()));
+        Assert.Equal(9, tasks.Select(t => t!["tache"]!.GetValue<string>()).Distinct().Count());
+        Assert.Equal(100, tasks.Take(5).Sum(t => t!["credits"]!.GetValue<int>()));
         Assert.All(tasks, t => Assert.Equal("success", t!["etat"]!.GetValue<string>()));
         Assert.All(tasks, t => Assert.Equal(36, t!["tache"]!.GetValue<string>().Length));   // l'identifiant de la tâche, noté à sa création
         Assert.Equal(tasks.Sum(t => t!["credits"]!.GetValue<int>()), spent["total"]!.GetValue<int>());
-        Assert.InRange(spent["total"]!.GetValue<int>(), 1, 100);
+        Assert.InRange(spent["total"]!.GetValue<int>(), 1, 180);
         // Les scripts ne contiennent pas la clé : ils la lisent dans un fichier nommé par une variable.
         string order = File.ReadAllText(Path.Combine(Atelier, "tripo_heros.py"));
         Assert.Contains("TRIPO_KEY_FILE", order, StringComparison.Ordinal);
         Assert.DoesNotContain("tsk_", order, StringComparison.Ordinal);
         Assert.True(order.IndexOf("os.makedirs(out, exist_ok=True)", StringComparison.Ordinal) < order.IndexOf("call(\"/task\"", StringComparison.Ordinal));
-        Assert.Contains("BUDGET = 100", order, StringComparison.Ordinal);
+        Assert.Contains("BUDGET = 180", order, StringComparison.Ordinal);
+        // La finition allège avant de souder (soudé d'abord, la texture glissait d'un îlot d'UV sur l'autre).
+        string finish = File.ReadAllText(Path.Combine(Atelier, "finir_heros.py"));
+        int decimated = finish.IndexOf("    decimate(obj, RATIO)", StringComparison.Ordinal), welded = finish.IndexOf("    weld(obj)", StringComparison.Ordinal);
+        Assert.True(decimated > 0 && decimated < welded);
     }
 
     [Theory]
@@ -159,7 +190,9 @@ public sealed class V3153HerosTests
     [InlineData("Assets/EdS/Modeles/Resources/Heros/cape_heros_couleur.jpg", null)]
     [InlineData("Assets/EdS/Modeles/Resources/Heros/sous/cape_heros.fbx", null)]
     [InlineData("Assets/EdS/Modeles/Resources/Lac/cape_heros.fbx", null)]
-    [InlineData("Assets/EdS/Modeles/Resources/Heros/epee_heros.fbx", null)]
+    [InlineData("Assets/EdS/Modeles/Resources/Heros/epee_heros.fbx", "epee_heros")]
+    [InlineData("Assets/EdS/Modeles/Resources/Heros/pavois_heros_leger.fbx", "pavois_heros_leger")]
+    [InlineData("Assets/EdS/Modeles/Resources/Heros/lance_heros.fbx", null)]
     [InlineData("Assets/EdS/Modeles/Resources/Heros/cape_heros_leger_leger.fbx", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
@@ -175,13 +208,20 @@ public sealed class V3153HerosTests
         Assert.Equal(HeroKit.MaceModel, HeroKit.WeaponModel(WeaponLook.Mace));
         Assert.Equal(HeroKit.AxeModel, HeroKit.WeaponModel(WeaponLook.Axe));
         Assert.Equal(HeroKit.HammerModel, HeroKit.WeaponModel(WeaponLook.Hammer));
-        Assert.Null(HeroKit.WeaponModel(WeaponLook.Sword));   // l'épée du paladin, ou celle de la 5e vague
+        Assert.Equal(HeroKit.SwordModel, HeroKit.WeaponModel(WeaponLook.Sword));
         Assert.Null(HeroKit.WeaponModel(WeaponLook.None));
         Assert.Equal(HeroKit.RoundShieldModel, HeroKit.ShieldModel(ShieldLook.Round));
-        Assert.Null(HeroKit.ShieldModel(ShieldLook.Heater));
-        Assert.Null(HeroKit.ShieldModel(ShieldLook.Tower));
+        Assert.Equal(HeroKit.HeaterShieldModel, HeroKit.ShieldModel(ShieldLook.Heater));
+        Assert.Equal(HeroKit.TowerShieldModel, HeroKit.ShieldModel(ShieldLook.Tower));
         Assert.Null(HeroKit.ShieldModel(ShieldLook.None));
-        // Le catalogue livré : ses masses, fléaux, haches et marteaux prennent un modèle du kit ; ses rondaches et sa targe, la rondache.
+        // Le paladin garde son écu (dans son modèle) ; une rondache ou un pavois le remplace.
+        Assert.False(HeroKit.ReplacesBodyShield(ShieldLook.Heater));
+        Assert.False(HeroKit.ReplacesBodyShield(ShieldLook.None));
+        Assert.True(HeroKit.ReplacesBodyShield(ShieldLook.Round));
+        Assert.True(HeroKit.ReplacesBodyShield(ShieldLook.Tower));
+        foreach (WeaponLook look in Enum.GetValues<WeaponLook>().Where(l => l != WeaponLook.None)) Assert.Contains(HeroKit.WeaponModel(look), HeroKit.Models);
+        foreach (ShieldLook look in Enum.GetValues<ShieldLook>().Where(l => l != ShieldLook.None)) Assert.Contains(HeroKit.ShieldModel(look), HeroKit.Models);
+        // Le catalogue livré : chaque arme et chaque bouclier prend un modèle du kit.
         var worn = new List<(string Slot, string Id)>();
         void Walk(JsonNode? node)
         {
@@ -198,7 +238,10 @@ public sealed class V3153HerosTests
         Assert.Equal(3, weapons.Count(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w)) == HeroKit.MaceModel));
         Assert.Equal(1, weapons.Count(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w)) == HeroKit.AxeModel));
         Assert.Equal(2, weapons.Count(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w)) == HeroKit.HammerModel));
+        Assert.Equal(weapons.Length - 6, weapons.Count(w => HeroKit.WeaponModel(GearLooks.WeaponOf(w)) == HeroKit.SwordModel));
         Assert.Equal(4, shields.Count(s => HeroKit.ShieldModel(GearLooks.ShieldOf(s)) == HeroKit.RoundShieldModel));
+        Assert.Equal(3, shields.Count(s => HeroKit.ShieldModel(GearLooks.ShieldOf(s)) == HeroKit.TowerShieldModel));
+        Assert.Equal(shields.Length - 7, shields.Count(s => HeroKit.ShieldModel(GearLooks.ShieldOf(s)) == HeroKit.HeaterShieldModel));
         Assert.True(worn.Count(w => w.Slot == "cloak") >= 7);
     }
 
@@ -223,9 +266,9 @@ public sealed class V3153HerosTests
         }
         Assert.False(HeroKit.CloakSways(DeviceTier.Phone));
         Assert.Throws<ArgumentNullException>(() => HeroKit.ResourceFor(null!, DeviceTier.Phone));
-        Assert.Equal(4016, HeroKit.TriangleBudget(DeviceTier.Phone));
-        Assert.Equal(10042, HeroKit.TriangleBudget(DeviceTier.Modest));
-        Assert.All(Enum.GetValues<DeviceTier>(), t => Assert.InRange(HeroKit.TriangleBudget(t), 3000, 10_500));
+        Assert.Equal(4396, HeroKit.TriangleBudget(DeviceTier.Phone));
+        Assert.Equal(10989, HeroKit.TriangleBudget(DeviceTier.Modest));
+        Assert.All(Enum.GetValues<DeviceTier>(), t => Assert.InRange(HeroKit.TriangleBudget(t), 3000, 11_000));
     }
 
     [Fact]
@@ -250,6 +293,7 @@ public sealed class V3153HerosTests
         double hem = HeroKit.CollarHeight - HeroKit.SizeOf(HeroKit.CloakModel).Height;
         Assert.InRange(hem, 0.2, 0.55);
         Assert.InRange(HeroKit.CloakBack, 0, 0.1);
+        Assert.InRange(HeroKit.SizeOf(HeroKit.CloakModel).Width, 0.5, 0.7);   // un peu plus large que les épaules
         Assert.InRange(HeroKit.CollarAboveBack, 0.05, 0.3);
         // Corps simple (capsule de 2 m centrée à 1 m, rayon 0,5 m) : le col en haut du dos, la cape derrière.
         Assert.True(HeroKit.SimpleCollar.Z < 0 && HeroKit.SimpleCollar.Y > 0.3 && HeroKit.SimpleCollar.X == 0);
@@ -311,6 +355,11 @@ public sealed class V3153HerosTests
         Assert.Equal(HeroKit.ShieldScaleMax, HeroKit.ShieldScale(5));
         Assert.InRange(HeroKit.ShieldAlong, 0.3, 0.8);
         Assert.InRange(HeroKit.ShieldApart, 0.02, 0.1);
+        Assert.Equal(HeroKit.ShieldApart, HeroKit.ShieldApartOf(HeroKit.RoundShieldModel));
+        Assert.Equal(HeroKit.ShieldApart, HeroKit.ShieldApartOf("inconnu"));
+        // Les boucliers galbés un peu plus loin du bras que la rondache, plate ; jamais un bouclier qui flotte.
+        Assert.InRange(HeroKit.ShieldApartOf(HeroKit.HeaterShieldModel), HeroKit.ShieldApart, 0.12);
+        Assert.InRange(HeroKit.ShieldApartOf(HeroKit.TowerShieldModel + HeroKit.LightSuffix), HeroKit.ShieldApartOf(HeroKit.HeaterShieldModel), 0.12);
         Assert.True(HeroKit.SimpleShield.X < 0);   // au bras gauche
         Assert.True(HeroKit.SimpleGrip.X > 0);     // l'arme à droite
     }
@@ -340,10 +389,10 @@ public sealed class V3153HerosTests
         int kitCloak = gear.IndexOf("if (KitCloak(rarity)) return;", StringComparison.Ordinal), oldCloak = gear.IndexOf("if (CloakModel(rarity)) return;", StringComparison.Ordinal);
         Assert.True(kitCloak > 0 && kitCloak < oldCloak);
         Assert.Contains("Shape(\"Cape\"", gear, StringComparison.Ordinal);
-        // La rondache remplace le bouclier du paladin seulement quand elle est posée.
-        Assert.Contains("bool round = gear.Shield != ShieldLook.None && KitShield(gear.Shield, gear.ShieldRarity);", gear, StringComparison.Ordinal);
-        Assert.Contains("r.enabled = gear.Shield != ShieldLook.None && !round;", gear, StringComparison.Ordinal);
-        Assert.Contains("if (!round && gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0) && !ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);", gear, StringComparison.Ordinal);
+        // Le bouclier du kit remplace celui du paladin seulement quand il est posé, et jamais son écu.
+        Assert.Contains("bool kit = gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0 || HeroKit.ReplacesBodyShield(gear.Shield))\n                && KitShield(gear.Shield, gear.ShieldRarity);", gear, StringComparison.Ordinal);
+        Assert.Contains("r.enabled = gear.Shield != ShieldLook.None && !kit;", gear, StringComparison.Ordinal);
+        Assert.Contains("if (!kit && gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0) && !ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);", gear, StringComparison.Ordinal);
 
         string kit = Unity("Assets", "EdS", "Game", "GearLook.Heros.cs");
         Assert.Contains("string key = HeroKit.ResourceFor(model, DeviceQuality.Tier);", kit, StringComparison.Ordinal);

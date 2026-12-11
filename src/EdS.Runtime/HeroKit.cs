@@ -4,9 +4,10 @@ using System.Collections.Generic;
 namespace EdS.Runtime
 {
     /// <summary>
-    /// V3.15.3 (décision de Damien du 10 décembre 2026 : « modèles Tripo… du héros (cape, armes) ») : le kit du héros. Cinq modèles de
-    /// l'atelier (cape, masse, hache, marteau, rondache), générés par Tripo et finis dans Blender (<c>scripts/atelier/heros</c>), rangés dans
-    /// <c>Resources/Heros</c> ; chacun a une version légère pour le téléphone. Règles pures de leur pose : quel modèle pour quel objet
+    /// V3.15.3 (décision de Damien du 10 décembre 2026 : « modèles Tripo… du héros (cape, armes) » ; reprise du 11 décembre : cape refaite,
+    /// épée, écu et pavois) : le kit du héros. Huit modèles de l'atelier (cape, masse, hache, marteau, épée, rondache, écu, pavois),
+    /// générés par Tripo et finis dans Blender (<c>scripts/atelier/heros</c>), rangés dans <c>Resources/Heros</c> ; chacun a une version
+    /// légère pour le téléphone. Règles pures de leur pose : quel modèle pour quel objet
     /// porté, quelle version pour quelle machine, place de la cape au col, balancement de la cape d'après l'allure, place de la rondache
     /// sur l'avant-bras. Sans son modèle, chaque pièce garde l'habit d'avant (modèles de la 5e vague, bouclier du paladin, formes simples).
     /// Affichage seulement : aucune règle de jeu, aucune statistique.
@@ -20,13 +21,16 @@ namespace EdS.Runtime
         public const string AssetFolder = "Assets/EdS/Modeles/Resources/Heros";
 
         public const string CloakModel = "cape_heros", MaceModel = "masse_heros", AxeModel = "hache_heros", HammerModel = "marteau_heros",
-            RoundShieldModel = "rondache_heros";
+            RoundShieldModel = "rondache_heros", SwordModel = "epee_heros", HeaterShieldModel = "ecu_heros", TowerShieldModel = "pavois_heros";
 
         /// <summary>Suffixe de la version légère d'un modèle (mêmes textures, 40 % des triangles) : celle du téléphone.</summary>
         public const string LightSuffix = "_leger";
 
-        /// <summary>Les cinq modèles du kit.</summary>
-        public static readonly IReadOnlyList<string> Models = new[] { CloakModel, MaceModel, AxeModel, HammerModel, RoundShieldModel };
+        /// <summary>Les huit modèles du kit (les cinq du 10 décembre 2026, puis l'épée, l'écu et le pavois de la reprise du 11).</summary>
+        public static readonly IReadOnlyList<string> Models = new[]
+        {
+            CloakModel, MaceModel, AxeModel, HammerModel, RoundShieldModel, SwordModel, HeaterShieldModel, TowerShieldModel,
+        };
 
         /// <summary>
         /// Taille d'un modèle fini (m), mesurée par l'atelier (<c>scripts/atelier/heros/mesures.json</c>) : largeur, épaisseur (d'avant en
@@ -34,22 +38,28 @@ namespace EdS.Runtime
         /// </summary>
         public static (double Width, double Depth, double Height) SizeOf(string model) => Base(model) switch
         {
-            CloakModel => (0.614, 0.269, 1.15),
-            MaceModel => (0.22, 0.224, 0.75),
+            CloakModel => (0.601, 0.35, 1.121),
+            MaceModel => (0.22, 0.223, 0.751),
             AxeModel => (0.09, 0.264, 0.72),
-            HammerModel => (0.143, 0.373, 0.8),
-            RoundShieldModel => (0.62, 0.109, 0.62),
+            HammerModel => (0.143, 0.374, 0.799),
+            RoundShieldModel => (0.62, 0.111, 0.619),
+            SwordModel => (0.056, 0.2, 1.0),
+            HeaterShieldModel => (0.549, 0.201, 0.78),
+            TowerShieldModel => (0.598, 0.25, 1.121),
             _ => (0, 0, 0),
         };
 
         /// <summary>Triangles d'un modèle fini (version pleine, version légère), mesurés par l'atelier.</summary>
         public static (int Full, int Light) TrianglesOf(string model) => Base(model) switch
         {
-            CloakModel => (4052, 1620),
+            CloakModel => (4994, 1998),
             MaceModel => (3000, 1200),
-            AxeModel => (2998, 1198),
-            HammerModel => (2988, 1194),
+            AxeModel => (2999, 1199),
+            HammerModel => (2988, 1195),
             RoundShieldModel => (2990, 1196),
+            SwordModel => (3000, 1200),
+            HeaterShieldModel => (2995, 1198),
+            TowerShieldModel => (2995, 1198),
             _ => (0, 0),
         };
 
@@ -77,17 +87,33 @@ namespace EdS.Runtime
             return null;
         }
 
-        /// <summary>Modèle de l'arme portée : masse (et fléau), hache, marteau ; null pour l'épée (celle du paladin ou de la 5e vague) ou sans arme.</summary>
+        /// <summary>
+        /// Modèle de l'arme portée : masse (et fléau), hache, marteau, épée ; null sans arme. Le paladin de Mixamo garde sa propre épée
+        /// (dans son modèle, animée avec lui) : l'épée du kit sert aux autres corps.
+        /// </summary>
         public static string? WeaponModel(WeaponLook look) => look switch
         {
+            WeaponLook.Sword => SwordModel,
             WeaponLook.Mace => MaceModel,
             WeaponLook.Axe => AxeModel,
             WeaponLook.Hammer => HammerModel,
             _ => null,
         };
 
-        /// <summary>Modèle du bouclier porté : la rondache pour les boucliers ronds (rondaches, targe) ; null pour l'écu et le pavois (habit d'avant).</summary>
-        public static string? ShieldModel(ShieldLook look) => look == ShieldLook.Round ? RoundShieldModel : null;
+        /// <summary>Modèle du bouclier porté : la rondache pour les boucliers ronds (rondaches, targe), l'écu, le pavois ; null sans bouclier.</summary>
+        public static string? ShieldModel(ShieldLook look) => look switch
+        {
+            ShieldLook.Round => RoundShieldModel,
+            ShieldLook.Heater => HeaterShieldModel,
+            ShieldLook.Tower => TowerShieldModel,
+            _ => null,
+        };
+
+        /// <summary>
+        /// Le bouclier du kit remplace celui que le corps porte déjà dans son modèle (le paladin de Mixamo a un écu) : oui pour une
+        /// rondache ou un pavois, d'une autre forme ; non pour un écu (celui du paladin, animé avec lui, reste).
+        /// </summary>
+        public static bool ReplacesBodyShield(ShieldLook look) => look == ShieldLook.Round || look == ShieldLook.Tower;
 
         /// <summary>Le téléphone prend la version légère (environ 1 200 triangles par pièce au lieu de 3 000), les autres machines la pleine.</summary>
         public static bool Light(DeviceTier tier) => tier == DeviceTier.Phone;
@@ -100,13 +126,15 @@ namespace EdS.Runtime
         }
 
         /// <summary>
-        /// Triangles du héros tout équipé du kit (cape, une arme, rondache) sur la machine <paramref name="tier"/> : au plus 10 042 sur PC,
-        /// 4 016 sur téléphone (la plus lourde des trois armes comptée).
+        /// Triangles du héros tout équipé du kit (cape, une arme, un bouclier) sur la machine <paramref name="tier"/> : au plus 10 989 sur
+        /// PC, 4 396 sur téléphone (la plus lourde des armes et le plus lourd des boucliers comptés).
         /// </summary>
         public static int TriangleBudget(DeviceTier tier)
         {
             int Of(string model) => Light(tier) ? TrianglesOf(model).Light : TrianglesOf(model).Full;
-            return Of(CloakModel) + Math.Max(Of(MaceModel), Math.Max(Of(AxeModel), Of(HammerModel))) + Of(RoundShieldModel);
+            int weapon = Math.Max(Math.Max(Of(MaceModel), Of(AxeModel)), Math.Max(Of(HammerModel), Of(SwordModel)));
+            int shield = Math.Max(Of(RoundShieldModel), Math.Max(Of(HeaterShieldModel), Of(TowerShieldModel)));
+            return Of(CloakModel) + weapon + shield;
         }
 
         // --- Armes ------------------------------------------------------------------------------------------------------------------
@@ -120,11 +148,12 @@ namespace EdS.Runtime
             MaceModel => 0.17,
             AxeModel => 0.17,
             HammerModel => 0.16,
+            SwordModel => 0.1,
             _ => 0,
         };
 
         /// <summary>
-        /// Lacet de l'arme dans la main (degrés, autour du manche) : 0, le fer de la hache et la table du marteau vers l'avant du modèle
+        /// Lacet de l'arme dans la main (degrés, autour du manche) : 0, le fer de la hache, la table du marteau et le tranchant de l'épée vers l'avant du modèle
         /// (+Z), comme les armes de la 5e vague dressées dans la main.
         /// </summary>
         public const double WeaponYaw = 0;
@@ -134,7 +163,7 @@ namespace EdS.Runtime
 
         // --- Cape -------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>Hauteur du col d'un corps de référence (m, pieds au sol) : la cape de 1,15 m y descend jusqu'à mi-mollet (0,35 m).</summary>
+        /// <summary>Hauteur du col d'un corps de référence (m, pieds au sol) : la cape de 1,12 m y descend jusqu'à mi-mollet (0,38 m).</summary>
         public const double CollarHeight = 1.5;
 
         /// <summary>Bornes de l'échelle de la cape (un corps plus petit ou plus grand que la référence).</summary>
@@ -150,8 +179,30 @@ namespace EdS.Runtime
             return Math.Min(CloakScaleMax, Math.Max(CloakScaleMin, collarHeight / CollarHeight));
         }
 
-        /// <summary>Recul du col de la cape derrière l'axe du cou (m, à l'échelle 1) : le drap passe derrière les omoplates.</summary>
-        public const double CloakBack = 0.03;
+        /// <summary>
+        /// Recul de plus du col de la cape derrière l'axe du cou (m, à l'échelle 1) : 0, l'écart au dos est dans le modèle
+        /// (<see cref="CloakGapAt"/>) ; à régler à l'écran si un corps a le dos plus épais.
+        /// </summary>
+        public const double CloakBack = 0;
+
+        /// <summary>
+        /// Écart de l'envers de la cape à l'axe du cou (m, à l'échelle 1) à <paramref name="depth"/> m sous le col : le profil donné à
+        /// l'atelier (<c>modeles.json</c>, « profil ») : 6 cm au col, 10 cm aux omoplates, 15 cm aux reins, 28 cm à l'ourlet : le pan
+        /// tombe en s'écartant du dos, loin des jambes qui courent.
+        /// </summary>
+        public static double CloakGapAt(double depth)
+        {
+            (double Depth, double Gap)[] points = { (0, 0.06), (0.2, 0.10), (0.6, 0.15), (1.12, 0.28) };
+            if (double.IsNaN(depth) || depth <= points[0].Depth) return points[0].Gap;
+            for (int i = 1; i < points.Length; i++)
+                if (depth <= points[i].Depth)
+                {
+                    double t = (depth - points[i - 1].Depth) / (points[i].Depth - points[i - 1].Depth);
+                    t = t * t * (3 - 2 * t);
+                    return points[i - 1].Gap + (points[i].Gap - points[i - 1].Gap) * t;
+                }
+            return points[points.Length - 1].Gap;
+        }
 
         /// <summary>Hauteur du col au-dessus de l'os du haut du dos, quand le corps n'a pas d'os du cou (m, à l'échelle 1).</summary>
         public const double CollarAboveBack = 0.17;
@@ -206,11 +257,22 @@ namespace EdS.Runtime
 
         // --- Rondache ---------------------------------------------------------------------------------------------------------------
 
-        /// <summary>Place du centre de la rondache le long de l'avant-bras (part de sa longueur, depuis le coude).</summary>
+        /// <summary>Place du centre du bouclier (rondache, écu, pavois) le long de l'avant-bras (part de sa longueur, depuis le coude).</summary>
         public const double ShieldAlong = 0.55;
 
         /// <summary>Écart du dos de la rondache à l'os de l'avant-bras (m, à l'échelle 1) : l'épaisseur du bras.</summary>
         public const double ShieldApart = 0.05;
+
+        /// <summary>
+        /// Écart du dos du bouclier <paramref name="model"/> à l'os de l'avant-bras (m, à l'échelle 1) : l'épaisseur du bras pour la
+        /// rondache, plate ; un peu plus pour l'écu et le pavois, galbés (leurs bords reviennent vers le bras).
+        /// </summary>
+        public static double ShieldApartOf(string model) => Base(model) switch
+        {
+            HeaterShieldModel => 0.08,
+            TowerShieldModel => 0.09,
+            _ => ShieldApart,
+        };
 
         /// <summary>Longueur d'un avant-bras de référence (m) et bornes de l'échelle de la rondache.</summary>
         public const double ForearmLength = 0.27, ShieldScaleMin = 0.75, ShieldScaleMax = 1.3;
@@ -222,7 +284,7 @@ namespace EdS.Runtime
             return Math.Min(ShieldScaleMax, Math.Max(ShieldScaleMin, forearm / ForearmLength));
         }
 
-        /// <summary>Place de la rondache au bras gauche du corps simple (celle du bouclier de repli) ; sa face vers la gauche.</summary>
+        /// <summary>Place du bouclier au bras gauche du corps simple (celle du bouclier de repli) ; sa face vers la gauche.</summary>
         public static (double X, double Y, double Z) SimpleShield => (-0.52, 0, 0.25);
 
         // --- Matière ----------------------------------------------------------------------------------------------------------------
@@ -237,7 +299,7 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Part de la teinte de la rareté mêlée à la matière d'une pièce du kit : rien pour un objet commun ; la cape (laine) se teint
-        /// davantage que l'acier d'une arme ou le bois peint de la rondache, qui gardent leur matière.
+        /// davantage que l'acier d'une arme ou le bois peint d'un bouclier, qui gardent leur matière.
         /// </summary>
         public static double RarityTint(string model, bool common) => common ? 0 : Base(model) == CloakModel ? 0.45 : 0.3;
     }
