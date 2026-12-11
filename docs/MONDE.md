@@ -1610,6 +1610,20 @@ Galeries cristallines sous le cercle des pierres levées, au cœur des terres co
 - **Limites** : la porte de la surface est de genre « porte » (une faille demanderait de passer les Vallons au schéma 15) ; l'autel est un décor ; aucun lien mécanique avec la source (recommandation A).
 
 
+## Le marais du lac : pontons, barques et cabanes (V3.15.2)
+
+Le V2.36 laissait « pontons et barques : avec leurs modèles ». Ils sont là depuis le V3.15.2 (11 décembre 2026), **en décor seulement** : aucun obstacle ajouté, les données de zone et le moteur ne changent pas. Détail de l'affichage : [UNITY.md](UNITY.md#le-lac-des-aubes-ses-pontons-et-le-feu-de-camp-v3152-11-décembre-2026).
+
+- **Cinq pontons**, placés d'après la rive (`LakeLooks.Layout`, sans hasard) :
+  - le **grand ponton** au bout du chemin des pontons (prolongé de 14 m, de (0 ; −860) à la rive en (3,55 ; −873,3), pour mener au pied du ponton ; relecture de la PR #352) : 23 m vers le large, une plate-forme, une branche en L vers l'est, deux barques amarrées ; sur la rive, une barque au sec et un séchoir à filets ;
+  - un **petit ponton devant chacune des trois cabanes sur pilotis**, avec sa barque ;
+  - le **ponton de pêche** du petit lac du village, au poste « ponton de l'ouest ».
+- **Cabanes sur pilotis** (`maison_pilotis_marais_1..3`) : cabanes de pêcheur en planches grises, le porche tourné vers le lac.
+- **Roselières** (`haie_roseliere_marais_1..5`) : touffes de roseaux et de massettes à la place des murets ; d'autres touffes ont les pieds dans l'eau au pied de chaque ponton.
+- **Ruine de l'île des saules dormants** (`eboulement_ruine_ile_marais`) : deux murs d'un vieux sanctuaire, à la place des rochers.
+- **Chemin d'hiver** : aucun ponton ne touche la bande de glace (`riviere_glace_du_lac_marais`).
+- **On ne marche pas sur les pontons** : le lac reste un obstacle. Les rendre praticables demanderait de changer les obstacles du lac : question posée à Damien dans la PR.
+
 ## Les grottes noyées du lac (chantier V2.50.1)
 
 Donjon décidé au sujet 27, **marée et plongée**, sous les marais du lac des Aubes ([plan](PLAN_GRANDE_CARTE.md), ligne V2.50.1, entrée dans les roselières d'après le [plan des marais](cartes/plan_marais_ete.jpg)) ; format dans [DONNEES.md](DONNEES.md#eau-des-portes-marée-et-plongée-v2501). Deux dessous (`floor: "dessous"`), sans secteurs, en schéma de zone 16 (eau des portes).
