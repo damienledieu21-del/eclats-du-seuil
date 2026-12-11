@@ -319,10 +319,11 @@ public class SaisonsContenuTests
             root["data"]!["floor"] = "dessous";
             // Règle du dessous : aucune créature à moins de 8 m d'une porte. Quatre portes du village y manquent : elles sont déplacées d'autant
             // (V3.14.6 : celle du moulin, déplacée avec lui vers la rivière, est à 9,4 m du loup du moulin ; V3.14.7 : sur sa façade sud, à 13,9 m).
+            // V3.16 : l'archer 3 est passé derrière la tour (à 13,8 m de sa porte) : la porte de la tour reste à sa place.
             var moved = new Dictionary<string, double[]>
             {
                 ["souvenir"] = new[] { -24.0, 17 }, ["porte_grange"] = new[] { -93.8, -50.4 },
-                ["porte_tour"] = new[] { 23.2, 70.9 }, ["porte_dortoir_abbaye"] = new[] { 1658.0, 97 },
+                ["porte_dortoir_abbaye"] = new[] { 1658.0, 97 },
             };
             // V2.51a : un dessous n'a pas d'Envers : la faille de l'Envers est retirée.
             var doorList = root["data"]!["doors"]!.AsArray();
