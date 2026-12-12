@@ -3505,7 +3505,7 @@
       "text.ui.bag.equipped": "Sac porté : {0} (+{1} places).",
       "text.ui.bag.removed": "Sac ôté : {0}.",
       "text.ui.bag.refus.notbag": "Ce n'est pas un sac.",
-      "text.ui.bag.refus.bagslotsfull": "Tes places de sacs sont prises : ôte d'abord un sac.",
+      "text.ui.bag.refus.bagslotsfull": "Tes places de sacs sont prises : clique la place du sac à remplacer, ou ôte d'abord un sac.",
       "text.ui.bag.refus.bagnotempty": "Vide d'abord ce sac : tes affaires n'y tiendraient plus.",
       "text.ui.bag.refus.incombat": "En plein combat : change de sac hors combat.",
       "text.ui.bag.refus.other": "Impossible pour l'instant.",

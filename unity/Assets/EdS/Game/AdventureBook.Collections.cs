@@ -396,17 +396,61 @@ namespace EdS.Game
         private UiText _bagSlotsTitle;
         private Pager _bagPager;
 
-        /// <summary>V3.17 : les places de sacs sous l'inventaire (clic : ôter le sac), et les pages de l'inventaire agrandi.</summary>
+        // Revue Codex de la PR #363 : sac choisi dans l'inventaire quand les places de sacs sont toutes prises ; le clic suivant sur une place
+        // de sac portée l'échange (EquipBag(place, slot), atomique, refusé en combat) au lieu d'ôter ce sac.
+        private int _bagSwapPlace = -1;
+        private string _bagSwapItem;
+
+        /// <summary>Clic sur un sac de l'inventaire : il se porte ; places de sacs toutes prises : il attend la place de sac à remplacer.</summary>
+        private void UseBagItem(int place, string item)
+        {
+            InventoryRefusal refusal = _session.EquipBag(place);
+            if (refusal == InventoryRefusal.BagSlotsFull)
+            {
+                _bagSwapPlace = place;
+                _bagSwapItem = item;
+            }
+            else ClearBagSwap();
+        }
+
+        private void ClearBagSwap()
+        {
+            _bagSwapPlace = -1;
+            _bagSwapItem = null;
+        }
+
+        /// <summary>Place dans l'inventaire du sac qui attend son échange, s'il y est toujours (sinon l'attente s'efface).</summary>
+        private int PendingBagSwap()
+        {
+            if (_session == null || _bagSwapPlace < 0) return -1;
+            var stacks = _session.World.Inventory.Stacks;
+            if (_bagSwapPlace < stacks.Count && stacks[_bagSwapPlace].Item == _bagSwapItem) return _bagSwapPlace;
+            ClearBagSwap();
+            return -1;
+        }
+
+        /// <summary>Clic sur la place de sac <paramref name="slot"/> : échange avec le sac en attente, sinon ôte le sac porté.</summary>
+        private void ClickBagSlot(int slot)
+        {
+            if (_session == null) return;
+            int place = PendingBagSwap();
+            if (place >= 0)
+            {
+                _session.EquipBag(place, slot);   // échange : le sac choisi prend la place, l'ancien revient dans l'inventaire (refus : rien ne change)
+                ClearBagSwap();
+            }
+            else if (slot < _session.World.Inventory.Bags.Count) _session.UnequipBag(slot);
+        }
+
+        /// <summary>V3.17 : les places de sacs sous l'inventaire (clic : ôter le sac, ou l'échanger avec le sac choisi), et les pages de
+        /// l'inventaire agrandi.</summary>
         private void BuildBagSlots(RectTransform page)
         {
             _bagSlotsTitle = Text(page, UiFace.Bold, 12f, UiKit.Muted, TextAnchor.MiddleLeft, 730f, 489f, 90f, 18f, 0f, 0.5f, 8f, true);
             for (int i = 0; i < 4; i++)
             {
                 int slot = i;
-                UiButton b = UiKit.Button(page, "Place de sac", "bouton_sobre", "", UiFace.Bold, 11f, UiKit.Muted, () =>
-                {
-                    if (_session != null && slot < _session.World.Inventory.Bags.Count) _session.UnequipBag(slot);
-                });
+                UiButton b = UiKit.Button(page, "Place de sac", "bouton_sobre", "", UiFace.Bold, 11f, UiKit.Muted, () => ClickBagSlot(slot));
                 UiKit.Place(b.Rect, new Vector2(820f + i * 156f, 480f), new Vector2(150f, 20f), Vector2.zero);
                 _bagSlots.Add(b);
             }
@@ -417,6 +461,7 @@ namespace EdS.Game
         {
             Inventory inv = a.World.Inventory;
             int slots = inv.Catalog.BagSlots;
+            bool swapping = PendingBagSwap() >= 0;   // un sac attend : les places portées se proposent à l'échange
             _bagSlotsTitle.Value = string.Format(a.Text("text.ui.bag.slots"), inv.Bags.Count, slots);
             UiKit.Show(_bagSlotsTitle.Rect, slots > 0);
             for (int i = 0; i < _bagSlots.Count; i++)
@@ -425,8 +470,8 @@ namespace EdS.Game
                 UiKit.Show(_bagSlots[i].Rect, shown);
                 if (!shown) continue;
                 bool worn = i < inv.Bags.Count;
-                _bagSlots[i].Text.Value = worn ? a.Item(inv.Bags[i]).Name + " +" + a.Item(inv.Bags[i]).Bag : a.Text("text.ui.bag.empty_slot");
-                _bagSlots[i].Text.Color = worn ? UiKit.Dawn : UiKit.Muted;
+                _bagSlots[i].Text.Value = (worn && swapping ? "» " : "") + (worn ? a.Item(inv.Bags[i]).Name + " +" + a.Item(inv.Bags[i]).Bag : a.Text("text.ui.bag.empty_slot"));
+                _bagSlots[i].Text.Color = worn && swapping ? UiKit.Teal : worn ? UiKit.Dawn : UiKit.Muted;
             }
             _bagPager.Refresh(_filter == InventoryFilter.All ? inv.Capacity : _visible.Count);   // un filtre feuillette ses seules places
         }

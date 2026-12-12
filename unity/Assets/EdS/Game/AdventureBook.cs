@@ -367,7 +367,7 @@ namespace EdS.Game
                     + (refusal == InventoryRefusal.InCombat ? " : " + (_session.World.GearCombatHolder ?? "plus personne") : string.Empty));
             }
             else if (item.Type == ItemType.Boon) _session.UseBoon(place);   // sous-lot V1.8c : plat, élixir, huile ou pierre d'arme
-            else if (_session.IsBag(item.Id)) _session.EquipBag(place);   // V3.17 : un sac se porte (ses places s'ajoutent)
+            else if (_session.IsBag(item.Id)) UseBagItem(place, item.Id);   // V3.17 : un sac se porte (ses places s'ajoutent), ou en remplace un
             else if (_session.IsBook(item.Id)) _session.ReadBook(item.Id);   // V3.17 : un livre se lit et rejoint la bibliothèque
         }
 

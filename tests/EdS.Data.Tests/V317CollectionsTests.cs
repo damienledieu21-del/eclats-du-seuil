@@ -800,6 +800,50 @@ public class V317CollectionsTests
     }
 
     [Fact]
+    public void Places_de_sacs_prises_un_meilleur_sac_remplace_un_porte_en_session()
+    {
+        // Revue Codex de la PR #363 : quatre sacs portés et l'inventaire plein au-delà de 24 : ôter un sac est refusé, porter le grand sac sans
+        // place aussi ; l'échange direct à une place (EquipBag(place, slot)) passe, atomique, et reste refusé en combat.
+        string[] worn = { "item.besace_de_toile", "item.besace_de_toile", "item.besace_de_toile", "item.besace_de_toile" };
+        var stacks = new List<ItemStack> { new ItemStack("item.sac_des_profondeurs", 1) };
+        while (stacks.Count < 50) stacks.Add(new ItemStack("item.gambison", 1));
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithItems(stacks, new Dictionary<string, string>()).WithBags(worn);
+        WorldSession calm = Calm(hero);
+        calm.Step();
+        int big = calm.Inventory.Stacks.ToList().FindIndex(st => st.Item == "item.sac_des_profondeurs");
+        Assert.Equal((56, 4), (calm.Inventory.Capacity, calm.Inventory.Bags.Count));
+        Assert.Equal(InventoryRefusal.BagSlotsFull, calm.EquipBag(big));
+        Assert.Equal(InventoryRefusal.BagNotEmpty, calm.UnequipBag(2));
+        Assert.Equal(InventoryRefusal.WrongSlot, calm.EquipBag(big, 4));
+        var before = calm.Inventory.Stacks.ToList();
+        Assert.Equal(worn, calm.Inventory.Bags);
+        Assert.Equal(before, calm.Inventory.Stacks);
+        // Échange à la place 2 : le grand sac la prend, la besace revient dans l'inventaire (une place de plus que le sac qui part).
+        Assert.Equal(InventoryRefusal.None, calm.EquipBag(big, 2));
+        Assert.Equal((64, "item.sac_des_profondeurs"), (calm.Inventory.Capacity, calm.Inventory.Bags[2]));
+        Assert.Equal(before.Count, calm.Inventory.Stacks.Count);
+        Assert.Equal(1, calm.Inventory.Count("item.besace_de_toile"));
+        Assert.Equal(0, calm.Inventory.Count("item.sac_des_profondeurs"));
+        // En combat, le même échange est refusé sans rien changer.
+        WorldSession fight = Near(hero);
+        for (int i = 0; i < 200 && !fight.InCombatForGear; i++) fight.Step();
+        Assert.True(fight.InCombatForGear);
+        int place = fight.Inventory.Stacks.ToList().FindIndex(st => st.Item == "item.sac_des_profondeurs");
+        var held = fight.Inventory.Stacks.ToList();
+        Assert.Equal(InventoryRefusal.InCombat, fight.EquipBag(place, 2));
+        Assert.Equal(held, fight.Inventory.Stacks);
+        Assert.Equal(worn, fight.Inventory.Bags);
+        // L'interface passe la place : sac choisi quand les places sont prises, puis clic sur une place portée = échange.
+        string ui = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.Collections.cs"));
+        string book = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.cs"));
+        Assert.Contains("else if (_session.IsBag(item.Id)) UseBagItem(place, item.Id);", book, StringComparison.Ordinal);
+        Assert.Contains("if (refusal == InventoryRefusal.BagSlotsFull)", ui, StringComparison.Ordinal);
+        Assert.Contains("_session.EquipBag(place, slot);", ui, StringComparison.Ordinal);
+        Assert.Contains("() => ClickBagSlot(slot)", ui, StringComparison.Ordinal);
+        Assert.Contains("clique la place du sac à remplacer", Texts.Get("text.ui.bag.refus.bagslotsfull"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Journal_des_collections_chaque_liste_se_feuillette_contenu_livre_compris()
     {
         // Revue Codex de la PR #363 : 37 espèces depuis le V3.18 pour 18 lignes ; chaque liste du journal se feuillette (rang de la page + ligne),
