@@ -376,4 +376,47 @@ public sealed class V321DonjonsMondeTests : IDisposable
         SavedCharacter solved = HeroAt(21).WithExploration(SavedExploration.Empty.WithDone("puzzle.gisants_de_la_galerie"));
         Assert.Null(Open(zone, solved).LockedDoor("secret_reliquaire"));
     }
+
+    // --- Le fantôme de nuit de la crypte de l'abbaye ------------------------------------------------------------------------------
+
+    [Fact]
+    public void Fantome_du_frere_gaucelin_la_nuit_seulement_et_sa_chasse()
+    {
+        ZoneDefinition zone = Load("zone.crypte_abbaye");
+        Population ghost = zone.Populations.Single(p => p.Creature == "moine_echo_fantome1");
+        Assert.NotNull(ghost.Hours);
+        var clock = new WorldClock(50);
+        long minute = clock.TicksPerDay / WorldClock.MinutesPerDay;
+        long night = Enumerable.Range(0, 1440).Select(m => m * minute).First(t => clock.At(t).Phase == DayPhase.Night && clock.At(t + 30 * minute).Phase == DayPhase.Night);
+        long day = Enumerable.Range(0, 1440).Select(m => m * minute).First(t => clock.At(t).Phase == DayPhase.Day);
+        WorldSession atNight = Open(zone, HeroAt(21), worldTick: night);
+        for (int i = 0; i < 40; i++) atNight.Step();
+        Assert.True(atNight.Zone.Engine.View("moine_echo_fantome1").IsPresent);
+        WorldSession atDay = Open(zone, HeroAt(21), worldTick: day);
+        for (int i = 0; i < 40; i++) atDay.Step();
+        Assert.False(atDay.Zone.Engine.HasCombatant("moine_echo_fantome1") && atDay.Zone.Engine.View("moine_echo_fantome1").IsPresent);
+        // La chasse : de nuit, à ses traces ; sa bête est le fantôme ; sa niche donne le livre du frère.
+        EdS.Data.Exploration.Hunt hunt = V321DonjonsTests.Exploration.HuntOf("fantome_du_frere_gaucelin")!;
+        Assert.Equal(("moine_echo_fantome1", "zone.crypte_abbaye"), (hunt.Beast, hunt.Zone));
+        Assert.Equal(new[] { "night" }, hunt.Conditions.Phases);
+        Assert.Contains(hunt.Rewards.Items, i => i.Item == "item.livre_heures_du_frere_gaucelin");
+    }
+
+    [Fact]
+    public void Marques_a_dessiner_piege_discret_puis_remarque_sceau_selon_son_etat()
+    {
+        ZoneDefinition zone = Bare("zone.crypte_chapelle");
+        WorldSession w = Open(zone, HeroAt(7));
+        IReadOnlyList<DungeonMark> marks = DungeonLooks.Marks(w.Traps, new SealView("chapelle", "Crypte", 3.5, 2.5, SealState.Ready, 1), 0, 0);
+        DungeonMark dalles = marks.Single(m => m.Key == "trap/dalles_des_humbles");
+        Assert.Equal((DungeonMarkKind.Trap, "pointes", true, false), (dalles.Kind, dalles.Look, dalles.Armed, dalles.Noticed));
+        Assert.Contains(marks, m => m.Key == "lever/flechettes_du_caveau" && m.Kind == DungeonMarkKind.Lever);
+        Assert.Contains(marks, m => m.Key == "mechanism/dalles_des_humbles" && m.Kind == DungeonMarkKind.Mechanism);
+        DungeonMark seal = marks.Single(m => m.Kind == DungeonMarkKind.Seal);
+        Assert.Equal(("ready", true, 1), (seal.Look, seal.Armed, seal.Rank));
+        Assert.NotEqual(DungeonLooks.Color(DungeonMarkKind.Trap, "pointes", true), DungeonLooks.Color(DungeonMarkKind.Trap, "pointes", false));
+        Assert.NotEqual(DungeonLooks.Color(DungeonMarkKind.Seal, "ready", true), DungeonLooks.Color(DungeonMarkKind.Seal, "awake", true));
+        Assert.Empty(DungeonLooks.Marks(w.Traps, null, 500, 500));   // trop loin : rien à dessiner
+        Assert.All(new[] { "pointes", "flechettes", "pierres", "gaz", "lames", "maree" }, k => Assert.True(DungeonLooks.Size(DungeonMarkKind.Trap, k).Length > 0));
+    }
 }

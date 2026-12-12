@@ -120,6 +120,10 @@ namespace EdS.Runtime
             }
         }
 
+        /// <summary>V3.21 : marques des donjons à dessiner autour de (<paramref name="x"/>, <paramref name="z"/>) (pièges, mécanismes, leviers, sceau).</summary>
+        public IReadOnlyList<DungeonMark> DungeonMarks(double x, double z) =>
+            _dungeonBook is null ? Array.Empty<DungeonMark>() : DungeonLooks.Marks(World.Traps, Seal, x, z);
+
         /// <summary>Rang du réveil renforcé de la session (0 : aucun).</summary>
         public int EranceRank => World.Dungeon is Dungeon d ? World.EranceRankOf(d) : 0;
 
