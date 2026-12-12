@@ -311,6 +311,21 @@ namespace EdS.Domain.Combat
         public long DodgeCooldownMs { get; init; } = 1000;
 
         /// <summary>
+        /// V3.16 (décision de Damien du 11 décembre 2026 : les points de vie remontent lentement hors combat ; schéma 18) : temps sans coup
+        /// donné ni reçu et sans ennemi engagé avant que le personnage se repose (<c>combat.rest.delayMs</c>, 6 000 ms livrées, valeur
+        /// provisoire), dans [1 000, 600 000] ms et multiple du tick. Le monde le compte (<c>WorldSession.RestWanted</c>) et envoie alors
+        /// <see cref="CombatAction.Rest"/> ; le moteur ne s'en sert pas lui-même.
+        /// </summary>
+        public long RestDelayMs { get; init; } = 6000;
+
+        /// <summary>
+        /// V3.16 (schéma 18) : PV regagnés au repos à chaque seconde pleine depuis la commande <see cref="CombatAction.Rest"/>, en pour mille
+        /// des PV maximaux, arrondis vers le bas, au moins 1, sans dépasser le maximum (<c>combat.rest.healthPerMille</c>, 20 livrés, soit 2 %
+        /// par seconde : de la moitié de la barre au plein en 25 s ; valeur provisoire), dans [1, 1 000].
+        /// </summary>
+        public long RestHealthPerMille { get; init; } = 20;
+
+        /// <summary>
         /// Sous-lot V2.28d (2), monture : on ne monte en selle que si aucun combattant vivant et présent d'une autre équipe n'est à moins de
         /// cette distance (12 m, la distance « hors combat » de la halte, des talents et de la barre du personnage). Constante du moteur, hors
         /// du fichier de règles (aucun changement de leur schéma).
@@ -431,6 +446,11 @@ namespace EdS.Domain.Combat
                 errors.Add(new RuleViolation($"bond plus rapide que la vitesse technique maximale ({Space.SpaceLimits.MaxSpeed} m/s).", nameof(DodgeDistance), nameof(DodgeDurationMs)));
             if (DodgeEnduranceCost < 0 || DodgeEnduranceCost > 1_000_000)
                 errors.Add(new RuleViolation("doit être dans [0, 1 000 000].", nameof(DodgeEnduranceCost)));
+            // V3.16 (schéma 18) : repos hors combat.
+            if (RestDelayMs < 1000 || RestDelayMs > 600_000 || (TickMilliseconds > 0 && RestDelayMs % TickMilliseconds != 0))
+                errors.Add(new RuleViolation("doit être dans [1 000, 600 000] ms et un multiple du tick.", nameof(RestDelayMs)));
+            if (RestHealthPerMille < 1 || RestHealthPerMille > 1000)
+                errors.Add(new RuleViolation("doit être dans [1, 1 000] (pour mille des PV maximaux, par seconde).", nameof(RestHealthPerMille)));
             if (Statuses is null)
                 errors.Add(new RuleViolation("catalogue des altérations obligatoire.", nameof(GuardBreakStatus)));
             else if (GuardBreakStatus is null || !Statuses.TryGet(GuardBreakStatus, out StatusDefinition? guardBreak))

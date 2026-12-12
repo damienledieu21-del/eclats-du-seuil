@@ -602,6 +602,7 @@ namespace EdS.Runtime
             // Sous-lot F7 : réconfort d'un plat de fête, hors combat (monde) ; revue Codex de la PR #223 : relu avant chaque tick du lot.
             Combat.ComfortSource = () => World.ComfortWanted;
             Combat.SnowSource = () => World.SnowWanted;   // sous-lot V2.44.2 : la neige ralentit hors des chemins, hors combat
+            Combat.RestSource = () => World.RestWanted;   // V3.16 : les PV remontent lentement hors combat
             int steps = MustContinue ? 0 : Combat.Advance(seconds);
             if (steps > 0) EnforceCurfew();   // sous-lot V2.7 : la garde qui hait le personnage le chasse du bourg la nuit
             // Pêche et carnet : la touche s'annonce une fois.
@@ -1670,6 +1671,22 @@ namespace EdS.Runtime
                 Say("text.ui.potion_full");
                 return false;
             }
+            // V3.16 (défaut 10 de l'essai joué du 10 décembre 2026, soir : « P appuyée à 65 PV juste avant la chute : le sac montrait encore
+            // 2 potions après la reprise ») : le moteur refusait la potion sans rien dire (recharge partagée de 20 s après la précédente,
+            // étourdi, à cheval, déjà tombé) ; elle n'était donc pas bue, et restait au sac. Le motif s'affiche désormais.
+            long tick = World.Zone.Engine.CurrentTick;
+            if (me.IsDead || !me.IsPresent) return false;
+            if (me.ConsumableReadyTick > tick)
+            {
+                double seconds = Math.Ceiling((me.ConsumableReadyTick - tick) * World.Zone.Engine.TickMilliseconds / 1000.0);
+                Say("text.ui.potion_cooldown", seconds.ToString("0", CultureInfo.InvariantCulture));
+                return false;
+            }
+            if (me.Mounted || !me.CanCast)
+            {
+                Say("text.ui.potion_not_now");
+                return false;
+            }
             try
             {
                 World.Drink(best);   // Eaten et Meals suivent la consommation confirmée par le moteur (DrinkMessages)
@@ -2482,7 +2499,8 @@ namespace EdS.Runtime
 
         private AdventureMap BuildMap(CombatSpace space) =>
             new AdventureMap(space,
-                        _zone.Places.Select(p => new MapPlace(p.Id, p.Name, Meters(p.Min.X), Meters(p.Min.Z), Meters(p.Max.X), Meters(p.Max.Z))),
+                        _zone.Places.Select(p => new MapPlace(p.Id, p.Name, Meters(p.Min.X), Meters(p.Min.Z), Meters(p.Max.X), Meters(p.Max.Z),
+                            PlaceLevels.StartOf(_zone, p))),   // V3.16 : niveau de départ du lieu, montré sur la carte
                         Roads(Reflected),   // V2.51 : dans l'Envers, les routes de la surface (cases en reflet)
                         // Vallons agrandis : là où l'on s'arrête (PNJ, points sûrs, ateliers, nœuds de récolte) reste dégagé des champs.
                         Npcs().Select(n => (n.X, n.Z)).Concat(SafePoints().Select(s => (s.X, s.Z))).Concat(Workshops().Select(w => (w.X, w.Z)))
@@ -2787,9 +2805,12 @@ namespace EdS.Runtime
                 ? (_zone.MinLevelAt(p), s.CreatureLevel(_zone.MinLevelAt(p), World.EnteredLevel))
                 : ((int, int)?)null;
 
-        /// <summary>Sous-lot V1.8 : nom du lieu et niveau de ses créatures pour l'affichage (« Moulin · niveau 3 »).</summary>
-        public string PlaceLabel => PlaceLevel is (int _, int creatures)
-            ? string.Format(CultureInfo.InvariantCulture, Text("text.ui.place_level"), PlaceName, creatures) : PlaceName;
+        /// <summary>
+        /// Sous-lot V1.8 : nom du lieu et son niveau pour l'affichage. V3.16 (décision de Damien du 11 décembre 2026, défaut 19 de l'essai
+        /// complet du 10 décembre) : le niveau de départ du lieu (« Village · niveau 1+ »), et non plus celui de ses créatures pour ce
+        /// personnage (qui s'ajustent toujours à lui : un héros de niveau 25 lisait « niveau 23 » partout, le village compris).
+        /// </summary>
+        public string PlaceLabel => PlaceLevel is (int min, int _) ? PlaceLevels.Label(Text("text.ui.place_level"), PlaceName, min) : PlaceName;
 
         /// <summary>Essai réaliste 6 : nom de la zone (« Vallons d'Aube »), sous le nom du lieu près de la petite carte.</summary>
         public string ZoneName => _zone.Name;

@@ -17,7 +17,7 @@
       "description": "Chemin de ce schéma, pour l'auto-complétion des éditeurs ; ignoré par le programme."
     },
     "schemaVersion": {
-      "const": 17
+      "const": 18
     },
     "kind": {
       "const": "rules"
@@ -942,6 +942,29 @@
                 "cooldownMs"
               ],
               "description": "Esquive (schéma 17, décision de Damien du 14 novembre 2026, qui revient sur L11-D4)."
+            },
+            "rest": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "delayMs": {
+                  "type": "integer",
+                  "minimum": 1000,
+                  "maximum": 600000,
+                  "description": "Temps sans coup donné ni reçu et sans ennemi engagé avant le repos (ms, multiple du tick ; 6 000 livré, provisoire). Compté par le monde, qui envoie alors la commande rest."
+                },
+                "healthPerMille": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "description": "PV regagnés à chaque seconde pleine de repos, en pour mille des PV maximaux (arrondis vers le bas, au moins 1 ; 20 livré, soit 2 % par seconde, provisoire)."
+                }
+              },
+              "required": [
+                "delayMs",
+                "healthPerMille"
+              ],
+              "description": "Repos hors combat (V3.16, schéma 18, décision de Damien du 11 décembre 2026 : les points de vie remontent lentement hors combat)."
             }
           },
           "required": [
@@ -962,7 +985,8 @@
             "equipment",
             "infighting",
             "wander",
-            "dodge"
+            "dodge",
+            "rest"
           ],
           "description": "Paramètres du moteur de combat (CombatRules)."
         },

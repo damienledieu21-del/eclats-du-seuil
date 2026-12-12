@@ -1584,6 +1584,8 @@ namespace EdS.World
             TrackSafePoint();
             // Sous-lot V1.9.6 : gestes du joueur depuis le tick précédent (coups portés, coups bloqués, parades parfaites), pour le tutoriel.
             Practice(me);
+            // V3.16 : temps hors combat du personnage (repos : les PV remontent lentement hors combat).
+            TrackRest(me);
             // Sous-lot V2.29 (2) : cases vues et points de vue, avant les quêtes (une découverte peut servir de condition).
             Explore(story);
             // Lieux reconstruits (sous-lot V2.43.1) : découvertes faites et paliers complets, avant les quêtes (un fait de chantier peut servir de condition).

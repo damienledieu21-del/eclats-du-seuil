@@ -301,8 +301,11 @@ namespace EdS.Game
             {
                 string id = "foret_region_" + Mathf.RoundToInt((float)t.X * 10f) + "_" + Mathf.RoundToInt((float)t.Z * 10f);
                 var at = new Vector3((float)t.X, Ground((float)t.X, (float)t.Z, 0.4f), (float)t.Z);
-                if (atelier) AtelierTree(AtelierTrees.Spot(t.X, t.Z, TreeSource.Woods, _treeMap, _space.Obstacles), false);
-                else StyleLook.Decor(_root.transform, StyleSlot.Tree, id, at, TreeHeight() * (0.75f + 0.005f * StyleRules.Variant(id, 101)));
+                // V3.16 (défaut 8 de l'essai complet du 10 décembre 2026 : « en forêt, un sapin couvre la moitié de l'écran ») : les arbres des
+                // grandes forêts sous la fenêtre sont coupés quand ils cachent le héros, comme ceux des bois de la zone.
+                if (atelier) AtelierTree(AtelierTrees.Spot(t.X, t.Z, TreeSource.Woods, _treeMap, _space.Obstacles), true);
+                else if (StyleLook.Decor(_root.transform, StyleSlot.Tree, id, at, TreeHeight() * (0.75f + 0.005f * StyleRules.Variant(id, 101))) is GameObject plain)
+                    AddModelOccluders(plain);
             }
             RegionForestRadius = radius;
         }

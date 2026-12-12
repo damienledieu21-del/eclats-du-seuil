@@ -457,8 +457,9 @@ public sealed class V21JourNuitTests : IDisposable
     public void L_etoile_d_une_chasse_de_famille_vise_un_loup_qu_on_peut_trouver(int minute, bool night)
     {
         // Revue Codex de la PR #99 : « Des peaux pour l'auberge » (vaincre trois loups), près de la place du loup de la nuit n° 1 : le jour,
-        // l'étoile vise un loup toujours là ; la nuit, le loup de la nuit, plus proche, peut être visé.
-        (string data, string scenarios) = DataCopy((-14, 24.5));
+        // l'étoile vise un loup toujours là ; la nuit, le loup de la nuit, plus proche, peut être visé. V3.16 : le loup de la nuit n° 1 est
+        // au nord du pré des loups, loin de la porte du souvenir (il en était à 4 m).
+        (string data, string scenarios) = DataCopy((-11, 42.5));
         string save = Path.Combine(_folder, "partie", "sauvegarde.json");
         Directory.CreateDirectory(Path.GetDirectoryName(save)!);
         var story = new SavedStory(null, new Dictionary<string, QuestProgress> { ["quest.peaux_pour_l_auberge"] = new QuestProgress("chasse") }, null,

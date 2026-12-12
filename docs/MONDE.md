@@ -1914,6 +1914,29 @@ change. Les sacs sont rangés sans trou : une place donnée est occupée (échan
 - les annonces nées hors d'un `Step` (lecture d'un livre, titre affiché, sac porté) sont gardées dans la file et données au prochain
   `Collect` de l'aventure (`AdventureSession.Collect`), pas au moment même.
 
+## Réglages et défauts des Vallons (V3.16, 11 décembre 2026)
+
+Décisions de Damien du 11 décembre 2026 (vers 20 h 40) et défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-12-10.md) et de l'[essai joué du 10 décembre, soir](ESSAI_JOUE_2026-12-10_SOIR.md). PR #362.
+
+- **V3.16.1, les points de vie remontent lentement hors combat** (défaut 18) : après **6 s** sans coup donné ni reçu et sans ennemi engagé, le héros regagne **2 %** de ses PV maximaux à chaque seconde pleine (valeurs **provisoires**, bloc `combat.rest` des règles) ; potions et plats restent l'outil du combat. Même règle à la surface, dans les intérieurs, les dessous et l'Envers ; pas de repos pendant l'étape « boire » du réveil (la potion doit rester buvable). Détail : [MOTEUR.md](MOTEUR.md#repos-hors-combat-v316).
+- **V3.16.2, le niveau de départ d'un lieu** (défaut 19) : le bandeau dit « Village · niveau 1+ » (le niveau minimal du lieu, `PlaceLevels`), et non plus le niveau de ses créatures pour le héros (« niveau 23 » partout pour un héros de niveau 25) ; de même au voyage rapide (« Place du Bourg · niveau 6+ ») et sur la carte (« Ruines · 6+ »). Les créatures s'ajustent toujours au joueur. **Une seule règle** (relecture indépendante de la PR #362), celle des créatures : en un point (bandeau, voyage rapide au point sûr), le niveau de départ est le plus haut des lieux qui le contiennent (`ZoneDefinition.MinLevelAt`) ; pour un lieu entier (carte), c'est le plus bas de ces niveaux sur son aire, là où il commence (le « + » se lit « à partir de »). Les lieux livrés se chevauchent : un lieu tout entier dans un lieu plus haut en prend le niveau (vergers du sud, 7, dans la plaine de l'est, 9 : « 9+ ») ; un lieu qu'un plus haut ne couvre qu'en partie garde le sien (bergerie des collines : « 10+ » sur la carte, « niveau 17+ » au bandeau dans la partie des hautes collines). La carte ne promet jamais un départ plus haut que le bandeau dans le lieu (`V316NiveauxDesLieuxTests`, tous les lieux des zones livrées).
+- **V3.16.3, créatures trop près des chemins et des portes** (relevé de l'essai complet). Règle : une créature qui gêne un passage, une porte ou un point sûr part à plus de sa distance d'engagement, plus son rayon d'errance, plus 2 m, du bord de tout chemin, de toute porte, de tout point sûr, de tout coin de pêche, nœud de récolte et place de PNJ, **dans le même lieu** (même niveau, mêmes quêtes), à 8 m au moins du bord de son secteur, et reste joignable depuis le chemin le plus proche (`V316CreaturesPresDesCheminsTests`) :
+
+  | Créature | Niveau | Avant | Après | Décision |
+  |---|---|---|---|---|
+  | bandit à l'épée 4 (quête du hameau) | 6 | (14 ; −67), 0,9 m du bord du chemin du lac | inchangé | **embuscade gardée** : bandit de grand chemin, cible de la quête du hameau (« au lac ») ; le lac des Aubes n'a aucune place à l'écart des coins de pêche et des récoltes (essayé : à 3,9 m des mouches du lac, 8,5 m du ponton de l'ouest, où il gênait la pêche) |
+  | archer 3 (archers de la tour) | 11 | (35 ; 64), 4,7 m de la porte de la tour, 1,2 m du chemin du nord, 10 m du filon de la tour | (21 ; 76,5), derrière la tour, 14,3 m de la porte, 19,9 m du chemin, 15,2 m du filon | éloigné : la porte, le chemin du nord et le filon restent libres ; la tour reste gardée |
+  | sanglier 5 (champs) | 1 | (−84 ; −60), 5,8 m du chemin des champs | (−92,5 ; −62), 14,5 m | éloigné ; les loups de la chasse de l'aube (groupe « champs_ouest ») le suivent, à 5,6 et 5,8 m de lui |
+  | sanglier 8 | 6 | (100 ; −40), 3,5 m du chemin de l'est | (41,5 ; −69), aux vergers (lieu de niveau 6), 20,4 m du chemin du lac, 26 m du coin de pêche de la rive est | éloigné ; pas au hameau, où l'attaque des bandits fait entrer les siens |
+  | loups de la nuit 1 et 4 (pré des loups) | 1, la nuit | (−14 ; 22) et (−18 ; 26), 3 à 4 m de la porte du souvenir, 1,4 et 3,6 m des champignons du pré | (−10,5 ; 39,5) et (−16 ; 39,5), au nord du pré, 18,1 et 16,6 m de la porte, à plus de 12 m de toute récolte | éloignés de la porte et des récoltes ; la meute reste au pré, que traverse le chemin du moulin (nom et meute voulus) |
+  | écho de l'abbaye 3 | 20 | (1 660 ; 110), 6 m de la porte du dortoir | (1 660 ; 116), 12 m | éloigné : on ne sort plus du dortoir dans ses crocs |
+  | écho de nuit de la chute 1 | 10, la nuit | (560 ; 960), sur le sentier de la cascade | (573 ; 957,5), 11,5 m du sentier | éloigné : le sentier reste praticable la nuit ; l'écho se voit depuis lui |
+  | bandit de la mine 1 | 18 | (1 140 ; 352), 1,2 m du chemin de la bouche | inchangé | **embuscade gardée** : la sentinelle des bandits qui tiennent le carreau de la mine (lieu de niveau 18) ; le point sûr de la bouche est hors de sa laisse (35 m) |
+  | loups du moulin | 1 | | inchangés | voulus (réveil) |
+
+- **Potion après une chute** (défaut 10 de l'essai du soir) : vérifié par le code et un test (`V316ReposMondeTests`) : une potion que le moteur a bue quitte le sac au tick même et la chute ne la rend pas ; une potion refusée (recharge partagée de 20 s après la précédente, étourdi, à cheval) n'était pas bue et restait au sac, **sans un mot** : le motif s'affiche désormais (« Trop tôt pour boire encore : 14 s. »).
+- **Unity** (bord du monde, neige des hauteurs, place du marché, caméra, voyage rapide) : [UNITY.md](UNITY.md#réglages-et-défauts-v316-11-décembre-2026).
+
 ## Sauvegarde
 
 Version **34** depuis les collections (V3.17) : `character.collections`, facultatif (absent tant qu'il est vide) :

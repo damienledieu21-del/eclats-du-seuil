@@ -964,7 +964,8 @@ namespace EdS.Game
             ExploredCells seen = a.World.Explored;
             foreach (MapPlace place in map.Places)
                 if (MapFog.Visible(seen, place.CenterX, place.CenterZ) && InView(place.CenterX, place.CenterZ))
-                    MapName(At(place.CenterX, place.CenterZ), place.Name, 18f, UiKit.Alpha(Color.white, 0.7f), 0f, 2.0, null);
+                    MapName(At(place.CenterX, place.CenterZ), PlaceLevels.Label(a.Text("text.ui.place_level_short"), place.Name, place.Level), 18f,
+                        UiKit.Alpha(Color.white, 0.7f), 0f, 2.0, null);   // V3.16 : avec le niveau de départ du lieu (« Ruines · 6+ »)
             foreach (MapEnemy e in enemies)
                 if (MapFog.Visible(seen, e.X, e.Z) && InView(e.X, e.Z)) Marker("repere_ennemi", At(e.X, e.Z), e.Boss ? 20f : 14f, e.Boss ? new Color(0.78f, 0.45f, 1f) : Color.white);
             MapMarker me = null;

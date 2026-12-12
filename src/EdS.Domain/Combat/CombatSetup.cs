@@ -690,6 +690,17 @@ namespace EdS.Domain.Combat
 
         /// <summary>Sous-lot V2.44.2 : fin de la marche dans la neige.</summary>
         SnowEnd = 18,
+
+        /// <summary>
+        /// V3.16 (décision de Damien du 11 décembre 2026 : les points de vie remontent lentement hors combat) : le personnage se repose :
+        /// tant qu'il est vivant et blessé, il regagne chaque seconde <see cref="CombatRules.RestHealthPerMille"/> pour mille de ses PV
+        /// maximaux (au moins 1), comptée depuis la commande. Le monde l'envoie seulement après <see cref="CombatRules.RestDelayMs"/> sans coup
+        /// donné ni reçu et sans ennemi engagé, et l'arrête (<see cref="RestEnd"/>) dès que le combat reprend.
+        /// </summary>
+        Rest = 19,
+
+        /// <summary>V3.16 : fin du repos (le combat reprend).</summary>
+        RestEnd = 20,
     }
 
     /// <summary>Identifiants stables des actions dans les fichiers et le journal.</summary>
@@ -714,6 +725,8 @@ namespace EdS.Domain.Combat
         public const string ComfortEnd = "comfortEnd";
         public const string Snow = "snow";               // sous-lot V2.44.2 : marche dans la neige, hors des chemins
         public const string SnowEnd = "snowEnd";
+        public const string Rest = "rest";               // V3.16 : repos hors combat, les PV remontent lentement
+        public const string RestEnd = "restEnd";
 
         /// <summary>Actions défensives (garde et parade), seules transmises par le protocole du lot 10.</summary>
         public static IReadOnlyList<string> Defensive { get; } = Frozen.List(new[] { GuardStart, GuardStop, Parry }, nameof(Defensive));
@@ -722,7 +735,7 @@ namespace EdS.Domain.Combat
         /// Actions qu'on écrit dans le champ <c>action</c> d'une commande de scénario (la compétence s'écrit avec <c>skill</c>) : les
         /// défensives, puis le déplacement (sous-lot 11.4).
         /// </summary>
-        public static IReadOnlyList<string> Named { get; } = Frozen.List(new[] { GuardStart, GuardStop, Parry, Move, Stop, Select, Leave, Dodge, Mount, Dismount, Comfort, ComfortEnd, Snow, SnowEnd }, nameof(Named));
+        public static IReadOnlyList<string> Named { get; } = Frozen.List(new[] { GuardStart, GuardStop, Parry, Move, Stop, Select, Leave, Dodge, Mount, Dismount, Comfort, ComfortEnd, Snow, SnowEnd, Rest, RestEnd }, nameof(Named));
 
         public static string Of(CombatAction action) => action switch
         {
@@ -745,6 +758,8 @@ namespace EdS.Domain.Combat
             CombatAction.ComfortEnd => ComfortEnd,
             CombatAction.Snow => Snow,
             CombatAction.SnowEnd => SnowEnd,
+            CombatAction.Rest => Rest,
+            CombatAction.RestEnd => RestEnd,
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
 
@@ -764,6 +779,8 @@ namespace EdS.Domain.Combat
                 case ComfortEnd: action = CombatAction.ComfortEnd; return true;
                 case Snow: action = CombatAction.Snow; return true;   // sous-lot V2.44.2
                 case SnowEnd: action = CombatAction.SnowEnd; return true;
+                case Rest: action = CombatAction.Rest; return true;   // V3.16
+                case RestEnd: action = CombatAction.RestEnd; return true;
                 default: return TryParseDefensive(id, out action);
             }
         }
@@ -1348,6 +1365,16 @@ namespace EdS.Domain.Combat
                         errors.Add(new RuleViolation("neige dans un combat sans espace (bloc space absent).", path + ".action"));
                     if (ids.TryGetValue(command.Actor, out int snowbound) && !(Combatants[snowbound] is CharacterSetup))
                         errors.Add(new RuleViolation("seul un personnage marche dans la neige.", path + ".actor"));
+                }
+                else if (command.Action == CombatAction.Rest || command.Action == CombatAction.RestEnd)
+                {
+                    // V3.16 : repos hors combat d'un personnage d'un combat positionné (le monde ne l'envoie qu'en exploration).
+                    if (command.Direction != null)
+                        errors.Add(new RuleViolation("seul un déplacement (move) ou une esquive (dodge) a une direction.", path + ".direction"));
+                    if (Space is null)
+                        errors.Add(new RuleViolation("repos dans un combat sans espace (bloc space absent).", path + ".action"));
+                    if (ids.TryGetValue(command.Actor, out int resting) && !(Combatants[resting] is CharacterSetup))
+                        errors.Add(new RuleViolation("seul un personnage se repose.", path + ".actor"));
                 }
                 else if (command.Direction != null)
                     errors.Add(new RuleViolation("seul un déplacement (move) ou une esquive (dodge) a une direction.", path + ".direction"));

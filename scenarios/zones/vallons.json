@@ -1,6 +1,6 @@
 {
   "$schema": "../../data/schemas/scenario.schema.json",
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "kind": "scenario",
   "contentVersion": "0.17.0-provisoire",
   "data": {
@@ -11424,8 +11424,8 @@
           }
         ],
         "position": [
-          -84,
-          -60
+          -92.5,
+          -62
         ],
         "facing": [
           0,
@@ -11589,8 +11589,8 @@
           }
         ],
         "position": [
-          100,
-          -40
+          41.5,
+          -69
         ],
         "facing": [
           -1,
@@ -11703,8 +11703,8 @@
           }
         ],
         "position": [
-          35,
-          64
+          21,
+          76.5
         ],
         "facing": [
           0,
@@ -12530,8 +12530,8 @@
           }
         ],
         "position": [
-          -14,
-          22
+          -10.5,
+          39.5
         ],
         "facing": [
           0,
@@ -12677,8 +12677,8 @@
           }
         ],
         "position": [
-          -18,
-          26
+          -16,
+          39.5
         ],
         "facing": [
           0,
@@ -14761,7 +14761,7 @@
         ],
         "position": [
           1660,
-          110
+          116
         ],
         "facing": [
           0,
@@ -15573,8 +15573,8 @@
           }
         ],
         "position": [
-          560,
-          960
+          573,
+          957.5
         ],
         "facing": [
           0,

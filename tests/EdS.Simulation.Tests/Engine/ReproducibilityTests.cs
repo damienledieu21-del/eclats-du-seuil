@@ -107,8 +107,9 @@ public class ReproducibilityTests
     // (état emporté, places recyclées, ±4 096 m, 256 obstacles) ; sans état emporté : seul l'en-tête change (ancienne empreinte 56468226…). Esquive : moteur 0.32.0,
     // format 26 ; sans esquive : seul l'en-tête change (ancienne empreinte 4dffbe01…). Compagnons : moteur 0.33.0, format 27 ; sans
     // compagnon : seul l'en-tête change (ancienne empreinte e6eacb98…). Sous-lot V2.28d (2), monture : moteur 0.34.0, format 28 ; sans
-    // monture : seul l'en-tête change (ancienne empreinte 92e480c0…).
-    internal const string ReferenceHash = "c076bd3565d3576dc396153c869b6fc13c0e0d5768c4d3ac2cef13ee22c57c63";
+    // monture : seul l'en-tête change (ancienne empreinte 92e480c0…). V3.16, repos hors combat : moteur 0.37.0, format 31, règles 0.19.0 ;
+    // sans repos : seul l'en-tête change (ancienne empreinte c076bd35…).
+    internal const string ReferenceHash = "f9fec1db6fcee5b1e4987828fb9b20005dbe6ffd8122059012ab9255c76fd790";
 
     [Fact]
     public void Ajouter_un_combattant_ne_decale_pas_les_tirages_des_autres()
