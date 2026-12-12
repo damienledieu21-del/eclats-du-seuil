@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/items.schema.json",
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.27.0-provisoire",
+  "contentVersion": "0.28.0-provisoire",
   "data": {
     "slots": [
       {
@@ -79,6 +79,7 @@
       }
     ],
     "inventorySize": 24,
+    "bagSlots": 4,
     "starting": [
       {
         "item": "item.eclat_du_seuil_endormi"
@@ -2515,6 +2516,306 @@
           "statusResistance": 20
         },
         "named": true
+      },
+      {
+        "id": "item.besace_de_toile",
+        "name": "Besace de toile",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "common",
+        "stack": 1,
+        "bag": 8
+      },
+      {
+        "id": "item.sac_de_cuir_rivete",
+        "name": "Sac de cuir riveté",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1,
+        "bag": 12
+      },
+      {
+        "id": "item.sac_du_guetteur",
+        "name": "Sac du guetteur",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1,
+        "bag": 12
+      },
+      {
+        "id": "item.sac_des_profondeurs",
+        "name": "Sac des profondeurs",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1,
+        "bag": 16
+      },
+      {
+        "id": "item.livre_chronique_des_sept_couronnes",
+        "name": "Chronique des Sept Couronnes",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_nuit_de_la_lune_fendue",
+        "name": "La Nuit où la lune se fendit",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_ordre_des_seuillards",
+        "name": "Les Seuillards, gardiens de la porte",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_des_vallons",
+        "name": "Les Vallons d'Aube, de la source au col",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_registre_de_la_meuniere",
+        "name": "Registre du moulin",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_loup_blanc_et_la_bergere",
+        "name": "Le Loup blanc et la Bergère",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_memoires_du_guet",
+        "name": "Mémoires d'un guetteur de la tour",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_psautier_de_l_abbaye",
+        "name": "Psautier de l'abbaye",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_carnet_du_passeur",
+        "name": "Carnet du passeur",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_traite_des_eclats",
+        "name": "Petit traité des Éclats",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_herbier_de_sauge",
+        "name": "Herbier de Sauge",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_chanson_de_sire_galeran",
+        "name": "La Chanson de Sire Galeran",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_gardien_du_seuil",
+        "name": "Masque du Gardien du Seuil",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_croc_gris",
+        "name": "Crâne de Croc-Gris",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_chef_des_bandits",
+        "name": "Bannière du fort des bandits",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_chef_des_pilleurs",
+        "name": "Lanterne du chef des pilleurs",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_bete_des_eboulis",
+        "name": "Griffe de la Bête des éboulis",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_gardien_des_cristaux",
+        "name": "Cœur fendu du Gardien des cristaux",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_gardien_de_l_ossuaire",
+        "name": "Clé de l'ossuaire",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_sacristain",
+        "name": "Encensoir du sacristain",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_abbe_sans_repos",
+        "name": "Crosse de l'abbé sans repos",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_bete_de_la_citerne",
+        "name": "Mâchoire de la Bête de la citerne",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_passeur_des_contrebandiers",
+        "name": "Rame du Passeur",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_capitaine_des_pilleurs",
+        "name": "Tricorne du capitaine des pilleurs",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_echo_de_l_epave",
+        "name": "Cloche de l'épave",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_veilleur_des_eclats",
+        "name": "Œil du Veilleur des Éclats",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_ours_des_eclats",
+        "name": "Griffe de l'Ours des Éclats",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_gardien_de_la_grotte",
+        "name": "Pierre du Gardien de la grotte",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_reflet_du_gardien",
+        "name": "Masque renversé du Gardien",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_ombre_du_vieux_brunot",
+        "name": "Ombre du vieux Brunot",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_reflet_de_machefer",
+        "name": "Enclume du reflet de Mâchefer",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_abbe_renverse",
+        "name": "Mitre de l'abbé renversé",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.trophee_gardien_de_la_source",
+        "name": "Fragment de la source",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
       },
       {
         "id": "item.grenat_brut",

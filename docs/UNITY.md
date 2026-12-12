@@ -1770,6 +1770,24 @@ Ce que tu vérifies (V3.15.3) : refaire « Préparer l'essai de style » (la not
 
 **Limites** : rien de cela n'a été vu dans Unity (session sans éditeur) : seuls le code compilé contre les bouchons, les règles pures et les rendus Blender sont vérifiés. À regarder en premier à l'écran : l'orientation de l'arme dans la main (elle suit la convention des armes de la 5e vague, sur l'os de la main), la hauteur du col de la cape et son écart au dos (`CollarAboveBack`, `CloakBack`), le côté et l'inclinaison du bouclier, le pavois (1,12 m) qui peut toucher le sol ou la jambe selon la pose du bras. La cape est un maillage rigide : elle se lève en course, mais ne se plie pas ; son écart aux jambes est calculé pour un corps de 1,80 m, pas vérifié sur les animations. Les compagnons et les PNJ ne portent pas le kit.
 
+## Collections, livre des exploits et sacs (V3.17, 11 décembre 2026)
+
+- **Journal (J), quatrième onglet « Collections »** (`AdventureBook.Collections.cs`, aucune touche de plus) : cinq parties : **livre des
+  exploits** (score, hauts faits obtenus sur le total, prochain palier, apparences débloquées et places de personnage offertes ; hauts faits
+  par pages de sept, thème, nom, texte ou indice flou pour un caché « ??? », points, avancement « 37 / 100 » avec sa barre, récompense),
+  **bestiaire** (trente-sept fiches par pages de dix-huit, « ??? » jamais vaincue ; victoires, lieu de vie, histoire, points faibles et butin révélés aux paliers,
+  bonus contre l'espèce et prochain palier), **titres** (tous les titres gagnés : guilde, « As des Trois Feux », fêtes, collections ;
+  Afficher / Retirer, un seul affiché), **bibliothèque** (livres lus et pages, « Lire » pour un livre qu'on a sur soi), **trophées** (gagnés
+  ou non, à exposer dans la maison avec H). Un point « • » sur l'onglet signale un haut fait nouveau.
+- **Notifications** : chaque annonce des collections passe par les messages du jeu ; un haut fait joue la fanfare des quêtes et écrit son
+  nom en or au-dessus du héros (`EdsGame`, compteur `ExploitsAnnounced`).
+- **Sacs** : clic sur un sac de l'inventaire pour le porter, sur un livre pour le lire ; quatre places de sacs sous l'inventaire (clic : ôter
+  le sac) ; l'inventaire agrandi se feuillette par pages de 24 cases (personnage et boutique).
+- **Trophées dans la maison** : les pièces `item.trophee_…` se posent comme les autres meubles ; elles prennent le modèle du socle du Trophée
+  des Trois Bornes (`LotCModels`, C_BU_GS_A08) en attendant leurs propres modèles.
+- Rien de cela n'a été vu dans Unity depuis le cloud : les scripts compilent contre `tests/EdS.Unity.CompileCheck` ; mise en page à vérifier
+  à l'essai.
+
 ## Réglages et défauts (V3.16, 11 décembre 2026)
 
 Défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-12-10.md) et de l'[essai joué du 10 décembre, soir](ESSAI_JOUE_2026-12-10_SOIR.md) (PR #362). Rien n'a été vu dans Unity depuis le cloud : chaque point est **à vérifier à l'essai**. Règles de jeu : [MONDE.md](MONDE.md#réglages-et-défauts-des-vallons-v316-11-décembre-2026).

@@ -103,6 +103,15 @@ namespace EdS.World
             var list = new List<StoryEvent>();
             events = list;
             EdS.Data.Saves.SavedCards? cards = _character.Cards;
+            // V3.17 (sauvegarde v34) : un titre des collections gagné (hauts faits, bestiaire, trophées) s'affiche à la place des autres.
+            if (IsCollectionTitle(title))
+                return ShowCollectionTitle(title!, list) == CollectionRefusal.None ? GuildRefusal.None : GuildRefusal.UnknownTitle;
+            if (title is null && _character.Collections.Shown != null)
+            {
+                HideCollectionTitle();
+                list.Add(new StoryEvent(StoryEventKind.TitleShown, string.Empty));
+                return GuildRefusal.None;
+            }
             // Les 12 fêtes d'Orsédia (sauvegarde v27) : un titre de fête gagné s'affiche à la place des autres.
             if (title != null && EdS.Data.Feasts.FeastValidator.IsTitle(title))
                 return ShowFeastTitle(title, list) == FeastRefusal.None ? GuildRefusal.None : GuildRefusal.UnknownTitle;
@@ -118,6 +127,7 @@ namespace EdS.World
                 if (cards.Shown) return GuildRefusal.None;
                 if (Narrative?.ShownTitle != null) Narrative.ShowTitle(null, new List<StoryEvent>());   // le titre de guilde s'efface sans annonce
                 HideFeastTitle();
+                HideCollectionTitle();
                 _character = _character.WithCards(cards.WithShown(true));
                 list.Add(new StoryEvent(StoryEventKind.TitleShown, title));
                 return GuildRefusal.None;
@@ -130,14 +140,18 @@ namespace EdS.World
             }
             GuildRefusal refusal = Narrative is null ? GuildRefusal.NoGuild : Narrative.ShowTitle(title, list);
             if (refusal == GuildRefusal.None && title != null && cards != null && cards.Shown) _character = _character.WithCards(cards.WithShown(false));
-            if (refusal == GuildRefusal.None && title != null) HideFeastTitle();
+            if (refusal == GuildRefusal.None && title != null)
+            {
+                HideFeastTitle();
+                HideCollectionTitle();
+            }
             return refusal;
         }
 
-        bool INarrativeWorld.OtherTitleShown => _character.Cards?.Shown == true || _character.Feasts.Shown != null;
+        bool INarrativeWorld.OtherTitleShown => _character.Cards?.Shown == true || _character.Feasts.Shown != null || _character.Collections.Shown != null;
 
         /// <summary>Titre actif : identifiant du titre affiché sous le nom (« As des Trois Feux » ou un titre de la guilde), ou null.</summary>
-        public string? ActiveTitle => _character.Cards?.Shown == true ? CardMatch.AceTitle : ShownFeastTitle ?? Narrative?.ShownTitle;
+        public string? ActiveTitle => _character.Collections.Shown ?? (_character.Cards?.Shown == true ? CardMatch.AceTitle : ShownFeastTitle ?? Narrative?.ShownTitle);
 
         /// <summary>
         /// Rang de la guilde requis pour passer la porte <paramref name="door"/> de la zone en cours (« accès à des lieux ») et que le personnage

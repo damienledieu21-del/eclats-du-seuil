@@ -85,7 +85,16 @@ public class V11MarchandsTests : IDisposable
         // Tous les objets ont une valeur, sauf la ferrure (objet de quête) et l'Éclat du Seuil du personnage (sous-lot V1.2) : ils ne se vendent pas.
         Assert.Equal(new[] { "item.eclat_du_seuil_endormi", "item.trophee_des_trois_bornes", "item.mantelet_des_trois_bornes", "item.appel_de_l_aurochs", "item.ferrure", "item.miche_du_matin", "item.croc_de_croc_gris", "item.chat_de_rosalie", "item.seau_d_eau_du_moulin", "item.bourse_d_eclats", "item.bourse_de_renart", "item.corde_de_cloche", "item.huile_de_lampe", "item.pierre_benie", "item.sac_d_eclats", "item.lettre_mouillee", "item.sac_de_pommes",
             "item.lettre_de_rosalie", "item.lettre_de_thibaut", "item.registre_de_garde", "item.cor_de_la_tour", "item.oeil_de_verre", "item.carnet_de_renart",
-            "item.chapelet_de_l_aube", "item.coquille_de_souffle", "item.jeu_des_trois_feux", "item.fragment_du_serment", "item.veille_aube" }, ItemsCatalog.Items.Select(i => i.Id).Where(i => !book.Values.ContainsKey(i)));
+            "item.chapelet_de_l_aube", "item.coquille_de_souffle", "item.jeu_des_trois_feux",
+            // V3.17 : les trophées de boss ne se vendent pas (à exposer dans la maison).
+            "item.trophee_gardien_du_seuil", "item.trophee_croc_gris", "item.trophee_chef_des_bandits", "item.trophee_chef_des_pilleurs",
+            "item.trophee_bete_des_eboulis", "item.trophee_gardien_des_cristaux", "item.trophee_gardien_de_l_ossuaire", "item.trophee_sacristain",
+            "item.trophee_abbe_sans_repos", "item.trophee_bete_de_la_citerne", "item.trophee_passeur_des_contrebandiers", "item.trophee_capitaine_des_pilleurs",
+            "item.trophee_echo_de_l_epave", "item.trophee_veilleur_des_eclats", "item.trophee_ours_des_eclats", "item.trophee_gardien_de_la_grotte",
+            "item.trophee_reflet_du_gardien", "item.trophee_ombre_du_vieux_brunot", "item.trophee_reflet_de_machefer", "item.trophee_abbe_renverse",
+            "item.trophee_gardien_de_la_source",
+            // V3.20 : le fragment du Serment (objet de quête) et Veille-Aube (arme légendaire liée) ne se vendent pas.
+            "item.fragment_du_serment", "item.veille_aube" }, ItemsCatalog.Items.Select(i => i.Id).Where(i => !book.Values.ContainsKey(i)));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "merchants.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(MerchantsPath)).RootElement));
         // Les textes des marchands existent (noms, accueils, motifs de refus).

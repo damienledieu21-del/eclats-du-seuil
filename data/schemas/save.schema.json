@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://eclats-du-seuil/schemas/save.schema.json",
   "title": "Éclats du Seuil — sauvegarde du monde",
-  "description": "Sous-lots 12.1 à 12.6, V1.1, V1.2, V1.6, V1.3, V1.4, V1.8c et V2.5 (version 13 ; la version 12 est celle du sous-lot V1.8c, la version 11 est celle du sous-lot V1.4, la version 10 celle du sous-lot V1.7). Documentation. La validation qui fait foi est celle du programme (SaveValidator) ; une sauvegarde de version 1 à 11 est mise à jour à la lecture. Version 35 (V3.20, forge poussée) : upgrade, gems et rune d'une instance d'objet.",
+  "description": "Sous-lots 12.1 à 12.6, V1.1, V1.2, V1.6, V1.3, V1.4, V1.8c et V2.5 (version 13 ; la version 12 est celle du sous-lot V1.8c, la version 11 est celle du sous-lot V1.4, la version 10 celle du sous-lot V1.7). Documentation. La validation qui fait foi est celle du programme (SaveValidator) ; une sauvegarde de version 1 à 11 est mise à jour à la lecture. Version 35 (V3.20, forge poussée, après la 34 des collections) : upgrade, gems et rune d'une instance d'objet.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -1207,6 +1207,66 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 100000000
+                  }
+                },
+                "collections": {
+                  "description": "Collections (version 34, V3.17) : bestiaire (victoires par espèce), hauts faits obtenus, livres lus, trophées de boss remis, titre des collections affiché ; chaque champ facultatif (absent : vide), listes triées sans doublon. Absent tant que rien n'est rassemblé.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "bestiary": {
+                      "type": "object",
+                      "maxProperties": 512,
+                      "propertyNames": {
+                        "pattern": "^species(\\.[a-z0-9_]+)+$"
+                      },
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000
+                      }
+                    },
+                    "exploits": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 4096,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^exploit(\\.[a-z0-9_]+)+$"
+                      }
+                    },
+                    "books": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1024,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^book(\\.[a-z0-9_]+)+$"
+                      }
+                    },
+                    "trophies": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 512,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^trophy(\\.[a-z0-9_]+)+$"
+                      }
+                    },
+                    "shown": {
+                      "type": "string",
+                      "pattern": "^title(\\.[a-z0-9_]+)+$"
+                    }
+                  }
+                },
+                "bags": {
+                  "description": "Sacs portés (version 34, V3.17), dans l'ordre de leurs places ; absent sans sac.",
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^item(\\.[a-z0-9_]+)+$"
                   }
                 },
                 "home": {

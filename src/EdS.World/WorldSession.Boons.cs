@@ -90,7 +90,18 @@ namespace EdS.World
         /// Sous-lot V1.8d : bonus d'équipement que le combat doit avoir maintenant : celui de l'équipement porté à l'entrée plus les bonus
         /// actifs, dans la limite du combat (<see cref="BoonGear"/>). Le moteur l'a dès le tick simulé suivant (<see cref="CombatantView.Gear"/>).
         /// </summary>
-        public GearBonus CombatGear => BoonGear(_entryEquipmentGear, _items, ActiveBoons);
+        /// <remarks>V3.17 : plus le petit bonus du bestiaire contre l'espèce de la cible actuelle (<see cref="BaneGear"/>), dans la même limite.</remarks>
+        public GearBonus CombatGear => WithBane(BoonGear(_entryEquipmentGear, _items, ActiveBoons));
+
+        /// <summary>V3.17 : <paramref name="gear"/> plus le bonus du bestiaire contre la cible actuelle, chaque statistique dans la limite du combat.</summary>
+        private GearBonus WithBane(GearBonus gear)
+        {
+            GearBonus bane = BaneGear(gear);
+            if (bane.IsNone) return gear;
+            var values = new int[GearBonus.Fields.Count];
+            for (int i = 0; i < values.Length; i++) values[i] = (int)Math.Min((long)gear[i] + bane[i], GearBonus.MaxValue);
+            return GearBonus.FromValues(values);
+        }
 
         /// <summary>
         /// Sous-lot V1.8d : soumet au combat un bonus modifié (commande <c>gear</c>, au tick courant, appliquée au début de ce tick) si le bonus

@@ -176,7 +176,8 @@ namespace EdS.Runtime
 
         /// <summary>Nom traduit d'un titre (de la guilde, ou « As des Trois Feux »).</summary>
         private string TitleName(string id) => id == CardAceTitle ? Text("text.ui.cards.ace_title")
-            : World.FeastBook?.ByTitle(id) is EdS.Data.Feasts.Feast f ? Text(f.TitleName) : _guild.TryGetTitle(id, out GuildTitle t) ? Text(t.Name) : id;
+            : World.FeastBook?.ByTitle(id) is EdS.Data.Feasts.Feast f ? Text(f.TitleName) : _guild.TryGetTitle(id, out GuildTitle t) ? Text(t.Name)
+            : CollectionTitleName(id) ?? id;   // V3.17 : titres des collections
 
         /// <summary>Les 12 fêtes d'Orsédia : titres de fête gagnés (membre de la guilde ou non).</summary>
         private IEnumerable<TitleEntry> FeastTitleEntries => World.FeastTitles.Select(id => new TitleEntry(id, TitleName(id), World.ActiveTitle == id));

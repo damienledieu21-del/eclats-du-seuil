@@ -239,8 +239,9 @@ public class V11RelectureTests : IDisposable
             market.Stock("merchant.armurier", 3).Select(o => o.Item));
         Assert.Equal(new[] { "item.epee_du_milicien", "item.ecu_de_chene", "item.gambison", "item.epee_de_garde", "item.rondache_cerclee", "item.cotte_de_mailles", "item.targe_d_osier", "item.coiffe_de_cuir", "item.bottes_de_cuir", "item.cape_de_laine", "item.casque_de_fer", "item.flux_de_forge" },
             market.Stock("merchant.armurier", 4).Select(o => o.Item));
-        Assert.Equal(new[] { "item.potion_de_soin", "item.herbe_de_l_aube", "item.remede_de_l_aube", "item.faucille_de_l_herboriste" }, market.Stock("merchant.herboriste", 0).Select(o => o.Item));
-        Assert.Equal(new[] { "item.potion_de_soin", "item.herbe_de_l_aube", "item.eclat_de_seuil", "item.faucille_de_l_herboriste" }, market.Stock("merchant.herboriste", 1).Select(o => o.Item));
+        // V3.17 : l'herbier de Sauge, toujours en vente, s'ajoute à la fin ; le tirage des autres offres ne change pas.
+        Assert.Equal(new[] { "item.potion_de_soin", "item.herbe_de_l_aube", "item.remede_de_l_aube", "item.faucille_de_l_herboriste", "item.livre_herbier_de_sauge" }, market.Stock("merchant.herboriste", 0).Select(o => o.Item));
+        Assert.Equal(new[] { "item.potion_de_soin", "item.herbe_de_l_aube", "item.eclat_de_seuil", "item.faucille_de_l_herboriste", "item.livre_herbier_de_sauge" }, market.Stock("merchant.herboriste", 1).Select(o => o.Item));
     }
 
     [Fact]

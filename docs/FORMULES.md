@@ -167,6 +167,10 @@ Hors du moteur de combat (aucune règle, aucun journal ne change). Valeurs livr�
 - **Chance** : `min(100, base(L) + Σ aide × exemplaires)` (base 100, 100, 95, 90, 80, 70, 60, 45, 35, 30 ; flux +5 × 4, éclat de Seuil +10 × 3,
   braise du Seuil +25 × 2 : au plus +100). **Tirage** : `Pcg32(FNV-1a(clé), FNV-1a("upgrade:" + objet))`, clé
   `<personnage>/upgrade/<objet>/<niveau actuel>/day/<jour du monde>/<compteur des fabrications>` ; réussite si `NextBounded(100) < chance`.
+- **Ce que la clé ne contient pas** (relecture indépendante, remarque mineure assumée) : les aides. Recharger une partie avant une
+  tentative permet donc de connaître son tirage, jamais d'en tirer un autre gratuitement (même clé, même tirage ; le compteur, partagé avec
+  la fabrication, n'avance que par une vraie tentative ou une fabrication). Même propriété que la qualité d'une fabrication (V1.4). Le
+  compteur est plafonné à `SavedCharacter.MaxCrafts` (un milliard).
 - **Échec** : le niveau reste, ou baisse de `failLoses` (0 jusqu'au palier +7, 1 aux paliers +8 à +10) ; `⌊quantité × 50 / 100⌋` de chaque
   matériau revient ; l'or et les aides sont pris. Nombre moyen de tentatives pour passer de +7 à +10 (chaîne de Markov, retours compris) : **43** sans aide,
   **11** avec quatre flux à chaque tentative (+20 %), **7** avec quatre flux et un éclat de Seuil (+30 %), **3** avec les aides au maximum (100 %).

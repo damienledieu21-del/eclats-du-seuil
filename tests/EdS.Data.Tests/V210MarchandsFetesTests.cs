@@ -64,7 +64,7 @@ public class V210MarchandsFetesTests
     public void Formats_du_sous_lot_et_anciennes_versions_lues()
     {
         Assert.Equal((17, 12, 17), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema12, Story.Value.SchemaVersion));   // concours de pâtisserie : schéma 15 ; fêtes aux vraies dates : 14
-        Assert.Equal((7, 4, "0.24.0-provisoire"), (MerchantValidator.CurrentSchemaVersion, MerchantValidator.Schema4, ShippedMerchants.ContentVersion));   // sous-lot V2.14 : schéma 6
+        Assert.Equal((7, 4, "0.25.0-provisoire"), (MerchantValidator.CurrentSchemaVersion, MerchantValidator.Schema4, ShippedMerchants.ContentVersion));   // sous-lot V2.14 : schéma 6
         Assert.Equal((35, 16), (SaveValidator.CurrentSchemaVersion, SaveValidator.StockSince));
         Assert.Equal(new[] { "festival.moissons", "festival.veillee", "festival.foire", "festival.marche", "festival.marche_mercredi",
             "festival.lanternes", "festival.liens", "festival.carnaval", "festival.artisans", "festival.feux_du_seuil", "festival.grand_tournoi",
@@ -252,7 +252,7 @@ public class V210MarchandsFetesTests
         Assert.Equal("accueil", view!.Node);
         Assert.Equal(TradeRefusal.None, market.Buy(Colporteur, "item.pierre_a_aiguiser", 2));
         Assert.Equal(4, market.Left(Colporteur, "item.pierre_a_aiguiser"));
-        Assert.Equal(5, market.Stock(Colporteur).Count);   // deux offres permanentes, trois tirées
+        Assert.Equal(6, market.Stock(Colporteur).Count);   // trois offres permanentes (V3.17 : le livre des Vallons), trois tirées
         // La route d'Ambre est coupée tant que la bande de Mâchefer tient le camp : pas de bottes ni de pendentif.
         Assert.Equal((0, 1), (market.Left(Colporteur, "item.bottes_du_renard"),
             Open(-1089, -29.4, Hero(100_000).WithStory(new SavedStory(new[] { "fact.chef_des_bandits.vaincu" })), 5, 8 * 60).Left(Colporteur, "item.bottes_du_renard")));

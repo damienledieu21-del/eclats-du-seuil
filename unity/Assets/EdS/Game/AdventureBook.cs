@@ -322,6 +322,7 @@ namespace EdS.Game
                 _bag.Add(cell);
             }
             BuildBagTools(page, 460f);   // sous-lot V1.2 : filtres et rangement
+            BuildBagSlots(page);   // V3.17 : places de sacs et pages de l'inventaire agrandi (AdventureBook.Collections.cs)
             Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 730f, 506f, 300f, 20f, 0f, 0.5f, 14f, true).Value = "Expérience";
             _xpValue = Text(page, UiFace.Bold, 17f, UiKit.Ink, TextAnchor.MiddleRight, 1442f, 506f, 300f, 22f, 1f, 0.5f, 6f);
             Image track = UiKit.Image(page, "Fond de l'expérience", UiKit.Sprite("cible_remplissage"), new Color(0.06f, 0.08f, 0.11f, 1f));
@@ -367,6 +368,8 @@ namespace EdS.Game
                     + (refusal == InventoryRefusal.InCombat ? " : " + (_session.World.GearCombatHolder ?? "plus personne") : string.Empty));
             }
             else if (item.Type == ItemType.Boon) _session.UseBoon(place);   // sous-lot V1.8c : plat, élixir, huile ou pierre d'arme
+            else if (_session.IsBag(item.Id)) UseBagItem(place, item.Id);   // V3.17 : un sac se porte (ses places s'ajoutent), ou en remplace un
+            else if (_session.IsBook(item.Id)) _session.ReadBook(item.Id);   // V3.17 : un livre se lit et rejoint la bibliothèque
         }
 
         private void RefreshCharacter(AdventureSession a)
@@ -411,15 +414,16 @@ namespace EdS.Game
                 cell.Count.Value = "";
             }
             IReadOnlyList<ItemStack> stacks = w.Inventory.Stacks;
-            _bagTitle.Value = $"Sac · {stacks.Count} / {w.Inventory.Catalog.InventorySize}";
+            _bagTitle.Value = $"Sac · {stacks.Count} / {w.Inventory.Capacity}";   // V3.17 : avec les places des sacs portés
             RefreshPurse(a);
             RefreshBagTools(a);   // sous-lot V1.2 : filtre du sac
+            RefreshBagSlots(a);   // V3.17 : sacs portés, pages de l'inventaire
             for (int c = 0; c < _bag.Count; c++)
             {
                 Cell cell = _bag[c];
                 int i = BagPlace(c);
-                bool used = i >= 0 && i < stacks.Count && i < w.Inventory.Catalog.InventorySize;
-                UiKit.Show(cell.Rect, c < w.Inventory.Catalog.InventorySize);
+                bool used = i >= 0 && i < stacks.Count && i < w.Inventory.Capacity;
+                UiKit.Show(cell.Rect, BagOffset + c < w.Inventory.Capacity);   // V3.17 : 24 cases par page
                 ItemDefinition item = used ? a.Item(stacks[i].Item) : null;
                 // Pâtisseries de Firmin : l'icône du niveau de réussite de la pièce (sa qualité et sa marque).
                 cell.Icon.sprite = item != null ? UiKit.ItemIcon(item.Id, FirminPastries.Icon(item.Id, item.Icon, stacks[i].Quality, stacks[i].SignedBy != null)) : null;
@@ -630,6 +634,7 @@ namespace EdS.Game
                 _discoveries.Add(line);
             }
             BuildCard(page);   // sous-lot V1.7 : troisième onglet, la carte d'aventurier (AdventureBook.Guild.cs)
+            BuildCollections(page);   // V3.17 : quatrième onglet, les collections (AdventureBook.Collections.cs)
         }
 
         private UiText JournalTab(RectTransform page, float x, QuestCategory category)
@@ -641,6 +646,7 @@ namespace EdS.Game
             {
                 _journalTab = category;
                 _cardShown = false;   // sous-lot V1.7 : on quitte la carte d'aventurier
+                _collectionsShown = false;   // V3.17 : et les collections
             };
             return tab;
         }
@@ -663,11 +669,12 @@ namespace EdS.Game
             // Relecture de la PR #76 : un repère sur l'onglet où une quête attend le choix de sa récompense (visible depuis l'autre onglet).
             _mainTab.Value = a.Text("text.ui.journal.main") + (a.RewardWaiting(QuestCategory.Main) ? " •" : "");
             _sideTab.Value = a.Text("text.ui.journal.side") + (a.RewardWaiting(QuestCategory.Side) ? " •" : "");
-            _mainTab.Color = _journalTab == QuestCategory.Main && !_cardShown ? UiKit.Dawn : UiKit.Muted;
-            _sideTab.Color = _journalTab == QuestCategory.Side && !_cardShown ? UiKit.Dawn : UiKit.Muted;
-            // Sous-lot V1.7 : l'onglet « Carte d'aventurier » remplace les quêtes et les découvertes.
+            _mainTab.Color = _journalTab == QuestCategory.Main && !_cardShown && !_collectionsShown ? UiKit.Dawn : UiKit.Muted;
+            _sideTab.Color = _journalTab == QuestCategory.Side && !_cardShown && !_collectionsShown ? UiKit.Dawn : UiKit.Muted;
+            // Sous-lot V1.7 : l'onglet « Carte d'aventurier » remplace les quêtes et les découvertes. V3.17 : l'onglet « Collections » aussi.
             RefreshCard(a);
-            if (_cardShown)
+            RefreshCollections(a);
+            if (_cardShown || _collectionsShown)
             {
                 _journalEmpty.Value = "";
                 foreach (QuestBlock hidden in _quests) UiKit.Show(hidden.Block, false);

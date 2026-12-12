@@ -64,7 +64,7 @@ public class V320ForgePousseeTests
     [Fact]
     public void Catalogue_en_version_9_avec_la_forge_poussee_livree()
     {
-        Assert.Equal((9, 9, "0.27.0-provisoire"), (Items.SchemaVersion, ItemValidator.CurrentSchemaVersion, Items.ContentVersion));
+        Assert.Equal((10, 10, "0.28.0-provisoire"), (Items.SchemaVersion, ItemValidator.CurrentSchemaVersion, Items.ContentVersion));
         ForgeRules f = Items.Forge;
         Assert.Equal(10, f.MaxLevel);
         Assert.Equal(new[] { 100, 100, 95, 90, 80, 70, 60, 45, 35, 30 }, f.Levels.Select(l => l.ChancePercent));
@@ -214,10 +214,12 @@ public class V320ForgePousseeTests
         Assert.Contains(r.Report.Errors, e => e.Path == path);
     }
 
-    [Fact]
-    public void Version_8_du_catalogue_refusee()
+    [Theory]
+    [InlineData(8)]
+    [InlineData(9)]   // la version des sacs (V3.17) : la forge poussée vient en version 10
+    public void Versions_anterieures_du_catalogue_refusees(int version)
     {
-        ItemCatalogLoadResult r = ItemsMutated(root => root["schemaVersion"] = 8);
+        ItemCatalogLoadResult r = ItemsMutated(root => root["schemaVersion"] = version);
         Assert.Equal("$.schemaVersion", FirstPath(r));
     }
 
@@ -269,7 +271,8 @@ public class V320ForgePousseeTests
     [Fact]
     public void Sauvegarde_v35_aller_retour_sac_porte_et_forme_canonique()
     {
-        Assert.Equal((35, 35, 10, 8), (SaveValidator.CurrentSchemaVersion, SaveValidator.ForgeSince, SaveValidator.MaxUpgrade, SaveValidator.MaxGems));
+        Assert.Equal((35, 35, 34, 10, 8), (SaveValidator.CurrentSchemaVersion, SaveValidator.ForgeSince, SaveValidator.CollectionsSince, SaveValidator.MaxUpgrade,
+            SaveValidator.MaxGems));
         SavedCharacter hero = Smith(0, Sword(8, new[] { "item.grenat_taille" }, "item.rune_d_aube"), 0, new ItemStack("item.anneau_de_fer", 1, upgrade: 2, rune: "item.rune_de_seve"));
         string text = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(), hero));
         Assert.Contains("\"weapon\": {\"item\": \"item.epee_de_garde\", \"upgrade\": 8, \"gems\": [\"item.grenat_taille\"], \"rune\": \"item.rune_d_aube\"}", text);
@@ -310,6 +313,47 @@ public class V320ForgePousseeTests
         string forged = v33.Replace("\"wear\": 50", "\"wear\": 50, \"upgrade\": 2");
         SaveLoadResult refused = SaveJsonReader.Read(forged);
         Assert.Contains(refused.Report.Errors, e => e.Path == "$.data.character.inventory[0].upgrade" && e.Code == ValidationCode.UnknownField);
+    }
+
+    [Fact]
+    public void Sauvegarde_v34_avec_collections_et_sacs_relue_puis_ecrite_en_v35_sans_perte()
+    {
+        // Une partie de la version 34 (V3.17) : bestiaire, hauts faits, titre, un sac porté et une pièce dedans ; aucune forge poussée.
+        var collections = new SavedCollections(new[] { new KeyValuePair<string, long>("species.loup", 42) }, new[] { "exploit.premiers_pas" },
+            new[] { "book.contes_de_la_veillee" }, new[] { "trophy.croc_gris" }, null);
+        SavedCharacter hero = Smith(300, null, 2, new ItemStack("item.epee_de_garde", 1, wear: 50)).WithCollections(collections)
+            .WithBags(new[] { "item.besace_de_toile" });
+        string v35 = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(), hero));
+        Assert.Contains("\"collections\"", v35, StringComparison.Ordinal);
+        Assert.Contains("\"bags\": [\"item.besace_de_toile\"]", v35, StringComparison.Ordinal);
+        string v34 = v35.Replace(SaveVersion.Current, "\"schemaVersion\": 34");
+        SaveLoadResult r = SaveJsonReader.Read(v34);
+        Assert.True(r.IsValid, r.Report.ToString());
+        Assert.Equal(v35, SaveJsonReader.Write(r.Save!));   // réécrite en 35 octet pour octet : collections et sacs gardés
+        Assert.Equal(42L, r.Save!.Character!.Collections.WinsOf("species.loup"));
+        Assert.Equal(new[] { "item.besace_de_toile" }, r.Save.Character.Bags);
+        // Une v34 ne connaît pas encore la forge poussée (chemin précis) ; une v33 ne connaît ni les collections, ni la forge.
+        SaveLoadResult forged = SaveJsonReader.Read(v34.Replace("\"wear\": 50", "\"wear\": 50, \"rune\": \"item.rune_d_aube\""));
+        Assert.Contains(forged.Report.Errors, e => e.Path == "$.data.character.inventory[0].rune" && e.Code == ValidationCode.UnknownField);
+        SaveLoadResult old = SaveJsonReader.Read(v35.Replace(SaveVersion.Current, "\"schemaVersion\": 33"));
+        Assert.Contains(old.Report.Errors, e => e.Path == "$.data.character.collections" && e.Code == ValidationCode.UnknownField);
+    }
+
+    [Fact]
+    public void Pieces_travaillees_dans_les_places_d_un_sac_porte()
+    {
+        // Le sac plein jusqu'aux places du sac porté : la pièce sertie y reste une instance unique, se retire intacte et la pierre revient.
+        SavedCharacter hero = Smith(1_000, null, 0, Enumerable.Range(0, Items.InventorySize).Select(i => new ItemStack("item.jaspe_brut", 20))
+            .Append(Sword(4, new[] { "item.grenat_taille" })).ToArray()).WithBags(new[] { "item.besace_de_toile" });
+        WorldSession w = Play(AtForge.Value, hero);
+        int place = w.Inventory.Stacks.ToList().FindIndex(x => x.Item == "item.epee_de_garde");
+        Assert.True(place >= Items.InventorySize);   // dans une place du sac
+        Assert.True(w.Inventory.Stacks[place].IsUnique);
+        Assert.Equal(ForgeRefusal.None, w.Unsocket(null, place, 0, true, out _));
+        Assert.Equal(1, w.Inventory.Count("item.grenat_taille"));
+        Assert.Contains(w.Inventory.Stacks, x => x.Item == "item.epee_de_garde" && x.Upgrade == 4 && x.Gems.Count == 0);
+        // Le sac ne s'ôte pas tant que ses places sont prises (règle des sacs inchangée).
+        Assert.Equal(InventoryRefusal.BagNotEmpty, w.Inventory.UnequipBag(0));
     }
 
     // --- Améliorer --------------------------------------------------------------------------------------------------------------------

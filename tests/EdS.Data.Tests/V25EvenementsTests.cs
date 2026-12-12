@@ -32,7 +32,7 @@ namespace EdS.Data.Tests;
 public class V25EvenementsTests
 {
     private static readonly ZoneDefinition Vallons = Zone();
-    private static readonly WorldClock Clock = new(50);
+    internal static readonly WorldClock Clock = new(50);
     private const string Raid = "attaque_hameau", Rift = "faille_du_seuil", Hunt = "chasse_de_l_aube";
 
     private static JsonObject ZoneJson() => JsonNode.Parse(File.ReadAllText(ZoneJsonReader.PathIn(DataDirectory, "zone.vallons")))!.AsObject();
@@ -55,7 +55,7 @@ public class V25EvenementsTests
     }
 
     /// <summary>Vallons où l'attaque (ou la faille) n'a qu'une bête faible du pré, à <paramref name="x"/>, <paramref name="z"/> ; la faille s'ouvre à côté.</summary>
-    private static ZoneDefinition Weak(double x, double z, double riftX = 0, double riftZ = 0, int? riftWaves = null)
+    internal static ZoneDefinition Weak(double x, double z, double riftX = 0, double riftZ = 0, int? riftWaves = null)
     {
         ZoneLoadResult r = Mutated(root =>
         {
@@ -72,7 +72,7 @@ public class V25EvenementsTests
         return r.Zone!;
     }
 
-    private static WorldSession Session(ZoneDefinition zone, long tick, SavedCharacter? hero = null, string safePoint = "hameau_de_la_carriere") =>
+    internal static WorldSession Session(ZoneDefinition zone, long tick, SavedCharacter? hero = null, string safePoint = "hameau_de_la_carriere") =>
         new(new WorldSave("zone.vallons", tick, 0, new[] { PlayerCharacters.PlacesKey }, hero ?? Hero()), zone, ShippedData, Progression, ItemsCatalog, Book(zone),
             safePoint: safePoint);
 
@@ -84,7 +84,7 @@ public class V25EvenementsTests
         return Hero().WithXp(xp);
     }
 
-    private static EventOccurrence First(ZoneDefinition zone, string id, long fromMinute = 1440) =>
+    internal static EventOccurrence First(ZoneDefinition zone, string id, long fromMinute = 1440) =>
         WorldEventSchedule.Next(zone.Id, zone.Id, zone.EventOf(id)!, fromMinute)!;
 
     private static List<WorldEventNotice> Run(WorldSession w, int ticks)

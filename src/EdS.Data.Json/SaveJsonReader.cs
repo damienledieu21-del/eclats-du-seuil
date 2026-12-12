@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using EdS.Data.Items;
 using EdS.Data.Json.Text;
 using EdS.Data.Saves;
 using EdS.Data.Validation;
@@ -332,6 +333,38 @@ namespace EdS.Data.Json
                         list.Add(new KeyValuePair<string, long?>(property.Name, input.Int64(property.Value, p + "." + property.Name)));
                     }
                     c.Corruption = list;
+                },
+                ["collections"] = (v, p) =>   // V3.17 (version 34) : bestiaire, hauts faits, livres, trophées, titre affiché ; facultatif
+                {
+                    c.Present.Add("collections");
+                    var cd = new SavedCollectionsData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["bestiary"] = (e, ep) =>
+                        {
+                            cd.Present.Add("bestiary");
+                            if (!input.RequireKind(e, JsonValueKind.Object, ep, "objet « espèce : victoires »")) return;
+                            var list = new List<KeyValuePair<string, long?>>();
+                            foreach (JsonProperty property in input.UniqueProperties(e, ep))
+                            {
+                                if (list.Count >= SavedCollections.MaxSpecies) { input.Report.Add(ep, ValidationCode.LimitExceeded, $"au plus {SavedCollections.MaxSpecies} espèces."); return; }
+                                list.Add(new KeyValuePair<string, long?>(property.Name, input.Int64(property.Value, ep + "." + property.Name)));
+                            }
+                            cd.Bestiary = list;
+                        },
+                        ["exploits"] = (e, ep) => cd.Exploits = input.ReadLimitedList(e, ep, SavedCollections.MaxExploits,
+                            n => $"{n} hauts faits, au plus {SavedCollections.MaxExploits}.", (q, qp) => input.Text(q, qp)),
+                        ["books"] = (e, ep) => cd.Books = input.ReadLimitedList(e, ep, SavedCollections.MaxBooks,
+                            n => $"{n} livres, au plus {SavedCollections.MaxBooks}.", (q, qp) => input.Text(q, qp)),
+                        ["trophies"] = (e, ep) => cd.Trophies = input.ReadLimitedList(e, ep, SavedCollections.MaxTrophies,
+                            n => $"{n} trophées, au plus {SavedCollections.MaxTrophies}.", (q, qp) => input.Text(q, qp)),
+                        ["shown"] = (e, ep) => { cd.Present.Add("shown"); cd.Shown = input.Text(e, ep); },
+                    })) c.Collections = cd;
+                },
+                ["bags"] = (v, p) =>   // V3.17 (version 34) : sacs portés, facultatif
+                {
+                    c.Present.Add("bags");
+                    c.Bags = input.ReadLimitedList(v, p, ItemValidator.MaxBagSlots, n => $"{n} sacs, au plus {ItemValidator.MaxBagSlots}.", (q, qp) => input.Text(q, qp));
                 },
                 ["home"] = (v, p) =>   // maison du joueur (version 29), facultative
                 {
@@ -878,6 +911,20 @@ namespace EdS.Data.Json
             if (!c.Corruption.IsEmpty)   // sous-lot V2.42.1 (version 32) : état déjà validé à la construction (terres au format)
                 b.Append("      \"corruption\": {").Append(string.Join(", ", c.Corruption.Purified.Select(e => "\"" + e.Key + "\": "
                     + e.Value.ToString(CultureInfo.InvariantCulture)))).Append("},\n");
+            if (!c.Collections.IsEmpty)   // V3.17 (version 34) : état déjà validé à la construction (identifiants au format, aucun échappement)
+            {
+                SavedCollections k = c.Collections;
+                var parts = new List<string>();
+                if (k.Bestiary.Count > 0)
+                    parts.Add("\"bestiary\": {" + string.Join(", ", k.Bestiary.Select(e => "\"" + e.Key + "\": " + e.Value.ToString(CultureInfo.InvariantCulture))) + "}");
+                if (k.Exploits.Count > 0) parts.Add("\"exploits\": [" + string.Join(", ", k.Exploits.Select(x => "\"" + x + "\"")) + "]");
+                if (k.Books.Count > 0) parts.Add("\"books\": [" + string.Join(", ", k.Books.Select(x => "\"" + x + "\"")) + "]");
+                if (k.Trophies.Count > 0) parts.Add("\"trophies\": [" + string.Join(", ", k.Trophies.Select(x => "\"" + x + "\"")) + "]");
+                if (k.Shown != null) parts.Add("\"shown\": \"" + k.Shown + "\"");
+                b.Append("      \"collections\": {").Append(string.Join(", ", parts)).Append("},\n");
+            }
+            if (c.Bags.Count > 0)   // V3.17 (version 34) : sacs portés, dans l'ordre de leurs places
+                b.Append("      \"bags\": [").Append(string.Join(", ", c.Bags.Select(Quoted))).Append("],\n");
             // Sous-lot V1.4 (version 11) : fabrications tentées, un seul nombre.
             if (c.Crafts < 0 || c.Crafts > SavedCharacter.MaxCrafts) throw new ArgumentException($"Fabrications hors de [0, {SavedCharacter.MaxCrafts}].", nameof(c));
             b.Append("      \"crafts\": ").Append(c.Crafts.ToString(CultureInfo.InvariantCulture)).Append(",\n");

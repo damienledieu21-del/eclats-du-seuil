@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 17,
   "kind": "story",
-  "contentVersion": "0.41.0-provisoire",
+  "contentVersion": "0.42.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -27829,6 +27829,11 @@
             "do": "giveItem",
             "id": "item.anneau_du_guetteur",
             "value": 1
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_traite_des_eclats",
+            "value": 1
           }
         ]
       },
@@ -29248,6 +29253,11 @@
           {
             "do": "giveMoney",
             "value": 400
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_memoires_du_guet",
+            "value": 1
           }
         ],
         "rewardChoice": [
@@ -29567,6 +29577,11 @@
           {
             "do": "giveMoney",
             "value": 1500
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_nuit_de_la_lune_fendue",
+            "value": 1
           }
         ]
       },
@@ -29640,6 +29655,11 @@
           {
             "do": "trust",
             "id": "npc.gaspard",
+            "value": 1
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_loup_blanc_et_la_bergere",
             "value": 1
           }
         ],
@@ -30174,6 +30194,11 @@
           {
             "do": "giveMoney",
             "value": 120
+          },
+          {
+            "do": "giveItem",
+            "id": "item.sac_du_guetteur",
+            "value": 1
           }
         ],
         "rewardChoice": [
@@ -30822,6 +30847,11 @@
           {
             "do": "giveMoney",
             "value": 120
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_carnet_du_passeur",
+            "value": 1
           }
         ]
       },
@@ -30960,6 +30990,11 @@
           {
             "do": "giveMoney",
             "value": 240
+          },
+          {
+            "do": "giveItem",
+            "id": "item.sac_des_profondeurs",
+            "value": 1
           }
         ],
         "rewardChoice": [
@@ -31270,6 +31305,11 @@
           {
             "do": "giveMoney",
             "value": 700
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_psautier_de_l_abbaye",
+            "value": 1
           }
         ]
       },
@@ -31347,6 +31387,11 @@
           {
             "do": "giveMoney",
             "value": 800
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_ordre_des_seuillards",
+            "value": 1
           }
         ],
         "rewardChoice": [
@@ -31607,6 +31652,11 @@
             "do": "reputation",
             "id": "villagers",
             "value": 50
+          },
+          {
+            "do": "giveItem",
+            "id": "item.livre_registre_de_la_meuniere",
+            "value": 1
           }
         ],
         "rewardChoice": [

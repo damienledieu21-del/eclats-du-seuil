@@ -72,7 +72,7 @@ public class V14ForgeTests
     [Fact]
     public void Catalogue_en_version_5_avec_qualite_et_usure()
     {
-        Assert.Equal(9, Items.SchemaVersion);   // V3.20 : version 9 (forge poussée) ; concours de pâtisserie : version 8 (craftQuality) ; sous-lot V1.8c : version 7 (objets de bonus) ; V1.8 : version 6, résistance à l'usure ; 3 points par PV maximaux (V18 : 30 à 40 combats)
+        Assert.Equal(10, Items.SchemaVersion);   // V3.20 : version 10 (forge poussée) ; V3.17 : version 9 (sacs) ; concours de pâtisserie : version 8 (craftQuality) ; sous-lot V1.8c : version 7 (objets de bonus) ; V1.8 : version 6, résistance à l'usure ; 3 points par PV maximaux (V18 : 30 à 40 combats)
         Assert.Equal((10, 20, 100, 3), (Items.SuperiorPercent, Items.MasterworkPercent, Items.WearMax, Items.WearPerFullHealth));
         ItemDefinition sword = Items.Item("item.epee_de_garde");   // puissance physique 22
         Assert.True(Items.TakesQuality(sword));

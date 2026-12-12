@@ -2,7 +2,7 @@
   "$schema": "../../schemas/home.schema.json",
   "schemaVersion": 1,
   "kind": "home",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "interior": "zone.maison_joueur",
     "door": "porte_maison_joueur",
@@ -720,6 +720,204 @@
         "size": {
           "width": 1.0,
           "depth": 0.25
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_gardien_du_seuil",
+        "item": "item.trophee_gardien_du_seuil",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_croc_gris",
+        "item": "item.trophee_croc_gris",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_chef_des_bandits",
+        "item": "item.trophee_chef_des_bandits",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_chef_des_pilleurs",
+        "item": "item.trophee_chef_des_pilleurs",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_bete_des_eboulis",
+        "item": "item.trophee_bete_des_eboulis",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_gardien_des_cristaux",
+        "item": "item.trophee_gardien_des_cristaux",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_gardien_de_l_ossuaire",
+        "item": "item.trophee_gardien_de_l_ossuaire",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_sacristain",
+        "item": "item.trophee_sacristain",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_abbe_sans_repos",
+        "item": "item.trophee_abbe_sans_repos",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_bete_de_la_citerne",
+        "item": "item.trophee_bete_de_la_citerne",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_passeur_des_contrebandiers",
+        "item": "item.trophee_passeur_des_contrebandiers",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_capitaine_des_pilleurs",
+        "item": "item.trophee_capitaine_des_pilleurs",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_echo_de_l_epave",
+        "item": "item.trophee_echo_de_l_epave",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_veilleur_des_eclats",
+        "item": "item.trophee_veilleur_des_eclats",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_ours_des_eclats",
+        "item": "item.trophee_ours_des_eclats",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_gardien_de_la_grotte",
+        "item": "item.trophee_gardien_de_la_grotte",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_reflet_du_gardien",
+        "item": "item.trophee_reflet_du_gardien",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_ombre_du_vieux_brunot",
+        "item": "item.trophee_ombre_du_vieux_brunot",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_reflet_de_machefer",
+        "item": "item.trophee_reflet_de_machefer",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_abbe_renverse",
+        "item": "item.trophee_abbe_renverse",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_gardien_de_la_source",
+        "item": "item.trophee_gardien_de_la_source",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_grand_solitaire",
+        "item": "item.trophee_des_trois_bornes",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
         },
         "use": "decor"
       }

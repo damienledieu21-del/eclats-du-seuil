@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.24.0-provisoire",
+  "contentVersion": "0.25.0-provisoire",
   "data": {
     "values": [
       {
@@ -698,6 +698,70 @@
         "value": 200
       },
       {
+        "item": "item.besace_de_toile",
+        "value": 225
+      },
+      {
+        "item": "item.sac_de_cuir_rivete",
+        "value": 1050
+      },
+      {
+        "item": "item.sac_du_guetteur",
+        "value": 1050
+      },
+      {
+        "item": "item.sac_des_profondeurs",
+        "value": 2400
+      },
+      {
+        "item": "item.livre_chronique_des_sept_couronnes",
+        "value": 350
+      },
+      {
+        "item": "item.livre_nuit_de_la_lune_fendue",
+        "value": 300
+      },
+      {
+        "item": "item.livre_ordre_des_seuillards",
+        "value": 300
+      },
+      {
+        "item": "item.livre_des_vallons",
+        "value": 150
+      },
+      {
+        "item": "item.livre_registre_de_la_meuniere",
+        "value": 100
+      },
+      {
+        "item": "item.livre_loup_blanc_et_la_bergere",
+        "value": 120
+      },
+      {
+        "item": "item.livre_memoires_du_guet",
+        "value": 120
+      },
+      {
+        "item": "item.livre_psautier_de_l_abbaye",
+        "value": 150
+      },
+      {
+        "item": "item.livre_carnet_du_passeur",
+        "value": 100
+      },
+      {
+        "item": "item.livre_traite_des_eclats",
+        "value": 250
+      },
+      {
+        "item": "item.livre_herbier_de_sauge",
+        "value": 120
+      },
+      {
+        "item": "item.livre_chanson_de_sire_galeran",
+        "value": 150
+      },
+      {
         "item": "item.flux_de_forge",
         "value": 20
       },
@@ -962,6 +1026,12 @@
             "price": 320,
             "always": true,
             "stock": 2
+          },
+          {
+            "item": "item.livre_herbier_de_sauge",
+            "price": 450,
+            "always": true,
+            "stock": 2
           }
         ],
         "faction": "villagers",
@@ -1184,6 +1254,12 @@
             "stock": 1
           },
           {
+            "item": "item.livre_chronique_des_sept_couronnes",
+            "price": 1400,
+            "always": false,
+            "stock": 1
+          },
+          {
             "item": "item.grenat_brut",
             "price": 260,
             "always": false,
@@ -1321,6 +1397,12 @@
             "price": 1250,
             "always": false,
             "stock": 1
+          },
+          {
+            "item": "item.livre_des_vallons",
+            "price": 600,
+            "always": true,
+            "stock": 2
           },
           {
             "item": "item.perle_de_brume",
@@ -1585,6 +1667,12 @@
             "price": 3000,
             "always": false,
             "stock": 1
+          },
+          {
+            "item": "item.besace_de_toile",
+            "price": 900,
+            "always": true,
+            "stock": 2
           }
         ]
       },
@@ -1887,6 +1975,12 @@
             "price": 455,
             "always": false,
             "stock": 3
+          },
+          {
+            "item": "item.sac_de_cuir_rivete",
+            "price": 4200,
+            "always": false,
+            "stock": 1
           }
         ]
       },
@@ -1979,6 +2073,12 @@
             "price": 3055,
             "always": false,
             "stock": 1
+          },
+          {
+            "item": "item.besace_de_toile",
+            "price": 950,
+            "always": true,
+            "stock": 2
           }
         ]
       },
@@ -2028,6 +2128,12 @@
             "price": 40,
             "always": false,
             "stock": 3
+          },
+          {
+            "item": "item.livre_chanson_de_sire_galeran",
+            "price": 700,
+            "always": false,
+            "stock": 1
           }
         ]
       },

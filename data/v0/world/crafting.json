@@ -2,7 +2,7 @@
   "$schema": "../../schemas/crafting.schema.json",
   "schemaVersion": 4,
   "kind": "crafting",
-  "contentVersion": "0.18.0-provisoire",
+  "contentVersion": "0.19.0-provisoire",
   "data": {
     "maxLevel": 10,
     "xpToLevel": [
@@ -1021,6 +1021,32 @@
           "count": 1
         },
         "xp": 30
+      },
+      {
+        "id": "recipe.sac_de_cuir_rivete",
+        "name": "text.recipe.sac_de_cuir_rivete",
+        "profession": "forge",
+        "requiredLevel": 4,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.peau_de_loup",
+            "count": 6
+          },
+          {
+            "item": "item.bobine_de_fil",
+            "count": 4
+          },
+          {
+            "item": "item.ferrure",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.sac_de_cuir_rivete",
+          "count": 1
+        },
+        "xp": 80
       },
       {
         "id": "recipe.flux_de_forge",

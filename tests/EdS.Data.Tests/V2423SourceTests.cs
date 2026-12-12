@@ -892,7 +892,7 @@ public class V2423SourceTests
         SaveLoadResult r = SaveJsonReader.Read(v32);
         Assert.True(r.IsValid, r.Report.ToString());
         Assert.Equal(new[] { "faille_du_nord:5", "pierres_ouest:3" }, r.Save!.Character!.Corruption.Purified.Select(e => $"{e.Key}:{e.Value}"));
-        Assert.Equal(v33, SaveJsonReader.Write(r.Save));   // réécrite en v33, même contenu
+        Assert.Equal(v33, SaveJsonReader.Write(r.Save));   // réécrite dans la version actuelle, même contenu
     }
 
     [Fact]

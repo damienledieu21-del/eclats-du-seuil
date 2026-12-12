@@ -21,6 +21,9 @@ namespace EdS.Data.Items
         /// <summary>Places de l'inventaire (tranche : 24).</summary>
         public int? InventorySize { get; set; }
 
+        /// <summary>V3.17 (version 9) : places de sacs portés, facultatif (absent : aucune).</summary>
+        public int? BagSlots { get; set; }
+
         /// <summary>Sous-lot V1.2 (version 3) : équipement de départ d'un nouveau personnage, porté d'emblée.</summary>
         public List<StartingItemData?>? Starting { get; set; }
 
@@ -347,6 +350,9 @@ namespace EdS.Data.Items
         /// marque du personnage qui l'a cuit (pâtisserie de concours) ; facultatif, consommables seulement.
         /// </summary>
         public bool? CraftQuality { get; set; }
+
+        /// <summary>V3.17 (version 9) : places ajoutées à l'inventaire par ce sac quand il est porté ; facultatif, matériau à pile de 1 seulement.</summary>
+        public int? Bag { get; set; }
 
         /// <summary>Sous-lot V1.3 (version 4) : ensemble dont l'objet est une pièce (« set.… ») ; facultatif.</summary>
         public string? Set { get; set; }
