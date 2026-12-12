@@ -154,6 +154,64 @@ public class V316ReposReferenceTests
         Assert.Contains(events, e => Kind(e) == "commandRejected" && e.GetProperty("action").GetString() == "rest" && e.GetProperty("reason").GetString() == "actorDead");
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #362 : un coup (ou un dégât périodique) qui met le personnage à 0 PV au tick qui termine une seconde de repos ne
+    /// se soigne pas : la régénération précède le relevé des morts, et le soin l'y faisait échapper, vivant avec une cause mortelle (instantané
+    /// refusé). Premier passage sans repos pour trouver le tick de la mort ; puis au repos de sorte que sa première seconde pleine finisse à
+    /// ce tick-là : mort constatée au même tick, aucun soin, instantané restaurable et suite identique.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Coup_fatal_au_tick_d_un_soin_de_repos_la_mort_est_constatee_sans_soin(bool periodic)
+    {
+        JsonObject Scenario(long? restTick)
+        {
+            JsonObject root = Json();
+            root["data"]!["durationMs"] = 8000;
+            JsonObject wolf = root["data"]!["combatants"]![1]!.AsObject();
+            JsonObject bite = wolf["attacks"]![0]!.AsObject();
+            if (periodic) bite["applies"] = new JsonArray(new JsonObject { ["status"] = "bleed", ["coefficient"] = 10 });   // une morsure, puis le saignement
+            else
+            {
+                wolf["firstAttackMs"] = 1500;
+                bite["rawDamage"] = 5000;
+            }
+            // Un allié immobile au loin : le combat continue après la mort du Bastion (instantané pris ensuite).
+            root["data"]!["combatants"]!.AsArray().Add(new JsonObject { ["id"] = "allie", ["type"] = "dummy", ["team"] = "joueurs", ["initiative"] = 0,
+                ["armor"] = 0, ["magicResistance"] = 0, ["position"] = new JsonArray(-15, 0), ["facing"] = new JsonArray(1, 0), ["radius"] = 0.5 });
+            var commands = new JsonArray();
+            if (periodic) commands.Add(new JsonObject { ["atMs"] = 600, ["actor"] = "loup", ["action"] = "leave" });
+            if (restTick is long r) commands.Add(new JsonObject { ["atMs"] = r * 50, ["actor"] = "bastion", ["action"] = "rest" });
+            root["data"]!["commands"] = commands;
+            return root;
+        }
+        static long DeathTick(IEnumerable<JsonElement> events) => events.Single(e => Kind(e) == "died" && e.GetProperty("combatant").GetString() == "bastion")
+            .GetProperty("tick").GetInt64();
+        JsonElement[] plain = Events(Simulate(Load(Scenario(null))));
+        long death = DeathTick(plain);
+        Assert.True(death >= 30, $"mort au tick {death}");
+        if (periodic) Assert.Contains(plain, e => e.GetProperty("tick").GetInt64() == death && Kind(e) != "died" && e.GetRawText().Contains("bleed"));
+        var log = new MemoryCombatLog();
+        var engine = new CombatEngine(Load(Scenario(death - 19)), log);
+        while (engine.CurrentTick <= death) engine.Step();
+        Assert.True(engine.View("bastion").IsDead);
+        JsonElement[] events = Events(log.Lines);
+        Assert.Equal(death - 19, Assert.Single(events, e => Kind(e) == "rested").GetProperty("tick").GetInt64());
+        Assert.Equal(death, DeathTick(events));
+        Assert.DoesNotContain(events, e => Kind(e) == "healthRegenerated");
+        CombatSnapshot snapshot = engine.Snapshot();
+        var resumedLog = new MemoryCombatLog();
+        CombatEngine resumed = CombatEngine.RestoreVerified(engine.CompletedSetup(), snapshot, resumedLog);
+        int from = log.Lines.Count;
+        while (!engine.IsFinished)
+        {
+            engine.Step();
+            resumed.Step();
+        }
+        Assert.Equal(log.Lines.Skip(from), resumedLog.Lines);
+    }
+
     [Fact]
     public void Validation_des_commandes_de_repos()
     {

@@ -2724,11 +2724,14 @@ namespace EdS.Simulation.Engine
         /// V3.16 (décision de Damien du 11 décembre 2026) : PV regagnés au repos par <paramref name="f"/> à ce tick, sans rien modifier :
         /// au tick qui termine chaque seconde pleine depuis sa mise au repos (le tick de la commande compte comme le premier),
         /// ⌊ PV maximaux × <see cref="CombatRules.RestHealthPerMille"/> / 1000 ⌋, au moins 1, sans dépasser le maximum ; 0 hors repos, mort,
-        /// absent ou PV pleins.
+        /// absent ou PV pleins. Revue Codex de la PR #362 : 0 aussi pour un personnage dont la mort est décidée à ce tick (0 PV, cause mortelle
+        /// posée : un coup ou un dégât périodique de ce tick) ; la régénération précède le relevé des morts (fin de tick), et le soin l'y ferait
+        /// échapper, vivant avec une cause mortelle.
         /// </summary>
         private long RestHeal(long tick, Fighter f)
         {
-            if (!(f.RestedTick is long since) || f.IsDead || f.Absent || !(f.Health is long health) || !(f.MaxHealth is long max) || health >= max) return 0;
+            if (!(f.RestedTick is long since) || f.IsDead || f.Absent || f.LethalCause != null || !(f.Health is long health) || health <= 0
+                || !(f.MaxHealth is long max) || health >= max) return 0;
             long elapsedMs = checked((tick - since + 1) * _tickMs);
             if (elapsedMs <= 0 || elapsedMs / 1000 == (elapsedMs - _tickMs) / 1000) return 0;   // pas de seconde pleine franchie à ce tick
             long amount = Math.Max(1, IntMath.MulDiv(max, _rules.RestHealthPerMille, 1000, RoundingMode.Floor));
