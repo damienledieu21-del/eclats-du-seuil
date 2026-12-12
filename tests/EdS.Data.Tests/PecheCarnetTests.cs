@@ -65,8 +65,8 @@ public class PecheCarnetTests
         FishingLoadResult r = Load();
         Assert.True(r.IsValid, r.Report.ToString());
         FishingBook b = r.Book!;
-        Assert.Equal((1, FishingValidator.CurrentSchemaVersion), (b.SchemaVersion, 1));
-        Assert.Equal(new[] { "ponton_ouest", "rive_est", "gue_du_moulin" }, b.Spots.Select(s => s.Id));
+        Assert.Equal((2, FishingValidator.CurrentSchemaVersion), (b.SchemaVersion, 2));
+        Assert.Equal(new[] { "ponton_ouest", "rive_est", "gue_du_moulin", "trou_dans_la_glace" }, b.Spots.Select(s => s.Id));   // V3.23 : la glace
         Assert.True(b.Fish.Count >= 5);
         Assert.All(b.Fish, f => Assert.True(f.MinCm <= f.MaxCm && f.Weight > 0));
         Assert.True(b.WindowMs < b.BiteMinMs);
@@ -84,7 +84,7 @@ public class PecheCarnetTests
         Assert.Equal("$.data.fish[0].maxCm", First(root => D(root)["fish"]![0]!["maxCm"] = 1));
         Assert.Equal("$.data.fish[3].phases[0]", First(root => D(root)["fish"]![3]!["phases"]![0] = "midi"));
         Assert.Equal("$.data.spots[0].id", First(root => D(root)["spots"]![0]!["id"] = "Ponton"));
-        Assert.Equal("$.schemaVersion", First(root => root["schemaVersion"] = 2));
+        Assert.Equal("$.schemaVersion", First(root => root["schemaVersion"] = 3));
     }
 
     [Fact]
