@@ -1869,6 +1869,78 @@ Un lot de contenu pour que chaque donjon et l'Envers aient leur histoire, et que
 
 **Limites** : une stèle lue avant le V2.57 n'a pas son fait : relue à portée, elle l'apprend (rien d'autre ne change) ; un coffre déjà fouillé avant, non (aucune quête n'en attend). Les victoires sur les chefs sont annoncées par leur fait dans les tests (comme le fait le monde), sans livrer le combat. Rien de nouveau dans Unity : le journal, les dialogues et les découvertes passent par l'interface existante.
 
+## Collections des Vallons : bestiaire, hauts faits, titres, livres, trophées, sacs (chantier V3.17)
+
+Chantier 30 du [plan jusqu'à l'alpha](PLAN_ALPHA.md) (V4.4), « au max » (décision de Damien du 11 décembre 2026). Décisions suivies :
+sujet 4 (bestiaire : 10, 100 puis 1 000 bêtes révèlent points faibles et butin et donnent un petit bonus ; titres sous le nom ; hauts faits
+aux vraies récompenses dans un livre des exploits), sujet 53 (hauts faits à points, paliers de récompenses, jamais de puissance, environ un
+quart cachés, paliers par collection) et sujet 35 (sacs simples en vague 4). Textes proposés par Claude, à relire par Damien.
+
+**Catalogue** `data/v0/world/collections.json` (`kind: "collections"`, version 1 ; schéma `data/schemas/collections.schema.json` ;
+validateur unique `CollectionsValidator`, erreurs à chemin précis ; lecteur `CollectionsJsonReader`) :
+
+- **Bestiaire** : 37 espèces en 5 familles (bêtes, hors-la-loi, échos, reflets de l'Envers, créatures des profondeurs), dont les 19 espèces
+  nouvelles des donjons du V3.18 (chauve-souris, salamandre, crabe, crapaud-buffle, molosse, brute, alchimiste, noyé, mineur, gisant, chantre,
+  copiste et chapelain revenus, rampant, fossoyeur, feu follet, éclat vivant, traqueur de l'Envers, Éveillé perdu) ; chaque espèce
+  nomme ses créatures (identifiants des populations sans numéro final : `loup`, `loup_nuit_foret`…) ; toutes les créatures des Vallons, de
+  l'Envers et des dessous ont leur espèce (vérifié par les tests : une créature nouvelle, du V3.18 par exemple, doit être rangée). Paliers
+  `thresholds` 10, 100, 1 000 : **points faibles** révélés à 10, **butin** (celui des tables des populations, vérifié) à 100, **maîtrise** à
+  1 000 (titre « Fléau des loups », etc.). **Petit bonus** `bonusPermille` 0, 20, 50 : +2 % de puissance contre l'espèce à 100 victoires,
+  +5 % à 1 000 (borné à 10 % par le validateur). Une victoire compte comme l'expérience : le personnage présent, vivant, et l'ayant
+  frappée ; une créature d'événement compte pour l'espèce de son modèle ; les chefs et le Grand Solitaire ne comptent pas (ils ont un
+  trophée).
+- **Hauts faits** : 117, dont 29 cachés (24,8 %), 5, 10, 25 ou 50 points (1 910 points en tout ; huit pour les créatures des donjons du V3.18) ; thèmes : exploration, combat, bestiaire,
+  quêtes, donjons, Envers, secrets, métiers, pêche, cuisine, cartes, fêtes, maison, guilde, collections. Condition à un seul sujet : fait(s),
+  quête(s), grandeur mesurée (`metric` : niveau, bourse, victoires, fiches, pourcentage du bestiaire, quêtes, points sûrs, secrets, prises,
+  victoires aux cartes, titres de fête, fabrications, lieux reconstruits, autels, maison, compagnons, rang et contrats de la guilde, livres,
+  trophées, rares vaincus, découvertes, sacs…), victoires sur une espèce, niveau d'un métier, trophée ou livre. Un caché montre « ??? » et
+  un indice flou tant qu'il n'est pas obtenu. Les hauts faits se lisent de l'état gardé : une partie d'avant la V3.17 obtient tout de suite
+  ce qu'elle a déjà fait (sauf les victoires par espèce, comptées depuis la V3.17).
+- **Paliers de points** tous les 500 points (sujet 53) : 500 (titre « Héros des Vallons » et le manteau des Vallons), 1 000 (« Légende des
+  Vallons » et une place de personnage), 1 500 (halo de l'Aube) ; **paliers de collection** à 25, 50, 75 et 100 % du bestiaire (titres
+  « Naturaliste », « Maître chasseur des Vallons », cape du naturaliste), à 50 et 100 % de la bibliothèque, 50 et 100 % des trophées.
+- **Récompenses** : titres (27), apparences (6, débloquées et listées au livre des exploits ; leur port sur le héros viendra avec la
+  garde-robe), places de personnage (gardées pour le choix des personnages, qui viendra) ; **jamais de puissance**.
+- **Livres** : 13, dont le livre de contes déjà en jeu (relique : lu, il reste porté) ; 4 sortes (histoire d'Orsédia, Rupture, Vallons,
+  contes et chansons), cohérents avec l'histoire du monde (sujet 2 : Sept Couronnes, Seuillards, reine Ysolde, Sire Galeran, lune fendue,
+  Échos, Ère des Cendres, Paix d'Ambre ; le grand retournement reste caché). Trouvés chez Renart, le colporteur, Sauge, la taverne du Bourg, ou
+  donnés par des quêtes (le Seuil, le loup blanc, la tour silencieuse, les registres de l'archiviste, cinq quêtes du V2.57).
+- **Trophées** : 22, un par chef des Vallons, des dessous et de l'Envers, le gardien de la source et le Grand Solitaire. Gagné quand le fait
+  de la victoire est connu (ou, pour le Grand Solitaire, quand le Trophée des Trois Bornes est possédé : sac, coffre ou maison) ; la pièce à
+  exposer (`item.trophee_…`, un meuble de la maison, 0,5 × 0,5 m, posé sur le socle du Trophée des Trois Bornes en attendant ses modèles) est
+  remise une fois, en entier ou pas du tout : inventaire plein, elle attend (annoncé une fois par session).
+
+**Dans la partie** (`WorldSession.Collections.cs`) : `UseCollections` met le catalogue en jeu (entrées gardées inconnues retirées avec une
+note ; titre affiché plus gagné effacé) ; trophées et hauts faits vérifiés chaque seconde de jeu (20 ticks) et après chaque action des
+collections, jusqu'à stabilité ; annonces (`DrainCollectionEvents`) : fiche ouverte, palier, haut fait, palier de points, titre, apparence,
+trophée remis ou en attente, livre lu. **Bonus du bestiaire** : le moteur ne connaît pas l'espèce d'une créature ; le bonus suit donc la
+créature engagée qui vise le personnage, la plus proche (cherchée tous les 5 ticks), et passe par un bonus modifié du moteur (commande
+`gear`, comme les plats et les huiles) : `CombatGear` ajoute à chaque puissance la part du bonus de la puissance du personnage (attributs et
+équipement), arrondie en dessous, dans la limite du combat. Rien ne change dans le moteur, ses journaux, ses scénarios ni ses instantanés.
+**Limite** : dans une mêlée de plusieurs espèces, le bonus vaut pour tous les coups tant que la plus proche qui attaque est de l'espèce ;
+un vrai bonus par cible demandera le moteur (lot 13 : question à Damien dans la PR). **Titres** : un seul affiché en tout (guilde, « As des
+Trois Feux », fête, collections) ; en afficher un efface les autres, refusé sans rien changer s'il n'est pas gagné. **Livres** : `ReadBook`
+(hors combat) range le livre dans la bibliothèque ; un matériau quitte l'inventaire, un équipement reste porté ; un livre déjà lu est refusé
+(l'exemplaire en double reste au sac).
+
+**Sacs** (catalogue d'objets version 9) : `bagSlots: 4` à la racine (sujet 35 : quatre sacs portés en plus des 24 places) et `bag` sur un
+matériau à pile de 1 (places ajoutées). Quatre sacs : besace de toile (8, commune : mercerie, tailleur du Bourg), sac de cuir riveté (12,
+rare : forge niveau 4, six peaux de loup, quatre bobines de fil, deux ferrures ; tanneur du Bourg), sac du guetteur (12, rare : premier
+contrat de la guilde), sac des profondeurs (16, très rare : « Ce que le lac garde »). `Inventory.EquipBag` (première place libre, ou
+échange à une place donnée) et `UnequipBag` sont atomiques : refusés (pas un sac, places prises, objets qui ne tiendraient plus), rien ne
+change. Les sacs sont rangés sans trou : une place donnée est occupée (échange) ou la première libre ; plus loin, `WrongSlot`. Dans la partie
+(`WorldSession.EquipBag`, `UnequipBag`), comme tout l'équipement, **pas en combat** (`InCombat`) ; les potions emportées au combat
+(réservées) restent réservées et comptent dans les places. Au chargement, un sac inconnu est refusé comme un objet inconnu (politique dans
+[DONNEES.md](DONNEES.md#collections-et-sacs-v317)) ; un objet qui n'est plus un sac revient dans l'inventaire (note).
+
+**Limites assumées** (relecture indépendante de la PR #363) :
+- un objet `collections` vide (`{}`) dans une sauvegarde v34 est accepté, puis réécrit sans le champ (même partie, forme canonique) ;
+- le compteur des vérifications périodiques (`_collectionsTicks` : trophées et hauts faits toutes les 20 ticks, cible du bonus tous les
+  5 ticks) n'est pas sauvegardé : leur phase dépend du moment où la session est créée. Le résultat reste déterministe pour les mêmes
+  entrées (la session repart toujours de zéro), et chaque changement du bonus passe par une commande `gear` journalisée ;
+- les annonces nées hors d'un `Step` (lecture d'un livre, titre affiché, sac porté) sont gardées dans la file et données au prochain
+  `Collect` de l'aventure (`AdventureSession.Collect`), pas au moment même.
+
 ## Réglages et défauts des Vallons (V3.16, 11 décembre 2026)
 
 Décisions de Damien du 11 décembre 2026 (vers 20 h 40) et défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-12-10.md) et de l'[essai joué du 10 décembre, soir](ESSAI_JOUE_2026-12-10_SOIR.md). PR #362.
@@ -1893,6 +1965,13 @@ Décisions de Damien du 11 décembre 2026 (vers 20 h 40) et défauts encore ouve
 - **Unity** (bord du monde, neige des hauteurs, place du marché, caméra, voyage rapide) : [UNITY.md](UNITY.md#réglages-et-défauts-v316-11-décembre-2026).
 
 ## Sauvegarde
+
+Version **34** depuis les collections (V3.17) : `character.collections`, facultatif (absent tant qu'il est vide) :
+`{"bestiary": {"species.loup": 120}, "exploits": ["exploit.premier_sang"], "books": ["book.livre_des_vallons"], "trophies":
+["trophy.croc_gris"], "shown": "title.v317.naturaliste"}`, chaque champ facultatif (absent : vide), listes triées sans doublon ; un seul titre
+affiché en tout. `character.bags`, facultatif : les sacs portés dans l'ordre de leurs places (au plus 8). Une sauvegarde de version 33 ou
+antérieure est lue telle quelle (rien rassemblé, aucun sac) et réécrite en version 34. Une autre PR qui change aussi la sauvegarde et fusionne
+après celle-ci prend le numéro suivant (règle du plan des Vallons au max).
 
 Version **29** depuis la maison du joueur (sous-lot V2.53.1, décisions de Damien du 20 novembre 2026) : `character.home`, facultatif (absent tant que la maison n'est pas achetée) : `{"stage": 1, "given": {"pierre": 1}, "placed": [{"piece": "table", "x": 4, "z": 2, "turn": 1}], "chest": [{"item": "item.planche", "count": 12}]}` ; une sauvegarde v28 se lit sans maison. Version 28 depuis les lieux reconstruits (sous-lot V2.43.1, décisions de Damien du 19 novembre 2026) : `character.rebuilds`, facultatif (absent tant que rien n'est apporté) : `{"hameau": {"stage": 0, "given": {"bandits": 1, "or": 1200}}, "moulin": {"stage": 1, "given": {}, "done": true}}` (paliers finis, apports au palier en cours ; `done` : reconstruit pour toujours, même si le catalogue ajoute un palier plus tard, revue Codex de la PR #221). La version 27 et les antérieures sont lues telles quelles (tous les lieux en ruine).
 

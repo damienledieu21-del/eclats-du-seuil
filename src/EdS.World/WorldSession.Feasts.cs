@@ -64,6 +64,7 @@ namespace EdS.World
             if (_character.Feasts.Shown == f.Festival) return FeastRefusal.None;
             if (Narrative?.ShownTitle != null) Narrative.ShowTitle(null, new List<StoryEvent>());   // le titre de guilde s'efface sans annonce
             if (_character.Cards is SavedCards cards && cards.Shown) _character = _character.WithCards(cards.WithShown(false));
+            HideCollectionTitle();   // V3.17 : un seul titre affiché en tout
             _character = _character.WithFeasts(_character.Feasts.WithShown(f.Festival));
             events.Add(new StoryEvent(StoryEventKind.TitleShown, title));
             return FeastRefusal.None;

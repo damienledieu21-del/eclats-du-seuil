@@ -310,7 +310,7 @@ public class V2423SourceTests
 
         // Sauvegarde v33 : la source garde son jour sous son identifiant ; relue telle quelle.
         string json = SaveJsonReader.Write(w.Save());
-        Assert.Contains("\"schemaVersion\": 33", json, StringComparison.Ordinal);
+        Assert.Contains("\"schemaVersion\": 34", json, StringComparison.Ordinal);
         Assert.Contains($"\"{Source}\": 6", json, StringComparison.Ordinal);
         Assert.Contains("fact.corruption.source_purifiee", json, StringComparison.Ordinal);
         WorldSave saved = SaveJsonReader.Read(json).Save!;
@@ -886,13 +886,13 @@ public class V2423SourceTests
     [Fact]
     public void Sauvegarde_v32_relue_puis_ecrite_en_v33()
     {
-        string v33 = SaveOf(Purified(("faille_du_nord", 5), ("pierres_ouest", 3)));
-        Assert.Contains("\"schemaVersion\": 33", v33, StringComparison.Ordinal);
-        string v32 = v33.Replace("\"schemaVersion\": 33", "\"schemaVersion\": 32");
+        string current = SaveOf(Purified(("faille_du_nord", 5), ("pierres_ouest", 3)));
+        Assert.Contains("\"schemaVersion\": 34", current, StringComparison.Ordinal);   // V3.17 : version 34 (collections)
+        string v32 = current.Replace("\"schemaVersion\": 34", "\"schemaVersion\": 32");
         SaveLoadResult r = SaveJsonReader.Read(v32);
         Assert.True(r.IsValid, r.Report.ToString());
         Assert.Equal(new[] { "faille_du_nord:5", "pierres_ouest:3" }, r.Save!.Character!.Corruption.Purified.Select(e => $"{e.Key}:{e.Value}"));
-        Assert.Equal(v33, SaveJsonReader.Write(r.Save));   // réécrite en v33, même contenu
+        Assert.Equal(current, SaveJsonReader.Write(r.Save));   // réécrite dans la version actuelle, même contenu
     }
 
     [Fact]

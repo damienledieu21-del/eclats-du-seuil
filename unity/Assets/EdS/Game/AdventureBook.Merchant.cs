@@ -25,6 +25,11 @@ namespace EdS.Game
         private readonly List<(RectTransform Row, Image Icon, UiText Name, UiText Price, UiButton Buy)> _offerRows =
             new List<(RectTransform, Image, UiText, UiText, UiButton)>();
         private readonly List<Cell> _shopBag = new List<Cell>();
+
+        /// <summary>V3.17 : pages de l'inventaire agrandi par les sacs (24 cases par page) dans la boutique.</summary>
+        private Pager _shopBagPager;
+
+        private int ShopOffset => _shopBagPager != null ? _shopBagPager.First : 0;
         private readonly List<Cell> _shopBuyback = new List<Cell>();
         private IReadOnlyList<ShopOffer> _offers = new ShopOffer[0];
         private IReadOnlyList<ShopLot> _lots = new ShopLot[0];
@@ -68,14 +73,15 @@ namespace EdS.Game
             }
 
             _shopBagTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 740f, 168f, 700f, 20f, 0f, 0.5f, 14f, true);
+            _shopBagPager = new Pager(page, 24, 1300f, 168f, 22f);   // V3.17 : 24 cases par page
             for (int i = 0; i < 24; i++)
             {
                 int place = i;
                 Cell cell = MakeCell(page, 740f + (i % 8) * 88f, 192f + (i / 8) * 88f, 80f, false);
                 UiPointer pointer = UiKit.Pointer(cell.Slab);
-                pointer.Left = () => SellPlace(place, false);
-                pointer.Right = () => SellPlace(place, true);
-                pointer.Enter = () => ShowShopTip(ShopTip.Bag, place, cell.Rect);
+                pointer.Left = () => SellPlace(ShopOffset + place, false);   // V3.17 : page de l'inventaire agrandi par les sacs
+                pointer.Right = () => SellPlace(ShopOffset + place, true);
+                pointer.Enter = () => ShowShopTip(ShopTip.Bag, ShopOffset + place, cell.Rect);
                 pointer.Exit = () => HideTip(cell.Rect);
                 _shopBag.Add(cell);
             }
@@ -174,11 +180,13 @@ namespace EdS.Game
             }
 
             IReadOnlyList<ItemStack> stacks = a.World.Inventory.Stacks;
-            int size = a.World.Inventory.Catalog.InventorySize;
+            int size = a.World.Inventory.Capacity;   // V3.17 : avec les places des sacs portés
             _shopBagTitle.Value = a.Text("text.ui.shop.bag") + $" · {stacks.Count} / {size}";
-            for (int i = 0; i < _shopBag.Count; i++)
+            _shopBagPager.Refresh(size);
+            for (int c = 0; c < _shopBag.Count; c++)
             {
-                Cell cell = _shopBag[i];
+                Cell cell = _shopBag[c];
+                int i = ShopOffset + c;   // V3.17 : page de l'inventaire
                 UiKit.Show(cell.Rect, i < size);
                 bool used = i < stacks.Count;
                 ItemDefinition item = used ? a.Item(stacks[i].Item) : null;

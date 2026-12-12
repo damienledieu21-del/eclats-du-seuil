@@ -388,6 +388,31 @@ Schéma de zone 16 : `water` facultatif sur une porte (`DoorWater`). `tide: true
 Calculs purs (`EdS.World/Tides.cs`) : la **marée** vient de l'heure du monde (`WorldClock`, jamais d'horloge réelle), basse 3 h du monde puis haute 3 h (basse de 0 h à 3 h, de 6 h à 9 h, de 12 h à 15 h, de 18 h à 21 h : 22 min 30 s de jeu chacune) ; quand le **lac est gelé** (glace praticable à la date fournie, saisons), elle reste basse. Le **souffle** vaut 15 s, 30 s avec la coquille de souffle dans le sac. Une porte d'eau rend `Dry` (à pied), `Dive` (plongée : la plongée égale au souffle passe), `Drowned` (noyée sans plongée) ou `NoBreath` (plongée plus longue que le souffle) ; l'aventure (`AdventureSession.UseDoor`) refuse les deux derniers **avant toute sauvegarde**, sans rien changer (message, indication devant la porte), et annonce la plongée. Ni moteur, ni journal, ni sauvegarde ne changent : la marée se recalcule du tick du monde.
 - **Pourquoi relever les bornes** : intérieurs du Bourg, bouches d'égout, entrées des dessous et niveaux de la mine, failles (§ 3 du plan). Les bornes sont celles des données ; le moteur n'en dépend pas (une session ne tient qu'une zone).
 
+## Collections et sacs (V3.17)
+
+- **Catalogue des collections** `data/v0/world/collections.json` (`kind: "collections"`, **version 1**, schéma
+  `data/schemas/collections.schema.json`, validateur unique `CollectionsValidator`, lecteur `CollectionsJsonReader`, facultatif dans
+  l'aventure : absent, aucune collection ; présent, il doit être valide) : `bestiary` (`thresholds` croissants, `bonusPermille` un par palier,
+  croissants, au plus 100 ‰ ; `species[]` : `id` « species.… », `name`, `group`, `creatures` (identifiants sans numéro final, une créature
+  dans une seule espèce), `habitat`, `lore`, `weakness`, `loot` (objets), `title` facultatif), `exploits[]` (`id` « exploit.… »,
+  `category`, `points` 5, 10, 25 ou 50, `hidden` et `hint` (seul un caché a un indice), `name`, `text`, `when` à un seul sujet : `fact`,
+  `facts`, `quest`, `quests`, `metric` + `atLeast`, `species` + `atLeast`, `profession` + `atLeast`, `trophy`, `book` ; `reward`
+  facultatif : `title`, `look`, `slots`), `tiers[]` (paliers de points croissants et leur récompense), `titles[]` et `looks[]` (`id`,
+  `name` ; chacun donné par au moins une voie), `books[]` (`id` « book.… », `item` matériau ou équipement, `title`, `author`, `category`
+  orsedia, rupture, vallons ou conte, `pages` clés de texte), `trophies[]` (`id` « trophy.… », `name`, `fact` ou `item` (un seul),
+  `piece` (objet remis), `title` facultatif). Toutes les clés de texte existent dans `texts/fr.json` ; quêtes, métiers et objets connus.
+- **Catalogue des objets version 9** : `bagSlots` facultatif à la racine (0 à 8 ; absent : 0) et `bag` facultatif sur un matériau à pile de 1
+  (1 à 32 places). Le plein (24 places et quatre sacs les plus grands) reste sous la borne de 200 places. Une version antérieure est refusée
+  (le fichier se met à jour à la main, comme avant).
+- **Sauvegarde version 34** : `character.collections` et `character.bags`, voir [MONDE.md](MONDE.md#sauvegarde).
+- **Entrées inconnues à la reprise (politique assumée, relecture indépendante de la PR #363)** : un sac porté (`character.bags`) absent
+  du catalogue d'objets est traité comme tout objet inconnu de l'inventaire ou de l'équipement : `Inventory.From` refuse la partie
+  (`ArgumentException`, la sauvegarde reste intacte sur le disque mais le jeu ne la reprend pas), parce qu'un objet ne disparaît jamais en
+  silence du sac du joueur. Un objet connu qui n'est plus un sac (`bag` retiré) revient dans l'inventaire avec un compte rendu, s'il y tient ;
+  sinon la partie est refusée comme un inventaire trop plein. À l'inverse, une entrée des collections (espèce, haut fait, livre, trophée,
+  titre affiché) inconnue du catalogue `collections.json` est retirée avec un compte rendu (`SavedCollections.Filtered`,
+  `WorldSession.CollectionNotes`) sans rendre la partie illisible : ces entrées ne valent rien en jeu et le catalogue peut en retirer.
+
 ## Altérations (sous-lot 7.2)
 
 `data.statuses` est une liste **ordonnée** de définitions (au plus 64) : l'ordre fixe la priorité des motifs de refus (la première altération bloquante l'emporte) et entre dans l'empreinte. Champs obligatoires : `id`, `category` (`dot`, `control`, `modifier`, `immunity` ; `buff` et `shield` depuis le sous-lot 8.2, voir ci-dessous), `durationMs`, `stacking` (`refresh`, `perSourceKeepStronger`, `keepLonger`, `ignore`), `resistance` (`none`, `defense`, `duration`). Champs facultatifs, à valeur neutre s'ils sont absents : `periodMs` et `damageType` (DOT), `blocks` (`skills`, `guard`, `parry`, `regeneration`, `assailantAttacks` ; `movement` depuis le sous-lot 11.4a), `interrupts` (`guard`, `parry`), `blockReason`, `damageTakenIncrease` (0 à 10), `movementSpeedModifier` (−1 à 1), `grantsOnExpiry`, `immuneTo`, `triggers` (lot 7.3), `modifiers` (sous-lot 8.2, renforcements seulement).

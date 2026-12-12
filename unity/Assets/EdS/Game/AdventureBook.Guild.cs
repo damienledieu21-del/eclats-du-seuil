@@ -209,7 +209,7 @@ namespace EdS.Game
             _cardTab = Text(page, UiFace.Bold, 16f, UiKit.Muted, TextAnchor.MiddleLeft, 460f, 168f, 300f, 24f, 0f, 0.5f, 14f, true);
             Image hit = UiKit.Image(_cardTab.Rect, "Zone", null, new Color(1f, 1f, 1f, 0f));
             UiKit.Fill(hit.rectTransform, -6f);
-            UiKit.Pointer(hit).Left = () => _cardShown = true;
+            UiKit.Pointer(hit).Left = () => { _cardShown = true; _collectionsShown = false; };   // V3.17 (remarque Codex) : la carte remplace les collections
 
             _card = UiKit.Node(page, "Carte d'aventurier");
             UiKit.Place(_card, Vector2.zero, new Vector2(PanelWidth, PanelHeight), Vector2.zero);
