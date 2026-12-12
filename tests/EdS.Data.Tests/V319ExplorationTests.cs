@@ -82,7 +82,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(270, ItemsCatalog.Items.Count);   // V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20)
+        Assert.Equal(275, ItemsCatalog.Items.Count);   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20)
     }
 
     public static IEnumerable<object[]> Refus() => new[]

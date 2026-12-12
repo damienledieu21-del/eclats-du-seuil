@@ -95,7 +95,7 @@ public sealed class V23JourneeTests : IDisposable
     public void Histoire_livree_en_schema_9_avec_les_emplois_du_temps()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((17, 17, "0.42.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));
+        Assert.Equal((18, 18, "0.43.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));
         string[] scheduled =
         {
             "npc.boulanger", "npc.odile", "npc.maelle", "npc.apprentie", "npc.archer_garde", "npc.capitaine", "npc.gaspard", "npc.armurier",
@@ -139,7 +139,10 @@ public sealed class V23JourneeTests : IDisposable
             || (l.Text.StartsWith("text.v27.", StringComparison.Ordinal) && l.Conditions.Any(c => c.Kind is ConditionKind.Standing or ConditionKind.StandingAtLeast or ConditionKind.ReputationBelow))
             // V2.57 : ou une saison, un temps, un moment, la corruption, ou la suite d'une quête (un fait ou une quête finie).
             || (l.Text.StartsWith("text.v257.", StringComparison.Ordinal) && l.Conditions.Any(c => c.Kind is ConditionKind.Season or ConditionKind.CorruptionAtLeast
-                or ConditionKind.Weather or ConditionKind.Phase or ConditionKind.QuestDone || (c.Kind == ConditionKind.Fact && !c.Id.StartsWith("fact.met.", StringComparison.Ordinal))))));
+                or ConditionKind.Weather or ConditionKind.Phase or ConditionKind.QuestDone || (c.Kind == ConditionKind.Fact && !c.Id.StartsWith("fact.met.", StringComparison.Ordinal))))
+            // V3.23 : le procès de Mâchefer : la suite d'une quête (un fait, une étape), un moment (la cage la nuit), ses retrouvailles.
+            || (l.Text.StartsWith("text.v323.", StringComparison.Ordinal) && (l.Text.EndsWith(".retrouvailles", StringComparison.Ordinal) || l.Conditions.Any(c => c.Kind is ConditionKind.Phase
+                or ConditionKind.QuestAt || (c.Kind == ConditionKind.Fact && !c.Id.StartsWith("fact.met.", StringComparison.Ordinal)))))));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "story.schema.json"))
             .IsValid(System.Text.Json.JsonDocument.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory))).RootElement));
     }

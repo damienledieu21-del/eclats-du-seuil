@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/story.schema.json",
-  "schemaVersion": 17,
+  "schemaVersion": 18,
   "kind": "story",
-  "contentVersion": "0.42.0-provisoire",
+  "contentVersion": "0.43.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -2185,6 +2185,26 @@
         ],
         "dialogue": "dialogue.maitre_oeuvre",
         "faction": "villagers"
+      },
+      {
+        "id": "npc.machefer",
+        "name": "text.v323.machefer.npc.name",
+        "position": [
+          -5,
+          -11
+        ],
+        "dialogue": "dialogue.machefer",
+        "faction": "bandits",
+        "present": [
+          {
+            "if": "fact",
+            "id": "fact.ch4.chef.livre"
+          },
+          {
+            "if": "notFact",
+            "id": "fact.v323.machefer.verdict"
+          }
+        ]
       }
     ],
     "dialogues": [
@@ -20038,6 +20058,16 @@
             "conditions": [
               {
                 "if": "questAt",
+                "id": "quest.v323.proces_de_machefer",
+                "step": "bourse"
+              }
+            ],
+            "node": "v323_bourse"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
                 "id": "quest.v27.muret_du_hameau",
                 "step": "retour"
               }
@@ -20674,6 +20704,26 @@
             "id": "v27_doyen_merci",
             "text": "text.v27.doyen.merci",
             "choices": []
+          },
+          {
+            "id": "v323_bourse",
+            "text": "text.v323.machefer.josse.bourse",
+            "choices": [],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch4.carnet.lu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.doyen"
+                  }
+                ],
+                "text": "text.v323.machefer.josse.bourse.ordre"
+              }
+            ]
           }
         ]
       },
@@ -22037,6 +22087,16 @@
             "conditions": [
               {
                 "if": "questAt",
+                "id": "quest.v323.proces_de_machefer",
+                "step": "cache"
+              }
+            ],
+            "node": "v323_cache"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
                 "id": "quest.tour_et_camp",
                 "step": "choix"
               }
@@ -22262,6 +22322,47 @@
                 "effects": [],
                 "next": null
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.exil"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v323.machefer.thibaut.apres.exil"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.parjure"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v323.machefer.thibaut.apres.parjure"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.carriere"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v323.machefer.thibaut.apres.carriere"
+              }
             ]
           },
           {
@@ -22273,6 +22374,33 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_cache",
+            "text": "text.v323.machefer.thibaut.cache",
+            "choices": [
+              {
+                "text": "text.v323.machefer.thibaut.cache.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.sans_marche"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v323.machefer.thibaut.cache.traces"
               }
             ]
           }
@@ -22290,6 +22418,26 @@
               }
             ],
             "node": "v257_machefer_retour"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v323.proces_de_machefer",
+                "step": "lettre"
+              }
+            ],
+            "node": "v323_lettre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v323.proces_de_machefer",
+                "step": "verdict"
+              }
+            ],
+            "node": "v323_verdict"
           },
           {
             "conditions": [
@@ -22391,6 +22539,15 @@
             "conditions": [
               {
                 "if": "questActive",
+                "id": "quest.v323.proces_de_machefer"
+              }
+            ],
+            "node": "v323_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
                 "id": "quest.v257.reflet_de_machefer"
               }
             ],
@@ -22486,6 +22643,27 @@
               }
             ],
             "node": "ch4_chef_livre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v323.proces_de_machefer"
+              },
+              {
+                "if": "levelAtLeast",
+                "value": 18
+              },
+              {
+                "if": "questDone",
+                "id": "quest.tour_et_camp"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch4.chef.livre"
+              }
+            ],
+            "node": "v323_offre"
           },
           {
             "conditions": [
@@ -23474,6 +23652,45 @@
                 "conditions": [
                   {
                     "if": "fact",
+                    "id": "fact.v323.machefer.exil"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v323.machefer.reflet.exil"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.parjure"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v323.machefer.reflet.parjure"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.carriere"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v323.machefer.reflet.carriere"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
                     "id": "fact.ch4.chef.livre"
                   },
                   {
@@ -23503,6 +23720,236 @@
             "choices": [
               {
                 "text": "text.v257.capitaine.machefer_retour.merci",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.verdict"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v323.machefer.reflet.retour.piece"
+              }
+            ]
+          },
+          {
+            "id": "v323_offre",
+            "text": "text.v323.machefer.capitaine.offre",
+            "choices": [
+              {
+                "text": "text.v323.machefer.capitaine.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v323.proces_de_machefer"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v323.proces_de_machefer"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v323.machefer.capitaine.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_attente",
+            "text": "text.v323.machefer.capitaine.attente",
+            "choices": [
+              {
+                "text": "text.v323.machefer.capitaine.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v323.proces_de_machefer",
+                    "step": "bourse"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v323.machefer.capitaine.attente.bourse"
+              }
+            ]
+          },
+          {
+            "id": "v323_lettre",
+            "text": "text.v323.machefer.capitaine.lettre",
+            "choices": []
+          },
+          {
+            "id": "v323_verdict",
+            "text": "text.v323.machefer.capitaine.verdict",
+            "choices": [
+              {
+                "text": "text.v323.machefer.verdict.exil",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.marche"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.verdict"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.exil"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.verdict"
+                  },
+                  {
+                    "do": "reputation",
+                    "id": "bandits",
+                    "value": 30
+                  },
+                  {
+                    "do": "reputation",
+                    "id": "guard",
+                    "value": -20
+                  }
+                ],
+                "next": "v323_exil"
+              },
+              {
+                "text": "text.v323.machefer.verdict.parjure",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.marche"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.verdict"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.parjure"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.verdict"
+                  },
+                  {
+                    "do": "reputation",
+                    "id": "guard",
+                    "value": 30
+                  },
+                  {
+                    "do": "reputation",
+                    "id": "bandits",
+                    "value": -40
+                  }
+                ],
+                "next": "v323_parjure"
+              },
+              {
+                "text": "text.v323.machefer.verdict.carriere",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.sans_marche"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.verdict"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.carriere"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.verdict"
+                  },
+                  {
+                    "do": "reputation",
+                    "id": "guard",
+                    "value": 20
+                  }
+                ],
+                "next": "v323_carriere"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.marche"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v323.machefer.capitaine.verdict.marche"
+              }
+            ]
+          },
+          {
+            "id": "v323_exil",
+            "text": "text.v323.machefer.capitaine.exil",
+            "choices": [
+              {
+                "text": "text.v323.machefer.capitaine.fin.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_parjure",
+            "text": "text.v323.machefer.capitaine.parjure",
+            "choices": [
+              {
+                "text": "text.v323.machefer.capitaine.fin.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_carriere",
+            "text": "text.v323.machefer.capitaine.carriere",
+            "choices": [
+              {
+                "text": "text.v323.machefer.capitaine.fin.partir",
                 "conditions": [],
                 "effects": [],
                 "next": null
@@ -27379,6 +27826,241 @@
             "choices": [
               {
                 "text": "text.v210.au_revoir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.machefer",
+        "entries": [
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v323.proces_de_machefer",
+                "step": "geole"
+              }
+            ],
+            "node": "v323_marche"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v323.proces_de_machefer"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v323.machefer.marche"
+              }
+            ],
+            "node": "v323_attente_marche"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v323.proces_de_machefer"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v323.machefer.sans_marche"
+              }
+            ],
+            "node": "v323_attente_refus"
+          },
+          {
+            "conditions": [],
+            "node": "v323_cage"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "v323_cage",
+            "text": "text.v323.machefer.cage",
+            "choices": [
+              {
+                "text": "text.v323.machefer.cage.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.machefer"
+                  }
+                ],
+                "text": "text.v323.machefer.cage.nuit"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.machefer"
+                  }
+                ],
+                "text": "text.v323.machefer.retrouvailles"
+              }
+            ]
+          },
+          {
+            "id": "v323_marche",
+            "text": "text.v323.machefer.marche",
+            "choices": [
+              {
+                "text": "text.v323.machefer.marche.qui",
+                "conditions": [],
+                "effects": [],
+                "next": "v323_qui"
+              },
+              {
+                "text": "text.v323.machefer.marche.accepter",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.parle"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.marche"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.parle"
+                  }
+                ],
+                "next": "v323_marche_conclu"
+              },
+              {
+                "text": "text.v323.machefer.marche.refuser",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.parle"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.sans_marche"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.parle"
+                  }
+                ],
+                "next": "v323_marche_refuse"
+              },
+              {
+                "text": "text.v323.machefer.marche.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_qui",
+            "text": "text.v323.machefer.qui",
+            "choices": [
+              {
+                "text": "text.v323.machefer.marche.accepter",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.parle"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.marche"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.parle"
+                  }
+                ],
+                "next": "v323_marche_conclu"
+              },
+              {
+                "text": "text.v323.machefer.marche.refuser",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.parle"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.sans_marche"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.machefer.parle"
+                  }
+                ],
+                "next": "v323_marche_refuse"
+              }
+            ]
+          },
+          {
+            "id": "v323_marche_conclu",
+            "text": "text.v323.machefer.conclu",
+            "choices": [
+              {
+                "text": "text.v323.machefer.conclu.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_marche_refuse",
+            "text": "text.v323.machefer.refuse",
+            "choices": [
+              {
+                "text": "text.v323.machefer.refuse.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_attente_marche",
+            "text": "text.v323.machefer.attente_marche",
+            "choices": [
+              {
+                "text": "text.v323.machefer.cage.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_attente_refus",
+            "text": "text.v323.machefer.attente_refus",
+            "choices": [
+              {
+                "text": "text.v323.machefer.cage.partir",
                 "conditions": [],
                 "effects": [],
                 "next": null
@@ -32079,6 +32761,145 @@
             "value": 1
           }
         ]
+      },
+      {
+        "id": "quest.v323.proces_de_machefer",
+        "name": "text.v323.machefer.quest.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "levelAtLeast",
+            "value": 18
+          },
+          {
+            "if": "questDone",
+            "id": "quest.tour_et_camp"
+          },
+          {
+            "if": "fact",
+            "id": "fact.ch4.chef.livre"
+          }
+        ],
+        "steps": [
+          {
+            "id": "geole",
+            "text": "text.v323.machefer.quest.geole",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v323.machefer.parle"
+            },
+            "effects": [
+              {
+                "do": "giveXp",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "id": "cache",
+            "text": "text.v323.machefer.quest.cache",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.thibaut"
+            },
+            "effects": [
+              {
+                "do": "giveItem",
+                "id": "item.v323.bourse_des_fermes",
+                "value": 1
+              },
+              {
+                "do": "giveItem",
+                "id": "item.v323.lettre_au_sceau",
+                "value": 1
+              },
+              {
+                "do": "discover",
+                "id": "discovery.v323.cache_de_machefer"
+              },
+              {
+                "do": "giveXp",
+                "value": 300
+              }
+            ]
+          },
+          {
+            "id": "bourse",
+            "text": "text.v323.machefer.quest.bourse",
+            "objective": {
+              "kind": "deliver",
+              "id": "item.v323.bourse_des_fermes",
+              "value": 1,
+              "npc": "npc.doyen"
+            },
+            "effects": [
+              {
+                "do": "reputation",
+                "id": "villagers",
+                "value": 30
+              },
+              {
+                "do": "trust",
+                "id": "npc.doyen",
+                "value": 1
+              },
+              {
+                "do": "giveXp",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "id": "lettre",
+            "text": "text.v323.machefer.quest.lettre",
+            "objective": {
+              "kind": "deliver",
+              "id": "item.v323.lettre_au_sceau",
+              "value": 1,
+              "npc": "npc.capitaine"
+            },
+            "effects": [
+              {
+                "do": "giveXp",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "id": "verdict",
+            "text": "text.v323.machefer.quest.verdict",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v323.machefer.verdict"
+            },
+            "effects": [
+              {
+                "do": "giveItem",
+                "id": "item.v323.piece_d_ambre",
+                "value": 1
+              },
+              {
+                "do": "giveXp",
+                "value": 300
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 400
+          },
+          {
+            "do": "giveMoney",
+            "value": 500
+          },
+          {
+            "do": "reputation",
+            "id": "guard",
+            "value": 20
+          }
+        ]
       }
     ],
     "discoveries": [
@@ -32305,6 +33126,10 @@
       {
         "id": "discovery.v320.lame_trempee",
         "text": "text.v320.discovery.lame_trempee"
+      },
+      {
+        "id": "discovery.v323.cache_de_machefer",
+        "text": "text.v323.machefer.discovery.cache"
       }
     ],
     "scenes": [

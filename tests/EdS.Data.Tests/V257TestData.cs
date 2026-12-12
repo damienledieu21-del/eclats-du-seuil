@@ -14,7 +14,7 @@ internal static class V257TestData
     private static bool New(JsonNode? x)
     {
         string json = x!.ToJsonString();
-        return json.Contains("v257", StringComparison.Ordinal) || json.Contains("\"if\":\"season\"", StringComparison.Ordinal)
+        return json.Contains("v257", StringComparison.Ordinal) || json.Contains("v323", StringComparison.Ordinal) || json.Contains("\"if\":\"season\"", StringComparison.Ordinal)
             || json.Contains("\"if\":\"corruptionAtLeast\"", StringComparison.Ordinal) || json.Contains("\"if\":\"corruptionBelow\"", StringComparison.Ordinal);
     }
 
@@ -27,12 +27,18 @@ internal static class V257TestData
 
     public static void WithoutQuetesIn(JsonNode data)
     {
-        RemoveAll(data["quests"]!.AsArray(), q => ((string)q!["id"]!).StartsWith("quest.v257.", StringComparison.Ordinal));
-        RemoveAll(data["discoveries"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("discovery.v257.", StringComparison.Ordinal));
+        RemoveAll(data["quests"]!.AsArray(), q => ((string)q!["id"]!).StartsWith("quest.v257.", StringComparison.Ordinal)
+            || ((string)q!["id"]!).StartsWith("quest.v323.", StringComparison.Ordinal));
+        // V3.23 : Mâchefer dans la geôle (PNJ présent sous conditions, histoire en schéma 18) et son dialogue.
+        RemoveAll(data["npcs"]!.AsArray(), n => (string)n!["id"]! == "npc.machefer");
+        RemoveAll(data["dialogues"]!.AsArray(), x => (string)x!["id"]! == "dialogue.machefer");
+        RemoveAll(data["discoveries"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("discovery.v257.", StringComparison.Ordinal)
+            || ((string)x!["id"]!).StartsWith("discovery.v323.", StringComparison.Ordinal));
         foreach (JsonNode? dialogue in data["dialogues"]!.AsArray())
         {
             RemoveAll(dialogue!["entries"]!.AsArray(), New);
-            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v257_", StringComparison.Ordinal));
+            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v257_", StringComparison.Ordinal)
+                || ((string)n!["id"]!).StartsWith("v323_", StringComparison.Ordinal));
             foreach (JsonNode? n in dialogue["nodes"]!.AsArray())
             {
                 if (n!["lines"] is JsonArray lines)

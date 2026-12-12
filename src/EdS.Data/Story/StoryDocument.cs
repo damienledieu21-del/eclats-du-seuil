@@ -134,6 +134,9 @@ namespace EdS.Data.Story
 
         /// <summary>Sous-lot V2.10 (schéma 13) : fêtes où vient ce PNJ de passage ; facultatives (absentes : toujours là).</summary>
         public List<string?>? Festivals { get; set; }
+
+        /// <summary>V3.23 (schéma 18) : conditions de présence ; facultatives (absentes : toujours là).</summary>
+        public List<TermData?>? Present { get; set; }
     }
 
     /// <summary>Sous-lot V2.3 (schéma 9) : un créneau de l'emploi du temps (voir <see cref="ScheduleSlot"/>).</summary>
