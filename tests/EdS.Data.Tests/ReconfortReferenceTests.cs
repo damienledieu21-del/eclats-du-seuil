@@ -139,7 +139,7 @@ public class ReconfortReferenceTests
         var engine = new CombatEngine(setup, log);
         while (engine.CurrentTick < 30) engine.Step();
         CombatSnapshot snapshot = engine.Snapshot();
-        Assert.StartsWith("{\"snapshot\":12,", snapshot.Text);
+        Assert.StartsWith("{\"snapshot\":13,", snapshot.Text);
         Assert.Contains("\"comforted\":true", snapshot.Text);
         Assert.True(engine.View("bastion").Comforted);
         var resumedLog = new MemoryCombatLog();

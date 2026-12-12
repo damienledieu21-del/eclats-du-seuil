@@ -108,8 +108,9 @@ public class ReproducibilityTests
     // format 26 ; sans esquive : seul l'en-tête change (ancienne empreinte 4dffbe01…). Compagnons : moteur 0.33.0, format 27 ; sans
     // compagnon : seul l'en-tête change (ancienne empreinte e6eacb98…). Sous-lot V2.28d (2), monture : moteur 0.34.0, format 28 ; sans
     // monture : seul l'en-tête change (ancienne empreinte 92e480c0…). V3.16, repos hors combat : moteur 0.37.0, format 31, règles 0.19.0 ;
-    // sans repos : seul l'en-tête change (ancienne empreinte c076bd35…).
-    internal const string ReferenceHash = "f9fec1db6fcee5b1e4987828fb9b20005dbe6ffd8122059012ab9255c76fd790";
+    // sans repos : seul l'en-tête change (ancienne empreinte c076bd35…). V3.23, le Grand Solitaire : moteur 0.38.0, format 32 ; sans anneau,
+    // disques ni route : seul l'en-tête change (ancienne empreinte f9fec1db…).
+    internal const string ReferenceHash = "1c19ef0f3f7785f1842e4194bf500b5f286d00830dc7ab77e86473f2e6a12df0";
 
     [Fact]
     public void Ajouter_un_combattant_ne_decale_pas_les_tirages_des_autres()

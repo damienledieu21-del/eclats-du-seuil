@@ -35,7 +35,7 @@ public class V316ReposReferenceTests
     private const string Latest = "reference-0.38.0-contenu-0.6.0-regles-0.19.0", Previous = "reference-0.36.0-contenu-0.6.0-regles-0.18.0";
 
     /// <summary>Empreinte du journal figé du scénario du repos (format 31), documentée dans MOTEUR.md.</summary>
-    public const string ReposFingerprint = "8140ada7cf9ebfd2a7c0d6d488be5429dc4af5e84731705aa74420a0f6f5a3b0";
+    public const string ReposFingerprint = "29f209dc7a9c0da61738578860b8a0ae12edabcb047f0c908d440261b3bb11e1";   // V3.23 : en-tête du moteur 0.38.0 (ancienne empreinte 8140ada7…)
 
     private static string Fixture(string dir, string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", dir, name + ".jsonl");
 
@@ -256,7 +256,7 @@ public class V316ReposReferenceTests
         var engine = new CombatEngine(setup, log);
         while (engine.CurrentTick < 90) engine.Step();
         CombatSnapshot snapshot = engine.Snapshot();
-        Assert.StartsWith("{\"snapshot\":12,", snapshot.Text);
+        Assert.StartsWith("{\"snapshot\":13,", snapshot.Text);
         Assert.Contains("\"restedTick\":60", snapshot.Text);
         Assert.Equal(60, engine.View("bastion").RestedTick);
         var resumedLog = new MemoryCombatLog();

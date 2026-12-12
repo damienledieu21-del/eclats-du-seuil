@@ -61,7 +61,7 @@ public class V13EffetsMoteurTests
         Assert.Equal(("0.38.0", 32), (CombatEngine.Version, CombatEngine.LogFormatVersion));   // V2.4.1 : bêtes qui se promènent
         // Sous-lot V1.8 : règles 0.15.0 (barre « 4 + ultime dès le début »), schéma inchangé.
         Assert.Equal((18, "0.19.0-provisoire"), (DataFormat.RulesSchemaVersion, DataFormat.ProvisionalRulesContentVersion));   // V2.4 : schéma 15, contenu 0.16.0
-        Assert.Equal(25, ScenarioValidator.CurrentSchemaVersion);   // repos : 25 ; neige : 24 ; réconfort : 23 ; monture : 22 ; compagnons : 21 ; esquive : 20 ; V2.28c : 19 ;   // V2.26 : 18 (état emporté, secteurs) ; V2.4.1 : 17 (bêtes qui se promènent) ; V2.4 : 16 (bêtes qui fuient) ; sous-lot V1.8d : 15 (bonus modifié), moteur 0.27.0, format 21
+        Assert.Equal(26, ScenarioValidator.CurrentSchemaVersion);   // Grand Solitaire : 26 ; repos : 25 ; neige : 24 ; réconfort : 23 ; monture : 22 ; compagnons : 21 ; esquive : 20 ; V2.28c : 19 ;   // V2.26 : 18 (état emporté, secteurs) ; V2.4.1 : 17 (bêtes qui se promènent) ; V2.4 : 16 (bêtes qui fuient) ; sous-lot V1.8d : 15 (bonus modifié), moteur 0.27.0, format 21
         Assert.Equal("0.19.0-provisoire", ShippedData.Rules.ContentVersion);
         CombatRules rules = ShippedData.Rules.Combat;
         Assert.Equal((Fixed.Parse("0.25"), Fixed.Parse("0.15"), Fixed.Parse("0.15"), Fixed.Parse("3"), 1000L, Fixed.One, 2, 1000L),

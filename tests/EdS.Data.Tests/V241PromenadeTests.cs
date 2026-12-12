@@ -213,7 +213,7 @@ public class V241PromenadeMoteurTests
         var engine = new CombatEngine(setup, log);
         while (engine.CurrentTick < 560) engine.Step();
         CombatSnapshot quiet = engine.Snapshot();
-        Assert.StartsWith("{\"snapshot\":12,", quiet.Text);
+        Assert.StartsWith("{\"snapshot\":13,", quiet.Text);
         Assert.Contains("\"quietSince\":", quiet.Text.Split('\n').Single(l => l.StartsWith("{\"fighter\":\"cerf_chef\",\"presence\"", StringComparison.Ordinal)).Replace("\"quietSince\":null", ""));
         var resumedLog = new MemoryCombatLog();
         CombatEngine resumed = CombatEngine.RestoreVerified(engine.CompletedSetup(), quiet, resumedLog);
@@ -344,7 +344,7 @@ public class V241PromenadeMoteurTests
     public void Schemas_JSON_du_sous_lot()
     {
         JsonNode scenario = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "scenario.schema.json")))!;
-        Assert.Equal(25, scenario["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());
+        Assert.Equal(26, scenario["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());
         JsonNode wander = scenario["$defs"]!["combatant"]!["properties"]!["behavior"]!["properties"]!["wander"]!;
         Assert.Equal(new[] { "style", "radius", "pace", "legMs", "pauseMs" }, wander["required"]!.AsArray().Select(v => v!.GetValue<string>()));
         Assert.Equal(new[] { "graze", "hop", "patrol", "root" }, wander["properties"]!["style"]!["enum"]!.AsArray().Select(v => v!.GetValue<string>()));
@@ -521,8 +521,8 @@ public class V241PromenadeMoteurTests
         var engine = new CombatEngine(Load(), new MemoryCombatLog());
         for (int i = 0; i < 20; i++) engine.Step();
         string text = engine.Snapshot().Text;
-        Assert.StartsWith("{\"snapshot\":12,", text);   // esquive : format 7 ; compagnons : 8
-        string old = "{\"snapshot\":5," + text.Substring("{\"snapshot\":12,".Length);
+        Assert.StartsWith("{\"snapshot\":13,", text);   // esquive : format 7 ; compagnons : 8
+        string old = "{\"snapshot\":5," + text.Substring("{\"snapshot\":13,".Length);
         Assert.Throws<FormatException>(() => CombatEngine.Restore(engine.CompletedSetup(), CombatSnapshot.Parse(old), new MemoryCombatLog()));
     }
 

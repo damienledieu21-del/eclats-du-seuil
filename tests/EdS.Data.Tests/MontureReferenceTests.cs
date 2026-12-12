@@ -144,7 +144,7 @@ public class MontureReferenceTests
         var engine = new CombatEngine(setup, log);
         while (engine.CurrentTick < 30) engine.Step();
         CombatSnapshot snapshot = engine.Snapshot();
-        Assert.StartsWith("{\"snapshot\":12,", snapshot.Text);
+        Assert.StartsWith("{\"snapshot\":13,", snapshot.Text);
         Assert.Contains("\"mounted\":true", snapshot.Text);
         var resumedLog = new MemoryCombatLog();
         CombatEngine resumed = CombatEngine.RestoreVerified(engine.CompletedSetup(), snapshot, resumedLog);

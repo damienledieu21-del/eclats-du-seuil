@@ -161,7 +161,7 @@ public class EsquiveReferenceTests
     {
         JsonNode scenario = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "scenario.schema.json")))!;
         JsonNode rules = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "rules.schema.json")))!;
-        Assert.Equal(25, scenario["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());   // compagnons : 21 (esquive : 20)
+        Assert.Equal(26, scenario["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());   // compagnons : 21 (esquive : 20)
         Assert.Equal(18, rules["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());
         Assert.Contains("dodge", scenario.ToJsonString());
         JsonNode dodge = rules["properties"]!["data"]!["properties"]!["combat"]!["properties"]!["dodge"]!;
