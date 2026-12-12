@@ -237,6 +237,13 @@ namespace EdS.Simulation.Engine
                     continue;
                 }
                 int j = targets[i];
+                // V3.23 (moteur 0.38.0) : un ennemi qui suit une route ne la quitte jamais pour poursuivre : il marche vers son point,
+                // attend, puis reste au dernier ; il s'arrête pendant l'annonce d'une attaque qui arrête ; à l'arrêt, il se tourne vers sa cible.
+                if (behavior.Route.Count > 0)
+                {
+                    intentions[i] = RouteIntention(i, x, z, j, behavior, announcing.Contains(f));
+                    continue;
+                }
                 // Compagnons : suivre, attendre, revenir, attaque à deux ; null : approche ordinaire de sa cible.
                 if (f.Companion != null && !announcing.Contains(f) && CompanionIntention(i, tick, x, z, j) is { } companionIntention)
                 {
@@ -323,6 +330,51 @@ namespace EdS.Simulation.Engine
                 intentions[i] = Planar.TryNormalize(gx, gz, out long ux, out long uz) ? new Intention(true, ux, uz, j, maxStep) : new Intention(false, 0, 0, j);
             }
             return intentions;
+        }
+
+        /// <summary>V3.23 : distance (unités brutes) sous laquelle un point de route est atteint : un pas de l'ennemi, au moins 0,3 m.</summary>
+        private long RouteTolerance(Fighter f) =>
+            Math.Max(3_000, Domain.Numerics.IntMath.MulDiv(f.Body!.Speed, _tickMs, 1000, Domain.Numerics.RoundingMode.Ceiling));
+
+        /// <summary>
+        /// V3.23 (moteur 0.38.0) : au début de la phase de déplacement, chaque ennemi vivant qui suit une route et se tient à son point visé y
+        /// commence son attente, ou, l'attente finie (ou nulle), passe au point suivant. Déterministe (positions du début de la phase).
+        /// </summary>
+        private void AdvanceRoutes(long tick)
+        {
+            foreach (Fighter f in _fightersById)
+            {
+                if (f.Out || f.Behavior is not { } behavior || behavior.Route.Count == 0 || f.Body is null) continue;
+                IReadOnlyList<RoutePoint> route = behavior.Route;
+                long tolerance = RouteTolerance(f);
+                while (f.RouteIndex < route.Count)
+                {
+                    RoutePoint p = route[f.RouteIndex];
+                    if (!Planar.WithinDistance(f.Body.X, f.Body.Z, p.Position.X.Raw, p.Position.Z.Raw, tolerance)) break;
+                    long wait = p.WaitMs / _tickMs;
+                    if (wait > 0 && f.RouteArrivedTick is null) { f.RouteArrivedTick = tick; break; }
+                    if (wait > 0 && checked(tick - f.RouteArrivedTick!.Value) < wait) break;
+                    f.RouteIndex++;
+                    f.RouteArrivedTick = null;
+                }
+            }
+        }
+
+        /// <summary>V3.23 : intention d'un ennemi qui suit une route (marche vers son point, ou arrêt tourné vers sa cible <paramref name="j"/>).</summary>
+        private Intention RouteIntention(int i, long[] x, long[] z, int j, AssailantBehavior behavior, bool announcing)
+        {
+            Fighter f = _fightersById[i];
+            Intention stop = j < 0 ? Intention.Hold : new Intention(false, 0, 0, j);
+            if (announcing || f.RouteIndex >= behavior.Route.Count || f.RouteArrivedTick != null || BlockReason(f, StatusBlocks.Movement) != null) return stop;
+            RoutePoint p = behavior.Route[f.RouteIndex];
+            long px = p.Position.X.Raw, pz = p.Position.Z.Raw;
+            long gx = checked(px - x[i]), gz = checked(pz - z[i]);
+            long d = Domain.Numerics.IntMath.Sqrt(Planar.LengthSquared(gx, gz));
+            if (d <= RouteTolerance(f)) return stop;
+            // Sous-lot V2.8 : un point derrière un obstacle se contourne ; sans chemin, il attend tourné vers sa cible.
+            if (!SteerToward(i, x, z, px, pz, out long sx, out long sz)) return stop;
+            (gx, gz) = (checked(sx - x[i]), checked(sz - z[i]));
+            return Planar.TryNormalize(gx, gz, out long ux, out long uz) ? new Intention(true, ux, uz, j, d) : stop;
         }
 
         /// <summary>

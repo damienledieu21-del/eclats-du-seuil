@@ -36,9 +36,10 @@ namespace EdS.Simulation.Engine
         /// 14 novembre 2026 : <c>dodgeStartTick</c>, <c>dodgeDirectionX</c>, <c>dodgeDirectionZ</c> ; bond, invulnérabilité et recharge s'en déduisent),
         /// 8 depuis les compagnons, 9 depuis la monture (sous-lot V2.28d (2) : <c>mounted</c>, en selle), 10 depuis le réconfort d'un plat de
         /// fête (sous-lot F7 : <c>comforted</c>), 11 depuis la neige (sous-lot V2.44.2 : <c>snowbound</c>), 12 depuis le repos hors combat
-        /// (V3.16 : <c>restedTick</c>, tick de la mise au repos, null hors repos).
+        /// (V3.16 : <c>restedTick</c>, tick de la mise au repos, null hors repos), 13 depuis le Grand Solitaire à l'écran (V3.23 : route d'un
+        /// ennemi, <c>routeIndex</c> et <c>routeArrivedTick</c> ; disque d'un impact, <c>disc</c> ; disque intérieur d'un anneau, <c>innerReach</c>).
         /// </summary>
-        public const int FormatVersion = 12;
+        public const int FormatVersion = 13;
 
         /// <summary>Prochain tick à simuler.</summary>
         public long Tick { get; }
@@ -235,6 +236,7 @@ namespace EdS.Simulation.Engine
                 .Field("comforted", f.Comforted)   // sous-lot F7, réconfort d'un plat de fête (format 10)
                 .Field("snowbound", f.Snowbound)   // sous-lot V2.44.2, neige (format 11)
                 .Field("restedTick", f.RestedTick)   // V3.16, repos hors combat (format 12)
+                .Field("routeIndex", f.RouteIndex).Field("routeArrivedTick", f.RouteArrivedTick)   // V3.23, route d'un ennemi (format 13)
                 .Field("resonance", f.Resonance).Field("rampartCharges", f.RampartCharges)
                 .Field("nextTurn", f.NextTurn).Field("nextAttack", f.NextAttack).Field("nextAttackTick", f.NextAttackTick)
                 .Field("engaged", f.Engaged).Field("engagedTick", f.EngagedTick).Field("charged", f.Charged).Field("announcedToEnd", f.AnnouncedToEnd).Field("struck", f.Struck).Field("taunted", f.Taunted)
@@ -317,9 +319,10 @@ namespace EdS.Simulation.Engine
                     w.Name("zone");
                     if (i.Zone is { } z)
                         w.BeginObject().Field("shape", (long)z.Shape).Field("originX", z.OriginX).Field("originZ", z.OriginZ).Field("axisX", z.AxisX)
-                            .Field("axisZ", z.AxisZ).Field("reach", z.Reach).Field("angle", z.Angle).Field("halfWidth", z.HalfWidth).EndObject();
+                            .Field("axisZ", z.AxisZ).Field("reach", z.Reach).Field("angle", z.Angle).Field("halfWidth", z.HalfWidth)
+                            .Field("innerReach", z.InnerReach).EndObject();   // V3.23 : l'anneau (format 13)
                     else w.Value((string?)null);
-                    w.Field("pulse", i.Pulse).Field("impactTick", i.ImpactTick);
+                    w.Field("pulse", i.Pulse).Field("impactTick", i.ImpactTick).Field("disc", i.Disc);   // V3.23 : disque (format 13)
                     WriteProvenance(w, "origin", i.Origin);
                     break;
                 case ReactionItem r:
@@ -768,7 +771,7 @@ namespace EdS.Simulation.Engine
             var dotTicks = new HashSet<(Fighter, StatusKey, long)>();
             var parryEnds = new HashSet<(Fighter, long)>();
             var reacted = new HashSet<(TriggerSlot, long?, string)>();
-            var announcedTurns = new HashSet<(Fighter, long)>();
+            var announcedTurns = new HashSet<(Fighter, long, int)>();   // V3.23 : un impact par disque d'un même tour
             foreach (var (tick, phase, sequence, item) in entries)
             {
                 string at = $"Élément de file {sequence} ({item.GetType().Name}, tick {tick}, phase {phase})";
@@ -821,7 +824,7 @@ namespace EdS.Simulation.Engine
                         // 22e tour : l'impact vient du tour qui l'a annoncé (racine assailantTurn:<assaillant>:<n>) : un tour déjà joué, dont
                         // l'attaque (n modulo le nombre d'attaques) est celle-ci, et premier impact au tick de ce tour plus l'annonce ; un seul
                         // impact en file par tour. Le rang d'impulsion et le tick du premier impact ne se retouchent donc plus ensemble.
-                        Require(AnnouncingTurn(impact) is long announcing && announcedTurns.Add((impact.Assailant, announcing)),
+                        Require(AnnouncingTurn(impact) is long announcing && announcedTurns.Add((impact.Assailant, announcing, impact.Disc)),
                             $"{at} : impact sans le tour d'assaillant qui l'a annoncé, ou annoncé deux fois.");
                         // 24e tour : la zone a été verrouillée à ce tour, sur la place de l'assaillant (cercle autour de lui, cône, bande) ou
                         // d'un adversaire (cercle autour de la cible) ; ils n'ont pu bouger depuis que de leurs pas de marche.
@@ -960,6 +963,16 @@ namespace EdS.Simulation.Engine
                     Require(!f.IsDead && f.Character != null && _spatial && restedAt >= 0 && restedAt <= Math.Max(0, previous)
                         && _setup.Commands.Any(c => c.Action == CombatAction.Rest && c.Actor == f.Id && c.AtMs / _tickMs == restedAt),
                         $"{who} au repos sans commande rest à son tick.");
+                // V3.23, route (format 13) : rang dans [0, points de la route], attente seulement à un point visé, commencée à un tick passé,
+                // jamais plus longue que l'attente du point ; rien sans route.
+                {
+                    int points = f.Behavior?.Route.Count ?? 0;
+                    Require(f.RouteIndex >= 0 && f.RouteIndex <= points, $"Rang de route de {who} hors de [0, {points}].");
+                    if (f.RouteArrivedTick is long arrived)
+                        Require(f.RouteIndex < points && arrived >= 0 && arrived <= Math.Max(0, previous)
+                            && f.Behavior!.Route[f.RouteIndex].WaitMs > 0 && checked(previous - arrived) <= f.Behavior.Route[f.RouteIndex].WaitMs / _tickMs,
+                            $"Attente de route de {who} impossible.");
+                }
                 // 7e tour : les déclencheurs portés par une altération ont les mêmes bornes que les déclencheurs permanents.
                 foreach (TriggerSlot slot in f.Triggers.Concat(f.Statuses.Values.SelectMany(s => s.Slots ?? Array.Empty<TriggerSlot>())))
                 {
@@ -1421,8 +1434,11 @@ namespace EdS.Simulation.Engine
                 || turn >= f.NextTurn) return null;
             long first = checked((f.ArrivedTick ?? 0) + assailant.FirstAttackMs / _tickMs);
             long turnTick = checked(first + turn * (assailant.IntervalMs / _tickMs));
-            bool fits = turnTick <= CurrentTick - 1 && ReferenceEquals(assailant.Attacks[(int)(turn % assailant.Attacks.Count)], impact.Attack)
-                && impact.ImpactTick == ImpactTickOf(turnTick, impact.Attack);
+            // V3.23 : un disque frappe après son délai ; son rang est dans la liste des disques de l'attaque (−1 sans disques).
+            bool discOk = impact.Attack.Discs.Count == 0 ? impact.Disc == -1 : impact.Disc >= 0 && impact.Disc < impact.Attack.Discs.Count;
+            long delay = discOk && impact.Disc >= 0 ? impact.Attack.Discs[impact.Disc].DelayMs / _tickMs : 0;
+            bool fits = discOk && turnTick <= CurrentTick - 1 && ReferenceEquals(assailant.Attacks[(int)(turn % assailant.Attacks.Count)], impact.Attack)
+                && impact.ImpactTick == checked(ImpactTickOf(turnTick, impact.Attack) + delay);
             return fits ? turn : (long?)null;
         }
 
@@ -1795,10 +1811,10 @@ namespace EdS.Simulation.Engine
         }
 
         /// <summary>(x, z) est-il à portée de marche de <paramref name="g"/> depuis le tick <paramref name="from"/> ?</summary>
-        private bool Reachable(Fighter g, long from, long x, long z)
+        private bool Reachable(Fighter g, long from, long x, long z, long extra = 0)
         {
             if (FreeMover(g)) return true;
-            long travel = TravelBound(g, from);
+            long travel = checked(TravelBound(g, from) + extra);
             long dx = checked(x - g.Body!.X), dz = checked(z - g.Body.Z);
             return travel == 0 ? dx == 0 && dz == 0 : (decimal)dx * dx + (decimal)dz * dz <= (decimal)travel * travel;
         }
@@ -1814,6 +1830,15 @@ namespace EdS.Simulation.Engine
         {
             AttackZone zone = impact.Zone!;
             Fighter a = impact.Assailant;
+            // V3.23 : un disque est décalé du centre verrouillé (l'assaillant ou un adversaire) de son décalage, au plus.
+            if (impact.Disc >= 0)
+            {
+                AttackDisc d = impact.Attack.Discs[impact.Disc];
+                long extra = checked(Domain.Numerics.IntMath.Sqrt(Planar.LengthSquared(d.Forward.Raw, d.Side.Raw)) + 1);
+                return impact.Attack.Center == ShapeCenter.Target
+                    ? _fightersById.Any(g => g.Team != a.Team && g.Body != null && PresentAtCommands(g, turnTick) && Reachable(g, turnTick, zone.OriginX, zone.OriginZ, extra))
+                    : Reachable(a, turnTick, zone.OriginX, zone.OriginZ, extra);
+            }
             if (impact.Attack.Center == ShapeCenter.Target && zone.Shape is AttackShape.Circle or AttackShape.Persistent)
                 return _fightersById.Any(g => g.Team != a.Team && g.Body != null && PresentAtCommands(g, turnTick) && Reachable(g, turnTick, zone.OriginX, zone.OriginZ));
             if (!Reachable(a, turnTick, zone.OriginX, zone.OriginZ)) return false;
@@ -1995,8 +2020,9 @@ namespace EdS.Simulation.Engine
                 if (attack.IsZone) throw new FormatException($"{at} : zone absente.");
                 return;
             }
-            bool round = attack.Shape is AttackShape.Circle or AttackShape.Persistent;
+            bool round = attack.Shape is AttackShape.Circle or AttackShape.Persistent or AttackShape.Ring;   // V3.23 : l'anneau
             bool ok = attack.IsZone && impact.Target is null && z.Shape == attack.Shape
+                && z.InnerReach == (attack.Shape == AttackShape.Ring ? attack.InnerRadius!.Value.Raw : 0)
                 && z.OriginX >= _minX && z.OriginX <= _maxX && z.OriginZ >= _minZ && z.OriginZ <= _maxZ
                 && (round
                     ? z.AxisX == 0 && z.AxisZ == 0 && z.Reach == attack.Radius!.Value.Raw && z.Angle == 0 && z.HalfWidth == 0
@@ -2130,6 +2156,8 @@ namespace EdS.Simulation.Engine
             f.Comforted = n["comforted"].Bool;   // sous-lot F7, réconfort (format 10)
             f.Snowbound = n["snowbound"].Bool;   // sous-lot V2.44.2, neige (format 11)
             f.RestedTick = n["restedTick"].NullableLong;   // V3.16, repos hors combat (format 12)
+            f.RouteIndex = n["routeIndex"].Int;   // V3.23, route d'un ennemi (format 13)
+            f.RouteArrivedTick = n["routeArrivedTick"].NullableLong;
             f.Resonance = n["resonance"].Int;
             f.RampartCharges = n["rampartCharges"].Int;
             f.NextTurn = n["nextTurn"].Long;
@@ -2262,9 +2290,10 @@ namespace EdS.Simulation.Engine
                         Attack = attack,
                         Target = e["target"].IsNull ? null : FighterOf(e["target"]),
                         Zone = z.IsNull ? null : new AttackZone(Defined<AttackShape>(z["shape"]), z["originX"].Long, z["originZ"].Long, z["axisX"].Long, z["axisZ"].Long,
-                            z["reach"].Long, z["angle"].Int, z["halfWidth"].Long),
+                            z["reach"].Long, z["angle"].Int, z["halfWidth"].Long, z["innerReach"].Long),
                         Pulse = e["pulse"].Long,
                         ImpactTick = e["impactTick"].Long,
+                        Disc = e["disc"].Int,
                         Origin = Required(ReadProvenance(e["origin"])),
                     };
                 }

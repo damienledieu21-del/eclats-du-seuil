@@ -1,0 +1,171 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using EdS.Data.Json;
+using EdS.Data.Scenarios;
+using EdS.Domain.Combat;
+using EdS.Domain.Numerics;
+using EdS.Simulation.Engine;
+using static EdS.Data.Tests.ScenarioTestData;
+
+namespace EdS.Data.Tests;
+
+/// <summary>
+/// V3.23 (le Grand Solitaire à l'écran) : moteur 0.38.0, journal au format 32, scénarios en schéma 26, instantané au format 13 :
+/// l'<b>anneau</b> (<c>shape: "ring"</c>, <c>innerRadius</c> : le centre est sûr), le <b>cercle en disques</b> (<c>discs</c> : décalage en
+/// avant et sur le côté, délai propre ; un impact et une ligne <c>attackLanded</c> par disque, avec son rang) et la <b>route</b> d'un ennemi
+/// (<c>behavior.route</c> : il la suit point après point, attend où on le lui dit, ne la quitte pas pour poursuivre). Scénario de référence
+/// <c>scenarios/espace_solitaire.json</c>, figé dans <c>Fixtures/reference-0.38.0-contenu-0.6.0-regles-0.19.0</c> ; les autres journaux de
+/// la référence 0.37.0 gardent leurs corps.
+/// </summary>
+[Trait("Category", "Regression")]
+[Trait("Category", "Scenario")]
+public class V323SolitaireMoteurTests
+{
+    private const string Name = "espace_solitaire";
+    private const string Latest = "reference-0.38.0-contenu-0.6.0-regles-0.19.0", Previous = "reference-0.37.0-contenu-0.6.0-regles-0.19.0";
+
+    /// <summary>Empreinte du journal figé du scénario du Grand Solitaire (format 32), documentée dans MOTEUR.md.</summary>
+    public const string Fingerprint = "7e182ce18c0c0566230879458bd95a6376d8be9c226b4e371d63de9dc44f664a";
+
+    private static string Fixture(string dir, string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", dir, name + ".jsonl");
+
+    private static JsonObject Json() => JsonNode.Parse(File.ReadAllText(ScenarioPath(Name)))!.AsObject();
+
+    private static ScenarioLoadResult Read(JsonObject root) => ScenarioJsonReader.Read(root.ToJsonString(), ShippedData);
+
+    private static CombatSetup Load(JsonObject? root = null)
+    {
+        ScenarioLoadResult result = Read(root ?? Json());
+        Assert.True(result.IsValid, result.Report.ToString());
+        return result.Setup!;
+    }
+
+    private static string[] Simulate(CombatSetup setup)
+    {
+        var log = new MemoryCombatLog();
+        CombatEngine.Run(setup, log);
+        return log.Lines.ToArray();
+    }
+
+    private static JsonElement[] Events(IEnumerable<string> lines) => lines.Skip(1).Select(l => JsonDocument.Parse(l).RootElement).ToArray();
+
+    private static string Kind(JsonElement e) => e.GetProperty("event").GetString()!;
+
+    private static JsonObject Aurochs(JsonObject root) => root["data"]!["combatants"]!.AsArray().Single(c => (string)c!["id"]! == "aurochs")!.AsObject();
+
+    private static JsonObject Attack(JsonObject root, string id) => Aurochs(root)["attacks"]!.AsArray().Single(a => (string)a!["id"]! == id)!.AsObject();
+
+    private static string FirstError(JsonObject root)
+    {
+        ScenarioLoadResult r = Read(root);
+        Assert.False(r.IsValid);
+        return r.Report.Errors[0].Path;
+    }
+
+    [Fact]
+    public void Versions_du_moteur_du_journal_des_scenarios_et_de_l_instantane()
+    {
+        Assert.Equal(("0.38.0", 32, 26, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal("ring", AttackShapeIds.Of(AttackShape.Ring));
+        Assert.True(AttackShapeIds.Shapes.TryGetValue("ring", out AttackShape ring) && ring == AttackShape.Ring);
+    }
+
+    [Fact]
+    public void Reference_figee_identique_rejouee_et_empreinte()
+    {
+        string path = Fixture(Latest, Name);
+        string[] frozen = File.ReadAllLines(path);
+        Assert.Equal(frozen, Simulate(Load()));
+        Assert.Equal(ReplayStatus.Identical, CombatLogReplayer.Replay(frozen, ShippedData).Status);
+        Assert.Equal(Fingerprint, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
+        JsonElement[] events = Events(frozen);
+        // (Les instantanés de ce scénario, relus et continués à l'identique à chaque tick, sont vérifiés par Lot114dSnapshotDataTests.)
+        // Le piétinement : deux disques, le second 0,8 s (16 ticks) après le premier.
+        JsonElement trample = events.First(e => Kind(e) == "attackStarted" && e.GetProperty("attack").GetString() == "pietinement");
+        long[] ticks = trample.GetProperty("discs").EnumerateArray().Select(d => d.GetProperty("impactTick").GetInt64()).ToArray();
+        Assert.Equal(new[] { trample.GetProperty("impactTick").GetInt64(), trample.GetProperty("impactTick").GetInt64() + 16 }, ticks);
+        var landed = events.Where(e => Kind(e) == "attackLanded" && e.GetProperty("attack").GetString() == "pietinement").Take(2).ToArray();
+        Assert.Equal(new[] { 0, 1 }, landed.Select(e => e.GetProperty("disc").GetInt32()));
+        Assert.Equal(ticks, landed.Select(e => e.GetProperty("tick").GetInt64()));
+        // L'anneau : le pantin au centre n'est jamais touché, celui de l'anneau l'est à chaque fois.
+        var rings = events.Where(e => Kind(e) == "attackLanded" && e.GetProperty("attack").GetString() == "anneau").ToArray();
+        Assert.NotEmpty(rings);
+        Assert.All(rings, r =>
+        {
+            string[] t = r.GetProperty("targets").EnumerateArray().Select(x => x.GetString()!).ToArray();
+            Assert.Contains("pantin_anneau", t);
+            Assert.DoesNotContain("pantin_centre", t);
+            Assert.False(r.TryGetProperty("disc", out _));
+        });
+        JsonElement ringStart = events.First(e => Kind(e) == "attackStarted" && e.GetProperty("attack").GetString() == "anneau");
+        Assert.Equal((26m, 9m), (ringStart.GetProperty("radius").GetDecimal(), ringStart.GetProperty("innerRadius").GetDecimal()));
+        // Les éclats : trois disques, sur la cible puis décalés, 0,3 s d'écart.
+        JsonElement shards = events.First(e => Kind(e) == "attackStarted" && e.GetProperty("attack").GetString() == "eclats");
+        Assert.Equal(3, shards.GetProperty("discs").GetArrayLength());
+        // La route : il atteint (16 ; 0), y attend, puis gagne (16 ; 10), sans jamais poursuivre le Bastion.
+        var moves = events.Where(e => Kind(e) == "moved").SelectMany(e => e.GetProperty("combatants").EnumerateArray())
+            .Where(c => c.GetProperty("combatant").GetString() == "aurochs")
+            .Select(c => (X: c.GetProperty("position")[0].GetDecimal(), Z: c.GetProperty("position")[1].GetDecimal())).ToList();
+        Assert.All(moves, m => Assert.True(m.X >= 8m && m.X <= 16.1m && m.Z >= -0.1m && m.Z <= 10.1m, m.ToString()));
+        Assert.True(Math.Abs(moves[^1].X - 16m) < 0.31m && Math.Abs(moves[^1].Z - 10m) < 0.31m, moves[^1].ToString());
+    }
+
+    [Fact]
+    public void Autres_journaux_de_la_reference_0_37_0_meme_corps()
+    {
+        string dir = Path.Combine(AppContext.BaseDirectory, "Fixtures", Previous);
+        string[] names = Directory.GetFiles(dir, "*.jsonl").Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray();
+        Assert.True(names.Length >= 14);
+        foreach (string name in names)
+        {
+            string[] before = File.ReadAllLines(Fixture(Previous, name)), after = File.ReadAllLines(Fixture(Latest, name));
+            Assert.Equal(before.Skip(1), after.Skip(1));
+            Assert.Contains("\"formatVersion\":32", after[0]);
+            Assert.Contains("\"engineVersion\":\"0.38.0\"", after[0]);
+            Assert.Equal(ReplayStatus.Identical, CombatLogReplayer.Replay(after, ShippedData).Status);
+            Assert.Equal(ReplayStatus.Refused, CombatLogReplayer.Replay(before, ShippedData).Status);   // journal historique : autre moteur
+        }
+    }
+
+    [Fact]
+    public void Formes_invalides_refusees_au_chemin_precis()
+    {
+        const string A = "$.data.combatants[1]";
+        Assert.Equal(A + ".attacks[1].innerRadius", FirstError(Modify(r => Attack(r, "anneau")["innerRadius"] = 30)));
+        Assert.Equal(A + ".attacks[1].innerRadius", FirstError(Modify(r => Attack(r, "anneau").Remove("innerRadius"))));
+        Assert.Equal(A + ".attacks[0].innerRadius", FirstError(Modify(r => Attack(r, "pietinement")["innerRadius"] = 2)));
+        Assert.Equal(A + ".attacks[1].discs", FirstError(Modify(r => Attack(r, "anneau")["discs"] = new JsonArray(new JsonObject { ["offset"] = new JsonArray(1, 1) }))));
+        Assert.Equal(A + ".attacks[0].discs[1].delayMs", FirstError(Modify(r => Attack(r, "pietinement")["discs"]![1]!["delayMs"] = 810)));
+        Assert.Equal(A + ".attacks[0].discs[0].offset", FirstError(Modify(r => Attack(r, "pietinement")["discs"]![0]!.AsObject().Remove("offset"))));
+        Assert.Equal(A + ".behavior.route[0].waitMs", FirstError(Modify(r => Aurochs(r)["behavior"]!["route"]![0]!["waitMs"] = 2010)));
+        Assert.Equal(A + ".behavior.route[1].at", FirstError(Modify(r => Aurochs(r)["behavior"]!["route"]![1]!["at"] = new JsonArray(90, 0))));
+        Assert.Equal(A + ".behavior.route", FirstError(Modify(r => { Aurochs(r)["behavior"]!["flee"] = true; Aurochs(r)["behavior"]!["minRange"] = 1; })));
+        var many = new JsonArray();
+        for (int i = 0; i < 9; i++) many.Add(new JsonObject { ["offset"] = new JsonArray(0, i) });
+        Assert.Contains(Read(Modify(r => Attack(r, "pietinement")["discs"] = many)).Report.Errors, e => e.Path.Contains("discs", StringComparison.Ordinal));
+    }
+
+    private static JsonObject Modify(Action<JsonObject> change)
+    {
+        JsonObject root = Json();
+        change(root);
+        return root;
+    }
+
+    [Fact]
+    public void Anneau_touche_la_bande_jamais_le_centre()
+    {
+        var ring = new AttackZone(AttackShape.Ring, 0, 0, 0, 0, Fixed.FromInt(26).Raw, innerReach: Fixed.FromInt(9).Raw);
+        long r = Fixed.FromRatio(1, 2).Raw;
+        Assert.False(ring.Touches(0, 0, r));
+        Assert.False(ring.Touches(Fixed.FromInt(8).Raw, 0, r));                          // entièrement dans le disque intérieur
+        Assert.True(ring.Touches(Fixed.FromRatio(17, 2).Raw + 2, 0, r));                // l'emprise mord sur l'anneau
+        Assert.True(ring.Touches(Fixed.FromInt(20).Raw, 0, r));
+        Assert.True(ring.Touches(Fixed.FromRatio(53, 2).Raw, 0, r));                     // au bord extérieur
+        Assert.False(ring.Touches(Fixed.FromInt(27).Raw, 0, r));
+        // Une emprise trop grande pour le centre sûr est toujours touchée à l'intérieur du rayon.
+        Assert.True(ring.Touches(0, 0, Fixed.FromInt(10).Raw));
+        Assert.InRange(AttackZone.EscapeDistance(AttackShape.Ring, Fixed.FromInt(26).Raw, 0, 0, r, Fixed.FromInt(9).Raw), Fixed.FromRatio(17, 2).Raw + r, Fixed.FromRatio(17, 2).Raw + r + 1);
+    }
+}

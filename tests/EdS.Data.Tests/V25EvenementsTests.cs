@@ -155,7 +155,7 @@ public class V25EvenementsTests
         Assert.Equal((36, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.EventsSince));
         Assert.Equal((17, "0.29.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : région ; V2.6.1 : propagation
         // Ni le moteur, ni les règles, ni le journal ne changent.
-        Assert.Equal(("0.37.0", 31, 25), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion));
+        Assert.Equal(("0.38.0", 32, 26), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion));
     }
 
     [Fact]
@@ -962,7 +962,7 @@ public class V25EvenementsTests
 [Trait("Category", "Regression")]
 public class V25EvenementScenarioTests
 {
-    private static string Frozen => Path.Combine(AppContext.BaseDirectory, "Fixtures", "evenements-0.37.0-regles-0.19.0", "evenement_hameau.jsonl");
+    private static string Frozen => Path.Combine(AppContext.BaseDirectory, "Fixtures", "evenements-0.38.0-regles-0.19.0", "evenement_hameau.jsonl");
 
     [Fact]
     public void Scenario_d_evenement_fige_identique_et_rejoue()

@@ -22,7 +22,7 @@ namespace EdS.Data.Tests;
 public class V18dBonusModifieDataTests
 {
     private const string Bonus = "entrainement_bonus";
-    private const string Latest = "reference-0.37.0-contenu-0.6.0-regles-0.19.0", Previous = "reference-0.26.0-contenu-0.6.0-regles-0.15.0";
+    private const string Latest = "reference-0.38.0-contenu-0.6.0-regles-0.19.0", Previous = "reference-0.26.0-contenu-0.6.0-regles-0.15.0";
 
     private static string Fixture(string set, string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", set, name + ".jsonl");
 
@@ -53,7 +53,7 @@ public class V18dBonusModifieDataTests
     [Fact]
     public void Versions_du_sous_lot()
     {
-        Assert.Equal(("0.37.0", 31, 25, 12), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.38.0", 32, 26, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal("gear", CombatActionIds.Of(CombatAction.Gear));
         Assert.DoesNotContain("gear", CombatActionIds.Named);   // écrite à part, comme consume
     }

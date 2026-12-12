@@ -752,9 +752,10 @@ namespace EdS.Data.WorldBosses
 
         /// <summary>
         /// Relecture indépendante de la PR #178 : la forme d'une phase et les attaques de la phase disent la même chose (une seule vérité) :
-        /// chaque attaque de la phase est dans la forme, sauf l'anneau, qui attend une forme nouvelle du moteur ; même forme au sol et mêmes
-        /// dimensions (cône : portée et ouverture ; couloir : longueur et largeur ; disques devant lui : cercle autour de lui ; disques sur
-        /// les cibles : cercle sur la cible ; même rayon) et annonce de la même durée. Rend le motif d'un désaccord, ou null.
+        /// chaque attaque de la phase est dans la forme (V3.23 : l'anneau aussi, forme du moteur 0.38.0) ; même forme au sol et mêmes
+        /// dimensions (cône : portée et ouverture ; couloir : longueur et largeur ; anneau : rayons intérieur et extérieur autour de lui ;
+        /// disques devant lui : cercle autour de lui ; disques sur les cibles : cercle sur la cible ; même rayon ; V3.23 : autant de disques que
+        /// la phase le dit, décalés de son délai) et annonce de la même durée. Rend le motif d'un désaccord, ou null.
         /// </summary>
         private static string? Mismatch(AssailantSetup form, List<string> ids, List<WorldBossAttack> attacks)
         {
@@ -762,19 +763,20 @@ namespace EdS.Data.WorldBosses
             {
                 WorldBossAttack w = attacks.First(a => a.Id == id);
                 AssailantAttack? f = form.Attacks.FirstOrDefault(a => a.Id == id);
-                if (w.Shape == WorldBossShape.Ring)
-                {
-                    if (f != null) return $"attaque « {id} » : l'anneau n'a pas de forme dans le moteur (il attend une forme nouvelle).";
-                    continue;
-                }
                 if (f is null) return $"attaque « {id} » de la phase absente de la forme.";
                 if (f.TelegraphMs != w.AnnounceMs) return $"attaque « {id} » : annonce de {f.TelegraphMs} ms, {w.AnnounceMs} ms dans la phase.";
                 bool same = w.Shape switch
                 {
                     WorldBossShape.Cone => f.Shape == AttackShape.Cone && f.Range == w.Range && f.Angle == w.Angle,
                     WorldBossShape.Line => f.Shape == AttackShape.Line && f.Range == w.Range && f.Width == w.Width,
+                    // V3.23 (moteur 0.38.0) : l'anneau du Seuil est une forme du moteur (centre sûr), autour du boss.
+                    WorldBossShape.Ring => f.Shape == AttackShape.Ring && f.Radius == w.Outer && f.InnerRadius == w.Inner && f.Center == ShapeCenter.Self,
+                    // V3.23 : les disques sont ceux du moteur : autant que le nombre de joueurs le permet (la forme solo en a au moins
+                    // countMin), chacun décalé de staggerMs du précédent.
                     WorldBossShape.Circles => f.Shape == AttackShape.Circle && f.Radius == w.Radius
-                        && f.Center == (w.Anchor == CircleAnchor.Front ? ShapeCenter.Self : ShapeCenter.Target),
+                        && f.Center == (w.Anchor == CircleAnchor.Front ? ShapeCenter.Self : ShapeCenter.Target)
+                        && f.Discs.Count >= w.CountMin && f.Discs.Count <= w.CountMax
+                        && f.Discs.Select((d, k) => d.DelayMs == k * w.StaggerMs).All(ok => ok),
                     _ => false,
                 };
                 if (!same) return $"attaque « {id} » : forme ou dimensions différentes de celles de la phase.";

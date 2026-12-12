@@ -227,9 +227,29 @@ namespace EdS.Data.Scenarios
 
         /// <summary>Sous-lot 11.9 (schéma 9) : l'ennemi s'arrête pendant l'annonce ; facultatif, vrai par défaut.</summary>
         public bool? HoldPosition { get; set; }
+
+        /// <summary>V3.23 (schéma 26) : rayon intérieur d'un anneau (<c>shape: "ring"</c>).</summary>
+        public Domain.Numerics.Fixed? InnerRadius { get; set; }
+
+        /// <summary>V3.23 (schéma 26) : disques d'un cercle frappé en plusieurs disques.</summary>
+        public List<DiscData?>? Discs { get; set; }
     }
 
     /// <summary>Sous-lot 11.5 : comportement d'un assaillant (distances en mètres).</summary>
+    /// <summary>V3.23 (schéma 26) : un disque d'un cercle en disques : <c>offset</c> [en avant, à droite] (m), <c>delayMs</c> facultatif.</summary>
+    public sealed class DiscData
+    {
+        public PointData? Offset { get; set; }
+        public long? DelayMs { get; set; }
+    }
+
+    /// <summary>V3.23 (schéma 26) : un point de route : <c>at</c> [x, z], <c>waitMs</c> facultatif.</summary>
+    public sealed class RoutePointData
+    {
+        public PointData? At { get; set; }
+        public long? WaitMs { get; set; }
+    }
+
     public sealed class BehaviorData
     {
         public Domain.Numerics.Fixed? MaxRange { get; set; }
@@ -245,6 +265,9 @@ namespace EdS.Data.Scenarios
 
         /// <summary>Sous-lot V2.4.1 (schéma 17) : errance hors combat ; facultative.</summary>
         public WanderData? Wander { get; set; }
+
+        /// <summary>V3.23 (schéma 26) : route suivie point après point.</summary>
+        public List<RoutePointData?>? Route { get; set; }
     }
 
     /// <summary>Sous-lot V2.4.1 (schéma 17) : errance d'une bête (voir <c>WanderBehavior</c>).</summary>

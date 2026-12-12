@@ -85,6 +85,18 @@ namespace EdS.Simulation.Engine
                 if (attack.Center != ShapeCenter.Target) w.Field("center", AttackShapeIds.Of(attack.Center));
                 if (attack.PersistentMs != 0) w.Field("persistentMs", attack.PersistentMs);
                 if (attack.PulseMs != 0) w.Field("tickMs", attack.PulseMs);
+                if (attack.InnerRadius is { } inner) w.Field("innerRadius", inner);   // V3.23 (format 32) : l'anneau
+                if (attack.Discs.Count > 0)   // V3.23 (format 32) : le cercle en disques
+                {
+                    w.Name("discs").BeginArray();
+                    foreach (AttackDisc d in attack.Discs)
+                    {
+                        w.BeginObject().Name("offset").BeginArray().Value(d.Forward).Value(d.Side).EndArray();
+                        if (d.DelayMs != 0) w.Field("delayMs", d.DelayMs);
+                        w.EndObject();
+                    }
+                    w.EndArray();
+                }
             }
             if (attack.GuardableOverride is { } guardable) w.Field("guardable", guardable);
             if (attack.ParryableOverride is { } parryable) w.Field("parryable", parryable);
@@ -359,6 +371,17 @@ namespace EdS.Simulation.Engine
                             if (wander.Lead) w.Field("lead", true);
                             w.Field("spacing", wander.Spacing).Field("points", (long)wander.Points);
                             w.EndObject();
+                        }
+                        if (behavior.Route.Count > 0)   // V3.23 (format 32), sous la forme du fichier de scénario
+                        {
+                            w.Name("route").BeginArray();
+                            foreach (RoutePoint r in behavior.Route)
+                            {
+                                w.BeginObject().Name("at").BeginArray().Value(r.Position.X).Value(r.Position.Z).EndArray();
+                                if (r.WaitMs != 0) w.Field("waitMs", r.WaitMs);
+                                w.EndObject();
+                            }
+                            w.EndArray();
                         }
                         w.EndObject();
                     }

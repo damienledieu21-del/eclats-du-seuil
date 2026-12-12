@@ -196,6 +196,15 @@ namespace EdS.Data.Json
                 ["pack"] = (v, p) => b.Pack = input.Boolean(v, p),   // sous-lot 11.9 (schéma 9)
                 ["flee"] = (v, p) => b.Flee = input.Boolean(v, p),   // sous-lot V2.4 (schéma 16)
                 ["wander"] = (v, p) => b.Wander = ReadWander(input, v, p),   // sous-lot V2.4.1 (schéma 17)
+                ["route"] = (v, p) => b.Route = input.ReadLimitedList(v, p, Domain.Combat.RoutePoint.MaxPoints, n => $"{n} points, au plus {Domain.Combat.RoutePoint.MaxPoints}.", (e, ip) =>
+                {
+                    var r = new RoutePointData();
+                    return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["at"] = (v2, p2) => r.At = ReadPoint(input, v2, p2),
+                        ["waitMs"] = (v2, p2) => r.WaitMs = input.Int64(v2, p2),
+                    }) ? r : null;
+                }),   // V3.23 (schéma 26)
             });
             return ok ? b : null;
         }
@@ -337,6 +346,16 @@ namespace EdS.Data.Json
                 ["charge"] = (v, p) => a.Charge = input.Boolean(v, p),   // sous-lot 11.5 (schéma 8)
                 ["push"] = (v, p) => a.Push = input.Decimal(v, p),   // sous-lot 11.9 (schéma 9)
                 ["holdPosition"] = (v, p) => a.HoldPosition = input.Boolean(v, p),
+                ["innerRadius"] = (v, p) => a.InnerRadius = input.Decimal(v, p),   // V3.23 (schéma 26) : l'anneau
+                ["discs"] = (v, p) => a.Discs = input.ReadLimitedList(v, p, Domain.Combat.AttackDisc.MaxDiscs, n => $"{n} disques, au plus {Domain.Combat.AttackDisc.MaxDiscs}.", (e, ip) =>
+                {
+                    var d = new DiscData();
+                    return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["offset"] = (v2, p2) => d.Offset = ReadPoint(input, v2, p2),
+                        ["delayMs"] = (v2, p2) => d.DelayMs = input.Int64(v2, p2),
+                    }) ? d : null;
+                }),
             });
             return ok ? a : null;
         }

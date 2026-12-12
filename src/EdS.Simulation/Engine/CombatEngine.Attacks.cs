@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using EdS.Domain.Combat;
@@ -42,6 +43,9 @@ namespace EdS.Simulation.Engine
             /// <summary>Rang de l'impulsion (0 : l'impact) et tick du premier impact.</summary>
             public long Pulse;
             public long ImpactTick;
+
+            /// <summary>V3.23 (moteur 0.38.0) : rang du disque d'un cercle frappé en disques ; −1 sinon.</summary>
+            public int Disc = -1;
 
             /// <summary>Provenance : le tour de l'assaillant, causée par sa ligne <c>attackStarted</c>.</summary>
             public Provenance Origin = null!;
@@ -115,10 +119,10 @@ namespace EdS.Simulation.Engine
         {
             Body a = assailant.Body!;
             AttackShape shape = attack.Shape!.Value;
-            if (shape is AttackShape.Circle or AttackShape.Persistent)
+            if (shape is AttackShape.Circle or AttackShape.Persistent or AttackShape.Ring)
             {
                 Body center = attack.Center == ShapeCenter.Self ? a : target!.Body!;
-                return new AttackZone(shape, center.X, center.Z, 0, 0, attack.Radius!.Value.Raw);
+                return new AttackZone(shape, center.X, center.Z, 0, 0, attack.Radius!.Value.Raw, innerReach: attack.InnerRadius?.Raw ?? 0);   // V3.23 : l'anneau
             }
             Body t = target!.Body!;
             if (!Planar.TryNormalize(checked(t.X - a.X), checked(t.Z - a.Z), out long ux, out long uz))
@@ -129,9 +133,48 @@ namespace EdS.Simulation.Engine
             return new AttackZone(shape, a.X, a.Z, ux, uz, attack.Range!.Value.Raw, attack.Angle ?? 0, (attack.Width?.Raw ?? 0) / 2);
         }
 
-        /// <summary>Champs de forme de la ligne <c>attackStarted</c> d'une attaque qui a une forme.</summary>
-        private void WriteForm(JsonLineWriter w, AssailantAttack attack, AttackZone? zone, long impactTick)
+        /// <summary>
+        /// V3.23 (moteur 0.38.0) : les disques d'un cercle frappé en disques, verrouillés au tour de l'assaillant : chaque centre est celui du
+        /// cercle (la cible ou l'assaillant) décalé en avant (axe de l'assaillant vers sa cible, sinon son orientation) et sur le côté (à droite
+        /// de cet axe) ; chacun frappe après son délai.
+        /// </summary>
+        private IReadOnlyList<(AttackZone Zone, long DelayTicks)> LockDiscs(Fighter assailant, AssailantAttack attack, Fighter? target)
         {
+            Body a = assailant.Body!;
+            Body center = attack.Center == ShapeCenter.Self ? a : target!.Body!;
+            long ux = a.FacingX, uz = a.FacingZ;
+            if (target?.Body is { } t && Planar.TryNormalize(checked(t.X - a.X), checked(t.Z - a.Z), out long nx, out long nz)) { ux = nx; uz = nz; }
+            var discs = new List<(AttackZone, long)>(attack.Discs.Count);
+            foreach (AttackDisc d in attack.Discs)
+            {
+                // Axe unitaire (longueur Planar.Unit) : avant (ux, uz), droite (uz, −ux).
+                // Le centre d'un disque reste dans l'aire du combat (ramené à son bord).
+                long cx = Math.Max(_minX, Math.Min(_maxX, checked(center.X + (ux * d.Forward.Raw + uz * d.Side.Raw) / Planar.Unit)));
+                long cz = Math.Max(_minZ, Math.Min(_maxZ, checked(center.Z + (uz * d.Forward.Raw - ux * d.Side.Raw) / Planar.Unit)));
+                discs.Add((new AttackZone(AttackShape.Circle, cx, cz, 0, 0, attack.Radius!.Value.Raw), d.DelayMs / _tickMs));
+            }
+            return discs;
+        }
+
+        /// <summary>Champs de forme de la ligne <c>attackStarted</c> d'une attaque qui a une forme.</summary>
+        private void WriteForm(JsonLineWriter w, AssailantAttack attack, AttackZone? zone, long impactTick,
+            IReadOnlyList<(AttackZone Zone, long DelayTicks)>? discs = null)
+        {
+            if (discs != null && discs.Count > 0)
+            {
+                // V3.23 (journal 32) : un cercle en disques écrit chaque disque (centre et tick de son impact), pas de centre commun.
+                w.Field("shape", AttackShapeIds.Of(attack.Shape!.Value)).Field("telegraphMs", attack.TelegraphMs).Field("impactTick", impactTick)
+                    .Field("guardable", attack.Guardable).Field("parryable", attack.Parryable).Field("radius", attack.Radius!.Value);
+                w.Name("discs").BeginArray();
+                foreach ((AttackZone d, long delay) in discs)
+                {
+                    w.BeginObject();
+                    WriteVector(w, "origin", d.OriginX, d.OriginZ);
+                    w.Field("impactTick", checked(impactTick + delay)).EndObject();
+                }
+                w.EndArray();
+                return;
+            }
             w.Field("shape", AttackShapeIds.Of(attack.Shape!.Value)).Field("telegraphMs", attack.TelegraphMs).Field("impactTick", impactTick)
                 .Field("guardable", attack.Guardable).Field("parryable", attack.Parryable);
             if (zone is null)
@@ -149,6 +192,9 @@ namespace EdS.Simulation.Engine
                 case AttackShape.Line:
                     WriteVector(w, "axis", zone.AxisX, zone.AxisZ);
                     w.Field("range", attack.Range!.Value).Field("width", attack.Width!.Value);
+                    break;
+                case AttackShape.Ring:
+                    w.Field("radius", attack.Radius!.Value).Field("innerRadius", attack.InnerRadius!.Value);   // V3.23 (journal 32)
                     break;
                 default:
                     w.Field("radius", attack.Radius!.Value);
@@ -203,8 +249,12 @@ namespace EdS.Simulation.Engine
                 ReserveAndDequeue(Cost.Op + Cost.Line);
                 Charge(1);
                 _announced.Remove(impact);
-                EmitDiagnostic(tick, CombatPhase.Resolution, "attackCancelled", w => w
-                    .Field("actor", impact.Assailant.Id).Field("attack", impact.Attack.Id).Field("pulse", impact.Pulse).Field("reason", reason));
+                EmitDiagnostic(tick, CombatPhase.Resolution, "attackCancelled", w =>
+                {
+                    w.Field("actor", impact.Assailant.Id).Field("attack", impact.Attack.Id).Field("pulse", impact.Pulse);
+                    if (impact.Disc >= 0) w.Field("disc", impact.Disc);   // V3.23 (journal 32)
+                    w.Field("reason", reason);
+                });
                 return;
             }
             IReadOnlyList<Fighter> targets = ImpactTargets(impact);
@@ -232,6 +282,7 @@ namespace EdS.Simulation.Engine
                 long landed = Emit(tick, CombatPhase.Resolution, "attackLanded", impact.Origin, w =>
                 {
                     w.Field("actor", impact.Assailant.Id).Field("attack", impact.Attack.Id).Field("pulse", impact.Pulse);
+                    if (impact.Disc >= 0) w.Field("disc", impact.Disc);   // V3.23 (journal 32)
                     w.Names("targets", targets.Select(t => t.Id));
                 });
                 action.Origin = impact.Origin.CausedBy(landed);

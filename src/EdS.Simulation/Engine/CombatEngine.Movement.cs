@@ -182,6 +182,7 @@ namespace EdS.Simulation.Engine
             }
             var plans = new MovePlan[n];
             bool any = false;
+            AdvanceRoutes(tick);   // V3.23 : les ennemis qui suivent une route passent au point suivant (attente comprise)
             // Sous-lot 11.5 : intentions des ennemis à comportement, d'après les positions du début de la phase.
             Intention?[] intentions = Intentions(tick, x, z);
             for (int i = 0; i < n; i++)
