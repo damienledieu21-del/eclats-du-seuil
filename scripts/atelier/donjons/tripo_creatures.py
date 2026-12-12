@@ -1,9 +1,11 @@
-# Atelier Éclats du Seuil — créatures des donjons (V3.18) : modèle, squelette et animations chez Tripo.
+# Atelier Éclats du Seuil — créatures et chefs des donjons (V3.18, V3.18.1) : modèle, squelette et animations chez Tripo.
 #   python -I tripo_creatures.py <bruts> generer <code>              modèle texturé (text_to_model), 20 crédits
 #   python -I tripo_creatures.py <bruts> verifier <code>             contrôle gratuit : le modèle peut-il recevoir un squelette, et lequel
 #   python -I tripo_creatures.py <bruts> riguer <code>               squelette (animate_rig, « rig » de la fiche), 25 crédits
 #   python -I tripo_creatures.py <bruts> animer <code> [prise…]      une animation par prise de la fiche (animate_retarget), 10 crédits chacune
 #   python -I tripo_creatures.py <bruts> compte                      crédits comptés par Tripo pour chaque tâche du dossier, et leur somme
+# V3.18.1 : un squelette à quatre ou six pattes (« quadruped », « hexapod ») demande RIG_VERSION=v2.5-20260210 : sans elle, Tripo prend
+# sa version 1.0 (bipèdes seulement) et la tâche échoue, sans rien coûter. Une étape refaite (REFAIRE=1) garde l'ancienne dans les notes.
 # La clé n'est ni dans ce script ni dans le dépôt : elle est lue dans le fichier nommé par TRIPO_KEY_FILE (défaut ~/.secrets/tripo_api_key).
 # Chaque étape est une DÉPENSE (accord de Damien d'abord). Le plafond BUDGET (crédits, obligatoire) borne la somme des tâches notées dans
 # <bruts>/*/taches.json plus l'étape demandée ; le solde est relu avant chaque commande. L'identifiant d'une tâche est écrit dès sa création :
