@@ -184,6 +184,7 @@ namespace EdS.Game
             BuildGuild(Page(AdventureScreens.Panel.Guild));   // sous-lot V1.7 : le tableau de la guilde (AdventureBook.Guild.cs)
             BuildFeast(Page(AdventureScreens.Panel.Feast));   // sous-lot F4 : l'étal de fête du forain (AdventureBook.Feast.cs)
             BuildHome(Page(AdventureScreens.Panel.Home));   // V2.53.3 : le panneau de la maison (AdventureBook.Home.cs)
+            BuildUpgrades(Page(AdventureScreens.Panel.Forge));   // V3.20 : la forge poussée (AdventureBook.Upgrades.cs)
 
             BuildCharacter(Page(AdventureScreens.Panel.Inventory));
             BuildJournal(Page(AdventureScreens.Panel.Journal));
@@ -750,6 +751,7 @@ namespace EdS.Game
             _recipesNext = UiKit.Button(page, "Suivantes", "bouton_sobre", "›", UiFace.Bold, 22f, UiKit.Ink, () => TurnRecipes(1));
             UiKit.Place(_recipesNext.Rect, new Vector2(140f, 815f), new Vector2(70f, 42f), Vector2.zero);
             BuildForge(page);   // sous-lot V1.4 : le petit jeu de forge et la réparation (AdventureBook.Forge.cs)
+            BuildCraftForgeButton(page);   // V3.20 : l'entrée de la forge poussée (AdventureBook.Upgrades.cs)
         }
 
         private void TurnRecipes(int step)
@@ -1130,6 +1132,7 @@ namespace EdS.Game
                 if (screens.Open == AdventureScreens.Panel.Guild) RefreshGuild(a);   // sous-lot V1.7
                 if (screens.Open == AdventureScreens.Panel.Feast) RefreshFeast(a);   // sous-lot F4
                 if (screens.Open == AdventureScreens.Panel.Home) RefreshHome(a);   // V2.53.3
+                if (screens.Open == AdventureScreens.Panel.Forge) RefreshUpgrades(a);   // V3.20 : la forge poussée
                 switch (screens.Open)
                 {
                     case AdventureScreens.Panel.Inventory: RefreshCharacter(a); break;
@@ -1137,6 +1140,7 @@ namespace EdS.Game
                     case AdventureScreens.Panel.Crafting:
                         RefreshCrafting(a);
                         RefreshForge(a, deltaTime);   // sous-lot V1.4
+                        RefreshCraftForgeButton(a);   // V3.20
                         break;
                     case AdventureScreens.Panel.Map: RefreshMap(a, enemies); break;
                     case AdventureScreens.Panel.Skills: RefreshSkills(a); break;

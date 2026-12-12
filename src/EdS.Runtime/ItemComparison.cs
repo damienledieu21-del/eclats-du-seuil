@@ -189,6 +189,30 @@ namespace EdS.Runtime
                     ? new DetailLine($"Usé : solidité 0 / {catalog.WearMax}, plus aucun bonus (à réparer)", CompareTrend.Worse)
                     : new DetailLine($"Solidité {left} / {catalog.WearMax} (à réparer)", CompareTrend.Worse, true));
             }
+            // V3.20 (forge poussée) : amélioration, pierres serties (et emplacements libres), rune gravée (active ou non).
+            if (instance.Upgrade > 0)
+            {
+                GearBonus up = catalog.UpgradeBonus(candidate, instance.Upgrade);
+                var parts = Enumerable.Range(0, GearBonus.Fields.Count).Where(i => up[i] > 0).Select(i => $"+{up[i]} {BonusLabels[i].ToLowerInvariant()}");
+                details.Add(new DetailLine($"Amélioré +{instance.Upgrade} : {string.Join(", ", parts)}", CompareTrend.Better));
+            }
+            foreach (string gem in instance.Gems)
+                if (catalog.Forge.TryGetGem(gem, out GemDefinition g))
+                {
+                    string name = catalog.TryGetItem(gem, out ItemDefinition gi) ? gi.Name : gem;
+                    var parts = Enumerable.Range(0, GearBonus.Fields.Count).Where(i => g.Bonus[i] > 0).Select(i => $"+{g.Bonus[i]} {BonusLabels[i].ToLowerInvariant()}");
+                    details.Add(new DetailLine($"Serti : {name} ({string.Join(", ", parts)})", CompareTrend.Same));
+                }
+            // Les emplacements libres se disent seulement sur une pièce déjà travaillée (sinon chaque pièce rare le répéterait).
+            int free = catalog.Sockets(candidate, instance.Quality) - instance.Gems.Count;
+            if (free > 0 && instance.IsForged) details.Add(new DetailLine(free == 1 ? "1 emplacement libre (forge de Maëlle)" : $"{free} emplacements libres (forge de Maëlle)", CompareTrend.Same, false));
+            if (instance.Rune is string rune && catalog.Forge.TryGetRune(rune, out RuneDefinition runeDef))
+            {
+                string name = catalog.TryGetItem(rune, out ItemDefinition ri) ? ri.Name : rune;
+                bool active = isWorn && inventory.ActiveRunes().Contains(rune);
+                details.Add(new DetailLine($"{name} : {runeDef.Text}" + (isWorn && !active ? $" (sans effet : même rune déjà active, ou plus de {catalog.Forge.MaxActiveRunes} runes)" : ""),
+                    CompareTrend.Same, !isWorn || active));
+            }
             foreach (RolledProperty r in instance.Properties)
                 if (catalog.TryGetProperty(r.Id, out PropertyDefinition property))
                     details.Add(new DetailLine($"{property.Name} : +{r.Value} {BonusLabels[property.Stat].ToLowerInvariant()}", CompareTrend.Same));
