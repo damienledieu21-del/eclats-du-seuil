@@ -356,12 +356,16 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Pièce assez haute pour cacher le joueur (tours, portes, bâtiments, au moins 6 m) : la vue ne fait d'occulteurs que pour elles
-        /// (relecture indépendante : les centaines de modules de palissade et de petits décors n'en ont pas, pour le téléphone).
+        /// (relecture indépendante : les centaines de modules de palissade et de petits décors n'en ont pas, pour le téléphone). V3.16 (défaut 8
+        /// de l'essai joué du 10 décembre 2026, soir : « les charrettes et la toile blanche de l'étal près de la place du Bourg couvrent le héros
+        /// ou un tiers de l'écran ») : aussi les étals, les charrettes et les chariots (quelques dizaines), qui passent en fondu quand ils le
+        /// cachent.
         /// </summary>
         public static bool Occludes(string piece)
         {
             var b = Box(piece);
-            return b != null && b.Value.Top >= 6.0;
+            if (b == null) return false;
+            return b.Value.Top >= 6.0 || Array.IndexOf(Stalls, piece) >= 0 || Array.IndexOf(Carts, piece) >= 0 || Array.IndexOf(Wagons, piece) >= 0;
         }
 
         /// <summary>Rayon (m) du pied d'une pièce : la vue la pose au plus bas du sol affiché sous ce pied (V2.24).</summary>

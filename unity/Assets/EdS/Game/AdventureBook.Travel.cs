@@ -106,7 +106,8 @@ namespace EdS.Game
                 TravelRefusal refusal = a.CanTravel(d.Zone, d.SafePoint);
                 // Le point où l'on est (« Tu es ici ») est grisé sans raison affichée : seule une raison qui bloque les autres s'affiche.
                 if (refusal != TravelRefusal.None && refusal != TravelRefusal.AlreadyHere && blocked == TravelRefusal.None) blocked = refusal;
-                _travel[i].Text.Value = d.Here ? d.Name + " · " + a.Text("text.ui.travel.here") : d.Name;
+                // V3.16 : le nom avec le niveau de départ du lieu (« Place du Bourg · niveau 6+ »).
+                _travel[i].Text.Value = d.Here ? a.TravelLabel(d) + " · " + a.Text("text.ui.travel.here") : a.TravelLabel(d);
                 _travel[i].Enable(refusal == TravelRefusal.None);
             }
             _travelState.Value = !string.IsNullOrEmpty(_travelNotice) ? _travelNotice

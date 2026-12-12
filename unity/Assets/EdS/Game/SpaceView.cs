@@ -1976,7 +1976,9 @@ namespace EdS.Game
                     ? StyleLook.Decor(_root.transform, StyleSlot.Debris, part, at, 1f, 0f, true)
                     : atelier ? AtelierTree(AtelierTrees.Spot(tree.X, tree.Z, TreeSource.Woods, _treeMap, _space.Obstacles), false)
                     : StyleLook.Decor(_root.transform, StyleSlot.Tree, part, at, TreeHeight() * (float)(0.6 + 0.3 * tree.Scale));
-                if (look != null && tree.Edge) AddModelOccluders(look);
+                // V3.16 (défaut 8 de l'essai complet du 10 décembre 2026 : « en forêt, un sapin couvre la moitié de l'écran ») : tous les arbres
+                // des bois, pas seulement ceux de la lisière, sont coupés quand ils cachent le héros.
+                if (look != null) AddModelOccluders(look);
             }
         }
 

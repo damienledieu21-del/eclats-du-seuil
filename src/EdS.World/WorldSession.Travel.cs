@@ -360,7 +360,7 @@ namespace EdS.World
         /// V3.14 : règle de <see cref="Threatened"/>, avec ce qui tient le combat : « absent ou tombé », ou l'identifiant du premier ennemi
         /// qui compte (ordre stable du moteur), engagé ou calme, et l'écart entre les centres ; null hors combat.
         /// </summary>
-        private string? Threat(Fixed calmRange, Fixed engagedRange)
+        private string? Threat(Fixed calmRange, Fixed engagedRange, bool calmCounts = true)
         {
             CombatantView me = Zone.Engine.View(CombatantId);
             if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector p)) return "absent ou tombé";
@@ -373,7 +373,8 @@ namespace EdS.World
                 if (v.Flees) continue;   // revue Codex de la PR #104 (tour 3) : un cerf ou un lièvre n'est pas un combat
                 long d2 = v.Position is GroundVector q ? checked((q.X.Raw - p.X.Raw) * (q.X.Raw - p.X.Raw) + (q.Z.Raw - p.Z.Raw) * (q.Z.Raw - p.Z.Raw)) : -1;
                 if (v.Engaged && v.CurrentTarget == CombatantId && WithinLeash(v, me)) return Holder(id, "engagé, le vise", d2);
-                if (d2 >= 0 && d2 <= (v.Engaged ? engaged : calm)) return Holder(id, v.Engaged ? "engagé" : "calme", d2);
+                // V3.16 : pour le repos (calmCounts faux), un ennemi calme ne compte jamais, à toute distance.
+                if (d2 >= 0 && (v.Engaged || calmCounts) && d2 <= (v.Engaged ? engaged : calm)) return Holder(id, v.Engaged ? "engagé" : "calme", d2);
             }
             return null;
         }

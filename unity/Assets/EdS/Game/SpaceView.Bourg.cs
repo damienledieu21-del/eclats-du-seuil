@@ -37,6 +37,12 @@ namespace EdS.Game
 
         /// <summary>V2.59 : ordre de pose des pièces en attente (<see cref="BourgBuild.Order"/>), calculé à la première image ; rang suivant.</summary>
         private int[] _bourgOrder;
+
+        /// <summary>V3.16 : bâtiments à moins de <see cref="BourgBuild.WarmMeters"/> de la caméra au calcul de l'ordre (posés en premier).</summary>
+        private int _bourgNearTall;
+
+        /// <summary>V3.16 : pièces en attente qui sont des bâtiments proches (rang dans <see cref="_bourgPending"/>).</summary>
+        private bool[] _bourgNearFlags;
         private int _bourgNext;
         private readonly System.Diagnostics.Stopwatch _bourgWatch = new System.Diagnostics.Stopwatch();
 
@@ -84,6 +90,8 @@ namespace EdS.Game
         {
             _bourgPending.Clear();
             _bourgOrder = null;
+            _bourgNearFlags = null;
+            _bourgNearTall = 0;
             _bourgNext = 0;
             _hasSquare = false;
             StyleCatalog catalog = StyleCatalog.Loaded;
@@ -134,19 +142,43 @@ namespace EdS.Game
             if (_bourgOrder == null)
             {
                 var spots = new System.Collections.Generic.List<(double X, double Z)>(_bourgPending.Count);
-                for (int i = 0; i < _bourgPending.Count; i++) spots.Add((_bourgPending[i].Piece.X, _bourgPending[i].Piece.Z));
-                _bourgOrder = BourgBuild.Order(spots, camera.x, camera.z);
+                var weights = new System.Collections.Generic.List<double>(_bourgPending.Count);
+                _bourgNearTall = 0;
+                _bourgNearFlags = new bool[_bourgPending.Count];
+                for (int i = 0; i < _bourgPending.Count; i++)
+                {
+                    BourgPiece piece = _bourgPending[i].Piece;
+                    spots.Add((piece.X, piece.Z));
+                    // V3.16 (défaut 4 de l'essai complet du 10 décembre : place du marché vide, maisons après 15 s) : les bâtiments d'abord.
+                    double weight = BourgBuild.Weight(BourgModels.Box(piece.Piece)?.Top);
+                    weights.Add(weight);
+                    double dx = piece.X - camera.x, dz = piece.Z - camera.z;
+                    if (weight >= BourgBuild.TallWeight && dx * dx + dz * dz <= BourgBuild.WarmMeters * BourgBuild.WarmMeters)
+                    {
+                        _bourgNearFlags[i] = true;
+                        _bourgNearTall++;
+                    }
+                }
+                _bourgOrder = BourgBuild.Order(spots, weights, camera.x, camera.z);
                 _bourgNext = 0;
             }
-            double budget = StreamingProfile.For(DeviceQuality.Tier).BudgetMs;
+            // V3.16 : tant qu'un bâtiment proche reste à poser (ils passent en premier), un budget plus large.
+            double budget = BourgBuild.Budget(_bourgNearTall, StreamingProfile.For(DeviceQuality.Tier).BudgetMs);
             _bourgWatch.Reset();
             _bourgWatch.Start();
             int built = 0;
             while (_bourgNext < _bourgOrder.Length && BourgBuild.Continue(built, _bourgWatch.Elapsed.TotalMilliseconds, budget))
             {
-                var pending = _bourgPending[_bourgOrder[_bourgNext++]];
+                int index = _bourgOrder[_bourgNext++];
+                var pending = _bourgPending[index];
                 BourgPlace(pending.Piece, pending.Prefab);
                 built++;
+                if (_bourgNearFlags != null && _bourgNearFlags[index])
+                {
+                    _bourgNearFlags[index] = false;
+                    _bourgNearTall--;
+                    budget = BourgBuild.Budget(_bourgNearTall, StreamingProfile.For(DeviceQuality.Tier).BudgetMs);
+                }
             }
             _bourgWatch.Stop();
             if (_bourgNext < _bourgOrder.Length) return;

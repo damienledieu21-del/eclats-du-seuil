@@ -261,6 +261,8 @@ namespace EdS.Data.Rules
                 DodgeInvulnerableMs = Int(d, P(c, nameof(CombatRules.DodgeInvulnerableMs))),
                 DodgeEnduranceCost = Int(d, P(c, nameof(CombatRules.DodgeEnduranceCost))),
                 DodgeCooldownMs = Int(d, P(c, nameof(CombatRules.DodgeCooldownMs))),
+                RestDelayMs = Int(d, P(c, nameof(CombatRules.RestDelayMs))),   // V3.16 : repos hors combat (schéma 18)
+                RestHealthPerMille = Int(d, P(c, nameof(CombatRules.RestHealthPerMille))),
                 Statuses = statuses,
             };
         }

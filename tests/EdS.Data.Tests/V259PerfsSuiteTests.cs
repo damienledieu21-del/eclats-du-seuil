@@ -100,7 +100,7 @@ public sealed class V259PerfsSuiteTests
     public void Les_scripts_Unity_branchent_les_corrections()
     {
         string bourg = Script("Game", "SpaceView.Bourg.cs");
-        Assert.Contains("BourgBuild.Order(spots, camera.x, camera.z)", bourg);
+        Assert.Contains("BourgBuild.Order(spots, weights, camera.x, camera.z)", bourg);   // V3.16 : les bâtiments d'abord
         Assert.Contains("BourgBuild.Continue(built, _bourgWatch.Elapsed.TotalMilliseconds, budget)", bourg);
         Assert.Contains("SmallCasters(holder);", bourg);
         Assert.Contains("if (_envers) DarkenUnder(holder);", bourg);

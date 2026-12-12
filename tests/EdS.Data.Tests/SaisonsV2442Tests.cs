@@ -106,7 +106,7 @@ public class SaisonsV2442Tests
     [Fact]
     public void Versions_et_facteur()
     {
-        Assert.Equal(("0.36.0", 30, 24, 11), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.37.0", 31, 25, 12), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal(Fixed.FromRatio(9, 10), ShippedData.Rules.Combat.SnowSpeedFactor);
         Assert.Equal(("snow", "snowEnd"), (CombatActionIds.Of(CombatAction.Snow), CombatActionIds.Of(CombatAction.SnowEnd)));
         Assert.Equal((2, 1), (SeasonValidator.CurrentSchemaVersion, SeasonValidator.Schema1));
@@ -117,8 +117,8 @@ public class SaisonsV2442Tests
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", Latest, Neige + ".jsonl");
         string[] frozen = File.ReadAllLines(path);
-        Assert.Equal(frozen, Simulate(Load()));
-        Assert.Equal(ReplayStatus.Identical, CombatLogReplayer.Replay(frozen, ShippedData).Status);
+        Assert.Equal(frozen.Skip(1), Simulate(Load()).Skip(1));   // repos (moteur 0.37.0, V3.16) : corps seulement
+        Assert.Equal(ReplayStatus.Refused, CombatLogReplayer.Replay(frozen, ShippedData).Status);   // repos : autre version du moteur
         Assert.Equal(NeigeFingerprint, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
         JsonElement[] events = Events(frozen);
         Assert.Equal(0.9m, Assert.Single(events, e => Kind(e) == "snowbound").GetProperty("factor").GetDecimal());
@@ -180,7 +180,7 @@ public class SaisonsV2442Tests
         var engine = new CombatEngine(Load(), log);
         while (engine.CurrentTick < 30) engine.Step();
         CombatSnapshot snapshot = engine.Snapshot();
-        Assert.StartsWith("{\"snapshot\":11,", snapshot.Text);
+        Assert.StartsWith("{\"snapshot\":12,", snapshot.Text);
         Assert.Contains("\"snowbound\":true", snapshot.Text);
         Assert.True(engine.View("bastion").Snowbound);
         var resumedLog = new MemoryCombatLog();

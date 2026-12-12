@@ -56,7 +56,13 @@ Shader "EdS/Herbe"
         half3 EdsSeason(half3 albedo, half up, float y)
         {
             albedo = lerp(albedo, albedo * _EdsSeasonTint.rgb * 2.0h, _EdsSeasonTint.a);
-            return lerp(albedo, half3(0.93h, 0.93h, 0.91h), saturate(EdsSnowAt(y) * saturate(up * 1.5h - 0.3h)));
+            half snow = EdsSnowAt(y);
+            // V3.16 (défaut 6 de l'essai complet du 10 décembre 2026 : « fougères et touffes d'herbe vert vif posées sur la neige ») : sous la
+            // neige, tout le végétal est givré, terne et pâli, même ses faces dressées (avant : seules les faces tournées vers le haut
+            // blanchissaient, et les brins droits restaient d'un vert vif sur la neige).
+            half luma = dot(albedo, half3(0.3h, 0.59h, 0.11h));
+            half3 frost = lerp(albedo, half3(luma, luma, luma) * half3(0.82h, 0.86h, 0.9h) + 0.28h, saturate(snow * 0.85h));
+            return lerp(frost, half3(0.86h, 0.87h, 0.88h), saturate(snow * saturate(up * 1.5h - 0.3h)));
         }
 
 

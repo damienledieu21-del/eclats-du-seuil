@@ -29,8 +29,8 @@ public class RulesJsonReaderTests
     {
         RulesLoadResult result = RulesJsonReader.ReadFile(ShippedPath);
         Assert.True(result.IsValid, result.Report.ToString());
-        Assert.Equal(17, result.Rules!.SchemaVersion);   // esquive ; V2.4.1 : bêtes qui se promènent ; V2.4 : bêtes qui se battent ; V1.3 : effets d'équipement ; sous-lot 11.4a : déplacement et contact ; 11.4b : portée des protections ; 11.4c : arc, annonces ; V1.2 : boucliers
-        Assert.Equal("0.18.0-provisoire", result.Rules.ContentVersion);   // 0.18.0 : esquive ; 0.17.0 : bêtes qui se promènent (V2.4.1) ; 0.16.0 : bêtes qui se battent (V2.4) ; 0.15.0 : barre de V1.8 ; 0.14.0 : effets d'équipement (V1.3) ; 0.13.0 : garde des boucliers (V1.2) ; 0.12.0 : 128 combattants ; 0.9.0 : déplacement et contact (11.4a) ; 0.10.0 : portée du lien protecteur (11.4b) ; 0.11.0 : arc et annonces (11.4c)
+        Assert.Equal(18, result.Rules!.SchemaVersion);   // repos (V3.16) ; esquive ; V2.4.1 : bêtes qui se promènent ; V2.4 : bêtes qui se battent ; V1.3 : effets d'équipement ; sous-lot 11.4a : déplacement et contact ; 11.4b : portée des protections ; 11.4c : arc, annonces ; V1.2 : boucliers
+        Assert.Equal("0.19.0-provisoire", result.Rules.ContentVersion);   // 0.19.0 : repos hors combat (V3.16) ; 0.18.0 : esquive ; 0.17.0 : bêtes qui se promènent (V2.4.1) ; 0.16.0 : bêtes qui se battent (V2.4) ; 0.15.0 : barre de V1.8 ; 0.14.0 : effets d'équipement (V1.3) ; 0.13.0 : garde des boucliers (V1.2) ; 0.12.0 : 128 combattants ; 0.9.0 : déplacement et contact (11.4a) ; 0.10.0 : portée du lien protecteur (11.4b) ; 0.11.0 : arc et annonces (11.4c)
         Assert.Matches("^sha256:[0-9a-f]{64}$", result.Rules.Fingerprint);
     }
 
@@ -126,8 +126,9 @@ public class RulesJsonReaderTests
         // empreinte 0413744a…). Sous-lot V2.4 : schéma 15, contenu 0.16.0, bloc combat.infighting (ancienne empreinte 88485de3…).
         // Sous-lot V2.4.1 : schéma 16, contenu 0.17.0, bloc combat.wander (ancienne empreinte 7eec9f45…).
         // Esquive : schéma 17, contenu 0.18.0, bloc combat.dodge (ancienne empreinte 88d8af37…).
+        // V3.16 : schéma 18, contenu 0.19.0, bloc combat.rest (repos hors combat ; ancienne empreinte fd1191eb…).
         Assert.Equal(
-            "sha256:fd1191eb6ec99abf378092953f031d1935d5f8f6510179e279e92c48b405bdb8",
+            "sha256:e934732f7383cd47be4b17295d40168873c828e9583ec09ef5182f80917bd7d3",
             RulesJsonReader.Read(ShippedJson).Rules!.Fingerprint);
     }
 

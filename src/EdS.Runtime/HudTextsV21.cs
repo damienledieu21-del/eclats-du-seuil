@@ -37,6 +37,9 @@ namespace EdS.Runtime
         /// <summary>V2.78 : légende du cadre de Résonance, à côté de la vie.</summary>
         public const string Resonance = "text.ui.hud.resonance";
 
+        /// <summary>V3.16 : mot ajouté à la barre de vie pendant le repos hors combat (les PV remontent).</summary>
+        public const string Resting = "text.ui.hud.resting";
+
         /// <summary>Clé du libellé d'un bouton tactile ; les compétences 1 à 6 gardent leur chiffre (pas de texte).</summary>
         public static string? Button(HudButton button, HudMode mode)
         {
@@ -94,6 +97,7 @@ namespace EdS.Runtime
             keys.AddRange(CompanionActions);   // compagnons
             keys.Add(CompanionDown);
             keys.Add(CompanionDuoReady);
+            keys.Add(Resting);   // V3.16
             foreach (HudButton b in (HudButton[])Enum.GetValues(typeof(HudButton)))
                 foreach (HudMode m in (HudMode[])Enum.GetValues(typeof(HudMode)))
                 {

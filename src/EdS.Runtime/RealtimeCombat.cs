@@ -257,6 +257,9 @@ namespace EdS.Runtime
         /// <summary>Sous-lot F7 : le joueur est réconforté dans le moteur (marche à pied +10 %).</summary>
         public bool Comforted => _engine.View(PlayerId).Comforted;
 
+        /// <summary>V3.16 : le joueur se repose dans le moteur (hors combat, ses PV remontent à chaque seconde pleine).</summary>
+        public bool Rested => _engine.View(PlayerId).Rested;
+
         /// <summary>Sous-lot V2.28d (2b) : montée en cours (la seconde n'est pas écoulée).</summary>
         public bool Mounting => _mountAtTick != null;
 
@@ -461,6 +464,8 @@ namespace EdS.Runtime
             TargetId = null;
             _mountAtTick = null;   // sous-lot V2.28d (2b) : une montée ne passe pas d'une session à l'autre (le joueur la relance)
             _dismountRequested = false;
+            _restAskedTick = null;   // V3.16 (relecture indépendante de la PR #362) : un moteur nouveau, un rest de plus si le monde le veut
+            _restRefusedCause = null;
             Rebinds = checked(Rebinds + 1);
         }
 
@@ -474,6 +479,7 @@ namespace EdS.Runtime
             int used = MountIntentions(me);
             used += ComfortIntentions(me);   // sous-lot F7
             used += SnowIntentions(me);   // sous-lot V2.44.2
+            used += RestIntentions(me, used);   // V3.16 : repos hors combat
             IReadOnlyList<CombatCommand[]> groups = IntentionPlanner.Plan(me, checked(_engine.CurrentTick * _tickMs), _guardHeld, _parryRequested,
                 _slotRequested, TargetFor, _dodgeRequested && _setup.Space != null, _movement.Wished is int wished ? MoveInput.Direction(wished) : (GroundVector?)null);
             _slotRequested = null;
@@ -538,6 +544,58 @@ namespace EdS.Runtime
             long atMs = checked(_engine.CurrentTick * _tickMs);
             return TrySubmit(new[] { new CombatCommand(atMs, PlayerId, wanted ? CombatAction.Snow : CombatAction.SnowEnd) }) ? 1 : 0;
         }
+
+        /// <summary>
+        /// V3.16 (décision de Damien du 11 décembre 2026) : le repos voulu par le monde (<c>WorldSession.RestWanted</c> : vivant, blessé,
+        /// hors combat depuis <c>combat.rest.delayMs</c>), lu avant chaque tick simulé ; null : jamais de repos.
+        /// </summary>
+        public Func<bool>? RestSource { get; set; }
+
+        // V3.16, relecture indépendante de la PR #362 : garde-fou du repos refusé. Tick où le dernier rest est parti (à confirmer au tick
+        // suivant) et cause retenue d'un refus (null : rien de retenu).
+        private long? _restAskedTick;
+        private int? _restRefusedCause;
+
+        /// <summary>
+        /// V3.16 : envoie rest ou restEnd quand le moteur diffère de ce que veut le monde. Rend le nombre de commandes soumises.
+        /// Relecture indépendante de la PR #362 : un rest refusé (par le moteur : personnage absent ou mort au moment des commandes, combat
+        /// sans espace ou acteur qui n'est pas un personnage ; ou à la soumission : plafond total de commandes, file pleine) n'est pas renvoyé
+        /// à chaque tick : il ne repart que quand la cause change (<see cref="RestCause"/> : présence, mort ; ou rebranchement) ou quand le monde
+        /// cesse de le vouloir puis le veut de nouveau. Le plafond de commandes du tick n'est pas un refus : rest attend le tick suivant.
+        /// </summary>
+        private int RestIntentions(CombatantView me, int used)
+        {
+            bool wanted = RestSource != null && _setup.Space != null && RestSource();
+            int cause = RestCause(me);
+            // Le rest parti au tick précédent n'a pas pris (le moteur ne dit pas « au repos ») : refusé, sa cause est retenue. Un écart de
+            // plus d'un tick (personnage absent entre deux, rebranchement) ne prouve rien : la cause a changé entre-temps.
+            if (_restAskedTick is long asked)
+            {
+                _restAskedTick = null;
+                if (!me.Rested && _engine.CurrentTick == checked(asked + 1)) _restRefusedCause = cause;
+            }
+            if (!wanted || _restRefusedCause != cause) _restRefusedCause = null;
+            if (me.IsDead || me.Rested == wanted || _setup.Space is null) return 0;
+            if (wanted && _restRefusedCause != null) return 0;
+            if (Math.Max(used, _engine.CommandsThisTick(PlayerId)) >= _setup.Combat.MaxCommandsPerActorPerTick) return 0;
+            long atMs = checked(_engine.CurrentTick * _tickMs);
+            if (!TrySubmit(new[] { new CombatCommand(atMs, PlayerId, wanted ? CombatAction.Rest : CombatAction.RestEnd) }))
+            {
+                if (wanted) _restRefusedCause = cause;
+                return 0;
+            }
+            if (wanted) _restAskedTick = _engine.CurrentTick;
+            return 1;
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #362 : ce qui fait refuser un repos tant que ça ne change pas : présence et vie (le rebranchement
+        /// sur un autre moteur efface la cause retenue). Un entier : rien n'est alloué à chaque tick.
+        /// </summary>
+        private static int RestCause(CombatantView me) => (me.IsPresent ? 1 : 0) | (me.IsDead ? 2 : 0);
+
+        /// <summary>Relecture indépendante de la PR #362 : un rest refusé est-il retenu (pas renvoyé tant que sa cause dure) ? Pour les tests.</summary>
+        public bool RestHeld => _restRefusedCause != null;
 
         /// <summary>Sous-lot F7 : envoie comfort ou comfortEnd quand le moteur diffère de ce que veut le monde. Rend le nombre de commandes soumises.</summary>
         private int ComfortIntentions(CombatantView me)

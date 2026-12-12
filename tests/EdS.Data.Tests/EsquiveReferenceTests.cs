@@ -56,8 +56,8 @@ public class EsquiveReferenceTests
     [Fact]
     public void Versions_et_regles_livrees()
     {
-        Assert.Equal(("0.36.0", 30, 24, 11), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
-        Assert.Equal((17, "0.18.0-provisoire"), (DataFormat.RulesSchemaVersion, ShippedData.Rules.ContentVersion));
+        Assert.Equal(("0.37.0", 31, 25, 12), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal((18, "0.19.0-provisoire"), (DataFormat.RulesSchemaVersion, ShippedData.Rules.ContentVersion));
         CombatRules rules = ShippedData.Rules.Combat;
         Assert.Equal((Fixed.FromInt(3), 150L, 300L, 20L, 1000L),
             (rules.DodgeDistance, rules.DodgeDurationMs, rules.DodgeInvulnerableMs, rules.DodgeEnduranceCost, rules.DodgeCooldownMs));
@@ -119,7 +119,7 @@ public class EsquiveReferenceTests
     public void Regles_au_schema_16_refusees_et_bloc_dodge_obligatoire_et_borne()
     {
         string rules = File.ReadAllText(Path.Combine(DataDirectory, "rules.json"));
-        Assert.False(RulesJsonReader.Read(rules.Replace("\"schemaVersion\": 17", "\"schemaVersion\": 16")).IsValid);
+        Assert.False(RulesJsonReader.Read(rules.Replace("\"schemaVersion\": 18", "\"schemaVersion\": 16")).IsValid);
         JsonObject Root() => JsonNode.Parse(rules)!.AsObject();
         JsonObject root = Root();
         root["data"]!["combat"]!.AsObject().Remove("dodge");
@@ -161,8 +161,8 @@ public class EsquiveReferenceTests
     {
         JsonNode scenario = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "scenario.schema.json")))!;
         JsonNode rules = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "rules.schema.json")))!;
-        Assert.Equal(24, scenario["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());   // compagnons : 21 (esquive : 20)
-        Assert.Equal(17, rules["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());
+        Assert.Equal(25, scenario["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());   // compagnons : 21 (esquive : 20)
+        Assert.Equal(18, rules["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());
         Assert.Contains("dodge", scenario.ToJsonString());
         JsonNode dodge = rules["properties"]!["data"]!["properties"]!["combat"]!["properties"]!["dodge"]!;
         Assert.Equal(new[] { "distance", "durationMs", "invulnerableMs", "enduranceCost", "cooldownMs" },

@@ -272,6 +272,9 @@ public class V2302BourgEnceinteTests
         Assert.True(BourgModels.Occludes(BourgModels.FlankTower));
         Assert.True(BourgModels.Occludes(BourgModels.EastGate));
         Assert.True(BourgModels.Occludes(BourgModels.WatchTower));
+        // V3.16 (défaut 8 de l'essai du 10 décembre, soir) : les étals, charrettes et chariots passent en fondu quand ils cachent le héros.
+        Assert.All(BourgModels.Stalls.Concat(BourgModels.Carts).Concat(BourgModels.Wagons), p => Assert.True(BourgModels.Occludes(p), p));
+        Assert.False(BourgModels.Occludes(BourgModels.Paving));
     }
 
     /// <summary>Plus grand côté (px) d'un PNG ou d'un JPEG, lu dans son en-tête.</summary>

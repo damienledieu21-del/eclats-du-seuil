@@ -89,7 +89,8 @@ public sealed class V296PerformanceTests : IDisposable
         Assert.Contains("smooth = Mathf.Abs(center - estimate) <= DrapeTolerance;", bourg, StringComparison.Ordinal);
         // Relecture : la même inclinaison n'est pas recalculée deux fois dans une image ; un appui commencé pendant l'entrée du titre
         // n'est pas un clic.
-        Assert.Contains("if (pitch == _clearPitch) return _clearAtPitch;", Game("CameraRig.cs"), StringComparison.Ordinal);
+        // V3.16 : à la même orientation aussi (la vue peut tourner autour d'un mur).
+        Assert.Contains("if (pitch == _clearPitch && _viewYaw == _clearYaw) return _clearAtPitch;", Game("CameraRig.cs"), StringComparison.Ordinal);
         Assert.Contains("if (!_menuRead) _downSeen = Input.GetMouseButton(0) || up;", Game("TitleView.cs"), StringComparison.Ordinal);   // V3.01 : up = Input ou IMGUI
         string game = Game("EdsGame.cs");
         // Plus d'oubli des cartes à chaque porte (seulement pour une nouvelle aventure) ; celle de la zone se peint dès qu'elle est montrée.

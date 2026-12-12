@@ -150,6 +150,39 @@ namespace EdS.Runtime
             return bestClear >= Math.Min(need, RaisedRoom) ? best : pitch;
         }
 
+        /// <summary>
+        /// V3.16 (défaut 8 de l'essai complet du 10 décembre 2026 : « au pied du moulin, la caméra se colle au mur : pendant tout un combat, le
+        /// loup n'est jamais visible » ; « près des bâtiments, la caméra descend au ras du sol ») : pas (degrés) et écart le plus grand dont la
+        /// vue tourne autour du héros quand un mur derrière lui la colle à sa tête et que la montée (<see cref="RaisedPitch"/>) ne suffit pas.
+        /// </summary>
+        public const double SwingStep = 15.0, SwingMax = 60.0;
+
+        /// <summary>
+        /// V3.16 : écart d'orientation (degrés, signé) à ajouter à la vue quand la distance libre <paramref name="clearAt"/>(orientation) est
+        /// trop courte pour <paramref name="wanted"/> m (au plus <see cref="CrowdedDistance"/>) : la vue essaie +15°, −15°, +30°, −30°… jusqu'à
+        /// <see cref="SwingMax"/>, et garde le premier écart qui laisse assez de place, sinon celui qui en laisse le plus (un quart de mètre de
+        /// mieux au moins), s'il laisse au moins <see cref="RaisedRoom"/> ; 0 sinon. L'orientation choisie par le joueur reste la sienne.
+        /// </summary>
+        public static double SwingYaw(double yaw, double wanted, Func<double, double> clearAt)
+        {
+            if (clearAt is null) throw new ArgumentNullException(nameof(clearAt));
+            double need = Math.Min(wanted, CrowdedDistance), best = 0, bestClear = clearAt(Wrap(yaw));
+            if (!(bestClear < need)) return 0;
+            for (double step = SwingStep; step <= SwingMax + 1e-9; step += SwingStep)
+                for (int side = 0; side < 2; side++)
+                {
+                    double offset = side == 0 ? step : -step;
+                    double c = clearAt(Wrap(yaw + offset));
+                    if (c > bestClear + 0.25)
+                    {
+                        best = offset;
+                        bestClear = c;
+                    }
+                    if (bestClear >= need) return best;
+                }
+            return bestClear >= Math.Min(need, RaisedRoom) ? best : 0;
+        }
+
         /// <summary>V2.99 (défauts 12 et 13) : le corps du héros se dessine-t-il, la caméra étant à <paramref name="distance"/> m du point visé ?</summary>
         public static bool BodyShown(double distance) => !(distance < HideBodyWithin);
 
