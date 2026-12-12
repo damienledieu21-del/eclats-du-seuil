@@ -61,7 +61,7 @@ public sealed class V319ExplorationTests : IDisposable
     {
         ExplorationLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((1, 37, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));
+        Assert.Equal((1, 37, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36
         Assert.Equal((32, 15, 6, 14, 5), (Book.Treasures.Count, Book.Stones.Count, Book.Maps.Count, Book.Puzzles.Count, Book.Hunts.Count));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "exploration.schema.json")).IsValid(JsonDocument.Parse(Shipped).RootElement));
         // Rangs : du premier à 0 au dernier, atteint avec tout le catalogue (« Grand Cartographe des Vallons »).
@@ -82,7 +82,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(248, ItemsCatalog.Items.Count);   // V3.17 (236), les dix objets de l'exploration ; V3.21 : l'Éclat d'Érance et le livre du frère Gaucelin
+        Assert.Equal(272, ItemsCatalog.Items.Count);   // V3.17 (236), les dix objets de l'exploration, les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)
     }
 
     public static IEnumerable<object[]> Refus() => new[]

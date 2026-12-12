@@ -276,7 +276,7 @@ public sealed class V321DonjonsMondeTests : IDisposable
         Assert.Contains(notices, n => n.Kind == DungeonNoticeKind.TideFell);
     }
 
-    // --- Réveil renforcé (« Érance », nom provisoire) ---------------------------------------------------------------------------
+    // --- Réveil renforcé : l'Érance ---------------------------------------------------------------------------------------------
 
     private const string SacristainVaincu = "zone.crypte_chapelle/boss/sacristain";
 

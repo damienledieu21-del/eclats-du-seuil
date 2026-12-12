@@ -214,7 +214,7 @@ public class V257QuetesTests
         Assert.Equal(17, book.SchemaVersion);
         Assert.Equal(17, StoryValidator.CurrentSchemaVersion);
         Assert.Equal("quest.le_cheval_de_la_ferme", book.Quests[46].Id);   // les quêtes d'avant gardent leur rang
-        Assert.Equal(Quetes, book.Quests.Skip(47).Select(q => q.Id));
+        Assert.Equal(Quetes, book.Quests.Skip(47).Take(Quetes.Length).Select(q => q.Id));   // V3.20 : la quête du Serment de Galeran ensuite
         Assert.All(Quetes, q => Assert.Equal(QuestCategory.Side, book.Quest(q).Category));
         // Chaque quête (sauf celle de la corruption, aux terres corrompues) mène à un donjon ou à l'Envers : un lieu ou un chef d'une zone reliée.
         ZoneDefinition vallons = Zone();

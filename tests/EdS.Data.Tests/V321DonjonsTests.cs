@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using EdS.Data.Characters;
 using EdS.Data.Dungeons;
 using EdS.Data.Exploration;
 using EdS.Data.Json;
@@ -6,6 +7,7 @@ using EdS.Data.Saves;
 using EdS.Data.Validation;
 using EdS.Data.Zones;
 using EdS.Domain.Combat;
+using EdS.World;
 using static EdS.Data.Tests.ScenarioTestData;
 using static EdS.Data.Tests.V11TestData;
 
@@ -248,6 +250,71 @@ public sealed class V321DonjonsTests
     private static string SaveText(SavedErance erance) =>
         SaveJsonReader.Write(new WorldSave("zone.vallons", 12, 1, Array.Empty<string>(),
             V321DonjonsMondeTests.HeroAt(7).WithErance(erance)));
+
+    /// <summary>
+    /// La v37 se chaîne après la v36 de la forge poussée (V3.20) : une partie de la version 36 avec une pièce forgée (amélioration, pierres,
+    /// rune) portée et une autre dans le sac, l'exploration, les collections et un sac porté, se relit puis se réécrit en 37 octet pour octet
+    /// (rien de perdu) ; un réveil y est refusé, au chemin précis ; en 37, réveil et pièces forgées vont ensemble.
+    /// </summary>
+    [Fact]
+    public void Sauvegarde_v36_avec_forge_exploration_collections_et_sacs_reecrite_en_37_sans_perte()
+    {
+        var collections = new SavedCollections(new[] { new KeyValuePair<string, long>("species.loup", 9) }, new[] { "exploit.premiers_pas" },
+            new[] { "book.contes_de_la_veillee" }, new[] { "trophy.croc_gris" }, null);
+        var exploration = new SavedExploration(new[] { "puzzle.gisants_de_la_galerie", "stone.pierre_des_vergers" },
+            new[] { new KeyValuePair<string, int>("harde_des_bergers", 2) });
+        SavedCharacter hero = V321DonjonsMondeTests.HeroAt(12);
+        var forged = new ItemStack("item.epee_de_garde", 1, null, ItemQuality.Normal, null, null, 3, new[] { "item.grenat_taille" }, "item.rune_d_aube");
+        var bagged = new ItemStack("item.epee_de_garde", 1, null, ItemQuality.Normal, null, 40, 1, null, null);
+        hero = hero.WithItems(new[] { bagged, new ItemStack("item.potion_de_soin", 3) },
+                hero.Equipment.ToDictionary(e => e.Key, e => e.Key == "weapon" ? forged : hero.WornInstance(e.Key)!))
+            .WithCollections(collections).WithBags(new[] { "item.besace_de_toile" }).WithExploration(exploration);
+        string v37 = SaveJsonReader.Write(new WorldSave("zone.crypte_abbaye", 40, 2, new[] { PlayerCharacters.PlacesKey }, hero));
+        Assert.Contains(SaveVersion.Current, v37, StringComparison.Ordinal);
+        Assert.Contains("\"upgrade\": 3", v37, StringComparison.Ordinal);
+        Assert.Contains("\"rune\": \"item.rune_d_aube\"", v37, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"erance\"", v37, StringComparison.Ordinal);
+        string v36 = v37.Replace(SaveVersion.Current, "\"schemaVersion\": 36", StringComparison.Ordinal);
+        SaveLoadResult r = SaveJsonReader.Read(v36);
+        Assert.True(r.IsValid, r.Report.ToString());
+        Assert.True(r.Save!.Migrated);
+        Assert.Equal(v37, SaveJsonReader.Write(r.Save));   // octet pour octet : forge, exploration, collections, sacs gardés
+        SavedCharacter back = r.Save.Character!;
+        Assert.Equal((3, "item.rune_d_aube"), (back.WornInstance("weapon")!.Upgrade, back.WornInstance("weapon")!.Rune));
+        Assert.Equal(new[] { "item.grenat_taille" }, back.WornInstance("weapon")!.Gems);
+        Assert.Equal((9L, "item.besace_de_toile", 2), (back.Collections.WinsOf("species.loup"), back.Bags.Single(), back.Exploration.StageOf("harde_des_bergers")));
+        Assert.True(back.Erance.IsEmpty);
+        // Un réveil en v36 : champ inconnu, au chemin précis ; en v37, il va avec tout le reste.
+        string awake = SaveJsonReader.Write(new WorldSave("zone.crypte_abbaye", 40, 2, new[] { PlayerCharacters.PlacesKey },
+            hero.WithErance(SavedErance.Empty.WithAwakened("abbaye", 2))));
+        SaveLoadResult early = SaveJsonReader.Read(awake.Replace(SaveVersion.Current, "\"schemaVersion\": 36", StringComparison.Ordinal));
+        Assert.False(early.IsValid);
+        Assert.Contains(early.Report.Errors, e => e.Path == "$.data.character.erance" && e.Code == ValidationCode.UnknownField);
+        SaveLoadResult now = SaveJsonReader.Read(awake);
+        Assert.True(now.IsValid, now.Report.ToString());
+        Assert.Equal((2, 3), (now.Save!.Character!.Erance.Of("abbaye")!.Active, now.Save.Character.WornInstance("weapon")!.Upgrade));
+        Assert.Equal(awake, SaveJsonReader.Write(now.Save));
+    }
+
+    /// <summary>
+    /// Les chefs renforcés gardent leurs tables de butin (celles des chefs des dessous données par la forge poussée, V3.20) : le réveil ne
+    /// change que leurs PV et leurs dégâts.
+    /// </summary>
+    [Fact]
+    public void Chefs_renforces_gardent_leur_butin()
+    {
+        int seen = 0;
+        foreach (Dungeon d in Book.Dungeons)
+            foreach (string id in d.Zones)
+            {
+                ZoneDefinition zone = Linked.First(z => z.Id == id);
+                ZoneDefinition awake = zone.Awakened(Book.Erance.PercentOf(3));
+                Assert.Equal(zone.Chiefs.Select(c => (c.Id, c.Loot, c.Fact)), awake.Chiefs.Select(c => (c.Id, c.Loot, c.Fact)));
+                Assert.Equal(zone.Boss?.Loot, awake.Boss?.Loot);
+                seen += zone.Chiefs.Count(c => c.Loot != null && c.Loot.StartsWith("loot.chef_", StringComparison.Ordinal));
+            }
+        Assert.True(seen > 0);   // des tables propres aux chefs (forge poussée) sont bien là
+    }
 
     [Theory]
     [InlineData(33)]

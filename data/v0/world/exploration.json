@@ -2,7 +2,7 @@
   "$schema": "../../schemas/exploration.schema.json",
   "schemaVersion": 1,
   "kind": "exploration",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "ranks": [
       {

@@ -37,7 +37,7 @@ namespace EdS.Data.Saves
     }
 
     /// <summary>
-    /// V3.21 (sauvegarde v37) : le réveil renforcé (« Érance », nom provisoire, H4 du cadrage) de chaque donjon : réveils vaincus, jour du
+    /// V3.21 (sauvegarde v37) : le réveil renforcé (l'Érance, H4 du cadrage) de chaque donjon : réveils vaincus, jour du
     /// dernier, réveil en cours et son rang. La première victoire sur le chef reste celle du registre du monde : rien ici ne la rend ni ne la
     /// retire (une défaite, un rechargement ou un réveil abandonné ne rendent jamais le premier palier). Un donjon que le catalogue n'a plus est
     /// gardé tel quel, sans effet.

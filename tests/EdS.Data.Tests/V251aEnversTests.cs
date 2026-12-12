@@ -322,7 +322,7 @@ public sealed class V251aEnversTests : IDisposable
     {
         Assert.Null(Envers.Boss);
         Boss reflet = Envers.Chiefs[0];   // V2.52a : suivi des chefs des douze lieux
-        Assert.Equal(("reflet_du_gardien", "fact.reflet_du_gardien.vaincu", "loot.echo"), (reflet.Id, reflet.Fact, reflet.Loot));
+        Assert.Equal(("reflet_du_gardien", "fact.reflet_du_gardien.vaincu", "loot.chef_echo_des_dessous"), (reflet.Id, reflet.Fact, reflet.Loot));
         Assert.Equal(new[] { "loup_echo_reflet_gardien", "loup_echo_reflet_gardien_brise" }, reflet.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.eclat_de_seuil", 4) }, reflet.Rewards);
         Assert.Equal("zone.envers_vallons/boss/reflet_du_gardien", Envers.VictoryKeyOf(reflet));

@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/zone.schema.json",
   "schemaVersion": 15,
   "kind": "zone",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "id": "zone.crypte_abbaye",
     "name": "Crypte de l'abbaye : galerie des gisants",
@@ -187,7 +187,7 @@
             "count": 2
           }
         ],
-        "loot": "loot.echo"
+        "loot": "loot.chef_echo_des_dessous"
       }
     ],
     "doors": [

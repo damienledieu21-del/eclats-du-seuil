@@ -121,7 +121,7 @@ namespace EdS.World
     /// le mécanisme ou levier), il quitte la session (commande <c>leave</c>) et reste désarmé tant que l'aventure est ouverte (l'ensemble
     /// donné par l'aventure, hors sauvegarde : un rechargement les réarme).</item>
     /// <item><b>Portes fermées</b> : une porte du catalogue reste fermée tant que la découverte qui l'ouvre n'est pas faite.</item>
-    /// <item><b>Réveil renforcé</b> (« Érance », nom provisoire ; sauvegarde v37) : au sceau d'un donjon dont le dernier chef a été vaincu, la
+    /// <item><b>Réveil renforcé</b> (l'Érance ; sauvegarde v37) : au sceau d'un donjon dont le dernier chef a été vaincu, la
     /// touche d'action l'éveille (rang suivant, force du rang) ; le dernier chef vaincu pendant le réveil donne ses récompenses (les premières
     /// une fois, puis celles des suivants), en entier ou pas du tout, et le réveil retombe ; un réveil vaincu en appelle un autre après
     /// <see cref="EranceRules.CooldownDays"/> jours du monde. La première victoire sur le chef reste au registre : rien ici ne la rend.</item>

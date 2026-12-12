@@ -53,7 +53,7 @@ namespace EdS.Data.Dungeons
     }
 
     /// <summary>
-    /// V3.21 : un donjon des Vallons (ses niveaux, son dernier chef) et son réveil renforcé (« Érance », nom provisoire, H4 du cadrage) :
+    /// V3.21 : un donjon des Vallons (ses niveaux, son dernier chef) et son réveil renforcé (l'Érance, H4 du cadrage) :
     /// le sceau où il s'éveille, les récompenses du premier réveil vaincu et des suivants.
     /// </summary>
     public sealed class Dungeon

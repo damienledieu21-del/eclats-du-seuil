@@ -461,7 +461,7 @@ Quatrième sous-lot du lot « Vallons solo finis » ([PLAN_VALLONS_SOLO.md](PLAN
 - **Unity** : dans l'atelier (K), une recette à qualité ouvre le **petit jeu** (Espace, clic sur la barre ou bouton Frapper ; chances de chef-d'œuvre, de qualité supérieure et de rater affichées et mises à jour à chaque frappe) ; une recette au-dessus de son niveau dit son risque avant ; la **fiche d'objet** montre la qualité (et la signature) et la solidité d'une pièce entamée ; une pièce portée usée à zéro a un bord rouge ; un bouton **Réparer · prix** à la forge (atelier) et chez l'armurier (boutique).
 - **Formats** : catalogue des objets en version 5, métiers en version 2, sauvegarde en **version 11** (la version 10 est celle de la guilde, V1.7) : `quality`, `signedBy`, `wear` d'une instance et `crafts` du personnage ; une ancienne sauvegarde se relit avec une usure pleine, une qualité normale et aucune fabrication.
 
-Limites : l'amélioration de +1 à +10, les pierres et les runes viennent avec la forge poussée (vague 4) ; pas de kit de réparation (sujet 36, plus tard) ; la réparation se fait en bloc (pas pièce par pièce) ; une pièce usée se vend au même prix qu'une neuve ; les dégâts reçus se comptent par le compteur de dégâts reçus du moteur (un soin ne les efface pas) ; le reste de la division de l'usure n'est pas sauvegardé (au plus un point de moins par session) ; les valeurs (solidité, perte, prix, chances) sont à régler à l'essai.
+Limites : l'amélioration de +1 à +10, les pierres et les runes viennent avec la forge poussée (faites au chantier V3.20 : [forge poussée](#forge-poussée--améliorations-pierres-runes-arme-légendaire-v320)) ; pas de kit de réparation (sujet 36, plus tard) ; la réparation se fait en bloc (pas pièce par pièce) ; une pièce usée se vend au même prix qu'une neuve ; les dégâts reçus se comptent par le compteur de dégâts reçus du moteur (un soin ne les efface pas) ; le reste de la division de l'usure n'est pas sauvegardé (au plus un point de moins par session) ; les valeurs (solidité, perte, prix, chances) sont à régler à l'essai.
 
 ## Chapitre 1 « Les traces sous le moulin » et ses quêtes (sous-lot V1.9.1)
 
@@ -1964,6 +1964,81 @@ Décisions de Damien du 11 décembre 2026 (vers 20 h 40) et défauts encore ouve
 - **Potion après une chute** (défaut 10 de l'essai du soir) : vérifié par le code et un test (`V316ReposMondeTests`) : une potion que le moteur a bue quitte le sac au tick même et la chute ne la rend pas ; une potion refusée (recharge partagée de 20 s après la précédente, étourdi, à cheval) n'était pas bue et restait au sac, **sans un mot** : le motif s'affiche désormais (« Trop tôt pour boire encore : 14 s. »).
 - **Unity** (bord du monde, neige des hauteurs, place du marché, caméra, voyage rapide) : [UNITY.md](UNITY.md#réglages-et-défauts-v316-11-décembre-2026).
 
+## Forge poussée : améliorations, pierres, runes, arme légendaire (V3.20)
+
+Chantier 28 du [plan jusqu'à l'alpha](PLAN_ALPHA.md), V3.20 du [plan des Vallons au max](PLAN_VALLONS_AU_MAX.md). Décision de Damien du
+29 octobre 2026 (« Équipement au max », [feuille de route](FEUILLE_DE_ROUTE.md#décisions-validées)) : **amélioration +1 à +10 ; un échec ne
+casse rien ; au-delà de +7, un échec fait perdre un niveau ; des ressources, runes ou objets en plus font monter la chance de réussite (par
+exemple de 30 % de base jusqu'à 100 %)** ; pierres à sertir et runes. Le reste (chiffres, emplacements, retrait, graveur, arme légendaire)
+est **proposé** dans la PR, avec la recommandation suivie. Valeurs et textes provisoires, à relire par Damien ; formules dans
+[FORMULES.md](FORMULES.md#forge-poussée-v320), formats dans [DONNEES.md](DONNEES.md#forge-poussée-v320).
+
+- **Hors du moteur de combat**, comme l'usure et la réparation : l'amélioration et les pierres ajoutent leurs bonus au bonus d'équipement
+  (`ItemCatalog.BonusOf`), les runes donnent des **effets d'équipement** comme les objets nommés (source : l'identifiant de l'objet de la
+  rune ; accords : « set.accord_… »), bornés par `combat.equipment` des règles. Ni les règles, ni le moteur, ni les journaux, ni les
+  références figées ne changent. Un travail prend effet à la prochaine entrée dans une zone (le combat en cours garde l'équipement d'entrée).
+- **Améliorer** (forge de Maëlle, forge couverte comprise, hors combat) : tout équipement des places du combat, objets nommés et légendaires
+  compris. Dix paliers : chance de base 100, 100, 95, 90, 80, 70, 60, 45, 35, 30 % ; gain 2, 4, 6, 8, 10, 13, 16, 20, 25, 30 % du bonus de
+  base (au moins un point par niveau sur chaque statistique, jamais plus que la base) ; or de 40 à 1 050 cuivre pour un objet de niveau 1,
+  +10 % par niveau requis ; matériaux : minerai de fer et ferrures, puis les matériaux des donjons de la V3.18 (aile de chauve-souris au +4,
+  pince de crabe au +5, glande de crapaud au +6, peau de salamandre au +7), puis l'**acier d'aube** (nouveau, forgé : deux ferrures, un éclat
+  de Seuil, une peau de salamandre), la griffe d'ours, l'éclat de Seuil et la **braise du Seuil** (nouvelle, butin des chefs des dessous).
+  **Un échec ne casse jamais rien** ; il rend la moitié des matériaux (vers le bas, comme une recette ratée) ; l'or et les aides sont pris.
+  **Aux paliers +8, +9 et +10, un échec fait perdre un niveau** (lecture retenue de « au-delà de +7 » : la pièce à +7 qui rate le +8 redescend à
+  +6 ; question à Damien dans la PR) — et **seulement si le joueur l'a accepté** : le cœur refuse sinon (`RiskNotAccepted`, rien ne change),
+  l'écran le dit en rouge et demande un second clic. **Aides** : flux de forge (+5 % chacun, 4 au plus ; acheté chez l'armurier et le forgeron
+  de la ville, ou forgé), éclat de Seuil (+10 %, 3 au plus), braise du Seuil (+25 %, 2 au plus) : le +10 passe de 30 % à 100 %.
+- **Tirage déterministe** : `Pcg32` initialisé par l'empreinte FNV-1a de la clé `<personnage>/upgrade/<objet>/<niveau>/day/<jour>/<compteur>`,
+  flux `upgrade:<objet>` ; réussite si `NextBounded(100) < chance`. Le compteur est celui des fabrications (`crafts`, gardé dans la
+  sauvegarde) : chaque tentative le fait avancer, jamais le même tirage deux fois. Chaque tirage entre au **journal de la forge** de la session
+  (`WorldSession.ForgeLog`, 64 entrées : clé, objet, niveaux, chance, tirage). Comme la forge de V1.4, ce n'est pas une protection en solo
+  hors ligne (la clé est connue du client) ; au lot 13, un secret du serveur entrera dans la graine.
+- **Pierres à sertir** : emplacements selon la rareté (commune 0, rare 1, très rare 1, épique 1, légendaire 2, mythique 2) **plus un pour un
+  chef-d'œuvre** (au plus 3). Six familles, brute et taillée : grenat (puissance physique 2 / 5 ; arme, mains, brassards, anneaux,
+  reliques), jaspe sanguin (PV 15 / 35 ; partout), hématite (armure 12 / 28 ; pièces d'armure et bouclier), saphir du lac (résistance
+  magique 8 / 18), ambre (résistance aux altérations 6 / 14), perle de brume (endurance 2 / 5). **Trouvées** (butin des créatures des
+  donjons, 5 à 8 % ; pierres taillées sur les chefs des dessous, 10 % chacune), **achetées** (Renart, colporteur, forgeron de la ville),
+  **fabriquées** (taille de pierre, à la carrière : trois brutes donnent une taillée). Sertir coûte 50 cuivre. **Retirer** (proposition) :
+  intacte contre de l'or (60 cuivre une brute, 180 une taillée), ou **brisée** sans rien payer (second clic).
+- **Runes** gravées **chez Ysarn**, le Fêlé des hautes pierres (lieu `hautes_pierres`), ou **au cœur du Seuil** (`coeur_du_seuil`), sur
+  l'arme, le bouclier, les bijoux et les reliques (les places qui portent des effets), une par pièce, 250 cuivre, la rune consommée. Sept runes :
+  aube (+4 % de dégâts), rempart (−4 % de dégâts subis en garde), sève (+4 % de PV), souffle (+1 endurance par seconde), marteau (+6 % sur un
+  ennemi étourdi), écho (parade parfaite : +1 Résonance, toutes les 2 s), braise (coup bloqué : riposte de 20 %, toutes les 3 s).
+  **Combinaisons limitées** : chaque rune ne compte qu'une fois, **trois runes actives au plus** (dans l'ordre des places) ; trois **accords**
+  de deux runes donnent un petit effet en plus (aube et rempart ; sève et souffle ; écho et braise). Remplacer une rune efface l'ancienne
+  (second clic), effacer la perd. Runes trouvées sur les chefs des dessous (6 % chacune), la rune d'aube chez le colporteur, la sève et le
+  souffle taillées à la carrière (taille de pierre 7 et 8).
+- **Arme légendaire** : **Veille-Aube, le Serment de Galeran** (arme du Bastion, légendaire, niveau 22 ; 86 de puissance physique, 60 PV,
+  30 d'armure ; +12 % sur un ennemi étourdi, une parade parfaite rend 2 points de Résonance). Une arme légendaire **par classe** (bloc
+  `forge.legendaries`, vérifié : chaque classe connue au plus une, arme nommée légendaire) ; une seule classe aujourd'hui. Quête
+  « **Le Serment de Galeran** » (`quest.v320.serment_de_galeran`, secondaire, dès le niveau 18), chez Maëlle (son père gardait un carnet :
+  l'épée de Galeran, brisée la nuit de la Rupture) : demander à Ysarn où sont tombés les morceaux ; la garde dans l'ossuaire de la crypte de
+  l'abbaye, un morceau de lame avec l'épave des grottes noyées, la pointe dans le cœur de cristal de la mine (vaincre les trois chefs : faits
+  `fact.gardien_de_l_ossuaire.vaincu`, `fact.echo_de_l_epave.vaincu`, `fact.gardien_des_cristaux.vaincu`, chacun donne un fragment ; un
+  chef déjà vaincu compte) ; trois lingots d'acier d'aube ; livrer les fragments et l'acier à Maëlle ; tremper la lame au cœur du Seuil ;
+  la dernière frappe chez Maëlle donne Veille-Aube (3 000 points d'expérience). Les fragments et l'arme ne se vendent pas.
+- **Formats** : catalogue des objets en **version 10** (le bloc `forge`, après la version 9 des sacs de la V3.17) ; **sauvegarde en
+  version 36**, chaînée après la 35 de l'exploration (V3.19) : `upgrade`, `gems`, `rune` d'une instance (sac, places des sacs portés, objet
+  porté, coffre de la maison) ; une sauvegarde de version 33, 34 ou 35 se relit telle quelle (collections, sacs et exploration gardés) et se
+  réécrit en 36.
+- **Collections (V3.17)** : un haut fait caché, « Le Serment reforgé » (25 points), pour la quête de l'arme légendaire. Une pièce
+  travaillée rangée dans les places d'un sac porté reste une instance unique (elle ne s'empile pas, se vend et se range comme avant) ; le
+  petit bonus du bestiaire s'ajoute au bonus de combat dans la limite du combat (plafonné par statistique, comme avant), la forge comprise.
+- **Relecture indépendante** (agent neuf, pas une revue Codex ; aucune remarque bloquante) : remarques mineures assumées. La clé du tirage
+  ne contient pas les aides : recharger une partie avant une tentative permet de connaître son tirage (jamais de retirage gratuit : la même
+  clé redonne le même tirage, et le compteur, partagé avec la fabrication, ne change que par une vraie tentative ou une fabrication) ; c'est
+  la même propriété que la qualité d'une fabrication (V1.4). Le compteur des tirages est plafonné à `SavedCharacter.MaxCrafts` (un
+  milliard) : au-delà, la clé ne change plus que par le jour du monde.
+- **Unity** : bouton « Forge poussée » dans l'atelier (K) à la forge, chez Ysarn et au cœur du Seuil ; écran à trois colonnes (pièces ;
+  amélioration avec chance, prix, matériaux, aides et avertissement ; pierres serties, pierres du sac, rune gravée, runes du sac) ; fiche
+  d'objet avec l'amélioration, les pierres, les emplacements libres et la rune (active ou non). Code compilé contre `EdS.Unity.CompileCheck`,
+  **rien n'est vu sous Unity depuis le cloud**.
+
+Limites : pas encore de modèle ni d'éclat visible pour une pièce améliorée, sertie ou gravée (icônes de pierres et de runes : mots cherchés du
+pack de CraftPix) ; une pièce travaillée se vend au prix de l'objet de base (ses pierres et sa rune sont perdues avec elle) ; l'arme légendaire
+d'une autre classe demandera une condition de classe dans l'histoire ; la quête ne se termine pas par un petit jeu de forge ; les chiffres
+(chances, gains, prix, emplacements, taux de butin) sont à régler à l'essai.
+
 ## Exploration récompensée (V3.19, 12 décembre 2026)
 
 Chantier 25 du [plan jusqu'à l'alpha](PLAN_ALPHA.md) (V3.5 « Exploration récompensée »), vague 2 du [plan des Vallons au max](PLAN_VALLONS_AU_MAX.md). Décisions suivies : sujet 30 de la [feuille de route](FEUILLE_DE_ROUTE.md) (trésors et coffres cachés, gardés ; lieux secrets avec leur histoire ; fragments et **pierres gravées** ; **exploration très récompensée** : expérience, objets, **rang d'explorateur** ; **cartes au trésor dessinées**, reconnaître le lieu dessiné ; lieux d'aube ou de nuit ; **carnet de l'explorateur**), sujet 2 (histoire d'Orsédia : Sept Couronnes, Rupture, Ère des Cendres, Paix d'Ambre, Celui-qui-Attend), sujet 27 (énigmes, secrets). Textes **proposés par Claude, à relire par Damien** (`text.v319.*`, `text.ui.v319.*`). PR en brouillon.
@@ -1983,7 +2058,7 @@ Chantier 25 du [plan jusqu'à l'alpha](PLAN_ALPHA.md) (V3.5 « Exploration réco
 
 ## Donjons au max : pièges, énigmes, fantôme de nuit, réveil renforcé, équilibrage des chefs (V3.21, 12 décembre 2026)
 
-Chantier 21 du [plan jusqu'à l'alpha](PLAN_ALPHA.md), vague 2 du [plan des Vallons au max](PLAN_VALLONS_AU_MAX.md). Décisions suivies : sujet 27 de la [feuille de route](FEUILLE_DE_ROUTE.md) (pièges à éviter, énigmes, salles cachées, raccourcis, fantôme de nuit de la crypte, réveil renforcé), H4 du [cadrage](CADRAGE.md) (réveil renforcé, « Érance », nom provisoire). Catalogue `world/dungeons.json` (format `dungeons` 1, [DONNEES.md](DONNEES.md#donjons-au-max-v321)), sauvegarde **v37**. Textes **proposés par Claude, à relire par Damien** (`text.v321.*`, `text.ui.v321.*`). **Rien de nouveau dans le moteur** (0.37.0, journal 31, règles 0.19.0) : aucune référence figée ne change.
+Chantier 21 du [plan jusqu'à l'alpha](PLAN_ALPHA.md), vague 2 du [plan des Vallons au max](PLAN_VALLONS_AU_MAX.md). Décisions suivies : sujet 27 de la [feuille de route](FEUILLE_DE_ROUTE.md) (pièges à éviter, énigmes, salles cachées, raccourcis, fantôme de nuit de la crypte, réveil renforcé), H4 du [cadrage](CADRAGE.md) (réveil renforcé, l'Érance : nom confirmé par Damien le 12 décembre 2026). Catalogue `world/dungeons.json` (format `dungeons` 1, [DONNEES.md](DONNEES.md#donjons-au-max-v321)), sauvegarde **v37**. Textes **proposés par Claude, à relire par Damien** (`text.v321.*`, `text.ui.v321.*`). **Rien de nouveau dans le moteur** (0.37.0, journal 31, règles 0.19.0) : aucune référence figée ne change.
 
 ### Pièges
 
@@ -2001,7 +2076,7 @@ Huit énigmes au moteur **`PuzzleRules` du V3.19** (aucun second moteur), dans `
 
 **Le frère Gaucelin**, copiste de l'abbaye resté avec son livre quand les frères sont remontés : un moine revenu qui **n'est là que la nuit** (population à ses heures), **erre** dans la galerie des gisants (ronde lente de 5 m), résiste à la magie, glace d'un toucher, fragilise d'une **plainte** en cône et sonne un **glas** en cercle de 3 m annoncé ; son arrivée a son signe (« Un froid soudain traverse la galerie… »). Sa **chasse** (mécanisme des chasses du V3.19) se lit **la nuit** : empreintes de givre, cierges renversés, un nom gratté dans un gisant, puis sa niche ; une fois vaincu, la niche donne **« Les heures du frère Gaucelin »** (livre des collections : la nuit de la lune fendue, vue de l'abbaye), des éclats et de l'or. Espèce au bestiaire (« Fantôme de la crypte »), haut fait caché « Les heures du frère ».
 
-### Réveil renforcé (« Érance », nom provisoire)
+### Réveil renforcé : l'Érance
 
 CADRAGE (H4) fixe la règle de récompense (première victoire enregistrée et récompensée une fois ; suite renforcée annoncée ; récompense supplémentaire si elle est vaincue ; première victoire gardée en cas d'échec ; ni défaite, ni redémarrage, ni reconnexion ne rendent le premier palier) et laisse ouverts le déclenchement et les taux : **proposé ici** (question à Damien dans la PR) :
 
@@ -2049,6 +2124,8 @@ En plus : **20 % de dégâts bruts en moins** sur toutes leurs attaques ; la der
 - Les pièges désarmés et l'avancée d'une énigme ne se gardent pas d'une partie à l'autre (comme au V3.19) ; un réveil renforcé si.
 - **Données du V3.19 changées** (exploration, collections) : les découvertes des donjons s'ajoutent à celles des Vallons (54 → **72**), donc le rang **« Grand Cartographe des Vallons » passe de 54 à 72 découvertes** et les seuils des hauts faits de l'exploration montent (tous les trésors 24 → 32, mémoire d'Orsédia 14 → 15, maître des énigmes 6 → 14, grand veneur 4 → 5, enfant des Vallons 54 → 72). **Les hauts faits déjà obtenus restent acquis** (gardés dans la sauvegarde, `SavedCollections` ne retire que les identifiants inconnus). Le rang, lui, se calcule d'après le nombre de découvertes : qui était Grand Cartographe à 54 redevient Cartographe des Vallons jusqu'à ses 72 découvertes.
 - Relecture indépendante : l'état des pièges est construit **une fois par tick** (rien n'est alloué dans une zone sans piège, les pièges d'une zone sont rangés à la lecture du catalogue) ; des récompenses du réveil en attente (sac plein) ne sont réessayées que si le sac, la bourse ou le registre changent (filet : toutes les 5 s). Deux pièges déplacés pour laisser de la marge aux découvertes : les **arbalètes du caveau** (crypte de la chapelle) de (18, 10) à (17 ; 8,5), à 6,1 m du reliquaire du bedeau ; la **faux de l'ossuaire** (crypte de l'abbaye) de (−5, 14) à (15 ; 16,5), dans l'aile est, son levier en (8,5 ; 15,5) : elle bouchait l'aile ouest où erre le frère Gaucelin et frôlait les gisants de l'énigme. Seule garde voulue : le **reliquaire du bedeau**, sous la voûte qui s'effondre (testé : toute autre découverte d'un niveau piégé est hors des déclenchements, avec 0,5 m de marge en plus, et se rejoint sans déclencher de piège).
+- **Avec la forge poussée (V3.20, fusionnée avant)** : les chefs renforcés gardent leurs tables de butin (celles des chefs des dessous, avec la braise du Seuil) ; le réveil ne change que leurs PV et leurs dégâts (testé). L'**Éclat d'Érance ne sert pas encore à la forge poussée** : la place naturelle serait une quatrième aide aux améliorations (chance en plus), mais le panneau de la forge n'en montre que trois (`ForgePages.AidRows`) ; à décider avec Damien (question dans la PR), sinon il reste un matériau de valeur (900 à la revente).
+- Versions de contenu au-dessus de celles de la forge : objets 0.29.0, marchands 0.26.0, textes 0.53.0, collections 0.4.0, exploration 0.2.0, crypte de l'abbaye 0.2.0.
 - Le raccourci de la mine (premier au troisième niveau) n'est pas fait : les énigmes ouvrent sept coffres et une salle secrète ; les portes fermées par une découverte (`locks`) sont prêtes pour lui.
 
 ### Modèles 3D utiles (sans dépense Tripo ici)
@@ -2057,7 +2134,9 @@ Dalle à pointes (dressées, rentrées) ; fente à fléchettes et arbalète mura
 
 ## Sauvegarde
 
-Version **37** depuis les donjons au max (V3.21) : `character.erance`, facultatif (absent tant qu'aucun donjon ne s'est éveillé) : `{"chapelle": {"wins": 2, "day": 14}, "mine": {"active": 1}}` (réveils renforcés vaincus, jour du monde du dernier, rang du réveil en cours) ; une sauvegarde v33, v34 ou v35 se lit sans réveil et se réécrit en v37 ; la v36 est celle de la PR #367 (forge poussée), pas encore fusionnée, lue ici comme une v35 (la dernière fusionnée renumérote).
+Version **37** depuis les donjons au max (V3.21, chaînée après la 36 de la forge) : `character.erance`, facultatif (absent tant qu'aucun donjon ne s'est éveillé) : `{"chapelle": {"wins": 2, "day": 14}, "mine": {"active": 1}}` (réveils renforcés vaincus, jour du monde du dernier, rang du réveil en cours) ; une sauvegarde v33 à v36 se lit sans réveil (pièces forgées, exploration, collections et sacs gardés) et se réécrit en v37 ; `erance` est refusé avant la v37.
+
+Version **36** depuis la forge poussée (V3.20) : `upgrade`, `gems` et `rune` facultatifs sur une instance d'objet ([forge poussée](#forge-poussée--améliorations-pierres-runes-arme-légendaire-v320)) ; une sauvegarde v35, v34 ou v33 se lit telle quelle et se réécrit en 36.
 
 Version **35** depuis l'exploration récompensée (V3.19) : `character.exploration`, facultatif (absent tant que rien n'est découvert) : `{"done": ["stone.pierre_des_vergers", "treasure.coffre_de_la_lavandiere"], "hunts": {"harde_des_bergers": 2}}` ; une sauvegarde v34 ou v33 se lit sans exploration et se réécrit en v35 (la PR #367, forge poussée, prend aussi la 35 : la dernière fusionnée renumérote).
 
