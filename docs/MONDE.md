@@ -1748,6 +1748,33 @@ Donjon décidé au sujet 27, **marée et plongée**, sous les marais du lac des 
 - **Rendu** ([UNITY.md](UNITY.md#créatures-des-donjons-v318-11-décembre-2026)) : chaque espèce prend son modèle dans `Resources/Donjons/Creatures/<nom>` dès qu'il existe. **Un seul est fait** (essai de qualité, 95 crédits Tripo sur les 160 restants) : le **gisant relevé**, avec squelette et quatre animations. Les autres gardent un repli : corps humain (bandits, moines en robe, revenus au rendu d'écho), loup à leur taille et à leur teinte (bêtes), boule de lumière (feu follet, éclat vivant).
 - **Limites** : rien n'est vu dans Unity depuis le cloud ; les replis en loup (chauve-souris, crabe, crapaud, salamandre, rampant) ne ressemblent pas aux créatures tant que leurs modèles ne sont pas achetés (estimation : 1 160 crédits, détail dans `scripts/atelier/donjons/modeles.json`) ; pas de répliques ni de sons propres ; les chefs ne changent pas ; les chefs gardent leur modèle actuel jusqu'au chantier des modèles (décision du 12 décembre 2026 : un modèle propre par chef).
 
+## Modèles des créatures et des chefs des donjons (V3.18.1)
+
+**Décisions de Damien du 12 décembre 2026** (0 h 25 et 0 h 27) : faire les modèles des dix-sept autres créatures et les modèles propres des chefs des donjons. Affichage seulement : règles 0.18.0, moteur 0.36.0, zones, scénarios des chefs, butin et noms inchangés. Détail, tableaux et limites : [UNITY.md](UNITY.md#modèles-des-créatures-et-des-chefs-des-donjons-v3181-12-décembre-2026).
+
+- **Les dix-huit espèces à modèle** (le gisant de la V3.18 et dix-sept nouvelles ; le feu follet reste une boule de lumière) ont chacune leur FBX animé (attente, marche, attaque, mort) dans `Resources/Donjons/Creatures`.
+- **Les treize chefs des sept donjons** :
+
+| Donjon | Zone | Chef (formes) | Modèle |
+|---|---|---|---|
+| Grotte de la cascade | `zone.grotte_cascade` | Gardien de la grotte (2 : furieux) | `gardien_de_la_grotte` : vieil ours des cavernes au dos couvert de mousse |
+| Mines de la carrière | `zone.mine_galeries` | Chef des pilleurs (2 : enragé) | `chef_des_pilleurs` : cuirasse cabossée, gambison rouge, fourrure de loup, lanterne de mineur |
+| | `zone.mine_filons` | Bête des éboulis (2 : furieuse) | `bete_des_eboulis` : ours cuirassé de roche et de gravats |
+| | `zone.mine_cristaux` | Gardien des cristaux (3 : fendu, brisé) | `gardien_des_cristaux` : grand loup à la crête de cristaux bleu pâle |
+| Crypte de l'abbaye | `zone.crypte_abbaye` | Gardien de l'ossuaire (2 : déchaîné) | `gardien_de_l_ossuaire` : moine géant en armure d'ossements |
+| | `zone.crypte_tombeau` | Abbé sans repos (3 : courroucé, déchiré) | `abbe_sans_repos` : mitre fendue, chasuble pourpre et or, croix pectorale |
+| Crypte de la chapelle | `zone.crypte_chapelle` | Sacristain (1) | `sacristain` : vieil homme voûté, trousseau de clés, éteignoir et cierges |
+| Égouts du Bourg | `zone.egouts_collecteur` | Passeur des contrebandiers (2 : aux abois) | `passeur_des_contrebandiers` : chapeau ciré, cuissardes, corde dans le dos |
+| | `zone.egouts_citerne` | Bête de la citerne (2 : enragée) | `bete_de_la_citerne` : loup trempé au collier de fer rompu |
+| Galeries du Seuil | `zone.galeries_seuil` | Ours des éclats (2 : hérissé) | `ours_des_eclats` : ours aux éclats violets jaillissant du dos |
+| | `zone.galeries_eclats` | Veilleur des éclats (3 : fêlé, déchaîné) | déjà fait (V2.50b) : `veilleur_cristal` |
+| Grottes noyées | `zone.grottes_noyees_bassins` | Capitaine des pilleurs (2 : acculé) | `capitaine_des_pilleurs` : manteau de mer bleu, écharpe rouge, épaulière à bernacles |
+| | `zone.grottes_noyees_epaves` | Écho de l'épave (2 : déchaîné) | `echo_de_l_epave` : loup noyé sous un filet de pêche et du varech |
+
+- **Un chef prend son modèle par son nom** (`EdS.Runtime/DungeonChiefs.cs`), toutes ses formes le même ; sans le fichier, son rendu d'avant. Il garde son nom, son rendu d'écho (fantôme pour les loups-échos et les moines revenus), sa voix.
+- **Tripo** : 2 065 crédits sur le plafond de 2 400 (créatures 1205, chefs 860) ; solde final 1 000.
+- **Limites** : rien n'est vu dans Unity depuis le cloud ; après la mise à jour, relancer « Préparer l'essai de style ».
+
 ## L'Envers des Vallons : la couche (chantier V2.51a)
 
 Une deuxième couche de toute la région, **même grille et mêmes coordonnées** ([PLAN_GRANDE_CARTE.md](PLAN_GRANDE_CARTE.md) § 3) : `zone.envers_vallons` reflète les obstacles des Vallons case par case, moins la porte du moulin (arrachée : le raccourci y est toujours ouvert), plus ses retouches autour de la première faille (arbres morts, ruines inversées, éclats noirs, autel de l'Aube). Ses routes sont celles de la surface. Le contenu des douze lieux de l'Envers est le V2.52.
