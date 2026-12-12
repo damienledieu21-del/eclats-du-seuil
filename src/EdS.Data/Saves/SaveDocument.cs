@@ -125,8 +125,18 @@ namespace EdS.Data.Saves
         /// <summary>Maison du joueur (version 29) : paliers, apports, meubles posés, coffre (facultatif : absente tant qu'elle n'est pas achetée).</summary>
         public SavedHomeData? Home { get; set; }
 
+        /// <summary>V3.19 (version 35) : exploration récompensée (découvertes faites, chasses en cours), facultative.</summary>
+        public SavedExplorationData? Exploration { get; set; }
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
+    }
+
+    /// <summary>V3.19 (version 35) : exploration telle que lue (<see cref="SavedExploration"/> une fois validée).</summary>
+    public sealed class SavedExplorationData
+    {
+        public List<string?>? Done { get; set; }
+        public List<KeyValuePair<string, int?>>? Hunts { get; set; }
     }
 
     /// <summary>Sous-lot 12.3 : pile d'objets d'une place de l'inventaire. Sous-lot V1.3 (version 9) : instance d'objet, propriétés tirées.</summary>

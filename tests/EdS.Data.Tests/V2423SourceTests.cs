@@ -310,7 +310,7 @@ public class V2423SourceTests
 
         // Sauvegarde v33 : la source garde son jour sous son identifiant ; relue telle quelle.
         string json = SaveJsonReader.Write(w.Save());
-        Assert.Contains("\"schemaVersion\": 33", json, StringComparison.Ordinal);
+        Assert.Contains(SaveVersion.Current, json, StringComparison.Ordinal);
         Assert.Contains($"\"{Source}\": 6", json, StringComparison.Ordinal);
         Assert.Contains("fact.corruption.source_purifiee", json, StringComparison.Ordinal);
         WorldSave saved = SaveJsonReader.Read(json).Save!;
@@ -887,8 +887,8 @@ public class V2423SourceTests
     public void Sauvegarde_v32_relue_puis_ecrite_en_v33()
     {
         string v33 = SaveOf(Purified(("faille_du_nord", 5), ("pierres_ouest", 3)));
-        Assert.Contains("\"schemaVersion\": 33", v33, StringComparison.Ordinal);
-        string v32 = v33.Replace("\"schemaVersion\": 33", "\"schemaVersion\": 32");
+        Assert.Contains(SaveVersion.Current, v33, StringComparison.Ordinal);
+        string v32 = v33.Replace(SaveVersion.Current, "\"schemaVersion\": 32");
         SaveLoadResult r = SaveJsonReader.Read(v32);
         Assert.True(r.IsValid, r.Report.ToString());
         Assert.Equal(new[] { "faille_du_nord:5", "pierres_ouest:3" }, r.Save!.Character!.Corruption.Purified.Select(e => $"{e.Key}:{e.Value}"));

@@ -333,6 +333,27 @@ namespace EdS.Data.Json
                     }
                     c.Corruption = list;
                 },
+                ["exploration"] = (v, p) =>   // V3.19 : exploration récompensée (version 35), facultative
+                {
+                    c.Present.Add("exploration");
+                    var x = new SavedExplorationData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["done"] = (e, ep) => x.Done = input.ReadLimitedList(e, ep, SavedExploration.MaxDone,
+                            n => $"{n} découvertes, au plus {SavedExploration.MaxDone}.", (de, dp) => input.Text(de, dp)),
+                        ["hunts"] = (e, ep) =>
+                        {
+                            if (!input.RequireKind(e, JsonValueKind.Object, ep, "objet « chasse : étape »")) return;
+                            var list = new List<KeyValuePair<string, int?>>();
+                            foreach (JsonProperty property in input.UniqueProperties(e, ep))
+                            {
+                                if (list.Count >= SavedExploration.MaxHunts) { input.Report.Add(ep, ValidationCode.LimitExceeded, $"au plus {SavedExploration.MaxHunts} chasses."); return; }
+                                list.Add(new KeyValuePair<string, int?>(property.Name, input.Int32(property.Value, ep + "." + property.Name)));
+                            }
+                            x.Hunts = list;
+                        },
+                    })) c.Exploration = x;
+                },
                 ["home"] = (v, p) =>   // maison du joueur (version 29), facultative
                 {
                     c.Present.Add("home");
@@ -862,6 +883,14 @@ namespace EdS.Data.Json
             if (!c.Corruption.IsEmpty)   // sous-lot V2.42.1 (version 32) : état déjà validé à la construction (terres au format)
                 b.Append("      \"corruption\": {").Append(string.Join(", ", c.Corruption.Purified.Select(e => "\"" + e.Key + "\": "
                     + e.Value.ToString(CultureInfo.InvariantCulture)))).Append("},\n");
+            if (!c.Exploration.IsEmpty)   // V3.19 (version 35) : état déjà validé à la construction (clés au format)
+            {
+                var parts = new List<string>();
+                if (c.Exploration.Done.Count > 0) parts.Add("\"done\": [" + string.Join(", ", c.Exploration.Done.Select(k => "\"" + k + "\"")) + "]");
+                if (c.Exploration.Hunts.Count > 0)
+                    parts.Add("\"hunts\": {" + string.Join(", ", c.Exploration.Hunts.Select(h => "\"" + h.Key + "\": " + h.Value.ToString(CultureInfo.InvariantCulture))) + "}");
+                b.Append("      \"exploration\": {").Append(string.Join(", ", parts)).Append("},\n");
+            }
             // Sous-lot V1.4 (version 11) : fabrications tentées, un seul nombre.
             if (c.Crafts < 0 || c.Crafts > SavedCharacter.MaxCrafts) throw new ArgumentException($"Fabrications hors de [0, {SavedCharacter.MaxCrafts}].", nameof(c));
             b.Append("      \"crafts\": ").Append(c.Crafts.ToString(CultureInfo.InvariantCulture)).Append(",\n");
