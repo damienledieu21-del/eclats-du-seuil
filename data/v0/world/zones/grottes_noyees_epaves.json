@@ -89,6 +89,48 @@
         "leashRange": 12,
         "loot": "loot.bandit",
         "family": "bandit"
+      },
+      {
+        "creature": "noye_echo_noyees1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "noye_echo_noyees2",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "noye_echo_noyees3",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "crabe_noyees3",
+        "respawnMs": 150000,
+        "leashRange": 10,
+        "loot": "loot.crabe",
+        "family": "crabe"
+      },
+      {
+        "creature": "crabe_noyees4",
+        "respawnMs": 150000,
+        "leashRange": 10,
+        "loot": "loot.crabe",
+        "family": "crabe"
+      },
+      {
+        "creature": "feu_follet_noyees1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
       }
     ],
     "passages": [],

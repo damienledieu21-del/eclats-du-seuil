@@ -100,6 +100,32 @@
         "respawnMs": 90000,
         "leashRange": 12,
         "family": "araignee_cristal"
+      },
+      {
+        "creature": "eclat_vivant_galerie1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "family": "eclat_vivant"
+      },
+      {
+        "creature": "eclat_vivant_galerie2",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "family": "eclat_vivant"
+      },
+      {
+        "creature": "traqueur_envers_galerie1",
+        "respawnMs": 180000,
+        "leashRange": 14,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "traqueur_envers_galerie2",
+        "respawnMs": 180000,
+        "leashRange": 14,
+        "loot": "loot.echo",
+        "family": "echo"
       }
     ],
     "passages": [],

@@ -82,6 +82,25 @@
         "leashRange": 14,
         "loot": "loot.bandit_arc",
         "family": "bandit"
+      },
+      {
+        "creature": "molosse_mine1",
+        "respawnMs": 120000,
+        "leashRange": 16,
+        "family": "molosse"
+      },
+      {
+        "creature": "molosse_mine2",
+        "respawnMs": 120000,
+        "leashRange": 16,
+        "family": "molosse"
+      },
+      {
+        "creature": "bandit_brute_mine1",
+        "respawnMs": 300000,
+        "leashRange": 12,
+        "loot": "loot.bandit_brute",
+        "family": "bandit"
       }
     ],
     "passages": [],

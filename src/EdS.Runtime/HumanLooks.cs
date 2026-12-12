@@ -207,6 +207,7 @@ namespace EdS.Runtime
                 switch (key)
                 {
                     case "garde": case "capitaine": case "archer": return HumanOutfit.Guard;
+                    case "gisant": case "eveille": return HumanOutfit.Guard;   // V3.18 : gisant relevé (sans son modèle) et Éveillé perdu, en armes
                     case "sentinelle": return HumanOutfit.Sentinel;
                     case "pretre": case "albe": case "doyen": case "fidele": case "archiviste":
                     case "moine": return HumanOutfit.Clergy;   // V2.48.1 : les échos des moines, en robe

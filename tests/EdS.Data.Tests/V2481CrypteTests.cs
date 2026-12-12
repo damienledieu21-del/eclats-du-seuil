@@ -55,7 +55,9 @@ public sealed class V2481CrypteTests : IDisposable
 
     private static (double X, double Z) Max(ZoneDefinition z) => (z.Setup.Space!.Max.X.Raw / 1e4, z.Setup.Space!.Max.Z.Raw / 1e4);
 
-    private static IEnumerable<CombatantSetup> Fighters(ZoneDefinition z) => z.Setup.Combatants.Concat(z.Chiefs.SelectMany(b => b.Forms));
+    // V3.18 : les créatures ajoutées le 11 décembre 2026 (au moins huit sortes par donjon) ont leurs propres tests (V318CreaturesDonjonsTests :
+    // portes, obstacles, chemins, trêves, apparences) ; ces tests-ci gardent les créatures et les chefs du chantier d'origine.
+    private static IEnumerable<CombatantSetup> Fighters(ZoneDefinition z) => z.Setup.Combatants.Where(c => !V318TestData.Added(c.Id)).Concat(z.Chiefs.SelectMany(b => b.Forms));
 
     // --- Données ---------------------------------------------------------------------------------------------------------
 
@@ -72,7 +74,8 @@ public sealed class V2481CrypteTests : IDisposable
         foreach (string id in Crypts) Assert.Contains(V16TestData.Interiors, z => z.Id == id);
 
         // Sous l'abbaye (niveau 20 en surface), de 20 à 22 ; la crypte de la chapelle, au Bourg, au niveau 6.
-        Assert.Equal(new[] { 20, 21, 21, 22, 6 }, c.SelectMany(z => z.Places).Select(p => p.MinLevel));
+        // V3.18 : la crypte de la chapelle a deux ailes (ossuaire des humbles, niveau 6 ; caveau des bedeaux, niveau 7).
+        Assert.Equal(new[] { 20, 21, 21, 22, 6, 6, 7 }, c.SelectMany(z => z.Places).Select(p => p.MinLevel));
         Assert.Equal(new[] { "pied_de_l_escalier", "bas_de_l_escalier", "sous_la_dalle" }, c.Select(z => z.SafePoints.Single().Id));
         Assert.All(c, z => Assert.Equal(z.Entry.Id, z.SafePoints[0].Id));
 
@@ -120,7 +123,7 @@ public sealed class V2481CrypteTests : IDisposable
         Assert.Equal(new[] { ("item.sceau_de_l_abbe", 1), ("item.eclat_de_seuil", 2) }, abbe.Rewards);
         Assert.Equal(("sacristain", "fact.sacristain.apaise"), (sacristain.Id, sacristain.Fact));
         Assert.Equal(new[] { ("item.anneau_du_sacristain", 1) }, sacristain.Rewards);   // récompense modeste
-        Assert.Empty(Crypt(2).Populations);
+        Assert.DoesNotContain(Crypt(2).Populations, p => !V318TestData.Added(p.Creature));   // V3.18 : seules les créatures des deux ailes
 
         ItemDefinition sceau = Items.Item("item.sceau_de_l_abbe"), anneau = Items.Item("item.anneau_du_sacristain");
         Assert.Equal((ItemType.Equipment, "ring", 20, ItemRarity.Epic, true), (sceau.Type, sceau.Slot, sceau.RequiredLevel, sceau.Rarity, sceau.Named));
@@ -252,6 +255,13 @@ public sealed class V2481CrypteTests : IDisposable
         string dir = Path.Combine(_folder, "scenarios_" + chief);
         Directory.CreateDirectory(Path.Combine(dir, "zones"));
         foreach (string f in Directory.GetFiles(Path.Combine(Scenarios, "zones"), "crypte_*.json")) File.Copy(f, Path.Combine(dir, "zones", Path.GetFileName(f)));
+        // V3.18 : le héros de ce test va droit au chef ; les créatures ajoutées sur son chemin (chantre, copistes) sont ôtées de la copie.
+        string zonePath = Path.Combine(dir, "zones", zoneId.Substring("zone.".Length) + ".json");
+        JsonObject zoneScenario = JsonNode.Parse(File.ReadAllText(zonePath))!.AsObject();
+        JsonArray fighters = zoneScenario["data"]!["combatants"]!.AsArray();
+        for (int i = fighters.Count - 1; i >= 0; i--)
+            if (V318TestData.Added((string)fighters[i]!["id"]!)) fighters.RemoveAt(i);
+        File.WriteAllText(zonePath, zoneScenario.ToJsonString());
         string path = Path.Combine(dir, "zones", scenario + ".json");
         JsonObject g = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         string[] forms = formList.Split(',');
@@ -343,7 +353,8 @@ public sealed class V2481CrypteTests : IDisposable
     public void Une_seule_equipe_d_echos_sans_treve_a_declarer()
     {
         Assert.All(All.Value, z => Assert.Equal(new[] { "echos" }, Fighters(z).Select(c => c.Team).Distinct()));
-        Assert.All(All.Value, z => Assert.Empty(z.Setup.Truces));
+        // V3.18 : les rats et les bêtes des cavernes ajoutés ont leurs trêves avec les échos (V318CreaturesDonjonsTests).
+        Assert.All(All.Value, z => Assert.DoesNotContain(z.Setup.Truces, t => t.A == t.B));
     }
 
     [Fact]

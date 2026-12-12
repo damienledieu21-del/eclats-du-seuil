@@ -1857,6 +1857,38 @@
         "stack": 10
       },
       {
+        "id": "item.aile_de_chauve_souris",
+        "name": "Aile de chauve-souris",
+        "icon": "peau_de_loup",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.peau_de_salamandre",
+        "name": "Peau de salamandre",
+        "icon": "peau_de_loup",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.pince_de_crabe",
+        "name": "Pince de crabe des roches",
+        "icon": "defense_de_sanglier",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.glande_de_crapaud",
+        "name": "Glande de crapaud-buffle",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
         "id": "item.cape_du_vieux_brunot",
         "name": "Cape du vieux Brunot",
         "icon": "gambison",
@@ -2989,6 +3021,171 @@
             "item": "item.griffe_d_ours",
             "count": 2,
             "chancePercent": 100
+          }
+        ]
+      },
+      {
+        "id": "loot.chauve_souris",
+        "drops": [
+          {
+            "item": "item.aile_de_chauve_souris",
+            "count": 1,
+            "chancePercent": 45
+          }
+        ]
+      },
+      {
+        "id": "loot.salamandre",
+        "drops": [
+          {
+            "item": "item.peau_de_salamandre",
+            "count": 1,
+            "chancePercent": 55
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 10
+          }
+        ]
+      },
+      {
+        "id": "loot.crabe",
+        "drops": [
+          {
+            "item": "item.pince_de_crabe",
+            "count": 1,
+            "chancePercent": 60
+          },
+          {
+            "item": "item.pince_de_crabe",
+            "count": 1,
+            "chancePercent": 20
+          }
+        ]
+      },
+      {
+        "id": "loot.crapaud",
+        "drops": [
+          {
+            "item": "item.glande_de_crapaud",
+            "count": 1,
+            "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.bandit_brute",
+        "drops": [
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.cotte_de_mailles",
+            "count": 1,
+            "chancePercent": 6
+          }
+        ]
+      },
+      {
+        "id": "loot.bandit_alchimiste",
+        "drops": [
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 45
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 15
+          }
+        ]
+      },
+      {
+        "id": "loot.mineur_echo",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 80
+          },
+          {
+            "item": "item.minerai_de_fer",
+            "count": 1,
+            "chancePercent": 30
+          }
+        ]
+      },
+      {
+        "id": "loot.gisant",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.epee_de_garde",
+            "count": 1,
+            "chancePercent": 4
+          }
+        ]
+      },
+      {
+        "id": "loot.chapelain",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 2,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.eclat_de_seuil",
+            "count": 1,
+            "chancePercent": 5
+          }
+        ]
+      },
+      {
+        "id": "loot.eveille_perdu",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.eclat_de_seuil",
+            "count": 1,
+            "chancePercent": 12
+          },
+          {
+            "item": "item.talisman_du_seuil",
+            "count": 1,
+            "chancePercent": 3
+          }
+        ]
+      },
+      {
+        "id": "loot.feu_follet",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 60
+          }
+        ]
+      },
+      {
+        "id": "loot.rat_geant_crypte",
+        "drops": [
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 20
           }
         ]
       }

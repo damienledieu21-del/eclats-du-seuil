@@ -132,7 +132,8 @@
           "name": "text.v317.espece.rat.name",
           "group": "profondeurs",
           "creatures": [
-            "rat_egout"
+            "rat_egout",
+            "rat_crypte"
           ],
           "habitat": "text.v317.espece.rat.habitat",
           "lore": "text.v317.espece.rat.lore",
@@ -145,7 +146,8 @@
           "name": "text.v317.espece.rat_geant.name",
           "group": "profondeurs",
           "creatures": [
-            "rat_geant_egout"
+            "rat_geant_egout",
+            "rat_geant_crypte"
           ],
           "habitat": "text.v317.espece.rat_geant.habitat",
           "lore": "text.v317.espece.rat_geant.lore",
@@ -161,7 +163,9 @@
           "group": "profondeurs",
           "creatures": [
             "araignee_cristal_galerie",
-            "araignee_cristal_salle"
+            "araignee_cristal_salle",
+            "araignee_cristal_grotte",
+            "araignee_cristal_mine"
           ],
           "habitat": "text.v317.espece.araignee_cristal.habitat",
           "lore": "text.v317.espece.araignee_cristal.lore",
@@ -294,7 +298,8 @@
           "group": "echos",
           "creatures": [
             "moine_echo_crypte",
-            "moine_echo_tombeau"
+            "moine_echo_tombeau",
+            "moine_echo_chapelle"
           ],
           "habitat": "text.v317.espece.moine_echo.habitat",
           "lore": "text.v317.espece.moine_echo.lore",
@@ -346,6 +351,297 @@
             "item.epee_de_garde",
             "item.peau_d_ours",
             "item.griffe_d_ours"
+          ]
+        },
+        {
+          "id": "species.chauve_souris",
+          "name": "text.v317.espece.chauve_souris.name",
+          "group": "profondeurs",
+          "creatures": [
+            "chauve_souris_chapelle",
+            "chauve_souris_crypte",
+            "chauve_souris_grotte",
+            "chauve_souris_mine"
+          ],
+          "habitat": "text.v317.espece.chauve_souris.habitat",
+          "lore": "text.v317.espece.chauve_souris.lore",
+          "weakness": "text.v317.espece.chauve_souris.faible",
+          "loot": [
+            "item.aile_de_chauve_souris"
+          ]
+        },
+        {
+          "id": "species.salamandre",
+          "name": "text.v317.espece.salamandre.name",
+          "group": "profondeurs",
+          "creatures": [
+            "salamandre_grotte"
+          ],
+          "habitat": "text.v317.espece.salamandre.habitat",
+          "lore": "text.v317.espece.salamandre.lore",
+          "weakness": "text.v317.espece.salamandre.faible",
+          "loot": [
+            "item.peau_de_salamandre",
+            "item.potion_de_soin"
+          ]
+        },
+        {
+          "id": "species.crabe",
+          "name": "text.v317.espece.crabe.name",
+          "group": "profondeurs",
+          "creatures": [
+            "crabe_noyees"
+          ],
+          "habitat": "text.v317.espece.crabe.habitat",
+          "lore": "text.v317.espece.crabe.lore",
+          "weakness": "text.v317.espece.crabe.faible",
+          "loot": [
+            "item.pince_de_crabe"
+          ]
+        },
+        {
+          "id": "species.crapaud",
+          "name": "text.v317.espece.crapaud.name",
+          "group": "profondeurs",
+          "creatures": [
+            "crapaud_egout",
+            "crapaud_grotte",
+            "crapaud_noyees"
+          ],
+          "habitat": "text.v317.espece.crapaud.habitat",
+          "lore": "text.v317.espece.crapaud.lore",
+          "weakness": "text.v317.espece.crapaud.faible",
+          "loot": [
+            "item.glande_de_crapaud"
+          ]
+        },
+        {
+          "id": "species.molosse",
+          "name": "text.v317.espece.molosse.name",
+          "group": "profondeurs",
+          "creatures": [
+            "molosse_egout",
+            "molosse_mine",
+            "molosse_noyees"
+          ],
+          "habitat": "text.v317.espece.molosse.habitat",
+          "lore": "text.v317.espece.molosse.lore",
+          "weakness": "text.v317.espece.molosse.faible",
+          "loot": []
+        },
+        {
+          "id": "species.bandit_brute",
+          "name": "text.v317.espece.bandit_brute.name",
+          "group": "hors_la_loi",
+          "creatures": [
+            "bandit_brute_egout",
+            "bandit_brute_mine",
+            "bandit_brute_noyees"
+          ],
+          "habitat": "text.v317.espece.bandit_brute.habitat",
+          "lore": "text.v317.espece.bandit_brute.lore",
+          "weakness": "text.v317.espece.bandit_brute.faible",
+          "loot": [
+            "item.cotte_de_mailles",
+            "item.potion_de_soin"
+          ]
+        },
+        {
+          "id": "species.bandit_alchimiste",
+          "name": "text.v317.espece.bandit_alchimiste.name",
+          "group": "hors_la_loi",
+          "creatures": [
+            "bandit_alchimiste_egout"
+          ],
+          "habitat": "text.v317.espece.bandit_alchimiste.habitat",
+          "lore": "text.v317.espece.bandit_alchimiste.lore",
+          "weakness": "text.v317.espece.bandit_alchimiste.faible",
+          "loot": [
+            "item.potion_de_soin"
+          ]
+        },
+        {
+          "id": "species.noye_echo",
+          "name": "text.v317.espece.noye_echo.name",
+          "group": "echos",
+          "creatures": [
+            "noye_echo_egout",
+            "noye_echo_grotte",
+            "noye_echo_noyees"
+          ],
+          "habitat": "text.v317.espece.noye_echo.habitat",
+          "lore": "text.v317.espece.noye_echo.lore",
+          "weakness": "text.v317.espece.noye_echo.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.mineur_echo",
+          "name": "text.v317.espece.mineur_echo.name",
+          "group": "echos",
+          "creatures": [
+            "mineur_echo_mine"
+          ],
+          "habitat": "text.v317.espece.mineur_echo.habitat",
+          "lore": "text.v317.espece.mineur_echo.lore",
+          "weakness": "text.v317.espece.mineur_echo.faible",
+          "loot": [
+            "item.minerai_de_fer",
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.gisant",
+          "name": "text.v317.espece.gisant.name",
+          "group": "echos",
+          "creatures": [
+            "gisant_chapelle",
+            "gisant_crypte"
+          ],
+          "habitat": "text.v317.espece.gisant.habitat",
+          "lore": "text.v317.espece.gisant.lore",
+          "weakness": "text.v317.espece.gisant.faible",
+          "loot": [
+            "item.epee_de_garde",
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.moine_echo_chantre",
+          "name": "text.v317.espece.moine_echo_chantre.name",
+          "group": "echos",
+          "creatures": [
+            "moine_echo_chantre_tombeau"
+          ],
+          "habitat": "text.v317.espece.moine_echo_chantre.habitat",
+          "lore": "text.v317.espece.moine_echo_chantre.lore",
+          "weakness": "text.v317.espece.moine_echo_chantre.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.moine_echo_copiste",
+          "name": "text.v317.espece.moine_echo_copiste.name",
+          "group": "echos",
+          "creatures": [
+            "moine_echo_copiste_chapelle",
+            "moine_echo_copiste_tombeau"
+          ],
+          "habitat": "text.v317.espece.moine_echo_copiste.habitat",
+          "lore": "text.v317.espece.moine_echo_copiste.lore",
+          "weakness": "text.v317.espece.moine_echo_copiste.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.moine_echo_chapelain",
+          "name": "text.v317.espece.moine_echo_chapelain.name",
+          "group": "echos",
+          "creatures": [
+            "moine_echo_chapelain_tombeau"
+          ],
+          "habitat": "text.v317.espece.moine_echo_chapelain.habitat",
+          "lore": "text.v317.espece.moine_echo_chapelain.lore",
+          "weakness": "text.v317.espece.moine_echo_chapelain.faible",
+          "loot": [
+            "item.eclat_de_seuil",
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.rampant",
+          "name": "text.v317.espece.rampant.name",
+          "group": "echos",
+          "creatures": [
+            "rampant_chapelle",
+            "rampant_crypte"
+          ],
+          "habitat": "text.v317.espece.rampant.habitat",
+          "lore": "text.v317.espece.rampant.lore",
+          "weakness": "text.v317.espece.rampant.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.fossoyeur_echo",
+          "name": "text.v317.espece.fossoyeur_echo.name",
+          "group": "echos",
+          "creatures": [
+            "fossoyeur_echo_chapelle"
+          ],
+          "habitat": "text.v317.espece.fossoyeur_echo.habitat",
+          "lore": "text.v317.espece.fossoyeur_echo.lore",
+          "weakness": "text.v317.espece.fossoyeur_echo.faible",
+          "loot": [
+            "item.minerai_de_fer",
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.feu_follet",
+          "name": "text.v317.espece.feu_follet.name",
+          "group": "profondeurs",
+          "creatures": [
+            "feu_follet_chapelle",
+            "feu_follet_grotte",
+            "feu_follet_mine",
+            "feu_follet_noyees",
+            "feu_follet_salle",
+            "feu_follet_tombeau"
+          ],
+          "habitat": "text.v317.espece.feu_follet.habitat",
+          "lore": "text.v317.espece.feu_follet.lore",
+          "weakness": "text.v317.espece.feu_follet.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.eclat_vivant",
+          "name": "text.v317.espece.eclat_vivant.name",
+          "group": "profondeurs",
+          "creatures": [
+            "eclat_vivant_galerie",
+            "eclat_vivant_salle"
+          ],
+          "habitat": "text.v317.espece.eclat_vivant.habitat",
+          "lore": "text.v317.espece.eclat_vivant.lore",
+          "weakness": "text.v317.espece.eclat_vivant.faible",
+          "loot": []
+        },
+        {
+          "id": "species.traqueur_envers",
+          "name": "text.v317.espece.traqueur_envers.name",
+          "group": "envers",
+          "creatures": [
+            "traqueur_envers_galerie",
+            "traqueur_envers_salle"
+          ],
+          "habitat": "text.v317.espece.traqueur_envers.habitat",
+          "lore": "text.v317.espece.traqueur_envers.lore",
+          "weakness": "text.v317.espece.traqueur_envers.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.eveille_echo",
+          "name": "text.v317.espece.eveille_echo.name",
+          "group": "envers",
+          "creatures": [
+            "eveille_echo_salle"
+          ],
+          "habitat": "text.v317.espece.eveille_echo.habitat",
+          "lore": "text.v317.espece.eveille_echo.lore",
+          "weakness": "text.v317.espece.eveille_echo.faible",
+          "loot": [
+            "item.eclat_de_seuil",
+            "item.poussiere_d_echo",
+            "item.talisman_du_seuil"
           ]
         }
       ]
@@ -1460,6 +1756,98 @@
         "when": {
           "species": "species.reflet_bete",
           "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.nuee_des_cavernes",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.nuee_des_cavernes.name",
+        "text": "text.v317.exploit.nuee_des_cavernes.text",
+        "when": {
+          "species": "species.chauve_souris",
+          "atLeast": 50
+        }
+      },
+      {
+        "id": "exploit.casse_carapaces",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.casse_carapaces.name",
+        "text": "text.v317.exploit.casse_carapaces.text",
+        "when": {
+          "species": "species.crabe",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.pieds_au_sec",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.pieds_au_sec.name",
+        "text": "text.v317.exploit.pieds_au_sec.text",
+        "when": {
+          "species": "species.crapaud",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.chiens_muets",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.chiens_muets.name",
+        "text": "text.v317.exploit.chiens_muets.text",
+        "when": {
+          "species": "species.molosse",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.feux_eteints",
+        "category": "bestiaire",
+        "points": 25,
+        "name": "text.v317.exploit.feux_eteints.name",
+        "text": "text.v317.exploit.feux_eteints.text",
+        "when": {
+          "species": "species.feu_follet",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.recouches",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v317.exploit.recouches.name",
+        "text": "text.v317.exploit.recouches.text",
+        "when": {
+          "species": "species.gisant",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.le_glas_s_est_tu",
+        "category": "donjons",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.le_glas_s_est_tu.name",
+        "text": "text.v317.exploit.le_glas_s_est_tu.text",
+        "hint": "text.v317.exploit.le_glas_s_est_tu.hint",
+        "when": {
+          "species": "species.moine_echo_chapelain",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.traqueur_traque",
+        "category": "envers",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.traqueur_traque.name",
+        "text": "text.v317.exploit.traqueur_traque.text",
+        "hint": "text.v317.exploit.traqueur_traque.hint",
+        "when": {
+          "species": "species.traqueur_envers",
+          "atLeast": 10
         }
       },
       {

@@ -1,0 +1,70 @@
+{
+ "commentaire": "Dépenses Tripo du V3.18 (créatures des donjons), relevées par tâche (champ consumed_credit). Plafond : 160 crédits (11 décembre 2026). Une seule créature complète : le gisant relevé.",
+ "taches": [
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "etape": "modele",
+   "tache": "c3f11ab6-0519-4266-992a-597795bd0a5f",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "etape": "verification",
+   "tache": "f8d7ba14-0ceb-4606-b359-76ea8df15812",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "etape": "rig",
+   "tache": "bed4ff63-8f96-44bf-a615-32d4424a058b",
+   "etat": "success",
+   "credits": 25
+  },
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "etape": "animation_Walk",
+   "tache": "c45eda7f-0e86-48ca-87f5-ac95e9122bfc",
+   "etat": "success",
+   "credits": 10
+  },
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "etape": "animation_Idle",
+   "tache": "139e404b-adb4-44e1-b226-378358dcd8d5",
+   "etat": "success",
+   "credits": 10
+  },
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "etape": "animation_Attack",
+   "tache": "9f9dec1d-0801-4e16-a5da-1efd68f15082",
+   "etat": "success",
+   "credits": 10
+  },
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "etape": "animation_Hurt",
+   "tache": "a3c44871-cbc8-4bc7-84c3-188b148650e4",
+   "etat": "success",
+   "credits": 10
+  },
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "etape": "animation_Death",
+   "tache": "18b46d16-0b26-4ad1-b92d-1ac95d041df2",
+   "etat": "success",
+   "credits": 10
+  }
+ ],
+ "total": 95
+}

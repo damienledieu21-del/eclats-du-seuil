@@ -1,0 +1,37 @@
+{
+ "gisant_releve": {
+  "code": "D01",
+  "nom": "gisant_releve",
+  "taille": [
+   1.87,
+   0.34,
+   1.95
+  ],
+  "triangles": 19976,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8657,
+     "pose.bones[\"Hip\"].location[1]": -1.0706,
+     "pose.bones[\"Hip\"].location[2]": 0.8462
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ }
+}

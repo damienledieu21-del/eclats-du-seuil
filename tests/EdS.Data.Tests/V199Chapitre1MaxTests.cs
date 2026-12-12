@@ -180,7 +180,15 @@ public class V199Chapitre1MaxTests
         Assert.Equal(new[] { "loup_echo1", "loup_echo2", "loup_echo3", "loup_echo4", "loup_echo5", "loup_echo6" }, echoes.Select(p => p.Creature));
         Assert.All(echoes, p => Assert.Equal("loot.echo", p.Loot));
         Assert.All(Vallons.Value.Populations.Where(p => p.Creature.StartsWith("loup_nuit", StringComparison.Ordinal)), p => Assert.Equal("loot.loup", p.Loot));
-        Assert.DoesNotContain(ItemsCatalog.Loot.Where(l => l.Id != "loot.echo").SelectMany(l => l.Drops), d => d.Item == Poussiere);
+        // V3.18 (décision de Damien du 11 décembre 2026) : cinq tables des donjons la donnent aussi, celles des morts revenus et de ce qui sort
+        // du Seuil (mineur et fossoyeur, qui partagent loot.mineur_echo ; gisant, chapelain, feu follet, Éveillé perdu ; espèce par espèce : V318CreaturesDonjonsTests), toujours
+        // en premier tirage. Aucune autre table : ni bête, ni bandit, ni chef. (Le test d'avant, « loot.echo seule », était resté tel quel
+        // quand la V3.18 a ajouté ces tables : corrigé en V3.18.1, sans rien relâcher d'autre.)
+        string[] dusty = ItemsCatalog.Loot.Where(l => l.Drops.Any(d => d.Item == Poussiere)).Select(l => l.Id).OrderBy(i => i, StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { "loot.chapelain", "loot.echo", "loot.eveille_perdu", "loot.feu_follet", "loot.gisant", "loot.mineur_echo" }, dusty);
+        Assert.All(ItemsCatalog.Loot.Where(l => dusty.Contains(l.Id)), l => Assert.Equal(Poussiere, l.Drops[0].Item));
+        Assert.All(ItemsCatalog.Loot.Where(l => dusty.Contains(l.Id) && l.Id != "loot.echo"), l => Assert.Single(l.Drops, d => d.Item == Poussiere));
+        Assert.All(Vallons.Value.Populations.Where(p => p.Loot != null && p.Loot != "loot.echo"), p => Assert.DoesNotContain(p.Loot, dusty));   // en surface : les échos seuls
         // Tirage déterminé par la mort : 0, 1 ou 2 poussières, la même chaque fois pour la même mort.
         var counts = new int[3];
         for (int i = 1; i <= 200; i++)

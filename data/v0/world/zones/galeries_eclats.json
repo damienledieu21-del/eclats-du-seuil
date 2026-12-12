@@ -100,6 +100,40 @@
         "respawnMs": 90000,
         "leashRange": 12,
         "family": "araignee_cristal"
+      },
+      {
+        "creature": "eveille_echo_salle1",
+        "respawnMs": 300000,
+        "leashRange": 12,
+        "loot": "loot.eveille_perdu",
+        "family": "echo"
+      },
+      {
+        "creature": "feu_follet_salle1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
+      },
+      {
+        "creature": "feu_follet_salle2",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
+      },
+      {
+        "creature": "eclat_vivant_salle1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "family": "eclat_vivant"
+      },
+      {
+        "creature": "traqueur_envers_salle1",
+        "respawnMs": 180000,
+        "leashRange": 14,
+        "loot": "loot.echo",
+        "family": "echo"
       }
     ],
     "passages": [],

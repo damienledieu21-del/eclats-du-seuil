@@ -388,6 +388,7 @@ namespace EdS.Game
             foreach (Material material in _echoMaterials.Values)
                 if (material != null) Object.Destroy(material);
             _echoMaterials.Clear();
+            DungeonCreatureLook.Release();   // V3.18 (relecture indépendante) : matières partagées des créatures des donjons
             _ghosts.Clear();
             _baseColors.Clear();
             if (_player != null && keptBody == null) Object.Destroy(_player);
@@ -627,6 +628,8 @@ namespace EdS.Game
             // Sous-lot V2.4 : un cerf ou un lièvre sans modèle prend sa forme simple (corps, pattes, bois ou oreilles). Revue Codex
             // de la PR #115 : avant l'habit d'écho, pour qu'un gibier sorti du Seuil soit fantôme tout entier (pas seulement sa capsule cachée).
             if (!player && look == null && Wildlife.KindOf(id) is WildlifeKind kind && kind != WildlifeKind.None) _wild[id] = new WildlifeLook(body, kind);
+            // V3.18 : un feu follet ou un éclat vivant sans modèle : une boule de lumière à la place de la capsule.
+            if (!player && look == null) DungeonCreatureLook.Orb(body, id);
             // Sous-lot V2.1 : les échos de la nuit, pâles ; V2.9.1 : tous les échos (EchoLooks.Of), fantômes si le shader des échos est là.
             // Décision de Damien du 7 novembre 2026 : est un écho ce qui revient après sa mort ou ce qui sort du Seuil.
             EchoKind echo = player ? EchoKind.None
