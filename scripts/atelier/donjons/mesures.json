@@ -33,5 +33,994 @@
     "secondes": 2.4
    }
   }
+ },
+ "molosse": {
+  "code": "D06",
+  "nom": "molosse",
+  "taille": [
+   0.45,
+   1.26,
+   0.8
+  ],
+  "triangles": 11992,
+  "os": 22,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "chauve_souris": {
+  "code": "D02",
+  "nom": "chauve_souris",
+  "taille": [
+   0.67,
+   0.54,
+   0.45
+  ],
+  "triangles": 7961,
+  "os": 5,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 24,
+    "secondes": 0.8,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 16,
+    "secondes": 0.53,
+    "ecrite_ici": true
+   },
+   "Attack": {
+    "images": 24,
+    "secondes": 0.8,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 36,
+    "secondes": 1.2,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "eclat_vivant": {
+  "code": "D16",
+  "nom": "eclat_vivant",
+  "taille": [
+   0.49,
+   0.49,
+   0.6
+  ],
+  "triangles": 5738,
+  "os": 1,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 120,
+    "secondes": 4.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 60,
+    "secondes": 2.0,
+    "ecrite_ici": true
+   },
+   "Attack": {
+    "images": 24,
+    "secondes": 0.8,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 36,
+    "secondes": 1.2,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "salamandre": {
+  "code": "D03",
+  "nom": "salamandre",
+  "taille": [
+   1.13,
+   1.32,
+   0.85
+  ],
+  "triangles": 11985,
+  "os": 28,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "crabe_des_roches": {
+  "code": "D04",
+  "nom": "crabe_des_roches",
+  "taille": [
+   0.93,
+   0.62,
+   0.5
+  ],
+  "triangles": 12000,
+  "os": 29,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "crapaud_buffle": {
+  "code": "D05",
+  "nom": "crapaud_buffle",
+  "taille": [
+   0.48,
+   0.5,
+   0.45
+  ],
+  "triangles": 9992,
+  "os": 40,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "rampant": {
+  "code": "D14",
+  "nom": "rampant",
+  "taille": [
+   0.46,
+   0.87,
+   0.4
+  ],
+  "triangles": 11911,
+  "os": 55,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "traqueur_de_l_envers": {
+  "code": "D17",
+  "nom": "traqueur_de_l_envers",
+  "taille": [
+   0.54,
+   1.35,
+   0.9
+  ],
+  "triangles": 11998,
+  "os": 40,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "brute": {
+  "code": "D07",
+  "nom": "brute",
+  "taille": [
+   2.27,
+   0.84,
+   1.95
+  ],
+  "triangles": 19928,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.7543,
+     "pose.bones[\"Hip\"].location[1]": -0.6121,
+     "pose.bones[\"Hip\"].location[2]": 0.5496
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "alchimiste": {
+  "code": "D08",
+  "nom": "alchimiste",
+  "taille": [
+   1.84,
+   0.39,
+   1.75
+  ],
+  "triangles": 19947,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.7875,
+     "pose.bones[\"Hip\"].location[1]": -0.9722,
+     "pose.bones[\"Hip\"].location[2]": 0.8117
+    }
+   },
+   "Attack": {
+    "images": 78,
+    "secondes": 2.6
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "noye_revenu": {
+  "code": "D09",
+  "nom": "noye_revenu",
+  "taille": [
+   1.84,
+   0.49,
+   1.8
+  ],
+  "triangles": 19941,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8981,
+     "pose.bones[\"Hip\"].location[1]": -0.9927,
+     "pose.bones[\"Hip\"].location[2]": 0.8452
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "mineur_revenu": {
+  "code": "D10",
+  "nom": "mineur_revenu",
+  "taille": [
+   1.51,
+   0.55,
+   1.75
+  ],
+  "triangles": 19940,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8652,
+     "pose.bones[\"Hip\"].location[1]": -0.9783,
+     "pose.bones[\"Hip\"].location[2]": 0.8103
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "chantre_revenu": {
+  "code": "D11",
+  "nom": "chantre_revenu",
+  "taille": [
+   1.76,
+   0.41,
+   1.75
+  ],
+  "triangles": 19984,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.9289,
+     "pose.bones[\"Hip\"].location[1]": -0.9578,
+     "pose.bones[\"Hip\"].location[2]": 0.7818
+    }
+   },
+   "Attack": {
+    "images": 90,
+    "secondes": 3.0
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "copiste_revenu": {
+  "code": "D12",
+  "nom": "copiste_revenu",
+  "taille": [
+   1.67,
+   0.57,
+   1.75
+  ],
+  "triangles": 19972,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.9193,
+     "pose.bones[\"Hip\"].location[1]": -1.0443,
+     "pose.bones[\"Hip\"].location[2]": 0.8499
+    }
+   },
+   "Attack": {
+    "images": 90,
+    "secondes": 3.0
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "chapelain_revenu": {
+  "code": "D13",
+  "nom": "chapelain_revenu",
+  "taille": [
+   1.86,
+   0.41,
+   1.9
+  ],
+  "triangles": 19984,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8708,
+     "pose.bones[\"Hip\"].location[1]": -1.0533,
+     "pose.bones[\"Hip\"].location[2]": 0.8706
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "fossoyeur_revenu": {
+  "code": "D15",
+  "nom": "fossoyeur_revenu",
+  "taille": [
+   1.78,
+   0.56,
+   1.8
+  ],
+  "triangles": 19971,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8833,
+     "pose.bones[\"Hip\"].location[1]": -0.9421,
+     "pose.bones[\"Hip\"].location[2]": 0.7413
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "eveille_perdu": {
+  "code": "D18",
+  "nom": "eveille_perdu",
+  "taille": [
+   1.81,
+   0.43,
+   1.85
+  ],
+  "triangles": 19974,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.9296,
+     "pose.bones[\"Hip\"].location[1]": -1.0492,
+     "pose.bones[\"Hip\"].location[2]": 0.8694
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "gardien_de_la_grotte": {
+  "code": "C01",
+  "nom": "gardien_de_la_grotte",
+  "taille": [
+   1.14,
+   2.46,
+   1.9
+  ],
+  "triangles": 15796,
+  "os": 33,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "chef_des_pilleurs": {
+  "code": "C02",
+  "nom": "chef_des_pilleurs",
+  "taille": [
+   1.97,
+   0.66,
+   2.0
+  ],
+  "triangles": 23980,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.9088,
+     "pose.bones[\"Hip\"].location[1]": -0.8471,
+     "pose.bones[\"Hip\"].location[2]": 0.7445
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "bete_des_eboulis": {
+  "code": "C03",
+  "nom": "bete_des_eboulis",
+  "taille": [
+   1.44,
+   2.98,
+   2.0
+  ],
+  "triangles": 15984,
+  "os": 33,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "gardien_des_cristaux": {
+  "code": "C04",
+  "nom": "gardien_des_cristaux",
+  "taille": [
+   0.82,
+   2.19,
+   1.4
+  ],
+  "triangles": 15983,
+  "os": 34,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "gardien_de_l_ossuaire": {
+  "code": "C05",
+  "nom": "gardien_de_l_ossuaire",
+  "taille": [
+   2.26,
+   0.61,
+   2.1
+  ],
+  "triangles": 23890,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8662,
+     "pose.bones[\"Hip\"].location[1]": -0.9893,
+     "pose.bones[\"Hip\"].location[2]": 0.7691
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "abbe_sans_repos": {
+  "code": "C06",
+  "nom": "abbe_sans_repos",
+  "taille": [
+   1.83,
+   0.41,
+   2.05
+  ],
+  "triangles": 23967,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8056,
+     "pose.bones[\"Hip\"].location[1]": -0.8942,
+     "pose.bones[\"Hip\"].location[2]": 0.7088
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "sacristain": {
+  "code": "C07",
+  "nom": "sacristain",
+  "taille": [
+   1.86,
+   0.53,
+   1.8
+  ],
+  "triangles": 23965,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 1.0466,
+     "pose.bones[\"Hip\"].location[1]": -0.9506,
+     "pose.bones[\"Hip\"].location[2]": 0.7926
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "passeur_des_contrebandiers": {
+  "code": "C08",
+  "nom": "passeur_des_contrebandiers",
+  "taille": [
+   1.8,
+   0.88,
+   1.9
+  ],
+  "triangles": 23980,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8457,
+     "pose.bones[\"Hip\"].location[1]": -0.9302,
+     "pose.bones[\"Hip\"].location[2]": 0.7753
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "bete_de_la_citerne": {
+  "code": "C09",
+  "nom": "bete_de_la_citerne",
+  "taille": [
+   0.83,
+   2.19,
+   1.35
+  ],
+  "triangles": 15967,
+  "os": 34,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "ours_des_eclats": {
+  "code": "C10",
+  "nom": "ours_des_eclats",
+  "taille": [
+   1.3,
+   2.69,
+   2.0
+  ],
+  "triangles": 15958,
+  "os": 43,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
+ },
+ "capitaine_des_pilleurs": {
+  "code": "C12",
+  "nom": "capitaine_des_pilleurs",
+  "taille": [
+   1.72,
+   0.5,
+   1.9
+  ],
+  "triangles": 23972,
+  "os": 41,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 240,
+    "secondes": 8.0
+   },
+   "Walk": {
+    "images": 70,
+    "secondes": 2.33,
+    "derive_retiree": {
+     "pose.bones[\"Hip\"].location[0]": 0.8589,
+     "pose.bones[\"Hip\"].location[1]": -0.9945,
+     "pose.bones[\"Hip\"].location[2]": 0.8433
+    }
+   },
+   "Attack": {
+    "images": 66,
+    "secondes": 2.2
+   },
+   "Death": {
+    "images": 72,
+    "secondes": 2.4
+   }
+  }
+ },
+ "echo_de_l_epave": {
+  "code": "C13",
+  "nom": "echo_de_l_epave",
+  "taille": [
+   0.94,
+   2.15,
+   1.35
+  ],
+  "triangles": 15960,
+  "os": 38,
+  "relief": true,
+  "prises": {
+   "Idle": {
+    "images": 90,
+    "secondes": 3.0,
+    "ecrite_ici": true
+   },
+   "Walk": {
+    "images": 77,
+    "secondes": 2.57
+   },
+   "Attack": {
+    "images": 27,
+    "secondes": 0.9,
+    "ecrite_ici": true
+   },
+   "Death": {
+    "images": 42,
+    "secondes": 1.4,
+    "ecrite_ici": true
+   }
+  }
  }
 }

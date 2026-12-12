@@ -66,5 +66,1405 @@
    "credits": 10
   }
  ],
- "total": 95
+ "total": 95,
+ "v3181": {
+  "commentaire": "Dépenses Tripo du V3.18.1 (modèles des 17 autres créatures et des 12 chefs des donjons), relevées par tâche (champ consumed_credit). Décision de Damien du 12 décembre 2026 ; plafond du chantier : 2 400 crédits (BUDGET). Solde relu avant : 3 065 ; après : 1 000. Les tâches « failed » (squelettes non bipèdes demandés sans version) n'ont rien coûté. Essais refaits : salamandre, chapelain et abbé (modèle, 20 chacun) ; attaques de l'alchimiste, du copiste et du chantre (10 chacune).",
+  "plafond": 2400,
+  "solde_avant": 3065,
+  "solde_apres": 1000,
+  "par_modele": {
+   "gardien_de_la_grotte": 55,
+   "chef_des_pilleurs": 85,
+   "bete_des_eboulis": 55,
+   "gardien_des_cristaux": 55,
+   "gardien_de_l_ossuaire": 85,
+   "abbe_sans_repos": 105,
+   "sacristain": 85,
+   "passeur_des_contrebandiers": 85,
+   "bete_de_la_citerne": 55,
+   "ours_des_eclats": 55,
+   "capitaine_des_pilleurs": 85,
+   "echo_de_l_epave": 55,
+   "chauve_souris": 20,
+   "salamandre": 75,
+   "crabe_des_roches": 55,
+   "crapaud_buffle": 55,
+   "molosse": 55,
+   "brute": 85,
+   "alchimiste": 95,
+   "noye_revenu": 85,
+   "mineur_revenu": 85,
+   "chantre_revenu": 95,
+   "copiste_revenu": 95,
+   "chapelain_revenu": 105,
+   "rampant": 55,
+   "fossoyeur_revenu": 85,
+   "eclat_vivant": 20,
+   "traqueur_de_l_envers": 55,
+   "eveille_perdu": 85
+  },
+  "taches": [
+   {
+    "code": "C01",
+    "nom": "gardien_de_la_grotte",
+    "etape": "modele",
+    "tache": "61fb62b6-3ca7-424f-a72a-3f81be515b82",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C01",
+    "nom": "gardien_de_la_grotte",
+    "etape": "verification",
+    "tache": "6fb601eb-a208-4d94-9177-8db2b9fdfe6f",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C01",
+    "nom": "gardien_de_la_grotte",
+    "etape": "rig",
+    "tache": "828a878c-d2f3-45ea-8643-626d368d34c3",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "C01",
+    "nom": "gardien_de_la_grotte",
+    "etape": "rig",
+    "tache": "bb3d1761-4a7b-43e8-84a5-6743b0287f8a",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C01",
+    "nom": "gardien_de_la_grotte",
+    "etape": "animation_Walk",
+    "tache": "5cb6ff68-e68c-42b8-a0c4-52f869073e87",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C02",
+    "nom": "chef_des_pilleurs",
+    "etape": "modele",
+    "tache": "0443887d-a0b1-4d70-bb96-d388eaed34e1",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C02",
+    "nom": "chef_des_pilleurs",
+    "etape": "verification",
+    "tache": "858dad6d-5389-4d32-80af-4876967441c1",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C02",
+    "nom": "chef_des_pilleurs",
+    "etape": "rig",
+    "tache": "b80902a1-943d-4d87-9bfb-1b120d3c050c",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C02",
+    "nom": "chef_des_pilleurs",
+    "etape": "animation_Idle",
+    "tache": "b39126ad-00e1-4296-9f50-ba01f90d74f4",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C02",
+    "nom": "chef_des_pilleurs",
+    "etape": "animation_Walk",
+    "tache": "beb04d8e-94e9-4572-b9da-efb059502e09",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C02",
+    "nom": "chef_des_pilleurs",
+    "etape": "animation_Attack",
+    "tache": "4c4f567c-127a-4993-bfef-9a49aeddcaa7",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C02",
+    "nom": "chef_des_pilleurs",
+    "etape": "animation_Death",
+    "tache": "f24ca360-4b44-4e43-8dea-324c4ead450d",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C03",
+    "nom": "bete_des_eboulis",
+    "etape": "modele",
+    "tache": "26d2930a-ef0a-4252-9574-769c8f1998ce",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C03",
+    "nom": "bete_des_eboulis",
+    "etape": "verification",
+    "tache": "86761872-dcf4-49af-8335-f7baa3812d9b",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C03",
+    "nom": "bete_des_eboulis",
+    "etape": "rig",
+    "tache": "278f4f49-50e6-4dcb-a338-3c8650335c65",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "C03",
+    "nom": "bete_des_eboulis",
+    "etape": "rig",
+    "tache": "08bea257-8971-4c6e-b26a-c7e51c392936",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C03",
+    "nom": "bete_des_eboulis",
+    "etape": "animation_Walk",
+    "tache": "291d5eb4-8615-4e05-9585-57c9195c0286",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C04",
+    "nom": "gardien_des_cristaux",
+    "etape": "modele",
+    "tache": "82b50334-c9b1-42c8-bdce-6ad41b114b9a",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C04",
+    "nom": "gardien_des_cristaux",
+    "etape": "verification",
+    "tache": "64237b62-486e-40d3-b2b3-07861697cf29",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C04",
+    "nom": "gardien_des_cristaux",
+    "etape": "rig",
+    "tache": "64b10fec-2173-4fc4-99f4-babafaf2bfcc",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "C04",
+    "nom": "gardien_des_cristaux",
+    "etape": "rig",
+    "tache": "1fc6c218-4e82-4869-ba8c-1e112fcb86d3",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C04",
+    "nom": "gardien_des_cristaux",
+    "etape": "animation_Walk",
+    "tache": "f0974419-4544-4bdd-852a-09ccf01f4ecc",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C05",
+    "nom": "gardien_de_l_ossuaire",
+    "etape": "modele",
+    "tache": "3ade6061-78f3-4e1c-a941-258d20a811e4",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C05",
+    "nom": "gardien_de_l_ossuaire",
+    "etape": "verification",
+    "tache": "22094d82-4351-489b-9a49-99f944e6bd98",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C05",
+    "nom": "gardien_de_l_ossuaire",
+    "etape": "rig",
+    "tache": "0e7058a4-109a-454e-983c-a3fdeb06f213",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C05",
+    "nom": "gardien_de_l_ossuaire",
+    "etape": "animation_Idle",
+    "tache": "cc2c30ce-aeb7-42d8-bb50-41ae86d0cfc6",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C05",
+    "nom": "gardien_de_l_ossuaire",
+    "etape": "animation_Walk",
+    "tache": "3064e069-f882-487f-ba77-f99d9a1ee94c",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C05",
+    "nom": "gardien_de_l_ossuaire",
+    "etape": "animation_Attack",
+    "tache": "0756f954-e303-4b77-a8a5-a63cde544f12",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C05",
+    "nom": "gardien_de_l_ossuaire",
+    "etape": "animation_Death",
+    "tache": "3183d297-3aa8-4f68-b2e4-365d68fc4dd0",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C06",
+    "nom": "abbe_sans_repos",
+    "etape": "modele",
+    "tache": "7fb4d30d-84fb-45d4-bfb9-87a1b371dd9c",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C06",
+    "nom": "abbe_sans_repos",
+    "etape": "modele",
+    "tache": "cc0c31a7-9ae9-4688-a1d0-97f59162ec82",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C06",
+    "nom": "abbe_sans_repos",
+    "etape": "rig",
+    "tache": "4dfcc7ea-f0c3-46c0-a3fc-bd3df25e37e8",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C06",
+    "nom": "abbe_sans_repos",
+    "etape": "animation_Idle",
+    "tache": "2c107843-19c5-4c36-8698-b6f24f965244",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C06",
+    "nom": "abbe_sans_repos",
+    "etape": "animation_Walk",
+    "tache": "33a604d6-06c3-4e7b-8759-baca25f9e505",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C06",
+    "nom": "abbe_sans_repos",
+    "etape": "animation_Attack",
+    "tache": "a543da4a-d321-47e6-bb56-d5779bfc7f90",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C06",
+    "nom": "abbe_sans_repos",
+    "etape": "animation_Death",
+    "tache": "6b597a3c-5485-4852-81d5-8a383d3e74d3",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C07",
+    "nom": "sacristain",
+    "etape": "modele",
+    "tache": "0d2f1e9d-c4b6-497c-b9b9-96895d135307",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C07",
+    "nom": "sacristain",
+    "etape": "verification",
+    "tache": "370bb8a0-c3ff-419e-b9c4-7bc74b368b58",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C07",
+    "nom": "sacristain",
+    "etape": "rig",
+    "tache": "a59a26be-9b46-48f9-8057-51b639a83c08",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C07",
+    "nom": "sacristain",
+    "etape": "animation_Idle",
+    "tache": "032b77de-97c7-4e13-b9bc-1854aea2ddd6",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C07",
+    "nom": "sacristain",
+    "etape": "animation_Walk",
+    "tache": "4233fb75-6217-43bc-9dcc-d4a34fc370ad",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C07",
+    "nom": "sacristain",
+    "etape": "animation_Attack",
+    "tache": "37dc8464-3d5c-4119-9d17-4926badc0661",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C07",
+    "nom": "sacristain",
+    "etape": "animation_Death",
+    "tache": "2e40e658-4103-4210-9c48-53b40bf75f40",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C08",
+    "nom": "passeur_des_contrebandiers",
+    "etape": "modele",
+    "tache": "0c2790ab-2824-4626-91f8-8fdf40022b01",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C08",
+    "nom": "passeur_des_contrebandiers",
+    "etape": "verification",
+    "tache": "6ad3c804-8d1c-4e49-ab5a-66ba810a93bd",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C08",
+    "nom": "passeur_des_contrebandiers",
+    "etape": "rig",
+    "tache": "91a34979-105f-49b4-bb63-6271b1cc2f82",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C08",
+    "nom": "passeur_des_contrebandiers",
+    "etape": "animation_Idle",
+    "tache": "1c34be5f-5ba4-4a1a-819d-481b3e1b4abf",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C08",
+    "nom": "passeur_des_contrebandiers",
+    "etape": "animation_Walk",
+    "tache": "7339732d-7246-489b-9f29-5872f037e7f9",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C08",
+    "nom": "passeur_des_contrebandiers",
+    "etape": "animation_Attack",
+    "tache": "953e4245-4acf-4f7e-afe7-001f19b0d59d",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C08",
+    "nom": "passeur_des_contrebandiers",
+    "etape": "animation_Death",
+    "tache": "eb20e242-ea8c-4c4e-8939-91c45bcd8a65",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C09",
+    "nom": "bete_de_la_citerne",
+    "etape": "modele",
+    "tache": "21d2054d-15ed-44c2-b23a-96acc44a1252",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C09",
+    "nom": "bete_de_la_citerne",
+    "etape": "verification",
+    "tache": "c3be0021-6d7f-44d9-9391-d2329e773f86",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C09",
+    "nom": "bete_de_la_citerne",
+    "etape": "rig",
+    "tache": "a94d3f02-1e63-407c-aaa5-ca8f0624aaa5",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "C09",
+    "nom": "bete_de_la_citerne",
+    "etape": "rig",
+    "tache": "c0702a85-3955-46fc-85fa-23a9fa122746",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C09",
+    "nom": "bete_de_la_citerne",
+    "etape": "animation_Walk",
+    "tache": "c8a9f233-08ce-4b2c-9cd1-9db782ec0fda",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C10",
+    "nom": "ours_des_eclats",
+    "etape": "modele",
+    "tache": "f42e960b-fb33-463b-8353-f25dcc94c593",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C10",
+    "nom": "ours_des_eclats",
+    "etape": "verification",
+    "tache": "a7f8867d-6ff7-4cdd-8f08-d40cfade3a67",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C10",
+    "nom": "ours_des_eclats",
+    "etape": "rig",
+    "tache": "d72a2e6c-e94f-4f85-a86b-ce7b025d6899",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "C10",
+    "nom": "ours_des_eclats",
+    "etape": "rig",
+    "tache": "7b574176-2538-43d4-9a44-d114ad525b70",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C10",
+    "nom": "ours_des_eclats",
+    "etape": "animation_Walk",
+    "tache": "8df61551-2610-495e-8531-df5bfbcc819e",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C12",
+    "nom": "capitaine_des_pilleurs",
+    "etape": "modele",
+    "tache": "304d5f68-3e50-4746-aaec-e8c3d2b6ef77",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C12",
+    "nom": "capitaine_des_pilleurs",
+    "etape": "verification",
+    "tache": "53ca14e6-3aac-46fc-9507-c8a66f41160a",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C12",
+    "nom": "capitaine_des_pilleurs",
+    "etape": "rig",
+    "tache": "b6218e80-ef5f-4b13-978b-f07e540bb4e5",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C12",
+    "nom": "capitaine_des_pilleurs",
+    "etape": "animation_Idle",
+    "tache": "4331d19b-2f74-42bd-ba0d-907dda13081d",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C12",
+    "nom": "capitaine_des_pilleurs",
+    "etape": "animation_Walk",
+    "tache": "1d691194-f52c-4581-8941-fe27fe82c640",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C12",
+    "nom": "capitaine_des_pilleurs",
+    "etape": "animation_Attack",
+    "tache": "69256721-6750-46ae-8794-74a1eb1664b3",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C12",
+    "nom": "capitaine_des_pilleurs",
+    "etape": "animation_Death",
+    "tache": "8a3c85a7-7f2c-4ef1-b8c2-0b712c4747e5",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "C13",
+    "nom": "echo_de_l_epave",
+    "etape": "modele",
+    "tache": "16c1e3c2-71ef-45a8-8295-686badc7b5ef",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "C13",
+    "nom": "echo_de_l_epave",
+    "etape": "verification",
+    "tache": "a5db086a-d8cb-445f-9dc9-ce5db52dfc85",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "C13",
+    "nom": "echo_de_l_epave",
+    "etape": "rig",
+    "tache": "e6385552-379c-4450-8c2c-383152eb3c84",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "C13",
+    "nom": "echo_de_l_epave",
+    "etape": "rig",
+    "tache": "19369d95-0591-40ee-b163-85fce2880073",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "C13",
+    "nom": "echo_de_l_epave",
+    "etape": "animation_Walk",
+    "tache": "f89bdc41-cfcb-4ec4-8e06-83a62a35de0f",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D02",
+    "nom": "chauve_souris",
+    "etape": "modele",
+    "tache": "4dfbacdf-be57-45ee-8da7-3c1c836b280a",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D03",
+    "nom": "salamandre",
+    "etape": "modele",
+    "tache": "29e355ae-4a4a-4015-a2b8-de07c2e8a6ab",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D03",
+    "nom": "salamandre",
+    "etape": "modele",
+    "tache": "6ab9b6fc-cbfe-4b73-90c0-2da013fcffe1",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D03",
+    "nom": "salamandre",
+    "etape": "rig",
+    "tache": "f82098f6-9165-47ff-a44b-fee41ff97923",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "D03",
+    "nom": "salamandre",
+    "etape": "rig",
+    "tache": "4ee34fb3-b974-4b03-a30d-b26a5e5bdbf7",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D03",
+    "nom": "salamandre",
+    "etape": "animation_Walk",
+    "tache": "f8066b3e-6a80-442a-86f8-d63210b2a570",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D04",
+    "nom": "crabe_des_roches",
+    "etape": "modele",
+    "tache": "cfce2f12-304e-43a8-9762-1ff59d6a5707",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D04",
+    "nom": "crabe_des_roches",
+    "etape": "verification",
+    "tache": "8feea2fd-1105-4949-99a5-37424382a728",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D04",
+    "nom": "crabe_des_roches",
+    "etape": "rig",
+    "tache": "e2bf70e2-65cb-4753-b6f6-b9b672df3cd7",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "D04",
+    "nom": "crabe_des_roches",
+    "etape": "rig",
+    "tache": "d24926a2-ef2b-4bbc-83e4-958e74a04aa4",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D04",
+    "nom": "crabe_des_roches",
+    "etape": "animation_Walk",
+    "tache": "607ba3c2-40af-459d-9a8a-1aec2a3122ce",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D05",
+    "nom": "crapaud_buffle",
+    "etape": "modele",
+    "tache": "72c24d04-a4f4-4db1-a2c2-66119a256ba5",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D05",
+    "nom": "crapaud_buffle",
+    "etape": "verification",
+    "tache": "87ddf98a-e9d5-42ba-93fe-55b922153f52",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D05",
+    "nom": "crapaud_buffle",
+    "etape": "rig",
+    "tache": "2da16086-d6a8-4a8e-9a92-d08669238b68",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "D05",
+    "nom": "crapaud_buffle",
+    "etape": "rig",
+    "tache": "0d731277-2cd1-46cb-b42c-d65f49f32fef",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D05",
+    "nom": "crapaud_buffle",
+    "etape": "animation_Walk",
+    "tache": "3fc36a34-120a-47a1-835d-265c4e2ddb59",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D06",
+    "nom": "molosse",
+    "etape": "modele",
+    "tache": "959a91ff-9851-4a81-953b-3540ef63eb36",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D06",
+    "nom": "molosse",
+    "etape": "verification",
+    "tache": "a7cd72bf-ee77-439c-854c-02288cc8a2cb",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D06",
+    "nom": "molosse",
+    "etape": "rig",
+    "tache": "cbd65f89-617b-4471-aeba-5789f76b2396",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "D06",
+    "nom": "molosse",
+    "etape": "rig",
+    "tache": "7d6dba4f-fd4b-423e-ac64-21d14d26e0bf",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D06",
+    "nom": "molosse",
+    "etape": "animation_Walk",
+    "tache": "6f711be0-9094-452a-b26e-8c9defcb6c1b",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D07",
+    "nom": "brute",
+    "etape": "modele",
+    "tache": "7f873358-41ec-4783-94d4-debdf04c5bcf",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D07",
+    "nom": "brute",
+    "etape": "verification",
+    "tache": "cfb4f59b-6a79-493a-9b1f-ed7e77117cf4",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D07",
+    "nom": "brute",
+    "etape": "rig",
+    "tache": "16630b58-9e08-4c51-a05e-ab154d3b7e66",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D07",
+    "nom": "brute",
+    "etape": "animation_Idle",
+    "tache": "eb0c6c51-78e0-4324-8ecb-55538a824a8b",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D07",
+    "nom": "brute",
+    "etape": "animation_Walk",
+    "tache": "3920b697-d557-4124-a7d9-4e50ba11edd8",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D07",
+    "nom": "brute",
+    "etape": "animation_Attack",
+    "tache": "9c45ed44-5089-4de8-9e6d-df4aebfd73e4",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D07",
+    "nom": "brute",
+    "etape": "animation_Death",
+    "tache": "c35cb030-efa8-47a0-a8ea-d8188942b7d0",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D08",
+    "nom": "alchimiste",
+    "etape": "modele",
+    "tache": "7dd2b838-7889-4353-96d2-f3285237526f",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D08",
+    "nom": "alchimiste",
+    "etape": "verification",
+    "tache": "2b5ca02f-9b75-488b-b95e-0ee0227b207b",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D08",
+    "nom": "alchimiste",
+    "etape": "rig",
+    "tache": "a498e529-0d54-4183-97f4-644865924450",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D08",
+    "nom": "alchimiste",
+    "etape": "animation_Idle",
+    "tache": "cacb5c8a-ac53-438b-b296-b9bcf5845919",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D08",
+    "nom": "alchimiste",
+    "etape": "animation_Walk",
+    "tache": "f8de7df8-4382-4146-8c09-5e7f68fb208b",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D08",
+    "nom": "alchimiste",
+    "etape": "animation_Attack",
+    "tache": "d8388201-aefa-4d18-88c2-f741314a3ebe",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D08",
+    "nom": "alchimiste",
+    "etape": "animation_Death",
+    "tache": "785a9822-3e4e-483f-bb2e-c37262017c47",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D08",
+    "nom": "alchimiste",
+    "etape": "animation_Attack",
+    "tache": "7a2e6f31-f0aa-4a76-9018-509a619ebd1d",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D09",
+    "nom": "noye_revenu",
+    "etape": "modele",
+    "tache": "6c4a9baa-8ee9-4d7c-8659-56ed3a0c55e1",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D09",
+    "nom": "noye_revenu",
+    "etape": "verification",
+    "tache": "87b7a949-beea-45b6-ad6e-9abf98639837",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D09",
+    "nom": "noye_revenu",
+    "etape": "rig",
+    "tache": "dba88c10-443e-486c-ac0e-1f3cc2b6c6a7",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D09",
+    "nom": "noye_revenu",
+    "etape": "animation_Idle",
+    "tache": "1159f7bf-a186-469b-842b-8f0a12dff473",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D09",
+    "nom": "noye_revenu",
+    "etape": "animation_Walk",
+    "tache": "408f19ad-3882-49fb-91d3-5647bdc2c4bf",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D09",
+    "nom": "noye_revenu",
+    "etape": "animation_Attack",
+    "tache": "5f7cd41b-d64a-41f2-b4d9-c158d26134b6",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D09",
+    "nom": "noye_revenu",
+    "etape": "animation_Death",
+    "tache": "8ebbe9d8-5043-4617-a876-8bc107eb86ab",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D10",
+    "nom": "mineur_revenu",
+    "etape": "modele",
+    "tache": "9c335a02-1d8b-4ebd-b2b8-686239cb68bc",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D10",
+    "nom": "mineur_revenu",
+    "etape": "verification",
+    "tache": "44cdec45-79ab-415d-a345-12e6f5b193ed",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D10",
+    "nom": "mineur_revenu",
+    "etape": "rig",
+    "tache": "dd293b01-3c39-4524-a89a-6047a2c60638",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D10",
+    "nom": "mineur_revenu",
+    "etape": "animation_Idle",
+    "tache": "c6703fb2-2426-4a3f-a7af-5d71d69806a1",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D10",
+    "nom": "mineur_revenu",
+    "etape": "animation_Walk",
+    "tache": "2a7c2df3-d92a-43b1-b498-eab62f779cd7",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D10",
+    "nom": "mineur_revenu",
+    "etape": "animation_Attack",
+    "tache": "40e52ce0-aac3-487e-8ebb-f690e74531d5",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D10",
+    "nom": "mineur_revenu",
+    "etape": "animation_Death",
+    "tache": "bd854028-b054-454e-b895-d044b92ae7b0",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D11",
+    "nom": "chantre_revenu",
+    "etape": "modele",
+    "tache": "935cfaf3-c1bd-43e4-a039-013e00363ea8",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D11",
+    "nom": "chantre_revenu",
+    "etape": "verification",
+    "tache": "e0f27378-e75d-4620-be8c-40d57575fc7a",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D11",
+    "nom": "chantre_revenu",
+    "etape": "rig",
+    "tache": "eb8f1e6d-1ad9-4a4b-a2c1-9286d707e43b",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D11",
+    "nom": "chantre_revenu",
+    "etape": "animation_Idle",
+    "tache": "3f82d7a1-e3ab-4cba-a273-d2bda3147727",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D11",
+    "nom": "chantre_revenu",
+    "etape": "animation_Walk",
+    "tache": "71d865e3-b5ae-4724-a9ad-2feab6b44c70",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D11",
+    "nom": "chantre_revenu",
+    "etape": "animation_Attack",
+    "tache": "c4a79f4b-4b20-4f3c-81bd-849b93cfe211",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D11",
+    "nom": "chantre_revenu",
+    "etape": "animation_Death",
+    "tache": "28b4c449-8a06-4253-ace3-ec6dd2c628ae",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D11",
+    "nom": "chantre_revenu",
+    "etape": "animation_Attack",
+    "tache": "64cba049-fbd2-4e15-88b6-1c94d1e007ed",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D12",
+    "nom": "copiste_revenu",
+    "etape": "modele",
+    "tache": "c8459390-c4a3-44ce-ab8c-da256b706e3d",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D12",
+    "nom": "copiste_revenu",
+    "etape": "verification",
+    "tache": "1ff8e05c-9a9e-4717-9148-3c9a127ba8d7",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D12",
+    "nom": "copiste_revenu",
+    "etape": "rig",
+    "tache": "f74494cc-057d-4f72-b228-e5ee93f16c78",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D12",
+    "nom": "copiste_revenu",
+    "etape": "animation_Idle",
+    "tache": "ca93ca0f-6e89-47e9-8c74-ef47814584d3",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D12",
+    "nom": "copiste_revenu",
+    "etape": "animation_Walk",
+    "tache": "198de9b7-23d7-4dc8-ab77-59d80cdb6fc0",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D12",
+    "nom": "copiste_revenu",
+    "etape": "animation_Attack",
+    "tache": "a50c5157-e10e-45a8-bfcf-86b6946a3815",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D12",
+    "nom": "copiste_revenu",
+    "etape": "animation_Death",
+    "tache": "2a8951e8-ab92-4b60-a37f-35b9f1fe50f8",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D12",
+    "nom": "copiste_revenu",
+    "etape": "animation_Attack",
+    "tache": "a6469e55-ebd7-41d3-9573-ea8bddb78a1d",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D13",
+    "nom": "chapelain_revenu",
+    "etape": "modele",
+    "tache": "79352da1-5ed8-4e3c-81fe-7e1007641455",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D13",
+    "nom": "chapelain_revenu",
+    "etape": "modele",
+    "tache": "3165378a-c510-4001-a6ca-17ff796cbf35",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D13",
+    "nom": "chapelain_revenu",
+    "etape": "rig",
+    "tache": "2414856b-dbff-4a7f-ab1a-24fd263daa87",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D13",
+    "nom": "chapelain_revenu",
+    "etape": "animation_Idle",
+    "tache": "bca599d9-4de4-4ae7-a2f6-1196ecadacc0",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D13",
+    "nom": "chapelain_revenu",
+    "etape": "animation_Walk",
+    "tache": "22e4748a-28b5-4229-b9d6-162167146bee",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D13",
+    "nom": "chapelain_revenu",
+    "etape": "animation_Attack",
+    "tache": "7958bea3-9b6b-4a11-a974-6455fc9240e2",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D13",
+    "nom": "chapelain_revenu",
+    "etape": "animation_Death",
+    "tache": "47677232-4f25-4e42-95cd-36c54bbd3c88",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D14",
+    "nom": "rampant",
+    "etape": "modele",
+    "tache": "bdaa7947-37fc-47cf-937b-ea3ddc0cebd0",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D14",
+    "nom": "rampant",
+    "etape": "verification",
+    "tache": "4577f386-5d21-4af0-a0b3-bcc4891881a2",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D14",
+    "nom": "rampant",
+    "etape": "rig",
+    "tache": "6a203344-1bc6-48ca-beea-a143317bee69",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "D14",
+    "nom": "rampant",
+    "etape": "rig",
+    "tache": "eaaf630c-3cdf-4622-9064-849ff9983c0d",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D14",
+    "nom": "rampant",
+    "etape": "animation_Walk",
+    "tache": "268eb393-53d5-442b-b1e9-c3465d4760a2",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D15",
+    "nom": "fossoyeur_revenu",
+    "etape": "modele",
+    "tache": "10c23a1f-fded-43e1-b027-b66f7be8590c",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D15",
+    "nom": "fossoyeur_revenu",
+    "etape": "verification",
+    "tache": "76a770f4-aee8-412c-a139-3d76c93ec2a3",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D15",
+    "nom": "fossoyeur_revenu",
+    "etape": "rig",
+    "tache": "4b16b088-7da7-4815-becd-f5d49a8c74f8",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D15",
+    "nom": "fossoyeur_revenu",
+    "etape": "animation_Idle",
+    "tache": "2920d649-a4a6-40cc-9b11-2421637bc162",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D15",
+    "nom": "fossoyeur_revenu",
+    "etape": "animation_Walk",
+    "tache": "14907838-5891-4837-ad75-11f3cc824123",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D15",
+    "nom": "fossoyeur_revenu",
+    "etape": "animation_Attack",
+    "tache": "6d62587e-85c5-4db4-a070-c4ba4b44cb0c",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D15",
+    "nom": "fossoyeur_revenu",
+    "etape": "animation_Death",
+    "tache": "27c02f8f-028b-48fd-84e1-fa7a19cda5a6",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D16",
+    "nom": "eclat_vivant",
+    "etape": "modele",
+    "tache": "c1588c83-7591-43ac-8d0a-b38cf9351524",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D17",
+    "nom": "traqueur_de_l_envers",
+    "etape": "modele",
+    "tache": "1fc819d7-33ac-479c-a671-31fdcdf9f86a",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D17",
+    "nom": "traqueur_de_l_envers",
+    "etape": "verification",
+    "tache": "c85738e1-d521-45a5-b9a1-c5f08e5404bc",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D17",
+    "nom": "traqueur_de_l_envers",
+    "etape": "rig",
+    "tache": "02d43a94-1154-413f-afa0-b6b3878ab3dd",
+    "etat": "failed",
+    "credits": 0
+   },
+   {
+    "code": "D17",
+    "nom": "traqueur_de_l_envers",
+    "etape": "rig",
+    "tache": "727d3f3d-bfce-4222-ab96-2ac1db9f4a6b",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D17",
+    "nom": "traqueur_de_l_envers",
+    "etape": "animation_Walk",
+    "tache": "0ed75cf4-4ca3-4b46-a175-6666f02c7de3",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D18",
+    "nom": "eveille_perdu",
+    "etape": "modele",
+    "tache": "b9c738af-1b1b-4540-aeaf-2b87d8aea10f",
+    "etat": "success",
+    "credits": 20
+   },
+   {
+    "code": "D18",
+    "nom": "eveille_perdu",
+    "etape": "verification",
+    "tache": "8603028b-6cb8-472c-9785-95b1354a6265",
+    "etat": "success",
+    "credits": 0
+   },
+   {
+    "code": "D18",
+    "nom": "eveille_perdu",
+    "etape": "rig",
+    "tache": "2134682c-4a73-4df7-8aa1-c074178f3553",
+    "etat": "success",
+    "credits": 25
+   },
+   {
+    "code": "D18",
+    "nom": "eveille_perdu",
+    "etape": "animation_Idle",
+    "tache": "8e86d6ee-d03f-4f4b-8d50-a729ebe70d4e",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D18",
+    "nom": "eveille_perdu",
+    "etape": "animation_Walk",
+    "tache": "c4cb038d-153f-4b6d-86c2-e9cfb1083b86",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D18",
+    "nom": "eveille_perdu",
+    "etape": "animation_Attack",
+    "tache": "a5ed71a2-15ae-46bd-a2ff-2ce864d005f0",
+    "etat": "success",
+    "credits": 10
+   },
+   {
+    "code": "D18",
+    "nom": "eveille_perdu",
+    "etape": "animation_Death",
+    "tache": "e61d8fed-69f0-44d3-85b8-3ab33022722d",
+    "etat": "success",
+    "credits": 10
+   }
+  ],
+  "total": 2065
+ }
 }
