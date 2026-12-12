@@ -151,6 +151,7 @@ namespace EdS.Game
             StyleSlot slot = StyleRules.ForCombatant(m.Id, false);
             StyleBody look = StyleLook.Dress(body, slot, m.Id, slot == StyleSlot.Hero || slot == StyleSlot.Character ? 1.8f : (float)StyleRules.BeastHeight(m.Id));
             WildlifeLook wild = look == null && Wildlife.KindOf(m.Id) is WildlifeKind kind && kind != WildlifeKind.None ? new WildlifeLook(body, kind) : null;
+            if (look == null) DungeonCreatureLook.Orb(body, m.Id);   // V3.18 : feu follet, éclat vivant
             body.SetActive(false);
             return new Shown { Body = body, Look = look, Wild = wild, Active = false };
         }

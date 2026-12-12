@@ -82,6 +82,48 @@
         "leashRange": 10,
         "loot": "loot.ours",
         "family": "ours"
+      },
+      {
+        "creature": "mineur_echo_mine1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.mineur_echo",
+        "family": "echo"
+      },
+      {
+        "creature": "mineur_echo_mine2",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.mineur_echo",
+        "family": "echo"
+      },
+      {
+        "creature": "mineur_echo_mine3",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.mineur_echo",
+        "family": "echo"
+      },
+      {
+        "creature": "chauve_souris_mine1",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "chauve_souris_mine2",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "chauve_souris_mine3",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
       }
     ],
     "passages": [],

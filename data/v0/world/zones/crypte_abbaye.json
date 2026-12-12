@@ -82,6 +82,80 @@
         "leashRange": 12,
         "loot": "loot.echo",
         "family": "echo"
+      },
+      {
+        "creature": "gisant_crypte1",
+        "respawnMs": 240000,
+        "leashRange": 10,
+        "loot": "loot.gisant",
+        "family": "echo"
+      },
+      {
+        "creature": "gisant_crypte2",
+        "respawnMs": 240000,
+        "leashRange": 10,
+        "loot": "loot.gisant",
+        "family": "echo"
+      },
+      {
+        "creature": "chauve_souris_crypte1",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "chauve_souris_crypte2",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "chauve_souris_crypte3",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "rampant_crypte1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "rampant_crypte2",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "rampant_crypte3",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "rat_crypte1",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "rat"
+      },
+      {
+        "creature": "rat_crypte2",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "rat"
+      },
+      {
+        "creature": "rat_crypte3",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "rat"
       }
     ],
     "passages": [],

@@ -509,12 +509,316 @@
           "aggroRange": 8,
           "encircle": true
         }
+      },
+      {
+        "id": "crabe_noyees1",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 260,
+        "armor": 35,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "pince",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "balayage_de_pinces",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "cone",
+            "range": 2.6,
+            "angle": 120,
+            "telegraphMs": 1200,
+            "guardable": true
+          }
+        ],
+        "position": [
+          -10,
+          10
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.7,
+        "speed": 2.8,
+        "behavior": {
+          "maxRange": 0.8,
+          "aggroRange": 6,
+          "pack": true
+        }
+      },
+      {
+        "id": "crabe_noyees2",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 260,
+        "armor": 35,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1300,
+        "intervalMs": 1900,
+        "attacks": [
+          {
+            "id": "pince",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "balayage_de_pinces",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "cone",
+            "range": 2.6,
+            "angle": 120,
+            "telegraphMs": 1200,
+            "guardable": true
+          }
+        ],
+        "position": [
+          12,
+          16
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.7,
+        "speed": 2.8,
+        "behavior": {
+          "maxRange": 0.8,
+          "aggroRange": 6,
+          "pack": true
+        }
+      },
+      {
+        "id": "crapaud_noyees1",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 150,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1200,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "crachat",
+            "rawDamage": 9,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 9
+          },
+          {
+            "id": "flaque_acide",
+            "rawDamage": 6,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "persistent",
+            "radius": 2,
+            "center": "target",
+            "telegraphMs": 1200,
+            "persistentMs": 5000,
+            "tickMs": 1000,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          16.1,
+          21.2
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 8,
+          "minRange": 4,
+          "aggroRange": 10,
+          "pack": false
+        }
+      },
+      {
+        "id": "molosse_noyees1",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 140,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 700,
+        "intervalMs": 1400,
+        "attacks": [
+          {
+            "id": "morsure_de_molosse",
+            "rawDamage": 11,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "ruee_de_molosse",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 7,
+            "telegraphMs": 900,
+            "width": 1.2,
+            "guardable": true,
+            "charge": true
+          }
+        ],
+        "position": [
+          -24,
+          25.6
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 5.2,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": true,
+          "encircle": true
+        }
+      },
+      {
+        "id": "bandit_brute_noyees1",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 420,
+        "armor": 20,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2200,
+        "attacks": [
+          {
+            "id": "coup_de_masse",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.6
+          },
+          {
+            "id": "ecrasement_de_brute",
+            "rawDamage": 30,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "stun"
+              }
+            ],
+            "shape": "circle",
+            "radius": 2.5,
+            "center": "self",
+            "telegraphMs": 1500,
+            "holdPosition": true
+          },
+          {
+            "id": "bourrade",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 4,
+            "telegraphMs": 1000,
+            "width": 1.6,
+            "guardable": true,
+            "push": 3
+          }
+        ],
+        "position": [
+          -11.9,
+          31
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.65,
+        "speed": 3.6,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 9,
+          "pack": false
+        }
       }
     ],
     "truces": [
       [
         "echos",
         "bandits"
+      ],
+      [
+        "bandits",
+        "cavernes"
+      ],
+      [
+        "echos",
+        "cavernes"
       ]
     ],
     "commands": []

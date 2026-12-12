@@ -2117,6 +2117,9 @@ namespace EdS.Runtime
         {
             if (player) return StyleSlot.Hero;
             string key = Key(id);
+            // V3.18 (décision de Damien du 11 décembre 2026) : les espèces nouvelles des donjons. Sans leur modèle (Resources/Donjons/Creatures),
+            // les bêtes prennent le loup à leur taille (BeastHeight), les autres un corps humain ; feu follet et éclat vivant : boule de lumière.
+            if (DungeonCreatures.Of(id) is DungeonSpecies dungeon) return dungeon.Fallback == DungeonFallback.Wolf ? StyleSlot.Wolf : StyleSlot.Character;
             // Sous-lot V1.9.8 : Croc-Gris (ses deux formes) est un loup.
             if (key.StartsWith("loup", StringComparison.Ordinal) || key.StartsWith("crocgris", StringComparison.Ordinal)) return StyleSlot.Wolf;
             if (key.StartsWith("sanglier", StringComparison.Ordinal)) return StyleSlot.Boar;
@@ -2182,7 +2185,7 @@ namespace EdS.Runtime
         /// V2.49.2 (demande du 25 novembre 2026) : la bête <paramref name="id"/> a-t-elle la voix de son modèle (grognement, hurlement du
         /// loup) ? Pas les rats, même habillés en loup : aucun son de rat dans le projet, ils se taisent.
         /// </summary>
-        public static bool Voiced(string id) => !IsRat(id) && !IsCrystalCreature(id);
+        public static bool Voiced(string id) => !IsRat(id) && !IsCrystalCreature(id) && (DungeonCreatures.Of(id)?.Voiced ?? true);
 
         /// <summary>V2.50a : une araignée de cristal des galeries (« araignee_cristal_galerie2 », « araignee_cristal_salle1_v3 »).</summary>
         public static bool IsCrystalSpider(string id) => Key(id ?? string.Empty).StartsWith("araigneecristal", StringComparison.Ordinal);
@@ -2214,6 +2217,8 @@ namespace EdS.Runtime
         public static double BeastHeight(string id)
         {
             string key = Key(id);
+            // V3.18 : les espèces nouvelles des donjons, à la hauteur de leur modèle (ou du loup de repli).
+            if (DungeonCreatures.Of(id) is DungeonSpecies dungeon) return dungeon.Height;
             if (key.StartsWith("crocgrisenrage", StringComparison.Ordinal)) return 1.5;
             if (key.StartsWith("crocgris", StringComparison.Ordinal)) return 1.4;
             // Sous-lot V2.9 : hauteur des modèles des bêtes paisibles (bois ou oreilles compris).

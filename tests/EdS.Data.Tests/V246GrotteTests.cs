@@ -58,7 +58,7 @@ public class V246GrotteTests
         ZoneDefinition grotte = Grotte.Value;
         Assert.Equal(15, grotte.SchemaVersion);
         Assert.True(grotte.Underground && grotte.Sheltered && !grotte.Indoor);
-        Assert.Equal(new[] { "loup_echo_grotte1", "loup_echo_grotte2", "ours_grotte1" }, grotte.Populations.Select(p => p.Creature));
+        Assert.Equal(new[] { "loup_echo_grotte1", "loup_echo_grotte2", "ours_grotte1" }, grotte.Populations.Select(p => p.Creature).Where(c => !V318TestData.Added(c)));   // V3.18 : les créatures ajoutées ont leurs tests
         Assert.Equal(new[] { (10, "salle_du_rideau"), (12, "salle_du_bassin") }, grotte.Places.Select(p => (p.MinLevel, p.Id)));
         Door sortie = Assert.Single(grotte.Doors);
         Assert.Equal(("zone.vallons", "porte_grotte_cascade", DoorKind.Door), (sortie.To, sortie.ToDoor, sortie.Kind));
@@ -252,7 +252,7 @@ public class V246GrotteTests
     public void Apparence_de_chaque_creature_de_la_grotte()
     {
         ZoneDefinition grotte = Grotte.Value;
-        var all = grotte.Setup.Combatants.Select(c => c.Id).Concat(grotte.Chiefs.SelectMany(b => b.Forms).Select(f => f.Id)).ToList();
+        var all = grotte.Setup.Combatants.Select(c => c.Id).Where(c => !V318TestData.Added(c)).Concat(grotte.Chiefs.SelectMany(b => b.Forms).Select(f => f.Id)).ToList();
         Assert.Equal(5, all.Count);
         foreach (string id in all)
         {
@@ -277,7 +277,7 @@ public class V246GrotteTests
     {
         ZoneDefinition grotte = Grotte.Value;
         Assert.Contains(grotte.Setup.Truces, t => (t.A, t.B) is ("echos", "meute") or ("meute", "echos"));
-        Assert.Equal(new[] { "echos", "meute" }, grotte.Setup.Combatants.Select(c => c.Team).Distinct().OrderBy(t => t, StringComparer.Ordinal));
+        Assert.Equal(new[] { "echos", "meute" }, grotte.Setup.Combatants.Where(c => !V318TestData.Added(c.Id)).Select(c => c.Team).Distinct().OrderBy(t => t, StringComparer.Ordinal));
     }
 
     [Fact]

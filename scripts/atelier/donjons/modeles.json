@@ -1,0 +1,442 @@
+{
+ "style": "Stylized realism, dark medieval fantasy game creature, hand-painted look with realistic proportions, muted natural colours, soft even lighting baked in the texture, no cast shadows. One single full-body creature isolated on a plain background, no ground, no base plate, no stand, no scenery.",
+ "negatif": "ground plane, terrain, floor, base plate, pedestal, multiple creatures, weapon, shield, cape, long robe, text, low quality, blurry",
+ "modeles": [
+  {
+   "code": "D01",
+   "nom": "gisant_releve",
+   "creature": "gisant",
+   "hauteur": 1.95,
+   "faces": 20000,
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle",
+     "garder": [
+      0,
+      8
+     ]
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:slash",
+     "garder": [
+      1.1,
+      3.3
+     ]
+    },
+    {
+     "nom": "Hurt",
+     "preset": "preset:hurt",
+     "ecartee": "le préréglage « hurt » est une longue pose de blessé à genoux (14 s), pas un sursaut : non reprise dans le FBX"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall",
+     "garder": [
+      0,
+      2.4
+     ]
+    }
+   ],
+   "description": "A living tomb effigy: the carved stone statue of a medieval knight that has risen from the lid of its sarcophagus. Tall, broad humanoid made of cracked pale grey limestone, sculpted full plate armour and mail coif, closed great helm with a narrow eye slit glowing faint pale blue, a short sculpted tabard to mid-thigh, heavy stone gauntlets with empty open hands, chipped edges, patches of dark moss and candle soot, thin pale blue glowing cracks on the chest and forearms. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, perfectly symmetrical, facing forward, whole body visible from head to toe.",
+   "etat": "fait"
+  },
+  {
+   "code": "D02",
+   "nom": "chauve_souris",
+   "creature": "chauve_souris",
+   "hauteur": 0.3,
+   "faces": 8000,
+   "etat": "à faire",
+   "rig": "avian",
+   "prises": [],
+   "description": "A large cave bat with its leathery wings fully spread flat and wide, dark grey-brown fur, big pointed ears, small fangs, tiny clawed feet tucked under the body, pale membrane veins. Wings open symmetrically, seen from above and front, body horizontal."
+  },
+  {
+   "code": "D03",
+   "nom": "salamandre",
+   "creature": "salamandre",
+   "hauteur": 0.55,
+   "faces": 12000,
+   "etat": "à faire",
+   "rig": "quadruped",
+   "prises": [
+    {
+     "nom": "Walk",
+     "preset": "preset:quadruped:walk",
+     "sur_place": true
+    }
+   ],
+   "description": "A giant blind cave salamander, 2 metres long, low heavy body, smooth pale pinkish-white wet skin with faint grey mottling, wide flat head with a huge mouth, no visible eyes, feathery red external gills on the neck, thick tail, short splayed legs with webbed toes. Standing on all four legs in a neutral pose, legs clearly separated, seen whole from the side, mouth closed."
+  },
+  {
+   "code": "D04",
+   "nom": "crabe_des_roches",
+   "creature": "crabe",
+   "hauteur": 0.5,
+   "faces": 12000,
+   "etat": "à faire",
+   "rig": "hexapod",
+   "prises": [
+    {
+     "nom": "Walk",
+     "preset": "preset:hexapod:walk",
+     "sur_place": true
+    }
+   ],
+   "description": "A giant rock crab the size of a large dog, broad flat shell that looks like wet grey-brown stone covered with barnacles and dark algae, two heavy uneven pincers held in front, six thick jointed walking legs spread wide, small black eyes on short stalks."
+  },
+  {
+   "code": "D05",
+   "nom": "crapaud_buffle",
+   "creature": "crapaud",
+   "hauteur": 0.45,
+   "faces": 10000,
+   "etat": "à faire",
+   "rig": "quadruped",
+   "prises": [
+    {
+     "nom": "Walk",
+     "preset": "preset:quadruped:walk",
+     "sur_place": true
+    }
+   ],
+   "description": "A giant warty cave toad the size of a sheep, squat bloated body, dull olive and sickly yellow skin with glistening acid-green pustules, very wide mouth, bulging milky eyes, throat sac swollen, strong back legs folded, front legs planted apart."
+  },
+  {
+   "code": "D06",
+   "nom": "molosse",
+   "creature": "molosse",
+   "hauteur": 0.8,
+   "faces": 12000,
+   "etat": "à faire",
+   "rig": "quadruped",
+   "prises": [
+    {
+     "nom": "Walk",
+     "preset": "preset:quadruped:walk",
+     "sur_place": true
+    }
+   ],
+   "description": "A brutal mastiff war dog, heavy scarred body, short dark brown and black coat, cropped ears, massive jaws, a thick studded leather collar with a broken chain link, one torn ear, lean hungry flanks. Standing on all four legs in a neutral pose, legs clearly separated, seen whole from the side, mouth closed."
+  },
+  {
+   "code": "D07",
+   "nom": "brute",
+   "creature": "bandit_brute",
+   "hauteur": 1.95,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:slash"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "A huge bandit enforcer, very broad and heavy, shaved head with an old scar across the face, thick neck, boiled leather cuirass over a dirty padded gambeson, iron-studded bracers, fur mantle on the shoulders, patched trousers, heavy boots, empty bare hands. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  },
+  {
+   "code": "D08",
+   "nom": "alchimiste",
+   "creature": "bandit_alchimiste",
+   "hauteur": 1.75,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:shoot"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "A smuggler alchemist, thin hunched man, stained leather apron over dark quilted clothes, a leather mask with round glass goggles pushed up on a hood, a bandolier of small corked glass vials of green and orange liquid across the chest, burnt gloves, empty hands. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  },
+  {
+   "code": "D09",
+   "nom": "noye_revenu",
+   "creature": "noye_echo",
+   "hauteur": 1.8,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:slash"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "The risen corpse of a drowned fisherman, bloated pale blue-grey skin, sunken dark eye sockets, wet hair plastered to the skull, torn soaked linen shirt and trousers, strands of dark lake weed and a piece of old fishing net hanging from the shoulders, bare feet, empty hands with long nails. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  },
+  {
+   "code": "D10",
+   "nom": "mineur_revenu",
+   "creature": "mineur_echo",
+   "hauteur": 1.75,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:slash"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "The risen ghost of a medieval miner, gaunt grey-blue body covered in pale rock dust, hollow glowing pale eyes, leather miner's cap with a snuffed candle stub, torn tunic and leather apron, knee wraps, cracked boots, a short rope coiled at the belt, empty hands. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  },
+  {
+   "code": "D11",
+   "nom": "chantre_revenu",
+   "creature": "moine_echo_chantre",
+   "hauteur": 1.75,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:slash"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "The risen ghost of a medieval monk cantor, thin pale grey-blue face with an open singing mouth and empty glowing eyes, tonsured head, a knee-length belted habit with a short shoulder cape, a wooden rosary at the belt, bare shins and sandals, empty hands. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  },
+  {
+   "code": "D12",
+   "nom": "copiste_revenu",
+   "creature": "moine_echo_copiste",
+   "hauteur": 1.75,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:shoot"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "The risen ghost of a medieval monk scribe, pale grey-blue skin, tonsured head, eyes weeping black ink, fingers stained black to the wrists, a knee-length belted habit, quills and a small ink horn hanging at the belt, torn parchment strips pinned to the chest, sandals, empty hands. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  },
+  {
+   "code": "D13",
+   "nom": "chapelain_revenu",
+   "creature": "moine_echo_chapelain",
+   "hauteur": 1.9,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:slash"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "The risen ghost of a tall medieval chaplain, broad shoulders, severe skull-like pale grey-blue face, a heavy embroidered stole over a knee-length black habit, an iron pectoral cross, mail collar under the cloth, iron-shod boots, empty gauntleted hands. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  },
+  {
+   "code": "D14",
+   "nom": "rampant",
+   "creature": "rampant",
+   "hauteur": 0.4,
+   "faces": 12000,
+   "etat": "à faire",
+   "rig": "quadruped",
+   "prises": [
+    {
+     "nom": "Walk",
+     "preset": "preset:quadruped:walk",
+     "sur_place": true
+    }
+   ],
+   "description": "A crawling undead: the upper half of a human skeleton with scraps of dried skin and burial shroud, dragging itself on its two long bony arms, spine and broken pelvis trailing behind, jaw hanging open, pale blue glow in the eye sockets. Low to the ground, arms planted wide apart."
+  },
+  {
+   "code": "D15",
+   "nom": "fossoyeur_revenu",
+   "creature": "fossoyeur_echo",
+   "hauteur": 1.8,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:biped:shovel"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "The risen ghost of a medieval gravedigger, stooped strong body, pale grey-blue skin, a rough hooded cowl, mud-caked wool tunic and leather apron, cloth wraps on the forearms, a burial rope over one shoulder, heavy clogs, empty earth-stained hands. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  },
+  {
+   "code": "D16",
+   "nom": "eclat_vivant",
+   "creature": "eclat_vivant",
+   "hauteur": 0.6,
+   "faces": 6000,
+   "etat": "à faire",
+   "prises": [],
+   "description": "A floating living crystal: a cluster of sharp violet and pale lilac crystal shards arranged around a brighter glowing core, the longest shard pointing forward like a spear tip, small fragments orbiting close, faceted translucent surfaces with white edges. No creature, no face."
+  },
+  {
+   "code": "D17",
+   "nom": "traqueur_de_l_envers",
+   "creature": "traqueur_envers",
+   "hauteur": 0.9,
+   "faces": 12000,
+   "etat": "à faire",
+   "rig": "quadruped",
+   "prises": [
+    {
+     "nom": "Walk",
+     "preset": "preset:quadruped:walk",
+     "sur_place": true
+    }
+   ],
+   "description": "A lean nightmare predator from a shadow world, shaped like a hairless panther with too-long legs, matte black skin split by thin glowing violet cracks, an eyeless smooth head with a wide jaw of needle teeth, a long whip tail, bony spines along the back. Standing on all four legs in a neutral pose, legs clearly separated, seen whole from the side, mouth closed."
+  },
+  {
+   "code": "D18",
+   "nom": "eveille_perdu",
+   "creature": "eveille_echo",
+   "hauteur": 1.85,
+   "faces": 20000,
+   "etat": "à faire",
+   "rig": "biped",
+   "prises": [
+    {
+     "nom": "Idle",
+     "preset": "preset:idle"
+    },
+    {
+     "nom": "Walk",
+     "preset": "preset:walk",
+     "sur_place": true
+    },
+    {
+     "nom": "Attack",
+     "preset": "preset:slash"
+    },
+    {
+     "nom": "Death",
+     "preset": "preset:fall"
+    }
+   ],
+   "description": "A lost knight consumed by a rift: a warrior in dark battered half-plate armour and a torn waist-length surcoat, the helmet cracked open on one side showing a face of violet light, glowing violet cracks spreading over the breastplate and one arm, crystal shards growing from one shoulder, empty gauntleted hands. Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe."
+  }
+ ],
+ "prix": {
+  "modele": 20,
+  "rig": 25,
+  "animation": 10,
+  "note": "Prix constatés chez Tripo (kits de novembre et décembre 2026, gisant relevé du 11 décembre 2026). Le feu follet n'a pas de fiche : sa boule de lumière est faite par le code."
+ }
+}

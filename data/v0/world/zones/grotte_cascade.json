@@ -75,6 +75,67 @@
         "leashRange": 10,
         "loot": "loot.ours",
         "family": "ours"
+      },
+      {
+        "creature": "chauve_souris_grotte1",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "chauve_souris_grotte2",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "chauve_souris_grotte3",
+        "respawnMs": 90000,
+        "leashRange": 14,
+        "loot": "loot.chauve_souris",
+        "family": "chauve_souris"
+      },
+      {
+        "creature": "salamandre_grotte1",
+        "respawnMs": 180000,
+        "leashRange": 12,
+        "loot": "loot.salamandre",
+        "family": "salamandre"
+      },
+      {
+        "creature": "crapaud_grotte1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.crapaud",
+        "family": "crapaud"
+      },
+      {
+        "creature": "noye_echo_grotte1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "feu_follet_grotte1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
+      },
+      {
+        "creature": "araignee_cristal_grotte1",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "araignee_cristal"
+      },
+      {
+        "creature": "araignee_cristal_grotte2",
+        "respawnMs": 90000,
+        "leashRange": 12,
+        "family": "araignee_cristal"
       }
     ],
     "passages": [],
