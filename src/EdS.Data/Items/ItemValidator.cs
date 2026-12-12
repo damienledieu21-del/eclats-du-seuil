@@ -391,6 +391,92 @@ namespace EdS.Data.Items
         /// <summary>Sous-lot V1.8 : résistance à l'usure de chaque rareté (indice : <see cref="ItemRarity"/>), en pour cent.</summary>
         public IReadOnlyList<int> WearRarityResistPercent { get; }
 
+        /// <summary>V3.20 (version 9) : règles de la forge poussée ; <see cref="ForgeRules.None"/> pour un catalogue construit sans elles.</summary>
+        public ForgeRules Forge { get; }
+
+        /// <summary>
+        /// V3.20 : l'objet se fait améliorer (+1 à +10), sertir et, à une place qui porte des effets, graver : tout équipement des places du
+        /// combat (objets nommés et légendaires compris) ; ni l'Éclat du Seuil, ni l'outil de métier, ni un matériau.
+        /// </summary>
+        public bool Forgeable(ItemDefinition item) => Wears(item);
+
+        /// <summary>
+        /// V3.20 : emplacements de pierres d'une instance de <paramref name="item"/> à la qualité <paramref name="quality"/> : ceux de sa rareté,
+        /// plus ceux d'un chef-d'œuvre, au plus <see cref="ForgeRules.MaxSockets"/> ; 0 pour un objet qui ne se forge pas.
+        /// </summary>
+        public int Sockets(ItemDefinition item, ItemQuality quality)
+        {
+            if (item is null) throw new ArgumentNullException(nameof(item));
+            if (!Forgeable(item)) return 0;
+            int rarity = (int)item.Rarity < Forge.RaritySockets.Count ? Forge.RaritySockets[(int)item.Rarity] : 0;
+            int extra = quality == ItemQuality.Masterwork ? Forge.MasterworkSockets : 0;
+            return Math.Min(Forge.MaxSockets, checked(rarity + extra));
+        }
+
+        /// <summary>V3.20 : emplacements de pierres de cette instance.</summary>
+        public int Sockets(ItemStack stack) =>
+            TryGetItem((stack ?? throw new ArgumentNullException(nameof(stack))).Item, out ItemDefinition item) ? Sockets(item, stack.Quality) : 0;
+
+        /// <summary>V3.20 : l'objet prend une rune : il se forge et se porte à une place qui porte des effets (armes, bouclier, bijoux, reliques).</summary>
+        public bool TakesRune(ItemDefinition item) => Forgeable(item) && PlacesFor(item.Slot).FirstOrDefault() is { Effects: true };
+
+        /// <summary>
+        /// V3.20 : bonus d'une amélioration au niveau <paramref name="level"/> : pour chaque statistique non nulle <c>b</c> du bonus de base,
+        /// <c>min(b, max(niveau, ⌊b × gain / 100⌋))</c> : au moins un point par niveau (une amélioration se voit toujours), jamais plus que le
+        /// bonus de base. Rien au niveau 0, ni pour un objet qui ne se forge pas.
+        /// </summary>
+        public GearBonus UpgradeBonus(ItemDefinition item, int level)
+        {
+            if (item is null) throw new ArgumentNullException(nameof(item));
+            if (level <= 0 || !Forgeable(item) || Forge.MaxLevel == 0) return GearBonus.None;
+            int gain = Forge.Level(Math.Min(level, Forge.MaxLevel)).GainPercent;
+            var values = new int[GearBonus.Fields.Count];
+            for (int i = 0; i < values.Length; i++)
+            {
+                int b = item.Bonus[i];
+                if (b > 0) values[i] = (int)Math.Min(b, Math.Max(Math.Min(level, Forge.MaxLevel), checked((long)b * gain) / 100));
+            }
+            return GearBonus.FromValues(values);
+        }
+
+        /// <summary>V3.20 : bonus des pierres serties (une pierre absente du catalogue ne donne rien).</summary>
+        public GearBonus GemBonus(IEnumerable<string> gems)
+        {
+            GearBonus total = GearBonus.None;
+            foreach (string gem in gems ?? throw new ArgumentNullException(nameof(gems)))
+                if (Forge.TryGetGem(gem, out GemDefinition g)) total += g.Bonus;
+            return total;
+        }
+
+        /// <summary>
+        /// V3.20 : plus grande part de la forge poussée dans le pire cumul de la statistique <paramref name="stat"/> (comptée dans le
+        /// <c>Base</c> de <see cref="WornBound"/>) : pour chaque place, l'objet qui y va au pire cas avec l'amélioration la plus haute et tous
+        /// ses emplacements remplis de la pierre la plus forte qu'il prend. Indication pour les comptes rendus ; la borne sûre reste
+        /// <see cref="WornBound"/>.
+        /// </summary>
+        public long ForgeBound(int stat)
+        {
+            if (stat < 0 || stat >= GearBonus.Fields.Count) throw new ArgumentOutOfRangeException(nameof(stat));
+            long sum = 0;
+            foreach (EquipmentPlace place in Places)
+            {
+                long best = 0;
+                foreach (ItemDefinition item in Items)
+                    if (item.Type == ItemType.Equipment && item.Slot == place.Accepts) best = Math.Max(best, ForgePart(item, stat));
+                sum = checked(sum + best);
+            }
+            return sum;
+        }
+
+        /// <summary>V3.20 : part de la forge poussée au pire cas sur un objet (amélioration la plus haute, emplacements pleins de la pierre la plus forte).</summary>
+        private long ForgePart(ItemDefinition item, int stat)
+        {
+            if (!Forgeable(item)) return 0;
+            long gem = Forge.Gems.Where(g => g.FitsKind(item.Slot)).Select(g => (long)g.Bonus[stat]).DefaultIfEmpty(0).Max();
+            int sockets = Sockets(item, TakesQuality(item) ? ItemQuality.Masterwork : ItemQuality.Normal);
+            return checked(UpgradeBonus(item, Forge.MaxLevel)[stat] + sockets * gem);
+        }
+
         /// <summary>
         /// Sous-lot V1.8c : durée d'un objet de bonus de chaque qualité (indice : <see cref="ItemQuality"/>, normale, supérieure,
         /// chef-d'œuvre), en minutes de jeu, de <see cref="BoonKinds.MinMinutes"/> à <see cref="BoonKinds.MaxMinutes"/>, croissante.
@@ -447,8 +533,10 @@ namespace EdS.Data.Items
         internal ItemCatalog(int schemaVersion, string contentVersion, IEnumerable<EquipmentPlace> places, int inventorySize, IEnumerable<StartingItem> starting,
             IEnumerable<ItemDefinition> items, IEnumerable<LootTable> loot, IEnumerable<ItemSet>? sets = null, IEnumerable<PropertyDefinition>? properties = null,
             IEnumerable<RarityRoll>? rarityRolls = null, int superiorPercent = 0, int masterworkPercent = 0, int wearMax = ItemValidator.DefaultWearMax,
-            int wearPerFullHealth = 0, int wearLevelResistPercent = 0, IEnumerable<int>? wearRarityResistPercent = null, IEnumerable<int>? boonMinutes = null)
+            int wearPerFullHealth = 0, int wearLevelResistPercent = 0, IEnumerable<int>? wearRarityResistPercent = null, IEnumerable<int>? boonMinutes = null,
+            ForgeRules? forge = null)
         {
+            Forge = forge ?? ForgeRules.None;
             BoonMinutes = Frozen.List(boonMinutes ?? new[] { BoonKinds.MinMinutes, BoonKinds.MinMinutes, BoonKinds.MinMinutes }, nameof(boonMinutes));
             if (BoonMinutes.Count != 3) throw new ArgumentException("Trois durées attendues (normale, supérieure, chef-d'œuvre).", nameof(boonMinutes));
             SuperiorPercent = superiorPercent;
@@ -581,6 +669,7 @@ namespace EdS.Data.Items
                     if (item.Type != ItemType.Equipment || item.Slot != place.Accepts) continue;
                     // Sous-lot V1.4 : la meilleure qualité de fabrication compte dans le bonus de base (au pire cas, un chef-d'œuvre).
                     long baseValue = checked((long)item.Bonus[stat] + QualityBonus(item, ItemQuality.Masterwork)[stat]);
+                    baseValue = checked(baseValue + ForgePart(item, stat));   // V3.20 : amélioration la plus haute et emplacements pleins
                     long rolled = 0;
                     if (IsRollable(item))
                         rolled = PropertiesFor(item).Where(p => p.Stat == stat).Select(p => (long)Bounds(p, item).Max)
@@ -637,6 +726,7 @@ namespace EdS.Data.Items
                 if (!Wears(item)) return $"« {item.Id} » ne s'use pas (hors des places du combat).";
                 if (wear >= WearMax) return $"« {item.Id} » : usure {wear}, de 0 à {WearMax - 1} (usure pleine : champ absent).";
             }
+            if (CheckForged(stack, item) is string forged) return forged;
             if (!stack.IsRolled) return null;
             if (!IsRollable(item)) return $"« {item.Id} » ne tire pas de propriété (objet nommé, pièce d'ensemble, rareté ou place sans tirage).";
             int count = RollCount(item.Rarity);
@@ -649,6 +739,31 @@ namespace EdS.Data.Items
                 if (!property.FitsKind(item.Slot)) return $"propriété « {r.Id} » impossible sur « {item.Slot} ».";
                 (int low, int high) = Bounds(property, item);
                 if (r.Value < low || r.Value > high) return $"propriété « {r.Id} » : {r.Value} hors de [{low}, {high}] pour « {item.Id} ».";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// V3.20 : accord d'une instance travaillée à la forge poussée avec le catalogue : un objet qui se forge, une amélioration jusqu'au plus
+        /// haut palier, des pierres connues qui vont à sa sorte de place et pas plus que ses emplacements, une rune connue sur un objet qui en
+        /// prend. Rend le premier motif de refus, ou null.
+        /// </summary>
+        private string? CheckForged(ItemStack stack, ItemDefinition item)
+        {
+            if (!stack.IsForged) return null;
+            if (!Forgeable(item)) return $"« {item.Id} » ne se forge pas (hors des places du combat).";
+            if (stack.Upgrade > Forge.MaxLevel) return $"« {item.Id} » : amélioration +{stack.Upgrade}, au plus +{Forge.MaxLevel}.";
+            int sockets = Sockets(item, stack.Quality);
+            if (stack.Gems.Count > sockets) return $"« {item.Id} » : {stack.Gems.Count} pierre(s) serties pour {sockets} emplacement(s).";
+            foreach (string gem in stack.Gems)
+            {
+                if (!Forge.TryGetGem(gem, out GemDefinition g)) return $"pierre « {gem} » inconnue de la forge.";
+                if (!g.FitsKind(item.Slot)) return $"pierre « {gem} » impossible sur « {item.Slot} ».";
+            }
+            if (stack.Rune is string rune)
+            {
+                if (!TakesRune(item)) return $"« {item.Id} » ne prend pas de rune (place sans effets).";
+                if (!Forge.TryGetRune(rune, out _)) return $"rune « {rune} » inconnue de la forge.";
             }
             return null;
         }
@@ -687,6 +802,10 @@ namespace EdS.Data.Items
                 notes.Add(Wears(item) ? $"{item.Name} : usure {wear} ramenée à la solidité pleine ({WearMax})." : $"{item.Name} : ne s'use plus, usure retirée.");
                 stack = stack.WithWear(null);
             }
+            // V3.20 : même règle sûre pour la forge poussée : une amélioration au-delà du plus haut palier y est ramenée ; une pierre inconnue,
+            // qui ne va plus à cette sorte de place ou au-delà des emplacements est retirée ; une rune inconnue ou sur un objet qui n'en prend
+            // plus est effacée ; un objet qui ne se forge plus redevient sans travail de forge.
+            if (stack.IsForged) stack = SettleForged(stack, item, notes);
             if (!stack.IsRolled)
             {
                 changes = notes;
@@ -717,6 +836,37 @@ namespace EdS.Data.Items
             return stack.WithProperties(kept);
         }
 
+        /// <summary>V3.20 : accord de la forge poussée d'une instance au catalogue actuel (voir <see cref="Settle"/>).</summary>
+        private ItemStack SettleForged(ItemStack stack, ItemDefinition item, List<string> notes)
+        {
+            if (!Forgeable(item))
+            {
+                notes.Add($"{item.Name} : ne se forge plus, amélioration, pierres et rune retirées.");
+                return stack.WithUpgrade(0).WithGems(null).WithRune(null);
+            }
+            if (stack.Upgrade > Forge.MaxLevel)
+            {
+                notes.Add($"{item.Name} : amélioration +{stack.Upgrade} ramenée à +{Forge.MaxLevel}.");
+                stack = stack.WithUpgrade(Forge.MaxLevel);
+            }
+            int sockets = Sockets(item, stack.Quality);
+            var kept = new List<string>();
+            foreach (string gem in stack.Gems)
+            {
+                if (!Forge.TryGetGem(gem, out GemDefinition g)) notes.Add($"{item.Name} : pierre « {gem} » retirée (inconnue de la forge).");
+                else if (!g.FitsKind(item.Slot)) notes.Add($"{item.Name} : pierre « {gem} » retirée (impossible sur « {item.Slot} »).");
+                else if (kept.Count >= sockets) notes.Add($"{item.Name} : pierre « {gem} » retirée (au plus {sockets} emplacement(s)).");
+                else kept.Add(gem);
+            }
+            if (kept.Count != stack.Gems.Count) stack = stack.WithGems(kept);
+            if (stack.Rune is string rune && (!TakesRune(item) || !Forge.TryGetRune(rune, out _)))
+            {
+                notes.Add($"{item.Name} : rune « {rune} » effacée ({(TakesRune(item) ? "inconnue de la forge" : "place sans effets")}).");
+                stack = stack.WithRune(null);
+            }
+            return stack;
+        }
+
         /// <summary>
         /// Sous-lot V1.3 : bonus d'une instance : celui de l'objet, plus ses propriétés tirées (supposées valides). Sous-lot V1.4 : plus le bonus
         /// de sa qualité (<see cref="QualityBonus"/>) ; rien du tout pour une pièce usée à zéro (<see cref="IsWornOut"/>).
@@ -727,6 +877,8 @@ namespace EdS.Data.Items
             ItemDefinition item = Item(stack.Item);
             if (IsWornOut(stack)) return GearBonus.None;
             GearBonus bonus = item.Bonus + QualityBonus(item, stack.Quality);
+            // V3.20 : amélioration et pierres serties (une pièce usée à zéro ne donne rien, elles non plus).
+            if (stack.IsForged) bonus = bonus + UpgradeBonus(item, stack.Upgrade) + GemBonus(stack.Gems);
             if (!stack.IsRolled) return bonus;
             var values = new int[GearBonus.Fields.Count];
             foreach (RolledProperty r in stack.Properties)
@@ -776,10 +928,11 @@ namespace EdS.Data.Items
         /// <c>stack</c>, <c>boon</c> « meal », « elixir » ou « weapon », <c>quality</c> « normal », « superior » ou « masterwork », <c>bonus</c>
         /// aux statistiques) et <c>boons</c> (durée d'un objet de bonus de chaque qualité, en minutes de jeu, de 30 à 60). Version 8 (concours de
         /// pâtisserie, décision de Damien du 15 novembre 2026) : <c>craftQuality</c> facultatif sur un objet de soin (pâtisserie de concours :
-        /// elle prend une qualité de fabrication, normale, supérieure ou chef-d'œuvre, et la marque de son pâtissier). Une version antérieure
-        /// est refusée : le fichier se met à jour à la main.
+        /// elle prend une qualité de fabrication, normale, supérieure ou chef-d'œuvre, et la marque de son pâtissier). Version 9 (forge poussée,
+        /// V3.20) : <c>forge</c> obligatoire (améliorations de +1 à +10, emplacements et pierres à sertir, runes et accords, armes légendaires ;
+        /// <see cref="ForgeValidator"/>). Une version antérieure est refusée : le fichier se met à jour à la main.
         /// </summary>
-        public const int CurrentSchemaVersion = 8;
+        public const int CurrentSchemaVersion = 9;
 
         /// <summary>Sous-lot V1.4 : part du bonus de base ajoutée par une qualité, au plus (le bonus de qualité ne dépasse jamais le bonus de base).</summary>
         public const int MaxQualityPercent = 100;
@@ -1030,9 +1183,11 @@ namespace EdS.Data.Items
                     else boonMinutes[q] = minutes;
                 }
             }
+            // V3.20 (version 9) : forge poussée (améliorations, pierres, runes, armes légendaires).
+            ForgeRules? forge = ForgeValidator.Validate(d.Forge, byId, places, sets.Select(x => x.Id).ToList(), data, report);
             if (!report.IsValid || document.ContentVersion is null) return new ItemCatalogLoadResult(report, null);
             var catalog = new ItemCatalog(document.SchemaVersion!.Value, document.ContentVersion, places, d.InventorySize!.Value, starting, items, loot, sets,
-                properties, rolls, superior, masterwork, wearMax, perFullHealth, levelResist, rarityResist, boonMinutes);
+                properties, rolls, superior, masterwork, wearMax, perFullHealth, levelResist, rarityResist, boonMinutes, forge);
             // Chaque objet qui tire des propriétés en a assez de possibles pour sa sorte de place.
             for (int i = 0; i < d.Items!.Count; i++)
                 if (d.Items[i] is { Id: string id } && catalog.TryGetItem(id, out ItemDefinition item) && catalog.IsRollable(item)
@@ -1049,13 +1204,29 @@ namespace EdS.Data.Items
                 long boonBound = catalog.BoonBound(stat);
                 long total = checked(baseBound + rolledBound + setBound + boonBound);
                 if (total <= GearBonus.MaxValue) continue;
-                string where = boonBound >= baseBound && boonBound >= rolledBound && boonBound >= setBound ? BoonBoundPath(d, catalog, stat)
+                long forgeBound = catalog.ForgeBound(stat);
+                string where = forgeBound > 0 && forgeBound * 2 >= baseBound && forgeBound >= rolledBound && forgeBound >= setBound && forgeBound >= boonBound
+                    ? ForgeBoundPath(d, catalog, stat)
+                    : boonBound >= baseBound && boonBound >= rolledBound && boonBound >= setBound ? BoonBoundPath(d, catalog, stat)
                     : WornBoundPath(d, catalog, stat, rolledBound, setBound);
                 report.Add(where, ValidationCode.LimitExceeded,
-                    $"pire cumul de « {GearBonus.Fields[stat]} » sur l'équipement porté : {total} (objets {baseBound}, propriétés tirées {rolledBound}, " +
+                    $"pire cumul de « {GearBonus.Fields[stat]} » sur l'équipement porté : {total} (objets {baseBound}, dont forge poussée {forgeBound}, propriétés tirées {rolledBound}, " +
                     $"ensembles {setBound}, bonus actifs {boonBound}), au plus {GearBonus.MaxValue} (limite du combat).");
             }
             return report.IsValid ? new ItemCatalogLoadResult(report, catalog) : new ItemCatalogLoadResult(report, null);
+        }
+
+        /// <summary>
+        /// V3.20 : chemin d'un pire cumul dominé par la forge poussée : la pierre au plus fort bonus sur cette statistique
+        /// (<c>forge.gems[k].bonus.&lt;stat&gt;</c>), sinon le dernier palier d'amélioration (<c>forge.upgrade.levels[n].gainPercent</c>).
+        /// </summary>
+        private static string ForgeBoundPath(ItemCatalogData d, ItemCatalog catalog, int stat)
+        {
+            int strongest = -1, value = 0;
+            for (int k = 0; d.Forge?.Gems != null && k < d.Forge.Gems.Count; k++)
+                if (d.Forge.Gems[k]?.Item is string id && catalog.Forge.TryGetGem(id, out GemDefinition gem) && gem.Bonus[stat] > value) { value = gem.Bonus[stat]; strongest = k; }
+            if (strongest >= 0) return $"$.data.forge.gems[{strongest}].bonus.{GearBonus.Fields[stat]}";
+            return catalog.Forge.MaxLevel > 0 ? $"$.data.forge.upgrade.levels[{catalog.Forge.MaxLevel - 1}].gainPercent" : "$.data.forge";
         }
 
         /// <summary>Sous-lot V1.8c : chemin d'un pire cumul dominé par les bonus actifs : l'objet de bonus au plus fort bonus sur cette statistique.</summary>
@@ -1254,7 +1425,7 @@ namespace EdS.Data.Items
         }
 
         /// <summary>Bonus aux statistiques par identifiant (objet, palier d'ensemble) : champs connus, une fois chacun, de 0 à <see cref="MaxItemBonus"/>.</summary>
-        private static int[] CheckBonusMap(List<KeyValuePair<string, int?>> bonus, string path, ValidationReport report, ref bool ok)
+        internal static int[] CheckBonusMap(List<KeyValuePair<string, int?>> bonus, string path, ValidationReport report, ref bool ok)
         {
             var values = new int[GearBonus.Fields.Count];
             var seenBonus = new HashSet<string>(StringComparer.Ordinal);

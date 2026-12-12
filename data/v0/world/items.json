@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/items.schema.json",
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "kind": "items",
-  "contentVersion": "0.26.0-provisoire",
+  "contentVersion": "0.27.0-provisoire",
   "data": {
     "slots": [
       {
@@ -2515,6 +2515,231 @@
           "statusResistance": 20
         },
         "named": true
+      },
+      {
+        "id": "item.grenat_brut",
+        "name": "Grenat brut",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 20
+      },
+      {
+        "id": "item.grenat_taille",
+        "name": "Grenat taillé",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 20
+      },
+      {
+        "id": "item.jaspe_brut",
+        "name": "Jaspe sanguin brut",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 20
+      },
+      {
+        "id": "item.jaspe_taille",
+        "name": "Jaspe sanguin taillé",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 20
+      },
+      {
+        "id": "item.hematite_brute",
+        "name": "Hématite brute",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 20
+      },
+      {
+        "id": "item.hematite_taillee",
+        "name": "Hématite taillée",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 20
+      },
+      {
+        "id": "item.saphir_du_lac_brut",
+        "name": "Saphir du lac brut",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 20
+      },
+      {
+        "id": "item.saphir_du_lac_taille",
+        "name": "Saphir du lac taillé",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 20
+      },
+      {
+        "id": "item.ambre_brut",
+        "name": "Ambre brut",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 20
+      },
+      {
+        "id": "item.ambre_taille",
+        "name": "Ambre taillé",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 20
+      },
+      {
+        "id": "item.perle_de_brume",
+        "name": "Perle de brume",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 20
+      },
+      {
+        "id": "item.perle_de_brume_polie",
+        "name": "Perle de brume polie",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 20
+      },
+      {
+        "id": "item.rune_d_aube",
+        "name": "Rune d'aube",
+        "icon": "talisman_du_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 5
+      },
+      {
+        "id": "item.rune_du_rempart",
+        "name": "Rune du rempart",
+        "icon": "talisman_du_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 5
+      },
+      {
+        "id": "item.rune_de_seve",
+        "name": "Rune de sève",
+        "icon": "talisman_du_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 5
+      },
+      {
+        "id": "item.rune_du_souffle",
+        "name": "Rune du souffle",
+        "icon": "talisman_du_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 5
+      },
+      {
+        "id": "item.rune_du_marteau",
+        "name": "Rune du marteau",
+        "icon": "talisman_du_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 5
+      },
+      {
+        "id": "item.rune_d_echo",
+        "name": "Rune d'écho",
+        "icon": "talisman_du_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 5
+      },
+      {
+        "id": "item.rune_de_braise",
+        "name": "Rune de braise",
+        "icon": "talisman_du_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 5
+      },
+      {
+        "id": "item.flux_de_forge",
+        "name": "Flux de forge",
+        "icon": "minerai_de_fer",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.acier_d_aube",
+        "name": "Acier d'aube",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.braise_du_seuil",
+        "name": "Braise du Seuil",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 10
+      },
+      {
+        "id": "item.fragment_du_serment",
+        "name": "Fragment du Serment",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 3
+      },
+      {
+        "id": "item.veille_aube",
+        "name": "Veille-Aube, le Serment de Galeran",
+        "icon": "lame_du_seuil",
+        "type": "equipment",
+        "rarity": "legendary",
+        "slot": "weapon",
+        "requiredLevel": 22,
+        "bonus": {
+          "physicalPower": 86,
+          "maxHealth": 60,
+          "armor": 30
+        },
+        "named": true,
+        "effects": {
+          "text": "Les coups sur un ennemi étourdi infligent 12 % de dégâts en plus ; une parade parfaite rend 2 points de Résonance (au plus une fois par seconde).",
+          "modifiers": [
+            {
+              "key": "damageDealt",
+              "add": 0.12,
+              "conditions": [
+                "targetStunned"
+              ]
+            }
+          ],
+          "triggers": [
+            {
+              "on": "onPerfectParry",
+              "role": "target",
+              "cooldownMs": 1000,
+              "effects": [
+                {
+                  "type": "gainResource",
+                  "resource": "resonance",
+                  "amount": 2
+                }
+              ]
+            }
+          ]
+        }
       }
     ],
     "loot": [
@@ -2730,6 +2955,11 @@
             "item": "item.aile_de_chauve_souris",
             "count": 1,
             "chancePercent": 45
+          },
+          {
+            "item": "item.grenat_brut",
+            "count": 1,
+            "chancePercent": 6
           }
         ]
       },
@@ -2745,6 +2975,11 @@
             "item": "item.potion_de_soin",
             "count": 1,
             "chancePercent": 10
+          },
+          {
+            "item": "item.ambre_brut",
+            "count": 1,
+            "chancePercent": 8
           }
         ]
       },
@@ -2760,6 +2995,11 @@
             "item": "item.pince_de_crabe",
             "count": 1,
             "chancePercent": 20
+          },
+          {
+            "item": "item.perle_de_brume",
+            "count": 1,
+            "chancePercent": 8
           }
         ]
       },
@@ -2770,6 +3010,11 @@
             "item": "item.glande_de_crapaud",
             "count": 1,
             "chancePercent": 50
+          },
+          {
+            "item": "item.jaspe_brut",
+            "count": 1,
+            "chancePercent": 6
           }
         ]
       },
@@ -2815,6 +3060,11 @@
             "item": "item.minerai_de_fer",
             "count": 1,
             "chancePercent": 30
+          },
+          {
+            "item": "item.hematite_brute",
+            "count": 1,
+            "chancePercent": 8
           }
         ]
       },
@@ -2830,6 +3080,11 @@
             "item": "item.epee_de_garde",
             "count": 1,
             "chancePercent": 4
+          },
+          {
+            "item": "item.saphir_du_lac_brut",
+            "count": 1,
+            "chancePercent": 6
           }
         ]
       },
@@ -2875,6 +3130,11 @@
             "item": "item.poussiere_d_echo",
             "count": 1,
             "chancePercent": 60
+          },
+          {
+            "item": "item.saphir_du_lac_brut",
+            "count": 1,
+            "chancePercent": 5
           }
         ]
       },
@@ -2885,6 +3145,176 @@
             "item": "item.potion_de_soin",
             "count": 1,
             "chancePercent": 20
+          },
+          {
+            "item": "item.ambre_brut",
+            "count": 1,
+            "chancePercent": 5
+          }
+        ]
+      },
+      {
+        "id": "loot.chef_echo_des_dessous",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 2,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.braise_du_seuil",
+            "count": 1,
+            "chancePercent": 35
+          },
+          {
+            "item": "item.grenat_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.jaspe_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.hematite_taillee",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.saphir_du_lac_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.ambre_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.perle_de_brume_polie",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.rune_d_aube",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_du_rempart",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_de_seve",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_du_souffle",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_du_marteau",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_d_echo",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_de_braise",
+            "count": 1,
+            "chancePercent": 6
+          }
+        ]
+      },
+      {
+        "id": "loot.chef_ours_des_dessous",
+        "drops": [
+          {
+            "item": "item.peau_d_ours",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.griffe_d_ours",
+            "count": 1,
+            "chancePercent": 60
+          },
+          {
+            "item": "item.braise_du_seuil",
+            "count": 1,
+            "chancePercent": 35
+          },
+          {
+            "item": "item.grenat_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.jaspe_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.hematite_taillee",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.saphir_du_lac_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.ambre_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.perle_de_brume_polie",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.rune_d_aube",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_du_rempart",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_de_seve",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_du_souffle",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_du_marteau",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_d_echo",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.rune_de_braise",
+            "count": 1,
+            "chancePercent": 6
           }
         ]
       }
@@ -3130,6 +3560,570 @@
       "normalMinutes": 30,
       "superiorMinutes": 45,
       "masterworkMinutes": 60
+    },
+    "forge": {
+      "places": [
+        "forge"
+      ],
+      "upgrade": {
+        "moneyPerLevelPercent": 10,
+        "failRefundPercent": 50,
+        "levels": [
+          {
+            "chancePercent": 100,
+            "gainPercent": 2,
+            "money": 40,
+            "failLoses": 0,
+            "materials": [
+              {
+                "item": "item.minerai_de_fer",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "chancePercent": 100,
+            "gainPercent": 4,
+            "money": 70,
+            "failLoses": 0,
+            "materials": [
+              {
+                "item": "item.minerai_de_fer",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "chancePercent": 95,
+            "gainPercent": 6,
+            "money": 110,
+            "failLoses": 0,
+            "materials": [
+              {
+                "item": "item.minerai_de_fer",
+                "count": 3
+              },
+              {
+                "item": "item.ferrure",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "chancePercent": 90,
+            "gainPercent": 8,
+            "money": 160,
+            "failLoses": 0,
+            "materials": [
+              {
+                "item": "item.ferrure",
+                "count": 2
+              },
+              {
+                "item": "item.aile_de_chauve_souris",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "chancePercent": 80,
+            "gainPercent": 10,
+            "money": 230,
+            "failLoses": 0,
+            "materials": [
+              {
+                "item": "item.ferrure",
+                "count": 2
+              },
+              {
+                "item": "item.pince_de_crabe",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "chancePercent": 70,
+            "gainPercent": 13,
+            "money": 320,
+            "failLoses": 0,
+            "materials": [
+              {
+                "item": "item.ferrure",
+                "count": 3
+              },
+              {
+                "item": "item.glande_de_crapaud",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "chancePercent": 60,
+            "gainPercent": 16,
+            "money": 430,
+            "failLoses": 0,
+            "materials": [
+              {
+                "item": "item.ferrure",
+                "count": 3
+              },
+              {
+                "item": "item.peau_de_salamandre",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "chancePercent": 45,
+            "gainPercent": 20,
+            "money": 580,
+            "failLoses": 1,
+            "materials": [
+              {
+                "item": "item.acier_d_aube",
+                "count": 1
+              },
+              {
+                "item": "item.griffe_d_ours",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "chancePercent": 35,
+            "gainPercent": 25,
+            "money": 780,
+            "failLoses": 1,
+            "materials": [
+              {
+                "item": "item.acier_d_aube",
+                "count": 2
+              },
+              {
+                "item": "item.eclat_de_seuil",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "chancePercent": 30,
+            "gainPercent": 30,
+            "money": 1050,
+            "failLoses": 1,
+            "materials": [
+              {
+                "item": "item.acier_d_aube",
+                "count": 3
+              },
+              {
+                "item": "item.braise_du_seuil",
+                "count": 1
+              },
+              {
+                "item": "item.eclat_de_seuil",
+                "count": 2
+              }
+            ]
+          }
+        ],
+        "aids": [
+          {
+            "item": "item.flux_de_forge",
+            "chancePercent": 5,
+            "max": 4
+          },
+          {
+            "item": "item.eclat_de_seuil",
+            "chancePercent": 10,
+            "max": 3
+          },
+          {
+            "item": "item.braise_du_seuil",
+            "chancePercent": 25,
+            "max": 2
+          }
+        ]
+      },
+      "sockets": {
+        "rarity": [
+          0,
+          1,
+          1,
+          1,
+          2,
+          2
+        ],
+        "masterwork": 1,
+        "max": 3,
+        "money": 50
+      },
+      "gems": [
+        {
+          "item": "item.grenat_brut",
+          "bonus": {
+            "physicalPower": 2
+          },
+          "slots": [
+            "weapon",
+            "hands",
+            "bracers",
+            "ring",
+            "relic"
+          ],
+          "removeMoney": 60
+        },
+        {
+          "item": "item.grenat_taille",
+          "bonus": {
+            "physicalPower": 5
+          },
+          "slots": [
+            "weapon",
+            "hands",
+            "bracers",
+            "ring",
+            "relic"
+          ],
+          "removeMoney": 180
+        },
+        {
+          "item": "item.jaspe_brut",
+          "bonus": {
+            "maxHealth": 15
+          },
+          "removeMoney": 60
+        },
+        {
+          "item": "item.jaspe_taille",
+          "bonus": {
+            "maxHealth": 35
+          },
+          "removeMoney": 180
+        },
+        {
+          "item": "item.hematite_brute",
+          "bonus": {
+            "armor": 12
+          },
+          "slots": [
+            "shield",
+            "head",
+            "shoulders",
+            "chest",
+            "bracers",
+            "hands",
+            "legs",
+            "feet"
+          ],
+          "removeMoney": 60
+        },
+        {
+          "item": "item.hematite_taillee",
+          "bonus": {
+            "armor": 28
+          },
+          "slots": [
+            "shield",
+            "head",
+            "shoulders",
+            "chest",
+            "bracers",
+            "hands",
+            "legs",
+            "feet"
+          ],
+          "removeMoney": 180
+        },
+        {
+          "item": "item.saphir_du_lac_brut",
+          "bonus": {
+            "magicResistance": 8
+          },
+          "slots": [
+            "shield",
+            "head",
+            "cloak",
+            "neck",
+            "ring",
+            "relic"
+          ],
+          "removeMoney": 60
+        },
+        {
+          "item": "item.saphir_du_lac_taille",
+          "bonus": {
+            "magicResistance": 18
+          },
+          "slots": [
+            "shield",
+            "head",
+            "cloak",
+            "neck",
+            "ring",
+            "relic"
+          ],
+          "removeMoney": 180
+        },
+        {
+          "item": "item.ambre_brut",
+          "bonus": {
+            "statusResistance": 6
+          },
+          "slots": [
+            "head",
+            "cloak",
+            "belt",
+            "neck",
+            "ring",
+            "relic"
+          ],
+          "removeMoney": 60
+        },
+        {
+          "item": "item.ambre_taille",
+          "bonus": {
+            "statusResistance": 14
+          },
+          "slots": [
+            "head",
+            "cloak",
+            "belt",
+            "neck",
+            "ring",
+            "relic"
+          ],
+          "removeMoney": 180
+        },
+        {
+          "item": "item.perle_de_brume",
+          "bonus": {
+            "maxEndurance": 2
+          },
+          "slots": [
+            "shoulders",
+            "cloak",
+            "belt",
+            "legs",
+            "feet",
+            "neck",
+            "ring"
+          ],
+          "removeMoney": 60
+        },
+        {
+          "item": "item.perle_de_brume_polie",
+          "bonus": {
+            "maxEndurance": 5
+          },
+          "slots": [
+            "shoulders",
+            "cloak",
+            "belt",
+            "legs",
+            "feet",
+            "neck",
+            "ring"
+          ],
+          "removeMoney": 180
+        }
+      ],
+      "runes": {
+        "places": [
+          "hautes_pierres",
+          "coeur_du_seuil"
+        ],
+        "money": 250,
+        "maxActive": 3,
+        "list": [
+          {
+            "item": "item.rune_d_aube",
+            "effects": {
+              "text": "Gravée : les coups infligent 4 % de dégâts en plus.",
+              "modifiers": [
+                {
+                  "key": "damageDealt",
+                  "add": 0.04
+                }
+              ]
+            }
+          },
+          {
+            "item": "item.rune_du_rempart",
+            "effects": {
+              "text": "Gravée : en garde, les dégâts subis baissent de 4 %.",
+              "modifiers": [
+                {
+                  "key": "damageTaken",
+                  "add": -0.04,
+                  "conditions": [
+                    "whileGuarding"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "item": "item.rune_de_seve",
+            "effects": {
+              "text": "Gravée : +4 % de PV maximaux.",
+              "modifiers": [
+                {
+                  "key": "maxHealth",
+                  "add": 0.04
+                }
+              ]
+            }
+          },
+          {
+            "item": "item.rune_du_souffle",
+            "effects": {
+              "text": "Gravée : +1 point d'endurance par seconde.",
+              "modifiers": [
+                {
+                  "key": "endurance.regenPerSecond",
+                  "add": 1
+                }
+              ]
+            }
+          },
+          {
+            "item": "item.rune_du_marteau",
+            "effects": {
+              "text": "Gravée : les coups sur un ennemi étourdi infligent 6 % de dégâts en plus.",
+              "modifiers": [
+                {
+                  "key": "damageDealt",
+                  "add": 0.06,
+                  "conditions": [
+                    "targetStunned"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "item": "item.rune_d_echo",
+            "effects": {
+              "text": "Gravée : une parade parfaite rend 1 point de Résonance (au plus toutes les 2 secondes).",
+              "triggers": [
+                {
+                  "on": "onPerfectParry",
+                  "role": "target",
+                  "cooldownMs": 2000,
+                  "effects": [
+                    {
+                      "type": "gainResource",
+                      "resource": "resonance",
+                      "amount": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "item": "item.rune_de_braise",
+            "effects": {
+              "text": "Gravée : un coup bloqué renvoie une brûlure à l'attaquant (20 % de la puissance, au plus toutes les 3 secondes).",
+              "triggers": [
+                {
+                  "on": "onBlock",
+                  "role": "target",
+                  "cooldownMs": 3000,
+                  "effects": [
+                    {
+                      "type": "strike",
+                      "target": "eventSource",
+                      "coefficient": 0.2,
+                      "powerType": "physique",
+                      "damageType": "physique",
+                      "range": 2.5
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "accords": [
+          {
+            "id": "set.accord_de_l_aube_et_du_rempart",
+            "name": "Accord de l'aube et du rempart",
+            "runes": [
+              "item.rune_d_aube",
+              "item.rune_du_rempart"
+            ],
+            "effects": {
+              "text": "Accord : +2 % de dégâts infligés ; en garde, −2 % de dégâts subis.",
+              "modifiers": [
+                {
+                  "key": "damageDealt",
+                  "add": 0.02
+                },
+                {
+                  "key": "damageTaken",
+                  "add": -0.02,
+                  "conditions": [
+                    "whileGuarding"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "set.accord_de_seve_et_de_souffle",
+            "name": "Accord de sève et de souffle",
+            "runes": [
+              "item.rune_de_seve",
+              "item.rune_du_souffle"
+            ],
+            "effects": {
+              "text": "Accord : +2 % de PV maximaux ; +1 point d'endurance par seconde.",
+              "modifiers": [
+                {
+                  "key": "maxHealth",
+                  "add": 0.02
+                },
+                {
+                  "key": "endurance.regenPerSecond",
+                  "add": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "set.accord_d_echo_et_de_braise",
+            "name": "Accord d'écho et de braise",
+            "runes": [
+              "item.rune_d_echo",
+              "item.rune_de_braise"
+            ],
+            "effects": {
+              "text": "Accord : une parade parfaite donne une Charge de rempart (au plus toutes les 4 secondes).",
+              "triggers": [
+                {
+                  "on": "onPerfectParry",
+                  "role": "target",
+                  "cooldownMs": 4000,
+                  "effects": [
+                    {
+                      "type": "gainResource",
+                      "resource": "rampartCharges",
+                      "amount": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "legendaries": [
+        {
+          "class": "class.bastion",
+          "item": "item.veille_aube"
+        }
+      ]
     }
   }
 }

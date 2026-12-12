@@ -612,6 +612,22 @@ namespace EdS.Data.Json
                     stack.Present.Add("wear");
                     stack.Wear = input.Int32(v, p);
                 },
+                // V3.20 (version 35, forge poussée) : amélioration, pierres serties, rune gravée.
+                ["upgrade"] = (v, p) =>
+                {
+                    stack.Present.Add("upgrade");
+                    stack.Upgrade = input.Int32(v, p);
+                },
+                ["gems"] = (v, p) =>
+                {
+                    stack.Present.Add("gems");
+                    stack.Gems = input.ReadLimitedList(v, p, SaveValidator.MaxGems, n => $"{n} pierres, au plus {SaveValidator.MaxGems}.", (e, ip) => input.Text(e, ip));
+                },
+                ["rune"] = (v, p) =>
+                {
+                    stack.Present.Add("rune");
+                    stack.Rune = input.Text(v, p);
+                },
             };
             if (withCount) fields["count"] = (v, p) => stack.Count = input.Int32(v, p);
             bool ok = input.ReadFields(element, path, fields);
@@ -992,6 +1008,19 @@ namespace EdS.Data.Json
             {
                 if (wear < 0 || wear > SaveValidator.MaxWear) throw new ArgumentException($"Usure hors de [0, {SaveValidator.MaxWear}].", nameof(stack));
                 b.Append(", \"wear\": ").Append(wear.ToString(CultureInfo.InvariantCulture));
+            }
+            // V3.20 (version 35, forge poussée) : seulement ce qui diffère de l'objet de base.
+            if (stack.Upgrade > 0) b.Append(", \"upgrade\": ").Append(stack.Upgrade.ToString(CultureInfo.InvariantCulture));
+            if (stack.Gems.Count > 0)
+            {
+                foreach (string gem in stack.Gems)
+                    if (!SaveValidator.IsItemId(gem)) throw new ArgumentException($"Pierre « {gem} » hors du format des sauvegardes.", nameof(stack));
+                b.Append(", \"gems\": [").Append(string.Join(", ", stack.Gems.Select(g => "\"" + g + "\""))).Append(']');
+            }
+            if (stack.Rune is string rune)
+            {
+                if (!SaveValidator.IsItemId(rune)) throw new ArgumentException($"Rune « {rune} » hors du format des sauvegardes.", nameof(stack));
+                b.Append(", \"rune\": \"").Append(rune).Append('"');
             }
             return b.ToString();
         }

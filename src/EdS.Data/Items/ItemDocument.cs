@@ -42,6 +42,130 @@ namespace EdS.Data.Items
 
         /// <summary>Sous-lot V1.8c (version 7) : durée des objets de bonus de chaque qualité, en minutes de jeu.</summary>
         public BoonsData? Boons { get; set; }
+
+        /// <summary>
+        /// V3.20 (version 9, forge poussée) : améliorations de +1 à +10, pierres à sertir, runes gravées et armes légendaires de chaque classe.
+        /// </summary>
+        public ItemForgeData? Forge { get; set; }
+    }
+
+    /// <summary>V3.20 : règles de la forge poussée telles que lues.</summary>
+    public sealed class ItemForgeData
+    {
+        /// <summary>Lieux où l'on fait améliorer et sertir (la forge de Maëlle).</summary>
+        public List<string?>? Places { get; set; }
+
+        public UpgradeData? Upgrade { get; set; }
+        public SocketsData? Sockets { get; set; }
+        public List<GemData?>? Gems { get; set; }
+        public RunesData? Runes { get; set; }
+        public List<LegendaryData?>? Legendaries { get; set; }
+    }
+
+    /// <summary>V3.20 : améliorations de +1 à +10 telles que lues.</summary>
+    public sealed class UpgradeData
+    {
+        /// <summary>Hausse du prix en or par niveau requis de l'objet au-dessus du premier, en pour cent.</summary>
+        public int? MoneyPerLevelPercent { get; set; }
+
+        /// <summary>Part des matériaux rendue après un échec, en pour cent (arrondie vers le bas).</summary>
+        public int? FailRefundPercent { get; set; }
+
+        /// <summary>Paliers +1, +2… dans l'ordre.</summary>
+        public List<UpgradeLevelData?>? Levels { get; set; }
+
+        /// <summary>Objets qui font monter la chance de réussite.</summary>
+        public List<UpgradeAidData?>? Aids { get; set; }
+    }
+
+    /// <summary>V3.20 : un palier d'amélioration tel que lu.</summary>
+    public sealed class UpgradeLevelData
+    {
+        public int? ChancePercent { get; set; }
+        public int? GainPercent { get; set; }
+        public int? Money { get; set; }
+        public int? FailLoses { get; set; }
+        public List<ItemCountData?>? Materials { get; set; }
+    }
+
+    /// <summary>V3.20 : un objet et une quantité.</summary>
+    public sealed class ItemCountData
+    {
+        public string? Item { get; set; }
+        public int? Count { get; set; }
+    }
+
+    /// <summary>V3.20 : un objet qui aide une amélioration (chance en plus par exemplaire, exemplaires au plus).</summary>
+    public sealed class UpgradeAidData
+    {
+        public string? Item { get; set; }
+        public int? ChancePercent { get; set; }
+        public int? Max { get; set; }
+    }
+
+    /// <summary>V3.20 : emplacements de pierres tels que lus.</summary>
+    public sealed class SocketsData
+    {
+        /// <summary>Emplacements par rareté (commune à mythique, six valeurs).</summary>
+        public List<int?>? Rarity { get; set; }
+
+        /// <summary>Emplacements en plus pour un chef-d'œuvre.</summary>
+        public int? Masterwork { get; set; }
+
+        public int? Max { get; set; }
+
+        /// <summary>Prix de la pose d'une pierre, en cuivre.</summary>
+        public int? Money { get; set; }
+    }
+
+    /// <summary>V3.20 : une pierre à sertir telle que lue.</summary>
+    public sealed class GemData
+    {
+        public string? Item { get; set; }
+        public List<KeyValuePair<string, int?>>? Bonus { get; set; }
+        public List<string?>? Slots { get; set; }
+
+        /// <summary>Prix pour la retirer intacte, en cuivre (la briser ne coûte rien).</summary>
+        public int? RemoveMoney { get; set; }
+    }
+
+    /// <summary>V3.20 : runes telles que lues.</summary>
+    public sealed class RunesData
+    {
+        /// <summary>Lieux où l'on grave (chez le graveur, au Seuil).</summary>
+        public List<string?>? Places { get; set; }
+
+        /// <summary>Prix d'une gravure, en cuivre.</summary>
+        public int? Money { get; set; }
+
+        /// <summary>Runes actives au plus sur tout l'équipement porté.</summary>
+        public int? MaxActive { get; set; }
+
+        public List<RuneData?>? List { get; set; }
+        public List<AccordData?>? Accords { get; set; }
+    }
+
+    /// <summary>V3.20 : une rune telle que lue (l'objet de la rune et son effet, texte compris).</summary>
+    public sealed class RuneData
+    {
+        public string? Item { get; set; }
+        public EquipmentEffectData? Effects { get; set; }
+    }
+
+    /// <summary>V3.20 : un accord de runes tel que lu (runes actives ensemble, effet en plus).</summary>
+    public sealed class AccordData
+    {
+        public string? Id { get; set; }
+        public string? Name { get; set; }
+        public List<string?>? Runes { get; set; }
+        public EquipmentEffectData? Effects { get; set; }
+    }
+
+    /// <summary>V3.20 : l'arme légendaire d'une classe telle que lue.</summary>
+    public sealed class LegendaryData
+    {
+        public string? Class { get; set; }
+        public string? Item { get; set; }
     }
 
     /// <summary>Sous-lot V1.8c : durée des objets de bonus telle que lue.</summary>

@@ -47,8 +47,10 @@ namespace EdS.Data.Saves
     /// porte aussi ses propriétés tirées (<see cref="Properties"/>, vides pour un objet de base : marchand, récompense, objet nommé) ; une
     /// instance aux propriétés tirées ne s'empile pas (quantité 1). Sous-lot V1.4 : elle porte aussi sa <b>qualité de fabrication</b>
     /// (<see cref="Quality"/>, normale par défaut ; un chef-d'œuvre est signé, <see cref="SignedBy"/>) et son <b>usure</b> (<see cref="Wear"/> :
-    /// points de solidité qui restent ; null : usure pleine, l'objet neuf). Une instance qui diffère de l'objet de base par l'un de ces
-    /// champs est unique (<see cref="IsUnique"/>) : elle ne s'empile pas.
+    /// points de solidité qui restent ; null : usure pleine, l'objet neuf). V3.20 (forge poussée, sauvegarde version 35) : son
+    /// <b>amélioration</b> (<see cref="Upgrade"/>, de +1 à +10 ; 0 : aucune), ses <b>pierres serties</b> (<see cref="Gems"/>, dans l'ordre
+    /// des emplacements) et sa <b>rune gravée</b> (<see cref="Rune"/>). Une instance qui diffère de l'objet de base par l'un de ces champs est
+    /// unique (<see cref="IsUnique"/>) : elle ne s'empile pas.
     /// </summary>
     public sealed class ItemStack : IEquatable<ItemStack>
     {
@@ -73,14 +75,30 @@ namespace EdS.Data.Saves
         /// </summary>
         public int? Wear { get; }
 
+        /// <summary>V3.20 (forge poussée) : niveau d'amélioration, de 0 (aucune) à <see cref="SaveValidator.MaxUpgrade"/>.</summary>
+        public int Upgrade { get; }
+
         /// <summary>
-        /// Sous-lot V1.4 : l'instance diffère de l'objet de base (propriétés tirées, qualité, usure entamée) : elle ne s'empile pas et ne part
-        /// jamais à la place d'une copie de base (vente ou retrait par identifiant).
+        /// V3.20 (forge poussée) : pierres serties (identifiants d'objets « item.… » du catalogue), dans l'ordre des emplacements, les
+        /// emplacements pleins d'abord ; vide sans pierre. Leur accord avec le catalogue (pierre connue, emplacements de l'objet) est vérifié
+        /// par <c>ItemCatalog.CheckInstance</c>.
         /// </summary>
-        public bool IsUnique => IsRolled || Quality != ItemQuality.Normal || SignedBy != null || Wear != null;
+        public IReadOnlyList<string> Gems { get; }
+
+        /// <summary>V3.20 (forge poussée) : rune gravée (identifiant d'objet « item.… » de la rune), ou null.</summary>
+        public string? Rune { get; }
+
+        /// <summary>
+        /// Sous-lot V1.4 : l'instance diffère de l'objet de base (propriétés tirées, qualité, usure entamée ; V3.20 : amélioration, pierres,
+        /// rune) : elle ne s'empile pas et ne part jamais à la place d'une copie de base (vente ou retrait par identifiant).
+        /// </summary>
+        public bool IsUnique => IsRolled || Quality != ItemQuality.Normal || SignedBy != null || Wear != null || IsForged;
+
+        /// <summary>V3.20 : l'instance porte un travail de la forge poussée (amélioration, pierre sertie ou rune gravée).</summary>
+        public bool IsForged => Upgrade > 0 || Gems.Count > 0 || Rune != null;
 
         public ItemStack(string item, int count, IEnumerable<RolledProperty>? properties = null, ItemQuality quality = ItemQuality.Normal, string? signedBy = null,
-            int? wear = null)
+            int? wear = null, int upgrade = 0, IEnumerable<string>? gems = null, string? rune = null)
         {
             Item = item ?? throw new ArgumentNullException(nameof(item));
             Count = count;
@@ -91,27 +109,45 @@ namespace EdS.Data.Saves
             if (quality == ItemQuality.Masterwork && signedBy is null)
                 throw new ArgumentException("Un chef-d'œuvre est signé.", nameof(signedBy));
             if (wear < 0) throw new ArgumentOutOfRangeException(nameof(wear), wear, "Usure négative.");
+            if (upgrade < 0 || upgrade > SaveValidator.MaxUpgrade)
+                throw new ArgumentOutOfRangeException(nameof(upgrade), upgrade, $"Amélioration hors de [0, {SaveValidator.MaxUpgrade}].");
+            Gems = Frozen.ListOrEmpty(gems, nameof(gems));
+            if (Gems.Count > SaveValidator.MaxGems) throw new ArgumentException($"Au plus {SaveValidator.MaxGems} pierres serties.", nameof(gems));
+            if (Gems.Any(g => g is null)) throw new ArgumentException("Pierre sertie nulle.", nameof(gems));
             Quality = quality;
             SignedBy = signedBy;
             Wear = wear;
+            Upgrade = upgrade;
+            Rune = rune;
         }
 
         /// <summary>Même instance avec une autre quantité.</summary>
-        public ItemStack WithCount(int count) => new ItemStack(Item, count, Properties, Quality, SignedBy, Wear);
+        public ItemStack WithCount(int count) => new ItemStack(Item, count, Properties, Quality, SignedBy, Wear, Upgrade, Gems, Rune);
 
         /// <summary>Sous-lot V1.4 : même instance avec une autre usure (null : pleine).</summary>
-        public ItemStack WithWear(int? wear) => new ItemStack(Item, Count, Properties, Quality, SignedBy, wear);
+        public ItemStack WithWear(int? wear) => new ItemStack(Item, Count, Properties, Quality, SignedBy, wear, Upgrade, Gems, Rune);
 
         /// <summary>Sous-lot V1.4 : même instance avec d'autres propriétés tirées (le reste gardé).</summary>
-        public ItemStack WithProperties(IEnumerable<RolledProperty>? properties) => new ItemStack(Item, Count, properties, Quality, SignedBy, Wear);
+        public ItemStack WithProperties(IEnumerable<RolledProperty>? properties) => new ItemStack(Item, Count, properties, Quality, SignedBy, Wear, Upgrade, Gems, Rune);
 
         /// <summary>Sous-lot V1.4 : même instance avec une autre qualité (et sa signature : obligatoire pour un chef-d'œuvre, nulle sinon).</summary>
-        public ItemStack WithQuality(ItemQuality quality, string? signedBy) => new ItemStack(Item, Count, Properties, quality, signedBy, Wear);
+        public ItemStack WithQuality(ItemQuality quality, string? signedBy) => new ItemStack(Item, Count, Properties, quality, signedBy, Wear, Upgrade, Gems, Rune);
+
+        /// <summary>V3.20 : même instance avec un autre niveau d'amélioration (le reste gardé).</summary>
+        public ItemStack WithUpgrade(int upgrade) => new ItemStack(Item, Count, Properties, Quality, SignedBy, Wear, upgrade, Gems, Rune);
+
+        /// <summary>V3.20 : même instance avec d'autres pierres serties (le reste gardé).</summary>
+        public ItemStack WithGems(IEnumerable<string>? gems) => new ItemStack(Item, Count, Properties, Quality, SignedBy, Wear, Upgrade, gems, Rune);
+
+        /// <summary>V3.20 : même instance avec une autre rune (null : aucune ; le reste gardé).</summary>
+        public ItemStack WithRune(string? rune) => new ItemStack(Item, Count, Properties, Quality, SignedBy, Wear, Upgrade, Gems, rune);
 
         public bool Equals(ItemStack? other) => other != null && other.Item == Item && other.Count == Count && other.Properties.SequenceEqual(Properties)
-            && other.Quality == Quality && other.SignedBy == SignedBy && other.Wear == Wear;
+            && other.Quality == Quality && other.SignedBy == SignedBy && other.Wear == Wear && other.Upgrade == Upgrade
+            && other.Gems.SequenceEqual(Gems, StringComparer.Ordinal) && other.Rune == Rune;
         public override bool Equals(object? obj) => Equals(obj as ItemStack);
-        public override int GetHashCode() => unchecked(StringComparer.Ordinal.GetHashCode(Item) * 31 + Count + Properties.Count * 7919 + (int)Quality * 131 + (Wear ?? -1) * 17);
+        public override int GetHashCode() => unchecked(StringComparer.Ordinal.GetHashCode(Item) * 31 + Count + Properties.Count * 7919 + (int)Quality * 131 + (Wear ?? -1) * 17
+            + Upgrade * 1009 + Gems.Count * 499 + (Rune is null ? 0 : StringComparer.Ordinal.GetHashCode(Rune)));
 
         public override string ToString()
         {
@@ -120,6 +156,9 @@ namespace EdS.Data.Saves
             if (Quality != ItemQuality.Normal) parts.Add(Quality == ItemQuality.Superior ? "supérieure" : $"chef-d'œuvre de {SignedBy}");
             if (SignedBy != null && Quality != ItemQuality.Masterwork) parts.Add($"de la main de {SignedBy}");
             if (Wear is int w) parts.Add($"usure {w.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            if (Upgrade > 0) parts.Add("+" + Upgrade.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (Gems.Count > 0) parts.Add("serti " + string.Join(", ", Gems));
+            if (Rune != null) parts.Add("gravé " + Rune);
             return parts.Count == 0 ? $"{Item} ×{Count}" : $"{Item} ×{Count} [{string.Join("; ", parts)}]";
         }
     }
@@ -790,8 +829,23 @@ namespace EdS.Data.Saves
         /// Version 33 (défi de la source, sous-lot V2.42.3, décision de Damien du 21 novembre 2026) : même
         /// forme ; <c>corruption</c> peut aussi garder la source (son identifiant dans <c>corruption.json</c>) : le jour de la dernière défaite
         /// de son gardien, d'où part le répit de toute la région. Une version 32 n'a jamais écrit la source (elle ne se purifiait pas) : elle
-        /// est lue telle quelle et mise à jour.</remarks>
-        public const int CurrentSchemaVersion = 33;
+        /// est lue telle quelle et mise à jour.
+        /// Version 35 (forge poussée, V3.20, <see cref="ForgeSince"/> ; la version 34 est prise par la PR #363, collections : la dernière
+        /// fusionnée renumérote) : une instance d'objet (place du sac, objet porté, coffre de la maison) peut porter <c>upgrade</c> (niveau
+        /// d'amélioration, de 1 à <see cref="MaxUpgrade"/> ; absent : aucune), <c>gems</c> (pierres serties, identifiants d'objets, de 1 à
+        /// <see cref="MaxGems"/>) et <c>rune</c> (rune gravée, identifiant d'objet). Leur accord avec le catalogue (forge du catalogue des
+        /// objets : emplacements, pierres, runes) est vérifié quand la partie reprend. Une sauvegarde de version 33 ou antérieure est lue telle
+        /// quelle (aucune instance travaillée) et mise à jour.</remarks>
+        public const int CurrentSchemaVersion = 35;
+
+        /// <summary>V3.20 (forge poussée) : version où l'amélioration, les pierres serties et la rune d'une instance entrent dans la sauvegarde.</summary>
+        public const int ForgeSince = 35;
+
+        /// <summary>V3.20 : niveau d'amélioration au plus (+10, décision de Damien du 29 octobre 2026).</summary>
+        public const int MaxUpgrade = 10;
+
+        /// <summary>V3.20 : pierres serties écrites au plus (le catalogue borne les emplacements de chaque objet quand la partie reprend).</summary>
+        public const int MaxGems = 8;
 
         /// <summary>Corruption : version où les autels purifiés (<c>corruption</c>) entrent dans la sauvegarde.</summary>
         public const int CorruptionSince = 32;
@@ -924,7 +978,9 @@ namespace EdS.Data.Saves
         /// </summary>
         private static bool CheckState(ItemStackData stack, string path, int version, ValidationReport report)
         {
-            bool any = stack.Present.Count > 0 || stack.Quality != null || stack.SignedBy != null || stack.Wear != null;
+            bool forged = CheckForged(stack, path, version, report);
+            bool any = forged || stack.Present.Contains("quality") || stack.Present.Contains("signedBy") || stack.Present.Contains("wear")
+                || stack.Quality != null || stack.SignedBy != null || stack.Wear != null;
             if (!any) return false;
             if (version < ItemStateSince)
             {
@@ -943,6 +999,49 @@ namespace EdS.Data.Saves
                 report.Add(path + ".signedBy", ValidationCode.InvalidValue, $"signature « {stack.SignedBy} » invalide : identifiant de personnage.");
             if (stack.Wear is int wear && (wear < 0 || wear > MaxWear)) report.Add(path + ".wear", ValidationCode.OutOfRange, $"usure hors de [0, {MaxWear}].");
             else if (stack.Present.Contains("wear") && stack.Wear is null) Missing(report, path + ".wear", "points de solidité qui restent");
+            return true;
+        }
+
+        /// <summary>
+        /// V3.20 (version 35, forge poussée) : forme des champs <c>upgrade</c> (de 1 à <see cref="MaxUpgrade"/> ; aucune amélioration : champ
+        /// absent), <c>gems</c> (de 1 à <see cref="MaxGems"/> identifiants d'objets bien formés ; aucune pierre : champ absent) et <c>rune</c>
+        /// (identifiant d'objet bien formé) d'une instance. Avant la version 35, ces champs sont inconnus. Leur accord avec le catalogue est
+        /// vérifié quand la partie reprend (<c>ItemCatalog.CheckInstance</c>). Rend vrai si l'instance a l'un de ces champs.
+        /// </summary>
+        private static bool CheckForged(ItemStackData stack, string path, int version, ValidationReport report)
+        {
+            bool upgrade = stack.Present.Contains("upgrade") || stack.Upgrade != null;
+            bool gems = stack.Present.Contains("gems") || stack.Gems != null;
+            bool rune = stack.Present.Contains("rune") || stack.Rune != null;
+            if (!upgrade && !gems && !rune) return false;
+            if (version < ForgeSince)
+            {
+                foreach ((bool here, string field) in new[] { (upgrade, "upgrade"), (gems, "gems"), (rune, "rune") })
+                    if (here) report.Add($"{path}.{field}", ValidationCode.UnknownField, $"champ inconnu en version {version} (forge poussée : version {ForgeSince}).");
+                return true;
+            }
+            if (upgrade)
+            {
+                if (stack.Upgrade is not int u) Missing(report, path + ".upgrade", "niveau d'amélioration");
+                else if (u < 1 || u > MaxUpgrade) report.Add(path + ".upgrade", ValidationCode.OutOfRange, $"amélioration hors de [1, {MaxUpgrade}] (aucune : champ absent).");
+            }
+            if (gems)
+            {
+                if (stack.Gems is not { } list) Missing(report, path + ".gems", "pierres serties");
+                else if (list.Count < 1 || list.Count > MaxGems)
+                    report.Add(path + ".gems", ValidationCode.OutOfRange, $"{list.Count} pierres, de 1 à {MaxGems} (aucune : champ absent).");
+                else
+                    for (int k = 0; k < list.Count; k++)
+                    {
+                        if (list[k] is null) Missing(report, $"{path}.gems[{k}]", "identifiant de pierre");
+                        else if (!IsItemId(list[k])) report.Add($"{path}.gems[{k}]", ValidationCode.InvalidValue, $"identifiant de pierre « {list[k]} » invalide.");
+                    }
+            }
+            if (rune)
+            {
+                if (stack.Rune is null) Missing(report, path + ".rune", "identifiant de la rune gravée");
+                else if (!IsItemId(stack.Rune)) report.Add(path + ".rune", ValidationCode.InvalidValue, $"identifiant de rune « {stack.Rune} » invalide.");
+            }
             return true;
         }
 
@@ -979,7 +1078,9 @@ namespace EdS.Data.Saves
         private static ItemStack Instance(string item, int count, ItemStackData stack, int version) => version < ItemStateSince
             ? new ItemStack(item, count, stack.Properties?.Select(r => new RolledProperty(r!.Id!, r.Value!.Value)))
             : new ItemStack(item, count, stack.Properties?.Select(r => new RolledProperty(r!.Id!, r.Value!.Value)), QualityOf(stack),
-                QualityOf(stack) == ItemQuality.Masterwork || version >= BakerMarkSince ? stack.SignedBy : null, stack.Wear);
+                QualityOf(stack) == ItemQuality.Masterwork || version >= BakerMarkSince ? stack.SignedBy : null, stack.Wear,
+                version >= ForgeSince ? stack.Upgrade ?? 0 : 0, version >= ForgeSince ? stack.Gems?.Select(g => g!) : null,   // V3.20 (version 35)
+                version >= ForgeSince ? stack.Rune : null);
 
         /// <summary>Plus ancienne version lue (et mise à jour).</summary>
         public const int OldestSchemaVersion = 1;

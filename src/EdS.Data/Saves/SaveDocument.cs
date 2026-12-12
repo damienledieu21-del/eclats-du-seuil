@@ -147,7 +147,19 @@ namespace EdS.Data.Saves
         /// <summary>Sous-lot V1.4 (version 11) : points de solidité qui restent ; absent : usure pleine.</summary>
         public int? Wear { get; set; }
 
-        /// <summary>Champs de l'instance effectivement présents (<c>quality</c>, <c>signedBy</c>, <c>wear</c>), pour refuser ceux d'une version qui ne les a pas.</summary>
+        /// <summary>V3.20 (version 35, forge poussée) : niveau d'amélioration, de 1 à 10 ; absent : aucune.</summary>
+        public int? Upgrade { get; set; }
+
+        /// <summary>V3.20 (version 35) : pierres serties (identifiants d'objets), dans l'ordre des emplacements ; absentes : aucune.</summary>
+        public List<string?>? Gems { get; set; }
+
+        /// <summary>V3.20 (version 35) : rune gravée (identifiant d'objet) ; absente : aucune.</summary>
+        public string? Rune { get; set; }
+
+        /// <summary>
+        /// Champs de l'instance effectivement présents (<c>quality</c>, <c>signedBy</c>, <c>wear</c> ; V3.20 : <c>upgrade</c>, <c>gems</c>,
+        /// <c>rune</c>), pour refuser ceux d'une version qui ne les a pas.
+        /// </summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }
 
