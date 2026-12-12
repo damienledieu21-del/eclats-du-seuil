@@ -77,9 +77,10 @@ namespace EdS.Data.Scenarios
         /// m/s, obligatoire), <c>carried.mounted</c> facultatif (arrivée en selle, avec une monture), actions <c>mount</c> et <c>dismount</c>
         /// d'un personnage qui a une monture. Version 23 (sous-lot F7, réconfort d'un plat de fête) : actions <c>comfort</c> et
         /// <c>comfortEnd</c> d'un personnage d'un combat positionné. Version 24 (sous-lot V2.44.2, neige) : actions <c>snow</c> et
-        /// <c>snowEnd</c> d'un personnage d'un combat positionné.
+        /// <c>snowEnd</c> d'un personnage d'un combat positionné. Version 25 (V3.16, repos hors combat, décision de Damien du 11 décembre
+        /// 2026) : actions <c>rest</c> et <c>restEnd</c> d'un personnage d'un combat positionné.
         /// </summary>
-        public const int CurrentSchemaVersion = 24;   // sous-lot V2.44.2 : actions snow et snowEnd
+        public const int CurrentSchemaVersion = 25;   // V3.16 : actions rest et restEnd
 
         public static IReadOnlyList<string> CombatantTypes { get; } = Array.AsReadOnly(new[] { "character", "dummy", "assailant" });
 

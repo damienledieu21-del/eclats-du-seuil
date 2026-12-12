@@ -118,6 +118,44 @@ namespace EdS.Game
                 _material.SetColor("_BaseColor", new Color(0.82f, 0.86f, 0.78f));
             }
             _material.SetFloat("_Smoothness", 0.05f);
+            Apron(grid, profile, relief);   // V3.16 : le sol continue au-delà du bord de la région
+        }
+
+        /// <summary>
+        /// V3.16 (défaut 17 de l'essai complet du 10 décembre 2026 : « depuis la lisière des terres grises, la fin du sol et un plan d'eau se
+        /// voient à l'horizon ») : le tablier (<see cref="WorldApron"/>) prolonge le sol tout autour de la région jusqu'au-delà de la vue ; la
+        /// brume l'efface au loin. Même matière que le terrain ; sans ombre portée ; montré avec le terrain de la région.
+        /// </summary>
+        private void Apron(RegionGrid grid, StreamingProfile profile, GroundRelief relief)
+        {
+            double minX = grid.OriginX, minZ = grid.OriginZ;
+            double maxX = minX + grid.Columns * (double)RegionGrid.CellMeters, maxZ = minZ + grid.Rows * (double)RegionGrid.CellMeters;
+            var apron = new WorldApron(minX, minZ, maxX, maxZ, StreamingProfile.FarStep, (x, z) => relief.Height(x, z), WorldApron.ReachFor(profile.ViewMeters));
+            int n = apron.VertexCount;
+            var vertices = new Vector3[n];
+            var normals = new Vector3[n];
+            var uvs = new Vector2[n];
+            for (int i = 0; i < n; i++)
+            {
+                vertices[i] = new Vector3(apron.Positions[3 * i], apron.Positions[3 * i + 1], apron.Positions[3 * i + 2]);
+                normals[i] = new Vector3(apron.Normals[3 * i], apron.Normals[3 * i + 1], apron.Normals[3 * i + 2]);
+                uvs[i] = new Vector2(apron.Uvs[2 * i], apron.Uvs[2 * i + 1]);
+            }
+            var mesh = new Mesh { name = "Tablier au-delà du bord" };
+            mesh.indexFormat = n > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.SetVertices(vertices, 0, n);
+            mesh.SetNormals(normals, 0, n);
+            mesh.SetUVs(0, uvs, 0, n);
+            mesh.SetTriangles(apron.Indices, 0, apron.Indices.Length, 0);
+            mesh.RecalculateBounds();
+            _meshes.Add(mesh);
+            var go = new GameObject("Tablier au-delà du bord (V3.16)");
+            go.transform.SetParent(_root.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         /// <summary>V3.02 : demandes de <see cref="UseSteps"/> faites (la dernière seule continue entre deux morceaux).</summary>

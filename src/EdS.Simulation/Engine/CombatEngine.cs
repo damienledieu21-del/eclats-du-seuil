@@ -31,7 +31,7 @@ namespace EdS.Simulation.Engine
     public sealed partial class CombatEngine
     {
         /// <summary>Version du moteur, inscrite au journal : un rejeu exige la même version.</summary>
-        public const string Version = "0.36.0";   // sous-lot V2.44.2 : marche dans la neige (commandes snow et snowEnd) ; 0.35.0 : réconfort
+        public const string Version = "0.37.0";   // V3.16 : repos hors combat (commandes rest et restEnd) ; 0.36.0 : neige ; 0.35.0 : réconfort
 
         public const string LogFormat = "eds-combat-log";
 
@@ -145,10 +145,14 @@ namespace EdS.Simulation.Engine
         /// V2.44.2, neige, décision de Damien du 20 novembre 2026) : commandes <c>snow</c> et <c>snowEnd</c> ; nouvelles lignes <c>snowbound</c>
         /// (<c>actor</c>, <c>command</c>, <c>factor</c>) et <c>snowEnded</c> (<c>actor</c>, <c>command</c>) ; nouveaux refus
         /// <c>actorCannotSnow</c>, <c>alreadySnowbound</c>, <c>notSnowbound</c> ; dans la neige, le pas (à pied ou en selle) est multiplié par
-        /// <see cref="CombatRules.SnowSpeedFactor"/> (0,9). Sans neige : mêmes lignes d'événements qu'au format 29. Un journal d'un autre format
-        /// est refusé au rejeu.
+        /// <see cref="CombatRules.SnowSpeedFactor"/> (0,9). Sans neige : mêmes lignes d'événements qu'au format 29. 31 (V3.16, repos hors
+        /// combat, décision de Damien du 11 décembre 2026) : commandes <c>rest</c> et <c>restEnd</c> ; nouvelles lignes <c>rested</c>
+        /// (<c>actor</c>, <c>command</c>, <c>perMille</c>), <c>restEnded</c> (<c>actor</c>, <c>command</c>) et, en phase
+        /// <c>regeneration</c>, <c>healthRegenerated</c> (<c>actor</c>, <c>amount</c>, <c>health</c>) à chaque seconde pleine de repos d'un
+        /// personnage vivant et blessé ; nouveaux refus <c>actorCannotRest</c>, <c>alreadyRested</c>, <c>notRested</c>. Sans repos : mêmes
+        /// lignes d'événements qu'au format 30. Un journal d'un autre format est refusé au rejeu.
         /// </summary>
-        public const int LogFormatVersion = 30;
+        public const int LogFormatVersion = 31;
 
         // Identifiants stables du journal.
         public const string Resonance = "resonance";
@@ -243,6 +247,13 @@ namespace EdS.Simulation.Engine
             /// <see cref="CombatRules.SnowSpeedFactor"/> ; personnage seulement. Le monde ne l'envoie que hors combat.
             /// </summary>
             public bool Snowbound;
+
+            /// <summary>
+            /// V3.16 (décision de Damien du 11 décembre 2026) : tick où le personnage s'est mis au repos (commande <c>rest</c> acceptée), null
+            /// hors repos. Au repos, vivant et blessé, il regagne <see cref="CombatRules.RestHealthPerMille"/> pour mille de ses PV maximaux à
+            /// chaque seconde pleine depuis ce tick (phase « regeneration »). Le monde ne l'envoie que hors combat.
+            /// </summary>
+            public long? RestedTick;
 
             /// <summary>
             /// Altérations actives (lot 7.2), une instance par clé : (altération, source) pour un cumul par source, (altération) sinon ;
@@ -937,6 +948,8 @@ namespace EdS.Simulation.Engine
                 case CombatAction.ComfortEnd: // comfortEnded ou refus
                 case CombatAction.Snow:       // sous-lot V2.44.2 : snowbound ou refus
                 case CombatAction.SnowEnd:    // snowEnded ou refus
+                case CombatAction.Rest:       // V3.16 : rested ou refus
+                case CombatAction.RestEnd:    // restEnded ou refus
                     return Cost.Line;
                 case CombatAction.Parry:
                     return CheckParry(tick, actor) is null ? Cost.Enqueue + Cost.Line : Cost.Line;
@@ -1098,6 +1111,21 @@ namespace EdS.Simulation.Engine
                     if (Reject(tick, item, actor, actor.Snowbound ? null : "notSnowbound")) return null;
                     actor.Snowbound = false;
                     Emit(tick, CombatPhase.Commands, "snowEnded", root, w => w.Field("actor", actor.Id).Field("command", item.Index));
+                    return null;
+
+                // V3.16 : repos hors combat (le monde l'envoie après combat.rest.delayMs sans coup ni ennemi engagé) ; les PV remontent à chaque
+                // seconde pleine depuis ce tick, en phase « regeneration ».
+                case CombatAction.Rest:
+                    if (Reject(tick, item, actor, actor.Out ? OutReason(actor, "actor") : actor.Character is null || !_spatial ? "actorCannotRest"
+                        : actor.RestedTick != null ? "alreadyRested" : null)) return null;
+                    actor.RestedTick = tick;
+                    Emit(tick, CombatPhase.Commands, "rested", root, w => w.Field("actor", actor.Id).Field("command", item.Index).Field("perMille", _rules.RestHealthPerMille));
+                    return null;
+
+                case CombatAction.RestEnd:
+                    if (Reject(tick, item, actor, actor.RestedTick != null ? null : "notRested")) return null;
+                    actor.RestedTick = null;
+                    Emit(tick, CombatPhase.Commands, "restEnded", root, w => w.Field("actor", actor.Id).Field("command", item.Index));
                     return null;
 
                 // Sous-lot 12.6 : soin d'un objet emporté, immédiat ; la recharge partagée démarre.
@@ -2668,18 +2696,46 @@ namespace EdS.Simulation.Engine
                     ? IntMath.MulDiv(f.Rules.EnduranceRegenPerSecond.Raw, checked(regenTicks * _tickMs), 1000 * Fixed.Scale, RoundingMode.Floor)
                     : 0;
                 long gain = eligible ? Math.Min(target - f.RegenGranted, f.MaxEndurance - f.Endurance) : 0;
-                Reserve(Cost.Op + Cost.Line.If(gain > 0));
+                long healed = RestHeal(tick, f);   // V3.16 : repos hors combat
+                Reserve(Cost.Op + Cost.Line.If(gain > 0) + Cost.Line.If(healed > 0));
                 Charge(1);
-                if (!eligible) continue;
-                f.RegenGranted = target;
-                if (gain > 0)
+                if (eligible)
                 {
-                    f.Endurance += gain;
-                    Emit(tick, CombatPhase.Regeneration, "enduranceRegenerated", Provenance.NewRoot($"regeneration:{f.Id}:{tick}", f.Id), w => w.Field("actor", f.Id).Field("amount", gain).Field("endurance", f.Endurance));
+                    f.RegenGranted = target;
+                    if (gain > 0)
+                    {
+                        f.Endurance += gain;
+                        Emit(tick, CombatPhase.Regeneration, "enduranceRegenerated", Provenance.NewRoot($"regeneration:{f.Id}:{tick}", f.Id), w => w.Field("actor", f.Id).Field("amount", gain).Field("endurance", f.Endurance));
+                    }
+                    if (f.Endurance >= f.MaxEndurance) f.RegenFromTick = null;   // plein : plus rien à régénérer jusqu'à la prochaine dépense
                 }
-                if (f.Endurance >= f.MaxEndurance) f.RegenFromTick = null;   // plein : plus rien à régénérer jusqu'à la prochaine dépense
+                if (healed > 0)
+                {
+                    f.Health = checked(f.Health!.Value + healed);
+                    f.Result.Healed = checked(f.Result.Healed + healed);
+                    Emit(tick, CombatPhase.Regeneration, "healthRegenerated", Provenance.NewRoot($"rest:{f.Id}:{tick}", f.Id),
+                        w => w.Field("actor", f.Id).Field("amount", healed).Field("health", f.Health));
+                }
             }
             DrainTriggers(tick, CombatPhase.Regeneration);
+        }
+
+        /// <summary>
+        /// V3.16 (décision de Damien du 11 décembre 2026) : PV regagnés au repos par <paramref name="f"/> à ce tick, sans rien modifier :
+        /// au tick qui termine chaque seconde pleine depuis sa mise au repos (le tick de la commande compte comme le premier),
+        /// ⌊ PV maximaux × <see cref="CombatRules.RestHealthPerMille"/> / 1000 ⌋, au moins 1, sans dépasser le maximum ; 0 hors repos, mort,
+        /// absent ou PV pleins. Revue Codex de la PR #362 : 0 aussi pour un personnage dont la mort est décidée à ce tick (0 PV, cause mortelle
+        /// posée : un coup ou un dégât périodique de ce tick) ; la régénération précède le relevé des morts (fin de tick), et le soin l'y ferait
+        /// échapper, vivant avec une cause mortelle.
+        /// </summary>
+        private long RestHeal(long tick, Fighter f)
+        {
+            if (!(f.RestedTick is long since) || f.IsDead || f.Absent || f.LethalCause != null || !(f.Health is long health) || health <= 0
+                || !(f.MaxHealth is long max) || health >= max) return 0;
+            long elapsedMs = checked((tick - since + 1) * _tickMs);
+            if (elapsedMs <= 0 || elapsedMs / 1000 == (elapsedMs - _tickMs) / 1000) return 0;   // pas de seconde pleine franchie à ce tick
+            long amount = Math.Max(1, IntMath.MulDiv(max, _rules.RestHealthPerMille, 1000, RoundingMode.Floor));
+            return Math.Min(amount, max - health);
         }
 
         // --- Phase 6 : morts et fin de combat ----------------------------------------------------
@@ -2745,6 +2801,7 @@ namespace EdS.Simulation.Engine
                 f.Guarding = false;
                 f.ParryOpen = false;
                 f.Snowbound = false;         // V2.44.2 (relecture indépendante de la PR #229) : la neige ne reste pas posée sur un mort
+                f.RestedTick = null;         // V3.16 : un mort ne se repose pas
                 f.NextAttackTick = null;     // sous-lot 11.1 : un assaillant mort n'a plus de tour (vue du pilote, télégraphie)
                 if (f.Body != null) f.Body.Moving = false;   // sous-lot 11.4 : un mort ne marche plus et n'est plus solide pour personne
                 // A6 : provenance de l'effet mortel ; sans effet mortel (points de vie nuls dès le départ), racine propre.

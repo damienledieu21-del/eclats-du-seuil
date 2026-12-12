@@ -189,6 +189,9 @@ namespace EdS.Data.Rules
             new RuleField("combat.dodge.invulnerableMs", RuleValueKind.Int64, C, nameof(CombatRules.DodgeInvulnerableMs)),
             new RuleField("combat.dodge.enduranceCost", RuleValueKind.Int64, C, nameof(CombatRules.DodgeEnduranceCost)),
             new RuleField("combat.dodge.cooldownMs", RuleValueKind.Int64, C, nameof(CombatRules.DodgeCooldownMs)),
+            // V3.16 (schéma 18, décision de Damien du 11 décembre 2026) : les points de vie remontent lentement hors combat.
+            new RuleField("combat.rest.delayMs", RuleValueKind.Int64, C, nameof(CombatRules.RestDelayMs)),
+            new RuleField("combat.rest.healthPerMille", RuleValueKind.Int64, C, nameof(CombatRules.RestHealthPerMille)),
         });
 
         private static readonly Dictionary<string, RuleField> ByPath = Fields.ToDictionary(f => f.Path, StringComparer.Ordinal);

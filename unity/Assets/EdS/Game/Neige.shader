@@ -6,7 +6,7 @@ Shader "EdS/Neige"
 {
     Properties
     {
-        _SnowColor ("Couleur de la neige", Color) = (0.93, 0.94, 0.96, 1)
+        _SnowColor ("Couleur de la neige", Color) = (0.88, 0.9, 0.93, 1)
         _Slope ("Pente qui garde la neige (normale y)", Range(0, 1)) = 0.45
     }
 
@@ -100,11 +100,18 @@ Shader "EdS/Neige"
                 clip(alpha - 0.01h);
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                half3 light = SampleSH(normal) + sun.color * saturate(dot(normal, sun.direction)) * sun.shadowAttenuation;
-                half3 color = _SnowColor.rgb * light;
+                // V3.16 (défaut 6 de l'essai complet du 10 décembre 2026 : « neige des hauteurs : sol blanc uniforme, surexposé, sans relief ») :
+                // moins de lumière renvoyée (la neige était plus claire que le blanc de l'écran au soleil), des ombres bleutées, le relief
+                // marqué par la pente (plus sombre sur les faces moins à plat) et un grain doux (congères, traces du vent).
+                half direct = saturate(dot(normal, sun.direction)) * sun.shadowAttenuation;
+                half3 light = SampleSH(normal) * half3(0.80h, 0.86h, 0.96h) * 0.85h + sun.color * direct * 0.75h;
+                half relief = lerp(0.72h, 1.0h, smoothstep(_Slope, 1.0h, normal.y));
+                half grain = 0.9h + 0.1h * (half)Noise(p * 0.23) + 0.04h * (half)Noise(p * 9.7);
+                half3 color = _SnowColor.rgb * light * relief * grain;
                 // Éclat discret des cristaux au soleil.
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                color += sun.color * pow(saturate(dot(normal, normalize(sun.direction + view))), 80.0h) * 0.25h * sun.shadowAttenuation;
+                color += sun.color * pow(saturate(dot(normal, normalize(sun.direction + view))), 80.0h) * 0.15h * sun.shadowAttenuation;
+                color = min(color, half3(0.95h, 0.96h, 0.98h));   // jamais plus clair que le blanc de l'écran
                 color = MixFog(color, input.fogFactor);
                 return half4(color, alpha);
             }

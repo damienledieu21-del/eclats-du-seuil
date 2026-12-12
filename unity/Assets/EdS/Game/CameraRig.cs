@@ -54,8 +54,11 @@ namespace EdS.Game
             else _camera.cullingMask = _maskBeforeCover;
         }
 
-        /// <summary>Orientation horizontale de la vue : les déplacements au clavier lui sont relatifs.</summary>
-        public float Yaw => _yaw;
+        /// <summary>
+        /// Orientation horizontale de la vue : les déplacements au clavier lui sont relatifs. V3.16 : celle montrée (l'orientation du joueur
+        /// plus l'écart autour d'un mur), pour que « avancer » aille toujours vers le haut de l'écran.
+        /// </summary>
+        public float Yaw => _placed ? _viewYaw : _yaw;
 
         /// <summary>
         /// Vue derrière le personnage (0 à 1 ; <see cref="CameraRules.Behind"/>) : au-delà de la moitié, reculer marche à reculons, comme dans
@@ -124,13 +127,33 @@ namespace EdS.Game
         private double ClearAt(double pitch)
         {
             // V2.96 (relecture indépendante de la PR #312) : la même inclinaison dans la même image (celle du joueur, essayée d'abord par
-            // RaisedPitch, puis gardée sans montée) n'est pas recalculée ; Follow oublie le résultat à chaque image.
-            if (pitch == _clearPitch) return _clearAtPitch;
-            (double x, double y, double z) = CameraRules.Offset(_yaw, pitch, 1.0);
-            _clearAtPitch = CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            // RaisedPitch, puis gardée sans montée) n'est pas recalculée ; Follow oublie le résultat à chaque image. V3.16 : à l'orientation
+            // de la vue (celle du joueur plus l'écart autour d'un mur).
+            if (pitch == _clearPitch && _viewYaw == _clearYaw) return _clearAtPitch;
+            _clearAtPitch = ClearAlong(_viewYaw, pitch);
             _clearPitch = pitch;
+            _clearYaw = _viewYaw;
             return _clearAtPitch;
         }
+
+        /// <summary>V3.16 : distance libre à l'orientation <paramref name="yaw"/> et à l'inclinaison du joueur (essais de l'écart autour d'un mur).</summary>
+        private double ClearAtYaw(double yaw) => ClearAlong(yaw, _pitch);
+
+        /// <summary>Distance libre derrière le point visé dans la direction (orientation, inclinaison) : le seul appel à CameraRules.ClearDistance.</summary>
+        private double ClearAlong(double yaw, double pitch)
+        {
+            (double x, double y, double z) = CameraRules.Offset(yaw, pitch, 1.0);
+            return CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+        }
+
+        /// <summary>
+        /// V3.16 (défaut 8 de l'essai complet du 10 décembre 2026) : écart d'orientation de la vue (degrés, adouci) quand un mur derrière le
+        /// héros la colle à lui et que la montée ne suffit pas (<see cref="CameraRules.SwingYaw"/>) ; orientation montrée.
+        /// </summary>
+        private float _swing;
+        private float _viewYaw;
+        private float _clearYaw = float.NaN;
+        private System.Func<double, double> _clearAtYaw;
 
         private double _clearPitch = double.NaN, _clearAtPitch;
         private float _held = float.MaxValue;
@@ -326,10 +349,17 @@ namespace EdS.Game
             // V2.96 (essai joué du 2 décembre 2026, défaut 19) : un mur trop près derrière le héros fait monter la vue au-dessus de lui
             // (CameraRules.RaisedPitch), en douceur ; elle redescend à l'inclinaison du joueur une fois le mur passé.
             _clearPitch = double.NaN;   // nouvelle image : point visé et orientation ont pu changer
+            // V3.16 : la montée et l'écart s'essaient depuis l'orientation du joueur.
+            _viewYaw = _yaw;
             double raised = Blockers == null || _portrait ? _pitch : CameraRules.RaisedPitch(_pitch, held, _clearAt ?? (_clearAt = ClearAt));
             _raise = Mathf.Lerp(_raise, (float)(raised - _pitch), 1f - Mathf.Exp(-6f * deltaTime));
             float pitch = Mathf.Min(_pitch + _raise, (float)CameraRules.MaxPitch);
-            (double dx, double dy, double dz) = CameraRules.Offset(_yaw, pitch, 1.0);
+            // V3.16 (défaut 8 de l'essai complet du 10 décembre 2026) : sans montée possible, la vue tourne autour du héros vers un côté libre
+            // (au plus 60°), en douceur ; elle revient à l'orientation du joueur une fois le mur passé.
+            double swing = Blockers == null || _portrait || raised != _pitch ? 0.0 : CameraRules.SwingYaw(_yaw, held, _clearAtYaw ?? (_clearAtYaw = ClearAtYaw));
+            _swing = Mathf.Lerp(_swing, (float)swing, 1f - Mathf.Exp(-4f * deltaTime));
+            _viewYaw = (float)CameraRules.Wrap(_yaw + _swing);
+            (double dx, double dy, double dz) = CameraRules.Offset(_viewYaw, pitch, 1.0);
             double clear = ClearAt(pitch);   // un seul endroit qui appelle CameraRules.ClearDistance dans la caméra (ClearAt)
             _clear = (float)CameraRules.SettleClear(_clear, clear, deltaTime);
             held = Mathf.Min(held, _clear);
@@ -344,11 +374,11 @@ namespace EdS.Game
             }
             else _terrainClear = (float)CameraRules.MaxDistance;
             _held = held;   // V2.99 : distance montrée (le corps du héros s'efface tout près)
-            (double ox, double oy, double oz) = CameraRules.Offset(_yaw, pitch, held);
+            (double ox, double oy, double oz) = CameraRules.Offset(_viewYaw, pitch, held);
             Vector3 position = _target + new Vector3((float)ox, (float)oy, (float)oz);
             if (StyleWorld.HasRelief)
                 position.y = (float)CameraRules.AboveGround(position.y, StyleWorld.StandHeight(position.x, position.z));
-            Quaternion rotation = Quaternion.Euler(pitch, _yaw, 0f);
+            Quaternion rotation = Quaternion.Euler(pitch, _viewYaw, 0f);
             // Essai réaliste 7 : le tremblement s'ajoute à la pose, sans s'y accumuler (GameFeel, testé dans le cœur).
             _shock = GameFeel.Settle(_shock, deltaTime);
             (double right, double up, double roll) = GameFeel.Offset(_shock, Time.time);

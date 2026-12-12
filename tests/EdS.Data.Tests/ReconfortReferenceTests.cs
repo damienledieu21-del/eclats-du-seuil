@@ -66,7 +66,7 @@ public class ReconfortReferenceTests
     [Fact]
     public void Versions_et_facteur()
     {
-        Assert.Equal(("0.36.0", 30, 24, 11), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.37.0", 31, 25, 12), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal(Fixed.FromRatio(11, 10), ShippedData.Rules.Combat.ComfortSpeedFactor);
         Assert.Equal(("comfort", "comfortEnd"), (CombatActionIds.Of(CombatAction.Comfort), CombatActionIds.Of(CombatAction.ComfortEnd)));
     }
@@ -139,7 +139,7 @@ public class ReconfortReferenceTests
         var engine = new CombatEngine(setup, log);
         while (engine.CurrentTick < 30) engine.Step();
         CombatSnapshot snapshot = engine.Snapshot();
-        Assert.StartsWith("{\"snapshot\":11,", snapshot.Text);
+        Assert.StartsWith("{\"snapshot\":12,", snapshot.Text);
         Assert.Contains("\"comforted\":true", snapshot.Text);
         Assert.True(engine.View("bastion").Comforted);
         var resumedLog = new MemoryCombatLog();

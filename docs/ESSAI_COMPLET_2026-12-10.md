@@ -181,3 +181,13 @@ Le relevé du moteur couvre ces lieux (accès, portes), mais pas leur image :
 3. **Abbaye, pontons, feu de camp** : **commander des modèles**. Le budget en crédits Tripo reste à fixer : Damien a demandé combien il en reste, et je ne peux pas voir le solde de son compte depuis la session.
 4. **Petits défauts 11 à 17** : **tous corrigés d'un coup**.
 5. et 6. : pas encore de réponse (régénération hors combat, niveau des lieux affiché, tri des créatures près des chemins).
+
+## Suites (V3.16, 11 décembre 2026, PR #362)
+
+Décisions de Damien du 11 décembre 2026 (vers 20 h 40) pour les questions 5 et 6 : les points de vie remontent lentement hors combat ; le nom d'un lieu affiche son niveau de départ.
+
+- Défaut 18 (régénération) : **V3.16.1**, 6 s hors combat puis 2 % des PV maximaux par seconde (provisoire).
+- Défaut 19 (niveau des lieux) : **V3.16.2**, « Village · niveau 1+ ».
+- Créatures près des chemins (question 6) : **V3.16.3**, tableau avant/après dans [MONDE.md](MONDE.md#réglages-et-défauts-des-vallons-v316-11-décembre-2026) ; la sentinelle de la mine et le bandit de grand chemin du lac sont gardés en embuscade, les sept autres éloignés.
+- Défauts 4 (marché vide), 6 (neige des hauteurs), 8 (caméra), 17 (bord du monde) : corrigés dans Unity, **à vérifier à l'essai** ([UNITY.md](UNITY.md#réglages-et-défauts-v316-11-décembre-2026)).
+

@@ -22,8 +22,12 @@ namespace EdS.Runtime
         /// (<see cref="TravelRefusal.AlreadyHere"/>).</summary>
         public bool Here { get; }
 
-        internal TravelDestination(string zone, string safePoint, string name, double x, double z, bool here)
+        /// <summary>V3.16 : niveau de départ du lieu du point sûr (<see cref="PlaceLevels"/>), null sans réglage de niveau.</summary>
+        public int? Level { get; }
+
+        internal TravelDestination(string zone, string safePoint, string name, double x, double z, bool here, int? level = null)
         {
+            Level = level;
             Zone = zone;
             SafePoint = safePoint;
             Name = name;
@@ -53,10 +57,15 @@ namespace EdS.Runtime
                 foreach (SafePoint s in zone.SafePoints)
                 {
                     if (!World.IsDiscovered(zone, s.Id)) continue;
-                    list.Add(new TravelDestination(zone.Id, s.Id, s.Name, s.Position.X.Raw / 10000.0, s.Position.Z.Raw / 10000.0, World.IsAt(zone, s.Id)));
+                    list.Add(new TravelDestination(zone.Id, s.Id, s.Name, s.Position.X.Raw / 10000.0, s.Position.Z.Raw / 10000.0, World.IsAt(zone, s.Id),
+                        PlaceLevels.StartAt(zone, s.Position)));   // V3.16 : niveau de départ du lieu
                 }
             return list;
         }
+
+        /// <summary>V3.16 : nom d'une destination du voyage rapide avec le niveau de départ de son lieu (« Place du Bourg · niveau 6+ »).</summary>
+        public string TravelLabel(TravelDestination d) =>
+            PlaceLevels.Label(Text("text.ui.place_level"), (d ?? throw new ArgumentNullException(nameof(d))).Name, d.Level);
 
         /// <summary>
         /// Refus qu'aurait le voyage vers le point sûr <paramref name="safePoint"/> de la zone <paramref name="zone"/> maintenant (rien ne
