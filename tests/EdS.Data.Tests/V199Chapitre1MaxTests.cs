@@ -181,7 +181,7 @@ public class V199Chapitre1MaxTests
         Assert.All(echoes, p => Assert.Equal("loot.echo", p.Loot));
         Assert.All(Vallons.Value.Populations.Where(p => p.Creature.StartsWith("loup_nuit", StringComparison.Ordinal)), p => Assert.Equal("loot.loup", p.Loot));
         // V3.18 (décision de Damien du 11 décembre 2026) : cinq tables des donjons la donnent aussi, celles des morts revenus et de ce qui sort
-        // du Seuil (mineur et fossoyeur, gisant, chapelain, feu follet, Éveillé perdu ; espèce par espèce : V318CreaturesDonjonsTests), toujours
+        // du Seuil (mineur et fossoyeur, qui partagent loot.mineur_echo ; gisant, chapelain, feu follet, Éveillé perdu ; espèce par espèce : V318CreaturesDonjonsTests), toujours
         // en premier tirage. Aucune autre table : ni bête, ni bandit, ni chef. (Le test d'avant, « loot.echo seule », était resté tel quel
         // quand la V3.18 a ajouté ces tables : corrigé en V3.18.1, sans rien relâcher d'autre.)
         string[] dusty = ItemsCatalog.Loot.Where(l => l.Drops.Any(d => d.Item == Poussiere)).Select(l => l.Id).OrderBy(i => i, StringComparer.Ordinal).ToArray();
