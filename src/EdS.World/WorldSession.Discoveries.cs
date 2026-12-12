@@ -103,7 +103,7 @@ namespace EdS.World
         {
             xpGained = 0;
             if (_character.Exploration.Has(d.Key)) return DiscoveryRefusal.AlreadyDone;
-            if (_character.Exploration.Done.Count >= SavedExploration.MaxDone) return DiscoveryRefusal.BagFull;
+            if (!_character.Exploration.RoomFor(d.Key)) return DiscoveryRefusal.RegistryFull;   // revue Codex de la PR #366 : avant toute mutation
             Inventory trial = Inventory.Clone();
             if (consume != null && (trial.Available(consume) < 1 || trial.Remove(consume, 1) != InventoryRefusal.None)) return DiscoveryRefusal.NoMap;
             foreach ((string item, int count) in d.Rewards.Items)
@@ -394,6 +394,9 @@ namespace EdS.World
             if (!TraceReadable(h, stage)) return DiscoveryRefusal.Hidden;
             DiscoveryRefusal ready = Ready(Standing(), step.Position, Discoveries.Reach);
             if (ready != DiscoveryRefusal.None) return ready;
+            // Revue Codex de la PR #366 : une première trace ajoute une chasse en cours ; registre plein (clés d'un autre catalogue gardées
+            // telles quelles), refusé avant toute mutation plutôt qu'une exception. Une chasse déjà en cours change d'étape sans place de plus.
+            if (!_character.Exploration.RoomForHunt(h.Id)) return DiscoveryRefusal.RegistryFull;
             if (stage < h.Traces)
             {
                 _character = _character.WithExploration(_character.Exploration.WithStage(h.Id, stage + 1));
@@ -421,7 +424,7 @@ namespace EdS.World
         {
             if (_character.Exploration.Hunts.Count == 0) return;
             foreach (Hunt h in HereOf(_exploration?.Hunts))
-                if (h.Beast == creature && HuntStage(h) == h.DenFound)
+                if (h.Beast == creature && HuntStage(h) == h.DenFound && _character.Exploration.RoomForHunt(h.Id))
                 {
                     _character = _character.WithExploration(_character.Exploration.WithStage(h.Id, h.BeastSlain));
                     _queuedDiscoveries.Add(new DiscoveryNotice(DiscoveryNoticeKind.BeastSlain, h.Key));

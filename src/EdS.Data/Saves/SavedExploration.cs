@@ -63,6 +63,15 @@ namespace EdS.Data.Saves
             return 0;
         }
 
+        /// <summary>
+        /// La découverte <paramref name="key"/> peut être marquée faite sans dépasser <see cref="MaxDone"/> (déjà faite : rien à ajouter).
+        /// Revue Codex de la PR #366 : une sauvegarde valide peut tenir des clés d'un autre catalogue ; vérifié avant toute mutation.
+        /// </summary>
+        public bool RoomFor(string key) => Has(key) || Done.Count < MaxDone;
+
+        /// <summary>La chasse <paramref name="hunt"/> peut avoir une étape sans dépasser <see cref="MaxHunts"/> (déjà en cours : rien à ajouter).</summary>
+        public bool RoomForHunt(string hunt) => StageOf(hunt) > 0 || Hunts.Count < MaxHunts;
+
         /// <summary>Découvertes faites d'un genre (préfixe de clé « stone. »…).</summary>
         public int CountOf(DiscoveryKind kind)
         {

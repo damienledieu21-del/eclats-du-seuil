@@ -3754,6 +3754,7 @@
       "text.ui.v319.dig.hard": "La terre est dure comme de la pierre ici. {0}",
       "text.ui.v319.dig.crumbles": "{0} s'effrite entre tes doigts : elle a servi.",
       "text.ui.v319.purse_full": "Ta bourse ne peut pas en contenir davantage.",
+      "text.ui.v319.registry_full": "Ton carnet d'explorateur est plein : cette découverte ne peut plus y être notée.",
       "text.ui.v319.rank": "Rang d'explorateur : {0} !",
       "text.ui.v319.when.night": "Peut-être à la lumière de la lune…",
       "text.ui.v319.when.dawn": "Peut-être à l'aube, quand la lumière est rasante…",

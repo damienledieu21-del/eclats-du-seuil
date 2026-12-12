@@ -159,6 +159,7 @@ namespace EdS.Runtime
                 case DiscoveryRefusal.InCombat: Say("text.ui.secret.in_combat"); break;
                 case DiscoveryRefusal.BagFull: Say("text.ui.secret.bag_full"); break;
                 case DiscoveryRefusal.PurseFull: Say("text.ui.v319.purse_full"); break;
+                case DiscoveryRefusal.RegistryFull: Say("text.ui.v319.registry_full"); break;
                 case DiscoveryRefusal.None: return true;
                 default: Say("text.ui.secret.unavailable"); break;
             }

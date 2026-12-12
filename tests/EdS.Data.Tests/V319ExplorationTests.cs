@@ -760,6 +760,48 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.Equal(-1, h.HuntStage(herd));
     }
 
+    [Fact]
+    public void Registre_de_l_exploration_plein_refus_atomique()
+    {
+        // Revue Codex de la PR #366 : une sauvegarde valide peut tenir des clés d'un autre catalogue (gardées telles quelles) jusqu'aux
+        // bornes du registre ; une nouvelle chasse, ou une nouvelle découverte, est alors refusée (« registre plein »), sans exception ni
+        // changement, au lieu de construire un état hors bornes.
+        Hunt herd = Book.HuntOf("harde_des_bergers")!;
+        HuntStep first = herd.Steps[0];
+        KeyValuePair<string, int>[] Others(int n) => Enumerable.Range(0, n).Select(i => new KeyValuePair<string, int>($"autre_chasse_{i:00}", 1)).ToArray();
+        SavedCharacter full = Hero().WithExploration(new SavedExploration(Array.Empty<string>(), Others(SavedExploration.MaxHunts)));
+        SaveLoadResult reread = SaveJsonReader.Read(SaveText(full));
+        Assert.True(reread.IsValid, reread.Report.ToString());   // la sauvegarde est valide
+        WorldSession w = At(first.Position.X.Raw / 1e4 + 1, first.Position.Z.Raw / 1e4, reread.Save!.Character!, 19 * 60 + 30);
+        SavedExploration before = w.ExplorationState;
+        Assert.Equal(DiscoveryRefusal.RegistryFull, w.ExamineTrace(herd.Id, out DiscoveryNotice? none));
+        Assert.Null(none);
+        Assert.Same(before, w.ExplorationState);
+        Assert.Equal(0, w.HuntStage(herd));
+        // Une place libre : la première trace se relève ; une chasse déjà en cours avance même registre plein (aucune entrée de plus).
+        WorldSession room = At(first.Position.X.Raw / 1e4 + 1, first.Position.Z.Raw / 1e4,
+            Hero().WithExploration(new SavedExploration(Array.Empty<string>(), Others(SavedExploration.MaxHunts - 1))), 19 * 60 + 30);
+        Assert.Equal(DiscoveryRefusal.None, room.ExamineTrace(herd.Id, out _));
+        Assert.Equal((1, SavedExploration.MaxHunts), (room.HuntStage(herd), room.ExplorationState.Hunts.Count));
+        HuntStep second = herd.Steps[1];
+        WalkTo(room, second.Position.X.Raw / 1e4 + 1, second.Position.Z.Raw / 1e4);
+        Assert.Equal(DiscoveryRefusal.None, room.ExamineTrace(herd.Id, out _));
+        Assert.Equal(2, room.HuntStage(herd));
+
+        // Découvertes faites : 1 024 clés d'un autre catalogue ; le coffre de la lavandière ne s'ouvre pas, rien ne change.
+        string[] done = Enumerable.Range(0, SavedExploration.MaxDone).Select(i => $"treasure.autre_{i:0000}").ToArray();
+        WorldSession chest = At(-9, -21.6, Hero().WithExploration(new SavedExploration(done, Array.Empty<KeyValuePair<string, int>>())));
+        Treasure t = Assert.IsType<Treasure>(chest.TreasureInReach);
+        (long xp, long money, int stacks) = (chest.Character.Xp, chest.Character.Money, chest.Inventory.Stacks.Count);
+        SavedExploration kept = chest.ExplorationState;
+        Assert.Equal(DiscoveryRefusal.RegistryFull, chest.OpenTreasure(t.Id, out DiscoveryNotice? nothing));
+        Assert.Null(nothing);
+        Assert.Equal((xp, money, stacks), (chest.Character.Xp, chest.Character.Money, chest.Inventory.Stacks.Count));
+        Assert.Same(kept, chest.ExplorationState);
+        Assert.False(chest.Discovered(t.Key));
+        Assert.Equal("Ton carnet d'explorateur est plein : cette découverte ne peut plus y être notée.", Texts.Get("text.ui.v319.registry_full"));
+    }
+
     // --- Dans l'aventure ----------------------------------------------------------------------------------------------------
 
     [Fact]

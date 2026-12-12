@@ -43,6 +43,13 @@ namespace EdS.World
 
         /// <summary>Chasse : la bête n'est pas encore vaincue (sa tanière ne se fouille qu'après).</summary>
         BeastAlive,
+
+        /// <summary>
+        /// Le registre de l'exploration du personnage est plein : plus de place pour une découverte faite (<see cref="SavedExploration.MaxDone"/>)
+        /// ou pour une nouvelle chasse en cours (<see cref="SavedExploration.MaxHunts"/>), occupées par des clés d'un autre catalogue gardées
+        /// telles quelles (revue Codex de la PR #366).
+        /// </summary>
+        RegistryFull,
     }
 
     /// <summary>V3.19 : ce qui vient de se passer dans l'exploration (annonces, crochets des hauts faits du V3.17).</summary>
