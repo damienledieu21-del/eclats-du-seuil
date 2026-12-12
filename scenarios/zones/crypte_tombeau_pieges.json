@@ -1,0 +1,120 @@
+{
+  "$schema": "../../data/schemas/scenario.schema.json",
+  "schemaVersion": 25,
+  "kind": "scenario",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "seed": 483,
+    "durationMs": 3600000,
+    "zone": true,
+    "space": {
+      "bounds": {
+        "min": [
+          -20,
+          -4
+        ],
+        "max": [
+          20,
+          32
+        ]
+      },
+      "obstacles": []
+    },
+    "combatants": [
+      {
+        "id": "piege_dalles_du_chapitre",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 600,
+        "intervalMs": 3000,
+        "attacks": [
+          {
+            "id": "pointes_jaillissantes",
+            "rawDamage": 14,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "circle",
+            "telegraphMs": 1000,
+            "radius": 1.5,
+            "center": "self"
+          }
+        ],
+        "position": [
+          -7,
+          7
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false,
+          "aggroRange": 1.5
+        }
+      },
+      {
+        "id": "piege_encensoir_de_l_abbe",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 500,
+        "intervalMs": 7000,
+        "attacks": [
+          {
+            "id": "souffle_de_gaz",
+            "rawDamage": 6,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.3
+              }
+            ],
+            "shape": "persistent",
+            "telegraphMs": 1200,
+            "radius": 2.5,
+            "center": "self",
+            "persistentMs": 4000,
+            "tickMs": 1000
+          }
+        ],
+        "position": [
+          -3,
+          13
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false
+        }
+      }
+    ],
+    "commands": []
+  }
+}

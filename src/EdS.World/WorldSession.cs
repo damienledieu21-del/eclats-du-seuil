@@ -1567,6 +1567,7 @@ namespace EdS.World
                     bool here = ReferenceEquals(fight.Session, _tickZone) && !there.IsDead && (there.IsPresent || (there.HasLeft && wasPresent));
                     if (b.Kind == BossEventKind.Defeated && here && !Registered(Definition!.VictoryKeyOf(fight.Boss))) fight.RewardPending = true;
                     if (b.Kind == BossEventKind.Defeated && ReferenceEquals(fight.Boss, _sourceBoss)) _sourceWonHere = here;   // relecture de la PR #252
+                    if (b.Kind == BossEventKind.Defeated && here) ChiefDown(fight.Boss.Id);   // V3.21 : réveil renforcé vaincu
                 }
                 if (fight.RewardPending) GiveBossRewards(fight, rewards, story);
             }
@@ -1594,6 +1595,8 @@ namespace EdS.World
             StepCorruption();
             // V3.19 : exploration récompensée (bête d'une chasse vaincue, rang d'explorateur), annoncée au tick suivant.
             StepDiscoveries();
+            // V3.21 : pièges (marée, attention), réveil renforcé vaincu, annonces des donjons.
+            StepDungeons(story);
             // Sous-lot 12.5 : quêtes, découvertes et confiance, après les récompenses (objectifs « vaincre »), les populations et le chef.
             Narrative?.Step(story);
             // V3.17 : bonus contre la cible du bestiaire, trophées et hauts faits (après les quêtes : un fait appris compte dès ce tick).

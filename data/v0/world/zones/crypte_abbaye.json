@@ -156,6 +156,19 @@
         "respawnMs": 90000,
         "leashRange": 12,
         "family": "rat"
+      },
+      {
+        "creature": "moine_echo_fantome1",
+        "respawnMs": 600000,
+        "leashRange": 16,
+        "loot": "loot.echo",
+        "family": "echo",
+        "hours": {
+          "phases": [
+            "night"
+          ],
+          "sign": "text.v321.ghost.sign"
+        }
       }
     ],
     "passages": [],
@@ -198,6 +211,16 @@
         "to": "zone.crypte_tombeau",
         "toDoor": "escalier_du_tombeau",
         "kind": "escalier"
+      },
+      {
+        "id": "secret_reliquaire",
+        "name": "Reliquaire des abbés",
+        "position": [
+          7,
+          3
+        ],
+        "to": "zone.crypte_reliquaire",
+        "toDoor": "passage_secret"
       }
     ]
   }

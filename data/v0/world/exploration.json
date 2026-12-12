@@ -30,7 +30,7 @@
         "name": "text.v319.rank.cartographe"
       },
       {
-        "at": 54,
+        "at": 72,
         "name": "text.v319.rank.grand_cartographe"
       }
     ],
@@ -662,6 +662,213 @@
           "money": 300,
           "xp": 150
         }
+      },
+      {
+        "id": "niche_des_cristaux",
+        "zone": "zone.grotte_cascade",
+        "name": "text.v321.treasure.niche_des_cristaux.name",
+        "look": "coffre",
+        "position": [
+          -9.0,
+          3.0
+        ],
+        "text": "text.v321.treasure.niche_des_cristaux.text",
+        "hidden": {
+          "requires": [
+            "puzzle.cristaux_du_rideau"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 400,
+          "xp": 300
+        }
+      },
+      {
+        "id": "wagonnet_des_pilleurs",
+        "zone": "zone.mine_galeries",
+        "name": "text.v321.treasure.wagonnet_des_pilleurs.name",
+        "look": "sac",
+        "position": [
+          -17.5,
+          21.0
+        ],
+        "text": "text.v321.treasure.wagonnet_des_pilleurs.text",
+        "hidden": {
+          "requires": [
+            "puzzle.aiguillages_de_la_mine"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.minerai_de_fer",
+              "count": 4
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 1
+            }
+          ],
+          "money": 900,
+          "xp": 700
+        }
+      },
+      {
+        "id": "coffre_des_chapelains",
+        "zone": "zone.crypte_tombeau",
+        "name": "text.v321.treasure.coffre_des_chapelains.name",
+        "look": "reliquaire",
+        "position": [
+          3.0,
+          8.0
+        ],
+        "text": "text.v321.treasure.coffre_des_chapelains.text",
+        "hidden": {
+          "requires": [
+            "puzzle.cloches_des_chapelains"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 1200,
+          "xp": 600
+        }
+      },
+      {
+        "id": "coffre_du_sacristain",
+        "zone": "zone.crypte_chapelle",
+        "name": "text.v321.treasure.coffre_du_sacristain.name",
+        "look": "coffre",
+        "position": [
+          -6.0,
+          4.5
+        ],
+        "text": "text.v321.treasure.coffre_du_sacristain.text",
+        "hidden": {
+          "requires": [
+            "puzzle.cierges_du_sacristain"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.potion_de_soin",
+              "count": 2
+            }
+          ],
+          "money": 300,
+          "xp": 250
+        }
+      },
+      {
+        "id": "magot_du_passeur",
+        "zone": "zone.egouts_citerne",
+        "name": "text.v321.treasure.magot_du_passeur.name",
+        "look": "bourse",
+        "position": [
+          4.5,
+          8.5
+        ],
+        "text": "text.v321.treasure.magot_du_passeur.text",
+        "hidden": {
+          "requires": [
+            "puzzle.vannes_de_la_citerne"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 1
+            }
+          ],
+          "money": 700,
+          "xp": 350
+        }
+      },
+      {
+        "id": "offrande_de_l_autel",
+        "zone": "zone.galeries_eclats",
+        "name": "text.v321.treasure.offrande_de_l_autel.name",
+        "look": "reliquaire",
+        "position": [
+          -3.5,
+          4.0
+        ],
+        "text": "text.v321.treasure.offrande_de_l_autel.text",
+        "hidden": {
+          "requires": [
+            "puzzle.symboles_de_l_envers"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 1500,
+          "xp": 900
+        }
+      },
+      {
+        "id": "coffre_de_la_cale",
+        "zone": "zone.grottes_noyees_epaves",
+        "name": "text.v321.treasure.coffre_de_la_cale.name",
+        "look": "coffre",
+        "position": [
+          6.0,
+          16.5
+        ],
+        "text": "text.v321.treasure.coffre_de_la_cale.text",
+        "hidden": {
+          "requires": [
+            "puzzle.conques_de_l_epave"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 1
+            }
+          ],
+          "money": 800,
+          "xp": 450
+        }
+      },
+      {
+        "id": "reliquaire_des_abbes",
+        "zone": "zone.crypte_reliquaire",
+        "name": "text.v321.treasure.reliquaire_des_abbes.name",
+        "look": "reliquaire",
+        "position": [
+          0,
+          13.5
+        ],
+        "text": "text.v321.treasure.reliquaire_des_abbes.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 1500,
+          "xp": 800
+        }
       }
     ],
     "stones": [
@@ -875,6 +1082,20 @@
         "text": "text.v319.stone.pierre_des_mineurs.text",
         "rewards": {
           "xp": 260
+        }
+      },
+      {
+        "id": "pierre_des_abbes",
+        "zone": "zone.crypte_reliquaire",
+        "name": "text.v321.stone.pierre_des_abbes.name",
+        "era": "rupture",
+        "position": [
+          -3.5,
+          4
+        ],
+        "text": "text.v321.stone.pierre_des_abbes.text",
+        "rewards": {
+          "xp": 120
         }
       }
     ],
@@ -1522,6 +1743,483 @@
           "money": 1500,
           "xp": 900
         }
+      },
+      {
+        "id": "cristaux_du_rideau",
+        "zone": "zone.grotte_cascade",
+        "name": "text.v321.puzzle.cristaux_du_rideau.name",
+        "kind": "rotate",
+        "look": "pierres",
+        "position": [
+          -12.0,
+          3.0
+        ],
+        "text": "text.v321.puzzle.cristaux_du_rideau.text",
+        "solved": "text.v321.puzzle.cristaux_du_rideau.solved",
+        "elements": [
+          {
+            "id": "levant",
+            "name": "text.v321.puzzle.cristaux_du_rideau.levant",
+            "position": [
+              -12.0,
+              3.0
+            ],
+            "faces": 3,
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "milieu"
+            ]
+          },
+          {
+            "id": "milieu",
+            "name": "text.v321.puzzle.cristaux_du_rideau.milieu",
+            "position": [
+              -11.0,
+              0.5
+            ],
+            "faces": 3,
+            "initial": 0,
+            "target": 2,
+            "links": [
+              "couchant"
+            ]
+          },
+          {
+            "id": "couchant",
+            "name": "text.v321.puzzle.cristaux_du_rideau.couchant",
+            "position": [
+              -11.0,
+              5.5
+            ],
+            "faces": 3,
+            "initial": 0,
+            "target": 0,
+            "links": []
+          }
+        ],
+        "rewards": {
+          "xp": 250
+        }
+      },
+      {
+        "id": "aiguillages_de_la_mine",
+        "zone": "zone.mine_galeries",
+        "name": "text.v321.puzzle.aiguillages_de_la_mine.name",
+        "kind": "toggle",
+        "look": "leviers",
+        "position": [
+          -20.0,
+          20.0
+        ],
+        "text": "text.v321.puzzle.aiguillages_de_la_mine.text",
+        "solved": "text.v321.puzzle.aiguillages_de_la_mine.solved",
+        "elements": [
+          {
+            "id": "ouest",
+            "name": "text.v321.puzzle.aiguillages_de_la_mine.ouest",
+            "position": [
+              -20.0,
+              20.0
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "milieu"
+            ]
+          },
+          {
+            "id": "milieu",
+            "name": "text.v321.puzzle.aiguillages_de_la_mine.milieu",
+            "position": [
+              -22.5,
+              19.0
+            ],
+            "initial": 0,
+            "target": 0,
+            "links": [
+              "ouest",
+              "est"
+            ]
+          },
+          {
+            "id": "est",
+            "name": "text.v321.puzzle.aiguillages_de_la_mine.est",
+            "position": [
+              -19.0,
+              17.5
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "milieu"
+            ]
+          }
+        ],
+        "rewards": {
+          "xp": 300
+        }
+      },
+      {
+        "id": "gisants_de_la_galerie",
+        "zone": "zone.crypte_abbaye",
+        "name": "text.v321.puzzle.gisants_de_la_galerie.name",
+        "kind": "sequence",
+        "look": "plaques",
+        "position": [
+          0.0,
+          12.0
+        ],
+        "text": "text.v321.puzzle.gisants_de_la_galerie.text",
+        "solved": "text.v321.puzzle.gisants_de_la_galerie.solved",
+        "elements": [
+          {
+            "id": "chevalier",
+            "name": "text.v321.puzzle.gisants_de_la_galerie.chevalier",
+            "position": [
+              0.0,
+              12.0
+            ]
+          },
+          {
+            "id": "abbesse",
+            "name": "text.v321.puzzle.gisants_de_la_galerie.abbesse",
+            "position": [
+              -1.0,
+              9.5
+            ]
+          },
+          {
+            "id": "enfant",
+            "name": "text.v321.puzzle.gisants_de_la_galerie.enfant",
+            "position": [
+              1.0,
+              14.5
+            ]
+          },
+          {
+            "id": "moine",
+            "name": "text.v321.puzzle.gisants_de_la_galerie.moine",
+            "position": [
+              2.5,
+              11.0
+            ]
+          }
+        ],
+        "solution": [
+          "enfant",
+          "chevalier",
+          "moine",
+          "abbesse"
+        ],
+        "rewards": {
+          "xp": 400
+        }
+      },
+      {
+        "id": "cloches_des_chapelains",
+        "zone": "zone.crypte_tombeau",
+        "name": "text.v321.puzzle.cloches_des_chapelains.name",
+        "kind": "sequence",
+        "look": "cloches",
+        "position": [
+          0.0,
+          8.0
+        ],
+        "text": "text.v321.puzzle.cloches_des_chapelains.text",
+        "solved": "text.v321.puzzle.cloches_des_chapelains.solved",
+        "elements": [
+          {
+            "id": "grave",
+            "name": "text.v321.puzzle.cloches_des_chapelains.grave",
+            "position": [
+              0.0,
+              8.0
+            ]
+          },
+          {
+            "id": "felee",
+            "name": "text.v321.puzzle.cloches_des_chapelains.felee",
+            "position": [
+              -2.5,
+              7.0
+            ]
+          },
+          {
+            "id": "claire",
+            "name": "text.v321.puzzle.cloches_des_chapelains.claire",
+            "position": [
+              1.0,
+              5.5
+            ]
+          },
+          {
+            "id": "muette",
+            "name": "text.v321.puzzle.cloches_des_chapelains.muette",
+            "position": [
+              1.0,
+              10.5
+            ]
+          }
+        ],
+        "solution": [
+          "grave",
+          "claire",
+          "felee",
+          "muette"
+        ],
+        "rewards": {
+          "xp": 350
+        }
+      },
+      {
+        "id": "cierges_du_sacristain",
+        "zone": "zone.crypte_chapelle",
+        "name": "text.v321.puzzle.cierges_du_sacristain.name",
+        "kind": "toggle",
+        "look": "braseros",
+        "position": [
+          -3.0,
+          5.0
+        ],
+        "text": "text.v321.puzzle.cierges_du_sacristain.text",
+        "solved": "text.v321.puzzle.cierges_du_sacristain.solved",
+        "elements": [
+          {
+            "id": "a",
+            "name": "text.v321.puzzle.cierges_du_sacristain.a",
+            "position": [
+              -3.0,
+              5.0
+            ],
+            "initial": 1,
+            "target": 1,
+            "links": [
+              "b"
+            ]
+          },
+          {
+            "id": "b",
+            "name": "text.v321.puzzle.cierges_du_sacristain.b",
+            "position": [
+              -4.0,
+              2.5
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "a",
+              "c"
+            ]
+          },
+          {
+            "id": "c",
+            "name": "text.v321.puzzle.cierges_du_sacristain.c",
+            "position": [
+              -0.5,
+              4.0
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "b",
+              "d"
+            ]
+          },
+          {
+            "id": "d",
+            "name": "text.v321.puzzle.cierges_du_sacristain.d",
+            "position": [
+              -1.0,
+              7.0
+            ],
+            "initial": 1,
+            "target": 1,
+            "links": [
+              "c"
+            ]
+          }
+        ],
+        "rewards": {
+          "xp": 150
+        }
+      },
+      {
+        "id": "vannes_de_la_citerne",
+        "zone": "zone.egouts_citerne",
+        "name": "text.v321.puzzle.vannes_de_la_citerne.name",
+        "kind": "rotate",
+        "look": "leviers",
+        "position": [
+          8.0,
+          10.0
+        ],
+        "text": "text.v321.puzzle.vannes_de_la_citerne.text",
+        "solved": "text.v321.puzzle.vannes_de_la_citerne.solved",
+        "elements": [
+          {
+            "id": "premiere",
+            "name": "text.v321.puzzle.vannes_de_la_citerne.premiere",
+            "position": [
+              8.0,
+              10.0
+            ],
+            "faces": 4,
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "deuxieme"
+            ]
+          },
+          {
+            "id": "deuxieme",
+            "name": "text.v321.puzzle.vannes_de_la_citerne.deuxieme",
+            "position": [
+              5.5,
+              11.0
+            ],
+            "faces": 4,
+            "initial": 0,
+            "target": 2,
+            "links": [
+              "troisieme"
+            ]
+          },
+          {
+            "id": "troisieme",
+            "name": "text.v321.puzzle.vannes_de_la_citerne.troisieme",
+            "position": [
+              9.0,
+              12.5
+            ],
+            "faces": 4,
+            "initial": 0,
+            "target": 0,
+            "links": []
+          }
+        ],
+        "rewards": {
+          "xp": 200
+        }
+      },
+      {
+        "id": "symboles_de_l_envers",
+        "zone": "zone.galeries_eclats",
+        "name": "text.v321.puzzle.symboles_de_l_envers.name",
+        "kind": "pairs",
+        "look": "symboles",
+        "position": [
+          -8.0,
+          9.5
+        ],
+        "text": "text.v321.puzzle.symboles_de_l_envers.text",
+        "solved": "text.v321.puzzle.symboles_de_l_envers.solved",
+        "elements": [
+          {
+            "id": "lune",
+            "name": "text.v321.puzzle.symboles_de_l_envers.lune",
+            "position": [
+              -8.0,
+              9.5
+            ],
+            "pair": "nuit"
+          },
+          {
+            "id": "cendre",
+            "name": "text.v321.puzzle.symboles_de_l_envers.cendre",
+            "position": [
+              -11.0,
+              9.5
+            ],
+            "pair": "fin"
+          },
+          {
+            "id": "faille",
+            "name": "text.v321.puzzle.symboles_de_l_envers.faille",
+            "position": [
+              -5.0,
+              9.5
+            ],
+            "pair": "porte"
+          },
+          {
+            "id": "veille",
+            "name": "text.v321.puzzle.symboles_de_l_envers.veille",
+            "position": [
+              -9.0,
+              12.0
+            ],
+            "pair": "nuit"
+          },
+          {
+            "id": "couronne",
+            "name": "text.v321.puzzle.symboles_de_l_envers.couronne",
+            "position": [
+              -6.0,
+              12.0
+            ],
+            "pair": "fin"
+          },
+          {
+            "id": "seuil",
+            "name": "text.v321.puzzle.symboles_de_l_envers.seuil",
+            "position": [
+              -3.5,
+              7.0
+            ],
+            "pair": "porte"
+          }
+        ],
+        "rewards": {
+          "xp": 500
+        }
+      },
+      {
+        "id": "conques_de_l_epave",
+        "zone": "zone.grottes_noyees_epaves",
+        "name": "text.v321.puzzle.conques_de_l_epave.name",
+        "kind": "sequence",
+        "look": "cloches",
+        "position": [
+          7.0,
+          19.0
+        ],
+        "text": "text.v321.puzzle.conques_de_l_epave.text",
+        "solved": "text.v321.puzzle.conques_de_l_epave.solved",
+        "elements": [
+          {
+            "id": "blanche",
+            "name": "text.v321.puzzle.conques_de_l_epave.blanche",
+            "position": [
+              7.0,
+              19.0
+            ]
+          },
+          {
+            "id": "rose",
+            "name": "text.v321.puzzle.conques_de_l_epave.rose",
+            "position": [
+              4.0,
+              18.5
+            ]
+          },
+          {
+            "id": "noire",
+            "name": "text.v321.puzzle.conques_de_l_epave.noire",
+            "position": [
+              7.5,
+              22.0
+            ]
+          }
+        ],
+        "solution": [
+          "blanche",
+          "rose",
+          "noire"
+        ],
+        "rewards": {
+          "xp": 250
+        }
       }
     ],
     "hunts": [
@@ -1785,6 +2483,64 @@
           ],
           "money": 800,
           "xp": 600
+        }
+      },
+      {
+        "id": "fantome_du_frere_gaucelin",
+        "zone": "zone.crypte_abbaye",
+        "name": "text.v321.hunt.fantome_du_frere_gaucelin.name",
+        "beast": "moine_echo_fantome1",
+        "steps": [
+          {
+            "kind": "empreintes",
+            "position": [
+              -9.0,
+              11.5
+            ],
+            "text": "text.v321.hunt.fantome_du_frere_gaucelin.1"
+          },
+          {
+            "kind": "terre",
+            "position": [
+              -12.0,
+              17.0
+            ],
+            "text": "text.v321.hunt.fantome_du_frere_gaucelin.2"
+          },
+          {
+            "kind": "griffures",
+            "position": [
+              -18.0,
+              12.0
+            ],
+            "text": "text.v321.hunt.fantome_du_frere_gaucelin.3"
+          }
+        ],
+        "den": {
+          "position": [
+            -18.5,
+            18.5
+          ],
+          "text": "text.v321.hunt.fantome_du_frere_gaucelin.taniere"
+        },
+        "when": {
+          "phases": [
+            "night"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.livre_heures_du_frere_gaucelin",
+              "count": 1
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 800,
+          "xp": 700
         }
       }
     ]

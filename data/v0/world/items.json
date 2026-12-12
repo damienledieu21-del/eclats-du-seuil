@@ -1391,6 +1391,14 @@
         "stack": 20
       },
       {
+        "id": "item.eclat_d_erance",
+        "name": "Éclat d'Érance",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 20
+      },
+      {
         "id": "item.primevere_argentee",
         "name": "Primevère argentée",
         "icon": "herbe_de_l_aube",
@@ -2644,6 +2652,14 @@
       {
         "id": "item.livre_chanson_de_sire_galeran",
         "name": "La Chanson de Sire Galeran",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_heures_du_frere_gaucelin",
+        "name": "Les heures du frère Gaucelin",
         "icon": "quete",
         "type": "material",
         "rarity": "rare",

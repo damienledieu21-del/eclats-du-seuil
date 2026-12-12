@@ -365,7 +365,7 @@
         "type": "assailant",
         "team": "echos",
         "initiative": 0,
-        "health": 1100,
+        "health": 800,
         "armor": 20,
         "magicResistance": 0,
         "target": null,
@@ -374,7 +374,7 @@
         "attacks": [
           {
             "id": "morsure",
-            "rawDamage": 26,
+            "rawDamage": 21,
             "damageType": "physique",
             "targeting": "enemy",
             "unblockable": false,
@@ -384,7 +384,7 @@
           },
           {
             "id": "bond",
-            "rawDamage": 32,
+            "rawDamage": 26,
             "damageType": "physique",
             "targeting": "enemy",
             "unblockable": false,
@@ -419,7 +419,7 @@
         "type": "assailant",
         "team": "echos",
         "initiative": 0,
-        "health": 800,
+        "health": 560,
         "armor": 20,
         "magicResistance": 0,
         "target": null,
@@ -428,7 +428,7 @@
         "attacks": [
           {
             "id": "morsure",
-            "rawDamage": 28,
+            "rawDamage": 22,
             "damageType": "physique",
             "targeting": "enemy",
             "unblockable": false,
@@ -438,7 +438,7 @@
           },
           {
             "id": "bond",
-            "rawDamage": 34,
+            "rawDamage": 27,
             "damageType": "physique",
             "targeting": "enemy",
             "unblockable": false,
@@ -453,7 +453,7 @@
           },
           {
             "id": "pluie_d_eclats",
-            "rawDamage": 30,
+            "rawDamage": 24,
             "damageType": "physique",
             "targeting": "enemy",
             "unblockable": false,
@@ -485,16 +485,16 @@
         "type": "assailant",
         "team": "echos",
         "initiative": 0,
-        "health": 600,
+        "health": 360,
         "armor": 20,
         "magicResistance": 0,
         "target": null,
         "firstAttackMs": 1250,
-        "intervalMs": 1200,
+        "intervalMs": 1400,
         "attacks": [
           {
             "id": "morsure",
-            "rawDamage": 30,
+            "rawDamage": 24,
             "damageType": "physique",
             "targeting": "enemy",
             "unblockable": false,
@@ -504,7 +504,7 @@
           },
           {
             "id": "pluie_d_eclats",
-            "rawDamage": 32,
+            "rawDamage": 26,
             "damageType": "physique",
             "targeting": "enemy",
             "unblockable": false,
@@ -516,13 +516,13 @@
           },
           {
             "id": "hurlement",
-            "rawDamage": 24,
+            "rawDamage": 19,
             "damageType": "physique",
             "targeting": "enemy",
             "unblockable": false,
             "applies": [],
             "shape": "circle",
-            "telegraphMs": 1600,
+            "telegraphMs": 2000,
             "radius": 6,
             "holdPosition": false
           }

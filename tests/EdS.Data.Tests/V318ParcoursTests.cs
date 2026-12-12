@@ -43,12 +43,14 @@ public sealed class V318ParcoursTests : IDisposable
     private const double Cell = 0.5;
 
     /// <summary>Distance à pied (en cases de 0,5 m) de chaque case à <paramref name="goal"/>, obstacles évités à 0,6 m.</summary>
-    private static (int[,] Field, int W, int H) FieldTo(ZoneDefinition z, (double X, double Z) goal, bool avoidAdded)
+    internal static (int[,] Field, int W, int H) FieldTo(ZoneDefinition z, (double X, double Z) goal, bool avoidAdded,
+        IEnumerable<((double X, double Z) At, double Radius)>? extra = null)
     {
         // Les créatures ajoutées sont contournées : leur portée d'aggro de bord à bord (rayons compris), plus 1 m.
         double heroRadius = Math.Max(ZoneValidator.CharacterRadius.Raw / 1e4, 0.9);
         List<((double X, double Z) At, double Radius)> avoided = !avoidAdded ? new() : z.Setup.Combatants.OfType<AssailantSetup>().Where(c => V318TestData.Added(c.Id))
             .Select(c => (At: P(c.Placement!.Position), Radius: c.Behavior!.AggroRange!.Value.Raw / 1e4 + c.Placement.Radius.Raw / 1e4 + heroRadius + 1.0)).ToList();
+        if (extra != null) avoided.AddRange(extra);   // V3.21 : pièges à ne pas déclencher
         var space = z.Setup.Space!;
         (double X, double Z) min = P(space.Min), max = P(space.Max);
         int w = (int)((max.X - min.X) / Cell) + 1, h = (int)((max.Z - min.Z) / Cell) + 1;
@@ -90,7 +92,7 @@ public sealed class V318ParcoursTests : IDisposable
         return (field, w, h);
     }
 
-    private static GroundVector Toward(double dx, double dz)
+    internal static GroundVector Toward(double dx, double dz)
     {
         double n = Math.Sqrt(dx * dx + dz * dz);
         if (n < 1e-6) return GroundVector.Parse("0", "1");
@@ -98,7 +100,7 @@ public sealed class V318ParcoursTests : IDisposable
     }
 
     /// <summary>Héros du niveau <paramref name="level"/> : la meilleure pièce ordinaire (commune ou rare, sans nom) de chaque place, dix potions.</summary>
-    private static WorldSession Hero(ZoneDefinition zone, int level)
+    internal static WorldSession Hero(ZoneDefinition zone, int level)
     {
         ItemCatalog items = Catalog.Value;
         CharacterProgression progression = Progression.Value;
@@ -139,12 +141,17 @@ public sealed class V318ParcoursTests : IDisposable
     /// Traverse <paramref name="zone"/> de son entrée à <paramref name="goal"/> ; avec <paramref name="chief"/>, la traversée finit à la
     /// défaite de ce chef (toutes ses formes), sinon à 2,5 m de la cible.
     /// </summary>
-    internal static Run Cross(ZoneDefinition zone, ZoneDefinition route, (double X, double Z) goal, int level, string? chief, int maxSteps)
+    internal static Run Cross(ZoneDefinition zone, ZoneDefinition route, (double X, double Z) goal, int level, string? chief, int maxSteps,
+        EdS.Data.Dungeons.DungeonBook? traps = null, bool armed = true, bool skilled = false)
     {
-        WorldSession w = Hero(zone, level);
+        // V3.21 (équilibrage des chefs) : avec skilled, le héros joue comme un joueur correct : il pare les coups dirigés et esquive les
+        // zones annoncées qui vont le toucher, deux fois sur trois (une occasion sur trois manquée, dans un ordre fixe : déterministe).
+        // V3.21 : avec les pièges du catalogue (en trêve avec les créatures), le chemin contourne aussi leur zone de déclenchement.
+        WorldSession w = Hero(traps is null || !armed ? zone : EdS.Data.Dungeons.DungeonValidator.Trapped(zone, traps), level);
+        if (traps != null && armed) w.UseDungeons(traps);
         CombatEngine engine = w.Zone.Engine;
         string me = w.CombatantId;
-        (int[,] field, int fw, int fh) = FieldTo(route, goal, true);
+        (int[,] field, int fw, int fh) = FieldTo(route, goal, true, traps?.TrapsIn(route.Id).Select(V321DonjonsTests.TriggerDisk));
         (double X, double Z) start = P(zone.Entry.Position);
         (double X, double Z) origin = P(zone.Setup.Space!.Min);
         if (field[(int)Math.Round((start.X - origin.X) / Cell), (int)Math.Round((start.Z - origin.Z) / Cell)] == int.MaxValue)
@@ -161,16 +168,20 @@ public sealed class V318ParcoursTests : IDisposable
         double heroRadius = Math.Max(ZoneValidator.CharacterRadius.Raw / 1e4, 0.9);
         Dictionary<string, double> added = zone.Setup.Combatants.OfType<AssailantSetup>().Where(c => V318TestData.Added(c.Id))
             .ToDictionary(c => c.Id, c => c.Behavior!.AggroRange!.Value.Raw / 1e4 + c.Placement!.Radius.Raw / 1e4 + heroRadius);
+        int chances = 0, dodges = 0;
+        long lastReact = -100, lastInvulnerable = -1;
         for (int step = 0; step < maxSteps; step++)
         {
             CombatantView hero = engine.View(me);
             if (hero.IsDead || hero.Position is null) return new Run(false, true, step, potions, lowest, kills);
+            if (hero.InvulnerableUntilTick is long inv && inv != lastInvulnerable) { lastInvulnerable = inv; dodges++; }
             (double x, double z) = P(hero.Position.Value);
             double health = hero.MaxHealth is > 0 ? (double)hero.Health!.Value / hero.MaxHealth.Value : 1;
             lowest = Math.Min(lowest, health);
             long at = engine.CurrentTick * 50;
             if (Environment.GetEnvironmentVariable("EDS_V318_TRACE") is string trace && step % 20 == 0)
-                File.AppendAllText(trace, $"{zone.Id} {chief} pas {step} ({x:0.0};{z:0.0}) vie {hero.Health}/{hero.MaxHealth} niveau {w.Level} armure {hero.Rules?.ToString()} portés {w.Inventory.Equipped.Count} potions {potions} tués {kills}\n");
+                File.AppendAllText(trace, $"{zone.Id} {chief} pas {step} ({x:0.0};{z:0.0}) vie {hero.Health}/{hero.MaxHealth} niveau {w.Level} potions {potions} tués {kills} chef "
+                    + string.Join(",", w.BossForms.Where(engine.HasCombatant).Select(f => $"{f}:{engine.View(f).Health}/{engine.View(f).MaxHealth}@{engine.View(f).Position}")) + $" parades {hero.Counters.PerfectParries} coups {hero.Counters.Hits} esquives {dodges} occasions {chances} end {hero.Endurance}\n");
             if (health < 0.45 && w.Drinkable().Contains("item.potion_de_soin"))
             {
                 try { w.Drink("item.potion_de_soin"); }
@@ -186,6 +197,7 @@ public sealed class V318ParcoursTests : IDisposable
                 CombatantView v = engine.View(id);
                 if (v.IsDead) { if (v.Team != myTeam && seenDead.Add(id)) kills++; continue; }
                 if (!v.IsPresent || v.HasLeft || v.Team == myTeam || v.Position is null) continue;
+                if (EdS.Data.Dungeons.DungeonValidator.IsTrapTeam(v.Team)) continue;   // V3.21 : un piège ne se combat pas (immortel), il s'évite
                 (double ex, double ez) = P(v.Position.Value);
                 double d = Math.Sqrt((ex - x) * (ex - x) + (ez - z) * (ez - z));
                 bool boss = chief != null && w.BossForms.Contains(id);
@@ -201,13 +213,16 @@ public sealed class V318ParcoursTests : IDisposable
             }
             try
             {
-                if (foe != null)
+                if (skilled && hero.Position is GroundVector hp && React(engine, me, hero, hp, at, ref chances, ref lastReact, ref guarding)) foe = null;
+                else if (foe != null)
                 {
                     (double ex, double ez) = P(foe.Position!.Value);
                     // Il ne poursuit pas un ennemi jusque dans l'aggro d'une créature ajoutée (ni dans un mur) : il l'attend au bord.
                     double sx = x + (ex - x) / foeDistance * 0.75, sz = z + (ez - z) / foeDistance * 0.75;
                     int ci = Math.Clamp((int)Math.Round((sx - min.X) / Cell), 0, fw - 1), cj = Math.Clamp((int)Math.Round((sz - min.Z) / Cell), 0, fh - 1);
-                    if (foeDistance > 1.6 && field[ci, cj] != int.MaxValue)
+                    // V3.21 : le joueur correct va au chef qui l'attend (il ne reste pas au bord de son aggro).
+                    bool goToChief = skilled && chief != null && w.BossForms.Contains(foe.Id);
+                    if (foeDistance > 1.6 && (field[ci, cj] != int.MaxValue || goToChief))
                     {
                         engine.Submit(new CombatCommand(at, me, Toward(ex - x, ez - z)));
                         moving = true;
@@ -223,12 +238,18 @@ public sealed class V318ParcoursTests : IDisposable
                         string? ready = strikes.FirstOrDefault(s => hero.Character!.Build.ActiveSkills.Contains(s)
                             && (!hero.CooldownReadyTicks.TryGetValue(s, out long tick) || tick <= engine.CurrentTick) && hero.GlobalCooldownReadyTick <= engine.CurrentTick
                             && (s != "skill.bastion.contrecoup" || hero.RampartCharges >= 1));
-                        if (ready != null && step % 4 == 0)
+                        // V3.21 : le joueur correct garde de quoi esquiver (l'endurance d'une esquive) avant de frapper.
+                        if (skilled && hero.Endurance < 45) ready = null;
+                        if (ready != null && (step % 4 == 0 || skilled))
                         {
-                            if (guarding) { engine.Submit(new CombatCommand(at, me, CombatAction.GuardStop)); guarding = false; }
-                            engine.Submit(new CombatCommand(at, me, ready, foe.Id));
+                            // V3.21 : le joueur correct frappe dès qu'une frappe est prête (sortie de garde et frappe dans le même groupe).
+                            var group = new List<CombatCommand>();
+                            if (guarding) { group.Add(new CombatCommand(at, me, CombatAction.GuardStop)); guarding = false; }
+                            group.Add(new CombatCommand(at, me, ready, foe.Id));
+                            engine.SubmitAll(group);
                         }
-                        else if (!guarding && ready == null) { engine.Submit(new CombatCommand(at, me, CombatAction.GuardStart)); guarding = true; }
+                        // V3.21 : le joueur correct ne lève pas la garde : il pare et esquive, et garde son endurance pour frapper.
+                        else if (!guarding && ready == null && !skilled) { engine.Submit(new CombatCommand(at, me, CombatAction.GuardStart)); guarding = true; }
                     }
                 }
                 else
@@ -264,6 +285,86 @@ public sealed class V318ParcoursTests : IDisposable
             if (chief != null && result.Boss.Any(b => b.Kind == BossEventKind.Defeated)) return new Run(true, false, step, potions, lowest, kills);
         }
         return new Run(false, false, maxSteps, potions, lowest, kills);
+    }
+
+    /// <summary>
+    /// V3.21 : réaction d'un joueur correct à ce tick : esquiver une zone annoncée qui va le toucher (impact dans 1 à 3 ticks), parer un coup
+    /// dirigé sur lui (impact dans 1 à 2 ticks), deux occasions sur trois. Rend vrai s'il a réagi (rien d'autre à ce tick).
+    /// </summary>
+    private static bool React(CombatEngine engine, string me, CombatantView hero, GroundVector hp, long at, ref int chances, ref long lastReact, ref bool guarding)
+    {
+        long now = engine.CurrentTick;
+        if (now - lastReact < 3) return false;
+        long hr = hero.Radius?.Raw ?? 9000;
+        foreach (AnnouncedAttack a in engine.Announced())
+        {
+            if (a.Actor == me || !engine.HasCombatant(a.Actor) || engine.View(a.Actor).Team == hero.Team) continue;
+            long dt = a.ImpactTick - now;
+            bool zone = a.Zone != null;
+            if (zone && dt > 3 && dt <= 40 && a.Zone!.Shape != AttackShape.Line && a.Zone.Touches(hp.X.Raw, hp.Z.Raw, hr)
+                && a.Zone.Reach >= 40_000 && engine.View(a.Actor).Position is GroundVector far)
+            {
+                // Une grande zone annoncée (4 m et plus : plus que le bond d'une esquive) : on court en dehors dès l'annonce, à l'opposé de son centre (ou de l'assaillant).
+                double ox2 = a.Zone.OriginX / 1e4, oz2 = a.Zone.OriginZ / 1e4;
+                double rx = hp.X.Raw / 1e4 - ox2, rz = hp.Z.Raw / 1e4 - oz2;
+                if (rx * rx + rz * rz < 0.25) { rx = hp.X.Raw / 1e4 - far.X.Raw / 1e4; rz = hp.Z.Raw / 1e4 - far.Z.Raw / 1e4; }
+                var run = new List<CombatCommand>();
+                if (guarding) { run.Add(new CombatCommand(at, me, CombatAction.GuardStop)); guarding = false; }
+                run.Add(new CombatCommand(at, me, Toward(rx, rz)));
+                try { engine.SubmitAll(run); } catch (InvalidOperationException) { }
+                return true;
+            }
+            if (dt < 1 || dt > 3) continue;
+            if (zone ? !a.Zone!.Touches(hp.X.Raw, hp.Z.Raw, hr) : a.Target != me) continue;
+            if (chances++ % 3 == 2) return false;   // une occasion manquée sur trois
+            lastReact = now;
+            if (!zone && !hero.ParryOpen && hero.ParryRecoveryUntilTick <= now && dt <= 2)
+            {
+                engine.Submit(new CombatCommand(at, me, CombatAction.Parry));
+                return true;
+            }
+            if (hero.DodgeReadyTick <= now && hero.Endurance >= 20)
+            {
+                // Hors de la zone : à l'opposé de son centre (cercle, cône) ou de côté (bande) ; pour un coup dirigé, en arrière.
+                double ox = zone ? a.Zone!.OriginX / 1e4 : hp.X.Raw / 1e4, oz = zone ? a.Zone!.OriginZ / 1e4 : hp.Z.Raw / 1e4 + 1;
+                double dx = hp.X.Raw / 1e4 - ox, dz = hp.Z.Raw / 1e4 - oz;
+                if (zone && a.Zone!.Shape == AttackShape.Line)
+                {
+                    // De côté, du côté où il est déjà par rapport à l'axe.
+                    double px = -a.Zone.AxisZ / 1e4, pz = a.Zone.AxisX / 1e4;
+                    double side = (hp.X.Raw / 1e4 - ox) * px + (hp.Z.Raw / 1e4 - oz) * pz;
+                    (dx, dz) = side >= 0 ? (px, pz) : (-px, -pz);
+                }
+                else if (dx * dx + dz * dz < 0.25 && engine.View(a.Actor).Position is GroundVector ap)
+                {
+                    // Cercle posé sur lui : à l'opposé de l'assaillant.
+                    dx = hp.X.Raw / 1e4 - ap.X.Raw / 1e4;
+                    dz = hp.Z.Raw / 1e4 - ap.Z.Raw / 1e4;
+                }
+                var group = new List<CombatCommand>();
+                if (guarding) { group.Add(new CombatCommand(at, me, CombatAction.GuardStop)); guarding = false; }
+                group.Add(CombatCommand.DodgeToward(at, me, Toward(dx, dz)));
+                try { engine.SubmitAll(group); } catch (InvalidOperationException) { }
+                return true;
+            }
+            return false;
+        }
+        // Coup dirigé sans annonce (impact au tour) : parer juste avant.
+        foreach (string id in engine.CombatantIds)
+        {
+            if (id == me) continue;
+            CombatantView v = engine.View(id);
+            if (v.Team == hero.Team || v.IsDead || !v.IsPresent || !v.Engaged || v.CurrentTarget != me) continue;
+            if (!(v.NextAttackTick is long next) || !(v.NextAttack is AssailantAttack attack) || attack.TelegraphMs > 0 || !attack.Parryable) continue;
+            long dt = next - now;
+            if (dt < 0 || dt > 1 || hero.ParryOpen || hero.ParryRecoveryUntilTick > now) continue;
+            if (!(v.Position is GroundVector vp) || !CombatDisplay.Reaches(vp.X.Raw / 1e4, vp.Z.Raw / 1e4, (v.Radius?.Raw ?? 0) / 1e4, hp.X.Raw / 1e4, hp.Z.Raw / 1e4, hr / 1e4, (attack.Range?.Raw ?? 15000) / 1e4)) continue;
+            if (chances++ % 3 == 2) return false;
+            lastReact = now;
+            engine.Submit(new CombatCommand(at, me, CombatAction.Parry));
+            return true;
+        }
+        return false;
     }
 
     private static ZoneDefinition Load(string id, string? scenarios = null)

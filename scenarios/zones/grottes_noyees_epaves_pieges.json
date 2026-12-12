@@ -1,0 +1,114 @@
+{
+  "$schema": "../../data/schemas/scenario.schema.json",
+  "schemaVersion": 25,
+  "kind": "scenario",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "seed": 503,
+    "durationMs": 3600000,
+    "zone": true,
+    "space": {
+      "bounds": {
+        "min": [
+          -30,
+          -4
+        ],
+        "max": [
+          30,
+          44
+        ]
+      },
+      "obstacles": []
+    },
+    "combatants": [
+      {
+        "id": "piege_maree_de_l_epave",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 0,
+        "intervalMs": 6000,
+        "attacks": [
+          {
+            "id": "maree_montante",
+            "rawDamage": 5,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "persistent",
+            "telegraphMs": 1500,
+            "radius": 4,
+            "center": "self",
+            "persistentMs": 6000,
+            "tickMs": 1500
+          }
+        ],
+        "position": [
+          -19.0,
+          15.0
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false
+        }
+      },
+      {
+        "id": "piege_lest_de_l_epave",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 800,
+        "intervalMs": 4500,
+        "attacks": [
+          {
+            "id": "chute_de_pierres",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1200,
+            "radius": 2,
+            "center": "self"
+          }
+        ],
+        "position": [
+          14,
+          9
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false,
+          "aggroRange": 2.0
+        }
+      }
+    ],
+    "commands": []
+  }
+}

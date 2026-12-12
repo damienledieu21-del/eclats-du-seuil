@@ -640,6 +640,41 @@ namespace EdS.Data.Zones
                 Boss, Roads, Indoor, Doors, Chiefs, Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
         }
 
+        /// <summary>
+        /// V3.21 (réveil renforcé, « Érance ») : la même zone, chaque créature placée (combattant du scénario et modèle de sa population) et
+        /// chaque forme de chaque chef renforcées à <paramref name="percent"/> % (<see cref="ZoneScaling.Strengthen"/> : PV et dégâts bruts,
+        /// mêmes arrondis et plafonds). La même zone à 100 %.
+        /// </summary>
+        public ZoneDefinition Awakened(long percent)
+        {
+            if (percent < 100 || percent > 10_000) throw new ArgumentOutOfRangeException(nameof(percent));
+            if (percent == 100) return this;
+            AssailantSetup One(AssailantSetup a) => a.Placement is null ? a : ZoneScaling.Strengthen(a, percent);
+            var strong = new Dictionary<string, AssailantSetup>(StringComparer.Ordinal);
+            foreach (CombatantSetup c in Setup.Combatants)
+                if (c is AssailantSetup a) strong[a.Id] = One(a);
+            CombatSetup setup = new CombatSetup(Setup.Seed, Setup.DurationMs, Setup.Stats, Setup.Damage, Setup.Progression, Setup.Combat,
+                Setup.Combatants.Select(c => c is AssailantSetup a ? strong[a.Id] : c).ToList(), Setup.Commands, Setup.Data, Setup.Space, Setup.Zone, Setup.Truces);
+            var populations = Populations.Select(p => new Population(p.Creature, strong.TryGetValue(p.Template.Id, out AssailantSetup t) ? t : One(p.Template),
+                p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons)).ToList();
+            Boss? StrongBoss(Boss? b) => b is null ? null : new Boss(b.Id, b.Forms.Select(One), b.Fact, b.Rewards, b.Loot);
+            return new ZoneDefinition(SchemaVersion, ContentVersion, Id, Name, ScenarioName, setup, Entry, SafePoints, Places, populations, Passages,
+                StrongBoss(Boss), Roads, Indoor, Doors, Chiefs.Select(c => StrongBoss(c)!).ToList(), Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
+        }
+
+        /// <summary>
+        /// V3.21 (pièges des donjons) : la même zone, ses trêves complétées par <paramref name="truces"/> (les pièges, en trêve avec toutes les
+        /// équipes de créatures) ; rien d'autre ne change.
+        /// </summary>
+        public ZoneDefinition WithTruces(IEnumerable<TeamTruce> truces)
+        {
+            if (truces is null) throw new ArgumentNullException(nameof(truces));
+            CombatSetup setup = new CombatSetup(Setup.Seed, Setup.DurationMs, Setup.Stats, Setup.Damage, Setup.Progression, Setup.Combat,
+                Setup.Combatants, Setup.Commands, Setup.Data, Setup.Space, Setup.Zone, truces);
+            return new ZoneDefinition(SchemaVersion, ContentVersion, Id, Name, ScenarioName, setup, Entry, SafePoints, Places, Populations, Passages,
+                Boss, Roads, Indoor, Doors, Chiefs, Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
+        }
+
         public ZoneDefinition ForLevel(int playerLevel)
         {
             if (playerLevel < 1) throw new ArgumentOutOfRangeException(nameof(playerLevel));

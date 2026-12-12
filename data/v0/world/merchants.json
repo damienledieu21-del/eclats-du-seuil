@@ -350,6 +350,10 @@
         "value": 300
       },
       {
+        "item": "item.eclat_d_erance",
+        "value": 900
+      },
+      {
         "item": "item.herbe_de_l_aube",
         "value": 15
       },
@@ -759,6 +763,10 @@
       },
       {
         "item": "item.livre_chanson_de_sire_galeran",
+        "value": 150
+      },
+      {
+        "item": "item.livre_heures_du_frere_gaucelin",
         "value": 150
       },
       {
