@@ -77,6 +77,22 @@ namespace EdS.Runtime
             return new ForgePieceLine(slot, place, stack, PieceName(stack), _items.Sockets(item, stack.Quality), _items.TakesRune(item));
         }
 
+        /// <summary>
+        /// V3.20 (revue Codex de la PR #367) : la pièce à garder choisie après une opération (<paramref name="worked"/> : elle a réussi) ou à
+        /// chaque image : l'instance travaillée, sinon l'instance choisie, reconnue par son identité (<see cref="ForgeSelection"/>) ; jamais un
+        /// autre exemplaire du même objet. Null si elle n'est plus là. <paramref name="lines"/> : les lignes de <see cref="ForgePieces"/> déjà
+        /// lues pour cette image (sinon relues).
+        /// </summary>
+        public ForgePieceLine? Reselect(ForgePieceLine? chosen, bool worked, IReadOnlyList<ForgePieceLine>? lines = null)
+        {
+            if (chosen is null) return null;
+            lines ??= ForgePieces;
+            var pieces = new List<ItemStack>(lines.Count);
+            foreach (ForgePieceLine l in lines) pieces.Add(l.Stack);
+            int i = ForgeSelection.Find(pieces, worked && World.LastWorked != null ? World.LastWorked : chosen.Stack);
+            return i >= 0 ? lines[i] : null;
+        }
+
         /// <summary>Nom d'une pièce avec son amélioration (« Épée de garde +3 »).</summary>
         public string PieceName(ItemStack stack) =>
             (stack ?? throw new ArgumentNullException(nameof(stack))).Upgrade > 0

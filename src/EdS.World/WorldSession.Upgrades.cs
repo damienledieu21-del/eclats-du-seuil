@@ -158,6 +158,13 @@ namespace EdS.World
         /// <summary>V3.20 : tirages des améliorations de cette session, du plus ancien au plus récent (au plus <see cref="MaxForgeLog"/>).</summary>
         public IReadOnlyList<ForgeLogEntry> ForgeLog => _forgeLog.AsReadOnly();
 
+        /// <summary>
+        /// V3.20 (revue Codex de la PR #367) : l'instance travaillée par la dernière opération réussie de la forge poussée (amélioration, pierre
+        /// sertie ou retirée, rune gravée ou effacée), telle qu'elle est maintenant dans l'inventaire ; null avant la première. L'écran la suit par
+        /// son identité (<see cref="Inventory.Locate"/>) : jamais un autre exemplaire du même objet, même quand des places du sac ont bougé.
+        /// </summary>
+        public ItemStack? LastWorked { get; private set; }
+
         /// <summary>V3.20 : règles de la forge poussée du catalogue.</summary>
         public ForgeRules Forge => _items.Forge;
 
@@ -241,6 +248,7 @@ namespace EdS.World
             if (!trial.Replace(piece, after)) return ForgeRefusal.NothingThere;
             Inventory.CopyFrom(trial);
             _entryPieces = Track(_entryPieces, new[] { (piece, after) });
+            LastWorked = after;
             _character = _character.WithMoney(left).WithCrafts(Math.Min(SavedCharacter.MaxCrafts, checked(_character.Crafts + 1)));
             done = new ForgeLogEntry(key, piece.Item, piece.Upgrade, to, plan.ChancePercent, roll);
             _forgeLog.Add(done);
@@ -330,6 +338,7 @@ namespace EdS.World
             if (give != null && trial.Add(give, 1) != InventoryRefusal.None) return ForgeRefusal.BagFull;
             Inventory.CopyFrom(trial);
             _entryPieces = Track(_entryPieces, new[] { (piece, after) });
+            LastWorked = after;
             _character = _character.WithMoney(left);
             paid = price;
             return ForgeRefusal.None;

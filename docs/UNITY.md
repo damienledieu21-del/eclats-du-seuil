@@ -1817,6 +1817,12 @@ Défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-
   PR #367 : les pierres et les runes du sac se **feuillettent** (flèches ‹ › et « 1 / n » sur la ligne de leur titre, dès qu'il y en a plus
   que de lignes : quatre pierres, trois runes), comme les pièces (« Suivantes ») ; règle pure `ForgePages` (pages, indices), testée contre
   le contenu livré (sept runes, jusqu'à dix sortes de pierres pour une bague ; trois emplacements et trois aides tiennent sur leurs lignes).
+- **La pièce choisie suit l'instance travaillée** (revue Codex de la PR #367, second tour) : après améliorer, sertir, retirer, graver ou
+  effacer, l'écran garde l'instance que l'opération vient de travailler (`WorldSession.LastWorked`), retrouvée par son **identité**
+  (`AdventureSession.Reselect`, règle pure `ForgeSelection.Find` ; place dans l'inventaire : `Inventory.Locate`) ; une opération refusée ne
+  change rien et garde l'instance choisie. Jamais un autre exemplaire du même objet, même quand une pile de matériaux épuisée décale le sac
+  (`[minerai ×2, épée A, épée B]` : après A, l'écran reste sur A, passée à la place 0). Si la pièce choisie n'est plus là, rien n'est choisi
+  d'office à sa place (la première pièce ne l'est qu'à l'ouverture de l'écran).
 - **Jamais de perte sans avertissement** : une amélioration qui peut faire perdre un niveau, briser une pierre, effacer ou remplacer une rune
   demandent un **second clic** (le bouton devient « Confirmer le risque » ou « Sûr ? » et l'avertissement s'affiche) ; le cœur refuse de
   toute façon une amélioration risquée non acceptée (`ForgeRefusal.RiskNotAccepted`).

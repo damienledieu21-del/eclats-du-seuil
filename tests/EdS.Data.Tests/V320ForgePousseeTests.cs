@@ -638,6 +638,156 @@ public class V320ForgePousseeTests
         Assert.Contains("GemRows = ForgePages.GemRows, RuneRows = ForgePages.RuneRows, SocketRows = ForgePages.SocketRows", screen, StringComparison.Ordinal);
     }
 
+    // --- Écran de la forge : la pièce choisie suit l'instance travaillée (revue Codex de la PR #367) --------------------------------------
+
+    /// <summary>Deux épées de garde égales en valeur, mais deux instances (deux exemplaires).</summary>
+    private static (ItemStack A, ItemStack B) TwoSwords(Func<ItemStack> make)
+    {
+        (ItemStack a, ItemStack b) = (make(), make());
+        Assert.Equal(a, b);
+        Assert.False(ReferenceEquals(a, b));
+        return (a, b);
+    }
+
+    /// <summary>
+    /// Ce que fait l'écran après une opération (AdventureSession.Reselect) : l'instance travaillée, retrouvée par son identité parmi les
+    /// pièces de la forge (portées, puis le sac). Rend sa place dans le sac (−1 si portée ou perdue).
+    /// </summary>
+    private static int ScreenKeeps(WorldSession w)
+    {
+        var pieces = w.Inventory.Places().Select(p => w.Inventory.WornInstanceAt(p)).OfType<ItemStack>().Concat(w.Inventory.Stacks).ToList();
+        int i = ForgeSelection.Find(pieces, w.LastWorked);
+        Assert.True(i >= 0, "l'instance travaillée est toujours là");
+        Assert.Equal(w.Inventory.Locate(w.LastWorked).Place, i - (pieces.Count - w.Inventory.Stacks.Count));
+        return w.Inventory.Locate(w.LastWorked).Place;
+    }
+
+    [Fact]
+    public void Regle_pure_de_la_piece_choisie_par_identite_jamais_un_autre_exemplaire()
+    {
+        (ItemStack a, ItemStack b) = TwoSwords(() => Sword());
+        var pieces = new[] { new ItemStack("item.minerai_de_fer", 2), a, b };
+        Assert.Equal((1, 2), (ForgeSelection.Find(pieces, a), ForgeSelection.Find(pieces, b)));
+        Assert.Equal(-1, ForgeSelection.Find(pieces, Sword()));   // un exemplaire égal en valeur, mais pas celui-ci
+        Assert.Equal(-1, ForgeSelection.Find(pieces, null));
+        Assert.Equal(-1, ForgeSelection.Find(Array.Empty<ItemStack>(), a));
+        Assert.Throws<ArgumentNullException>(() => ForgeSelection.Find(null!, a));
+        // Place d'une instance dans l'inventaire, par identité aussi.
+        WorldSession w = Play(AtForge.Value, Smith(0, null, 0, pieces));
+        Assert.Equal(((string?)null, 1), w.Inventory.Locate(w.Inventory.Stacks[1]));
+        Assert.Equal(((string?)null, 2), w.Inventory.Locate(w.Inventory.Stacks[2]));
+        Assert.Equal(("weapon", -1), w.Inventory.Locate(w.Inventory.WornInstanceAt("weapon")));
+        Assert.Equal(((string?)null, -1), w.Inventory.Locate(Sword()));
+        Assert.Equal(((string?)null, -1), w.Inventory.Locate(null));
+        Assert.Null(w.LastWorked);
+    }
+
+    [Fact]
+    public void Ameliorer_un_exemplaire_quand_le_minerai_s_epuise_garde_la_piece_travaillee()
+    {
+        // Le cas de la revue : [minerai ×2, épée A, épée B] ; améliorer A prend tout le minerai, A passe à la place 0 et B à la place 1 (l'ancienne
+        // place de A). L'écran reste sur A : le clic suivant n'améliore jamais B.
+        (ItemStack a, ItemStack b) = TwoSwords(() => Sword());
+        WorldSession w = Play(AtForge.Value, Smith(1_000, null, 0, new ItemStack("item.minerai_de_fer", 2), a, b));
+        ItemStack bInBag = w.Inventory.Stacks[2];
+        Assert.Equal(ForgeRefusal.None, w.Upgrade(null, 1, null, false, out _));
+        Assert.Equal(0, w.Inventory.Count("item.minerai_de_fer"));
+        Assert.Equal(0, ScreenKeeps(w));
+        Assert.Equal(1, w.LastWorked!.Upgrade);
+        Assert.Same(w.Inventory.Stacks[0], w.LastWorked);
+        Assert.Same(bInBag, w.Inventory.Stacks[1]);
+        Assert.Equal(0, w.Inventory.Stacks[1].Upgrade);
+        // Un refus (plus de minerai) ne touche à rien : l'instance choisie reste la même.
+        ItemStack kept = w.LastWorked;
+        Assert.Equal(ForgeRefusal.MissingMaterials, w.Upgrade(null, 0, null, false, out _));
+        Assert.Same(kept, w.LastWorked);
+        Assert.Same(kept, w.Inventory.Stacks[0]);
+    }
+
+    [Fact]
+    public void Sertir_graver_retirer_effacer_un_exemplaire_garde_la_piece_travaillee()
+    {
+        // Sertir : la dernière pierre prise libère sa place, avant la pièce.
+        (ItemStack a, ItemStack b) = TwoSwords(() => Sword(quality: ItemQuality.Masterwork));
+        WorldSession w = Play(AtForge.Value, Smith(1_000, null, 0, new ItemStack("item.grenat_taille", 1), a, b));
+        Assert.Equal(ForgeRefusal.None, w.Socket(null, 1, "item.grenat_taille", out _));
+        Assert.Equal(0, ScreenKeeps(w));
+        Assert.Equal(new[] { "item.grenat_taille" }, w.Inventory.Stacks[0].Gems);
+        Assert.Empty(w.Inventory.Stacks[1].Gems);
+        // Retirer d'un des deux exemplaires sertis à l'identique (la pierre gardée va au bout du sac).
+        (a, b) = TwoSwords(() => Sword(0, new[] { "item.grenat_taille" }, null, ItemQuality.Masterwork));
+        w = Play(AtForge.Value, Smith(1_000, null, 0, a, b));
+        Assert.Equal(ForgeRefusal.None, w.Unsocket(null, 1, 0, true, out _));
+        Assert.Equal(1, ScreenKeeps(w));
+        Assert.Empty(w.Inventory.Stacks[1].Gems);
+        Assert.Equal(new[] { "item.grenat_taille" }, w.Inventory.Stacks[0].Gems);
+        // Graver chez Ysarn : la rune prise libère sa place, avant la pièce.
+        (a, b) = TwoSwords(() => Sword());
+        w = Play(AtYsarn.Value, Smith(1_000, null, 0, new ItemStack("item.rune_d_aube", 1), a, b));
+        Assert.Equal(ForgeRefusal.None, w.Engrave(null, 1, "item.rune_d_aube", false, out _));
+        Assert.Equal(0, ScreenKeeps(w));
+        Assert.Equal(("item.rune_d_aube", (string?)null), (w.Inventory.Stacks[0].Rune, w.Inventory.Stacks[1].Rune));
+        // Effacer la rune d'un des deux exemplaires gravés à l'identique.
+        (a, b) = TwoSwords(() => Sword(rune: "item.rune_d_aube"));
+        w = Play(AtYsarn.Value, Smith(1_000, null, 0, a, b));
+        Assert.Equal(ForgeRefusal.None, w.Erase(null, 0));
+        Assert.Equal(0, ScreenKeeps(w));
+        Assert.Equal(((string?)null, "item.rune_d_aube"), (w.Inventory.Stacks[0].Rune, w.Inventory.Stacks[1].Rune));
+    }
+
+    [Fact]
+    public void L_ecran_de_forge_suit_l_instance_travaillee_de_bout_en_bout()
+    {
+        // L'aventure posée devant la forge de Maëlle (premier point sûr des vallons déplacé), [minerai ×2, épée A, épée B] dans le sac.
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v320_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string data = Path.Combine(folder, "data", "v0");
+            foreach (string file in Directory.GetFiles(DataDirectory, "*", SearchOption.AllDirectories))
+            {
+                string target = Path.Combine(data, Path.GetRelativePath(DataDirectory, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target, true);
+            }
+            string zp = ZoneJsonReader.PathIn(data, "zone.vallons");
+            JsonObject z = JsonNode.Parse(File.ReadAllText(zp))!.AsObject();
+            z["data"]!["safePoints"]![0]!["position"] = new JsonArray(-19, -5);
+            File.WriteAllText(zp, z.ToJsonString());
+            string save = Path.Combine(folder, "partie.json");
+            (ItemStack a, ItemStack b) = TwoSwords(() => Sword());
+            SaveStore.Write(save, new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(), Smith(1_000, null, 0, new ItemStack("item.minerai_de_fer", 2), a, b)));
+            AdventureSession s = Adventure(save, data);
+            Assert.True(s.AtForgeAnvil);
+            ForgePieceLine chosen = s.ForgePieces.Single(l => l.Slot == null && l.Place == 1);
+            Assert.Equal(ForgeRefusal.None, s.UpgradePiece(chosen, null, false));
+            ForgePieceLine? kept = s.Reselect(chosen, true);
+            Assert.NotNull(kept);
+            Assert.Equal(((string?)null, 0, 1), (kept!.Slot, kept.Place, kept.Stack.Upgrade));
+            Assert.Same(s.World.Inventory.Stacks[0], kept.Stack);
+            // L'image suivante garde la même pièce ; l'autre exemplaire, à l'ancienne place de A, n'est pas choisi.
+            ForgePieceLine? next = s.Reselect(kept, false, s.ForgePieces);
+            Assert.True(next!.Same(kept));
+            ForgePieceLine other = s.ForgePieces.Single(l => l.Slot == null && l.Place == 1);
+            Assert.Equal(0, other.Stack.Upgrade);
+            Assert.False(other.Same(next));
+            // Une opération refusée (plus de minerai) laisse la même pièce choisie.
+            Assert.NotEqual(ForgeRefusal.None, s.UpgradePiece(next, null, false));
+            Assert.True(s.Reselect(next, false)!.Same(kept));
+            // L'écran Unity passe par cette règle après chaque opération et à chaque image (plus de « place la plus proche »).
+            string screen = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.Upgrades.cs"));
+            Assert.DoesNotContain("Math.Abs(line.Place - old.Place)", screen, StringComparison.Ordinal);
+            Assert.Contains("_session.Reselect(_fpSelected, done == ForgeRefusal.None)", screen, StringComparison.Ordinal);
+            Assert.Contains("a.Reselect(_fpSelected, false, _fpLines)", screen, StringComparison.Ordinal);
+            foreach (string call in new[] { "Reselect(done);", "Reselect(_session.UnsocketGem(", "Reselect(_session.SocketGem(", "Reselect(_session.EngraveRune(",
+                         "Reselect(_session.EraseRune(" })
+                Assert.Contains(call, screen, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
     // --- Équilibrage ---------------------------------------------------------------------------------------------------------------
 
     [Fact]

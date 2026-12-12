@@ -456,6 +456,20 @@ namespace EdS.World
             _catalog.Forge.Accords.Where(a => a.Runes.All((active ?? throw new ArgumentNullException(nameof(active))).Contains)).ToList();
 
         /// <summary>
+        /// V3.20 (revue Codex de la PR #367) : place de l'instance <paramref name="instance"/>, reconnue par son <b>identité</b> (jamais une copie
+        /// identique) : sa place portée (<c>Slot</c>, <c>Place</c> −1), sa place dans le sac (<c>Slot</c> null), ou (null, −1) si elle n'est plus là.
+        /// </summary>
+        public (string? Slot, int Place) Locate(ItemStack? instance)
+        {
+            if (instance is null) return (null, -1);
+            foreach (KeyValuePair<string, ItemStack> e in _equipped)
+                if (ReferenceEquals(e.Value, instance)) return (e.Key, -1);
+            for (int i = 0; i < _stacks.Count; i++)
+                if (ReferenceEquals(_stacks[i], instance)) return (null, i);
+            return (null, -1);
+        }
+
+        /// <summary>
         /// V3.20 (forge poussée) : remplace l'instance <paramref name="before"/> (reconnue par son identité, portée ou dans le sac) par
         /// <paramref name="after"/>, à la même place ; faux si elle n'est plus là (rien ne change).
         /// </summary>

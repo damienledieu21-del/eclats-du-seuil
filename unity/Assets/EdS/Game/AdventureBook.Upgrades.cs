@@ -31,6 +31,7 @@ namespace EdS.Game
         private IReadOnlyList<(string Item, string Text, int Count)> _fpRuneLines = new (string, string, int)[0];
         private IReadOnlyList<(string Item, string Name, int ChancePercent, int Max, int Have)> _fpAidLines = new (string, string, int, int, int)[0];
         private ForgePieceLine _fpSelected;
+        private bool _fpLost;   // la pièce choisie n'est plus là : rien n'est choisi d'office à sa place (jamais un autre exemplaire)
         private string _fpArmed;
         private int _fpOffset, _fpGemOffset, _fpRuneOffset;
         private UiText _fpGemPage, _fpRunePage;
@@ -169,6 +170,7 @@ namespace EdS.Game
             int i = _fpOffset + row;
             if (i >= _fpLines.Count) return;
             _fpSelected = _fpLines[i];
+            _fpLost = false;
             _fpAidCounts.Clear();
             _fpArmed = null;
             _fpGemOffset = _fpRuneOffset = 0;
@@ -203,25 +205,23 @@ namespace EdS.Game
             UpgradePlan plan = _session.ForgePlan(_fpSelected, _fpAidCounts);
             if (plan == null) return;
             if (plan.Risky && !Confirmed("upgrade")) return;
-            _session.UpgradePiece(_fpSelected, _fpAidCounts, plan.Risky);
+            ForgeRefusal done = _session.UpgradePiece(_fpSelected, _fpAidCounts, plan.Risky);
             _fpAidCounts.Clear();
-            Reselect();
+            Reselect(done);
         }
 
         private void UnsocketSelected(int index, bool keep)
         {
             if (_session == null || _fpSelected == null) return;
             if (!keep && !Confirmed("break:" + index)) return;
-            _session.UnsocketGem(_fpSelected, index, keep);
-            Reselect();
+            Reselect(_session.UnsocketGem(_fpSelected, index, keep));
         }
 
         private void SocketSelected(int row)
         {
             int i = ForgePages.Index(_fpGemOffset, _fpGemLines.Count, GemRows, row);
             if (_session == null || _fpSelected == null || i < 0) return;
-            _session.SocketGem(_fpSelected, _fpGemLines[i].Item);
-            Reselect();
+            Reselect(_session.SocketGem(_fpSelected, _fpGemLines[i].Item));
         }
 
         private void EngraveSelected(int row)
@@ -230,33 +230,25 @@ namespace EdS.Game
             if (_session == null || _fpSelected == null || i < 0) return;
             bool replace = _fpSelected.Stack.Rune != null;
             if (replace && !Confirmed("engrave:" + _fpRuneLines[i].Item)) return;
-            _session.EngraveRune(_fpSelected, _fpRuneLines[i].Item, replace);
-            Reselect();
+            Reselect(_session.EngraveRune(_fpSelected, _fpRuneLines[i].Item, replace));
         }
 
         private void EraseSelected()
         {
             if (_session == null || _fpSelected == null || _fpSelected.Stack.Rune == null) return;
             if (!Confirmed("erase")) return;
-            _session.EraseRune(_fpSelected);
-            Reselect();
+            Reselect(_session.EraseRune(_fpSelected));
         }
 
-        /// <summary>Après une opération, la pièce choisie est retrouvée (sa place portée, sinon la place du sac la plus proche du même objet).</summary>
-        private void Reselect()
+        /// <summary>
+        /// Après une opération, la pièce choisie est l'instance réellement travaillée (revue Codex de la PR #367), retrouvée par son identité
+        /// (AdventureSession.Reselect) : jamais un autre exemplaire du même objet, même quand une pile de matériaux épuisée a décalé le sac.
+        /// </summary>
+        private void Reselect(ForgeRefusal done)
         {
             if (_session == null || _fpSelected == null) return;
-            ForgePieceLine old = _fpSelected;
-            ForgePieceLine best = null;
-            int distance = int.MaxValue;
-            foreach (ForgePieceLine line in _session.ForgePieces)
-            {
-                if (line.Stack.Item != old.Stack.Item || (line.Slot == null) != (old.Slot == null)) continue;
-                if (old.Slot != null && line.Slot != old.Slot) continue;
-                int d = System.Math.Abs(line.Place - old.Place);
-                if (d < distance) { best = line; distance = d; }
-            }
-            _fpSelected = best;
+            _fpSelected = _session.Reselect(_fpSelected, done == ForgeRefusal.None);
+            _fpLost = _fpSelected == null;
         }
 
         /// <summary>Une image de l'écran de la forge poussée.</summary>
@@ -275,12 +267,10 @@ namespace EdS.Game
             if (_fpOffset >= _fpLines.Count) _fpOffset = 0;
             if (_fpSelected != null)
             {
-                ForgePieceLine same = null;
-                foreach (ForgePieceLine line in _fpLines)
-                    if (line.Slot == _fpSelected.Slot && line.Place == _fpSelected.Place && line.Stack.Item == _fpSelected.Stack.Item) same = line;
-                _fpSelected = same;
+                _fpSelected = a.Reselect(_fpSelected, false, _fpLines);
+                _fpLost = _fpSelected == null;
             }
-            if (_fpSelected == null && _fpLines.Count > 0) _fpSelected = _fpLines[0];
+            if (_fpSelected == null && !_fpLost && _fpLines.Count > 0) _fpSelected = _fpLines[0];
             _fpPiecesTitle.Value = a.Text("text.ui.forge.pieces");
             for (int i = 0; i < ForgeRows; i++)
             {
@@ -410,6 +400,7 @@ namespace EdS.Game
         {
             bool asked = _pendingForgePanel;
             _pendingForgePanel = false;
+            if (asked) _fpLost = false;   // à l'ouverture, la pièce choisie est gardée si elle est là, sinon la première
             return asked;
         }
     }
