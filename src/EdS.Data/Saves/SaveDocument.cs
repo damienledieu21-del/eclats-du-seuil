@@ -125,10 +125,29 @@ namespace EdS.Data.Saves
         /// <summary>Maison du joueur (version 29) : paliers, apports, meubles posés, coffre (facultatif : absente tant qu'elle n'est pas achetée).</summary>
         public SavedHomeData? Home { get; set; }
 
+        /// <summary>V3.17 (version 34) : bestiaire, hauts faits, livres lus, trophées remis, titre des collections affiché (facultatif).</summary>
+        public SavedCollectionsData? Collections { get; set; }
+
+        /// <summary>V3.17 (version 34) : sacs portés, dans l'ordre de leurs places (facultatif : absent sans sac).</summary>
+        public List<string?>? Bags { get; set; }
+
         /// <summary>V3.19 (version 35) : exploration récompensée (découvertes faites, chasses en cours), facultative.</summary>
         public SavedExplorationData? Exploration { get; set; }
 
         /// <summary>Champs effectivement présents (selon la version).</summary>
+        public HashSet<string> Present { get; } = new HashSet<string>();
+    }
+
+    /// <summary>V3.17 (version 34) : collections du personnage telles que lues (<see cref="SavedCollections"/> une fois validées).</summary>
+    public sealed class SavedCollectionsData
+    {
+        public List<KeyValuePair<string, long?>>? Bestiary { get; set; }
+        public List<string?>? Exploits { get; set; }
+        public List<string?>? Books { get; set; }
+        public List<string?>? Trophies { get; set; }
+        public string? Shown { get; set; }
+
+        /// <summary>Champs effectivement présents.</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }
 

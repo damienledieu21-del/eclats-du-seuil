@@ -1,0 +1,2662 @@
+{
+  "$schema": "../../schemas/collections.schema.json",
+  "schemaVersion": 2,
+  "kind": "collections",
+  "contentVersion": "0.2.0-provisoire",
+  "data": {
+    "bestiary": {
+      "thresholds": [
+        10,
+        100,
+        1000
+      ],
+      "bonusPermille": [
+        0,
+        20,
+        50
+      ],
+      "species": [
+        {
+          "id": "species.loup",
+          "name": "text.v317.espece.loup.name",
+          "group": "betes",
+          "creatures": [
+            "loup",
+            "loup_brume",
+            "loup_hiver_col_passage",
+            "loup_hiver_foret",
+            "loup_nuit",
+            "loup_nuit_foret",
+            "loup_nuit_marais",
+            "loup_nuit_murmures_passage",
+            "loup_nuit_vignes",
+            "loup_col_passage",
+            "loup_crete_bergers",
+            "loup_marais",
+            "loup_murmures_passage",
+            "loup_taniere_foret",
+            "loup_blanc"
+          ],
+          "habitat": "text.v317.espece.loup.habitat",
+          "lore": "text.v317.espece.loup.lore",
+          "weakness": "text.v317.espece.loup.faible",
+          "loot": [
+            "item.peau_de_loup",
+            "item.gambison",
+            "item.talisman_du_seuil"
+          ],
+          "title": "title.v317.fleau_des_loups"
+        },
+        {
+          "id": "species.sanglier",
+          "name": "text.v317.espece.sanglier.name",
+          "group": "betes",
+          "creatures": [
+            "sanglier",
+            "sanglier_chute",
+            "sanglier_vignes"
+          ],
+          "habitat": "text.v317.espece.sanglier.habitat",
+          "lore": "text.v317.espece.sanglier.lore",
+          "weakness": "text.v317.espece.sanglier.faible",
+          "loot": [
+            "item.defense_de_sanglier",
+            "item.minerai_de_fer",
+            "item.epee_de_garde"
+          ],
+          "title": "title.v317.fleau_des_sangliers"
+        },
+        {
+          "id": "species.ours",
+          "name": "text.v317.espece.ours.name",
+          "group": "betes",
+          "creatures": [
+            "ours",
+            "ourse",
+            "ours_foret",
+            "vieux_brunot"
+          ],
+          "habitat": "text.v317.espece.ours.habitat",
+          "lore": "text.v317.espece.ours.lore",
+          "weakness": "text.v317.espece.ours.faible",
+          "loot": [
+            "item.peau_d_ours",
+            "item.griffe_d_ours"
+          ],
+          "title": "title.v317.fleau_des_ours"
+        },
+        {
+          "id": "species.ours_des_galeries",
+          "name": "text.v317.espece.ours_des_galeries.name",
+          "group": "profondeurs",
+          "creatures": [
+            "ours_galerie",
+            "ours_mine",
+            "ours_grotte"
+          ],
+          "habitat": "text.v317.espece.ours_des_galeries.habitat",
+          "lore": "text.v317.espece.ours_des_galeries.lore",
+          "weakness": "text.v317.espece.ours_des_galeries.faible",
+          "loot": [
+            "item.peau_d_ours",
+            "item.griffe_d_ours"
+          ]
+        },
+        {
+          "id": "species.cerf",
+          "name": "text.v317.espece.cerf.name",
+          "group": "betes",
+          "creatures": [
+            "cerf",
+            "cerf_bergers"
+          ],
+          "habitat": "text.v317.espece.cerf.habitat",
+          "lore": "text.v317.espece.cerf.lore",
+          "weakness": "text.v317.espece.cerf.faible",
+          "loot": []
+        },
+        {
+          "id": "species.lievre",
+          "name": "text.v317.espece.lievre.name",
+          "group": "betes",
+          "creatures": [
+            "lievre"
+          ],
+          "habitat": "text.v317.espece.lievre.habitat",
+          "lore": "text.v317.espece.lievre.lore",
+          "weakness": "text.v317.espece.lievre.faible",
+          "loot": []
+        },
+        {
+          "id": "species.rat",
+          "name": "text.v317.espece.rat.name",
+          "group": "profondeurs",
+          "creatures": [
+            "rat_egout",
+            "rat_crypte"
+          ],
+          "habitat": "text.v317.espece.rat.habitat",
+          "lore": "text.v317.espece.rat.lore",
+          "weakness": "text.v317.espece.rat.faible",
+          "loot": [],
+          "title": "title.v317.fleau_des_rats"
+        },
+        {
+          "id": "species.rat_geant",
+          "name": "text.v317.espece.rat_geant.name",
+          "group": "profondeurs",
+          "creatures": [
+            "rat_geant_egout",
+            "rat_geant_crypte"
+          ],
+          "habitat": "text.v317.espece.rat_geant.habitat",
+          "lore": "text.v317.espece.rat_geant.lore",
+          "weakness": "text.v317.espece.rat_geant.faible",
+          "loot": [
+            "item.potion_de_soin",
+            "item.anneau_perdu_des_egouts"
+          ]
+        },
+        {
+          "id": "species.araignee_cristal",
+          "name": "text.v317.espece.araignee_cristal.name",
+          "group": "profondeurs",
+          "creatures": [
+            "araignee_cristal_galerie",
+            "araignee_cristal_salle",
+            "araignee_cristal_grotte",
+            "araignee_cristal_mine"
+          ],
+          "habitat": "text.v317.espece.araignee_cristal.habitat",
+          "lore": "text.v317.espece.araignee_cristal.lore",
+          "weakness": "text.v317.espece.araignee_cristal.faible",
+          "loot": []
+        },
+        {
+          "id": "species.golem_cristal",
+          "name": "text.v317.espece.golem_cristal.name",
+          "group": "profondeurs",
+          "creatures": [
+            "golem_cristal_salle"
+          ],
+          "habitat": "text.v317.espece.golem_cristal.habitat",
+          "lore": "text.v317.espece.golem_cristal.lore",
+          "weakness": "text.v317.espece.golem_cristal.faible",
+          "loot": []
+        },
+        {
+          "id": "species.bandit",
+          "name": "text.v317.espece.bandit.name",
+          "group": "hors_la_loi",
+          "creatures": [
+            "bandit_epee",
+            "bandit_fort",
+            "bandit_mine",
+            "bandit_mine_galerie",
+            "bandit_noyees",
+            "bandit_egout",
+            "bandit_peage_passage",
+            "le_borgne",
+            "grand_borgne"
+          ],
+          "habitat": "text.v317.espece.bandit.habitat",
+          "lore": "text.v317.espece.bandit.lore",
+          "weakness": "text.v317.espece.bandit.faible",
+          "loot": [
+            "item.potion_de_soin",
+            "item.cotte_de_mailles"
+          ],
+          "title": "title.v317.fleau_des_bandits"
+        },
+        {
+          "id": "species.archer_bandit",
+          "name": "text.v317.espece.archer_bandit.name",
+          "group": "hors_la_loi",
+          "creatures": [
+            "bandit_arc",
+            "bandit_arc_egout",
+            "bandit_arc_fort",
+            "bandit_arc_mine",
+            "bandit_arc_mine_galerie",
+            "bandit_arc_noyees",
+            "archer",
+            "archer_tour_fort"
+          ],
+          "habitat": "text.v317.espece.archer_bandit.habitat",
+          "lore": "text.v317.espece.archer_bandit.lore",
+          "weakness": "text.v317.espece.archer_bandit.faible",
+          "loot": [
+            "item.fleche_brisee",
+            "item.potion_de_soin",
+            "item.cotte_de_mailles",
+            "item.amulette_de_l_aube",
+            "item.eclat_de_seuil"
+          ]
+        },
+        {
+          "id": "species.rodeur",
+          "name": "text.v317.espece.rodeur.name",
+          "group": "hors_la_loi",
+          "creatures": [
+            "rodeur",
+            "rodeur_peage_passage"
+          ],
+          "habitat": "text.v317.espece.rodeur.habitat",
+          "lore": "text.v317.espece.rodeur.lore",
+          "weakness": "text.v317.espece.rodeur.faible",
+          "loot": [
+            "item.eclat_de_seuil",
+            "item.talisman_du_seuil"
+          ]
+        },
+        {
+          "id": "species.echo",
+          "name": "text.v317.espece.echo.name",
+          "group": "echos",
+          "creatures": [
+            "echo_abbaye",
+            "echo_corrompu",
+            "echo_nuit_abbaye",
+            "echo_nuit_bergers",
+            "echo_nuit_chute",
+            "echo_nuit_col_passage",
+            "echo_nuit_corrompu",
+            "echo_nuit_route_est_passage"
+          ],
+          "habitat": "text.v317.espece.echo.habitat",
+          "lore": "text.v317.espece.echo.lore",
+          "weakness": "text.v317.espece.echo.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ],
+          "title": "title.v317.apaiseur_d_echos"
+        },
+        {
+          "id": "species.loup_echo",
+          "name": "text.v317.espece.loup_echo.name",
+          "group": "echos",
+          "creatures": [
+            "loup_echo",
+            "loup_echo_egout",
+            "loup_echo_galerie",
+            "loup_echo_grotte",
+            "loup_echo_mine",
+            "loup_echo_mine_cristaux",
+            "loup_echo_noyees"
+          ],
+          "habitat": "text.v317.espece.loup_echo.habitat",
+          "lore": "text.v317.espece.loup_echo.lore",
+          "weakness": "text.v317.espece.loup_echo.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ],
+          "title": "title.v317.chasseur_de_loups_echos"
+        },
+        {
+          "id": "species.moine_echo",
+          "name": "text.v317.espece.moine_echo.name",
+          "group": "echos",
+          "creatures": [
+            "moine_echo_crypte",
+            "moine_echo_tombeau",
+            "moine_echo_chapelle"
+          ],
+          "habitat": "text.v317.espece.moine_echo.habitat",
+          "lore": "text.v317.espece.moine_echo.lore",
+          "weakness": "text.v317.espece.moine_echo.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.reflet",
+          "name": "text.v317.espece.reflet.name",
+          "group": "envers",
+          "creatures": [
+            "archer_reflet",
+            "bandit_reflet",
+            "garde_reflet",
+            "mineur_reflet",
+            "moine_reflet",
+            "vendangeur_reflet"
+          ],
+          "habitat": "text.v317.espece.reflet.habitat",
+          "lore": "text.v317.espece.reflet.lore",
+          "weakness": "text.v317.espece.reflet.faible",
+          "loot": [
+            "item.fleche_brisee",
+            "item.potion_de_soin",
+            "item.cotte_de_mailles",
+            "item.poussiere_d_echo"
+          ],
+          "title": "title.v317.briseur_de_reflets"
+        },
+        {
+          "id": "species.reflet_bete",
+          "name": "text.v317.espece.reflet_bete.name",
+          "group": "envers",
+          "creatures": [
+            "chien_reflet",
+            "sanglier_reflet",
+            "ours_reflet",
+            "loup_echo_envers"
+          ],
+          "habitat": "text.v317.espece.reflet_bete.habitat",
+          "lore": "text.v317.espece.reflet_bete.lore",
+          "weakness": "text.v317.espece.reflet_bete.faible",
+          "loot": [
+            "item.poussiere_d_echo",
+            "item.defense_de_sanglier",
+            "item.minerai_de_fer",
+            "item.epee_de_garde",
+            "item.peau_d_ours",
+            "item.griffe_d_ours"
+          ]
+        },
+        {
+          "id": "species.chauve_souris",
+          "name": "text.v317.espece.chauve_souris.name",
+          "group": "profondeurs",
+          "creatures": [
+            "chauve_souris_chapelle",
+            "chauve_souris_crypte",
+            "chauve_souris_grotte",
+            "chauve_souris_mine"
+          ],
+          "habitat": "text.v317.espece.chauve_souris.habitat",
+          "lore": "text.v317.espece.chauve_souris.lore",
+          "weakness": "text.v317.espece.chauve_souris.faible",
+          "loot": [
+            "item.aile_de_chauve_souris"
+          ]
+        },
+        {
+          "id": "species.salamandre",
+          "name": "text.v317.espece.salamandre.name",
+          "group": "profondeurs",
+          "creatures": [
+            "salamandre_grotte"
+          ],
+          "habitat": "text.v317.espece.salamandre.habitat",
+          "lore": "text.v317.espece.salamandre.lore",
+          "weakness": "text.v317.espece.salamandre.faible",
+          "loot": [
+            "item.peau_de_salamandre",
+            "item.potion_de_soin"
+          ]
+        },
+        {
+          "id": "species.crabe",
+          "name": "text.v317.espece.crabe.name",
+          "group": "profondeurs",
+          "creatures": [
+            "crabe_noyees"
+          ],
+          "habitat": "text.v317.espece.crabe.habitat",
+          "lore": "text.v317.espece.crabe.lore",
+          "weakness": "text.v317.espece.crabe.faible",
+          "loot": [
+            "item.pince_de_crabe"
+          ]
+        },
+        {
+          "id": "species.crapaud",
+          "name": "text.v317.espece.crapaud.name",
+          "group": "profondeurs",
+          "creatures": [
+            "crapaud_egout",
+            "crapaud_grotte",
+            "crapaud_noyees"
+          ],
+          "habitat": "text.v317.espece.crapaud.habitat",
+          "lore": "text.v317.espece.crapaud.lore",
+          "weakness": "text.v317.espece.crapaud.faible",
+          "loot": [
+            "item.glande_de_crapaud"
+          ]
+        },
+        {
+          "id": "species.molosse",
+          "name": "text.v317.espece.molosse.name",
+          "group": "profondeurs",
+          "creatures": [
+            "molosse_egout",
+            "molosse_mine",
+            "molosse_noyees"
+          ],
+          "habitat": "text.v317.espece.molosse.habitat",
+          "lore": "text.v317.espece.molosse.lore",
+          "weakness": "text.v317.espece.molosse.faible",
+          "loot": []
+        },
+        {
+          "id": "species.bandit_brute",
+          "name": "text.v317.espece.bandit_brute.name",
+          "group": "hors_la_loi",
+          "creatures": [
+            "bandit_brute_egout",
+            "bandit_brute_mine",
+            "bandit_brute_noyees"
+          ],
+          "habitat": "text.v317.espece.bandit_brute.habitat",
+          "lore": "text.v317.espece.bandit_brute.lore",
+          "weakness": "text.v317.espece.bandit_brute.faible",
+          "loot": [
+            "item.cotte_de_mailles",
+            "item.potion_de_soin"
+          ]
+        },
+        {
+          "id": "species.bandit_alchimiste",
+          "name": "text.v317.espece.bandit_alchimiste.name",
+          "group": "hors_la_loi",
+          "creatures": [
+            "bandit_alchimiste_egout"
+          ],
+          "habitat": "text.v317.espece.bandit_alchimiste.habitat",
+          "lore": "text.v317.espece.bandit_alchimiste.lore",
+          "weakness": "text.v317.espece.bandit_alchimiste.faible",
+          "loot": [
+            "item.potion_de_soin"
+          ]
+        },
+        {
+          "id": "species.noye_echo",
+          "name": "text.v317.espece.noye_echo.name",
+          "group": "echos",
+          "creatures": [
+            "noye_echo_egout",
+            "noye_echo_grotte",
+            "noye_echo_noyees"
+          ],
+          "habitat": "text.v317.espece.noye_echo.habitat",
+          "lore": "text.v317.espece.noye_echo.lore",
+          "weakness": "text.v317.espece.noye_echo.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.mineur_echo",
+          "name": "text.v317.espece.mineur_echo.name",
+          "group": "echos",
+          "creatures": [
+            "mineur_echo_mine"
+          ],
+          "habitat": "text.v317.espece.mineur_echo.habitat",
+          "lore": "text.v317.espece.mineur_echo.lore",
+          "weakness": "text.v317.espece.mineur_echo.faible",
+          "loot": [
+            "item.minerai_de_fer",
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.gisant",
+          "name": "text.v317.espece.gisant.name",
+          "group": "echos",
+          "creatures": [
+            "gisant_chapelle",
+            "gisant_crypte"
+          ],
+          "habitat": "text.v317.espece.gisant.habitat",
+          "lore": "text.v317.espece.gisant.lore",
+          "weakness": "text.v317.espece.gisant.faible",
+          "loot": [
+            "item.epee_de_garde",
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.moine_echo_chantre",
+          "name": "text.v317.espece.moine_echo_chantre.name",
+          "group": "echos",
+          "creatures": [
+            "moine_echo_chantre_tombeau"
+          ],
+          "habitat": "text.v317.espece.moine_echo_chantre.habitat",
+          "lore": "text.v317.espece.moine_echo_chantre.lore",
+          "weakness": "text.v317.espece.moine_echo_chantre.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.moine_echo_copiste",
+          "name": "text.v317.espece.moine_echo_copiste.name",
+          "group": "echos",
+          "creatures": [
+            "moine_echo_copiste_chapelle",
+            "moine_echo_copiste_tombeau"
+          ],
+          "habitat": "text.v317.espece.moine_echo_copiste.habitat",
+          "lore": "text.v317.espece.moine_echo_copiste.lore",
+          "weakness": "text.v317.espece.moine_echo_copiste.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.moine_echo_chapelain",
+          "name": "text.v317.espece.moine_echo_chapelain.name",
+          "group": "echos",
+          "creatures": [
+            "moine_echo_chapelain_tombeau"
+          ],
+          "habitat": "text.v317.espece.moine_echo_chapelain.habitat",
+          "lore": "text.v317.espece.moine_echo_chapelain.lore",
+          "weakness": "text.v317.espece.moine_echo_chapelain.faible",
+          "loot": [
+            "item.eclat_de_seuil",
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.rampant",
+          "name": "text.v317.espece.rampant.name",
+          "group": "echos",
+          "creatures": [
+            "rampant_chapelle",
+            "rampant_crypte"
+          ],
+          "habitat": "text.v317.espece.rampant.habitat",
+          "lore": "text.v317.espece.rampant.lore",
+          "weakness": "text.v317.espece.rampant.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.fossoyeur_echo",
+          "name": "text.v317.espece.fossoyeur_echo.name",
+          "group": "echos",
+          "creatures": [
+            "fossoyeur_echo_chapelle"
+          ],
+          "habitat": "text.v317.espece.fossoyeur_echo.habitat",
+          "lore": "text.v317.espece.fossoyeur_echo.lore",
+          "weakness": "text.v317.espece.fossoyeur_echo.faible",
+          "loot": [
+            "item.minerai_de_fer",
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.feu_follet",
+          "name": "text.v317.espece.feu_follet.name",
+          "group": "profondeurs",
+          "creatures": [
+            "feu_follet_chapelle",
+            "feu_follet_grotte",
+            "feu_follet_mine",
+            "feu_follet_noyees",
+            "feu_follet_salle",
+            "feu_follet_tombeau"
+          ],
+          "habitat": "text.v317.espece.feu_follet.habitat",
+          "lore": "text.v317.espece.feu_follet.lore",
+          "weakness": "text.v317.espece.feu_follet.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.eclat_vivant",
+          "name": "text.v317.espece.eclat_vivant.name",
+          "group": "profondeurs",
+          "creatures": [
+            "eclat_vivant_galerie",
+            "eclat_vivant_salle"
+          ],
+          "habitat": "text.v317.espece.eclat_vivant.habitat",
+          "lore": "text.v317.espece.eclat_vivant.lore",
+          "weakness": "text.v317.espece.eclat_vivant.faible",
+          "loot": []
+        },
+        {
+          "id": "species.traqueur_envers",
+          "name": "text.v317.espece.traqueur_envers.name",
+          "group": "envers",
+          "creatures": [
+            "traqueur_envers_galerie",
+            "traqueur_envers_salle"
+          ],
+          "habitat": "text.v317.espece.traqueur_envers.habitat",
+          "lore": "text.v317.espece.traqueur_envers.lore",
+          "weakness": "text.v317.espece.traqueur_envers.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.eveille_echo",
+          "name": "text.v317.espece.eveille_echo.name",
+          "group": "envers",
+          "creatures": [
+            "eveille_echo_salle"
+          ],
+          "habitat": "text.v317.espece.eveille_echo.habitat",
+          "lore": "text.v317.espece.eveille_echo.lore",
+          "weakness": "text.v317.espece.eveille_echo.faible",
+          "loot": [
+            "item.eclat_de_seuil",
+            "item.poussiere_d_echo",
+            "item.talisman_du_seuil"
+          ]
+        }
+      ]
+    },
+    "exploits": [
+      {
+        "id": "exploit.premiers_pas",
+        "category": "exploration",
+        "points": 5,
+        "name": "text.v317.exploit.premiers_pas.name",
+        "text": "text.v317.exploit.premiers_pas.text",
+        "when": {
+          "metric": "safePoints",
+          "atLeast": 3
+        }
+      },
+      {
+        "id": "exploit.voyageur",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v317.exploit.voyageur.name",
+        "text": "text.v317.exploit.voyageur.text",
+        "when": {
+          "metric": "safePoints",
+          "atLeast": 15
+        }
+      },
+      {
+        "id": "exploit.tous_les_refuges",
+        "category": "exploration",
+        "points": 25,
+        "name": "text.v317.exploit.tous_les_refuges.name",
+        "text": "text.v317.exploit.tous_les_refuges.text",
+        "when": {
+          "metric": "safePoints",
+          "atLeast": 40
+        }
+      },
+      {
+        "id": "exploit.curieux",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v317.exploit.curieux.name",
+        "text": "text.v317.exploit.curieux.text",
+        "when": {
+          "metric": "discoveries",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.chroniqueur",
+        "category": "exploration",
+        "points": 25,
+        "name": "text.v317.exploit.chroniqueur.name",
+        "text": "text.v317.exploit.chroniqueur.text",
+        "when": {
+          "metric": "discoveries",
+          "atLeast": 35
+        }
+      },
+      {
+        "id": "exploit.en_selle",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v317.exploit.en_selle.name",
+        "text": "text.v317.exploit.en_selle.text",
+        "when": {
+          "quest": "quest.le_cheval_de_la_ferme"
+        }
+      },
+      {
+        "id": "exploit.premier_sang",
+        "category": "combat",
+        "points": 5,
+        "name": "text.v317.exploit.premier_sang.name",
+        "text": "text.v317.exploit.premier_sang.text",
+        "when": {
+          "metric": "kills",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.cent_victoires",
+        "category": "combat",
+        "points": 10,
+        "name": "text.v317.exploit.cent_victoires.name",
+        "text": "text.v317.exploit.cent_victoires.text",
+        "when": {
+          "metric": "kills",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.mille_victoires",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v317.exploit.mille_victoires.name",
+        "text": "text.v317.exploit.mille_victoires.text",
+        "when": {
+          "metric": "kills",
+          "atLeast": 1000
+        }
+      },
+      {
+        "id": "exploit.dix_mille_victoires",
+        "category": "combat",
+        "points": 50,
+        "name": "text.v317.exploit.dix_mille_victoires.name",
+        "text": "text.v317.exploit.dix_mille_victoires.text",
+        "when": {
+          "metric": "kills",
+          "atLeast": 10000
+        }
+      },
+      {
+        "id": "exploit.croc_gris",
+        "category": "combat",
+        "points": 10,
+        "name": "text.v317.exploit.croc_gris.name",
+        "text": "text.v317.exploit.croc_gris.text",
+        "when": {
+          "fact": "fact.croc_gris.vaincu"
+        }
+      },
+      {
+        "id": "exploit.chef_des_bandits",
+        "category": "combat",
+        "points": 10,
+        "name": "text.v317.exploit.chef_des_bandits.name",
+        "text": "text.v317.exploit.chef_des_bandits.text",
+        "when": {
+          "fact": "fact.chef_des_bandits.vaincu"
+        }
+      },
+      {
+        "id": "exploit.gardien_du_seuil",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v317.exploit.gardien_du_seuil.name",
+        "text": "text.v317.exploit.gardien_du_seuil.text",
+        "when": {
+          "fact": "fact.chef.vaincu"
+        }
+      },
+      {
+        "id": "exploit.grand_solitaire",
+        "category": "combat",
+        "points": 50,
+        "name": "text.v317.exploit.grand_solitaire.name",
+        "text": "text.v317.exploit.grand_solitaire.text",
+        "when": {
+          "trophy": "trophy.grand_solitaire"
+        }
+      },
+      {
+        "id": "exploit.bete_blanche",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v317.exploit.bete_blanche.name",
+        "text": "text.v317.exploit.bete_blanche.text",
+        "when": {
+          "quest": "quest.le_loup_blanc"
+        }
+      },
+      {
+        "id": "exploit.chasseur_de_rares",
+        "category": "combat",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.chasseur_de_rares.name",
+        "text": "text.v317.exploit.chasseur_de_rares.text",
+        "hint": "text.v317.exploit.chasseur_de_rares.hint",
+        "when": {
+          "metric": "hunted",
+          "atLeast": 3
+        }
+      },
+      {
+        "id": "exploit.source_purifiee",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v317.exploit.source_purifiee.name",
+        "text": "text.v317.exploit.source_purifiee.text",
+        "when": {
+          "fact": "fact.corruption.source_purifiee"
+        }
+      },
+      {
+        "id": "exploit.premiere_fiche",
+        "category": "bestiaire",
+        "points": 5,
+        "name": "text.v317.exploit.premiere_fiche.name",
+        "text": "text.v317.exploit.premiere_fiche.text",
+        "when": {
+          "metric": "species",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.bestiaire_25",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.bestiaire_25.name",
+        "text": "text.v317.exploit.bestiaire_25.text",
+        "when": {
+          "metric": "speciesPercent",
+          "atLeast": 25
+        },
+        "reward": {
+          "title": "title.v317.naturaliste"
+        }
+      },
+      {
+        "id": "exploit.bestiaire_50",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.bestiaire_50.name",
+        "text": "text.v317.exploit.bestiaire_50.text",
+        "when": {
+          "metric": "speciesPercent",
+          "atLeast": 50
+        },
+        "reward": {
+          "look": "look.v317.cape_du_naturaliste"
+        }
+      },
+      {
+        "id": "exploit.bestiaire_75",
+        "category": "bestiaire",
+        "points": 25,
+        "name": "text.v317.exploit.bestiaire_75.name",
+        "text": "text.v317.exploit.bestiaire_75.text",
+        "when": {
+          "metric": "speciesPercent",
+          "atLeast": 75
+        }
+      },
+      {
+        "id": "exploit.bestiaire_100",
+        "category": "bestiaire",
+        "points": 50,
+        "name": "text.v317.exploit.bestiaire_100.name",
+        "text": "text.v317.exploit.bestiaire_100.text",
+        "when": {
+          "metric": "speciesPercent",
+          "atLeast": 100
+        },
+        "reward": {
+          "title": "title.v317.maitre_chasseur"
+        }
+      },
+      {
+        "id": "exploit.points_faibles",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.points_faibles.name",
+        "text": "text.v317.exploit.points_faibles.text",
+        "when": {
+          "metric": "speciesRevealed",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.cent_loups",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.cent_loups.name",
+        "text": "text.v317.exploit.cent_loups.text",
+        "when": {
+          "species": "species.loup",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.mille_loups",
+        "category": "bestiaire",
+        "points": 50,
+        "name": "text.v317.exploit.mille_loups.name",
+        "text": "text.v317.exploit.mille_loups.text",
+        "when": {
+          "species": "species.loup",
+          "atLeast": 1000
+        }
+      },
+      {
+        "id": "exploit.cent_bandits",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.cent_bandits.name",
+        "text": "text.v317.exploit.cent_bandits.text",
+        "when": {
+          "species": "species.bandit",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.cent_echos",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.cent_echos.name",
+        "text": "text.v317.exploit.cent_echos.text",
+        "when": {
+          "species": "species.echo",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.eveil",
+        "category": "quetes",
+        "points": 5,
+        "name": "text.v317.exploit.eveil.name",
+        "text": "text.v317.exploit.eveil.text",
+        "when": {
+          "quest": "quest.reveil"
+        }
+      },
+      {
+        "id": "exploit.chapitre_2",
+        "category": "quetes",
+        "points": 10,
+        "name": "text.v317.exploit.chapitre_2.name",
+        "text": "text.v317.exploit.chapitre_2.text",
+        "when": {
+          "quest": "quest.bourg_d_aube"
+        }
+      },
+      {
+        "id": "exploit.chapitre_3",
+        "category": "quetes",
+        "points": 10,
+        "name": "text.v317.exploit.chapitre_3.name",
+        "text": "text.v317.exploit.chapitre_3.text",
+        "when": {
+          "quest": "quest.champs_et_hameau"
+        }
+      },
+      {
+        "id": "exploit.chapitre_4",
+        "category": "quetes",
+        "points": 10,
+        "name": "text.v317.exploit.chapitre_4.name",
+        "text": "text.v317.exploit.chapitre_4.text",
+        "when": {
+          "quest": "quest.tour_et_camp"
+        }
+      },
+      {
+        "id": "exploit.chapitre_5",
+        "category": "quetes",
+        "points": 25,
+        "name": "text.v317.exploit.chapitre_5.name",
+        "text": "text.v317.exploit.chapitre_5.text",
+        "when": {
+          "quest": "quest.le_seuil"
+        },
+        "reward": {
+          "title": "title.v317.eveille_des_vallons"
+        }
+      },
+      {
+        "id": "exploit.serviable",
+        "category": "quetes",
+        "points": 10,
+        "name": "text.v317.exploit.serviable.name",
+        "text": "text.v317.exploit.serviable.text",
+        "when": {
+          "metric": "sideQuests",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.ami_des_vallons",
+        "category": "quetes",
+        "points": 25,
+        "name": "text.v317.exploit.ami_des_vallons.name",
+        "text": "text.v317.exploit.ami_des_vallons.text",
+        "when": {
+          "metric": "sideQuests",
+          "atLeast": 30
+        },
+        "reward": {
+          "title": "title.v317.ami_des_vallons"
+        }
+      },
+      {
+        "id": "exploit.pierres_gravees",
+        "category": "quetes",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.pierres_gravees.name",
+        "text": "text.v317.exploit.pierres_gravees.text",
+        "hint": "text.v317.exploit.pierres_gravees.hint",
+        "when": {
+          "quest": "quest.pierres_gravees"
+        }
+      },
+      {
+        "id": "exploit.batisseur",
+        "category": "quetes",
+        "points": 10,
+        "name": "text.v317.exploit.batisseur.name",
+        "text": "text.v317.exploit.batisseur.text",
+        "when": {
+          "metric": "rebuilds",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.grand_batisseur",
+        "category": "quetes",
+        "points": 25,
+        "name": "text.v317.exploit.grand_batisseur.name",
+        "text": "text.v317.exploit.grand_batisseur.text",
+        "when": {
+          "metric": "rebuilds",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.purificateur",
+        "category": "quetes",
+        "points": 10,
+        "name": "text.v317.exploit.purificateur.name",
+        "text": "text.v317.exploit.purificateur.text",
+        "when": {
+          "metric": "altars",
+          "atLeast": 3
+        }
+      },
+      {
+        "id": "exploit.compagnon",
+        "category": "quetes",
+        "points": 5,
+        "name": "text.v317.exploit.compagnon.name",
+        "text": "text.v317.exploit.compagnon.text",
+        "when": {
+          "metric": "companions",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.troupe",
+        "category": "quetes",
+        "points": 10,
+        "name": "text.v317.exploit.troupe.name",
+        "text": "text.v317.exploit.troupe.text",
+        "when": {
+          "metric": "companions",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.mine",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v317.exploit.mine.name",
+        "text": "text.v317.exploit.mine.text",
+        "when": {
+          "fact": "fact.chef_des_pilleurs.vaincu"
+        }
+      },
+      {
+        "id": "exploit.profondeurs_de_la_mine",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v317.exploit.profondeurs_de_la_mine.name",
+        "text": "text.v317.exploit.profondeurs_de_la_mine.text",
+        "when": {
+          "facts": [
+            "fact.bete_des_eboulis.vaincue",
+            "fact.gardien_des_cristaux.vaincu"
+          ]
+        }
+      },
+      {
+        "id": "exploit.cryptes",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v317.exploit.cryptes.name",
+        "text": "text.v317.exploit.cryptes.text",
+        "when": {
+          "facts": [
+            "fact.gardien_de_l_ossuaire.vaincu",
+            "fact.sacristain.apaise",
+            "fact.abbe_sans_repos.apaise"
+          ]
+        },
+        "reward": {
+          "title": "title.v317.apaiseur_des_cryptes"
+        }
+      },
+      {
+        "id": "exploit.egouts",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v317.exploit.egouts.name",
+        "text": "text.v317.exploit.egouts.text",
+        "when": {
+          "facts": [
+            "fact.bete_de_la_citerne.vaincue",
+            "fact.passeur_des_contrebandiers.vaincu"
+          ]
+        }
+      },
+      {
+        "id": "exploit.grottes_noyees",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v317.exploit.grottes_noyees.name",
+        "text": "text.v317.exploit.grottes_noyees.text",
+        "when": {
+          "facts": [
+            "fact.capitaine_des_pilleurs.vaincu",
+            "fact.echo_de_l_epave.vaincu"
+          ]
+        }
+      },
+      {
+        "id": "exploit.galeries",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v317.exploit.galeries.name",
+        "text": "text.v317.exploit.galeries.text",
+        "when": {
+          "facts": [
+            "fact.ours_des_eclats.vaincu",
+            "fact.veilleur_des_eclats.vaincu"
+          ]
+        }
+      },
+      {
+        "id": "exploit.cascade",
+        "category": "donjons",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.cascade.name",
+        "text": "text.v317.exploit.cascade.text",
+        "hint": "text.v317.exploit.cascade.hint",
+        "when": {
+          "fact": "fact.gardien_de_la_grotte.vaincu"
+        }
+      },
+      {
+        "id": "exploit.tous_les_chefs",
+        "category": "donjons",
+        "points": 50,
+        "name": "text.v317.exploit.tous_les_chefs.name",
+        "text": "text.v317.exploit.tous_les_chefs.text",
+        "when": {
+          "metric": "trophiesPercent",
+          "atLeast": 100
+        },
+        "reward": {
+          "title": "title.v317.pourfendeur_des_profondeurs",
+          "look": "look.v317.blason_des_profondeurs"
+        }
+      },
+      {
+        "id": "exploit.premier_reflet",
+        "category": "envers",
+        "points": 5,
+        "hidden": true,
+        "name": "text.v317.exploit.premier_reflet.name",
+        "text": "text.v317.exploit.premier_reflet.text",
+        "hint": "text.v317.exploit.premier_reflet.hint",
+        "when": {
+          "species": "species.reflet",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.reflet_du_gardien",
+        "category": "envers",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v317.exploit.reflet_du_gardien.name",
+        "text": "text.v317.exploit.reflet_du_gardien.text",
+        "hint": "text.v317.exploit.reflet_du_gardien.hint",
+        "when": {
+          "fact": "fact.reflet_du_gardien.vaincu"
+        }
+      },
+      {
+        "id": "exploit.chefs_de_l_envers",
+        "category": "envers",
+        "points": 50,
+        "name": "text.v317.exploit.chefs_de_l_envers.name",
+        "text": "text.v317.exploit.chefs_de_l_envers.text",
+        "when": {
+          "facts": [
+            "fact.ombre_du_vieux_brunot.vaincue",
+            "fact.reflet_de_machefer.vaincu",
+            "fact.abbe_renverse.vaincu"
+          ]
+        }
+      },
+      {
+        "id": "exploit.cent_reflets",
+        "category": "envers",
+        "points": 25,
+        "name": "text.v317.exploit.cent_reflets.name",
+        "text": "text.v317.exploit.cent_reflets.text",
+        "when": {
+          "species": "species.reflet",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.fouineur",
+        "category": "secrets",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.fouineur.name",
+        "text": "text.v317.exploit.fouineur.text",
+        "hint": "text.v317.exploit.fouineur.hint",
+        "when": {
+          "metric": "secrets",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.tous_les_secrets",
+        "category": "secrets",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v317.exploit.tous_les_secrets.name",
+        "text": "text.v317.exploit.tous_les_secrets.text",
+        "hint": "text.v317.exploit.tous_les_secrets.hint",
+        "when": {
+          "metric": "secrets",
+          "atLeast": 23
+        }
+      },
+      {
+        "id": "exploit.apprenti",
+        "category": "metiers",
+        "points": 5,
+        "name": "text.v317.exploit.apprenti.name",
+        "text": "text.v317.exploit.apprenti.text",
+        "when": {
+          "metric": "crafts",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.artisan",
+        "category": "metiers",
+        "points": 10,
+        "name": "text.v317.exploit.artisan.name",
+        "text": "text.v317.exploit.artisan.text",
+        "when": {
+          "metric": "crafts",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.forgeron",
+        "category": "metiers",
+        "points": 10,
+        "name": "text.v317.exploit.forgeron.name",
+        "text": "text.v317.exploit.forgeron.text",
+        "when": {
+          "profession": "forge",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.maitre_de_forge",
+        "category": "metiers",
+        "points": 25,
+        "name": "text.v317.exploit.maitre_de_forge.name",
+        "text": "text.v317.exploit.maitre_de_forge.text",
+        "when": {
+          "profession": "forge",
+          "atLeast": 10
+        },
+        "reward": {
+          "title": "title.v317.maitre_de_forge"
+        }
+      },
+      {
+        "id": "exploit.herboriste",
+        "category": "metiers",
+        "points": 25,
+        "name": "text.v317.exploit.herboriste.name",
+        "text": "text.v317.exploit.herboriste.text",
+        "when": {
+          "profession": "herboristerie",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.bucheron",
+        "category": "metiers",
+        "points": 10,
+        "name": "text.v317.exploit.bucheron.name",
+        "text": "text.v317.exploit.bucheron.text",
+        "when": {
+          "profession": "bucheronnage",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.carrier",
+        "category": "metiers",
+        "points": 10,
+        "name": "text.v317.exploit.carrier.name",
+        "text": "text.v317.exploit.carrier.text",
+        "when": {
+          "profession": "taille_de_pierre",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.mineur",
+        "category": "metiers",
+        "points": 10,
+        "name": "text.v317.exploit.mineur.name",
+        "text": "text.v317.exploit.mineur.text",
+        "when": {
+          "profession": "minage",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.premiere_prise",
+        "category": "peche",
+        "points": 5,
+        "name": "text.v317.exploit.premiere_prise.name",
+        "text": "text.v317.exploit.premiere_prise.text",
+        "when": {
+          "metric": "fish",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.cent_prises",
+        "category": "peche",
+        "points": 10,
+        "name": "text.v317.exploit.cent_prises.name",
+        "text": "text.v317.exploit.cent_prises.text",
+        "when": {
+          "metric": "fish",
+          "atLeast": 100
+        },
+        "reward": {
+          "title": "title.v317.pecheur_patient"
+        }
+      },
+      {
+        "id": "exploit.toutes_les_especes",
+        "category": "peche",
+        "points": 25,
+        "name": "text.v317.exploit.toutes_les_especes.name",
+        "text": "text.v317.exploit.toutes_les_especes.text",
+        "when": {
+          "metric": "fishSpecies",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.maitre_pecheur",
+        "category": "peche",
+        "points": 25,
+        "name": "text.v317.exploit.maitre_pecheur.name",
+        "text": "text.v317.exploit.maitre_pecheur.text",
+        "when": {
+          "profession": "peche",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.marmiton",
+        "category": "cuisine",
+        "points": 5,
+        "name": "text.v317.exploit.marmiton.name",
+        "text": "text.v317.exploit.marmiton.text",
+        "when": {
+          "profession": "cuisine",
+          "atLeast": 3
+        }
+      },
+      {
+        "id": "exploit.cordon_bleu",
+        "category": "cuisine",
+        "points": 25,
+        "name": "text.v317.exploit.cordon_bleu.name",
+        "text": "text.v317.exploit.cordon_bleu.text",
+        "when": {
+          "profession": "cuisine",
+          "atLeast": 10
+        },
+        "reward": {
+          "title": "title.v317.cordon_bleu"
+        }
+      },
+      {
+        "id": "exploit.premiere_main",
+        "category": "cartes",
+        "points": 5,
+        "name": "text.v317.exploit.premiere_main.name",
+        "text": "text.v317.exploit.premiere_main.text",
+        "when": {
+          "metric": "cardWins",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.as_des_trois_feux",
+        "category": "cartes",
+        "points": 10,
+        "name": "text.v317.exploit.as_des_trois_feux.name",
+        "text": "text.v317.exploit.as_des_trois_feux.text",
+        "when": {
+          "metric": "cardWins",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.flambeur",
+        "category": "cartes",
+        "points": 25,
+        "name": "text.v317.exploit.flambeur.name",
+        "text": "text.v317.exploit.flambeur.text",
+        "when": {
+          "metric": "cardWins",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.premiere_fete",
+        "category": "fetes",
+        "points": 10,
+        "name": "text.v317.exploit.premiere_fete.name",
+        "text": "text.v317.exploit.premiere_fete.text",
+        "when": {
+          "metric": "feastTitles",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.quatre_fetes",
+        "category": "fetes",
+        "points": 25,
+        "name": "text.v317.exploit.quatre_fetes.name",
+        "text": "text.v317.exploit.quatre_fetes.text",
+        "when": {
+          "metric": "feastTitles",
+          "atLeast": 4
+        }
+      },
+      {
+        "id": "exploit.douze_fetes",
+        "category": "fetes",
+        "points": 50,
+        "name": "text.v317.exploit.douze_fetes.name",
+        "text": "text.v317.exploit.douze_fetes.text",
+        "when": {
+          "metric": "feastTitles",
+          "atLeast": 12
+        },
+        "reward": {
+          "title": "title.v317.ame_des_fetes",
+          "look": "look.v317.teinture_d_or_des_fetes"
+        }
+      },
+      {
+        "id": "exploit.proprietaire",
+        "category": "maison",
+        "points": 10,
+        "name": "text.v317.exploit.proprietaire.name",
+        "text": "text.v317.exploit.proprietaire.text",
+        "when": {
+          "metric": "homeStage",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.grande_maison",
+        "category": "maison",
+        "points": 25,
+        "name": "text.v317.exploit.grande_maison.name",
+        "text": "text.v317.exploit.grande_maison.text",
+        "when": {
+          "metric": "homeStage",
+          "atLeast": 4
+        }
+      },
+      {
+        "id": "exploit.decorateur",
+        "category": "maison",
+        "points": 10,
+        "name": "text.v317.exploit.decorateur.name",
+        "text": "text.v317.exploit.decorateur.text",
+        "when": {
+          "metric": "homePieces",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.inscrit",
+        "category": "guilde",
+        "points": 5,
+        "name": "text.v317.exploit.inscrit.name",
+        "text": "text.v317.exploit.inscrit.text",
+        "when": {
+          "metric": "guildRank",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.rang_e",
+        "category": "guilde",
+        "points": 25,
+        "name": "text.v317.exploit.rang_e.name",
+        "text": "text.v317.exploit.rang_e.text",
+        "when": {
+          "metric": "guildRank",
+          "atLeast": 3
+        }
+      },
+      {
+        "id": "exploit.contrats",
+        "category": "guilde",
+        "points": 10,
+        "name": "text.v317.exploit.contrats.name",
+        "text": "text.v317.exploit.contrats.text",
+        "when": {
+          "metric": "guildContracts",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.premier_livre",
+        "category": "collections",
+        "points": 5,
+        "name": "text.v317.exploit.premier_livre.name",
+        "text": "text.v317.exploit.premier_livre.text",
+        "when": {
+          "metric": "books",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.bibliotheque_50",
+        "category": "collections",
+        "points": 10,
+        "name": "text.v317.exploit.bibliotheque_50.name",
+        "text": "text.v317.exploit.bibliotheque_50.text",
+        "when": {
+          "metric": "booksPercent",
+          "atLeast": 50
+        }
+      },
+      {
+        "id": "exploit.bibliotheque_100",
+        "category": "collections",
+        "points": 50,
+        "name": "text.v317.exploit.bibliotheque_100.name",
+        "text": "text.v317.exploit.bibliotheque_100.text",
+        "when": {
+          "metric": "booksPercent",
+          "atLeast": 100
+        },
+        "reward": {
+          "title": "title.v317.rat_de_bibliotheque",
+          "look": "look.v317.cadre_du_lettre"
+        }
+      },
+      {
+        "id": "exploit.premier_trophee",
+        "category": "collections",
+        "points": 10,
+        "name": "text.v317.exploit.premier_trophee.name",
+        "text": "text.v317.exploit.premier_trophee.text",
+        "when": {
+          "metric": "trophies",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.trophees_50",
+        "category": "collections",
+        "points": 25,
+        "name": "text.v317.exploit.trophees_50.name",
+        "text": "text.v317.exploit.trophees_50.text",
+        "when": {
+          "metric": "trophiesPercent",
+          "atLeast": 50
+        }
+      },
+      {
+        "id": "exploit.bien_charge",
+        "category": "collections",
+        "points": 10,
+        "name": "text.v317.exploit.bien_charge.name",
+        "text": "text.v317.exploit.bien_charge.text",
+        "when": {
+          "metric": "bags",
+          "atLeast": 4
+        }
+      },
+      {
+        "id": "exploit.bourse_garnie",
+        "category": "collections",
+        "points": 10,
+        "name": "text.v317.exploit.bourse_garnie.name",
+        "text": "text.v317.exploit.bourse_garnie.text",
+        "when": {
+          "metric": "money",
+          "atLeast": 10000
+        }
+      },
+      {
+        "id": "exploit.niveau_10",
+        "category": "collections",
+        "points": 10,
+        "name": "text.v317.exploit.niveau_10.name",
+        "text": "text.v317.exploit.niveau_10.text",
+        "when": {
+          "metric": "level",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.niveau_25",
+        "category": "collections",
+        "points": 25,
+        "name": "text.v317.exploit.niveau_25.name",
+        "text": "text.v317.exploit.niveau_25.text",
+        "when": {
+          "metric": "level",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.roi_des_rats",
+        "category": "bestiaire",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.roi_des_rats.name",
+        "text": "text.v317.exploit.roi_des_rats.text",
+        "hint": "text.v317.exploit.roi_des_rats.hint",
+        "when": {
+          "species": "species.rat",
+          "atLeast": 100
+        },
+        "reward": {
+          "title": "title.v317.roi_des_rats"
+        }
+      },
+      {
+        "id": "exploit.lievres",
+        "category": "bestiaire",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.lievres.name",
+        "text": "text.v317.exploit.lievres.text",
+        "hint": "text.v317.exploit.lievres.hint",
+        "when": {
+          "species": "species.lievre",
+          "atLeast": 50
+        }
+      },
+      {
+        "id": "exploit.cerfs",
+        "category": "bestiaire",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.cerfs.name",
+        "text": "text.v317.exploit.cerfs.text",
+        "hint": "text.v317.exploit.cerfs.hint",
+        "when": {
+          "species": "species.cerf",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.golem",
+        "category": "bestiaire",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.golem.name",
+        "text": "text.v317.exploit.golem.text",
+        "hint": "text.v317.exploit.golem.hint",
+        "when": {
+          "species": "species.golem_cristal",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.araignees",
+        "category": "bestiaire",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.araignees.name",
+        "text": "text.v317.exploit.araignees.text",
+        "hint": "text.v317.exploit.araignees.hint",
+        "when": {
+          "species": "species.araignee_cristal",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.ombres_de_betes",
+        "category": "envers",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.ombres_de_betes.name",
+        "text": "text.v317.exploit.ombres_de_betes.text",
+        "hint": "text.v317.exploit.ombres_de_betes.hint",
+        "when": {
+          "species": "species.reflet_bete",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.nuee_des_cavernes",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.nuee_des_cavernes.name",
+        "text": "text.v317.exploit.nuee_des_cavernes.text",
+        "when": {
+          "species": "species.chauve_souris",
+          "atLeast": 50
+        }
+      },
+      {
+        "id": "exploit.casse_carapaces",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.casse_carapaces.name",
+        "text": "text.v317.exploit.casse_carapaces.text",
+        "when": {
+          "species": "species.crabe",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.pieds_au_sec",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.pieds_au_sec.name",
+        "text": "text.v317.exploit.pieds_au_sec.text",
+        "when": {
+          "species": "species.crapaud",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.chiens_muets",
+        "category": "bestiaire",
+        "points": 10,
+        "name": "text.v317.exploit.chiens_muets.name",
+        "text": "text.v317.exploit.chiens_muets.text",
+        "when": {
+          "species": "species.molosse",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.feux_eteints",
+        "category": "bestiaire",
+        "points": 25,
+        "name": "text.v317.exploit.feux_eteints.name",
+        "text": "text.v317.exploit.feux_eteints.text",
+        "when": {
+          "species": "species.feu_follet",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.recouches",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v317.exploit.recouches.name",
+        "text": "text.v317.exploit.recouches.text",
+        "when": {
+          "species": "species.gisant",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.le_glas_s_est_tu",
+        "category": "donjons",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.le_glas_s_est_tu.name",
+        "text": "text.v317.exploit.le_glas_s_est_tu.text",
+        "hint": "text.v317.exploit.le_glas_s_est_tu.hint",
+        "when": {
+          "species": "species.moine_echo_chapelain",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.traqueur_traque",
+        "category": "envers",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.traqueur_traque.name",
+        "text": "text.v317.exploit.traqueur_traque.text",
+        "hint": "text.v317.exploit.traqueur_traque.hint",
+        "when": {
+          "species": "species.traqueur_envers",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.vieux_brunot",
+        "category": "combat",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v317.exploit.vieux_brunot.name",
+        "text": "text.v317.exploit.vieux_brunot.text",
+        "hint": "text.v317.exploit.vieux_brunot.hint",
+        "when": {
+          "quest": "quest.le_vieux_brunot"
+        }
+      },
+      {
+        "id": "exploit.le_borgne",
+        "category": "combat",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.le_borgne.name",
+        "text": "text.v317.exploit.le_borgne.text",
+        "hint": "text.v317.exploit.le_borgne.hint",
+        "when": {
+          "quest": "quest.prime_du_borgne"
+        }
+      },
+      {
+        "id": "exploit.marcheur_de_nuit",
+        "category": "combat",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v317.exploit.marcheur_de_nuit.name",
+        "text": "text.v317.exploit.marcheur_de_nuit.text",
+        "hint": "text.v317.exploit.marcheur_de_nuit.hint",
+        "when": {
+          "metric": "hunted",
+          "atLeast": 5
+        },
+        "reward": {
+          "title": "title.v317.marcheur_de_nuit"
+        }
+      },
+      {
+        "id": "exploit.chat_de_rosalie",
+        "category": "quetes",
+        "points": 5,
+        "hidden": true,
+        "name": "text.v317.exploit.chat_de_rosalie.name",
+        "text": "text.v317.exploit.chat_de_rosalie.text",
+        "hint": "text.v317.exploit.chat_de_rosalie.hint",
+        "when": {
+          "quest": "quest.chat_de_rosalie"
+        }
+      },
+      {
+        "id": "exploit.puits_qui_murmure",
+        "category": "quetes",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.puits_qui_murmure.name",
+        "text": "text.v317.exploit.puits_qui_murmure.text",
+        "hint": "text.v317.exploit.puits_qui_murmure.hint",
+        "when": {
+          "quest": "quest.puits_qui_murmure"
+        }
+      },
+      {
+        "id": "exploit.lettre_du_lac",
+        "category": "quetes",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.lettre_du_lac.name",
+        "text": "text.v317.exploit.lettre_du_lac.text",
+        "hint": "text.v317.exploit.lettre_du_lac.hint",
+        "when": {
+          "quest": "quest.lettre_au_fond_du_lac"
+        }
+      },
+      {
+        "id": "exploit.cloches",
+        "category": "quetes",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.cloches.name",
+        "text": "text.v317.exploit.cloches.text",
+        "hint": "text.v317.exploit.cloches.hint",
+        "when": {
+          "quest": "quest.cloches_de_la_chapelle"
+        }
+      },
+      {
+        "id": "exploit.derniere_lanterne",
+        "category": "quetes",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.derniere_lanterne.name",
+        "text": "text.v317.exploit.derniere_lanterne.text",
+        "hint": "text.v317.exploit.derniere_lanterne.hint",
+        "when": {
+          "quest": "quest.derniere_lanterne"
+        }
+      },
+      {
+        "id": "exploit.champignons",
+        "category": "quetes",
+        "points": 5,
+        "hidden": true,
+        "name": "text.v317.exploit.champignons.name",
+        "text": "text.v317.exploit.champignons.text",
+        "hint": "text.v317.exploit.champignons.hint",
+        "when": {
+          "quest": "quest.champignons_de_sauge"
+        }
+      },
+      {
+        "id": "exploit.deserteur",
+        "category": "quetes",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.deserteur.name",
+        "text": "text.v317.exploit.deserteur.text",
+        "hint": "text.v317.exploit.deserteur.hint",
+        "when": {
+          "quest": "quest.deserteur"
+        }
+      },
+      {
+        "id": "exploit.carnet_du_marchand",
+        "category": "quetes",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.carnet_du_marchand.name",
+        "text": "text.v317.exploit.carnet_du_marchand.text",
+        "hint": "text.v317.exploit.carnet_du_marchand.hint",
+        "when": {
+          "quest": "quest.marchand_qui_en_savait_trop"
+        }
+      },
+      {
+        "id": "exploit.ce_qui_remonte",
+        "category": "envers",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v317.exploit.ce_qui_remonte.name",
+        "text": "text.v317.exploit.ce_qui_remonte.text",
+        "hint": "text.v317.exploit.ce_qui_remonte.hint",
+        "when": {
+          "quest": "quest.v257.ce_qui_remonte"
+        }
+      },
+      {
+        "id": "exploit.monstre_du_lac",
+        "category": "peche",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v317.exploit.monstre_du_lac.name",
+        "text": "text.v317.exploit.monstre_du_lac.text",
+        "hint": "text.v317.exploit.monstre_du_lac.hint",
+        "when": {
+          "metric": "fishBest",
+          "atLeast": 100
+        }
+      },
+      {
+        "id": "exploit.contes",
+        "category": "collections",
+        "points": 5,
+        "hidden": true,
+        "name": "text.v317.exploit.contes.name",
+        "text": "text.v317.exploit.contes.text",
+        "hint": "text.v317.exploit.contes.hint",
+        "when": {
+          "book": "book.contes_de_la_veillee"
+        }
+      },
+      {
+        "id": "exploit.premier_tresor",
+        "category": "exploration",
+        "points": 5,
+        "name": "text.v319.exploit.premier_tresor.name",
+        "text": "text.v319.exploit.premier_tresor.text",
+        "when": {
+          "metric": "treasures",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.chercheur_de_tresors",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v319.exploit.chercheur_de_tresors.name",
+        "text": "text.v319.exploit.chercheur_de_tresors.text",
+        "when": {
+          "metric": "treasures",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.tous_les_tresors",
+        "category": "secrets",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v319.exploit.tous_les_tresors.name",
+        "text": "text.v319.exploit.tous_les_tresors.text",
+        "hint": "text.v319.exploit.tous_les_tresors.hint",
+        "when": {
+          "metric": "treasures",
+          "atLeast": 24
+        }
+      },
+      {
+        "id": "exploit.lecteur_de_pierres",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v319.exploit.lecteur_de_pierres.name",
+        "text": "text.v319.exploit.lecteur_de_pierres.text",
+        "when": {
+          "metric": "stones",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.memoire_d_orsedia",
+        "category": "exploration",
+        "points": 25,
+        "name": "text.v319.exploit.memoire_d_orsedia.name",
+        "text": "text.v319.exploit.memoire_d_orsedia.text",
+        "when": {
+          "metric": "stones",
+          "atLeast": 14
+        },
+        "reward": {
+          "title": "title.v319.memoire_d_orsedia"
+        }
+      },
+      {
+        "id": "exploit.chasseur_de_cartes",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v319.exploit.chasseur_de_cartes.name",
+        "text": "text.v319.exploit.chasseur_de_cartes.text",
+        "when": {
+          "metric": "treasureMaps",
+          "atLeast": 3
+        }
+      },
+      {
+        "id": "exploit.toutes_les_cartes",
+        "category": "secrets",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v319.exploit.toutes_les_cartes.name",
+        "text": "text.v319.exploit.toutes_les_cartes.text",
+        "hint": "text.v319.exploit.toutes_les_cartes.hint",
+        "when": {
+          "metric": "treasureMaps",
+          "atLeast": 6
+        }
+      },
+      {
+        "id": "exploit.esprit_vif",
+        "category": "exploration",
+        "points": 5,
+        "name": "text.v319.exploit.esprit_vif.name",
+        "text": "text.v319.exploit.esprit_vif.text",
+        "when": {
+          "metric": "puzzles",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.maitre_des_enigmes",
+        "category": "exploration",
+        "points": 25,
+        "name": "text.v319.exploit.maitre_des_enigmes.name",
+        "text": "text.v319.exploit.maitre_des_enigmes.text",
+        "when": {
+          "metric": "puzzles",
+          "atLeast": 6
+        },
+        "reward": {
+          "title": "title.v319.maitre_des_enigmes"
+        }
+      },
+      {
+        "id": "exploit.pisteur",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v319.exploit.pisteur.name",
+        "text": "text.v319.exploit.pisteur.text",
+        "when": {
+          "metric": "huntsDone",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.grand_veneur",
+        "category": "exploration",
+        "points": 25,
+        "name": "text.v319.exploit.grand_veneur.name",
+        "text": "text.v319.exploit.grand_veneur.text",
+        "when": {
+          "metric": "huntsDone",
+          "atLeast": 4
+        },
+        "reward": {
+          "title": "title.v319.grand_veneur"
+        }
+      },
+      {
+        "id": "exploit.enfant_des_vallons",
+        "category": "secrets",
+        "points": 50,
+        "hidden": true,
+        "name": "text.v319.exploit.enfant_des_vallons.name",
+        "text": "text.v319.exploit.enfant_des_vallons.text",
+        "hint": "text.v319.exploit.enfant_des_vallons.hint",
+        "when": {
+          "metric": "exploration",
+          "atLeast": 54
+        },
+        "reward": {
+          "title": "title.v319.enfant_des_vallons"
+        }
+      }
+    ],
+    "tiers": [
+      {
+        "points": 500,
+        "reward": {
+          "title": "title.v317.heros_des_vallons",
+          "look": "look.v317.manteau_des_vallons"
+        }
+      },
+      {
+        "points": 1000,
+        "reward": {
+          "title": "title.v317.legende_des_vallons",
+          "slots": 1
+        }
+      },
+      {
+        "points": 1500,
+        "reward": {
+          "look": "look.v317.halo_de_l_aube"
+        }
+      }
+    ],
+    "titles": [
+      {
+        "id": "title.v317.fleau_des_loups",
+        "name": "text.v317.titre.fleau_des_loups"
+      },
+      {
+        "id": "title.v317.fleau_des_sangliers",
+        "name": "text.v317.titre.fleau_des_sangliers"
+      },
+      {
+        "id": "title.v317.fleau_des_ours",
+        "name": "text.v317.titre.fleau_des_ours"
+      },
+      {
+        "id": "title.v317.fleau_des_bandits",
+        "name": "text.v317.titre.fleau_des_bandits"
+      },
+      {
+        "id": "title.v317.apaiseur_d_echos",
+        "name": "text.v317.titre.apaiseur_d_echos"
+      },
+      {
+        "id": "title.v317.chasseur_de_loups_echos",
+        "name": "text.v317.titre.chasseur_de_loups_echos"
+      },
+      {
+        "id": "title.v317.briseur_de_reflets",
+        "name": "text.v317.titre.briseur_de_reflets"
+      },
+      {
+        "id": "title.v317.fleau_des_rats",
+        "name": "text.v317.titre.fleau_des_rats"
+      },
+      {
+        "id": "title.v317.tombeur_du_gardien",
+        "name": "text.v317.titre.tombeur_du_gardien"
+      },
+      {
+        "id": "title.v317.tueur_de_croc_gris",
+        "name": "text.v317.titre.tueur_de_croc_gris"
+      },
+      {
+        "id": "title.v317.vainqueur_du_grand_solitaire",
+        "name": "text.v317.titre.vainqueur_du_grand_solitaire"
+      },
+      {
+        "id": "title.v317.purificateur_de_la_source",
+        "name": "text.v317.titre.purificateur_de_la_source"
+      },
+      {
+        "id": "title.v317.eveille_des_vallons",
+        "name": "text.v317.titre.eveille_des_vallons"
+      },
+      {
+        "id": "title.v317.ami_des_vallons",
+        "name": "text.v317.titre.ami_des_vallons"
+      },
+      {
+        "id": "title.v317.naturaliste",
+        "name": "text.v317.titre.naturaliste"
+      },
+      {
+        "id": "title.v317.maitre_chasseur",
+        "name": "text.v317.titre.maitre_chasseur"
+      },
+      {
+        "id": "title.v317.pourfendeur_des_profondeurs",
+        "name": "text.v317.titre.pourfendeur_des_profondeurs"
+      },
+      {
+        "id": "title.v317.apaiseur_des_cryptes",
+        "name": "text.v317.titre.apaiseur_des_cryptes"
+      },
+      {
+        "id": "title.v317.roi_des_rats",
+        "name": "text.v317.titre.roi_des_rats"
+      },
+      {
+        "id": "title.v317.ame_des_fetes",
+        "name": "text.v317.titre.ame_des_fetes"
+      },
+      {
+        "id": "title.v317.rat_de_bibliotheque",
+        "name": "text.v317.titre.rat_de_bibliotheque"
+      },
+      {
+        "id": "title.v317.maitre_de_forge",
+        "name": "text.v317.titre.maitre_de_forge"
+      },
+      {
+        "id": "title.v317.cordon_bleu",
+        "name": "text.v317.titre.cordon_bleu"
+      },
+      {
+        "id": "title.v317.pecheur_patient",
+        "name": "text.v317.titre.pecheur_patient"
+      },
+      {
+        "id": "title.v317.heros_des_vallons",
+        "name": "text.v317.titre.heros_des_vallons"
+      },
+      {
+        "id": "title.v317.legende_des_vallons",
+        "name": "text.v317.titre.legende_des_vallons"
+      },
+      {
+        "id": "title.v317.marcheur_de_nuit",
+        "name": "text.v317.titre.marcheur_de_nuit"
+      },
+      {
+        "id": "title.v319.memoire_d_orsedia",
+        "name": "text.v319.titre.memoire_d_orsedia"
+      },
+      {
+        "id": "title.v319.maitre_des_enigmes",
+        "name": "text.v319.titre.maitre_des_enigmes"
+      },
+      {
+        "id": "title.v319.grand_veneur",
+        "name": "text.v319.titre.grand_veneur"
+      },
+      {
+        "id": "title.v319.enfant_des_vallons",
+        "name": "text.v319.titre.enfant_des_vallons"
+      }
+    ],
+    "looks": [
+      {
+        "id": "look.v317.cape_du_naturaliste",
+        "name": "text.v317.apparence.cape_du_naturaliste"
+      },
+      {
+        "id": "look.v317.manteau_des_vallons",
+        "name": "text.v317.apparence.manteau_des_vallons"
+      },
+      {
+        "id": "look.v317.blason_des_profondeurs",
+        "name": "text.v317.apparence.blason_des_profondeurs"
+      },
+      {
+        "id": "look.v317.teinture_d_or_des_fetes",
+        "name": "text.v317.apparence.teinture_d_or_des_fetes"
+      },
+      {
+        "id": "look.v317.cadre_du_lettre",
+        "name": "text.v317.apparence.cadre_du_lettre"
+      },
+      {
+        "id": "look.v317.halo_de_l_aube",
+        "name": "text.v317.apparence.halo_de_l_aube"
+      }
+    ],
+    "books": [
+      {
+        "id": "book.chronique_des_sept_couronnes",
+        "item": "item.livre_chronique_des_sept_couronnes",
+        "title": "text.v317.livre.chronique_des_sept_couronnes.titre",
+        "author": "text.v317.livre.chronique_des_sept_couronnes.auteur",
+        "category": "orsedia",
+        "pages": [
+          "text.v317.livre.chronique_des_sept_couronnes.p1",
+          "text.v317.livre.chronique_des_sept_couronnes.p2",
+          "text.v317.livre.chronique_des_sept_couronnes.p3",
+          "text.v317.livre.chronique_des_sept_couronnes.p4",
+          "text.v317.livre.chronique_des_sept_couronnes.p5"
+        ]
+      },
+      {
+        "id": "book.nuit_de_la_lune_fendue",
+        "item": "item.livre_nuit_de_la_lune_fendue",
+        "title": "text.v317.livre.nuit_de_la_lune_fendue.titre",
+        "author": "text.v317.livre.nuit_de_la_lune_fendue.auteur",
+        "category": "rupture",
+        "pages": [
+          "text.v317.livre.nuit_de_la_lune_fendue.p1",
+          "text.v317.livre.nuit_de_la_lune_fendue.p2",
+          "text.v317.livre.nuit_de_la_lune_fendue.p3",
+          "text.v317.livre.nuit_de_la_lune_fendue.p4",
+          "text.v317.livre.nuit_de_la_lune_fendue.p5"
+        ]
+      },
+      {
+        "id": "book.ordre_des_seuillards",
+        "item": "item.livre_ordre_des_seuillards",
+        "title": "text.v317.livre.ordre_des_seuillards.titre",
+        "author": "text.v317.livre.ordre_des_seuillards.auteur",
+        "category": "rupture",
+        "pages": [
+          "text.v317.livre.ordre_des_seuillards.p1",
+          "text.v317.livre.ordre_des_seuillards.p2",
+          "text.v317.livre.ordre_des_seuillards.p3",
+          "text.v317.livre.ordre_des_seuillards.p4"
+        ]
+      },
+      {
+        "id": "book.livre_des_vallons",
+        "item": "item.livre_des_vallons",
+        "title": "text.v317.livre.livre_des_vallons.titre",
+        "author": "text.v317.livre.livre_des_vallons.auteur",
+        "category": "vallons",
+        "pages": [
+          "text.v317.livre.livre_des_vallons.p1",
+          "text.v317.livre.livre_des_vallons.p2",
+          "text.v317.livre.livre_des_vallons.p3",
+          "text.v317.livre.livre_des_vallons.p4",
+          "text.v317.livre.livre_des_vallons.p5"
+        ]
+      },
+      {
+        "id": "book.registre_de_la_meuniere",
+        "item": "item.livre_registre_de_la_meuniere",
+        "title": "text.v317.livre.registre_de_la_meuniere.titre",
+        "author": "text.v317.livre.registre_de_la_meuniere.auteur",
+        "category": "vallons",
+        "pages": [
+          "text.v317.livre.registre_de_la_meuniere.p1",
+          "text.v317.livre.registre_de_la_meuniere.p2",
+          "text.v317.livre.registre_de_la_meuniere.p3",
+          "text.v317.livre.registre_de_la_meuniere.p4"
+        ]
+      },
+      {
+        "id": "book.contes_de_la_veillee",
+        "item": "item.livre_de_contes",
+        "title": "text.v317.livre.contes_de_la_veillee.titre",
+        "author": "text.v317.livre.contes_de_la_veillee.auteur",
+        "category": "conte",
+        "pages": [
+          "text.v317.livre.contes_de_la_veillee.p1",
+          "text.v317.livre.contes_de_la_veillee.p2",
+          "text.v317.livre.contes_de_la_veillee.p3"
+        ]
+      },
+      {
+        "id": "book.loup_blanc_et_la_bergere",
+        "item": "item.livre_loup_blanc_et_la_bergere",
+        "title": "text.v317.livre.loup_blanc_et_la_bergere.titre",
+        "author": "text.v317.livre.loup_blanc_et_la_bergere.auteur",
+        "category": "conte",
+        "pages": [
+          "text.v317.livre.loup_blanc_et_la_bergere.p1",
+          "text.v317.livre.loup_blanc_et_la_bergere.p2",
+          "text.v317.livre.loup_blanc_et_la_bergere.p3",
+          "text.v317.livre.loup_blanc_et_la_bergere.p4"
+        ]
+      },
+      {
+        "id": "book.memoires_du_guet",
+        "item": "item.livre_memoires_du_guet",
+        "title": "text.v317.livre.memoires_du_guet.titre",
+        "author": "text.v317.livre.memoires_du_guet.auteur",
+        "category": "vallons",
+        "pages": [
+          "text.v317.livre.memoires_du_guet.p1",
+          "text.v317.livre.memoires_du_guet.p2",
+          "text.v317.livre.memoires_du_guet.p3",
+          "text.v317.livre.memoires_du_guet.p4"
+        ]
+      },
+      {
+        "id": "book.psautier_de_l_abbaye",
+        "item": "item.livre_psautier_de_l_abbaye",
+        "title": "text.v317.livre.psautier_de_l_abbaye.titre",
+        "author": "text.v317.livre.psautier_de_l_abbaye.auteur",
+        "category": "orsedia",
+        "pages": [
+          "text.v317.livre.psautier_de_l_abbaye.p1",
+          "text.v317.livre.psautier_de_l_abbaye.p2",
+          "text.v317.livre.psautier_de_l_abbaye.p3",
+          "text.v317.livre.psautier_de_l_abbaye.p4"
+        ]
+      },
+      {
+        "id": "book.carnet_du_passeur",
+        "item": "item.livre_carnet_du_passeur",
+        "title": "text.v317.livre.carnet_du_passeur.titre",
+        "author": "text.v317.livre.carnet_du_passeur.auteur",
+        "category": "vallons",
+        "pages": [
+          "text.v317.livre.carnet_du_passeur.p1",
+          "text.v317.livre.carnet_du_passeur.p2",
+          "text.v317.livre.carnet_du_passeur.p3"
+        ]
+      },
+      {
+        "id": "book.traite_des_eclats",
+        "item": "item.livre_traite_des_eclats",
+        "title": "text.v317.livre.traite_des_eclats.titre",
+        "author": "text.v317.livre.traite_des_eclats.auteur",
+        "category": "rupture",
+        "pages": [
+          "text.v317.livre.traite_des_eclats.p1",
+          "text.v317.livre.traite_des_eclats.p2",
+          "text.v317.livre.traite_des_eclats.p3",
+          "text.v317.livre.traite_des_eclats.p4"
+        ]
+      },
+      {
+        "id": "book.herbier_de_sauge",
+        "item": "item.livre_herbier_de_sauge",
+        "title": "text.v317.livre.herbier_de_sauge.titre",
+        "author": "text.v317.livre.herbier_de_sauge.auteur",
+        "category": "vallons",
+        "pages": [
+          "text.v317.livre.herbier_de_sauge.p1",
+          "text.v317.livre.herbier_de_sauge.p2",
+          "text.v317.livre.herbier_de_sauge.p3",
+          "text.v317.livre.herbier_de_sauge.p4"
+        ]
+      },
+      {
+        "id": "book.chanson_de_sire_galeran",
+        "item": "item.livre_chanson_de_sire_galeran",
+        "title": "text.v317.livre.chanson_de_sire_galeran.titre",
+        "author": "text.v317.livre.chanson_de_sire_galeran.auteur",
+        "category": "orsedia",
+        "pages": [
+          "text.v317.livre.chanson_de_sire_galeran.p1",
+          "text.v317.livre.chanson_de_sire_galeran.p2",
+          "text.v317.livre.chanson_de_sire_galeran.p3",
+          "text.v317.livre.chanson_de_sire_galeran.p4"
+        ]
+      }
+    ],
+    "trophies": [
+      {
+        "id": "trophy.gardien_du_seuil",
+        "name": "text.v317.trophee.gardien_du_seuil",
+        "fact": "fact.chef.vaincu",
+        "piece": "item.trophee_gardien_du_seuil",
+        "title": "title.v317.tombeur_du_gardien"
+      },
+      {
+        "id": "trophy.croc_gris",
+        "name": "text.v317.trophee.croc_gris",
+        "fact": "fact.croc_gris.vaincu",
+        "piece": "item.trophee_croc_gris",
+        "title": "title.v317.tueur_de_croc_gris"
+      },
+      {
+        "id": "trophy.chef_des_bandits",
+        "name": "text.v317.trophee.chef_des_bandits",
+        "fact": "fact.chef_des_bandits.vaincu",
+        "piece": "item.trophee_chef_des_bandits"
+      },
+      {
+        "id": "trophy.chef_des_pilleurs",
+        "name": "text.v317.trophee.chef_des_pilleurs",
+        "fact": "fact.chef_des_pilleurs.vaincu",
+        "piece": "item.trophee_chef_des_pilleurs"
+      },
+      {
+        "id": "trophy.bete_des_eboulis",
+        "name": "text.v317.trophee.bete_des_eboulis",
+        "fact": "fact.bete_des_eboulis.vaincue",
+        "piece": "item.trophee_bete_des_eboulis"
+      },
+      {
+        "id": "trophy.gardien_des_cristaux",
+        "name": "text.v317.trophee.gardien_des_cristaux",
+        "fact": "fact.gardien_des_cristaux.vaincu",
+        "piece": "item.trophee_gardien_des_cristaux"
+      },
+      {
+        "id": "trophy.gardien_de_l_ossuaire",
+        "name": "text.v317.trophee.gardien_de_l_ossuaire",
+        "fact": "fact.gardien_de_l_ossuaire.vaincu",
+        "piece": "item.trophee_gardien_de_l_ossuaire"
+      },
+      {
+        "id": "trophy.sacristain",
+        "name": "text.v317.trophee.sacristain",
+        "fact": "fact.sacristain.apaise",
+        "piece": "item.trophee_sacristain"
+      },
+      {
+        "id": "trophy.abbe_sans_repos",
+        "name": "text.v317.trophee.abbe_sans_repos",
+        "fact": "fact.abbe_sans_repos.apaise",
+        "piece": "item.trophee_abbe_sans_repos"
+      },
+      {
+        "id": "trophy.bete_de_la_citerne",
+        "name": "text.v317.trophee.bete_de_la_citerne",
+        "fact": "fact.bete_de_la_citerne.vaincue",
+        "piece": "item.trophee_bete_de_la_citerne"
+      },
+      {
+        "id": "trophy.passeur_des_contrebandiers",
+        "name": "text.v317.trophee.passeur_des_contrebandiers",
+        "fact": "fact.passeur_des_contrebandiers.vaincu",
+        "piece": "item.trophee_passeur_des_contrebandiers"
+      },
+      {
+        "id": "trophy.capitaine_des_pilleurs",
+        "name": "text.v317.trophee.capitaine_des_pilleurs",
+        "fact": "fact.capitaine_des_pilleurs.vaincu",
+        "piece": "item.trophee_capitaine_des_pilleurs"
+      },
+      {
+        "id": "trophy.echo_de_l_epave",
+        "name": "text.v317.trophee.echo_de_l_epave",
+        "fact": "fact.echo_de_l_epave.vaincu",
+        "piece": "item.trophee_echo_de_l_epave"
+      },
+      {
+        "id": "trophy.veilleur_des_eclats",
+        "name": "text.v317.trophee.veilleur_des_eclats",
+        "fact": "fact.veilleur_des_eclats.vaincu",
+        "piece": "item.trophee_veilleur_des_eclats"
+      },
+      {
+        "id": "trophy.ours_des_eclats",
+        "name": "text.v317.trophee.ours_des_eclats",
+        "fact": "fact.ours_des_eclats.vaincu",
+        "piece": "item.trophee_ours_des_eclats"
+      },
+      {
+        "id": "trophy.gardien_de_la_grotte",
+        "name": "text.v317.trophee.gardien_de_la_grotte",
+        "fact": "fact.gardien_de_la_grotte.vaincu",
+        "piece": "item.trophee_gardien_de_la_grotte"
+      },
+      {
+        "id": "trophy.reflet_du_gardien",
+        "name": "text.v317.trophee.reflet_du_gardien",
+        "fact": "fact.reflet_du_gardien.vaincu",
+        "piece": "item.trophee_reflet_du_gardien"
+      },
+      {
+        "id": "trophy.ombre_du_vieux_brunot",
+        "name": "text.v317.trophee.ombre_du_vieux_brunot",
+        "fact": "fact.ombre_du_vieux_brunot.vaincue",
+        "piece": "item.trophee_ombre_du_vieux_brunot"
+      },
+      {
+        "id": "trophy.reflet_de_machefer",
+        "name": "text.v317.trophee.reflet_de_machefer",
+        "fact": "fact.reflet_de_machefer.vaincu",
+        "piece": "item.trophee_reflet_de_machefer"
+      },
+      {
+        "id": "trophy.abbe_renverse",
+        "name": "text.v317.trophee.abbe_renverse",
+        "fact": "fact.abbe_renverse.vaincu",
+        "piece": "item.trophee_abbe_renverse"
+      },
+      {
+        "id": "trophy.gardien_de_la_source",
+        "name": "text.v317.trophee.gardien_de_la_source",
+        "fact": "fact.corruption.source_purifiee",
+        "piece": "item.trophee_gardien_de_la_source",
+        "title": "title.v317.purificateur_de_la_source"
+      },
+      {
+        "id": "trophy.grand_solitaire",
+        "name": "text.v317.trophee.grand_solitaire",
+        "item": "item.trophee_des_trois_bornes",
+        "piece": "item.trophee_des_trois_bornes",
+        "title": "title.v317.vainqueur_du_grand_solitaire"
+      }
+    ]
+  }
+}

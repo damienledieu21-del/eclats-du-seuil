@@ -15,7 +15,7 @@
       },
       {
         "at": 8,
-        "name": "text.v319.rank.fouineur"
+        "name": "text.v319.rank.fureteur"
       },
       {
         "at": 15,
@@ -85,6 +85,10 @@
             },
             {
               "item": "item.boussole_des_seuillards",
+              "count": 1
+            },
+            {
+              "item": "item.livre_ordre_des_seuillards",
               "count": 1
             }
           ],
@@ -169,6 +173,10 @@
           "items": [
             {
               "item": "item.elixir_du_seuil",
+              "count": 1
+            },
+            {
+              "item": "item.livre_nuit_de_la_lune_fendue",
               "count": 1
             }
           ],
@@ -346,6 +354,10 @@
             {
               "item": "item.eclat_de_seuil",
               "count": 3
+            },
+            {
+              "item": "item.livre_psautier_de_l_abbaye",
+              "count": 1
             }
           ],
           "money": 1200,
@@ -448,6 +460,10 @@
           "items": [
             {
               "item": "item.collier_des_sept_couronnes",
+              "count": 1
+            },
+            {
+              "item": "item.livre_chronique_des_sept_couronnes",
               "count": 1
             }
           ],
@@ -702,6 +718,12 @@
         ],
         "text": "text.v319.stone.pierre_de_galeran.text",
         "rewards": {
+          "items": [
+            {
+              "item": "item.livre_chanson_de_sire_galeran",
+              "count": 1
+            }
+          ],
           "xp": 220
         }
       },
@@ -1353,6 +1375,10 @@
             {
               "item": "item.elixir_de_garde",
               "count": 2
+            },
+            {
+              "item": "item.livre_memoires_du_guet",
+              "count": 1
             }
           ],
           "money": 600,
@@ -1558,6 +1584,10 @@
             {
               "item": "item.eclat_de_seuil",
               "count": 3
+            },
+            {
+              "item": "item.livre_loup_blanc_et_la_bergere",
+              "count": 1
             }
           ],
           "money": 1200,

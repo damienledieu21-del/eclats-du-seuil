@@ -47,6 +47,16 @@ namespace EdS.World
         /// <summary>V3.19 : découvertes faites qui sont au catalogue (le rang d'explorateur les compte).</summary>
         public int DiscoveriesDone => _exploration is ExplorationBook book ? Discoveries.DoneIn(book, _character.Exploration) : 0;
 
+        /// <summary>V3.19 : découvertes faites d'un genre, au catalogue (grandeurs des hauts faits du V3.17).</summary>
+        public int ExplorationCount(DiscoveryKind kind)
+        {
+            if (!(_exploration is ExplorationBook book)) return 0;
+            int n = 0;
+            foreach (string k in _character.Exploration.Done)
+                if (book.Of(k) is Discovery d && d.Kind == kind) n++;
+            return n;
+        }
+
         /// <summary>V3.19 : rang d'explorateur atteint, ou null sans catalogue.</summary>
         public ExplorerRank? ExplorerRank => _exploration?.RankAt(DiscoveriesDone);
 
@@ -100,6 +110,7 @@ namespace EdS.World
             xpGained = xp - _character.Xp;
             _character = _character.WithMoney(money).WithXp(xp).WithExploration(_character.Exploration.WithDone(d.Key));
             if (ExplorerRank is ExplorerRank after && after != before) _queuedDiscoveries.Add(new DiscoveryNotice(DiscoveryNoticeKind.RankReached, after.Name, after.Name));
+            _collectionsDirty = true;   // V3.19 : les hauts faits de l'exploration (V3.17) sont revus au tick suivant
             return DiscoveryRefusal.None;
         }
 

@@ -139,6 +139,9 @@ namespace EdS.World
         private readonly ClassDefinition? _class;
         private readonly ProgressionRules _rules;
 
+        /// <summary>V3.17 : règles des statistiques (puissance du personnage, pour le petit bonus du bestiaire).</summary>
+        private readonly EdS.Domain.Stats.StatRules? _statRules;
+
         /// <summary>
         /// Session de zone où se trouve le personnage. Sous-lot V2.28b (2) : sur une aire à plusieurs secteurs, celle du secteur où il est ;
         /// elle change à chaque passage (<see cref="Passages"/>).
@@ -459,6 +462,7 @@ namespace EdS.World
             _migrating = migrating;
             Learned = learned;
             _rules = data.Rules.Progression;
+            _statRules = data.Rules.Stats;   // V3.17 : bonus du bestiaire, part de la puissance du personnage
             _class = data.TryGetClass(_character.ClassId, out LoadedClass loaded) ? loaded.Definition : null;   // absente : refusée à l'entrée (Setup)
             // Remarque de Codex sur la PR #82 : le chargement ne lève jamais pour un build devenu invalide (niveau plus bas, talents en trop) :
             // la barre et les talents sont réparés de façon déterministe, et c'est annoncé.
@@ -1592,6 +1596,8 @@ namespace EdS.World
             StepDiscoveries();
             // Sous-lot 12.5 : quêtes, découvertes et confiance, après les récompenses (objectifs « vaincre »), les populations et le chef.
             Narrative?.Step(story);
+            // V3.17 : bonus contre la cible du bestiaire, trophées et hauts faits (après les quêtes : un fait appris compte dès ce tick).
+            StepCollections();
             return gains.Count == 0 && loot.Count == 0 && population.Count == 0 && story.Count == 0 && boss.Count == 0 && rewards.Count == 0 && !defeated && wear is null
                 && expired.Count == 0 && worldEvents.Count == 0
                 ? SessionStep.Empty : new SessionStep(gains, loot, population, story, boss, rewards, defeated, wear, expired, worldEvents);
@@ -1724,6 +1730,8 @@ namespace EdS.World
                 Population? population = PopulationOf(e.Combatant);
                 Population? eventModel = population is null ? _events?.Of(e.Combatant) : null;
                 Narrative?.Defeated(population?.Creature ?? e.Combatant, population?.Family ?? eventModel?.Family);
+                // V3.17 : compte pour le bestiaire (espèce de la population, ou du modèle d'une créature d'événement).
+                CountVictory(population ?? eventModel, e.Combatant);
                 HuntDefeated(population?.Creature ?? e.Combatant);   // V3.19 : la bête d'une chasse dont la tanière est trouvée
                 // Lieux reconstruits (sous-lot V2.43.1) : compte pour les besoins de combat des chantiers où se tient le personnage.
                 RebuildDefeat();

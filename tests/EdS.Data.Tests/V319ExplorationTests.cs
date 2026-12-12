@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EdS.Data.Collections;
 using EdS.Data.Exploration;
 using EdS.Data.Items;
 using EdS.Data.Json;
@@ -80,7 +81,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(209, ItemsCatalog.Items.Count);
+        Assert.Equal(246, ItemsCatalog.Items.Count);   // V3.17 (236) et les dix objets de l'exploration
     }
 
     public static IEnumerable<object[]> Refus() => new[]
@@ -282,7 +283,7 @@ public sealed class V319ExplorationTests : IDisposable
     private static string SaveText(SavedCharacter hero) => SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero));
 
     [Fact]
-    public void Sauvegarde_v35_aller_retour_et_v33_relue()
+    public void Sauvegarde_v35_aller_retour_v33_et_v34_relues()
     {
         SavedCharacter hero = Explorer("stone.pierre_des_vergers", "puzzle.leviers_des_ruines", "treasure.coffre_de_la_lavandiere");
         string json = SaveText(hero);
@@ -301,6 +302,19 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.True(old.Save.Character!.Exploration.IsEmpty);
         Assert.Contains(SaveVersion.Current, SaveJsonReader.Write(old.Save), StringComparison.Ordinal);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json")).IsValid(JsonDocument.Parse(json).RootElement));
+        // Une sauvegarde v34 (collections et sacs du V3.17, sans exploration) est lue telle quelle et réécrite en v35, sans rien perdre.
+        SavedCharacter collector = Hero().WithCollections(new SavedCollections(new[] { new KeyValuePair<string, long>("species.loup", 12) },
+            new[] { "exploit.premier_sang" }, new[] { "book.livre_des_vallons" }, Array.Empty<string>(), null)).WithBags(new[] { "item.besace_de_toile" });
+        string current = SaveText(collector);
+        Assert.DoesNotContain("\"exploration\"", current, StringComparison.Ordinal);
+        SaveLoadResult v34 = SaveJsonReader.Read(current.Replace(SaveVersion.Current, "\"schemaVersion\": 34"));
+        Assert.True(v34.IsValid, v34.Report.ToString());
+        Assert.True(v34.Save!.Migrated);
+        Assert.Equal((12L, "item.besace_de_toile"), (v34.Save.Character!.Collections.WinsOf("species.loup"), v34.Save.Character.Bags.Single()));
+        Assert.Equal(current, SaveJsonReader.Write(v34.Save));   // réécrite en v35 octet pour octet
+        // Une v34 qui porterait l'exploration est refusée au chemin précis.
+        SaveLoadResult early = SaveJsonReader.Read(SaveText(collector.WithExploration(hero.Exploration)).Replace(SaveVersion.Current, "\"schemaVersion\": 34"));
+        Assert.Contains(early.Report.Errors, e => e.Path == "$.data.character.exploration" && e.Code == ValidationCode.UnknownField);
     }
 
     [Theory]
@@ -417,6 +431,57 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.True(saved.Character!.Exploration.Has(t.Key));
         Assert.Equal(1, w.DiscoveriesDone);
         Assert.Equal("text.v319.rank.promeneur", w.ExplorerRank!.Name);
+    }
+
+    [Fact]
+    public void Hauts_faits_et_livres_du_V317_branches()
+    {
+        // Les grandeurs de l'exploration (collections v2) : un trésor ouvert fait obtenir « Premier trésor » au tick suivant ; les pierres,
+        // cartes, énigmes et chasses ont les leurs, jusqu'au titre « Enfant des Vallons » pour toutes les découvertes.
+        CollectionsBook collections = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
+        Assert.Equal((2, 2), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ExplorationMetricsSince));
+        var metrics = new[] { CollectionMetric.Treasures, CollectionMetric.Stones, CollectionMetric.TreasureMaps, CollectionMetric.Puzzles, CollectionMetric.HuntsDone,
+            CollectionMetric.Exploration };
+        Assert.All(metrics, m => Assert.Contains(collections.Exploits, e => e.When.Metric == m));
+        Exploit all = collections.Exploits.Single(e => e.Id == "exploit.enfant_des_vallons");
+        Assert.Equal((Book.All.Count, true), ((int)all.When.AtLeast, all.Hidden));
+        Assert.Equal((long)Book.Treasures.Count, collections.Exploits.Single(e => e.Id == "exploit.tous_les_tresors").When.AtLeast);
+        Assert.Equal((long)Book.Stones.Count, collections.Exploits.Single(e => e.Id == "exploit.memoire_d_orsedia").When.AtLeast);
+        // Des livres du V3.17 au fond des trésors, d'une pierre, d'une énigme et d'une chasse qui en parlent.
+        foreach (string book in new[] { "item.livre_ordre_des_seuillards", "item.livre_nuit_de_la_lune_fendue", "item.livre_chronique_des_sept_couronnes",
+            "item.livre_psautier_de_l_abbaye", "item.livre_memoires_du_guet", "item.livre_loup_blanc_et_la_bergere", "item.livre_chanson_de_sire_galeran" })
+            Assert.Contains(Book.All, d => d.Rewards.Items.Any(i => i.Item == book));
+        WorldSession w = At(-9, -21.6, Hero());
+        w.UseCollections(collections);
+        for (int i = 0; i < CollectionsSessionTicks; i++) w.Step();
+        w.DrainCollectionEvents();
+        Assert.Equal(0, w.Metric(CollectionMetric.Treasures));
+        Assert.Equal(DiscoveryRefusal.None, w.OpenTreasure("coffre_de_la_lavandiere", out _));
+        Assert.Equal((1L, 1L), (w.Metric(CollectionMetric.Treasures), w.Metric(CollectionMetric.Exploration)));
+        w.Step();
+        Assert.Contains(w.DrainCollectionEvents(), e => e.Kind == CollectionEventKind.ExploitUnlocked && e.Id == "exploit.premier_tresor");
+        Assert.Contains("exploit.premier_tresor", w.Character.Collections.Exploits);
+    }
+
+    private const int CollectionsSessionTicks = WorldSession.CollectionsCheckTicks + 1;
+
+    [Fact]
+    public void Collections_version_1_encore_lue_sans_les_grandeurs_de_l_exploration()
+    {
+        JsonObject root = JsonNode.Parse(File.ReadAllText(CollectionsJsonReader.PathIn(DataDirectory)))!.AsObject();
+        root["schemaVersion"] = 1;
+        JsonArray exploits = root["data"]!["exploits"]!.AsArray();
+        int first = exploits.Select((e, i) => (e, i)).First(x => (string)x.e!["id"]! == "exploit.premier_tresor").i;
+        CollectionsLoadResult refused = CollectionsJsonReader.Read(root.ToJsonString(), Texts, ItemsCatalog);
+        Assert.Null(refused.Book);
+        Assert.Contains(refused.Report.Errors, e => e.Path == $"$.data.exploits[{first}].when.metric");
+        // Sans les hauts faits de l'exploration (ni leurs titres), la version 1 se lit comme avant.
+        foreach (JsonNode? e in exploits.Where(e => ((string)e!["text"]!).StartsWith("text.v319.", StringComparison.Ordinal)).ToList()) exploits.Remove(e);
+        JsonArray titles = root["data"]!["titles"]!.AsArray();
+        foreach (JsonNode? t in titles.Where(t => ((string)t!["id"]!).StartsWith("title.v319.", StringComparison.Ordinal)).ToList()) titles.Remove(t);
+        CollectionsLoadResult v1 = CollectionsJsonReader.Read(root.ToJsonString(), Texts, ItemsCatalog);
+        Assert.True(v1.Book != null, v1.Report.ToString());
+        Assert.Equal(1, v1.Book!.SchemaVersion);
     }
 
     [Fact]

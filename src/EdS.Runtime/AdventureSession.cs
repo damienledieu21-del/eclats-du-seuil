@@ -17,6 +17,7 @@ using EdS.Data.Json;
 using EdS.Data.Merchants;
 using EdS.Data.Saves;
 using EdS.Data.Feasts;
+using EdS.Data.Collections;
 using EdS.Data.Homes;
 using EdS.Data.Rebuilds;
 using EdS.Data.Validation;
@@ -290,8 +291,10 @@ namespace EdS.Runtime
         private AdventureSession(GameData data, CharacterProgression progression, ItemCatalog items, IReadOnlyList<ZoneDefinition> zones, TextCatalog texts,
             StoryBook story, CraftingBook crafting, MerchantBook merchants, GuildBook guild, string savePath, int arrivalRings, SeasonBook? seasons = null,
             WorldBossBook? worldBosses = null, FishingBook? fishing = null, FeastBook? feasts = null, RebuildBook? rebuilds = null,
-            HomeBook? home = null, CaravanBook? caravans = null, CorruptionBook? corruption = null, ExplorationBook? exploration = null)
+            HomeBook? home = null, CaravanBook? caravans = null, CorruptionBook? corruption = null, CollectionsBook? collections = null,
+            ExplorationBook? exploration = null)
         {
+            _collectionsBook = collections;   // V3.17 : collections (sauvegarde v34)
             _corruption = corruption;
             _exploration = exploration;   // V3.19 : exploration récompensée
             _feasts = feasts;
@@ -445,6 +448,11 @@ namespace EdS.Runtime
             // Sous-lot V2.42.1 : corruption qui s'étend et recule (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide).
             string corruptionPath = CorruptionJsonReader.PathIn(dataDirectory);
             CorruptionLoadResult? corruption = File.Exists(corruptionPath) ? CorruptionJsonReader.ReadFile(corruptionPath, definition, catalog, scenariosDirectory, data) : null;   // V2.42.3 : formes du gardien
+            // V3.17 : collections (bestiaire, hauts faits, titres, livres, trophées) ; facultatives de même, valides si présentes. Les quêtes et
+            // les métiers des hauts faits ne sont pas exigés ici : une histoire réduite (données d'essai) n'en rend pas la partie illisible, le
+            // haut fait reste seulement hors d'atteinte ; les tests les vérifient contre l'histoire et les métiers livrés.
+            string collectionsPath = CollectionsJsonReader.PathIn(dataDirectory);
+            CollectionsLoadResult? collections = File.Exists(collectionsPath) ? CollectionsJsonReader.ReadFile(collectionsPath, catalogTexts, catalog) : null;
             // V3.19 : exploration récompensée (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les
             // zones reliées, les objets et les textes. Une découverte d'une zone que les portes ne relient pas (données d'essai réduites : une
             // porte retirée) est laissée de côté, avec celles qui la requièrent ; les données livrées sont vérifiées entières par leurs tests.
@@ -459,6 +467,7 @@ namespace EdS.Runtime
                 rebuilds is null ? null : Need(rebuilds.Book, "lieux reconstruits", () => rebuilds.Report),
                 home is null ? null : Need(home.Book, "maison du joueur", () => home.Report), caravanBook,
                 corruption is null ? null : Need(corruption.Book, "corruption", () => corruption.Report),
+                collections is null ? null : Need(collections.Book, "collections", () => collections.Report),
                 exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report));
         }
 
@@ -507,6 +516,7 @@ namespace EdS.Runtime
             world.UseRebuilds(_rebuilds);   // lieux reconstruits (sauvegarde v28 ; le catalogue ne vaut que dans sa zone)
             world.UseHome(_home);   // maison du joueur (sauvegarde v29)
             world.UseFishing(_fishingBook);   // pêche et carnet (une ligne à l'eau ne passe pas d'une session à l'autre)
+            world.UseCollections(_collectionsBook);   // V3.17 : collections (sauvegarde v34)
         }
 
         /// <summary>
@@ -747,6 +757,7 @@ namespace EdS.Runtime
             DrinkMessages();
             AnnounceStranded();
             foreach (CorruptionNotice n in world.CorruptionNotices) CorruptionNoticeSaid(n);   // sous-lot V2.42.1 (même sans autre nouvelle)
+            CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
             if (step.IsEmpty) return;
             _dirty = true;

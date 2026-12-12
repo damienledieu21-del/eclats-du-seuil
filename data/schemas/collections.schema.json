@@ -1,0 +1,500 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eclats-du-seuil/schemas/collections.schema.json",
+  "title": "Éclats du Seuil — collections",
+  "description": "V3.17, version 1 ; version 2 (V3.19) : mêmes champs, et les grandeurs de l'exploration récompensée (treasures, stones, treasureMaps, puzzles, huntsDone, exploration) dans les conditions des hauts faits ; la version 1 est encore lue, sans elles. Contenu : bestiaire (paliers de victoires, petit bonus borné), hauts faits à points (dont des cachés) et paliers de points, titres, apparences, livres à lire, trophées de boss. Documentation et aide à la saisie. La validation qui fait foi est celle du programme (CollectionsValidator).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "contentVersion",
+    "data"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "kind": {
+      "const": "collections"
+    },
+    "contentVersion": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bestiary",
+        "exploits",
+        "tiers",
+        "titles",
+        "looks",
+        "books",
+        "trophies"
+      ],
+      "properties": {
+        "bestiary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "thresholds",
+            "bonusPermille",
+            "species"
+          ],
+          "properties": {
+            "thresholds": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000000
+              },
+              "description": "Victoires des paliers, croissantes (10, 100, 1 000 : points faibles, butin, maîtrise)."
+            },
+            "bonusPermille": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "description": "Bonus contre l'espèce à chaque palier, en pour mille, au plus 100 (10 %)."
+            },
+            "species": {
+              "type": "array",
+              "maxItems": 512,
+              "items": {
+                "$ref": "#/$defs/species"
+              }
+            }
+          }
+        },
+        "exploits": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/exploit"
+          }
+        },
+        "tiers": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "points",
+              "reward"
+            ],
+            "properties": {
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "reward": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "pattern": "^title(\\.[a-z0-9_]+)+$"
+                  },
+                  "look": {
+                    "type": "string",
+                    "pattern": "^look(\\.[a-z0-9_]+)+$"
+                  },
+                  "slots": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  }
+                }
+              }
+            }
+          },
+          "description": "Paliers de points (sujet 53 : un tous les 500 points), croissants."
+        },
+        "titles": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/named"
+          }
+        },
+        "looks": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/named"
+          }
+        },
+        "books": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/book"
+          }
+        },
+        "trophies": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/trophy"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "named": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(title|look)(\\.[a-z0-9_]+)+$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        }
+      }
+    },
+    "species": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "group",
+        "creatures",
+        "habitat",
+        "lore",
+        "weakness",
+        "loot"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^species(\\.[a-z0-9_]+)+$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "creatures": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*[a-z_]$"
+          },
+          "description": "Créatures de l'espèce : identifiants des populations sans leur numéro final."
+        },
+        "habitat": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "lore": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "weakness": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "loot": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "pattern": "^item(\\.[a-z0-9_]+)+$"
+          }
+        },
+        "title": {
+          "type": "string",
+          "pattern": "^title(\\.[a-z0-9_]+)+$"
+        }
+      }
+    },
+    "exploit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "category",
+        "points",
+        "name",
+        "text",
+        "when"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^exploit(\\.[a-z0-9_]+)+$"
+        },
+        "category": {
+          "enum": [
+            "exploration",
+            "combat",
+            "bestiaire",
+            "quetes",
+            "donjons",
+            "envers",
+            "secrets",
+            "metiers",
+            "peche",
+            "cuisine",
+            "cartes",
+            "fetes",
+            "maison",
+            "guilde",
+            "collections"
+          ]
+        },
+        "points": {
+          "enum": [
+            5,
+            10,
+            25,
+            50
+          ]
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "text": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "hint": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fact": {
+              "type": "string",
+              "pattern": "^fact(\\.[a-z0-9_]+)+$"
+            },
+            "facts": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "pattern": "^fact(\\.[a-z0-9_]+)+$"
+              }
+            },
+            "quest": {
+              "type": "string",
+              "pattern": "^quest(\\.[a-z0-9_]+)+$"
+            },
+            "quests": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "pattern": "^quest(\\.[a-z0-9_]+)+$"
+              }
+            },
+            "metric": {
+              "enum": [
+                "level",
+                "money",
+                "kills",
+                "species",
+                "speciesRevealed",
+                "speciesMastered",
+                "speciesPercent",
+                "quests",
+                "sideQuests",
+                "safePoints",
+                "explored",
+                "secrets",
+                "fish",
+                "fishSpecies",
+                "fishBest",
+                "cardWins",
+                "feastTitles",
+                "crafts",
+                "rebuilds",
+                "altars",
+                "homeStage",
+                "homePieces",
+                "companions",
+                "guildRank",
+                "guildContracts",
+                "books",
+                "booksPercent",
+                "trophies",
+                "trophiesPercent",
+                "hunted",
+                "discoveries",
+                "bags",
+                "exploits",
+                "treasures",
+                "stones",
+                "treasureMaps",
+                "puzzles",
+                "huntsDone",
+                "exploration"
+              ]
+            },
+            "species": {
+              "type": "string",
+              "pattern": "^species(\\.[a-z0-9_]+)+$"
+            },
+            "profession": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "trophy": {
+              "type": "string",
+              "pattern": "^trophy(\\.[a-z0-9_]+)+$"
+            },
+            "book": {
+              "type": "string",
+              "pattern": "^book(\\.[a-z0-9_]+)+$"
+            },
+            "atLeast": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "description": "Un seul sujet ; atLeast avec metric, species ou profession."
+        },
+        "reward": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "pattern": "^title(\\.[a-z0-9_]+)+$"
+            },
+            "look": {
+              "type": "string",
+              "pattern": "^look(\\.[a-z0-9_]+)+$"
+            },
+            "slots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        }
+      }
+    },
+    "book": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "item",
+        "title",
+        "author",
+        "category",
+        "pages"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^book(\\.[a-z0-9_]+)+$"
+        },
+        "item": {
+          "type": "string",
+          "pattern": "^item(\\.[a-z0-9_]+)+$"
+        },
+        "title": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "author": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "category": {
+          "enum": [
+            "orsedia",
+            "rupture",
+            "vallons",
+            "conte"
+          ]
+        },
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^text(\\.[a-z0-9_]+)+$"
+          }
+        }
+      }
+    },
+    "trophy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "piece"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^trophy(\\.[a-z0-9_]+)+$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^text(\\.[a-z0-9_]+)+$"
+        },
+        "fact": {
+          "type": "string",
+          "pattern": "^fact(\\.[a-z0-9_]+)+$"
+        },
+        "item": {
+          "type": "string",
+          "pattern": "^item(\\.[a-z0-9_]+)+$"
+        },
+        "piece": {
+          "type": "string",
+          "pattern": "^item(\\.[a-z0-9_]+)+$"
+        },
+        "title": {
+          "type": "string",
+          "pattern": "^title(\\.[a-z0-9_]+)+$"
+        }
+      },
+      "description": "Gagné par un fait (fact) ou un objet possédé (item), un seul ; la pièce à exposer est remise une fois."
+    }
+  }
+}

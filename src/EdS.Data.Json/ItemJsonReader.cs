@@ -50,6 +50,7 @@ namespace EdS.Data.Json
                 ["slots"] = (v, p) => d.Slots = input.ReadLimitedList(v, p, ItemValidator.MaxSlots, n => $"{n} places, au plus {ItemValidator.MaxSlots}.",
                     (e, ip) => ReadSlot(input, e, ip)),   // sous-lot V1.2 (version 3) : des objets
                 ["inventorySize"] = (v, p) => d.InventorySize = input.Int32(v, p),
+                ["bagSlots"] = (v, p) => d.BagSlots = input.Int32(v, p),   // V3.17 (version 9) : sacs portés
                 ["starting"] = (v, p) => d.Starting = input.ReadLimitedList(v, p, ItemValidator.MaxStarting, n => $"{n} objets de départ, au plus {ItemValidator.MaxStarting}.",
                     (e, ip) => ReadStarting(input, e, ip)),
                 ["items"] = (v, p) => d.Items = input.ReadLimitedList(v, p, ItemValidator.MaxItems, n => $"{n} objets, au plus {ItemValidator.MaxItems}.",
@@ -201,6 +202,7 @@ namespace EdS.Data.Json
                 ["boon"] = Track("boon", (v, p) => item.Boon = input.Text(v, p)),   // sous-lot V1.8c (version 7)
                 ["quality"] = Track("quality", (v, p) => item.Quality = input.Text(v, p)),
                 ["craftQuality"] = Track("craftQuality", (v, p) => item.CraftQuality = input.Boolean(v, p)),   // concours de pâtisserie (version 8)
+                ["bag"] = Track("bag", (v, p) => item.Bag = input.Int32(v, p)),   // V3.17 (version 9) : sac
             });
             return ok ? item : null;
         }

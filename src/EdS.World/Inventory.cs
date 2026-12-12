@@ -46,6 +46,15 @@ namespace EdS.World
         /// (<see cref="GearBonus.MaxValue"/>) ; le combat refuserait le personnage. Un catalogue validé ne le permet pas (pire cumul borné).
         /// </summary>
         GearLimit = 9,
+
+        /// <summary>V3.17 : l'objet n'est pas un sac.</summary>
+        NotBag = 10,
+
+        /// <summary>V3.17 : toutes les places de sacs sont prises (on échange un sac contre un autre en désignant sa place).</summary>
+        BagSlotsFull = 11,
+
+        /// <summary>V3.17 : ôter (ou échanger) ce sac laisserait plus d'objets que de places : on vide d'abord le sac.</summary>
+        BagNotEmpty = 12,
     }
 
     /// <summary>Sous-lot V1.2 : ordre du rangement de l'inventaire (<see cref="Inventory.Sort"/>).</summary>
@@ -97,6 +106,9 @@ namespace EdS.World
         private readonly List<ItemStack> _stacks = new List<ItemStack>();
         private readonly SortedDictionary<string, ItemStack> _equipped = new SortedDictionary<string, ItemStack>(StringComparer.Ordinal);
 
+        /// <summary>V3.17 (sacs) : sacs portés, dans l'ordre de leurs places (au plus <see cref="ItemCatalog.BagSlots"/>).</summary>
+        private readonly List<string> _bags = new List<string>();
+
         /// <summary>Sous-lot 12.6 (revue Codex de la PR #47) : objets de soin emportés au combat, réservés jusqu'à ce qu'ils soient bus.</summary>
         private readonly SortedDictionary<string, int> _reserved = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
@@ -118,7 +130,71 @@ namespace EdS.World
         /// <summary>Sous-lot V1.3 : instance portée à la place <paramref name="place"/> (avec ses propriétés tirées), ou null.</summary>
         public ItemStack? WornInstanceAt(string place) => place != null && _equipped.TryGetValue(place, out ItemStack worn) ? worn : null;
 
-        public int FreePlaces => _catalog.InventorySize - _stacks.Count;
+        public int FreePlaces => Capacity - _stacks.Count;
+
+        /// <summary>
+        /// V3.17 (sacs, sujet 35) : places de l'inventaire : celles du catalogue (<see cref="ItemCatalog.InventorySize"/>, 24) plus celles des
+        /// sacs portés (<see cref="ItemDefinition.Bag"/>).
+        /// </summary>
+        public int Capacity => _catalog.InventorySize + BagPlaces(_bags);
+
+        /// <summary>V3.17 : sacs portés, dans l'ordre de leurs places (une copie).</summary>
+        public IReadOnlyList<string> Bags => _bags.ToList().AsReadOnly();
+
+        private int BagPlaces(IEnumerable<string> bags) => bags.Sum(b => _catalog.TryGetItem(b, out ItemDefinition d) ? d.Bag : 0);
+
+        /// <summary>
+        /// V3.17 : porte le sac de la place <paramref name="place"/> de l'inventaire : il quitte l'inventaire et ajoute ses places. Avec
+        /// <paramref name="slot"/>, il prend la place de sacs donnée et le sac qui l'occupait revient dans l'inventaire (échange) ; sinon, la
+        /// première place de sacs libre. Les sacs sont rangés sans trou : <paramref name="slot"/> désigne une place occupée (échange) ou la
+        /// première libre (<c>Bags.Count</c>) ; une place plus loin, ou hors de <see cref="ItemCatalog.BagSlots"/>, est refusée
+        /// (<see cref="InventoryRefusal.WrongSlot"/>, relecture indépendante de la PR #363). Refusé sans rien changer : pas un sac
+        /// (<see cref="InventoryRefusal.NotBag"/>), place vide, places de sacs toutes prises (<see cref="InventoryRefusal.BagSlotsFull"/>), ou un
+        /// échange qui laisserait plus d'objets que de places (<see cref="InventoryRefusal.BagNotEmpty"/>).
+        /// </summary>
+        public InventoryRefusal EquipBag(int place, int? slot = null)
+        {
+            if (place < 0 || place >= _stacks.Count) return InventoryRefusal.NothingThere;
+            ItemStack stack = _stacks[place];
+            if (!_catalog.TryGetItem(stack.Item, out ItemDefinition bag) || bag.Bag < 1 || stack.Count != 1) return InventoryRefusal.NotBag;
+            if (Reserved(stack.Item) > 0 || Kept(stack)) return InventoryRefusal.NotEnough;
+            var bags = _bags.ToList();
+            string? replaced = null;
+            if (slot is int k)
+            {
+                if (k < 0 || k >= _catalog.BagSlots || k > bags.Count) return InventoryRefusal.WrongSlot;
+                if (k < bags.Count) { replaced = bags[k]; bags[k] = stack.Item; }
+                else bags.Add(stack.Item);
+            }
+            else if (bags.Count >= _catalog.BagSlots) return InventoryRefusal.BagSlotsFull;
+            else bags.Add(stack.Item);
+            // Places après l'échange : le sac porté quitte l'inventaire, l'ancien y revient.
+            int after = _stacks.Count - 1 + (replaced != null ? 1 : 0);
+            if (after > _catalog.InventorySize + BagPlaces(bags)) return InventoryRefusal.BagNotEmpty;
+            _stacks.RemoveAt(place);
+            _bags.Clear();
+            _bags.AddRange(bags);
+            if (replaced != null) _stacks.Add(new ItemStack(replaced, 1));
+            return InventoryRefusal.None;
+        }
+
+        /// <summary>
+        /// V3.17 : ôte le sac de la place de sacs <paramref name="slot"/> : il revient dans l'inventaire, qui perd ses places. Refusé sans rien
+        /// changer si la place est vide (<see cref="InventoryRefusal.NothingThere"/>) ou si les objets ne tiendraient plus, sac compris
+        /// (<see cref="InventoryRefusal.BagNotEmpty"/>).
+        /// </summary>
+        public InventoryRefusal UnequipBag(int slot)
+        {
+            if (slot < 0 || slot >= _bags.Count) return InventoryRefusal.NothingThere;
+            var bags = _bags.ToList();
+            string bag = bags[slot];
+            bags.RemoveAt(slot);
+            if (_stacks.Count + 1 > _catalog.InventorySize + BagPlaces(bags)) return InventoryRefusal.BagNotEmpty;
+            _bags.Clear();
+            _bags.AddRange(bags);
+            _stacks.Add(new ItemStack(bag, 1));
+            return InventoryRefusal.None;
+        }
 
         /// <summary>Sous-lot V1.4 : places d'équipement occupées, dans l'ordre des places du catalogue.</summary>
         public IReadOnlyList<string> Places() => _catalog.Places.Select(p => p.Id).Where(_equipped.ContainsKey).ToList();
@@ -160,8 +236,22 @@ namespace EdS.World
                 seen.Add(x);
                 return x;
             }
-            if (character.Inventory.Count > catalog.InventorySize)
-                throw new ArgumentException($"Inventaire de {character.Inventory.Count} places, au plus {catalog.InventorySize}.", nameof(character));
+            // V3.17 (sacs) : les sacs portés d'abord (leurs places comptent) ; un sac inconnu du catalogue est refusé comme un objet inconnu ;
+            // un objet qui n'est plus un sac (catalogue réglé) ou au-delà des places de sacs revient dans l'inventaire (compte rendu).
+            var unbagged = new List<string>();
+            foreach (string bag in character.Bags)
+            {
+                if (!catalog.TryGetItem(bag, out ItemDefinition def)) throw new ArgumentException($"Sac « {bag} » absent du catalogue.", nameof(character));
+                if (def.Bag < 1 || inventory._bags.Count >= catalog.BagSlots)
+                {
+                    unbagged.Add(bag);
+                    notes.Add(def.Bag < 1 ? $"« {bag} » n'est plus un sac : rangé dans l'inventaire." : $"« {bag} » au-delà des {catalog.BagSlots} places de sacs : rangé dans l'inventaire.");
+                    continue;
+                }
+                inventory._bags.Add(bag);
+            }
+            if (character.Inventory.Count + unbagged.Count > inventory.Capacity)
+                throw new ArgumentException($"Inventaire de {character.Inventory.Count + unbagged.Count} places, au plus {inventory.Capacity}.", nameof(character));
             for (int i = 0; i < character.Inventory.Count; i++)
             {
                 ItemStack stack = character.Inventory[i];
@@ -176,6 +266,7 @@ namespace EdS.World
                 if (catalog.CheckInstance(stack) is string problem) throw new ArgumentException($"Inventaire, place {i} : {problem}", nameof(character));
                 inventory._stacks.Add(Distinct(stack));
             }
+            foreach (string bag in unbagged) inventory._stacks.Add(new ItemStack(bag, 1));
             foreach (KeyValuePair<string, string> e in character.Equipment)
             {
                 if (!catalog.TryGetPlace(e.Key, out EquipmentPlace place)) throw new ArgumentException($"Emplacement « {e.Key} » inconnu du catalogue.", nameof(character));
@@ -191,7 +282,7 @@ namespace EdS.World
                 worn = Distinct(worn);
                 // Remarque de Codex sur la PR #82 (le chargement d'une sauvegarde ne lève jamais pour un niveau devenu trop bas) : un objet
                 // porté qui demande un niveau plus haut est rangé dans le sac s'il y a de la place (sinon il reste porté) ; le compte rendu le dit.
-                if (item.RequiredLevel > level && inventory._stacks.Count < catalog.InventorySize)
+                if (item.RequiredLevel > level && inventory._stacks.Count < inventory.Capacity)
                 {
                     inventory._stacks.Add(worn);
                     notes.Add($"« {item.Id} » demande le niveau {item.RequiredLevel} (niveau {level}) : rangé dans le sac.");
@@ -871,13 +962,15 @@ namespace EdS.World
             foreach (KeyValuePair<string, ItemStack> e in other._equipped) _equipped[e.Key] = e.Value;
             _reserved.Clear();
             foreach (KeyValuePair<string, int> r in other._reserved) _reserved[r.Key] = r.Value;
+            _bags.Clear();
+            _bags.AddRange(other._bags);   // V3.17 : sacs portés
         }
 
         /// <summary>Personnage avec cet inventaire et cet équipement (sous-lot V1.3 : propriétés tirées comprises).</summary>
         /// <remarks>Sous-lot V1.4 : chaque objet porté avec son instance (qualité et usure comprises).</remarks>
         public SavedCharacter SaveInto(SavedCharacter character) =>
             (character ?? throw new ArgumentNullException(nameof(character))).WithItems(_stacks,
-                _equipped.ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal));
+                _equipped.ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal)).WithBags(_bags);   // V3.17 : sacs portés
 
         // Places nouvelles nécessaires pour ranger count item (piles entamées d'abord).
         private int? Room(string item, int count)
