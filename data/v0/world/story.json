@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 17,
   "kind": "story",
-  "contentVersion": "0.40.0-provisoire",
+  "contentVersion": "0.41.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -4772,6 +4772,25 @@
           {
             "conditions": [
               {
+                "if": "questAt",
+                "id": "quest.v320.serment_de_galeran",
+                "step": "retour"
+              }
+            ],
+            "node": "v320_serment_forge"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v320.serment_de_galeran"
+              }
+            ],
+            "node": "v320_serment_attente"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questNotStarted",
                 "id": "quest.apprentie_de_maelle"
               },
@@ -4781,6 +4800,19 @@
               }
             ],
             "node": "ch2_apprentie"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v320.serment_de_galeran"
+              },
+              {
+                "if": "levelAtLeast",
+                "value": 18
+              }
+            ],
+            "node": "v320_serment_offre"
           },
           {
             "conditions": [
@@ -5139,6 +5171,21 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v320.maelle.carnet",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v320.serment_de_galeran"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 18
+                  }
+                ],
+                "effects": [],
+                "next": "v320_serment_offre"
               }
             ]
           },
@@ -5165,6 +5212,21 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v320.maelle.carnet",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v320.serment_de_galeran"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 18
+                  }
+                ],
+                "effects": [],
+                "next": "v320_serment_offre"
               }
             ]
           },
@@ -5255,6 +5317,129 @@
             "id": "v22_pluie",
             "text": "text.v22.maelle.pluie",
             "choices": [
+              {
+                "text": "text.ch1.maelle.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              }
+            ]
+          },
+          {
+            "id": "v320_serment_offre",
+            "text": "text.v320.maelle.offre",
+            "choices": [
+              {
+                "text": "text.v320.maelle.offre.accepter",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v320.serment_de_galeran"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v320.maelle.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.ch1.maelle.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              }
+            ]
+          },
+          {
+            "id": "v320_serment_attente",
+            "text": "text.v320.maelle.attente",
+            "choices": [
+              {
+                "text": "text.v320.maelle.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.ch1.maelle.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v320.serment_de_galeran",
+                    "step": "seuil"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maelle"
+                  }
+                ],
+                "text": "text.v320.maelle.attente.seuil"
+              }
+            ]
+          },
+          {
+            "id": "v320_serment_forge",
+            "text": "text.v320.maelle.forge",
+            "choices": [
+              {
+                "text": "text.v320.maelle.forge.merci",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
               {
                 "text": "text.ch1.maelle.croc_mort.dire",
                 "conditions": [
@@ -24029,6 +24214,16 @@
             "conditions": [
               {
                 "if": "questAt",
+                "id": "quest.v320.serment_de_galeran",
+                "step": "ysarn"
+              }
+            ],
+            "node": "v320_serment_recit"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
                 "id": "quest.v257.ce_que_gardent_les_eclats",
                 "step": "retour"
               }
@@ -24322,6 +24517,30 @@
             "choices": [
               {
                 "text": "text.v257.ysarn.eclats_retour.merci",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v320_serment_recit",
+            "text": "text.v320.ysarn.recit",
+            "choices": [
+              {
+                "text": "text.v320.ysarn.recit.ou",
+                "conditions": [],
+                "effects": [],
+                "next": "v320_serment_morceaux"
+              }
+            ]
+          },
+          {
+            "id": "v320_serment_morceaux",
+            "text": "text.v320.ysarn.morceaux",
+            "choices": [
+              {
+                "text": "text.v320.ysarn.morceaux.partir",
                 "conditions": [],
                 "effects": [],
                 "next": null
@@ -31633,6 +31852,157 @@
             "value": 1
           }
         ]
+      },
+      {
+        "id": "quest.v320.serment_de_galeran",
+        "name": "text.v320.quest.serment.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "levelAtLeast",
+            "value": 18
+          }
+        ],
+        "steps": [
+          {
+            "id": "ysarn",
+            "text": "text.v320.quest.serment.ysarn",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.ysarn"
+            },
+            "effects": [
+              {
+                "do": "discover",
+                "id": "discovery.v320.serment_de_galeran"
+              }
+            ]
+          },
+          {
+            "id": "ossuaire",
+            "text": "text.v320.quest.serment.ossuaire",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.gardien_de_l_ossuaire.vaincu"
+            },
+            "effects": [
+              {
+                "do": "giveItem",
+                "id": "item.fragment_du_serment",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "id": "epave",
+            "text": "text.v320.quest.serment.epave",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.echo_de_l_epave.vaincu"
+            },
+            "effects": [
+              {
+                "do": "giveItem",
+                "id": "item.fragment_du_serment",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "id": "cristaux",
+            "text": "text.v320.quest.serment.cristaux",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.gardien_des_cristaux.vaincu"
+            },
+            "effects": [
+              {
+                "do": "giveItem",
+                "id": "item.fragment_du_serment",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "id": "acier",
+            "text": "text.v320.quest.serment.acier",
+            "objective": {
+              "kind": "collect",
+              "id": "item.acier_d_aube",
+              "value": 3
+            },
+            "effects": []
+          },
+          {
+            "id": "fragments",
+            "text": "text.v320.quest.serment.fragments",
+            "objective": {
+              "kind": "deliver",
+              "id": "item.fragment_du_serment",
+              "value": 3,
+              "npc": "npc.maelle"
+            },
+            "effects": []
+          },
+          {
+            "id": "acier_livre",
+            "text": "text.v320.quest.serment.acier_livre",
+            "objective": {
+              "kind": "deliver",
+              "id": "item.acier_d_aube",
+              "value": 3,
+              "npc": "npc.maelle"
+            },
+            "effects": []
+          },
+          {
+            "id": "seuil",
+            "text": "text.v320.quest.serment.seuil",
+            "objective": {
+              "kind": "reach",
+              "id": "coeur_du_seuil"
+            },
+            "effects": [
+              {
+                "do": "setFact",
+                "id": "fact.v320.serment.trempe"
+              },
+              {
+                "do": "discover",
+                "id": "discovery.v320.lame_trempee"
+              }
+            ]
+          },
+          {
+            "id": "retour",
+            "text": "text.v320.quest.serment.retour",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.maelle"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveItem",
+            "id": "item.veille_aube",
+            "value": 1
+          },
+          {
+            "do": "giveXp",
+            "value": 3000
+          },
+          {
+            "do": "setFact",
+            "id": "fact.v320.serment.reforge"
+          },
+          {
+            "do": "trust",
+            "id": "npc.maelle",
+            "value": 1
+          }
+        ]
       }
     ],
     "discoveries": [
@@ -31851,6 +32221,14 @@
       {
         "id": "discovery.v257.abbaye_avant",
         "text": "text.v257.discovery.abbaye_avant"
+      },
+      {
+        "id": "discovery.v320.serment_de_galeran",
+        "text": "text.v320.discovery.serment_de_galeran"
+      },
+      {
+        "id": "discovery.v320.lame_trempee",
+        "text": "text.v320.discovery.lame_trempee"
       }
     ],
     "scenes": [

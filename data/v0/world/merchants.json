@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.23.0-provisoire",
+  "contentVersion": "0.24.0-provisoire",
   "data": {
     "values": [
       {
@@ -696,6 +696,94 @@
       {
         "item": "item.meuble_banc_de_pierre",
         "value": 200
+      },
+      {
+        "item": "item.flux_de_forge",
+        "value": 20
+      },
+      {
+        "item": "item.acier_d_aube",
+        "value": 400
+      },
+      {
+        "item": "item.braise_du_seuil",
+        "value": 800
+      },
+      {
+        "item": "item.grenat_brut",
+        "value": 150
+      },
+      {
+        "item": "item.grenat_taille",
+        "value": 600
+      },
+      {
+        "item": "item.jaspe_brut",
+        "value": 150
+      },
+      {
+        "item": "item.jaspe_taille",
+        "value": 600
+      },
+      {
+        "item": "item.hematite_brute",
+        "value": 150
+      },
+      {
+        "item": "item.hematite_taillee",
+        "value": 600
+      },
+      {
+        "item": "item.saphir_du_lac_brut",
+        "value": 150
+      },
+      {
+        "item": "item.saphir_du_lac_taille",
+        "value": 600
+      },
+      {
+        "item": "item.ambre_brut",
+        "value": 150
+      },
+      {
+        "item": "item.ambre_taille",
+        "value": 600
+      },
+      {
+        "item": "item.perle_de_brume",
+        "value": 150
+      },
+      {
+        "item": "item.perle_de_brume_polie",
+        "value": 600
+      },
+      {
+        "item": "item.rune_d_aube",
+        "value": 900
+      },
+      {
+        "item": "item.rune_du_rempart",
+        "value": 900
+      },
+      {
+        "item": "item.rune_de_seve",
+        "value": 900
+      },
+      {
+        "item": "item.rune_du_souffle",
+        "value": 900
+      },
+      {
+        "item": "item.rune_du_marteau",
+        "value": 900
+      },
+      {
+        "item": "item.rune_d_echo",
+        "value": 900
+      },
+      {
+        "item": "item.rune_de_braise",
+        "value": 900
       }
     ],
     "merchants": [
@@ -816,6 +904,12 @@
             "price": 840,
             "always": false,
             "stock": 1
+          },
+          {
+            "item": "item.flux_de_forge",
+            "price": 30,
+            "always": true,
+            "stock": 10
           }
         ],
         "faction": "guard",
@@ -1088,6 +1182,18 @@
             "price": 5600,
             "always": false,
             "stock": 1
+          },
+          {
+            "item": "item.grenat_brut",
+            "price": 260,
+            "always": false,
+            "stock": 2
+          },
+          {
+            "item": "item.ambre_brut",
+            "price": 240,
+            "always": false,
+            "stock": 2
           }
         ],
         "faction": "villagers",
@@ -1213,6 +1319,18 @@
           {
             "item": "item.elixir_du_seuil",
             "price": 1250,
+            "always": false,
+            "stock": 1
+          },
+          {
+            "item": "item.perle_de_brume",
+            "price": 240,
+            "always": false,
+            "stock": 2
+          },
+          {
+            "item": "item.rune_d_aube",
+            "price": 1600,
             "always": false,
             "stock": 1
           }
@@ -1699,6 +1817,18 @@
             "price": 845,
             "always": false,
             "stock": 1
+          },
+          {
+            "item": "item.flux_de_forge",
+            "price": 30,
+            "always": true,
+            "stock": 12
+          },
+          {
+            "item": "item.hematite_brute",
+            "price": 240,
+            "always": false,
+            "stock": 2
           }
         ]
       },
