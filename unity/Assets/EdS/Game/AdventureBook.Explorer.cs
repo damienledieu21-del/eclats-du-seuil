@@ -73,16 +73,38 @@ namespace EdS.Game
             UiKit.Show(_explorer, false);
         }
 
-        /// <summary>Une image du carnet (appelé par <see cref="RefreshMap"/>) : caché sans catalogue de l'exploration.</summary>
+        // Le carnet peint en dernier et ses pages : rien n'est recalculé ni repeint tant qu'ils ne changent pas.
+        private ExplorerJournal _explorerPainted;
+        private int _explorerMapPage = -1, _explorerLorePage = -1;
+
+        /// <summary>
+        /// Une image du carnet (appelé par <see cref="RefreshMap"/>) : caché sans catalogue de l'exploration. Fermé, rien n'est calculé ; ouvert,
+        /// le carnet vient du cœur au plus une fois par tick (<see cref="AdventureSession.ExplorerNotesThisTick"/>) et n'est repeint que s'il change.
+        /// </summary>
         private void RefreshExplorer(AdventureSession a)
         {
-            ExplorerJournal j = a.ExplorerNotes();
-            UiKit.Show(_explorerToggle.Rect, j != null);
-            if (j == null) _explorerShown = false;
+            bool available = a.Exploration != null;
+            UiKit.Show(_explorerToggle.Rect, available);
+            if (!available) _explorerShown = false;
             _explorerToggle.Text.Value = a.Text(_explorerShown ? "text.ui.v319.journal.close" : "text.ui.v319.journal.open");
             UiKit.Show(_explorer, _explorerShown);
-            if (!_explorerShown) return;
+            if (!_explorerShown)
+            {
+                _explorerPainted = null;
+                return;
+            }
             _explorer.SetAsLastSibling();
+            ExplorerJournal j = a.ExplorerNotesThisTick;
+            if (j == null || ReferenceEquals(j, _explorerPainted) && _explorerMapPager.Page == _explorerMapPage && _explorerLorePager.Page == _explorerLorePage)
+                return;
+            PaintExplorer(a, j);
+            _explorerPainted = j;
+            _explorerMapPage = _explorerMapPager.Page;
+            _explorerLorePage = _explorerLorePager.Page;
+        }
+
+        private void PaintExplorer(AdventureSession a, ExplorerJournal j)
+        {
             _explorerTitle.Value = a.Text("text.ui.v319.journal.title");
             _explorerRank.Value = string.Format(a.Text("text.ui.v319.journal.rank"), j.Rank, j.Done, j.Total);
             _explorerNext.Value = j.NextRank != null ? string.Format(a.Text("text.ui.v319.journal.next"), j.NextRank, j.NextRankAt) : "";

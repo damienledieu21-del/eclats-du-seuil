@@ -14,6 +14,7 @@ using EdS.Data.Zones;
 using EdS.Domain.Combat;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
+using EdS.Domain.Stats;
 using EdS.Runtime;
 using EdS.Simulation.Engine;
 using EdS.World;
@@ -142,6 +143,60 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.DoesNotContain(lenient.Book!.All, d => d.Zone == "zone.envers_vallons");
         Assert.Null(lenient.Book.TreasureOf("urne_des_ames"));
         Assert.Equal(Book.All.Count - Book.All.Count(d => d.Zone == "zone.envers_vallons"), lenient.Book.All.Count);
+    }
+
+    [Fact]
+    public void Recompenses_d_equipement_nommees_et_bornees()
+    {
+        // Relecture indépendante de la PR #366 : les quatre pièces d'équipement ajoutées par la V3.19, données par l'exploration, sont
+        // « nommées » (hors de l'équipement « typique » des tests d'équilibre) ; en échange, aucune ne fixe un nouveau plafond : stat par stat,
+        // pas plus que la meilleure pièce nommée déjà au jeu (tout emplacement), et au total pas plus que la meilleure pièce nommée de son
+        // emplacement. (Les autres pièces données, l'amulette de l'aube, la relique de la chapelle, le pendentif du lac, étaient déjà au jeu.)
+        string[] expected = { "item.bague_du_pisteur", "item.boussole_des_seuillards", "item.cape_du_cartographe", "item.collier_des_sept_couronnes" };
+        var given = new HashSet<string>(Book.All.SelectMany(d => d.Rewards.Items).Select(r => r.Item), StringComparer.Ordinal);
+        ItemDefinition[] rewards = expected.Select(ItemsCatalog.Item).ToArray();
+        Assert.All(rewards, r => Assert.Contains(r.Id, given));
+        Assert.All(rewards, r => Assert.Equal(ItemType.Equipment, r.Type));
+        List<ItemDefinition> others = ItemsCatalog.Items.Where(i => i.Type == ItemType.Equipment && i.Named && !expected.Contains(i.Id)).ToList();
+        int Total(GearBonus b) => Enumerable.Range(0, GearBonus.Fields.Count).Sum(f => b[f]);
+        foreach (ItemDefinition r in rewards)
+        {
+            Assert.True(r.Named, r.Id);
+            for (int f = 0; f < GearBonus.Fields.Count; f++)
+                Assert.True(r.Bonus[f] <= others.Max(o => o.Bonus[f]), $"{r.Id} : {GearBonus.Fields[f]} {r.Bonus[f]}");
+            Assert.True(Total(r.Bonus) <= others.Where(o => o.Slot == r.Slot).Max(o => Total(o.Bonus)), $"{r.Id} : total {Total(r.Bonus)}");
+        }
+    }
+
+    /// <summary>Les places à atteindre d'une découverte : les éléments d'une énigme, les traces et la tanière d'une chasse, sinon sa place.</summary>
+    private static IEnumerable<(string Name, GroundVector Position)> Spots(Discovery d) => d switch
+    {
+        Puzzle p => p.Elements.Select(e => (d.Key + "." + e.Id, e.Position)),
+        Hunt h => h.Steps.Select((s, i) => (d.Key + ".trace" + i, s.Position)).Append((d.Key + ".taniere", h.Den.Position)),
+        _ => new[] { (d.Key, d.Position) },
+    };
+
+    [Fact]
+    public void Lieux_gardes_mais_jamais_sous_une_creature()
+    {
+        // Relecture indépendante de la PR #366 : un lieu peut être gardé (sujet 30), mais aucune créature n'apparaît sur lui (au moins 1,5 m
+        // entre sa place de départ et chaque place à atteindre : emprises de la créature et du personnage, plus une marge).
+        const decimal Apart = 1.5m;
+        var near = new List<string>();
+        foreach (Discovery d in Book.All)
+        {
+            ZoneDefinition zone = Linked.Single(z => z.Id == d.Zone);
+            foreach ((string name, GroundVector at) in Spots(d))
+                foreach (CombatantSetup c in zone.Setup.Combatants)
+                    if (c is AssailantSetup && c.Placement is CombatantPlacement place && !ExplorationValidator.Beyond(at, place.Position, Apart))
+                        near.Add($"{name} : {c.Id}");
+        }
+        Assert.Empty(near);
+        // Les deux cas relevés restent gardés, à quelques mètres : l'écho du cloître près du reliquaire, l'archer près du mot « pas ».
+        double Gap(GroundVector a, GroundVector b) => Math.Sqrt(Math.Pow((a.X.Raw - b.X.Raw) / 1e4, 2) + Math.Pow((a.Z.Raw - b.Z.Raw) / 1e4, 2));
+        GroundVector Spawn(string id) => GrandeCarteLieux.Vallons.Value.Setup.Combatants.Single(c => c.Id == id).Placement!.Position;
+        Assert.InRange(Gap(Book.TreasureOf("reliquaire_du_cloitre")!.Position, Spawn("echo_abbaye1")), 3, 6);
+        Assert.InRange(Gap(Book.PuzzleOf("phrase_de_la_tour")!.Elements.Single(e => e.Id == "pas").Position, Spawn("archer2")), 3, 6);
     }
 
     [Fact]
@@ -561,6 +616,27 @@ public sealed class V319ExplorationTests : IDisposable
     }
 
     [Fact]
+    public void Carte_deja_deterree_plus_proposee_par_les_marchands()
+    {
+        // Relecture indépendante de la PR #366 : une carte vendue dont ce personnage a déterré le trésor n'est plus en vente (ni offre, ni
+        // vitrine) ; l'achat passe par le même stock (refusé « pas en vente », rien ne change). Les autres cartes restent proposées.
+        TreasureMap smugglers = Book.MapOfItem("item.carte_des_contrebandiers")!, vine = Book.MapOfItem("item.carte_de_la_vigne")!;
+        WorldSession Shop(SavedCharacter hero)
+        {
+            WorldSession w = Play(Zone(-18, -12), hero);
+            w.UseExploration(Book);
+            return w;
+        }
+        WorldSession fresh = Shop(Hero(5000));
+        Assert.Contains(fresh.Stock("merchant.renart"), o => o.Item == smugglers.Item);
+        Assert.Contains(fresh.Stock("merchant.colporteur"), o => o.Item == vine.Item);
+        WorldSession dug = Shop(Hero(5000).WithExploration(new SavedExploration(new[] { smugglers.Key }, Array.Empty<KeyValuePair<string, int>>())));
+        Assert.DoesNotContain(dug.Stock("merchant.renart"), o => o.Item == smugglers.Item);
+        Assert.Contains(dug.Stock("merchant.colporteur"), o => o.Item == vine.Item);
+        Assert.Equal(fresh.Stock("merchant.renart").Count - 1, dug.Stock("merchant.renart").Count);
+    }
+
+    [Fact]
     public void Enigme_des_leviers_jouee_dans_le_monde()
     {
         WorldSession w = At(23, -9, Hero());
@@ -648,6 +724,42 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.Equal(0, w.ExplorationState.StageOf(h.Id));
     }
 
+    [Fact]
+    public void Chasse_etape_sauvegardee_hors_bornes_ramenee_au_catalogue()
+    {
+        // La sauvegarde ne connaît pas le catalogue (étapes 1 à 64) : une étape d'un autre catalogue est ramenée dans les bornes de celui-ci.
+        Hunt beast = Book.HuntOf("piste_de_la_bete_blanche")!, herd = Book.HuntOf("harde_des_bergers")!;
+        Assert.NotNull(beast.Beast);
+        Assert.Null(herd.Beast);
+        Assert.Equal(new[] { 0, 0, 1, beast.Traces, beast.DenFound, beast.BeastSlain, beast.DenFound, beast.DenFound },
+            new[] { -3, 0, 1, beast.Traces, beast.DenFound, beast.BeastSlain, beast.BeastSlain + 1, SavedExploration.MaxStage }.Select(beast.Bounded));
+        Assert.Equal(new[] { 0, 2, herd.Traces, herd.Traces, herd.Traces },
+            new[] { -1, 2, herd.Traces, herd.DenFound, SavedExploration.MaxStage }.Select(herd.Bounded));
+
+        // Au-delà de « bête vaincue » : la tanière est trouvée, la bête reste à vaincre (jamais de fouille sans elle), et elle vient.
+        var far = new SavedExploration(Array.Empty<string>(), new[] { new KeyValuePair<string, int>(beast.Id, beast.BeastSlain + 3) });
+        WorldSession w = At(beast.Den.Position.X.Raw / 1e4 + 1.2, beast.Den.Position.Z.Raw / 1e4, Hero().WithExploration(far));
+        Assert.Equal(beast.DenFound, w.HuntStage(beast));
+        long xp = w.Character.Xp;
+        Assert.Equal(DiscoveryRefusal.BeastAlive, w.ExamineTrace(beast.Id, out DiscoveryNotice? none));
+        Assert.Null(none);
+        Assert.Equal(xp, w.Character.Xp);
+        Assert.False(w.Discovered(beast.Key));
+        Assert.True(w.IsAvailable(w.Definition!.PopulationOf("loup_blanc")!));
+        w.HuntDefeated("loup_blanc");
+        Assert.Equal(beast.BeastSlain, w.HuntStage(beast));
+        Assert.Equal(DiscoveryRefusal.None, w.ExamineTrace(beast.Id, out DiscoveryNotice? slain));
+        Assert.Equal(DiscoveryNoticeKind.HuntDone, slain!.Kind);
+
+        // Sans bête, une étape « tanière trouvée » (ou plus) n'attend plus rien : la reposée se fouille, la chasse est faite.
+        var den = new SavedExploration(Array.Empty<string>(), new[] { new KeyValuePair<string, int>(herd.Id, herd.DenFound) });
+        WorldSession h = At(herd.Den.Position.X.Raw / 1e4 + 1, herd.Den.Position.Z.Raw / 1e4, Hero().WithExploration(den));
+        Assert.Equal(herd.Traces, h.HuntStage(herd));
+        Assert.Equal(DiscoveryRefusal.None, h.ExamineTrace(herd.Id, out DiscoveryNotice? done));
+        Assert.Equal(DiscoveryNoticeKind.HuntDone, done!.Kind);
+        Assert.Equal(-1, h.HuntStage(herd));
+    }
+
     // --- Dans l'aventure ----------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -669,6 +781,12 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.Equal(new[] { "carte_du_vieux_saule", "carte_renversee" }, j.Maps.Select(m => m.Id));
         Assert.Equal(new[] { true, false }, j.Maps.Select(m => m.Here));
         Assert.Equal(5, j.Kinds.Count);
+        // Pour l'affichage : le même carnet tant que le tick ne change pas, un nouveau ensuite.
+        ExplorerJournal shown = a.ExplorerNotesThisTick!;
+        Assert.Same(shown, a.ExplorerNotesThisTick);
+        Assert.Equal((j.Done, j.Maps.Count), (shown.Done, shown.Maps.Count));
+        Assert.True(a.Advance(0.1) > 0);
+        Assert.NotSame(shown, a.ExplorerNotesThisTick);
         // Autour du village : le coffre de la lavandière, la pierre des vergers, les leviers des ruines.
         IReadOnlyList<ExplorationMark> marks = a.ExplorationMarks(-18, -12);
         Assert.Contains(marks, m => m.Key == "treasure/coffre_de_la_lavandiere" && m.Kind == ExplorationMarkKind.Treasure && m.Look == "coffre");

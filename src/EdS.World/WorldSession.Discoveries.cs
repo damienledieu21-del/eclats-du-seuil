@@ -63,6 +63,13 @@ namespace EdS.World
         /// <summary>La découverte de clé <paramref name="key"/> est faite.</summary>
         public bool Discovered(string key) => _character.Exploration.Has(key);
 
+        /// <summary>
+        /// V3.19 : <paramref name="item"/> est une carte au trésor dont ce personnage a déjà déterré le trésor : les marchands ne la proposent
+        /// plus (ni en offre, ni en vitrine), elle ne s'achète donc plus (relecture indépendante de la PR #366).
+        /// </summary>
+        internal bool MapDug(string item) =>
+            _character.Exploration.Done.Count > 0 && _exploration?.MapOfItem(item) is TreasureMap map && Discovered(map.Key);
+
         private IEnumerable<T> HereOf<T>(IEnumerable<T>? list) where T : Discovery =>
             list is null || !(Definition is ZoneDefinition zone) ? Enumerable.Empty<T>() : list.Where(d => d.Zone == zone.Id);
 
@@ -322,8 +329,11 @@ namespace EdS.World
 
         // --- Chasses avec pistage --------------------------------------------------------------------------------------------
 
-        /// <summary>V3.19 : étape de la chasse <paramref name="hunt"/> (0 : pas commencée ; -1 : finie).</summary>
-        public int HuntStage(Hunt hunt) => Discovered(hunt.Key) ? -1 : _character.Exploration.StageOf(hunt.Id);
+        /// <summary>
+        /// V3.19 : étape de la chasse <paramref name="hunt"/> (0 : pas commencée ; -1 : finie). L'étape sauvegardée est ramenée dans les bornes
+        /// du catalogue (<see cref="Hunt.Bounded"/>) : une sauvegarde d'un autre catalogue ne fouille jamais une tanière sans sa bête.
+        /// </summary>
+        public int HuntStage(Hunt hunt) => Discovered(hunt.Key) ? -1 : hunt.Bounded(_character.Exploration.StageOf(hunt.Id));
 
         /// <summary>V3.19 : place à examiner ensuite (trace suivante, ou tanière), ou null (finie).</summary>
         public static HuntStep? NextHuntStep(Hunt hunt, int stage) =>
@@ -430,7 +440,7 @@ namespace EdS.World
             for (int i = 0; i < hunts.Count; i++)
             {
                 Hunt h = hunts[i];
-                if (h.Beast == creature && h.Zone == zone.Id && _character.Exploration.StageOf(h.Id) == h.DenFound) return true;
+                if (h.Beast == creature && h.Zone == zone.Id && h.Bounded(_character.Exploration.StageOf(h.Id)) == h.DenFound && !Discovered(h.Key)) return true;
             }
             return false;
         }

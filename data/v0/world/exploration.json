@@ -340,8 +340,8 @@
         "name": "text.v319.treasure.reliquaire_du_cloitre.name",
         "look": "reliquaire",
         "position": [
-          1735,
-          110
+          1738,
+          112
         ],
         "text": "text.v319.treasure.reliquaire_du_cloitre.text",
         "hidden": {
@@ -1340,8 +1340,8 @@
             "id": "pas",
             "name": "text.v319.puzzle.phrase_de_la_tour.pas",
             "position": [
-              22.0,
-              61.3
+              17.6,
+              60.2
             ]
           },
           {

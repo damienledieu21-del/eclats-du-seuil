@@ -325,7 +325,26 @@ namespace EdS.Runtime
             return marks;
         }
 
-        /// <summary>V3.19 : le carnet de l'explorateur, ou null sans catalogue.</summary>
+        /// <summary>V3.19 : le carnet gardé pour un tick de la session (l'affichage le lit à chaque image tant qu'il est ouvert).</summary>
+        private (WorldSession? World, long Tick, ExplorerJournal? Journal) _explorerNotes;
+
+        /// <summary>
+        /// V3.19 : le carnet de l'explorateur calculé au plus une fois par tick et par zone (même objet tant que le tick ne change pas), ou null sans
+        /// catalogue. Pour l'affichage : il ne le demande que carnet ouvert, et ne repeint que si l'objet change.
+        /// </summary>
+        public ExplorerJournal? ExplorerNotesThisTick
+        {
+            get
+            {
+                if (_exploration is null) return null;
+                long tick = World.Zone.Engine.CurrentTick;
+                if (!ReferenceEquals(_explorerNotes.World, World) || _explorerNotes.Tick != tick || _explorerNotes.Journal is null)
+                    _explorerNotes = (World, tick, ExplorerNotes());
+                return _explorerNotes.Journal;
+            }
+        }
+
+        /// <summary>V3.19 : le carnet de l'explorateur, recalculé à chaque appel, ou null sans catalogue.</summary>
         public ExplorerJournal? ExplorerNotes()
         {
             if (!(_exploration is ExplorationBook book)) return null;

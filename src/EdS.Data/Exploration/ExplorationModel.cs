@@ -285,6 +285,14 @@ namespace EdS.Data.Exploration
         /// <summary>Étape « bête vaincue » (la tanière reste à fouiller).</summary>
         public int BeastSlain => Steps.Count + 2;
 
+        /// <summary>
+        /// Étape sauvegardée ramenée dans les bornes de ce catalogue (la sauvegarde ne connaît pas le catalogue, qui peut avoir changé) :
+        /// négative, 0 ; sans bête, au plus <see cref="Traces"/> (la tanière se fouille tout de suite) ; avec une bête, au-delà de
+        /// <see cref="BeastSlain"/>, <see cref="DenFound"/> (la bête reste à vaincre : jamais de tanière fouillée sans elle).
+        /// </summary>
+        public int Bounded(int stage) =>
+            stage <= 0 ? 0 : Beast is null ? Math.Min(stage, Traces) : stage > BeastSlain ? DenFound : stage;
+
         internal Hunt(string id, string zone, string name, string? beast, IEnumerable<HuntStep> steps, HuntStep den, DiscoveryConditions conditions,
             DiscoveryRewards rewards) : base(id, DiscoveryKind.Hunt, zone, steps.First().Position, conditions, rewards)
         {

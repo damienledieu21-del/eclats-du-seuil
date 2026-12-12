@@ -148,7 +148,10 @@ namespace EdS.World
             return checked(Math.Max(0, ShelfNow(m, offer, FullToday(merchant, item, full)) - missing) + resold);
         }
 
-        /// <summary>Offres du jour : celles du tirage, à leur prix du jour et avec ce qui en reste, puis les objets revendus en vitrine.</summary>
+        /// <summary>
+        /// Offres du jour : celles du tirage, à leur prix du jour et avec ce qui en reste, puis les objets revendus en vitrine. V3.19 : sans les
+        /// cartes au trésor dont ce personnage a déjà déterré le trésor (<see cref="MapDug"/> ; le tirage du jour ne change pas).
+        /// </summary>
         private IReadOnlyList<MerchantOffer> LivingStock(string merchant)
         {
             Market market = NeedMarket();
@@ -157,15 +160,15 @@ namespace EdS.World
             // Sous-lot V2.14 : boutique fermée, à la porte : seulement les offres prévues pour la porte, ni vitrine ni tirage du jour.
             bool door = m.Shop != null && AtDoor(merchant);
             foreach (MerchantOffer o in market.Stock(merchant, Zone.Time.Day, Season))   // revue Codex de #217 : saison effective (date de l'hôte)
-                if (!door || o.Door) list.Add(o.WithPrice(BuyPrice(merchant, o.Item, o.Price)).WithLeft(Left(merchant, o.Item)));
+                if ((!door || o.Door) && !MapDug(o.Item)) list.Add(o.WithPrice(BuyPrice(merchant, o.Item, o.Price)).WithLeft(Left(merchant, o.Item)));
             if (door)
                 foreach (MerchantOffer o in m.Offers)
-                    if (o.Door && o.OnSaleOn(Zone.Time.Day, Season) && list.All(x => x.Item != o.Item)) list.Add(o.WithPrice(BuyPrice(merchant, o.Item, o.Price)).WithLeft(Left(merchant, o.Item)));
+                    if (o.Door && o.OnSaleOn(Zone.Time.Day, Season) && list.All(x => x.Item != o.Item) && !MapDug(o.Item)) list.Add(o.WithPrice(BuyPrice(merchant, o.Item, o.Price)).WithLeft(Left(merchant, o.Item)));
             if (door) return list.AsReadOnly();
             // Ce que le joueur a revendu et qui n'est pas dans le tirage du jour : au prix de l'offre s'il en a une, sinon à son prix de revente.
             foreach (SavedStock line in _character.Stock)
             {
-                if (line.Merchant != merchant || list.Any(o => o.Item == line.Item) || !market.Book.TryGetValue(line.Item, out long value)) continue;
+                if (line.Merchant != merchant || list.Any(o => o.Item == line.Item) || !market.Book.TryGetValue(line.Item, out long value) || MapDug(line.Item)) continue;
                 MerchantOffer? offer = m.Offers.FirstOrDefault(o => o.Item == line.Item);
                 (_, int resold) = LineToday(line, offer?.Stock ?? 0, m.Restock);
                 if (resold <= 0 || !_items.TryGetItem(line.Item, out _)) continue;
