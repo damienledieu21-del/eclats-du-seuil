@@ -113,8 +113,10 @@ namespace EdS.Runtime
             get
             {
                 if (World.IsDefeated || !(Me is GroundVector p)) return null;
+                // L'énigme dont un élément est à moins de 8 m (on la voit en entier), si on y a déjà touché dans la session.
                 foreach (Puzzle z in World.PuzzlesHere())
-                    if (!ExplorationValidator.Beyond(p, z.Position, 12) && World.PuzzleStateOf(z.Id) is PuzzleState s && (s.Moves > 0 || _puzzleIntros.Contains(z.Id)))
+                    if (z.Elements.Any(e => !ExplorationValidator.Beyond(p, e.Position, 8)) && World.PuzzleStateOf(z.Id) is PuzzleState s
+                        && (s.Moves > 0 || _puzzleIntros.Contains(z.Id)))
                         return ExplorationLooks.Status(z, s, Text, e => Text(e.Name));
                 return World.ClueNearby is string clue ? Text(clue) : null;
             }

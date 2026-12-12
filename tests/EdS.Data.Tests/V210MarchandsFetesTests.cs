@@ -252,7 +252,7 @@ public class V210MarchandsFetesTests
         Assert.Equal("accueil", view!.Node);
         Assert.Equal(TradeRefusal.None, market.Buy(Colporteur, "item.pierre_a_aiguiser", 2));
         Assert.Equal(4, market.Left(Colporteur, "item.pierre_a_aiguiser"));
-        Assert.Equal(5, market.Stock(Colporteur).Count);   // deux offres permanentes, trois tirées
+        Assert.Equal(6, market.Stock(Colporteur).Count);   // trois offres permanentes (V3.19 : la carte du vigneron), trois tirées
         // La route d'Ambre est coupée tant que la bande de Mâchefer tient le camp : pas de bottes ni de pendentif.
         Assert.Equal((0, 1), (market.Left(Colporteur, "item.bottes_du_renard"),
             Open(-1089, -29.4, Hero(100_000).WithStory(new SavedStory(new[] { "fact.chef_des_bandits.vaincu" })), 5, 8 * 60).Left(Colporteur, "item.bottes_du_renard")));

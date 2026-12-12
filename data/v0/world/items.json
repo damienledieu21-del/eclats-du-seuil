@@ -2515,6 +2515,108 @@
           "statusResistance": 20
         },
         "named": true
+      },
+      {
+        "id": "item.carte_du_vieux_saule",
+        "name": "Carte du vieux saule",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.carte_des_contrebandiers",
+        "name": "Carte des contrebandiers",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.carte_du_moine",
+        "name": "Carte du moine jardinier",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.carte_de_la_vigne",
+        "name": "Carte du vigneron",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.carte_du_pecheur",
+        "name": "Carte du pêcheur",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.carte_renversee",
+        "name": "Carte renversée",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.boussole_des_seuillards",
+        "name": "Boussole des Seuillards",
+        "icon": "eclat_de_seuil",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "relic",
+        "requiredLevel": 8,
+        "bonus": {
+          "magicResistance": 35,
+          "maxHealth": 35
+        }
+      },
+      {
+        "id": "item.bague_du_pisteur",
+        "name": "Bague du pisteur",
+        "icon": "talisman_du_seuil",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "ring",
+        "requiredLevel": 11,
+        "bonus": {
+          "statusResistance": 15,
+          "maxHealth": 45
+        }
+      },
+      {
+        "id": "item.cape_du_cartographe",
+        "name": "Cape du cartographe",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "cloak",
+        "requiredLevel": 20,
+        "bonus": {
+          "magicResistance": 60,
+          "maxHealth": 90,
+          "maxEndurance": 10
+        }
+      },
+      {
+        "id": "item.collier_des_sept_couronnes",
+        "name": "Collier des Sept Couronnes",
+        "icon": "talisman_du_seuil",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "neck",
+        "requiredLevel": 18,
+        "bonus": {
+          "magicResistance": 65,
+          "maxHealth": 110,
+          "statusResistance": 15
+        }
       }
     ],
     "loot": [

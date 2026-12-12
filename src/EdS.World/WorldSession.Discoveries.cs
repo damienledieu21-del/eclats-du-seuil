@@ -393,7 +393,7 @@ namespace EdS.World
         /// V3.19 : une créature vaincue par le personnage (après les règles de <c>Reward</c> : il était là et l'a frappée). La bête d'une
         /// chasse dont la tanière est trouvée est alors vaincue : sa tanière se fouille (annoncé au tick suivant).
         /// </summary>
-        private void HuntDefeated(string creature)
+        internal void HuntDefeated(string creature)
         {
             foreach (Hunt h in HereOf(_exploration?.Hunts))
                 if (h.Beast == creature && HuntStage(h) == h.DenFound)

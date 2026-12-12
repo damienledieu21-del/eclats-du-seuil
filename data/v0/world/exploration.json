@@ -1,0 +1,1762 @@
+{
+  "$schema": "../../schemas/exploration.schema.json",
+  "schemaVersion": 1,
+  "kind": "exploration",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "ranks": [
+      {
+        "at": 0,
+        "name": "text.v319.rank.promeneur"
+      },
+      {
+        "at": 3,
+        "name": "text.v319.rank.curieux"
+      },
+      {
+        "at": 8,
+        "name": "text.v319.rank.fouineur"
+      },
+      {
+        "at": 15,
+        "name": "text.v319.rank.pisteur"
+      },
+      {
+        "at": 24,
+        "name": "text.v319.rank.explorateur"
+      },
+      {
+        "at": 36,
+        "name": "text.v319.rank.cartographe"
+      },
+      {
+        "at": 54,
+        "name": "text.v319.rank.grand_cartographe"
+      }
+    ],
+    "treasures": [
+      {
+        "id": "coffre_de_la_lavandiere",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.coffre_de_la_lavandiere.name",
+        "look": "coffre",
+        "position": [
+          -6,
+          -21
+        ],
+        "text": "text.v319.treasure.coffre_de_la_lavandiere.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.potion_de_soin",
+              "count": 2
+            },
+            {
+              "item": "item.carte_du_vieux_saule",
+              "count": 1
+            }
+          ],
+          "money": 120,
+          "xp": 40
+        }
+      },
+      {
+        "id": "cache_des_seuillards",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.cache_des_seuillards.name",
+        "look": "cache",
+        "position": [
+          53,
+          -9
+        ],
+        "text": "text.v319.treasure.cache_des_seuillards.text",
+        "clue": "text.v319.treasure.cache_des_seuillards.clue",
+        "hidden": {
+          "search": true,
+          "requires": [
+            "stone.pierre_des_seuillards"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            },
+            {
+              "item": "item.boussole_des_seuillards",
+              "count": 1
+            }
+          ],
+          "xp": 200
+        }
+      },
+      {
+        "id": "urne_de_l_aube",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.urne_de_l_aube.name",
+        "look": "urne",
+        "position": [
+          -12,
+          -57
+        ],
+        "text": "text.v319.treasure.urne_de_l_aube.text",
+        "clue": "text.v319.treasure.urne_de_l_aube.clue",
+        "hidden": {
+          "phases": [
+            "dawn"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.amulette_de_l_aube",
+              "count": 1
+            }
+          ],
+          "money": 60,
+          "xp": 80
+        }
+      },
+      {
+        "id": "bourse_du_passeur",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.bourse_du_passeur.name",
+        "look": "bourse",
+        "position": [
+          358,
+          652
+        ],
+        "text": "text.v319.treasure.bourse_du_passeur.text",
+        "clue": "text.v319.treasure.bourse_du_passeur.clue",
+        "hidden": {
+          "search": true,
+          "requires": [
+            "stone.pierre_du_gue_des_ames"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 1
+            }
+          ],
+          "money": 600,
+          "xp": 120
+        }
+      },
+      {
+        "id": "coffre_de_la_lune",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.coffre_de_la_lune.name",
+        "look": "coffre",
+        "position": [
+          96,
+          54
+        ],
+        "text": "text.v319.treasure.coffre_de_la_lune.text",
+        "clue": "text.v319.treasure.coffre_de_la_lune.clue",
+        "hidden": {
+          "phases": [
+            "night"
+          ],
+          "requires": [
+            "stone.pierre_de_la_lune_fendue"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.elixir_du_seuil",
+              "count": 1
+            }
+          ],
+          "money": 800,
+          "xp": 250
+        }
+      },
+      {
+        "id": "cache_du_braconnier",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.cache_du_braconnier.name",
+        "look": "cache",
+        "position": [
+          -30,
+          52
+        ],
+        "text": "text.v319.treasure.cache_du_braconnier.text",
+        "clue": "text.v319.treasure.cache_du_braconnier.clue",
+        "hidden": {
+          "search": true
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.peau_de_loup",
+              "count": 3
+            }
+          ],
+          "money": 150,
+          "xp": 80
+        }
+      },
+      {
+        "id": "sac_du_pecheur",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.sac_du_pecheur.name",
+        "look": "sac",
+        "position": [
+          386,
+          668
+        ],
+        "text": "text.v319.treasure.sac_du_pecheur.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.ver_de_terre",
+              "count": 10
+            },
+            {
+              "item": "item.carte_du_pecheur",
+              "count": 1
+            }
+          ],
+          "money": 80,
+          "xp": 40
+        }
+      },
+      {
+        "id": "reliquaire_de_la_brume",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.reliquaire_de_la_brume.name",
+        "look": "reliquaire",
+        "position": [
+          36,
+          60
+        ],
+        "text": "text.v319.treasure.reliquaire_de_la_brume.text",
+        "clue": "text.v319.treasure.reliquaire_de_la_brume.clue",
+        "hidden": {
+          "weather": [
+            "mist"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.relique_de_la_chapelle",
+              "count": 1
+            }
+          ],
+          "money": 100,
+          "xp": 150
+        }
+      },
+      {
+        "id": "coffre_des_bergers",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.coffre_des_bergers.name",
+        "look": "coffre",
+        "position": [
+          -165,
+          1070
+        ],
+        "text": "text.v319.treasure.coffre_des_bergers.text",
+        "clue": "text.v319.treasure.coffre_des_bergers.clue",
+        "hidden": {
+          "seasons": [
+            "winter"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.fromage_des_hautes_pierres",
+              "count": 2
+            }
+          ],
+          "money": 500,
+          "xp": 150
+        }
+      },
+      {
+        "id": "cache_du_pont_de_pierre",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.cache_du_pont_de_pierre.name",
+        "look": "cache",
+        "position": [
+          -1490,
+          425
+        ],
+        "text": "text.v319.treasure.cache_du_pont_de_pierre.text",
+        "clue": "text.v319.treasure.cache_du_pont_de_pierre.clue",
+        "hidden": {
+          "search": true
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 700,
+          "xp": 300
+        }
+      },
+      {
+        "id": "coffre_oublie_du_col",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.coffre_oublie_du_col.name",
+        "look": "coffre",
+        "position": [
+          2080,
+          1150
+        ],
+        "text": "text.v319.treasure.coffre_oublie_du_col.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.elixir_de_garde",
+              "count": 2
+            }
+          ],
+          "money": 900,
+          "xp": 350
+        }
+      },
+      {
+        "id": "reliquaire_du_cloitre",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.reliquaire_du_cloitre.name",
+        "look": "reliquaire",
+        "position": [
+          1735,
+          110
+        ],
+        "text": "text.v319.treasure.reliquaire_du_cloitre.text",
+        "hidden": {
+          "requires": [
+            "puzzle.plaques_du_cloitre"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 1200,
+          "xp": 500
+        }
+      },
+      {
+        "id": "coffre_des_mineurs",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.coffre_des_mineurs.name",
+        "look": "coffre",
+        "position": [
+          990,
+          125
+        ],
+        "text": "text.v319.treasure.coffre_des_mineurs.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.minerai_de_fer",
+              "count": 5
+            }
+          ],
+          "money": 400,
+          "xp": 150
+        }
+      },
+      {
+        "id": "urne_du_cairn",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.urne_du_cairn.name",
+        "look": "urne",
+        "position": [
+          330,
+          1260
+        ],
+        "text": "text.v319.treasure.urne_du_cairn.text",
+        "clue": "text.v319.treasure.urne_du_cairn.clue",
+        "hidden": {
+          "search": true
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 700,
+          "xp": 250
+        }
+      },
+      {
+        "id": "cache_de_l_arbre",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.cache_de_l_arbre.name",
+        "look": "cache",
+        "position": [
+          -838,
+          792
+        ],
+        "text": "text.v319.treasure.cache_de_l_arbre.text",
+        "clue": "text.v319.treasure.cache_de_l_arbre.clue",
+        "hidden": {
+          "search": true,
+          "requires": [
+            "stone.pierre_de_l_arbre_millenaire"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 1000,
+          "xp": 350
+        }
+      },
+      {
+        "id": "coffre_des_sept_couronnes",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.coffre_des_sept_couronnes.name",
+        "look": "coffre",
+        "position": [
+          95,
+          38
+        ],
+        "text": "text.v319.treasure.coffre_des_sept_couronnes.text",
+        "hidden": {
+          "requires": [
+            "puzzle.pierres_des_couronnes",
+            "stone.pierre_des_sept_couronnes",
+            "stone.pierre_de_la_reine",
+            "stone.pierre_de_galeran"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.collier_des_sept_couronnes",
+              "count": 1
+            }
+          ],
+          "money": 2000,
+          "xp": 900
+        }
+      },
+      {
+        "id": "sac_du_colporteur_perdu",
+        "zone": "zone.vallons",
+        "name": "text.v319.treasure.sac_du_colporteur_perdu.name",
+        "look": "sac",
+        "position": [
+          -430,
+          -40
+        ],
+        "text": "text.v319.treasure.sac_du_colporteur_perdu.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.potion_de_soin",
+              "count": 3
+            }
+          ],
+          "money": 200,
+          "xp": 60
+        }
+      },
+      {
+        "id": "coffre_renverse_du_gue",
+        "zone": "zone.envers_vallons",
+        "name": "text.v319.treasure.coffre_renverse_du_gue.name",
+        "look": "coffre",
+        "position": [
+          390,
+          590
+        ],
+        "text": "text.v319.treasure.coffre_renverse_du_gue.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 800,
+          "xp": 450
+        }
+      },
+      {
+        "id": "cache_des_reflets",
+        "zone": "zone.envers_vallons",
+        "name": "text.v319.treasure.cache_des_reflets.name",
+        "look": "cache",
+        "position": [
+          -10,
+          -30
+        ],
+        "text": "text.v319.treasure.cache_des_reflets.text",
+        "clue": "text.v319.treasure.cache_des_reflets.clue",
+        "hidden": {
+          "search": true,
+          "phases": [
+            "night"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.huile_d_eclat",
+              "count": 2
+            }
+          ],
+          "money": 600,
+          "xp": 450
+        }
+      },
+      {
+        "id": "urne_des_ames",
+        "zone": "zone.envers_vallons",
+        "name": "text.v319.treasure.urne_des_ames.name",
+        "look": "urne",
+        "position": [
+          300,
+          -828
+        ],
+        "text": "text.v319.treasure.urne_des_ames.text",
+        "clue": "text.v319.treasure.urne_des_ames.clue",
+        "hidden": {
+          "search": true,
+          "requires": [
+            "stone.pierre_de_celui_qui_attend"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 4
+            }
+          ],
+          "xp": 650
+        }
+      },
+      {
+        "id": "coffre_du_pont_brise",
+        "zone": "zone.envers_vallons",
+        "name": "text.v319.treasure.coffre_du_pont_brise.name",
+        "look": "coffre",
+        "position": [
+          -1470,
+          520
+        ],
+        "text": "text.v319.treasure.coffre_du_pont_brise.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 1000,
+          "xp": 500
+        }
+      },
+      {
+        "id": "reliquaire_du_bedeau",
+        "zone": "zone.crypte_chapelle",
+        "name": "text.v319.treasure.reliquaire_du_bedeau.name",
+        "look": "reliquaire",
+        "position": [
+          22,
+          12
+        ],
+        "text": "text.v319.treasure.reliquaire_du_bedeau.text",
+        "clue": "text.v319.treasure.reliquaire_du_bedeau.clue",
+        "hidden": {
+          "search": true
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.remede_de_l_aube",
+              "count": 2
+            }
+          ],
+          "money": 400,
+          "xp": 200
+        }
+      },
+      {
+        "id": "cache_des_mineurs",
+        "zone": "zone.mine_filons",
+        "name": "text.v319.treasure.cache_des_mineurs.name",
+        "look": "cache",
+        "position": [
+          -16,
+          31
+        ],
+        "text": "text.v319.treasure.cache_des_mineurs.text",
+        "clue": "text.v319.treasure.cache_des_mineurs.clue",
+        "hidden": {
+          "search": true,
+          "requires": [
+            "stone.pierre_des_mineurs"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 300,
+          "xp": 350
+        }
+      },
+      {
+        "id": "urne_du_rideau",
+        "zone": "zone.grotte_cascade",
+        "name": "text.v319.treasure.urne_du_rideau.name",
+        "look": "urne",
+        "position": [
+          -12,
+          6
+        ],
+        "text": "text.v319.treasure.urne_du_rideau.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 1
+            }
+          ],
+          "money": 300,
+          "xp": 150
+        }
+      }
+    ],
+    "stones": [
+      {
+        "id": "pierre_des_sept_couronnes",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_des_sept_couronnes.name",
+        "era": "couronnes",
+        "position": [
+          14.5,
+          4
+        ],
+        "text": "text.v319.stone.pierre_des_sept_couronnes.text",
+        "rewards": {
+          "xp": 60
+        }
+      },
+      {
+        "id": "pierre_du_gue_des_ames",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_du_gue_des_ames.name",
+        "era": "couronnes",
+        "position": [
+          352,
+          628
+        ],
+        "text": "text.v319.stone.pierre_du_gue_des_ames.text",
+        "rewards": {
+          "xp": 90
+        }
+      },
+      {
+        "id": "pierre_de_la_reine",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_de_la_reine.name",
+        "era": "rupture",
+        "position": [
+          1782,
+          92
+        ],
+        "text": "text.v319.stone.pierre_de_la_reine.text",
+        "rewards": {
+          "xp": 220
+        }
+      },
+      {
+        "id": "pierre_de_galeran",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_de_galeran.name",
+        "era": "rupture",
+        "position": [
+          206,
+          1352
+        ],
+        "text": "text.v319.stone.pierre_de_galeran.text",
+        "rewards": {
+          "xp": 220
+        }
+      },
+      {
+        "id": "pierre_de_la_lune_fendue",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_de_la_lune_fendue.name",
+        "era": "rupture",
+        "position": [
+          100,
+          40
+        ],
+        "text": "text.v319.stone.pierre_de_la_lune_fendue.text",
+        "legible": {
+          "phases": [
+            "night"
+          ]
+        },
+        "rewards": {
+          "xp": 200
+        }
+      },
+      {
+        "id": "pierre_des_seuillards",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_des_seuillards.name",
+        "era": "rupture",
+        "position": [
+          40,
+          -10
+        ],
+        "text": "text.v319.stone.pierre_des_seuillards.text",
+        "legible": {
+          "phases": [
+            "dawn"
+          ]
+        },
+        "rewards": {
+          "xp": 90
+        }
+      },
+      {
+        "id": "pierre_des_cendres",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_des_cendres.name",
+        "era": "cendres",
+        "position": [
+          1305,
+          -575
+        ],
+        "text": "text.v319.stone.pierre_des_cendres.text",
+        "rewards": {
+          "xp": 260
+        }
+      },
+      {
+        "id": "pierre_de_la_paix_d_ambre",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_de_la_paix_d_ambre.name",
+        "era": "ambre",
+        "position": [
+          -1845,
+          -240
+        ],
+        "text": "text.v319.stone.pierre_de_la_paix_d_ambre.text",
+        "rewards": {
+          "xp": 110
+        }
+      },
+      {
+        "id": "pierre_des_vergers",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_des_vergers.name",
+        "era": "ambre",
+        "position": [
+          40,
+          -50
+        ],
+        "text": "text.v319.stone.pierre_des_vergers.text",
+        "rewards": {
+          "xp": 40
+        }
+      },
+      {
+        "id": "pierre_de_l_arbre_millenaire",
+        "zone": "zone.vallons",
+        "name": "text.v319.stone.pierre_de_l_arbre_millenaire.name",
+        "era": "couronnes",
+        "position": [
+          -850,
+          770
+        ],
+        "text": "text.v319.stone.pierre_de_l_arbre_millenaire.text",
+        "rewards": {
+          "xp": 180
+        }
+      },
+      {
+        "id": "pierre_renversee_du_village",
+        "zone": "zone.envers_vallons",
+        "name": "text.v319.stone.pierre_renversee_du_village.name",
+        "era": "envers",
+        "position": [
+          -22,
+          -8
+        ],
+        "text": "text.v319.stone.pierre_renversee_du_village.text",
+        "rewards": {
+          "xp": 300
+        }
+      },
+      {
+        "id": "pierre_de_celui_qui_attend",
+        "zone": "zone.envers_vallons",
+        "name": "text.v319.stone.pierre_de_celui_qui_attend.name",
+        "era": "envers",
+        "position": [
+          310,
+          -838
+        ],
+        "text": "text.v319.stone.pierre_de_celui_qui_attend.text",
+        "rewards": {
+          "xp": 350
+        }
+      },
+      {
+        "id": "pierre_de_la_crypte",
+        "zone": "zone.crypte_chapelle",
+        "name": "text.v319.stone.pierre_de_la_crypte.name",
+        "era": "rupture",
+        "position": [
+          -22,
+          12
+        ],
+        "text": "text.v319.stone.pierre_de_la_crypte.text",
+        "rewards": {
+          "xp": 120
+        }
+      },
+      {
+        "id": "pierre_des_mineurs",
+        "zone": "zone.mine_filons",
+        "name": "text.v319.stone.pierre_des_mineurs.name",
+        "era": "cendres",
+        "position": [
+          -22,
+          25
+        ],
+        "text": "text.v319.stone.pierre_des_mineurs.text",
+        "rewards": {
+          "xp": 260
+        }
+      }
+    ],
+    "maps": [
+      {
+        "id": "carte_du_vieux_saule",
+        "item": "item.carte_du_vieux_saule",
+        "zone": "zone.vallons",
+        "position": [
+          2,
+          -112
+        ],
+        "radius": 4,
+        "riddle": "text.v319.map.carte_du_vieux_saule.riddle",
+        "drawing": true,
+        "text": "text.v319.map.carte_du_vieux_saule.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.remede_de_l_aube",
+              "count": 1
+            }
+          ],
+          "money": 350,
+          "xp": 120
+        }
+      },
+      {
+        "id": "carte_des_contrebandiers",
+        "item": "item.carte_des_contrebandiers",
+        "zone": "zone.vallons",
+        "position": [
+          128,
+          52
+        ],
+        "radius": 4,
+        "riddle": "text.v319.map.carte_des_contrebandiers.riddle",
+        "text": "text.v319.map.carte_des_contrebandiers.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.huile_d_eclat",
+              "count": 1
+            }
+          ],
+          "money": 1500,
+          "xp": 300
+        }
+      },
+      {
+        "id": "carte_du_moine",
+        "item": "item.carte_du_moine",
+        "zone": "zone.vallons",
+        "position": [
+          1785,
+          107
+        ],
+        "radius": 3,
+        "riddle": "text.v319.map.carte_du_moine.riddle",
+        "drawing": true,
+        "text": "text.v319.map.carte_du_moine.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.cape_du_cartographe",
+              "count": 1
+            }
+          ],
+          "xp": 500
+        }
+      },
+      {
+        "id": "carte_de_la_vigne",
+        "item": "item.carte_de_la_vigne",
+        "zone": "zone.vallons",
+        "position": [
+          -1410,
+          -680
+        ],
+        "radius": 3,
+        "riddle": "text.v319.map.carte_de_la_vigne.riddle",
+        "drawing": true,
+        "text": "text.v319.map.carte_de_la_vigne.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.raisin",
+              "count": 5
+            }
+          ],
+          "money": 900,
+          "xp": 250
+        }
+      },
+      {
+        "id": "carte_du_pecheur",
+        "item": "item.carte_du_pecheur",
+        "zone": "zone.vallons",
+        "position": [
+          60,
+          -842
+        ],
+        "radius": 4,
+        "riddle": "text.v319.map.carte_du_pecheur.riddle",
+        "text": "text.v319.map.carte_du_pecheur.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.pendentif_du_lac",
+              "count": 1
+            }
+          ],
+          "xp": 300
+        }
+      },
+      {
+        "id": "carte_renversee",
+        "item": "item.carte_renversee",
+        "zone": "zone.envers_vallons",
+        "position": [
+          1700,
+          150
+        ],
+        "radius": 4,
+        "riddle": "text.v319.map.carte_renversee.riddle",
+        "drawing": true,
+        "text": "text.v319.map.carte_renversee.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 5
+            }
+          ],
+          "money": 1500,
+          "xp": 800
+        }
+      }
+    ],
+    "puzzles": [
+      {
+        "id": "leviers_des_ruines",
+        "zone": "zone.vallons",
+        "name": "text.v319.puzzle.leviers_des_ruines.name",
+        "kind": "sequence",
+        "look": "leviers",
+        "position": [
+          21,
+          0
+        ],
+        "text": "text.v319.puzzle.leviers_des_ruines.text",
+        "solved": "text.v319.puzzle.leviers_des_ruines.solved",
+        "elements": [
+          {
+            "id": "lune",
+            "name": "text.v319.puzzle.leviers_des_ruines.lune",
+            "position": [
+              20.5,
+              -9
+            ]
+          },
+          {
+            "id": "etoile",
+            "name": "text.v319.puzzle.leviers_des_ruines.etoile",
+            "position": [
+              22.5,
+              -4
+            ]
+          },
+          {
+            "id": "levant",
+            "name": "text.v319.puzzle.leviers_des_ruines.levant",
+            "position": [
+              22.5,
+              4
+            ]
+          },
+          {
+            "id": "couchant",
+            "name": "text.v319.puzzle.leviers_des_ruines.couchant",
+            "position": [
+              20.5,
+              9
+            ]
+          }
+        ],
+        "solution": [
+          "levant",
+          "couchant",
+          "lune",
+          "etoile"
+        ],
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 400,
+          "xp": 250
+        }
+      },
+      {
+        "id": "pierres_des_couronnes",
+        "zone": "zone.vallons",
+        "name": "text.v319.puzzle.pierres_des_couronnes.name",
+        "kind": "rotate",
+        "look": "pierres",
+        "position": [
+          95,
+          38
+        ],
+        "text": "text.v319.puzzle.pierres_des_couronnes.text",
+        "solved": "text.v319.puzzle.pierres_des_couronnes.solved",
+        "elements": [
+          {
+            "id": "or",
+            "name": "text.v319.puzzle.pierres_des_couronnes.or",
+            "position": [
+              95.0,
+              47.0
+            ],
+            "faces": 4,
+            "initial": 1,
+            "target": 0,
+            "links": [
+              "fer"
+            ]
+          },
+          {
+            "id": "fer",
+            "name": "text.v319.puzzle.pierres_des_couronnes.fer",
+            "position": [
+              86.4,
+              40.8
+            ],
+            "faces": 4,
+            "initial": 3,
+            "target": 0,
+            "links": [
+              "ambre"
+            ]
+          },
+          {
+            "id": "ambre",
+            "name": "text.v319.puzzle.pierres_des_couronnes.ambre",
+            "position": [
+              89.7,
+              30.7
+            ],
+            "faces": 4,
+            "initial": 2,
+            "target": 0,
+            "links": [
+              "os"
+            ]
+          },
+          {
+            "id": "os",
+            "name": "text.v319.puzzle.pierres_des_couronnes.os",
+            "position": [
+              100.3,
+              30.7
+            ],
+            "faces": 4,
+            "initial": 0,
+            "target": 0,
+            "links": [
+              "sel"
+            ]
+          },
+          {
+            "id": "sel",
+            "name": "text.v319.puzzle.pierres_des_couronnes.sel",
+            "position": [
+              103.6,
+              40.8
+            ],
+            "faces": 4,
+            "initial": 1,
+            "target": 0
+          }
+        ],
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 1000,
+          "xp": 700
+        }
+      },
+      {
+        "id": "plaques_du_cloitre",
+        "zone": "zone.vallons",
+        "name": "text.v319.puzzle.plaques_du_cloitre.name",
+        "kind": "toggle",
+        "look": "plaques",
+        "position": [
+          1735,
+          110
+        ],
+        "text": "text.v319.puzzle.plaques_du_cloitre.text",
+        "solved": "text.v319.puzzle.plaques_du_cloitre.solved",
+        "elements": [
+          {
+            "id": "a",
+            "name": "text.v319.puzzle.plaques_du_cloitre.a",
+            "position": [
+              1725,
+              104
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "b",
+              "d"
+            ]
+          },
+          {
+            "id": "b",
+            "name": "text.v319.puzzle.plaques_du_cloitre.b",
+            "position": [
+              1735,
+              104
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "a",
+              "c",
+              "e"
+            ]
+          },
+          {
+            "id": "c",
+            "name": "text.v319.puzzle.plaques_du_cloitre.c",
+            "position": [
+              1745,
+              104
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "b",
+              "f"
+            ]
+          },
+          {
+            "id": "d",
+            "name": "text.v319.puzzle.plaques_du_cloitre.d",
+            "position": [
+              1725,
+              116
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "a",
+              "e"
+            ]
+          },
+          {
+            "id": "e",
+            "name": "text.v319.puzzle.plaques_du_cloitre.e",
+            "position": [
+              1735,
+              116
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "b",
+              "d",
+              "f"
+            ]
+          },
+          {
+            "id": "f",
+            "name": "text.v319.puzzle.plaques_du_cloitre.f",
+            "position": [
+              1745,
+              116
+            ],
+            "initial": 0,
+            "target": 1,
+            "links": [
+              "c",
+              "e"
+            ]
+          }
+        ],
+        "rewards": {
+          "money": 500,
+          "xp": 550
+        }
+      },
+      {
+        "id": "phrase_de_la_tour",
+        "zone": "zone.vallons",
+        "name": "text.v319.puzzle.phrase_de_la_tour.name",
+        "kind": "sequence",
+        "look": "phrase",
+        "position": [
+          28,
+          57
+        ],
+        "text": "text.v319.puzzle.phrase_de_la_tour.text",
+        "solved": "text.v319.puzzle.phrase_de_la_tour.solved",
+        "elements": [
+          {
+            "id": "toi",
+            "name": "text.v319.puzzle.phrase_de_la_tour.toi",
+            "position": [
+              23.5,
+              75.8
+            ]
+          },
+          {
+            "id": "qui",
+            "name": "text.v319.puzzle.phrase_de_la_tour.qui",
+            "position": [
+              33.7,
+              61.0
+            ]
+          },
+          {
+            "id": "viens",
+            "name": "text.v319.puzzle.phrase_de_la_tour.viens",
+            "position": [
+              19.6,
+              64.8
+            ]
+          },
+          {
+            "id": "apres",
+            "name": "text.v319.puzzle.phrase_de_la_tour.apres",
+            "position": [
+              25.7,
+              59.3
+            ]
+          },
+          {
+            "id": "ne",
+            "name": "text.v319.puzzle.phrase_de_la_tour.ne",
+            "position": [
+              20.5,
+              72.9
+            ]
+          },
+          {
+            "id": "reponds",
+            "name": "text.v319.puzzle.phrase_de_la_tour.reponds",
+            "position": [
+              36.2,
+              64.3
+            ]
+          },
+          {
+            "id": "pas",
+            "name": "text.v319.puzzle.phrase_de_la_tour.pas",
+            "position": [
+              22.0,
+              61.3
+            ]
+          },
+          {
+            "id": "ouvre",
+            "name": "text.v319.puzzle.phrase_de_la_tour.ouvre",
+            "position": [
+              19.0,
+              68.9
+            ]
+          },
+          {
+            "id": "attends",
+            "name": "text.v319.puzzle.phrase_de_la_tour.attends",
+            "position": [
+              29.9,
+              59.2
+            ]
+          }
+        ],
+        "solution": [
+          "toi",
+          "qui",
+          "viens",
+          "apres",
+          "ne",
+          "reponds",
+          "pas"
+        ],
+        "rewards": {
+          "items": [
+            {
+              "item": "item.elixir_de_garde",
+              "count": 2
+            }
+          ],
+          "money": 600,
+          "xp": 400
+        }
+      },
+      {
+        "id": "symboles_du_gue",
+        "zone": "zone.envers_vallons",
+        "name": "text.v319.puzzle.symboles_du_gue.name",
+        "kind": "pairs",
+        "look": "symboles",
+        "position": [
+          394,
+          612
+        ],
+        "text": "text.v319.puzzle.symboles_du_gue.text",
+        "solved": "text.v319.puzzle.symboles_du_gue.solved",
+        "elements": [
+          {
+            "id": "loup",
+            "name": "text.v319.puzzle.symboles_du_gue.loup",
+            "position": [
+              394.0,
+              618.0
+            ],
+            "pair": "chasse"
+          },
+          {
+            "id": "reine",
+            "name": "text.v319.puzzle.symboles_du_gue.reine",
+            "position": [
+              388.8,
+              615.0
+            ],
+            "pair": "deuil"
+          },
+          {
+            "id": "porte",
+            "name": "text.v319.puzzle.symboles_du_gue.porte",
+            "position": [
+              388.8,
+              609.0
+            ],
+            "pair": "seuil"
+          },
+          {
+            "id": "lune",
+            "name": "text.v319.puzzle.symboles_du_gue.lune",
+            "position": [
+              394.0,
+              606.0
+            ],
+            "pair": "chasse"
+          },
+          {
+            "id": "cle",
+            "name": "text.v319.puzzle.symboles_du_gue.cle",
+            "position": [
+              399.2,
+              609.0
+            ],
+            "pair": "seuil"
+          },
+          {
+            "id": "enfant",
+            "name": "text.v319.puzzle.symboles_du_gue.enfant",
+            "position": [
+              399.2,
+              615.0
+            ],
+            "pair": "deuil"
+          }
+        ],
+        "rewards": {
+          "items": [
+            {
+              "item": "item.carte_renversee",
+              "count": 1
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "xp": 900
+        }
+      },
+      {
+        "id": "cloches_renversees",
+        "zone": "zone.envers_vallons",
+        "name": "text.v319.puzzle.cloches_renversees.name",
+        "kind": "sequence",
+        "look": "cloches",
+        "position": [
+          -985,
+          -72
+        ],
+        "text": "text.v319.puzzle.cloches_renversees.text",
+        "solved": "text.v319.puzzle.cloches_renversees.solved",
+        "elements": [
+          {
+            "id": "grave",
+            "name": "text.v319.puzzle.cloches_renversees.grave",
+            "position": [
+              -991,
+              -72
+            ]
+          },
+          {
+            "id": "moyenne",
+            "name": "text.v319.puzzle.cloches_renversees.moyenne",
+            "position": [
+              -985,
+              -66
+            ]
+          },
+          {
+            "id": "aigue",
+            "name": "text.v319.puzzle.cloches_renversees.aigue",
+            "position": [
+              -979,
+              -72
+            ]
+          }
+        ],
+        "solution": [
+          "aigue",
+          "grave",
+          "grave",
+          "moyenne",
+          "aigue"
+        ],
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 1500,
+          "xp": 900
+        }
+      }
+    ],
+    "hunts": [
+      {
+        "id": "piste_de_la_bete_blanche",
+        "zone": "zone.vallons",
+        "name": "text.v319.hunt.piste_de_la_bete_blanche.name",
+        "beast": "loup_blanc",
+        "steps": [
+          {
+            "kind": "empreintes",
+            "position": [
+              -28,
+              30
+            ],
+            "text": "text.v319.hunt.piste_de_la_bete_blanche.1"
+          },
+          {
+            "kind": "poils",
+            "position": [
+              -42,
+              38
+            ],
+            "text": "text.v319.hunt.piste_de_la_bete_blanche.2"
+          },
+          {
+            "kind": "sang",
+            "position": [
+              -58,
+              32
+            ],
+            "text": "text.v319.hunt.piste_de_la_bete_blanche.3"
+          },
+          {
+            "kind": "branches",
+            "position": [
+              -84,
+              60
+            ],
+            "text": "text.v319.hunt.piste_de_la_bete_blanche.4"
+          },
+          {
+            "kind": "griffures",
+            "position": [
+              -72,
+              80
+            ],
+            "text": "text.v319.hunt.piste_de_la_bete_blanche.5"
+          }
+        ],
+        "den": {
+          "position": [
+            -66,
+            96
+          ],
+          "text": "text.v319.hunt.piste_de_la_bete_blanche.taniere"
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 1200,
+          "xp": 900
+        }
+      },
+      {
+        "id": "griffes_du_vieux_brunot",
+        "zone": "zone.vallons",
+        "name": "text.v319.hunt.griffes_du_vieux_brunot.name",
+        "beast": "vieux_brunot",
+        "steps": [
+          {
+            "kind": "griffures",
+            "position": [
+              -2,
+              45
+            ],
+            "text": "text.v319.hunt.griffes_du_vieux_brunot.1"
+          },
+          {
+            "kind": "terre",
+            "position": [
+              0,
+              58
+            ],
+            "text": "text.v319.hunt.griffes_du_vieux_brunot.2"
+          },
+          {
+            "kind": "poils",
+            "position": [
+              -3,
+              72
+            ],
+            "text": "text.v319.hunt.griffes_du_vieux_brunot.3"
+          },
+          {
+            "kind": "empreintes",
+            "position": [
+              1,
+              84
+            ],
+            "text": "text.v319.hunt.griffes_du_vieux_brunot.4"
+          }
+        ],
+        "den": {
+          "position": [
+            -8,
+            104
+          ],
+          "text": "text.v319.hunt.griffes_du_vieux_brunot.taniere"
+        },
+        "when": {
+          "seasons": [
+            "spring",
+            "summer",
+            "autumn"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.peau_d_ours",
+              "count": 2
+            }
+          ],
+          "money": 1000,
+          "xp": 900
+        }
+      },
+      {
+        "id": "harde_des_bergers",
+        "zone": "zone.vallons",
+        "name": "text.v319.hunt.harde_des_bergers.name",
+        "steps": [
+          {
+            "kind": "empreintes",
+            "position": [
+              -112,
+              1068
+            ],
+            "text": "text.v319.hunt.harde_des_bergers.1"
+          },
+          {
+            "kind": "branches",
+            "position": [
+              -95,
+              1060
+            ],
+            "text": "text.v319.hunt.harde_des_bergers.2"
+          },
+          {
+            "kind": "poils",
+            "position": [
+              -80,
+              1052
+            ],
+            "text": "text.v319.hunt.harde_des_bergers.3"
+          },
+          {
+            "kind": "terre",
+            "position": [
+              -66,
+              1044
+            ],
+            "text": "text.v319.hunt.harde_des_bergers.4"
+          }
+        ],
+        "den": {
+          "position": [
+            -48,
+            1036
+          ],
+          "text": "text.v319.hunt.harde_des_bergers.taniere"
+        },
+        "when": {
+          "phases": [
+            "dawn",
+            "dusk"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.bague_du_pisteur",
+              "count": 1
+            },
+            {
+              "item": "item.carte_du_moine",
+              "count": 1
+            }
+          ],
+          "xp": 450
+        }
+      },
+      {
+        "id": "sanglier_des_vignes",
+        "zone": "zone.vallons",
+        "name": "text.v319.hunt.sanglier_des_vignes.name",
+        "beast": "sanglier_vignes1",
+        "steps": [
+          {
+            "kind": "terre",
+            "position": [
+              -1380,
+              -740
+            ],
+            "text": "text.v319.hunt.sanglier_des_vignes.1"
+          },
+          {
+            "kind": "empreintes",
+            "position": [
+              -1398,
+              -728
+            ],
+            "text": "text.v319.hunt.sanglier_des_vignes.2"
+          },
+          {
+            "kind": "sang",
+            "position": [
+              -1415,
+              -735
+            ],
+            "text": "text.v319.hunt.sanglier_des_vignes.3"
+          },
+          {
+            "kind": "poils",
+            "position": [
+              -1428,
+              -712
+            ],
+            "text": "text.v319.hunt.sanglier_des_vignes.4"
+          }
+        ],
+        "den": {
+          "position": [
+            -1446,
+            -730
+          ],
+          "text": "text.v319.hunt.sanglier_des_vignes.taniere"
+        },
+        "when": {
+          "phases": [
+            "dusk",
+            "night",
+            "dawn"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.defense_de_sanglier",
+              "count": 2
+            }
+          ],
+          "money": 800,
+          "xp": 600
+        }
+      }
+    ]
+  }
+}
