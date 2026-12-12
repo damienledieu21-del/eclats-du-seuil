@@ -1588,6 +1588,8 @@ namespace EdS.World
             StepRebuilds(story);
             // Sous-lot V2.42.1 : corruption qui s'étend et recule (annonces des terres gagnées, plus fortes, reculées ou purifiées).
             StepCorruption();
+            // V3.19 : exploration récompensée (bête d'une chasse vaincue, rang d'explorateur), annoncée au tick suivant.
+            StepDiscoveries();
             // Sous-lot 12.5 : quêtes, découvertes et confiance, après les récompenses (objectifs « vaincre »), les populations et le chef.
             Narrative?.Step(story);
             return gains.Count == 0 && loot.Count == 0 && population.Count == 0 && story.Count == 0 && boss.Count == 0 && rewards.Count == 0 && !defeated && wear is null
@@ -1633,7 +1635,7 @@ namespace EdS.World
                 // précisément (objectif « vaincre » sur son identifiant), la fait venir à toute heure, comme le loup blanc. Un objectif de
                 // famille ne la force pas : les autres bêtes de sa famille sont là.
                 // Sous-lot V2.4 : une créature qui a son temps (la brume) n'est là que par ce temps (et à ses heures, si elle en a).
-                if (Narrative?.Hunts(population.Creature, string.Empty) == true) return true;
+                if (Narrative?.Hunts(population.Creature, string.Empty) == true || HuntWants(population.Creature)) return true;   // V3.19 : chasse à la tanière
                 WorldTime time = Zone.Clock.At(checked(Zone.StartWorldTick + tick));
                 if (population.Hours is PopulationHours hours && !hours.IsActive((int)time.Phase)) return false;
                 // Sous-lot V2.44.2 (décision de Damien du 20 novembre 2026) : une créature de saison n'est là qu'en sa saison (les ours hibernent).
@@ -1659,7 +1661,7 @@ namespace EdS.World
 
         private bool NightWanted(Population population, long tick)
         {
-            if (Narrative?.Hunts(population.Creature, population.Family) == true) return true;
+            if (Narrative?.Hunts(population.Creature, population.Family) == true || HuntWants(population.Creature)) return true;   // V3.19 : chasse à la tanière
             if (!(NightCreatures.NightOf(Zone.Clock.At(checked(Zone.StartWorldTick + tick))) is long night)) return false;
             return !Registered(NightCreatures.Key(Zone.Id, night, population.Creature)) && NightCreatures.Appears(Zone.Id, night, population);
         }
@@ -1722,6 +1724,7 @@ namespace EdS.World
                 Population? population = PopulationOf(e.Combatant);
                 Population? eventModel = population is null ? _events?.Of(e.Combatant) : null;
                 Narrative?.Defeated(population?.Creature ?? e.Combatant, population?.Family ?? eventModel?.Family);
+                HuntDefeated(population?.Creature ?? e.Combatant);   // V3.19 : la bête d'une chasse dont la tanière est trouvée
                 // Lieux reconstruits (sous-lot V2.43.1) : compte pour les besoins de combat des chantiers où se tient le personnage.
                 RebuildDefeat();
             }
