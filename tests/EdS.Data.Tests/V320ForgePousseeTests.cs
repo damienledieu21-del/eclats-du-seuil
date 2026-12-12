@@ -825,6 +825,74 @@ public class V320ForgePousseeTests
         }
     }
 
+    // --- Écran de la forge : une confirmation liée à l'état présenté (revue Codex de la PR #367, sur aa6815e) ------------------------------
+
+    [Fact]
+    public void Briser_n_est_jamais_confirme_pour_une_autre_pierre_apres_un_retrait()
+    {
+        // Le cas de la revue : deux pierres serties ; « Briser » la première est armé, puis le joueur « Retire » cette première pierre
+        // intacte : la seconde passe à l'indice 0. Un seul clic sur « Briser » ne doit jamais la détruire.
+        WorldSession w = Play(AtForge.Value, Smith(1_000, Sword(0, new[] { "item.grenat_taille", "item.jaspe_taille" }, null, ItemQuality.Masterwork)));
+        ItemStack before = w.Inventory.WornInstanceAt("weapon")!;
+        ForgeConfirmation? armed = null;
+        Assert.False(ForgeConfirmation.Confirm(ref armed, ForgeConfirmation.Break(before, 0)));   // premier clic : armé
+        Assert.NotNull(armed);
+        Assert.Equal(ForgeRefusal.None, w.Unsocket("weapon", -1, 0, true, out _));
+        ItemStack after = w.Inventory.WornInstanceAt("weapon")!;
+        Assert.Equal(new[] { "item.jaspe_taille" }, after.Gems);
+        // L'écran laisse tomber la confirmation (autre instance) ; et même gardée, elle ne confirmerait pas : un clic arme seulement.
+        Assert.Null(ForgeConfirmation.Keep(armed, after));
+        Assert.False(ForgeConfirmation.Confirm(ref armed, ForgeConfirmation.Break(after, 0)));
+        Assert.Equal(new[] { "item.jaspe_taille" }, w.Inventory.WornInstanceAt("weapon")!.Gems);
+        Assert.True(ForgeConfirmation.Confirm(ref armed, ForgeConfirmation.Break(after, 0)));   // le second clic sur l'état présenté confirme
+        Assert.Null(armed);
+    }
+
+    [Fact]
+    public void Regle_pure_des_confirmations_de_la_forge()
+    {
+        ItemStack piece = Sword(8, new[] { "item.grenat_taille", "item.grenat_taille" }, "item.rune_d_aube", ItemQuality.Masterwork);
+        ItemStack twin = Sword(8, new[] { "item.grenat_taille", "item.grenat_taille" }, "item.rune_d_aube", ItemQuality.Masterwork);
+        Assert.Equal(piece, twin);
+        // Même pierre à une autre place, autre pierre à la même place, autre exemplaire égal en valeur : jamais la même confirmation.
+        Assert.True(ForgeConfirmation.Break(piece, 0).Same(ForgeConfirmation.Break(piece, 0)));
+        Assert.False(ForgeConfirmation.Break(piece, 0).Same(ForgeConfirmation.Break(piece, 1)));
+        Assert.False(ForgeConfirmation.Break(piece, 0).Same(ForgeConfirmation.Break(twin, 0)));
+        Assert.False(ForgeConfirmation.Break(piece, 0).Same(ForgeConfirmation.Break(piece.WithGems(new[] { "item.jaspe_taille", "item.grenat_taille" }), 0)));
+        // Runes : remplacer vise la rune gravée et la nouvelle ; effacer vise la rune gravée.
+        Assert.False(ForgeConfirmation.Replace(piece, "item.rune_de_seve").Same(ForgeConfirmation.Replace(piece, "item.rune_du_rempart")));
+        Assert.False(ForgeConfirmation.Replace(piece, "item.rune_de_seve").Same(ForgeConfirmation.Erase(piece)));
+        ItemStack other = piece.WithRune("item.rune_du_rempart");
+        Assert.False(ForgeConfirmation.Erase(piece).Same(ForgeConfirmation.Erase(other)));
+        // Amélioration risquée : le palier, la chance, le repli et les aides présentés font partie de l'état.
+        WorldSession w = Play(AtForge.Value, Smith(100_000, Sword(8), 0, HighMaterials()));
+        ItemStack worn = w.Inventory.WornInstanceAt("weapon")!;
+        UpgradePlan plan = w.PlanUpgrade("weapon", -1)!;
+        var aids = new Dictionary<string, int> { ["item.flux_de_forge"] = 2 };
+        UpgradePlan helped = w.PlanUpgrade("weapon", -1, aids)!;
+        Assert.True(plan.Risky);
+        Assert.True(ForgeConfirmation.Upgrade(worn, plan, null).Same(ForgeConfirmation.Upgrade(worn, plan, new Dictionary<string, int>())));
+        Assert.False(ForgeConfirmation.Upgrade(worn, plan, null).Same(ForgeConfirmation.Upgrade(worn, helped, aids)));
+        Assert.False(ForgeConfirmation.Upgrade(worn, plan, null).Same(ForgeConfirmation.Upgrade(worn.WithUpgrade(7), plan, null)));
+        // Une action en attente tombe dès que la pièce présentée change (instance ou niveau) ; une autre action arme sans rien faire.
+        ForgeConfirmation? armed = null;
+        Assert.False(ForgeConfirmation.Confirm(ref armed, ForgeConfirmation.Erase(piece)));
+        Assert.Same(armed, ForgeConfirmation.Keep(armed, piece));
+        Assert.Null(ForgeConfirmation.Keep(armed, twin));
+        Assert.Null(ForgeConfirmation.Keep(armed, null));
+        Assert.False(ForgeConfirmation.Confirm(ref armed, ForgeConfirmation.Break(piece, 0)));
+        Assert.Equal(ForgeRiskAction.Break, armed!.Action);
+        Assert.True(ForgeConfirmation.Confirm(ref armed, ForgeConfirmation.Break(piece, 0)));
+        // L'écran Unity passe par cette règle pour ses quatre confirmations, l'annule après toute opération et à chaque image.
+        string screen = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.Upgrades.cs"));
+        foreach (string use in new[] { "Confirmed(ForgeConfirmation.Upgrade(_fpSelected.Stack, plan, _fpAidCounts))", "Confirmed(ForgeConfirmation.Break(_fpSelected.Stack, index))",
+                     "Confirmed(ForgeConfirmation.Replace(_fpSelected.Stack, _fpRuneLines[i].Item))", "Confirmed(ForgeConfirmation.Erase(_fpSelected.Stack))",
+                     "_fpArmed = ForgeConfirmation.Keep(_fpArmed, ", "_fpArmed = null;   // après toute opération", "private ForgeConfirmation _fpArmed;" })
+            Assert.Contains(use, screen, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"break:\"", screen, StringComparison.Ordinal);
+        Assert.DoesNotContain("_fpArmed == \"", screen, StringComparison.Ordinal);
+    }
+
     // --- Croisements avec l'exploration récompensée (V3.19, PR #366) ---------------------------------------------------------------
 
     [Fact]

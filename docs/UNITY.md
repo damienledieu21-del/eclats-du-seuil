@@ -1826,6 +1826,11 @@ Défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-
 - **Jamais de perte sans avertissement** : une amélioration qui peut faire perdre un niveau, briser une pierre, effacer ou remplacer une rune
   demandent un **second clic** (le bouton devient « Confirmer le risque » ou « Sûr ? » et l'avertissement s'affiche) ; le cœur refuse de
   toute façon une amélioration risquée non acceptée (`ForgeRefusal.RiskNotAccepted`).
+  Revue Codex de la PR #367 (troisième tour) : la confirmation en attente est **liée à l'état exact présenté** (règle pure
+  `ForgeConfirmation` : instance de la pièce par identité, niveau d'amélioration, pierre visée à sa place, rune gravée et rune qui la
+  remplace, palier, chance, repli et aides de l'amélioration) ; le second clic ne confirme que si tout est identique, sinon il arme
+  seulement. Elle tombe après toute opération (faite ou refusée), à tout changement de pièce, de page ou d'aides, et dès que la pièce
+  présentée change : après « Retirer » la première pierre, la seconde, passée à la place 0, ne se brise jamais d'un seul clic.
 - **Fiche d'objet** (`ItemComparison`) : « Amélioré +N : +X … », chaque pierre sertie, les emplacements libres, la rune (et « sans effet » si
   elle ne compte pas : même rune déjà active, ou plus de trois runes).
 - **Messages** : réussite, échec (et ce qui revient), pose, retrait, gravure, refus (`text.ui.forge.*`, à relire par Damien).

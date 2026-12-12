@@ -32,7 +32,7 @@ namespace EdS.Game
         private IReadOnlyList<(string Item, string Name, int ChancePercent, int Max, int Have)> _fpAidLines = new (string, string, int, int, int)[0];
         private ForgePieceLine _fpSelected;
         private bool _fpLost;   // la pièce choisie n'est plus là : rien n'est choisi d'office à sa place (jamais un autre exemplaire)
-        private string _fpArmed;
+        private ForgeConfirmation _fpArmed;   // confirmation en attente, liée à l'état exact présenté (ForgeConfirmation)
         private int _fpOffset, _fpGemOffset, _fpRuneOffset;
         private UiText _fpGemPage, _fpRunePage;
         private UiButton _fpGemPrevious, _fpGemNext, _fpRunePrevious, _fpRuneNext;
@@ -72,7 +72,7 @@ namespace EdS.Game
                 _fpPieces.Add(ForgeRow(page, "Pièce", 60f, 190f + i * 54f, ListWidth, 110f, () => SelectForgePiece(index)));
             }
             _fpMore = UiKit.Button(page, "Suivantes", "bouton_sobre", "", UiFace.Bold, 14f, UiKit.Ink,
-                () => _fpOffset = KeyBindings.NextPage(_fpOffset, _fpLines.Count, ForgeRows));
+                () => { _fpOffset = KeyBindings.NextPage(_fpOffset, _fpLines.Count, ForgeRows); _fpArmed = null; });
             UiKit.Place(_fpMore.Rect, new Vector2(60f + ListWidth, 760f), new Vector2(160f, 36f), new Vector2(1f, 0.5f));
 
             // La pièce choisie et son amélioration.
@@ -187,24 +187,23 @@ namespace EdS.Game
             _fpArmed = null;
         }
 
-        /// <summary>Une action dangereuse demande un second clic : le premier l'arme (et l'écran dit ce qui sera perdu), le second la fait.</summary>
-        private bool Confirmed(string action)
-        {
-            if (_fpArmed == action)
-            {
-                _fpArmed = null;
-                return true;
-            }
-            _fpArmed = action;
-            return false;
-        }
+        /// <summary>
+        /// Une action dangereuse demande un second clic : le premier l'arme (et l'écran dit ce qui sera perdu), le second la fait, seulement si
+        /// l'état présenté n'a pas changé (même instance, même niveau, même pierre ou rune visée, même palier et mêmes aides : ForgeConfirmation).
+        /// </summary>
+        private bool Confirmed(ForgeConfirmation asked) => ForgeConfirmation.Confirm(ref _fpArmed, asked);
+
+        /// <summary>Vrai si l'écran montre cette action comme armée (second clic attendu).</summary>
+        private bool Armed(ForgeConfirmation candidate) => candidate.Same(_fpArmed);
+
+        private bool ArmedAction(ForgeRiskAction action) => _fpArmed != null && _fpArmed.Action == action;
 
         private void UpgradeSelected()
         {
             if (_session == null || _fpSelected == null) return;
             UpgradePlan plan = _session.ForgePlan(_fpSelected, _fpAidCounts);
             if (plan == null) return;
-            if (plan.Risky && !Confirmed("upgrade")) return;
+            if (plan.Risky && !Confirmed(ForgeConfirmation.Upgrade(_fpSelected.Stack, plan, _fpAidCounts))) return;
             ForgeRefusal done = _session.UpgradePiece(_fpSelected, _fpAidCounts, plan.Risky);
             _fpAidCounts.Clear();
             Reselect(done);
@@ -213,7 +212,7 @@ namespace EdS.Game
         private void UnsocketSelected(int index, bool keep)
         {
             if (_session == null || _fpSelected == null) return;
-            if (!keep && !Confirmed("break:" + index)) return;
+            if (!keep && !Confirmed(ForgeConfirmation.Break(_fpSelected.Stack, index))) return;
             Reselect(_session.UnsocketGem(_fpSelected, index, keep));
         }
 
@@ -229,14 +228,14 @@ namespace EdS.Game
             int i = ForgePages.Index(_fpRuneOffset, _fpRuneLines.Count, RuneRows, row);
             if (_session == null || _fpSelected == null || i < 0) return;
             bool replace = _fpSelected.Stack.Rune != null;
-            if (replace && !Confirmed("engrave:" + _fpRuneLines[i].Item)) return;
+            if (replace && !Confirmed(ForgeConfirmation.Replace(_fpSelected.Stack, _fpRuneLines[i].Item))) return;
             Reselect(_session.EngraveRune(_fpSelected, _fpRuneLines[i].Item, replace));
         }
 
         private void EraseSelected()
         {
             if (_session == null || _fpSelected == null || _fpSelected.Stack.Rune == null) return;
-            if (!Confirmed("erase")) return;
+            if (!Confirmed(ForgeConfirmation.Erase(_fpSelected.Stack))) return;
             Reselect(_session.EraseRune(_fpSelected));
         }
 
@@ -246,6 +245,7 @@ namespace EdS.Game
         /// </summary>
         private void Reselect(ForgeRefusal done)
         {
+            _fpArmed = null;   // après toute opération (faite ou refusée), plus aucune confirmation en attente
             if (_session == null || _fpSelected == null) return;
             _fpSelected = _session.Reselect(_fpSelected, done == ForgeRefusal.None);
             _fpLost = _fpSelected == null;
@@ -271,6 +271,7 @@ namespace EdS.Game
                 _fpLost = _fpSelected == null;
             }
             if (_fpSelected == null && !_fpLost && _fpLines.Count > 0) _fpSelected = _fpLines[0];
+            _fpArmed = ForgeConfirmation.Keep(_fpArmed, _fpSelected != null ? _fpSelected.Stack : null);   // autre pièce ou pièce changée : rien d'armé
             _fpPiecesTitle.Value = a.Text("text.ui.forge.pieces");
             for (int i = 0; i < ForgeRows; i++)
             {
@@ -323,9 +324,10 @@ namespace EdS.Game
                 row.More.Enable(n < Mathf.Min(aid.Max, aid.Have));
             }
             _fpWarn.Value = plan != null && plan.Risky
-                ? string.Format(a.Text(_fpArmed == "upgrade" ? "text.ui.forge.risk_armed" : "text.ui.forge.risk"), plan.OnFailure) : "";
+                ? string.Format(a.Text(has && Armed(ForgeConfirmation.Upgrade(piece.Stack, plan, _fpAidCounts)) ? "text.ui.forge.risk_armed" : "text.ui.forge.risk"), plan.OnFailure) : "";
             UiKit.Show(_fpUpgradeButton.Rect, anvil && plan != null);
-            _fpUpgradeButton.Text.Value = a.Text(_fpArmed == "upgrade" ? "text.ui.forge.confirm" : "text.ui.forge.upgrade");
+            _fpUpgradeButton.Text.Value = a.Text(has && plan != null && plan.Risky && Armed(ForgeConfirmation.Upgrade(piece.Stack, plan, _fpAidCounts))
+                ? "text.ui.forge.confirm" : "text.ui.forge.upgrade");
             _fpUpgradeButton.Enable(plan != null && a.Money >= plan.Money);
 
             // Pierres serties et pierres du sac (à la forge).
@@ -342,7 +344,7 @@ namespace EdS.Game
                 UiKit.Show(row.Break.Rect, full && anvil);
                 if (!full) continue;
                 row.Keep.Text.Value = string.Format(a.Text("text.ui.forge.remove"), a.RemovePriceText(piece.Stack.Gems[i]));
-                row.Break.Text.Value = a.Text(_fpArmed == "break:" + i ? "text.ui.forge.confirm_short" : "text.ui.forge.break");
+                row.Break.Text.Value = a.Text(Armed(ForgeConfirmation.Break(piece.Stack, i)) ? "text.ui.forge.confirm_short" : "text.ui.forge.break");
             }
             _fpGemLines = has && anvil ? a.GemsFor(piece) : new (string, string, int)[0];
             _fpGemsTitle.Value = anvil ? string.Format(a.Text("text.ui.forge.gems_bag"), a.SocketPriceText) : a.Text("text.ui.forge.gems_anvil_only");
@@ -365,7 +367,7 @@ namespace EdS.Game
             _fpRune.Value = !has ? "" : !piece.TakesRune ? a.Text("text.ui.forge.rune_none")
                 : piece.Stack.Rune != null ? a.RuneText(piece.Stack.Rune) : a.Text("text.ui.forge.rune_free");
             UiKit.Show(_fpErase.Rect, has && engraver && piece.Stack.Rune != null);
-            _fpErase.Text.Value = a.Text(_fpArmed == "erase" ? "text.ui.forge.confirm_short" : "text.ui.forge.erase");
+            _fpErase.Text.Value = a.Text(has && Armed(ForgeConfirmation.Erase(piece.Stack)) ? "text.ui.forge.confirm_short" : "text.ui.forge.erase");
             _fpRuneLines = has && engraver && piece.TakesRune ? a.RunesInBag : new (string, string, int)[0];
             _fpRunesTitle.Value = engraver ? string.Format(a.Text("text.ui.forge.runes_bag"), a.RunePriceText) : a.Text("text.ui.forge.engraver_only");
             _fpRuneOffset = ForgePages.Clamp(_fpRuneOffset, _fpRuneLines.Count, RuneRows);
@@ -377,12 +379,12 @@ namespace EdS.Game
                 UiKit.Show(row.Row, i >= 0);
                 if (i < 0) continue;
                 row.Name.Value = _fpRuneLines[i].Count > 1 ? _fpRuneLines[i].Text + " ×" + _fpRuneLines[i].Count : _fpRuneLines[i].Text;
-                bool armed = _fpArmed == "engrave:" + _fpRuneLines[i].Item;
+                bool armed = piece.Stack.Rune != null && Armed(ForgeConfirmation.Replace(piece.Stack, _fpRuneLines[i].Item));
                 row.Act.Text.Value = a.Text(armed ? "text.ui.forge.confirm_short" : piece.Stack.Rune != null ? "text.ui.forge.replace" : "text.ui.forge.engrave");
             }
-            if (_fpArmed != null && _fpArmed.StartsWith("engrave:") && has) _fpWarn.Value = a.Text("text.ui.forge.replace_warning");
-            if (_fpArmed != null && _fpArmed.StartsWith("break:") && has) _fpWarn.Value = a.Text("text.ui.forge.break_warning");
-            if (_fpArmed == "erase" && has) _fpWarn.Value = a.Text("text.ui.forge.erase_warning");
+            if (ArmedAction(ForgeRiskAction.Replace) && has) _fpWarn.Value = a.Text("text.ui.forge.replace_warning");
+            if (ArmedAction(ForgeRiskAction.Break) && has) _fpWarn.Value = a.Text("text.ui.forge.break_warning");
+            if (ArmedAction(ForgeRiskAction.Erase) && has) _fpWarn.Value = a.Text("text.ui.forge.erase_warning");
         }
 
         /// <summary>Le bouton « Forge poussée » de l'atelier : visible là où l'écran peut s'ouvrir.</summary>
