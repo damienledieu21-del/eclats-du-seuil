@@ -229,7 +229,7 @@ namespace EdS.Runtime
             if (part > 0 && key.Length - part == 2) key = key.Substring(0, part);
             if (known.TryGetValue(key, out name)) return name;
             // V3.18 : une espèce nouvelle des donjons sans nom propre à son lieu (« chauve_souris_grotte2 » → « Chauve-souris des cavernes »).
-            if (creature && DungeonCreatures.Of(id) is DungeonSpecies dungeon) return dungeon.Name;
+            if (creature && DungeonCreatures.SpeciesOf(id) is DungeonSpecies dungeon) return dungeon.Name;
             string words = key.Replace('_', ' ').Trim();
             return words.Length == 0 ? id ?? string.Empty : char.ToUpperInvariant(words[0]) + words.Substring(1);
         }

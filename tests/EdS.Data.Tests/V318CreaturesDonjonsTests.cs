@@ -464,7 +464,7 @@ public sealed class V318CreaturesDonjonsTests
     [Fact]
     public void Gisant_releve_modele_livre_avec_ses_animations()
     {
-        Assert.Equal(new[] { "gisant_releve" }, DungeonCreatures.MadeModels);
+        Assert.Contains("gisant_releve", DungeonCreatures.MadeModels);   // V3.18.1 : les autres modèles sont faits aussi (V3181ModelesTests)
         string folder = Repo("unity", DungeonCreatures.AssetFolder);
         foreach (string file in new[] { "gisant_releve.fbx", "gisant_releve_couleur.jpg", "gisant_releve_normale.png" })
             Assert.True(new FileInfo(Path.Combine(folder, file)).Length > 50_000, file);
@@ -494,13 +494,14 @@ public sealed class V318CreaturesDonjonsTests
     public void Atelier_fiches_depenses_et_estimation_des_credits()
     {
         JsonNode sheets = JsonNode.Parse(File.ReadAllText(Repo("scripts", "atelier", "donjons", "modeles.json")))!;
-        JsonArray models = sheets["modeles"]!.AsArray();
+        // V3.18.1 : les fiches des chefs (« chef », sans « creature ») sont dans le même fichier ; elles ont leurs tests (V3181ModelesTests).
+        var models = sheets["modeles"]!.AsArray().Where(m => m!["creature"] != null).ToList();
         string style = (string)sheets["style"]!;
         // Une fiche par espèce, au nom de son modèle ; le feu follet n'en a pas (boule de lumière faite par le code).
         Assert.Equal(DungeonCreatures.All.Where(s => s.Prefix != "feu_follet").Select(s => (s.Prefix, s.Model, s.Height)).OrderBy(s => s.Prefix, StringComparer.Ordinal),
             models.Select(m => ((string)m!["creature"]!, (string)m["nom"]!, (double)m["hauteur"]!)).OrderBy(s => s.Item1, StringComparer.Ordinal));
         Assert.All(models, m => Assert.True(((string)m!["description"]! + " " + style).Length <= 1024, (string)m["code"]!));
-        Assert.Equal(new[] { "gisant_releve" }, models.Where(m => (string)m!["etat"]! == "fait").Select(m => (string)m!["nom"]!));
+        Assert.Contains("gisant_releve", models.Where(m => (string)m!["etat"]! == "fait").Select(m => (string)m!["nom"]!));
         // Dépenses réelles : une seule créature, 95 crédits sur les 160 (modèle 20, squelette 25, cinq animations à 10 dont une écartée).
         JsonNode spent = JsonNode.Parse(File.ReadAllText(Repo("scripts", "atelier", "donjons", "depenses.json")))!;
         Assert.Equal(95, (int)spent["total"]!);
@@ -511,10 +512,12 @@ public sealed class V318CreaturesDonjonsTests
         int model = (int)sheets["prix"]!["modele"]!, rig = (int)sheets["prix"]!["rig"]!, take = (int)sheets["prix"]!["animation"]!;
         Assert.Equal((20, 25, 10), (model, rig, take));
         int Cost(JsonNode m) => model + (m["rig"] != null ? rig : 0) + take * m["prises"]!.AsArray().Count;
-        var todo = models.Where(m => (string)m!["etat"]! == "à faire").ToList();
-        Assert.Equal(17, todo.Count);
-        Assert.Equal(1160, todo.Sum(m => Cost(m!)));
-        Assert.Equal(new[] { 20, 45, 55, 85 }, todo.Select(m => Cost(m!)).Distinct().OrderBy(c => c));
+        // V3.18.1 : les dix-sept autres sont faites ; l'estimation du V3.18 était de 1 160 crédits, le prix des fiches finales est de 1 135
+        // (la chauve-souris n'a pas de squelette chez Tripo : 25 de moins), les essais refaits en plus (depenses.json, « v3181 »).
+        var others = models.Where(m => (string)m!["code"]! != "D01").ToList();
+        Assert.Equal(17, others.Count);
+        Assert.Equal(1135, others.Sum(m => Cost(m!)));
+        Assert.Equal(new[] { 20, 55, 85 }, others.Select(m => Cost(m!)).Distinct().OrderBy(c => c));
         // Aucun secret dans l'atelier : la clé est lue dans un fichier hors du dépôt, jamais écrite.
         foreach (string file in Directory.GetFiles(Repo("scripts", "atelier", "donjons")))
         {

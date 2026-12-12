@@ -107,7 +107,7 @@ namespace EdS.Runtime
             if (FromEnvers(key)) return EchoKind.Rift;
             // V3.18 : les espèces nouvelles des donjons portent leur rendu (morts revenus, créatures de l'Envers) ; bêtes, bandits, gisants de
             // pierre et boules de lumière n'en ont jamais, même revenus.
-            if (DungeonCreatures.Of(key) is DungeonSpecies dungeon) return dungeon.Echo;
+            if (DungeonCreatures.SpeciesOf(key) is DungeonSpecies dungeon) return dungeon.Echo;
             if (key.StartsWith("loup_echo", StringComparison.Ordinal)) return HasSuffix(key, "_ev") ? EchoKind.Rift : EchoKind.Night;
             // V2.48.1 : les moines de la crypte de l'abbaye sont des morts revenus (« moine_echo_crypte1 », l'abbé sans repos) : gris-bleu pâle.
             if (key.StartsWith("moine_echo", StringComparison.Ordinal)) return EchoKind.Returned;
