@@ -848,6 +848,46 @@
       {
         "item": "item.rune_de_braise",
         "value": 900
+      },
+      {
+        "item": "item.carte_du_vieux_saule",
+        "value": 150
+      },
+      {
+        "item": "item.carte_des_contrebandiers",
+        "value": 300
+      },
+      {
+        "item": "item.carte_du_moine",
+        "value": 150
+      },
+      {
+        "item": "item.carte_de_la_vigne",
+        "value": 400
+      },
+      {
+        "item": "item.carte_du_pecheur",
+        "value": 150
+      },
+      {
+        "item": "item.carte_renversee",
+        "value": 500
+      },
+      {
+        "item": "item.boussole_des_seuillards",
+        "value": 2200
+      },
+      {
+        "item": "item.bague_du_pisteur",
+        "value": 1600
+      },
+      {
+        "item": "item.cape_du_cartographe",
+        "value": 4200
+      },
+      {
+        "item": "item.collier_des_sept_couronnes",
+        "value": 6000
       }
     ],
     "merchants": [
@@ -1270,6 +1310,12 @@
             "price": 240,
             "always": false,
             "stock": 2
+          },
+          {
+            "item": "item.carte_des_contrebandiers",
+            "price": 450,
+            "always": true,
+            "stock": 1
           }
         ],
         "faction": "villagers",
@@ -1414,6 +1460,12 @@
             "item": "item.rune_d_aube",
             "price": 1600,
             "always": false,
+            "stock": 1
+          },
+          {
+            "item": "item.carte_de_la_vigne",
+            "price": 600,
+            "always": true,
             "stock": 1
           }
         ]

@@ -131,6 +131,9 @@ namespace EdS.Data.Saves
         /// <summary>V3.17 (version 34) : sacs portés, dans l'ordre de leurs places (facultatif : absent sans sac).</summary>
         public List<string?>? Bags { get; set; }
 
+        /// <summary>V3.19 (version 35) : exploration récompensée (découvertes faites, chasses en cours), facultative.</summary>
+        public SavedExplorationData? Exploration { get; set; }
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }
@@ -146,6 +149,13 @@ namespace EdS.Data.Saves
 
         /// <summary>Champs effectivement présents.</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
+    }
+
+    /// <summary>V3.19 (version 35) : exploration telle que lue (<see cref="SavedExploration"/> une fois validée).</summary>
+    public sealed class SavedExplorationData
+    {
+        public List<string?>? Done { get; set; }
+        public List<KeyValuePair<string, int?>>? Hunts { get; set; }
     }
 
     /// <summary>Sous-lot 12.3 : pile d'objets d'une place de l'inventaire. Sous-lot V1.3 (version 9) : instance d'objet, propriétés tirées.</summary>
@@ -166,13 +176,13 @@ namespace EdS.Data.Saves
         /// <summary>Sous-lot V1.4 (version 11) : points de solidité qui restent ; absent : usure pleine.</summary>
         public int? Wear { get; set; }
 
-        /// <summary>V3.20 (version 35, forge poussée) : niveau d'amélioration, de 1 à 10 ; absent : aucune.</summary>
+        /// <summary>V3.20 (version 36, forge poussée) : niveau d'amélioration, de 1 à 10 ; absent : aucune.</summary>
         public int? Upgrade { get; set; }
 
-        /// <summary>V3.20 (version 35) : pierres serties (identifiants d'objets), dans l'ordre des emplacements ; absentes : aucune.</summary>
+        /// <summary>V3.20 (version 36) : pierres serties (identifiants d'objets), dans l'ordre des emplacements ; absentes : aucune.</summary>
         public List<string?>? Gems { get; set; }
 
-        /// <summary>V3.20 (version 35) : rune gravée (identifiant d'objet) ; absente : aucune.</summary>
+        /// <summary>V3.20 (version 36) : rune gravée (identifiant d'objet) ; absente : aucune.</summary>
         public string? Rune { get; set; }
 
         /// <summary>

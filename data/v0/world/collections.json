@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/collections.schema.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "collections",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -2043,6 +2043,156 @@
         "when": {
           "book": "book.contes_de_la_veillee"
         }
+      },
+      {
+        "id": "exploit.premier_tresor",
+        "category": "exploration",
+        "points": 5,
+        "name": "text.v319.exploit.premier_tresor.name",
+        "text": "text.v319.exploit.premier_tresor.text",
+        "when": {
+          "metric": "treasures",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.chercheur_de_tresors",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v319.exploit.chercheur_de_tresors.name",
+        "text": "text.v319.exploit.chercheur_de_tresors.text",
+        "when": {
+          "metric": "treasures",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.tous_les_tresors",
+        "category": "secrets",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v319.exploit.tous_les_tresors.name",
+        "text": "text.v319.exploit.tous_les_tresors.text",
+        "hint": "text.v319.exploit.tous_les_tresors.hint",
+        "when": {
+          "metric": "treasures",
+          "atLeast": 24
+        }
+      },
+      {
+        "id": "exploit.lecteur_de_pierres",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v319.exploit.lecteur_de_pierres.name",
+        "text": "text.v319.exploit.lecteur_de_pierres.text",
+        "when": {
+          "metric": "stones",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.memoire_d_orsedia",
+        "category": "exploration",
+        "points": 25,
+        "name": "text.v319.exploit.memoire_d_orsedia.name",
+        "text": "text.v319.exploit.memoire_d_orsedia.text",
+        "when": {
+          "metric": "stones",
+          "atLeast": 14
+        },
+        "reward": {
+          "title": "title.v319.memoire_d_orsedia"
+        }
+      },
+      {
+        "id": "exploit.chasseur_de_cartes",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v319.exploit.chasseur_de_cartes.name",
+        "text": "text.v319.exploit.chasseur_de_cartes.text",
+        "when": {
+          "metric": "treasureMaps",
+          "atLeast": 3
+        }
+      },
+      {
+        "id": "exploit.toutes_les_cartes",
+        "category": "secrets",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v319.exploit.toutes_les_cartes.name",
+        "text": "text.v319.exploit.toutes_les_cartes.text",
+        "hint": "text.v319.exploit.toutes_les_cartes.hint",
+        "when": {
+          "metric": "treasureMaps",
+          "atLeast": 6
+        }
+      },
+      {
+        "id": "exploit.esprit_vif",
+        "category": "exploration",
+        "points": 5,
+        "name": "text.v319.exploit.esprit_vif.name",
+        "text": "text.v319.exploit.esprit_vif.text",
+        "when": {
+          "metric": "puzzles",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.maitre_des_enigmes",
+        "category": "exploration",
+        "points": 25,
+        "name": "text.v319.exploit.maitre_des_enigmes.name",
+        "text": "text.v319.exploit.maitre_des_enigmes.text",
+        "when": {
+          "metric": "puzzles",
+          "atLeast": 6
+        },
+        "reward": {
+          "title": "title.v319.maitre_des_enigmes"
+        }
+      },
+      {
+        "id": "exploit.pisteur",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v319.exploit.pisteur.name",
+        "text": "text.v319.exploit.pisteur.text",
+        "when": {
+          "metric": "huntsDone",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.grand_veneur",
+        "category": "exploration",
+        "points": 25,
+        "name": "text.v319.exploit.grand_veneur.name",
+        "text": "text.v319.exploit.grand_veneur.text",
+        "when": {
+          "metric": "huntsDone",
+          "atLeast": 4
+        },
+        "reward": {
+          "title": "title.v319.grand_veneur"
+        }
+      },
+      {
+        "id": "exploit.enfant_des_vallons",
+        "category": "secrets",
+        "points": 50,
+        "hidden": true,
+        "name": "text.v319.exploit.enfant_des_vallons.name",
+        "text": "text.v319.exploit.enfant_des_vallons.text",
+        "hint": "text.v319.exploit.enfant_des_vallons.hint",
+        "when": {
+          "metric": "exploration",
+          "atLeast": 54
+        },
+        "reward": {
+          "title": "title.v319.enfant_des_vallons"
+        }
       }
     ],
     "tiers": [
@@ -2175,6 +2325,22 @@
       {
         "id": "title.v317.marcheur_de_nuit",
         "name": "text.v317.titre.marcheur_de_nuit"
+      },
+      {
+        "id": "title.v319.memoire_d_orsedia",
+        "name": "text.v319.titre.memoire_d_orsedia"
+      },
+      {
+        "id": "title.v319.maitre_des_enigmes",
+        "name": "text.v319.titre.maitre_des_enigmes"
+      },
+      {
+        "id": "title.v319.grand_veneur",
+        "name": "text.v319.titre.grand_veneur"
+      },
+      {
+        "id": "title.v319.enfant_des_vallons",
+        "name": "text.v319.titre.enfant_des_vallons"
       }
     ],
     "looks": [

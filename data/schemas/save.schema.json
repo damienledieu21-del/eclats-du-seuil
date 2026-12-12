@@ -16,7 +16,7 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 35
+      "const": 36
     },
     "kind": {
       "const": "save"
@@ -248,7 +248,7 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 10,
-                        "description": "V3.20 (version 35) : niveau d'amélioration ; aucune : champ absent."
+                        "description": "V3.20 (version 36) : niveau d'amélioration ; aucune : champ absent."
                       },
                       "gems": {
                         "type": "array",
@@ -259,13 +259,13 @@
                           "pattern": "^item(\\.[a-z0-9_]+)+$",
                           "maxLength": 200
                         },
-                        "description": "V3.20 (version 35) : pierres serties, dans l'ordre des emplacements ; aucune : champ absent."
+                        "description": "V3.20 (version 36) : pierres serties, dans l'ordre des emplacements ; aucune : champ absent."
                       },
                       "rune": {
                         "type": "string",
                         "pattern": "^item(\\.[a-z0-9_]+)+$",
                         "maxLength": 200,
-                        "description": "V3.20 (version 35) : rune gravée ; aucune : champ absent."
+                        "description": "V3.20 (version 36) : rune gravée ; aucune : champ absent."
                       }
                     }
                   }
@@ -341,7 +341,7 @@
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 10,
-                            "description": "V3.20 (version 35) : niveau d'amélioration ; aucune : champ absent."
+                            "description": "V3.20 (version 36) : niveau d'amélioration ; aucune : champ absent."
                           },
                           "gems": {
                             "type": "array",
@@ -352,13 +352,13 @@
                               "pattern": "^item(\\.[a-z0-9_]+)+$",
                               "maxLength": 200
                             },
-                            "description": "V3.20 (version 35) : pierres serties, dans l'ordre des emplacements ; aucune : champ absent."
+                            "description": "V3.20 (version 36) : pierres serties, dans l'ordre des emplacements ; aucune : champ absent."
                           },
                           "rune": {
                             "type": "string",
                             "pattern": "^item(\\.[a-z0-9_]+)+$",
                             "maxLength": 200,
-                            "description": "V3.20 (version 35) : rune gravée ; aucune : champ absent."
+                            "description": "V3.20 (version 36) : rune gravée ; aucune : champ absent."
                           }
                         },
                         "anyOf": [
@@ -1195,6 +1195,7 @@
                     }
                   }
                 },
+                "exploration": {"description": "Exploration récompensée (version 35, V3.19) : done, clés des découvertes faites (trésors ouverts, pierres gravées lues, cartes au trésor déterrées, énigmes résolues, chasses finies), en ordre ordinal ; hunts, étape de chaque chasse en cours (traces relevées, puis tanière trouvée, puis bête vaincue). Absente tant que rien n'est découvert.", "type": "object", "additionalProperties": false, "properties": {"done": {"type": "array", "maxItems": 1024, "uniqueItems": true, "items": {"type": "string", "pattern": "^(treasure|stone|map|puzzle|hunt)\\.[a-z][a-z0-9_]*$", "maxLength": 80}}, "hunts": {"type": "object", "maxProperties": 32, "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64}, "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 64}}}},
                 "corruption": {
                   "description": "Corruption qui s'étend et recule (version 32, sous-lot V2.42.1) : par terre (corruption.json, ordre ordinal), jour du monde de la dernière purification de son autel. Version 33 (sous-lot V2.42.3) : aussi la source (son identifiant), jour de la dernière défaite de son gardien, d'où part le répit de toute la région. Absent tant que rien n'est purifié.",
                   "type": "object",
@@ -1404,7 +1405,7 @@
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 10,
-                            "description": "V3.20 (version 35) : niveau d'amélioration ; aucune : champ absent."
+                            "description": "V3.20 (version 36) : niveau d'amélioration ; aucune : champ absent."
                           },
                           "gems": {
                             "type": "array",
@@ -1415,13 +1416,13 @@
                               "pattern": "^item(\\.[a-z0-9_]+)+$",
                               "maxLength": 200
                             },
-                            "description": "V3.20 (version 35) : pierres serties, dans l'ordre des emplacements ; aucune : champ absent."
+                            "description": "V3.20 (version 36) : pierres serties, dans l'ordre des emplacements ; aucune : champ absent."
                           },
                           "rune": {
                             "type": "string",
                             "pattern": "^item(\\.[a-z0-9_]+)+$",
                             "maxLength": 200,
-                            "description": "V3.20 (version 35) : rune gravée ; aucune : champ absent."
+                            "description": "V3.20 (version 36) : rune gravée ; aucune : champ absent."
                           }
                         }
                       }

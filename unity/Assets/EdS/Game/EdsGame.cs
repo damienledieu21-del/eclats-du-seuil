@@ -1078,6 +1078,8 @@ namespace EdS.Game
                 _scars.Sync(a, eye, deltaTime);
                 if (_caravans == null) _caravans = new CaravansView();
                 _caravans.Sync(a, eye);
+                if (_exploration == null) _exploration = new ExplorationView();   // V3.19
+                _exploration.Sync(a, eye, deltaTime);
                 if (_corruption == null) _corruption = new CorruptionDecorView();
                 _corruption.Sync(a, eye);
                 FrameProbe.Lap("répétition : cicatrices, caravanes, corruption");
@@ -1276,6 +1278,7 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.6 : cicatrices du Seuil (couleurs fanées, brume froide, pointes sombres).</summary>
         private ScarsView _scars;
         private CaravansView _caravans;   // sous-lot V2.41.2
+        private ExplorationView _exploration;   // V3.19 : exploration récompensée (trésors, pierres, énigmes, traces)
         private CorruptionDecorView _corruption;   // sous-lot V2.42.2
 
         /// <summary>Saisons : date fournie au cœur et saison exposée au rendu (teinte, neige, glace).</summary>
@@ -1360,6 +1363,8 @@ namespace EdS.Game
             _scars = null;
             _caravans?.Destroy();   // sous-lot V2.41.2
             _caravans = null;
+            _exploration?.Destroy();   // V3.19
+            _exploration = null;
             _corruption?.Destroy();   // sous-lot V2.42.2
             _corruption = null;
             _seasonView = null;   // saisons
@@ -1751,6 +1756,8 @@ namespace EdS.Game
             _scars.Sync(a, _camera.Camera.transform.position, GameDelta);
             if (_caravans == null) _caravans = new CaravansView();   // sous-lot V2.41.2 : caravanes sur les routes
             _caravans.Sync(a, _camera.Camera.transform.position);
+            if (_exploration == null) _exploration = new ExplorationView();   // V3.19 : trésors, pierres gravées, énigmes, traces des pistes
+            _exploration.Sync(a, _camera.Camera.transform.position, GameDelta);
             if (_corruption == null) _corruption = new CorruptionDecorView();   // sous-lot V2.42.2 : décor des terres corrompues et autels
             _corruption.Sync(a, _camera.Camera.transform.position);
             FrameProbe.Lap("événements, cicatrices, caravanes, corruption");
@@ -1866,6 +1873,7 @@ namespace EdS.Game
             if (a.SourceHint is string source) return source;   // sous-lot V2.42.3 : défier le gardien de la source (comme Interact)
             if (a.ChestInReach != null) return a.Text("text.ui.caravan.chest.take");   // sous-lot V2.41.3 : reprendre un coffre au fort (comme Interact)
             if (a.SecretHint is string secret) return secret;   // V2.52b : fouiller un coffre ou lire une stèle de l'Envers (comme Interact)
+            if (a.ExplorationHint is string explore) return explore;   // V3.19 : ouvrir, lire, actionner, examiner (comme Interact)
             // Revue Codex de la PR #209 : dans un intérieur, la porte plus proche que le PNJ passe avant lui (comme Interact).
             if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
             if (a.NpcInReach is EdS.Data.Story.Npc npc)
@@ -1884,6 +1892,7 @@ namespace EdS.Game
             if (a.CanRest) return Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);
             if (a.WorkshopHere is string workshop) return Hint(a.Text("text.ui.craft_hint"), workshop);
             if (a.TideHint is string tide) return tide;   // V2.50.1b : la marée, dans les grottes noyées
+            if (a.ExplorationStatus is string status) return status;   // V3.19 : l'énigme en cours tout près, ou l'indice d'un trésor caché
             return null;
         }
 

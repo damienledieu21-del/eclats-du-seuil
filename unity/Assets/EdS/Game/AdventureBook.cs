@@ -830,6 +830,7 @@ namespace EdS.Game
             _mapYou = UiKit.Image(area, "Toi", UiKit.Sprite("repere_joueur"), Color.white);
             _legend = Text(page, UiFace.Body, 16f, UiKit.Muted, TextAnchor.MiddleCenter, PanelWidth / 2f, 830f, 1400f, 22f, 0.5f, 0.5f);
             BuildTravel(page);   // sous-lot V1.1 : voyage rapide (AdventureBook.Travel.cs)
+            BuildExplorer(page);   // V3.19 : carnet de l'explorateur (AdventureBook.Explorer.cs)
         }
 
         /// <summary>
@@ -1025,6 +1026,7 @@ namespace EdS.Game
             }
             _legend.Value = painted != null ? MapLegend : PaintedMap.Failed(map) ? MapLegend + MapUnavailable : MapLegend + MapPainting;   // V2.80 : constantes, sans allocation par image
             RefreshTravel(a);
+            RefreshExplorer(a);   // V3.19 : carnet de l'explorateur
         }
 
         /// <summary>

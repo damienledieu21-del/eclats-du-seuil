@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eclats-du-seuil/schemas/exploration.schema.json",
+  "title": "Éclats du Seuil — exploration récompensée",
+  "description": "Exploration récompensée (V3.19), version 1 : trésors cachés (visibles ou à découvrir par la fouille, un indice, le moment de la journée, le temps, la saison ou une découverte déjà faite), pierres gravées de l'histoire d'Orsédia, cartes au trésor (un objet du catalogue, une énigme et parfois un dessin ; on creuse au bon endroit), énigmes du Seuil (ordre, pierres à aligner, plaques à presser, symboles à associer) et chasses avec pistage (traces dans l'ordre jusqu'à la tanière d'une bête des populations de la zone), plus les rangs d'explorateur. Chaque découverte est faite une seule fois par personnage (sauvegarde v35, character.exploration). Documentation. La validation qui fait foi est celle du programme (ExplorationValidator), avec les zones reliées, le catalogue d'objets et les textes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "contentVersion", "data"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "schemaVersion": {"const": 1},
+    "kind": {"const": "exploration"},
+    "contentVersion": {"type": "string"},
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ranks"],
+      "properties": {
+        "ranks": {
+          "description": "Rangs d'explorateur, du premier (à 0 découverte) au plus haut, chacun plus haut que le précédent.",
+          "type": "array", "minItems": 1, "maxItems": 12,
+          "items": {"type": "object", "additionalProperties": false, "required": ["at", "name"],
+            "properties": {"at": {"type": "integer", "minimum": 0, "maximum": 272}, "name": {"$ref": "#/$defs/text"}}}
+        },
+        "treasures": {"type": "array", "maxItems": 128, "items": {"$ref": "#/$defs/treasure"}},
+        "stones": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/stone"}},
+        "maps": {"type": "array", "maxItems": 32, "items": {"$ref": "#/$defs/map"}},
+        "puzzles": {"type": "array", "maxItems": 32, "items": {"$ref": "#/$defs/puzzle"}},
+        "hunts": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/hunt"}}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64},
+    "zone": {"type": "string", "pattern": "^zone\\.[a-z0-9_]+$"},
+    "text": {"type": "string", "pattern": "^text(\\.[a-z0-9_]+)+$", "maxLength": 200},
+    "point": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+    "key": {"type": "string", "pattern": "^(treasure|stone|map|puzzle|hunt)\\.[a-z][a-z0-9_]*$", "maxLength": 80},
+    "conditions": {
+      "description": "Conditions, toutes facultatives : search (trésor caché tant qu'on n'a pas fouillé tout près), phases (night, dawn, day, dusk), weather (clear, cloudy, mist, drizzle, shower, storm, rain : toute pluie), seasons (spring, summer, autumn, winter), requires (découvertes déjà faites, par leur clé).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "search": {"type": "boolean"},
+        "phases": {"type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": {"enum": ["night", "dawn", "day", "dusk"]}},
+        "weather": {"type": "array", "minItems": 1, "maxItems": 7, "uniqueItems": true, "items": {"enum": ["clear", "cloudy", "mist", "drizzle", "shower", "storm", "rain"]}},
+        "seasons": {"type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": {"enum": ["spring", "summer", "autumn", "winter"]}},
+        "requires": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"$ref": "#/$defs/key"}}
+      }
+    },
+    "rewards": {
+      "description": "Récompenses, données une seule fois, en entier ou pas du tout : objets (dans leur pile), or (en sous), expérience.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {"type": "array", "maxItems": 8, "items": {"type": "object", "additionalProperties": false, "required": ["item", "count"],
+          "properties": {"item": {"type": "string", "pattern": "^item(\\.[a-z0-9_]+)+$"}, "count": {"type": "integer", "minimum": 1, "maximum": 999}}}},
+        "money": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "xp": {"type": "integer", "minimum": 0, "maximum": 100000}
+      }
+    },
+    "treasure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "zone", "name", "look", "position", "text", "rewards"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "zone": {"$ref": "#/$defs/zone"},
+        "name": {"$ref": "#/$defs/text"},
+        "look": {"enum": ["coffre", "cache", "urne", "sac", "reliquaire", "bourse"]},
+        "position": {"$ref": "#/$defs/point"},
+        "text": {"$ref": "#/$defs/text"},
+        "clue": {"$ref": "#/$defs/text", "description": "Indice montré tout près d'un trésor caché dont les conditions sont remplies."},
+        "hidden": {"$ref": "#/$defs/conditions"},
+        "rewards": {"$ref": "#/$defs/rewards"}
+      }
+    },
+    "stone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "zone", "name", "era", "position", "text"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "zone": {"$ref": "#/$defs/zone"},
+        "name": {"$ref": "#/$defs/text"},
+        "era": {"enum": ["couronnes", "rupture", "cendres", "ambre", "reveil", "envers"]},
+        "position": {"$ref": "#/$defs/point"},
+        "text": {"$ref": "#/$defs/text"},
+        "legible": {"$ref": "#/$defs/conditions", "description": "Quand la pierre se lit (sans search) ; sinon on ne voit que des signes usés."},
+        "rewards": {"$ref": "#/$defs/rewards"}
+      }
+    },
+    "map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "item", "zone", "position", "radius", "riddle", "text", "rewards"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "item": {"type": "string", "pattern": "^item(\\.[a-z0-9_]+)+$"},
+        "zone": {"$ref": "#/$defs/zone"},
+        "position": {"$ref": "#/$defs/point"},
+        "radius": {"type": "number", "minimum": 1, "maximum": 10},
+        "riddle": {"$ref": "#/$defs/text"},
+        "drawing": {"type": "boolean", "description": "La carte montre un dessin du lieu (un morceau de la carte peinte, sans nom)."},
+        "text": {"$ref": "#/$defs/text"},
+        "when": {"$ref": "#/$defs/conditions"},
+        "rewards": {"$ref": "#/$defs/rewards"}
+      }
+    },
+    "puzzle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "zone", "name", "kind", "look", "position", "text", "solved", "elements", "rewards"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "zone": {"$ref": "#/$defs/zone"},
+        "name": {"$ref": "#/$defs/text"},
+        "kind": {"enum": ["sequence", "rotate", "toggle", "pairs"]},
+        "look": {"enum": ["leviers", "plaques", "pierres", "phrase", "symboles", "cloches", "braseros"]},
+        "position": {"$ref": "#/$defs/point"},
+        "text": {"$ref": "#/$defs/text"},
+        "solved": {"$ref": "#/$defs/text"},
+        "elements": {"type": "array", "minItems": 2, "maxItems": 12, "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "position"],
+          "properties": {
+            "id": {"$ref": "#/$defs/id"},
+            "name": {"$ref": "#/$defs/text"},
+            "position": {"$ref": "#/$defs/point"},
+            "faces": {"type": "integer", "minimum": 2, "maximum": 8},
+            "initial": {"type": "integer", "minimum": 0, "maximum": 7},
+            "target": {"type": "integer", "minimum": 0, "maximum": 7},
+            "links": {"type": "array", "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+            "pair": {"$ref": "#/$defs/id"}
+          }
+        }},
+        "solution": {"type": "array", "minItems": 2, "maxItems": 16, "items": {"$ref": "#/$defs/id"}},
+        "when": {"$ref": "#/$defs/conditions"},
+        "rewards": {"$ref": "#/$defs/rewards"}
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "text"],
+      "properties": {
+        "kind": {"enum": ["empreintes", "branches", "sang", "poils", "griffures", "terre", "taniere"]},
+        "position": {"$ref": "#/$defs/point"},
+        "text": {"$ref": "#/$defs/text"}
+      }
+    },
+    "hunt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "zone", "name", "steps", "den", "rewards"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "zone": {"$ref": "#/$defs/zone"},
+        "name": {"$ref": "#/$defs/text"},
+        "beast": {"$ref": "#/$defs/id", "description": "Créature des populations de la zone, à vaincre une fois sa tanière trouvée."},
+        "steps": {"type": "array", "minItems": 2, "maxItems": 12, "items": {"$ref": "#/$defs/step"}},
+        "den": {"$ref": "#/$defs/step"},
+        "when": {"$ref": "#/$defs/conditions"},
+        "rewards": {"$ref": "#/$defs/rewards"}
+      }
+    }
+  }
+}

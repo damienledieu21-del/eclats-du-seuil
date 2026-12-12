@@ -513,6 +513,7 @@ public class V228b2bAventureTests : IDisposable
         File.Delete(Path.Combine(data, "world", "caravans.json"));   // V2.41.1 : sans les caravanes (leur route sort de l'aire d'avant)
         File.Delete(Path.Combine(data, "world", "rebuilds.json"));
         File.Delete(Path.Combine(data, "world", "home.json"));   // V2.53.2 : sans la maison du joueur (sa porte est hors de l'aire d'avant)
+        File.Delete(Path.Combine(data, "world", "exploration.json"));   // V3.19 : sans l'exploration (ses découvertes sont hors de l'aire d'avant)
         // Chefs et événements du monde restent liés à leur session jusqu'au V2.28b (2c) : ils sont retirés de la zone, et de l'histoire et de la
         // Guilde, des marchands et des métiers ce qui en parle (l'élément de liste le plus proche qui les mentionne, la propriété qui porte leur nom).
         // Ce qui en découle (faits que plus rien n'apprend, références devenues inconnues) est retiré de proche en proche, d'après le

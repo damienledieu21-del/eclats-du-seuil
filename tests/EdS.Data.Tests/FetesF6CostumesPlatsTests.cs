@@ -136,7 +136,7 @@ public sealed class FetesF6CostumesPlatsTests
         Assert.Empty(a.FeastDishes);
         Assert.False(a.EatFeastDish(Carnaval));
         Assert.Contains("Vous n'avez plus de ce plat.", a.DrainMessages());
-        Assert.Equal(35, SaveValidator.CurrentSchemaVersion);   // format inchangé par les plats (28 : lieux reconstruits)
+        Assert.Equal(36, SaveValidator.CurrentSchemaVersion);   // V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // format inchangé par les plats (28 : lieux reconstruits)
     }
 
     [Fact]

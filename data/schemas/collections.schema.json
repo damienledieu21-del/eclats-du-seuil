@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://eclats-du-seuil/schemas/collections.schema.json",
   "title": "Éclats du Seuil — collections",
-  "description": "V3.17, version 1 : bestiaire (paliers de victoires, petit bonus borné), hauts faits à points (dont des cachés) et paliers de points, titres, apparences, livres à lire, trophées de boss. Documentation et aide à la saisie. La validation qui fait foi est celle du programme (CollectionsValidator).",
+  "description": "V3.17, version 1 ; version 2 (V3.19) : mêmes champs, et les grandeurs de l'exploration récompensée (treasures, stones, treasureMaps, puzzles, huntsDone, exploration) dans les conditions des hauts faits ; la version 1 est encore lue, sans elles. Contenu : bestiaire (paliers de victoires, petit bonus borné), hauts faits à points (dont des cachés) et paliers de points, titres, apparences, livres à lire, trophées de boss. Documentation et aide à la saisie. La validation qui fait foi est celle du programme (CollectionsValidator).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,7 +16,10 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "kind": {
       "const": "collections"
@@ -357,7 +360,13 @@
                 "hunted",
                 "discoveries",
                 "bags",
-                "exploits"
+                "exploits",
+                "treasures",
+                "stones",
+                "treasureMaps",
+                "puzzles",
+                "huntsDone",
+                "exploration"
               ]
             },
             "species": {
