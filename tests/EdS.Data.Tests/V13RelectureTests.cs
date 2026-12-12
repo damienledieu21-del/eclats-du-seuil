@@ -431,6 +431,7 @@ public class V13RelectureTests : IDisposable
             ItemsCatalog.WearLevelResistPercent, ItemsCatalog.WearRarityResistPercent,   // sous-lot V1.8
             ItemsCatalog.BoonMinutes,   // sous-lot V1.8c
             ItemsCatalog.BagSlots,   // V3.17 : places de sacs
+            ItemsCatalog.Forge,   // V3.20 : forge poussée
         });
     }
 

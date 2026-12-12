@@ -423,7 +423,73 @@ namespace EdS.World
             foreach ((ItemSet set, int count) in WornSets())
                 foreach (SetBonus bonus in set.Bonuses)
                     if (bonus.Pieces <= count && bonus.Effect is EquipmentEffect setEffect) effects.Add(setEffect);
+            // V3.20 (forge poussée) : runes gravées actives (chacune une fois, au plus runes.maxActive, dans l'ordre des places), puis les
+            // accords dont toutes les runes sont actives, dans l'ordre du catalogue.
+            IReadOnlyList<string> active = ActiveRunes();
+            foreach (string rune in active)
+                if (_catalog.Forge.TryGetRune(rune, out RuneDefinition r)) effects.Add(r.Effect);
+            foreach (RuneAccord accord in ActiveAccords(active)) effects.Add(accord.Effect);
             return effects;
+        }
+
+        /// <summary>
+        /// V3.20 (forge poussée) : runes actives de l'équipement porté, dans l'ordre des places : la rune gravée de chaque pièce portée qui en
+        /// prend et n'est pas usée à zéro, chaque rune une seule fois (la même rune sur deux pièces ne compte qu'une fois), au plus
+        /// <see cref="ForgeRules.MaxActiveRunes"/> (les suivantes restent sans effet).
+        /// </summary>
+        public IReadOnlyList<string> ActiveRunes()
+        {
+            var active = new List<string>();
+            foreach (EquipmentPlace place in _catalog.Places)
+            {
+                if (active.Count >= _catalog.Forge.MaxActiveRunes) break;
+                if (_equipped.TryGetValue(place.Id, out ItemStack worn) && worn.Rune is string rune && !_catalog.IsWornOut(worn)
+                    && _catalog.TryGetItem(worn.Item, out ItemDefinition item) && _catalog.TakesRune(item) && _catalog.Forge.TryGetRune(rune, out _)
+                    && !active.Contains(rune))
+                    active.Add(rune);
+            }
+            return active;
+        }
+
+        /// <summary>V3.20 : accords dont toutes les runes sont dans <paramref name="active"/>, dans l'ordre du catalogue.</summary>
+        public IReadOnlyList<RuneAccord> ActiveAccords(IReadOnlyList<string> active) =>
+            _catalog.Forge.Accords.Where(a => a.Runes.All((active ?? throw new ArgumentNullException(nameof(active))).Contains)).ToList();
+
+        /// <summary>
+        /// V3.20 (revue Codex de la PR #367) : place de l'instance <paramref name="instance"/>, reconnue par son <b>identité</b> (jamais une copie
+        /// identique) : sa place portée (<c>Slot</c>, <c>Place</c> −1), sa place dans le sac (<c>Slot</c> null), ou (null, −1) si elle n'est plus là.
+        /// </summary>
+        public (string? Slot, int Place) Locate(ItemStack? instance)
+        {
+            if (instance is null) return (null, -1);
+            foreach (KeyValuePair<string, ItemStack> e in _equipped)
+                if (ReferenceEquals(e.Value, instance)) return (e.Key, -1);
+            for (int i = 0; i < _stacks.Count; i++)
+                if (ReferenceEquals(_stacks[i], instance)) return (null, i);
+            return (null, -1);
+        }
+
+        /// <summary>
+        /// V3.20 (forge poussée) : remplace l'instance <paramref name="before"/> (reconnue par son identité, portée ou dans le sac) par
+        /// <paramref name="after"/>, à la même place ; faux si elle n'est plus là (rien ne change).
+        /// </summary>
+        internal bool Replace(ItemStack before, ItemStack after)
+        {
+            if (before is null) throw new ArgumentNullException(nameof(before));
+            if (after is null) throw new ArgumentNullException(nameof(after));
+            foreach (string slot in _equipped.Keys.ToList())
+                if (ReferenceEquals(_equipped[slot], before))
+                {
+                    _equipped[slot] = after;
+                    return true;
+                }
+            for (int i = 0; i < _stacks.Count; i++)
+                if (ReferenceEquals(_stacks[i], before))
+                {
+                    _stacks[i] = after;
+                    return true;
+                }
+            return false;
         }
 
         /// <summary>Sous-lot V1.2 : garde du bouclier porté (place qui porte la garde), ou null : celle des règles.</summary>

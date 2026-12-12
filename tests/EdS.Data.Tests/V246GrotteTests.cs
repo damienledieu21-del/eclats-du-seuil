@@ -97,7 +97,7 @@ public class V246GrotteTests
     public void Gardien_de_la_grotte_et_anneau_de_la_cascade()
     {
         Boss gardien = Assert.Single(Grotte.Value.Chiefs);
-        Assert.Equal(("gardien_de_la_grotte", "fact.gardien_de_la_grotte.vaincu", "loot.ours"), (gardien.Id, gardien.Fact, gardien.Loot));
+        Assert.Equal(("gardien_de_la_grotte", "fact.gardien_de_la_grotte.vaincu", "loot.chef_ours_des_dessous"), (gardien.Id, gardien.Fact, gardien.Loot));
         Assert.Equal(new[] { "ours_gardien_grotte", "ours_gardien_grotte_furieux" }, gardien.Forms.Select(f => f.Id));
         Assert.Equal(("item.anneau_de_la_cascade", 1), Assert.Single(gardien.Rewards));
         ItemDefinition anneau = Items.Item("item.anneau_de_la_cascade");

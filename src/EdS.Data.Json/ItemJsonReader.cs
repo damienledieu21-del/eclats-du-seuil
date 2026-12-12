@@ -102,8 +102,145 @@ namespace EdS.Data.Json
                         ["masterworkMinutes"] = (bv, bp) => b.MasterworkMinutes = input.Int32(bv, bp),
                     })) d.Boons = b;
                 },
+                ["forge"] = (v, p) => d.Forge = ReadForge(input, v, p),   // V3.20 (version 9) : forge poussée
             });
             return ok ? d : null;
+        }
+
+        /// <summary>V3.20 (version 9) : la forge poussée (améliorations, pierres, runes, armes légendaires), forme seulement.</summary>
+        private static ItemForgeData? ReadForge(JsonInput input, JsonElement element, string path)
+        {
+            var f = new ItemForgeData();
+            List<string?>? Names(JsonElement v, string p, int max) =>
+                input.ReadLimitedList(v, p, max, n => $"{n} valeurs, au plus {max}.", (e, ip) => input.Text(e, ip));
+            bool ok = input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["places"] = (v, p) => f.Places = Names(v, p, ForgeValidator.MaxPlaces),
+                ["upgrade"] = (v, p) =>
+                {
+                    var u = new UpgradeData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["moneyPerLevelPercent"] = (uv, up) => u.MoneyPerLevelPercent = input.Int32(uv, up),
+                        ["failRefundPercent"] = (uv, up) => u.FailRefundPercent = input.Int32(uv, up),
+                        ["levels"] = (uv, up) => u.Levels = input.ReadLimitedList(uv, up, Saves.SaveValidator.MaxUpgrade,
+                            n => $"{n} paliers, au plus {Saves.SaveValidator.MaxUpgrade}.", (e, ip) => ReadUpgradeLevel(input, e, ip)),
+                        ["aids"] = (uv, up) => u.Aids = input.ReadLimitedList(uv, up, ForgeValidator.MaxAids, n => $"{n} aides, au plus {ForgeValidator.MaxAids}.",
+                            (e, ip) =>
+                            {
+                                var a = new UpgradeAidData();
+                                return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                                {
+                                    ["item"] = (av, ap) => a.Item = input.Text(av, ap),
+                                    ["chancePercent"] = (av, ap) => a.ChancePercent = input.Int32(av, ap),
+                                    ["max"] = (av, ap) => a.Max = input.Int32(av, ap),
+                                }) ? a : null;
+                            }),
+                    })) f.Upgrade = u;
+                },
+                ["sockets"] = (v, p) =>
+                {
+                    var s = new SocketsData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["rarity"] = (sv, sp) =>
+                        {
+                            if (!input.RequireKind(sv, JsonValueKind.Array, sp, "six nombres d'emplacements")) return;
+                            if (sv.GetArrayLength() != ItemValidator.RarityCount)
+                            {
+                                input.Report.Add(sp, ValidationCode.InvalidValue, $"{sv.GetArrayLength()} valeurs, {ItemValidator.RarityCount} attendues (commune à mythique).");
+                                return;
+                            }
+                            var list = new List<int?>();
+                            int i = 0;
+                            foreach (JsonElement e in sv.EnumerateArray()) list.Add(input.Int32(e, $"{sp}[{i++}]"));
+                            s.Rarity = list;
+                        },
+                        ["masterwork"] = (sv, sp) => s.Masterwork = input.Int32(sv, sp),
+                        ["max"] = (sv, sp) => s.Max = input.Int32(sv, sp),
+                        ["money"] = (sv, sp) => s.Money = input.Int32(sv, sp),
+                    })) f.Sockets = s;
+                },
+                ["gems"] = (v, p) => f.Gems = input.ReadLimitedList(v, p, ForgeValidator.MaxGemKinds, n => $"{n} pierres, au plus {ForgeValidator.MaxGemKinds}.",
+                    (e, ip) =>
+                    {
+                        var g = new GemData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["item"] = (gv, gp) => g.Item = input.Text(gv, gp),
+                            ["bonus"] = (gv, gp) => g.Bonus = ScenarioJsonReader.ReadIntegerMap(input, gv, gp),
+                            ["slots"] = (gv, gp) => g.Slots = Names(gv, gp, ItemValidator.MaxSlots),
+                            ["removeMoney"] = (gv, gp) => g.RemoveMoney = input.Int32(gv, gp),
+                        }) ? g : null;
+                    }),
+                ["runes"] = (v, p) =>
+                {
+                    var r = new RunesData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["places"] = (rv, rp) => r.Places = Names(rv, rp, ForgeValidator.MaxPlaces),
+                        ["money"] = (rv, rp) => r.Money = input.Int32(rv, rp),
+                        ["maxActive"] = (rv, rp) => r.MaxActive = input.Int32(rv, rp),
+                        ["list"] = (rv, rp) => r.List = input.ReadLimitedList(rv, rp, ForgeValidator.MaxRunes, n => $"{n} runes, au plus {ForgeValidator.MaxRunes}.",
+                            (e, ip) =>
+                            {
+                                var rune = new RuneData();
+                                return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                                {
+                                    ["item"] = (xv, xp) => rune.Item = input.Text(xv, xp),
+                                    ["effects"] = (xv, xp) => rune.Effects = EquipmentEffectJsonReader.Read(input, xv, xp, withId: false),
+                                }) ? rune : null;
+                            }),
+                        ["accords"] = (rv, rp) => r.Accords = input.ReadLimitedList(rv, rp, ForgeValidator.MaxAccords, n => $"{n} accords, au plus {ForgeValidator.MaxAccords}.",
+                            (e, ip) =>
+                            {
+                                var a = new AccordData();
+                                return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                                {
+                                    ["id"] = (xv, xp) => a.Id = input.Text(xv, xp),
+                                    ["name"] = (xv, xp) => a.Name = input.Text(xv, xp),
+                                    ["runes"] = (xv, xp) => a.Runes = Names(xv, xp, ForgeValidator.MaxAccordRunes),
+                                    ["effects"] = (xv, xp) => a.Effects = EquipmentEffectJsonReader.Read(input, xv, xp, withId: false),
+                                }) ? a : null;
+                            }),
+                    })) f.Runes = r;
+                },
+                ["legendaries"] = (v, p) => f.Legendaries = input.ReadLimitedList(v, p, ForgeValidator.MaxLegendaries,
+                    n => $"{n} armes légendaires, au plus {ForgeValidator.MaxLegendaries}.", (e, ip) =>
+                    {
+                        var l = new LegendaryData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["class"] = (lv, lp) => l.Class = input.Text(lv, lp),
+                            ["item"] = (lv, lp) => l.Item = input.Text(lv, lp),
+                        }) ? l : null;
+                    }),
+            });
+            return ok ? f : null;
+        }
+
+        /// <summary>V3.20 : un palier d'amélioration.</summary>
+        private static UpgradeLevelData? ReadUpgradeLevel(JsonInput input, JsonElement element, string path)
+        {
+            var l = new UpgradeLevelData();
+            bool ok = input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["chancePercent"] = (v, p) => l.ChancePercent = input.Int32(v, p),
+                ["gainPercent"] = (v, p) => l.GainPercent = input.Int32(v, p),
+                ["money"] = (v, p) => l.Money = input.Int32(v, p),
+                ["failLoses"] = (v, p) => l.FailLoses = input.Int32(v, p),
+                ["materials"] = (v, p) => l.Materials = input.ReadLimitedList(v, p, ForgeValidator.MaxMaterials,
+                    n => $"{n} matériaux, au plus {ForgeValidator.MaxMaterials}.", (e, ip) =>
+                    {
+                        var m = new ItemCountData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["item"] = (mv, mp) => m.Item = input.Text(mv, mp),
+                            ["count"] = (mv, mp) => m.Count = input.Int32(mv, mp),
+                        }) ? m : null;
+                    }),
+            });
+            return ok ? l : null;
         }
 
         /// <summary>Sous-lot V1.3 : un ensemble.</summary>

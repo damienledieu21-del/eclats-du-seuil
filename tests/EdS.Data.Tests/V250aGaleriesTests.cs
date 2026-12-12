@@ -174,10 +174,10 @@ public sealed class V250aGaleriesTests : IDisposable
         Boss ours = Assert.Single(Gallery(0).Chiefs), veilleur = Assert.Single(Gallery(1).Chiefs);
         Assert.Null(Gallery(0).Boss);
         Assert.Null(Gallery(1).Boss);
-        Assert.Equal(("ours_des_eclats", "fact.ours_des_eclats.vaincu", "loot.ours"), (ours.Id, ours.Fact, ours.Loot));
+        Assert.Equal(("ours_des_eclats", "fact.ours_des_eclats.vaincu", "loot.chef_ours_des_dessous"), (ours.Id, ours.Fact, ours.Loot));
         Assert.Equal(new[] { "ours_cristal_eclats", "ours_cristal_eclats_herisse" }, ours.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.eclat_de_seuil", 2) }, ours.Rewards);
-        Assert.Equal(("veilleur_des_eclats", "fact.veilleur_des_eclats.vaincu", "loot.echo"), (veilleur.Id, veilleur.Fact, veilleur.Loot));
+        Assert.Equal(("veilleur_des_eclats", "fact.veilleur_des_eclats.vaincu", "loot.chef_echo_des_dessous"), (veilleur.Id, veilleur.Fact, veilleur.Loot));
         Assert.Equal(new[] { "loup_echo_veilleur_eclats", "loup_echo_veilleur_eclats_fele", "loup_echo_veilleur_eclats_dechaine" }, veilleur.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.larme_du_seuil", 1), ("item.eclat_de_seuil", 3) }, veilleur.Rewards);
 

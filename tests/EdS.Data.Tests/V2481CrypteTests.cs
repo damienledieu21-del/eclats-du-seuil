@@ -115,10 +115,10 @@ public sealed class V2481CrypteTests : IDisposable
     public void Chefs_et_recompenses_a_la_premiere_victoire()
     {
         Boss ossuaire = Assert.Single(Crypt(0).Chiefs), abbe = Assert.Single(Crypt(1).Chiefs), sacristain = Assert.Single(Crypt(2).Chiefs);
-        Assert.Equal(("gardien_de_l_ossuaire", "fact.gardien_de_l_ossuaire.vaincu", "loot.echo"), (ossuaire.Id, ossuaire.Fact, ossuaire.Loot));
+        Assert.Equal(("gardien_de_l_ossuaire", "fact.gardien_de_l_ossuaire.vaincu", "loot.chef_echo_des_dessous"), (ossuaire.Id, ossuaire.Fact, ossuaire.Loot));
         Assert.Equal(new[] { "moine_echo_gardien_ossuaire", "moine_echo_gardien_ossuaire_dechaine" }, ossuaire.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.eclat_de_seuil", 2) }, ossuaire.Rewards);
-        Assert.Equal(("abbe_sans_repos", "fact.abbe_sans_repos.apaise", "loot.echo"), (abbe.Id, abbe.Fact, abbe.Loot));
+        Assert.Equal(("abbe_sans_repos", "fact.abbe_sans_repos.apaise", "loot.chef_echo_des_dessous"), (abbe.Id, abbe.Fact, abbe.Loot));
         Assert.Equal(new[] { "moine_echo_abbe", "moine_echo_abbe_courrouce", "moine_echo_abbe_dechire" }, abbe.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.sceau_de_l_abbe", 1), ("item.eclat_de_seuil", 2) }, abbe.Rewards);
         Assert.Equal(("sacristain", "fact.sacristain.apaise"), (sacristain.Id, sacristain.Fact));

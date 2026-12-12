@@ -170,7 +170,7 @@ public class V196OuvertureTests
         Assert.Equal(new[] { ("strike", 3L), ("guard", 2L), ("parry", 1L), ("drink", 1L) },
             opening.Steps.Where(s => s.Objective.Kind == ObjectiveKind.Practice).Select(s => (s.Objective.Id, s.Objective.Value)));
         // Ajoutée à la fin : les chemins d'avant restent (sous-lot V1.9.7 : cinq quêtes du village la suivent ; V2.6.1 : la quête des cicatrices ; V2.7 : les six quêtes de faction ; compagnons : la quête de lien au feu ; V2.28c (4) : la quête des passages de la vallée de camp). ; V2.28d (3) : la quête du cheval
-        Assert.Equal(book.Quests.Count - 31, book.Quests.ToList().FindIndex(q => q.Id == Opening));
+        Assert.Equal(book.Quests.Count - 32, book.Quests.ToList().FindIndex(q => q.Id == Opening));
         // Le texte de chaque étape nomme les touches du PC et les gestes au doigt.
         foreach ((string step, string pc, string touch) in new[] { ("odile", "Z Q S D", "pouce"), ("frapper", "touches 1 et 2", "boutons 1 et 2"),
                      ("garder", "clic droit ou Maj", "Garde"), ("parer", "Espace", "Parade"), ("boire", "(P", "Potion") })

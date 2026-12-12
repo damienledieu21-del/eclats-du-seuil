@@ -146,7 +146,7 @@ public sealed class V2491EgoutsTests : IDisposable
         Assert.Equal(("passeur_des_contrebandiers", "fact.passeur_des_contrebandiers.vaincu", "loot.chef_des_bandits"), (passeur.Id, passeur.Fact, passeur.Loot));
         Assert.Equal(new[] { "bandit_chef_egout", "bandit_chef_egout_aux_abois" }, passeur.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.manteau_du_passeur", 1) }, passeur.Rewards);
-        Assert.Equal(("bete_de_la_citerne", "fact.bete_de_la_citerne.vaincue", "loot.echo"), (bete.Id, bete.Fact, bete.Loot));
+        Assert.Equal(("bete_de_la_citerne", "fact.bete_de_la_citerne.vaincue", "loot.chef_echo_des_dessous"), (bete.Id, bete.Fact, bete.Loot));
         Assert.Equal(new[] { "loup_echo_bete_citerne", "loup_echo_bete_citerne_enragee" }, bete.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.eclat_de_seuil", 2) }, bete.Rewards);
 
