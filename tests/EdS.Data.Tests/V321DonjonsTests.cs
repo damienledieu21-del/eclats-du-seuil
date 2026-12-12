@@ -188,6 +188,61 @@ public sealed class V321DonjonsTests
         }
     }
 
+    /// <summary>
+    /// Les gardes voulues : une découverte qu'un piège garde exprès (il faut le voir, l'éviter ou le désarmer pour la prendre). Toute autre
+    /// découverte d'un niveau piégé est hors des zones de déclenchement, avec au moins <see cref="SpotMargin"/> m de marge.
+    /// </summary>
+    private static readonly (string Spot, string Trap)[] Guarded =
+    {
+        ("treasure.reliquaire_du_bedeau", "voute_des_bedeaux"),   // le reliquaire du V3.19, sous la voûte qui s'effondre : la garde du caveau
+    };
+
+    /// <summary>Marge (m) entre une découverte non gardée et la zone de déclenchement d'un piège (qui compte déjà 0,5 m de marge).</summary>
+    private const double SpotMargin = 0.5;
+
+    /// <summary>Les places à atteindre d'une découverte : les éléments d'une énigme, les traces et la tanière d'une chasse, sinon sa place.</summary>
+    private static IEnumerable<(string Name, (double X, double Z) At)> Spots(Discovery d) => d switch
+    {
+        Puzzle p => p.Elements.Select(e => (d.Key + "." + e.Id, GrandeCarteLieux.P(e.Position))),
+        Hunt h => h.Steps.Select((s, i) => (d.Key + ".trace" + i, GrandeCarteLieux.P(s.Position))).Append((d.Key + ".taniere", GrandeCarteLieux.P(h.Den.Position))),
+        _ => new[] { (d.Key, GrandeCarteLieux.P(d.Position)) },
+    };
+
+    /// <summary>
+    /// Relecture indépendante de la PR #368 : trésors, pierres, éléments d'énigme et traces des niveaux piégés se rejoignent depuis l'entrée
+    /// sans déclencher de piège (sauf le piège qui garde exprès), et, sauf garde voulue, sont hors de toute zone de déclenchement, avec de la
+    /// marge.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(TrappedLevels))]
+    public void Decouvertes_des_niveaux_pieges_atteignables_et_hors_des_declenchements(string zoneId)
+    {
+        ZoneDefinition zone = Linked.First(z => z.Id == zoneId);
+        List<DungeonTrap> traps = Book.TrapsIn(zoneId).ToList();
+        (double X, double Z) origin = GrandeCarteLieux.P(zone.Setup.Space!.Min), entry = GrandeCarteLieux.P(zone.Entry.Position);
+        var problems = new List<string>();
+        var spots = Exploration.All.Where(d => d.Zone == zoneId).SelectMany(Spots).ToList();
+        foreach ((string name, (double X, double Z) at) in spots)
+        {
+            var guards = Guarded.Where(g => name == g.Spot || name.StartsWith(g.Spot + ".", StringComparison.Ordinal)).Select(g => g.Trap).ToList();
+            foreach (DungeonTrap t in traps)
+            {
+                ((double X, double Z) c, double r) = TriggerDisk(t);
+                double d = Math.Sqrt((c.X - at.X) * (c.X - at.X) + (c.Z - at.Z) * (c.Z - at.Z));
+                if (!guards.Contains(t.Id) && d < r + SpotMargin) problems.Add($"{name} à {d:0.00} m de {t.Id} (déclenchement {r:0.00} m + {SpotMargin} de marge)");
+            }
+            var disks = traps.Where(t => !guards.Contains(t.Id)).Select(TriggerDisk).ToList();
+            (int[,] field, int w, int h) = V318ParcoursTests.FieldTo(zone, at, false, disks);
+            int ci = (int)Math.Round((entry.X - origin.X) / 0.5), cj = (int)Math.Round((entry.Z - origin.Z) / 0.5), best = int.MaxValue;
+            for (int di = -3; di <= 3; di++)
+                for (int dj = -3; dj <= 3; dj++)
+                    if (ci + di >= 0 && cj + dj >= 0 && ci + di < w && cj + dj < h) best = Math.Min(best, field[ci + di, cj + dj]);
+            if (best == int.MaxValue) problems.Add($"{name} : injoignable depuis l'entrée sans déclencher de piège");
+        }
+        Assert.True(problems.Count == 0, zoneId + " : " + string.Join(" ; ", problems));
+        Assert.All(Guarded, g => Assert.NotNull(Book.TrapOf(g.Trap)));
+    }
+
     // --- Sauvegarde v37 ------------------------------------------------------------------------------------------------------------
 
     private static string SaveText(SavedErance erance) =>

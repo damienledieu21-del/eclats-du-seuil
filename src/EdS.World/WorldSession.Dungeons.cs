@@ -142,6 +142,21 @@ namespace EdS.World
         private bool _eranceRewardPending, _eranceBlockedSaid;
         private TideLevel? _trapTide;
         private long _trapRetryTick;
+        // Relecture indépendante de la PR #368 : l'état des pièges est demandé plusieurs fois par image (marques, indice, ligne d'état) ; il
+        // est construit une fois par tick (et de nouveau après un changement : entrée, départ, désarmement, piège remarqué).
+        private IReadOnlyList<TrapState>? _trapsShown;
+        private long _trapsShownTick = -1;
+        // Relecture indépendante de la PR #368 : récompenses du réveil en attente (sac plein) : réessayées seulement quand le sac, la bourse ou
+        // le registre changent, ou toutes les EranceRetryTicks (filet), pas à chaque tick.
+        private readonly long[] _eranceProbe = new long[EranceProbeFixed + 2 * MaxRewardItemsProbed];
+        private long[]? _eranceBlockedProbe;
+        private long _eranceRetryTick;
+        private const int EranceProbeFixed = 4, MaxRewardItemsProbed = 16;
+
+        /// <summary>Filet du réessai des récompenses du réveil en attente : au plus tard toutes les 5 s du jeu (100 ticks de 50 ms).</summary>
+        public const int EranceRetryTicks = 100;
+
+        private void TrapsChanged() => _trapsShown = null;
 
         /// <summary>
         /// En plein combat pour un piège ou le sceau : un ennemi engagé à portée de combat, ou qui vise le personnage (la règle du repos) ; un
@@ -164,6 +179,7 @@ namespace EdS.World
             _dungeons = book;
             _disarmed = disarmed ?? new HashSet<string>(StringComparer.Ordinal);
             _erancePercent = erancePercent;
+            TrapsChanged();
             if (book is null || _host != null || !(Definition is ZoneDefinition zone)) return;
             _trapTide = Tide;
             foreach (DungeonTrap t in book.TrapsIn(zone.Id))
@@ -184,16 +200,28 @@ namespace EdS.World
         /// <summary>Le combattant <paramref name="id"/> de la session est-il un piège ?</summary>
         public bool IsTrap(string id) => Zone.Engine.HasCombatant(id) && DungeonValidator.IsTrapTeam(Zone.Engine.View(id).Team);
 
-        /// <summary>Les pièges de la zone de la partie, dans l'ordre du catalogue.</summary>
+        /// <summary>
+        /// Les pièges de la zone de la partie, dans l'ordre du catalogue. Sans piège dans la zone (les Vallons…) : rien n'est alloué ; sinon,
+        /// le même état tout le tick (reconstruit après un changement).
+        /// </summary>
         public IReadOnlyList<TrapState> Traps
         {
             get
             {
                 if (_dungeons is null || !(Definition is ZoneDefinition zone)) return Array.Empty<TrapState>();
-                var list = new List<TrapState>();
-                foreach (DungeonTrap t in _dungeons.TrapsIn(zone.Id))
-                    list.Add(new TrapState(t, _trapLives.TryGetValue(t.Id, out string c) && TrapPresent(c) ? c : null, _disarmed.Contains(t.Id), _noticedTraps.Contains(t.Id)));
-                return list;
+                IReadOnlyList<DungeonTrap> traps = _dungeons.TrapsIn(zone.Id);
+                if (traps.Count == 0) return Array.Empty<TrapState>();
+                long tick = Zone.Engine.CurrentTick;
+                if (_trapsShown != null && _trapsShownTick == tick) return _trapsShown;
+                var list = new TrapState[traps.Count];
+                for (int i = 0; i < list.Length; i++)
+                {
+                    DungeonTrap t = traps[i];
+                    list[i] = new TrapState(t, _trapLives.TryGetValue(t.Id, out string c) && TrapPresent(c) ? c : null, _disarmed.Contains(t.Id), _noticedTraps.Contains(t.Id));
+                }
+                _trapsShown = Array.AsReadOnly(list);
+                _trapsShownTick = tick;
+                return _trapsShown;
             }
         }
 
@@ -230,6 +258,7 @@ namespace EdS.World
             }
             _trapNumbers[t.Id] = number;
             _trapLives[t.Id] = id;
+            TrapsChanged();
             return true;
         }
 
@@ -240,6 +269,7 @@ namespace EdS.World
                 try { Zone.Leave(c); }
                 catch (Exception e) when (e is ArgumentException || e is InvalidOperationException) { return; }
             _trapLives.Remove(t.Id);
+            TrapsChanged();
         }
 
         /// <summary>V3.21, à chaque tick : marée des pièges, pièges remarqués, réveil vaincu ; publie les annonces gardées.</summary>
@@ -267,6 +297,7 @@ namespace EdS.World
                     if (me is GroundVector p && !_noticedTraps.Contains(t.Id) && Within(p, t.Position, t.Notice))
                     {
                         _noticedTraps.Add(t.Id);
+                        TrapsChanged();
                         if (!_disarmed.Contains(t.Id)) _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.TrapNoticed, t.Id, t.Clue));
                     }
                 }
@@ -305,6 +336,7 @@ namespace EdS.World
             _trapLives.Remove(t.Id);
             _disarmed.Add(t.Id);
             _noticedTraps.Add(t.Id);
+            TrapsChanged();
             _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.TrapDisarmed, t.Id, t.Name));
             return DungeonRefusal.None;
         }
@@ -393,6 +425,9 @@ namespace EdS.World
         {
             if (!(Dungeon is Dungeon d) || !(EranceOf(d) is SavedEranceEntry e) || e.Active is not int rank) { _eranceRewardPending = false; return; }
             DungeonRewards rewards = e.Wins == 0 ? d.First : d.Again;
+            // Déjà refusé : rien de ce qui décide (sac, bourse, registre) n'a changé, et le filet n'est pas échu : on n'essaie pas de nouveau.
+            bool probed = ProbeEranceRoom(rewards);
+            if (_eranceBlockedProbe != null && probed && Zone.Engine.CurrentTick < _eranceRetryTick && SameProbe(_eranceBlockedProbe)) return;
             Inventory trial = Inventory.Clone();
             bool room = RegistryRoom - 1 >= DeathReserve;
             foreach ((string item, int count) in rewards.Items)
@@ -402,6 +437,8 @@ namespace EdS.World
             {
                 if (!_eranceBlockedSaid) _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.EranceRewardBlocked, d.Id, d.Name, rank));
                 _eranceBlockedSaid = true;
+                _eranceBlockedProbe = probed ? (long[])_eranceProbe.Clone() : null;
+                _eranceRetryTick = checked(Zone.Engine.CurrentTick + EranceRetryTicks);
                 return;
             }
             Inventory.CopyFrom(trial);
@@ -414,8 +451,39 @@ namespace EdS.World
             }
             _eranceRewardPending = false;
             _eranceBlockedSaid = false;
+            _eranceBlockedProbe = null;
             _collectionsDirty = true;
             _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.EranceWon, d.Id, d.Name, rank));
         }
-    }
+            /// <summary>
+        /// Ce qui décide si les récompenses <paramref name="rewards"/> tiennent : places du sac, piles, nombre et piles de chaque objet donné,
+        /// bourse, place au registre ; dans <see cref="_eranceProbe"/>. Faux (rien de sûr) si la récompense a trop d'objets pour la sonde.
+        /// </summary>
+        private bool ProbeEranceRoom(DungeonRewards rewards)
+        {
+            if (rewards.Items.Count > MaxRewardItemsProbed) return false;
+            Array.Clear(_eranceProbe, 0, _eranceProbe.Length);
+            _eranceProbe[0] = Inventory.Capacity;
+            _eranceProbe[1] = Inventory.Stacks.Count;
+            _eranceProbe[2] = _character.Money;
+            _eranceProbe[3] = RegistryRoom;
+            for (int i = 0; i < rewards.Items.Count; i++)
+            {
+                string item = rewards.Items[i].Item;
+                long count = 0, stacks = 0;
+                foreach (ItemStack st in Inventory.Stacks)
+                    if (st.Item == item) { count = checked(count + st.Count); stacks++; }
+                _eranceProbe[EranceProbeFixed + 2 * i] = count;
+                _eranceProbe[EranceProbeFixed + 2 * i + 1] = stacks;
+            }
+            return true;
+        }
+
+        private bool SameProbe(long[] before)
+        {
+            for (int i = 0; i < before.Length; i++)
+                if (before[i] != _eranceProbe[i]) return false;
+            return true;
+        }
+}
 }

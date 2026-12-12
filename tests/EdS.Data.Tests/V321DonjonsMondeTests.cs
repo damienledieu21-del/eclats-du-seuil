@@ -132,6 +132,28 @@ public sealed class V321DonjonsMondeTests : IDisposable
         Assert.Equal(14 * 250 / 100, w.Zone.Engine.View("piege_dalles_des_humbles").NextAttack!.RawDamage);
     }
 
+    /// <summary>
+    /// Relecture indépendante de la PR #368 : l'état des pièges est construit une fois par tick (le même objet tout le tick, un nouveau
+    /// après un tick ou un désarmement) ; une zone sans piège n'alloue rien.
+    /// </summary>
+    [Fact]
+    public void Etat_des_pieges_une_fois_par_tick_et_rien_sans_piege()
+    {
+        ZoneDefinition zone = Bare("zone.crypte_chapelle");
+        WorldSession w = Open(zone, HeroAt(7));
+        IReadOnlyList<TrapState> shown = w.Traps;
+        Assert.Same(shown, w.Traps);
+        Assert.Throws<NotSupportedException>(() => ((IList<TrapState>)shown)[0] = shown[1]);   // lecture seule
+        w.Step();
+        Assert.NotSame(shown, w.Traps);
+        Assert.Equal(shown.Select(t => (t.Trap.Id, t.Combatant, t.Armed)), w.Traps.Select(t => (t.Trap.Id, t.Combatant, t.Armed)));
+        Assert.Same(Book.TrapsIn("zone.crypte_chapelle"), Book.TrapsIn("zone.crypte_chapelle"));
+        Assert.Empty(Book.TrapsIn("zone.vallons"));
+        Assert.Same(Book.TrapsIn("zone.vallons"), Book.TrapsIn("zone.auberge"));
+        Assert.Null(Book.DungeonOfZone("zone.vallons"));
+        Assert.Equal("abbaye", Book.DungeonOfZone("zone.crypte_reliquaire")?.Id);
+    }
+
     [Fact]
     public void Dalles_remarquees_puis_annoncees_evitables_blessent_qui_reste_dessus_et_se_desarment()
     {
@@ -344,6 +366,9 @@ public sealed class V321DonjonsMondeTests : IDisposable
         Assert.Contains(Tick(w), n => n.Kind == DungeonNoticeKind.EranceRewardBlocked);
         Assert.Equal((money, 0, (int?)1), (w.Character.Money, w.Character.Erance.Of("chapelle")!.Wins, w.Character.Erance.Of("chapelle")!.Active));
         Assert.DoesNotContain(Tick(w), n => n.Kind == DungeonNoticeKind.EranceRewardBlocked);   // annoncé une fois
+        // Rien ne change (sac, bourse, registre) : toujours en attente, au-delà du filet de réessai aussi.
+        for (int i = 0; i < WorldSession.EranceRetryTicks + 5; i++) Assert.DoesNotContain(Tick(w), n => n.Kind == DungeonNoticeKind.EranceWon);
+        Assert.Equal((money, 0), (w.Character.Money, w.Character.Erance.Of("chapelle")!.Wins));
         // Deux places libérées (l'éclat, les trois potions) : la récompense tombe au tick suivant.
         Assert.Equal(InventoryRefusal.None, w.Inventory.Remove("item.potion_de_soin", 10));
         Assert.Contains(Tick(w), n => n.Kind == DungeonNoticeKind.EranceWon);

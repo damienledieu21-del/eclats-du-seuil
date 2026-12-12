@@ -216,14 +216,25 @@ namespace EdS.Data.Dungeons
             Dungeons = Frozen.List(dungeons, nameof(dungeons));
             Traps = Frozen.List(traps, nameof(traps));
             Locks = Frozen.List(locks, nameof(locks));
+            // Relecture indépendante de la PR #368 : les pièges d'une zone sont demandés plusieurs fois par image ; rangés une fois ici.
+            foreach (IGrouping<string, DungeonTrap> g in Traps.GroupBy(t => t.Zone, StringComparer.Ordinal))
+                _trapsByZone[g.Key] = g.ToList().AsReadOnly();
+            foreach (Dungeon d in Dungeons)
+                foreach (string z in d.Zones)
+                    if (!_dungeonByZone.ContainsKey(z)) _dungeonByZone[z] = d;
         }
+
+        private readonly Dictionary<string, IReadOnlyList<DungeonTrap>> _trapsByZone = new Dictionary<string, IReadOnlyList<DungeonTrap>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Dungeon> _dungeonByZone = new Dictionary<string, Dungeon>(StringComparer.Ordinal);
+        private static readonly DungeonTrap[] NoTraps = new DungeonTrap[0];
 
         public Dungeon? DungeonOf(string id) => Dungeons.FirstOrDefault(d => d.Id == id);
 
         /// <summary>Le donjon dont <paramref name="zone"/> est un niveau, ou null.</summary>
-        public Dungeon? DungeonOfZone(string zone) => Dungeons.FirstOrDefault(d => d.Zones.Contains(zone));
+        public Dungeon? DungeonOfZone(string zone) => zone != null && _dungeonByZone.TryGetValue(zone, out Dungeon d) ? d : null;
 
-        public IEnumerable<DungeonTrap> TrapsIn(string zone) => Traps.Where(t => t.Zone == zone);
+        /// <summary>Les pièges de <paramref name="zone"/>, dans l'ordre du catalogue (sans allocation : liste rangée à la construction).</summary>
+        public IReadOnlyList<DungeonTrap> TrapsIn(string zone) => zone != null && _trapsByZone.TryGetValue(zone, out IReadOnlyList<DungeonTrap> list) ? list : NoTraps;
 
         public DungeonTrap? TrapOf(string id) => Traps.FirstOrDefault(t => t.Id == id);
 

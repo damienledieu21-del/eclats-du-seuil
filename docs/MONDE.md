@@ -2030,7 +2030,15 @@ Le héros d'essai du V3.18 (niveau du lieu, meilleures pièces ordinaires, talen
 | Abbé sans repos (22, 3 formes) | **perdu** à la 2e forme (3 potions) | perdu à la **3e** forme (4 potions) | perdu |
 | Veilleur des éclats (24, 3 formes) | **perdu** à la 2e forme (2 potions) | perdu à la **3e** forme (4 potions) | perdu |
 
-**Ajusté** (proposition à Damien dans la PR ; les chefs à deux formes ne changent pas) : les trois chefs à trois formes de la fin des donjons les plus hauts ont **27 % de PV en moins** par forme (abbé 1 100/800/600 → 800/560/360 ; gardien des cristaux 1 100/800/600 → 800/560/360 ; veilleur 1 300/900/700 → 950/650/420, au niveau de base des chefs), **20 % de dégâts bruts en moins**, une dernière forme **un peu plus lente** (+0,2 s entre deux attaques) dont la grande zone de 6 m (cri des morts, hurlement, chant du Seuil) s'annonce **2 s** au lieu de 1,6 s. Après : **11 chefs sur 13** battus au niveau du lieu par le joueur correct ; l'abbé et le veilleur lui prennent deux formes sur trois et le tuent à la dernière ; aucun chef n'est trivial (le même héros sans parade ni esquive n'en bat que 4, et même bien joué chaque chef entame sa vie).
+**Ajusté** (proposition à Damien dans la PR ; les chefs à deux formes ne changent pas). Les trois chefs à trois formes de la fin des donjons les plus hauts perdent des PV, **la dernière forme nettement plus que les autres** (au niveau de base des chefs) :
+
+| Chef | Forme 1 | Forme 2 | Forme 3 |
+|---|---|---|---|
+| Abbé sans repos | 1 100 → 800 (−27 %) | 800 → 560 (−30 %) | 600 → 360 (**−40 %**) |
+| Gardien des cristaux | 1 100 → 800 (−27 %) | 800 → 560 (−30 %) | 600 → 360 (**−40 %**) |
+| Veilleur des éclats | 1 300 → 950 (−27 %) | 900 → 650 (−28 %) | 700 → 420 (**−40 %**) |
+
+En plus : **20 % de dégâts bruts en moins** sur toutes leurs attaques ; la dernière forme attaque **plus lentement** (`intervalMs` 1 200 → 1 400, +0,2 s entre deux attaques) et sa grande zone de 6 m (cri des morts, hurlement, chant du Seuil) s'annonce **2 s** au lieu de 1,6 s. Après : **11 chefs sur 13** battus au niveau du lieu par le joueur correct. **Seul le gardien des cristaux est équilibré** pour ce héros d'essai : **l'abbé et le veilleur restent imbattables par lui, même bien joué** (ils lui prennent deux formes sur trois et le tuent à la dernière ; le test `V321EquilibreChefsTests` ne demande pour eux que deux formes vaincues, `Kills >= 2`) : à juger à l'essai (question dans la PR). Aucun chef n'est trivial (le même héros sans parade ni esquive n'en bat que 4, et même bien joué chaque chef entame sa vie).
 
 ### Limites
 
@@ -2039,6 +2047,8 @@ Le héros d'essai du V3.18 (niveau du lieu, meilleures pièces ordinaires, talen
 - Les zones du héros touchent un piège comme un ennemi immortel (Résonance et déclencheurs du coup porté) : petit avantage à frapper près d'un piège ; un vrai « ne pas toucher les pièges » demandera le moteur.
 - Un piège déclenché reste engagé (il frappe en cycle, même héros parti) ; ses annonces se voient de loin ; il ne poursuit jamais (immobile, zones autour de lui seulement).
 - Les pièges désarmés et l'avancée d'une énigme ne se gardent pas d'une partie à l'autre (comme au V3.19) ; un réveil renforcé si.
+- **Données du V3.19 changées** (exploration, collections) : les découvertes des donjons s'ajoutent à celles des Vallons (54 → **72**), donc le rang **« Grand Cartographe des Vallons » passe de 54 à 72 découvertes** et les seuils des hauts faits de l'exploration montent (tous les trésors 24 → 32, mémoire d'Orsédia 14 → 15, maître des énigmes 6 → 14, grand veneur 4 → 5, enfant des Vallons 54 → 72). **Les hauts faits déjà obtenus restent acquis** (gardés dans la sauvegarde, `SavedCollections` ne retire que les identifiants inconnus). Le rang, lui, se calcule d'après le nombre de découvertes : qui était Grand Cartographe à 54 redevient Cartographe des Vallons jusqu'à ses 72 découvertes.
+- Relecture indépendante : l'état des pièges est construit **une fois par tick** (rien n'est alloué dans une zone sans piège, les pièges d'une zone sont rangés à la lecture du catalogue) ; des récompenses du réveil en attente (sac plein) ne sont réessayées que si le sac, la bourse ou le registre changent (filet : toutes les 5 s). Deux pièges déplacés pour laisser de la marge aux découvertes : les **arbalètes du caveau** (crypte de la chapelle) de (18, 10) à (17 ; 8,5), à 6,1 m du reliquaire du bedeau ; la **faux de l'ossuaire** (crypte de l'abbaye) de (−5, 14) à (15 ; 16,5), dans l'aile est, son levier en (8,5 ; 15,5) : elle bouchait l'aile ouest où erre le frère Gaucelin et frôlait les gisants de l'énigme. Seule garde voulue : le **reliquaire du bedeau**, sous la voûte qui s'effondre (testé : toute autre découverte d'un niveau piégé est hors des déclenchements, avec 0,5 m de marge en plus, et se rejoint sans déclencher de piège).
 - Le raccourci de la mine (premier au troisième niveau) n'est pas fait : les énigmes ouvrent sept coffres et une salle secrète ; les portes fermées par une découverte (`locks`) sont prêtes pour lui.
 
 ### Modèles 3D utiles (sans dépense Tripo ici)

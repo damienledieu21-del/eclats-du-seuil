@@ -513,8 +513,8 @@
         "disarm": {
           "kind": "levier",
           "position": [
-            -3.5,
-            5.0
+            8.5,
+            15.5
           ],
           "name": "text.v321.trap.faux_de_l_ossuaire.disarm"
         }
