@@ -682,6 +682,9 @@ namespace EdS.Game
             GameObject prefab = human is HumanLook wanted ? (wanted.Female ? catalog.Humans.Female : catalog.Humans.Male) : rat != null ? rat : catalog.Model(slot, id);
             if (prefab == null) return null;
             if (human is HumanLook sized) height = (float)sized.Height;
+            // V3.18.1 : un modèle des donjons garde la hauteur de sa fiche (la brute, l'alchimiste et les chefs des bandits ne prennent pas celle
+            // du personnage « bandit » du catalogue).
+            else if (rat != null && rat == dungeonPrefab) height = (float)dungeon.Height;
             else if (slot == StyleSlot.Character && catalog.Character(id) is CharacterLook character && character.Height > 0f) height = character.Height;
             bool beast = StyleRules.IsBeast(slot);
             GameObject look = Fit(prefab, height, 0f, null, false, out float bottom, out GameObject model, beast);
