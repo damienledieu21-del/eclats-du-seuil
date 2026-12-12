@@ -247,10 +247,18 @@ public sealed class V318CreaturesDonjonsTests
             Assert.All(z.Setup.Truces, t => Assert.True(teams.Contains(t.A) && teams.Contains(t.B) && t.A != t.B, z.Id));
         }
         // Les équipes : bêtes des cavernes, bandits et leurs molosses, échos, cristaux, rats, meute.
-        Assert.Equal(new[] { "bandits", "cavernes", "cristaux", "echos", "meute", "rats" },
+        Assert.Equal(new[] { "bandits", "cavernes", "choeur", "cristaux", "echos", "meute", "rats" },
             AllZones.SelectMany(Fighters).Select(c => c.Team).Distinct().OrderBy(t => t, StringComparer.Ordinal));
         Assert.All(AllZones.SelectMany(Creatures).Where(c => Sort(c.Id) is "chauve_souris" or "salamandre" or "crabe" or "crapaud"), c => Assert.Equal("cavernes", c.Team));
         Assert.All(AllZones.SelectMany(Creatures).Where(c => Sort(c.Id) is "molosse" or "bandit_brute" or "bandit_alchimiste"), c => Assert.Equal("bandits", c.Team));
+        // Relecture indépendante de la PR #364 : le chantre et les copistes forment le « chœur », une équipe à part. Le psaume du chantre
+        // (altération posée sur tous ses alliés, où qu'ils soient) ne protège donc que le chœur : jamais un chef, jamais les autres échos.
+        Assert.All(AllZones.SelectMany(Creatures).Where(c => Sort(c.Id) is "moine_echo_chantre" or "moine_echo_copiste"), c => Assert.Equal("choeur", c.Team));
+        Assert.All(AllZones.SelectMany(Creatures).Where(c => c.Team == "choeur"), c => Assert.True(Sort(c.Id) is "moine_echo_chantre" or "moine_echo_copiste", c.Id));
+        Assert.DoesNotContain(AllZones.SelectMany(z => z.Chiefs).SelectMany(b => b.Forms), f => f.Team == "choeur");
+        ZoneDefinition tombeau = Zone("zone.crypte_tombeau");
+        Assert.All(tombeau.Chiefs.Single().Forms, f => Assert.Equal("echos", f.Team));
+        Assert.Equal("choeur", Creatures(tombeau).Single(c => Sort(c.Id) == "moine_echo_chantre").Team);
     }
 
     // --- La crypte de la chapelle, agrandie -------------------------------------------------------------------------------------
@@ -428,14 +436,13 @@ public sealed class V318CreaturesDonjonsTests
         Assert.Equal(38, all.Length);
         Assert.DoesNotContain(events, e => Kind(e) == "died");
         // Les altérations sont posées : sur les Éveillés (saignement, brûlure, ralentissement, fragilité, étourdissement) et, pour le psaume
-        // du chantre, sur ses alliés échos seulement.
+        // du chantre, sur ses alliés du chœur seulement (relecture indépendante : jamais les autres échos, donc jamais un chef).
         var applied = events.Where(e => Kind(e) == "stateApplied").Select(e => (State: e.GetProperty("state").GetString()!, On: e.GetProperty("combatant").GetString()!)).ToList();
         foreach (string state in new[] { "bleed", "burn", "freeze", "fragility", "stun" })
             Assert.Contains(applied, a => a.State == state && a.On.StartsWith("eveille_", StringComparison.Ordinal) && !a.On.StartsWith("eveille_echo", StringComparison.Ordinal));
         var warded = applied.Where(a => a.State == "bastionAbsolute").Select(a => a.On).Distinct().ToList();
-        Assert.Contains("moine_echo_chantre1", warded);
-        Assert.True(warded.Count >= 5);
-        Assert.All(warded, id => Assert.Equal("echos", setup.Combatants.Single(c => c.Id == id).Team));
+        Assert.Equal(new[] { "moine_echo_chantre1", "moine_echo_copiste1" }, warded.OrderBy(id => id, StringComparer.Ordinal));   // le chœur seulement
+        Assert.All(warded, id => Assert.Equal("choeur", setup.Combatants.Single(c => c.Id == id).Team));
         // Les zones qui restent au sol frappent plusieurs fois.
         Assert.Contains(events, e => Kind(e) == "attackStarted" && e.GetProperty("attack").GetString() == "flaque_acide" && e.GetProperty("pulses").GetInt32() == 5);
         Assert.Contains(events, e => Kind(e) == "attackStarted" && e.GetProperty("attack").GetString() == "feu_gregeois" && e.GetProperty("pulses").GetInt32() == 6);
@@ -487,6 +494,13 @@ public sealed class V318CreaturesDonjonsTests
         Assert.Contains("Resources.Load<GameObject>(DungeonCreatures.Folder + dungeon.Model)", File.ReadAllText(Repo("unity", "Assets", "EdS", "Game", "StyleLook.cs")));
         Assert.Contains("DungeonCreatureLook.Orb(body, id)", File.ReadAllText(Repo("unity", "Assets", "EdS", "Game", "ArenaView.cs")));
         Assert.Contains("DungeonCreatureLook.Orb(body, m.Id)", File.ReadAllText(Repo("unity", "Assets", "EdS", "Game", "SectorCrowdView.cs")));
+        // Relecture indépendante de la PR #364 : aucune matière par créature (copies partagées par espèce, rendues avec la vue).
+        string looks = File.ReadAllText(Repo("unity", "Assets", "EdS", "Game", "DungeonCreatureLook.cs"));
+        Assert.Contains("DungeonCreatureLook.Tint(look, dungeon);", File.ReadAllText(Repo("unity", "Assets", "EdS", "Game", "StyleLook.cs")));
+        Assert.Contains("StyleLook.Retint(look,", looks);
+        Assert.Contains("OrbMaterials.TryGetValue(color, out Material shared)", looks);
+        Assert.DoesNotContain(".materials", looks);
+        Assert.Contains("DungeonCreatureLook.Release();", File.ReadAllText(Repo("unity", "Assets", "EdS", "Game", "ArenaView.cs")));
         Assert.Contains("DungeonCreaturePieces(notes);", File.ReadAllText(Repo("unity", "Assets", "EdS", "Editor", "EdsStyle.cs")));
     }
 

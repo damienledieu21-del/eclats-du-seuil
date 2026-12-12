@@ -200,12 +200,24 @@ public sealed class V3181ModelesTests
     [Fact]
     public void Rendu_Unity_le_meme_chemin_pour_les_especes_et_les_chefs()
     {
-        // StyleLook n'est pas modifié : il demande le modèle à DungeonCreatures.Of, qui rend aussi les chefs depuis la V3.18.1 ; la
-        // préparation de l'éditeur parcourt DungeonCreatures.Models (espèces et « Chefs/… »).
+        // StyleLook demande le modèle à DungeonCreatures.Of, qui rend aussi les chefs depuis la V3.18.1 ; la préparation de l'éditeur
+        // parcourt DungeonCreatures.Models (espèces et « Chefs/… »).
         string look = File.ReadAllText(Repo("unity", "Assets", "EdS", "Game", "StyleLook.cs"));
         Assert.Contains("DungeonSpecies dungeon = DungeonCreatures.Of(id);", look);
         Assert.Contains("Resources.Load<GameObject>(DungeonCreatures.Folder + dungeon.Model)", look);
         Assert.Contains("height = (float)dungeon.Height;", look);
+        // Un modèle des donjons garde la hauteur de sa fiche : la règle passe avant celle du personnage du catalogue (« bandit »), pour la
+        // brute, l'alchimiste et les chefs des bandits.
+        int own = look.IndexOf("else if (rat != null && rat == dungeonPrefab) height = (float)dungeon.Height;", StringComparison.Ordinal);
+        int catalog = look.IndexOf("else if (slot == StyleSlot.Character && catalog.Character(id) is CharacterLook character && character.Height > 0f) height = character.Height;", StringComparison.Ordinal);
+        Assert.True(own > 0 && catalog > own);
+        const string taken = "character.Height > 0f) height = character.Height;";
+        Assert.Equal(look.IndexOf(taken, StringComparison.Ordinal), look.LastIndexOf(taken, StringComparison.Ordinal));   // un seul endroit la prend
+        foreach (string id in new[] { "bandit_brute_mine1", "bandit_alchimiste_egout2", "bandit_chef_mine_enrage", "bandit_chef_egout", "bandit_chef_noyees_accule" })
+        {
+            Assert.Equal("bandit", StyleRules.CharacterOf(id));   // c'est bien le personnage « bandit » qui aurait donné sa hauteur
+            Assert.InRange(DungeonCreatures.Of(id)!.Height, 1.75, 2.0);
+        }
         Assert.Contains("foreach (string creature in DungeonCreatures.Models)", File.ReadAllText(Repo("unity", "Assets", "EdS", "Editor", "EdsStyle.cs")));
         Assert.Equal("Assets/EdS/Modeles/Resources/Donjons/Creatures/Chefs", DungeonChiefs.AssetFolder);
         Assert.Equal(31, DungeonCreatures.Models.Count);   // 19 espèces (dont le feu follet, sans fichier) et 12 chefs

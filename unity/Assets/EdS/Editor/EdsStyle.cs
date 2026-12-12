@@ -737,10 +737,6 @@ namespace EdS.Game.Editor
         }
 
         /// <summary>
-        /// Chantier V2.50.1b : le kit de grotte noyée (<see cref="DrownedLooks.AssetFolder"/>, reconnu par <see cref="DrownedLooks.NameOf"/>) :
-        /// même traitement que le kit d'égout. Sans dossier (kit pas encore généré) : rien, sans erreur.
-        /// </summary>
-        /// <summary>
         /// V3.18 : les créatures des donjons livrées (<see cref="DungeonCreatures.AssetFolder"/>, au nom de <see cref="DungeonCreatures.Models"/>) :
         /// animations « Legacy » et matière faite de leurs textures, comme le rat et les créatures de cristal. Sans dossier : rien, sans erreur.
         /// </summary>
@@ -792,6 +788,10 @@ namespace EdS.Game.Editor
             }
         }
 
+        /// <summary>
+        /// Chantier V2.50.1b : le kit de grotte noyée (<see cref="DrownedLooks.AssetFolder"/>, reconnu par <see cref="DrownedLooks.NameOf"/>) :
+        /// même traitement que le kit d'égout. Sans dossier (kit pas encore généré) : rien, sans erreur.
+        /// </summary>
         private static void DrownedPieces(List<string> notes)
         {
             if (!AssetDatabase.IsValidFolder(DrownedLooks.AssetFolder)) return;

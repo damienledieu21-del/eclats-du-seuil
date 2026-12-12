@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using EdS.Runtime;
 using UnityEngine;
 
@@ -11,6 +12,34 @@ namespace EdS.Game
     /// </summary>
     public static class DungeonCreatureLook
     {
+        // Relecture indépendante de la PR #364 : aucune matière par créature. Les boules de lumière partagent une matière par couleur d'espèce ;
+        // les loups de repli une copie teintée par espèce et par matière d'origine (StyleLook.Retint). Tout est rendu par Release, avec la vue.
+        private static readonly Dictionary<Color, Material> OrbMaterials = new Dictionary<Color, Material>();
+        private static readonly Dictionary<string, Dictionary<Material, Material>> Tinted = new Dictionary<string, Dictionary<Material, Material>>();
+        private static readonly List<Material> Owned = new List<Material>();
+
+        /// <summary>Teinte le loup de repli <paramref name="look"/> à la couleur de <paramref name="species"/>, par des matières partagées.</summary>
+        public static void Tint(GameObject look, DungeonSpecies species)
+        {
+            if (look == null || species == null) return;
+            if (!Tinted.TryGetValue(species.Prefix, out Dictionary<Material, Material> cache))
+            {
+                cache = new Dictionary<Material, Material>();
+                Tinted[species.Prefix] = cache;
+            }
+            StyleLook.Retint(look, new Color((float)species.Tint.R, (float)species.Tint.G, (float)species.Tint.B), cache, Owned, species.Prefix + ", V3.18");
+        }
+
+        /// <summary>Détruit les matières faites ici (appelé quand la vue du combat est détruite) ; elles sont refaites à la demande.</summary>
+        public static void Release()
+        {
+            foreach (Material material in Owned)
+                if (material != null) Object.Destroy(material);
+            Owned.Clear();
+            Tinted.Clear();
+            OrbMaterials.Clear();
+        }
+
         /// <summary>Pose la boule de lumière sur <paramref name="body"/> si <paramref name="id"/> en est une ; rend vrai si elle est posée.</summary>
         public static bool Orb(GameObject body, string id)
         {
@@ -30,7 +59,13 @@ namespace EdS.Game
             Renderer renderer = orb.GetComponent<Renderer>();
             if (renderer != null)
             {
-                renderer.sharedMaterial = ArenaView.MakeMaterial(color);
+                if (!OrbMaterials.TryGetValue(color, out Material shared) || shared == null)
+                {
+                    shared = ArenaView.MakeMaterial(color);
+                    OrbMaterials[color] = shared;
+                    Owned.Add(shared);
+                }
+                renderer.sharedMaterial = shared;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
             }
