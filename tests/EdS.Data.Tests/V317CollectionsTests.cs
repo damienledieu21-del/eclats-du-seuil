@@ -53,7 +53,7 @@ public class V317CollectionsTests
     {
         Assert.True(Shipped.Value.Report.IsValid, Shipped.Value.Report.ToString());
         CollectionsBook book = Catalog;
-        Assert.Equal((1, "0.1.0-provisoire"), (book.SchemaVersion, book.ContentVersion));
+        Assert.Equal((2, "0.2.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.19 : version 2, les grandeurs de l'exploration
         Assert.Equal(new[] { 10, 100, 1000 }, book.Thresholds);   // sujet 4 : 10, 100 puis 1 000 bêtes
         Assert.All(book.BonusPermille, b => Assert.InRange(b, 0, CollectionsValidator.MaxBonusPermille));
         Assert.True(book.Species.Count >= 15, book.Species.Count.ToString());
@@ -175,7 +175,7 @@ public class V317CollectionsTests
     [InlineData("deux_sujets", "$.data.exploits[0].when", ValidationCode.InvalidValue)]
     [InlineData("espece_inconnue", "$.data.exploits[0].when.species", ValidationCode.UnknownReference)]
     [InlineData("creature_en_double", "$.data.bestiary.species[1].creatures[0]", ValidationCode.DuplicateId)]
-    [InlineData("titre_orphelin", "$.data.titles[27]", ValidationCode.InvalidValue)]
+    [InlineData("titre_orphelin", "$.data.titles[31]", ValidationCode.InvalidValue)]   // V3.19 : quatre titres de l'exploration avant lui
     [InlineData("pourcentage", "$.data.exploits[0].when.atLeast", ValidationCode.OutOfRange)]
     [InlineData("quete_inconnue", "$.data.exploits[0].when.quest", ValidationCode.UnknownReference)]
     [InlineData("trophee_deux_sources", "$.data.trophies[0]", ValidationCode.InvalidValue)]
@@ -319,7 +319,7 @@ public class V317CollectionsTests
     {
         SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithCollections(Sample).WithBags(new[] { "item.besace_de_toile" });
         string text = SaveJsonReader.Write(new WorldSave("zone.vallons", 10, 1, Array.Empty<string>(), hero));
-        Assert.Contains("\"schemaVersion\": 34", text, StringComparison.Ordinal);
+        Assert.Contains(SaveVersion.Current, text, StringComparison.Ordinal);   // V3.19 : écrite en 35 (exploration)
         Assert.Contains("\"collections\": {\"bestiary\": {\"species.bandit\": 3, \"species.loup\": 120}, \"exploits\": [\"exploit.cent_victoires\", \"exploit.premier_sang\"], "
             + "\"books\": [\"book.contes_de_la_veillee\"], \"trophies\": [\"trophy.croc_gris\"], \"shown\": \"title.v317.naturaliste\"},", text, StringComparison.Ordinal);
         Assert.Contains("\"bags\": [\"item.besace_de_toile\"],", text, StringComparison.Ordinal);
@@ -337,7 +337,7 @@ public class V317CollectionsTests
     }
 
     [Theory]
-    [InlineData("\"schemaVersion\": 34", "\"schemaVersion\": 33", "$.data.character.collections", ValidationCode.UnknownField)]
+    [InlineData("\"schemaVersion\": 35", "\"schemaVersion\": 33", "$.data.character.collections", ValidationCode.UnknownField)]   // V3.19 : écrite en 35
     [InlineData("[\"exploit.cent_victoires\", \"exploit.premier_sang\"]", "[\"exploit.premier_sang\", \"exploit.cent_victoires\"]", "$.data.character.collections.exploits[1]", ValidationCode.InvalidValue)]
     [InlineData("\"species.loup\": 120", "\"species.loup\": 0", "$.data.character.collections.bestiary.species.loup", ValidationCode.OutOfRange)]
     [InlineData("\"trophy.croc_gris\"", "\"croc_gris\"", "$.data.character.collections.trophies[0]", ValidationCode.InvalidValue)]
@@ -355,7 +355,7 @@ public class V317CollectionsTests
     public void Sauvegarde_v33_lue_puis_ecrite_en_v34()
     {
         string v34 = SaveJsonReader.Write(new WorldSave("zone.vallons", 10, 1, Array.Empty<string>(), PlayerCharacters.Create("bastion", "class.bastion", Progression)));
-        string v33 = v34.Replace("\"schemaVersion\": 34", "\"schemaVersion\": 33", StringComparison.Ordinal);
+        string v33 = v34.Replace(SaveVersion.Current, "\"schemaVersion\": 33", StringComparison.Ordinal);
         SaveLoadResult read = SaveJsonReader.Read(v33);
         Assert.True(read.IsValid, read.Report.ToString());
         Assert.True(read.Save!.Character!.Collections.IsEmpty);
@@ -615,7 +615,7 @@ public class V317CollectionsTests
             Assert.Contains(field, v34, StringComparison.Ordinal);
         Assert.DoesNotContain("\"collections\"", v34, StringComparison.Ordinal);
         Assert.DoesNotContain("\"bags\"", v34, StringComparison.Ordinal);
-        string v33 = v34.Replace("\"schemaVersion\": 34", "\"schemaVersion\": 33", StringComparison.Ordinal);
+        string v33 = v34.Replace(SaveVersion.Current, "\"schemaVersion\": 33", StringComparison.Ordinal);
         SaveLoadResult read = SaveJsonReader.Read(v33);
         Assert.True(read.IsValid, read.Report.ToString());
         Assert.True(read.Save!.Character!.Collections.IsEmpty);

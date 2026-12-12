@@ -87,6 +87,17 @@ namespace EdS.Runtime
             ["item.cor_de_la_tour"] = new[] { "horn" },
             ["item.oeil_de_verre"] = new[] { "eye", "orb", "glass" },
             ["item.pierre_a_aiguiser"] = new[] { "whetstone", "stone" },
+            // V3.19 : cartes au trésor et récompenses de l'exploration récompensée.
+            ["item.carte_du_vieux_saule"] = new[] { "treasuremap", "map", "scroll", "parchment" },
+            ["item.carte_des_contrebandiers"] = new[] { "treasuremap", "map", "scroll", "parchment" },
+            ["item.carte_du_moine"] = new[] { "treasuremap", "map", "scroll", "parchment" },
+            ["item.carte_de_la_vigne"] = new[] { "treasuremap", "map", "scroll", "parchment" },
+            ["item.carte_du_pecheur"] = new[] { "treasuremap", "map", "scroll", "parchment" },
+            ["item.carte_renversee"] = new[] { "treasuremap", "map", "scroll", "parchment" },
+            ["item.boussole_des_seuillards"] = new[] { "compass", "astrolabe", "amulet" },
+            ["item.bague_du_pisteur"] = new[] { "ring", "band" },
+            ["item.cape_du_cartographe"] = new[] { "cloak", "cape", "mantle" },
+            ["item.collier_des_sept_couronnes"] = new[] { "necklace", "amulet", "crown" },
         };
 
         /// <summary>

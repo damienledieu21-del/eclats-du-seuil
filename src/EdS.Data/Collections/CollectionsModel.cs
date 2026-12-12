@@ -194,6 +194,19 @@ namespace EdS.Data.Collections
         Bags,
         /// <summary>Hauts faits obtenus.</summary>
         Exploits,
+
+        /// <summary>V3.19 (version 2) : trésors de l'exploration ouverts (<c>exploration.json</c>).</summary>
+        Treasures,
+        /// <summary>V3.19 (version 2) : pierres gravées lues.</summary>
+        Stones,
+        /// <summary>V3.19 (version 2) : cartes au trésor déterrées.</summary>
+        TreasureMaps,
+        /// <summary>V3.19 (version 2) : énigmes du Seuil résolues.</summary>
+        Puzzles,
+        /// <summary>V3.19 (version 2) : chasses avec pistage finies.</summary>
+        HuntsDone,
+        /// <summary>V3.19 (version 2) : découvertes de l'exploration faites, tous genres (le rang d'explorateur).</summary>
+        Exploration,
     }
 
     /// <summary>V3.17 : condition d'un haut fait (un seul sujet).</summary>
@@ -495,9 +508,14 @@ namespace EdS.Data.Collections
 
         /// <summary>
         /// Version 1 (V3.17) : <c>bestiary</c> (<c>thresholds</c>, <c>bonusPermille</c>, <c>species[]</c>), <c>exploits[]</c>, <c>tiers[]</c>,
-        /// <c>titles[]</c>, <c>looks[]</c>, <c>books[]</c>, <c>trophies[]</c>.
+        /// <c>titles[]</c>, <c>looks[]</c>, <c>books[]</c>, <c>trophies[]</c>. Version 2 (V3.19) : même forme, et les grandeurs de
+        /// l'exploration récompensée (<c>treasures</c>, <c>stones</c>, <c>treasureMaps</c>, <c>puzzles</c>, <c>huntsDone</c>, <c>exploration</c>)
+        /// pour les hauts faits ; la version 1 est encore lue, sans elles.
         /// </summary>
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
+
+        /// <summary>V3.19 : version où les grandeurs de l'exploration entrent dans les conditions des hauts faits.</summary>
+        public const int ExplorationMetricsSince = 2;
 
         /// <summary>Bonus contre une espèce au plus : 10 % (un « petit bonus », sujet 4 ; les valeurs livrées sont plus basses).</summary>
         public const int MaxBonusPermille = 100;
@@ -537,10 +555,11 @@ namespace EdS.Data.Collections
             if (texts is null) throw new ArgumentNullException(nameof(texts));
             if (items is null) throw new ArgumentNullException(nameof(items));
             var r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            int version = document.SchemaVersion == 1 ? 1 : CurrentSchemaVersion;   // V3.19 : la version 1 est encore lue (sans les grandeurs de l'exploration)
+            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new CollectionsLoadResult(r, null);
             if (!(document.Data is CollectionsData d)) { Missing(r, "$.data", "bestiaire, hauts faits, paliers, titres, apparences, livres, trophées"); return new CollectionsLoadResult(r, null); }
-            var v = new Pass(r, texts, items, story, crafting);
+            var v = new Pass(r, texts, items, story, crafting) { Version = version };
 
             // Titres et apparences d'abord : tout le reste y renvoie.
             List<CollectionName> titles = v.Names(d.Titles, "$.data.titles", "title", MaxTitles);
@@ -594,6 +613,9 @@ namespace EdS.Data.Collections
             public HashSet<string> SpeciesIds = new HashSet<string>(StringComparer.Ordinal);
             public HashSet<string> BookIds = new HashSet<string>(StringComparer.Ordinal);
             public HashSet<string> TrophyIds = new HashSet<string>(StringComparer.Ordinal);
+
+            /// <summary>Version du document lu (les grandeurs de l'exploration demandent la version 2).</summary>
+            public int Version { get; set; } = CurrentSchemaVersion;
 
             public Pass(ValidationReport r, TextCatalog texts, ItemCatalog items, StoryBook? story, CraftingBook? crafting)
             {
@@ -864,6 +886,8 @@ namespace EdS.Data.Collections
                 if (c.Metric != null)
                 {
                     if (!Metrics.TryGetValue(c.Metric, out CollectionMetric m)) { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue : {string.Join(", ", Metrics.Keys)}."); return null; }
+                    if (m >= CollectionMetric.Treasures && Version < ExplorationMetricsSince)
+                    { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (exploration : version {ExplorationMetricsSince})."); return null; }
                     if ((m == CollectionMetric.SpeciesPercent || m == CollectionMetric.BooksPercent || m == CollectionMetric.TrophiesPercent) && c.AtLeast > 100)
                     { _r.Add(p + ".atLeast", ValidationCode.OutOfRange, "un pourcentage va de 1 à 100."); return null; }
                     metric = m;

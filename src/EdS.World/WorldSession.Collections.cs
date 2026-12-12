@@ -438,6 +438,13 @@ namespace EdS.World
                 case CollectionMetric.Discoveries: return Narrative?.Discoveries.Count ?? _character.Story.Discoveries.Count;
                 case CollectionMetric.Bags: return Inventory.Bags.Count;
                 case CollectionMetric.Exploits: return book is null ? 0 : k.Exploits.Count(book.Knows);
+                // V3.19 : l'exploration récompensée (découvertes du catalogue seulement, comme le rang d'explorateur).
+                case CollectionMetric.Treasures: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Treasure);
+                case CollectionMetric.Stones: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Stone);
+                case CollectionMetric.TreasureMaps: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Map);
+                case CollectionMetric.Puzzles: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Puzzle);
+                case CollectionMetric.HuntsDone: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Hunt);
+                case CollectionMetric.Exploration: return DiscoveriesDone;
                 default: return 0;
             }
         }
