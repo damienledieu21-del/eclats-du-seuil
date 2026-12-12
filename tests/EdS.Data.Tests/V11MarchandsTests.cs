@@ -92,7 +92,9 @@ public class V11MarchandsTests : IDisposable
             "item.trophee_abbe_sans_repos", "item.trophee_bete_de_la_citerne", "item.trophee_passeur_des_contrebandiers", "item.trophee_capitaine_des_pilleurs",
             "item.trophee_echo_de_l_epave", "item.trophee_veilleur_des_eclats", "item.trophee_ours_des_eclats", "item.trophee_gardien_de_la_grotte",
             "item.trophee_reflet_du_gardien", "item.trophee_ombre_du_vieux_brunot", "item.trophee_reflet_de_machefer", "item.trophee_abbe_renverse",
-            "item.trophee_gardien_de_la_source" }, ItemsCatalog.Items.Select(i => i.Id).Where(i => !book.Values.ContainsKey(i)));
+            "item.trophee_gardien_de_la_source",
+            // V3.20 : le fragment du Serment (objet de quête) et Veille-Aube (arme légendaire liée) ne se vendent pas.
+            "item.fragment_du_serment", "item.veille_aube" }, ItemsCatalog.Items.Select(i => i.Id).Where(i => !book.Values.ContainsKey(i)));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "merchants.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(MerchantsPath)).RootElement));
         // Les textes des marchands existent (noms, accueils, motifs de refus).

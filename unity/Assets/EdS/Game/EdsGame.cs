@@ -1607,6 +1607,7 @@ namespace EdS.Game
             // Sous-lot F4 : l'étal de fête s'ouvre depuis le dialogue du forain (demande prise une fois) ; ensuite il suit l'écran comme la
             // boutique (Échap le ferme ; le bouton Parler le ferme pour le dialogue).
             if (a.TakeFeastStallRequest()) _screens.Show(AdventureScreens.Panel.Feast);
+            if (_book != null && _book.TakeForgePanelRequest()) _screens.Show(AdventureScreens.Panel.Forge);   // V3.20 : bouton « Forge poussée » de l'atelier
             if (_screens.Open == AdventureScreens.Panel.Feast && !a.FeastStallOpen) _screens.Close();
             else if (_screens.Open != AdventureScreens.Panel.Feast && a.FeastStallOpen) a.CloseFeastStall();
             bool frozen = _paused || _loading.Active || talking || a.Dialogue != null || _screens.Open != AdventureScreens.Panel.None || a.MustContinue || TalentsOpen;

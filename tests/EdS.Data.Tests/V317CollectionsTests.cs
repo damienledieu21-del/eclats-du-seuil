@@ -53,7 +53,7 @@ public class V317CollectionsTests
     {
         Assert.True(Shipped.Value.Report.IsValid, Shipped.Value.Report.ToString());
         CollectionsBook book = Catalog;
-        Assert.Equal((2, "0.2.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.19 : version 2, les grandeurs de l'exploration
+        Assert.Equal((2, "0.3.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration
         Assert.Equal(new[] { 10, 100, 1000 }, book.Thresholds);   // sujet 4 : 10, 100 puis 1 000 bêtes
         Assert.All(book.BonusPermille, b => Assert.InRange(b, 0, CollectionsValidator.MaxBonusPermille));
         Assert.True(book.Species.Count >= 15, book.Species.Count.ToString());
@@ -221,7 +221,7 @@ public class V317CollectionsTests
     [Fact]
     public void Catalogue_d_objets_v9_et_sacs()
     {
-        Assert.Equal((9, 4, 24), (ItemsCatalog.SchemaVersion, ItemsCatalog.BagSlots, ItemsCatalog.InventorySize));
+        Assert.Equal((10, 4, 24), (ItemsCatalog.SchemaVersion, ItemsCatalog.BagSlots, ItemsCatalog.InventorySize));
         var bags = ItemsCatalog.Items.Where(i => i.Bag > 0).ToList();
         Assert.Equal(new[] { 8, 12, 12, 16 }, bags.Select(b => b.Bag).OrderBy(x => x));
         Assert.All(bags, b => Assert.Equal((ItemType.Material, 1), (b.Type, b.Stack)));
@@ -337,7 +337,7 @@ public class V317CollectionsTests
     }
 
     [Theory]
-    [InlineData("\"schemaVersion\": 35", "\"schemaVersion\": 33", "$.data.character.collections", ValidationCode.UnknownField)]   // V3.19 : écrite en 35
+    [InlineData("\"schemaVersion\": {current}", "\"schemaVersion\": 33", "$.data.character.collections", ValidationCode.UnknownField)]   // V3.19 : courante
     [InlineData("[\"exploit.cent_victoires\", \"exploit.premier_sang\"]", "[\"exploit.premier_sang\", \"exploit.cent_victoires\"]", "$.data.character.collections.exploits[1]", ValidationCode.InvalidValue)]
     [InlineData("\"species.loup\": 120", "\"species.loup\": 0", "$.data.character.collections.bestiary.species.loup", ValidationCode.OutOfRange)]
     [InlineData("\"trophy.croc_gris\"", "\"croc_gris\"", "$.data.character.collections.trophies[0]", ValidationCode.InvalidValue)]
@@ -345,7 +345,7 @@ public class V317CollectionsTests
     public void Sauvegarde_v34_refus(string from, string to, string path, ValidationCode code)
     {
         SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithCollections(Sample).WithBags(new[] { "item.besace_de_toile" });
-        string bad = SaveJsonReader.Write(new WorldSave("zone.vallons", 10, 1, Array.Empty<string>(), hero)).Replace(from, to, StringComparison.Ordinal);
+        string bad = SaveJsonReader.Write(new WorldSave("zone.vallons", 10, 1, Array.Empty<string>(), hero)).Replace(SaveVersion.Expand(from), to, StringComparison.Ordinal);
         SaveLoadResult read = SaveJsonReader.Read(bad);
         Assert.False(read.IsValid);
         Assert.Contains(read.Report.Errors, e => e.Path == path && e.Code == code);

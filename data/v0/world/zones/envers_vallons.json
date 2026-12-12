@@ -691,7 +691,7 @@
             "count": 4
           }
         ],
-        "loot": "loot.echo"
+        "loot": "loot.chef_echo_des_dessous"
       },
       {
         "id": "ombre_du_vieux_brunot",
@@ -711,7 +711,7 @@
             "count": 3
           }
         ],
-        "loot": "loot.vieux_brunot"
+        "loot": "loot.chef_ours_des_dessous"
       },
       {
         "id": "reflet_de_machefer",
@@ -752,7 +752,7 @@
             "count": 4
           }
         ],
-        "loot": "loot.echo"
+        "loot": "loot.chef_echo_des_dessous"
       }
     ],
     "doors": [

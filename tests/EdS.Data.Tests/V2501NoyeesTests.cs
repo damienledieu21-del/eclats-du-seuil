@@ -156,7 +156,7 @@ public sealed class V2501NoyeesTests : IDisposable
         Assert.Equal(("capitaine_des_pilleurs", "fact.capitaine_des_pilleurs.vaincu", "loot.chef_des_bandits"), (capitaine.Id, capitaine.Fact, capitaine.Loot));
         Assert.Equal(new[] { "bandit_chef_noyees", "bandit_chef_noyees_accule" }, capitaine.Forms.Select(f => f.Id));
         Assert.Equal(new[] { (Tides.ShellItem, 1) }, capitaine.Rewards);
-        Assert.Equal(("echo_de_l_epave", "fact.echo_de_l_epave.vaincu", "loot.echo"), (echo.Id, echo.Fact, echo.Loot));
+        Assert.Equal(("echo_de_l_epave", "fact.echo_de_l_epave.vaincu", "loot.chef_echo_des_dessous"), (echo.Id, echo.Fact, echo.Loot));
         Assert.Equal(new[] { "loup_echo_epave", "loup_echo_epave_dechaine" }, echo.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.amulette_des_noyes", 1) }, echo.Rewards);
 

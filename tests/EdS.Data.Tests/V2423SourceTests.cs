@@ -887,7 +887,7 @@ public class V2423SourceTests
     public void Sauvegarde_v32_relue_puis_ecrite_en_v33()
     {
         string current = SaveOf(Purified(("faille_du_nord", 5), ("pierres_ouest", 3)));
-        Assert.Contains(SaveVersion.Current, current, StringComparison.Ordinal);   // V3.17 : 34 (collections) ; V3.19 : 35 (exploration)
+        Assert.Contains(SaveVersion.Current, current, StringComparison.Ordinal);   // V3.17 : 34 (collections) ; V3.19 : 35 (exploration) ; V3.20 : 36 (forge poussée)
         string v32 = current.Replace(SaveVersion.Current, "\"schemaVersion\": 32");
         SaveLoadResult r = SaveJsonReader.Read(v32);
         Assert.True(r.IsValid, r.Report.ToString());

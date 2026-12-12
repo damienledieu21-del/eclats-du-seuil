@@ -1801,6 +1801,43 @@ Défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-
 - **Voyage rapide de 6 à 9 s** (défaut 9 de l'essai du soir : « presque tout pour les créatures », 5,7 et 8,4 s) : sous l'écran de chargement, seuls les corps des combattants à moins de 50 m du personnage (et au moins les 8 plus proches) se construisent, les plus proches d'abord (`BodyBuild.AtLoad`) ; les autres viennent ensuite, dans un budget de 4 ms par image, au moins un par image (`ArenaView.Discover`, qui faisait déjà les corps des créatures arrivées en route, et les fait désormais les plus proches d'abord, par lots). Le nombre de corps laissés pour après l'écran s'écrit dans le Player.log. À mesurer au prochain essai : la durée sous l'écran, et les images lentes juste après.
 
 
+## Forge poussée (V3.20)
+
+Écran de la forge poussée ([MONDE.md](MONDE.md#forge-poussée--améliorations-pierres-runes-arme-légendaire-v320)). **Rien n'a été vu dans Unity**
+(session sans éditeur) : le code est compilé contre les bouchons (`EdS.Unity.CompileCheck`) et les règles sont testées dans le cœur.
+
+- **Entrée** : dans l'atelier (K), un bouton **« Forge poussée »** (à gauche de « Réparer ») apparaît à la forge de Maëlle, chez Ysarn
+  (hautes pierres) et au cœur du Seuil ; il ouvre le panneau `AdventureScreens.Panel.Forge` (`AdventureBook.Upgrades.cs`,
+  `EdsGame` prend la demande une fois). Le panneau se ferme de lui-même loin de ces lieux.
+- **Trois colonnes** (comme le panneau de la maison) : les **pièces** (portées, puis du sac ; « Choisir ») ; la **pièce choisie**
+  (amélioration, pierres, rune), son **amélioration** (« +3 → +4 · chance 90 % (base 90 %) · prix … », les matériaux avec ce que le
+  sac en a, les **aides** avec − et +, et en rouge le risque : « au-delà de +7, un échec fait perdre un niveau ») ; à droite, les **pierres
+  serties** (« Retirer · prix », « Briser »), les **pierres du sac** qui vont à la pièce (« Sertir »), la **rune gravée** (« Effacer ») et les
+  **runes du sac** (« Graver », « Remplacer »). Une ligne en bas dit les runes actives et les accords atteints. Revue Codex de la
+  PR #367 : les pierres et les runes du sac se **feuillettent** (flèches ‹ › et « 1 / n » sur la ligne de leur titre, dès qu'il y en a plus
+  que de lignes : quatre pierres, trois runes), comme les pièces (« Suivantes ») ; règle pure `ForgePages` (pages, indices), testée contre
+  le contenu livré (sept runes, jusqu'à dix sortes de pierres pour une bague ; trois emplacements et trois aides tiennent sur leurs lignes).
+- **La pièce choisie suit l'instance travaillée** (revue Codex de la PR #367, second tour) : après améliorer, sertir, retirer, graver ou
+  effacer, l'écran garde l'instance que l'opération vient de travailler (`WorldSession.LastWorked`), retrouvée par son **identité**
+  (`AdventureSession.Reselect`, règle pure `ForgeSelection.Find` ; place dans l'inventaire : `Inventory.Locate`) ; une opération refusée ne
+  change rien et garde l'instance choisie. Jamais un autre exemplaire du même objet, même quand une pile de matériaux épuisée décale le sac
+  (`[minerai ×2, épée A, épée B]` : après A, l'écran reste sur A, passée à la place 0). Si la pièce choisie n'est plus là, rien n'est choisi
+  d'office à sa place (la première pièce ne l'est qu'à l'ouverture de l'écran).
+- **Jamais de perte sans avertissement** : une amélioration qui peut faire perdre un niveau, briser une pierre, effacer ou remplacer une rune
+  demandent un **second clic** (le bouton devient « Confirmer le risque » ou « Sûr ? » et l'avertissement s'affiche) ; le cœur refuse de
+  toute façon une amélioration risquée non acceptée (`ForgeRefusal.RiskNotAccepted`).
+  Revue Codex de la PR #367 (troisième tour) : la confirmation en attente est **liée à l'état exact présenté** (règle pure
+  `ForgeConfirmation` : instance de la pièce par identité, niveau d'amélioration, pierre visée à sa place, rune gravée et rune qui la
+  remplace, palier, chance, repli et aides de l'amélioration) ; le second clic ne confirme que si tout est identique, sinon il arme
+  seulement. Elle tombe après toute opération (faite ou refusée), à tout changement de pièce, de page ou d'aides, et dès que la pièce
+  présentée change : après « Retirer » la première pierre, la seconde, passée à la place 0, ne se brise jamais d'un seul clic.
+- **Fiche d'objet** (`ItemComparison`) : « Amélioré +N : +X … », chaque pierre sertie, les emplacements libres, la rune (et « sans effet » si
+  elle ne compte pas : même rune déjà active, ou plus de trois runes).
+- **Messages** : réussite, échec (et ce qui revient), pose, retrait, gravure, refus (`text.ui.forge.*`, à relire par Damien).
+
+Ce que tu vérifies : à la forge, K puis « Forge poussée » ; choisir l'épée portée, l'améliorer à +1 (or et minerai pris) ; sertir une pierre sur
+un chef-d'œuvre ; chez Ysarn, graver une rune sur l'arme puis en graver une autre (second clic) ; voir la fiche de l'arme dans l'inventaire.
+
 ## Exploration récompensée (V3.19)
 
 Ce que le cœur décide ([MONDE.md](MONDE.md#exploration-récompensée-v319-12-décembre-2026)) s'affiche par deux scripts, compilés en CI contre `tests/EdS.Unity.CompileCheck` ; **rien n'a été vu dans Unity** depuis le cloud (formes, tailles, couleurs et textes sont à juger à l'essai).

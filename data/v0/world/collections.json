@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 2,
   "kind": "collections",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -154,7 +154,8 @@
           "weakness": "text.v317.espece.rat_geant.faible",
           "loot": [
             "item.potion_de_soin",
-            "item.anneau_perdu_des_egouts"
+            "item.anneau_perdu_des_egouts",
+            "item.ambre_brut"
           ]
         },
         {
@@ -367,7 +368,8 @@
           "lore": "text.v317.espece.chauve_souris.lore",
           "weakness": "text.v317.espece.chauve_souris.faible",
           "loot": [
-            "item.aile_de_chauve_souris"
+            "item.aile_de_chauve_souris",
+            "item.grenat_brut"
           ]
         },
         {
@@ -382,7 +384,8 @@
           "weakness": "text.v317.espece.salamandre.faible",
           "loot": [
             "item.peau_de_salamandre",
-            "item.potion_de_soin"
+            "item.potion_de_soin",
+            "item.ambre_brut"
           ]
         },
         {
@@ -396,7 +399,8 @@
           "lore": "text.v317.espece.crabe.lore",
           "weakness": "text.v317.espece.crabe.faible",
           "loot": [
-            "item.pince_de_crabe"
+            "item.pince_de_crabe",
+            "item.perle_de_brume"
           ]
         },
         {
@@ -412,7 +416,8 @@
           "lore": "text.v317.espece.crapaud.lore",
           "weakness": "text.v317.espece.crapaud.faible",
           "loot": [
-            "item.glande_de_crapaud"
+            "item.glande_de_crapaud",
+            "item.jaspe_brut"
           ]
         },
         {
@@ -488,7 +493,8 @@
           "weakness": "text.v317.espece.mineur_echo.faible",
           "loot": [
             "item.minerai_de_fer",
-            "item.poussiere_d_echo"
+            "item.poussiere_d_echo",
+            "item.hematite_brute"
           ]
         },
         {
@@ -504,7 +510,8 @@
           "weakness": "text.v317.espece.gisant.faible",
           "loot": [
             "item.epee_de_garde",
-            "item.poussiere_d_echo"
+            "item.poussiere_d_echo",
+            "item.saphir_du_lac_brut"
           ]
         },
         {
@@ -578,7 +585,8 @@
           "weakness": "text.v317.espece.fossoyeur_echo.faible",
           "loot": [
             "item.minerai_de_fer",
-            "item.poussiere_d_echo"
+            "item.poussiere_d_echo",
+            "item.hematite_brute"
           ]
         },
         {
@@ -597,7 +605,8 @@
           "lore": "text.v317.espece.feu_follet.lore",
           "weakness": "text.v317.espece.feu_follet.faible",
           "loot": [
-            "item.poussiere_d_echo"
+            "item.poussiere_d_echo",
+            "item.saphir_du_lac_brut"
           ]
         },
         {
@@ -1984,6 +1993,18 @@
         "hint": "text.v317.exploit.carnet_du_marchand.hint",
         "when": {
           "quest": "quest.marchand_qui_en_savait_trop"
+        }
+      },
+      {
+        "id": "exploit.v320.serment_de_galeran",
+        "category": "quetes",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v320.exploit.serment.name",
+        "text": "text.v320.exploit.serment.text",
+        "hint": "text.v320.exploit.serment.hint",
+        "when": {
+          "quest": "quest.v320.serment_de_galeran"
         }
       },
       {

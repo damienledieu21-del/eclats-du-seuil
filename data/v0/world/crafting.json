@@ -2,7 +2,7 @@
   "$schema": "../../schemas/crafting.schema.json",
   "schemaVersion": 4,
   "kind": "crafting",
-  "contentVersion": "0.18.0-provisoire",
+  "contentVersion": "0.19.0-provisoire",
   "data": {
     "maxLevel": 10,
     "xpToLevel": [
@@ -1047,6 +1047,214 @@
           "count": 1
         },
         "xp": 80
+      },
+      {
+        "id": "recipe.flux_de_forge",
+        "name": "text.recipe.flux_de_forge",
+        "profession": "forge",
+        "requiredLevel": 1,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_de_fer",
+            "count": 1
+          },
+          {
+            "item": "item.pierre",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.flux_de_forge",
+          "count": 2
+        },
+        "xp": 10
+      },
+      {
+        "id": "recipe.acier_d_aube",
+        "name": "text.recipe.acier_d_aube",
+        "profession": "forge",
+        "requiredLevel": 6,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.ferrure",
+            "count": 2
+          },
+          {
+            "item": "item.eclat_de_seuil",
+            "count": 1
+          },
+          {
+            "item": "item.peau_de_salamandre",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.acier_d_aube",
+          "count": 1
+        },
+        "xp": 60
+      },
+      {
+        "id": "recipe.taille.grenat_taille",
+        "name": "text.recipe.taille.grenat_taille",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 4,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.grenat_brut",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.grenat_taille",
+          "count": 1
+        },
+        "xp": 40
+      },
+      {
+        "id": "recipe.taille.jaspe_taille",
+        "name": "text.recipe.taille.jaspe_taille",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 3,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.jaspe_brut",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.jaspe_taille",
+          "count": 1
+        },
+        "xp": 40
+      },
+      {
+        "id": "recipe.taille.hematite_taillee",
+        "name": "text.recipe.taille.hematite_taillee",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 3,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.hematite_brute",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.hematite_taillee",
+          "count": 1
+        },
+        "xp": 40
+      },
+      {
+        "id": "recipe.taille.saphir_du_lac_taille",
+        "name": "text.recipe.taille.saphir_du_lac_taille",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 4,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.saphir_du_lac_brut",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.saphir_du_lac_taille",
+          "count": 1
+        },
+        "xp": 40
+      },
+      {
+        "id": "recipe.taille.ambre_taille",
+        "name": "text.recipe.taille.ambre_taille",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 4,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.ambre_brut",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.ambre_taille",
+          "count": 1
+        },
+        "xp": 40
+      },
+      {
+        "id": "recipe.taille.perle_de_brume_polie",
+        "name": "text.recipe.taille.perle_de_brume_polie",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 5,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.perle_de_brume",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.perle_de_brume_polie",
+          "count": 1
+        },
+        "xp": 40
+      },
+      {
+        "id": "recipe.rune_de_seve",
+        "name": "text.recipe.rune_de_seve",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 7,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.pierre_taillee",
+            "count": 2
+          },
+          {
+            "item": "item.eclat_de_seuil",
+            "count": 2
+          },
+          {
+            "item": "item.herbe_de_l_aube",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.rune_de_seve",
+          "count": 1
+        },
+        "xp": 90
+      },
+      {
+        "id": "recipe.rune_du_souffle",
+        "name": "text.recipe.rune_du_souffle",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 8,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.pierre_taillee",
+            "count": 2
+          },
+          {
+            "item": "item.eclat_de_seuil",
+            "count": 2
+          },
+          {
+            "item": "item.perle_de_brume",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.rune_du_souffle",
+          "count": 1
+        },
+        "xp": 100
       }
     ],
     "nodes": [

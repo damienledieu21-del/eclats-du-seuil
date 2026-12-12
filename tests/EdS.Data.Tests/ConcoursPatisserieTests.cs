@@ -35,7 +35,7 @@ public class ConcoursPatisserieTests
     public void Catalogue_v8_deux_patisseries_de_concours_seulement()
     {
         ItemCatalog c = ItemsCatalog;
-        Assert.Equal((9, 9, "0.27.0-provisoire"), (c.SchemaVersion, ItemValidator.CurrentSchemaVersion, c.ContentVersion));
+        Assert.Equal((10, 10, "0.28.0-provisoire"), (c.SchemaVersion, ItemValidator.CurrentSchemaVersion, c.ContentVersion));
         Assert.Equal(new[] { Tarte, Couronne, "item.fouace_des_semailles" }, c.Items.Where(i => i.CraftQuality).Select(i => i.Id));
         Assert.All(new[] { Couronne, Tarte }, id => Assert.True(c.TakesQuality(c.Item(id)) && c.SignsAlways(c.Item(id))));
         // Un autre objet de soin ne prend pas de qualité ; un équipement prend une qualité mais n'est signé que chef-d'œuvre.
@@ -101,7 +101,7 @@ public class ConcoursPatisserieTests
     public void Les_deux_patisseries_se_cuisent_a_qualite_et_portent_la_marque_du_patissier()
     {
         CraftingBook book = Crafting(ZoneAt(-1075.5, -31.5));
-        Assert.Equal("0.18.0-provisoire", book.ContentVersion);   // V2.44.2 (vendanges) après V2.53.2 : 0.17.0
+        Assert.Equal("0.19.0-provisoire", book.ContentVersion);   // V2.44.2 (vendanges) après V2.53.2 : 0.17.0
         Recipe[] cuisine = book.Recipes.Where(r => r.Profession == "cuisine").ToArray();
         Assert.Equal(new[] { "recipe.cuisine.tarte_renversee_aux_pommes", "recipe.cuisine.couronne_des_moissons", "recipe.cuisine.fouace_des_semailles" },
             cuisine.Where(r => r.Quality).Select(r => r.Id));
@@ -135,7 +135,7 @@ public class ConcoursPatisserieTests
     [Fact]
     public void Sauvegarde_v24_marque_du_patissier_relue_et_refusee_avant()
     {
-        Assert.Equal((35, 24), (SaveValidator.CurrentSchemaVersion, SaveValidator.BakerMarkSince));
+        Assert.Equal((36, 24), (SaveValidator.CurrentSchemaVersion, SaveValidator.BakerMarkSince));
         WorldSession w = Oven(Signed(Tarte, ItemQuality.Normal), Signed(Couronne, ItemQuality.Superior), Signed(Couronne, ItemQuality.Masterwork),
             new ItemStack(Couronne, 2));
         string json = SaveJsonReader.Write(w.Save());

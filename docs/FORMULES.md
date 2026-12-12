@@ -151,6 +151,40 @@ Valeurs provisoires ([MONDE.md](MONDE.md#marchands-vivants-et-fêtes-du-bourg-so
 
 Exemples (testés) : potion de soin de l'herboriste (60, valeur 40) : 66 l'hiver, 78 après le pillage du hameau (stock 9 sur 30), 54 le lendemain d'un hameau défendu ; herbe de l'Aube (22, valeur 15) : 18 l'été, 24 l'automne.
 
+## Forge poussée (V3.20)
+
+Hors du moteur de combat (aucune règle, aucun journal ne change). Valeurs livrées entre parenthèses, provisoires ([MONDE.md](MONDE.md#forge-poussée--améliorations-pierres-runes-arme-légendaire-v320)).
+
+- **Bonus d'une amélioration** au niveau `L` (1 à 10), pour chaque statistique non nulle `b` du bonus de base de l'objet :
+  `min(b, max(L, ⌊b × gain(L) / 100⌋))`, `gain` = 2, 4, 6, 8, 10, 13, 16, 20, 25, 30 %. Au moins un point par niveau, jamais plus que la base.
+  Exemples : épée de garde (22) : +1 → +1, +7 → +7, +10 → +10 ; marteau des hautes pierres (70) : +10 → +21 (30 %).
+- **Bonus d'une instance** : `base + qualité + amélioration + Σ pierres serties + propriétés tirées` ; rien pour une pièce usée à zéro.
+  Exemple vérifiable (test `Puissance_bornee_…`) : marteau des hautes pierres chef-d'œuvre +10 avec deux grenats taillés :
+  70 + 14 + 21 + 2 × 5 = **115** de puissance physique (l'arme légendaire nue en a 86).
+- **Prix d'un palier** `L` pour un objet de niveau requis `N` : `⌈money(L) × (100 + 10 × (N − 1)) / 100⌉` (money = 40, 70, 110, 160, 230, 320,
+  430, 580, 780, 1 050 cuivre). Exemples : +1 d'une épée de garde (niveau 4) : **52** ; +10 de Veille-Aube (niveau 22) : **3 255**. Tout de +1 à
+  +10 : 3 770 cuivre au niveau 1, 11 687 au niveau 22.
+- **Chance** : `min(100, base(L) + Σ aide × exemplaires)` (base 100, 100, 95, 90, 80, 70, 60, 45, 35, 30 ; flux +5 × 4, éclat de Seuil +10 × 3,
+  braise du Seuil +25 × 2 : au plus +100). **Tirage** : `Pcg32(FNV-1a(clé), FNV-1a("upgrade:" + objet))`, clé
+  `<personnage>/upgrade/<objet>/<niveau actuel>/day/<jour du monde>/<compteur des fabrications>` ; réussite si `NextBounded(100) < chance`.
+- **Ce que la clé ne contient pas** (relecture indépendante, remarque mineure assumée) : les aides. Recharger une partie avant une
+  tentative permet donc de connaître son tirage, jamais d'en tirer un autre gratuitement (même clé, même tirage ; le compteur, partagé avec
+  la fabrication, n'avance que par une vraie tentative ou une fabrication). Même propriété que la qualité d'une fabrication (V1.4). Le
+  compteur est plafonné à `SavedCharacter.MaxCrafts` (un milliard).
+- **Échec** : le niveau reste, ou baisse de `failLoses` (0 jusqu'au palier +7, 1 aux paliers +8 à +10) ; `⌊quantité × 50 / 100⌋` de chaque
+  matériau revient ; l'or et les aides sont pris. Nombre moyen de tentatives pour passer de +7 à +10 (chaîne de Markov, retours compris) : **43** sans aide,
+  **11** avec quatre flux à chaque tentative (+20 %), **7** avec quatre flux et un éclat de Seuil (+30 %), **3** avec les aides au maximum (100 %).
+- **Emplacements** : `min(3, rareté[0, 1, 1, 1, 2, 2] + (chef-d'œuvre ? 1 : 0))`. **Pierres** (brute / taillée) : grenat 2 / 5 de puissance
+  physique, jaspe 15 / 35 PV, hématite 12 / 28 d'armure, saphir 8 / 18 de résistance magique, ambre 6 / 14 de résistance aux altérations,
+  perle 2 / 5 d'endurance. Poser : 50 cuivre ; retirer intacte : 60 (brute) ou 180 (taillée) ; briser : rien.
+- **Runes** : effets d'équipement bornés par `combat.equipment` (dégâts infligés ≤ 25 %, subis ≥ −15 %, PV ≤ 15 %, endurance ≤ 3/s, recharge
+  ≥ 1 s) ; trois actives au plus, chacune une fois ; accords (2 % de dégâts et −2 % en garde ; 2 % de PV et +1 endurance par seconde ; une
+  Charge de rempart sur parade parfaite, toutes les 4 s). Sources d'effets d'un personnage au plus : 16 places + 3 × ensembles + runes
+  actives + accords ≤ 40 (vérifié par le validateur).
+- **Pire cumul** (précontrôle de la limite du combat) : pour chaque place, l'objet au pire cas compte sa base, son chef-d'œuvre, l'amélioration
+  +10 et tous ses emplacements remplis de la pierre la plus forte qu'il prend (`ItemCatalog.WornBound`, part de la forge : `ForgeBound`) ;
+  avec les propriétés tirées, les ensembles et les bonus actifs, chaque statistique reste sous 1 000 000.
+
 ## Exemple vérifiable (test `Exemple_1_coup_critique_physique_detaille`)
 
 Bastion Force 50 + arme +40, compétence ×1,2, bonus compétence +20 %, talent +10 % −5 %, altération +10 %, coup critique, cible armure 500 :

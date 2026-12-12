@@ -60,7 +60,7 @@ public class V12EquipementTests
     public void Dix_huit_places_et_leurs_regles()
     {
         ItemCatalog c = ItemsCatalog;
-        Assert.Equal((9, 18, 24), (c.SchemaVersion, c.Places.Count, c.InventorySize));   // concours de pâtisserie : 8 ; V1.3 : catalogue en version 4 ; V1.4 : 5 ; V1.8 : 6 ; V1.8c : 7
+        Assert.Equal((10, 18, 24), (c.SchemaVersion, c.Places.Count, c.InventorySize));   // concours de pâtisserie : 8 ; V1.3 : catalogue en version 4 ; V1.4 : 5 ; V1.8 : 6 ; V1.8c : 7
         Assert.Equal(16, c.Places.Count(p => p.Group == PlaceGroup.Combat));   // arme, bouclier, dix pièces, deux anneaux, deux reliques
         Assert.Equal(("shard", PlaceGroup.Shard, true), (c.Places[16].Id, c.Places[16].Group, c.Places[16].Required));
         Assert.Equal(("tool", PlaceGroup.Tool), (c.Places[17].Id, c.Places[17].Group));
@@ -110,7 +110,8 @@ public class V12EquipementTests
     {
         var market = new Market(ShippedMerchants);
         // V2.6.1 : sauf le chapelet de l'Aube, récompense unique de la quête de Sœur Albe (réponse de Damien du 7 novembre 2026 : il ne se vend pas).
-        foreach (ItemDefinition item in ItemsCatalog.Items.Where(i => i.Type == ItemType.Equipment && i.Slot != "shard" && i.Id != "item.chapelet_de_l_aube"))
+        // V3.20 : ni Veille-Aube, l'arme légendaire de la quête du Serment de Galeran (liée, elle ne se vend pas).
+        foreach (ItemDefinition item in ItemsCatalog.Items.Where(i => i.Type == ItemType.Equipment && i.Slot != "shard" && i.Id is not ("item.chapelet_de_l_aube" or "item.veille_aube")))
             Assert.True(ShippedMerchants.Values.ContainsKey(item.Id), item.Id);
         Assert.False(ShippedMerchants.Values.ContainsKey("item.chapelet_de_l_aube"));
         Assert.False(ShippedMerchants.Values.ContainsKey("item.eclat_du_seuil_endormi"));   // l'Éclat du personnage ne se vend pas
