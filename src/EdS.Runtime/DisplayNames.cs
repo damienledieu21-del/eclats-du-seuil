@@ -118,6 +118,20 @@ namespace EdS.Runtime
             ["loup_echo_noyees"] = "Loup-écho noyé",
             ["loup_echo_epave"] = "Écho de l'épave",
             ["loup_echo_epave_dechaine"] = "Écho de l'épave déchaîné",
+            // V3.18 (décision de Damien du 11 décembre 2026) : créatures nouvelles des donjons. Les espèces ont leur nom dans DungeonCreatures ;
+            // ici, les noms propres à un lieu et les espèces d'avant posées dans un nouveau lieu.
+            ["bandit_brute_mine"] = "Brute des pilleurs",
+            ["bandit_brute_egout"] = "Brute des contrebandiers",
+            ["bandit_brute_noyees"] = "Brute des pilleurs d'épaves",
+            ["molosse_mine"] = "Molosse des pilleurs",
+            ["molosse_egout"] = "Molosse des contrebandiers",
+            ["molosse_noyees"] = "Molosse des pilleurs d'épaves",
+            ["bandit_alchimiste_egout"] = "Alchimiste des contrebandiers",
+            ["rat_crypte"] = "Rat des cryptes",
+            ["rat_geant_crypte"] = "Rat géant",
+            ["moine_echo_chapelle"] = "Moine revenu",
+            ["araignee_cristal_grotte"] = "Araignée de cristal",
+            ["araignee_cristal_mine"] = "Araignée de cristal",
         };
 
         private static readonly Dictionary<string, string> Attacks = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -162,10 +176,37 @@ namespace EdS.Runtime
             ["poing_de_cristal"] = "Poing de cristal",
             ["eclats_projetes"] = "Éclats projetés",
             ["chant_du_seuil"] = "Chant du Seuil",
+            // V3.18 : les attaques des créatures nouvelles des donjons.
+            ["morsure_de_chauve_souris"] = "Morsure",
+            ["bond_de_salamandre"] = "Bond",
+            ["morsure_froide"] = "Morsure froide",
+            ["balayage_de_pinces"] = "Balayage de pinces",
+            ["flaque_acide"] = "Flaque d'acide",
+            ["morsure_de_molosse"] = "Morsure",
+            ["ruee_de_molosse"] = "Ruée",
+            ["ecrasement_de_brute"] = "Écrasement",
+            ["feu_gregeois"] = "Feu grégeois",
+            ["etreinte_glacee"] = "Étreinte glacée",
+            ["rale_des_noyes"] = "Râle des noyés",
+            ["percee_de_pioche"] = "Percée",
+            ["poing_de_gisant"] = "Poing de pierre",
+            ["fauchage_de_pierre"] = "Fauchage de pierre",
+            ["verset_d_anatheme"] = "Verset d'anathème",
+            ["glas_du_chapelain"] = "Glas",
+            ["griffure_de_rampant"] = "Griffure",
+            ["pelletee_de_terre"] = "Pelletée de terre",
+            ["etincelle"] = "Étincelle",
+            ["dard_d_eclat"] = "Dard d'éclat",
+            ["rayon_d_eclat"] = "Rayon d'éclat",
+            ["laceration"] = "Lacération",
+            ["bond_de_l_envers"] = "Bond de l'Envers",
+            ["taille_de_l_eveille"] = "Taille",
+            ["onde_brisee"] = "Onde brisée",
+            ["percee_de_l_eveille"] = "Percée",
         };
 
         /// <summary>Nom à montrer pour le combattant <paramref name="id"/> (vide pour un identifiant vide).</summary>
-        public static string Of(string id) => Show(id, Combatants);
+        public static string Of(string id) => Show(id, Combatants, true);
 
         /// <summary>Nom à montrer pour l'attaque annoncée <paramref name="id"/> (« Coup » pour un identifiant vide).</summary>
         public static string Attack(string id)
@@ -174,7 +215,7 @@ namespace EdS.Runtime
             return name.Length == 0 ? "Coup" : name;
         }
 
-        private static string Show(string id, Dictionary<string, string> known)
+        private static string Show(string id, Dictionary<string, string> known, bool creature = false)
         {
             string key = (id ?? string.Empty).Trim().ToLowerInvariant();
             if (key.Length == 0) return string.Empty;
@@ -187,6 +228,8 @@ namespace EdS.Runtime
             int part = key.LastIndexOf('_');
             if (part > 0 && key.Length - part == 2) key = key.Substring(0, part);
             if (known.TryGetValue(key, out name)) return name;
+            // V3.18 : une espèce nouvelle des donjons sans nom propre à son lieu (« chauve_souris_grotte2 » → « Chauve-souris des cavernes »).
+            if (creature && DungeonCreatures.Of(id) is DungeonSpecies dungeon) return dungeon.Name;
             string words = key.Replace('_', ' ').Trim();
             return words.Length == 0 ? id ?? string.Empty : char.ToUpperInvariant(words[0]) + words.Substring(1);
         }

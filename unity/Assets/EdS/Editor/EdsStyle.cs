@@ -284,6 +284,7 @@ namespace EdS.Game.Editor
             catalog.Corruption = CorruptionPieces(notes);   // sous-lot V2.42.2 : modèles de la corruption (CorruptionLooks), quand l'atelier les aura livrés
             MinePieces(notes);   // chantier V2.47.2 : matières du kit de mine (Resources/Mines), kit fait le 22 novembre 2026
             CryptPieces(notes);   // chantier V2.48.2 : matières du kit de crypte (Resources/Crypte), kit fait le 22 novembre 2026
+            DungeonCreaturePieces(notes);   // V3.18 : créatures des donjons (Resources/Donjons/Creatures), celles qui sont livrées
             GalleryPieces(notes);   // chantier V2.50b : matières du kit de galeries cristallines (Resources/Galeries), quand l'atelier l'aura livré
             SewerPieces(notes);   // chantier V2.49.2 : matières du kit d'égout (Resources/Egouts), quand l'atelier l'aura livré
             DrownedPieces(notes);   // chantier V2.50.1b : matières du kit de grotte noyée (Resources/Noyees), quand l'atelier l'aura livré
@@ -736,9 +737,22 @@ namespace EdS.Game.Editor
         }
 
         /// <summary>
-        /// Chantier V2.50.1b : le kit de grotte noyée (<see cref="DrownedLooks.AssetFolder"/>, reconnu par <see cref="DrownedLooks.NameOf"/>) :
-        /// même traitement que le kit d'égout. Sans dossier (kit pas encore généré) : rien, sans erreur.
+        /// V3.18 : les créatures des donjons livrées (<see cref="DungeonCreatures.AssetFolder"/>, au nom de <see cref="DungeonCreatures.Models"/>) :
+        /// animations « Legacy » et matière faite de leurs textures, comme le rat et les créatures de cristal. Sans dossier : rien, sans erreur.
         /// </summary>
+        private static void DungeonCreaturePieces(List<string> notes)
+        {
+            if (!AssetDatabase.IsValidFolder(DungeonCreatures.AssetFolder)) return;
+            foreach (string creature in DungeonCreatures.Models)
+            {
+                string path = DungeonCreatures.AssetFolder + "/" + creature + ".fbx";
+                if (!(AssetImporter.GetAtPath(path) is ModelImporter)) continue;
+                Legacy(path, false);   // ses prises (attente, marche, attaque, mort) jouées par le composant Animation, comme le rat
+                OwnMaterial(path, notes);
+                notes.Add("Donjons : créature " + creature + " (animations « Legacy »).");
+            }
+        }
+
         /// <summary>
         /// Chantier V2.51b : le kit de l'Envers (<see cref="EnversLook.AssetFolder"/>, reconnu par <see cref="EnversLook.NameOf"/>) : même
         /// traitement que le kit de grotte noyée. Sans dossier : rien, sans erreur (formes simples en repli).
@@ -774,6 +788,10 @@ namespace EdS.Game.Editor
             }
         }
 
+        /// <summary>
+        /// Chantier V2.50.1b : le kit de grotte noyée (<see cref="DrownedLooks.AssetFolder"/>, reconnu par <see cref="DrownedLooks.NameOf"/>) :
+        /// même traitement que le kit d'égout. Sans dossier (kit pas encore généré) : rien, sans erreur.
+        /// </summary>
         private static void DrownedPieces(List<string> notes)
         {
             if (!AssetDatabase.IsValidFolder(DrownedLooks.AssetFolder)) return;

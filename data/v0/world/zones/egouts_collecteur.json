@@ -107,6 +107,39 @@
         "leashRange": 14,
         "loot": "loot.rat_geant",
         "family": "rat_geant"
+      },
+      {
+        "creature": "molosse_egout1",
+        "respawnMs": 120000,
+        "leashRange": 16,
+        "family": "molosse"
+      },
+      {
+        "creature": "molosse_egout2",
+        "respawnMs": 120000,
+        "leashRange": 16,
+        "family": "molosse"
+      },
+      {
+        "creature": "bandit_alchimiste_egout1",
+        "respawnMs": 150000,
+        "leashRange": 14,
+        "loot": "loot.bandit_alchimiste",
+        "family": "bandit"
+      },
+      {
+        "creature": "bandit_alchimiste_egout2",
+        "respawnMs": 150000,
+        "leashRange": 14,
+        "loot": "loot.bandit_alchimiste",
+        "family": "bandit"
+      },
+      {
+        "creature": "bandit_brute_egout1",
+        "respawnMs": 300000,
+        "leashRange": 12,
+        "loot": "loot.bandit_brute",
+        "family": "bandit"
       }
     ],
     "passages": [],

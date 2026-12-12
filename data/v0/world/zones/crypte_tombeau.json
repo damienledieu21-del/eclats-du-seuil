@@ -82,6 +82,48 @@
         "leashRange": 12,
         "loot": "loot.echo",
         "family": "echo"
+      },
+      {
+        "creature": "moine_echo_chantre_tombeau1",
+        "respawnMs": 180000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "moine_echo_copiste_tombeau1",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "moine_echo_copiste_tombeau2",
+        "respawnMs": 150000,
+        "leashRange": 12,
+        "loot": "loot.echo",
+        "family": "echo"
+      },
+      {
+        "creature": "moine_echo_chapelain_tombeau1",
+        "respawnMs": 300000,
+        "leashRange": 12,
+        "loot": "loot.chapelain",
+        "family": "echo"
+      },
+      {
+        "creature": "feu_follet_tombeau1",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
+      },
+      {
+        "creature": "feu_follet_tombeau2",
+        "respawnMs": 120000,
+        "leashRange": 12,
+        "loot": "loot.feu_follet",
+        "family": "echo"
       }
     ],
     "passages": [],

@@ -336,7 +336,7 @@ public sealed class V2471MinesTests : IDisposable
     [Fact]
     public void Apparence_de_chaque_creature_de_la_mine()
     {
-        var all = Mine.Value.SelectMany(z => z.Setup.Combatants.Select(c => c.Id).Concat(z.Chiefs.SelectMany(b => b.Forms).Select(f => f.Id))).ToList();
+        var all = Mine.Value.SelectMany(z => z.Setup.Combatants.Select(c => c.Id).Where(c => !V318TestData.Added(c)).Concat(z.Chiefs.SelectMany(b => b.Forms).Select(f => f.Id))).ToList();
         Assert.Equal(18, all.Count);
         foreach (string id in all)
         {
@@ -356,8 +356,8 @@ public sealed class V2471MinesTests : IDisposable
     public void Treve_entre_echos_et_meute_aux_filons()
     {
         Assert.Contains(Level(1).Setup.Truces, t => (t.A, t.B) is ("echos", "meute") or ("meute", "echos"));
-        Assert.Equal(new[] { "bandits" }, Level(0).Setup.Combatants.Select(c => c.Team).Distinct());
-        Assert.Equal(new[] { "echos" }, Level(2).Setup.Combatants.Select(c => c.Team).Distinct());
+        Assert.Equal(new[] { "bandits" }, Level(0).Setup.Combatants.Where(c => !V318TestData.Added(c.Id)).Select(c => c.Team).Distinct());
+        Assert.Equal(new[] { "echos" }, Level(2).Setup.Combatants.Where(c => !V318TestData.Added(c.Id)).Select(c => c.Team).Distinct());
     }
 
     [Fact]
