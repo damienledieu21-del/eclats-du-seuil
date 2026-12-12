@@ -643,6 +643,20 @@
             "item.poussiere_d_echo",
             "item.talisman_du_seuil"
           ]
+        },
+        {
+          "id": "species.fantome_de_la_crypte",
+          "name": "text.v321.espece.fantome_de_la_crypte.name",
+          "group": "echos",
+          "creatures": [
+            "moine_echo_fantome"
+          ],
+          "habitat": "text.v321.espece.fantome_de_la_crypte.habitat",
+          "lore": "text.v321.espece.fantome_de_la_crypte.lore",
+          "weakness": "text.v321.espece.fantome_de_la_crypte.faible",
+          "loot": [
+            "item.poussiere_d_echo"
+          ]
         }
       ]
     },
@@ -2055,7 +2069,7 @@
         "hint": "text.v319.exploit.tous_les_tresors.hint",
         "when": {
           "metric": "treasures",
-          "atLeast": 24
+          "atLeast": 32
         }
       },
       {
@@ -2077,7 +2091,7 @@
         "text": "text.v319.exploit.memoire_d_orsedia.text",
         "when": {
           "metric": "stones",
-          "atLeast": 14
+          "atLeast": 15
         },
         "reward": {
           "title": "title.v319.memoire_d_orsedia"
@@ -2126,7 +2140,7 @@
         "text": "text.v319.exploit.maitre_des_enigmes.text",
         "when": {
           "metric": "puzzles",
-          "atLeast": 6
+          "atLeast": 14
         },
         "reward": {
           "title": "title.v319.maitre_des_enigmes"
@@ -2151,7 +2165,7 @@
         "text": "text.v319.exploit.grand_veneur.text",
         "when": {
           "metric": "huntsDone",
-          "atLeast": 4
+          "atLeast": 5
         },
         "reward": {
           "title": "title.v319.grand_veneur"
@@ -2167,10 +2181,65 @@
         "hint": "text.v319.exploit.enfant_des_vallons.hint",
         "when": {
           "metric": "exploration",
-          "atLeast": 54
+          "atLeast": 72
         },
         "reward": {
           "title": "title.v319.enfant_des_vallons"
+        }
+      },
+      {
+        "id": "exploit.v321_premiere_erance",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v321.exploit.v321_premiere_erance.name",
+        "text": "text.v321.exploit.v321_premiere_erance.text",
+        "when": {
+          "fact": "fact.erance.chapelle.vaincue"
+        }
+      },
+      {
+        "id": "exploit.v321_erance_des_profondeurs",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v321.exploit.v321_erance_des_profondeurs.name",
+        "text": "text.v321.exploit.v321_erance_des_profondeurs.text",
+        "when": {
+          "facts": [
+            "fact.erance.mine.vaincue",
+            "fact.erance.galeries.vaincue"
+          ]
+        }
+      },
+      {
+        "id": "exploit.v321_maitre_des_erances",
+        "category": "donjons",
+        "points": 50,
+        "hidden": true,
+        "name": "text.v321.exploit.v321_maitre_des_erances.name",
+        "text": "text.v321.exploit.v321_maitre_des_erances.text",
+        "hint": "text.v321.exploit.v321_maitre_des_erances.hint",
+        "when": {
+          "facts": [
+            "fact.erance.abbaye.vaincue",
+            "fact.erance.cascade.vaincue",
+            "fact.erance.chapelle.vaincue",
+            "fact.erance.egouts.vaincue",
+            "fact.erance.galeries.vaincue",
+            "fact.erance.mine.vaincue",
+            "fact.erance.noyees.vaincue"
+          ]
+        }
+      },
+      {
+        "id": "exploit.v321_frere_gaucelin",
+        "category": "donjons",
+        "points": 10,
+        "hidden": true,
+        "name": "text.v321.exploit.v321_frere_gaucelin.name",
+        "text": "text.v321.exploit.v321_frere_gaucelin.text",
+        "hint": "text.v321.exploit.v321_frere_gaucelin.hint",
+        "when": {
+          "book": "book.heures_du_frere_gaucelin"
         }
       }
     ],
@@ -2517,6 +2586,18 @@
           "text.v317.livre.chanson_de_sire_galeran.p2",
           "text.v317.livre.chanson_de_sire_galeran.p3",
           "text.v317.livre.chanson_de_sire_galeran.p4"
+        ]
+      },
+      {
+        "id": "book.heures_du_frere_gaucelin",
+        "item": "item.livre_heures_du_frere_gaucelin",
+        "title": "text.v321.livre.heures_du_frere_gaucelin.titre",
+        "author": "text.v321.livre.heures_du_frere_gaucelin.auteur",
+        "category": "rupture",
+        "pages": [
+          "text.v321.livre.heures_du_frere_gaucelin.p1",
+          "text.v321.livre.heures_du_frere_gaucelin.p2",
+          "text.v321.livre.heures_du_frere_gaucelin.p3"
         ]
       }
     ],

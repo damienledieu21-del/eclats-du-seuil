@@ -40,6 +40,7 @@ public sealed class V321DonjonsTests
         Assert.True(r.IsValid, r.Report.ToString());
         Assert.Equal((1, 37, 37), (DungeonValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.EranceSince));
         Assert.Equal(7, r.Book!.Dungeons.Count);
+        Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "dungeons.schema.json")).IsValid(System.Text.Json.JsonDocument.Parse(Shipped).RootElement));
         foreach (Dungeon d in r.Book.Dungeons)
         {
             Assert.True(r.Book.Traps.Count(t => d.Zones.Contains(t.Zone)) >= 2, d.Id);
@@ -115,5 +116,126 @@ public sealed class V321DonjonsTests
         Refused(d => d["dungeons"]![1]!["zones"]!.AsArray().Add("zone.grotte_cascade"), "$.data.dungeons[1].zones[3]", ValidationCode.DuplicateId);
         Refused(d => d["dungeons"]![0]!["zones"] = new JsonArray("zone.vallons"), "$.data.dungeons[0].zones[0]", ValidationCode.InvalidValue);
         Refused(d => d["dungeons"]![0]!["first"] = new JsonObject(), "$.data.dungeons[0].first", ValidationCode.InvalidValue);
+    }
+
+    /// <summary>
+    /// Zone de déclenchement d'un piège pour qui passe : sa distance d'engagement (bords : son rayon et celui du héros), ou, pour un piège
+    /// qui tourne sans attendre, la portée de son danger ; plus 0,5 m de marge.
+    /// </summary>
+    internal static ((double X, double Z) At, double Radius) TriggerDisk(DungeonTrap t)
+    {
+        double hero = Math.Max(ZoneValidator.CharacterRadius.Raw / 1e4, 0.9);
+        double r = t.Template.Behavior!.AggroRange is { } aggro ? aggro.Raw / 1e4 + t.Template.Placement!.Radius.Raw / 1e4 + hero : t.Reach.Raw / 1e4 + hero;
+        return (GrandeCarteLieux.P(t.Position), r + 0.5);
+    }
+
+    public static IEnumerable<object[]> TrappedLevels() => Book.Traps.Select(t => t.Zone).Distinct().Select(z => new object[] { z });
+
+    /// <summary>
+    /// Jamais sur le chemin obligatoire sans moyen de l'éviter : de l'entrée de chaque niveau à chaque porte et à chaque chef, il existe un
+    /// chemin qui ne déclenche aucun piège et reste hors de l'aggro des créatures ajoutées au V3.18 (rencontres de côté) ; le mécanisme (ou le
+    /// levier) de chaque piège se rejoint sans déclencher un autre piège.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(TrappedLevels))]
+    public void Chaque_niveau_se_traverse_sans_declencher_un_piege(string zoneId)
+    {
+        ZoneDefinition zone = Linked.First(z => z.Id == zoneId);
+        List<DungeonTrap> traps = Book.TrapsIn(zoneId).ToList();
+        var disks = traps.Select(TriggerDisk).ToList();
+        (double X, double Z) origin = GrandeCarteLieux.P(zone.Setup.Space!.Min);
+        int Cell((double X, double Z) p, int[,] field, int w, int h)
+        {
+            int best = int.MaxValue;
+            int ci = (int)Math.Round((p.X - origin.X) / 0.5), cj = (int)Math.Round((p.Z - origin.Z) / 0.5);
+            for (int di = -3; di <= 3; di++)
+                for (int dj = -3; dj <= 3; dj++)
+                    if (ci + di >= 0 && cj + dj >= 0 && ci + di < w && cj + dj < h) best = Math.Min(best, field[ci + di, cj + dj]);
+            return best;
+        }
+        (double X, double Z) entry = GrandeCarteLieux.P(zone.Entry.Position);
+        foreach ((string name, (double X, double Z) at, string? _) in V318ParcoursTests.Targets(zone))
+        {
+            (int[,] field, int w, int h) = V318ParcoursTests.FieldTo(zone, at, true, disks);
+            Assert.True(Cell(entry, field, w, h) != int.MaxValue, $"{zoneId} / {name} : aucun chemin sans piège");
+        }
+        foreach (DungeonTrap t in traps)
+        {
+            var others = traps.Where(o => o != t || t.Disarm.Kind == DisarmKind.Lever).Select(TriggerDisk).ToList();
+            (int[,] field, int w, int h) = V318ParcoursTests.FieldTo(zone, GrandeCarteLieux.P(t.Disarm.Position), false, others);
+            Assert.True(Cell(entry, field, w, h) != int.MaxValue, $"{zoneId} / {t.Id} : mécanisme injoignable sans déclencher un piège");
+        }
+    }
+
+    /// <summary>
+    /// Jamais sur le chemin obligatoire : le héros d'essai du V3.18 suit le même chemin (qui contourne les pièges) vers chaque porte et chaque
+    /// chef, avec et sans les pièges : même issue (cible atteinte ou non, héros tombé ou non). Le déroulement est le même au pas près dans
+    /// presque tous les niveaux ; un combat contre des créatures qui le tirent près d'un piège peut différer (le piège frappe ce qui reste dans
+    /// son annonce, et les zones du héros le touchent comme un ennemi immortel) : c'est voulu, un piège se retourne aussi contre l'imprudent.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(TrappedLevels))]
+    public void Le_chemin_de_chaque_cible_se_joue_pareil_avec_les_pieges(string zoneId)
+    {
+        ZoneDefinition zone = Linked.First(z => z.Id == zoneId);
+        foreach ((string name, (double X, double Z) at, string? chief) in V318ParcoursTests.Targets(zone))
+        {
+            int level = zone.Places.Where(p => at.X >= GrandeCarteLieux.P(p.Min).X && at.X <= GrandeCarteLieux.P(p.Max).X && at.Z >= GrandeCarteLieux.P(p.Min).Z
+                && at.Z <= GrandeCarteLieux.P(p.Max).Z).Select(p => p.MinLevel).DefaultIfEmpty(zone.Places[0].MinLevel).Max();
+            V318ParcoursTests.Run with = V318ParcoursTests.Cross(zone, zone, at, level, chief, 2_500, Book);
+            V318ParcoursTests.Run without = V318ParcoursTests.Cross(zone, zone, at, level, chief, 2_500, Book, armed: false);
+            Assert.True((without.Reached, without.Died) == (with.Reached, with.Died), $"{zoneId} / {name} : sans pièges {without}, avec {with}");
+        }
+    }
+
+    // --- Sauvegarde v37 ------------------------------------------------------------------------------------------------------------
+
+    private static string SaveText(SavedErance erance) =>
+        SaveJsonReader.Write(new WorldSave("zone.vallons", 12, 1, Array.Empty<string>(),
+            V321DonjonsMondeTests.HeroAt(7).WithErance(erance)));
+
+    [Theory]
+    [InlineData(33)]
+    [InlineData(34)]
+    [InlineData(35)]
+    [InlineData(36)]
+    public void Sauvegarde_ancienne_lue_sans_reveil_et_reecrite_en_37(int version)
+    {
+        string current = SaveText(SavedErance.Empty);
+        Assert.DoesNotContain("\"erance\"", current, StringComparison.Ordinal);
+        SaveLoadResult old = SaveJsonReader.Read(current.Replace(SaveVersion.Current, $"\"schemaVersion\": {version}", StringComparison.Ordinal));
+        Assert.True(old.IsValid, old.Report.ToString());
+        Assert.True(old.Save!.Character!.Erance.IsEmpty);
+        Assert.Equal(current, SaveJsonReader.Write(old.Save));
+        // Un réveil dans une version d'avant : champ inconnu, au chemin précis.
+        string awake = SaveText(SavedErance.Empty.WithAwakened("chapelle", 1));
+        SaveLoadResult refused = SaveJsonReader.Read(awake.Replace(SaveVersion.Current, $"\"schemaVersion\": {version}", StringComparison.Ordinal));
+        Assert.Contains(refused.Report.Errors, e => e.Path == "$.data.character.erance" && e.Code == ValidationCode.UnknownField);
+    }
+
+    [Theory]
+    [InlineData("{\"chapelle\": {\"active\": 1}}", null, null)]
+    [InlineData("{\"chapelle\": {\"wins\": 2, \"day\": 14}, \"mine\": {\"wins\": 1, \"day\": 3, \"active\": 2}}", null, null)]
+    [InlineData("{}", "$.data.character.erance", ValidationCode.InvalidValue)]
+    [InlineData("{\"chapelle\": {}}", "$.data.character.erance.chapelle", ValidationCode.InvalidValue)]
+    [InlineData("{\"chapelle\": {\"wins\": 0, \"active\": 1}}", "$.data.character.erance.chapelle.wins", ValidationCode.OutOfRange)]
+    [InlineData("{\"chapelle\": {\"wins\": 1}}", "$.data.character.erance.chapelle.day", ValidationCode.InvalidValue)]
+    [InlineData("{\"chapelle\": {\"day\": 3, \"active\": 1}}", "$.data.character.erance.chapelle.day", ValidationCode.InvalidValue)]
+    [InlineData("{\"chapelle\": {\"active\": 6}}", "$.data.character.erance.chapelle.active", ValidationCode.OutOfRange)]
+    [InlineData("{\"mine\": {\"active\": 1}, \"chapelle\": {\"active\": 1}}", "$.data.character.erance.chapelle", ValidationCode.InvalidValue)]
+    [InlineData("{\"Mine\": {\"active\": 1}}", "$.data.character.erance.Mine", ValidationCode.InvalidValue)]
+    [InlineData("{\"chapelle\": {\"active\": 1, \"rang\": 2}}", "$.data.character.erance.chapelle.rang", ValidationCode.UnknownField)]
+    public void Sauvegarde_v37_reveil_lu_ou_refuse_au_chemin_precis(string erance, string? path, ValidationCode? code)
+    {
+        string text = SaveText(SavedErance.Empty.WithAwakened("chapelle", 1));
+        string mutated = text.Replace("\"erance\": {\"chapelle\": {\"active\": 1}}", "\"erance\": " + erance, StringComparison.Ordinal);
+        Assert.True(text != mutated || erance == "{\"chapelle\": {\"active\": 1}}");
+        SaveLoadResult r = SaveJsonReader.Read(mutated);
+        if (path is null)
+        {
+            Assert.True(r.IsValid, r.Report.ToString());
+            Assert.Equal(mutated, SaveJsonReader.Write(r.Save!));   // écriture canonique
+        }
+        else Assert.Contains(r.Report.Errors, e => e.Path == path && e.Code == code);
     }
 }

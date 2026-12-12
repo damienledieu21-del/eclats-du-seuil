@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../schemas/zone.schema.json",
+  "schemaVersion": 15,
+  "kind": "zone",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "id": "zone.crypte_reliquaire",
+    "name": "Reliquaire des abbés",
+    "scenario": "zones/crypte_reliquaire",
+    "floor": "dessous",
+    "entry": "seuil_du_reliquaire",
+    "scaling": {
+      "baseLevel": 1,
+      "bossBaseLevel": 5,
+      "healthPerLevelPercent": 12,
+      "damagePerLevelPercent": 30,
+      "easeLevels": 2
+    },
+    "safePoints": [
+      {
+        "id": "seuil_du_reliquaire",
+        "name": "Seuil du reliquaire",
+        "position": [
+          0,
+          0
+        ]
+      }
+    ],
+    "places": [
+      {
+        "id": "reliquaire_des_abbes",
+        "name": "Reliquaire des abbés",
+        "min": [
+          -6,
+          -3
+        ],
+        "max": [
+          6,
+          17
+        ],
+        "minLevel": 21
+      }
+    ],
+    "populations": [],
+    "passages": [],
+    "doors": [
+      {
+        "id": "passage_secret",
+        "name": "Crypte de l'abbaye",
+        "position": [
+          0,
+          -1.5
+        ],
+        "to": "zone.crypte_abbaye",
+        "toDoor": "secret_reliquaire"
+      }
+    ]
+  }
+}

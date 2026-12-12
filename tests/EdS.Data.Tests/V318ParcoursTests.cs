@@ -43,12 +43,14 @@ public sealed class V318ParcoursTests : IDisposable
     private const double Cell = 0.5;
 
     /// <summary>Distance à pied (en cases de 0,5 m) de chaque case à <paramref name="goal"/>, obstacles évités à 0,6 m.</summary>
-    private static (int[,] Field, int W, int H) FieldTo(ZoneDefinition z, (double X, double Z) goal, bool avoidAdded)
+    internal static (int[,] Field, int W, int H) FieldTo(ZoneDefinition z, (double X, double Z) goal, bool avoidAdded,
+        IEnumerable<((double X, double Z) At, double Radius)>? extra = null)
     {
         // Les créatures ajoutées sont contournées : leur portée d'aggro de bord à bord (rayons compris), plus 1 m.
         double heroRadius = Math.Max(ZoneValidator.CharacterRadius.Raw / 1e4, 0.9);
         List<((double X, double Z) At, double Radius)> avoided = !avoidAdded ? new() : z.Setup.Combatants.OfType<AssailantSetup>().Where(c => V318TestData.Added(c.Id))
             .Select(c => (At: P(c.Placement!.Position), Radius: c.Behavior!.AggroRange!.Value.Raw / 1e4 + c.Placement.Radius.Raw / 1e4 + heroRadius + 1.0)).ToList();
+        if (extra != null) avoided.AddRange(extra);   // V3.21 : pièges à ne pas déclencher
         var space = z.Setup.Space!;
         (double X, double Z) min = P(space.Min), max = P(space.Max);
         int w = (int)((max.X - min.X) / Cell) + 1, h = (int)((max.Z - min.Z) / Cell) + 1;
@@ -90,7 +92,7 @@ public sealed class V318ParcoursTests : IDisposable
         return (field, w, h);
     }
 
-    private static GroundVector Toward(double dx, double dz)
+    internal static GroundVector Toward(double dx, double dz)
     {
         double n = Math.Sqrt(dx * dx + dz * dz);
         if (n < 1e-6) return GroundVector.Parse("0", "1");
@@ -98,7 +100,7 @@ public sealed class V318ParcoursTests : IDisposable
     }
 
     /// <summary>Héros du niveau <paramref name="level"/> : la meilleure pièce ordinaire (commune ou rare, sans nom) de chaque place, dix potions.</summary>
-    private static WorldSession Hero(ZoneDefinition zone, int level)
+    internal static WorldSession Hero(ZoneDefinition zone, int level)
     {
         ItemCatalog items = Catalog.Value;
         CharacterProgression progression = Progression.Value;
@@ -139,12 +141,15 @@ public sealed class V318ParcoursTests : IDisposable
     /// Traverse <paramref name="zone"/> de son entrée à <paramref name="goal"/> ; avec <paramref name="chief"/>, la traversée finit à la
     /// défaite de ce chef (toutes ses formes), sinon à 2,5 m de la cible.
     /// </summary>
-    internal static Run Cross(ZoneDefinition zone, ZoneDefinition route, (double X, double Z) goal, int level, string? chief, int maxSteps)
+    internal static Run Cross(ZoneDefinition zone, ZoneDefinition route, (double X, double Z) goal, int level, string? chief, int maxSteps,
+        EdS.Data.Dungeons.DungeonBook? traps = null, bool armed = true)
     {
-        WorldSession w = Hero(zone, level);
+        // V3.21 : avec les pièges du catalogue (en trêve avec les créatures), le chemin contourne aussi leur zone de déclenchement.
+        WorldSession w = Hero(traps is null || !armed ? zone : EdS.Data.Dungeons.DungeonValidator.Trapped(zone, traps), level);
+        if (traps != null && armed) w.UseDungeons(traps);
         CombatEngine engine = w.Zone.Engine;
         string me = w.CombatantId;
-        (int[,] field, int fw, int fh) = FieldTo(route, goal, true);
+        (int[,] field, int fw, int fh) = FieldTo(route, goal, true, traps?.TrapsIn(route.Id).Select(V321DonjonsTests.TriggerDisk));
         (double X, double Z) start = P(zone.Entry.Position);
         (double X, double Z) origin = P(zone.Setup.Space!.Min);
         if (field[(int)Math.Round((start.X - origin.X) / Cell), (int)Math.Round((start.Z - origin.Z) / Cell)] == int.MaxValue)
@@ -186,6 +191,7 @@ public sealed class V318ParcoursTests : IDisposable
                 CombatantView v = engine.View(id);
                 if (v.IsDead) { if (v.Team != myTeam && seenDead.Add(id)) kills++; continue; }
                 if (!v.IsPresent || v.HasLeft || v.Team == myTeam || v.Position is null) continue;
+                if (EdS.Data.Dungeons.DungeonValidator.IsTrapTeam(v.Team)) continue;   // V3.21 : un piège ne se combat pas (immortel), il s'évite
                 (double ex, double ez) = P(v.Position.Value);
                 double d = Math.Sqrt((ex - x) * (ex - x) + (ez - z) * (ez - z));
                 bool boss = chief != null && w.BossForms.Contains(id);

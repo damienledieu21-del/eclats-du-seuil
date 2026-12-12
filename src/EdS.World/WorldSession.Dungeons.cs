@@ -143,6 +143,12 @@ namespace EdS.World
         private TideLevel? _trapTide;
         private long _trapRetryTick;
 
+        /// <summary>
+        /// En plein combat pour un piège ou le sceau : un ennemi engagé à portée de combat, ou qui vise le personnage (la règle du repos) ; un
+        /// ennemi calme (le chef qui attend dans sa salle) ne compte pas, ni un piège.
+        /// </summary>
+        private bool Fighting => Threat(CombatRange, CombatRange, calmCounts: false) != null;
+
         /// <summary>Portée du désarmement et du sceau (m, de bord à centre : rayon du personnage en plus).</summary>
         public static readonly Fixed DungeonReach = Fixed.FromInt(2);
 
@@ -191,7 +197,10 @@ namespace EdS.World
             }
         }
 
-        private bool TrapPresent(string combatant) => Zone.Engine.HasCombatant(combatant) && Zone.Engine.View(combatant) is CombatantView v && v.IsPresent && !v.HasLeft;
+        /// <summary>Le combattant du piège est là, ou arrive à ce tick (entré avant le premier tick de la session), et n'est pas parti.</summary>
+        private bool TrapPresent(string combatant) =>
+            Zone.Engine.HasCombatant(combatant) && Zone.Engine.View(combatant) is CombatantView v && !v.HasLeft
+            && (v.IsPresent || (v.ArrivalTick is long t && t >= Zone.Engine.CurrentTick));
 
         /// <summary>Le combattant du piège <paramref name="t"/> : son modèle porté au niveau du lieu et à la force du réveil, arrivé maintenant.</summary>
         private AssailantSetup TrapSetup(DungeonTrap t, string id)
@@ -280,7 +289,7 @@ namespace EdS.World
             if (!(Standing() is GroundVector p)) return DungeonRefusal.Unavailable;
             if (_disarmed.Contains(t.Id) || !(_trapLives.TryGetValue(t.Id, out string c) && TrapPresent(c))) return DungeonRefusal.NotArmed;
             if (!Within(p, t.Disarm.Position, checked(DungeonReach + CharacterRadius))) return DungeonRefusal.OutOfReach;
-            if (InCombat) return DungeonRefusal.InCombat;
+            if (Fighting) return DungeonRefusal.InCombat;
             return DungeonRefusal.None;
         }
 
@@ -341,7 +350,7 @@ namespace EdS.World
             if (!ChiefBeaten(d)) return DungeonRefusal.ChiefStanding;
             if (EranceRankOf(d) > 0) return DungeonRefusal.AlreadyAwake;
             if (WorldDay < EranceReadyDay(d)) return DungeonRefusal.TooSoon;
-            if (InCombat) return DungeonRefusal.InCombat;
+            if (Fighting) return DungeonRefusal.InCombat;
             if (!_character.Erance.RoomFor(d.Id)) return DungeonRefusal.RegistryFull;
             return DungeonRefusal.None;
         }
@@ -369,7 +378,7 @@ namespace EdS.World
             if (!(Standing() is GroundVector)) return DungeonRefusal.Unavailable;
             if (SealInReach is null) return DungeonRefusal.OutOfReach;
             if (EranceRankOf(d) == 0) return DungeonRefusal.AlreadyAwake;
-            if (InCombat) return DungeonRefusal.InCombat;
+            if (Fighting) return DungeonRefusal.InCombat;
             _character = _character.WithErance(_character.Erance.WithCalmed(d.Id));
             _eranceRewardPending = false;
             _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.Calmed, d.Id, d.Name));
@@ -377,7 +386,7 @@ namespace EdS.World
         }
 
         /// <summary>Le chef <paramref name="boss"/> de la zone vient de tomber, le personnage présent (appelé par le tick des chefs).</summary>
-        private void ChiefDown(string boss) => _chiefsDown.Add(boss);
+        internal void ChiefDown(string boss) => _chiefsDown.Add(boss);
 
         /// <summary>Récompenses du réveil vaincu, en entier ou pas du tout ; sinon elles attendent (annoncé une fois), le réveil reste en cours.</summary>
         private void GiveEranceRewards(List<StoryEvent> story)

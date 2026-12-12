@@ -2657,6 +2657,14 @@
         "stack": 1
       },
       {
+        "id": "item.livre_heures_du_frere_gaucelin",
+        "name": "Les heures du frère Gaucelin",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
         "id": "item.trophee_gardien_du_seuil",
         "name": "Masque du Gardien du Seuil",
         "icon": "quete",
