@@ -799,6 +799,37 @@ public class V317CollectionsTests
         Assert.Equal(kept, calm.Inventory.Reserved("item.potion_de_soin"));
     }
 
+    [Fact]
+    public void Journal_des_collections_chaque_liste_se_feuillette_contenu_livre_compris()
+    {
+        // Revue Codex de la PR #363 : 37 espèces depuis le V3.18 pour 18 lignes ; chaque liste du journal se feuillette (rang de la page + ligne),
+        // sélection comprise, pour que rien du contenu livré ne soit hors d'atteinte.
+        string ui = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.Collections.cs"));
+        int Rows(string name) => int.Parse(Regex.Match(ui, @"\b" + name + @" = (\d+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var lists = new (string Field, string Rows, int PerPage, int Delivered)[]
+        {
+            ("_exploitPager", "ExploitRows", Rows("ExploitRows"), Catalog.Exploits.Count),
+            ("_speciesPager", "SpeciesRows", Rows("SpeciesRows"), Catalog.Species.Count),
+            ("_titlePager", "CollectionTitleRows", Rows("CollectionTitleRows"), Catalog.Titles.Count),
+            ("_bookPager", "BookRows", Rows("BookRows"), Catalog.Books.Count),
+            ("_trophyPager", "2 * TrophyRows", 2 * Rows("TrophyRows"), Catalog.Trophies.Count),
+        };
+        foreach (var l in lists)
+        {
+            Assert.Contains($"{l.Field} = new Pager(root, {l.Rows}, ", ui, StringComparison.Ordinal);
+            Assert.Contains($"{l.Field}.Refresh(", ui, StringComparison.Ordinal);
+            Assert.Contains($"int index = {l.Field}.First + i;", ui, StringComparison.Ordinal);
+            // Règle des pages (Pager.Refresh) : ceil(n / lignes) pages ; la dernière entrée livrée est sur la dernière page, à une ligne existante.
+            int pages = (l.Delivered + l.PerPage - 1) / l.PerPage;
+            Assert.True(pages >= 1 && (pages - 1) * l.PerPage <= l.Delivered - 1 && l.Delivered - 1 - (pages - 1) * l.PerPage < l.PerPage, l.Field);
+        }
+        Assert.True(Catalog.Species.Count > Rows("SpeciesRows"));   // le bestiaire livré tient sur plusieurs pages
+        Assert.True(Catalog.Exploits.Count > Rows("ExploitRows"));
+        Assert.Contains("_speciesSelected = _speciesPager.First + index", ui, StringComparison.Ordinal);
+        Assert.Contains("_bookSelected = _bookPager.First + index", ui, StringComparison.Ordinal);
+        Assert.Contains("_collectionTitleIds[i] = used ? titles[index].Id : null;", ui, StringComparison.Ordinal);
+    }
+
     // --- Dans l'aventure (écrans) -----------------------------------------------------------------------------------------------
 
     [Fact]

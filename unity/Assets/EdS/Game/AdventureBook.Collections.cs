@@ -48,6 +48,7 @@ namespace EdS.Game
         private readonly List<UiText> _speciesNames = new List<UiText>();
         private UiText _speciesCount, _speciesName, _speciesGroup, _speciesWins, _speciesHabitat, _speciesLore, _speciesWeakness, _speciesLoot, _speciesBonus;
         private int _speciesSelected;
+        private Pager _speciesPager;
 
         // Titres.
         private UiText _titlesHeader;
@@ -60,10 +61,12 @@ namespace EdS.Game
         private readonly List<UiText> _bookNames = new List<UiText>();
         private UiButton _bookPrevious, _bookNext, _bookRead;
         private int _bookSelected, _bookPageIndex;
+        private Pager _bookPager;
 
         // Trophées.
         private UiText _trophiesCount, _trophiesHint;
         private readonly List<UiText> _trophyRows = new List<UiText>();
+        private Pager _trophyPager;
 
         private void BuildCollections(RectTransform page)
         {
@@ -128,14 +131,16 @@ namespace EdS.Game
 
         private void BuildBestiary(RectTransform root)
         {
-            _speciesCount = Text(root, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 246f, 380f, 20f, 0f, 0.5f, 10f, true);
+            _speciesCount = Text(root, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 246f, 240f, 20f, 0f, 0.5f, 10f, true);
+            // Revue Codex de la PR #363 : 37 espèces depuis le V3.18 pour 18 lignes : la liste se feuillette (rang de la page + ligne).
+            _speciesPager = new Pager(root, SpeciesRows, 380f, 246f, 22f);
             for (int i = 0; i < SpeciesRows; i++)
             {
                 int index = i;
                 UiText name = Text(root, UiFace.Body, 17f, UiKit.Ink, TextAnchor.MiddleLeft, 60f, 272f + i * 30f, 380f, 26f, 0f, 0.5f);
                 Image zone = UiKit.Image(name.Rect, "Zone", null, new Color(1f, 1f, 1f, 0f));
                 UiKit.Fill(zone.rectTransform, -2f);
-                UiKit.Pointer(zone).Left = () => _speciesSelected = index;
+                UiKit.Pointer(zone).Left = () => _speciesSelected = _speciesPager.First + index;
                 _speciesNames.Add(name);
             }
             _speciesName = Text(root, UiFace.Title, 30f, Color.white, TextAnchor.MiddleLeft, 480f, 262f, 900f, 36f, 0f, 0.5f, 2f);
@@ -177,7 +182,8 @@ namespace EdS.Game
 
         private void BuildLibrary(RectTransform root)
         {
-            _booksCount = Text(root, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 246f, 380f, 20f, 0f, 0.5f, 10f, true);
+            _booksCount = Text(root, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 246f, 240f, 20f, 0f, 0.5f, 10f, true);
+            _bookPager = new Pager(root, BookRows, 390f, 246f, 22f);   // revue Codex de la PR #363 : aucune liste tronquée
             for (int i = 0; i < BookRows; i++)
             {
                 int index = i;
@@ -186,7 +192,7 @@ namespace EdS.Game
                 UiKit.Fill(zone.rectTransform, -2f);
                 UiKit.Pointer(zone).Left = () =>
                 {
-                    _bookSelected = index;
+                    _bookSelected = _bookPager.First + index;
                     _bookPageIndex = 0;
                 };
                 _bookNames.Add(name);
@@ -216,6 +222,7 @@ namespace EdS.Game
         {
             _trophiesCount = Text(root, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 246f, 600f, 20f, 0f, 0.5f, 10f, true);
             _trophiesHint = Text(root, UiFace.Body, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 790f, 900f, 20f, 0f, 0.5f);
+            _trophyPager = new Pager(root, 2 * TrophyRows, 1360f, 246f, 22f);   // revue Codex de la PR #363 : aucune liste tronquée
             for (int i = 0; i < 2 * TrophyRows; i++)
                 _trophyRows.Add(Text(root, UiFace.Body, 18f, UiKit.Ink, TextAnchor.MiddleLeft, 60f + (i / TrophyRows) * 700f, 280f + (i % TrophyRows) * 40f, 660f, 32f, 0f, 0.5f));
         }
@@ -285,13 +292,15 @@ namespace EdS.Game
             foreach (SpeciesEntry s in list) if (s.Known) known++;
             _speciesCount.Value = string.Format(a.Text("text.ui.collections.species_count"), known, list.Count);
             if (_speciesSelected >= list.Count) _speciesSelected = 0;
+            _speciesPager.Refresh(list.Count);
             for (int i = 0; i < _speciesNames.Count; i++)
             {
-                bool used = i < list.Count;
+                int index = _speciesPager.First + i;
+                bool used = index < list.Count;
                 UiKit.Show(_speciesNames[i].Rect, used);
                 if (!used) continue;
-                _speciesNames[i].Value = list[i].Known ? list[i].Name + " · " + list[i].Wins : a.Text("text.ui.collections.hidden");
-                _speciesNames[i].Color = i == _speciesSelected ? UiKit.Dawn : list[i].Known ? UiKit.Ink : UiKit.Muted;
+                _speciesNames[i].Value = list[index].Known ? list[index].Name + " · " + list[index].Wins : a.Text("text.ui.collections.hidden");
+                _speciesNames[i].Color = index == _speciesSelected ? UiKit.Dawn : list[index].Known ? UiKit.Ink : UiKit.Muted;
             }
             SpeciesEntry e = list.Count > 0 ? list[_speciesSelected] : null;
             _speciesName.Value = e == null ? "" : e.Known ? e.Name : a.Text("text.ui.collections.unknown_species");
@@ -332,13 +341,15 @@ namespace EdS.Game
             foreach (BookEntry b in books) if (b.Read) read++;
             _booksCount.Value = string.Format(a.Text("text.ui.collections.books_count"), read, books.Count);
             if (_bookSelected >= books.Count) _bookSelected = 0;
+            _bookPager.Refresh(books.Count);
             for (int i = 0; i < _bookNames.Count; i++)
             {
-                bool used = i < books.Count;
+                int index = _bookPager.First + i;
+                bool used = index < books.Count;
                 UiKit.Show(_bookNames[i].Rect, used);
                 if (!used) continue;
-                _bookNames[i].Value = books[i].Title + " · " + books[i].Category;
-                _bookNames[i].Color = i == _bookSelected ? UiKit.Dawn : books[i].Read ? UiKit.Ink : UiKit.Muted;
+                _bookNames[i].Value = books[index].Title + " · " + books[index].Category;
+                _bookNames[i].Color = index == _bookSelected ? UiKit.Dawn : books[index].Read ? UiKit.Ink : UiKit.Muted;
             }
             BookEntry e = books.Count > 0 ? books[_bookSelected] : null;
             bool open = e != null && e.Read && e.Pages.Count > 0;
@@ -367,13 +378,15 @@ namespace EdS.Game
             foreach (TrophyEntry t in list) if (t.Won) won++;
             _trophiesCount.Value = string.Format(a.Text("text.ui.collections.trophies_count"), won, list.Count);
             _trophiesHint.Value = a.Text("text.ui.collections.trophy_hint");
+            _trophyPager.Refresh(list.Count);
             for (int i = 0; i < _trophyRows.Count; i++)
             {
-                bool used = i < list.Count;
+                int index = _trophyPager.First + i;
+                bool used = index < list.Count;
                 UiKit.Show(_trophyRows[i].Rect, used);
                 if (!used) continue;
-                _trophyRows[i].Value = list[i].Won ? "• " + list[i].Name : "– " + a.Text("text.ui.collections.trophy_missing");
-                _trophyRows[i].Color = list[i].Won ? UiKit.Dawn : UiKit.Muted;
+                _trophyRows[i].Value = list[index].Won ? "• " + list[index].Name : "– " + a.Text("text.ui.collections.trophy_missing");
+                _trophyRows[i].Color = list[index].Won ? UiKit.Dawn : UiKit.Muted;
             }
         }
 
