@@ -378,7 +378,7 @@ public sealed class V319ExplorationTests : IDisposable
     [Fact]
     public void Tresor_visible_ouvert_une_seule_fois_et_sauvegarde()
     {
-        WorldSession w = At(-6, -19.6, Hero());
+        WorldSession w = At(-9, -21.6, Hero());
         Treasure t = Assert.IsType<Treasure>(w.TreasureInReach);
         Assert.Equal("coffre_de_la_lavandiere", t.Id);
         Assert.Equal(DiscoveryRefusal.Unknown, w.OpenTreasure("inconnu", out _));
@@ -392,7 +392,8 @@ public sealed class V319ExplorationTests : IDisposable
         // Une deuxième ouverture ne donne rien (le coffre reste visible, vide).
         Assert.Equal(DiscoveryRefusal.AlreadyDone, w.OpenTreasure(t.Id, out _));
         Assert.Equal(1, w.Inventory.Count("item.carte_du_vieux_saule"));
-        Assert.Contains(t, w.TreasuresShown);
+        Assert.Contains(t, w.TreasuresShown);   // toujours dessiné, couvercle levé
+        Assert.Null(w.TreasureInReach);   // mais il ne prend plus la touche d'action (la primevère du ruisseau, tout près, se récolte)
         WorldSave saved = SaveJsonReader.Read(SaveJsonReader.Write(w.Save())).Save!;
         Assert.True(saved.Character!.Exploration.Has(t.Key));
         Assert.Equal(1, w.DiscoveriesDone);
@@ -404,7 +405,7 @@ public sealed class V319ExplorationTests : IDisposable
     {
         ItemDefinition filler = ItemsCatalog.Items.First(i => i.Stack == 1 && i.Slot is null && i.Id != "item.carte_du_vieux_saule");
         SavedCharacter hero = Hero(0, Enumerable.Range(0, ItemsCatalog.InventorySize).Select(_ => new ItemStack(filler.Id, 1)).ToArray());
-        WorldSession w = At(-6, -19.6, hero);
+        WorldSession w = At(-9, -21.6, hero);
         long xp = w.Character.Xp;
         int items = w.Inventory.Stacks.Count;
         Assert.Equal(DiscoveryRefusal.BagFull, w.OpenTreasure("coffre_de_la_lavandiere", out DiscoveryNotice? n));

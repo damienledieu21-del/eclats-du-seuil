@@ -41,8 +41,8 @@
         "name": "text.v319.treasure.coffre_de_la_lavandiere.name",
         "look": "coffre",
         "position": [
-          -6,
-          -21
+          -9,
+          -23
         ],
         "text": "text.v319.treasure.coffre_de_la_lavandiere.text",
         "rewards": {
@@ -152,8 +152,8 @@
         "name": "text.v319.treasure.coffre_de_la_lune.name",
         "look": "coffre",
         "position": [
-          96,
-          54
+          98,
+          58
         ],
         "text": "text.v319.treasure.coffre_de_la_lune.text",
         "clue": "text.v319.treasure.coffre_de_la_lune.clue",
@@ -1524,8 +1524,8 @@
           {
             "kind": "sang",
             "position": [
-              -58,
-              32
+              -54,
+              29
             ],
             "text": "text.v319.hunt.piste_de_la_bete_blanche.3"
           },

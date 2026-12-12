@@ -87,45 +87,54 @@ namespace EdS.Runtime
         public bool DiscoveryInReach => !World.IsDefeated && (World.TreasureInReach != null || World.StoneInReach != null || World.PuzzleElementInReach != null
             || World.TraceInReach != null);
 
-        /// <summary>V3.19 : l'indication devant ce que fait la touche d'action pour l'exploration (« F : ouvrir (Coffre du saule) »), ou null.</summary>
-        public string? ExplorationHint
+        /// <summary>V3.19 : indication et ligne d'état gardées pour un tick de la session (l'affichage les lit à chaque image).</summary>
+        private (WorldSession? World, long Tick, string? Hint, string? Status) _explorationLines;
+
+        private (string? Hint, string? Status) ExplorationLines()
         {
-            get
-            {
-                if (World.IsDefeated) return null;
-                if (World.TreasureInReach is Treasure t)
-                    return string.Format(CultureInfo.InvariantCulture, Text(World.Discovered(t.Key) ? "text.ui.v319.treasure.empty_hint" : "text.ui.v319.treasure.open_hint"), Text(t.Name));
-                if (World.StoneInReach is EngravedStone s) return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.stone.read_hint"), Text(s.Name));
-                if (World.PuzzleElementInReach is (Puzzle z, PuzzleElement e))
-                    return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.puzzle.verb." + z.Look), Text(e.Name));
-                if (World.TraceInReach is (Hunt h, int stage, HuntStep _))
-                    return Text(stage < h.Traces ? "text.ui.v319.hunt.examine_hint" : stage == h.BeastSlain || h.Beast is null && stage == h.Traces ? "text.ui.v319.hunt.den_search_hint" : "text.ui.v319.hunt.den_hint");
-                return null;
-            }
+            long tick = World.Zone.Engine.CurrentTick;
+            if (!ReferenceEquals(_explorationLines.World, World) || _explorationLines.Tick != tick)
+                _explorationLines = (World, tick, ComputeExplorationHint(), ComputeExplorationStatus());
+            return (_explorationLines.Hint, _explorationLines.Status);
         }
+
+        /// <summary>V3.19 : l'indication devant ce que fait la touche d'action pour l'exploration (« F : ouvrir (Coffre du saule) »), ou null.</summary>
+        public string? ExplorationHint => _exploration is null ? null : ExplorationLines().Hint;
 
         /// <summary>
         /// V3.19 : la ligne d'état de l'exploration près du personnage (affichée quand la touche d'action n'a rien d'autre à dire) : l'énigme en
         /// cours tout près (« Leviers : 2 sur 4 »), sinon l'indice d'un trésor caché, sinon rien.
         /// </summary>
-        public string? ExplorationStatus
+        public string? ExplorationStatus => _exploration is null ? null : ExplorationLines().Status;
+
+        private string? ComputeExplorationHint()
         {
-            get
-            {
-                if (World.IsDefeated || !(Me is GroundVector p)) return null;
-                // L'énigme dont un élément est à moins de 8 m (on la voit en entier), si on y a déjà touché dans la session.
-                foreach (Puzzle z in World.PuzzlesHere())
-                    if (z.Elements.Any(e => !ExplorationValidator.Beyond(p, e.Position, 8)) && World.PuzzleStateOf(z.Id) is PuzzleState s
-                        && (s.Moves > 0 || _puzzleIntros.Contains(z.Id)))
-                        return ExplorationLooks.Status(z, s, Text, e => Text(e.Name));
-                return World.ClueNearby is string clue ? Text(clue) : null;
-            }
+            if (World.IsDefeated) return null;
+            if (World.TreasureInReach is Treasure t) return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.treasure.open_hint"), Text(t.Name));
+            if (World.StoneInReach is EngravedStone s) return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.stone.read_hint"), Text(s.Name));
+            if (World.PuzzleElementInReach is (Puzzle z, PuzzleElement e))
+                return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.puzzle.verb." + z.Look), Text(e.Name));
+            if (World.TraceInReach is (Hunt h, int stage, HuntStep _))
+                return Text(stage < h.Traces ? "text.ui.v319.hunt.examine_hint" : stage == h.BeastSlain || h.Beast is null && stage == h.Traces ? "text.ui.v319.hunt.den_search_hint" : "text.ui.v319.hunt.den_hint");
+            return null;
+        }
+
+        private string? ComputeExplorationStatus()
+        {
+            if (World.IsDefeated || !(Me is GroundVector p)) return null;
+            // L'énigme dont un élément est à moins de 8 m (on la voit en entier), si on y a déjà touché dans la session.
+            foreach (Puzzle z in World.PuzzlesHere())
+                if (z.Elements.Any(e => !ExplorationValidator.Beyond(p, e.Position, 8)) && World.PuzzleStateOf(z.Id) is PuzzleState s
+                    && (s.Moves > 0 || _puzzleIntros.Contains(z.Id)))
+                    return ExplorationLooks.Status(z, s, Text, e => Text(e.Name));
+            return World.ClueNearby is string clue ? Text(clue) : null;
         }
 
         /// <summary>V3.19 : la touche d'action sur l'exploration à portée : ouvrir, lire, actionner, examiner. Faux si refusé (avec un message).</summary>
         public bool InteractDiscovery()
         {
             if (Dialogue != null || World.IsDefeated) return false;
+            _explorationLines = default;   // l'indication et la ligne d'état changent avec le coup joué
             if (World.TreasureInReach is Treasure t) return OpenTreasure(t);
             if (World.StoneInReach is EngravedStone s) return ReadStone(s);
             if (World.PuzzleElementInReach is (Puzzle z, PuzzleElement e)) return UsePuzzle(z, e);
@@ -247,6 +256,7 @@ namespace EdS.Runtime
         {
             tried = false;
             if (World.IsDefeated || _exploration is null) return false;
+            _explorationLines = default;
             IReadOnlyList<Treasure> found = World.Search();
             if (found.Count > 0)
             {

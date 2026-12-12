@@ -3079,7 +3079,6 @@
       "text.v319.hunt.sanglier_des_vignes.4": "Des soies noires dans l'écorce d'un piquet.",
       "text.v319.hunt.sanglier_des_vignes.taniere": "La bauge : une mare de boue sous les ronces. Le vigneron y a perdu trois chiens.",
       "text.ui.v319.treasure.open_hint": "F : ouvrir ({0})",
-      "text.ui.v319.treasure.empty_hint": "F : {0} (vide)",
       "text.ui.v319.treasure.empty": "{0} : il n'y a plus rien.",
       "text.ui.v319.stone.read_hint": "F : lire ({0})",
       "text.ui.v319.stone.worn": "Les signes sont trop usés pour se lire maintenant. {0}",

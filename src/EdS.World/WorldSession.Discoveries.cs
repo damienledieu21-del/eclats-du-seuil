@@ -120,9 +120,12 @@ namespace EdS.World
         /// <summary>V3.19 : trésors visibles de la zone de la partie (ouverts compris : on voit le coffre vide).</summary>
         public IReadOnlyList<Treasure> TreasuresShown => HereOf(_exploration?.Treasures).Where(TreasureShown).ToList();
 
-        /// <summary>V3.19 : trésor visible à portée du personnage vivant, le plus proche, ou null.</summary>
+        /// <summary>
+        /// V3.19 : trésor à ouvrir à portée du personnage vivant (visible, pas encore ouvert), le plus proche, ou null. Un trésor déjà ouvert
+        /// reste dessiné (<see cref="TreasuresShown"/>) mais ne prend plus la touche d'action (une récolte, une porte tout près restent à portée).
+        /// </summary>
         public Treasure? TreasureInReach => Standing() is GroundVector p
-            ? HereOf(_exploration?.Treasures).Where(t => Within(p, t.Position, Discoveries.Reach) && TreasureShown(t))
+            ? HereOf(_exploration?.Treasures).Where(t => Within(p, t.Position, Discoveries.Reach) && !Discovered(t.Key) && TreasureShown(t))
                 .OrderBy(t => Distance2(p, t.Position)).ThenBy(t => t.Id, StringComparer.Ordinal).FirstOrDefault()
             : null;
 
@@ -395,6 +398,7 @@ namespace EdS.World
         /// </summary>
         internal void HuntDefeated(string creature)
         {
+            if (_character.Exploration.Hunts.Count == 0) return;
             foreach (Hunt h in HereOf(_exploration?.Hunts))
                 if (h.Beast == creature && HuntStage(h) == h.DenFound)
                 {
@@ -409,8 +413,14 @@ namespace EdS.World
         /// </summary>
         private bool HuntWants(string creature)
         {
-            foreach (Hunt h in HereOf(_exploration?.Hunts))
-                if (h.Beast == creature && HuntStage(h) == h.DenFound) return true;
+            // Appelé pour chaque population à chaque tick : rien à faire sans chasse en cours, et sans allocation.
+            if (_character.Exploration.Hunts.Count == 0 || !(_exploration is ExplorationBook book) || !(Definition is ZoneDefinition zone)) return false;
+            IReadOnlyList<Hunt> hunts = book.Hunts;
+            for (int i = 0; i < hunts.Count; i++)
+            {
+                Hunt h = hunts[i];
+                if (h.Beast == creature && h.Zone == zone.Id && _character.Exploration.StageOf(h.Id) == h.DenFound) return true;
+            }
             return false;
         }
     }
