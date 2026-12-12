@@ -225,6 +225,76 @@ public class V316ReposReferenceTests
         Assert.NotEqual(plain.Snapshot().Text, forged);
         Assert.Throws<FormatException>(() => CombatEngine.Restore(plain.CompletedSetup(), CombatSnapshot.Parse(forged), new MemoryCombatLog()));
     }
+
+    private static long[] RestTicks(CombatEngine engine) =>
+        engine.SubmittedCommands.Where(c => c.Action == CombatAction.Rest).Select(c => c.AtMs / 50).ToArray();
+
+    /// <summary>
+    /// Relecture indépendante de la PR #362 : un rest qui ne prend pas (refusé par le moteur) n'est pas renvoyé à chaque tick, avec une ligne
+    /// de refus par tick. Le moteur ne peut pas le refuser au pont aujourd'hui (départs et morts se font en fin de tick : la vue les montre
+    /// avant le tick suivant) : le pas de la session y joint un restEnd au même tick, ce qui laisse le personnage hors repos comme un refus.
+    /// </summary>
+    [Fact]
+    public void Pont_un_repos_qui_ne_prend_pas_n_est_pas_renvoye_tant_que_la_cause_dure()
+    {
+        JsonObject root = Json();
+        root["data"]!["commands"] = new JsonArray();
+        CombatSetup setup = Load(root);
+        var engine = new CombatEngine(setup, NullCombatLog.Instance);
+        bool undo = true, wanted = true;
+        var combat = new RealtimeCombat(setup, engine, "bastion", () =>
+        {
+            long now = engine.CurrentTick * 50;
+            if (undo && engine.SubmittedCommands.Any(c => c.Action == CombatAction.Rest && c.AtMs == now))
+                engine.SubmitAll(new[] { new CombatCommand(now, "bastion", CombatAction.RestEnd) });
+            engine.Step();
+        }, null) { RestSource = () => wanted };
+        for (int i = 0; i < 30; i++) combat.StepOnce();
+        Assert.Equal(new[] { 0L }, RestTicks(engine));   // une fois, pas trente
+        Assert.True(combat.RestHeld);
+        Assert.False(engine.View("bastion").Rested);
+        // Le monde cesse de le vouloir puis le veut de nouveau : un nouvel essai, qui prend cette fois.
+        wanted = false;
+        combat.StepOnce();
+        Assert.False(combat.RestHeld);
+        wanted = true;
+        undo = false;
+        for (int i = 0; i < 5; i++) combat.StepOnce();
+        Assert.Equal(new[] { 0L, 31L }, RestTicks(engine));
+        Assert.True(engine.View("bastion").Rested);
+        Assert.False(combat.RestHeld);
+    }
+
+    /// <summary>Relecture indépendante de la PR #362 : le plafond de commandes du tick n'est pas un refus : rest part au tick suivant, sans retour.</summary>
+    [Fact]
+    public void Pont_tick_plein_le_repos_attend_le_tick_suivant_sans_refus()
+    {
+        JsonObject root = Json();
+        var full = new JsonArray();
+        foreach (string action in new[] { "snow", "snowEnd", "snow", "snowEnd" })
+            full.Add(new JsonObject { ["atMs"] = 100, ["actor"] = "bastion", ["action"] = action });
+        root["data"]!["commands"] = full;
+        CombatSetup setup = Load(root);
+        Assert.Equal(4, setup.Combat.MaxCommandsPerActorPerTick);
+        int reads = 0;
+        var combat = new RealtimeCombat(setup, "bastion") { RestSource = () => reads++ >= 2 };   // voulu dès le tick 2
+        var feedback = new List<CombatFeedback>();
+        for (int i = 0; i < 2; i++)
+        {
+            combat.StepOnce();
+            feedback.AddRange(combat.DrainFeedback());
+        }
+        int rejected = feedback.Count(f => f.Kind == FeedbackKind.Rejected);
+        combat.StepOnce();   // tick 2 : quatre commandes du scénario, le tick est plein
+        Assert.DoesNotContain(combat.SubmittedCommands, c => c.Action == CombatAction.Rest && c.AtMs == 100);
+        combat.StepOnce();
+        Assert.Single(combat.SubmittedCommands, c => c.Action == CombatAction.Rest);
+        Assert.Contains(combat.SubmittedCommands, c => c.Action == CombatAction.Rest && c.AtMs == 150);
+        feedback.AddRange(combat.DrainFeedback());
+        Assert.Equal(rejected, feedback.Count(f => f.Kind == FeedbackKind.Rejected));
+        Assert.False(combat.RestHeld);
+        Assert.True(combat.Rested);
+    }
 }
 
 /// <summary>

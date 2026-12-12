@@ -44,6 +44,16 @@ public class V316CreaturesPresDesCheminsTests
         ("echo_nuit_chute1", (560, 960), (573, 957.5), "vallee_de_la_riviere", 10, true),
     };
 
+    /// <summary>
+    /// Relecture indépendante de la PR #362 : les deux loups du groupe « champs_ouest » de la chasse de l'aube (créatures d'un événement,
+    /// pas des populations), qui ont suivi le sanglier 5 : place d'avant, place nouvelle (même lieu, les champs, niveau 1).
+    /// </summary>
+    public static readonly ((double X, double Z) Before, (double X, double Z) After)[] HuntWest =
+    {
+        ((-79, -57), (-98, -61)),
+        ((-88, -55), (-97.5, -65)),
+    };
+
     /// <summary>Coins de pêche, nœuds de récolte et places des PNJ (jour et horaires) des Vallons, lus des données livrées.</summary>
     private static readonly Lazy<List<(string Id, (double X, double Z) At)>> Spots = new Lazy<List<(string, (double, double))>>(() =>
     {
@@ -137,18 +147,66 @@ public class V316CreaturesPresDesCheminsTests
     public void Joignables_depuis_le_chemin_le_plus_proche()
     {
         foreach ((string id, var _, (double X, double Z) after, string _, int _, bool _) in Moved)
+            Assert.True(Reachable(after, out string road), $"{id} : pas de chemin depuis {road}");
+    }
+
+    private static long R(double v) => (long)Math.Round(v * 1e4);
+
+    /// <summary>Une route complète depuis le point le plus proche du chemin le plus proche, dans une fenêtre autour des deux, avec ses obstacles.</summary>
+    private static bool Reachable((double X, double Z) after, out string road)
+    {
+        (double _, string near, (double X, double Z) from) = NearestRoad(after);
+        road = near;
+        double minX = Math.Min(from.X, after.X) - 40, maxX = Math.Max(from.X, after.X) + 40;
+        double minZ = Math.Min(from.Z, after.Z) - 40, maxZ = Math.Max(from.Z, after.Z) + 40;
+        List<ConvexPolygon> obstacles = Vallons.Setup.Space!.Obstacles.Select(o => new ConvexPolygon(o.Points))
+            .Where(o => o.MaxX >= R(minX) && o.MinX <= R(maxX) && o.MaxZ >= R(minZ) && o.MinZ <= R(maxZ)).ToList();
+        var nav = new Navigator(R(minX), R(minZ), R(maxX), R(maxZ), obstacles, maxExpanded: NavSearch.MaxExpandedLimit);
+        List<GroundVector>? route = nav.Route(R(0.5), R(from.X), R(from.Z), R(after.X), R(after.Z), out bool complete);
+        return route != null && complete;
+    }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #362 : les loups de la chasse de l'aube déplacés (groupe « champs_ouest ») passent les mêmes contrôles
+    /// que les créatures déplacées (marge de leur modèle, le loup de la nuit 5 : engagement 7 m, errance 3 m, plus 2 m), loin des obstacles
+    /// (corps plus 1 m), dans les champs (niveau 1), joignables ; et restent à la distance d'engagement du sanglier 5 (5,6 et 5,8 m ; avant,
+    /// 5,8 et 6,4 m du sanglier à sa place d'avant) : la chasse commence seule, comme le veut V25EvenementsTests (entre 2 et 7 m). Les
+    /// deux loups ne se chevauchent pas (4 m).
+    /// </summary>
+    [Fact]
+    public void Loups_de_la_chasse_de_l_aube_hors_des_chemins_et_pres_du_sanglier_5()
+    {
+        WorldEventGroup west = Vallons.EventOf("chasse_de_l_aube")!.Groups.Single(g => g.Id == "champs_ouest");
+        Assert.Equal(HuntWest.Select(h => h.After), west.Creatures.Select(c => M(c.Position)));
+        Assert.All(west.Creatures, c => Assert.Equal("loup_nuit5", c.Like));
+        double margin = Margin("loup_nuit5");
+        Assert.Equal(12, margin, 6);
+        double body = Creature("loup_nuit5").Placement!.Radius.Raw / 1e4, boarBody = Creature("sanglier5").Placement!.Radius.Raw / 1e4;
+        (double X, double Z) boar = M(Vallons.PopulationOf("sanglier5")!.Template.Placement!.Position);
+        foreach (((double X, double Z) before, (double X, double Z) after) in HuntWest)
         {
-            (double _, string road, (double X, double Z) from) = NearestRoad(after);
-            // Une fenêtre autour du chemin et de la créature, avec les obstacles qui la touchent.
-            double minX = Math.Min(from.X, after.X) - 40, maxX = Math.Max(from.X, after.X) + 40;
-            double minZ = Math.Min(from.Z, after.Z) - 40, maxZ = Math.Max(from.Z, after.Z) + 40;
-            long R(double v) => (long)Math.Round(v * 1e4);
-            List<ConvexPolygon> obstacles = Vallons.Setup.Space!.Obstacles.Select(o => new ConvexPolygon(o.Points))
-                .Where(o => o.MaxX >= R(minX) && o.MinX <= R(maxX) && o.MaxZ >= R(minZ) && o.MinZ <= R(maxZ)).ToList();
-            var nav = new Navigator(R(minX), R(minZ), R(maxX), R(maxZ), obstacles, maxExpanded: NavSearch.MaxExpandedLimit);
-            List<GroundVector>? route = nav.Route(R(0.5), R(from.X), R(from.Z), R(after.X), R(after.Z), out bool complete);
-            Assert.True(route != null && complete, $"{id} : pas de chemin depuis {road}");
+            string at = $"loup de la chasse en ({after.X} ; {after.Z})";
+            // Avant : au bord du chemin des champs (0,4 et 9,2 m, marge 12 m).
+            Assert.True(NearestRoad(before).Edge < margin, $"{at} : ne gênait pas");
+            (double edge, string road, _) = NearestRoad(after);
+            Assert.True(edge > margin, $"{at} : {edge:0.0} m du bord de {road}");
+            foreach ((string what, (double X, double Z) spot) in Spots.Value)
+                Assert.True(D(after, spot) > margin, $"{at} : {what} à {D(after, spot):0.0} m");
+            foreach (Door door in Vallons.Doors)
+                Assert.True(D(after, M(door.Position)) > margin, $"{at} : porte {door.Id}");
+            foreach (SafePoint safe in Vallons.SafePoints)
+                Assert.True(D(after, M(safe.Position)) > margin, $"{at} : point sûr {safe.Id}");
+            foreach (ConvexPolygon o in Vallons.Setup.Space!.Obstacles.Select(o => new ConvexPolygon(o.Points)))
+                Assert.False(o.OverlapsCircle(R(after.X), R(after.Z), R(body + 1)), $"{at} : obstacle à moins de {body + 1} m");
+            GroundVector home = GroundVector.Parse(after.X.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                after.Z.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Assert.Equal("champs", Vallons.Places.Last(p => Inside(p, home)).Id);
+            Assert.Equal(1, Vallons.MinLevelAt(home));
+            Assert.True(Reachable(after, out string from), $"{at} : pas de chemin depuis {from}");
+            // La chasse commence seule (engagement du loup : 7 m), sans chevaucher le sanglier.
+            Assert.InRange(D(after, boar), body + boarBody + 2, 7.0);
         }
+        Assert.True(D(HuntWest[0].After, HuntWest[1].After) > 2 * body + 2);
     }
 
     [Fact]

@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
+using EdS.Data.Json;
 using EdS.Data.Zones;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
@@ -64,5 +67,71 @@ public class V316NiveauxDesLieuxTests : IDisposable
         // La carte : chaque lieu porte son niveau de départ.
         Assert.Equal(6, a.RegionMap.Places.Single(p => p.Id == "ruines").Level);
         Assert.Equal(1, a.RegionMap.Places.Single(p => p.Id == "village").Level);
+        // Relecture indépendante de la PR #362 : la carte suit la même règle (les vergers du sud, tout entiers dans la plaine de l'est).
+        Assert.Equal(9, a.RegionMap.Places.Single(p => p.Id == "vergers_du_sud").Level);
+    }
+
+    /// <summary>Zones livrées qui ont un réglage de niveau (les Vallons, l'Envers, les dessous).</summary>
+    private static readonly Lazy<List<ZoneDefinition>> Scaled = new Lazy<List<ZoneDefinition>>(() =>
+    {
+        var zones = new List<ZoneDefinition> { Vallons };
+        foreach (string file in Directory.GetFiles(Path.Combine(DataDirectory, "world", "zones"), "*.json").OrderBy(f => f, StringComparer.Ordinal))
+        {
+            JsonNode data = JsonNode.Parse(File.ReadAllText(file))!["data"]!;
+            string id = (string)data["id"]!;
+            if (id == Vallons.Id || data["scaling"] is null) continue;
+            zones.Add(ZoneJsonReader.ReadFile(file, ScenariosDirectory, ShippedData, ItemsCatalog).Zone!);
+        }
+        return zones;
+    });
+
+    /// <summary>Milieux des cases que découpent dans <paramref name="place"/> les bords de tous les lieux de la zone (calcul indépendant).</summary>
+    private static IEnumerable<GroundVector> Cells(ZoneDefinition zone, Place place)
+    {
+        long[] Cut(Func<GroundVector, long> axis) => zone.Places.SelectMany(q => new[] { axis(q.Min), axis(q.Max) })
+            .Where(v => v >= axis(place.Min) && v <= axis(place.Max)).Distinct().OrderBy(v => v).ToArray();
+        long[] xs = Cut(v => v.X.Raw), zs = Cut(v => v.Z.Raw);
+        for (int i = 0; i + 1 < xs.Length; i++)
+            for (int j = 0; j + 1 < zs.Length; j++)
+                yield return new GroundVector(Fixed.FromRaw((xs[i] + xs[i + 1]) / 2), Fixed.FromRaw((zs[j] + zs[j + 1]) / 2));
+    }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #362 : une seule règle. En un point (bandeau, voyage rapide), le plus haut des lieux qui le contiennent
+    /// (celui des créatures) ; pour un lieu entier (carte), le plus bas de ces niveaux sur son aire. Les lieux livrés se chevauchent (37
+    /// paires où l'un des deux est plus haut, dans les Vallons) : la carte ne promet jamais, dans aucun lieu, un départ plus haut que ce que
+    /// dit le bandeau en un de ses points, et ce départ y est atteint.
+    /// </summary>
+    [Fact]
+    public void Une_seule_regle_le_bandeau_et_la_carte_concordent_dans_tous_les_lieux_livres()
+    {
+        Assert.True(Scaled.Value.Count >= 10, $"{Scaled.Value.Count} zones");
+        int nested = 0;
+        foreach (ZoneDefinition zone in Scaled.Value)
+            foreach (Place place in zone.Places)
+            {
+                int start = PlaceLevels.StartOf(zone, place)!.Value;
+                Assert.True(start >= Math.Max(1, place.MinLevel), $"{zone.Id}/{place.Id}");
+                int lowest = int.MaxValue;
+                foreach (GroundVector at in Cells(zone, place).Concat(new[] { place.Min, place.Max }))
+                {
+                    int here = PlaceLevels.StartAt(zone, at)!.Value;
+                    Assert.Equal(zone.MinLevelAt(at), here);
+                    Assert.True(here >= start, $"{zone.Id}/{place.Id} : {here} < {start} en ({at.X} ; {at.Z})");
+                    lowest = Math.Min(lowest, here);
+                }
+                Assert.Equal(lowest, start);
+                if (start > Math.Max(1, place.MinLevel)) nested++;
+            }
+        Assert.True(nested >= 1);
+        // Les cas de la relecture : un lieu tout entier dans un plus haut prend son niveau ; un lieu mordu en partie garde le sien, et le bandeau
+        // dit le niveau plus haut dans la partie mordue.
+        Place orchards = Vallons.Places.Single(p => p.Id == "vergers_du_sud"), plain = Vallons.Places.Single(p => p.Id == "plaine_de_l_est");
+        Assert.Equal((7, 9), (orchards.MinLevel, plain.MinLevel));
+        Assert.Equal(9, PlaceLevels.StartOf(Vallons, orchards));
+        Place fold = Vallons.Places.Single(p => p.Id == "bergerie_des_collines"), hills = Vallons.Places.Single(p => p.Id == "hautes_collines");
+        Assert.Equal(10, PlaceLevels.StartOf(Vallons, fold));
+        GroundVector bitten = Cells(Vallons, fold).First(at => hills.Contains(at));
+        Assert.Equal(17, PlaceLevels.StartAt(Vallons, bitten));
     }
 }
