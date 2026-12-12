@@ -2572,6 +2572,7 @@
         "rarity": "very_rare",
         "slot": "relic",
         "requiredLevel": 8,
+        "named": true,
         "bonus": {
           "magicResistance": 35,
           "maxHealth": 35
@@ -2585,6 +2586,7 @@
         "rarity": "rare",
         "slot": "ring",
         "requiredLevel": 11,
+        "named": true,
         "bonus": {
           "statusResistance": 15,
           "maxHealth": 45
@@ -2598,6 +2600,7 @@
         "rarity": "very_rare",
         "slot": "cloak",
         "requiredLevel": 20,
+        "named": true,
         "bonus": {
           "magicResistance": 60,
           "maxHealth": 90,
@@ -2612,6 +2615,7 @@
         "rarity": "epic",
         "slot": "neck",
         "requiredLevel": 18,
+        "named": true,
         "bonus": {
           "magicResistance": 65,
           "maxHealth": 110,
