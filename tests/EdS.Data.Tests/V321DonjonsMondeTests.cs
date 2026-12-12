@@ -427,6 +427,54 @@ public sealed class V321DonjonsMondeTests : IDisposable
         Assert.Contains(hunt.Rewards.Items, i => i.Item == "item.livre_heures_du_frere_gaucelin");
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #368 : la tanière du frère Gaucelin trouvée (sa chasse réclame sa bête), le fantôme reste un fantôme de nuit :
+    /// trouvé la nuit, il part à l'aube et ne revient que la nuit suivante ; une partie rechargée en plein jour ne le voit pas.
+    /// </summary>
+    [Fact]
+    public void Fantome_chasse_a_la_taniere_seulement_la_nuit()
+    {
+        ZoneDefinition zone = Load("zone.crypte_abbaye");
+        EdS.Data.Exploration.Hunt hunt = V321DonjonsTests.Exploration.HuntOf("fantome_du_frere_gaucelin")!;
+        Population ghost = zone.Populations.Single(p => p.Creature == "moine_echo_fantome1");
+        SavedCharacter tracker = HeroAt(21).WithExploration(new SavedExploration(Array.Empty<string>(),
+            new[] { new KeyValuePair<string, int>(hunt.Id, hunt.DenFound) }));
+        var clock = new WorldClock(50);
+        long minute = clock.TicksPerDay / WorldClock.MinutesPerDay;
+        // La dernière minute de la nuit (la suivante est l'aube) et une minute en plein jour.
+        long lastNight = Enumerable.Range(0, 1440).Select(m => m * minute).First(t => clock.At(t).Phase == DayPhase.Night && clock.At(t + minute).Phase == DayPhase.Dawn);
+        long day = Enumerable.Range(0, 1440).Select(m => m * minute).First(t => clock.At(t).Phase == DayPhase.Day);
+        WorldSession Hunting(long worldTick)
+        {
+            WorldSession s = Open(zone, tracker, worldTick: worldTick);
+            s.UseExploration(V321DonjonsTests.Exploration);
+            return s;
+        }
+        bool Here(WorldSession s) => s.Zone.Engine.HasCombatant("moine_echo_fantome1") && s.Zone.Engine.View("moine_echo_fantome1").IsPresent;
+
+        // Trouvée la nuit : il est là (sa chasse le réclame) ; l'aube venue, il s'en va et n'est plus attendu.
+        WorldSession w = Hunting(lastNight - 3 * minute);
+        for (int i = 0; i < 40; i++) w.Step();
+        Assert.True(w.IsAvailable(ghost));
+        Assert.True(Here(w));
+        while (w.Zone.Time.Phase == DayPhase.Night) w.Step();
+        for (int i = 0; i < 400 && Here(w); i++) w.Step();
+        Assert.Equal(DayPhase.Dawn, w.Zone.Time.Phase);
+        Assert.False(w.IsAvailable(ghost));
+        Assert.False(Here(w));
+        Assert.Equal(hunt.DenFound, w.HuntStage(hunt));   // la chasse attend toujours sa bête
+
+        // Rechargée en plein jour, tanière trouvée : il n'est pas là, ni attendu.
+        WorldSession atDay = Hunting(day);
+        for (int i = 0; i < 40; i++) atDay.Step();
+        Assert.False(atDay.IsAvailable(ghost));
+        Assert.False(Here(atDay));
+        // La nuit suivante, il revient (sa chasse le réclame toujours).
+        WorldSession next = Hunting(lastNight - 3 * minute + clock.TicksPerDay);
+        for (int i = 0; i < 40; i++) next.Step();
+        Assert.True(Here(next));
+    }
+
     [Fact]
     public void Marques_a_dessiner_piege_discret_puis_remarque_sceau_selon_son_etat()
     {

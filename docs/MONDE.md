@@ -2076,6 +2076,8 @@ Huit énigmes au moteur **`PuzzleRules` du V3.19** (aucun second moteur), dans `
 
 **Le frère Gaucelin**, copiste de l'abbaye resté avec son livre quand les frères sont remontés : un moine revenu qui **n'est là que la nuit** (population à ses heures), **erre** dans la galerie des gisants (ronde lente de 5 m), résiste à la magie, glace d'un toucher, fragilise d'une **plainte** en cône et sonne un **glas** en cercle de 3 m annoncé ; son arrivée a son signe (« Un froid soudain traverse la galerie… »). Sa **chasse** (mécanisme des chasses du V3.19) se lit **la nuit** : empreintes de givre, cierges renversés, un nom gratté dans un gisant, puis sa niche ; une fois vaincu, la niche donne **« Les heures du frère Gaucelin »** (livre des collections : la nuit de la lune fendue, vue de l'abbaye), des éclats et de l'or. Espèce au bestiaire (« Fantôme de la crypte »), haut fait caché « Les heures du frère ».
 
+Revue Codex de la PR #368 : sa chasse, tanière trouvée, le réclame **seulement à ses heures** (règle valable pour toute chasse dont la bête a des heures) : trouvé la nuit, il part à l'aube et ne revient que la nuit suivante ; une partie rechargée en plein jour ne le voit pas (les bêtes rares de la nuit du V3.19, loup blanc et vieux Brunot, gardent leur règle : la tanière trouvée les fait venir à coup sûr).
+
 ### Réveil renforcé : l'Érance
 
 CADRAGE (H4) fixe la règle de récompense (première victoire enregistrée et récompensée une fois ; suite renforcée annoncée ; récompense supplémentaire si elle est vaincue ; première victoire gardée en cas d'échec ; ni défaite, ni redémarrage, ni reconnexion ne rendent le premier palier) et laisse ouverts le déclenchement et les taux : **proposé ici** (question à Damien dans la PR) :
