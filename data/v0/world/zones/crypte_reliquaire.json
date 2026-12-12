@@ -5,7 +5,7 @@
   "contentVersion": "0.1.0-provisoire",
   "data": {
     "id": "zone.crypte_reliquaire",
-    "name": "Reliquaire des abbés",
+    "name": "Crypte de l'abbaye : reliquaire des abbés",
     "scenario": "zones/crypte_reliquaire",
     "floor": "dessous",
     "entry": "seuil_du_reliquaire",

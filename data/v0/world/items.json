@@ -1393,6 +1393,7 @@
       {
         "id": "item.eclat_d_erance",
         "name": "Éclat d'Érance",
+        "icon": "eclat_de_seuil",
         "type": "material",
         "rarity": "very_rare",
         "stack": 20

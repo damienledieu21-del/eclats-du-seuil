@@ -82,7 +82,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(246, ItemsCatalog.Items.Count);   // V3.17 (236) et les dix objets de l'exploration
+        Assert.Equal(248, ItemsCatalog.Items.Count);   // V3.17 (236), les dix objets de l'exploration ; V3.21 : l'Éclat d'Érance et le livre du frère Gaucelin
     }
 
     public static IEnumerable<object[]> Refus() => new[]

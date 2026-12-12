@@ -340,12 +340,18 @@ namespace EdS.Data.Dungeons
                             if (id != null) _zoneOwner[z.Id] = id;
                         }
                     string? chiefZone = null, chief = null, chiefFact = null;
+                    bool skipped = false;
                     if (x.Chief is null) Need(p + ".chief", "dernier chef");
                     else if (Zone(x.Chief.Zone, p + ".chief.zone") is ZoneDefinition cz)
                     {
                         if (!zones.Contains(cz.Id)) Error(p + ".chief.zone", ValidationCode.InvalidValue, "le dernier chef est dans un niveau du donjon.");
                         else if (x.Chief.Id is null) Need(p + ".chief.id", "chef");
-                        else if (!(cz.Bosses.FirstOrDefault(b => b.Id == x.Chief.Id) is Boss b)) Error(p + ".chief.id", ValidationCode.UnknownReference, $"chef « {x.Chief.Id} » inconnu de {cz.Id}.");
+                        else if (!(cz.Bosses.FirstOrDefault(b => b.Id == x.Chief.Id) is Boss b))
+                        {
+                            // Données d'essai réduites (un chef retiré de sa zone) : le donjon est laissé de côté (ni sceau ni réveil), ses pièges restent.
+                            if (_skip) skipped = true;
+                            else Error(p + ".chief.id", ValidationCode.UnknownReference, $"chef « {x.Chief.Id} » inconnu de {cz.Id}.");
+                        }
                         else { chiefZone = cz.Id; chief = b.Id; chiefFact = b.Fact; }
                     }
                     string? sealZone = null;
@@ -362,6 +368,7 @@ namespace EdS.Data.Dungeons
                         }
                     }
                     DungeonRewards? first = Rewards(x.First, p + ".first"), again = Rewards(x.Again, p + ".again");
+                    if (skipped) continue;
                     if (id != null && name != null && zones.Count == (x.Zones?.Count ?? -1) && chief != null && seal is GroundVector s && first != null && again != null)
                         result.Add(new Dungeon(id, name, zones, chiefZone!, chief, chiefFact!, sealZone!, s, first, again));
                 }
