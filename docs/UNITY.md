@@ -1813,7 +1813,10 @@ Défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-
   (amélioration, pierres, rune), son **amélioration** (« +3 → +4 · chance 90 % (base 90 %) · prix … », les matériaux avec ce que le
   sac en a, les **aides** avec − et +, et en rouge le risque : « au-delà de +7, un échec fait perdre un niveau ») ; à droite, les **pierres
   serties** (« Retirer · prix », « Briser »), les **pierres du sac** qui vont à la pièce (« Sertir »), la **rune gravée** (« Effacer ») et les
-  **runes du sac** (« Graver », « Remplacer »). Une ligne en bas dit les runes actives et les accords atteints.
+  **runes du sac** (« Graver », « Remplacer »). Une ligne en bas dit les runes actives et les accords atteints. Revue Codex de la
+  PR #367 : les pierres et les runes du sac se **feuillettent** (flèches ‹ › et « 1 / n » sur la ligne de leur titre, dès qu'il y en a plus
+  que de lignes : quatre pierres, trois runes), comme les pièces (« Suivantes ») ; règle pure `ForgePages` (pages, indices), testée contre
+  le contenu livré (sept runes, jusqu'à dix sortes de pierres pour une bague ; trois emplacements et trois aides tiennent sur leurs lignes).
 - **Jamais de perte sans avertissement** : une amélioration qui peut faire perdre un niveau, briser une pierre, effacer ou remplacer une rune
   demandent un **second clic** (le bouton devient « Confirmer le risque » ou « Sûr ? » et l'avertissement s'affiche) ; le cœur refuse de
   toute façon une amélioration risquée non acceptée (`ForgeRefusal.RiskNotAccepted`).

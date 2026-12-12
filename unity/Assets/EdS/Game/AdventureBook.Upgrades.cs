@@ -16,7 +16,9 @@ namespace EdS.Game
     /// </summary>
     public sealed partial class AdventureBook
     {
-        private const int ForgeRows = 10, GemRows = 4, RuneRows = 3, SocketRows = 3;
+        // Revue Codex de la PR #367 : lignes et pages en règle pure (ForgePages, testée) ; pierres et runes du sac se feuillettent.
+        private const int ForgeRows = ForgePages.PieceRows, GemRows = ForgePages.GemRows, RuneRows = ForgePages.RuneRows, SocketRows = ForgePages.SocketRows,
+            AidRows = ForgePages.AidRows;
 
         private readonly List<(RectTransform Row, UiText Name, UiButton Act)> _fpPieces = new List<(RectTransform, UiText, UiButton)>();
         private readonly List<(RectTransform Row, UiText Name, UiButton Less, UiButton More)> _fpAids = new List<(RectTransform, UiText, UiButton, UiButton)>();
@@ -30,7 +32,9 @@ namespace EdS.Game
         private IReadOnlyList<(string Item, string Name, int ChancePercent, int Max, int Have)> _fpAidLines = new (string, string, int, int, int)[0];
         private ForgePieceLine _fpSelected;
         private string _fpArmed;
-        private int _fpOffset;
+        private int _fpOffset, _fpGemOffset, _fpRuneOffset;
+        private UiText _fpGemPage, _fpRunePage;
+        private UiButton _fpGemPrevious, _fpGemNext, _fpRunePrevious, _fpRuneNext;
         private UiText _fpPiecesTitle, _fpName, _fpInfo, _fpUpgradeTitle, _fpUpgrade, _fpWarn, _fpSocketsTitle, _fpGemsTitle, _fpRuneTitle, _fpRune, _fpRunesTitle, _fpActive;
         private UiButton _fpMore, _fpUpgradeButton, _fpErase, _craftForgeMore;
 
@@ -81,7 +85,7 @@ namespace EdS.Game
             _fpUpgrade = Text(page, UiFace.Body, 15f, UiKit.Ink, TextAnchor.UpperLeft, PlacedX, 334f, ListWidth, 170f, 0f, 0f);
             _fpUpgrade.Wrap();
             _fpUpgrade.ShrinksToFit = true;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < AidRows; i++)
             {
                 int index = i;
                 RectTransform row = UiKit.Node(page, "Aide");
@@ -112,7 +116,9 @@ namespace EdS.Game
                 row.Item2.Rect.sizeDelta = new Vector2(ChestWidth - 240f, row.Item2.Rect.sizeDelta.y);
                 _fpSockets.Add((row.Item1, row.Item2, row.Item3, broken));
             }
-            _fpGemsTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, ChestX, 352f, ChestWidth, 20f, 0f, 0.5f, 14f, true);
+            _fpGemsTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, ChestX, 352f, ChestWidth - 150f, 20f, 0f, 0.5f, 14f, true);
+            _fpGemsTitle.ShrinksToFit = true;
+            (_fpGemPrevious, _fpGemPage, _fpGemNext) = ForgePager(page, 352f, step => _fpGemOffset = ForgePages.Turn(_fpGemOffset, _fpGemLines.Count, GemRows, step));
             for (int i = 0; i < GemRows; i++)
             {
                 int index = i;
@@ -124,7 +130,9 @@ namespace EdS.Game
             _fpRune.ShrinksToFit = true;
             _fpErase = UiKit.Button(page, "Effacer", "bouton_sobre", "", UiFace.Bold, 13f, UiKit.Ink, EraseSelected);
             UiKit.Place(_fpErase.Rect, new Vector2(ChestX + ChestWidth, 616f), new Vector2(120f, 34f), new Vector2(1f, 0.5f));
-            _fpRunesTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, ChestX, 656f, ChestWidth, 20f, 0f, 0.5f, 14f, true);
+            _fpRunesTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, ChestX, 656f, ChestWidth - 150f, 20f, 0f, 0.5f, 14f, true);
+            _fpRunesTitle.ShrinksToFit = true;
+            (_fpRunePrevious, _fpRunePage, _fpRuneNext) = ForgePager(page, 656f, step => _fpRuneOffset = ForgePages.Turn(_fpRuneOffset, _fpRuneLines.Count, RuneRows, step));
             for (int i = 0; i < RuneRows; i++)
             {
                 int index = i;
@@ -135,6 +143,27 @@ namespace EdS.Game
             _fpActive.ShrinksToFit = true;
         }
 
+        /// <summary>Flèches et « 1 / n » d'une liste de la colonne de droite, sur la ligne de son titre (à droite).</summary>
+        private (UiButton, UiText, UiButton) ForgePager(RectTransform page, float y, System.Action<int> turn)
+        {
+            UiButton previous = UiKit.Button(page, "Précédentes", "bouton_sobre", "‹", UiFace.Bold, 18f, UiKit.Ink, () => { turn(-1); _fpArmed = null; });
+            UiKit.Place(previous.Rect, new Vector2(ChestX + ChestWidth - 104f, y), new Vector2(40f, 28f), new Vector2(1f, 0.5f));
+            UiText label = Text(page, UiFace.Bold, 14f, UiKit.Muted, TextAnchor.MiddleCenter, ChestX + ChestWidth - 82f, y, 56f, 24f, 0.5f, 0.5f);
+            UiButton next = UiKit.Button(page, "Suivantes", "bouton_sobre", "›", UiFace.Bold, 18f, UiKit.Ink, () => { turn(1); _fpArmed = null; });
+            UiKit.Place(next.Rect, new Vector2(ChestX + ChestWidth, y), new Vector2(40f, 28f), new Vector2(1f, 0.5f));
+            return (previous, label, next);
+        }
+
+        /// <summary>Flèches et numéro de page d'une liste : montrés seulement quand elle dépasse une page.</summary>
+        private static void ShowForgePager(UiButton previous, UiText label, UiButton next, int offset, int count, int rows)
+        {
+            bool more = count > rows;
+            UiKit.Show(previous.Rect, more);
+            UiKit.Show(next.Rect, more);
+            UiKit.Show(label.Rect, more);
+            label.Value = ForgePages.Label(offset, count, rows);
+        }
+
         private void SelectForgePiece(int row)
         {
             int i = _fpOffset + row;
@@ -142,6 +171,7 @@ namespace EdS.Game
             _fpSelected = _fpLines[i];
             _fpAidCounts.Clear();
             _fpArmed = null;
+            _fpGemOffset = _fpRuneOffset = 0;
         }
 
         private void ChangeAid(int row, int step)
@@ -188,17 +218,19 @@ namespace EdS.Game
 
         private void SocketSelected(int row)
         {
-            if (_session == null || _fpSelected == null || row >= _fpGemLines.Count) return;
-            _session.SocketGem(_fpSelected, _fpGemLines[row].Item);
+            int i = ForgePages.Index(_fpGemOffset, _fpGemLines.Count, GemRows, row);
+            if (_session == null || _fpSelected == null || i < 0) return;
+            _session.SocketGem(_fpSelected, _fpGemLines[i].Item);
             Reselect();
         }
 
         private void EngraveSelected(int row)
         {
-            if (_session == null || _fpSelected == null || row >= _fpRuneLines.Count) return;
+            int i = ForgePages.Index(_fpRuneOffset, _fpRuneLines.Count, RuneRows, row);
+            if (_session == null || _fpSelected == null || i < 0) return;
             bool replace = _fpSelected.Stack.Rune != null;
-            if (replace && !Confirmed("engrave:" + _fpRuneLines[row].Item)) return;
-            _session.EngraveRune(_fpSelected, _fpRuneLines[row].Item, replace);
+            if (replace && !Confirmed("engrave:" + _fpRuneLines[i].Item)) return;
+            _session.EngraveRune(_fpSelected, _fpRuneLines[i].Item, replace);
             Reselect();
         }
 
@@ -325,12 +357,14 @@ namespace EdS.Game
             _fpGemLines = has && anvil ? a.GemsFor(piece) : new (string, string, int)[0];
             _fpGemsTitle.Value = anvil ? string.Format(a.Text("text.ui.forge.gems_bag"), a.SocketPriceText) : a.Text("text.ui.forge.gems_anvil_only");
             bool room = has && piece.Stack.Gems.Count < piece.Sockets;
-            for (int i = 0; i < _fpGems.Count; i++)
+            _fpGemOffset = ForgePages.Clamp(_fpGemOffset, _fpGemLines.Count, GemRows);
+            ShowForgePager(_fpGemPrevious, _fpGemPage, _fpGemNext, _fpGemOffset, _fpGemLines.Count, GemRows);
+            for (int r = 0; r < _fpGems.Count; r++)
             {
-                var row = _fpGems[i];
-                bool shown = i < _fpGemLines.Count;
-                UiKit.Show(row.Row, shown);
-                if (!shown) continue;
+                var row = _fpGems[r];
+                int i = ForgePages.Index(_fpGemOffset, _fpGemLines.Count, GemRows, r);
+                UiKit.Show(row.Row, i >= 0);
+                if (i < 0) continue;
                 row.Name.Value = _fpGemLines[i].Count > 1 ? _fpGemLines[i].Text + " ×" + _fpGemLines[i].Count : _fpGemLines[i].Text;
                 row.Act.Text.Value = a.Text("text.ui.forge.socket");
                 row.Act.Enable(room);
@@ -344,12 +378,14 @@ namespace EdS.Game
             _fpErase.Text.Value = a.Text(_fpArmed == "erase" ? "text.ui.forge.confirm_short" : "text.ui.forge.erase");
             _fpRuneLines = has && engraver && piece.TakesRune ? a.RunesInBag : new (string, string, int)[0];
             _fpRunesTitle.Value = engraver ? string.Format(a.Text("text.ui.forge.runes_bag"), a.RunePriceText) : a.Text("text.ui.forge.engraver_only");
-            for (int i = 0; i < _fpRunes.Count; i++)
+            _fpRuneOffset = ForgePages.Clamp(_fpRuneOffset, _fpRuneLines.Count, RuneRows);
+            ShowForgePager(_fpRunePrevious, _fpRunePage, _fpRuneNext, _fpRuneOffset, _fpRuneLines.Count, RuneRows);
+            for (int r = 0; r < _fpRunes.Count; r++)
             {
-                var row = _fpRunes[i];
-                bool shown = i < _fpRuneLines.Count;
-                UiKit.Show(row.Row, shown);
-                if (!shown) continue;
+                var row = _fpRunes[r];
+                int i = ForgePages.Index(_fpRuneOffset, _fpRuneLines.Count, RuneRows, r);
+                UiKit.Show(row.Row, i >= 0);
+                if (i < 0) continue;
                 row.Name.Value = _fpRuneLines[i].Count > 1 ? _fpRuneLines[i].Text + " ×" + _fpRuneLines[i].Count : _fpRuneLines[i].Text;
                 bool armed = _fpArmed == "engrave:" + _fpRuneLines[i].Item;
                 row.Act.Text.Value = a.Text(armed ? "text.ui.forge.confirm_short" : piece.Stack.Rune != null ? "text.ui.forge.replace" : "text.ui.forge.engrave");

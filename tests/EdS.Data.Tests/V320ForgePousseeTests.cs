@@ -586,6 +586,58 @@ public class V320ForgePousseeTests
         Assert.Contains(sheet.Details, d => d.Text.StartsWith("Rune d'aube : Gravée", StringComparison.Ordinal) && d.Active);
     }
 
+    // --- Écran de la forge : listes feuilletées (revue Codex de la PR #367) ----------------------------------------------------------
+
+    [Fact]
+    public void Pages_des_listes_de_l_ecran_de_forge()
+    {
+        Assert.Equal((1, 1, 3, 3), (ForgePages.Count(0, 3), ForgePages.Count(3, 3), ForgePages.Count(7, 3), ForgePages.Count(9, 3)));
+        Assert.Equal((0, 3, 6, 0), (ForgePages.Clamp(2, 7, 3), ForgePages.Clamp(5, 7, 3), ForgePages.Clamp(6, 7, 3), ForgePages.Clamp(7, 7, 3)));
+        Assert.Equal((3, 6, 0, 6), (ForgePages.Turn(0, 7, 3, 1), ForgePages.Turn(3, 7, 3, 1), ForgePages.Turn(6, 7, 3, 1), ForgePages.Turn(0, 7, 3, -1)));
+        Assert.Equal(("1 / 3", "3 / 3", "1 / 1"), (ForgePages.Label(0, 7, 3), ForgePages.Label(6, 7, 3), ForgePages.Label(0, 0, 4)));
+        Assert.Equal((6, -1, -1), (ForgePages.Index(6, 7, 3, 0), ForgePages.Index(6, 7, 3, 1), ForgePages.Index(0, 7, 3, 3)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ForgePages.Count(1, 0));
+    }
+
+    /// <summary>Indices atteints en feuilletant une liste de <paramref name="count"/> entrées page par page, de la première à la dernière.</summary>
+    private static SortedSet<int> Reached(int count, int rows)
+    {
+        var seen = new SortedSet<int>();
+        int offset = 0;
+        for (int page = 0; page < ForgePages.Count(count, rows); page++)
+        {
+            for (int row = 0; row < rows; row++)
+                if (ForgePages.Index(offset, count, rows, row) is int i && i >= 0) seen.Add(i);
+            offset = ForgePages.Turn(offset, count, rows, 1);
+        }
+        return seen;
+    }
+
+    [Fact]
+    public void Tout_le_contenu_livre_est_accessible_dans_l_ecran_de_forge()
+    {
+        // Runes du sac : les sept runes livrées, sur trois pages de trois lignes.
+        Assert.Equal(Enumerable.Range(0, Items.Forge.Runes.Count), Reached(Items.Forge.Runes.Count, ForgePages.RuneRows));
+        Assert.True(Items.Forge.Runes.Count > ForgePages.RuneRows);   // la pagination sert vraiment
+        // Pierres du sac : les sortes qui vont à une même pièce (au plus dix, sur une bague), page par page.
+        int gemKinds = Items.Places.Select(p => p.Accepts).Distinct().Max(kind => Items.Forge.Gems.Count(g => g.FitsKind(kind)));
+        Assert.True(gemKinds > ForgePages.GemRows);
+        Assert.Equal(Enumerable.Range(0, gemKinds), Reached(gemKinds, ForgePages.GemRows));
+        // Pièces : tout le sac, sacs portés compris, et les places portées.
+        int pieces = Items.InventorySize + Items.BagSlots * Items.Items.Max(i => i.Bag) + Items.Places.Count;
+        Assert.Equal(Enumerable.Range(0, pieces), Reached(pieces, ForgePages.PieceRows));
+        // Emplacements et aides tiennent sur leurs lignes (sans pagination).
+        Assert.True(Items.Forge.MaxSockets <= ForgePages.SocketRows);
+        Assert.True(Items.Forge.Aids.Count <= ForgePages.AidRows);
+        // L'écran Unity feuillette bien les pierres et les runes par cette règle (et ne garde aucun nombre de lignes à part).
+        string screen = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.Upgrades.cs"));
+        Assert.Contains("ForgePages.Index(_fpGemOffset, _fpGemLines.Count, GemRows, r)", screen, StringComparison.Ordinal);
+        Assert.Contains("ForgePages.Index(_fpRuneOffset, _fpRuneLines.Count, RuneRows, r)", screen, StringComparison.Ordinal);
+        Assert.Contains("ForgePages.Index(_fpGemOffset, _fpGemLines.Count, GemRows, row)", screen, StringComparison.Ordinal);
+        Assert.Contains("ForgePages.Index(_fpRuneOffset, _fpRuneLines.Count, RuneRows, row)", screen, StringComparison.Ordinal);
+        Assert.Contains("GemRows = ForgePages.GemRows, RuneRows = ForgePages.RuneRows, SocketRows = ForgePages.SocketRows", screen, StringComparison.Ordinal);
+    }
+
     // --- Équilibrage ---------------------------------------------------------------------------------------------------------------
 
     [Fact]
