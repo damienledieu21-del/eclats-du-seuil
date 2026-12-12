@@ -1,0 +1,832 @@
+{
+  "$schema": "../../schemas/dungeons.schema.json",
+  "schemaVersion": 1,
+  "kind": "dungeons",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "erance": {
+      "percents": [
+        140,
+        175,
+        220
+      ],
+      "cooldownDays": 1
+    },
+    "dungeons": [
+      {
+        "id": "cascade",
+        "name": "text.v321.dungeon.cascade",
+        "zones": [
+          "zone.grotte_cascade"
+        ],
+        "chief": {
+          "zone": "zone.grotte_cascade",
+          "id": "gardien_de_la_grotte"
+        },
+        "seal": {
+          "zone": "zone.grotte_cascade",
+          "position": [
+            0.5,
+            3.5
+          ]
+        },
+        "first": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 900,
+          "xp": 900
+        },
+        "again": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            }
+          ],
+          "money": 300,
+          "xp": 400
+        }
+      },
+      {
+        "id": "mine",
+        "name": "text.v321.dungeon.mine",
+        "zones": [
+          "zone.mine_galeries",
+          "zone.mine_filons",
+          "zone.mine_cristaux"
+        ],
+        "chief": {
+          "zone": "zone.mine_cristaux",
+          "id": "gardien_des_cristaux"
+        },
+        "seal": {
+          "zone": "zone.mine_galeries",
+          "position": [
+            -3,
+            3.5
+          ]
+        },
+        "first": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 2
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 2400,
+          "xp": 2600
+        },
+        "again": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 1
+            }
+          ],
+          "money": 800,
+          "xp": 1100
+        }
+      },
+      {
+        "id": "abbaye",
+        "name": "text.v321.dungeon.abbaye",
+        "zones": [
+          "zone.crypte_abbaye",
+          "zone.crypte_tombeau"
+        ],
+        "chief": {
+          "zone": "zone.crypte_tombeau",
+          "id": "abbe_sans_repos"
+        },
+        "seal": {
+          "zone": "zone.crypte_abbaye",
+          "position": [
+            0,
+            3.5
+          ]
+        },
+        "first": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 2
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 3
+            }
+          ],
+          "money": 2400,
+          "xp": 2600
+        },
+        "again": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 1
+            }
+          ],
+          "money": 800,
+          "xp": 1100
+        }
+      },
+      {
+        "id": "chapelle",
+        "name": "text.v321.dungeon.chapelle",
+        "zones": [
+          "zone.crypte_chapelle"
+        ],
+        "chief": {
+          "zone": "zone.crypte_chapelle",
+          "id": "sacristain"
+        },
+        "seal": {
+          "zone": "zone.crypte_chapelle",
+          "position": [
+            3.5,
+            2.5
+          ]
+        },
+        "first": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            },
+            {
+              "item": "item.potion_de_soin",
+              "count": 3
+            }
+          ],
+          "money": 400,
+          "xp": 350
+        },
+        "again": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            }
+          ],
+          "money": 150,
+          "xp": 150
+        }
+      },
+      {
+        "id": "egouts",
+        "name": "text.v321.dungeon.egouts",
+        "zones": [
+          "zone.egouts_collecteur",
+          "zone.egouts_citerne"
+        ],
+        "chief": {
+          "zone": "zone.egouts_citerne",
+          "id": "bete_de_la_citerne"
+        },
+        "seal": {
+          "zone": "zone.egouts_collecteur",
+          "position": [
+            -24.5,
+            3.5
+          ]
+        },
+        "first": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 1
+            },
+            {
+              "item": "item.potion_de_soin",
+              "count": 3
+            }
+          ],
+          "money": 700,
+          "xp": 600
+        },
+        "again": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            }
+          ],
+          "money": 250,
+          "xp": 250
+        }
+      },
+      {
+        "id": "galeries",
+        "name": "text.v321.dungeon.galeries",
+        "zones": [
+          "zone.galeries_seuil",
+          "zone.galeries_eclats"
+        ],
+        "chief": {
+          "zone": "zone.galeries_eclats",
+          "id": "veilleur_des_eclats"
+        },
+        "seal": {
+          "zone": "zone.galeries_seuil",
+          "position": [
+            -3.5,
+            2.5
+          ]
+        },
+        "first": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 2
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 4
+            }
+          ],
+          "money": 2800,
+          "xp": 3000
+        },
+        "again": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 900,
+          "xp": 1300
+        }
+      },
+      {
+        "id": "noyees",
+        "name": "text.v321.dungeon.noyees",
+        "zones": [
+          "zone.grottes_noyees_bassins",
+          "zone.grottes_noyees_epaves"
+        ],
+        "chief": {
+          "zone": "zone.grottes_noyees_epaves",
+          "id": "echo_de_l_epave"
+        },
+        "seal": {
+          "zone": "zone.grottes_noyees_bassins",
+          "position": [
+            0.5,
+            3.5
+          ]
+        },
+        "first": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            },
+            {
+              "item": "item.eclat_de_seuil",
+              "count": 2
+            }
+          ],
+          "money": 1100,
+          "xp": 1000
+        },
+        "again": {
+          "items": [
+            {
+              "item": "item.eclat_d_erance",
+              "count": 1
+            }
+          ],
+          "money": 400,
+          "xp": 450
+        }
+      }
+    ],
+    "traps": [
+      {
+        "id": "dalles_du_rideau",
+        "zone": "zone.grotte_cascade",
+        "kind": "pointes",
+        "name": "text.v321.trap.dalles_du_rideau.name",
+        "clue": "text.v321.trap.dalles_du_rideau.clue",
+        "notice": 6,
+        "scenario": "zones/grotte_cascade_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -5.5,
+            4.5
+          ],
+          "name": "text.v321.trap.dalles_du_rideau.disarm"
+        }
+      },
+      {
+        "id": "stalactites_du_bassin",
+        "zone": "zone.grotte_cascade",
+        "kind": "pierres",
+        "name": "text.v321.trap.stalactites_du_bassin.name",
+        "clue": "text.v321.trap.stalactites_du_bassin.clue",
+        "notice": 6,
+        "scenario": "zones/grotte_cascade_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            -6.5,
+            12.5
+          ],
+          "name": "text.v321.trap.stalactites_du_bassin.disarm"
+        }
+      },
+      {
+        "id": "souffle_de_la_fissure",
+        "zone": "zone.grotte_cascade",
+        "kind": "gaz",
+        "name": "text.v321.trap.souffle_de_la_fissure.name",
+        "clue": "text.v321.trap.souffle_de_la_fissure.clue",
+        "notice": 8,
+        "scenario": "zones/grotte_cascade_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -13.0,
+            9.5
+          ],
+          "name": "text.v321.trap.souffle_de_la_fissure.disarm"
+        }
+      },
+      {
+        "id": "etais_fragiles",
+        "zone": "zone.mine_galeries",
+        "kind": "pierres",
+        "name": "text.v321.trap.etais_fragiles.name",
+        "clue": "text.v321.trap.etais_fragiles.clue",
+        "notice": 6,
+        "scenario": "zones/mine_galeries_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -3.0,
+            12.5
+          ],
+          "name": "text.v321.trap.etais_fragiles.disarm"
+        }
+      },
+      {
+        "id": "fil_des_pilleurs",
+        "zone": "zone.mine_galeries",
+        "kind": "flechettes",
+        "name": "text.v321.trap.fil_des_pilleurs.name",
+        "clue": "text.v321.trap.fil_des_pilleurs.clue",
+        "notice": 8,
+        "scenario": "zones/mine_galeries_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            4.0,
+            18.0
+          ],
+          "name": "text.v321.trap.fil_des_pilleurs.disarm"
+        }
+      },
+      {
+        "id": "poche_de_grisou",
+        "zone": "zone.mine_filons",
+        "kind": "gaz",
+        "name": "text.v321.trap.poche_de_grisou.name",
+        "clue": "text.v321.trap.poche_de_grisou.clue",
+        "notice": 8,
+        "scenario": "zones/mine_filons_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -13.0,
+            23.5
+          ],
+          "name": "text.v321.trap.poche_de_grisou.disarm"
+        }
+      },
+      {
+        "id": "galerie_qui_s_effondre",
+        "zone": "zone.mine_filons",
+        "kind": "pierres",
+        "name": "text.v321.trap.galerie_qui_s_effondre.name",
+        "clue": "text.v321.trap.galerie_qui_s_effondre.clue",
+        "notice": 6,
+        "scenario": "zones/mine_filons_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            14.0,
+            8.0
+          ],
+          "name": "text.v321.trap.galerie_qui_s_effondre.disarm"
+        }
+      },
+      {
+        "id": "cristaux_tranchants",
+        "zone": "zone.mine_cristaux",
+        "kind": "lames",
+        "name": "text.v321.trap.cristaux_tranchants.name",
+        "clue": "text.v321.trap.cristaux_tranchants.clue",
+        "notice": 8,
+        "scenario": "zones/mine_cristaux_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            -3.5,
+            2.5
+          ],
+          "name": "text.v321.trap.cristaux_tranchants.disarm"
+        }
+      },
+      {
+        "id": "pointes_de_cristal",
+        "zone": "zone.mine_cristaux",
+        "kind": "pointes",
+        "name": "text.v321.trap.pointes_de_cristal.name",
+        "clue": "text.v321.trap.pointes_de_cristal.clue",
+        "notice": 6,
+        "scenario": "zones/mine_cristaux_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -5.5,
+            23.5
+          ],
+          "name": "text.v321.trap.pointes_de_cristal.disarm"
+        }
+      },
+      {
+        "id": "dalles_des_gisants",
+        "zone": "zone.crypte_abbaye",
+        "kind": "pointes",
+        "name": "text.v321.trap.dalles_des_gisants.name",
+        "clue": "text.v321.trap.dalles_des_gisants.clue",
+        "notice": 6,
+        "scenario": "zones/crypte_abbaye_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -4.5,
+            3.5
+          ],
+          "name": "text.v321.trap.dalles_des_gisants.disarm"
+        }
+      },
+      {
+        "id": "faux_de_l_ossuaire",
+        "zone": "zone.crypte_abbaye",
+        "kind": "lames",
+        "name": "text.v321.trap.faux_de_l_ossuaire.name",
+        "clue": "text.v321.trap.faux_de_l_ossuaire.clue",
+        "notice": 8,
+        "scenario": "zones/crypte_abbaye_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            -3.0,
+            13.5
+          ],
+          "name": "text.v321.trap.faux_de_l_ossuaire.disarm"
+        }
+      },
+      {
+        "id": "dalles_du_chapitre",
+        "zone": "zone.crypte_tombeau",
+        "kind": "pointes",
+        "name": "text.v321.trap.dalles_du_chapitre.name",
+        "clue": "text.v321.trap.dalles_du_chapitre.clue",
+        "notice": 6,
+        "scenario": "zones/crypte_tombeau_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -4.5,
+            7.0
+          ],
+          "name": "text.v321.trap.dalles_du_chapitre.disarm"
+        }
+      },
+      {
+        "id": "encensoir_de_l_abbe",
+        "zone": "zone.crypte_tombeau",
+        "kind": "gaz",
+        "name": "text.v321.trap.encensoir_de_l_abbe.name",
+        "clue": "text.v321.trap.encensoir_de_l_abbe.clue",
+        "notice": 8,
+        "scenario": "zones/crypte_tombeau_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -3.0,
+            10.5
+          ],
+          "name": "text.v321.trap.encensoir_de_l_abbe.disarm"
+        }
+      },
+      {
+        "id": "dalles_des_humbles",
+        "zone": "zone.crypte_chapelle",
+        "kind": "pointes",
+        "name": "text.v321.trap.dalles_des_humbles.name",
+        "clue": "text.v321.trap.dalles_des_humbles.clue",
+        "notice": 6,
+        "scenario": "zones/crypte_chapelle_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -13.5,
+            7.0
+          ],
+          "name": "text.v321.trap.dalles_des_humbles.disarm"
+        }
+      },
+      {
+        "id": "flechettes_du_caveau",
+        "zone": "zone.crypte_chapelle",
+        "kind": "flechettes",
+        "name": "text.v321.trap.flechettes_du_caveau.name",
+        "clue": "text.v321.trap.flechettes_du_caveau.clue",
+        "notice": 8,
+        "scenario": "zones/crypte_chapelle_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            6.0,
+            4.5
+          ],
+          "name": "text.v321.trap.flechettes_du_caveau.disarm"
+        }
+      },
+      {
+        "id": "voute_des_bedeaux",
+        "zone": "zone.crypte_chapelle",
+        "kind": "pierres",
+        "name": "text.v321.trap.voute_des_bedeaux.name",
+        "clue": "text.v321.trap.voute_des_bedeaux.clue",
+        "notice": 6,
+        "scenario": "zones/crypte_chapelle_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            22.0,
+            7.5
+          ],
+          "name": "text.v321.trap.voute_des_bedeaux.disarm"
+        }
+      },
+      {
+        "id": "bouche_a_gaz",
+        "zone": "zone.egouts_collecteur",
+        "kind": "gaz",
+        "name": "text.v321.trap.bouche_a_gaz.name",
+        "clue": "text.v321.trap.bouche_a_gaz.clue",
+        "notice": 8,
+        "scenario": "zones/egouts_collecteur_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -18.0,
+            10.5
+          ],
+          "name": "text.v321.trap.bouche_a_gaz.disarm"
+        }
+      },
+      {
+        "id": "fil_des_contrebandiers",
+        "zone": "zone.egouts_collecteur",
+        "kind": "flechettes",
+        "name": "text.v321.trap.fil_des_contrebandiers.name",
+        "clue": "text.v321.trap.fil_des_contrebandiers.clue",
+        "notice": 8,
+        "scenario": "zones/egouts_collecteur_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            -14.5,
+            9.0
+          ],
+          "name": "text.v321.trap.fil_des_contrebandiers.disarm"
+        }
+      },
+      {
+        "id": "vanne_aux_lames",
+        "zone": "zone.egouts_collecteur",
+        "kind": "lames",
+        "name": "text.v321.trap.vanne_aux_lames.name",
+        "clue": "text.v321.trap.vanne_aux_lames.clue",
+        "notice": 8,
+        "scenario": "zones/egouts_collecteur_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            14.5,
+            21.0
+          ],
+          "name": "text.v321.trap.vanne_aux_lames.disarm"
+        }
+      },
+      {
+        "id": "vapeurs_de_la_citerne",
+        "zone": "zone.egouts_citerne",
+        "kind": "gaz",
+        "name": "text.v321.trap.vapeurs_de_la_citerne.name",
+        "clue": "text.v321.trap.vapeurs_de_la_citerne.clue",
+        "notice": 8,
+        "scenario": "zones/egouts_citerne_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -4.0,
+            8.5
+          ],
+          "name": "text.v321.trap.vapeurs_de_la_citerne.disarm"
+        }
+      },
+      {
+        "id": "pointes_rouillees",
+        "zone": "zone.egouts_citerne",
+        "kind": "pointes",
+        "name": "text.v321.trap.pointes_rouillees.name",
+        "clue": "text.v321.trap.pointes_rouillees.clue",
+        "notice": 6,
+        "scenario": "zones/egouts_citerne_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -9.5,
+            25.0
+          ],
+          "name": "text.v321.trap.pointes_rouillees.disarm"
+        }
+      },
+      {
+        "id": "eclats_qui_jaillissent",
+        "zone": "zone.galeries_seuil",
+        "kind": "pointes",
+        "name": "text.v321.trap.eclats_qui_jaillissent.name",
+        "clue": "text.v321.trap.eclats_qui_jaillissent.clue",
+        "notice": 6,
+        "scenario": "zones/galeries_seuil_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -6.5,
+            10.0
+          ],
+          "name": "text.v321.trap.eclats_qui_jaillissent.disarm"
+        }
+      },
+      {
+        "id": "pluie_d_eclats",
+        "zone": "zone.galeries_seuil",
+        "kind": "pierres",
+        "name": "text.v321.trap.pluie_d_eclats.name",
+        "clue": "text.v321.trap.pluie_d_eclats.clue",
+        "notice": 6,
+        "scenario": "zones/galeries_seuil_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            7.0,
+            11.5
+          ],
+          "name": "text.v321.trap.pluie_d_eclats.disarm"
+        }
+      },
+      {
+        "id": "lames_de_cristal",
+        "zone": "zone.galeries_eclats",
+        "kind": "lames",
+        "name": "text.v321.trap.lames_de_cristal.name",
+        "clue": "text.v321.trap.lames_de_cristal.clue",
+        "notice": 8,
+        "scenario": "zones/galeries_eclats_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            -4.5,
+            9.0
+          ],
+          "name": "text.v321.trap.lames_de_cristal.disarm"
+        }
+      },
+      {
+        "id": "souffle_du_seuil",
+        "zone": "zone.galeries_eclats",
+        "kind": "gaz",
+        "name": "text.v321.trap.souffle_du_seuil.name",
+        "clue": "text.v321.trap.souffle_du_seuil.clue",
+        "notice": 8,
+        "scenario": "zones/galeries_eclats_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            -13.0,
+            21.5
+          ],
+          "name": "text.v321.trap.souffle_du_seuil.disarm"
+        }
+      },
+      {
+        "id": "maree_des_roseaux",
+        "zone": "zone.grottes_noyees_bassins",
+        "kind": "maree",
+        "name": "text.v321.trap.maree_des_roseaux.name",
+        "clue": "text.v321.trap.maree_des_roseaux.clue",
+        "notice": 8,
+        "scenario": "zones/grottes_noyees_bassins_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            -3.0,
+            6.5
+          ],
+          "name": "text.v321.trap.maree_des_roseaux.disarm"
+        },
+        "tide": true
+      },
+      {
+        "id": "harpons_des_pilleurs",
+        "zone": "zone.grottes_noyees_bassins",
+        "kind": "flechettes",
+        "name": "text.v321.trap.harpons_des_pilleurs.name",
+        "clue": "text.v321.trap.harpons_des_pilleurs.clue",
+        "notice": 8,
+        "scenario": "zones/grottes_noyees_bassins_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            9.0,
+            12.0
+          ],
+          "name": "text.v321.trap.harpons_des_pilleurs.disarm"
+        }
+      },
+      {
+        "id": "maree_de_l_epave",
+        "zone": "zone.grottes_noyees_epaves",
+        "kind": "maree",
+        "name": "text.v321.trap.maree_de_l_epave.name",
+        "clue": "text.v321.trap.maree_de_l_epave.clue",
+        "notice": 8,
+        "scenario": "zones/grottes_noyees_epaves_pieges",
+        "disarm": {
+          "kind": "levier",
+          "position": [
+            -15.5,
+            5.5
+          ],
+          "name": "text.v321.trap.maree_de_l_epave.disarm"
+        },
+        "tide": true
+      },
+      {
+        "id": "lest_de_l_epave",
+        "zone": "zone.grottes_noyees_epaves",
+        "kind": "pierres",
+        "name": "text.v321.trap.lest_de_l_epave.name",
+        "clue": "text.v321.trap.lest_de_l_epave.clue",
+        "notice": 6,
+        "scenario": "zones/grottes_noyees_epaves_pieges",
+        "disarm": {
+          "kind": "action",
+          "position": [
+            11.5,
+            9.0
+          ],
+          "name": "text.v321.trap.lest_de_l_epave.disarm"
+        }
+      }
+    ],
+    "locks": []
+  }
+}

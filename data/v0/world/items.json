@@ -1391,6 +1391,13 @@
         "stack": 20
       },
       {
+        "id": "item.eclat_d_erance",
+        "name": "Éclat d'Érance",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 20
+      },
+      {
         "id": "item.primevere_argentee",
         "name": "Primevère argentée",
         "icon": "herbe_de_l_aube",

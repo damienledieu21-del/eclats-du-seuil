@@ -387,6 +387,25 @@ namespace EdS.Data.Json
                         },
                     })) c.Exploration = x;
                 },
+                ["erance"] = (v, p) =>   // V3.21 : réveil renforcé des donjons (version 37), facultatif
+                {
+                    c.Present.Add("erance");
+                    if (!input.RequireKind(v, JsonValueKind.Object, p, "objet « donjon : réveil »")) return;
+                    var list = new List<KeyValuePair<string, SavedEranceData?>>();
+                    foreach (JsonProperty property in input.UniqueProperties(v, p))
+                    {
+                        if (list.Count >= SavedErance.MaxEntries) { input.Report.Add(p, ValidationCode.LimitExceeded, $"au plus {SavedErance.MaxEntries} donjons."); return; }
+                        string ep = p + "." + property.Name;
+                        var e = new SavedEranceData();
+                        list.Add(new KeyValuePair<string, SavedEranceData?>(property.Name, input.ReadFields(property.Value, ep, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["wins"] = (w, wp) => e.Wins = input.Int32(w, wp),
+                            ["day"] = (w, wp) => e.Day = input.Int64(w, wp),
+                            ["active"] = (w, wp) => e.Active = input.Int32(w, wp),
+                        }) ? e : null));
+                    }
+                    c.Erance = list;
+                },
                 ["home"] = (v, p) =>   // maison du joueur (version 29), facultative
                 {
                     c.Present.Add("home");
@@ -937,6 +956,17 @@ namespace EdS.Data.Json
                 if (c.Exploration.Hunts.Count > 0)
                     parts.Add("\"hunts\": {" + string.Join(", ", c.Exploration.Hunts.Select(h => "\"" + h.Key + "\": " + h.Value.ToString(CultureInfo.InvariantCulture))) + "}");
                 b.Append("      \"exploration\": {").Append(string.Join(", ", parts)).Append("},\n");
+            }
+            if (!c.Erance.IsEmpty)   // V3.21 (version 37) : état déjà validé à la construction
+            {
+                b.Append("      \"erance\": {").Append(string.Join(", ", c.Erance.Entries.Select(e =>
+                {
+                    var parts = new List<string>();
+                    if (e.Wins > 0) parts.Add("\"wins\": " + e.Wins.ToString(CultureInfo.InvariantCulture));
+                    if (e.Day is long day) parts.Add("\"day\": " + day.ToString(CultureInfo.InvariantCulture));
+                    if (e.Active is int rank) parts.Add("\"active\": " + rank.ToString(CultureInfo.InvariantCulture));
+                    return "\"" + e.Dungeon + "\": {" + string.Join(", ", parts) + "}";
+                }))).Append("},\n");
             }
             // Sous-lot V1.4 (version 11) : fabrications tentées, un seul nombre.
             if (c.Crafts < 0 || c.Crafts > SavedCharacter.MaxCrafts) throw new ArgumentException($"Fabrications hors de [0, {SavedCharacter.MaxCrafts}].", nameof(c));

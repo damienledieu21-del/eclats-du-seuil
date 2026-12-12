@@ -1,0 +1,164 @@
+{
+  "$schema": "../../data/schemas/scenario.schema.json",
+  "schemaVersion": 25,
+  "kind": "scenario",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "seed": 491,
+    "durationMs": 3600000,
+    "zone": true,
+    "space": {
+      "bounds": {
+        "min": [
+          -30,
+          -4
+        ],
+        "max": [
+          30,
+          40
+        ]
+      },
+      "obstacles": []
+    },
+    "combatants": [
+      {
+        "id": "piege_bouche_a_gaz",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 500,
+        "intervalMs": 7000,
+        "attacks": [
+          {
+            "id": "souffle_de_gaz",
+            "rawDamage": 6,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.3
+              }
+            ],
+            "shape": "persistent",
+            "telegraphMs": 1200,
+            "radius": 2.5,
+            "center": "self",
+            "persistentMs": 4000,
+            "tickMs": 1000
+          }
+        ],
+        "position": [
+          -18,
+          13
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false
+        }
+      },
+      {
+        "id": "piege_fil_des_contrebandiers",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 400,
+        "intervalMs": 2600,
+        "attacks": [
+          {
+            "id": "volee_de_flechettes",
+            "rawDamage": 10,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "line",
+            "telegraphMs": 900,
+            "range": 7,
+            "width": 0.8
+          }
+        ],
+        "position": [
+          -6,
+          19
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false,
+          "aggroRange": 3.0
+        }
+      },
+      {
+        "id": "piege_vanne_aux_lames",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 300,
+        "intervalMs": 3200,
+        "attacks": [
+          {
+            "id": "lames_tournoyantes",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "cone",
+            "telegraphMs": 1000,
+            "range": 3.5,
+            "angle": 100
+          }
+        ],
+        "position": [
+          10,
+          29
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false
+        }
+      }
+    ],
+    "commands": []
+  }
+}

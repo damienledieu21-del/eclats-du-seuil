@@ -1,0 +1,159 @@
+{
+  "$schema": "../../data/schemas/scenario.schema.json",
+  "schemaVersion": 25,
+  "kind": "scenario",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "seed": 485,
+    "durationMs": 3600000,
+    "zone": true,
+    "space": {
+      "bounds": {
+        "min": [
+          -30,
+          -3
+        ],
+        "max": [
+          30,
+          17
+        ]
+      },
+      "obstacles": []
+    },
+    "combatants": [
+      {
+        "id": "piege_dalles_des_humbles",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 600,
+        "intervalMs": 3000,
+        "attacks": [
+          {
+            "id": "pointes_jaillissantes",
+            "rawDamage": 14,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "bleed",
+                "coefficient": 0.5
+              }
+            ],
+            "shape": "circle",
+            "telegraphMs": 1000,
+            "radius": 1.5,
+            "center": "self"
+          }
+        ],
+        "position": [
+          -15,
+          9
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false,
+          "aggroRange": 1.5
+        }
+      },
+      {
+        "id": "piege_flechettes_du_caveau",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 400,
+        "intervalMs": 2600,
+        "attacks": [
+          {
+            "id": "volee_de_flechettes",
+            "rawDamage": 10,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "line",
+            "telegraphMs": 900,
+            "range": 7,
+            "width": 0.8
+          }
+        ],
+        "position": [
+          18,
+          10
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false,
+          "aggroRange": 3.0
+        }
+      },
+      {
+        "id": "piege_voute_des_bedeaux",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 800,
+        "intervalMs": 4500,
+        "attacks": [
+          {
+            "id": "chute_de_pierres",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1200,
+            "radius": 2,
+            "center": "self"
+          }
+        ],
+        "position": [
+          22,
+          10
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false,
+          "aggroRange": 2.0
+        }
+      }
+    ],
+    "commands": []
+  }
+}

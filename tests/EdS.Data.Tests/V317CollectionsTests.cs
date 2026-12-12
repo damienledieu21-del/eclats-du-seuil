@@ -337,7 +337,7 @@ public class V317CollectionsTests
     }
 
     [Theory]
-    [InlineData("\"schemaVersion\": 35", "\"schemaVersion\": 33", "$.data.character.collections", ValidationCode.UnknownField)]   // V3.19 : écrite en 35
+    [InlineData("\"schemaVersion\": 37", "\"schemaVersion\": 33", "$.data.character.collections", ValidationCode.UnknownField)]   // V3.19 : écrite en 37 (V3.21)
     [InlineData("[\"exploit.cent_victoires\", \"exploit.premier_sang\"]", "[\"exploit.premier_sang\", \"exploit.cent_victoires\"]", "$.data.character.collections.exploits[1]", ValidationCode.InvalidValue)]
     [InlineData("\"species.loup\": 120", "\"species.loup\": 0", "$.data.character.collections.bestiary.species.loup", ValidationCode.OutOfRange)]
     [InlineData("\"trophy.croc_gris\"", "\"croc_gris\"", "$.data.character.collections.trophies[0]", ValidationCode.InvalidValue)]

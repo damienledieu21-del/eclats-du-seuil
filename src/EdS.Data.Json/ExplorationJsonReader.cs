@@ -83,7 +83,7 @@ namespace EdS.Data.Json
             }) ? x : null;
         }
 
-        private static ExplorationRewardsData? ReadRewards(JsonInput input, JsonElement element, string path)
+        internal static ExplorationRewardsData? ReadRewards(JsonInput input, JsonElement element, string path)
         {
             var x = new ExplorationRewardsData();
             return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
