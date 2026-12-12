@@ -18,10 +18,11 @@ namespace EdS.Data.Json
     {
         public static string PathIn(string dataDirectory) => System.IO.Path.Combine(dataDirectory, "world", "exploration.json");
 
-        public static ExplorationLoadResult ReadFile(string path, IReadOnlyList<ZoneDefinition> zones, ItemCatalog items, TextCatalog? texts)
+        /// <param name="skipUnlinked">Données d'essai réduites : les découvertes des zones non reliées sont laissées de côté (voir <see cref="ExplorationValidator.Validate"/>).</param>
+        public static ExplorationLoadResult ReadFile(string path, IReadOnlyList<ZoneDefinition> zones, ItemCatalog items, TextCatalog? texts, bool skipUnlinked = false)
         {
             var report = new ValidationReport();
-            return ExplorationValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), zones, items, texts, report);
+            return ExplorationValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), zones, items, texts, report, skipUnlinked);
         }
 
         public static ExplorationLoadResult Read(string json, IReadOnlyList<ZoneDefinition> zones, ItemCatalog items, TextCatalog? texts)

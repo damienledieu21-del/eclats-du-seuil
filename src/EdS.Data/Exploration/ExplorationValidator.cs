@@ -63,8 +63,12 @@ namespace EdS.Data.Exploration
 
         /// <param name="zones">Les zones reliées (la zone de départ et celles où mènent ses portes) : chaque découverte est dans l'une d'elles.</param>
         /// <param name="texts">Textes de la langue : chaque clé citée doit y être (null : seule la forme des clés est vérifiée).</param>
+        /// <param name="skipUnlinked">
+        /// Données d'essai réduites (l'aventure) : une découverte dans une zone qui n'est pas reliée (une porte retirée), et celles qui la
+        /// requièrent, de proche en proche, sont laissées de côté au lieu d'être refusées. Faux (par défaut) : refusées, au chemin précis.
+        /// </param>
         public static ExplorationLoadResult Validate(ExplorationDocument document, IReadOnlyList<ZoneDefinition> zones, ItemCatalog items, TextCatalog? texts,
-            ValidationReport? report = null)
+            ValidationReport? report = null, bool skipUnlinked = false)
         {
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (zones is null) throw new ArgumentNullException(nameof(zones));
@@ -73,7 +77,7 @@ namespace EdS.Data.Exploration
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
                 return new ExplorationLoadResult(r, null);
             if (!(document.Data is ExplorationData d)) { Missing(r, "$.data", "données"); return new ExplorationLoadResult(r, null); }
-            var c = new Checker(r, zones, items, texts);
+            var c = new Checker(r, zones, items, texts, skipUnlinked ? Unlinked(d, zones) : new HashSet<string>(StringComparer.Ordinal));
             List<ExplorerRank> ranks = c.Ranks(d.Ranks);
             var treasures = c.Each(d.Treasures, "$.data.treasures", MaxTreasures, "trésors", c.Treasure);
             var stones = c.Each(d.Stones, "$.data.stones", MaxStones, "pierres gravées", c.Stone);
@@ -84,6 +88,36 @@ namespace EdS.Data.Exploration
             if (!r.IsValid || !c.Ok) return new ExplorationLoadResult(r, null);
             var book = new ExplorationBook(CurrentSchemaVersion, document.ContentVersion!, ranks, treasures, stones, maps, puzzles, hunts);
             return new ExplorationLoadResult(r, book);
+        }
+
+        /// <summary>
+        /// Clés des découvertes laissées de côté : celles d'une zone absente de <paramref name="zones"/>, puis celles qui en requièrent une,
+        /// de proche en proche. Seules les entrées bien formées (identifiant, zone) comptent ; les autres restent au validateur.
+        /// </summary>
+        private static HashSet<string> Unlinked(ExplorationData d, IReadOnlyList<ZoneDefinition> zones)
+        {
+            var known = new HashSet<string>(zones.Select(z => z.Id), StringComparer.Ordinal);
+            var entries = new List<(string Key, string? Zone, IReadOnlyList<string?> Requires)>();
+            void Add<T>(List<T?>? list, DiscoveryKind kind, Func<T, string?> id, Func<T, string?> zone, Func<T, ConditionsData?> when) where T : class
+            {
+                if (list is null) return;
+                foreach (T? x in list)
+                    if (x != null && id(x) is string i && i.Length <= 64 && LocalId.IsMatch(i))
+                        entries.Add((ExplorationBook.KeyOf(kind, i), zone(x), (IReadOnlyList<string?>?)when(x)?.Requires ?? Array.Empty<string?>()));
+            }
+            Add(d.Treasures, DiscoveryKind.Treasure, x => x.Id, x => x.Zone, x => x.Hidden);
+            Add(d.Stones, DiscoveryKind.Stone, x => x.Id, x => x.Zone, x => x.Legible);
+            Add(d.Maps, DiscoveryKind.Map, x => x.Id, x => x.Zone, x => x.When);
+            Add(d.Puzzles, DiscoveryKind.Puzzle, x => x.Id, x => x.Zone, x => x.When);
+            Add(d.Hunts, DiscoveryKind.Hunt, x => x.Id, x => x.Zone, x => x.When);
+            var skipped = new HashSet<string>(entries.Where(e => e.Zone != null && !known.Contains(e.Zone)).Select(e => e.Key), StringComparer.Ordinal);
+            for (bool more = true; more;)
+            {
+                more = false;
+                foreach (var e in entries)
+                    if (!skipped.Contains(e.Key) && e.Requires.Any(k => k != null && skipped.Contains(k))) more |= skipped.Add(e.Key);
+            }
+            return skipped;
         }
 
         private static void Missing(ValidationReport report, string path, string what)
@@ -100,11 +134,13 @@ namespace EdS.Data.Exploration
             private readonly TextCatalog? _texts;
             private readonly Dictionary<string, (string Path, IReadOnlyList<string> Requires)> _keys = new Dictionary<string, (string, IReadOnlyList<string>)>(StringComparer.Ordinal);
             private readonly HashSet<string> _mapItems = new HashSet<string>(StringComparer.Ordinal);
+            private readonly HashSet<string> _skipped;
 
             public bool Ok { get; private set; } = true;
 
-            public Checker(ValidationReport r, IReadOnlyList<ZoneDefinition> zones, ItemCatalog items, TextCatalog? texts)
+            public Checker(ValidationReport r, IReadOnlyList<ZoneDefinition> zones, ItemCatalog items, TextCatalog? texts, HashSet<string> skipped)
             {
+                _skipped = skipped;
                 _r = r;
                 _zones = zones;
                 _items = items;
@@ -129,9 +165,22 @@ namespace EdS.Data.Exploration
                 if (list is null) return result;   // chaque liste est facultative
                 if (list.Count > max) { Error(path, ValidationCode.LimitExceeded, $"{list.Count} {what}, au plus {max}."); return result; }
                 for (int i = 0; i < list.Count; i++)
+                {
+                    if (_skipped.Count > 0 && Key(list[i]) is string key && _skipped.Contains(key)) continue;   // données d'essai réduites
                     if (check(list[i], $"{path}[{i}]") is T t) result.Add(t);
+                }
                 return result;
             }
+
+            private static string? Key(object? x) => x switch
+            {
+                TreasureData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Treasure, t.Id),
+                StoneData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Stone, t.Id),
+                TreasureMapData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Map, t.Id),
+                PuzzleData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Puzzle, t.Id),
+                HuntData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Hunt, t.Id),
+                _ => null,
+            };
 
             public List<ExplorerRank> Ranks(List<ExplorationRankData?>? list)
             {

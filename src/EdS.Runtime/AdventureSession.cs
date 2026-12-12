@@ -446,9 +446,11 @@ namespace EdS.Runtime
             string corruptionPath = CorruptionJsonReader.PathIn(dataDirectory);
             CorruptionLoadResult? corruption = File.Exists(corruptionPath) ? CorruptionJsonReader.ReadFile(corruptionPath, definition, catalog, scenariosDirectory, data) : null;   // V2.42.3 : formes du gardien
             // V3.19 : exploration récompensée (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les
-            // zones reliées, les objets et les textes.
+            // zones reliées, les objets et les textes. Une découverte d'une zone que les portes ne relient pas (données d'essai réduites : une
+            // porte retirée) est laissée de côté, avec celles qui la requièrent ; les données livrées sont vérifiées entières par leurs tests.
             string explorationPath = ExplorationJsonReader.PathIn(dataDirectory);
-            ExplorationLoadResult? exploration = File.Exists(explorationPath) ? ExplorationJsonReader.ReadFile(explorationPath, zones.Zones, catalog, catalogTexts) : null;
+            ExplorationLoadResult? exploration = File.Exists(explorationPath)
+                ? ExplorationJsonReader.ReadFile(explorationPath, zones.Zones, catalog, catalogTexts, skipUnlinked: true) : null;
             return new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
                 merchantBook, Need(guild.Book, "guilde", () => guild.Report), savePath, arrivalRings,
                 seasons is null ? null : Need(seasons.Book, "saisons", () => seasons.Report), worldBosses?.Book is WorldBossBook wb ? wb : null,

@@ -125,6 +125,25 @@ public sealed class V319ExplorationTests : IDisposable
     }
 
     [Fact]
+    public void Donnees_reduites_sans_l_Envers_laissent_ses_decouvertes_de_cote()
+    {
+        // Sans l'Envers parmi les zones reliées (une porte retirée) : refusé en lecture stricte, au chemin précis ; dans l'aventure, ses
+        // découvertes (et celles qui les requièrent, l'urne des âmes après la pierre de Celui-qui-Attend) sont laissées de côté.
+        var without = Linked.Where(z => z.Id != "zone.envers_vallons").ToList();
+        ExplorationLoadResult strict = ExplorationJsonReader.Read(Shipped, without, ItemsCatalog, Texts);
+        Assert.False(strict.IsValid);
+        Assert.Contains(strict.Report.Errors, e => e.Path == "$.data.stones[11].zone");
+        string path = Path.Combine(_folder, "exploration.json");
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(path, Shipped);
+        ExplorationLoadResult lenient = ExplorationJsonReader.ReadFile(path, without, ItemsCatalog, Texts, skipUnlinked: true);
+        Assert.True(lenient.IsValid, lenient.Report.ToString());
+        Assert.DoesNotContain(lenient.Book!.All, d => d.Zone == "zone.envers_vallons");
+        Assert.Null(lenient.Book.TreasureOf("urne_des_ames"));
+        Assert.Equal(Book.All.Count - Book.All.Count(d => d.Zone == "zone.envers_vallons"), lenient.Book.All.Count);
+    }
+
+    [Fact]
     public void Decouvertes_requises_en_boucle_refusees()
     {
         ExplorationLoadResult r = Read(d =>
