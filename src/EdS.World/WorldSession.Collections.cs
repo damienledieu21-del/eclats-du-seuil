@@ -227,8 +227,7 @@ namespace EdS.World
             if (!(_collections is CollectionsBook book) || !_character.Collections.Bestiary.Values.Any(w => book.BonusFor(w) > 0)) return null;
             CombatantView me = Zone.Engine.View(CombatantId);
             if (!me.IsPresent || me.IsDead || !(me.Position is EdS.Domain.Space.GroundVector p)) return null;
-            Species? best = null;
-            long bestD2 = long.MaxValue;
+            var attackers = new List<(long Distance2, Species? Species)>();
             foreach (string id in Zone.Engine.CombatantIds)
             {
                 if (id == CombatantId) continue;
@@ -236,13 +235,30 @@ namespace EdS.World
                 if (v.Kind != CombatantKind.Assailant || !v.IsPresent || v.IsDead || !v.Engaged || v.CurrentTarget != CombatantId) continue;
                 if (!(v.Position is EdS.Domain.Space.GroundVector q)) continue;
                 long d2 = checked((q.X.Raw - p.X.Raw) * (q.X.Raw - p.X.Raw) + (q.Z.Raw - p.Z.Raw) * (q.Z.Raw - p.Z.Raw));
-                if (d2 >= bestD2) continue;
                 Population? model = PopulationOf(id) ?? _events?.Of(id);
-                if (!(book.SpeciesOf(model?.Creature ?? id) is Species s) || BanePermille(s.Id) <= 0) continue;
-                best = s;
-                bestD2 = d2;
+                attackers.Add((d2, book.SpeciesOf(model?.Creature ?? id)));
             }
-            return best;
+            return NearestWithBonus(attackers, s => BanePermille(s.Id) > 0);
+        }
+
+        /// <summary>
+        /// Remarque Codex (PR #363) : l'attaquant le plus proche est choisi d'abord (à égalité, le premier dans l'ordre stable du moteur),
+        /// puis son espèce n'est rendue que si elle donne un bonus ; un attaquant plus proche sans bonus (chef hors bestiaire, espèce non
+        /// maîtrisée) masque donc une espèce maîtrisée plus loin. Null si personne n'attaque.
+        /// </summary>
+        internal static Species? NearestWithBonus(IEnumerable<(long Distance2, Species? Species)> attackers, Func<Species, bool> hasBonus)
+        {
+            bool found = false;
+            long bestD2 = 0;
+            Species? nearest = null;
+            foreach ((long d2, Species? species) in attackers)
+            {
+                if (found && d2 >= bestD2) continue;
+                found = true;
+                bestD2 = d2;
+                nearest = species;
+            }
+            return nearest is Species s && hasBonus(s) ? s : null;
         }
 
         // --- Hauts faits, trophées, titres ------------------------------------------------------------------------------------------

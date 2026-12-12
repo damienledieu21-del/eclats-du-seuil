@@ -480,6 +480,27 @@ public class V317CollectionsTests
     }
 
     [Fact]
+    public void Le_bonus_suit_l_attaquant_le_plus_proche_meme_sans_bonus()
+    {
+        // Remarque Codex (PR #363) : l'attaquant le plus proche est choisi avant de regarder son bonus.
+        CollectionsBook book = Catalog;
+        Species loup = book.SpeciesOf("loup1")!;
+        Species sanglier = book.SpeciesOf("sanglier1")!;
+        Func<Species, bool> seulLeLoup = s => s.Id == loup.Id;
+        // Le plus proche n'a pas de bonus (sanglier), un loup maîtrisé plus loin : aucun bonus.
+        Assert.Null(WorldSession.NearestWithBonus(new (long, Species?)[] { (900, loup), (100, sanglier) }, seulLeLoup));
+        // Le plus proche est un chef hors bestiaire : aucun bonus.
+        Assert.Null(WorldSession.NearestWithBonus(new (long, Species?)[] { (900, loup), (100, null) }, seulLeLoup));
+        // Le plus proche est le loup maîtrisé : son bonus.
+        Assert.Same(loup, WorldSession.NearestWithBonus(new (long, Species?)[] { (100, loup), (900, sanglier) }, seulLeLoup));
+        // À égalité, le premier dans l'ordre du moteur.
+        Assert.Null(WorldSession.NearestWithBonus(new (long, Species?)[] { (100, sanglier), (100, loup) }, seulLeLoup));
+        Assert.Same(loup, WorldSession.NearestWithBonus(new (long, Species?)[] { (100, loup), (100, sanglier) }, seulLeLoup));
+        // Personne n'attaque : aucun bonus.
+        Assert.Null(WorldSession.NearestWithBonus(Array.Empty<(long, Species?)>(), seulLeLoup));
+    }
+
+    [Fact]
     public void Trophee_remis_une_fois_en_entier_ou_en_attente()
     {
         SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression)
