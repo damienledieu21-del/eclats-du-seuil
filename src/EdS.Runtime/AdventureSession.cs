@@ -11,6 +11,7 @@ using EdS.Data.Fishing;
 using EdS.Data.Guild;
 using EdS.Data.Caravans;
 using EdS.Data.Corruption;
+using EdS.Data.Exploration;
 using EdS.Data.Items;
 using EdS.Data.Json;
 using EdS.Data.Merchants;
@@ -289,9 +290,10 @@ namespace EdS.Runtime
         private AdventureSession(GameData data, CharacterProgression progression, ItemCatalog items, IReadOnlyList<ZoneDefinition> zones, TextCatalog texts,
             StoryBook story, CraftingBook crafting, MerchantBook merchants, GuildBook guild, string savePath, int arrivalRings, SeasonBook? seasons = null,
             WorldBossBook? worldBosses = null, FishingBook? fishing = null, FeastBook? feasts = null, RebuildBook? rebuilds = null,
-            HomeBook? home = null, CaravanBook? caravans = null, CorruptionBook? corruption = null)
+            HomeBook? home = null, CaravanBook? caravans = null, CorruptionBook? corruption = null, ExplorationBook? exploration = null)
         {
             _corruption = corruption;
+            _exploration = exploration;   // V3.19 : exploration récompensée
             _feasts = feasts;
             _rebuilds = rebuilds;
             _caravans = caravans;
@@ -443,6 +445,10 @@ namespace EdS.Runtime
             // Sous-lot V2.42.1 : corruption qui s'étend et recule (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide).
             string corruptionPath = CorruptionJsonReader.PathIn(dataDirectory);
             CorruptionLoadResult? corruption = File.Exists(corruptionPath) ? CorruptionJsonReader.ReadFile(corruptionPath, definition, catalog, scenariosDirectory, data) : null;   // V2.42.3 : formes du gardien
+            // V3.19 : exploration récompensée (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les
+            // zones reliées, les objets et les textes.
+            string explorationPath = ExplorationJsonReader.PathIn(dataDirectory);
+            ExplorationLoadResult? exploration = File.Exists(explorationPath) ? ExplorationJsonReader.ReadFile(explorationPath, zones.Zones, catalog, catalogTexts) : null;
             return new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
                 merchantBook, Need(guild.Book, "guilde", () => guild.Report), savePath, arrivalRings,
                 seasons is null ? null : Need(seasons.Book, "saisons", () => seasons.Report), worldBosses?.Book is WorldBossBook wb ? wb : null,
@@ -450,7 +456,8 @@ namespace EdS.Runtime
                 feasts is null ? null : Need(feasts.Book, "fêtes", () => feasts.Report),
                 rebuilds is null ? null : Need(rebuilds.Book, "lieux reconstruits", () => rebuilds.Report),
                 home is null ? null : Need(home.Book, "maison du joueur", () => home.Report), caravanBook,
-                corruption is null ? null : Need(corruption.Book, "corruption", () => corruption.Report));
+                corruption is null ? null : Need(corruption.Book, "corruption", () => corruption.Report),
+                exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report));
         }
 
         /// <summary>
@@ -493,6 +500,7 @@ namespace EdS.Runtime
             world.UseSeasons(_seasons);
             world.UseFeasts(_feasts);   // les 12 fêtes d'Orsédia (sauvegarde v27)
             world.UseCorruption(_corruption);   // sous-lot V2.42.1 : corruption (sauvegarde v32 ; le catalogue ne vaut que dans sa zone)
+            world.UseExploration(_exploration);   // V3.19 : exploration récompensée (sauvegarde v35 ; chaque découverte vaut dans sa zone)
             world.UseCaravans(_caravans);   // sous-lot V2.41.1 : caravanes (leurs attaques sont déjà des événements de la zone de départ)
             world.UseRebuilds(_rebuilds);   // lieux reconstruits (sauvegarde v28 ; le catalogue ne vaut que dans sa zone)
             world.UseHome(_home);   // maison du joueur (sauvegarde v29)
@@ -737,6 +745,7 @@ namespace EdS.Runtime
             DrinkMessages();
             AnnounceStranded();
             foreach (CorruptionNotice n in world.CorruptionNotices) CorruptionNoticeSaid(n);   // sous-lot V2.42.1 (même sans autre nouvelle)
+            foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
             if (step.IsEmpty) return;
             _dirty = true;
             foreach (ExperienceGained g in step.Experience)
@@ -1005,6 +1014,8 @@ namespace EdS.Runtime
             if (ChestInReach != null) return TakeChest();
             // V2.52a : puis un secret de la zone (coffre ou stèle de l'Envers), même touche.
             if (SecretInReach != null) return OpenSecret();
+            // V3.19 : puis l'exploration récompensée (trésor, pierre gravée, élément d'une énigme, trace d'une piste), même touche.
+            if (DiscoveryInReach) return InteractDiscovery();
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
             // salle du moulin est à portée de ses deux portes) : on sort toujours d'une pièce, on parle en s'approchant du PNJ.
             if (DoorFirst) return UseDoor();
@@ -1098,6 +1109,10 @@ namespace EdS.Runtime
                 Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(near.Name))));
                 return false;
             }
+            // V3.19 : rien à portée : on fouille les environs (un trésor caché tout près se montre) ; une carte au trésor de cette zone dans le
+            // sac, on creuse.
+            bool found = SearchOrDig(out bool tried);
+            if (tried) return found;
             Say("text.ui.nothing_here");
             return false;
         }
