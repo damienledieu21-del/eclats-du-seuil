@@ -4782,6 +4782,16 @@
           {
             "conditions": [
               {
+                "if": "questAt",
+                "id": "quest.v320.serment_de_galeran",
+                "step": "seuil"
+              }
+            ],
+            "node": "v320_serment_trempe"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questActive",
                 "id": "quest.v320.serment_de_galeran"
               }
@@ -5412,21 +5422,37 @@
                 ],
                 "next": "ch1_croc_mort"
               }
-            ],
-            "lines": [
+            ]
+          },
+          {
+            "id": "v320_serment_trempe",
+            "text": "text.v320.maelle.attente.seuil",
+            "choices": [
               {
+                "text": "text.v320.maelle.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.ch1.maelle.croc_mort.dire",
                 "conditions": [
                   {
-                    "if": "questAt",
-                    "id": "quest.v320.serment_de_galeran",
-                    "step": "seuil"
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
                   },
                   {
-                    "if": "fact",
-                    "id": "fact.met.maelle"
+                    "if": "notFact",
+                    "id": "fact.ch1.maelle.croc"
                   }
                 ],
-                "text": "text.v320.maelle.attente.seuil"
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
               }
             ]
           },

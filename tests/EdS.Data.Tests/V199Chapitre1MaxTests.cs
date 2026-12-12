@@ -107,17 +107,17 @@ public class V199Chapitre1MaxTests
     public void Contenus_montes_sans_changer_de_format()
     {
         ItemCatalog items = ItemJsonReader.ReadFile(Path.Combine(DataDirectory, "world", "items.json"), ShippedData).Catalog!;
-        Assert.Equal((8, 8, "0.26.0-provisoire"), (items.SchemaVersion, ItemValidator.CurrentSchemaVersion, items.ContentVersion));
-        Assert.Equal((17, "0.40.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V2.6.1 : schéma 11, contenu 0.21.0 ; V2.2 : schéma 8 (weather), contenu 0.14.0 ; V2.3 : schéma 9, contenu 0.15.0
-        Assert.Equal("0.23.0-provisoire", ShippedMerchants.ContentVersion);   // V2.52a (objets des chefs de l'Envers) : 0.23.0 ; V2.41.1 (caravane pillée) : 0.22.0 ; V2.44.2 (raisin) après V2.53.2 : 0.21.0 ;   // V2.9.2 : 0.9.0 (ours, cape du vieux Brunot) ; V2.7 : 0.8.0 (factions, marché noir) ;   // V2.6.1 : inchangé (le chapelet de l'Aube ne se vend pas, réponse de Damien du 7 novembre 2026)
-        Assert.Equal("0.17.0-provisoire", Crafting(Vallons.Value).ContentVersion);   // V2.44.2 (vendanges) après V2.53.2
+        Assert.Equal((9, 9, "0.27.0-provisoire"), (items.SchemaVersion, ItemValidator.CurrentSchemaVersion, items.ContentVersion));
+        Assert.Equal((17, "0.41.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V2.6.1 : schéma 11, contenu 0.21.0 ; V2.2 : schéma 8 (weather), contenu 0.14.0 ; V2.3 : schéma 9, contenu 0.15.0
+        Assert.Equal("0.24.0-provisoire", ShippedMerchants.ContentVersion);   // V2.52a (objets des chefs de l'Envers) : 0.23.0 ; V2.41.1 (caravane pillée) : 0.22.0 ; V2.44.2 (raisin) après V2.53.2 : 0.21.0 ;   // V2.9.2 : 0.9.0 (ours, cape du vieux Brunot) ; V2.7 : 0.8.0 (factions, marché noir) ;   // V2.6.1 : inchangé (le chapelet de l'Aube ne se vend pas, réponse de Damien du 7 novembre 2026)
+        Assert.Equal("0.18.0-provisoire", Crafting(Vallons.Value).ContentVersion);   // V2.44.2 (vendanges) après V2.53.2
         Assert.Equal("0.3.0-provisoire", Guilde.Value.ContentVersion);   // V2.9.2 : points du vieux Brunot
         Assert.Equal((17, "0.29.0-provisoire"), (Vallons.Value.SchemaVersion, Vallons.Value.ContentVersion));   // V2.52a (failles des douze lieux) : 0.29.0 ; V2.25.3 : région ; V2.6.1 : propagation ; V2.6 : cicatrices ; V2.4 : animaux, brume
-        Assert.Equal("0.50.0-provisoire", Texts.ContentVersion);   // V2.52a (secrets de l'Envers) : 0.49.0 ; corruption (V2.42.1) : 0.47.0 (0.46.0 : reprise des caravanes, #243) ; caravanes (V2.41.1) : 0.45.0 ; plats de fête (F6) : 0.39.0 ; étal des fêtes (F4) : 0.38.0 ; fêtes d'Orsédia (F3) : 0.37.0 ; 12 fêtes d'Orsédia (F1) : 0.36.0 ; cartes côté jeu (V2.32) : 0.34.0 ; quête du cheval : 0.33.0 ; mises des cartes : 0.32.0 ; concours de pâtisserie : 0.31.0 ;   // cuisine et boulangerie : 0.29.0 ; pêche : 0.28.0 (après les compagnons 0.26.0 et les fêtes 0.27.0) ; V2.6.1 : suites du Seuil (0.21.0) ; V2.6 : le Seuil qui grandit (0.20.0) ; V2.3.1 : PNJ qui changent de lieu ; V1.9.11 : retrouvailles de tous les PNJ qui parlent ; V2.5 : événements du monde ; V1.9.10 : retrouvailles ; V2.4 : signes des bêtes (0.14.0 de V2.3 + 1) ; V2.3 : répliques du moment ; V2.2 : répliques du temps
+        Assert.Equal("0.51.0-provisoire", Texts.ContentVersion);   // V2.52a (secrets de l'Envers) : 0.49.0 ; corruption (V2.42.1) : 0.47.0 (0.46.0 : reprise des caravanes, #243) ; caravanes (V2.41.1) : 0.45.0 ; plats de fête (F6) : 0.39.0 ; étal des fêtes (F4) : 0.38.0 ; fêtes d'Orsédia (F3) : 0.37.0 ; 12 fêtes d'Orsédia (F1) : 0.36.0 ; cartes côté jeu (V2.32) : 0.34.0 ; quête du cheval : 0.33.0 ; mises des cartes : 0.32.0 ; concours de pâtisserie : 0.31.0 ;   // cuisine et boulangerie : 0.29.0 ; pêche : 0.28.0 (après les compagnons 0.26.0 et les fêtes 0.27.0) ; V2.6.1 : suites du Seuil (0.21.0) ; V2.6 : le Seuil qui grandit (0.20.0) ; V2.3.1 : PNJ qui changent de lieu ; V1.9.11 : retrouvailles de tous les PNJ qui parlent ; V2.5 : événements du monde ; V1.9.10 : retrouvailles ; V2.4 : signes des bêtes (0.14.0 de V2.3 + 1) ; V2.3 : répliques du moment ; V2.2 : répliques du temps
         // Une partie d'avant (le butin du loup, sans poussière) se relit et se rejoue avec le nouveau catalogue.
         WorldSession old = Open(Gaspard, Hero(3, null, new ItemStack("item.peau_de_loup", 3)));
         WorldSave saved = SaveJsonReader.Read(SaveJsonReader.Write(old.Save())).Save!;
-        Assert.Equal(33, SaveValidator.CurrentSchemaVersion);   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   // V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) ; sinon inchangée
+        Assert.Equal(35, SaveValidator.CurrentSchemaVersion);   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   // V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) ; sinon inchangée
         Assert.Equal(3, Open(Gaspard, saved.Character!).Inventory.Count("item.peau_de_loup"));
     }
 
@@ -183,9 +183,10 @@ public class V199Chapitre1MaxTests
         // V3.18 (décision de Damien du 11 décembre 2026) : cinq tables des donjons la donnent aussi, celles des morts revenus et de ce qui sort
         // du Seuil (mineur et fossoyeur, qui partagent loot.mineur_echo ; gisant, chapelain, feu follet, Éveillé perdu ; espèce par espèce : V318CreaturesDonjonsTests), toujours
         // en premier tirage. Aucune autre table : ni bête, ni bandit, ni chef. (Le test d'avant, « loot.echo seule », était resté tel quel
-        // quand la V3.18 a ajouté ces tables : corrigé en V3.18.1, sans rien relâcher d'autre.)
+        // quand la V3.18 a ajouté ces tables : corrigé en V3.18.1, sans rien relâcher d'autre.) V3.20 : la table des chefs échos des dessous, qui
+        // avaient loot.echo, garde la poussière en premier tirage (puis braise, pierres taillées et runes de la forge poussée).
         string[] dusty = ItemsCatalog.Loot.Where(l => l.Drops.Any(d => d.Item == Poussiere)).Select(l => l.Id).OrderBy(i => i, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "loot.chapelain", "loot.echo", "loot.eveille_perdu", "loot.feu_follet", "loot.gisant", "loot.mineur_echo" }, dusty);
+        Assert.Equal(new[] { "loot.chapelain", "loot.chef_echo_des_dessous", "loot.echo", "loot.eveille_perdu", "loot.feu_follet", "loot.gisant", "loot.mineur_echo" }, dusty);
         Assert.All(ItemsCatalog.Loot.Where(l => dusty.Contains(l.Id)), l => Assert.Equal(Poussiere, l.Drops[0].Item));
         Assert.All(ItemsCatalog.Loot.Where(l => dusty.Contains(l.Id) && l.Id != "loot.echo"), l => Assert.Single(l.Drops, d => d.Item == Poussiere));
         Assert.All(Vallons.Value.Populations.Where(p => p.Loot != null && p.Loot != "loot.echo"), p => Assert.DoesNotContain(p.Loot, dusty));   // en surface : les échos seuls

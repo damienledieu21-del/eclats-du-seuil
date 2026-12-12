@@ -1729,3 +1729,26 @@ Défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-
 - **Caméra cachée par le décor** (défaut 8, et défaut 8 de l'essai du soir) : (1) contre un mur, quand la montée de la vue ne suffit pas, la vue **tourne autour du héros** vers un côté libre (±15° par pas, au plus 60°, `CameraRules.SwingYaw`), en douceur, et revient à l'orientation du joueur une fois le mur passé ; les déplacements suivent l'orientation montrée (`CameraRig.Yaw`) ; (2) tous les arbres des bois et des grandes forêts sous la fenêtre (et plus seulement ceux de la lisière) sont coupés quand ils cachent le héros ; (3) les étals, charrettes et chariots du Bourg passent en fondu quand ils le cachent (`BourgModels.Occludes`).
 - **Voyage rapide de 6 à 9 s** (défaut 9 de l'essai du soir : « presque tout pour les créatures », 5,7 et 8,4 s) : sous l'écran de chargement, seuls les corps des combattants à moins de 50 m du personnage (et au moins les 8 plus proches) se construisent, les plus proches d'abord (`BodyBuild.AtLoad`) ; les autres viennent ensuite, dans un budget de 4 ms par image, au moins un par image (`ArenaView.Discover`, qui faisait déjà les corps des créatures arrivées en route, et les fait désormais les plus proches d'abord, par lots). Le nombre de corps laissés pour après l'écran s'écrit dans le Player.log. À mesurer au prochain essai : la durée sous l'écran, et les images lentes juste après.
 
+
+## Forge poussée (V3.20)
+
+Écran de la forge poussée ([MONDE.md](MONDE.md#forge-poussée--améliorations-pierres-runes-arme-légendaire-v320)). **Rien n'a été vu dans Unity**
+(session sans éditeur) : le code est compilé contre les bouchons (`EdS.Unity.CompileCheck`) et les règles sont testées dans le cœur.
+
+- **Entrée** : dans l'atelier (K), un bouton **« Forge poussée »** (à gauche de « Réparer ») apparaît à la forge de Maëlle, chez Ysarn
+  (hautes pierres) et au cœur du Seuil ; il ouvre le panneau `AdventureScreens.Panel.Forge` (`AdventureBook.Upgrades.cs`,
+  `EdsGame` prend la demande une fois). Le panneau se ferme de lui-même loin de ces lieux.
+- **Trois colonnes** (comme le panneau de la maison) : les **pièces** (portées, puis du sac ; « Choisir ») ; la **pièce choisie**
+  (amélioration, pierres, rune), son **amélioration** (« +3 → +4 · chance 90 % (base 90 %) · prix … », les matériaux avec ce que le
+  sac en a, les **aides** avec − et +, et en rouge le risque : « au-delà de +7, un échec fait perdre un niveau ») ; à droite, les **pierres
+  serties** (« Retirer · prix », « Briser »), les **pierres du sac** qui vont à la pièce (« Sertir »), la **rune gravée** (« Effacer ») et les
+  **runes du sac** (« Graver », « Remplacer »). Une ligne en bas dit les runes actives et les accords atteints.
+- **Jamais de perte sans avertissement** : une amélioration qui peut faire perdre un niveau, briser une pierre, effacer ou remplacer une rune
+  demandent un **second clic** (le bouton devient « Confirmer le risque » ou « Sûr ? » et l'avertissement s'affiche) ; le cœur refuse de
+  toute façon une amélioration risquée non acceptée (`ForgeRefusal.RiskNotAccepted`).
+- **Fiche d'objet** (`ItemComparison`) : « Amélioré +N : +X … », chaque pierre sertie, les emplacements libres, la rune (et « sans effet » si
+  elle ne compte pas : même rune déjà active, ou plus de trois runes).
+- **Messages** : réussite, échec (et ce qui revient), pose, retrait, gravure, refus (`text.ui.forge.*`, à relire par Damien).
+
+Ce que tu vérifies : à la forge, K puis « Forge poussée » ; choisir l'épée portée, l'améliorer à +1 (or et minerai pris) ; sertir une pierre sur
+un chef-d'œuvre ; chez Ysarn, graver une rune sur l'arme puis en graver une autre (second clic) ; voir la fiche de l'arme dans l'inventaire.

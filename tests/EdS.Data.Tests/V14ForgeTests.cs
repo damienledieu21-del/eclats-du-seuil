@@ -72,7 +72,7 @@ public class V14ForgeTests
     [Fact]
     public void Catalogue_en_version_5_avec_qualite_et_usure()
     {
-        Assert.Equal(8, Items.SchemaVersion);   // concours de pâtisserie : version 8 (craftQuality) ; sous-lot V1.8c : version 7 (objets de bonus) ; V1.8 : version 6, résistance à l'usure ; 3 points par PV maximaux (V18 : 30 à 40 combats)
+        Assert.Equal(9, Items.SchemaVersion);   // V3.20 : version 9 (forge poussée) ; concours de pâtisserie : version 8 (craftQuality) ; sous-lot V1.8c : version 7 (objets de bonus) ; V1.8 : version 6, résistance à l'usure ; 3 points par PV maximaux (V18 : 30 à 40 combats)
         Assert.Equal((10, 20, 100, 3), (Items.SuperiorPercent, Items.MasterworkPercent, Items.WearMax, Items.WearPerFullHealth));
         ItemDefinition sword = Items.Item("item.epee_de_garde");   // puissance physique 22
         Assert.True(Items.TakesQuality(sword));
@@ -826,7 +826,7 @@ public class V14ForgeTests
         // carte comprise, puis se réécrit à la version courante avec un compteur à 0.
         Assert.Equal(SaveValidator.GuildCardSince + 1, SaveValidator.ItemStateSince);
         Assert.Equal(SaveValidator.ItemStateSince + 1, SaveValidator.BoonsSince);   // sous-lot V1.8c : version 12 (bonus actifs)
-        Assert.Equal((24, 33), (SaveValidator.BakerMarkSince, SaveValidator.CurrentSchemaVersion));   // cartes à la taverne : 25 ;   // concours de pâtisserie : 24 ;   // monture : 22 ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs) ;   // V2.16 : 17 (aspect du héros) ;   // V2.10 : 16 (stock des marchands, concours des fêtes) ; V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) ; V1.8c : 12 (bonus)
+        Assert.Equal((24, 35), (SaveValidator.BakerMarkSince, SaveValidator.CurrentSchemaVersion));   // cartes à la taverne : 25 ;   // concours de pâtisserie : 24 ;   // monture : 22 ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs) ;   // V2.16 : 17 (aspect du héros) ;   // V2.10 : 16 (stock des marchands, concours des fêtes) ; V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) ; V1.8c : 12 (bonus)
         SavedCharacter hero = Inventory.Outfit(Hero(12), Items)
             .WithStory(new SavedStory(guild: new SavedGuildCard("g", titles: new[] { "title.guilde.recrue" }), hunted: new[] { "loup_blanc" }));
         string current = SaveJsonReader.Write(new WorldSave("zone.vallons", 10, 2, Array.Empty<string>(), hero));

@@ -144,10 +144,10 @@ public sealed class V2471MinesTests : IDisposable
         Assert.Equal(("chef_des_pilleurs", "fact.chef_des_pilleurs.vaincu", "loot.chef_des_bandits"), (pilleurs.Id, pilleurs.Fact, pilleurs.Loot));
         Assert.Equal(new[] { "bandit_chef_mine", "bandit_chef_mine_enrage" }, pilleurs.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.minerai_de_fer", 6) }, pilleurs.Rewards);
-        Assert.Equal(("bete_des_eboulis", "fact.bete_des_eboulis.vaincue", "loot.ours"), (bete.Id, bete.Fact, bete.Loot));
+        Assert.Equal(("bete_des_eboulis", "fact.bete_des_eboulis.vaincue", "loot.chef_ours_des_dessous"), (bete.Id, bete.Fact, bete.Loot));
         Assert.Equal(new[] { "ours_bete_des_eboulis", "ours_bete_des_eboulis_furieuse" }, bete.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.eclat_de_seuil", 3) }, bete.Rewards);
-        Assert.Equal(("gardien_des_cristaux", "fact.gardien_des_cristaux.vaincu", "loot.echo"), (gardien.Id, gardien.Fact, gardien.Loot));
+        Assert.Equal(("gardien_des_cristaux", "fact.gardien_des_cristaux.vaincu", "loot.chef_echo_des_dessous"), (gardien.Id, gardien.Fact, gardien.Loot));
         Assert.Equal(new[] { "loup_echo_gardien_cristaux", "loup_echo_gardien_cristaux_fendu", "loup_echo_gardien_cristaux_brise" }, gardien.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.coeur_de_cristal_du_seuil", 1), ("item.eclat_de_seuil", 2) }, gardien.Rewards);
 
