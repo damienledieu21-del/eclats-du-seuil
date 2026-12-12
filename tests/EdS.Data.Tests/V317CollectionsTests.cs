@@ -501,6 +501,20 @@ public class V317CollectionsTests
     }
 
     [Fact]
+    public void La_carte_d_aventurier_et_les_collections_ne_se_superposent_pas()
+    {
+        // Remarque Codex (PR #363) : les deux onglets du journal s'excluent ; chacun efface l'autre en s'ouvrant.
+        string game = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
+        string guild = File.ReadAllText(Path.Combine(game, "AdventureBook.Guild.cs"));
+        string collections = File.ReadAllText(Path.Combine(game, "AdventureBook.Collections.cs"));
+        Assert.Contains("_cardShown = true; _collectionsShown = false;", guild);
+        Assert.DoesNotContain("Left = () => _cardShown = true;", guild);
+        int open = collections.IndexOf("_collectionsShown = true;", StringComparison.Ordinal);
+        Assert.True(open >= 0);
+        Assert.Contains("_cardShown = false;", collections.Substring(open, 120));
+    }
+
+    [Fact]
     public void Trophee_remis_une_fois_en_entier_ou_en_attente()
     {
         SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression)
