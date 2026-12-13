@@ -1244,6 +1244,7 @@ namespace EdS.Game
 
         /// <summary>Sous-lot V2.5 : failles du Seuil, hameau pillé, cloche (affichage des événements du monde).</summary>
         private WorldEventsView _worldEvents;
+        private WorldBossView _worldBoss;   // V3.23 : le Grand Solitaire hors du combat
 
         // Sous-lot V2.9.1 : créatures sorties du Seuil (reprises à chaque image, sans allocation), chefs déjà tués.
         private readonly HashSet<string> _fromSeuil = new HashSet<string>();
@@ -1359,6 +1360,8 @@ namespace EdS.Game
             _companions = null;
             _worldEvents?.Destroy();   // sous-lot V2.5
             _worldEvents = null;
+            _worldBoss?.Destroy();   // V3.23
+            _worldBoss = null;
             _scars?.Destroy();   // sous-lot V2.6
             _scars = null;
             _caravans?.Destroy();   // sous-lot V2.41.2
@@ -1751,6 +1754,8 @@ namespace EdS.Game
             // Sous-lot V2.5 : événements du monde (faille, pillage, cloche).
             if (_worldEvents == null) _worldEvents = new WorldEventsView { Effects = _effects };   // V2.9.1 : lueurs aspirées
             _worldEvents.Sync(a, GameDelta);
+            if (_worldBoss == null) _worldBoss = new WorldBossView();   // V3.23 : le Grand Solitaire qui marche (hors du combat)
+            _worldBoss.Sync(a, GameDelta);
             // Sous-lot V2.6 : cicatrices du Seuil, couleurs fanées autour de la caméra.
             if (_scars == null) _scars = new ScarsView();
             _scars.Sync(a, _camera.Camera.transform.position, GameDelta);
@@ -1874,6 +1879,7 @@ namespace EdS.Game
             if (a.ChestInReach != null) return a.Text("text.ui.caravan.chest.take");   // sous-lot V2.41.3 : reprendre un coffre au fort (comme Interact)
             if (a.SecretHint is string secret) return secret;   // V2.52b : fouiller un coffre ou lire une stèle de l'Envers (comme Interact)
             if (a.ExplorationHint is string explore) return explore;   // V3.19 : ouvrir, lire, actionner, examiner (comme Interact)
+            if (a.WorldBossRepairHint is string repair) return repair;   // V3.23 : réparer ce que le Grand Solitaire a brisé (comme Interact)
             // Revue Codex de la PR #209 : dans un intérieur, la porte plus proche que le PNJ passe avant lui (comme Interact).
             if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
             if (a.NpcInReach is EdS.Data.Story.Npc npc)
@@ -1893,6 +1899,7 @@ namespace EdS.Game
             if (a.WorkshopHere is string workshop) return Hint(a.Text("text.ui.craft_hint"), workshop);
             if (a.TideHint is string tide) return tide;   // V2.50.1b : la marée, dans les grottes noyées
             if (a.ExplorationStatus is string status) return status;   // V3.19 : l'énigme en cours tout près, ou l'indice d'un trésor caché
+            if (a.WorldBossStatus is string boss) return boss;   // V3.23 : le compte à rebours du Grand Solitaire
             return null;
         }
 

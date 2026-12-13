@@ -632,6 +632,13 @@ namespace EdS.Game
         /// </summary>
         private void Look(string id, GameObject body, bool player)
         {
+            // V3.23 : le Grand Solitaire (ses trois formes) : son modèle s'il est fourni (Resources/GrandSolitaire/Aurochs, par exemple le
+            // « Bull » de Quaternius, CC0), sinon l'aurochs en formes simples (Wildlife.Parts) ; jamais un corps humain.
+            if (!player && Wildlife.KindOf(id) == WildlifeKind.Aurochs)
+            {
+                if (AurochsModel.Dress(body) == null) _wild[id] = new WildlifeLook(body, WildlifeKind.Aurochs);
+                return;
+            }
             StyleSlot slot = StyleRules.ForCombatant(id, player);
             // Sous-lot V1.9.8 : Croc-Gris est un loup bien plus grand que les autres (StyleRules.BeastHeight).
             var dressWatch = System.Diagnostics.Stopwatch.StartNew();
