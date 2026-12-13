@@ -332,7 +332,10 @@ public sealed class V22MeteoTests : IDisposable
         seven["schemaVersion"] = 7;
         V261TestData.WithoutSuites(seven);   // V2.6.1 : sans ce qui demande la version 11
         StoryLoadResult refused = Read(seven);
-        Assert.Contains(refused.Report.Errors, x => x.Path == path + ".if" && x.Code == ValidationCode.InvalidValue && x.Message.Contains("weather"));
+        // V3.23 : l'entrée se cherche dans le fichier réduit (les entrées retirées par WithoutSuites, comme le dressage de Brisecanne, la décalent).
+        int e7 = seven["data"]!["dialogues"]![d]!["entries"]!.AsArray().ToList().FindIndex(x => x!.ToJsonString().Contains("\"weather\""));
+        string path7 = $"$.data.dialogues[{d}].entries[{e7}].conditions[0]";
+        Assert.Contains(refused.Report.Errors, x => x.Path == path7 + ".if" && x.Code == ValidationCode.InvalidValue && x.Message.Contains("weather"));
         foreach (JsonNode? dialogue in seven["data"]!["dialogues"]!.AsArray())
         {
             JsonArray list = dialogue!["entries"]!.AsArray();

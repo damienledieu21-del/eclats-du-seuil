@@ -78,18 +78,17 @@ public partial class V257QuetesTests
     }
 
     [Fact]
-    public void Le_louveteau_se_demande_a_gaspard_sans_l_engager()
+    public void Offre_de_gaspard_garde_les_repliques_de_l_accueil_et_la_reprise_du_lien()
     {
+        // L'offre passe avant l'accueil : elle propose aussi ses répliques (souvenirs, reprises des offres remises à plus tard).
+        DialogueNode offer = Story.Value.Dialogue("dialogue.gaspard").Node("v323_compagnon");
+        Assert.True(offer.Choices.Count <= 8);
+        Assert.Single(offer.Choices, c => c.Text == "text.v323.gaspard.compagnon.viens");
+        foreach (string reply in new[] { "text.ch1.gaspard.croc_mort.dire", "text.ch1.gaspard.poussiere.dire", "text.ch1.gaspard.aldric.dire", "text.v27.gaspard.encore",
+            "text.compagnons.lien_au_feu.reprendre" })
+            Assert.Contains(offer.Choices, c => c.Text == reply);
         Partie p = ApresLesTraces();
-        p.Talk("npc.gaspard", "v323_compagnon", "text.v323.gaspard.compagnon.louveteau");
-        Assert.Equal("taniere", p.Step("quest.v323.le_louveteau"));
-        Assert.False(p.W.Narrative!.Knows("fact.v323.compagnon.gaspard"));
-        // L'offre reste : « Viens avec moi » une seule fois (sans relancer la quête), avec les répliques de l'accueil (règles des V1.9.9 et V2.7).
-        DialogueView view = p.View("npc.gaspard");
-        Assert.Equal("v323_compagnon", view.Node);
-        Assert.Single(view.Options, o => o.Text == "text.v323.gaspard.compagnon.viens");
-        Assert.DoesNotContain(view.Options, o => o.Text == "text.v323.gaspard.compagnon.louveteau");
-        Assert.Contains(view.Options, o => o.Text == "text.ch1.gaspard.croc_mort.dire" || o.Text == "text.ch1.gaspard.poussiere.dire" || o.Text == "text.ch1.gaspard.aldric.dire");
+        Assert.Equal("v323_compagnon", p.NodeOf("npc.gaspard"));
     }
 
     [Fact]

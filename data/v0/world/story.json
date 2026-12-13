@@ -9456,46 +9456,6 @@
                     "id": "fact.v323.compagnon.gaspard"
                   },
                   {
-                    "do": "setFact",
-                    "id": "fact.v323.louveteau.confie"
-                  },
-                  {
-                    "do": "startQuest",
-                    "id": "quest.v323.le_louveteau"
-                  }
-                ],
-                "next": null
-              },
-              {
-                "text": "text.v323.gaspard.compagnon.viens",
-                "conditions": [
-                  {
-                    "if": "fact",
-                    "id": "fact.v323.louveteau.confie"
-                  }
-                ],
-                "effects": [
-                  {
-                    "do": "setFact",
-                    "id": "fact.v323.compagnon.gaspard"
-                  }
-                ],
-                "next": null
-              },
-              {
-                "text": "text.v323.gaspard.compagnon.louveteau",
-                "conditions": [
-                  {
-                    "if": "questNotStarted",
-                    "id": "quest.v323.le_louveteau"
-                  }
-                ],
-                "effects": [
-                  {
-                    "do": "setFact",
-                    "id": "fact.v323.louveteau.confie"
-                  },
-                  {
                     "do": "startQuest",
                     "id": "quest.v323.le_louveteau"
                   }
@@ -9602,6 +9562,25 @@
                 ],
                 "effects": [],
                 "next": "v27_gaspard_offre"
+              },
+              {
+                "text": "text.compagnons.lien_au_feu.reprendre",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.compagnons.lien_plus_tard"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.compagnons.lien_au_feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.chef_des_bandits.vaincu"
+                  }
+                ],
+                "effects": [],
+                "next": "compagnons_lien"
               }
             ]
           }
@@ -21214,16 +21193,6 @@
             "conditions": [
               {
                 "if": "questAt",
-                "id": "quest.v323.dressage_de_brisecanne",
-                "step": "retour"
-              }
-            ],
-            "node": "v323_dressage_retour"
-          },
-          {
-            "conditions": [
-              {
-                "if": "questAt",
                 "id": "quest.le_cheval_de_la_ferme",
                 "step": "retour"
               }
@@ -21238,6 +21207,16 @@
               }
             ],
             "node": "v2283_cheval_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v323.dressage_de_brisecanne",
+                "step": "retour"
+              }
+            ],
+            "node": "v323_dressage_retour"
           },
           {
             "conditions": [

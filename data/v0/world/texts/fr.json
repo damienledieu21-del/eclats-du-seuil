@@ -243,7 +243,6 @@
       "text.v323.quest.louveteau.gaspard": "Le louveteau te suit, une tache crème sous la gorge. Montre-le à Gaspard.",
       "text.v323.gaspard.compagnon": "Croc-Gris est mort, mais j'ai vu de petites empreintes près de sa tanière. Et toi, tu as besoin de quelqu'un qui connaît les chemins. Je peux poser ma lance un temps et marcher avec toi.",
       "text.v323.gaspard.compagnon.viens": "Viens avec moi, Gaspard.",
-      "text.v323.gaspard.compagnon.louveteau": "Un louveteau ? Je vais le chercher.",
       "text.ui.v323.companion.joined": "{0} rejoint ta troupe.",
       "text.ui.v323.companion.price": "{0} cuivre",
       "text.ui.v323.companion.role_rank": "{0} · rang {1}",
