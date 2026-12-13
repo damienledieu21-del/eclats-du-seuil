@@ -55,7 +55,8 @@ public sealed class V318CreaturesDonjonsTests
 
     private static IEnumerable<ZoneDefinition> AllZones => Dungeons.SelectMany(d => d.Zones).Select(Zone);
 
-    private static IEnumerable<AssailantSetup> Creatures(ZoneDefinition z) => z.Setup.Combatants.OfType<AssailantSetup>();
+    // V3.22 : les rares nommées (« _rare_ ») ont leurs propres tests.
+    private static IEnumerable<AssailantSetup> Creatures(ZoneDefinition z) => z.Setup.Combatants.OfType<AssailantSetup>().Where(c => !c.Id.Contains("_rare_"));
 
     private static IEnumerable<CombatantSetup> Fighters(ZoneDefinition z) => z.Setup.Combatants.Concat(z.Chiefs.SelectMany(b => b.Forms));
 
@@ -303,14 +304,14 @@ public sealed class V318CreaturesDonjonsTests
             ["rampant"] = "loot.echo", ["fossoyeur_echo"] = "loot.mineur_echo", ["feu_follet"] = "loot.feu_follet", ["eclat_vivant"] = null,
             ["traqueur_envers"] = "loot.echo", ["eveille_echo"] = "loot.eveille_perdu",
         };
-        foreach (Population p in AllZones.SelectMany(z => z.Populations).Where(p => DungeonCreatures.IsNew(p.Creature)))
+        foreach (Population p in AllZones.SelectMany(z => z.Populations).Where(p => DungeonCreatures.IsNew(p.Creature) && p.Rare is null))   // V3.22 : sauf les rares nommées
         {
             Assert.Equal(expected[DungeonCreatures.Of(p.Creature)!.Prefix], p.Loot);
             if (p.Loot != null) Assert.True(items.TryGetLoot(p.Loot, out _), p.Loot);
         }
         // Les rats géants des cryptes n'ont pas l'anneau perdu des égouts ; les rats et les araignées restent sans butin.
         Assert.All(AllZones.SelectMany(z => z.Populations).Where(p => p.Creature.StartsWith("rat_geant_crypte", StringComparison.Ordinal)), p => Assert.Equal("loot.rat_geant_crypte", p.Loot));
-        Assert.All(AllZones.SelectMany(z => z.Populations).Where(p => Sort(p.Creature) is "rat" or "araignee_cristal"), p => Assert.Null(p.Loot));
+        Assert.All(AllZones.SelectMany(z => z.Populations).Where(p => p.Rare is null && Sort(p.Creature) is "rat" or "araignee_cristal"), p => Assert.Null(p.Loot));   // V3.22 : sauf les rares nommées
         Assert.True(items.TryGetLoot("loot.rat_geant_crypte", out LootTable crypt));
         Assert.DoesNotContain(crypt.Drops, d => d.Item == "item.anneau_perdu_des_egouts");
         // Douze tables nouvelles, faites d'objets du catalogue ; quatre matériaux nouveaux, qui se revendent.
@@ -458,7 +459,7 @@ public sealed class V318CreaturesDonjonsTests
             var w = new WorldSession(new WorldSave(z.Id, 0, 0, Array.Empty<string>(), PlayerCharacters.Create("bastion", "class.bastion", Progression)), z, ShippedData, Progression, Items);
             for (int i = 0; i < 40; i++) w.Step();
             // V3.21 : le fantôme de la crypte (une créature de la nuit, à ses heures) n'est pas là de jour, à 8 h.
-            Assert.All(z.Populations.Where(p => p.Hours is null), p => Assert.True(w.Zone.Engine.View(p.Creature).IsPresent, z.Id + " : " + p.Creature));
+            Assert.All(z.Populations.Where(p => p.Hours is null && !p.Summoned), p => Assert.True(w.Zone.Engine.View(p.Creature).IsPresent, z.Id + " : " + p.Creature));   // V3.22 : une rare nommée vient par son catalogue
             // Au calme à l'entrée : personne n'est engagé contre le héros, qui garde toute sa vie.
             CombatantView hero = w.Zone.Engine.View(w.CombatantId);
             Assert.Equal(hero.MaxHealth, hero.Health);

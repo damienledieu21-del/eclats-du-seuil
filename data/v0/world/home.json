@@ -2,7 +2,7 @@
   "$schema": "../../schemas/home.schema.json",
   "schemaVersion": 1,
   "kind": "home",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "interior": "zone.maison_joueur",
     "door": "porte_maison_joueur",
@@ -915,6 +915,150 @@
       {
         "id": "trophee_grand_solitaire",
         "item": "item.trophee_des_trois_bornes",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_croc_d_argent",
+        "item": "item.trophee_croc_d_argent",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_grand_groin",
+        "item": "item.trophee_grand_groin",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_mere_ronce",
+        "item": "item.trophee_mere_ronce",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_givre_crin",
+        "item": "item.trophee_givre_crin",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_la_couleuvre",
+        "item": "item.trophee_la_couleuvre",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_tranche_vigne",
+        "item": "item.trophee_tranche_vigne",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_dame_grise",
+        "item": "item.trophee_dame_grise",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_brise_roc",
+        "item": "item.trophee_brise_roc",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_l_affame",
+        "item": "item.trophee_l_affame",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_chat_huant",
+        "item": "item.trophee_chat_huant",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_gueule_de_cendre",
+        "item": "item.trophee_gueule_de_cendre",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_heraut_sans_visage",
+        "item": "item.trophee_heraut_sans_visage",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_dent_de_fer",
+        "item": "item.trophee_dent_de_fer",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_braise_vive",
+        "item": "item.trophee_braise_vive",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_tisseuse",
+        "item": "item.trophee_tisseuse",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_couronne_de_la_fosse",
+        "item": "item.trophee_couronne_de_la_fosse",
         "size": {
           "width": 0.5,
           "depth": 0.5

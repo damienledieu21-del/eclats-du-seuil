@@ -136,8 +136,10 @@ namespace EdS.Data.Saves
 
         /// <summary>V3.21 (version 37) : réveil renforcé de chaque donjon (facultatif : absent tant qu'aucun ne s'est éveillé).</summary>
         public List<KeyValuePair<string, SavedEranceData?>>? Erance { get; set; }
+        /// <summary>V3.22 (version 38) : arène du camp, facultative.</summary>
+        public SavedArenaData? Arena { get; set; }
 
-        /// <summary>V3.23 (version 38) : boss du monde (occurrences en cours, dégâts au village), facultatif ; déjà construit par le lecteur.</summary>
+        /// <summary>V3.23 (version 39) : boss du monde (occurrences en cours, dégâts au village), facultatif ; déjà construit par le lecteur.</summary>
         public SavedWorldBosses? WorldBosses { get; set; }
 
         /// <summary>Champs effectivement présents (selon la version).</summary>
@@ -155,6 +157,16 @@ namespace EdS.Data.Saves
 
         /// <summary>Champs effectivement présents.</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
+    }
+
+    /// <summary>V3.22 (version 38) : arène du camp telle que lue (<see cref="SavedArena"/> une fois validée).</summary>
+    public sealed class SavedArenaData
+    {
+        public List<string?>? Cleared { get; set; }
+        public List<KeyValuePair<string, long?>>? Best { get; set; }
+        public List<KeyValuePair<string, long?>>? Wins { get; set; }
+        public List<KeyValuePair<string, long?>>? Paid { get; set; }
+        public List<string?>? Owed { get; set; }
     }
 
     /// <summary>V3.19 (version 35) : exploration telle que lue (<see cref="SavedExploration"/> une fois validée).</summary>

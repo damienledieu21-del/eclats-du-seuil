@@ -1,8 +1,8 @@
 {
   "$schema": "../../../schemas/zone.schema.json",
-  "schemaVersion": 17,
+  "schemaVersion": 19,
   "kind": "zone",
-  "contentVersion": "0.29.0-provisoire",
+  "contentVersion": "0.30.0-provisoire",
   "data": {
     "id": "zone.vallons",
     "name": "Vallons d'Aube",
@@ -2342,6 +2342,126 @@
             "night"
           ]
         }
+      },
+      {
+        "creature": "loup_rare_croc_d_argent",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_croc_d_argent",
+        "family": "loup",
+        "level": 14,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.croc_d_argent.signe"
+        }
+      },
+      {
+        "creature": "sanglier_rare_grand_groin",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_grand_groin",
+        "family": "sanglier",
+        "level": 9,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.grand_groin.signe"
+        }
+      },
+      {
+        "creature": "ours_rare_mere_ronce",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_mere_ronce",
+        "family": "ours",
+        "level": 16,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.mere_ronce.signe"
+        }
+      },
+      {
+        "creature": "loup_rare_givre_crin",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_givre_crin",
+        "family": "loup",
+        "level": 21,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.givre_crin.signe"
+        }
+      },
+      {
+        "creature": "bandit_arc_rare_la_couleuvre",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_la_couleuvre",
+        "family": "bandit",
+        "level": 20,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.la_couleuvre.signe"
+        }
+      },
+      {
+        "creature": "sanglier_rare_tranche_vigne",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_tranche_vigne",
+        "family": "sanglier",
+        "level": 13,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.tranche_vigne.signe"
+        }
+      },
+      {
+        "creature": "echo_rare_dame_grise",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_dame_grise",
+        "family": "echo",
+        "level": 20,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.dame_grise.signe"
+        }
+      },
+      {
+        "creature": "ours_rare_brise_roc",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_brise_roc",
+        "family": "ours",
+        "level": 18,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.brise_roc.signe"
+        }
+      },
+      {
+        "creature": "loup_rare_l_affame",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_l_affame",
+        "family": "loup",
+        "level": 10,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.l_affame.signe"
+        }
+      },
+      {
+        "creature": "rodeur_rare_chat_huant",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_chat_huant",
+        "family": "rodeur",
+        "level": 19,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.chat_huant.signe"
+        }
       }
     ],
     "passages": [
@@ -3703,6 +3823,16 @@
         "to": "zone.envers_vallons",
         "toDoor": "faille_vallons_de_la_route_d_ambre",
         "kind": "faille"
+      },
+      {
+        "id": "porte_arene",
+        "name": "La Fosse du camp",
+        "position": [
+          86,
+          88
+        ],
+        "to": "zone.arene_du_camp",
+        "toDoor": "sortie"
       }
     ],
     "chiefs": [

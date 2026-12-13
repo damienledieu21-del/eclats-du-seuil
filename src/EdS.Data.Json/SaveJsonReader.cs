@@ -406,7 +406,33 @@ namespace EdS.Data.Json
                     }
                     c.Erance = list;
                 },
-                ["worldBosses"] = (v, p) =>   // V3.23 : boss du monde (version 38), facultatif
+                ["arena"] = (v, p) =>   // V3.22 : arène du camp (version 38), facultative
+                {
+                    c.Present.Add("arena");
+                    var x = new SavedArenaData();
+                    List<KeyValuePair<string, long?>>? Map(JsonElement e, string ep)
+                    {
+                        if (!input.RequireKind(e, JsonValueKind.Object, ep, "objet « épreuve : nombre »")) return null;
+                        var list = new List<KeyValuePair<string, long?>>();
+                        foreach (JsonProperty property in input.UniqueProperties(e, ep))
+                        {
+                            if (list.Count >= SavedArena.MaxChallenges) { input.Report.Add(ep, ValidationCode.LimitExceeded, $"au plus {SavedArena.MaxChallenges} épreuves."); return null; }
+                            list.Add(new KeyValuePair<string, long?>(property.Name, input.Int64(property.Value, ep + "." + property.Name)));
+                        }
+                        return list;
+                    }
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["cleared"] = (e, ep) => x.Cleared = input.ReadLimitedList(e, ep, SavedArena.MaxChallenges,
+                            n => $"{n} épreuves, au plus {SavedArena.MaxChallenges}.", (de, dp) => input.Text(de, dp)),
+                        ["best"] = (e, ep) => x.Best = Map(e, ep),
+                        ["wins"] = (e, ep) => x.Wins = Map(e, ep),
+                        ["paid"] = (e, ep) => x.Paid = Map(e, ep),
+                        ["owed"] = (e, ep) => x.Owed = input.ReadLimitedList(e, ep, SavedArena.MaxChallenges,
+                            n => $"{n} épreuves, au plus {SavedArena.MaxChallenges}.", (de, dp) => input.Text(de, dp)),
+                    })) c.Arena = x;
+                },
+                ["worldBosses"] = (v, p) =>   // V3.23 : boss du monde (version 39), facultatif
                 {
                     c.Present.Add("worldBosses");
                     c.WorldBosses = ReadWorldBosses(input, v, p);
@@ -768,7 +794,7 @@ namespace EdS.Data.Json
         }
         // Identifiants écrits sans échappement : le format de SaveValidator.IsDataId, exigé aussi à la lecture (revue Codex de la PR #43).
         /// <summary>
-        /// V3.23 (version 38) : <c>worldBosses</c> : <c>occurrences</c> (occurrences en cours, état capturé de l'événement) et
+        /// V3.23 (version 39) : <c>worldBosses</c> : <c>occurrences</c> (occurrences en cours, état capturé de l'événement) et
         /// <c>damages</c> (objectifs brisés à réparer, « boss.cible.objectif »). Une forme invalide est signalée au chemin, rien n'est gardé.
         /// </summary>
         private static SavedWorldBosses? ReadWorldBosses(JsonInput input, JsonElement v, string p)
@@ -1153,7 +1179,18 @@ namespace EdS.Data.Json
                     return "\"" + e.Dungeon + "\": {" + string.Join(", ", parts) + "}";
                 }))).Append("},\n");
             }
-            if (!c.WorldBosses.IsEmpty) WriteWorldBosses(b, c.WorldBosses);   // V3.23 (version 38)
+            if (!c.Arena.IsEmpty)   // V3.22 (version 38) : état déjà validé à la construction
+            {
+                string Pairs(IReadOnlyList<KeyValuePair<string, long>> list) =>
+                    "{" + string.Join(", ", list.Select(e => "\"" + e.Key + "\": " + e.Value.ToString(CultureInfo.InvariantCulture))) + "}";
+                var parts = new List<string> { "\"cleared\": [" + string.Join(", ", c.Arena.Cleared.Select(k => "\"" + k + "\"")) + "]" };
+                if (c.Arena.Best.Count > 0) parts.Add("\"best\": " + Pairs(c.Arena.Best));
+                if (c.Arena.Wins.Count > 0) parts.Add("\"wins\": " + Pairs(c.Arena.Wins));
+                if (c.Arena.Paid.Count > 0) parts.Add("\"paid\": " + Pairs(c.Arena.Paid));
+                if (c.Arena.Owed.Count > 0) parts.Add("\"owed\": [" + string.Join(", ", c.Arena.Owed.Select(k => "\"" + k + "\"")) + "]");
+                b.Append("      \"arena\": {").Append(string.Join(", ", parts)).Append("},\n");
+            }
+            if (!c.WorldBosses.IsEmpty) WriteWorldBosses(b, c.WorldBosses);   // V3.23 (version 39)
             // Sous-lot V1.4 (version 11) : fabrications tentées, un seul nombre.
             if (c.Crafts < 0 || c.Crafts > SavedCharacter.MaxCrafts) throw new ArgumentException($"Fabrications hors de [0, {SavedCharacter.MaxCrafts}].", nameof(c));
             b.Append("      \"crafts\": ").Append(c.Crafts.ToString(CultureInfo.InvariantCulture)).Append(",\n");

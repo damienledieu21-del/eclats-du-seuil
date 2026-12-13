@@ -2,7 +2,7 @@
   "$schema": "../../data/schemas/scenario.schema.json",
   "schemaVersion": 26,
   "kind": "scenario",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "seed": 501,
     "durationMs": 3600000,
@@ -849,6 +849,62 @@
           "aggroRange": 5,
           "pack": false
         }
+      },
+      {
+        "id": "araignee_cristal_rare_la_tisseuse",
+        "type": "assailant",
+        "team": "cristaux",
+        "initiative": 0,
+        "health": 700,
+        "armor": 20,
+        "magicResistance": 30,
+        "target": null,
+        "firstAttackMs": 1000,
+        "intervalMs": 1300,
+        "attacks": [
+          {
+            "id": "morsure_de_cristal",
+            "rawDamage": 14,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "toile_de_verre",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "circle",
+            "telegraphMs": 1500,
+            "radius": 3,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -15,
+          30
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.9,
+        "speed": 4.4,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
       }
     ],
     "truces": [

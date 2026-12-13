@@ -2,7 +2,7 @@
   "$schema": "../../data/schemas/scenario.schema.json",
   "schemaVersion": 26,
   "kind": "scenario",
-  "contentVersion": "0.17.0-provisoire",
+  "contentVersion": "0.18.0-provisoire",
   "data": {
     "seed": 116,
     "durationMs": 3600000,
@@ -16509,6 +16509,654 @@
           "aggroRange": 8,
           "encircle": true
         }
+      },
+      {
+        "id": "loup_rare_croc_d_argent",
+        "type": "assailant",
+        "team": "meute",
+        "initiative": 0,
+        "health": 640,
+        "armor": 15,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1250,
+        "intervalMs": 1500,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 14,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "bond",
+            "rawDamage": 24,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 900,
+            "range": 8,
+            "width": 1.4,
+            "guardable": true,
+            "charge": true,
+            "push": 1.5
+          },
+          {
+            "id": "hurlement",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1500,
+            "radius": 3.5,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -1170,
+          1052
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.8,
+        "speed": 4.6,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "sanglier_rare_grand_groin",
+        "type": "assailant",
+        "team": "gibier",
+        "initiative": 0,
+        "health": 620,
+        "armor": 20,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 2000,
+        "intervalMs": 4000,
+        "attacks": [
+          {
+            "id": "charge",
+            "rawDamage": 34,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1000,
+            "range": 10,
+            "width": 1.4,
+            "guardable": true,
+            "charge": true,
+            "push": 2
+          },
+          {
+            "id": "coup_de_boutoir",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1300,
+            "radius": 2.8,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -60,
+          -420
+        ],
+        "facing": [
+          1,
+          0
+        ],
+        "radius": 1.2,
+        "speed": 5,
+        "behavior": {
+          "maxRange": 6,
+          "minRange": 3,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "ours_rare_mere_ronce",
+        "type": "assailant",
+        "team": "meute",
+        "initiative": 0,
+        "health": 1100,
+        "armor": 30,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2200,
+        "attacks": [
+          {
+            "id": "griffe",
+            "rawDamage": 27,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.4
+          },
+          {
+            "id": "charge",
+            "rawDamage": 38,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1100,
+            "range": 8,
+            "width": 1.6,
+            "guardable": true,
+            "charge": true,
+            "push": 2
+          },
+          {
+            "id": "ecrasement",
+            "rawDamage": 40,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1500,
+            "radius": 3.2,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -1040,
+          340
+        ],
+        "facing": [
+          1,
+          0
+        ],
+        "radius": 1.2,
+        "speed": 4.6,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "loup_rare_givre_crin",
+        "type": "assailant",
+        "team": "meute",
+        "initiative": 0,
+        "health": 760,
+        "armor": 20,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1250,
+        "intervalMs": 1500,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 14,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "souffle_de_givre",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1400,
+            "radius": 3.2,
+            "holdPosition": true
+          },
+          {
+            "id": "bond",
+            "rawDamage": 26,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 900,
+            "range": 8,
+            "width": 1.4,
+            "guardable": true,
+            "charge": true,
+            "push": 1.5
+          }
+        ],
+        "position": [
+          2120,
+          1220
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.9,
+        "speed": 4.8,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "bandit_arc_rare_la_couleuvre",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 480,
+        "armor": 10,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "tir",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 11
+          },
+          {
+            "id": "volee",
+            "rawDamage": 23,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1300,
+            "radius": 2.2,
+            "holdPosition": false
+          },
+          {
+            "id": "fleche_empoisonnee",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1000,
+            "range": 12,
+            "width": 1.0,
+            "guardable": true
+          }
+        ],
+        "position": [
+          1100,
+          1000
+        ],
+        "facing": [
+          -1,
+          0
+        ],
+        "radius": 0.5,
+        "speed": 4.4,
+        "behavior": {
+          "maxRange": 10,
+          "minRange": 6,
+          "aggroRange": 13,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "sanglier_rare_tranche_vigne",
+        "type": "assailant",
+        "team": "gibier",
+        "initiative": 0,
+        "health": 700,
+        "armor": 20,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 2000,
+        "intervalMs": 4000,
+        "attacks": [
+          {
+            "id": "charge",
+            "rawDamage": 34,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1000,
+            "range": 10,
+            "width": 1.4,
+            "guardable": true,
+            "charge": true,
+            "push": 2
+          },
+          {
+            "id": "coup_de_boutoir",
+            "rawDamage": 26,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1300,
+            "radius": 2.8,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -1300,
+          -690
+        ],
+        "facing": [
+          -1,
+          0
+        ],
+        "radius": 1.1,
+        "speed": 5.2,
+        "behavior": {
+          "maxRange": 6,
+          "minRange": 3,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "echo_rare_dame_grise",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 620,
+        "armor": 0,
+        "magicResistance": 40,
+        "target": null,
+        "firstAttackMs": 1250,
+        "intervalMs": 1500,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 16,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "plainte",
+            "rawDamage": 24,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1600,
+            "radius": 4,
+            "holdPosition": true
+          },
+          {
+            "id": "toucher_glace",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.4
+          }
+        ],
+        "position": [
+          1745,
+          120
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 4.2,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "ours_rare_brise_roc",
+        "type": "assailant",
+        "team": "meute",
+        "initiative": 0,
+        "health": 1200,
+        "armor": 35,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2200,
+        "attacks": [
+          {
+            "id": "griffe",
+            "rawDamage": 30,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.4
+          },
+          {
+            "id": "charge",
+            "rawDamage": 40,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1100,
+            "range": 8,
+            "width": 1.6,
+            "guardable": true,
+            "charge": true,
+            "push": 2
+          },
+          {
+            "id": "ecrasement",
+            "rawDamage": 49,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1500,
+            "radius": 3,
+            "holdPosition": true
+          },
+          {
+            "id": "eboulement",
+            "rawDamage": 34,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1700,
+            "radius": 3.6,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          1000,
+          280
+        ],
+        "facing": [
+          1,
+          0
+        ],
+        "radius": 1.3,
+        "speed": 4.6,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "loup_rare_l_affame",
+        "type": "assailant",
+        "team": "meute",
+        "initiative": 0,
+        "health": 480,
+        "armor": 10,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1250,
+        "intervalMs": 1500,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 14,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "bond",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 900,
+            "range": 7,
+            "width": 1.3,
+            "guardable": true,
+            "charge": true,
+            "push": 1.2
+          }
+        ],
+        "position": [
+          100,
+          -760
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.7,
+        "speed": 4.8,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "rodeur_rare_chat_huant",
+        "type": "assailant",
+        "team": "bandits",
+        "initiative": 0,
+        "health": 560,
+        "armor": 5,
+        "magicResistance": 40,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2500,
+        "attacks": [
+          {
+            "id": "eclat",
+            "rawDamage": 24,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 8
+          },
+          {
+            "id": "onde",
+            "rawDamage": 32,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1400,
+            "radius": 2.5,
+            "holdPosition": true
+          },
+          {
+            "id": "pluie_d_eclats",
+            "rawDamage": 26,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1500,
+            "radius": 3.2,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          230,
+          1400
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4.4,
+        "behavior": {
+          "maxRange": 7,
+          "minRange": 3,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
       }
     ],
     "commands": []

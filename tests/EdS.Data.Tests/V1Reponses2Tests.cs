@@ -242,11 +242,11 @@ public class V1Reponses2Tests
         NightSpawn night = wolf.Night!;
         Assert.Equal((35, 15000L, "text.zone.loup_blanc.signe"), (night.ChancePercent, night.SignMs, night.Sign));
         Assert.Equal("Un hurlement glacé monte du pré…", Texts.Get(night.Sign));
-        Assert.Equal(17, z.SchemaVersion);   // V2.51a : faille de l'Envers (schéma 17) ; V2.26 : territoire ; V2.25.3 : région ; V2.6.1 : propagation ; V2.6 : cicatrices ; V2.5 : événements ; V2.4 : temps ; V2.1 : jour et nuit ; V1.8 : zones en mélange
+        Assert.Equal(19, z.SchemaVersion);   // V2.51a : faille de l'Envers (schéma 17) ; V2.26 : territoire ; V2.25.3 : région ; V2.6.1 : propagation ; V2.6 : cicatrices ; V2.5 : événements ; V2.4 : temps ; V2.1 : jour et nuit ; V1.8 : zones en mélange   // V3.22 : rares nommées et arène du camp
         // Il est dans le scénario de zone (son modèle), mais pas au début d'une session : il vient plus tard, après son signe.
         Assert.Contains(z.Setup.Combatants, c => c.Id == WhiteWolf);
         Assert.DoesNotContain(ZoneSetups.For(z, Array.Empty<string>()).Combatants, c => c.Id == WhiteWolf);
-        Assert.Equal(z.Setup.Combatants.Count - 2, ZoneSetups.For(z, Array.Empty<string>()).Combatants.Count);   // V2.9.2 : et le vieux Brunot
+        Assert.Equal(z.Setup.Combatants.Count - 2 - z.Populations.Count(p => p.Rare != null), ZoneSetups.For(z, Array.Empty<string>()).Combatants.Count);   // V2.9.2 : et le vieux Brunot ; V3.22 : et les rares nommées
         // Le loup blanc et, depuis V2.9.2, le vieux Brunot sont les créatures rares de la nuit.
         Assert.Equal(new[] { WhiteWolf, "vieux_brunot" }, z.Populations.Where(p => p.Night != null).Select(p => p.Creature));
     }
@@ -622,10 +622,10 @@ public class V1Reponses2GuildeTests
     [Fact]
     public void Contrats_presses_tires_chaque_jour_et_mieux_payes()
     {
-        Assert.Equal((2, 2, 1), (Guild.SchemaVersion, Guild.Daily, Guild.RushDaily));
+        Assert.Equal((3, 2, 1), (Guild.SchemaVersion, Guild.Daily, Guild.RushDaily));   // V3.22 : rares nommées et arène du camp
         foreach (string rank in new[] { "g", "f", "e" })
         {
-            List<GuildContract> normal = Guild.Contracts.Where(c => c.Rank == rank && !c.Rush).ToList();
+            List<GuildContract> normal = Guild.Contracts.Where(c => c.Rank == rank && !c.Rush && !c.Rare).ToList();   // V3.22 : sans les avis de chasse
             List<GuildContract> rush = Guild.Contracts.Where(c => c.Rank == rank && c.Rush).ToList();
             Assert.Equal(2, rush.Count);
             Assert.All(rush, c => Assert.True(c.Money > normal.Max(n => n.Money) && c.Points > normal.Max(n => n.Points), c.Id));

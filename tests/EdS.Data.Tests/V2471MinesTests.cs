@@ -68,7 +68,7 @@ public sealed class V2471MinesTests : IDisposable
     public void Trois_niveaux_relies_en_chaine_porte_ascenseur_echelles()
     {
         ZoneDefinition[] mine = Mine.Value;
-        Assert.All(mine, z => Assert.True(z.Underground && z.Sheltered && !z.Indoor && z.SchemaVersion == 15, z.Id));
+        Assert.All(mine, z => Assert.True(z.Underground && z.Sheltered && !z.Indoor && z.SchemaVersion == (z.Id == "zone.mine_filons" ? 19 : 15), z.Id));
         Assert.All(mine, z => Assert.True(z.Region is null, z.Id));   // chaque niveau tient en moins de 256 m : pas de secteurs
 
         // Surface → galeries : la bouche de la mine (porte) ; galeries → filons : l'ascenseur de la mine (puits) ; filons → cristaux : les
@@ -371,7 +371,7 @@ public sealed class V2471MinesTests : IDisposable
             Assert.False(w.CanCallMount);
             Assert.True(w.IsDiscovered(z, z.SafePoints[0].Id));
             Assert.Equal(TravelRefusal.UnknownPlace, w.CanTravel(z, z.SafePoints[0].Id));
-            Assert.All(z.Populations, p => Assert.True(w.Zone.Engine.View(p.Creature).IsPresent));
+            Assert.All(z.Populations.Where(p => !p.Summoned), p => Assert.True(w.Zone.Engine.View(p.Creature).IsPresent));   // V3.22 : une rare nommée vient par son catalogue
         }
     }
 

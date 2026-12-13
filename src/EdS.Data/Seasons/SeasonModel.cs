@@ -590,6 +590,7 @@ namespace EdS.Data.Seasons
                 if (c.Creature is null) { Missing(r, cp + ".creature", "population de la zone"); ok = false; }
                 else if (population is null) { r.Add(cp + ".creature", ValidationCode.UnknownReference, $"population « {c.Creature} » absente de la zone."); ok = false; }
                 else if (population.Night != null) { r.Add(cp + ".creature", ValidationCode.InvalidValue, $"« {c.Creature} » est une créature rare de la nuit : pas de saison."); ok = false; }
+                else if (population.Rare != null) { r.Add(cp + ".creature", ValidationCode.InvalidValue, $"« {c.Creature} » est une créature rare nommée : sa saison est dans le catalogue des rares."); ok = false; }   // V3.22
                 else if (result.ContainsKey(c.Creature)) { r.Add(cp + ".creature", ValidationCode.DuplicateId, $"créature « {c.Creature} » déjà donnée."); ok = false; }
                 if (c.Seasons is null) { Missing(r, cp + ".seasons", "saisons (de 1 à 3)"); ok = false; continue; }
                 if (c.Seasons.Count < 1 || c.Seasons.Count > 3)

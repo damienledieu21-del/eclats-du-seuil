@@ -342,7 +342,7 @@ public sealed class V321DonjonsMondeTests : IDisposable
         Assert.Equal(140, AdventureSession.ErancePercent(Book, "zone.crypte_chapelle", w.Character));
         // Sauvegarde v37 : écrite, relue telle quelle.
         string text = SaveJsonReader.Write(w.Save());
-        Assert.Contains(SaveVersion.Current, text, StringComparison.Ordinal);   // V3.23 : 38 (boss du monde) après la 37
+        Assert.Contains(SaveVersion.Current, text, StringComparison.Ordinal);   // V3.22 : 38 (arène du camp), l'Érance gardée
         Assert.Contains("\"erance\": {\"chapelle\": {\"active\": 1}}", text, StringComparison.Ordinal);
         SaveLoadResult back = SaveJsonReader.Read(text);
         Assert.True(back.IsValid, back.Report.ToString());

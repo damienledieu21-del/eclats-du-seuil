@@ -389,6 +389,7 @@ namespace EdS.Game
                 if (material != null) Object.Destroy(material);
             _echoMaterials.Clear();
             DungeonCreatureLook.Release();   // V3.18 (relecture indépendante) : matières partagées des créatures des donjons
+            RareCreatureLook.Release();   // V3.22 (relecture indépendante de la PR #372) : matières partagées des rares nommées et des champions
             _ghosts.Clear();
             _baseColors.Clear();
             if (_player != null && keptBody == null) Object.Destroy(_player);

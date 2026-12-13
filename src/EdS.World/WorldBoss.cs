@@ -201,7 +201,7 @@ namespace EdS.World
         public Pcg32State RoamStream { get; }
         public Pcg32State TargetStream { get; }
 
-        /// <summary>V3.23 (sauvegarde v38) : état relu d'une sauvegarde (<see cref="WorldBossSaves.FromSaved"/>).</summary>
+        /// <summary>V3.23 (sauvegarde v39) : état relu d'une sauvegarde (<see cref="WorldBossSaves.FromSaved"/>).</summary>
         internal WorldBossSnapshot(SavedWorldBossOccurrence o)
         {
             Window = o.Window;
@@ -847,8 +847,8 @@ namespace EdS.World
     }
 
     /// <summary>
-    /// V3.23 (sauvegarde v38) : passage entre une occurrence en cours et sa ligne de sauvegarde. La reprise vérifie l'accord avec la définition
-    /// (emplacement, cible, objectifs, phase, étape) ; sinon null : l'occurrence est rejouée depuis ses signes, comme avant la version 38.
+    /// V3.23 (sauvegarde v39) : passage entre une occurrence en cours et sa ligne de sauvegarde. La reprise vérifie l'accord avec la définition
+    /// (emplacement, cible, objectifs, phase, étape) ; sinon null : l'occurrence est rejouée depuis ses signes, comme avant la version 39.
     /// </summary>
     public static class WorldBossSaves
     {

@@ -490,6 +490,11 @@ namespace EdS.Data.Story
                 for (int i = 0; i < _zone.Populations.Count; i++)
                     if (_zone.Populations[i].Night is NightSpawn night)
                         Text(night.Sign, $"{_zone.Id}:$.data.populations[{i}].night.sign");
+                // V3.22 (zones en schéma 19) : le signe d'une créature rare nommée, dans la zone de l'histoire et ses intérieurs.
+                foreach (ZoneDefinition z in new[] { _zone }.Concat(_interiors))
+                    for (int i = 0; i < z.Populations.Count; i++)
+                        if (z.Populations[i].Rare is RareSpawn rareSpawn)
+                            Text(rareSpawn.Sign, $"{z.Id}:$.data.populations[{i}].rare.sign");
                 // Sous-lot V2.1 (zones en schéma 8) : le signe d'une créature à heures aussi, dans la zone de l'histoire et ses intérieurs.
                 foreach (ZoneDefinition z in new[] { _zone }.Concat(_interiors))
                     for (int i = 0; i < z.Populations.Count; i++)

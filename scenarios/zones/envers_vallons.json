@@ -2,7 +2,7 @@
   "$schema": "../../data/schemas/scenario.schema.json",
   "schemaVersion": 26,
   "kind": "scenario",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "seed": 551,
     "durationMs": 3600000,
@@ -4959,6 +4959,137 @@
           -1869,
           -208
         ]
+      },
+      {
+        "id": "chien_reflet_rare_gueule_de_cendre",
+        "type": "assailant",
+        "team": "reflets",
+        "initiative": 0,
+        "health": 720,
+        "armor": 15,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1250,
+        "intervalMs": 1500,
+        "attacks": [
+          {
+            "id": "morsure_de_cendre",
+            "rawDamage": 15,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          },
+          {
+            "id": "souffle_de_cendre",
+            "rawDamage": 24,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1400,
+            "radius": 3.2,
+            "holdPosition": true
+          },
+          {
+            "id": "bond",
+            "rawDamage": 26,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 900,
+            "range": 8,
+            "width": 1.4,
+            "guardable": true,
+            "charge": true,
+            "push": 1.5
+          }
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.8,
+        "speed": 4.8,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "position": [
+          -1000,
+          -150
+        ],
+        "arrivalMs": 50
+      },
+      {
+        "id": "garde_reflet_rare_heraut_sans_visage",
+        "type": "assailant",
+        "team": "ombres",
+        "initiative": 0,
+        "health": 820,
+        "armor": 25,
+        "magicResistance": 25,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 1800,
+        "attacks": [
+          {
+            "id": "taille",
+            "rawDamage": 19,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.5
+          },
+          {
+            "id": "moulinet",
+            "rawDamage": 27,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1200,
+            "radius": 2.2,
+            "holdPosition": true
+          },
+          {
+            "id": "sentence",
+            "rawDamage": 30,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1700,
+            "radius": 3.5,
+            "holdPosition": true
+          }
+        ],
+        "facing": [
+          -1,
+          0
+        ],
+        "radius": 0.6,
+        "speed": 4.2,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "position": [
+          1620,
+          -480
+        ],
+        "arrivalMs": 50
       }
     ],
     "commands": []

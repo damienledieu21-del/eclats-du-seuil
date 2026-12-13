@@ -209,14 +209,14 @@ namespace EdS.World
                 carried[k]?.Disengage();
                 _worldBossEvents[k] = carried[k];
             }
-            // V3.23 (sauvegarde v38) : première session de la partie : les occurrences en cours reprennent telles que sauvegardées (vie,
+            // V3.23 (sauvegarde v39) : première session de la partie : les occurrences en cours reprennent telles que sauvegardées (vie,
             // participation, place, chemin) ; une ligne qui ne s'accorde plus avec le livre est ignorée (rejouée depuis ses signes).
             for (int k = 0; carried is null && k < book.Bosses.Count; k++)
                 if (_character.WorldBosses.Occurrences.FirstOrDefault(o => o.Boss == book.Bosses[k].Id) is SavedWorldBossOccurrence saved)
                     _worldBossEvents[k] = WorldBossSaves.FromSaved(book.Bosses[k], saved);
         }
 
-        /// <summary>V3.23 (sauvegarde v38) : le personnage avec les occurrences en cours de cette session (inchangé sans boss du monde en jeu).</summary>
+        /// <summary>V3.23 (sauvegarde v39) : le personnage avec les occurrences en cours de cette session (inchangé sans boss du monde en jeu).</summary>
         private SavedCharacter WithWorldBossOccurrences(SavedCharacter character)
         {
             if (_worldBosses is null) return character;

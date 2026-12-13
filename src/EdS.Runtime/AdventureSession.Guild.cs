@@ -241,7 +241,7 @@ namespace EdS.Runtime
                 fraction = deliver ? (p >= 1 ? 1 : Math.Min(1, (double)World.Inventory.Available(o.Id) / o.Value)) : Math.Min(1, (double)p / o.Value);
             }
             // Réponses du 31 octobre 2026 : un contrat pressé le dit avec sa sorte (« Chasse · pressé, avant minuit »).
-            string kind = Text("text.ui.guild.kind." + KindKey(c.Kind)) + (c.Rush ? Text("text.ui.guild.rush") : "");
+            string kind = c.Rare ? Text("text.ui.v322.guild.rare") : Text("text.ui.guild.kind." + KindKey(c.Kind)) + (c.Rush ? Text("text.ui.guild.rush") : "");   // V3.22 : avis de chasse
             return new ContractEntry(c.Id, Text(c.Name), kind, RankName(c.Rank), Text(c.Text), objective, reward, shown, fraction, refusal, c.Rush);
         }
 

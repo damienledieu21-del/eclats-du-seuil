@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/collections.schema.json",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "kind": "collections",
-  "contentVersion": "0.4.0-provisoire",
+  "contentVersion": "0.5.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -665,6 +665,335 @@
           "weakness": "text.v321.espece.fantome_de_la_crypte.faible",
           "loot": [
             "item.poussiere_d_echo"
+          ]
+        },
+        {
+          "id": "species.v322.croc_d_argent",
+          "name": "text.v322.espece.croc_d_argent.name",
+          "group": "rares",
+          "creatures": [
+            "loup_rare_croc_d_argent"
+          ],
+          "habitat": "text.v322.espece.croc_d_argent.habitat",
+          "lore": "text.v322.espece.croc_d_argent.lore",
+          "weakness": "text.v322.espece.croc_d_argent.faible",
+          "loot": [
+            "item.v322.poil_d_argent",
+            "item.peau_de_loup",
+            "item.gambison",
+            "item.potion_de_soin",
+            "item.v322.collier_d_argent"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.grand_groin",
+          "name": "text.v322.espece.grand_groin.name",
+          "group": "rares",
+          "creatures": [
+            "sanglier_rare_grand_groin"
+          ],
+          "habitat": "text.v322.espece.grand_groin.habitat",
+          "lore": "text.v322.espece.grand_groin.lore",
+          "weakness": "text.v322.espece.grand_groin.faible",
+          "loot": [
+            "item.v322.defense_de_grand_groin",
+            "item.defense_de_sanglier",
+            "item.minerai_de_fer",
+            "item.potion_de_soin",
+            "item.v322.talisman_des_moissons"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.mere_ronce",
+          "name": "text.v322.espece.mere_ronce.name",
+          "group": "rares",
+          "creatures": [
+            "ours_rare_mere_ronce"
+          ],
+          "habitat": "text.v322.espece.mere_ronce.habitat",
+          "lore": "text.v322.espece.mere_ronce.lore",
+          "weakness": "text.v322.espece.mere_ronce.faible",
+          "loot": [
+            "item.v322.ronce_de_fourrure",
+            "item.peau_d_ours",
+            "item.griffe_d_ours",
+            "item.potion_de_soin",
+            "item.v322.gants_cloutes_de_mere_ronce"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.givre_crin",
+          "name": "text.v322.espece.givre_crin.name",
+          "group": "rares",
+          "creatures": [
+            "loup_rare_givre_crin"
+          ],
+          "habitat": "text.v322.espece.givre_crin.habitat",
+          "lore": "text.v322.espece.givre_crin.lore",
+          "weakness": "text.v322.espece.givre_crin.faible",
+          "loot": [
+            "item.v322.crin_de_givre",
+            "item.peau_de_loup",
+            "item.gambison",
+            "item.potion_de_soin",
+            "item.v322.cape_de_givre"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.la_couleuvre",
+          "name": "text.v322.espece.la_couleuvre.name",
+          "group": "rares",
+          "creatures": [
+            "bandit_arc_rare_la_couleuvre"
+          ],
+          "habitat": "text.v322.espece.la_couleuvre.habitat",
+          "lore": "text.v322.espece.la_couleuvre.lore",
+          "weakness": "text.v322.espece.la_couleuvre.faible",
+          "loot": [
+            "item.v322.empenne_verte",
+            "item.fleche_brisee",
+            "item.potion_de_soin",
+            "item.v322.bague_de_la_couleuvre"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.tranche_vigne",
+          "name": "text.v322.espece.tranche_vigne.name",
+          "group": "rares",
+          "creatures": [
+            "sanglier_rare_tranche_vigne"
+          ],
+          "habitat": "text.v322.espece.tranche_vigne.habitat",
+          "lore": "text.v322.espece.tranche_vigne.lore",
+          "weakness": "text.v322.espece.tranche_vigne.faible",
+          "loot": [
+            "item.v322.defense_de_tranche_vigne",
+            "item.defense_de_sanglier",
+            "item.minerai_de_fer",
+            "item.potion_de_soin"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.dame_grise",
+          "name": "text.v322.espece.dame_grise.name",
+          "group": "rares",
+          "creatures": [
+            "echo_rare_dame_grise"
+          ],
+          "habitat": "text.v322.espece.dame_grise.habitat",
+          "lore": "text.v322.espece.dame_grise.lore",
+          "weakness": "text.v322.espece.dame_grise.faible",
+          "loot": [
+            "item.v322.cle_du_cloitre",
+            "item.potion_de_soin",
+            "item.v322.voile_de_la_dame_grise"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.brise_roc",
+          "name": "text.v322.espece.brise_roc.name",
+          "group": "rares",
+          "creatures": [
+            "ours_rare_brise_roc"
+          ],
+          "habitat": "text.v322.espece.brise_roc.habitat",
+          "lore": "text.v322.espece.brise_roc.lore",
+          "weakness": "text.v322.espece.brise_roc.faible",
+          "loot": [
+            "item.v322.griffe_de_brise_roc",
+            "item.peau_d_ours",
+            "item.griffe_d_ours",
+            "item.potion_de_soin"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.l_affame",
+          "name": "text.v322.espece.l_affame.name",
+          "group": "rares",
+          "creatures": [
+            "loup_rare_l_affame"
+          ],
+          "habitat": "text.v322.espece.l_affame.habitat",
+          "lore": "text.v322.espece.l_affame.lore",
+          "weakness": "text.v322.espece.l_affame.faible",
+          "loot": [
+            "item.v322.croc_de_l_affame",
+            "item.peau_de_loup",
+            "item.gambison",
+            "item.potion_de_soin"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.chat_huant",
+          "name": "text.v322.espece.chat_huant.name",
+          "group": "rares",
+          "creatures": [
+            "rodeur_rare_chat_huant"
+          ],
+          "habitat": "text.v322.espece.chat_huant.habitat",
+          "lore": "text.v322.espece.chat_huant.lore",
+          "weakness": "text.v322.espece.chat_huant.faible",
+          "loot": [
+            "item.v322.plume_du_chat_huant",
+            "item.eclat_de_seuil",
+            "item.talisman_du_seuil",
+            "item.potion_de_soin"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.gueule_de_cendre",
+          "name": "text.v322.espece.gueule_de_cendre.name",
+          "group": "rares",
+          "creatures": [
+            "chien_reflet_rare_gueule_de_cendre"
+          ],
+          "habitat": "text.v322.espece.gueule_de_cendre.habitat",
+          "lore": "text.v322.espece.gueule_de_cendre.lore",
+          "weakness": "text.v322.espece.gueule_de_cendre.faible",
+          "loot": [
+            "item.v322.cendre_vivante",
+            "item.potion_de_soin"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.heraut_sans_visage",
+          "name": "text.v322.espece.heraut_sans_visage.name",
+          "group": "rares",
+          "creatures": [
+            "garde_reflet_rare_heraut_sans_visage"
+          ],
+          "habitat": "text.v322.espece.heraut_sans_visage.habitat",
+          "lore": "text.v322.espece.heraut_sans_visage.lore",
+          "weakness": "text.v322.espece.heraut_sans_visage.faible",
+          "loot": [
+            "item.v322.miroir_du_heraut",
+            "item.potion_de_soin",
+            "item.cotte_de_mailles"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.dent_de_fer",
+          "name": "text.v322.espece.dent_de_fer.name",
+          "group": "rares",
+          "creatures": [
+            "ours_mine_rare_dent_de_fer"
+          ],
+          "habitat": "text.v322.espece.dent_de_fer.habitat",
+          "lore": "text.v322.espece.dent_de_fer.lore",
+          "weakness": "text.v322.espece.dent_de_fer.faible",
+          "loot": [
+            "item.v322.croc_de_fer",
+            "item.peau_d_ours",
+            "item.griffe_d_ours",
+            "item.potion_de_soin"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.braise_vive",
+          "name": "text.v322.espece.braise_vive.name",
+          "group": "rares",
+          "creatures": [
+            "salamandre_rare_braise_vive"
+          ],
+          "habitat": "text.v322.espece.braise_vive.habitat",
+          "lore": "text.v322.espece.braise_vive.lore",
+          "weakness": "text.v322.espece.braise_vive.faible",
+          "loot": [
+            "item.v322.ecaille_de_braise",
+            "item.peau_de_salamandre",
+            "item.potion_de_soin",
+            "item.v322.amulette_de_braise"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v322.tisseuse",
+          "name": "text.v322.espece.tisseuse.name",
+          "group": "rares",
+          "creatures": [
+            "araignee_cristal_rare_la_tisseuse"
+          ],
+          "habitat": "text.v322.espece.tisseuse.habitat",
+          "lore": "text.v322.espece.tisseuse.lore",
+          "weakness": "text.v322.espece.tisseuse.faible",
+          "loot": [
+            "item.v322.fil_de_verre",
+            "item.potion_de_soin",
+            "item.v322.anneau_de_verre"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
           ]
         }
       ]
@@ -2262,6 +2591,225 @@
         "when": {
           "book": "book.heures_du_frere_gaucelin"
         }
+      },
+      {
+        "id": "exploit.v322.premiere_rare",
+        "category": "combat",
+        "points": 10,
+        "name": "text.v322.exploit.premiere_rare.name",
+        "text": "text.v322.exploit.premiere_rare.text",
+        "when": {
+          "metric": "rares",
+          "atLeast": 1
+        }
+      },
+      {
+        "id": "exploit.v322.cinq_rares",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v322.exploit.cinq_rares.name",
+        "text": "text.v322.exploit.cinq_rares.text",
+        "when": {
+          "metric": "rares",
+          "atLeast": 5
+        }
+      },
+      {
+        "id": "exploit.v322.dix_rares",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v322.exploit.dix_rares.name",
+        "text": "text.v322.exploit.dix_rares.text",
+        "when": {
+          "metric": "rares",
+          "atLeast": 10
+        }
+      },
+      {
+        "id": "exploit.v322.toutes_les_rares",
+        "category": "combat",
+        "points": 50,
+        "hidden": true,
+        "name": "text.v322.exploit.toutes_les_rares.name",
+        "text": "text.v322.exploit.toutes_les_rares.text",
+        "hint": "text.v322.exploit.toutes_les_rares.hint",
+        "when": {
+          "metric": "rares",
+          "atLeast": 15
+        },
+        "reward": {
+          "title": "title.v322.chasseur_de_legendes"
+        }
+      },
+      {
+        "id": "exploit.v322.veneur_des_saisons",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v322.exploit.veneur_des_saisons.name",
+        "text": "text.v322.exploit.veneur_des_saisons.text",
+        "when": {
+          "facts": [
+            "fact.rare.grand_groin.vaincu",
+            "fact.rare.mere_ronce.vaincu",
+            "fact.rare.givre_crin.vaincu"
+          ]
+        },
+        "reward": {
+          "title": "title.v322.veneur_des_saisons"
+        }
+      },
+      {
+        "id": "exploit.v322.chasses_de_nuit",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v322.exploit.chasses_de_nuit.name",
+        "text": "text.v322.exploit.chasses_de_nuit.text",
+        "when": {
+          "facts": [
+            "fact.rare.croc_d_argent.vaincu",
+            "fact.rare.tranche_vigne.vaincu",
+            "fact.rare.dame_grise.vaincu",
+            "fact.rare.chat_huant.vaincu"
+          ]
+        }
+      },
+      {
+        "id": "exploit.v322.rares_des_dessous",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v322.exploit.rares_des_dessous.name",
+        "text": "text.v322.exploit.rares_des_dessous.text",
+        "when": {
+          "facts": [
+            "fact.rare.dent_de_fer.vaincu",
+            "fact.rare.braise_vive.vaincu",
+            "fact.rare.tisseuse.vaincu"
+          ]
+        }
+      },
+      {
+        "id": "exploit.v322.rares_de_l_envers",
+        "category": "envers",
+        "points": 25,
+        "name": "text.v322.exploit.rares_de_l_envers.name",
+        "text": "text.v322.exploit.rares_de_l_envers.text",
+        "when": {
+          "facts": [
+            "fact.rare.gueule_de_cendre.vaincu",
+            "fact.rare.heraut_sans_visage.vaincu"
+          ]
+        }
+      },
+      {
+        "id": "exploit.v322.sous_l_orage",
+        "category": "combat",
+        "points": 10,
+        "name": "text.v322.exploit.sous_l_orage.name",
+        "text": "text.v322.exploit.sous_l_orage.text",
+        "when": {
+          "fact": "fact.rare.brise_roc.vaincu"
+        }
+      },
+      {
+        "id": "exploit.v322.premier_sang",
+        "category": "combat",
+        "points": 5,
+        "name": "text.v322.exploit.premier_sang.name",
+        "text": "text.v322.exploit.premier_sang.text",
+        "when": {
+          "fact": "fact.arene.premier_sang.vaincu"
+        }
+      },
+      {
+        "id": "exploit.v322.bertrand",
+        "category": "combat",
+        "points": 10,
+        "name": "text.v322.exploit.bertrand.name",
+        "text": "text.v322.exploit.bertrand.text",
+        "when": {
+          "fact": "fact.arene.duel_bertrand.vaincu"
+        }
+      },
+      {
+        "id": "exploit.v322.gladiateur",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v322.exploit.gladiateur.name",
+        "text": "text.v322.exploit.gladiateur.text",
+        "when": {
+          "metric": "arenaChallenges",
+          "atLeast": 5
+        },
+        "reward": {
+          "title": "title.v322.gladiateur_de_la_fosse"
+        }
+      },
+      {
+        "id": "exploit.v322.trois_champions",
+        "category": "combat",
+        "points": 25,
+        "name": "text.v322.exploit.trois_champions.name",
+        "text": "text.v322.exploit.trois_champions.text",
+        "when": {
+          "metric": "arenaDuels",
+          "atLeast": 3
+        },
+        "reward": {
+          "title": "title.v322.tombeur_de_champions"
+        }
+      },
+      {
+        "id": "exploit.v322.roi_de_la_fosse",
+        "category": "combat",
+        "points": 50,
+        "name": "text.v322.exploit.roi_de_la_fosse.name",
+        "text": "text.v322.exploit.roi_de_la_fosse.text",
+        "when": {
+          "fact": "fact.arene.duel_gontran.vaincu"
+        },
+        "reward": {
+          "title": "title.v322.roi_de_la_fosse"
+        }
+      },
+      {
+        "id": "exploit.v322.habitue",
+        "category": "combat",
+        "points": 10,
+        "name": "text.v322.exploit.habitue.name",
+        "text": "text.v322.exploit.habitue.text",
+        "when": {
+          "metric": "arenaWins",
+          "atLeast": 25
+        }
+      },
+      {
+        "id": "exploit.v322.legende_de_la_fosse",
+        "category": "combat",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v322.exploit.legende_de_la_fosse.name",
+        "text": "text.v322.exploit.legende_de_la_fosse.text",
+        "hint": "text.v322.exploit.legende_de_la_fosse.hint",
+        "when": {
+          "metric": "arenaWins",
+          "atLeast": 100
+        },
+        "reward": {
+          "title": "title.v322.legende_de_la_fosse"
+        }
+      },
+      {
+        "id": "exploit.v322.toutes_les_epreuves",
+        "category": "combat",
+        "points": 50,
+        "hidden": true,
+        "name": "text.v322.exploit.toutes_les_epreuves.name",
+        "text": "text.v322.exploit.toutes_les_epreuves.text",
+        "hint": "text.v322.exploit.toutes_les_epreuves.hint",
+        "when": {
+          "metric": "arenaChallenges",
+          "atLeast": 10
+        }
       }
     ],
     "tiers": [
@@ -2410,6 +2958,30 @@
       {
         "id": "title.v319.enfant_des_vallons",
         "name": "text.v319.titre.enfant_des_vallons"
+      },
+      {
+        "id": "title.v322.chasseur_de_legendes",
+        "name": "text.v322.titre.chasseur_de_legendes"
+      },
+      {
+        "id": "title.v322.veneur_des_saisons",
+        "name": "text.v322.titre.veneur_des_saisons"
+      },
+      {
+        "id": "title.v322.gladiateur_de_la_fosse",
+        "name": "text.v322.titre.gladiateur_de_la_fosse"
+      },
+      {
+        "id": "title.v322.roi_de_la_fosse",
+        "name": "text.v322.titre.roi_de_la_fosse"
+      },
+      {
+        "id": "title.v322.legende_de_la_fosse",
+        "name": "text.v322.titre.legende_de_la_fosse"
+      },
+      {
+        "id": "title.v322.tombeur_de_champions",
+        "name": "text.v322.titre.tombeur_de_champions"
       }
     ],
     "looks": [
@@ -2758,6 +3330,102 @@
         "item": "item.trophee_des_trois_bornes",
         "piece": "item.trophee_des_trois_bornes",
         "title": "title.v317.vainqueur_du_grand_solitaire"
+      },
+      {
+        "id": "trophy.v322.croc_d_argent",
+        "name": "text.v322.trophee.croc_d_argent",
+        "fact": "fact.rare.croc_d_argent.vaincu",
+        "piece": "item.trophee_croc_d_argent"
+      },
+      {
+        "id": "trophy.v322.grand_groin",
+        "name": "text.v322.trophee.grand_groin",
+        "fact": "fact.rare.grand_groin.vaincu",
+        "piece": "item.trophee_grand_groin"
+      },
+      {
+        "id": "trophy.v322.mere_ronce",
+        "name": "text.v322.trophee.mere_ronce",
+        "fact": "fact.rare.mere_ronce.vaincu",
+        "piece": "item.trophee_mere_ronce"
+      },
+      {
+        "id": "trophy.v322.givre_crin",
+        "name": "text.v322.trophee.givre_crin",
+        "fact": "fact.rare.givre_crin.vaincu",
+        "piece": "item.trophee_givre_crin"
+      },
+      {
+        "id": "trophy.v322.la_couleuvre",
+        "name": "text.v322.trophee.la_couleuvre",
+        "fact": "fact.rare.la_couleuvre.vaincu",
+        "piece": "item.trophee_la_couleuvre"
+      },
+      {
+        "id": "trophy.v322.tranche_vigne",
+        "name": "text.v322.trophee.tranche_vigne",
+        "fact": "fact.rare.tranche_vigne.vaincu",
+        "piece": "item.trophee_tranche_vigne"
+      },
+      {
+        "id": "trophy.v322.dame_grise",
+        "name": "text.v322.trophee.dame_grise",
+        "fact": "fact.rare.dame_grise.vaincu",
+        "piece": "item.trophee_dame_grise"
+      },
+      {
+        "id": "trophy.v322.brise_roc",
+        "name": "text.v322.trophee.brise_roc",
+        "fact": "fact.rare.brise_roc.vaincu",
+        "piece": "item.trophee_brise_roc"
+      },
+      {
+        "id": "trophy.v322.l_affame",
+        "name": "text.v322.trophee.l_affame",
+        "fact": "fact.rare.l_affame.vaincu",
+        "piece": "item.trophee_l_affame"
+      },
+      {
+        "id": "trophy.v322.chat_huant",
+        "name": "text.v322.trophee.chat_huant",
+        "fact": "fact.rare.chat_huant.vaincu",
+        "piece": "item.trophee_chat_huant"
+      },
+      {
+        "id": "trophy.v322.gueule_de_cendre",
+        "name": "text.v322.trophee.gueule_de_cendre",
+        "fact": "fact.rare.gueule_de_cendre.vaincu",
+        "piece": "item.trophee_gueule_de_cendre"
+      },
+      {
+        "id": "trophy.v322.heraut_sans_visage",
+        "name": "text.v322.trophee.heraut_sans_visage",
+        "fact": "fact.rare.heraut_sans_visage.vaincu",
+        "piece": "item.trophee_heraut_sans_visage"
+      },
+      {
+        "id": "trophy.v322.dent_de_fer",
+        "name": "text.v322.trophee.dent_de_fer",
+        "fact": "fact.rare.dent_de_fer.vaincu",
+        "piece": "item.trophee_dent_de_fer"
+      },
+      {
+        "id": "trophy.v322.braise_vive",
+        "name": "text.v322.trophee.braise_vive",
+        "fact": "fact.rare.braise_vive.vaincu",
+        "piece": "item.trophee_braise_vive"
+      },
+      {
+        "id": "trophy.v322.tisseuse",
+        "name": "text.v322.trophee.tisseuse",
+        "fact": "fact.rare.tisseuse.vaincu",
+        "piece": "item.trophee_tisseuse"
+      },
+      {
+        "id": "trophy.v322.fosse_du_camp",
+        "name": "text.v322.trophee.fosse_du_camp",
+        "item": "item.trophee_couronne_de_la_fosse",
+        "piece": "item.trophee_couronne_de_la_fosse"
       }
     ]
   }

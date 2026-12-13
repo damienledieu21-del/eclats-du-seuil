@@ -14,6 +14,8 @@ using EdS.Data.Corruption;
 using EdS.Data.Dungeons;
 using EdS.Data.Exploration;
 using EdS.Data.Allies;
+using EdS.Data.Arena;
+using EdS.Data.Rares;
 using EdS.Data.Items;
 using EdS.Data.Json;
 using EdS.Data.Merchants;
@@ -294,9 +296,11 @@ namespace EdS.Runtime
             StoryBook story, CraftingBook crafting, MerchantBook merchants, GuildBook guild, string savePath, int arrivalRings, SeasonBook? seasons = null,
             WorldBossBook? worldBosses = null, FishingBook? fishing = null, FeastBook? feasts = null, RebuildBook? rebuilds = null,
             HomeBook? home = null, CaravanBook? caravans = null, CorruptionBook? corruption = null, CollectionsBook? collections = null,
-            ExplorationBook? exploration = null, DungeonBook? dungeons = null)
+            ExplorationBook? exploration = null, DungeonBook? dungeons = null, RaresBook? rares = null, ArenaBook? arena = null)
         {
             _dungeonBook = dungeons;   // V3.21 : donjons au max (pièges, portes fermées, réveil renforcé)
+            _rares = rares;   // V3.22 : créatures rares nommées
+            _arena = arena;   // V3.22 : arène du camp (sauvegarde v38)
             _collectionsBook = collections;   // V3.17 : collections (sauvegarde v34)
             _corruption = corruption;
             _exploration = exploration;   // V3.19 : exploration récompensée
@@ -402,14 +406,16 @@ namespace EdS.Runtime
             // Lieux reconstruits (revue Codex de la PR #221) : l'histoire et les marchands connaissent les faits des chantiers.
             string rebuildsPath = RebuildJsonReader.PathIn(dataDirectory);
             StoryLoadResult story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(dataDirectory), catalogTexts, definition, catalog,
-                zones.Zones.Skip(1).ToList(), progression.LevelCap, RebuildJsonReader.DeclaredFacts(rebuildsPath));
+                zones.Zones.Skip(1).ToList(), progression.LevelCap, RebuildJsonReader.DeclaredFacts(rebuildsPath)
+                    // V3.22 : les faits des rares nommées et de l'arène (premières victoires) peuvent servir de conditions à l'histoire.
+                    .Concat(RaresJsonReader.DeclaredFacts(RaresJsonReader.PathIn(dataDirectory))).Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory))).ToList());
             CraftingLoadResult crafting = CraftingJsonReader.ReadFile(CraftingJsonReader.PathIn(dataDirectory), catalogTexts, definition, catalog);
             StoryBook storyBook = Need(story.Story, "histoire", () => story.Report);
             // Sous-lot V1.1 : marchands et valeur des objets.
             MerchantsLoadResult merchants = MerchantJsonReader.ReadFile(MerchantJsonReader.PathIn(dataDirectory), catalogTexts, storyBook, catalog);
             MerchantBook merchantBook = Need(merchants.Book, "marchands", () => merchants.Report);
             // Sous-lot V1.7 : la Guilde des aventuriers (rangs, contrats, épreuves, portes, boutique).
-            GuildLoadResult guild = GuildJsonReader.ReadFile(GuildJsonReader.PathIn(dataDirectory), catalogTexts, storyBook, definition, zones.Zones, catalog, merchantBook);
+            GuildLoadResult guild = GuildJsonReader.ReadFile(GuildJsonReader.PathIn(dataDirectory), catalogTexts, storyBook, definition, zones.Zones, catalog, merchantBook, skipUnlinkedRares: true);   // V3.22 : avis de chasse des zones reliées
             CraftingBook craftingBook = Need(crafting.Book, "métiers", () => crafting.Report);
             // Saisons : le contenu saisonnier (nœuds de saison, Échos de la brume, lac gelé et île).
             // Fichier absent (données d'essai réduites) : aucun contenu saisonnier, passages fermés (option prudente) ; présent, il doit être valide.
@@ -472,8 +478,19 @@ namespace EdS.Runtime
             string dungeonsPath = DungeonJsonReader.PathIn(dataDirectory);
             DungeonLoadResult? dungeons = File.Exists(dungeonsPath)
                 ? DungeonJsonReader.ReadFile(dungeonsPath, zones.Zones, catalog, catalogTexts, scenariosDirectory, data, exploration?.Book, skipUnlinked: true) : null;
+            GuildBook guildBook = Need(guild.Book, "guilde", () => guild.Report);
+            // V3.22 : créatures rares nommées (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les zones
+            // reliées (une rare d'une zone non reliée est laissée de côté), les textes et la guilde (avis de chasse, points de la première victoire).
+            string raresPath = RaresJsonReader.PathIn(dataDirectory);
+            RaresLoadResult? rares = File.Exists(raresPath) ? RaresJsonReader.ReadFile(raresPath, zones.Zones, catalogTexts, guildBook, skipUnlinked: true, progression.LevelCap) : null;
+            // V3.22 : arène du camp (fichier absent, ou zone de l'arène bien déclarée mais non reliée dans des données d'essai réduites :
+            // aucune ; sinon valide). Revue Codex de la PR #372 : un fichier dont la zone manque, est mal typée ou illisible est lu et
+            // refusé au chemin précis (« $.data.zone »), jamais ignoré.
+            string arenaPath = ArenaJsonReader.PathIn(dataDirectory);
+            ArenaLoadResult? arena = File.Exists(arenaPath) && !(ArenaZoneOf(arenaPath) is string arenaZone && zones.Zones.All(z => z.Id != arenaZone))
+                ? ArenaJsonReader.ReadFile(arenaPath, zones.Zones, catalog, storyBook, catalogTexts, scenariosDirectory, data, progression.LevelCap) : null;
             var session = new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
-                merchantBook, Need(guild.Book, "guilde", () => guild.Report), savePath, arrivalRings,
+                merchantBook, guildBook, savePath, arrivalRings,
                 seasons is null ? null : Need(seasons.Book, "saisons", () => seasons.Report), worldBosses?.Book is WorldBossBook wb ? wb : null,
                 fishing is null ? null : Need(fishing.Book, "pêche", () => fishing.Report),
                 feasts is null ? null : Need(feasts.Book, "fêtes", () => feasts.Report),
@@ -482,7 +499,9 @@ namespace EdS.Runtime
                 corruption is null ? null : Need(corruption.Book, "corruption", () => corruption.Report),
                 collections is null ? null : Need(collections.Book, "collections", () => collections.Report),
                 exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report),
-                dungeons is null ? null : Need(dungeons.Book, "donjons", () => dungeons.Report));
+                dungeons is null ? null : Need(dungeons.Book, "donjons", () => dungeons.Report),
+                rares is null ? null : Need(rares.Book, "rares nommées", () => rares.Report),
+                arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report));
             if (companionCatalog != null) session.UseCompanionCatalog(companionCatalog);
             return session;
         }
@@ -504,6 +523,10 @@ namespace EdS.Runtime
             Need(registry.IsValid ? book : null, "caravanes", () => registry);
             return list;
         }
+
+        /// <summary>V3.22 : zone de l'arène d'après son fichier (sans le valider), ou null (absente, mal typée ou fichier illisible : la lecture
+        /// complète dira l'erreur).</summary>
+        private static string? ArenaZoneOf(string path) => ArenaJsonReader.ZoneOf(path);
 
         private static T Need<T>(T? value, string what, Func<object> report) where T : class =>
             value ?? throw new InvalidDataException($"Données du monde refusées ({what}) : {report()}");
@@ -529,6 +552,8 @@ namespace EdS.Runtime
             world.UseCorruption(_corruption);   // sous-lot V2.42.1 : corruption (sauvegarde v32 ; le catalogue ne vaut que dans sa zone)
             world.UseExploration(_exploration);   // V3.19 : exploration récompensée (sauvegarde v35 ; chaque découverte vaut dans sa zone)
             UseDungeonBook(world);   // V3.21 : pièges de la zone (avant le premier tick), portes fermées, réveil renforcé (sauvegarde v37)
+            world.UseRares(_rares);   // V3.22 : créatures rares nommées (chaque rare vaut dans sa zone)
+            world.UseArena(_arena);   // V3.22 : arène du camp (sauvegarde v38 ; elle ne vaut que dans sa zone)
             world.UseCaravans(_caravans);   // sous-lot V2.41.1 : caravanes (leurs attaques sont déjà des événements de la zone de départ)
             world.UseRebuilds(_rebuilds);   // lieux reconstruits (sauvegarde v28 ; le catalogue ne vaut que dans sa zone)
             world.UseHome(_home);   // maison du joueur (sauvegarde v29)
@@ -807,6 +832,8 @@ namespace EdS.Runtime
                 _dirty = true;
                 Say("text.ui.v323.companion.joined", _companionCatalog?.Companions.FirstOrDefault(c => c.Id == joined)?.Name ?? joined);
             }   // V3.23 : Grand Solitaire (signes, assaut, objectifs brisés, points faibles…), même sans autre nouvelle
+            foreach (RareNotice n in world.RareNotices) RareNoticeSaid(n);   // V3.22 : victoire sur une rare nommée
+            foreach (ArenaNotice n in world.ArenaNotices) ArenaNoticeSaid(n);   // V3.22 : arène du camp
             if (step.IsEmpty) return;
             _dirty = true;
             foreach (ExperienceGained g in step.Experience)
@@ -1108,6 +1135,7 @@ namespace EdS.Runtime
                 }
                 // Sous-lot V1.7 : parler à la maîtresse de guilde ouvre son tableau (inscription, contrats, épreuve).
                 if (IsGuildmistress(npc.Id)) return OpenGuild();
+                if (IsArenaMaster(npc.Id)) return OpenArena();   // V3.22 : le maître de l'arène ouvre ses épreuves
                 DialogueRefusal refusal = World.Talk(npc.Id, out _);
                 // Relecture de la PR #76 : un PNJ sans rien à dire, mais à qui l'on vient de parler ou de livrer pour une quête : l'objectif
                 // rempli s'annonce (au tick suivant), pas « rien à dire ».

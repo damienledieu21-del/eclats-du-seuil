@@ -151,7 +151,7 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
-    public void Sauvegarde_v38_l_occurrence_en_cours_reprend_telle_quelle()
+    public void Sauvegarde_v39_l_occurrence_en_cours_reprend_telle_quelle()
     {
         WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
         WorldSession w = GrandSolitaireMondeTests.Open();
@@ -161,7 +161,7 @@ public class V323SolitaireMondeTests
         e.Damage(w.CombatantId, 300);
         string json = SaveJsonReader.Write(w.Save());
         Assert.Contains("\"worldBosses\"", json);
-        Assert.Contains("\"schemaVersion\": 38", json);
+        Assert.Contains("\"schemaVersion\": 39", json);
         WorldSave saved = SaveJsonReader.Read(json).Save!;
         Assert.Equal(json, SaveJsonReader.Write(saved));   // écriture canonique relue à l'identique
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json"))
@@ -178,15 +178,15 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
-    public void Sauvegarde_v38_refusee_avant_38_forme_invalide_et_migrations_depuis_33()
+    public void Sauvegarde_v39_refusee_avant_39_forme_invalide_et_migrations_depuis_33()
     {
         WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
         WorldSession w = GrandSolitaireMondeTests.Open();
         GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
         string json = SaveJsonReader.Write(w.Save());
         Assert.True(SaveJsonReader.Read(json).IsValid);
-        // Avant la version 38 (37 : donjons, V3.21), « worldBosses » est un champ inconnu.
-        foreach (int before in new[] { 36, 37 })
+        // Avant la version 39 (38 : arène du camp, V3.22 ; 37 : donjons, V3.21), « worldBosses » est un champ inconnu.
+        foreach (int before in new[] { 36, 37, 38 })
         {
             SaveLoadResult early = SaveJsonReader.Read(json.Replace(SaveVersion.Current, $"\"schemaVersion\": {before}"));
             Assert.False(early.IsValid);
@@ -194,9 +194,9 @@ public class V323SolitaireMondeTests
         }
         string bad = json.Replace("\"stage\": 0", "\"stage\": 9");
         Assert.False(SaveJsonReader.Read(bad).IsValid);
-        // Une sauvegarde de version 33 à 37 sans boss du monde est lue et réécrite en 38.
+        // Une sauvegarde de version 33 à 38 sans boss du monde est lue et réécrite en 39.
         string plain = SaveJsonReader.Write(GrandSolitaireMondeTests.Open().Save());
-        for (int version = 33; version <= 37; version++)
+        for (int version = 33; version <= 38; version++)
         {
             SaveLoadResult migrated = SaveJsonReader.Read(plain.Replace(SaveVersion.Current, $"\"schemaVersion\": {version}"));
             Assert.True(migrated.IsValid, version + " : " + string.Join("\n", migrated.Report.Errors.Select(x => x.Path + " " + x.Message)));

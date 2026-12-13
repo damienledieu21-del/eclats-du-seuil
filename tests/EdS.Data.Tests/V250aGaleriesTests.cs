@@ -69,7 +69,7 @@ public sealed class V250aGaleriesTests : IDisposable
     public void Deux_niveaux_sous_les_pierres_levees()
     {
         ZoneDefinition[] g = All.Value;
-        Assert.All(g, z => Assert.True(z.Underground && z.Sheltered && !z.Indoor && z.SchemaVersion == 15 && z.Region is null, z.Id));
+        Assert.All(g, z => Assert.True(z.Underground && z.Sheltered && !z.Indoor && z.SchemaVersion == (z.Id == "zone.galeries_seuil" ? 19 : 15) && z.Region is null, z.Id));
         Assert.Equal(new[] { ("sortie", "zone.vallons", "porte_galeries_seuil", DoorKind.Door), ("faille_des_eclats", "zone.galeries_eclats", "faille", DoorKind.Rift) },
             g[0].Doors.Select(d => (d.Id, d.To, d.ToDoor, d.Kind)));
         Assert.Equal(new[] { ("faille", "zone.galeries_seuil", "faille_des_eclats", DoorKind.Rift) }, g[1].Doors.Select(d => (d.Id, d.To, d.ToDoor, d.Kind)));
@@ -410,7 +410,7 @@ public sealed class V250aGaleriesTests : IDisposable
     [Fact]
     public void Creatures_de_cristal_araignees_et_golem()
     {
-        var spiders = All.Value.Select(z => z.Setup.Combatants.OfType<AssailantSetup>().Where(c => StyleRules.IsCrystalSpider(c.Id)).ToList()).ToList();
+        var spiders = All.Value.Select(z => z.Setup.Combatants.OfType<AssailantSetup>().Where(c => StyleRules.IsCrystalSpider(c.Id) && !V318TestData.Added(c.Id)).ToList()).ToList();   // V3.22 : sans la Tisseuse de verre, rare nommée
         var golems = All.Value.Select(z => z.Setup.Combatants.OfType<AssailantSetup>().Where(c => StyleRules.IsCrystalGolem(c.Id)).ToList()).ToList();
         Assert.Equal(new[] { 3, 2 }, spiders.Select(l => l.Count));
         Assert.Equal(new[] { 0, 1 }, golems.Select(l => l.Count));
@@ -440,7 +440,7 @@ public sealed class V250aGaleriesTests : IDisposable
         Assert.True(StyleRules.Voiced("loup_echo_galerie1"));
         Assert.False(StyleRules.IsCrystalCreature("cristaux_seuil_1"));
         // Sans butin (comme les rats) : les éclats restent la récompense des chefs.
-        Assert.All(All.Value.SelectMany(z => z.Populations).Where(p => StyleRules.IsCrystalCreature(p.Creature)), p => Assert.Null(p.Loot));
+        Assert.All(All.Value.SelectMany(z => z.Populations).Where(p => StyleRules.IsCrystalCreature(p.Creature) && p.Rare is null), p => Assert.Null(p.Loot));   // V3.22 : la Tisseuse de verre, rare nommée, a son butin propre
     }
 
     [Fact]

@@ -2,7 +2,7 @@
   "$schema": "../../data/schemas/scenario.schema.json",
   "schemaVersion": 26,
   "kind": "scenario",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "seed": 461,
     "durationMs": 3600000,
@@ -924,6 +924,76 @@
           "aggroRange": 7,
           "pack": true
         }
+      },
+      {
+        "id": "salamandre_rare_braise_vive",
+        "type": "assailant",
+        "team": "cavernes",
+        "initiative": 0,
+        "health": 560,
+        "armor": 10,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 500,
+        "intervalMs": 1600,
+        "attacks": [
+          {
+            "id": "bond_de_salamandre",
+            "rawDamage": 30,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "range": 6,
+            "telegraphMs": 900,
+            "width": 1.2,
+            "guardable": true,
+            "charge": true
+          },
+          {
+            "id": "morsure_froide",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.1
+          },
+          {
+            "id": "jet_brulant",
+            "rawDamage": 22,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1400,
+            "radius": 3,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -14,
+          10
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.8,
+        "speed": 4.8,
+        "behavior": {
+          "maxRange": 0.6,
+          "aggroRange": 10,
+          "pack": false
+        },
+        "arrivalMs": 50
       }
     ],
     "commands": []

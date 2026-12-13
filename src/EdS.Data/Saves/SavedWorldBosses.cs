@@ -5,10 +5,10 @@ using System.Linq;
 namespace EdS.Data.Saves
 {
     /// <summary>
-    /// V3.23 (sauvegarde v38) : une occurrence en cours d'un boss du monde (Grand Solitaire), telle que l'événement la capture
+    /// V3.23 (sauvegarde v39) : une occurrence en cours d'un boss du monde (Grand Solitaire), telle que l'événement la capture
     /// (<c>WorldBossEvent.Capture</c>) : elle reprend exactement là où elle était (vie, participation, place, chemin, flux tirés). Les places
     /// sont en unités brutes (1/10 000 m). Seule la forme est vérifiée ici ; l'accord avec le livre des boss (emplacement, cible, objectifs)
-    /// est vérifié à la reprise : une occurrence qui ne s'accorde plus est rejouée depuis ses signes, comme avant la version 38.
+    /// est vérifié à la reprise : une occurrence qui ne s'accorde plus est rejouée depuis ses signes, comme avant la version 39.
     /// </summary>
     public sealed class SavedWorldBossOccurrence
     {
@@ -98,7 +98,7 @@ namespace EdS.Data.Saves
         }
     }
 
-    /// <summary>V3.23 (sauvegarde v38) : un objectif d'une cible villageoise brisé par un boss du monde, à réparer.</summary>
+    /// <summary>V3.23 (sauvegarde v39) : un objectif d'une cible villageoise brisé par un boss du monde, à réparer.</summary>
     public sealed class SavedWorldBossDamage
     {
         public string Boss { get; }
@@ -120,7 +120,7 @@ namespace EdS.Data.Saves
     }
 
     /// <summary>
-    /// V3.23 (sauvegarde v38) : les boss du monde du personnage : occurrences en cours (une par boss au plus) et dégâts laissés au village
+    /// V3.23 (sauvegarde v39) : les boss du monde du personnage : occurrences en cours (une par boss au plus) et dégâts laissés au village
     /// (objectifs brisés, réparés par le joueur). Vide : rien ; absent du fichier tant qu'il est vide.
     /// </summary>
     public sealed class SavedWorldBosses

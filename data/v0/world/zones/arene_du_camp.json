@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../schemas/zone.schema.json",
+  "schemaVersion": 19,
+  "kind": "zone",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "id": "zone.arene_du_camp",
+    "name": "La Fosse du camp",
+    "scenario": "zones/arene_du_camp",
+    "indoor": true,
+    "entry": "gradins",
+    "safePoints": [
+      {
+        "id": "gradins",
+        "name": "Gradins de la Fosse",
+        "position": [
+          0,
+          -13
+        ]
+      }
+    ],
+    "places": [
+      {
+        "id": "fosse_du_camp",
+        "name": "La Fosse du camp",
+        "min": [
+          -18,
+          -18
+        ],
+        "max": [
+          18,
+          18
+        ],
+        "minLevel": 14
+      }
+    ],
+    "scaling": {
+      "baseLevel": 1,
+      "bossBaseLevel": 5,
+      "healthPerLevelPercent": 12,
+      "damagePerLevelPercent": 30,
+      "easeLevels": 2
+    },
+    "populations": [],
+    "passages": [],
+    "doors": [
+      {
+        "id": "sortie",
+        "name": "Camp des rôdeurs",
+        "position": [
+          0,
+          -16.5
+        ],
+        "to": "zone.vallons",
+        "toDoor": "porte_arene"
+      }
+    ]
+  }
+}

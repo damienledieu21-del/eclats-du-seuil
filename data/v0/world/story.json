@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 18,
   "kind": "story",
-  "contentVersion": "0.44.0-provisoire",
+  "contentVersion": "0.45.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -2203,6 +2203,42 @@
           {
             "if": "notFact",
             "id": "fact.v323.machefer.verdict"
+          }
+        ]
+      },
+      {
+        "id": "npc.maitresse_arene",
+        "name": "text.npc.maitresse_arene.name",
+        "position": [
+          -2.5,
+          -12.5
+        ],
+        "dialogue": "dialogue.maitresse_arene",
+        "zone": "zone.arene_du_camp",
+        "schedule": [
+          {
+            "at": "05:00",
+            "activity": "barriere",
+            "position": [
+              -2.5,
+              -12.5
+            ]
+          },
+          {
+            "at": "14:00",
+            "activity": "gradins",
+            "position": [
+              2.5,
+              -12.5
+            ]
+          },
+          {
+            "at": "17:00",
+            "activity": "barriere",
+            "position": [
+              -2.5,
+              -12.5
+            ]
           }
         ]
       }
@@ -28324,6 +28360,93 @@
             "choices": [
               {
                 "text": "text.v323.machefer.cage.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.maitresse_arene",
+        "entries": [
+          {
+            "conditions": [
+              {
+                "if": "notFact",
+                "id": "fact.chef_des_bandits.vaincu"
+              }
+            ],
+            "node": "fermee"
+          },
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "fermee",
+            "text": "text.v322.edwige.fermee",
+            "choices": [
+              {
+                "text": "text.v322.edwige.fermee.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "accueil",
+            "text": "text.v322.edwige.accueil",
+            "choices": [
+              {
+                "text": "text.v322.edwige.accueil.regles",
+                "conditions": [],
+                "effects": [],
+                "next": "regles"
+              },
+              {
+                "text": "text.v322.edwige.accueil.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_arene",
+                    "step": "gradins"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_arene"
+                  }
+                ],
+                "text": "text.v322.edwige.gradins"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_arene"
+                  }
+                ],
+                "text": "text.v322.edwige.retrouvailles"
+              }
+            ]
+          },
+          {
+            "id": "regles",
+            "text": "text.v322.edwige.regles",
+            "choices": [
+              {
+                "text": "text.v322.edwige.regles.merci",
                 "conditions": [],
                 "effects": [],
                 "next": null

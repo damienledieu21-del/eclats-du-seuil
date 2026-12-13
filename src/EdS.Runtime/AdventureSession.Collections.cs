@@ -154,8 +154,8 @@ namespace EdS.Runtime
                         break;
                     case CollectionEventKind.SpeciesTier:
                         int permille = book.BonusPermille[(int)e.Value - 1];
-                        if (e.Value == 1) Say("text.ui.collections.tier1", SpeciesName(book, e.Id), book.Thresholds[0]);
-                        else Say(e.Value >= book.Thresholds.Count ? "text.ui.collections.tier3" : "text.ui.collections.tier2", SpeciesName(book, e.Id), Percent(permille));
+                        if (e.Value == 1) Say("text.ui.collections.tier1", SpeciesName(book, e.Id), book.ThresholdsOf(e.Id)[0]);
+                        else Say(e.Value >= book.ThresholdsOf(e.Id).Count ? "text.ui.collections.tier3" : "text.ui.collections.tier2", SpeciesName(book, e.Id), Percent(permille));
                         break;
                     case CollectionEventKind.ExploitUnlocked:
                         ExploitsAnnounced++;
@@ -260,14 +260,15 @@ namespace EdS.Runtime
                     list.Add(new SpeciesEntry(s.Id, false, Text("text.ui.collections.unknown_species"), group, 0, 0, "", "", "", "", ""));
                     continue;
                 }
-                int tier = book.TierOf(wins);
-                string weakness = tier >= 1 ? Text(s.Weakness) : Format("text.ui.collections.weakness_hidden", book.Thresholds[0]);
-                string loot = tier >= 2 || book.Thresholds.Count < 2
+                IReadOnlyList<int> steps = book.ThresholdsOf(s);   // V3.22 : paliers propres d'une rare nommée
+                int tier = book.TierOf(s, wins);
+                string weakness = tier >= 1 ? Text(s.Weakness) : Format("text.ui.collections.weakness_hidden", steps[0]);
+                string loot = tier >= 2 || steps.Count < 2
                     ? (s.Loot.Count == 0 ? Text("text.ui.collections.loot_none") : Format("text.ui.collections.loot", string.Join(", ", s.Loot.Select(ItemName))))
-                    : Format("text.ui.collections.loot_hidden", book.Thresholds[1]);
-                int permille = book.BonusFor(wins);
+                    : Format("text.ui.collections.loot_hidden", steps[1]);
+                int permille = book.BonusFor(s.Id, wins);
                 string bonus = (permille > 0 ? Format("text.ui.collections.bonus", Percent(permille)) + " " : "")
-                    + (tier < book.Thresholds.Count ? Format("text.ui.collections.bonus_next", book.Thresholds[tier]) : "");
+                    + (tier < steps.Count ? Format("text.ui.collections.bonus_next", steps[tier]) : "");
                 list.Add(new SpeciesEntry(s.Id, true, Text(s.Name), group, wins, tier, Text(s.Habitat), Text(s.Lore), weakness, loot, bonus.Trim()));
             }
             return list;

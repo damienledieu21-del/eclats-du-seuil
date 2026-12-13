@@ -246,6 +246,7 @@ namespace EdS.Data.Zones
                 if (d.Like is null) { Missing(report, cp + ".like", "population de la zone dont elle prend le modèle"); ok = false; }
                 else if (like is null) { report.Add(cp + ".like", ValidationCode.UnknownReference, $"population « {d.Like} » absente de la zone."); ok = false; }
                 else if (like.Night != null) { report.Add(cp + ".like", ValidationCode.InvalidValue, "une créature rare de la nuit ne sert pas de modèle."); ok = false; }
+                else if (like.Rare != null) { report.Add(cp + ".like", ValidationCode.InvalidValue, "une créature rare nommée ne sert pas de modèle."); ok = false; }   // V3.22
                 else if (like.Template.Behavior?.Flee == true) { report.Add(cp + ".like", ValidationCode.InvalidValue, "une bête qui fuit ne sert pas de modèle (elle ne se bat pas)."); ok = false; }
                 else if (kind == WorldEventKind.Hunt && like.Template.Team != "meute")
                 { report.Add(cp + ".like", ValidationCode.InvalidValue, "une chasse ne prend que des bêtes de la meute (une bête n'en tue pas une autre ; jamais de bandits)."); ok = false; }

@@ -68,7 +68,7 @@ public sealed class V252aEnversLieuxTests : IDisposable
     {
         ZoneLoadResult r = Read(ZoneJson(id));
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal(id == "zone.envers_vallons" ? 18 : 17, r.Zone!.SchemaVersion);   // les Vallons restent au schéma 17 (sans secrets)
+        Assert.Equal(ZoneValidator.CurrentSchemaVersion, r.Zone!.SchemaVersion);   // les Vallons restaient au schéma 17 (sans secrets) ; V3.22 : tous deux au schéma 19 (rares nommées)
         Assert.True(ZoneValidator.CheckDoors(new[] { Vallons }.Concat(V16TestData.Interiors).ToList()).IsValid);
     }
 
@@ -330,7 +330,7 @@ public sealed class V252aEnversLieuxTests : IDisposable
             ("archer_reflet", StyleSlot.Character, "archer", "Archer renversé"),
             ("moine_reflet", StyleSlot.Character, "moine", "Moine renversé"),
         };
-        var ids = Fighters(Envers).Select(c => c.Id).ToList();
+        var ids = Fighters(Envers).Select(c => c.Id).Where(i => !i.Contains("_rare_", StringComparison.Ordinal)).ToList();   // V3.22 : les rares nommées ont leur nom (V322AreneRaresTests)
         Assert.True(ids.Count > 60, $"{ids.Count}");
         foreach (string id in ids.Concat(ids.Select(i => i + "_v2")))
         {
@@ -402,7 +402,7 @@ public sealed class V252aEnversLieuxTests : IDisposable
         Refused(With(r => S(r, chest)["position"] = new JsonArray(2.0, 9.0)), $"$.data.secrets[{chest}].position");
         // En schéma 17, les secrets sont refusés ; sans eux, le document de schéma 17 reste lu.
         Refused(With(r => r["schemaVersion"] = 17), "$.data.secrets");
-        ZoneLoadResult old = With(r => { r["schemaVersion"] = 17; r["data"]!.AsObject().Remove("secrets"); });
+        ZoneLoadResult old = With(r => { r["schemaVersion"] = 17; r["data"]!.AsObject().Remove("secrets"); ScenarioTestData.WithoutRares(r); });   // V3.22 : ni les rares nommées
         Assert.True(old.IsValid, old.Report.ToString());
         Assert.Empty(old.Zone!.Secrets);
         // Une stèle sans récompense est permise.

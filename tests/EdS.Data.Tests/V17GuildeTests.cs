@@ -112,7 +112,7 @@ public class V17GuildeTests : IDisposable
     public void Guilde_livree()
     {
         GuildBook g = Guild;
-        Assert.Equal((2, Mistress, 3, 2, 1), (g.SchemaVersion, g.Npc, g.MaxActive, g.Daily, g.RushDaily));   // 2 : contrats pressés (31 octobre 2026)
+        Assert.Equal((3, Mistress, 3, 2, 1), (g.SchemaVersion, g.Npc, g.MaxActive, g.Daily, g.RushDaily));   // 2 : contrats pressés (31 octobre 2026)   // V3.22 : rares nommées et arène du camp
         // Les dix rangs, dans l'ordre ; G, F et E ouverts dans les Vallons (choix de Damien), les autres fermés, prêts pour les régions suivantes.
         Assert.Equal(GuildRanks.Ids, g.Ranks.Select(r => r.Id));
         Assert.Equal(new[] { "g", "f", "e" }, g.Ranks.Where(r => r.Open).Select(r => r.Id));
@@ -122,11 +122,11 @@ public class V17GuildeTests : IDisposable
         Assert.Equal(g.Ranks.Count, g.Titles.Count);
         Assert.All(g.Ranks, r => Assert.True(g.TryGetTitle(r.Title, out _)));
         // Contrats : chasses, livraisons, primes ; chaque rang ouvert en a au moins autant que le tirage du jour ; plus haut, mieux payé.
-        Assert.Equal(new[] { 4, 4, 4 }, new[] { "g", "f", "e" }.Select(r => g.Contracts.Count(c => c.Rank == r && !c.Rush)));
+        Assert.Equal(new[] { 4, 4, 4 }, new[] { "g", "f", "e" }.Select(r => g.Contracts.Count(c => c.Rank == r && !c.Rush && !c.Rare)));   // V3.22 : sans les avis de chasse
         Assert.Equal(new[] { 2, 2, 2 }, new[] { "g", "f", "e" }.Select(r => g.Contracts.Count(c => c.Rank == r && c.Rush)));   // pressés
         Assert.Contains(g.Contracts, c => c.Kind == ContractKind.Hunt);
         Assert.Contains(g.Contracts, c => c.Kind == ContractKind.Delivery && c.Objective.Npc == Mistress);
-        GuildContract bounty = Assert.Single(g.Contracts, c => c.Kind == ContractKind.Bounty);
+        GuildContract bounty = Assert.Single(g.Contracts, c => c.Kind == ContractKind.Bounty && !c.Rare);   // V3.22 : sans les avis de chasse (primes sur les rares nommées)
         Assert.Equal((ObjectiveKind.Defeat, "le_borgne"), (bounty.Objective.Kind, bounty.Objective.Id));
         long Pay(string rank) => g.Contracts.Where(c => c.Rank == rank).Max(c => c.Money);
         Assert.True(Pay("g") < Pay("f") && Pay("f") < Pay("e"));
@@ -519,12 +519,16 @@ public class V17GuildeTests : IDisposable
         // Même jour, même rang : même tableau ; deux contrats par rang ouvert jusqu'au sien, du plus bas au plus haut.
         for (long day = 0; day < 20; day++)
         {
-            IReadOnlyList<GuildContract> board = GuildBoard.Of(g, 2, day);
-            Assert.Equal(board.Select(c => c.Id), GuildBoard.Of(g, 2, day).Select(c => c.Id));
+            IReadOnlyList<GuildContract> full = GuildBoard.Of(g, 2, day);
+            Assert.Equal(full.Select(c => c.Id), GuildBoard.Of(g, 2, day).Select(c => c.Id));
+            // V3.22 : en plus, une chasse à une rare nommée par rang qui en a (F et E), après son contrat pressé.
+            Assert.Equal(new[] { "f", "e" }, full.Where(c => c.Rare).Select(c => c.Rank));
+            Assert.Equal(new[] { false, false, false, false, false, false, true, false, false, false, true }, full.Select(c => c.Rare));
+            List<GuildContract> board = full.Where(c => !c.Rare).ToList();
             // Réponses du 31 octobre 2026 : pour chaque rang, ses deux contrats normaux puis un contrat pressé.
             Assert.Equal(new[] { "g", "g", "g", "f", "f", "f", "e", "e", "e" }, board.Select(c => c.Rank));
             Assert.Equal(new[] { false, false, true, false, false, true, false, false, true }, board.Select(c => c.Rush));
-            Assert.Equal(board.Take(3).Select(c => c.Id), GuildBoard.Of(g, 0, day).Select(c => c.Id));   // un rang plus haut garde ceux d'en dessous
+            Assert.Equal(board.Take(3).Select(c => c.Id), GuildBoard.Of(g, 0, day).Where(c => !c.Rare).Select(c => c.Id));   // un rang plus haut garde ceux d'en dessous
             // Dans l'ordre du fichier, sans doublon.
             Assert.Equal(board.Select(c => g.Contracts.ToList().IndexOf(c)).OrderBy(i => i), board.Select(c => g.Contracts.ToList().IndexOf(c)));
         }
@@ -544,8 +548,8 @@ public class V17GuildeTests : IDisposable
     {
         WorldSession w = InGuild(WithCard(Hero(), Card("e", 400, "title.guilde.lame", null, 0, null, "title.guilde.recrue", "title.guilde.eclaireur", "title.guilde.lame")));
         IReadOnlyList<GuildContract> all = w.Board();
-        Assert.Equal(9, all.Count);   // réponses du 31 octobre 2026 : six contrats normaux et trois pressés
-        IReadOnlyList<GuildContract> board = all.Where(c => !c.Rush).ToList();
+        Assert.Equal(11, all.Count);   // réponses du 31 octobre 2026 : six contrats normaux et trois pressés   // V3.22 : rares nommées et arène du camp
+        IReadOnlyList<GuildContract> board = all.Where(c => !c.Rush && !c.Rare).ToList();   // V3.22 : sans les chasses aux rares nommées
         Assert.Equal(6, board.Count);
         Assert.Equal(GuildRefusal.NotOnBoard, w.TakeContract("contract.inconnu", out _));
         string offBoard = Guild.Contracts.First(c => all.All(b => b.Id != c.Id)).Id;
@@ -667,7 +671,7 @@ public class V17GuildeTests : IDisposable
         Assert.Equal(new[] { "title.guilde.eclaireur", "title.guilde.recrue" }, n.Titles);
         Assert.Equal(100, n.GuildPoints);   // les points restent ; l'épreuve n'en donne pas (elle donne le rang)
         Assert.Equal(GuildRefusal.NotEnoughPoints, w.CanStartTrial());   // E demande 300
-        Assert.Equal(6, w.Board().Count);   // le tableau du rang F : ceux de G et de F (deux normaux et un pressé chacun)
+        Assert.Equal(7, w.Board().Count);   // le tableau du rang F : ceux de G et de F (deux normaux et un pressé chacun)   // V3.22 : rares nommées et arène du camp
     }
 
     [Fact]
