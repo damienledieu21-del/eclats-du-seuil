@@ -477,9 +477,11 @@ namespace EdS.Runtime
             // reliées (une rare d'une zone non reliée est laissée de côté), les textes et la guilde (avis de chasse, points de la première victoire).
             string raresPath = RaresJsonReader.PathIn(dataDirectory);
             RaresLoadResult? rares = File.Exists(raresPath) ? RaresJsonReader.ReadFile(raresPath, zones.Zones, catalogTexts, guildBook, skipUnlinked: true, progression.LevelCap) : null;
-            // V3.22 : arène du camp (fichier absent, ou zone de l'arène non reliée dans des données d'essai réduites : aucune ; sinon valide).
+            // V3.22 : arène du camp (fichier absent, ou zone de l'arène bien déclarée mais non reliée dans des données d'essai réduites :
+            // aucune ; sinon valide). Revue Codex de la PR #372 : un fichier dont la zone manque, est mal typée ou illisible est lu et
+            // refusé au chemin précis (« $.data.zone »), jamais ignoré.
             string arenaPath = ArenaJsonReader.PathIn(dataDirectory);
-            ArenaLoadResult? arena = File.Exists(arenaPath) && zones.Zones.Any(z => z.Id == ArenaZoneOf(arenaPath))
+            ArenaLoadResult? arena = File.Exists(arenaPath) && !(ArenaZoneOf(arenaPath) is string arenaZone && zones.Zones.All(z => z.Id != arenaZone))
                 ? ArenaJsonReader.ReadFile(arenaPath, zones.Zones, catalog, storyBook, catalogTexts, scenariosDirectory, data, progression.LevelCap) : null;
             return new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
                 merchantBook, guildBook, savePath, arrivalRings,
@@ -514,7 +516,8 @@ namespace EdS.Runtime
             return list;
         }
 
-        /// <summary>V3.22 : zone de l'arène d'après son fichier (sans le valider), ou null.</summary>
+        /// <summary>V3.22 : zone de l'arène d'après son fichier (sans le valider), ou null (absente, mal typée ou fichier illisible : la lecture
+        /// complète dira l'erreur).</summary>
         private static string? ArenaZoneOf(string path) => ArenaJsonReader.ZoneOf(path);
 
         private static T Need<T>(T? value, string what, Func<object> report) where T : class =>

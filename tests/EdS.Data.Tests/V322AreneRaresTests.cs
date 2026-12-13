@@ -650,6 +650,31 @@ public sealed class V322AreneRaresTests
         Assert.Contains("StrandArenaFighter(id);", source, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("absente")]
+    [InlineData("nombre")]
+    public void Partie_refusee_si_la_zone_de_l_arene_est_mal_declaree(string how)
+    {
+        // Revue Codex de la PR #372 : un arena.json dont « data.zone » manque ou n'est pas un texte n'est pas ignoré : la partie est refusée
+        // au chemin précis. Seule une zone bien déclarée mais non reliée (données d'essai réduites) laisse la partie sans arène.
+        string data = CopyData((file, text) =>
+        {
+            if (file != "world/arena.json") return text;
+            JsonObject root = JsonNode.Parse(text)!.AsObject();
+            if (how == "absente") root["data"]!.AsObject().Remove("zone");
+            else root["data"]!["zone"] = 12;
+            return root.ToJsonString();
+        });
+        string save = Path.Combine(Path.GetTempPath(), "eds_v322_zone_" + Guid.NewGuid().ToString("N"), "sauvegarde.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(save)!);
+        SaveStore.Write(save, new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(),
+            PlayerCharacters.Create(EdS.Runtime.AdventureSession.PlayerId, EdS.Runtime.AdventureSession.PlayerClass, Progression)));
+        InvalidDataException x = Assert.Throws<InvalidDataException>(() =>
+            EdS.Runtime.AdventureSession.Load(data, Path.Combine(AppContext.BaseDirectory, "scenarios"), save));
+        Assert.Contains("arène du camp", x.Message, StringComparison.Ordinal);
+        Assert.Contains("$.data.zone", x.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Abandon_au_tick_de_l_annonce_ceux_en_route_partent_sans_rien_rapporter()
     {
