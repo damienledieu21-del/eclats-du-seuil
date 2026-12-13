@@ -6,12 +6,12 @@ namespace EdS.Runtime
     /// <summary>
     /// V3.20 (revue Codex de la PR #367) : lignes et pages des listes de l'écran de la forge poussée, en règle pure (sans Unity, testée). Les
     /// pièces, les pierres du sac et les runes du sac se feuillettent page par page (flèches et « 1 / n ») ; les emplacements et les aides
-    /// tiennent sur leurs lignes avec le contenu livré (vérifié par les tests : au plus trois emplacements par pièce, trois aides).
+    /// tiennent sur leurs lignes avec le contenu livré (vérifié par les tests : au plus trois emplacements par pièce, quatre aides, V3.21.1).
     /// </summary>
     public static class ForgePages
     {
         /// <summary>Lignes de chaque liste de l'écran.</summary>
-        public const int PieceRows = 10, GemRows = 4, RuneRows = 3, SocketRows = 3, AidRows = 3;
+        public const int PieceRows = 10, GemRows = 4, RuneRows = 3, SocketRows = 3, AidRows = 4;
 
         /// <summary>Nombre de pages pour <paramref name="count"/> entrées de <paramref name="rows"/> lignes (au moins une, même vide).</summary>
         public static int Count(int count, int rows)
