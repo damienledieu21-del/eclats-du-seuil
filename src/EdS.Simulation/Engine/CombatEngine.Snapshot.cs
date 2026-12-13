@@ -1267,7 +1267,7 @@ namespace EdS.Simulation.Engine
                     Require(f.Out || f.Behavior != null || (b.Moving == shouldMove && (!b.Moving || (b.DirectionX == moveX && b.DirectionZ == moveZ))),
                         $"Marche de {who} différente de sa dernière commande move ou stop.");
                     // Revue Codex de la PR #33 (13e tour) : un ennemi à comportement pas encore engagé ne marche pas.
-                    Require(f.Behavior is null || f.Engaged || f.Behavior.Wander != null || !b.Moving, $"Marche de {who}, pas encore engagé.");   // V2.4.1 : sauf une bête qui erre
+                    Require(f.Behavior is null || f.Engaged || WalksAlone(f) || !b.Moving, $"Marche de {who}, pas encore engagé.");   // V2.4.1 : sauf une bête qui erre (V3.23 : ou suit sa route)
                     Require(!b.Moving || f.Behavior != null || _setup.Commands.Any(c => c.Action == CombatAction.Move && c.Actor == f.Id && c.AtMs / _tickMs <= previous),
                         $"Marche ou sélection de {who} sans commande à son origine.");
                     // 22e tour : la cible sélectionnée est celle de la dernière commande select admise (par tick, puis par rang), null compris.
@@ -1595,7 +1595,7 @@ namespace EdS.Simulation.Engine
             // Sous-lot 11.5 : un ennemi à comportement engagé se tourne vers sa cible, une charge vers son axe ; pas encore engagé, il n'a jamais
             // bougé (revue Codex de la PR #33, 13e tour).
             // Sous-lot V2.4.1 : une bête qui erre se tourne vers où elle marche.
-            if (FreeMover(f) || f.Behavior != null && (f.Engaged || f.Behavior.Wander != null)) return null;
+            if (FreeMover(f) || f.Behavior != null && (f.Engaged || WalksAlone(f))) return null;
             var facings = new HashSet<(long X, long Z)>();
             GroundVector start = f.Setup.Placement!.Facing;
             if (Planar.TryNormalize(start.X.Raw, start.Z.Raw, out long sx, out long sz)) facings.Add((sx, sz));
@@ -1636,7 +1636,8 @@ namespace EdS.Simulation.Engine
             // seulement une fois engagé (l'engagement ne se perd pas) : tous ses ticks présents et vivants s'il l'est, aucun sinon.
             // 16e tour : depuis son engagement seulement.
             // Sous-lot V2.4.1 : une bête qui erre marche aussi sans être engagée (tous ses ticks présents et vivants).
-            if (g.Behavior?.Wander != null) return checked(end - start + 1);
+            // V3.23 (revue Codex de la PR #370) : un ennemi qui suit une route marche aussi sans être engagé.
+            if (WalksAlone(g)) return checked(end - start + 1);
             if (g.Behavior != null)
             {
                 if (!g.Engaged) return 0;
@@ -1740,6 +1741,12 @@ namespace EdS.Simulation.Engine
         /// de <paramref name="g"/> a une bande qui repousse dont un impact a pu tomber au plus au tick précédent) : sa place n'est plus bornée
         /// par ses pas. La reprise vérifiée par rejeu reste exacte.
         /// </summary>
+        /// <summary>
+        /// V3.23 (revue Codex de la PR #370) : <paramref name="f"/> marche et se tourne sans être engagé : une bête qui erre (sous-lot V2.4.1)
+        /// ou un ennemi qui suit une route (moteur 0.38.0 ; il se tourne vers son point, ou vers sa cible à l'arrêt).
+        /// </summary>
+        private static bool WalksAlone(Fighter f) => f.Behavior is { } b && (b.Wander != null || b.Route.Count > 0);
+
         private bool FreeMover(Fighter g) => g.Charged || _fightersById.Any(a => a.Team != g.Team && AttackLandedPossible(a, at => at.Push != null));
 
         /// <summary>

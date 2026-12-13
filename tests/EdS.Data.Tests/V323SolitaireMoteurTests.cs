@@ -321,4 +321,26 @@ public class V323SolitaireMoteurTests
         Assert.DoesNotContain(log.Lines, l => l.Contains("\"reason\":\"companions\"", StringComparison.Ordinal));
         Assert.Equal(ReplayStatus.Identical, CombatLogReplayer.Replay(log.Lines.ToArray(), ShippedData).Status);
     }
+
+    [Fact]
+    public void Revue_Codex_ennemi_sur_route_pas_encore_engage_instantane_relu_a_chaque_tick()
+    {
+        // Revue Codex de la PR #370 (P2) : un ennemi avec route et distance d'engagement, loin de ses adversaires, marche sur sa route sans
+        // être engagé : ses pas et son orientation sont admis par les contrôles de l'instantané (relu et réécrit à l'identique à chaque tick).
+        JsonObject root = Json();
+        Aurochs(root)["behavior"]!["aggroRange"] = 2;
+        CombatSetup setup = Load(root);
+        var engine = new CombatEngine(setup, new MemoryCombatLog());
+        GroundVector start = engine.View("aurochs").Position!.Value;
+        bool walkedUnengaged = false;
+        while (!engine.IsFinished && engine.CurrentTick < 400)
+        {
+            string text = engine.Snapshot().Text;
+            Assert.Equal(text, CombatEngine.Restore(engine.CompletedSetup(), CombatSnapshot.Parse(text), NullCombatLog.Instance).Snapshot().Text);
+            engine.Step();
+            CombatantView v = engine.View("aurochs");
+            if (!v.Engaged && v.Position != start) walkedUnengaged = true;
+        }
+        Assert.True(walkedUnengaged, "l'aurochs n'a pas marché sur sa route avant d'être engagé");
+    }
 }
