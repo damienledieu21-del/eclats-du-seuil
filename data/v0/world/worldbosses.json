@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "kind": "worldBosses",
-  "contentVersion": "0.4.0-provisoire",
+  "contentVersion": "0.5.0-provisoire",
   "data": {
     "bosses": [
       {
@@ -161,21 +161,59 @@
                 "position": [
                   -695,
                   -72
-                ]
+                ],
+                "name": "text.worldboss.objective.palissade",
+                "repair": {
+                  "items": [
+                    {
+                      "item": "item.planche",
+                      "count": 4
+                    },
+                    {
+                      "item": "item.bois",
+                      "count": 2
+                    }
+                  ],
+                  "money": 30
+                }
               },
               {
                 "id": "porte",
                 "position": [
                   -695,
                   -50
-                ]
+                ],
+                "name": "text.worldboss.objective.porte",
+                "repair": {
+                  "items": [
+                    {
+                      "item": "item.planche",
+                      "count": 3
+                    }
+                  ],
+                  "money": 50
+                }
               },
               {
                 "id": "auvent_du_grenier",
                 "position": [
                   -695,
                   -28
-                ]
+                ],
+                "name": "text.worldboss.objective.auvent_du_grenier",
+                "repair": {
+                  "items": [
+                    {
+                      "item": "item.planche",
+                      "count": 2
+                    },
+                    {
+                      "item": "item.bois",
+                      "count": 2
+                    }
+                  ],
+                  "money": 20
+                }
               }
             ]
           },
@@ -198,21 +236,59 @@
                 "position": [
                   72,
                   -36
-                ]
+                ],
+                "name": "text.worldboss.objective.palissade",
+                "repair": {
+                  "items": [
+                    {
+                      "item": "item.planche",
+                      "count": 4
+                    },
+                    {
+                      "item": "item.bois",
+                      "count": 2
+                    }
+                  ],
+                  "money": 30
+                }
               },
               {
                 "id": "porte",
                 "position": [
                   78,
                   -32
-                ]
+                ],
+                "name": "text.worldboss.objective.porte",
+                "repair": {
+                  "items": [
+                    {
+                      "item": "item.planche",
+                      "count": 3
+                    }
+                  ],
+                  "money": 50
+                }
               },
               {
                 "id": "auvent_du_grenier",
                 "position": [
                   84,
                   -28
-                ]
+                ],
+                "name": "text.worldboss.objective.auvent_du_grenier",
+                "repair": {
+                  "items": [
+                    {
+                      "item": "item.planche",
+                      "count": 2
+                    },
+                    {
+                      "item": "item.bois",
+                      "count": 2
+                    }
+                  ],
+                  "money": 20
+                }
               }
             ]
           }
@@ -227,7 +303,33 @@
           "appearance": "item.mantelet_des_trois_bornes",
           "mount": "item.appel_de_l_aurochs",
           "mountChanceBasisPoints": 100
-        }
+        },
+        "weakPoints": [
+          {
+            "id": "sutures",
+            "name": "text.worldboss.grand_solitaire.weak.sutures",
+            "after": "charge",
+            "openMs": 4000,
+            "arc": "flank",
+            "bonusPercent": 50
+          },
+          {
+            "id": "plaque",
+            "name": "text.worldboss.grand_solitaire.weak.plaque",
+            "after": "pietinement",
+            "openMs": 3000,
+            "arc": "rear",
+            "bonusPercent": 40
+          },
+          {
+            "id": "joint_de_la_crete",
+            "name": "text.worldboss.grand_solitaire.weak.crete",
+            "after": "anneau",
+            "openMs": 3000,
+            "arc": "front",
+            "bonusPercent": 60
+          }
+        ]
       }
     ]
   }

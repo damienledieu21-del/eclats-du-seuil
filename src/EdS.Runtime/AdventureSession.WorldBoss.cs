@@ -1,0 +1,196 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using EdS.Data.WorldBosses;
+using EdS.Domain.Space;
+using EdS.World;
+
+namespace EdS.Runtime
+{
+    /// <summary>
+    /// V3.23 : ce que l'affichage montre d'un boss du monde présent (Grand Solitaire) : sa place et son allure hors du combat (sa forme dans
+    /// le moteur est un combattant comme les autres), son étape, sa vie, le temps avant l'assaut, sa cible, ses points faibles ouverts.
+    /// Mètres ; affichage seulement.
+    /// </summary>
+    public sealed class WorldBossShown
+    {
+        public string Boss { get; }
+        public double X { get; }
+        public double Z { get; }
+
+        /// <summary>Rayon d'emprise (m) : la taille du corps dessiné.</summary>
+        public double Radius { get; }
+
+        /// <summary>Identifiant de sa forme dans le moteur (null : hors du combat, il marche ; le corps est dessiné par la vue du boss).</summary>
+        public string? Form { get; }
+
+        public WorldBossStage Stage { get; }
+        public int Phase { get; }
+        public double Health { get; }
+        public long RemainingMs { get; }
+
+        /// <summary>Points du chemin qui restent (m), pour orienter le corps qui marche.</summary>
+        public (double X, double Z)? Heading { get; }
+
+        /// <summary>Points faibles ouverts : identifiant et côté à frapper.</summary>
+        public IReadOnlyList<(string Id, WeakPointArc Arc)> WeakOpen { get; }
+
+        internal WorldBossShown(string boss, double x, double z, double radius, string? form, WorldBossStage stage, int phase, double health, long remainingMs,
+            (double X, double Z)? heading, IReadOnlyList<(string Id, WeakPointArc Arc)> weakOpen)
+        {
+            Boss = boss;
+            X = x;
+            Z = z;
+            Radius = radius;
+            Form = form;
+            Stage = stage;
+            Phase = phase;
+            Health = health;
+            RemainingMs = remainingMs;
+            Heading = heading;
+            WeakOpen = weakOpen;
+        }
+    }
+
+    public sealed partial class AdventureSession
+    {
+        /// <summary>V3.23 : boss du monde présents dans la zone (vides sans boss du monde en jeu).</summary>
+        public IReadOnlyList<WorldBossShown> WorldBossesShown()
+        {
+            var shown = new List<WorldBossShown>();
+            if (World.WorldBosses is null) return shown;
+            foreach (WorldBossDefinition b in World.WorldBosses.Bosses)
+            {
+                if (!(World.WorldBossNow(b.Id) is WorldBossEvent e) || !e.IsPresent) continue;
+                (double, double)? heading = null;
+                IReadOnlyList<(GroundVector At, bool Objective)> ahead = e.AssaultAhead();
+                if (ahead.Count > 0) heading = (ahead[0].At.X.Raw / 10000.0, ahead[0].At.Z.Raw / 10000.0);
+                double health = e.MaxHealth > 0 ? (double)e.Health / e.MaxHealth : 1;
+                var weak = World.WorldBossWeakOpen(b.Id).Select(w => (w.Id, w.Arc)).ToList();
+                shown.Add(new WorldBossShown(b.Id, e.Position.X.Raw / 10000.0, e.Position.Z.Raw / 10000.0, b.Radius.Raw / 10000.0, e.Engaged ? World.WorldBossForm(b.Id) : null,
+                    e.Stage, e.Phase, health, e.RemainingMs, heading, weak));
+            }
+            return shown;
+        }
+
+        /// <summary>
+        /// V3.23 : la ligne d'état du boss du monde (« Grand Solitaire : assaut sur le Bourg d'Aube dans 12 min »), ou null : rien en cours.
+        /// </summary>
+        public string? WorldBossStatus
+        {
+            get
+            {
+                if (World.WorldBosses is null) return null;
+                foreach (WorldBossDefinition b in World.WorldBosses.Bosses)
+                {
+                    if (!(World.WorldBossNow(b.Id) is WorldBossEvent e) || !e.IsPresent) continue;
+                    string minutes = Math.Max(1, (e.RemainingMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture);
+                    string target = e.Target is null ? "" : Text("text.worldboss.target." + e.Target.Id);
+                    switch (e.Stage)
+                    {
+                        case WorldBossStage.Roaming: return Format("text.ui.worldboss.status.roaming", minutes);
+                        case WorldBossStage.Announced: return Format("text.ui.worldboss.status.announced", target, minutes);
+                        case WorldBossStage.Assault:
+                            return Format("text.ui.worldboss.status.assault", target, e.ObjectivesDestroyed.ToString(CultureInfo.InvariantCulture),
+                                e.Target!.Objectives.Count.ToString(CultureInfo.InvariantCulture));
+                    }
+                }
+                return null;
+            }
+        }
+
+        /// <summary>V3.23 : un objectif brisé par un boss du monde à portée de la touche d'action (à réparer).</summary>
+        public WorldBossDamageSite? WorldBossDamageInReach => World.IsDefeated || Dialogue != null ? null : World.WorldBossDamageNear();
+
+        /// <summary>V3.23 : l'indication devant la touche d'action pour une réparation (« Réparer la palissade (4 planches, 30 cuivre) »), ou null.</summary>
+        public string? WorldBossRepairHint
+        {
+            get
+            {
+                if (!(WorldBossDamageInReach is WorldBossDamageSite d)) return null;
+                return Format("text.ui.worldboss.repair_prompt", ObjectiveName(d), RepairCost(d));
+            }
+        }
+
+        /// <summary>V3.23 : réparer l'objectif brisé à portée ; faux (avec un message) si refusé.</summary>
+        public bool RepairWorldBossDamage()
+        {
+            if (!(WorldBossDamageInReach is WorldBossDamageSite d)) return false;
+            WorldBossRepairRefusal refusal = World.RepairWorldBossDamage(d.Key);
+            switch (refusal)
+            {
+                case WorldBossRepairRefusal.None:
+                    _dirty = true;
+                    Say("text.ui.worldboss.repaired", ObjectiveName(d));
+                    return true;
+                case WorldBossRepairRefusal.Missing:
+                    Say("text.ui.worldboss.repair_missing", ObjectiveName(d), string.Join(", ", d.Missing.Select(MissingText)));
+                    return false;
+                case WorldBossRepairRefusal.UnderAssault:
+                    Say("text.ui.worldboss.repair_refused.assault");
+                    return false;
+                default:
+                    Say("text.ui.worldboss.repair_refused.not_near");
+                    return false;
+            }
+        }
+
+        private string ObjectiveName(WorldBossDamageSite d) => d.Name is null ? d.Objective : Text(d.Name);
+
+        private string RepairCost(WorldBossDamageSite d)
+        {
+            var parts = new List<string>();
+            if (d.Repair != null)
+            {
+                foreach (KeyValuePair<string, int> need in d.Repair.Items) parts.Add(need.Value.ToString(CultureInfo.InvariantCulture) + " × " + ItemName(need.Key));
+                if (d.Repair.Money > 0) parts.Add(d.Repair.Money.ToString(CultureInfo.InvariantCulture) + " cuivre");
+            }
+            return string.Join(", ", parts);
+        }
+
+        private string MissingText(KeyValuePair<string, long> m) =>
+            m.Key == "money" ? m.Value.ToString(CultureInfo.InvariantCulture) + " cuivre" : m.Value.ToString(CultureInfo.InvariantCulture) + " × " + ItemName(m.Key);
+
+
+        /// <summary>V3.23 : les nouvelles des boss du monde de ce pas, en messages (signes, apparition, cible, assaut, objectifs, points faibles…).</summary>
+        private void WorldBossMessages(WorldSession world)
+        {
+            if (world.WorldBosses is null) return;
+            foreach (WorldBossNotice n in world.WorldBossNotices)
+            {
+                WorldBossDefinition? b = world.WorldBosses.Bosses.FirstOrDefault(x => x.Id == n.Boss);
+                WorldBossEvent? e = b is null ? null : world.WorldBossEvents[world.WorldBosses.Bosses.ToList().IndexOf(b)];
+                string target = e?.Target is null ? "" : Text("text.worldboss.target." + e.Target.Id);
+                string minutes = e is null ? "0" : Math.Max(1, (e.RemainingMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture);
+                switch (n.Kind)
+                {
+                    case WorldBossNoticeKind.Signs: Say("text.ui.worldboss.signs"); break;
+                    case WorldBossNoticeKind.Appeared: Say("text.ui.worldboss.appeared", minutes); break;
+                    case WorldBossNoticeKind.TargetAnnounced: Say("text.ui.worldboss.target", target, minutes); break;
+                    case WorldBossNoticeKind.Assault: Say("text.ui.worldboss.assault", target); break;
+                    case WorldBossNoticeKind.ObjectiveDestroyed:
+                        WorldBossObjective? o = e?.Target is null || e.ObjectivesDestroyed == 0 ? null : e.Target.Objectives[Math.Min(e.ObjectivesDestroyed, e.Target.Objectives.Count) - 1];
+                        Say("text.ui.worldboss.objective_destroyed", o?.Name is null ? o?.Id ?? "" : Text(o.Name));
+                        break;
+                    case WorldBossNoticeKind.Defeated: Say("text.ui.worldboss.defeated"); break;
+                    case WorldBossNoticeKind.Victorious: Say("text.ui.worldboss.victorious", target); break;
+                    case WorldBossNoticeKind.Engaged: Say("text.ui.worldboss.engaged"); break;
+                    case WorldBossNoticeKind.Disengaged: if (e != null && e.IsFightable) Say("text.ui.worldboss.disengaged"); break;
+                    case WorldBossNoticeKind.PhaseChanged: Say("text.ui.worldboss.phase"); break;
+                    case WorldBossNoticeKind.Rewarded: Say("text.ui.worldboss.rewarded", string.Join(", ", n.Items.Select(ItemName))); break;
+                    case WorldBossNoticeKind.WeakPointOpened:
+                        if (b?.WeakPoints.FirstOrDefault(w => n.Items.Count > 0 && w.Id == n.Items[0]) is WorldBossWeakPoint open)
+                            Say("text.ui.worldboss.weak_open", Text(open.Name), Text("text.ui.worldboss.arc." + ArcKey(open.Arc)));
+                        break;
+                    case WorldBossNoticeKind.WeakPointHit:
+                        if (b?.WeakPoints.FirstOrDefault(w => n.Items.Count > 1 && w.Id == n.Items[0]) is WorldBossWeakPoint hit)
+                            Say("text.ui.worldboss.weak_hit", Text(hit.Name), n.Items[1]);
+                        break;
+                }
+            }
+        }
+
+        private static string ArcKey(WeakPointArc arc) => arc == WeakPointArc.Rear ? "rear" : arc == WeakPointArc.Flank ? "flank" : "front";
+    }
+}

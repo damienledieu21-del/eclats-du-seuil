@@ -134,6 +134,9 @@ namespace EdS.Data.Saves
         /// <summary>V3.19 (version 35) : exploration récompensée (découvertes faites, chasses en cours), facultative.</summary>
         public SavedExplorationData? Exploration { get; set; }
 
+        /// <summary>V3.23 (version 38) : boss du monde (occurrences en cours, dégâts au village), facultatif ; déjà construit par le lecteur.</summary>
+        public SavedWorldBosses? WorldBosses { get; set; }
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }

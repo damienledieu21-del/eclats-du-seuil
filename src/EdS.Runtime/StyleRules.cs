@@ -2116,6 +2116,11 @@ namespace EdS.Runtime
         public static StyleSlot ForCombatant(string id, bool player)
         {
             if (player) return StyleSlot.Hero;
+            // V3.23 (chantier 29) : les bêtes de la troupe, à leur identifiant de combattant : Cendre (louveteau) et Brisecanne (chien courant)
+            // prennent le loup à leur taille, Ronce l'ours ; Virevent (faucon) n'a pas de modèle (forme simple). Les mercenaires et les héros
+            // sont des corps humains (personnage).
+            if (id == "cendre" || id == "brisecanne") return StyleSlot.Wolf;
+            if (id == "ronce") return StyleSlot.Bear;
             string key = Key(id);
             // V3.18 (décision de Damien du 11 décembre 2026) : les espèces nouvelles des donjons. Sans leur modèle (Resources/Donjons/Creatures),
             // les bêtes prennent le loup à leur taille (BeastHeight), les autres un corps humain ; feu follet et éclat vivant : boule de lumière.
@@ -2219,6 +2224,8 @@ namespace EdS.Runtime
             string key = Key(id);
             // V3.18 : les espèces nouvelles des donjons, à la hauteur de leur modèle (ou du loup de repli).
             if (DungeonCreatures.SpeciesOf(id) is DungeonSpecies dungeon) return dungeon.Height;
+            if (id == "cendre") return 0.65;   // V3.23 : Cendre, louveteau de la troupe
+            if (id == "brisecanne") return 0.7;   // V3.23 : Brisecanne, chien courant de la troupe
             if (key.StartsWith("crocgrisenrage", StringComparison.Ordinal)) return 1.5;
             if (key.StartsWith("crocgris", StringComparison.Ordinal)) return 1.4;
             // Sous-lot V2.9 : hauteur des modèles des bêtes paisibles (bois ou oreilles compris).

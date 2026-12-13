@@ -57,6 +57,33 @@ namespace EdS.Data.WorldBosses
         public int? CompanionsInCombat { get; set; }
         public PointData? Fallback { get; set; }
         public WorldBossLootData? Loot { get; set; }
+
+        /// <summary>V3.23 (schéma 3) : points faibles ouverts après une attaque ; facultatifs.</summary>
+        public List<WorldBossWeakPointData?>? WeakPoints { get; set; }
+    }
+
+    /// <summary>V3.23 (schéma 3) : point faible tel que lu.</summary>
+    public sealed class WorldBossWeakPointData
+    {
+        public string? Id { get; set; }
+        public string? Name { get; set; }
+        public string? After { get; set; }
+        public long? OpenMs { get; set; }
+        public string? Arc { get; set; }
+        public int? BonusPercent { get; set; }
+    }
+
+    /// <summary>V3.23 (schéma 3) : réparation d'un objectif détruit : objets et cuivre.</summary>
+    public sealed class WorldBossRepairData
+    {
+        public List<WorldBossRepairItemData?>? Items { get; set; }
+        public long? Money { get; set; }
+    }
+
+    public sealed class WorldBossRepairItemData
+    {
+        public string? Item { get; set; }
+        public int? Count { get; set; }
     }
 
     public sealed class WorldBossPhaseData
@@ -107,6 +134,10 @@ namespace EdS.Data.WorldBosses
     {
         public string? Id { get; set; }
         public PointData? Position { get; set; }
+
+        /// <summary>V3.23 (schéma 3) : nom affiché et réparation ; facultatifs.</summary>
+        public string? Name { get; set; }
+        public WorldBossRepairData? Repair { get; set; }
     }
 
     public sealed class WorldBossLootData
@@ -233,11 +264,75 @@ namespace EdS.Data.WorldBosses
         public string Id { get; }
         public GroundVector Position { get; }
 
-        internal WorldBossObjective(string id, GroundVector position)
+        /// <summary>V3.23 : clé du nom affiché (null : l'identifiant).</summary>
+        public string? Name { get; }
+
+        /// <summary>V3.23 : réparation de l'objectif détruit (null : il ne se répare pas).</summary>
+        public WorldBossRepair? Repair { get; }
+
+        internal WorldBossObjective(string id, GroundVector position, string? name = null, WorldBossRepair? repair = null)
         {
             Id = id;
             Position = position;
+            Name = name;
+            Repair = repair;
         }
+    }
+
+    /// <summary>V3.23 : ce qu'il faut pour réparer un objectif détruit (dégâts locaux au village).</summary>
+    public sealed class WorldBossRepair
+    {
+        public IReadOnlyList<KeyValuePair<string, int>> Items { get; }
+        public long Money { get; }
+
+        internal WorldBossRepair(IEnumerable<KeyValuePair<string, int>> items, long money)
+        {
+            Items = Frozen.List(items, nameof(items));
+            Money = money;
+        }
+    }
+
+    /// <summary>V3.23 : côté du boss d'où l'on frappe un point faible (selon son orientation).</summary>
+    public enum WeakPointArc
+    {
+        /// <summary>Devant lui (à moins de 45° de son orientation).</summary>
+        Front = 0,
+
+        /// <summary>Sur ses flancs (de 45° à 135°).</summary>
+        Flank = 1,
+
+        /// <summary>Derrière lui (au-delà de 135°).</summary>
+        Rear = 2,
+    }
+
+    /// <summary>
+    /// V3.23 (proposition de Claude, dossier « Grand Solitaire » : sutures, plaque, joint de la crête) : un point faible s'ouvre après une
+    /// attaque du boss (<see cref="After"/>) pour <see cref="OpenMs"/> ; les coups portés du bon côté (<see cref="Arc"/>) pendant ce temps lui
+    /// font <see cref="BonusPercent"/> % de dégâts en plus.
+    /// </summary>
+    public sealed class WorldBossWeakPoint
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string After { get; }
+        public long OpenMs { get; }
+        public WeakPointArc Arc { get; }
+        public int BonusPercent { get; }
+
+        internal WorldBossWeakPoint(string id, string name, string after, long openMs, WeakPointArc arc, int bonusPercent)
+        {
+            Id = id;
+            Name = name;
+            After = after;
+            OpenMs = openMs;
+            Arc = arc;
+            BonusPercent = bonusPercent;
+        }
+
+        public static readonly IReadOnlyDictionary<string, WeakPointArc> Arcs = new Dictionary<string, WeakPointArc>(StringComparer.Ordinal)
+        {
+            ["front"] = WeakPointArc.Front, ["flank"] = WeakPointArc.Flank, ["rear"] = WeakPointArc.Rear,
+        };
     }
 
     /// <summary>Grand Solitaire : cible villageoise : lieu de la zone, route d'approche (sans téléportation) et objectifs de défense successifs.</summary>
@@ -308,6 +403,15 @@ namespace EdS.Data.WorldBosses
         public int CompanionsInCombat { get; }
         public GroundVector Fallback { get; }
         public WorldBossLoot Loot { get; }
+
+        /// <summary>V3.23 (schéma 3) : points faibles (vide : aucun).</summary>
+        public IReadOnlyList<WorldBossWeakPoint> WeakPoints { get; private set; } = Array.Empty<WorldBossWeakPoint>();
+
+        internal WorldBossDefinition WithWeakPoints(IEnumerable<WorldBossWeakPoint> weakPoints)
+        {
+            WeakPoints = Frozen.List(weakPoints, nameof(weakPoints));
+            return this;
+        }
 
         internal WorldBossDefinition(string id, string name, Fixed radius, long healthBase, long healthPerPlayer, int minPlayers, int maxPlayers,
             int windowMinutes, int chancePercent, long signsMs, long limitMs, long announceMs, long objectiveMs, Fixed walkSpeed, Fixed clearance,
@@ -438,8 +542,17 @@ namespace EdS.Data.WorldBosses
     {
         public const string Kind = "worldBosses";
 
-        /// <summary>Version 1 (Grand Solitaire, 15 novembre 2026).</summary>
-        public const int CurrentSchemaVersion = 2;
+        /// <summary>
+        /// Version 3 (V3.23, le Grand Solitaire à l'écran) : points faibles (<c>weakPoints</c>), nom et réparation des objectifs
+        /// (<c>objectives[].name</c>, <c>objectives[].repair</c>) ; version 2 : scénario des formes ; version 1 (15 novembre 2026). Les
+        /// versions 1 et 2 restent lues.
+        /// </summary>
+        public const int CurrentSchemaVersion = 3;
+
+        /// <summary>V3.23 : schéma 2 (scénario des formes), encore lu.</summary>
+        public const int Schema2 = 2;
+
+        public const int MaxWeakPoints = 8, MaxRepairItems = 4;
 
         /// <summary>Schéma 1 (première partie, PR #171) : encore lu, sans scénario des formes.</summary>
         public const int Schema1 = 1;
@@ -475,7 +588,7 @@ namespace EdS.Data.WorldBosses
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (items is null) throw new ArgumentNullException(nameof(items));
             ValidationReport r = report ?? new ValidationReport();
-            int supported = document.SchemaVersion == Schema1 ? Schema1 : CurrentSchemaVersion;
+            int supported = document.SchemaVersion == Schema1 ? Schema1 : document.SchemaVersion == Schema2 ? Schema2 : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, supported, r))
                 return new WorldBossLoadResult(r, null);
             if (document.Data?.Bosses is null) { Missing(r, "$.data.bosses", "boss du monde"); return new WorldBossLoadResult(r, null); }
@@ -499,8 +612,8 @@ namespace EdS.Data.WorldBosses
             int version, CombatSetup? forms, bool resolve)
         {
             // Schéma 2 : scénario des formes, une forme par phase (absent : le boss ne se combat pas dans le moteur).
-            if (b.Scenario != null && version < CurrentSchemaVersion)
-                r.Add(p + ".scenario", ValidationCode.InvalidValue, $"scénario des formes : schéma {CurrentSchemaVersion} au moins.");
+            if (b.Scenario != null && version < Schema2)
+                r.Add(p + ".scenario", ValidationCode.InvalidValue, $"scénario des formes : schéma {Schema2} au moins.");
             // Sans les scénarios (lecture sans dossier des scénarios), les formes ne sont pas résolues ; un scénario introuvable ou refusé est
             // signalé par le lecteur, au chemin du boss.
             int before = r.Errors.Count;
@@ -594,8 +707,17 @@ namespace EdS.Data.WorldBosses
                             if (!IsLocalId(o.Id)) r.Add(op + ".id", ValidationCode.InvalidValue, $"identifiant « {o.Id} » mal formé.");
                             else if (!oseen.Add(o.Id!)) r.Add(op + ".id", ValidationCode.DuplicateId, $"objectif « {o.Id} » déjà décrit.");
                             // Un objectif est un point de la défense (palissade, porte) : seul son emplacement est vérifié, dans l'aire.
+                            // V3.23 (schéma 3) : nom affiché et réparation (objets du catalogue, cuivre).
+                            WorldBossRepair? repair = null;
+                            if ((o.Name != null || o.Repair != null) && version < CurrentSchemaVersion)
+                                r.Add(op + (o.Name != null ? ".name" : ".repair"), ValidationCode.InvalidValue, $"nom et réparation d'un objectif : schéma {CurrentSchemaVersion} au moins.");
+                            else
+                            {
+                                if (o.Name != null && !texts.Has(o.Name)) r.Add(op + ".name", ValidationCode.UnknownReference, $"texte « {o.Name} » inconnu.");
+                                if (o.Repair != null) repair = Repair(o.Repair, op + ".repair", items, r);
+                            }
                             if (Point(o.Position, op + ".position", Fixed.Zero, space, r, obstacles: false) is GroundVector g && IsLocalId(o.Id))
-                                objectives.Add(new WorldBossObjective(o.Id!, g));
+                                objectives.Add(new WorldBossObjective(o.Id!, g, o.Name, repair));
                         }
                     }
                     if (r.Errors.Count == errors) targets.Add(new WorldBossTarget(t.Id!, t.Place!, route, objectives));
@@ -622,10 +744,56 @@ namespace EdS.Data.WorldBosses
                 if (ok) loot = new WorldBossLoot(b.Loot.Trophy!, b.Loot.Appearance!, b.Loot.Mount!, b.Loot.MountChanceBasisPoints!.Value);
             }
 
+            // V3.23 (schéma 3) : points faibles, chacun ouvert après une attaque du boss.
+            var weak = new List<WorldBossWeakPoint>();
+            if (b.WeakPoints != null)
+            {
+                string wp = p + ".weakPoints";
+                if (version < CurrentSchemaVersion) r.Add(wp, ValidationCode.InvalidValue, $"points faibles : schéma {CurrentSchemaVersion} au moins.");
+                else if (b.WeakPoints.Count > MaxWeakPoints) r.Add(wp, ValidationCode.LimitExceeded, $"au plus {MaxWeakPoints} points faibles.");
+                else
+                    for (int k = 0; k < b.WeakPoints.Count; k++)
+                    {
+                        string kp = $"{wp}[{k}]";
+                        if (b.WeakPoints[k] is not WorldBossWeakPointData w) { Missing(r, kp, "point faible"); continue; }
+                        int was = r.Errors.Count;
+                        if (!IsLocalId(w.Id)) r.Add(kp + ".id", ValidationCode.InvalidValue, $"identifiant « {w.Id} » mal formé.");
+                        else if (weak.Any(x => x.Id == w.Id) || b.WeakPoints.Take(k).Any(x => x?.Id == w.Id)) r.Add(kp + ".id", ValidationCode.DuplicateId, $"« {w.Id} » en double.");
+                        if (w.Name is null) Missing(r, kp + ".name", "clé du nom");
+                        else if (!texts.Has(w.Name)) r.Add(kp + ".name", ValidationCode.UnknownReference, $"texte « {w.Name} » inconnu.");
+                        if (w.After is null || !attacks.Any(a => a.Id == w.After)) r.Add(kp + ".after", ValidationCode.UnknownReference, $"attaque « {w.After} » inconnue du boss.");
+                        Long(w.OpenMs, kp + ".openMs", 500, 20_000, "durée d'ouverture (ms)", r);
+                        if (w.Arc is null || !WorldBossWeakPoint.Arcs.ContainsKey(w.Arc)) r.Add(kp + ".arc", ValidationCode.InvalidValue, $"côté « {w.Arc} » inconnu ; possibles : front, flank, rear.");
+                        Int(w.BonusPercent, kp + ".bonusPercent", 10, 200, "dégâts en plus (%)", r);
+                        if (r.Errors.Count == was) weak.Add(new WorldBossWeakPoint(w.Id!, w.Name!, w.After!, w.OpenMs!.Value, WorldBossWeakPoint.Arcs[w.Arc!], w.BonusPercent!.Value));
+                    }
+            }
+
             if (r.Errors.Count != before || loot is null || fallback is null) return null;
             return new WorldBossDefinition(b.Id!, b.Name!, radius, b.HealthBase!.Value, b.HealthPerPlayer!.Value, b.MinPlayers!.Value, b.MaxPlayers!.Value,
                 b.WindowMinutes!.Value, b.ChancePercent!.Value, b.SignsMs!.Value, b.LimitMs!.Value, b.AnnounceMs!.Value, b.ObjectiveMs!.Value, b.WalkSpeed!.Value,
-                b.Clearance!.Value, phases, attacks, sites, targets, b.CompanionsInCombat!.Value, fallback.Value, loot);
+                b.Clearance!.Value, phases, attacks, sites, targets, b.CompanionsInCombat!.Value, fallback.Value, loot).WithWeakPoints(weak);
+        }
+
+        /// <summary>V3.23 : réparation d'un objectif : 0 à 4 objets du catalogue (1 à 99 chacun), cuivre de 0 à 100 000, l'un ou l'autre.</summary>
+        private static WorldBossRepair? Repair(WorldBossRepairData x, string p, ItemCatalog items, ValidationReport r)
+        {
+            int was = r.Errors.Count;
+            long money = x.Money ?? 0;
+            if (money < 0 || money > 100_000) r.Add(p + ".money", ValidationCode.OutOfRange, "cuivre hors de [0, 100000].");
+            var given = new List<KeyValuePair<string, int>>();
+            if (x.Items != null && x.Items.Count > MaxRepairItems) r.Add(p + ".items", ValidationCode.LimitExceeded, $"au plus {MaxRepairItems} objets.");
+            else if (x.Items != null)
+                for (int j = 0; j < x.Items.Count; j++)
+                {
+                    string ip = $"{p}.items[{j}]";
+                    if (x.Items[j] is not WorldBossRepairItemData it) { Missing(r, ip, "objet"); continue; }
+                    if (it.Item is null || !items.Items.Any(d => d.Id == it.Item)) r.Add(ip + ".item", ValidationCode.UnknownReference, $"objet « {it.Item} » inconnu du catalogue.");
+                    else if (given.Any(g => g.Key == it.Item)) r.Add(ip + ".item", ValidationCode.DuplicateId, $"« {it.Item} » en double.");
+                    else if (Int(it.Count, ip + ".count", 1, 99, "nombre", r)) given.Add(new KeyValuePair<string, int>(it.Item, it.Count!.Value));
+                }
+            if (money == 0 && given.Count == 0 && r.Errors.Count == was) r.Add(p, ValidationCode.InvalidValue, "une réparation demande du cuivre ou des objets.");
+            return r.Errors.Count == was ? new WorldBossRepair(given, money) : null;
         }
 
         private static List<WorldBossAttack> Attacks(List<WorldBossAttackData?>? list, string p, ValidationReport r)
@@ -728,8 +896,8 @@ namespace EdS.Data.WorldBosses
                     }
                 // Schéma 2 : la forme de la phase, un assaillant du scénario des formes, une seule fois.
                 AssailantSetup? form = null;
-                if (x.Form != null && version < CurrentSchemaVersion)
-                    r.Add(pp + ".form", ValidationCode.InvalidValue, $"forme de la phase : schéma {CurrentSchemaVersion} au moins.");
+                if (x.Form != null && version < Schema2)
+                    r.Add(pp + ".form", ValidationCode.InvalidValue, $"forme de la phase : schéma {Schema2} au moins.");
                 else if (x.Form != null && !hasScenario)
                     r.Add(pp + ".form", ValidationCode.InvalidValue, "forme sans scénario des formes (scenario du boss).");
                 else if (x.Form is null && hasScenario)

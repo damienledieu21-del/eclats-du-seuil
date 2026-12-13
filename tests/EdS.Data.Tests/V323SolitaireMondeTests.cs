@@ -1,0 +1,335 @@
+using EdS.Data.Allies;
+using EdS.Data.Story;
+using EdS.Data.Json;
+using EdS.Data.Saves;
+using EdS.Data.WorldBosses;
+using EdS.Data.Zones;
+using EdS.Domain.Combat;
+using EdS.Domain.Numerics;
+using EdS.Domain.Space;
+using EdS.Simulation.Engine;
+using EdS.World;
+using static EdS.Data.Tests.ScenarioTestData;
+using static EdS.Data.Tests.V11TestData;
+
+namespace EdS.Data.Tests;
+
+/// <summary>
+/// V3.23 (2e PR) : le Grand Solitaire complété dans la partie : combat pendant l'assaut (la forme suit sa route d'assaut, moteur 0.38.0),
+/// points faibles, dégâts laissés au village et leur réparation, occurrence en cours gardée dans la sauvegarde v38 ; et la troupe des
+/// compagnons dans les sessions de la partie (chantier 29 du plan alpha).
+/// </summary>
+[Trait("Category", "World")]
+public class V323SolitaireMondeTests
+{
+    private static readonly Lazy<CompanionCatalog> Companions = new(() =>
+        CompanionJsonReader.ReadFile(CompanionJsonReader.PathIn(DataDirectory), Book(Zone())).Catalog!);
+
+    private static IEnumerable<WorldBossNoticeKind> Kinds(WorldSession w) => w.WorldBossNotices.Select(n => n.Kind);
+
+    [Fact]
+    public void Donnees_schema_3_points_faibles_noms_et_reparations()
+    {
+        WorldBossDefinition b = GrandSolitaireMondeTests.Boss;
+        Assert.Equal(new[] { "sutures", "plaque", "joint_de_la_crete" }, b.WeakPoints.Select(w => w.Id));
+        Assert.Equal(new[] { WeakPointArc.Flank, WeakPointArc.Rear, WeakPointArc.Front }, b.WeakPoints.Select(w => w.Arc));
+        foreach (WorldBossTarget t in b.Targets)
+            foreach (WorldBossObjective o in t.Objectives)
+            {
+                Assert.Equal("text.worldboss.objective." + o.Id, o.Name);
+                Assert.NotNull(o.Repair);
+                Assert.NotEmpty(o.Repair!.Items);
+            }
+    }
+
+    [Fact]
+    public void Cote_de_frappe_face_flanc_dos()
+    {
+        var at = new GroundVector(Fixed.Zero, Fixed.Zero);
+        var east = new GroundVector(Fixed.One, Fixed.Zero);
+        Assert.Equal(WeakPointArc.Front, WorldSession.SideOf(at, east, new GroundVector(Fixed.FromInt(5), Fixed.FromInt(1))));
+        Assert.Equal(WeakPointArc.Rear, WorldSession.SideOf(at, east, new GroundVector(Fixed.FromInt(-5), Fixed.FromInt(-1))));
+        Assert.Equal(WeakPointArc.Flank, WorldSession.SideOf(at, east, new GroundVector(Fixed.Zero, Fixed.FromInt(5))));
+        Assert.Equal(WeakPointArc.Flank, WorldSession.SideOf(at, east, new GroundVector(Fixed.FromInt(1), Fixed.FromInt(-5))));
+    }
+
+    [Fact]
+    public void Assaut_la_forme_engagee_suit_sa_route_d_assaut_sans_se_degager()
+    {
+        (WorldBossOccurrence occ, string safePoint) = OnHisWayForTest();
+        WorldSession w = GrandSolitaireMondeTests.Open(safePoint: safePoint);
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
+        long t = e.AppearMs;
+        while (w.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) GrandSolitaireMondeTests.At(w, t += 1000);
+        string before = w.WorldBossForm("grand_solitaire")!;
+        Assert.NotNull(before);
+        GrandSolitaireMondeTests.At(w, e.LimitAtMs + 1000);
+        Assert.Equal(WorldBossStage.Assault, e.Stage);
+        Assert.DoesNotContain(WorldBossNoticeKind.Disengaged, Kinds(w));
+        w.Step();   // l'ancienne forme part, celle de l'assaut entre à sa place
+        string assault = w.WorldBossForm("grand_solitaire")!;
+        Assert.NotEqual(before, assault);
+        Assert.True(e.Engaged);
+        Assert.DoesNotContain(WorldBossNoticeKind.Disengaged, Kinds(w));
+        IReadOnlyList<(GroundVector At, bool Objective)> ahead = e.AssaultAhead();
+        Assert.NotEmpty(ahead);
+        Assert.True(ahead[^1].Objective);
+        w.Step();
+        GroundVector start = w.Zone.Engine.View(assault).Position!.Value;
+        GroundVector goal = ahead[0].At;
+        long Dist(GroundVector p) => IntMath.Sqrt(Planar.LengthSquared(goal.X.Raw - p.X.Raw, goal.Z.Raw - p.Z.Raw));
+        for (int k = 0; k < 60; k++) w.Step();
+        CombatantView v = w.Zone.Engine.View(assault);
+        if (v.IsPresent && v.Position is GroundVector now) Assert.True(Dist(now) < Dist(start), "la forme de l'assaut ne marche pas vers sa route");
+        Assert.Equal(WorldBossStage.Assault, e.Stage);
+    }
+
+    [Fact]
+    public void Degats_au_village_gardes_reparation_tout_ou_rien_devant_l_objectif()
+    {
+        WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+        WorldSession w = GrandSolitaireMondeTests.Open(safePoint: "porte_est_du_bourg");
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + WorldBossSchedule.LongestMs(GrandSolitaireMondeTests.Boss));
+        Assert.Equal(WorldBossOutcome.BossWon, e.Outcome);
+        string target = e.Target!.Id;
+        Assert.Equal(e.Target.Objectives.Select(o => $"grand_solitaire.{target}.{o.Id}").OrderBy(k => k, StringComparer.Ordinal),
+            w.Character.WorldBosses.Damages.Select(d => d.Key));
+        Assert.Equal(e.Target.Objectives.Count, w.WorldBossDamages().Count);
+        WorldBossDamageSite site = w.WorldBossDamages().First();
+        // Loin : refusé, rien ne change.
+        if (!(w.WorldBossDamageNear() is WorldBossDamageSite))
+            Assert.Equal(WorldBossRepairRefusal.NotNear, w.RepairWorldBossDamage(site.Key));
+        Assert.Equal(WorldBossRepairRefusal.Unknown, w.RepairWorldBossDamage("grand_solitaire.nulle_part.porte"));
+        // Sauvegarde v38 : les dégâts sont relus.
+        WorldSave saved = SaveJsonReader.Read(SaveJsonReader.Write(w.Save())).Save!;
+        Assert.Equal(w.Character.WorldBosses.Damages.Select(d => d.Key), saved.Character!.WorldBosses.Damages.Select(d => d.Key));
+        // Devant l'objectif, sans les matériaux : refusé, rien ne change ; avec : réparé, matériaux et argent retirés.
+        string near = target == "bourg" ? "porte_est_du_bourg" : "hameau_de_la_carriere";
+        WorldSession again = GrandSolitaireMondeTests.Open(saved, safePoint: near);
+        GroundVector start = again.Zone.Engine.View(again.CombatantId).Position!.Value;
+        WorldBossDamageSite here = again.WorldBossDamages()
+            .OrderBy(d => Planar.LengthSquared(d.Position.X.Raw - start.X.Raw, d.Position.Z.Raw - start.Z.Raw)).First();
+        WalkTo(again, here.Position);
+        Assert.Equal(here.Key, again.WorldBossDamageNear()?.Key);
+        Assert.Equal(WorldBossRepairRefusal.Missing, again.RepairWorldBossDamage(here.Key));
+        Assert.Contains(here.Key, again.Character.WorldBosses.Damages.Select(d => d.Key));
+        foreach (KeyValuePair<string, int> need in here.Repair!.Items) Assert.Equal(EdS.World.InventoryRefusal.None, again.Inventory.Add(need.Key, need.Value));
+        again.GiveMoneyForTest(here.Repair.Money + 5);
+        long purse = again.Character.Money;
+        Assert.Equal(WorldBossRepairRefusal.None, again.RepairWorldBossDamage(here.Key));
+        Assert.DoesNotContain(here.Key, again.Character.WorldBosses.Damages.Select(d => d.Key));
+        Assert.Equal(purse - here.Repair.Money, again.Character.Money);
+        foreach (KeyValuePair<string, int> need in here.Repair.Items) Assert.Equal(0, again.Inventory.Available(need.Key));
+    }
+
+    private static void WalkTo(WorldSession w, GroundVector goal)
+    {
+        for (int k = 0; k < 2000; k++)
+        {
+            CombatantView me = w.Zone.Engine.View(w.CombatantId);
+            GroundVector p = me.Position!.Value;
+            long dx = goal.X.Raw - p.X.Raw, dz = goal.Z.Raw - p.Z.Raw;
+            long ms = w.Zone.Engine.CurrentTick * w.Zone.Engine.TickMilliseconds;
+            if (Planar.LengthSquared(dx, dz) <= 9L * Fixed.One.Raw * Fixed.One.Raw)
+            {
+                w.Zone.Engine.Submit(new CombatCommand(ms, w.CombatantId, CombatAction.Stop));
+                w.Step();
+                return;
+            }
+            if (k % 5 == 0)
+            {
+                Planar.TryNormalize(dx, dz, out long ax, out long az);
+                w.Zone.Engine.Submit(new CombatCommand(ms, w.CombatantId, GroundVector.FromRaw(ax, az)));
+            }
+            w.Step();
+        }
+        GroundVector last = w.Zone.Engine.View(w.CombatantId).Position!.Value;
+        throw new InvalidOperationException($"objectif hors d'atteinte : {last.X.Raw / 10000.0}, {last.Z.Raw / 10000.0} vers {goal.X.Raw / 10000.0}, {goal.Z.Raw / 10000.0}");
+    }
+
+    [Fact]
+    public void Sauvegarde_v38_l_occurrence_en_cours_reprend_telle_quelle()
+    {
+        WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+        WorldSession w = GrandSolitaireMondeTests.Open();
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
+        GrandSolitaireMondeTests.At(w, e.AnnounceAtMs + 5000);
+        e.Damage(w.CombatantId, 300);
+        string json = SaveJsonReader.Write(w.Save());
+        Assert.Contains("\"worldBosses\"", json);
+        Assert.Contains("\"schemaVersion\": 38", json);
+        WorldSave saved = SaveJsonReader.Read(json).Save!;
+        Assert.Equal(json, SaveJsonReader.Write(saved));   // écriture canonique relue à l'identique
+        Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json"))
+            .IsValid(System.Text.Json.JsonDocument.Parse(json).RootElement));
+        WorldSession again = GrandSolitaireMondeTests.Open(saved);
+        WorldBossEvent r = again.WorldBossNow("grand_solitaire")!;
+        Assert.Equal((e.Stage, e.Health, e.Target!.Id, e.Position), (r.Stage, r.Health, r.Target!.Id, r.Position));
+        Assert.Equal(e.Contributions, r.Contributions);
+        // Les deux continuent exactement pareil (mêmes flux tirés, même grille).
+        long later = e.LimitAtMs + 30_000;
+        e.Advance(later);
+        r.Advance(later);
+        Assert.Equal((e.Stage, e.Position, e.ObjectivesDestroyed), (r.Stage, r.Position, r.ObjectivesDestroyed));
+    }
+
+    [Fact]
+    public void Sauvegarde_v38_refusee_en_version_36_et_forme_invalide()
+    {
+        WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+        WorldSession w = GrandSolitaireMondeTests.Open();
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        string json = SaveJsonReader.Write(w.Save());
+        Assert.True(SaveJsonReader.Read(json).IsValid);
+        string old = json.Replace("\"schemaVersion\": 38", "\"schemaVersion\": 36");
+        SaveLoadResult r36 = SaveJsonReader.Read(old);
+        Assert.False(r36.IsValid);
+        Assert.Contains(r36.Report.Errors, x => x.Path.EndsWith(".worldBosses", StringComparison.Ordinal));
+        string bad = json.Replace("\"stage\": 0", "\"stage\": 9");
+        Assert.False(SaveJsonReader.Read(bad).IsValid);
+        // Une sauvegarde de version 36 sans boss du monde est lue et mise à jour.
+        string plain = SaveJsonReader.Write(GrandSolitaireMondeTests.Open().Save()).Replace("\"schemaVersion\": 38", "\"schemaVersion\": 36");
+        SaveLoadResult migrated = SaveJsonReader.Read(plain);
+        Assert.True(migrated.IsValid, string.Join("\n", migrated.Report.Errors.Select(x => x.Path + " " + x.Message)));
+        Assert.True(migrated.Save!.Character!.WorldBosses.IsEmpty);
+    }
+
+    [Fact]
+    public void Occurrence_sauvegardee_qui_ne_s_accorde_plus_rejouee_depuis_ses_signes()
+    {
+        WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+        WorldSession w = GrandSolitaireMondeTests.Open();
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        SavedWorldBossOccurrence o = WorldBossSaves.ToSaved(w.WorldBossNow("grand_solitaire")!);
+        var stranger = new SavedWorldBossOccurrence(o.Boss, o.Window, o.SignsStartMs, o.MemoryWins, o.MemoryLosses, o.MemoryLastWindow, o.MemoryOutcome, o.NowMs,
+            o.GridMs, o.Stage, o.Outcome, "emplacement_inconnu", o.X, o.Z, o.Target, o.Path, o.Destroyed, o.ObjectiveSince, o.Health, o.MaxHealth, o.Plate, o.Players,
+            o.Shared, o.Contributions, o.Streams);
+        Assert.Null(WorldBossSaves.FromSaved(GrandSolitaireMondeTests.Boss, stranger));
+        Assert.NotNull(WorldBossSaves.FromSaved(GrandSolitaireMondeTests.Boss, o));
+    }
+
+    private static CompanionCatalog Catalog => Companions.Value;
+
+    private static WorldSession WithMercenary(string safePoint = "place_du_village")
+    {
+        RosterResult hired = CompanionRules.Recruit(Catalog, SavedCompanions.Empty, "companion.aveline", new RecruitContext(false, "g", 1000, _ => 0));
+        Assert.True(hired.Accepted, hired.Reason);
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithCompanions(hired.Roster);
+        WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero), safePoint);
+        w.UseCompanions(Catalog);
+        return w;
+    }
+
+    [Fact]
+    public void Compagnon_entre_dans_la_session_suit_le_personnage_et_obeit()
+    {
+        WorldSession w = WithMercenary();
+        for (int k = 0; k < 5; k++) w.Step();
+        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);
+        CombatantView c = w.Zone.Engine.View("aveline"), me = w.Zone.Engine.View(w.CombatantId);
+        Assert.True(c.IsPresent);
+        Assert.Equal(me.Team, c.Team);
+        Assert.NotNull(c.CompanionOrder);
+        long d = IntMath.Sqrt(Planar.LengthSquared(c.Position!.Value.X.Raw - me.Position!.Value.X.Raw, c.Position.Value.Z.Raw - me.Position.Value.Z.Raw));
+        Assert.True(d < 8 * Fixed.One.Raw, $"compagnon à {d / 10000.0} m");
+        // Il suit : le personnage marche 6 s vers l'est, le compagnon le suit.
+        for (int k = 0; k < 120; k++)
+        {
+            if (k % 5 == 0) w.Zone.Engine.Submit(new CombatCommand(w.Zone.Engine.CurrentTick * w.Zone.Engine.TickMilliseconds, w.CombatantId, new GroundVector(Fixed.One, Fixed.Zero)));
+            w.Step();
+        }
+        c = w.Zone.Engine.View("aveline");
+        me = w.Zone.Engine.View(w.CombatantId);
+        d = IntMath.Sqrt(Planar.LengthSquared(c.Position!.Value.X.Raw - me.Position!.Value.X.Raw, c.Position.Value.Z.Raw - me.Position.Value.Z.Raw));
+        Assert.True(d < 10 * Fixed.One.Raw, $"compagnon resté à {d / 10000.0} m");
+        // Ordres : le moteur les reçoit (commande « companion »), comme dans l'arène.
+        var client = new EdS.Runtime.RealtimeCombat(w.Zone.Setup, w.Zone.Engine, w.CombatantId, () => w.Step(), Fixed.FromInt(20));
+        Assert.Contains(client.Companions(), x => x.Id == "aveline");
+        Assert.True(client.Order("aveline", CompanionOrder.Wait));
+        // Sauvegarde : la troupe est gardée ; aucune clé de mort au registre pour le compagnon.
+        WorldSave saved = SaveJsonReader.Read(SaveJsonReader.Write(w.Save())).Save!;
+        Assert.Contains(saved.Character!.Companions.Recruited, x => x.Id == "companion.aveline");
+    }
+
+    [Fact]
+    public void Compagnon_hors_combat_n_entre_pas_avant_la_halte()
+    {
+        RosterResult hired = CompanionRules.Recruit(Catalog, SavedCompanions.Empty, "companion.aveline", new RecruitContext(false, "g", 1000, _ => 0));
+        SavedCompanions down = CompanionRules.AfterCombat(hired.Roster, new[] { ("companion.aveline", 10, true) });
+        Assert.True(down.Find("companion.aveline")!.Down);
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithCompanions(down);
+        WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero), "place_du_village");
+        w.UseCompanions(Catalog);
+        for (int k = 0; k < 30; k++) w.Step();
+        Assert.Empty(w.CompanionsHere);   // tombé : il ne revient pas avant la halte
+        w.CampCompanions();
+        Assert.False(w.Character.Companions.Find("companion.aveline")!.Down);
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);
+        // Il part (renvoyé) : il quitte la session et la troupe.
+        Assert.Null(w.DismissMercenary("companion.aveline"));
+        Assert.Empty(w.CompanionsHere);
+        Assert.Empty(w.Character.Companions.Recruited);
+    }
+
+    [Fact]
+    public void Mercenaires_de_la_guilde_refus_sans_rang_atomique()
+    {
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression);
+        WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero));
+        w.UseCompanions(Catalog);
+        IReadOnlyList<(CompanionSheet Sheet, string? Refusal)> offers = w.GuildMercenaries();
+        Assert.Equal(6, offers.Count);
+        Assert.All(offers, o => Assert.Equal("guildRankTooLow", o.Refusal));
+        Assert.Equal("guildRankTooLow", w.HireMercenary("companion.aveline"));
+        Assert.Empty(w.Character.Companions.Recruited);
+        Assert.Equal("unknownCompanion", w.HireMercenary("companion.nyx"));
+    }
+
+    [Fact]
+    public void Affichage_aurochs_anneau_au_sol_betes_de_la_troupe_et_textes_des_refus()
+    {
+        Assert.Equal(EdS.Runtime.WildlifeKind.Aurochs, EdS.Runtime.Wildlife.KindOf("grand_solitaire_enrage_v2"));
+        Assert.Equal(3.4, EdS.Runtime.Wildlife.Height(EdS.Runtime.WildlifeKind.Aurochs));
+        IReadOnlyList<EdS.Runtime.WildlifePart> parts = EdS.Runtime.Wildlife.Parts(EdS.Runtime.WildlifeKind.Aurochs);
+        Assert.Equal(4, parts.Count(p => p.Leg > 0));
+        Assert.Contains(parts, p => p.Name == "corne_g" && EdS.Runtime.Wildlife.IsHead(p.Name));
+        Assert.All(parts, p => Assert.InRange(p.Y, 0, 4.0));
+        (double bob, double[] legs) = EdS.Runtime.Wildlife.Gait(EdS.Runtime.WildlifeKind.Aurochs, 1.4, 0.3);
+        Assert.InRange(bob, 0, 0.25);
+        Assert.All(legs, l => Assert.InRange(l, -40, 40));
+        // L'anneau au sol : tous ses sommets entre le rayon intérieur et le rayon extérieur.
+        EdS.Runtime.TelegraphMesh ring = EdS.Runtime.TelegraphShapes.Ring(10, -5, 9, 26);
+        Assert.All(ring.Vertices, v => Assert.InRange(Math.Sqrt((v.X - 10) * (v.X - 10) + (v.Z + 5) * (v.Z + 5)), 8.999, 26.001));
+        // Les bêtes de la troupe ne sont pas des corps humains.
+        Assert.Equal(EdS.Runtime.StyleSlot.Wolf, EdS.Runtime.StyleRules.ForCombatant("cendre", false));
+        Assert.Equal(EdS.Runtime.StyleSlot.Bear, EdS.Runtime.StyleRules.ForCombatant("ronce", false));
+        // Chaque motif de refus des règles des compagnons a son texte.
+        TextCatalog texts = EdS.Data.Json.StoryJsonReader.ReadTextsFile(EdS.Data.Json.StoryJsonReader.TextsPathIn(DataDirectory)).Texts!;
+        foreach (string reason in new[] { "alreadyRecruited", "rosterFull", "guildRankTooLow", "notEnoughMoney", "notAvailable", "unknownCompanion", "notMercenary", "notRecruited" })
+            Assert.True(texts.Has(EdS.Runtime.AdventureSession.RefusalKey(reason)), reason);
+        Assert.True(texts.Has("text.worldboss.target.bourg") && texts.Has("text.worldboss.target.hameau"));
+    }
+
+    private static (WorldBossOccurrence, string) OnHisWayForTest()
+    {
+        ZoneDefinition zone = Zone();
+        long near = 25L * Fixed.One.Raw;
+        WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+        for (int tries = 0; tries < 40; tries++, occ = GrandSolitaireMondeTests.FirstOccurrence(occ.Window + 1))
+            foreach (SafePoint sp in zone.SafePoints)
+            {
+                var e = new WorldBossEvent(GrandSolitaireMondeTests.Boss, WorldBossMemory.None, occ, new[] { sp.Position }, shared: false);
+                for (long t = e.AppearMs + 1000; t < e.LimitAtMs; t += 1000)
+                {
+                    e.Advance(t, new[] { sp.Position });
+                    if (Planar.LengthSquared(e.Position.X.Raw - sp.Position.X.Raw, e.Position.Z.Raw - sp.Position.Z.Raw) <= near * near) return (occ, sp.Id);
+                }
+            }
+        throw new InvalidOperationException("aucun point sûr sur son chemin");
+    }
+}

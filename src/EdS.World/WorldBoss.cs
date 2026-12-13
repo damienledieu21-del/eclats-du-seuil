@@ -201,6 +201,34 @@ namespace EdS.World
         public Pcg32State RoamStream { get; }
         public Pcg32State TargetStream { get; }
 
+        /// <summary>V3.23 (sauvegarde v38) : état relu d'une sauvegarde (<see cref="WorldBossSaves.FromSaved"/>).</summary>
+        internal WorldBossSnapshot(SavedWorldBossOccurrence o)
+        {
+            Window = o.Window;
+            SignsStartMs = o.SignsStartMs;
+            Memory = new WorldBossMemory(o.MemoryWins, o.MemoryLosses, o.MemoryLastWindow, (WorldBossOutcome)o.MemoryOutcome);
+            NowMs = o.NowMs;
+            GridMs = o.GridMs;
+            Stage = (WorldBossStage)o.Stage;
+            Outcome = (WorldBossOutcome)o.Outcome;
+            Site = o.Site;
+            Position = GroundVector.FromRaw(o.X, o.Z);
+            Target = o.Target;
+            Path = o.Path.Select(p => GroundVector.FromRaw(p.Key, p.Value)).ToList().AsReadOnly();
+            ObjectivesDestroyed = o.Destroyed;
+            ObjectiveSince = o.ObjectiveSince;
+            Health = o.Health;
+            MaxHealth = o.MaxHealth;
+            Plate = o.Plate;
+            Players = o.Players;
+            Shared = o.Shared;
+            Engaged = false;   // la forme est restée dans la session d'avant : il reprend sa marche
+            Contributions = o.Contributions;
+            SiteStream = new Pcg32State(o.Streams[0].Key, o.Streams[0].Value);
+            RoamStream = new Pcg32State(o.Streams[1].Key, o.Streams[1].Value);
+            TargetStream = new Pcg32State(o.Streams[2].Key, o.Streams[2].Value);
+        }
+
         internal WorldBossSnapshot(WorldBossEvent e, long gridMs, IReadOnlyList<GroundVector> path, long objectiveSince, int plate, Pcg32State site,
             Pcg32State roam, Pcg32State target)
         {
@@ -430,20 +458,48 @@ namespace EdS.World
         /// </summary>
         public bool Engaged { get; private set; }
 
-        /// <summary>Engage le boss dans le moteur (pendant l'errance ou après l'annonce seulement).</summary>
-        /// <exception cref="InvalidOperationException">Ni en errance, ni annoncé.</exception>
+        /// <summary>
+        /// Engage le boss dans le moteur (pendant l'errance, après l'annonce, et depuis V3.23 pendant l'assaut : sa forme suit alors sa route
+        /// d'assaut dans le moteur, comportement « route » du moteur 0.38.0).
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Ni en errance, ni annoncé, ni à l'assaut.</exception>
         public void Engage()
         {
-            if (Stage != WorldBossStage.Roaming && Stage != WorldBossStage.Announced) throw new InvalidOperationException("Le boss ne s'engage qu'avant l'assaut.");
+            if (Stage != WorldBossStage.Roaming && Stage != WorldBossStage.Announced && Stage != WorldBossStage.Assault)
+                throw new InvalidOperationException("Le boss ne s'engage qu'avant la fin de son assaut.");
             Engaged = true;
         }
 
-        /// <summary>Place de la forme dans le moteur, qui fait foi tant que le boss est engagé (elle s'y déplace à sa vitesse).</summary>
+        /// <summary>V3.23 : distance à laquelle la forme qui suit sa route d'assaut dans le moteur a atteint un point du chemin (2 m).</summary>
+        public static readonly Fixed AssaultReach = Fixed.FromInt(2);
+
+        /// <summary>
+        /// Place de la forme dans le moteur, qui fait foi tant que le boss est engagé (elle s'y déplace à sa vitesse). V3.23 : pendant
+        /// l'assaut, chaque point du chemin atteint (à <see cref="AssaultReach"/>) est passé, comme par sa marche hors du combat : arrivé
+        /// devant un objectif, il prépare sa charge (le compte des objectifs reste celui du temps serveur).
+        /// </summary>
         /// <exception cref="InvalidOperationException">Boss pas engagé.</exception>
         public void Follow(GroundVector position)
         {
             if (!Engaged) throw new InvalidOperationException("Le boss n'est pas engagé.");
             Position = position;
+            if (Stage != WorldBossStage.Assault) return;
+            long reach = AssaultReach.Raw;
+            while (_path.Count > 0 && Planar.WithinDistance(position.X.Raw, position.Z.Raw, _path[0].X.Raw, _path[0].Z.Raw, reach)) _path.RemoveAt(0);
+        }
+
+        /// <summary>
+        /// V3.23 : points de la marche d'assaut qui restent, dans l'ordre (chemin du moment, puis les objectifs suivants de la cible) ; vide
+        /// hors de l'assaut. Le dernier point du chemin est l'objectif visé ; <c>true</c> marque un objectif (la forme y attend sa charge).
+        /// </summary>
+        public IReadOnlyList<(GroundVector At, bool Objective)> AssaultAhead()
+        {
+            var ahead = new List<(GroundVector, bool)>();
+            if (Stage != WorldBossStage.Assault || Target is null) return ahead;
+            for (int k = 0; k < _path.Count; k++) ahead.Add((_path[k], k == _path.Count - 1));
+            if (_path.Count == 0 && ObjectivesDestroyed < Target.Objectives.Count) ahead.Add((Target.Objectives[ObjectivesDestroyed].Position, true));
+            for (int k = ObjectivesDestroyed + 1; k < Target.Objectives.Count; k++) ahead.Add((Target.Objectives[k].Position, true));
+            return ahead;
         }
 
         /// <summary>Dégage le boss du moteur : il reprend sa marche depuis sa place (vers un autre emplacement, ou le long de sa route d'assaut).</summary>
@@ -787,6 +843,45 @@ namespace EdS.World
             var random = new Pcg32(Loot.Fnv1a($"worldboss:{boss.Id}:{window}:{player}"), Loot.Fnv1a("worldboss-loot:" + boss.Id));
             if (random.RollBasisPoints(loot.MountChanceBasisPoints)) items.Add(loot.Mount);
             return new WorldBossAward(player, items);
+        }
+    }
+
+    /// <summary>
+    /// V3.23 (sauvegarde v38) : passage entre une occurrence en cours et sa ligne de sauvegarde. La reprise vérifie l'accord avec la définition
+    /// (emplacement, cible, objectifs, phase, étape) ; sinon null : l'occurrence est rejouée depuis ses signes, comme avant la version 38.
+    /// </summary>
+    public static class WorldBossSaves
+    {
+        public static SavedWorldBossOccurrence ToSaved(WorldBossEvent e)
+        {
+            if (e is null) throw new ArgumentNullException(nameof(e));
+            WorldBossSnapshot s = e.Capture();
+            return new SavedWorldBossOccurrence(e.Boss.Id, s.Window, s.SignsStartMs, s.Memory.PlayerWins, s.Memory.BossWins, s.Memory.LastWindow, (int)s.Memory.LastOutcome,
+                s.NowMs, s.GridMs, (int)s.Stage, (int)s.Outcome, s.Site, s.Position.X.Raw, s.Position.Z.Raw, s.Target,
+                s.Path.Select(p => new KeyValuePair<long, long>(p.X.Raw, p.Z.Raw)), s.ObjectivesDestroyed, s.ObjectiveSince, s.Health, s.MaxHealth, s.Plate,
+                s.Players, s.Shared, s.Contributions,
+                new[] { s.SiteStream, s.RoamStream, s.TargetStream }.Select(r => new KeyValuePair<ulong, ulong>(r.State, r.Increment)));
+        }
+
+        public static WorldBossEvent? FromSaved(WorldBossDefinition boss, SavedWorldBossOccurrence o)
+        {
+            if (boss is null) throw new ArgumentNullException(nameof(boss));
+            if (o is null || o.Boss != boss.Id) return null;
+            if (boss.Sites.All(x => x.Id != o.Site) || o.Plate >= boss.Phases.Count) return null;
+            WorldBossTarget? target = o.Target is null ? null : boss.Targets.FirstOrDefault(t => t.Id == o.Target);
+            if (o.Target != null && target is null) return null;
+            var stage = (WorldBossStage)o.Stage;
+            if (stage >= WorldBossStage.Announced && stage != WorldBossStage.Defeated && target is null) return null;
+            if (o.Destroyed > (target?.Objectives.Count ?? 0)) return null;
+            if (o.MemoryLastWindow >= o.Window) return null;
+            try
+            {
+                return WorldBossEvent.Restore(boss, new WorldBossSnapshot(o));
+            }
+            catch (Exception x) when (x is ArgumentException || x is InvalidOperationException)
+            {
+                return null;
+            }
         }
     }
 }

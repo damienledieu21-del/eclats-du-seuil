@@ -330,7 +330,7 @@ public sealed class V216PersonnagesTests
     [Fact]
     public void Sauvegarde_v17_de_l_aspect_et_v16_encore_lue()
     {
-        Assert.Equal(36, SaveValidator.CurrentSchemaVersion);   // V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)
+        Assert.Equal(38, SaveValidator.CurrentSchemaVersion);   // V3.23 : boss du monde (38, la 37 étant prise par la PR #368) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)
         Assert.Equal(SaveValidator.LookSince + 19, SaveValidator.CurrentSchemaVersion);   // V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 ; concours de pâtisserie : 24 ;   // V2.26 : la version 18 suit celle de l'aspect du héros ; V2.28 : 19 (point de reprise)
         var look = new SavedLook("made.odile", 3, false, true, 5, 12);
         string text = SaveJsonReader.Write(SaveWith(look));

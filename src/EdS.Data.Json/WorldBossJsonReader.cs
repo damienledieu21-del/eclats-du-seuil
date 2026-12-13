@@ -129,6 +129,19 @@ namespace EdS.Data.Json
                 ["companionsInCombat"] = (v, p) => x.CompanionsInCombat = input.Int32(v, p),
                 ["fallback"] = (v, p) => x.Fallback = ScenarioJsonReader.ReadPoint(input, v, p),
                 ["loot"] = (v, p) => x.Loot = ReadLoot(input, v, p),
+                ["weakPoints"] = (v, p) => x.WeakPoints = List(input, v, p, WorldBossValidator.MaxWeakPoints, "points faibles", (e, ip) =>   // V3.23 (schéma 3)
+                {
+                    var w = new WorldBossWeakPointData();
+                    return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["id"] = (v2, p2) => w.Id = input.Text(v2, p2),
+                        ["name"] = (v2, p2) => w.Name = input.Text(v2, p2),
+                        ["after"] = (v2, p2) => w.After = input.Text(v2, p2),
+                        ["openMs"] = (v2, p2) => w.OpenMs = input.Int64(v2, p2),
+                        ["arc"] = (v2, p2) => w.Arc = input.Text(v2, p2),
+                        ["bonusPercent"] = (v2, p2) => w.BonusPercent = input.Int32(v2, p2),
+                    }) ? w : null;
+                }),
             }) ? x : null;
         }
 
@@ -197,6 +210,24 @@ namespace EdS.Data.Json
             {
                 ["id"] = (v, p) => x.Id = input.Text(v, p),
                 ["position"] = (v, p) => x.Position = ScenarioJsonReader.ReadPoint(input, v, p),
+                ["name"] = (v, p) => x.Name = input.Text(v, p),   // V3.23 (schéma 3)
+                ["repair"] = (v, p) =>   // V3.23 (schéma 3)
+                {
+                    var rep = new WorldBossRepairData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["money"] = (v2, p2) => rep.Money = input.Int64(v2, p2),
+                        ["items"] = (v2, p2) => rep.Items = List(input, v2, p2, WorldBossValidator.MaxRepairItems, "objets", (e, ip) =>
+                        {
+                            var it = new WorldBossRepairItemData();
+                            return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                            {
+                                ["item"] = (v3, p3) => it.Item = input.Text(v3, p3),
+                                ["count"] = (v3, p3) => it.Count = input.Int32(v3, p3),
+                            }) ? it : null;
+                        }),
+                    })) x.Repair = rep;
+                },
             }) ? x : null;
         }
 

@@ -387,6 +387,11 @@ namespace EdS.Data.Json
                         },
                     })) c.Exploration = x;
                 },
+                ["worldBosses"] = (v, p) =>   // V3.23 : boss du monde (version 38), facultatif
+                {
+                    c.Present.Add("worldBosses");
+                    c.WorldBosses = ReadWorldBosses(input, v, p);
+                },
                 ["home"] = (v, p) =>   // maison du joueur (version 29), facultative
                 {
                     c.Present.Add("home");
@@ -743,6 +748,170 @@ namespace EdS.Data.Json
             return "[" + string.Join(", ", properties.Select(r => "{\"id\": " + Quoted(r.Id) + ", \"value\": " + r.Value.ToString(CultureInfo.InvariantCulture) + "}")) + "]";
         }
         // Identifiants écrits sans échappement : le format de SaveValidator.IsDataId, exigé aussi à la lecture (revue Codex de la PR #43).
+        /// <summary>
+        /// V3.23 (version 38) : <c>worldBosses</c> : <c>occurrences</c> (occurrences en cours, état capturé de l'événement) et
+        /// <c>damages</c> (objectifs brisés à réparer, « boss.cible.objectif »). Une forme invalide est signalée au chemin, rien n'est gardé.
+        /// </summary>
+        private static SavedWorldBosses? ReadWorldBosses(JsonInput input, JsonElement v, string p)
+        {
+            var occurrences = new List<SavedWorldBossOccurrence>();
+            var damages = new List<SavedWorldBossDamage>();
+            int errors = input.Report.Errors.Count;
+            bool read = input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["occurrences"] = (e, ep) => input.ReadLimitedList(e, ep, SavedWorldBosses.MaxOccurrences,
+                    n => $"{n} occurrences, au plus {SavedWorldBosses.MaxOccurrences}.", (o, op) =>
+                    {
+                        if (ReadOccurrence(input, o, op) is SavedWorldBossOccurrence x) occurrences.Add(x);
+                        return "";
+                    }),
+                ["damages"] = (e, ep) => input.ReadLimitedList(e, ep, SavedWorldBosses.MaxDamages,
+                    n => $"{n} dégâts, au plus {SavedWorldBosses.MaxDamages}.", (d, dp) =>
+                    {
+                        string? text = input.Text(d, dp);
+                        string[] parts = text?.Split('.') ?? Array.Empty<string>();
+                        if (text != null && parts.Length != 3) input.Report.Add(dp, ValidationCode.InvalidValue, "dégât « boss.cible.objectif » attendu.");
+                        else if (text != null)
+                        {
+                            try { damages.Add(new SavedWorldBossDamage(parts[0], parts[1], parts[2])); }
+                            catch (ArgumentException x) { input.Report.Add(dp, ValidationCode.InvalidValue, x.Message); }
+                        }
+                        return text;
+                    }),
+            });
+            if (!read || input.Report.Errors.Count != errors) return null;
+            try { return new SavedWorldBosses(occurrences, damages); }
+            catch (ArgumentException x) { input.Report.Add(p, ValidationCode.InvalidValue, x.Message); return null; }
+        }
+
+        private static readonly string[] OccurrenceFields =
+        {
+            "boss", "window", "signsStartMs", "memory", "nowMs", "gridMs", "stage", "outcome", "site", "at", "path", "destroyed", "objectiveSince",
+            "health", "maxHealth", "plate", "players", "shared", "contributions", "streams",
+        };
+
+        private static SavedWorldBossOccurrence? ReadOccurrence(JsonInput input, JsonElement o, string op)
+        {
+            var n = new Dictionary<string, long?>(StringComparer.Ordinal);
+            string? boss = null, site = null, target = null;
+            bool? shared = null;
+            long[]? memory = null, at = null;
+            var path = new List<KeyValuePair<long, long>>();
+            var contributions = new List<KeyValuePair<string, long>>();
+            var streams = new List<KeyValuePair<ulong, ulong>>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            int errors = input.Report.Errors.Count;
+            long[]? Pair(JsonElement e, string ep, int count)
+            {
+                if (!input.RequireKind(e, JsonValueKind.Array, ep, $"liste de {count} entiers")) return null;
+                if (e.GetArrayLength() != count) { input.Report.Add(ep, ValidationCode.InvalidValue, $"{count} entiers attendus."); return null; }
+                var r = new long[count];
+                int k = 0;
+                foreach (JsonElement x in e.EnumerateArray())
+                {
+                    if (!(input.Int64(x, $"{ep}[{k}]") is long l)) return null;
+                    r[k++] = l;
+                }
+                return r;
+            }
+            var fields = new Dictionary<string, Action<JsonElement, string>>(StringComparer.Ordinal);
+            foreach (string name in new[] { "window", "signsStartMs", "nowMs", "gridMs", "stage", "outcome", "destroyed", "objectiveSince", "health", "maxHealth", "plate", "players" })
+            {
+                string f = name;
+                fields[f] = (e, ep) => { seen.Add(f); n[f] = input.Int64(e, ep); };
+            }
+            fields["boss"] = (e, ep) => { seen.Add("boss"); boss = input.Text(e, ep); };
+            fields["site"] = (e, ep) => { seen.Add("site"); site = input.Text(e, ep); };
+            fields["target"] = (e, ep) => target = input.Text(e, ep);
+            fields["shared"] = (e, ep) => { seen.Add("shared"); shared = input.Boolean(e, ep); };
+            fields["memory"] = (e, ep) => { seen.Add("memory"); memory = Pair(e, ep, 4); };
+            fields["at"] = (e, ep) => { seen.Add("at"); at = Pair(e, ep, 2); };
+            fields["path"] = (e, ep) =>
+            {
+                seen.Add("path");
+                input.ReadLimitedList(e, ep, SavedWorldBossOccurrence.MaxPath, c => $"{c} points, au plus {SavedWorldBossOccurrence.MaxPath}.", (q, qp) =>
+                {
+                    if (Pair(q, qp, 2) is long[] xz) path.Add(new KeyValuePair<long, long>(xz[0], xz[1]));
+                    return "";
+                });
+            };
+            fields["contributions"] = (e, ep) =>
+            {
+                seen.Add("contributions");
+                if (!input.RequireKind(e, JsonValueKind.Object, ep, "objet « joueur : participation »")) return;
+                foreach (JsonProperty property in input.UniqueProperties(e, ep))
+                {
+                    if (contributions.Count >= SavedWorldBossOccurrence.MaxContributors) { input.Report.Add(ep, ValidationCode.LimitExceeded, "trop de participants."); return; }
+                    if (input.Int64(property.Value, ep + "." + property.Name) is long amount) contributions.Add(new KeyValuePair<string, long>(property.Name, amount));
+                }
+            };
+            fields["streams"] = (e, ep) =>
+            {
+                seen.Add("streams");
+                input.ReadLimitedList(e, ep, 3, c => $"{c} flux, trois attendus.", (q, qp) =>
+                {
+                    string? text = input.Text(q, qp);
+                    string[] parts = text?.Split(':') ?? Array.Empty<string>();
+                    if (text != null && (parts.Length != 2 || !ulong.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out ulong state)
+                        || !ulong.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out ulong increment) || (increment & 1UL) == 0))
+                        input.Report.Add(qp, ValidationCode.InvalidValue, "flux « état:incrément » attendu (entiers décimaux, incrément impair).");
+                    else if (text != null) streams.Add(new KeyValuePair<ulong, ulong>(ulong.Parse(parts[0], CultureInfo.InvariantCulture), ulong.Parse(parts[1], CultureInfo.InvariantCulture)));
+                    return text;
+                });
+            };
+            if (!input.ReadFields(o, op, fields)) return null;
+            foreach (string required in OccurrenceFields)
+                if (!seen.Contains(required)) input.Report.Add(op + "." + required, ValidationCode.MissingField, $"champ « {required} » manquant.");
+            if (input.Report.Errors.Count != errors) return null;
+            try
+            {
+                return new SavedWorldBossOccurrence(boss!, n["window"]!.Value, n["signsStartMs"]!.Value, memory![0], memory[1], memory[2], checked((int)memory[3]),
+                    n["nowMs"]!.Value, n["gridMs"]!.Value, checked((int)n["stage"]!.Value), checked((int)n["outcome"]!.Value), site!, at![0], at[1], target, path,
+                    checked((int)n["destroyed"]!.Value), n["objectiveSince"]!.Value, n["health"]!.Value, n["maxHealth"]!.Value, checked((int)n["plate"]!.Value),
+                    checked((int)n["players"]!.Value), shared!.Value, contributions, streams);
+            }
+            catch (Exception x) when (x is ArgumentException || x is OverflowException || x is InvalidOperationException)
+            {
+                input.Report.Add(op, ValidationCode.InvalidValue, x.Message);
+                return null;
+            }
+        }
+
+        private static void WriteWorldBosses(StringBuilder b, SavedWorldBosses w)
+        {
+            string N(long x) => x.ToString(CultureInfo.InvariantCulture);
+            var parts = new List<string>();
+            if (w.Occurrences.Count > 0)
+            {
+                var items = w.Occurrences.Select(o =>
+                {
+                    var f = new List<string>
+                    {
+                        "\"boss\": " + Quoted(o.Boss), "\"window\": " + N(o.Window), "\"signsStartMs\": " + N(o.SignsStartMs),
+                        "\"memory\": [" + N(o.MemoryWins) + ", " + N(o.MemoryLosses) + ", " + N(o.MemoryLastWindow) + ", " + N(o.MemoryOutcome) + "]",
+                        "\"nowMs\": " + N(o.NowMs), "\"gridMs\": " + N(o.GridMs), "\"stage\": " + N(o.Stage), "\"outcome\": " + N(o.Outcome),
+                        "\"site\": " + Quoted(o.Site), "\"at\": [" + N(o.X) + ", " + N(o.Z) + "]",
+                    };
+                    if (o.Target != null) f.Add("\"target\": " + Quoted(o.Target));
+                    f.Add("\"path\": [" + string.Join(", ", o.Path.Select(q => "[" + N(q.Key) + ", " + N(q.Value) + "]")) + "]");
+                    f.Add("\"destroyed\": " + N(o.Destroyed));
+                    f.Add("\"objectiveSince\": " + N(o.ObjectiveSince));
+                    f.Add("\"health\": " + N(o.Health));
+                    f.Add("\"maxHealth\": " + N(o.MaxHealth));
+                    f.Add("\"plate\": " + N(o.Plate));
+                    f.Add("\"players\": " + N(o.Players));
+                    f.Add("\"shared\": " + (o.Shared ? "true" : "false"));
+                    f.Add("\"contributions\": {" + string.Join(", ", o.Contributions.Select(c => Quoted(c.Key) + ": " + N(c.Value))) + "}");
+                    f.Add("\"streams\": [" + string.Join(", ", o.Streams.Select(s => "\"" + s.Key.ToString(CultureInfo.InvariantCulture) + ":"
+                        + s.Value.ToString(CultureInfo.InvariantCulture) + "\"")) + "]");
+                    return "{" + string.Join(", ", f) + "}";
+                });
+                parts.Add("\"occurrences\": [" + string.Join(", ", items) + "]");
+            }
+            if (w.Damages.Count > 0) parts.Add("\"damages\": [" + string.Join(", ", w.Damages.Select(d => Quoted(d.Key))) + "]");
+            b.Append("      \"worldBosses\": {").Append(string.Join(", ", parts)).Append("},\n");
+        }
+
         private static string Quoted(string id) =>
             SaveValidator.IsDataId(id) ? "\"" + id + "\"" : throw new ArgumentException($"Identifiant « {id} » hors du format des sauvegardes.", nameof(id));
 
@@ -954,6 +1123,7 @@ namespace EdS.Data.Json
                     parts.Add("\"hunts\": {" + string.Join(", ", c.Exploration.Hunts.Select(h => "\"" + h.Key + "\": " + h.Value.ToString(CultureInfo.InvariantCulture))) + "}");
                 b.Append("      \"exploration\": {").Append(string.Join(", ", parts)).Append("},\n");
             }
+            if (!c.WorldBosses.IsEmpty) WriteWorldBosses(b, c.WorldBosses);   // V3.23 (version 38)
             // Sous-lot V1.4 (version 11) : fabrications tentées, un seul nombre.
             if (c.Crafts < 0 || c.Crafts > SavedCharacter.MaxCrafts) throw new ArgumentException($"Fabrications hors de [0, {SavedCharacter.MaxCrafts}].", nameof(c));
             b.Append("      \"crafts\": ").Append(c.Crafts.ToString(CultureInfo.InvariantCulture)).Append(",\n");

@@ -12,6 +12,7 @@ using EdS.Data.Guild;
 using EdS.Data.Caravans;
 using EdS.Data.Corruption;
 using EdS.Data.Exploration;
+using EdS.Data.Allies;
 using EdS.Data.Items;
 using EdS.Data.Json;
 using EdS.Data.Merchants;
@@ -459,7 +460,12 @@ namespace EdS.Runtime
             string explorationPath = ExplorationJsonReader.PathIn(dataDirectory);
             ExplorationLoadResult? exploration = File.Exists(explorationPath)
                 ? ExplorationJsonReader.ReadFile(explorationPath, zones.Zones, catalog, catalogTexts, skipUnlinked: true) : null;
-            return new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
+            // V3.23 (chantier 29) : la troupe des compagnons entre dans les sessions (fichier absent, données d'essai réduites : aucun
+            // compagnon ne combat ; présent, il doit être valide, contre l'histoire).
+            string companionsPath = CompanionJsonReader.PathIn(dataDirectory);
+            CompanionLoadResult? companions = File.Exists(companionsPath) ? CompanionJsonReader.ReadFile(companionsPath, storyBook) : null;
+            CompanionCatalog? companionCatalog = companions is null ? null : Need(companions.Catalog, "compagnons", () => companions.Report);
+            var session = new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
                 merchantBook, Need(guild.Book, "guilde", () => guild.Report), savePath, arrivalRings,
                 seasons is null ? null : Need(seasons.Book, "saisons", () => seasons.Report), worldBosses?.Book is WorldBossBook wb ? wb : null,
                 fishing is null ? null : Need(fishing.Book, "pêche", () => fishing.Report),
@@ -469,6 +475,8 @@ namespace EdS.Runtime
                 corruption is null ? null : Need(corruption.Book, "corruption", () => corruption.Report),
                 collections is null ? null : Need(collections.Book, "collections", () => collections.Report),
                 exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report));
+            if (companionCatalog != null) session.UseCompanionCatalog(companionCatalog);
+            return session;
         }
 
         /// <summary>
@@ -550,6 +558,7 @@ namespace EdS.Runtime
                 _civilUtc = civil;
                 world.SetCivilTime(civil);
             }
+            if (_companionCatalog != null) world.UseCompanions(_companionCatalog);   // V3.23 : la troupe suit le personnage dans chaque session
             if (World != null) world.CarryComfort(World.ComfortUntilMinute);   // sous-lot F7 : le réconfort d'un plat suit le personnage (hors sauvegarde)
             // V2.53.2 (relecture indépendante de la PR #230) : l'attente de l'atelier de la maison suit le personnage d'une session à l'autre
             // (porte, retour à la maison, halte) ; hors sauvegarde (décision de Damien du 20 novembre 2026) : seul un rechargement l'efface.
@@ -759,6 +768,7 @@ namespace EdS.Runtime
             foreach (CorruptionNotice n in world.CorruptionNotices) CorruptionNoticeSaid(n);   // sous-lot V2.42.1 (même sans autre nouvelle)
             CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
+            WorldBossMessages(world);   // V3.23 : Grand Solitaire (signes, assaut, objectifs brisés, points faibles…), même sans autre nouvelle
             if (step.IsEmpty) return;
             _dirty = true;
             foreach (ExperienceGained g in step.Experience)
@@ -1029,6 +1039,8 @@ namespace EdS.Runtime
             if (SecretInReach != null) return OpenSecret();
             // V3.19 : puis l'exploration récompensée (trésor, pierre gravée, élément d'une énigme, trace d'une piste), même touche.
             if (DiscoveryInReach) return InteractDiscovery();
+            // V3.23 : puis un objectif brisé par le Grand Solitaire, à réparer (palissade, porte, auvent), même touche.
+            if (WorldBossDamageInReach != null) return RepairWorldBossDamage();
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
             // salle du moulin est à portée de ses deux portes) : on sort toujours d'une pièce, on parle en s'approchant du PNJ.
             if (DoorFirst) return UseDoor();
@@ -3104,6 +3116,7 @@ namespace EdS.Runtime
         {
             if (!CanRest) return false;
             TrackSafePoint();
+            World.CampCompanions();   // V3.23 : à la halte, les compagnons tombés se relèvent (lien d'une halte)
             Reopen("text.ui.rested");
             return true;
         }
