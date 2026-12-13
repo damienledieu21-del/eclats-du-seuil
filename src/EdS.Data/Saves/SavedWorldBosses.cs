@@ -22,6 +22,21 @@ namespace EdS.Data.Saves
 
         private static bool InSpace(long raw) => raw >= -MaxCoordinateRaw && raw <= MaxCoordinateRaw;
 
+        /// <summary>
+        /// Revue Codex de la PR #370 : temps serveur le plus grand d'une occurrence (ms, 2⁵⁰ : plus de 35 000 ans) ; ses échéances (début +
+        /// signes, apparition + annonce ou limite, charge d'un objectif : des durées d'au plus 24 h) restent toujours représentables.
+        /// </summary>
+        public const long MaxTimeMs = 1L << 50;
+
+        /// <summary>Fenêtre de planification la plus grande (fenêtres d'au moins une heure).</summary>
+        public const long MaxWindow = MaxTimeMs / 3_600_000;
+
+        /// <summary>Victoires et défaites gardées par la mémoire du boss (comme le registre des événements).</summary>
+        public const long MaxCount = SavedEvent.MaxCount;
+
+        /// <summary>Vie la plus grande d'un boss du monde (comme ses données) ; participation la plus grande d'un joueur.</summary>
+        public const long MaxBossHealth = WorldBosses.WorldBossValidator.MaxHealth, MaxContribution = 1_000_000_000_000_000;
+
         public string Boss { get; }
         public long Window { get; }
         public long SignsStartMs { get; }
@@ -57,13 +72,17 @@ namespace EdS.Data.Saves
             if (!SavedRebuild.IsLocalId(boss)) throw new ArgumentException($"Boss « {boss} » hors du format des sauvegardes.", nameof(boss));
             if (!SavedRebuild.IsLocalId(site)) throw new ArgumentException($"Emplacement « {site} » hors du format des sauvegardes.", nameof(site));
             if (target != null && !SavedRebuild.IsLocalId(target)) throw new ArgumentException($"Cible « {target} » hors du format des sauvegardes.", nameof(target));
-            if (window < 0 || signsStartMs < 0 || nowMs < 0 || gridMs < 0 || gridMs > nowMs) throw new ArgumentOutOfRangeException(nameof(nowMs), "temps de l'occurrence incohérents.");
-            if (memoryWins < 0 || memoryLosses < 0 || memoryLastWindow < -1 || memoryOutcome < 0 || memoryOutcome > 2)
+            // Revue Codex de la PR #370 : temps bornés et ordonnés (signes ≤ maintenant ≤ 2⁵⁰ ms ; grille et charge au plus maintenant).
+            if (window < 0 || window > MaxWindow || signsStartMs < 0 || nowMs < 0 || nowMs > MaxTimeMs || signsStartMs > nowMs || gridMs < 0 || gridMs > nowMs
+                || objectiveSince > nowMs)
+                throw new ArgumentOutOfRangeException(nameof(nowMs), "temps de l'occurrence incohérents.");
+            if (memoryWins < 0 || memoryWins > MaxCount || memoryLosses < 0 || memoryLosses > MaxCount || memoryLastWindow < -1 || memoryLastWindow > MaxWindow
+                || memoryOutcome < 0 || memoryOutcome > 2)
                 throw new ArgumentOutOfRangeException(nameof(memoryWins), "mémoire du boss hors des bornes.");
             if (stage < 0 || stage > 6 || outcome < 0 || outcome > 2) throw new ArgumentOutOfRangeException(nameof(stage), "étape ou issue inconnue.");
             if (destroyed < 0 || destroyed > 64 || objectiveSince < -1 || plate < 0 || plate > 16 || players < 0 || players > 100)
                 throw new ArgumentOutOfRangeException(nameof(destroyed), "état de l'assaut hors des bornes.");
-            if (maxHealth < 0 || health < 0 || health > maxHealth) throw new ArgumentOutOfRangeException(nameof(health), "vie hors de [0, max].");
+            if (maxHealth < 0 || maxHealth > MaxBossHealth || health < 0 || health > maxHealth) throw new ArgumentOutOfRangeException(nameof(health), "vie hors de [0, max].");
             var steps = (path ?? throw new ArgumentNullException(nameof(path))).ToList();
             if (steps.Count > MaxPath) throw new ArgumentException($"{steps.Count} points de chemin, au plus {MaxPath}.", nameof(path));
             // Revue Codex de la PR #370 : place et chemin dans l'espace (±4 096 m), comme toute position du jeu.
@@ -75,7 +94,7 @@ namespace EdS.Data.Saves
             {
                 if (!SaveValidator.IsDataId(given[i].Key)) throw new ArgumentException($"Participant « {given[i].Key} » hors du format.", nameof(contributions));
                 if (i > 0 && given[i - 1].Key == given[i].Key) throw new ArgumentException($"Participant « {given[i].Key} » en double.", nameof(contributions));
-                if (given[i].Value < 0) throw new ArgumentOutOfRangeException(nameof(contributions), "participation négative.");
+                if (given[i].Value < 0 || given[i].Value > MaxContribution) throw new ArgumentOutOfRangeException(nameof(contributions), "participation hors des bornes.");
             }
             var rolls = (streams ?? throw new ArgumentNullException(nameof(streams))).ToList();
             if (rolls.Count != 3) throw new ArgumentException("trois flux tirés attendus (emplacement, errance, cible).", nameof(streams));

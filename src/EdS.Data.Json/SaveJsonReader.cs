@@ -916,6 +916,34 @@ namespace EdS.Data.Json
             foreach (string required in OccurrenceFields)
                 if (!seen.Contains(required)) input.Report.Add(op + "." + required, ValidationCode.MissingField, $"champ « {required} » manquant.");
             if (input.Report.Errors.Count != errors) return null;
+            // Revue Codex de la PR #370 : chaque nombre dans ses bornes, au chemin précis, avant toute arithmétique (temps serveur au plus 2⁵⁰ ms :
+            // les échéances calculées restent représentables), puis l'ordre des temps.
+            bool Bound(string path, long value, long min, long max)
+            {
+                if (value >= min && value <= max) return true;
+                input.Report.Add(path, ValidationCode.OutOfRange, $"{value} hors de [{min}, {max}].");
+                return false;
+            }
+            const long T = SavedWorldBossOccurrence.MaxTimeMs;
+            foreach ((string f, long min, long max) in new[]
+            {
+                ("window", 0L, SavedWorldBossOccurrence.MaxWindow), ("signsStartMs", 0L, T), ("nowMs", 0L, T), ("gridMs", 0L, T), ("stage", 0L, 6L),
+                ("outcome", 0L, 2L), ("destroyed", 0L, 64L), ("objectiveSince", -1L, T), ("health", 0L, SavedWorldBossOccurrence.MaxBossHealth),
+                ("maxHealth", 0L, SavedWorldBossOccurrence.MaxBossHealth), ("plate", 0L, 16L), ("players", 0L, 100L),
+            })
+                Bound($"{op}.{f}", n[f]!.Value, min, max);
+            Bound($"{op}.memory[0]", memory![0], 0, SavedWorldBossOccurrence.MaxCount);
+            Bound($"{op}.memory[1]", memory[1], 0, SavedWorldBossOccurrence.MaxCount);
+            Bound($"{op}.memory[2]", memory[2], -1, SavedWorldBossOccurrence.MaxWindow);
+            Bound($"{op}.memory[3]", memory[3], 0, 2);
+            foreach (KeyValuePair<string, long> c in contributions) Bound($"{op}.contributions.{c.Key}", c.Value, 0, SavedWorldBossOccurrence.MaxContribution);
+            if (input.Report.Errors.Count != errors) return null;
+            long now = n["nowMs"]!.Value;
+            if (n["signsStartMs"]!.Value > now) input.Report.Add(op + ".signsStartMs", ValidationCode.InvalidValue, "début des signes après « nowMs ».");
+            if (n["gridMs"]!.Value > now) input.Report.Add(op + ".gridMs", ValidationCode.InvalidValue, "grille après « nowMs ».");
+            if (n["objectiveSince"]!.Value > now) input.Report.Add(op + ".objectiveSince", ValidationCode.InvalidValue, "charge commencée après « nowMs ».");
+            if (n["health"]!.Value > n["maxHealth"]!.Value) input.Report.Add(op + ".health", ValidationCode.InvalidValue, "vie au-delà de « maxHealth ».");
+            if (input.Report.Errors.Count != errors) return null;
             try
             {
                 return new SavedWorldBossOccurrence(boss!, n["window"]!.Value, n["signsStartMs"]!.Value, memory![0], memory[1], memory[2], checked((int)memory[3]),

@@ -876,9 +876,14 @@ namespace EdS.World
             if (o.MemoryLastWindow >= o.Window) return null;
             try
             {
+                // Revue Codex de la PR #370 : les signes commencent dans leur fenêtre ; échéances représentables (sinon : rejouée).
+                long windowStart = checked(o.Window * WorldBossSchedule.WindowMs(boss));
+                if (o.SignsStartMs < windowStart || o.SignsStartMs >= checked(windowStart + WorldBossSchedule.WindowMs(boss))) return null;
+                _ = checked(o.SignsStartMs + boss.SignsMs + Math.Max(boss.LimitMs, boss.AnnounceMs) + boss.ObjectiveMs);
+                _ = checked(o.NowMs + boss.ObjectiveMs + WorldBossEvent.StepMs);
                 return WorldBossEvent.Restore(boss, new WorldBossSnapshot(o));
             }
-            catch (Exception x) when (x is ArgumentException || x is InvalidOperationException)
+            catch (Exception x) when (x is ArgumentException || x is InvalidOperationException || x is OverflowException)
             {
                 return null;
             }

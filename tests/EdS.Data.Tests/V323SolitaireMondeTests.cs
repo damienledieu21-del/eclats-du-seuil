@@ -240,6 +240,53 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
+    public void Revue_Codex_temps_et_nombres_d_une_occurrence_bornes_au_chemin_exact()
+    {
+        // Revue Codex de la PR #370 (P2) : chaque temps (au plus 2⁵⁰ ms, ordonnés) et chaque nombre de l'occurrence est borné à la lecture, au
+        // chemin exact : la limite est admise, la limite + 1 refusée ; une occurrence admise mais hors de sa fenêtre est rejouée, sans débordement.
+        WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+        WorldSession w = GrandSolitaireMondeTests.Open();
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
+        Assert.Equal(WorldBossStage.Signs, e.Stage);
+        string json = SaveJsonReader.Write(w.Save());
+        Assert.True(SaveJsonReader.Read(json).IsValid);
+        string Set(string text, string field, long value) =>
+            System.Text.RegularExpressions.Regex.Replace(text, $"\"{field}\": -?[0-9]+", $"\"{field}\": {value}");
+        const string O = "$.data.character.worldBosses.occurrences[0]";
+        const long T = SavedWorldBossOccurrence.MaxTimeMs;
+        string? First(string text) => SaveJsonReader.Read(text).Report.Errors.Select(x => x.Path).FirstOrDefault();
+        Assert.Equal(O + ".signsStartMs", First(Set(json, "signsStartMs", long.MaxValue)));   // le cas de la revue
+        Assert.Equal(O + ".signsStartMs", First(Set(Set(json, "nowMs", T), "signsStartMs", T + 1)));
+        Assert.Equal(O + ".nowMs", First(Set(json, "nowMs", T + 1)));
+        Assert.Equal(O + ".gridMs", First(Set(json, "gridMs", T + 1)));
+        Assert.Equal(O + ".window", First(Set(json, "window", SavedWorldBossOccurrence.MaxWindow + 1)));
+        Assert.Equal(O + ".objectiveSince", First(Set(json, "objectiveSince", T + 1)));
+        Assert.Equal(O + ".maxHealth", First(Set(json, "maxHealth", SavedWorldBossOccurrence.MaxBossHealth + 1)));
+        Assert.Equal(O + ".signsStartMs", First(Set(json, "signsStartMs", e.NowMs + 1)));   // après « maintenant »
+        Assert.Equal(O + ".gridMs", First(Set(json, "gridMs", e.NowMs + 1)));
+        Assert.Equal(O + ".health", First(Set(json, "health", e.MaxHealth + 1)));
+        // La limite est admise : lue, puis rejouée depuis ses signes (hors de sa fenêtre), sans débordement au pas suivant.
+        string edge = Set(Set(Set(json, "nowMs", T), "signsStartMs", T), "gridMs", T);
+        WorldSave read = SaveJsonReader.Read(edge).Save!;
+        SavedWorldBossOccurrence o = Assert.Single(read.Character!.WorldBosses.Occurrences);
+        Assert.Equal((T, T), (o.SignsStartMs, o.NowMs));
+        Assert.Null(WorldBossSaves.FromSaved(GrandSolitaireMondeTests.Boss, o));
+        WorldSession again = GrandSolitaireMondeTests.Open(read);
+        GrandSolitaireMondeTests.At(again, occ.SignsStartMs + 2000);
+        // Mémoire et participation bornées aussi.
+        SavedWorldBossOccurrence s = WorldBossSaves.ToSaved(e);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SavedWorldBossOccurrence(s.Boss, s.Window, s.SignsStartMs, SavedWorldBossOccurrence.MaxCount + 1,
+            s.MemoryLosses, s.MemoryLastWindow, s.MemoryOutcome, s.NowMs, s.GridMs, s.Stage, s.Outcome, s.Site, s.X, s.Z, s.Target, s.Path, s.Destroyed,
+            s.ObjectiveSince, s.Health, s.MaxHealth, s.Plate, s.Players, s.Shared, s.Contributions, s.Streams));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SavedWorldBossOccurrence(s.Boss, s.Window, s.SignsStartMs, s.MemoryWins, s.MemoryLosses,
+            s.MemoryLastWindow, s.MemoryOutcome, s.NowMs, s.GridMs, s.Stage, s.Outcome, s.Site, s.X, s.Z, s.Target, s.Path, s.Destroyed, s.ObjectiveSince,
+            s.Health, s.MaxHealth, s.Plate, s.Players, s.Shared,
+            new[] { new KeyValuePair<string, long>("bastion", SavedWorldBossOccurrence.MaxContribution + 1) }, s.Streams));
+        Assert.Equal(O + ".memory[0]", First(json.Replace($"\"memory\": [{s.MemoryWins}, ", $"\"memory\": [{SavedWorldBossOccurrence.MaxCount + 1}, ")));
+    }
+
+    [Fact]
     public void Occurrence_sauvegardee_qui_ne_s_accorde_plus_rejouee_depuis_ses_signes()
     {
         WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
