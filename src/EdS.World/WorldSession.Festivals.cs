@@ -107,6 +107,8 @@ namespace EdS.World
             if (npc is null) throw new ArgumentNullException(nameof(npc));
             // Sous-lot V2.14 : les marchands de passage du grand jour de marché sont sur la place de l'installation au démontage.
             if (AwaitsRebuild(npc.Id)) return true;   // V2.43.2b : PNJ d'un lieu pas encore reconstruit
+            // V3.23 (histoire en schéma 18) : un PNJ présent sous conditions (Mâchefer dans la geôle jusqu'au verdict) ; sans histoire, absent.
+            if (npc.Present.Count > 0 && !(Narrative is Narrative story && story.Allows(npc.Present))) return true;
             return npc.Festivals.Count > 0 && !(Festival is Festival f && npc.Festivals.Contains(f.Id)) && !AtMarket(npc.Festivals, false);
         }
 

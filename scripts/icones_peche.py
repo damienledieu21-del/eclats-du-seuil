@@ -7,7 +7,7 @@ couleur de l'espèce, motif, relief, contour sombre, ombre portée), en PNG 128 
 
 Sources (https://github.com/game-icons/icons : le fichier `<auteur>/<nom>.svg` du dépôt est attendu, dans le dossier donné en argument,
 sous le nom `<auteur>_<nom>.svg`, par exemple `delapouite_fish-escape.svg` pour `delapouite/fish-escape.svg`) :
-  delapouite/fish-escape.svg  (le poisson qui saute, seul : la forme qui contient le point 400, 80) -> les cinq poissons
+  delapouite/fish-escape.svg  (le poisson qui saute, seul : la forme qui contient le point 400, 80) -> les sept poissons (V3.23 : lotte, omble)
   cathelineau/earth-worm.svg                                                    -> item.ver_de_terre
   lorc/dragonfly.svg                                                             -> item.mouche_de_mai
   darkzaitzev/fried-fish.svg                                                     -> item.friture_du_lac
@@ -158,6 +158,10 @@ def main(src, out):
         "brochet": paint(fit(fish, rotate=-12, stretch=(1.45, 0.8)), (60, 90, 50), (180, 190, 120), spots((215, 220, 160, 170), 26, 2.4), seed=14),
         # Carpe dorée : trapue, or, grosses écailles.
         "carpe_doree": paint(fit(fish, stretch=(0.95, 1.3)), (232, 180, 60), (180, 110, 30), scales((120, 70, 10, 120)), seed=15),
+        # V3.23, pêche sous la glace : lotte du lac, longue, brun marbré, taches sombres.
+        "lotte": paint(fit(fish, rotate=-8, stretch=(1.5, 0.75)), (120, 100, 60), (190, 170, 120), spots((50, 40, 20, 170), 30, 2.6), seed=22),
+        # V3.23 : omble chevalier, dos sombre, ventre rouge orangé, points crème.
+        "omble_chevalier": paint(fit(fish, stretch=(1.15, 1.0)), (70, 90, 100), (220, 110, 70), spots((240, 230, 200, 190), 18, 1.8), seed=23),
         # Ver de terre : rose brun, anneaux.
         "ver_de_terre": paint(fit(worm), (196, 120, 120), (150, 80, 80), bands((110, 50, 50, 140), 9), seed=16),
         # Mouche de mai : ailes claires, corps ambré.

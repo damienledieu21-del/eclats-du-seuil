@@ -627,6 +627,7 @@ namespace EdS.Runtime
             if (steps > 0) EnforceCurfew();   // sous-lot V2.7 : la garde qui hait le personnage le chasse du bourg la nuit
             // Pêche et carnet : la touche s'annonce une fois.
             if (World.IsBiting && !_biteAnnounced) { _biteAnnounced = true; Say("text.ui.fishing.bite"); }
+            if (steps > 0) AnnounceFishingContest();   // V3.23 : concours de pêche du lac
             if (boons && steps > 0) _dirty = true;
             // Sous-lot V2.29 (2), relecture de la PR #185 : de nouvelles cases vues vont à la prochaine sauvegarde automatique.
             int explored = World.Explored?.Count ?? 0;
@@ -715,9 +716,17 @@ namespace EdS.Runtime
         /// <summary>Pêche et carnet : lance la ligne depuis <paramref name="spot"/> ; un message le dit (ou dit le refus).</summary>
         public bool CastLine(FishingSpot spot)
         {
+            long before = World.Zone.WorldTick;
             FishingRefusal refusal = World.Cast(spot.Id);
-            if (refusal == FishingRefusal.None) { _biteAnnounced = false; _dirty = true; Say("text.ui.fishing.cast", Text(spot.Name)); }
+            if (refusal == FishingRefusal.None)
+            {
+                _biteAnnounced = false;
+                _dirty = true;
+                _castWaitTicks = World.BiteTick is long bite ? bite - before : 0;   // V3.23 : l'âge de la ligne, pour l'animation du lancer
+                Say("text.ui.fishing.cast", Text(spot.Name));
+            }
             else if (refusal == FishingRefusal.NoBait) Say("text.ui.fishing.nobait");   // décision de Damien du 15 novembre 2026 : un appât par lancer
+            else if (refusal == FishingRefusal.Closed) SayClosedSpot();   // V3.23 : la glace du lac n'est pas praticable
             return refusal == FishingRefusal.None;
         }
 
@@ -733,19 +742,33 @@ namespace EdS.Runtime
         /// <summary>Pêche et carnet : ferre ; un message dit la prise (et un record), le lancer perdu, ou le sac plein.</summary>
         public bool StrikeLine()
         {
+            LastCastSpot = World.CastSpot?.Id;
             FishingRefusal refusal = World.Strike(out FishingOutcome outcome, out FishingCatch? caught);
             if (refusal == FishingRefusal.Full) { Say("text.ui.fishing.full"); return false; }
             if (refusal != FishingRefusal.None) return false;
             _dirty = true;
             if (caught != null)
             {
+                LastCatchTick = World.Zone.WorldTick;   // V3.23 : le poisson sort de l'eau (Unity)
+                LastCatchItem = caught.Fish;
                 Say("text.ui.fishing.caught", ItemName(caught.Fish), caught.Cm.ToString(CultureInfo.InvariantCulture));
+                // V3.23 : une prise au concours du lac se dit avec la meilleure du jour.
+                if (World.FishingContestNow is FishingContestView contest && contest.Open && contest.BestCm > 0 && contest.Contest.Spots.Contains(LastCastSpot ?? ""))
+                    Say("text.ui.fishing.contest.catch", caught.Cm.ToString(CultureInfo.InvariantCulture), contest.BestCm.ToString(CultureInfo.InvariantCulture));
                 if (caught.Record && World.Fishing.Of(caught.Fish) is SavedCatch line && line.Count > 1) Say("text.ui.fishing.record", ItemName(caught.Fish));
                 return true;
             }
             Say(outcome == FishingOutcome.TooEarly ? "text.ui.fishing.tooearly" : "text.ui.fishing.toolate");
             return false;
         }
+
+        /// <summary>V3.23 : tick du monde de la dernière prise (-1 : aucune) et son espèce, pour le poisson qui sort de l'eau dans Unity.</summary>
+        public long LastCatchTick { get; private set; } = -1;
+
+        public string? LastCatchItem { get; private set; }
+
+        /// <summary>V3.23 : poste du dernier ferrage (prise au concours).</summary>
+        private string? LastCastSpot;
 
         /// <summary>Pêche et carnet : le carnet des prises (nom de l'espèce, prises, plus grande en cm), rangé par objet.</summary>
         public IReadOnlyList<(string Name, long Count, int BestCm)> FishingLog() =>
@@ -1084,6 +1107,9 @@ namespace EdS.Runtime
                 if (World.CastInReach) return StrikeLine();
                 CancelLine();
             }
+            // V3.23 : au juge du concours du lac, après la fin, la touche demande le prix.
+            if (World.InStoryZone && World.NearContestJudge && World.FishingContestNow is FishingContestView contest && contest.Over && !contest.Claimed && contest.BestCm > 0)
+                return ClaimFishingContest();
             if (FishingSpotInReach is FishingSpot spot && NodeInReach is null) return CastLine(spot);
             if (NodeInReach is GatheringNode node)
             {

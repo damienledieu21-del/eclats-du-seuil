@@ -166,7 +166,8 @@ namespace EdS.Runtime
             ("seau", new[] { "bucket" }), ("cor", new[] { "horn" }), ("poussiere", new[] { "dust", "powder" }),
             // Pêche et carnet : les poissons.
             ("gardon", new[] { "fish" }), ("perche", new[] { "fish", "perch" }), ("truite", new[] { "fish", "trout" }), ("brochet", new[] { "fish", "pike" }),
-            ("carpe", new[] { "fish", "carp" }),
+            ("carpe", new[] { "fish", "carp" }), ("lotte", new[] { "fish" }), ("omble", new[] { "fish", "trout" }),   // V3.23 : sous la glace
+            ("piece", new[] { "coin", "gold" }),   // V3.23 : la pièce d'Ambre de Mâchefer
             // Pêche et carnet : les appâts (décision de Damien du 15 novembre 2026).
             ("ver", new[] { "worm", "bait" }), ("mouche", new[] { "fly", "insect", "bait" }),
             // Saisons : récoltes de saison (herbes rares du printemps, champignons de l'automne).

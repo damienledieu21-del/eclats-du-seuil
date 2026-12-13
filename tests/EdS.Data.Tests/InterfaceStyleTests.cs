@@ -129,7 +129,7 @@ public class InterfaceStyleTests
         Assert.True(itemCount >= 20);
         // Sous-lot V2.33 : poissons, appâts et plats de poisson (décision de Damien du 16 novembre 2026) ont leur propre icône peinte, en
         // 128 × 128 (plus celle de l'herbe ou du sac) : l'identifiant de l'objet est exactement « item. » + le nom du fichier, sans « icon ».
-        string[] fishing = { "gardon", "perche", "truite", "brochet", "carpe_doree", "ver_de_terre", "mouche_de_mai",
+        string[] fishing = { "gardon", "perche", "truite", "brochet", "carpe_doree", "lotte", "omble_chevalier", "ver_de_terre", "mouche_de_mai",   // V3.23 : la glace
             "friture_du_lac", "truite_meuniere", "quenelles_de_brochet", "matelote_de_carpe_doree" };
         foreach (string name in fishing)
         {

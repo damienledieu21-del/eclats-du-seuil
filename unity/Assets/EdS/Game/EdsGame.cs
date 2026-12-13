@@ -1281,6 +1281,7 @@ namespace EdS.Game
         private ScarsView _scars;
         private CaravansView _caravans;   // sous-lot V2.41.2
         private ExplorationView _exploration;   // V3.19 : exploration récompensée (trésors, pierres, énigmes, traces)
+        private FishingView _fishing;   // V3.23 : la pêche à l'écran
         private DungeonView _dungeons;   // V3.21 : donjons (pièges, leviers, sceau de l'Érance)
         private CorruptionDecorView _corruption;   // sous-lot V2.42.2
 
@@ -1368,6 +1369,8 @@ namespace EdS.Game
             _caravans = null;
             _exploration?.Destroy();   // V3.19
             _exploration = null;
+            _fishing?.Destroy();   // V3.23
+            _fishing = null;
             _dungeons?.Destroy();   // V3.21
             _dungeons = null;
             _corruption?.Destroy();   // sous-lot V2.42.2
@@ -1763,6 +1766,8 @@ namespace EdS.Game
             _caravans.Sync(a, _camera.Camera.transform.position);
             if (_exploration == null) _exploration = new ExplorationView();   // V3.19 : trésors, pierres gravées, énigmes, traces des pistes
             _exploration.Sync(a, _camera.Camera.transform.position, GameDelta);
+            if (_fishing == null) _fishing = new FishingView();   // V3.23 : canne, ligne, bouchon, trous dans la glace, table du juge
+            _fishing.Sync(a, _arena.Player, GameDelta);
             if (_dungeons == null) _dungeons = new DungeonView();   // V3.21 : pièges, mécanismes, leviers, sceau de l'Érance
             _dungeons.Sync(a, _camera.Camera.transform.position, GameDelta);
             if (_corruption == null) _corruption = new CorruptionDecorView();   // sous-lot V2.42.2 : décor des terres corrompues et autels
@@ -1895,6 +1900,7 @@ namespace EdS.Game
                     return Hint(a.Text(a.AwaitsTalk(npc) ? "text.ui.trade_hint_talk" : "text.ui.trade_hint"), FrenchText.Plain(a.Text(npc.Name)));   // V2.99 : « avec le … »
                 return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(npc.Name)));
             }
+            if (a.FishingHint is string fishing) return fishing;   // V3.23 : lancer, ferrer, ramener ; le juge du concours (comme Interact)
             if (a.NodeForPrompt is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);   // V2.95 : marge de 0,5 m
             if (a.DoorInReach != null) return a.DoorHint;   // intérieurs ; V2.43.4 : « fermée » si le lieu n'est pas reconstruit
             if (a.CanRest) return Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);
