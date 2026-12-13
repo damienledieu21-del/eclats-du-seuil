@@ -434,6 +434,7 @@ namespace EdS.Data.Json
                 ["level"] = (v, p) => population.Level = input.Int32(v, p),   // relecture de la PR #83 (schéma 7) : niveau propre
                 ["hours"] = (v, p) => population.Hours = ReadHours(input, v, p),   // sous-lot V2.1 (schéma 8) : jour et nuit
                 ["weather"] = (v, p) => population.Weather = ReadWeather(input, v, p),   // sous-lot V2.4 (schéma 9) : populations selon le temps
+                ["rare"] = (v, p) => population.Rare = ReadRare(input, v, p),   // V3.22 (schéma 19) : créature rare nommée
             });
             return ok ? population : null;
         }
@@ -483,6 +484,17 @@ namespace EdS.Data.Json
                 ["sign"] = (v, p) => night.Sign = input.Text(v, p),
             });
             return ok ? night : null;
+        }
+
+        private static RareSpawnData? ReadRare(JsonInput input, JsonElement element, string path)
+        {
+            var rare = new RareSpawnData();
+            bool ok = input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["signMs"] = (v, p) => rare.SignMs = input.Int64(v, p),
+                ["sign"] = (v, p) => rare.Sign = input.Text(v, p),
+            });
+            return ok ? rare : null;
         }
 
         /// <summary>V2.52 (schéma 18) : un secret (coffre ou stèle de lore).</summary>

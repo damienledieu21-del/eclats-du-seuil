@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.31.0-provisoire",
+  "contentVersion": "0.32.0-provisoire",
   "data": {
     "slots": [
       {
@@ -3201,6 +3201,456 @@
           "maxHealth": 110,
           "statusResistance": 15
         }
+      },
+      {
+        "id": "item.v322.poil_d_argent",
+        "name": "Poil d'argent",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_croc_d_argent",
+        "name": "Crâne de Croc-d'Argent",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.defense_de_grand_groin",
+        "name": "Défense de Grand-Groin",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_grand_groin",
+        "name": "Hure de Grand-Groin",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.ronce_de_fourrure",
+        "name": "Ronce de fourrure",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_mere_ronce",
+        "name": "Patte de Mère-Ronce",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.crin_de_givre",
+        "name": "Crin de givre",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_givre_crin",
+        "name": "Crâne de Givre-Crin",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.empenne_verte",
+        "name": "Empenne verte",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_la_couleuvre",
+        "name": "Arc de la Couleuvre",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.defense_de_tranche_vigne",
+        "name": "Défense de Tranche-Vigne",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_tranche_vigne",
+        "name": "Hure de Tranche-Vigne",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.cle_du_cloitre",
+        "name": "Clé du cloître",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_dame_grise",
+        "name": "Voile de la Dame grise",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.griffe_de_brise_roc",
+        "name": "Griffe de Brise-Roc",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_brise_roc",
+        "name": "Crâne de Brise-Roc",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.croc_de_l_affame",
+        "name": "Croc de l'Affamé",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_l_affame",
+        "name": "Crâne de l'Affamé",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.plume_du_chat_huant",
+        "name": "Plume du Chat-Huant",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_chat_huant",
+        "name": "Masque du Chat-Huant",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.cendre_vivante",
+        "name": "Cendre vivante",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_gueule_de_cendre",
+        "name": "Crâne de Gueule-de-Cendre",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.miroir_du_heraut",
+        "name": "Éclat de miroir du héraut",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_heraut_sans_visage",
+        "name": "Masque du Héraut",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.croc_de_fer",
+        "name": "Croc de fer",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_dent_de_fer",
+        "name": "Mâchoire de Dent-de-Fer",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.ecaille_de_braise",
+        "name": "Écaille de braise",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_braise_vive",
+        "name": "Écaille-reine de la Braise-Vive",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.fil_de_verre",
+        "name": "Fil de verre",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
+        "id": "item.trophee_tisseuse",
+        "name": "Toile-reine de verre",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.v322.collier_d_argent",
+        "name": "Collier d'argent",
+        "icon": "talisman_du_seuil",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "neck",
+        "requiredLevel": 14,
+        "named": true,
+        "bonus": {
+          "magicResistance": 45,
+          "maxHealth": 80
+        }
+      },
+      {
+        "id": "item.v322.talisman_des_moissons",
+        "name": "Talisman des moissons",
+        "icon": "eclat_de_seuil",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "relic",
+        "requiredLevel": 9,
+        "named": true,
+        "bonus": {
+          "maxHealth": 45,
+          "statusResistance": 10
+        }
+      },
+      {
+        "id": "item.v322.gants_cloutes_de_mere_ronce",
+        "name": "Griffes de Mère-Ronce",
+        "icon": "cotte_de_mailles",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "hands",
+        "requiredLevel": 16,
+        "named": true,
+        "bonus": {
+          "armor": 40,
+          "maxHealth": 30
+        }
+      },
+      {
+        "id": "item.v322.cape_de_givre",
+        "name": "Cape de givre",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "cloak",
+        "requiredLevel": 21,
+        "named": true,
+        "bonus": {
+          "magicResistance": 50,
+          "maxHealth": 110,
+          "statusResistance": 10
+        }
+      },
+      {
+        "id": "item.v322.bague_de_la_couleuvre",
+        "name": "Bague de la Couleuvre",
+        "icon": "talisman_du_seuil",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "ring",
+        "requiredLevel": 20,
+        "named": true,
+        "bonus": {
+          "physicalPower": 18,
+          "maxHealth": 70
+        }
+      },
+      {
+        "id": "item.v322.voile_de_la_dame_grise",
+        "name": "Voile de la Dame grise",
+        "icon": "talisman_du_seuil",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "neck",
+        "requiredLevel": 20,
+        "named": true,
+        "bonus": {
+          "magicResistance": 60,
+          "maxHealth": 100,
+          "statusResistance": 15
+        }
+      },
+      {
+        "id": "item.v322.amulette_de_braise",
+        "name": "Amulette de braise",
+        "icon": "eclat_de_seuil",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "relic",
+        "requiredLevel": 13,
+        "named": true,
+        "bonus": {
+          "magicResistance": 30,
+          "maxHealth": 40
+        }
+      },
+      {
+        "id": "item.v322.anneau_de_verre",
+        "name": "Anneau de verre",
+        "icon": "talisman_du_seuil",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "ring",
+        "requiredLevel": 23,
+        "named": true,
+        "bonus": {
+          "magicResistance": 45,
+          "maxHealth": 90,
+          "armor": 15
+        }
+      },
+      {
+        "id": "item.v322.etendard_de_la_fosse",
+        "name": "Étendard de la Fosse",
+        "icon": "eclat_de_seuil",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "relic",
+        "requiredLevel": 18,
+        "named": true,
+        "bonus": {
+          "magicResistance": 50,
+          "maxHealth": 90,
+          "statusResistance": 15
+        }
+      },
+      {
+        "id": "item.v322.chevaliere_de_la_fosse",
+        "name": "Chevalière de la Fosse",
+        "icon": "talisman_du_seuil",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "ring",
+        "requiredLevel": 22,
+        "named": true,
+        "bonus": {
+          "physicalPower": 22,
+          "maxHealth": 95,
+          "armor": 15
+        }
+      },
+      {
+        "id": "item.v322.lame_de_bertrand",
+        "name": "Lame de Bertrand le Rouge",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "weapon",
+        "requiredLevel": 17,
+        "named": true,
+        "bonus": {
+          "physicalPower": 58,
+          "maxHealth": 20
+        }
+      },
+      {
+        "id": "item.v322.gantelets_de_mahaut",
+        "name": "Gantelets de Mahaut",
+        "icon": "cotte_de_mailles",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "hands",
+        "requiredLevel": 20,
+        "named": true,
+        "bonus": {
+          "armor": 44,
+          "maxHealth": 30
+        }
+      },
+      {
+        "id": "item.v322.manteau_de_tancrede",
+        "name": "Manteau de Tancrède",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "cloak",
+        "requiredLevel": 22,
+        "named": true,
+        "bonus": {
+          "magicResistance": 55,
+          "maxHealth": 115,
+          "statusResistance": 12
+        }
+      },
+      {
+        "id": "item.v322.heaume_de_la_fosse",
+        "name": "Heaume couronné de la Fosse",
+        "icon": "cotte_de_mailles",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "head",
+        "requiredLevel": 24,
+        "named": true,
+        "bonus": {
+          "armor": 80,
+          "maxHealth": 60
+        }
+      },
+      {
+        "id": "item.trophee_couronne_de_la_fosse",
+        "name": "Coupe du roi de la Fosse",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "epic",
+        "stack": 1
       }
     ],
     "loot": [
@@ -3776,6 +4226,376 @@
             "item": "item.rune_de_braise",
             "count": 1,
             "chancePercent": 6
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_croc_d_argent",
+        "drops": [
+          {
+            "item": "item.v322.poil_d_argent",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.peau_de_loup",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.gambison",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.v322.collier_d_argent",
+            "count": 1,
+            "chancePercent": 20
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_grand_groin",
+        "drops": [
+          {
+            "item": "item.v322.defense_de_grand_groin",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.defense_de_sanglier",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.minerai_de_fer",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.v322.talisman_des_moissons",
+            "count": 1,
+            "chancePercent": 25
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_mere_ronce",
+        "drops": [
+          {
+            "item": "item.v322.ronce_de_fourrure",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.peau_d_ours",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.griffe_d_ours",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.v322.gants_cloutes_de_mere_ronce",
+            "count": 1,
+            "chancePercent": 20
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_givre_crin",
+        "drops": [
+          {
+            "item": "item.v322.crin_de_givre",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.peau_de_loup",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.gambison",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.v322.cape_de_givre",
+            "count": 1,
+            "chancePercent": 15
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_la_couleuvre",
+        "drops": [
+          {
+            "item": "item.v322.empenne_verte",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.fleche_brisee",
+            "count": 2,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.v322.bague_de_la_couleuvre",
+            "count": 1,
+            "chancePercent": 25
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_tranche_vigne",
+        "drops": [
+          {
+            "item": "item.v322.defense_de_tranche_vigne",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.defense_de_sanglier",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.minerai_de_fer",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_dame_grise",
+        "drops": [
+          {
+            "item": "item.v322.cle_du_cloitre",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.v322.voile_de_la_dame_grise",
+            "count": 1,
+            "chancePercent": 20
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_brise_roc",
+        "drops": [
+          {
+            "item": "item.v322.griffe_de_brise_roc",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.peau_d_ours",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.griffe_d_ours",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_l_affame",
+        "drops": [
+          {
+            "item": "item.v322.croc_de_l_affame",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.peau_de_loup",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.gambison",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_chat_huant",
+        "drops": [
+          {
+            "item": "item.v322.plume_du_chat_huant",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.eclat_de_seuil",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.talisman_du_seuil",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_gueule_de_cendre",
+        "drops": [
+          {
+            "item": "item.v322.cendre_vivante",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_heraut_sans_visage",
+        "drops": [
+          {
+            "item": "item.v322.miroir_du_heraut",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.cotte_de_mailles",
+            "count": 1,
+            "chancePercent": 100
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_dent_de_fer",
+        "drops": [
+          {
+            "item": "item.v322.croc_de_fer",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.peau_d_ours",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.griffe_d_ours",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_braise_vive",
+        "drops": [
+          {
+            "item": "item.v322.ecaille_de_braise",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.peau_de_salamandre",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.v322.amulette_de_braise",
+            "count": 1,
+            "chancePercent": 20
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_tisseuse",
+        "drops": [
+          {
+            "item": "item.v322.fil_de_verre",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.v322.anneau_de_verre",
+            "count": 1,
+            "chancePercent": 20
           }
         ]
       }

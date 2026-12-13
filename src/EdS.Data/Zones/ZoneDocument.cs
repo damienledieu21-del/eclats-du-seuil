@@ -310,6 +310,23 @@ namespace EdS.Data.Zones
         /// l'averse) ; facultatif (par tous les temps). Se combine avec <see cref="Hours"/> ; exclusif de <see cref="Night"/>.
         /// </summary>
         public WeatherData? Weather { get; set; }
+
+        /// <summary>
+        /// V3.22 (schéma 19, créatures rares nommées) : créature rare nommée, dont la venue est réglée par le catalogue des rares
+        /// (<c>rares.json</c> : lieu, moment, temps, saison, condition, chance du jour) ; facultatif. Exclusif de <see cref="Night"/>,
+        /// <see cref="Hours"/> et <see cref="Weather"/>.
+        /// </summary>
+        public RareSpawnData? Rare { get; set; }
+    }
+
+    /// <summary>V3.22 (schéma 19) : venue d'une créature rare nommée (délai entre le signe et l'arrivée, texte du signe).</summary>
+    public sealed class RareSpawnData
+    {
+        /// <summary>Délai entre le signe et l'arrivée, en ms (0 à 600 000, multiple du tick).</summary>
+        public long? SignMs { get; set; }
+
+        /// <summary>Clé du texte du signe (« Une odeur de fauve flotte sur le pré… »).</summary>
+        public string? Sign { get; set; }
     }
 
     /// <summary>Sous-lot V2.4 (schéma 9) : temps d'une population.</summary>

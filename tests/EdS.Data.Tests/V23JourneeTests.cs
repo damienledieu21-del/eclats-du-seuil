@@ -95,7 +95,7 @@ public sealed class V23JourneeTests : IDisposable
     public void Histoire_livree_en_schema_9_avec_les_emplois_du_temps()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((18, 18, "0.43.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));
+        Assert.Equal((18, 18, "0.44.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         string[] scheduled =
         {
             "npc.boulanger", "npc.odile", "npc.maelle", "npc.apprentie", "npc.archer_garde", "npc.capitaine", "npc.gaspard", "npc.armurier",
@@ -105,6 +105,7 @@ public sealed class V23JourneeTests : IDisposable
             "npc.intendant_guilde", "npc.archiviste",
             "npc.voyageur_convoyeur", "npc.voyageuse_pelerine",   // 17 novembre 2026 (vers 2 h) : voyageurs de passage
             "npc.serveuse", "npc.palefrenier",   // réponses de Damien du 17 novembre 2026 : le personnel de l'auberge
+            "npc.maitresse_arene",   // V3.22 : Edwige la Balafrée, à la barrière de la fosse, aux gradins l'après-midi
             // V2.14 (réponse de Damien du 9 novembre 2026) : les employés des boutiques, à leurs horaires.
             "npc.commis", "npc.commis_epicerie", "npc.commis_herboristerie", "npc.commis_mercerie",
             // V2.30.5 (décision de Damien du 16 novembre 2026, vers 23 h 20) : les marchands des boutiques de la route d'Ambre et le notable.
@@ -130,6 +131,8 @@ public sealed class V23JourneeTests : IDisposable
             || l.Text == "text.fetes.forain.retrouvailles"
             // V2.53.2 : les retrouvailles de Maître Bertin, le maître d'œuvre de la maison (PNJ nouveau, sans quête).
             || l.Text == "text.home.maitre_oeuvre.retrouvailles"
+            // V3.22 : les retrouvailles d'Edwige la Balafrée, maîtresse de la fosse (PNJ nouveau, sans quête).
+            || l.Text == "text.v322.edwige.retrouvailles"
             // 17 novembre 2026 : les retrouvailles des voyageurs de passage (PNJ nouveaux, sans quête).
             || l.Text.StartsWith("text.lotc.", StringComparison.Ordinal)
             // V2.43.2b : les retrouvailles des PNJ des lieux reconstruits (PNJ nouveaux, sans quête).
@@ -418,7 +421,7 @@ public sealed class V23JourneeTests : IDisposable
         WorldSession a = At(tick), b = At(tick);
         foreach (Npc npc in a.Narrative!.Book.Npcs) Assert.Equal(a.NpcPosition(npc), b.NpcPosition(b.Narrative!.Book.Npc(npc.Id)));
         string text = SaveJsonReader.Write(a.Save());
-        Assert.Equal(37, SaveValidator.CurrentSchemaVersion);   // V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   /* V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) */   // rien de l'emploi du temps n'est sauvegardé
+        Assert.Equal(38, SaveValidator.CurrentSchemaVersion);   // V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   /* V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) */   // rien de l'emploi du temps n'est sauvegardé   // V3.22 : rares nommées et arène du camp
         Assert.DoesNotContain("schedule", text, StringComparison.Ordinal);
         var back = new WorldSession(SaveJsonReader.Read(text).Save!, Vallons, ShippedData, Progression, ItemsCatalog, Book(Vallons), market: new Market(ShippedMerchants));
         back.Step();

@@ -1801,6 +1801,23 @@ Défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-
 - **Voyage rapide de 6 à 9 s** (défaut 9 de l'essai du soir : « presque tout pour les créatures », 5,7 et 8,4 s) : sous l'écran de chargement, seuls les corps des combattants à moins de 50 m du personnage (et au moins les 8 plus proches) se construisent, les plus proches d'abord (`BodyBuild.AtLoad`) ; les autres viennent ensuite, dans un budget de 4 ms par image, au moins un par image (`ArenaView.Discover`, qui faisait déjà les corps des créatures arrivées en route, et les fait désormais les plus proches d'abord, par lots). Le nombre de corps laissés pour après l'écran s'écrit dans le Player.log. À mesurer au prochain essai : la durée sous l'écran, et les images lentes juste après.
 
 
+## Rares nommées et arène du camp (V3.22)
+
+- **Panneau de l'arène** (`AdventureBook.Arena.cs`, `AdventureScreens.Panel.Arena`) : F près d'Edwige la Balafrée, dans la Fosse du camp
+  (porte au camp des rôdeurs), l'ouvre comme le tableau de la guilde ; à gauche le nom de l'arène, le bilan (épreuves réussies, victoires), la
+  manche en cours (Abandonner), le **tableau de chasse** des rares nommées (indice de la guilde, puis leur histoire une fois vaincues, huit
+  par page) ; à droite les dix épreuves (genre, niveau, entrée, sablier, récompenses, classement personnel ; Entrer, ou Réclamer une
+  récompense due ; grisé avec la raison) ; en bas Parler (son dialogue). Échap le ferme.
+- **Ligne d'état** : pendant une manche, « Premier sang : vague 2 / 3 · 2 debout · 0 min 41 s / 4 min 00 s » (avant les autres invites) ;
+  près d'Edwige, « F : la Fosse du camp (Edwige la Balafrée) ».
+- **Rares et champions sans modèle nouveau** (`EdS.Runtime/RareLooks.cs`) : chacun prend le modèle de sa créature d'origine (le début de
+  son identifiant : loup, sanglier, ours, bandit, rôdeur, écho, chien de cendre, salamandre, araignée de cristal), une hauteur propre pour les
+  bêtes (Croc-d'Argent 1,3 m, Brise-Roc 2,3 m…), une teinte (une matière par créature : elles sont une ou deux à la fois) et son nom
+  (`DisplayNames`). La Dame grise est une morte revenue (rendu d'écho gris-bleu).
+- **Guilde** : un avis de chasse s'affiche « Avis de chasse » au tableau (au lieu de « Prime »).
+- **Non vu sous Unity** : tout est compilé contre `tests/EdS.Unity.CompileCheck` depuis le cloud ; l'essai de Damien dira la place du
+  panneau, la lisibilité des teintes et la porte de la Fosse.
+
 ## Forge poussée (V3.20)
 
 Écran de la forge poussée ([MONDE.md](MONDE.md#forge-poussée--améliorations-pierres-runes-arme-légendaire-v320)). **Rien n'a été vu dans Unity**

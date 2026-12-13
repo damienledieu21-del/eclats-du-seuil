@@ -744,6 +744,12 @@ namespace EdS.Game
                 // Relecture indépendante de la PR #364 : une matière teintée partagée par espèce et par matière d'origine, jamais une par créature.
                 DungeonCreatureLook.Tint(look, dungeon);
             }
+            else if (rat == null && RareLooks.Of(id) is RareLook rare && rare.Tinted)
+            {
+                // V3.22 : une rare nommée ou un champion de l'arène, sans modèle nouveau : la couleur de son modèle d'origine virée à sa teinte.
+                // Relecture indépendante de la PR #372 : une matière teintée partagée par rare et par matière d'origine, jamais une par créature.
+                RareCreatureLook.Tint(look, rare);
+            }
             else if (rat != null && SewerLooks.IsSmallRat(id))
             {
                 // V2.49.2 : le petit rat, un peu plus gris que le rat géant (même modèle).

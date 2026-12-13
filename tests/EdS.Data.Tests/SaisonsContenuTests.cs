@@ -313,6 +313,12 @@ public class SaisonsContenuTests
                 V257TestData.WithoutQuetes(story);
                 return story.ToJsonString();
             }
+            if (underground && file == "world/rares.json")   // V3.22 : sous terre, le temps ne compte plus pour les rares nommées des Vallons
+            {
+                JsonNode rares = JsonNode.Parse(text)!;
+                foreach (JsonNode? r in rares["data"]!["rares"]!.AsArray()) r!["when"]?.AsObject().Remove("weather");
+                return rares.ToJsonString();
+            }
             if (!underground || file != "world/zones/vallons.json") return text;
             JsonObject root = JsonNode.Parse(text)!.AsObject();
             root["schemaVersion"] = ZoneValidator.CurrentSchemaVersion;

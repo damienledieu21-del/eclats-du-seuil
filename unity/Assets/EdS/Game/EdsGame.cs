@@ -1612,6 +1612,9 @@ namespace EdS.Game
             // Sous-lot V1.7 : de même pour le tableau de la guilde (le bouton Parler le ferme pour le dialogue de la maîtresse).
             if (_screens.Open == AdventureScreens.Panel.Guild && !a.GuildOpen) _screens.Close();
             else if (_screens.Open != AdventureScreens.Panel.Guild && a.GuildOpen) a.CloseGuild();
+            // V3.22 : de même pour le panneau de l'arène du camp (le bouton Parler le ferme pour le dialogue de son maître).
+            if (_screens.Open == AdventureScreens.Panel.Arena && !a.ArenaOpen) _screens.Close();
+            else if (_screens.Open != AdventureScreens.Panel.Arena && a.ArenaOpen) a.CloseArena();
             // Sous-lot F4 : l'étal de fête s'ouvre depuis le dialogue du forain (demande prise une fois) ; ensuite il suit l'écran comme la
             // boutique (Échap le ferme ; le bouton Parler le ferme pour le dialogue).
             if (a.TakeFeastStallRequest()) _screens.Show(AdventureScreens.Panel.Feast);
@@ -1623,6 +1626,7 @@ namespace EdS.Game
             if (!frozen && (Input.GetKeyDown(KeyCode.F) || _touch.ActPressed)) a.Interact();
             if (a.Shop != null) _screens.Show(AdventureScreens.Panel.Merchant);   // sous-lot V1.1 : F près d'un marchand ouvre sa boutique
             if (a.GuildOpen) _screens.Show(AdventureScreens.Panel.Guild);   // sous-lot V1.7 : F près de la maîtresse ouvre son tableau
+            if (a.ArenaOpen) _screens.Show(AdventureScreens.Panel.Arena);   // V3.22 : F près du maître de l'arène ouvre ses épreuves
             if (!frozen && (Input.GetKeyDown(KeyCode.P) || _touch.PotionPressed) && a.Drink())
             {
                 StyleLook.Play(Audio, StyleSound.Potion);   // essai de style : son
@@ -1633,6 +1637,7 @@ namespace EdS.Game
 
             PlayerState player = _combat.Player();
             frozen = frozen || a.Dialogue != null || a.Shop != null || a.GuildOpen || a.FeastStallOpen;   // un dialogue (ou une boutique, ou le tableau de la guilde) ouvert par F à cette image
+            frozen = frozen || a.ArenaOpen;   // V3.22 : ou le panneau de l'arène du camp
             if (frozen)
             {
                 _combat.SetGuard(false);
@@ -1879,6 +1884,7 @@ namespace EdS.Game
             AdventureSession a = _adventure;
             if (a.MustContinue) return Hint(a.Text("text.ui.continue_hint"), a.LastSafePoint);
             if (a.Dialogue != null || _screens.Open != AdventureScreens.Panel.None) return null;
+            if (a.ArenaHud is string arena) return arena;   // V3.22 : la manche en cours à l'arène du camp (vague, combattants debout, sablier)
             if (a.RiftInReach != null) return a.Text("text.ui.event.rift.close");   // sous-lot V2.5 : refermer la faille
             if (a.ScarInReach != null) return a.Text("text.ui.scar.purify");   // sous-lot V2.6 : purifier une cicatrice
             if (a.AltarInReach != null) return a.Text("text.ui.corruption.purify");   // sous-lot V2.42.2 : purifier l'autel d'une terre corrompue
@@ -1893,6 +1899,7 @@ namespace EdS.Game
             {
                 // V2.99 (défaut 11) : « F : parler au capitaine Bérenger » (la préposition contractée avec l'article du nom).
                 if (a.IsGuildmistress(npc.Id)) return Hint(a.Text("text.ui.guild_hint"), a.Text(npc.Name));
+                if (a.IsArenaMaster(npc.Id)) return Hint(a.Text("text.ui.v322.arena_hint"), a.Text(npc.Name));   // V3.22 : la Fosse du camp
                 // V3.14.3 (essai joué du 10 décembre 2026, chapitre 2) : l'invite suit ce que fait F (Interact) : « commercer » seulement si F
                 // ouvre la boutique (Renart, étal fermé avant son aveu : « parler ») ; et si la quête suivie attend qu'on lui parle, elle le
                 // rappelle (son bouton Parler, dans la boutique).

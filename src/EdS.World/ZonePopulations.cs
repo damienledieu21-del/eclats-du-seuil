@@ -190,7 +190,7 @@ namespace EdS.World
         /// <remarks>Sous-lot V2.4 : une créature qui dépend du temps (<see cref="Population.Weather"/>) n'est là d'emblée que par son temps
         /// (<paramref name="weather"/>, le temps au début de la session ; null : toujours, comme un moment non donné).</remarks>
         internal static bool PresentAtStart(Population population, DayPhase? phase, WeatherKind? weather = null, Season? season = null) =>
-            population.Night is null
+            !population.Summoned   // V3.22 : ni une rare de la nuit, ni une rare nommée
             && (population.Hours is not PopulationHours hours || phase is not DayPhase p || hours.IsActive((int)p))
             && (population.Weather is not PopulationWeather w || weather is not WeatherKind k || Fits(w, k))
             && (population.Seasons is not PopulationSeasons s || season is not Season now || s.IsActive(now));   // sous-lot V2.44.2
@@ -229,6 +229,14 @@ namespace EdS.World
                 if (life.Population.Night is NightSpawn night)
                 {
                     PopulationEvent? n = StepNight(zone, life, night.SignMs, night.Sign, false, now, tickMs, reserved, wanted);
+                    if (n != null) (events ??= new List<PopulationEvent>()).Add(n);
+                    continue;
+                }
+                if (life.Population.Rare is RareSpawn rare)
+                {
+                    // V3.22 : une créature rare nommée a la vie d'une rare de la nuit (signe, arrivée, départ au calme) ; le catalogue des rares
+                    // dit quand on la veut.
+                    PopulationEvent? n = StepNight(zone, life, rare.SignMs, rare.Sign, false, now, tickMs, reserved, wanted);
                     if (n != null) (events ??= new List<PopulationEvent>()).Add(n);
                     continue;
                 }

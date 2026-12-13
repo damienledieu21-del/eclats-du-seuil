@@ -206,7 +206,7 @@ namespace EdS.Runtime
         };
 
         /// <summary>Nom à montrer pour le combattant <paramref name="id"/> (vide pour un identifiant vide).</summary>
-        public static string Of(string id) => Show(id, Combatants, true);
+        public static string Of(string id) => RareLooks.Of(id) is RareLook rare ? rare.Name : Show(id, Combatants, true);   // V3.22 : rares nommées, arène
 
         /// <summary>Nom à montrer pour l'attaque annoncée <paramref name="id"/> (« Coup » pour un identifiant vide).</summary>
         public static string Attack(string id)

@@ -48,7 +48,7 @@ public sealed class V318ParcoursTests : IDisposable
     {
         // Les créatures ajoutées sont contournées : leur portée d'aggro de bord à bord (rayons compris), plus 1 m.
         double heroRadius = Math.Max(ZoneValidator.CharacterRadius.Raw / 1e4, 0.9);
-        List<((double X, double Z) At, double Radius)> avoided = !avoidAdded ? new() : z.Setup.Combatants.OfType<AssailantSetup>().Where(c => V318TestData.Added(c.Id))
+        List<((double X, double Z) At, double Radius)> avoided = !avoidAdded ? new() : z.Setup.Combatants.OfType<AssailantSetup>().Where(c => V318TestData.Added(c.Id) && c.ArrivalMs is null)
             .Select(c => (At: P(c.Placement!.Position), Radius: c.Behavior!.AggroRange!.Value.Raw / 1e4 + c.Placement.Radius.Raw / 1e4 + heroRadius + 1.0)).ToList();
         if (extra != null) avoided.AddRange(extra);   // V3.21 : pièges à ne pas déclencher
         var space = z.Setup.Space!;
@@ -166,7 +166,7 @@ public sealed class V318ParcoursTests : IDisposable
         var seenDead = new HashSet<string>();
         var met = new HashSet<string>();
         double heroRadius = Math.Max(ZoneValidator.CharacterRadius.Raw / 1e4, 0.9);
-        Dictionary<string, double> added = zone.Setup.Combatants.OfType<AssailantSetup>().Where(c => V318TestData.Added(c.Id))
+        Dictionary<string, double> added = zone.Setup.Combatants.OfType<AssailantSetup>().Where(c => V318TestData.Added(c.Id) && c.ArrivalMs is null)
             .ToDictionary(c => c.Id, c => c.Behavior!.AggroRange!.Value.Raw / 1e4 + c.Placement!.Radius.Raw / 1e4 + heroRadius);
         int chances = 0, dodges = 0;
         long lastReact = -100, lastInvulnerable = -1;

@@ -105,6 +105,7 @@ namespace EdS.Data.Json
                 ["weakness"] = (v, p) => s.Weakness = input.Text(v, p),
                 ["loot"] = (v, p) => s.Loot = Strings(input, v, p, CollectionsValidator.MaxLoot, "objets"),
                 ["title"] = (v, p) => s.Title = input.Text(v, p),
+                ["thresholds"] = (v, p) => s.Thresholds = Ints(input, v, p, 8),   // V3.22 (version 3) : paliers propres
             }) ? s : null;
         }
 

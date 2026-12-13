@@ -128,7 +128,7 @@ public sealed class V321DonjonsAventureTests : IDisposable
         Assert.Equal((1, 140), (a.EranceRank, a.World.ErancePercent));
         Assert.Equal(SealState.Awake, a.Seal!.State);
         Assert.Equal(1, SaveStore.Read(SavePath).Save!.Character!.Erance.Of("chapelle")!.Active);
-        Assert.Contains("\"schemaVersion\": 37", File.ReadAllText(SavePath), StringComparison.Ordinal);
+        Assert.Contains(SaveVersion.Current, File.ReadAllText(SavePath), StringComparison.Ordinal);   // V3.22 : 38 (arène du camp), l'Érance gardée
         TrapState rearmed = a.Traps.Single(t => t.Trap.Id == "flechettes_du_caveau");
         Assert.True(rearmed.Armed && !rearmed.Disarmed);
         Assert.Equal(string.Format(Texts.Get("text.ui.v321.erance.status"), 1, 140), a.DungeonStatus);

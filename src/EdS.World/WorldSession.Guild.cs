@@ -55,7 +55,7 @@ namespace EdS.World
 
         /// <summary>Contrats du tableau du jour pour le rang du personnage (ceux du rang G pour qui n'est pas inscrit) ; vide sans guilde.</summary>
         public IReadOnlyList<GuildContract> Board() =>
-            Guild is GuildBook guild ? GuildBoard.Of(guild, Math.Max(0, Narrative!.GuildRankIndex), Day) : Array.Empty<GuildContract>();
+            Guild is GuildBook guild ? GuildBoard.Of(guild, Math.Max(0, Narrative!.GuildRankIndex), Day, Narrative.RareOffered) : Array.Empty<GuildContract>();
 
         /// <summary>Refus qu'aurait la prise du contrat <paramref name="contract"/> maintenant (rien ne change).</summary>
         public GuildRefusal CanTakeContract(string contract)

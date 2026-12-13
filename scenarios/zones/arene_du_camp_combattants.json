@@ -1,0 +1,831 @@
+{
+  "$schema": "../../data/schemas/scenario.schema.json",
+  "schemaVersion": 25,
+  "kind": "scenario",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "seed": 323,
+    "durationMs": 3600000,
+    "zone": true,
+    "space": {
+      "bounds": {
+        "min": [
+          -18,
+          -18
+        ],
+        "max": [
+          18,
+          18
+        ]
+      },
+      "obstacles": [
+        {
+          "id": "banc_gradins_ouest",
+          "points": [
+            [
+              -18,
+              -12
+            ],
+            [
+              -16.5,
+              -12
+            ],
+            [
+              -16.5,
+              16
+            ],
+            [
+              -18,
+              16
+            ]
+          ]
+        },
+        {
+          "id": "banc_gradins_est",
+          "points": [
+            [
+              16.5,
+              -12
+            ],
+            [
+              18,
+              -12
+            ],
+            [
+              18,
+              16
+            ],
+            [
+              16.5,
+              16
+            ]
+          ]
+        },
+        {
+          "id": "banc_gradins_nord",
+          "points": [
+            [
+              -16.5,
+              16.5
+            ],
+            [
+              16.5,
+              16.5
+            ],
+            [
+              16.5,
+              18
+            ],
+            [
+              -16.5,
+              18
+            ]
+          ]
+        },
+        {
+          "id": "ratelier_ouest",
+          "points": [
+            [
+              -18,
+              -18
+            ],
+            [
+              -6,
+              -18
+            ],
+            [
+              -6,
+              -16.8
+            ],
+            [
+              -18,
+              -16.8
+            ]
+          ]
+        },
+        {
+          "id": "ratelier_est",
+          "points": [
+            [
+              6,
+              -18
+            ],
+            [
+              18,
+              -18
+            ],
+            [
+              18,
+              -16.8
+            ],
+            [
+              6,
+              -16.8
+            ]
+          ]
+        },
+        {
+          "id": "statue_sud_ouest",
+          "points": [
+            [
+              -9,
+              -7.5
+            ],
+            [
+              -8,
+              -7.5
+            ],
+            [
+              -8,
+              -6.5
+            ],
+            [
+              -9,
+              -6.5
+            ]
+          ]
+        },
+        {
+          "id": "statue_sud_est",
+          "points": [
+            [
+              8,
+              -7.5
+            ],
+            [
+              9,
+              -7.5
+            ],
+            [
+              9,
+              -6.5
+            ],
+            [
+              8,
+              -6.5
+            ]
+          ]
+        }
+      ]
+    },
+    "combatants": [
+      {
+        "id": "loup_arene",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 170,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1250,
+        "intervalMs": 1500,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 10,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          }
+        ],
+        "position": [
+          -12,
+          -4
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 4.2,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "sanglier_arene",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 190,
+        "armor": 5,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 2000,
+        "intervalMs": 4000,
+        "attacks": [
+          {
+            "id": "charge",
+            "rawDamage": 25,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1000,
+            "range": 10,
+            "width": 1.4,
+            "guardable": true,
+            "charge": true,
+            "push": 2
+          }
+        ],
+        "position": [
+          -8,
+          -4
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.9,
+        "speed": 5,
+        "behavior": {
+          "maxRange": 6,
+          "minRange": 3,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "ours_arene",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 520,
+        "armor": 20,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2200,
+        "attacks": [
+          {
+            "id": "griffe",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.4
+          },
+          {
+            "id": "charge",
+            "rawDamage": 30,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1100,
+            "range": 8,
+            "width": 1.6,
+            "guardable": true,
+            "charge": true,
+            "push": 2
+          },
+          {
+            "id": "ecrasement",
+            "rawDamage": 36,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1500,
+            "radius": 3,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -4,
+          -4
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 1.0,
+        "speed": 4.6,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "bandit_epee_arene",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 170,
+        "armor": 10,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 1800,
+        "attacks": [
+          {
+            "id": "taille",
+            "rawDamage": 14,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.5
+          },
+          {
+            "id": "moulinet",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1200,
+            "radius": 2.2,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          0,
+          -4
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "bandit_arc_arene",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 130,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "tir",
+            "rawDamage": 13,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 11
+          },
+          {
+            "id": "volee",
+            "rawDamage": 17,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1300,
+            "radius": 2.2,
+            "holdPosition": false
+          }
+        ],
+        "position": [
+          4,
+          -4
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4,
+        "behavior": {
+          "maxRange": 10,
+          "minRange": 6,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "echo_arene",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 180,
+        "armor": 0,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1250,
+        "intervalMs": 1500,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 12,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          }
+        ],
+        "position": [
+          8,
+          -4
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 4.2,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "loup_echo_arene",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 160,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 1250,
+        "intervalMs": 1500,
+        "attacks": [
+          {
+            "id": "morsure",
+            "rawDamage": 12,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1
+          }
+        ],
+        "position": [
+          12,
+          -4
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.6,
+        "speed": 4,
+        "behavior": {
+          "maxRange": 0.5,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "rodeur_arene",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 220,
+        "armor": 0,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2500,
+        "attacks": [
+          {
+            "id": "eclat",
+            "rawDamage": 18,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 8
+          },
+          {
+            "id": "onde",
+            "rawDamage": 24,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1400,
+            "radius": 2.5,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -12,
+          0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4,
+        "behavior": {
+          "maxRange": 7,
+          "minRange": 3,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "bandit_epee_champion_bertrand",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 900,
+        "armor": 25,
+        "magicResistance": 10,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 1700,
+        "attacks": [
+          {
+            "id": "taille",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.6
+          },
+          {
+            "id": "moulinet",
+            "rawDamage": 28,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1100,
+            "radius": 2.6,
+            "holdPosition": true
+          },
+          {
+            "id": "ruee",
+            "rawDamage": 26,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1000,
+            "range": 8,
+            "width": 1.4,
+            "guardable": true,
+            "charge": true,
+            "push": 1.5
+          }
+        ],
+        "position": [
+          -8,
+          0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.55,
+        "speed": 4.4,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "bandit_arc_champion_mahaut",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 760,
+        "armor": 15,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2000,
+        "attacks": [
+          {
+            "id": "tir",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 12
+          },
+          {
+            "id": "volee",
+            "rawDamage": 22,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1200,
+            "radius": 2.6,
+            "holdPosition": false
+          },
+          {
+            "id": "fleche_percante",
+            "rawDamage": 26,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1000,
+            "range": 13,
+            "width": 1.0,
+            "guardable": true
+          }
+        ],
+        "position": [
+          -4,
+          0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4.6,
+        "behavior": {
+          "maxRange": 10,
+          "minRange": 6,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "rodeur_champion_tancrede",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 820,
+        "armor": 10,
+        "magicResistance": 45,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 2500,
+        "attacks": [
+          {
+            "id": "eclat",
+            "rawDamage": 22,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 9
+          },
+          {
+            "id": "onde",
+            "rawDamage": 28,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1300,
+            "radius": 3,
+            "holdPosition": true
+          },
+          {
+            "id": "pluie_d_eclats",
+            "rawDamage": 30,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1700,
+            "radius": 3.6,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.5,
+        "speed": 4.2,
+        "behavior": {
+          "maxRange": 7,
+          "minRange": 3,
+          "aggroRange": 40,
+          "pack": false
+        }
+      },
+      {
+        "id": "bandit_champion_gontran",
+        "type": "assailant",
+        "team": "fosse",
+        "initiative": 0,
+        "health": 1500,
+        "armor": 35,
+        "magicResistance": 20,
+        "target": null,
+        "firstAttackMs": 1500,
+        "intervalMs": 1700,
+        "attacks": [
+          {
+            "id": "taille",
+            "rawDamage": 24,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.7
+          },
+          {
+            "id": "moulinet",
+            "rawDamage": 32,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1100,
+            "radius": 2.8,
+            "holdPosition": true
+          },
+          {
+            "id": "ruee",
+            "rawDamage": 30,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1000,
+            "range": 9,
+            "width": 1.6,
+            "guardable": true,
+            "charge": true,
+            "push": 2
+          },
+          {
+            "id": "fracas",
+            "rawDamage": 38,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1700,
+            "radius": 3.8,
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          4,
+          0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "radius": 0.7,
+        "speed": 4.4,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 40,
+          "pack": false
+        }
+      }
+    ],
+    "commands": []
+  }
+}

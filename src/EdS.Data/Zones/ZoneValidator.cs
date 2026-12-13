@@ -112,9 +112,21 @@ namespace EdS.Data.Zones
         /// </summary>
         public Fixed? Territory { get; }
 
+        /// <summary>
+        /// V3.22 (schéma 19) : créature rare nommée, ou null. Comme une créature rare de la nuit, elle n'est pas là au début d'une session et
+        /// arrive après son signe ; mais c'est le catalogue des rares (<c>rares.json</c>) qui dit quand elle vient (lieu, moment, temps, saison,
+        /// condition, chance du jour) ; sans catalogue, seule une quête ou un contrat qui la demande la fait venir.
+        /// </summary>
+        public RareSpawn? Rare { get; }
+
+        /// <summary>V3.22 : la créature ne vient qu'après un signe, quand on la veut (rare de la nuit ou rare nommée).</summary>
+        public bool Summoned => Night != null || Rare != null;
+
         internal Population(string creature, AssailantSetup template, long respawnMs, Fixed leashRange, string? loot, string? family = null, NightSpawn? night = null,
-            int? level = null, PopulationHours? hours = null, PopulationWeather? weather = null, Fixed? territory = null, PopulationSeasons? seasons = null)
+            int? level = null, PopulationHours? hours = null, PopulationWeather? weather = null, Fixed? territory = null, PopulationSeasons? seasons = null,
+            RareSpawn? rare = null)
         {
+            Rare = rare;
             Seasons = seasons;
             Territory = territory;
             Hours = hours;
@@ -199,6 +211,22 @@ namespace EdS.Data.Zones
         {
             Npc = npc;
             Position = position;
+        }
+    }
+
+    /// <summary>V3.22 (schéma 19) : venue d'une créature rare nommée (son moment est dans le catalogue des rares).</summary>
+    public sealed class RareSpawn
+    {
+        /// <summary>Délai entre le signe et l'arrivée, en ms (multiple du tick).</summary>
+        public long SignMs { get; }
+
+        /// <summary>Clé du texte du signe.</summary>
+        public string Sign { get; }
+
+        internal RareSpawn(long signMs, string sign)
+        {
+            SignMs = signMs;
+            Sign = sign;
         }
     }
 
@@ -602,7 +630,7 @@ namespace EdS.Data.Zones
         {
             if (seasons is null) throw new ArgumentNullException(nameof(seasons));
             var populations = Populations.Select(p => !seasons.TryGetValue(p.Creature, out PopulationSeasons s) ? p
-                : new Population(p.Creature, p.Template, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, s)).ToList();
+                : new Population(p.Creature, p.Template, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, s, p.Rare)).ToList();
             return new ZoneDefinition(SchemaVersion, ContentVersion, Id, Name, ScenarioName, Setup, Entry, SafePoints, Places, populations, Passages,
                 Boss, Roads, Indoor, Doors, Chiefs, Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
         }
@@ -631,7 +659,7 @@ namespace EdS.Data.Zones
                 AssailantSetup t = strong.TryGetValue(p.Template.Id, out AssailantSetup s) ? s : One(p.Template);
                 if (ReferenceEquals(t, p.Template)) return p;
                 changed = true;
-                return new Population(p.Creature, t, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons);
+                return new Population(p.Creature, t, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons, p.Rare);
             }).ToList();
             if (!changed) return this;
             CombatSetup setup = new CombatSetup(Setup.Seed, Setup.DurationMs, Setup.Stats, Setup.Damage, Setup.Progression, Setup.Combat,
@@ -690,7 +718,7 @@ namespace EdS.Data.Zones
             CombatSetup setup = new CombatSetup(Setup.Seed, Setup.DurationMs, Setup.Stats, Setup.Damage, Setup.Progression, Setup.Combat,
                 Setup.Combatants.Select(c => c is AssailantSetup a ? scaled[a.Id] : c).ToList(), Setup.Commands, Setup.Data, Setup.Space, Setup.Zone, Setup.Truces);
             var populations = Populations.Select(p => new Population(p.Creature, scaled.TryGetValue(p.Template.Id, out AssailantSetup t) ? t : One(p.Template, false),
-                p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons)).ToList();
+                p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons, p.Rare)).ToList();
             Boss? ScaleBoss(Boss? b) => b is null ? null : new Boss(b.Id, b.Forms.Select(f => One(f, true)), b.Fact, b.Rewards, b.Loot);
             return new ZoneDefinition(SchemaVersion, ContentVersion, Id, Name, ScenarioName, setup, Entry, SafePoints, Places, populations, Passages,
                 ScaleBoss(Boss), Roads, Indoor, Doors, Chiefs.Select(c => ScaleBoss(c)!).ToList(), Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
@@ -758,7 +786,12 @@ namespace EdS.Data.Zones
         /// portes ; une faille entre une zone et son reflet est au même point des deux côtés ; la version 16 est encore lue (sans eux). Version 18
         /// (V2.52, le contenu de l'Envers des douze lieux) : <c>secrets</c> facultatif (coffres et stèles de lore fouillés une fois : voir
         /// <see cref="ZoneSecret"/>) ; la version 17 est encore lue (sans eux).</remarks>
-        public const int CurrentSchemaVersion = 18;
+        /// <remarks>Version 19 (V3.22, créatures rares nommées) : <c>rare</c> facultatif sur une population (<c>signMs</c>, <c>sign</c>) :
+        /// voir <see cref="RareSpawn"/> ; exclusif de <c>night</c>, <c>hours</c> et <c>weather</c> ; la version 18 est encore lue (sans lui).</remarks>
+        public const int CurrentSchemaVersion = 19;
+
+        /// <summary>V3.22 : version des secrets (V2.52), encore lue.</summary>
+        public const int SecretsSchemaVersion = 18;
 
         /// <summary>V2.52 : version de l'Envers (étage « envers », reflet ; V2.51), encore lue.</summary>
         public const int MirrorSchemaVersion = 17;
@@ -903,6 +936,7 @@ namespace EdS.Data.Zones
                 || document.SchemaVersion == FloorsSchemaVersion   // V2.50.1 : la version 15 aussi (sans eau aux portes)
                 || document.SchemaVersion == WaterSchemaVersion   // V2.51 : la version 16 aussi (sans Envers)
                 || document.SchemaVersion == MirrorSchemaVersion   // V2.52 : la version 17 aussi (sans secrets)
+                || document.SchemaVersion == SecretsSchemaVersion   // V3.22 : la version 18 aussi (sans rares nommées)
                 ? document.SchemaVersion!.Value : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, supported, report))
                 return new ZoneLoadResult(report, null);
@@ -916,7 +950,8 @@ namespace EdS.Data.Zones
             bool schema15 = document.SchemaVersion >= FloorsSchemaVersion;   // chantier V2.45.1 : étages, genres de porte, bornes relevées
             bool schema16 = document.SchemaVersion >= WaterSchemaVersion;   // V2.50.1 : eau des portes (marée, plongée)
             bool schema17 = document.SchemaVersion >= MirrorSchemaVersion;   // V2.51 : l'Envers (étage, reflet)
-            bool schema18 = document.SchemaVersion >= CurrentSchemaVersion;   // V2.52 : secrets
+            bool schema18 = document.SchemaVersion >= SecretsSchemaVersion;   // V2.52 : secrets
+            bool schema19 = document.SchemaVersion >= CurrentSchemaVersion;   // V3.22 : créatures rares nommées
             ZoneData? d = document.Data;
             if (d is null)
             {
@@ -1105,6 +1140,27 @@ namespace EdS.Data.Zones
                         else if (p.Night != null) { report.Add(path + ".weather", ValidationCode.InvalidValue, "« weather » et « night » ne vont pas ensemble : une créature rare de la nuit vient par tous les temps."); ok = false; }
                         else if ((weather = CheckWeather(wd, path + ".weather", report)) is null) ok = false;
                     }
+                    // V3.22 (schéma 19) : créature rare nommée (son moment est dans le catalogue des rares).
+                    RareSpawn? rare = null;
+                    if (p.Rare is RareSpawnData rd)
+                    {
+                        string rp = path + ".rare";
+                        bool rok = true;
+                        if (!schema19) { report.Add(rp, ValidationCode.InvalidValue, $"créature rare nommée : schéma {CurrentSchemaVersion} attendu."); rok = false; }
+                        else if (p.Night != null || p.Hours != null || p.Weather != null)
+                        { report.Add(rp, ValidationCode.InvalidValue, "« rare » ne va ni avec « night », ni avec « hours », ni avec « weather » : son moment est dans le catalogue des rares."); rok = false; }
+                        if (rd.SignMs is null) { Missing(report, rp + ".signMs", "délai entre le signe et l'arrivée, en ms"); rok = false; }
+                        else if (rd.SignMs < 0 || rd.SignMs > MaxSignMs) { report.Add(rp + ".signMs", ValidationCode.OutOfRange, $"délai hors de [0, {MaxSignMs}] ms."); rok = false; }
+                        else if (rd.SignMs % tick != 0) { report.Add(rp + ".signMs", ValidationCode.InvalidValue, $"{rd.SignMs} ms n'est pas un multiple de la durée du tick ({tick} ms)."); rok = false; }
+                        if (rd.Sign is null) { Missing(report, rp + ".sign", "clé du texte du signe"); rok = false; }
+                        else if (rd.Sign.Length > 200 || !TextKey.IsMatch(rd.Sign)) { report.Add(rp + ".sign", ValidationCode.InvalidValue, $"clé de texte « {rd.Sign} » mal formée : « text.… »."); rok = false; }
+                        // Une rare nommée n'est jamais présente au départ : sa créature du scénario arrive en route (arrivalMs), et une session ne
+                        // la fait venir que par le catalogue des rares (elle ne prend pas de place de départ, bornée à combat.limits.maxCombatants).
+                        if (template != null && template.ArrivalMs is null)
+                        { report.Add(path + ".creature", ValidationCode.InvalidValue, $"« {p.Creature} » est une rare nommée : sa créature du scénario arrive en route (arrivalMs), jamais présente au départ."); rok = false; }
+                        if (rok) rare = new RareSpawn(rd.SignMs!.Value, rd.Sign!);
+                        else ok = false;
+                    }
                     // Relecture de la PR #83 (schéma 7) : niveau propre, de 1 au niveau maximal des règles.
                     int maxPopulationLevel = scenario?.Progression.MaxLevel ?? EdS.Domain.Builds.ProgressionRules.MaxLevelLimit;
                     if (p.Level is int pl && (pl < 1 || pl > maxPopulationLevel))
@@ -1113,7 +1169,7 @@ namespace EdS.Data.Zones
                     // de son secteur et son territoire tient dans la marge de 32 m au-delà de ce bord (une créature ne dépasse jamais la marge).
                     if (p.Territory is Fixed territory)
                     {
-                        if (!schema14) { report.Add(path + ".territory", ValidationCode.InvalidValue, $"territoire d'une population : schéma {CurrentSchemaVersion} attendu."); ok = false; }
+                        if (!schema14) { report.Add(path + ".territory", ValidationCode.InvalidValue, $"territoire d'une population : schéma {TerritorySchemaVersion} attendu."); ok = false; }
                         else if (territory <= Fixed.Zero || territory > MaxTerritory)
                         { report.Add(path + ".territory", ValidationCode.OutOfRange, $"territoire hors de ]0, {MaxTerritory}] m."); ok = false; }
                         else if (region is null && territory > DefaultTerritory)
@@ -1133,7 +1189,7 @@ namespace EdS.Data.Zones
                             $"créature à moins de {MinSectorInset} m du bord de son secteur ({region.CellOf(placed.Position).SectorName}) : une population part de l'intérieur de son secteur.");
                         ok = false;
                     }
-                    if (ok && template != null) populations.Add(new Population(p.Creature!, template, p.RespawnMs!.Value, p.LeashRange!.Value, p.Loot, p.Family, night, p.Level, hours, weather, p.Territory));
+                    if (ok && template != null) populations.Add(new Population(p.Creature!, template, p.RespawnMs!.Value, p.LeashRange!.Value, p.Loot, p.Family, night, p.Level, hours, weather, p.Territory, rare: rare));
                 }
             }
 
@@ -1387,7 +1443,7 @@ namespace EdS.Data.Zones
             var secrets = new List<ZoneSecret>();
             if (d.Secrets != null)
             {
-                if (!schema18) report.Add("$.data.secrets", ValidationCode.InvalidValue, $"secrets d'une zone : schéma {CurrentSchemaVersion} attendu.");
+                if (!schema18) report.Add("$.data.secrets", ValidationCode.InvalidValue, $"secrets d'une zone : schéma {SecretsSchemaVersion} attendu.");
                 else if (d.Secrets.Count > MaxSecrets) report.Add("$.data.secrets", ValidationCode.LimitExceeded, $"{d.Secrets.Count} secrets, au plus {MaxSecrets}.");
                 else
                     for (int i = 0; i < d.Secrets.Count; i++)
@@ -1721,7 +1777,9 @@ namespace EdS.Data.Zones
             IReadOnlyList<SafePoint> safePoints, IReadOnlyList<Door> doors, int allForms, IReadOnlyList<Boss> others, int? sessionCreatures = null)
         {
             // Sous-lot V2.42.3 : le défi de la source compte les créatures de la session de son secteur (zone à région) plutôt que toute la zone.
-            int creatures = sessionCreatures ?? scenario?.Combatants.Count ?? 0;
+            // V3.22 : une créature qui arrive en route (une rare nommée, arrivalMs) ne compte pas : elle n'est pas là au départ et, quand elle
+            // vient, la population garde les places réservées aux formes à venir (ZonePopulations.Step, paramètre reserved).
+            int creatures = sessionCreatures ?? scenario?.Combatants.Count(c => c.ArrivalMs is null) ?? 0;
             bool ok = true;
             if (b.Id is null || b.Id.Length > 64 || !LocalId.IsMatch(b.Id)) { report.Add(path + ".id", ValidationCode.InvalidValue, $"identifiant « {b.Id} » mal formé."); ok = false; }
             if (b.Scenario is null) { Missing(report, path + ".scenario", "scénario des formes du chef"); ok = false; }

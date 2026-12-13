@@ -1,8 +1,8 @@
 {
   "$schema": "../../../schemas/zone.schema.json",
-  "schemaVersion": 15,
+  "schemaVersion": 19,
   "kind": "zone",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "id": "zone.grotte_cascade",
     "name": "Grotte de la cascade",
@@ -136,6 +136,18 @@
         "respawnMs": 90000,
         "leashRange": 12,
         "family": "araignee_cristal"
+      },
+      {
+        "creature": "salamandre_rare_braise_vive",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_braise_vive",
+        "family": "salamandre",
+        "level": 13,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.braise_vive.signe"
+        }
       }
     ],
     "passages": [],

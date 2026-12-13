@@ -335,6 +335,7 @@ public class V226SecteursMondeTests
         root["schemaVersion"] = 14;
         JsonArray doors = root["data"]!["doors"]!.AsArray();   // V2.51a : sans la faille de l'Envers (genre de porte : schéma 15)
         WithoutRifts(root);   // V2.52a : et celles des douze lieux
+        WithoutRares(root);   // V3.22 : ni les rares nommées (schéma 19)
         _ = doors;
         mutate?.Invoke(root);
         return ZoneJsonReader.Read(root.ToJsonString(), V11TestData.ScenariosDirectory, ShippedData, V11TestData.ItemsCatalog);
@@ -346,7 +347,7 @@ public class V226SecteursMondeTests
     [Fact]
     public void Territoire_valide_seulement_en_schema_14_et_dans_la_marge()
     {
-        Assert.Equal((18, 13), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.RegionSchemaVersion));
+        Assert.Equal((19, 13), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.RegionSchemaVersion));   // V3.22 : rares nommées et arène du camp
         ZoneLoadResult plain = Vallons14();
         Assert.True(plain.IsValid, plain.Report.ToString());   // les Vallons tiennent dans leur secteur, chaque créature à 8 m au moins du bord
         ZoneLoadResult ok = Vallons14(r => Population(r, "loup1")["territory"] = 30);
@@ -1377,7 +1378,7 @@ public class V226SecteursMondeTests
 
     private static Population Pop(AssailantSetup template) =>
         (Population)typeof(Population).GetConstructors(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            .Single().Invoke(new object?[] { template.Id, template, 90_000L, Fixed.FromInt(20), null, null, null, null, null, null, null, null });
+            .Single().Invoke(new object?[] { template.Id, template, 90_000L, Fixed.FromInt(20), null, null, null, null, null, null, null, null, null });   // V3.22 : et la rare nommée
 
     [Fact]
     public void Propriete_populations_en_chaine_chaque_population_designe_un_combattant_present()
@@ -1462,7 +1463,7 @@ public class V226SecteursMondeTests
 
     private static Population Pop(AssailantSetup template, long respawnMs) =>
         (Population)typeof(Population).GetConstructors(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            .Single().Invoke(new object?[] { template.Id, template, respawnMs, Fixed.FromInt(20), null, null, null, null, null, null, null, null });
+            .Single().Invoke(new object?[] { template.Id, template, respawnMs, Fixed.FromInt(20), null, null, null, null, null, null, null, null, null });   // V3.22 : et la rare nommée
 
     [Fact]
     public void Propriete_chaque_population_de_chaque_secteur_revient_apres_son_depart()

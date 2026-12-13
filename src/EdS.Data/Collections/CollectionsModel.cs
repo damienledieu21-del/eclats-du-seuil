@@ -51,6 +51,9 @@ namespace EdS.Data.Collections
         public string? Weakness { get; set; }
         public List<string?>? Loot { get; set; }
         public string? Title { get; set; }
+
+        /// <summary>V3.22 (version 3) : paliers propres à l'espèce (une rare nommée : 1, 3, 10), autant que ceux du bestiaire ; facultatif.</summary>
+        public List<int?>? Thresholds { get; set; }
     }
 
     public sealed class ExploitData
@@ -207,6 +210,15 @@ namespace EdS.Data.Collections
         HuntsDone,
         /// <summary>V3.19 (version 2) : découvertes de l'exploration faites, tous genres (le rang d'explorateur).</summary>
         Exploration,
+
+        /// <summary>V3.22 (version 3) : créatures rares nommées vaincues (<c>rares.json</c>, leur fait appris).</summary>
+        Rares,
+        /// <summary>V3.22 (version 3) : épreuves de l'arène du camp réussies (<c>arena.json</c>).</summary>
+        ArenaChallenges,
+        /// <summary>V3.22 (version 3) : duels de l'arène du camp réussis (champions vaincus).</summary>
+        ArenaDuels,
+        /// <summary>V3.22 (version 3) : victoires à l'arène du camp, toutes épreuves.</summary>
+        ArenaWins,
     }
 
     /// <summary>V3.17 : condition d'un haut fait (un seul sujet).</summary>
@@ -282,9 +294,13 @@ namespace EdS.Data.Collections
         /// <summary>Titre gagné au dernier palier (« Fléau des loups »), ou null.</summary>
         public string? Title { get; }
 
+        /// <summary>V3.22 (version 3) : paliers propres à l'espèce, ou null (ceux du bestiaire).</summary>
+        public IReadOnlyList<int>? Thresholds { get; }
+
         internal Species(string id, string name, string group, IEnumerable<string> creatures, string habitat, string lore, string weakness,
-            IEnumerable<string> loot, string? title)
+            IEnumerable<string> loot, string? title, IEnumerable<int>? thresholds = null)
         {
+            Thresholds = thresholds is null ? null : Frozen.List(thresholds, nameof(thresholds));
             Id = id;
             Name = name;
             Group = group;
@@ -484,6 +500,30 @@ namespace EdS.Data.Collections
             int tier = TierOf(wins);
             return tier == 0 ? 0 : BonusPermille[tier - 1];
         }
+
+        /// <summary>V3.22 : paliers de l'espèce <paramref name="species"/> (les siens, ou ceux du bestiaire).</summary>
+        public IReadOnlyList<int> ThresholdsOf(Species? species) => species?.Thresholds ?? Thresholds;
+
+        /// <summary>V3.22 : paliers de l'espèce d'identifiant <paramref name="species"/> (inconnue : ceux du bestiaire).</summary>
+        public IReadOnlyList<int> ThresholdsOf(string species) => ThresholdsOf(SpeciesById(species));
+
+        /// <summary>V3.22 : palier atteint avec <paramref name="wins"/> victoires sur l'espèce <paramref name="species"/> (ses paliers propres).</summary>
+        public int TierOf(Species? species, long wins)
+        {
+            IReadOnlyList<int> t = ThresholdsOf(species);
+            int tier = 0;
+            while (tier < t.Count && wins >= t[tier]) tier++;
+            return tier;
+        }
+
+        public int TierOf(string species, long wins) => TierOf(SpeciesById(species), wins);
+
+        /// <summary>V3.22 : bonus contre l'espèce <paramref name="species"/>, en pour mille, avec ses paliers propres.</summary>
+        public int BonusFor(string species, long wins)
+        {
+            int tier = TierOf(species, wins);
+            return tier == 0 ? 0 : BonusPermille[tier - 1];
+        }
     }
 
     public sealed class CollectionsLoadResult
@@ -512,10 +552,16 @@ namespace EdS.Data.Collections
         /// l'exploration récompensée (<c>treasures</c>, <c>stones</c>, <c>treasureMaps</c>, <c>puzzles</c>, <c>huntsDone</c>, <c>exploration</c>)
         /// pour les hauts faits ; la version 1 est encore lue, sans elles.
         /// </summary>
-        public const int CurrentSchemaVersion = 2;
+        /// <remarks>Version 3 (V3.22) : <c>thresholds</c> facultatif sur une espèce (ses paliers propres, autant que ceux du bestiaire,
+        /// strictement croissants) et les grandeurs des rares nommées et de l'arène (<c>rares</c>, <c>arenaChallenges</c>, <c>arenaDuels</c>,
+        /// <c>arenaWins</c>) ; les versions 1 et 2 sont encore lues, sans eux.</remarks>
+        public const int CurrentSchemaVersion = 3;
 
         /// <summary>V3.19 : version où les grandeurs de l'exploration entrent dans les conditions des hauts faits.</summary>
         public const int ExplorationMetricsSince = 2;
+
+        /// <summary>V3.22 : version des paliers propres d'une espèce et des grandeurs des rares et de l'arène.</summary>
+        public const int ArenaMetricsSince = 3;
 
         /// <summary>Bonus contre une espèce au plus : 10 % (un « petit bonus », sujet 4 ; les valeurs livrées sont plus basses).</summary>
         public const int MaxBonusPermille = 100;
@@ -555,7 +601,7 @@ namespace EdS.Data.Collections
             if (texts is null) throw new ArgumentNullException(nameof(texts));
             if (items is null) throw new ArgumentNullException(nameof(items));
             var r = report ?? new ValidationReport();
-            int version = document.SchemaVersion == 1 ? 1 : CurrentSchemaVersion;   // V3.19 : la version 1 est encore lue (sans les grandeurs de l'exploration)
+            int version = document.SchemaVersion == 1 || document.SchemaVersion == 2 ? document.SchemaVersion.Value : CurrentSchemaVersion;   // V3.19, V3.22 : les versions 1 et 2 sont encore lues
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new CollectionsLoadResult(r, null);
             if (!(document.Data is CollectionsData d)) { Missing(r, "$.data", "bestiaire, hauts faits, paliers, titres, apparences, livres, trophées"); return new CollectionsLoadResult(r, null); }
@@ -729,7 +775,26 @@ namespace EdS.Data.Collections
                             else if (loot.Contains(s.Loot[l]!)) { _r.Add($"{p}.loot[{l}]", ValidationCode.DuplicateId, "objet déjà cité."); ok = false; }
                             else loot.Add(s.Loot[l]!);
                     if (s.Title != null && !TitleIds.Contains(s.Title)) { _r.Add(p + ".title", ValidationCode.UnknownReference, $"titre « {s.Title} » absent des titres."); ok = false; }
-                    if (ok) species.Add(new Species(s.Id!, s.Name!, s.Group!, s.Creatures!.Select(x => x!), s.Habitat!, s.Lore!, s.Weakness!, loot, s.Title));
+                    // V3.22 (version 3) : paliers propres à l'espèce (autant que ceux du bestiaire, strictement croissants).
+                    List<int>? own = null;
+                    if (s.Thresholds != null)
+                    {
+                        if (Version < ArenaMetricsSince) { _r.Add(p + ".thresholds", ValidationCode.UnknownField, $"champ inconnu en version {Version} (paliers propres : version {ArenaMetricsSince})."); ok = false; }
+                        else if (s.Thresholds.Count != thresholds.Count) { _r.Add(p + ".thresholds", ValidationCode.InvalidValue, $"autant de paliers que le bestiaire ({thresholds.Count})."); ok = false; }
+                        else
+                        {
+                            own = new List<int>();
+                            for (int t = 0; t < s.Thresholds.Count; t++)
+                            {
+                                string tp = $"{p}.thresholds[{t}]";
+                                if (s.Thresholds[t] is not int v) { Missing(_r, tp, "victoires"); ok = false; }
+                                else if (v < 1 || v > SavedCollections.MaxWins) { _r.Add(tp, ValidationCode.OutOfRange, $"victoires hors de [1, {SavedCollections.MaxWins}]."); ok = false; }
+                                else if (own.Count > 0 && v <= own[own.Count - 1]) { _r.Add(tp, ValidationCode.InvalidValue, "paliers strictement croissants."); ok = false; }
+                                else own.Add(v);
+                            }
+                        }
+                    }
+                    if (ok) species.Add(new Species(s.Id!, s.Name!, s.Group!, s.Creatures!.Select(x => x!), s.Habitat!, s.Lore!, s.Weakness!, loot, s.Title, own));
                 }
             }
 
@@ -888,6 +953,8 @@ namespace EdS.Data.Collections
                     if (!Metrics.TryGetValue(c.Metric, out CollectionMetric m)) { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue : {string.Join(", ", Metrics.Keys)}."); return null; }
                     if (m >= CollectionMetric.Treasures && Version < ExplorationMetricsSince)
                     { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (exploration : version {ExplorationMetricsSince})."); return null; }
+                    if (m >= CollectionMetric.Rares && Version < ArenaMetricsSince)
+                    { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (rares et arène : version {ArenaMetricsSince})."); return null; }
                     if ((m == CollectionMetric.SpeciesPercent || m == CollectionMetric.BooksPercent || m == CollectionMetric.TrophiesPercent) && c.AtLeast > 100)
                     { _r.Add(p + ".atLeast", ValidationCode.OutOfRange, "un pourcentage va de 1 à 100."); return null; }
                     metric = m;

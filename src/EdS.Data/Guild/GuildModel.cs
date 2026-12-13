@@ -64,6 +64,9 @@ namespace EdS.Data.Guild
         /// <summary>Réponses de Damien du 31 octobre 2026 (schéma 2) : contrats pressés tirés en plus chaque jour pour chaque rang ouvert (0 à 8).</summary>
         public int? RushDaily { get; set; }
 
+        /// <summary>V3.22 (schéma 3) : avis de chasse (contrats sur une créature rare nommée) tirés en plus chaque jour pour chaque rang ouvert ; facultatif (0).</summary>
+        public int? RareDaily { get; set; }
+
         public List<RankData?>? Ranks { get; set; }
         public List<TitleData?>? Titles { get; set; }
         public List<ContractData?>? Contracts { get; set; }
@@ -127,6 +130,9 @@ namespace EdS.Data.Guild
 
         /// <summary>Schéma 2 : contrat pressé (à finir avant la fin de la journée du monde) ; facultatif, faux par défaut.</summary>
         public bool? Rush { get; set; }
+
+        /// <summary>V3.22 (schéma 3) : avis de chasse sur une créature rare nommée (prime, objectif « defeat »), tiré à part ; facultatif.</summary>
+        public bool? Rare { get; set; }
     }
 
     public sealed class GateData
@@ -245,12 +251,19 @@ namespace EdS.Data.Guild
         /// </summary>
         public bool Rush { get; }
 
+        /// <summary>
+        /// V3.22 (schéma 3) : avis de chasse sur une créature rare nommée (une prime qui la vise), tiré à part chaque jour
+        /// (<see cref="GuildBook.RareDaily"/>), seulement quand la rare peut venir (sa saison, ses conditions).
+        /// </summary>
+        public bool Rare { get; }
+
         /// <summary>Effets de la réussite : pièces et expérience (s'il y en a), puis les points de guilde.</summary>
         public IReadOnlyList<StoryEffect> Rewards { get; }
 
         internal GuildContract(string id, string rank, ContractKind kind, string name, string text, Objective objective, long money, long points, long xp,
-            bool rush = false)
+            bool rush = false, bool rare = false)
         {
+            Rare = rare;
             Rush = rush;
             Id = id;
             Rank = rank;
@@ -305,6 +318,9 @@ namespace EdS.Data.Guild
         /// <summary>Réponses du 31 octobre 2026 : contrats pressés tirés en plus chaque jour pour chaque rang ouvert.</summary>
         public int RushDaily { get; }
 
+        /// <summary>V3.22 (schéma 3) : avis de chasse (rares nommées) tirés en plus chaque jour pour chaque rang ouvert (0 : aucun).</summary>
+        public int RareDaily { get; }
+
         /// <summary>Les dix rangs, du plus bas au plus haut (<see cref="GuildRanks.Ids"/>).</summary>
         public IReadOnlyList<GuildRank> Ranks { get; }
 
@@ -326,8 +342,9 @@ namespace EdS.Data.Guild
 
         internal GuildBook(int schemaVersion, string contentVersion, string npc, int maxActive, int daily, IEnumerable<GuildRank> ranks,
             IEnumerable<GuildTitle> titles, IEnumerable<GuildContract> contracts, IEnumerable<GuildGate> gates, long mainQuest, long sideQuest,
-            long discovery, IEnumerable<KeyValuePair<string, long>> rare, IEnumerable<KeyValuePair<string, long>> facts, int rushDaily = 0)
+            long discovery, IEnumerable<KeyValuePair<string, long>> rare, IEnumerable<KeyValuePair<string, long>> facts, int rushDaily = 0, int rareDaily = 0)
         {
+            RareDaily = rareDaily;
             RushDaily = rushDaily;
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
@@ -404,9 +421,16 @@ namespace EdS.Data.Guild
         /// (<c>zone</c>, <c>door</c>, <c>rank</c>) et <c>points</c> (<c>mainQuest</c>, <c>sideQuest</c>, <c>discovery</c>, <c>rare</c>,
         /// <c>facts</c>). Version 2 (réponses de Damien du 31 octobre 2026) : <c>rushDaily</c> obligatoire (contrats pressés tirés en plus chaque
         /// jour pour chaque rang ouvert, 0 à 8) et <c>rush</c> facultatif sur un contrat (contrat pressé, à finir avant la fin de la journée du
-        /// monde) ; chaque rang ouvert a au moins <c>daily</c> contrats normaux et <c>rushDaily</c> contrats pressés.
+        /// monde) ; chaque rang ouvert a au moins <c>daily</c> contrats normaux et <c>rushDaily</c> contrats pressés. Version 3 (V3.22, créatures
+        /// rares nommées) : <c>rareDaily</c> facultatif (avis de chasse tirés en plus chaque jour pour chaque rang ouvert, 0 à 8) et <c>rare</c>
+        /// facultatif sur un contrat (avis de chasse : une prime, objectif <c>defeat</c> sur une population de l'une des zones reliées, jamais
+        /// pressé) ; la population visée par un objectif <c>defeat</c> d'un avis de chasse et une créature rare de <c>points.rare</c> peuvent
+        /// être d'une zone reliée (dessous, Envers) ; la version 2 est encore lue (sans eux).
         /// </summary>
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
+
+        /// <summary>V3.22 : version des contrats pressés (réponses du 31 octobre 2026), encore lue.</summary>
+        public const int RushSchemaVersion = 2;
 
         public const int MaxTitles = 64, MaxContracts = 256, MaxGates = 32, MaxRare = 64, MaxFacts = 64;
 
@@ -428,8 +452,13 @@ namespace EdS.Data.Guild
 
         /// <param name="zones">Zones du monde reliées par des portes (celle de l'histoire comprise), pour les portes ouvertes par le rang.</param>
         /// <param name="merchants">Marchands (null : non vérifiés) : un rang demandé par une boutique ou une offre doit être ouvert.</param>
+        /// <param name="skipUnlinkedRares">
+        /// V3.22 : un avis de chasse (ou des points de <c>points.rare</c>) sur une créature d'aucune zone reliée est laissé de côté au lieu d'être
+        /// refusé (partie dont une zone n'est pas reliée, comme le catalogue des rares lu avec <c>skipUnlinked</c>). Les données livrées, toutes
+        /// zones reliées, sont vérifiées sans cette option.
+        /// </param>
         public static GuildLoadResult Validate(GuildDocument document, TextCatalog texts, StoryBook story, ZoneDefinition zone, IReadOnlyList<ZoneDefinition> zones,
-            ItemCatalog items, MerchantBook? merchants = null, ValidationReport? report = null)
+            ItemCatalog items, MerchantBook? merchants = null, ValidationReport? report = null, bool skipUnlinkedRares = false)
         {
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (texts is null) throw new ArgumentNullException(nameof(texts));
@@ -438,11 +467,12 @@ namespace EdS.Data.Guild
             if (zones is null) throw new ArgumentNullException(nameof(zones));
             if (items is null) throw new ArgumentNullException(nameof(items));
             ValidationReport r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            int version = document.SchemaVersion == RushSchemaVersion ? RushSchemaVersion : CurrentSchemaVersion;   // V3.22 : la version 2 est encore lue
+            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new GuildLoadResult(r, null);
             GuildData? d = document.Data;
             if (d is null) { Missing(r, "$.data", "maîtresse, rangs, titres, contrats, portes et points"); return new GuildLoadResult(r, null); }
-            var c = new Checker(r, texts, story, zone, zones, items);
+            var c = new Checker(r, texts, story, zone, zones, items) { SkipUnlinkedRares = skipUnlinkedRares };
             GuildBook? book = c.Run(d, document.SchemaVersion!.Value, document.ContentVersion, merchants);
             return new GuildLoadResult(r, r.IsValid ? book : null);
         }
@@ -455,6 +485,13 @@ namespace EdS.Data.Guild
             private readonly ZoneDefinition _zone;
             private readonly IReadOnlyList<ZoneDefinition> _zones;
             private readonly ItemCatalog _items;
+            private bool _v3;
+
+            /// <summary>V3.22 : laisse de côté les avis de chasse et les points rares d'une créature d'aucune zone reliée.</summary>
+            public bool SkipUnlinkedRares { get; set; }
+
+            /// <summary>V3.22 : la population <paramref name="creature"/> est-elle dans l'une des zones reliées (dessous, Envers compris) ?</summary>
+            private bool Linked(string creature) => _zones.Any(z => z.Populations.Any(pop => pop.Creature == creature));
 
             public Checker(ValidationReport r, TextCatalog texts, StoryBook story, ZoneDefinition zone, IReadOnlyList<ZoneDefinition> zones, ItemCatalog items)
             {
@@ -478,6 +515,11 @@ namespace EdS.Data.Guild
                 // Réponses du 31 octobre 2026 (schéma 2) : contrats pressés tirés en plus chaque jour.
                 if (d.RushDaily is null) { Missing(_r, "$.data.rushDaily", "contrats pressés tirés en plus chaque jour pour chaque rang ouvert (0 : aucun)"); ok = false; }
                 else if (d.RushDaily < 0 || d.RushDaily > MaxDaily) { _r.Add("$.data.rushDaily", ValidationCode.OutOfRange, $"hors de [0, {MaxDaily}]."); ok = false; }
+                // V3.22 (schéma 3) : avis de chasse sur les créatures rares nommées.
+                bool v3 = schemaVersion >= CurrentSchemaVersion;
+                if (d.RareDaily != null && !v3) { _r.Add("$.data.rareDaily", ValidationCode.UnknownField, $"champ inconnu en version {schemaVersion} (avis de chasse : version {CurrentSchemaVersion})."); ok = false; }
+                else if (d.RareDaily < 0 || d.RareDaily > MaxDaily) { _r.Add("$.data.rareDaily", ValidationCode.OutOfRange, $"hors de [0, {MaxDaily}]."); ok = false; }
+                _v3 = v3;
 
                 List<GuildTitle> titles = CheckTitles(d.Titles);
                 List<GuildRank> ranks = CheckRanks(d.Ranks, titles);
@@ -493,7 +535,7 @@ namespace EdS.Data.Guild
                 if (ranks.Count == GuildRanks.Ids.Count) CheckStoryRanks(open, ranks);
                 if (!ok || !_r.IsValid || contentVersion is null) return null;
                 return new GuildBook(schemaVersion, contentVersion, d.Npc!, d.MaxActive!.Value, d.Daily!.Value, ranks, titles, contracts, gates, main, side,
-                    discovery, rare, facts, d.RushDaily!.Value);
+                    discovery, rare, facts, d.RushDaily!.Value, d.RareDaily ?? 0);
             }
 
             private List<GuildTitle> CheckTitles(List<TitleData?>? list)
@@ -587,6 +629,7 @@ namespace EdS.Data.Guild
                 {
                     string p = $"{path}[{i}]";
                     if (list[i] is not ContractData x) { Missing(_r, p, "contrat"); continue; }
+                    if (SkipUnlinkedRares && _v3 && x.Rare == true && x.Objective?.Id is string hunted && !Linked(hunted)) continue;   // V3.22 : zone non reliée
                     bool ok = true;
                     if (x.Id is null) { Missing(_r, p + ".id", "identifiant « contract.… »"); ok = false; }
                     else if (!IsContractId(x.Id)) { _r.Add(p + ".id", ValidationCode.InvalidValue, $"identifiant « {x.Id} » mal formé : « contract.… »."); ok = false; }
@@ -594,24 +637,29 @@ namespace EdS.Data.Guild
                     if (x.Rank is null) { Missing(_r, p + ".rank", "rang du contrat"); ok = false; }
                     else if (!GuildRanks.IsRank(x.Rank)) { _r.Add(p + ".rank", ValidationCode.UnknownReference, $"rang inconnu « {x.Rank} » ; possibles : {GuildRanks.Known}."); ok = false; }
                     else if (!open.Contains(x.Rank)) { _r.Add(p + ".rank", ValidationCode.InvalidValue, $"rang « {x.Rank} » fermé : le contrat ne serait jamais proposé."); ok = false; }
+                    // V3.22 (schéma 3) : avis de chasse, une prime sur une créature rare nommée, jamais pressée.
+                    bool rareHunt = x.Rare == true;
+                    if (x.Rare != null && !_v3) { _r.Add(p + ".rare", ValidationCode.UnknownField, $"champ inconnu en version 2 (avis de chasse : version {CurrentSchemaVersion})."); ok = false; }
+                    else if (rareHunt && x.Rush == true) { _r.Add(p + ".rare", ValidationCode.InvalidValue, "un avis de chasse n'est pas pressé."); ok = false; }
+                    else if (rareHunt && x.Kind != null && x.Kind != "bounty") { _r.Add(p + ".kind", ValidationCode.InvalidValue, "un avis de chasse est une prime (« bounty »)."); ok = false; }
                     ContractKind kind = ContractKind.Hunt;
                     if (x.Kind is null) { Missing(_r, p + ".kind", "« hunt », « delivery » ou « bounty »"); ok = false; }
                     else if (!Kinds.TryGetValue(x.Kind, out kind)) { _r.Add(p + ".kind", ValidationCode.InvalidValue, $"sorte inconnue « {x.Kind} » ; possibles : {string.Join(", ", Kinds.Keys)}."); ok = false; }
                     ok &= Text(x.Name, p + ".name");
                     ok &= Text(x.Text, p + ".text");
-                    Objective? objective = ObjectiveOf(x.Objective, p + ".objective", x.Kind is null || !Kinds.ContainsKey(x.Kind) ? (ContractKind?)null : kind, npc);
+                    Objective? objective = ObjectiveOf(x.Objective, p + ".objective", x.Kind is null || !Kinds.ContainsKey(x.Kind) ? (ContractKind?)null : kind, npc, rareHunt);
                     ok &= objective != null;
                     ok &= Amount(x.Money, p + ".money", 0, StoryValidator.MaxMoney, "pièces de cuivre");
                     ok &= Amount(x.Points, p + ".points", 1, GuildRanks.MaxAward, "points de guilde");
                     ok &= Amount(x.Xp, p + ".xp", 0, StoryValidator.MaxXp, "expérience");
-                    if (ok) contracts.Add(new GuildContract(x.Id!, x.Rank!, kind, x.Name!, x.Text!, objective!, x.Money!.Value, x.Points!.Value, x.Xp!.Value, x.Rush ?? false));
+                    if (ok) contracts.Add(new GuildContract(x.Id!, x.Rank!, kind, x.Name!, x.Text!, objective!, x.Money!.Value, x.Points!.Value, x.Xp!.Value, x.Rush ?? false, rareHunt));
                 }
                 // Chaque rang ouvert a au moins autant de contrats normaux que le tirage du jour en prend, et autant de contrats pressés que leur
                 // tirage (réponses du 31 octobre 2026).
                 if (daily is int n && n >= 1 && n <= MaxDaily && _r.IsValid)
                     foreach (string rank in GuildRanks.Ids.Where(open.Contains))
                     {
-                        int count = contracts.Count(x => x.Rank == rank && !x.Rush);
+                        int count = contracts.Count(x => x.Rank == rank && !x.Rush && !x.Rare);
                         if (count < n) _r.Add(path, ValidationCode.OutOfRange, $"rang « {rank} » : {count} contrats, au moins {n} (tirage du jour, daily).");
                     }
                 if (rushDaily is int r && r >= 1 && r <= MaxDaily && _r.IsValid)
@@ -623,7 +671,7 @@ namespace EdS.Data.Guild
                 return contracts;
             }
 
-            private Objective? ObjectiveOf(TermData? t, string p, ContractKind? kind, string? npc)
+            private Objective? ObjectiveOf(TermData? t, string p, ContractKind? kind, string? npc, bool rareHunt = false)
             {
                 if (t is null) { Missing(_r, p, "objectif"); return null; }
                 if (t.Kind is null) { Missing(_r, p + ".kind", "defeat, defeatFamily ou deliver"); return null; }
@@ -645,7 +693,7 @@ namespace EdS.Data.Guild
                 bool ok = true;
                 switch (o)
                 {
-                    case ObjectiveKind.Defeat when _zone.Populations.All(x => x.Creature != t.Id):
+                    case ObjectiveKind.Defeat when rareHunt ? !Linked(t.Id) : _zone.Populations.All(x => x.Creature != t.Id):
                         _r.Add(p + ".id", ValidationCode.UnknownReference, $"population inconnue « {t.Id} »."); ok = false;
                         break;
                     case ObjectiveKind.DefeatFamily when _zone.Populations.All(x => x.Family != t.Id):
@@ -714,9 +762,10 @@ namespace EdS.Data.Guild
                     {
                         string p = $"{path}.rare[{i}]";
                         if (x.Rare[i] is not RarePointsData c) { Missing(_r, p, "créature rare"); continue; }
+                        if (SkipUnlinkedRares && c.Creature != null && c.Creature.Contains("_rare_") && !Linked(c.Creature)) continue;   // V3.22 : rare nommée d'une zone non reliée
                         bool ok = true;
                         if (c.Creature is null) { Missing(_r, p + ".creature", "population de la zone"); ok = false; }
-                        else if (_zone.Populations.All(pop => pop.Creature != c.Creature)) { _r.Add(p + ".creature", ValidationCode.UnknownReference, $"population inconnue « {c.Creature} »."); ok = false; }
+                        else if (!Linked(c.Creature)) { _r.Add(p + ".creature", ValidationCode.UnknownReference, $"population inconnue « {c.Creature} »."); ok = false; }   // V3.22 : zones reliées
                         else if (rare.Any(e => e.Key == c.Creature) || x.Rare.Take(i).Any(o => o?.Creature == c.Creature))
                         { _r.Add(p + ".creature", ValidationCode.DuplicateId, $"créature « {c.Creature} » déjà donnée plus haut."); ok = false; }
                         ok &= Amount(c.Points, p + ".points", 1, GuildRanks.MaxAward, "points");

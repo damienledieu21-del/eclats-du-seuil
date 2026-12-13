@@ -16,7 +16,8 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 37
+      "const": 38,
+      "description": "Version 38 (V3.22, arène du camp : character.arena) ; 37 (V3.21) : réveil renforcé des donjons (character.erance). Le programme lit aussi les versions 1 à 37 et les met à jour."
     },
     "kind": {
       "const": "save"
@@ -1178,19 +1179,69 @@
                   "description": "Lieux reconstruits (version 28, sous-lot V2.43.1, décisions de Damien du 19 novembre 2026) : par lieu (ordre ordinal), paliers finis (stage), done quand le lieu est reconstruit et apports au palier en cours (given : besoin -> quantité, ordre ordinal, 1 au moins). Absent tant que le personnage n'a rien apporté ; un lieu absent est en ruine ; jamais de recul.",
                   "type": "object",
                   "maxProperties": 64,
-                  "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64 },
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "maxLength": 64
+                  },
                   "additionalProperties": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["stage", "given"],
+                    "required": [
+                      "stage",
+                      "given"
+                    ],
                     "properties": {
-                      "stage": { "type": "integer", "minimum": 0, "maximum": 8 },
-                      "done": { "const": true, "description": "Reconstruit pour toujours (revue Codex de la PR #221) : écrit seulement quand il vaut true ; alors given est vide." },
+                      "stage": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 8
+                      },
+                      "done": {
+                        "const": true,
+                        "description": "Reconstruit pour toujours (revue Codex de la PR #221) : écrit seulement quand il vaut true ; alors given est vide."
+                      },
                       "given": {
                         "type": "object",
                         "maxProperties": 8,
-                        "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64 },
-                        "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 9999999999 }
+                        "propertyNames": {
+                          "pattern": "^[a-z][a-z0-9_]*$",
+                          "maxLength": 64
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9999999999
+                        }
+                      }
+                    }
+                  }
+                },
+                "exploration": {
+                  "description": "Exploration récompensée (version 35, V3.19) : done, clés des découvertes faites (trésors ouverts, pierres gravées lues, cartes au trésor déterrées, énigmes résolues, chasses finies), en ordre ordinal ; hunts, étape de chaque chasse en cours (traces relevées, puis tanière trouvée, puis bête vaincue). Absente tant que rien n'est découvert.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "done": {
+                      "type": "array",
+                      "maxItems": 1024,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^(treasure|stone|map|puzzle|hunt)\\.[a-z][a-z0-9_]*$",
+                        "maxLength": 80
+                      }
+                    },
+                    "hunts": {
+                      "type": "object",
+                      "maxProperties": 32,
+                      "propertyNames": {
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "maxLength": 64
+                      },
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 64
                       }
                     }
                   }
@@ -1520,6 +1571,60 @@
                           }
                         }
                       }
+                    }
+                  }
+                },
+                "arena": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cleared"
+                  ],
+                  "description": "Version 38 (V3.22) : arène du camp (absente tant qu'aucune épreuve n'est réussie).",
+                  "properties": {
+                    "cleared": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 64,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      },
+                      "description": "Épreuves réussies, en ordre ordinal."
+                    },
+                    "best": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3600000
+                      },
+                      "description": "Meilleur temps (ms) de chaque épreuve réussie."
+                    },
+                    "wins": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      "description": "Victoires de chaque épreuve réussie."
+                    },
+                    "paid": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "description": "Jour du monde de la dernière récompense d'une victoire suivante."
+                    },
+                    "owed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      },
+                      "description": "Épreuves dont la récompense de la première victoire est due."
                     }
                   }
                 }

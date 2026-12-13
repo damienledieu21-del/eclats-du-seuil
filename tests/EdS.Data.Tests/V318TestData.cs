@@ -12,6 +12,10 @@ internal static class V318TestData
     public static readonly string[] OldSpeciesNewPlace = { "rat_crypte", "rat_geant_crypte", "moine_echo_chapelle", "araignee_cristal_grotte", "araignee_cristal_mine" };
 
     /// <summary>La créature <paramref name="id"/> est-elle une créature ajoutée par le V3.18 (espèce nouvelle, ou espèce d'avant dans un nouveau lieu) ?</summary>
-    public static bool Added(string id) =>
-        DungeonCreatures.IsNew(id) || OldSpeciesNewPlace.Any(p => id.StartsWith(p, StringComparison.Ordinal));
+    /// <remarks>
+    /// V3.22 : une rare nommée (« _rare_ » dans l'identifiant) compte aussi comme ajoutée : les tests des chantiers d'origine la laissent de
+    /// côté, ceux du V3.18 aussi (elle a ses propres tests, V322AreneRaresTests).
+    /// </remarks>
+    public static bool Added(string id) => id.Contains("_rare_") ||
+        (DungeonCreatures.IsNew(id) || OldSpeciesNewPlace.Any(p => id.StartsWith(p, StringComparison.Ordinal)));
 }

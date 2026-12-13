@@ -1,0 +1,307 @@
+{
+  "$schema": "../../schemas/rares.schema.json",
+  "schemaVersion": 1,
+  "kind": "rares",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "rares": [
+      {
+        "id": "croc_d_argent",
+        "zone": "zone.vallons",
+        "creature": "loup_rare_croc_d_argent",
+        "name": "text.v322.rare.croc_d_argent.name",
+        "epithet": "text.v322.rare.croc_d_argent.epithet",
+        "lore": "text.v322.rare.croc_d_argent.lore",
+        "clue": "text.v322.rare.croc_d_argent.clue",
+        "when": {
+          "phases": [
+            "night",
+            "dawn"
+          ],
+          "weather": [
+            "mist",
+            "cloudy"
+          ]
+        },
+        "chancePercent": 35,
+        "fact": "fact.rare.croc_d_argent.vaincu",
+        "contract": "contract.rare_croc_d_argent"
+      },
+      {
+        "id": "grand_groin",
+        "zone": "zone.vallons",
+        "creature": "sanglier_rare_grand_groin",
+        "name": "text.v322.rare.grand_groin.name",
+        "epithet": "text.v322.rare.grand_groin.epithet",
+        "lore": "text.v322.rare.grand_groin.lore",
+        "clue": "text.v322.rare.grand_groin.clue",
+        "when": {
+          "phases": [
+            "dusk",
+            "dawn"
+          ],
+          "seasons": [
+            "autumn"
+          ]
+        },
+        "chancePercent": 40,
+        "fact": "fact.rare.grand_groin.vaincu",
+        "contract": "contract.rare_grand_groin"
+      },
+      {
+        "id": "mere_ronce",
+        "zone": "zone.vallons",
+        "creature": "ours_rare_mere_ronce",
+        "name": "text.v322.rare.mere_ronce.name",
+        "epithet": "text.v322.rare.mere_ronce.epithet",
+        "lore": "text.v322.rare.mere_ronce.lore",
+        "clue": "text.v322.rare.mere_ronce.clue",
+        "when": {
+          "phases": [
+            "day"
+          ],
+          "seasons": [
+            "spring",
+            "summer"
+          ]
+        },
+        "chancePercent": 30,
+        "fact": "fact.rare.mere_ronce.vaincu",
+        "contract": "contract.rare_mere_ronce"
+      },
+      {
+        "id": "givre_crin",
+        "zone": "zone.vallons",
+        "creature": "loup_rare_givre_crin",
+        "name": "text.v322.rare.givre_crin.name",
+        "epithet": "text.v322.rare.givre_crin.epithet",
+        "lore": "text.v322.rare.givre_crin.lore",
+        "clue": "text.v322.rare.givre_crin.clue",
+        "when": {
+          "phases": [
+            "night"
+          ],
+          "seasons": [
+            "winter"
+          ]
+        },
+        "chancePercent": 40,
+        "fact": "fact.rare.givre_crin.vaincu",
+        "contract": "contract.rare_givre_crin"
+      },
+      {
+        "id": "la_couleuvre",
+        "zone": "zone.vallons",
+        "creature": "bandit_arc_rare_la_couleuvre",
+        "name": "text.v322.rare.la_couleuvre.name",
+        "epithet": "text.v322.rare.la_couleuvre.epithet",
+        "lore": "text.v322.rare.la_couleuvre.lore",
+        "clue": "text.v322.rare.la_couleuvre.clue",
+        "when": {
+          "phases": [
+            "dusk",
+            "night"
+          ],
+          "weather": [
+            "clear",
+            "cloudy"
+          ],
+          "facts": [
+            "fact.chef_des_bandits.vaincu"
+          ]
+        },
+        "chancePercent": 30,
+        "fact": "fact.rare.la_couleuvre.vaincu",
+        "contract": "contract.rare_la_couleuvre"
+      },
+      {
+        "id": "tranche_vigne",
+        "zone": "zone.vallons",
+        "creature": "sanglier_rare_tranche_vigne",
+        "name": "text.v322.rare.tranche_vigne.name",
+        "epithet": "text.v322.rare.tranche_vigne.epithet",
+        "lore": "text.v322.rare.tranche_vigne.lore",
+        "clue": "text.v322.rare.tranche_vigne.clue",
+        "when": {
+          "phases": [
+            "night"
+          ],
+          "weather": [
+            "rain"
+          ]
+        },
+        "chancePercent": 45,
+        "fact": "fact.rare.tranche_vigne.vaincu",
+        "contract": "contract.rare_tranche_vigne"
+      },
+      {
+        "id": "dame_grise",
+        "zone": "zone.vallons",
+        "creature": "echo_rare_dame_grise",
+        "name": "text.v322.rare.dame_grise.name",
+        "epithet": "text.v322.rare.dame_grise.epithet",
+        "lore": "text.v322.rare.dame_grise.lore",
+        "clue": "text.v322.rare.dame_grise.clue",
+        "when": {
+          "phases": [
+            "night"
+          ],
+          "weather": [
+            "mist"
+          ]
+        },
+        "chancePercent": 35,
+        "fact": "fact.rare.dame_grise.vaincu",
+        "contract": "contract.rare_dame_grise"
+      },
+      {
+        "id": "brise_roc",
+        "zone": "zone.vallons",
+        "creature": "ours_rare_brise_roc",
+        "name": "text.v322.rare.brise_roc.name",
+        "epithet": "text.v322.rare.brise_roc.epithet",
+        "lore": "text.v322.rare.brise_roc.lore",
+        "clue": "text.v322.rare.brise_roc.clue",
+        "when": {
+          "weather": [
+            "storm",
+            "shower"
+          ]
+        },
+        "chancePercent": 50,
+        "fact": "fact.rare.brise_roc.vaincu",
+        "contract": "contract.rare_brise_roc"
+      },
+      {
+        "id": "l_affame",
+        "zone": "zone.vallons",
+        "creature": "loup_rare_l_affame",
+        "name": "text.v322.rare.l_affame.name",
+        "epithet": "text.v322.rare.l_affame.epithet",
+        "lore": "text.v322.rare.l_affame.lore",
+        "clue": "text.v322.rare.l_affame.clue",
+        "when": {
+          "phases": [
+            "dusk"
+          ]
+        },
+        "chancePercent": 25,
+        "fact": "fact.rare.l_affame.vaincu",
+        "contract": "contract.rare_l_affame"
+      },
+      {
+        "id": "chat_huant",
+        "zone": "zone.vallons",
+        "creature": "rodeur_rare_chat_huant",
+        "name": "text.v322.rare.chat_huant.name",
+        "epithet": "text.v322.rare.chat_huant.epithet",
+        "lore": "text.v322.rare.chat_huant.lore",
+        "clue": "text.v322.rare.chat_huant.clue",
+        "when": {
+          "phases": [
+            "night"
+          ],
+          "weather": [
+            "clear"
+          ],
+          "level": 17
+        },
+        "chancePercent": 30,
+        "fact": "fact.rare.chat_huant.vaincu",
+        "contract": "contract.rare_chat_huant"
+      },
+      {
+        "id": "gueule_de_cendre",
+        "zone": "zone.envers_vallons",
+        "creature": "chien_reflet_rare_gueule_de_cendre",
+        "name": "text.v322.rare.gueule_de_cendre.name",
+        "epithet": "text.v322.rare.gueule_de_cendre.epithet",
+        "lore": "text.v322.rare.gueule_de_cendre.lore",
+        "clue": "text.v322.rare.gueule_de_cendre.clue",
+        "when": {
+          "phases": [
+            "night",
+            "dusk"
+          ]
+        },
+        "chancePercent": 35,
+        "fact": "fact.rare.gueule_de_cendre.vaincu",
+        "contract": "contract.rare_gueule_de_cendre"
+      },
+      {
+        "id": "heraut_sans_visage",
+        "zone": "zone.envers_vallons",
+        "creature": "garde_reflet_rare_heraut_sans_visage",
+        "name": "text.v322.rare.heraut_sans_visage.name",
+        "epithet": "text.v322.rare.heraut_sans_visage.epithet",
+        "lore": "text.v322.rare.heraut_sans_visage.lore",
+        "clue": "text.v322.rare.heraut_sans_visage.clue",
+        "when": {
+          "phases": [
+            "dusk",
+            "night"
+          ],
+          "facts": [
+            "fact.chef.vaincu"
+          ]
+        },
+        "chancePercent": 30,
+        "fact": "fact.rare.heraut_sans_visage.vaincu",
+        "contract": "contract.rare_heraut_sans_visage"
+      },
+      {
+        "id": "dent_de_fer",
+        "zone": "zone.mine_filons",
+        "creature": "ours_mine_rare_dent_de_fer",
+        "name": "text.v322.rare.dent_de_fer.name",
+        "epithet": "text.v322.rare.dent_de_fer.epithet",
+        "lore": "text.v322.rare.dent_de_fer.lore",
+        "clue": "text.v322.rare.dent_de_fer.clue",
+        "when": {
+          "phases": [
+            "night",
+            "dawn"
+          ]
+        },
+        "chancePercent": 40,
+        "fact": "fact.rare.dent_de_fer.vaincu",
+        "contract": "contract.rare_dent_de_fer"
+      },
+      {
+        "id": "braise_vive",
+        "zone": "zone.grotte_cascade",
+        "creature": "salamandre_rare_braise_vive",
+        "name": "text.v322.rare.braise_vive.name",
+        "epithet": "text.v322.rare.braise_vive.epithet",
+        "lore": "text.v322.rare.braise_vive.lore",
+        "clue": "text.v322.rare.braise_vive.clue",
+        "when": {
+          "phases": [
+            "day",
+            "dusk"
+          ]
+        },
+        "chancePercent": 35,
+        "fact": "fact.rare.braise_vive.vaincu",
+        "contract": "contract.rare_braise_vive"
+      },
+      {
+        "id": "tisseuse",
+        "zone": "zone.galeries_seuil",
+        "creature": "araignee_cristal_rare_la_tisseuse",
+        "name": "text.v322.rare.tisseuse.name",
+        "epithet": "text.v322.rare.tisseuse.epithet",
+        "lore": "text.v322.rare.tisseuse.lore",
+        "clue": "text.v322.rare.tisseuse.clue",
+        "when": {
+          "phases": [
+            "night"
+          ]
+        },
+        "chancePercent": 35,
+        "fact": "fact.rare.tisseuse.vaincu",
+        "contract": "contract.rare_tisseuse"
+      }
+    ]
+  }
+}
