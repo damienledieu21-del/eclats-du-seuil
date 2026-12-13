@@ -1,13 +1,14 @@
 {
   "$schema": "../../schemas/guild.schema.json",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "kind": "guild",
-  "contentVersion": "0.3.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "npc": "npc.maitresse_guilde",
     "maxActive": 3,
     "daily": 2,
     "rushDaily": 1,
+    "rareDaily": 1,
     "ranks": [
       {
         "id": "g",
@@ -408,6 +409,246 @@
         "points": 60,
         "xp": 320,
         "rush": true
+      },
+      {
+        "id": "contract.rare_croc_d_argent",
+        "rank": "f",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.croc_d_argent.name",
+        "text": "text.v322.contract.croc_d_argent.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "loup_rare_croc_d_argent",
+          "value": 1
+        },
+        "money": 450,
+        "points": 35,
+        "xp": 300
+      },
+      {
+        "id": "contract.rare_grand_groin",
+        "rank": "f",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.grand_groin.name",
+        "text": "text.v322.contract.grand_groin.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "sanglier_rare_grand_groin",
+          "value": 1
+        },
+        "money": 350,
+        "points": 30,
+        "xp": 250
+      },
+      {
+        "id": "contract.rare_mere_ronce",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.mere_ronce.name",
+        "text": "text.v322.contract.mere_ronce.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "ours_rare_mere_ronce",
+          "value": 1
+        },
+        "money": 700,
+        "points": 45,
+        "xp": 450
+      },
+      {
+        "id": "contract.rare_givre_crin",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.givre_crin.name",
+        "text": "text.v322.contract.givre_crin.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "loup_rare_givre_crin",
+          "value": 1
+        },
+        "money": 900,
+        "points": 50,
+        "xp": 600
+      },
+      {
+        "id": "contract.rare_la_couleuvre",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.la_couleuvre.name",
+        "text": "text.v322.contract.la_couleuvre.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "bandit_arc_rare_la_couleuvre",
+          "value": 1
+        },
+        "money": 800,
+        "points": 45,
+        "xp": 500
+      },
+      {
+        "id": "contract.rare_tranche_vigne",
+        "rank": "f",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.tranche_vigne.name",
+        "text": "text.v322.contract.tranche_vigne.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "sanglier_rare_tranche_vigne",
+          "value": 1
+        },
+        "money": 500,
+        "points": 35,
+        "xp": 320
+      },
+      {
+        "id": "contract.rare_dame_grise",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.dame_grise.name",
+        "text": "text.v322.contract.dame_grise.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "echo_rare_dame_grise",
+          "value": 1
+        },
+        "money": 800,
+        "points": 45,
+        "xp": 520
+      },
+      {
+        "id": "contract.rare_brise_roc",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.brise_roc.name",
+        "text": "text.v322.contract.brise_roc.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "ours_rare_brise_roc",
+          "value": 1
+        },
+        "money": 800,
+        "points": 45,
+        "xp": 500
+      },
+      {
+        "id": "contract.rare_l_affame",
+        "rank": "f",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.l_affame.name",
+        "text": "text.v322.contract.l_affame.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "loup_rare_l_affame",
+          "value": 1
+        },
+        "money": 350,
+        "points": 25,
+        "xp": 220
+      },
+      {
+        "id": "contract.rare_chat_huant",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.chat_huant.name",
+        "text": "text.v322.contract.chat_huant.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "rodeur_rare_chat_huant",
+          "value": 1
+        },
+        "money": 850,
+        "points": 45,
+        "xp": 520
+      },
+      {
+        "id": "contract.rare_gueule_de_cendre",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.gueule_de_cendre.name",
+        "text": "text.v322.contract.gueule_de_cendre.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "chien_reflet_rare_gueule_de_cendre",
+          "value": 1
+        },
+        "money": 1000,
+        "points": 50,
+        "xp": 650
+      },
+      {
+        "id": "contract.rare_heraut_sans_visage",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.heraut_sans_visage.name",
+        "text": "text.v322.contract.heraut_sans_visage.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "garde_reflet_rare_heraut_sans_visage",
+          "value": 1
+        },
+        "money": 1100,
+        "points": 50,
+        "xp": 700
+      },
+      {
+        "id": "contract.rare_dent_de_fer",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.dent_de_fer.name",
+        "text": "text.v322.contract.dent_de_fer.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "ours_mine_rare_dent_de_fer",
+          "value": 1
+        },
+        "money": 900,
+        "points": 45,
+        "xp": 550
+      },
+      {
+        "id": "contract.rare_braise_vive",
+        "rank": "f",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.braise_vive.name",
+        "text": "text.v322.contract.braise_vive.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "salamandre_rare_braise_vive",
+          "value": 1
+        },
+        "money": 500,
+        "points": 35,
+        "xp": 320
+      },
+      {
+        "id": "contract.rare_tisseuse",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v322.contract.tisseuse.name",
+        "text": "text.v322.contract.tisseuse.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "araignee_cristal_rare_la_tisseuse",
+          "value": 1
+        },
+        "money": 1000,
+        "points": 50,
+        "xp": 650
       }
     ],
     "gates": [
@@ -432,6 +673,66 @@
         },
         {
           "creature": "vieux_brunot",
+          "points": 45
+        },
+        {
+          "creature": "loup_rare_croc_d_argent",
+          "points": 30
+        },
+        {
+          "creature": "sanglier_rare_grand_groin",
+          "points": 25
+        },
+        {
+          "creature": "ours_rare_mere_ronce",
+          "points": 40
+        },
+        {
+          "creature": "loup_rare_givre_crin",
+          "points": 45
+        },
+        {
+          "creature": "bandit_arc_rare_la_couleuvre",
+          "points": 40
+        },
+        {
+          "creature": "sanglier_rare_tranche_vigne",
+          "points": 30
+        },
+        {
+          "creature": "echo_rare_dame_grise",
+          "points": 40
+        },
+        {
+          "creature": "ours_rare_brise_roc",
+          "points": 40
+        },
+        {
+          "creature": "loup_rare_l_affame",
+          "points": 25
+        },
+        {
+          "creature": "rodeur_rare_chat_huant",
+          "points": 40
+        },
+        {
+          "creature": "chien_reflet_rare_gueule_de_cendre",
+          "points": 45
+        },
+        {
+          "creature": "garde_reflet_rare_heraut_sans_visage",
+          "points": 50
+        },
+        {
+          "creature": "ours_mine_rare_dent_de_fer",
+          "points": 40
+        },
+        {
+          "creature": "salamandre_rare_braise_vive",
+          "points": 30
+        },
+        {
+          "creature": "araignee_cristal_rare_la_tisseuse",
           "points": 45
         }
       ],

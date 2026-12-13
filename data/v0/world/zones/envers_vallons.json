@@ -1,8 +1,8 @@
 {
   "$schema": "../../../schemas/zone.schema.json",
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "kind": "zone",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "id": "zone.envers_vallons",
     "name": "Envers des Vallons",
@@ -673,6 +673,30 @@
         "leashRange": 12,
         "loot": "loot.echo",
         "family": "reflet"
+      },
+      {
+        "creature": "chien_reflet_rare_gueule_de_cendre",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_gueule_de_cendre",
+        "family": "reflet",
+        "level": 25,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.gueule_de_cendre.signe"
+        }
+      },
+      {
+        "creature": "garde_reflet_rare_heraut_sans_visage",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_heraut_sans_visage",
+        "family": "reflet",
+        "level": 26,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v322.rare.heraut_sans_visage.signe"
+        }
       }
     ],
     "passages": [],

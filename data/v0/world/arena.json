@@ -1,0 +1,435 @@
+{
+  "$schema": "../../schemas/arena.schema.json",
+  "schemaVersion": 1,
+  "kind": "arena",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "zone": "zone.arene_du_camp",
+    "master": "npc.maitresse_arene",
+    "name": "text.v322.arene.nom",
+    "unlock": [
+      "fact.chef_des_bandits.vaincu"
+    ],
+    "scenario": "zones/arene_du_camp_combattants",
+    "spots": [
+      [
+        -8,
+        6
+      ],
+      [
+        8,
+        6
+      ],
+      [
+        0,
+        10
+      ],
+      [
+        -11,
+        -1
+      ],
+      [
+        11,
+        -1
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        -5,
+        12
+      ],
+      [
+        5,
+        12
+      ]
+    ],
+    "pauseMs": 4000,
+    "challenges": [
+      {
+        "id": "premier_sang",
+        "kind": "waves",
+        "name": "text.v322.arene.premier_sang.name",
+        "text": "text.v322.arene.premier_sang.text",
+        "level": 14,
+        "fee": 100,
+        "limitMs": 240000,
+        "waves": [
+          [
+            "loup_arene",
+            "loup_arene"
+          ],
+          [
+            "loup_arene",
+            "loup_arene",
+            "loup_arene"
+          ],
+          [
+            "sanglier_arene",
+            "loup_arene",
+            "loup_arene"
+          ]
+        ],
+        "first": {
+          "money": 600,
+          "xp": 400,
+          "items": [
+            {
+              "item": "item.potion_de_soin",
+              "count": 2
+            }
+          ]
+        },
+        "again": {
+          "money": 120
+        }
+      },
+      {
+        "id": "crocs_et_defenses",
+        "kind": "waves",
+        "name": "text.v322.arene.crocs_et_defenses.name",
+        "text": "text.v322.arene.crocs_et_defenses.text",
+        "level": 15,
+        "fee": 150,
+        "limitMs": 300000,
+        "requires": "premier_sang",
+        "waves": [
+          [
+            "sanglier_arene",
+            "sanglier_arene"
+          ],
+          [
+            "loup_arene",
+            "loup_arene",
+            "loup_arene",
+            "loup_arene"
+          ],
+          [
+            "sanglier_arene",
+            "sanglier_arene",
+            "loup_arene",
+            "loup_arene"
+          ],
+          [
+            "ours_arene"
+          ]
+        ],
+        "first": {
+          "money": 900,
+          "xp": 600,
+          "items": [
+            {
+              "item": "item.potion_de_soin",
+              "count": 3
+            }
+          ]
+        },
+        "again": {
+          "money": 180
+        }
+      },
+      {
+        "id": "duel_bertrand",
+        "kind": "duel",
+        "name": "text.v322.arene.duel_bertrand.name",
+        "text": "text.v322.arene.duel_bertrand.text",
+        "level": 16,
+        "fee": 200,
+        "limitMs": 240000,
+        "requires": "crocs_et_defenses",
+        "waves": [
+          [
+            "bandit_epee_champion_bertrand"
+          ]
+        ],
+        "first": {
+          "money": 1200,
+          "xp": 800,
+          "items": [
+            {
+              "item": "item.v322.lame_de_bertrand",
+              "count": 1
+            }
+          ]
+        },
+        "again": {
+          "money": 250
+        }
+      },
+      {
+        "id": "bandits_du_fort",
+        "kind": "waves",
+        "name": "text.v322.arene.bandits_du_fort.name",
+        "text": "text.v322.arene.bandits_du_fort.text",
+        "level": 17,
+        "fee": 250,
+        "limitMs": 300000,
+        "requires": "duel_bertrand",
+        "waves": [
+          [
+            "bandit_epee_arene",
+            "bandit_epee_arene"
+          ],
+          [
+            "bandit_arc_arene",
+            "bandit_arc_arene",
+            "bandit_epee_arene"
+          ],
+          [
+            "bandit_epee_arene",
+            "bandit_epee_arene",
+            "bandit_arc_arene",
+            "bandit_arc_arene"
+          ]
+        ],
+        "first": {
+          "money": 1400,
+          "xp": 900,
+          "items": [
+            {
+              "item": "item.potion_de_soin",
+              "count": 3
+            }
+          ]
+        },
+        "again": {
+          "money": 280
+        }
+      },
+      {
+        "id": "echos_de_la_fosse",
+        "kind": "waves",
+        "name": "text.v322.arene.echos_de_la_fosse.name",
+        "text": "text.v322.arene.echos_de_la_fosse.text",
+        "level": 18,
+        "fee": 300,
+        "limitMs": 300000,
+        "requires": "bandits_du_fort",
+        "waves": [
+          [
+            "echo_arene",
+            "echo_arene",
+            "echo_arene"
+          ],
+          [
+            "loup_echo_arene",
+            "loup_echo_arene",
+            "echo_arene",
+            "echo_arene"
+          ],
+          [
+            "rodeur_arene",
+            "echo_arene",
+            "echo_arene",
+            "loup_echo_arene"
+          ]
+        ],
+        "first": {
+          "money": 1600,
+          "xp": 1100,
+          "items": [
+            {
+              "item": "item.v322.etendard_de_la_fosse",
+              "count": 1
+            }
+          ]
+        },
+        "again": {
+          "money": 320
+        }
+      },
+      {
+        "id": "duel_mahaut",
+        "kind": "duel",
+        "name": "text.v322.arene.duel_mahaut.name",
+        "text": "text.v322.arene.duel_mahaut.text",
+        "level": 19,
+        "fee": 350,
+        "limitMs": 240000,
+        "requires": "echos_de_la_fosse",
+        "waves": [
+          [
+            "bandit_arc_champion_mahaut"
+          ]
+        ],
+        "first": {
+          "money": 1800,
+          "xp": 1200,
+          "items": [
+            {
+              "item": "item.v322.gantelets_de_mahaut",
+              "count": 1
+            }
+          ]
+        },
+        "again": {
+          "money": 360
+        }
+      },
+      {
+        "id": "fauves",
+        "kind": "waves",
+        "name": "text.v322.arene.fauves.name",
+        "text": "text.v322.arene.fauves.text",
+        "level": 20,
+        "fee": 400,
+        "limitMs": 360000,
+        "requires": "duel_mahaut",
+        "waves": [
+          [
+            "loup_arene",
+            "loup_arene",
+            "loup_arene",
+            "loup_arene",
+            "loup_arene"
+          ],
+          [
+            "ours_arene",
+            "loup_arene",
+            "loup_arene"
+          ],
+          [
+            "ours_arene",
+            "ours_arene"
+          ],
+          [
+            "sanglier_arene",
+            "sanglier_arene",
+            "ours_arene",
+            "loup_arene",
+            "loup_arene"
+          ]
+        ],
+        "first": {
+          "money": 2000,
+          "xp": 1400,
+          "items": [
+            {
+              "item": "item.potion_de_soin",
+              "count": 4
+            }
+          ]
+        },
+        "again": {
+          "money": 400
+        }
+      },
+      {
+        "id": "grande_melee",
+        "kind": "waves",
+        "name": "text.v322.arene.grande_melee.name",
+        "text": "text.v322.arene.grande_melee.text",
+        "level": 21,
+        "fee": 500,
+        "limitMs": 420000,
+        "requires": "fauves",
+        "waves": [
+          [
+            "bandit_epee_arene",
+            "bandit_epee_arene",
+            "loup_arene",
+            "loup_arene"
+          ],
+          [
+            "bandit_arc_arene",
+            "bandit_arc_arene",
+            "echo_arene",
+            "echo_arene"
+          ],
+          [
+            "ours_arene",
+            "rodeur_arene",
+            "bandit_epee_arene"
+          ],
+          [
+            "loup_echo_arene",
+            "loup_echo_arene",
+            "rodeur_arene",
+            "bandit_arc_arene",
+            "sanglier_arene"
+          ],
+          [
+            "ours_arene",
+            "ours_arene",
+            "bandit_epee_arene",
+            "bandit_epee_arene"
+          ]
+        ],
+        "first": {
+          "money": 2600,
+          "xp": 1800,
+          "items": [
+            {
+              "item": "item.v322.chevaliere_de_la_fosse",
+              "count": 1
+            }
+          ]
+        },
+        "again": {
+          "money": 500
+        }
+      },
+      {
+        "id": "duel_tancrede",
+        "kind": "duel",
+        "name": "text.v322.arene.duel_tancrede.name",
+        "text": "text.v322.arene.duel_tancrede.text",
+        "level": 22,
+        "fee": 600,
+        "limitMs": 240000,
+        "requires": "grande_melee",
+        "waves": [
+          [
+            "rodeur_champion_tancrede"
+          ]
+        ],
+        "first": {
+          "money": 3000,
+          "xp": 2000,
+          "items": [
+            {
+              "item": "item.v322.manteau_de_tancrede",
+              "count": 1
+            }
+          ]
+        },
+        "again": {
+          "money": 600
+        }
+      },
+      {
+        "id": "duel_gontran",
+        "kind": "duel",
+        "name": "text.v322.arene.duel_gontran.name",
+        "text": "text.v322.arene.duel_gontran.text",
+        "level": 24,
+        "fee": 800,
+        "limitMs": 300000,
+        "requires": "duel_tancrede",
+        "waves": [
+          [
+            "bandit_champion_gontran"
+          ]
+        ],
+        "first": {
+          "money": 5000,
+          "xp": 3000,
+          "items": [
+            {
+              "item": "item.v322.heaume_de_la_fosse",
+              "count": 1
+            },
+            {
+              "item": "item.trophee_couronne_de_la_fosse",
+              "count": 1
+            }
+          ]
+        },
+        "again": {
+          "money": 800
+        }
+      }
+    ]
+  }
+}

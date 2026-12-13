@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.25.0-provisoire",
+  "contentVersion": "0.25.1-provisoire",
   "data": {
     "values": [
       {
@@ -888,6 +888,122 @@
       {
         "item": "item.collier_des_sept_couronnes",
         "value": 6000
+      },
+      {
+        "item": "item.v322.poil_d_argent",
+        "value": 600
+      },
+      {
+        "item": "item.v322.defense_de_grand_groin",
+        "value": 450
+      },
+      {
+        "item": "item.v322.ronce_de_fourrure",
+        "value": 700
+      },
+      {
+        "item": "item.v322.crin_de_givre",
+        "value": 900
+      },
+      {
+        "item": "item.v322.empenne_verte",
+        "value": 500
+      },
+      {
+        "item": "item.v322.defense_de_tranche_vigne",
+        "value": 550
+      },
+      {
+        "item": "item.v322.cle_du_cloitre",
+        "value": 650
+      },
+      {
+        "item": "item.v322.griffe_de_brise_roc",
+        "value": 700
+      },
+      {
+        "item": "item.v322.croc_de_l_affame",
+        "value": 300
+      },
+      {
+        "item": "item.v322.plume_du_chat_huant",
+        "value": 700
+      },
+      {
+        "item": "item.v322.cendre_vivante",
+        "value": 900
+      },
+      {
+        "item": "item.v322.miroir_du_heraut",
+        "value": 1000
+      },
+      {
+        "item": "item.v322.croc_de_fer",
+        "value": 800
+      },
+      {
+        "item": "item.v322.ecaille_de_braise",
+        "value": 500
+      },
+      {
+        "item": "item.v322.fil_de_verre",
+        "value": 900
+      },
+      {
+        "item": "item.v322.collier_d_argent",
+        "value": 2340
+      },
+      {
+        "item": "item.v322.talisman_des_moissons",
+        "value": 1140
+      },
+      {
+        "item": "item.v322.gants_cloutes_de_mere_ronce",
+        "value": 2460
+      },
+      {
+        "item": "item.v322.cape_de_givre",
+        "value": 4760
+      },
+      {
+        "item": "item.v322.bague_de_la_couleuvre",
+        "value": 2700
+      },
+      {
+        "item": "item.v322.voile_de_la_dame_grise",
+        "value": 4700
+      },
+      {
+        "item": "item.v322.amulette_de_braise",
+        "value": 1380
+      },
+      {
+        "item": "item.v322.anneau_de_verre",
+        "value": 4880
+      },
+      {
+        "item": "item.v322.etendard_de_la_fosse",
+        "value": 2580
+      },
+      {
+        "item": "item.v322.chevaliere_de_la_fosse",
+        "value": 4820
+      },
+      {
+        "item": "item.v322.lame_de_bertrand",
+        "value": 2520
+      },
+      {
+        "item": "item.v322.gantelets_de_mahaut",
+        "value": 2700
+      },
+      {
+        "item": "item.v322.manteau_de_tancrede",
+        "value": 4820
+      },
+      {
+        "item": "item.v322.heaume_de_la_fosse",
+        "value": 4940
       }
     ],
     "merchants": [
@@ -2424,7 +2540,16 @@
         "event": "zone.vallons/attaque_caravane_d_ambre",
         "outcome": "lost",
         "days": 3,
-        "items": ["item.epices_du_sud", "item.orange_du_sud", "item.tomate_du_sud", "item.pasteque_du_sud", "item.citrouille_du_sud", "item.bobine_de_fil", "item.cape_de_laine", "item.braies_de_toile"],
+        "items": [
+          "item.epices_du_sud",
+          "item.orange_du_sud",
+          "item.tomate_du_sud",
+          "item.pasteque_du_sud",
+          "item.citrouille_du_sud",
+          "item.bobine_de_fil",
+          "item.cape_de_laine",
+          "item.braies_de_toile"
+        ],
         "stockPercent": 40,
         "pricePercent": 125
       }
