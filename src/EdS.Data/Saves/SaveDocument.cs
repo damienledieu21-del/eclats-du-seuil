@@ -134,6 +134,9 @@ namespace EdS.Data.Saves
         /// <summary>V3.19 (version 35) : exploration récompensée (découvertes faites, chasses en cours), facultative.</summary>
         public SavedExplorationData? Exploration { get; set; }
 
+        /// <summary>V3.22 (version 38) : arène du camp, facultative.</summary>
+        public SavedArenaData? Arena { get; set; }
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }
@@ -149,6 +152,16 @@ namespace EdS.Data.Saves
 
         /// <summary>Champs effectivement présents.</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
+    }
+
+    /// <summary>V3.22 (version 38) : arène du camp telle que lue (<see cref="SavedArena"/> une fois validée).</summary>
+    public sealed class SavedArenaData
+    {
+        public List<string?>? Cleared { get; set; }
+        public List<KeyValuePair<string, long?>>? Best { get; set; }
+        public List<KeyValuePair<string, long?>>? Wins { get; set; }
+        public List<KeyValuePair<string, long?>>? Paid { get; set; }
+        public List<string?>? Owed { get; set; }
     }
 
     /// <summary>V3.19 (version 35) : exploration telle que lue (<see cref="SavedExploration"/> une fois validée).</summary>
