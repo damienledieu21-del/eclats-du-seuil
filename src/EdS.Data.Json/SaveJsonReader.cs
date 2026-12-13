@@ -7,6 +7,7 @@ using EdS.Data.Items;
 using EdS.Data.Json.Text;
 using EdS.Data.Saves;
 using EdS.Data.Validation;
+using EdS.Domain.Space;
 
 namespace EdS.Data.Json
 {
@@ -794,7 +795,7 @@ namespace EdS.Data.Json
         }
         // Identifiants écrits sans échappement : le format de SaveValidator.IsDataId, exigé aussi à la lecture (revue Codex de la PR #43).
         /// <summary>
-        /// V3.23 (version 39) : <c>worldBosses</c> : <c>occurrences</c> (occurrences en cours, état capturé de l'événement) et
+        /// V3.23 (version 39) : <c>worldBosses</c> : <c>occurrences</c> (occurrences en cours, état capturé de l'événement ; place et chemin dans ±4 096 m, revue Codex de la PR #370) et
         /// <c>damages</c> (objectifs brisés à réparer, « boss.cible.objectif »). Une forme invalide est signalée au chemin, rien n'est gardé.
         /// </summary>
         private static SavedWorldBosses? ReadWorldBosses(JsonInput input, JsonElement v, string p)
@@ -846,7 +847,7 @@ namespace EdS.Data.Json
             var streams = new List<KeyValuePair<ulong, ulong>>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             int errors = input.Report.Errors.Count;
-            long[]? Pair(JsonElement e, string ep, int count)
+            long[]? Pair(JsonElement e, string ep, int count, bool spatial = false)
             {
                 if (!input.RequireKind(e, JsonValueKind.Array, ep, $"liste de {count} entiers")) return null;
                 if (e.GetArrayLength() != count) { input.Report.Add(ep, ValidationCode.InvalidValue, $"{count} entiers attendus."); return null; }
@@ -855,6 +856,13 @@ namespace EdS.Data.Json
                 foreach (JsonElement x in e.EnumerateArray())
                 {
                     if (!(input.Int64(x, $"{ep}[{k}]") is long l)) return null;
+                    // Revue Codex de la PR #370 : une place ou un point de chemin hors de l'espace (±4 096 m, SpaceLimits) est refusé au
+                    // chemin précis, avant toute arithmétique (sinon : débordement au premier pas de la partie reprise).
+                    if (spatial && (l < -SavedWorldBossOccurrence.MaxCoordinateRaw || l > SavedWorldBossOccurrence.MaxCoordinateRaw))
+                    {
+                        input.Report.Add($"{ep}[{k}]", ValidationCode.OutOfRange, $"coordonnée hors de ±{SpaceLimits.MaxCoordinateMeters} m (unités brutes de 1/10 000 m).");
+                        return null;
+                    }
                     r[k++] = l;
                 }
                 return r;
@@ -870,13 +878,13 @@ namespace EdS.Data.Json
             fields["target"] = (e, ep) => target = input.Text(e, ep);
             fields["shared"] = (e, ep) => { seen.Add("shared"); shared = input.Boolean(e, ep); };
             fields["memory"] = (e, ep) => { seen.Add("memory"); memory = Pair(e, ep, 4); };
-            fields["at"] = (e, ep) => { seen.Add("at"); at = Pair(e, ep, 2); };
+            fields["at"] = (e, ep) => { seen.Add("at"); at = Pair(e, ep, 2, spatial: true); };
             fields["path"] = (e, ep) =>
             {
                 seen.Add("path");
                 input.ReadLimitedList(e, ep, SavedWorldBossOccurrence.MaxPath, c => $"{c} points, au plus {SavedWorldBossOccurrence.MaxPath}.", (q, qp) =>
                 {
-                    if (Pair(q, qp, 2) is long[] xz) path.Add(new KeyValuePair<long, long>(xz[0], xz[1]));
+                    if (Pair(q, qp, 2, spatial: true) is long[] xz) path.Add(new KeyValuePair<long, long>(xz[0], xz[1]));
                     return "";
                 });
             };

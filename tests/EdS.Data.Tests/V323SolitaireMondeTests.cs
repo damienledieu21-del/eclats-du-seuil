@@ -207,6 +207,39 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
+    public void Revue_Codex_place_et_chemin_hors_de_l_espace_refuses_au_chemin_exact()
+    {
+        // Revue Codex de la PR #370 (P2) : une coordonnée hors de ±4 096 m (unités brutes) est refusée à la lecture, au chemin exact, au lieu
+        // de déborder au premier pas de la partie reprise ; la limite elle-même est admise.
+        WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+        WorldSession w = GrandSolitaireMondeTests.Open();
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        string json = SaveJsonReader.Write(w.Save());
+        Assert.True(SaveJsonReader.Read(json).IsValid);
+        var at = System.Text.RegularExpressions.Regex.Match(json, "\"at\": \\[(-?[0-9]+), (-?[0-9]+)\\]");
+        Assert.True(at.Success);
+        var pathField = System.Text.RegularExpressions.Regex.Match(json, "\"path\": \\[[^\"]*\\]");
+        Assert.True(pathField.Success);
+        const string Occurrence = "$.data.character.worldBosses.occurrences[0]";
+        string With(string atText, string pathText) => json.Replace(at.Value, atText).Replace(pathField.Value, pathText);
+        string? FirstPath(string text) => SaveJsonReader.Read(text).Report.Errors.Select(e => e.Path).FirstOrDefault();
+        Assert.Equal(Occurrence + ".at[0]", FirstPath(With($"\"at\": [{long.MaxValue}, {at.Groups[2].Value}]", pathField.Value)));
+        Assert.Equal(Occurrence + ".at[1]", FirstPath(With($"\"at\": [{at.Groups[1].Value}, -40960001]", pathField.Value)));
+        Assert.Equal(Occurrence + ".path[1][1]", FirstPath(With(at.Value, "\"path\": [[0, 0], [0, 40960001]]")));
+        Assert.Equal(Occurrence + ".path[0][0]", FirstPath(With(at.Value, $"\"path\": [[{long.MinValue}, 0]]")));
+        Assert.True(SaveJsonReader.Read(With(at.Value, "\"path\": [[40960000, -40960000]]")).IsValid);   // la limite est admise
+        // La construction directe refuse aussi.
+        SavedWorldBossOccurrence o = WorldBossSaves.ToSaved(w.WorldBossNow("grand_solitaire")!);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SavedWorldBossOccurrence(o.Boss, o.Window, o.SignsStartMs, o.MemoryWins, o.MemoryLosses,
+            o.MemoryLastWindow, o.MemoryOutcome, o.NowMs, o.GridMs, o.Stage, o.Outcome, o.Site, long.MaxValue, o.Z, o.Target, o.Path, o.Destroyed,
+            o.ObjectiveSince, o.Health, o.MaxHealth, o.Plate, o.Players, o.Shared, o.Contributions, o.Streams));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SavedWorldBossOccurrence(o.Boss, o.Window, o.SignsStartMs, o.MemoryWins, o.MemoryLosses,
+            o.MemoryLastWindow, o.MemoryOutcome, o.NowMs, o.GridMs, o.Stage, o.Outcome, o.Site, o.X, o.Z, o.Target,
+            new[] { new KeyValuePair<long, long>(0, 40_960_001) }, o.Destroyed, o.ObjectiveSince, o.Health, o.MaxHealth, o.Plate, o.Players, o.Shared,
+            o.Contributions, o.Streams));
+    }
+
+    [Fact]
     public void Occurrence_sauvegardee_qui_ne_s_accorde_plus_rejouee_depuis_ses_signes()
     {
         WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();

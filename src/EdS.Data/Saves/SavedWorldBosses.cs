@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EdS.Domain.Numerics;
+using EdS.Domain.Space;
 
 namespace EdS.Data.Saves
 {
@@ -14,6 +16,11 @@ namespace EdS.Data.Saves
     {
         /// <summary>Points du chemin au plus ; joueurs comptés dans la participation au plus.</summary>
         public const int MaxPath = 64, MaxContributors = 128;
+
+        /// <summary>Revue Codex de la PR #370 : coordonnée brute la plus grande (en valeur absolue) d'une place ou d'un point de chemin.</summary>
+        public const long MaxCoordinateRaw = (long)SpaceLimits.MaxCoordinateMeters * Fixed.Scale;
+
+        private static bool InSpace(long raw) => raw >= -MaxCoordinateRaw && raw <= MaxCoordinateRaw;
 
         public string Boss { get; }
         public long Window { get; }
@@ -59,6 +66,9 @@ namespace EdS.Data.Saves
             if (maxHealth < 0 || health < 0 || health > maxHealth) throw new ArgumentOutOfRangeException(nameof(health), "vie hors de [0, max].");
             var steps = (path ?? throw new ArgumentNullException(nameof(path))).ToList();
             if (steps.Count > MaxPath) throw new ArgumentException($"{steps.Count} points de chemin, au plus {MaxPath}.", nameof(path));
+            // Revue Codex de la PR #370 : place et chemin dans l'espace (±4 096 m), comme toute position du jeu.
+            if (!InSpace(x) || !InSpace(z)) throw new ArgumentOutOfRangeException(nameof(x), "place hors de l'espace (±4 096 m).");
+            if (steps.Any(s => !InSpace(s.Key) || !InSpace(s.Value))) throw new ArgumentOutOfRangeException(nameof(path), "point de chemin hors de l'espace (±4 096 m).");
             var given = (contributions ?? throw new ArgumentNullException(nameof(contributions))).OrderBy(c => c.Key, StringComparer.Ordinal).ToList();
             if (given.Count > MaxContributors) throw new ArgumentException($"{given.Count} participants, au plus {MaxContributors}.", nameof(contributions));
             for (int i = 0; i < given.Count; i++)
