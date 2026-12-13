@@ -2172,7 +2172,8 @@ Moteur, règles et journaux inchangés.
   dans ses conditions, la rare a sa chance une fois par occasion, tirée par un `Pcg32` sur la clé `zone.vallons/rare/<occasion>/<créature>`
   (la même occasion donne toujours le même tirage) ; elle s'annonce (son signe), arrive dix secondes plus tard à sa place, et s'en va au
   calme quand ses conditions passent (la vie des rares de la nuit, `ZonePopulations`). Vaincue, la clé de l'occasion entre au registre :
-  elle ne revient pas avant l'occasion suivante.
+  elle ne revient pas avant l'occasion suivante, **avis de chasse ou non** (une seule venue par occasion) ; quand le registre est trop plein
+  pour garder cette clé, la rare ne vient pas (sinon elle reviendrait à volonté). Relecture indépendante de la PR #372.
 - **Signalées par la guilde** (guilde en **schéma 3**) : chaque rare a son **avis de chasse** (`rare` sur un contrat : une prime « vaincre »,
   rang F ou E, mieux payée), tiré à part chaque jour (`rareDaily` : un par rang ouvert), seulement quand la rare peut venir (sa saison, sa
   condition). Avec l'avis en cours, elle vient **à coup sûr** dans ses conditions (le tirage ne compte plus) ; hors de ses conditions,
@@ -2202,7 +2203,10 @@ Moteur, règles et journaux inchangés.
 - **Règles** (`WorldSession.Arena.cs`, atomiques et déterministes) : droit d'entrée payé au départ ; les vagues entrent aux places
   d'arrivée après une pause de 4 s ; la suivante après la chute de la précédente ; **victoire** à la chute de la dernière ; **défaite** si
   le personnage tombe, si le sablier se vide, s'il abandonne ou s'il quitte la Fosse (la manche ne se sauvegarde pas). Les combattants de
-  l'arène sont **passagers** : ni clé de mort, ni expérience, ni butin de créature, ni bestiaire, ni contrat.
+  l'arène sont **passagers** : ni clé de mort, ni expérience, ni butin de créature, ni bestiaire, ni contrat ; un combattant dont le
+  départ est refusé à la fin de sa manche le reste (relecture indépendante de la PR #372). Le droit d'entrée est payé au départ et perdu
+  si la manche ne se finit pas par une victoire : défaite, abandon, sortie de la Fosse, mais aussi rechargement de la partie (la manche
+  ne se sauvegarde pas) — choix à confirmer par Damien.
 - **Récompenses, jamais deux fois** : la première victoire donne sa récompense (or, expérience, objets : des pièces nommées bornées,
   le Heaume couronné de la Fosse et la Coupe du roi de la Fosse, trophée de la maison, au dernier duel) en entier ; sac ou bourse pleins, elle est **due** et se réclame auprès d'Edwige (en entier,
   une fois) ; les victoires suivantes donnent une **prime** une fois par jour du monde. Le fait de l'épreuve (`fact.arene.<id>.vaincu`) est
@@ -2217,7 +2221,9 @@ Moteur, règles et journaux inchangés.
 
 Panneau de l'arène (`AdventureBook.Arena.cs`) : nom, bilan, manche en cours (Abandonner), tableau de chasse des rares (indice de la guilde,
 puis leur histoire une fois vaincues), épreuves (Entrer, Réclamer, grisé avec la raison), Parler ; la ligne d'état dit la manche en cours
-(vague, combattants debout, sablier). Les rares et les champions prennent le modèle de leur créature d'origine, à leur taille et à leur
+(vague, combattants debout, sablier). Les teintes des rares et des champions sont des matières partagées par rare et par matière
+d'origine (`RareCreatureLook`, rendues avec la vue du combat) ; les textes du panneau et de la ligne d'état sont gardés tant que rien
+ne change (même tick, même seconde de la manche, aucune action de l'arène). Les rares et les champions prennent le modèle de leur créature d'origine, à leur taille et à leur
 teinte, avec leur nom ; l'avis de chasse s'affiche « Avis de chasse » au tableau de la guilde. **Rien n'a été vu sous Unity depuis le
 cloud** (compilé contre CompileCheck seulement).
 

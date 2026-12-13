@@ -36,6 +36,16 @@ namespace EdS.Runtime
         /// <summary>V3.22 : le carnet des rares nommées : nom et surnom, indice de la guilde (vaincue : son histoire).</summary>
         public IReadOnlyList<RareEntry> RareEntries()
         {
+            var key = ArenaCacheKey;   // relecture indépendante de la PR #372 : gardé tant que rien ne change (voir ArenaEntries)
+            if (_rareEntries != null && ReferenceEquals(key.World, _rareEntriesKey.World) && key.Tick == _rareEntriesKey.Tick && key.Stamp == _rareEntriesKey.Stamp)
+                return _rareEntries;
+            _rareEntries = BuildRareEntries();
+            _rareEntriesKey = key;
+            return _rareEntries;
+        }
+
+        private IReadOnlyList<RareEntry> BuildRareEntries()
+        {
             if (!(_rares is RaresBook book) || World is null) return new RareEntry[0];
             return book.Rares.Select(r =>
             {

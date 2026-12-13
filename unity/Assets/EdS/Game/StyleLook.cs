@@ -746,11 +746,9 @@ namespace EdS.Game
             }
             else if (rat == null && RareLooks.Of(id) is RareLook rare && rare.Tinted)
             {
-                // V3.22 : une rare nommée ou un champion de l'arène, sans modèle nouveau : la couleur de son modèle d'origine virée à sa teinte
-                // (une matière par créature : elles sont rares, une ou deux à la fois).
-                var tint = new Color((float)rare.Tint.R, (float)rare.Tint.G, (float)rare.Tint.B);
-                foreach (Renderer r in look.GetComponentsInChildren<Renderer>())
-                    foreach (Material m in r.materials) ArenaView.ApplyColor(m, BaseColor(m) * tint);
+                // V3.22 : une rare nommée ou un champion de l'arène, sans modèle nouveau : la couleur de son modèle d'origine virée à sa teinte.
+                // Relecture indépendante de la PR #372 : une matière teintée partagée par rare et par matière d'origine, jamais une par créature.
+                RareCreatureLook.Tint(look, rare);
             }
             else if (rat != null && SewerLooks.IsSmallRat(id))
             {

@@ -83,6 +83,7 @@ namespace EdS.Runtime
         /// <summary>V3.22 : ouvre le panneau du maître (à portée) ; sinon le motif s'affiche et rien ne change.</summary>
         public bool OpenArena()
         {
+            _arenaStamp++;
             ArenaRefusal refusal = World.CanUseArena();
             if (refusal != ArenaRefusal.None) return ArenaRefused(refusal) == ArenaRefusal.None;
             CloseDialogue();
@@ -96,6 +97,7 @@ namespace EdS.Runtime
         /// <summary>Ferme le panneau et parle au maître (son dialogue de l'histoire) ; faux s'il n'a rien à dire.</summary>
         public bool TalkToArenaMaster()
         {
+            _arenaStamp++;
             ArenaOpen = false;
             if (_arena is null) return false;
             DialogueRefusal refusal = World.Talk(_arena.Master, out _);
@@ -107,6 +109,7 @@ namespace EdS.Runtime
         /// <summary>V3.22 : commence l'épreuve <paramref name="challenge"/> (le panneau se ferme).</summary>
         public bool StartArena(string challenge)
         {
+            _arenaStamp++;
             ArenaRefusal refusal = World.StartArena(challenge);
             if (refusal != ArenaRefusal.None) return ArenaRefused(refusal) == ArenaRefusal.None;
             ArenaOpen = false;
@@ -115,11 +118,16 @@ namespace EdS.Runtime
         }
 
         /// <summary>V3.22 : abandonne la manche en cours.</summary>
-        public bool AbandonArena() => ArenaRefused(World.AbandonArena()) == ArenaRefusal.None;
+        public bool AbandonArena()
+        {
+            _arenaStamp++;
+            return ArenaRefused(World.AbandonArena()) == ArenaRefusal.None;
+        }
 
         /// <summary>V3.22 : réclame la récompense due de la première victoire de <paramref name="challenge"/>.</summary>
         public bool ClaimArena(string challenge)
         {
+            _arenaStamp++;
             ArenaRefusal refusal = World.ClaimArena(challenge);
             if (refusal == ArenaRefusal.None) _dirty = true;
             return ArenaRefused(refusal) == ArenaRefusal.None;
@@ -144,8 +152,30 @@ namespace EdS.Runtime
             }
         }
 
-        /// <summary>V3.22 : les épreuves de l'arène pour le panneau du maître.</summary>
+        // Relecture indépendante de la PR #372 : le panneau et la ligne d'état sont redemandés à chaque image ; leurs textes sont gardés tant
+        // que rien ne change (même monde, même tick, aucune action de l'arène ; pour la ligne d'état, même seconde de la manche).
+        private int _arenaStamp;
+        private (WorldSession? World, long Tick, int Stamp) _arenaEntriesKey = (null, -1, -1), _rareEntriesKey = (null, -1, -1);
+        private IReadOnlyList<ArenaEntry>? _arenaEntries;
+        private IReadOnlyList<RareEntry>? _rareEntries;
+        private (string Challenge, int Wave, int Waves, int Remaining, long Second, long LimitMs, bool Pausing)? _arenaHudKey;
+        private string? _arenaHud;
+
+        /// <summary>Clé des textes gardés : le monde, son tick et le compteur des actions de l'arène.</summary>
+        private (WorldSession? World, long Tick, int Stamp) ArenaCacheKey => (World, World?.Zone.Engine.CurrentTick ?? -1, _arenaStamp);
+
+        /// <summary>V3.22 : les épreuves de l'arène pour le panneau du maître (gardées tant que rien ne change).</summary>
         public IReadOnlyList<ArenaEntry> ArenaEntries()
+        {
+            var key = ArenaCacheKey;
+            if (_arenaEntries != null && ReferenceEquals(key.World, _arenaEntriesKey.World) && key.Tick == _arenaEntriesKey.Tick && key.Stamp == _arenaEntriesKey.Stamp)
+                return _arenaEntries;
+            _arenaEntries = BuildArenaEntries();
+            _arenaEntriesKey = key;
+            return _arenaEntries;
+        }
+
+        private IReadOnlyList<ArenaEntry> BuildArenaEntries()
         {
             if (!(_arena is ArenaBook book) || World is null) return new ArenaEntry[0];
             SavedArena state = World.ArenaState;
@@ -172,9 +202,13 @@ namespace EdS.Runtime
             get
             {
                 if (World?.ArenaNow is not ArenaRunView run) return null;
+                var key = (run.Challenge, run.Wave, run.Waves, run.Remaining, run.ElapsedMs / 1000, run.LimitMs, run.Pausing);
+                if (_arenaHud != null && _arenaHudKey.Equals(key)) return _arenaHud;   // même seconde, même état : le même texte
                 string name = _arena?.Challenge(run.Challenge) is ArenaChallenge c ? Text(c.Name) : run.Challenge;
-                return Format(run.Pausing ? "text.ui.v322.arena.hud.pause" : "text.ui.v322.arena.hud", name, run.Wave, run.Waves, run.Remaining,
+                _arenaHud = Format(run.Pausing ? "text.ui.v322.arena.hud.pause" : "text.ui.v322.arena.hud", name, run.Wave, run.Waves, run.Remaining,
                     Duration(run.ElapsedMs), Duration(run.LimitMs));
+                _arenaHudKey = key;
+                return _arenaHud;
             }
         }
 

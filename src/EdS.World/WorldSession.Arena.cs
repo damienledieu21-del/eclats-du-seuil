@@ -74,7 +74,17 @@ namespace EdS.World
         }
 
         /// <summary>Le combattant <paramref name="combatant"/> est-il un combattant de l'arène (passager) ?</summary>
-        public bool IsArenaFighter(string combatant) => _arenaRun is ArenaRun run && run.Live.Contains(combatant);
+        public bool IsArenaFighter(string combatant) =>
+            (_arenaRun is ArenaRun run && run.Live.Contains(combatant)) || _arenaStranded.Contains(combatant);
+
+        /// <summary>
+        /// Relecture indépendante de la PR #372 : combattants de l'arène restés dans la zone après la fin de leur manche (leur départ a été
+        /// refusé) : toujours passagers, ils ne rapportent rien s'ils tombent (ni expérience, ni butin, ni bestiaire, ni contrat).
+        /// </summary>
+        private readonly HashSet<string> _arenaStranded = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Garde <paramref name="combatant"/> parmi les combattants de l'arène restés après leur manche.</summary>
+        internal void StrandArenaFighter(string combatant) => _arenaStranded.Add(combatant ?? throw new ArgumentNullException(nameof(combatant)));
 
         /// <summary>Le maître de l'arène est à portée (arène chargée, personnage dans sa zone, présent et vivant, à portée de parole).</summary>
         public ArenaRefusal CanUseArena()
@@ -242,7 +252,7 @@ namespace EdS.World
                     CombatantPresence v = Zone.Engine.PresenceOf(id);
                     if (v.IsPresent && !v.IsDead)
                         try { Zone.Leave(id); }
-                        catch (Exception x) when (x is ArgumentException || x is InvalidOperationException) { }   // déjà parti, file pleine : il reste, passager et sans récompense
+                        catch (Exception x) when (x is ArgumentException || x is InvalidOperationException) { StrandArenaFighter(id); }   // déjà parti, file pleine : il reste, passager et sans récompense
                 }
             _queuedArena.Add(new ArenaNotice(ArenaNoticeKind.Defeat, run.Challenge.Id, run.Wave + 1, end: end));
         }

@@ -72,9 +72,13 @@ namespace EdS.World
             if (!(RareOf(population.Creature) is NamedRare rare)) return demanded;
             WorldTime time = Zone.Clock.At(checked(Zone.StartWorldTick + tick));
             if (!RareRules.Moment(rare.When, time.Phase, WeatherKindAt(time), SeasonIndex, Definition!.Sheltered) || !RareUnlocked(rare)) return false;
-            if (demanded) return true;
             long occasion = RareRules.Occasion(time);
-            return !Registered(RareRules.Key(Zone.Id, occasion, population.Creature)) && RareRules.Rolls(Zone.Id, occasion, rare);
+            // Relecture indépendante de la PR #372 : une seule venue par occasion, avis de chasse ou non (vaincue, sa clé est au registre) ;
+            // et aucune venue quand le registre ne pourrait plus garder la clé de l'occasion (sinon elle reviendrait à volonté).
+            if (Registered(RareRules.Key(Zone.Id, occasion, population.Creature))) return false;
+            if (RegistryRoom - 1 < DeathReserve) return false;
+            if (demanded) return true;
+            return RareRules.Rolls(Zone.Id, occasion, rare);
         }
 
         /// <summary>V3.22 : la rare vaincue (par qui que ce soit) garde la clé de son occasion : elle ne revient pas avant la suivante.</summary>

@@ -336,6 +336,10 @@ public sealed class V322AreneRaresTests
         Assert.True(ComesWithin(CrocSession(day, minute, Hunter(day, "contract.rare_croc_d_argent"), guild: true), Croc, 400));
         // Hors de ses moments (en plein jour), même l'avis ne la fait pas venir.
         Assert.False(ComesWithin(CrocSession(day + 1, 12 * 60, Hunter(day + 1, "contract.rare_croc_d_argent"), guild: true), Croc, 400));
+        // Relecture indépendante de la PR #372 : une seule venue par occasion, avis ou non (vaincue, la clé de l'occasion est au registre).
+        long occasion = RareRules.Occasion(Clock.At(WorldEventSchedule.TickAt(Clock, checked(day * WorldClock.MinutesPerDay + minute))));
+        Assert.False(ComesWithin(CrocSession(day, minute, Hunter(day, "contract.rare_croc_d_argent"), guild: true,
+            consumed: new[] { RareRules.Key("zone.vallons", occasion, Croc) }), Croc, 400));
     }
 
     private static bool Kill(WorldSession w, string creature, List<SessionStep>? steps = null)
@@ -624,6 +628,49 @@ public sealed class V322AreneRaresTests
         Assert.False(w.ArenaState.IsOwed("premier_sang"));
         Assert.Equal(ArenaRefusal.NothingOwed, w.ClaimArena("premier_sang"));
         Assert.Equal(money + 600, w.Money);
+    }
+
+    [Fact]
+    public void Combattant_reste_apres_sa_manche_toujours_passager()
+    {
+        // Relecture indépendante de la PR #372 : un combattant dont le départ est refusé à la fin de sa manche reste passager (ni expérience,
+        // ni butin, ni bestiaire) ; c'est ce que fait EndArena quand Zone.Leave échoue.
+        ArenaBook book = SoftArena();
+        WorldSession w = InArena(Champion(), book);
+        Assert.Equal(ArenaRefusal.None, w.StartArena("premier_sang"));
+        string? fighter = null;
+        for (int i = 0; i < 400 && fighter == null; i++) { w.Step(); fighter = NearestFighter(w); }
+        Assert.NotNull(fighter);
+        w.StrandArenaFighter(fighter!);
+        Assert.Equal(ArenaRefusal.None, w.AbandonArena());
+        Assert.Null(w.ArenaNow);
+        Assert.True(w.IsArenaFighter(fighter!));
+        Assert.False(w.IsArenaFighter("loup1"));
+        string source = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.World", "WorldSession.Arena.cs"));
+        Assert.Contains("{ StrandArenaFighter(id); }", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Unity_teinte_partagee_et_textes_gardes()
+    {
+        // Relecture indépendante de la PR #372 : la teinte des rares passe par des matières partagées (une par rare et par matière d'origine),
+        // rendues avec la vue ; jamais « r.materials » (une copie par rendu et par créature).
+        string Unity(string file) => File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", file));
+        string style = Unity("StyleLook.cs");
+        Assert.Contains("RareCreatureLook.Tint(look, rare);", style, StringComparison.Ordinal);
+        int branch = style.IndexOf("RareLooks.Of(id) is RareLook rare", StringComparison.Ordinal);
+        int next = style.IndexOf("else if", branch + 10, StringComparison.Ordinal);
+        Assert.DoesNotContain("r.materials", style.Substring(branch, next - branch), StringComparison.Ordinal);
+        Assert.Contains("StyleLook.Retint(", Unity("RareCreatureLook.cs"), StringComparison.Ordinal);
+        Assert.Contains("RareCreatureLook.Release();", Unity("ArenaView.cs"), StringComparison.Ordinal);
+        // Les textes du panneau et de la ligne d'état sont gardés tant que rien ne change (pas de LINQ ni de Format à chaque image).
+        EdS.Runtime.AdventureSession a = LoadAtBourg(Path.Combine(Path.GetTempPath(), "eds_v322_cache_" + Guid.NewGuid().ToString("N"), "sauvegarde.json"));
+        Assert.Same(a.RareEntries(), a.RareEntries());
+        Assert.Same(a.ArenaEntries(), a.ArenaEntries());
+        IReadOnlyList<EdS.Runtime.RareEntry> before = a.RareEntries();
+        a.Advance(0.2);
+        Assert.NotSame(before, a.RareEntries());   // le monde a avancé : refaits
+        Assert.Equal(before.Select(r => r.Id), a.RareEntries().Select(r => r.Id));
     }
 
     [Fact]
