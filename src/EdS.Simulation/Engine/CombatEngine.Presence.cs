@@ -46,7 +46,12 @@ namespace EdS.Simulation.Engine
                 // Sous-lot V2.26 (recyclage des places) : dans une zone, une arrivée exige une place libre (présents vivants au plus
                 // combat.limits.maxCombatants) ; sinon refus « full ». Jamais atteint par une zone d'avant, qui n'avait pas plus de
                 // combattants que de places.
-                bool full = _setup.Zone && LivingPresent() >= _rules.MaxCombatants;
+                bool placesFull = _setup.Zone && LivingPresent() >= _rules.MaxCombatants;
+                // V3.23 (revue Codex de la PR #370) : dans une zone, un compagnon n'arrive pas si son Éveillé en a déjà
+                // CompanionSetup.MaxPerOwner présents et vivants (les morts et les partis ne comptent plus) ; refus « companions ».
+                bool full = placesFull
+                    || (_setup.Zone && f.Assailant?.Companion is { } joining && CompanionsHere(joining.Owner, f) >= CompanionSetup.MaxPerOwner);
+                string fullReason = placesFull ? "full" : "companions";
                 Fighter? blocker = full ? null : ArrivalBlocker(f);
                 AssailantSetup? assailant = blocker is null ? f.Assailant : null;
                 long firstTurn = assailant is null ? 0 : checked(tick + assailant.FirstAttackMs / _tickMs);
@@ -58,7 +63,7 @@ namespace EdS.Simulation.Engine
                 if (full)
                 {
                     f.Presence = Presence.Refused;
-                    EmitDiagnostic(tick, CombatPhase.Setup, "arrivalRefused", w => w.Field("combatant", f.Id).Field("reason", "full"));
+                    EmitDiagnostic(tick, CombatPhase.Setup, "arrivalRefused", w => w.Field("combatant", f.Id).Field("reason", fullReason));
                     continue;
                 }
                 if (blocker != null)
@@ -196,6 +201,11 @@ namespace EdS.Simulation.Engine
         /// Premier combattant présent et vivant (ordre des identifiants) dont l'emprise, solide pour l'arrivant (règle de contact),
         /// chevauche sa place ; null si la place est libre ou hors d'un combat positionné. Le décor et l'aire sont vérifiés par la validation.
         /// </summary>
+        /// <summary>V3.23 : compagnons de <paramref name="owner"/> présents et vivants, <paramref name="except"/> mis à part.</summary>
+        private int CompanionsHere(string owner, Fighter except) =>
+            _fighters.Count(g => g != except && g.Assailant?.Companion is { } c && string.Equals(c.Owner, owner, StringComparison.Ordinal)
+                && g.Presence == Presence.Present && !g.IsDead);
+
         private Fighter? ArrivalBlocker(Fighter f)
         {
             if (!_spatial) return null;

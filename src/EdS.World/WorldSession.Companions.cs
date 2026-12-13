@@ -4,6 +4,7 @@ using System.Linq;
 using EdS.Data.Allies;
 using EdS.Data.Saves;
 using EdS.Data.Story;
+using EdS.Data.WorldBosses;
 using EdS.Domain.Combat;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
@@ -174,13 +175,32 @@ namespace EdS.World
                 }
                 if (refused) _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
             }
-            CombatantView me = Zone.Engine.View(CombatantId);
-            if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector at) || Zone.Engine.CurrentTick < _companionRetryTick) return;
             IReadOnlyList<SavedCompanion> fighters;
             // Relecture indépendante de la PR #370 : la troupe est vérifiée contre le catalogue au chargement (UseCompanions) ; une troupe
             // qui ne s'accorde pas n'y entre pas (motif gardé dans CompanionsProblem), au lieu d'une exception avalée à chaque pas.
             if (CompanionsProblem != null) return;
             fighters = CompanionRules.Fighters(_companionCatalog, _character.Companions, worldBoss: false);
+            // Revue Codex de la PR #370 : contre un boss du monde engagé dans cette session, un seul compagnon au combat (CADRAGE.md,
+            // WorldBossCompanions.Assign) ; les autres attendent au point de repli de l'événement : déjà entrés, ils partent (départ
+            // programmé) ; ils reviennent quand le boss n'est plus engagé ici.
+            _companionsAtFallback.Clear();
+            _companionFallback = null;
+            if (WorldBossFightHere() is WorldBossDefinition boss)
+            {
+                (IReadOnlyList<string> inCombat, IReadOnlyList<string> atFallback) = WorldBossCompanions.Assign(boss, fighters.Select(c => c.Id).ToList());
+                _companionsAtFallback.AddRange(atFallback);
+                if (atFallback.Count > 0) _companionFallback = boss.Fallback;
+                for (int k = _companionsHere.Count - 1; k >= 0; k--)
+                {
+                    if (inCombat.Contains(_companionOf[k])) continue;
+                    Dismiss(Zone, _companionsHere[k]);
+                    _companionsHere.RemoveAt(k);
+                    _companionOf.RemoveAt(k);
+                }
+                fighters = fighters.Where(c => inCombat.Contains(c.Id)).ToList();
+            }
+            CombatantView me = Zone.Engine.View(CombatantId);
+            if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector at) || Zone.Engine.CurrentTick < _companionRetryTick) return;
             SavedCompanion? next = null;
             foreach (SavedCompanion c in fighters)
                 if (!_companionOf.Contains(c.Id)) { next = c; break; }
@@ -235,6 +255,23 @@ namespace EdS.World
                     (outcomes ??= new List<(string, int, bool)>()).Add((saved.Id, v.CompanionBond, v.IsDead));
             }
             if (outcomes != null) _character = _character.WithCompanions(CompanionRules.AfterCombat(roster, outcomes));
+        }
+
+        private readonly List<string> _companionsAtFallback = new List<string>();
+        private GroundVector? _companionFallback;
+
+        /// <summary>V3.23 : compagnons de la troupe qui attendent au point de repli du boss du monde engagé ici (vide sinon).</summary>
+        public IReadOnlyList<string> CompanionsAtFallback => _companionsAtFallback;
+
+        /// <summary>V3.23 : point de repli de l'événement du boss du monde engagé ici, où attendent les compagnons qui ne combattent pas (null sinon).</summary>
+        public GroundVector? CompanionFallback => _companionFallback;
+
+        /// <summary>V3.23 : le boss du monde dont une forme combat dans cette session (null sinon).</summary>
+        private WorldBossDefinition? WorldBossFightHere()
+        {
+            for (int i = 0; i < _worldBossForms.Length; i++)
+                if (_worldBossForms[i] is BossFormSlot f && ReferenceEquals(f.Session, Zone) && _worldBossEvents[i] is WorldBossEvent e) return e.Boss;
+            return null;
         }
 
         internal void SetCompanionsForTest(SavedCompanions roster) => _character = _character.WithCompanions(roster);

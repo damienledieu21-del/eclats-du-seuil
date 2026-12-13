@@ -288,4 +288,37 @@ public class V323SolitaireMoteurTests
         var kept = EdS.World.WorldSession.AssaultRoute(new[] { (new GroundVector(Fixed.FromInt(5), Fixed.Zero), true), (new GroundVector(Fixed.FromInt(50), Fixed.Zero), false) }, space, 30_000, stop);
         Assert.Equal((Fixed.FromInt(5), 30_000L), (Assert.Single(kept).Position.X, kept[0].WaitMs));
     }
+
+    [Fact]
+    public void Revue_Codex_zone_deux_compagnons_par_Join_un_meurt_un_troisieme_entre_relu_et_rejoue()
+    {
+        // Revue Codex de la PR #370 (P2) : dans une zone, deux compagnons entrent par Join, l'un meurt, un troisième entre : le combat complété
+        // (en-tête sans champ nouveau) se valide, se simule et se rejoue à l'identique ; la limite est contrôlée à l'arrivée (RunArrivals, Join).
+        CombatSetup scenario = ScenarioJsonReader.ReadFile(ScenarioPath("espace_compagnon"), ShippedData).Setup!;
+        AssailantSetup nyx = scenario.Combatants.OfType<AssailantSetup>().Single(c => c.Id == "nyx");
+        var zone = new CombatSetup(scenario.Seed, scenario.DurationMs, scenario.Stats, scenario.Damage, scenario.Progression, scenario.Combat,
+            scenario.Combatants.Where(c => c.Id != "nyx"), scenario.Commands.Where(c => c.Actor != "nyx" && c.Companion != "nyx"), scenario.Data, scenario.Space,
+            zone: true, scenario.Truces);
+        Assert.Empty(zone.Validate());
+        AssailantSetup As(string id, string x, string z, long health, long arrivalMs) => new(id, nyx.Team, nyx.Armor, nyx.MagicResistance, null, nyx.FirstAttackMs,
+            nyx.IntervalMs, nyx.Attacks, nyx.Initiative, nyx.StatusResistance, nyx.Triggers, health,
+            new CombatantPlacement(new GroundVector(Fixed.Parse(x), Fixed.Parse(z)), nyx.Placement!.Radius, nyx.Placement.Facing, nyx.Placement.Speed),
+            arrivalMs, nyx.Behavior, null, nyx.Companion);
+        var engine = new CombatEngine(zone, new MemoryCombatLog());
+        engine.Join(As("a", "0.5", "0.5", 1, 0));   // près du loup, un seul PV
+        engine.Join(As("b", "-5", "1.5", 800, 0));
+        CombatantSetup third = As("c", "-5", "-1.5", 800, 0);
+        Assert.Contains("déjà 2 compagnons", Assert.Throws<ArgumentException>(() => engine.Join(third)).Message);   // trois en même temps : refusé
+        while (!engine.IsFinished && !engine.View("a").IsDead) engine.Step();
+        Assert.True(engine.View("a").IsDead, "« a » n'est pas tombé");
+        engine.Join(As("c", "-5", "-1.5", 800, engine.CurrentTick * engine.TickMilliseconds));
+        engine.Step();
+        Assert.True(engine.View("c").IsPresent);
+        CombatSetup completed = engine.CompletedSetup();
+        Assert.Empty(completed.Validate());
+        var log = new MemoryCombatLog();
+        CombatEngine.Run(completed, log);
+        Assert.DoesNotContain(log.Lines, l => l.Contains("\"reason\":\"companions\"", StringComparison.Ordinal));
+        Assert.Equal(ReplayStatus.Identical, CombatLogReplayer.Replay(log.Lines.ToArray(), ShippedData).Status);
+    }
 }

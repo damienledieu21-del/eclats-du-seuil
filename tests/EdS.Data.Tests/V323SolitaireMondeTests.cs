@@ -460,6 +460,37 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
+    public void Revue_Codex_grand_solitaire_engage_un_seul_compagnon_au_combat_le_second_au_point_de_repli()
+    {
+        // Revue Codex de la PR #370 (P2) : contre le Grand Solitaire engagé, un seul compagnon au combat (CADRAGE.md) ; le second, déjà entré,
+        // part (départ programmé) et attend au point de repli de l'événement ; il revient quand le boss n'est plus engagé ici.
+        RosterResult one = CompanionRules.Recruit(Catalog, new SavedCompanions(2, null, null), "companion.aveline", new RecruitContext(false, "g", 10_000, _ => 0));
+        Assert.True(one.Accepted, one.Reason);
+        RosterResult two = CompanionRules.Recruit(Catalog, one.Roster, "companion.hadrien", new RecruitContext(false, "sss", 10_000, _ => 0));
+        Assert.True(two.Accepted, two.Reason);
+        Assert.Equal(new[] { "companion.aveline", "companion.hadrien" }, two.Roster.Active);
+        (WorldBossOccurrence occ, string safePoint) = OnHisWayForTest();
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithCompanions(two.Roster);
+        WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero), safePoint);
+        w.UseCompanions(Catalog);
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        for (int k = 0; k < 6; k++) w.Step();
+        Assert.Equal(2, w.CompanionsHere.Count);
+        Assert.Empty(w.CompanionsAtFallback);
+        WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
+        long t = e.AppearMs;
+        while (w.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) GrandSolitaireMondeTests.At(w, t += 1000);
+        Assert.NotNull(w.WorldBossForm("grand_solitaire"));
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);   // la première place combat
+        Assert.Equal(new[] { "companion.hadrien" }, w.CompanionsAtFallback);
+        Assert.Equal(GrandSolitaireMondeTests.Boss.Fallback, w.CompanionFallback);
+        Assert.True(w.Zone.Engine.View("hadrien").HasLeft);   // déjà entré : il est parti
+        for (int k = 0; k < 20; k++) w.Step();
+        Assert.DoesNotContain(w.Zone.Engine.CombatantIds, id => id.StartsWith("hadrien_v", StringComparison.Ordinal));   // il ne revient pas pendant le combat
+    }
+
+    [Fact]
     public void Relecture_mercenaire_renvoye_puis_reengage_dans_la_meme_session()
     {
         WorldSession w = WithMercenary();

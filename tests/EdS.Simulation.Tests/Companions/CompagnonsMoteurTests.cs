@@ -399,13 +399,21 @@ public class CompagnonsMoteurTests
         Assert.Contains("combatants[3].companion.owner", Problems(three));
         Assert.ThrowsAny<Exception>(() => new CombatEngine(three, new MemoryCombatLog()));   // refusé avant le premier tick
         Assert.Contains("combatants[3].companion.owner", Problems(Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"),
-            Later("c", At("2", "-2"), 2000), wolf })));   // arrivée prévue pendant que les deux autres sont là
-        Assert.DoesNotContain("combatants[3].companion.owner", Problems(Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"),
-            Later("c", At("2", "-2"), 2000), wolf }, new[] { new CombatCommand(1000, "a", CombatAction.Leave) })));   // « a » parti avant : deux à la fois
-        // Identités successives entrées en cours de route (Join) : pas comptées par la validation du combat complété.
+            Later("c", At("2", "-2"), 0), wolf })));   // arrivé au tick 0 : présent dès le début
+        // Une arrivée plus tard est contrôlée quand elle a lieu : refusée (« companions ») si les deux autres sont là, admise si l'un est parti.
+        CombatSetup later = Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"), Later("c", At("2", "-2"), 2000), wolf });
+        Assert.DoesNotContain("combatants[3].companion.owner", Problems(later));
+        var refusedLog = new MemoryCombatLog();
+        CombatEngine.Run(later, refusedLog);
+        Assert.Contains(Lines(refusedLog, "arrivalRefused"), r => r.Str("combatant") == "c" && r.Str("reason") == "companions");
+        var admittedLog = new MemoryCombatLog();
+        CombatEngine.Run(Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"), Later("c", At("2", "-2"), 2000), wolf },
+            new[] { new CombatCommand(1000, "a", CombatAction.Leave) }), admittedLog);   // « a » parti avant : deux à la fois
+        Assert.DoesNotContain(Lines(admittedLog, "arrivalRefused"), r => r.Str("combatant") == "c");
+        Assert.Contains(Lines(admittedLog, "combatantJoined"), r => r.Str("combatant") == "c");
+        // Identités successives entrées en cours de route : le combat complété reste valide (contrôle à l'arrivée, pas dans l'en-tête).
         CombatSetup two = Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"), wolf });
-        CombatSetup completed = two.Completed(new[] { Later("a_v2", At("2", "-2"), 0) }, Array.Empty<CombatCommand>());
-        Assert.Equal(two.Combatants.Count, completed.ScenarioCombatants);
+        CombatSetup completed = two.Completed(new[] { Later("a_v2", At("2", "-2"), 1000) }, new[] { new CombatCommand(500, "a", CombatAction.Leave) });
         Assert.DoesNotContain("combatants[4].companion.owner", Problems(completed));
         // Sans espace : refusé.
         var flat = new CombatSetup(1, 1000, Domain.Stats.StatRules.Provisional, DamageRules.Provisional, ProgressionRules.Provisional, Rules,
