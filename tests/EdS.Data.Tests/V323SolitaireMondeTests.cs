@@ -178,24 +178,32 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
-    public void Sauvegarde_v38_refusee_en_version_36_et_forme_invalide()
+    public void Sauvegarde_v38_refusee_avant_38_forme_invalide_et_migrations_depuis_33()
     {
         WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
         WorldSession w = GrandSolitaireMondeTests.Open();
         GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
         string json = SaveJsonReader.Write(w.Save());
         Assert.True(SaveJsonReader.Read(json).IsValid);
-        string old = json.Replace("\"schemaVersion\": 38", "\"schemaVersion\": 36");
-        SaveLoadResult r36 = SaveJsonReader.Read(old);
-        Assert.False(r36.IsValid);
-        Assert.Contains(r36.Report.Errors, x => x.Path.EndsWith(".worldBosses", StringComparison.Ordinal));
+        // Avant la version 38 (37 : donjons, V3.21), « worldBosses » est un champ inconnu.
+        foreach (int before in new[] { 36, 37 })
+        {
+            SaveLoadResult early = SaveJsonReader.Read(json.Replace(SaveVersion.Current, $"\"schemaVersion\": {before}"));
+            Assert.False(early.IsValid);
+            Assert.Contains(early.Report.Errors, x => x.Path.EndsWith(".worldBosses", StringComparison.Ordinal));
+        }
         string bad = json.Replace("\"stage\": 0", "\"stage\": 9");
         Assert.False(SaveJsonReader.Read(bad).IsValid);
-        // Une sauvegarde de version 36 sans boss du monde est lue et mise à jour.
-        string plain = SaveJsonReader.Write(GrandSolitaireMondeTests.Open().Save()).Replace("\"schemaVersion\": 38", "\"schemaVersion\": 36");
-        SaveLoadResult migrated = SaveJsonReader.Read(plain);
-        Assert.True(migrated.IsValid, string.Join("\n", migrated.Report.Errors.Select(x => x.Path + " " + x.Message)));
-        Assert.True(migrated.Save!.Character!.WorldBosses.IsEmpty);
+        // Une sauvegarde de version 33 à 37 sans boss du monde est lue et réécrite en 38.
+        string plain = SaveJsonReader.Write(GrandSolitaireMondeTests.Open().Save());
+        for (int version = 33; version <= 37; version++)
+        {
+            SaveLoadResult migrated = SaveJsonReader.Read(plain.Replace(SaveVersion.Current, $"\"schemaVersion\": {version}"));
+            Assert.True(migrated.IsValid, version + " : " + string.Join("\n", migrated.Report.Errors.Select(x => x.Path + " " + x.Message)));
+            Assert.True(migrated.Save!.Migrated);
+            Assert.True(migrated.Save.Character!.WorldBosses.IsEmpty);
+            Assert.Contains(SaveVersion.Current, SaveJsonReader.Write(migrated.Save));
+        }
     }
 
     [Fact]

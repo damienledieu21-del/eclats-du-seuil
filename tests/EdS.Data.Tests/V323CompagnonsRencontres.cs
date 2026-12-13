@@ -64,9 +64,9 @@ public partial class V257QuetesTests
         Assert.Contains("QuestStarted quest.v323.le_louveteau", ev);
         Assert.True(p.W.Narrative!.Knows("fact.v323.compagnon.gaspard"));
         Assert.NotEqual("v323_compagnon", p.NodeOf("npc.gaspard"));   // l'offre ne revient plus
-        p.Reach(Vallons, "foret_des_loups");
+        p.Reach(Vallons, "pre_nord");
         Assert.Equal("cendre", p.Step("quest.v323.le_louveteau"));
-        p.Reach(Vallons, "foret_des_loups_profonde");
+        p.Reach(Vallons, "foret_des_loups");
         Assert.Equal("gaspard", p.Step("quest.v323.le_louveteau"));
         p.View("npc.gaspard");
         p.Ticks();
@@ -84,12 +84,12 @@ public partial class V257QuetesTests
         p.Talk("npc.gaspard", "v323_compagnon", "text.v323.gaspard.compagnon.louveteau");
         Assert.Equal("taniere", p.Step("quest.v323.le_louveteau"));
         Assert.False(p.W.Narrative!.Knows("fact.v323.compagnon.gaspard"));
-        // L'offre reste : « Viens avec moi » (sans relancer la quête), et « Parlons d'autre chose » ramène à l'accueil.
+        // L'offre reste : « Viens avec moi » une seule fois (sans relancer la quête), avec les répliques de l'accueil (règles des V1.9.9 et V2.7).
         DialogueView view = p.View("npc.gaspard");
         Assert.Equal("v323_compagnon", view.Node);
-        Assert.Contains(view.Options, o => o.Text == "text.v323.gaspard.compagnon.viens");
+        Assert.Single(view.Options, o => o.Text == "text.v323.gaspard.compagnon.viens");
         Assert.DoesNotContain(view.Options, o => o.Text == "text.v323.gaspard.compagnon.louveteau");
-        Assert.Equal("garde", Assert.IsType<string>(p.W.Narrative!.Book.Dialogue("dialogue.gaspard").Node("v323_compagnon").Choices.Last().Next));
+        Assert.Contains(view.Options, o => o.Text == "text.ch1.gaspard.croc_mort.dire" || o.Text == "text.ch1.gaspard.poussiere.dire" || o.Text == "text.ch1.gaspard.aldric.dire");
     }
 
     [Fact]

@@ -9456,6 +9456,10 @@
                     "id": "fact.v323.compagnon.gaspard"
                   },
                   {
+                    "do": "setFact",
+                    "id": "fact.v323.louveteau.confie"
+                  },
+                  {
                     "do": "startQuest",
                     "id": "quest.v323.le_louveteau"
                   }
@@ -9466,24 +9470,8 @@
                 "text": "text.v323.gaspard.compagnon.viens",
                 "conditions": [
                   {
-                    "if": "questActive",
-                    "id": "quest.v323.le_louveteau"
-                  }
-                ],
-                "effects": [
-                  {
-                    "do": "setFact",
-                    "id": "fact.v323.compagnon.gaspard"
-                  }
-                ],
-                "next": null
-              },
-              {
-                "text": "text.v323.gaspard.compagnon.viens",
-                "conditions": [
-                  {
-                    "if": "questDone",
-                    "id": "quest.v323.le_louveteau"
+                    "if": "fact",
+                    "id": "fact.v323.louveteau.confie"
                   }
                 ],
                 "effects": [
@@ -9504,6 +9492,10 @@
                 ],
                 "effects": [
                   {
+                    "do": "setFact",
+                    "id": "fact.v323.louveteau.confie"
+                  },
+                  {
                     "do": "startQuest",
                     "id": "quest.v323.le_louveteau"
                   }
@@ -9511,10 +9503,105 @@
                 "next": null
               },
               {
-                "text": "text.v323.gaspard.compagnon.autre_chose",
-                "conditions": [],
+                "text": "text.ch1.gaspard.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.gaspard.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.gaspard.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.gaspard.poussiere.dire",
+                "conditions": [
+                  {
+                    "if": "hasItem",
+                    "id": "item.poussiere_d_echo",
+                    "value": 1
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.gaspard.poussiere"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.gaspard.poussiere"
+                  }
+                ],
+                "next": "ch1_poussiere"
+              },
+              {
+                "text": "text.ch1.gaspard.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.secret"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.gaspard.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.gaspard.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_secret"
+              },
+              {
+                "text": "text.ch1.gaspard.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.moque"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.gaspard.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.gaspard.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v27.gaspard.encore",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v27.gaspard.plus_tard"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.piste_des_rodeurs"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "rangers",
+                    "step": "liked"
+                  }
+                ],
                 "effects": [],
-                "next": "garde"
+                "next": "v27_gaspard_offre"
               }
             ]
           }
@@ -32323,7 +32410,7 @@
             "text": "text.v323.quest.louveteau.taniere",
             "objective": {
               "kind": "reach",
-              "id": "foret_des_loups"
+              "id": "pre_nord"
             },
             "effects": []
           },
@@ -32332,7 +32419,7 @@
             "text": "text.v323.quest.louveteau.cendre",
             "objective": {
               "kind": "reach",
-              "id": "foret_des_loups_profonde"
+              "id": "foret_des_loups"
             },
             "effects": []
           },
