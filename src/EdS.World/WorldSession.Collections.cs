@@ -188,17 +188,17 @@ namespace EdS.World
             _character = _character.WithCollections(before.WithWin(species.Id));
             _collectionsDirty = true;
             if (wins == 0) _collectionEvents.Add(new CollectionEvent(CollectionEventKind.SpeciesDiscovered, species.Id, 1));
-            int tierBefore = book.TierOf(wins), tierAfter = book.TierOf(wins + 1);
+            int tierBefore = book.TierOf(species, wins), tierAfter = book.TierOf(species, wins + 1);   // V3.22 : paliers propres d'une rare
             if (tierAfter > tierBefore)
             {
                 _collectionEvents.Add(new CollectionEvent(CollectionEventKind.SpeciesTier, species.Id, tierAfter));
-                if (tierAfter == book.Thresholds.Count && species.Title != null) TitleEarnedIfNew(book, before, species.Title);
+                if (tierAfter == book.ThresholdsOf(species).Count && species.Title != null) TitleEarnedIfNew(book, before, species.Title);
                 if (ReferenceEquals(_baneSpecies, species)) SyncCombatGear();   // le bonus grandit pendant le combat contre elle
             }
         }
 
         /// <summary>Bonus contre l'espèce <paramref name="species"/>, en pour mille (0 sans catalogue ou sous le palier du bonus).</summary>
-        public int BanePermille(string species) => _collections is CollectionsBook book ? book.BonusFor(_character.Collections.WinsOf(species)) : 0;
+        public int BanePermille(string species) => _collections is CollectionsBook book ? book.BonusFor(species, _character.Collections.WinsOf(species)) : 0;
 
         /// <summary>
         /// Bonus d'équipement du bestiaire : <see cref="BanePermille"/> de l'espèce visée, appliqué à chaque puissance du personnage (attributs
@@ -224,7 +224,7 @@ namespace EdS.World
         /// </summary>
         private Species? TargetSpecies()
         {
-            if (!(_collections is CollectionsBook book) || !_character.Collections.Bestiary.Values.Any(w => book.BonusFor(w) > 0)) return null;
+            if (!(_collections is CollectionsBook book) || !_character.Collections.Bestiary.Any(e => book.BonusFor(e.Key, e.Value) > 0)) return null;
             CombatantView me = Zone.Engine.View(CombatantId);
             if (!me.IsPresent || me.IsDead || !(me.Position is EdS.Domain.Space.GroundVector p)) return null;
             var attackers = new List<(long Distance2, Species? Species)>();
@@ -409,8 +409,8 @@ namespace EdS.World
                 case CollectionMetric.Money: return _character.Money;
                 case CollectionMetric.Kills: return k.Bestiary.Values.Sum();
                 case CollectionMetric.Species: return book is null ? 0 : k.Bestiary.Keys.Count(book.Knows);
-                case CollectionMetric.SpeciesRevealed: return book is null ? 0 : k.Bestiary.Count(e => book.TierOf(e.Value) >= 1);
-                case CollectionMetric.SpeciesMastered: return book is null ? 0 : k.Bestiary.Count(e => book.TierOf(e.Value) >= book.Thresholds.Count);
+                case CollectionMetric.SpeciesRevealed: return book is null ? 0 : k.Bestiary.Count(e => book.TierOf(e.Key, e.Value) >= 1);
+                case CollectionMetric.SpeciesMastered: return book is null ? 0 : k.Bestiary.Count(e => book.TierOf(e.Key, e.Value) >= book.ThresholdsOf(e.Key).Count);
                 case CollectionMetric.SpeciesPercent: return book is null ? 0 : Percent(k.Bestiary.Keys.Count(book.Knows), book.Species.Count);
                 case CollectionMetric.Quests: return QuestsDone(false);
                 case CollectionMetric.SideQuests: return QuestsDone(true);
@@ -440,6 +440,11 @@ namespace EdS.World
                 case CollectionMetric.Exploits: return book is null ? 0 : k.Exploits.Count(book.Knows);
                 // V3.19 : l'exploration récompensée (découvertes du catalogue seulement, comme le rang d'explorateur).
                 case CollectionMetric.Treasures: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Treasure);
+                // V3.22 : rares nommées (faits appris, catalogue chargé) et arène du camp.
+                case CollectionMetric.Rares: return RaresSlain();
+                case CollectionMetric.ArenaChallenges: return ArenaCleared();
+                case CollectionMetric.ArenaDuels: return ArenaCleared(duelsOnly: true);
+                case CollectionMetric.ArenaWins: return _character.Arena.TotalWins;
                 case CollectionMetric.Stones: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Stone);
                 case CollectionMetric.TreasureMaps: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Map);
                 case CollectionMetric.Puzzles: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Puzzle);
@@ -493,7 +498,7 @@ namespace EdS.World
             if (state is null) throw new ArgumentNullException(nameof(state));
             var won = new HashSet<string>(StringComparer.Ordinal);
             foreach (Species s in book.Species)
-                if (s.Title != null && book.TierOf(state.WinsOf(s.Id)) >= book.Thresholds.Count) won.Add(s.Title);
+                if (s.Title != null && book.TierOf(s, state.WinsOf(s.Id)) >= book.ThresholdsOf(s).Count) won.Add(s.Title);
             foreach (Trophy t in book.Trophies)
                 if (t.Title != null && state.Trophies.Contains(t.Id)) won.Add(t.Title);
             foreach (CollectionReward r in Rewards(book, state))

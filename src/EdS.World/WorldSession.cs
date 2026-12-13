@@ -694,7 +694,7 @@ namespace EdS.World
             // monde avec la session de ce secteur-là, jamais avec celle du personnage.
             if (!(_host!.SectorZone(sector) is Zone there)) return;
             foreach (ZoneEvent e in events)
-                if (e.Kind == ZoneEventKind.Death && e.FirstTime && _host.PopulationOf(e.Combatant) is Population rare && rare.Night != null)
+                if (e.Kind == ZoneEventKind.Death && e.FirstTime && _host.PopulationOf(e.Combatant) is Population rare && rare.Summoned)
                     NightDefeated(rare, checked(there.StartWorldTick + e.Tick));
         }
 
@@ -1594,6 +1594,8 @@ namespace EdS.World
             StepCorruption();
             // V3.19 : exploration récompensée (bête d'une chasse vaincue, rang d'explorateur), annoncée au tick suivant.
             StepDiscoveries();
+            StepRares();   // V3.22 : annonces des rares nommées
+            StepArena();   // V3.22 : la manche en cours de l'arène du camp
             // Sous-lot 12.5 : quêtes, découvertes et confiance, après les récompenses (objectifs « vaincre »), les populations et le chef.
             Narrative?.Step(story);
             // V3.17 : bonus contre la cible du bestiaire, trophées et hauts faits (après les quêtes : un fait appris compte dès ce tick).
@@ -1616,7 +1618,7 @@ namespace EdS.World
         public bool IsAvailable(Population population)
         {
             if (population is null) throw new ArgumentNullException(nameof(population));
-            if (!population.Timed && population.Night is null) return true;
+            if (!population.Timed && !population.Summoned) return true;
             return Wanted(population, Zone.Engine.CurrentTick);
         }
 
@@ -1635,6 +1637,7 @@ namespace EdS.World
 
         private bool Wanted(Population population, long tick)
         {
+            if (population.Rare != null) return RareWanted(population, tick);   // V3.22 : créature rare nommée (catalogue des rares)
             if (population.Timed)
             {
                 // Sous-lot V2.1 : une créature qui a ses heures est là à ses heures ; une quête ou un contrat en cours qui la demande, elle
@@ -1658,11 +1661,14 @@ namespace EdS.World
         /// Sous-lot V2.4 (zones en schéma 9) : le temps du monde à <paramref name="time"/> (celui de la zone de l'histoire, comme les répliques
         /// des villageois et l'affichage) est-il l'un de ceux de <paramref name="weather"/> ?
         /// </summary>
-        private bool WeatherFits(PopulationWeather weather, WorldTime time)
+        private bool WeatherFits(PopulationWeather weather, WorldTime time) => ZonePopulations.Fits(weather, WeatherKindAt(time));
+
+        /// <summary>V3.22 : le temps du monde à <paramref name="time"/> (celui de la zone de l'histoire), gardé une minute du monde.</summary>
+        private WeatherKind WeatherKindAt(WorldTime time)
         {
             if (!(_weatherSeen is { } seen && seen.Day == time.Day && seen.Minute == time.Minute))
                 _weatherSeen = seen = (time.Day, time.Minute, WorldWeather.At(_storyZone ?? Zone.Id, time).Kind);
-            return ZonePopulations.Fits(weather, seen.Kind);
+            return seen.Kind;
         }
 
         private bool NightWanted(Population population, long tick)
@@ -1681,6 +1687,11 @@ namespace EdS.World
         /// converti par l'appelant).</param>
         internal void NightDefeated(Population population, long worldTick)
         {
+            if (population.Rare != null)
+            {
+                RareFell(population, worldTick);   // V3.22 : la rare nommée ne revient pas avant sa prochaine occasion
+                return;
+            }
             if (population.Night is null || !(NightCreatures.NightOf(Zone.Clock.At(worldTick)) is long night)) return;
             if (RegistryRoom - 1 >= DeathReserve) Zone.Consume(NightCreatures.Key(Zone.Id, night, population.Creature));
         }
@@ -1698,6 +1709,7 @@ namespace EdS.World
                 CombatantView creature = Zone.Engine.View(e.Combatant);
                 if (creature.Kind != CombatantKind.Assailant || creature.MaxHealth is not long maxHealth) continue;
                 if (IsWorldBossForm(e.Combatant)) continue;   // Grand Solitaire : son butin est celui de l'événement, jamais une expérience de créature
+                if (IsArenaFighter(e.Combatant)) continue;   // V3.22 : un combattant de l'arène ne rapporte que la récompense de l'épreuve
                 if (PopulationOf(e.Combatant) is Population rare) NightDefeated(rare, checked(Zone.StartWorldTick + e.Tick));   // réponses du 31 octobre 2026
                 // Le personnage doit être là, et vivant, quand la créature tombe (solo : il est seul à pouvoir l'avoir vaincue).
                 // Sous-lot V2.4 (bêtes qui se battent) : et il doit l'avoir frappée ; une bête tuée par d'autres bêtes ne compte pas (ni
@@ -1733,6 +1745,7 @@ namespace EdS.World
                 // V3.17 : compte pour le bestiaire (espèce de la population, ou du modèle d'une créature d'événement).
                 CountVictory(population ?? eventModel, e.Combatant);
                 HuntDefeated(population?.Creature ?? e.Combatant);   // V3.19 : la bête d'une chasse dont la tanière est trouvée
+                if (population != null) RareDefeated(population.Creature);   // V3.22 : première victoire sur une rare nommée (son fait)
                 // Lieux reconstruits (sous-lot V2.43.1) : compte pour les besoins de combat des chantiers où se tient le personnage.
                 RebuildDefeat();
             }

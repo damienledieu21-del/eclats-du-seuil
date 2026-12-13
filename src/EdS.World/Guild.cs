@@ -73,24 +73,33 @@ namespace EdS.World
         public static string RushKey(string rank, long day) =>
             "guild/" + (rank ?? throw new ArgumentNullException(nameof(rank))) + "/rush/day/" + day.ToString(CultureInfo.InvariantCulture);
 
+        /// <summary>V3.22 : clé du tirage des avis de chasse (rares nommées) d'un rang un jour du monde (<c>guild/f/rare/day/3</c>).</summary>
+        public static string RareKey(string rank, long day) =>
+            "guild/" + (rank ?? throw new ArgumentNullException(nameof(rank))) + "/rare/day/" + day.ToString(CultureInfo.InvariantCulture);
+
         /// <summary>
         /// Contrats du tableau le jour <paramref name="day"/> pour un personnage du rang d'indice <paramref name="rank"/> (0 : G) : ceux de
         /// chaque rang ouvert jusqu'au sien, du plus bas au plus haut, chaque rang dans l'ordre du fichier. Réponses de Damien du 31 octobre
         /// 2026 : pour chaque rang, ses contrats normaux (<see cref="GuildBook.Daily"/>, clé <see cref="DayKey"/>), puis ses contrats pressés
         /// (<see cref="GuildBook.RushDaily"/>, tirés à part sur la clé <see cref="RushKey"/>), mieux payés, à finir avant la fin du jour.
         /// </summary>
-        public static IReadOnlyList<GuildContract> Of(GuildBook book, int rank, long day)
+        /// <remarks>V3.22 : puis ses avis de chasse (<see cref="GuildBook.RareDaily"/>, tirés à part sur la clé <see cref="RareKey"/>) parmi ceux
+        /// que <paramref name="available"/> accepte (la rare visée peut venir : sa saison, ses conditions) ; null : tous.</remarks>
+        public static IReadOnlyList<GuildContract> Of(GuildBook book, int rank, long day, Func<GuildContract, bool>? available = null)
         {
             if (book is null) throw new ArgumentNullException(nameof(book));
             if (day < 0) throw new ArgumentOutOfRangeException(nameof(day));
             var board = new List<GuildContract>();
             foreach (GuildRank r in book.Ranks.Where(x => x.Open && x.Index <= rank))
             {
-                board.AddRange(Draw(book.Contracts.Where(c => c.Rank == r.Id && !c.Rush).ToList(), book.Daily,
+                board.AddRange(Draw(book.Contracts.Where(c => c.Rank == r.Id && !c.Rush && !c.Rare).ToList(), book.Daily,
                     new Pcg32(Loot.Fnv1a(DayKey(r.Id, day)), Loot.Fnv1a("guild:" + r.Id))));
                 if (book.RushDaily > 0)
                     board.AddRange(Draw(book.Contracts.Where(c => c.Rank == r.Id && c.Rush).ToList(), book.RushDaily,
                         new Pcg32(Loot.Fnv1a(RushKey(r.Id, day)), Loot.Fnv1a("guild:rush:" + r.Id))));
+                if (book.RareDaily > 0)
+                    board.AddRange(Draw(book.Contracts.Where(c => c.Rank == r.Id && c.Rare && (available is null || available(c))).ToList(), book.RareDaily,
+                        new Pcg32(Loot.Fnv1a(RareKey(r.Id, day)), Loot.Fnv1a("guild:rare:" + r.Id))));
             }
             return board.AsReadOnly();
         }

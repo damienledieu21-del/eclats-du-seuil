@@ -1054,6 +1054,12 @@ namespace EdS.World
             return false;
         }
 
+        /// <summary>
+        /// V3.22 : un avis de chasse (contrat sur une rare nommée) est-il au tableau aujourd'hui (la rare peut venir : sa saison, ses
+        /// conditions) ? Donné par la partie (<c>WorldSession.UseRares</c>) ; null : tous.
+        /// </summary>
+        internal Func<GuildContract, bool>? RareOffered { get; set; }
+
         /// <summary>Relecture de la PR #79 : créatures rares de la guilde déjà vaincues (ordre ordinal).</summary>
         public IReadOnlyList<string> Hunted => _hunted.ToList().AsReadOnly();
 
@@ -1244,7 +1250,7 @@ namespace EdS.World
         {
             if (_guild is null) return GuildRefusal.NoGuild;
             if (_card is null) return GuildRefusal.NotMember;
-            if (contract is null || GuildBoard.Of(_guild, _card.Rank, day).All(c => c.Id != contract)) return GuildRefusal.NotOnBoard;
+            if (contract is null || GuildBoard.Of(_guild, _card.Rank, day, RareOffered).All(c => c.Id != contract)) return GuildRefusal.NotOnBoard;
             if ((_card.Active.ContainsKey(contract) && !Expired(contract, day)) || TakenOn(contract, day)) return GuildRefusal.AlreadyTaken;
             if (_card.Active.Keys.Count(a => !Expired(a, day)) >= Math.Min(_guild.MaxActive, SavedGuildCard.MaxActive)) return GuildRefusal.TooManyContracts;
             if (day == _card.Day && _card.Taken.Count >= SavedGuildCard.MaxTaken) return GuildRefusal.TooManyContracts;   // MarkTaken refuserait
