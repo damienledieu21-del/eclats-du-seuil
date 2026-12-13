@@ -383,6 +383,18 @@ namespace EdS.Data.Story
             return this;
         }
 
+        /// <summary>
+        /// V3.23 (schéma 18) : conditions de présence (toutes vraies : il est là) ; vide : toujours là. Hors de ses conditions, il n'est pas
+        /// dans le monde (on ne lui parle pas, l'affichage le cache) : Mâchefer dans la geôle jusqu'au verdict.
+        /// </summary>
+        public IReadOnlyList<StoryCondition> Present { get; private set; } = Array.Empty<StoryCondition>();
+
+        internal Npc WithPresence(IEnumerable<StoryCondition> present)
+        {
+            Present = Frozen.List(present, nameof(present));
+            return this;
+        }
+
         internal Npc(string id, string name, GroundVector position, string dialogue, string? zone = null, IEnumerable<ScheduleSlot>? schedule = null)
         {
             Id = id;

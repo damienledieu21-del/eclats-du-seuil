@@ -126,6 +126,7 @@ namespace EdS.Data.Json
                 ["schedule"] = (v, p) => n.Schedule = List(input, v, p, StoryValidator.MaxScheduleSlots, ReadSlot),   // sous-lot V2.3 (schéma 9)
                 ["festivals"] = (v, p) => n.Festivals = input.ReadLimitedList(v, p, StoryValidator.MaxFestivals,   // sous-lot V2.10 (schéma 13)
                     c => $"{c} fêtes, au plus {StoryValidator.MaxFestivals}.", (e, ip) => input.Text(e, ip)),
+                ["present"] = (v, p) => n.Present = Terms(input, v, p, "if"),   // V3.23 (schéma 18)
             }) ? n : null;
         }
 

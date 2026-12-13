@@ -1417,6 +1417,9 @@ namespace EdS.World
 
         private bool All(IReadOnlyList<StoryCondition> conditions) => conditions.All(Holds);
 
+        /// <summary>V3.23 : toutes les conditions <paramref name="conditions"/> sont vraies maintenant (présence d'un PNJ sous conditions).</summary>
+        public bool Allows(IReadOnlyList<StoryCondition> conditions) => All(conditions ?? throw new ArgumentNullException(nameof(conditions)));
+
         private bool Holds(StoryCondition c) => c.Kind switch
         {
             ConditionKind.Fact => Known(c.Id),

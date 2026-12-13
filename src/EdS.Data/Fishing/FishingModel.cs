@@ -34,6 +34,43 @@ namespace EdS.Data.Fishing
         public List<FishingSpotData?>? Spots { get; set; }
         public List<FishData?>? Fish { get; set; }
         public List<string?>? Baits { get; set; }
+
+        /// <summary>V3.23 (schéma 2) : concours de pêche du lac ; facultatif (absent : pas de concours).</summary>
+        public FishingContestData? Contest { get; set; }
+    }
+
+    /// <summary>V3.23 (schéma 2) : concours de pêche tel que lu.</summary>
+    public sealed class FishingContestData
+    {
+        public string? Id { get; set; }
+        public string? Name { get; set; }
+        public int? EveryDays { get; set; }
+        public int? Day { get; set; }
+        public int? FromMinute { get; set; }
+        public int? ToMinute { get; set; }
+        public List<string?>? Spots { get; set; }
+        public PointData? Judge { get; set; }
+        public List<FishingRivalData?>? Rivals { get; set; }
+        public List<FishingPrizeData?>? Prizes { get; set; }
+    }
+
+    public sealed class FishingRivalData
+    {
+        public string? Name { get; set; }
+        public int? MinCm { get; set; }
+        public int? MaxCm { get; set; }
+    }
+
+    public sealed class FishingPrizeData
+    {
+        public long? Money { get; set; }
+        public List<FishingPrizeItemData?>? Items { get; set; }
+    }
+
+    public sealed class FishingPrizeItemData
+    {
+        public string? Item { get; set; }
+        public int? Count { get; set; }
     }
 
     public sealed class FishingSpotData
@@ -42,6 +79,9 @@ namespace EdS.Data.Fishing
         public string? Name { get; set; }
         public PointData? Position { get; set; }
         public List<string?>? Fish { get; set; }
+
+        /// <summary>V3.23 (schéma 2) : passage saisonnier où se tient le poste (pêche sous la glace : la glace du lac) ; facultatif.</summary>
+        public string? Passage { get; set; }
     }
 
     public sealed class FishData
@@ -93,8 +133,15 @@ namespace EdS.Data.Fishing
         public GroundVector Position { get; }
         public IReadOnlyList<string> Fish { get; }
 
-        internal FishingSpot(string id, string name, GroundVector position, IEnumerable<string> fish)
+        /// <summary>
+        /// V3.23 (schéma 2) : passage saisonnier où se tient le poste (pêche sous la glace : « glace_du_lac ») ; on n'y pêche que passage
+        /// ouvert. Null : un poste ordinaire.
+        /// </summary>
+        public string? Passage { get; }
+
+        internal FishingSpot(string id, string name, GroundVector position, IEnumerable<string> fish, string? passage = null)
         {
+            Passage = passage;
             Id = id;
             Name = name;
             Position = position;
@@ -120,9 +167,13 @@ namespace EdS.Data.Fishing
         /// <summary>Appâts acceptés, dans l'ordre où on les prend dans le sac (décision de Damien du 15 novembre 2026 : un appât par lancer).</summary>
         public IReadOnlyList<string> Baits { get; }
 
+        /// <summary>V3.23 (schéma 2) : concours de pêche du lac, ou null.</summary>
+        public FishingContest? Contest { get; }
+
         internal FishingBook(int schemaVersion, string contentVersion, long biteMin, long biteMax, long window, Fixed range, IEnumerable<FishingSpot> spots,
-            IEnumerable<FishKind> fish, IEnumerable<string> baits)
+            IEnumerable<FishKind> fish, IEnumerable<string> baits, FishingContest? contest = null)
         {
+            Contest = contest;
             Baits = Frozen.List(baits, nameof(baits));
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
@@ -136,6 +187,75 @@ namespace EdS.Data.Fishing
 
         public FishingSpot? Spot(string id) => Spots.FirstOrDefault(s => s.Id == id);
         public FishKind Kind(string item) => Fish.FirstOrDefault(f => f.Item == item) ?? throw new ArgumentException($"Poisson « {item} » inconnu.", nameof(item));
+    }
+
+    /// <summary>V3.23 : un pêcheur du concours (nom, et la taille de sa plus belle prise, tirée entre deux bornes à chaque concours).</summary>
+    public sealed class FishingRival
+    {
+        public string Name { get; }
+        public int MinCm { get; }
+        public int MaxCm { get; }
+
+        internal FishingRival(string name, int minCm, int maxCm)
+        {
+            Name = name;
+            MinCm = minCm;
+            MaxCm = maxCm;
+        }
+    }
+
+    /// <summary>V3.23 : le prix d'une place du concours (rang 1, 2, 3…) : cuivre et objets.</summary>
+    public sealed class FishingPrize
+    {
+        public long Money { get; }
+        public IReadOnlyList<KeyValuePair<string, int>> Items { get; }
+
+        internal FishingPrize(long money, IEnumerable<KeyValuePair<string, int>> items)
+        {
+            Money = money;
+            Items = Frozen.List(items, nameof(items));
+        }
+    }
+
+    /// <summary>
+    /// V3.23 (proposition de Claude, à régler par Damien) : le concours de pêche du lac. Il se tient les jours du monde dont le numéro modulo
+    /// <see cref="EveryDays"/> vaut <see cref="Day"/>, de <see cref="FromMinute"/> à <see cref="ToMinute"/> (heure du monde) ; seules les prises
+    /// faites à ses postes (<see cref="Spots"/>) pendant ces heures comptent ; la plus grande (en cm) est la place du joueur. Les pêcheurs rivaux
+    /// tirent la leur (déterministe, par la clé du concours) ; après l'heure de fin, le juge (<see cref="Judge"/>) donne le prix de la place, une
+    /// seule fois par concours.
+    /// </summary>
+    public sealed class FishingContest
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public int EveryDays { get; }
+        public int Day { get; }
+        public int FromMinute { get; }
+        public int ToMinute { get; }
+        public IReadOnlyList<string> Spots { get; }
+        public GroundVector Judge { get; }
+        public IReadOnlyList<FishingRival> Rivals { get; }
+
+        /// <summary>Prix des premières places, dans l'ordre (la première place d'abord) ; au-delà, rien.</summary>
+        public IReadOnlyList<FishingPrize> Prizes { get; }
+
+        internal FishingContest(string id, string name, int everyDays, int day, int fromMinute, int toMinute, IEnumerable<string> spots, GroundVector judge,
+            IEnumerable<FishingRival> rivals, IEnumerable<FishingPrize> prizes)
+        {
+            Id = id;
+            Name = name;
+            EveryDays = everyDays;
+            Day = day;
+            FromMinute = fromMinute;
+            ToMinute = toMinute;
+            Spots = Frozen.List(spots, nameof(spots));
+            Judge = judge;
+            Rivals = Frozen.List(rivals, nameof(rivals));
+            Prizes = Frozen.List(prizes, nameof(prizes));
+        }
+
+        /// <summary>Le jour du monde <paramref name="day"/> est un jour de concours.</summary>
+        public bool IsContestDay(long day) => day >= 0 && day % EveryDays == Day;
     }
 
     public sealed class FishingLoadResult
@@ -162,8 +282,17 @@ namespace EdS.Data.Fishing
     {
         public const string Kind = "fishing";
 
-        /// <summary>Version 1 (pêche et carnet, 15 novembre 2026).</summary>
-        public const int CurrentSchemaVersion = 1;
+        /// <summary>
+        /// Version 2 (V3.23) : poste sur un passage saisonnier (<c>passage</c> : pêche sous la glace du lac) et concours de pêche (<c>contest</c>) ;
+        /// version 1 (pêche et carnet, 15 novembre 2026), encore lue.
+        /// </summary>
+        public const int CurrentSchemaVersion = 2;
+
+        public const int Schema1 = 1;
+
+        /// <summary>V3.23 : bornes du concours (rivaux, places primées, objets d'un prix, période en jours du monde).</summary>
+        public const int MaxRivals = 8, MaxPrizes = 3, MaxPrizeItems = 4, MaxEveryDays = 28;
+        public const long MaxPrizeMoney = 100_000;
 
         public const int MaxSpots = 32, MaxFish = 32, MaxWeight = 1000, MaxBaits = 8;
         public const long MaxWaitMs = 60_000;
@@ -179,8 +308,10 @@ namespace EdS.Data.Fishing
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (items is null) throw new ArgumentNullException(nameof(items));
             ValidationReport r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            int expected = document.SchemaVersion == Schema1 ? Schema1 : CurrentSchemaVersion;   // la version 1 est encore lue
+            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, expected, r))
                 return new FishingLoadResult(r, null);
+            bool v2 = document.SchemaVersion >= 2;
             FishingData? d = document.Data;
             if (d is null) { Missing(r, "$.data", "biteMinMs, biteMaxMs, windowMs, range, spots, fish"); return new FishingLoadResult(r, null); }
 
@@ -274,8 +405,21 @@ namespace EdS.Data.Fishing
                     else
                     {
                         at = new GroundVector(x.Position.X.Value, x.Position.Z.Value);
-                        // On se tient au poste : dans l'aire, hors des obstacles (emprise d'un personnage).
-                        if (ZoneValidator.Clear(at, Fixed.FromRatio(1, 2), space, "d'un personnage") is string problem) r.Add(p + ".position", ValidationCode.OutOfRange, problem);
+                        // V3.23 (schéma 2) : un poste sur un passage saisonnier (la glace du lac) se tient sur l'obstacle de ce passage (praticable
+                        // seulement passage ouvert) et hors des autres obstacles.
+                        string? ice = null;
+                        if (x.Passage != null)
+                        {
+                            if (!v2) r.Add(p + ".passage", ValidationCode.InvalidValue, "« passage » depuis le schéma 2.");
+                            else if (!(zone.Passages.FirstOrDefault(g => g.Id == x.Passage) is Passage passage))
+                                r.Add(p + ".passage", ValidationCode.UnknownReference, $"passage « {x.Passage} » inconnu de la zone « {zone.Id} ».");
+                            else if (!(space.Obstacles.FirstOrDefault(o => o.Id == passage.Obstacle) is SpaceObstacle under) || under.Points.Count < 3
+                                || !ConvexPolygon.IsStrictlyConvex(under.Points, out _) || !new ConvexPolygon(under.Points).OverlapsCircle(at.X.Raw, at.Z.Raw, 1))
+                                r.Add(p + ".position", ValidationCode.OutOfRange, $"le poste n'est pas sur l'obstacle « {passage.Obstacle} » du passage « {x.Passage} ».");
+                            else ice = passage.Obstacle;
+                        }
+                        // On se tient au poste : dans l'aire, hors des obstacles (emprise d'un personnage) ; celui de son passage excepté.
+                        if (ZoneValidator.Clear(at, Fixed.FromRatio(1, 2), space, "d'un personnage", ice) is string problem) r.Add(p + ".position", ValidationCode.OutOfRange, problem);
                     }
                     var kinds = new List<string>();
                     if (x.Fish is null || x.Fish.Count == 0) Missing(r, p + ".fish", "espèces du poste");
@@ -290,12 +434,99 @@ namespace EdS.Data.Fishing
                     // Relecture indépendante de la PR #181 : au moins une espèce qui mord toute l'année et à toute heure (jamais de poste vide).
                     if (r.Errors.Count == before && !kinds.Any(k => fish.FirstOrDefault(f => f.Item == k) is FishKind f && f.Seasons.Count == 0 && f.Phases.Count == 0))
                         r.Add(p + ".fish", ValidationCode.InvalidValue, "au moins une espèce qui mord toute l'année et à toute heure (sans seasons ni phases).");
-                    if (r.Errors.Count == before) spots.Add(new FishingSpot(x.Id!, x.Name!, at, kinds));
+                    if (r.Errors.Count == before) spots.Add(new FishingSpot(x.Id!, x.Name!, at, kinds, x.Passage));
                 }
+            // V3.23 (schéma 2) : le concours de pêche du lac (facultatif).
+            FishingContest? contest = null;
+            if (d.Contest != null)
+            {
+                if (!v2) r.Add("$.data.contest", ValidationCode.InvalidValue, "« contest » depuis le schéma 2.");
+                else contest = CheckContest(d.Contest, texts, items, space, spots, d.Spots, r);
+            }
 
             if (!r.IsValid || document.ContentVersion is null) return new FishingLoadResult(r, null);
             return new FishingLoadResult(r, new FishingBook(document.SchemaVersion!.Value, document.ContentVersion, d.BiteMinMs!.Value, d.BiteMaxMs!.Value,
-                d.WindowMs!.Value, d.Range!.Value, spots, fish, baits));
+                d.WindowMs!.Value, d.Range!.Value, spots, fish, baits, contest));
+        }
+
+        private static FishingContest? CheckContest(FishingContestData c, TextCatalog texts, ItemCatalog items, CombatSpace? space, List<FishingSpot> spots,
+            List<FishingSpotData?>? declared, ValidationReport r)
+        {
+            const string p = "$.data.contest";
+            int before = r.Errors.Count;
+            if (c.Id is null || c.Id.Length > 48 || !LocalId.IsMatch(c.Id)) r.Add(p + ".id", ValidationCode.InvalidValue, $"identifiant « {c.Id} » mal formé.");
+            if (c.Name is null) Missing(r, p + ".name", "clé du nom affiché");
+            else if (!texts.Has(c.Name)) r.Add(p + ".name", ValidationCode.UnknownReference, $"texte « {c.Name} » inconnu.");
+            bool every = Int(c.EveryDays, p + ".everyDays", 1, MaxEveryDays, "période en jours du monde", r);
+            if (Int(c.Day, p + ".day", 0, MaxEveryDays - 1, "jour du concours dans la période", r) && every && c.Day >= c.EveryDays)
+                r.Add(p + ".day", ValidationCode.OutOfRange, "jour hors de la période (de 0 à everyDays − 1).");
+            bool from = Int(c.FromMinute, p + ".fromMinute", 0, 1439, "début (minute du jour)", r);
+            // Revue Codex de la PR #369 : la fin est au plus 23 h 59 (minute 1439) : le prix se réclame après la fin, le même jour du monde.
+            if (Int(c.ToMinute, p + ".toMinute", 1, 1439, "fin (minute du jour)", r) && from && c.ToMinute <= c.FromMinute)
+                r.Add(p + ".toMinute", ValidationCode.InvalidValue, "la fin vient après le début, le même jour.");
+            var where = new List<string>();
+            if (c.Spots is null || c.Spots.Count == 0) Missing(r, p + ".spots", "postes du concours");
+            else if (c.Spots.Count > MaxSpots) r.Add(p + ".spots", ValidationCode.LimitExceeded, $"au plus {MaxSpots} postes.");
+            else
+                for (int i = 0; i < c.Spots.Count; i++)
+                {
+                    string sp = $"{p}.spots[{i}]";
+                    string? id = c.Spots[i];
+                    if (id is null || !(declared?.Any(x => x?.Id == id) ?? false)) r.Add(sp, ValidationCode.UnknownReference, $"poste « {id} » inconnu de la pêche.");
+                    else if (where.Contains(id)) r.Add(sp, ValidationCode.DuplicateId, $"« {id} » en double.");
+                    else if (spots.FirstOrDefault(s => s.Id == id)?.Passage != null) r.Add(sp, ValidationCode.InvalidValue, $"« {id} » est un poste saisonnier : pas de concours sur la glace.");
+                    else where.Add(id);
+                }
+            GroundVector judge = default;
+            if (c.Judge is null || c.Judge.X is null || c.Judge.Z is null) Missing(r, p + ".judge", "place du juge [x, z]");
+            else
+            {
+                judge = new GroundVector(c.Judge.X.Value, c.Judge.Z.Value);
+                if (space != null && ZoneValidator.Clear(judge, Fixed.FromRatio(1, 2), space, "d'un personnage") is string problem) r.Add(p + ".judge", ValidationCode.OutOfRange, problem);
+            }
+            var rivals = new List<FishingRival>();
+            if (c.Rivals is null || c.Rivals.Count == 0) Missing(r, p + ".rivals", "pêcheurs du concours");
+            else if (c.Rivals.Count > MaxRivals) r.Add(p + ".rivals", ValidationCode.LimitExceeded, $"au plus {MaxRivals} pêcheurs.");
+            else
+                for (int i = 0; i < c.Rivals.Count; i++)
+                {
+                    string rp = $"{p}.rivals[{i}]";
+                    if (c.Rivals[i] is not FishingRivalData x) { Missing(r, rp, "pêcheur"); continue; }
+                    int b = r.Errors.Count;
+                    if (x.Name is null) Missing(r, rp + ".name", "clé du nom");
+                    else if (!texts.Has(x.Name)) r.Add(rp + ".name", ValidationCode.UnknownReference, $"texte « {x.Name} » inconnu.");
+                    bool lo = Int(x.MinCm, rp + ".minCm", 1, Saves.SavedFishing.MaxCm, "plus belle prise, au moins (cm)", r);
+                    if (Int(x.MaxCm, rp + ".maxCm", 1, Saves.SavedFishing.MaxCm, "plus belle prise, au plus (cm)", r) && lo && x.MaxCm < x.MinCm)
+                        r.Add(rp + ".maxCm", ValidationCode.InvalidValue, "plus petite que minCm.");
+                    if (r.Errors.Count == b) rivals.Add(new FishingRival(x.Name!, x.MinCm!.Value, x.MaxCm!.Value));
+                }
+            var prizes = new List<FishingPrize>();
+            if (c.Prizes is null || c.Prizes.Count == 0) Missing(r, p + ".prizes", "prix des premières places");
+            else if (c.Prizes.Count > MaxPrizes) r.Add(p + ".prizes", ValidationCode.LimitExceeded, $"au plus {MaxPrizes} places primées.");
+            else
+                for (int i = 0; i < c.Prizes.Count; i++)
+                {
+                    string pp = $"{p}.prizes[{i}]";
+                    if (c.Prizes[i] is not FishingPrizeData x) { Missing(r, pp, "prix"); continue; }
+                    int b = r.Errors.Count;
+                    long money = x.Money ?? 0;
+                    if (money < 0 || money > MaxPrizeMoney) r.Add(pp + ".money", ValidationCode.OutOfRange, $"cuivre hors de [0, {MaxPrizeMoney}].");
+                    var given = new List<KeyValuePair<string, int>>();
+                    if (x.Items != null && x.Items.Count > MaxPrizeItems) r.Add(pp + ".items", ValidationCode.LimitExceeded, $"au plus {MaxPrizeItems} objets.");
+                    else if (x.Items != null)
+                        for (int j = 0; j < x.Items.Count; j++)
+                        {
+                            string ip = $"{pp}.items[{j}]";
+                            if (x.Items[j] is not FishingPrizeItemData it) { Missing(r, ip, "objet"); continue; }
+                            if (it.Item is null || !items.Items.Any(d => d.Id == it.Item)) r.Add(ip + ".item", ValidationCode.UnknownReference, $"objet « {it.Item} » inconnu du catalogue.");
+                            else if (given.Any(g => g.Key == it.Item)) r.Add(ip + ".item", ValidationCode.DuplicateId, $"« {it.Item} » en double.");
+                            if (Int(it.Count, ip + ".count", 1, 99, "nombre", r) && it.Item != null && !given.Any(g => g.Key == it.Item)) given.Add(new KeyValuePair<string, int>(it.Item, it.Count!.Value));
+                        }
+                    if (money == 0 && given.Count == 0 && r.Errors.Count == b) r.Add(pp, ValidationCode.InvalidValue, "un prix donne du cuivre ou des objets.");
+                    if (r.Errors.Count == b) prizes.Add(new FishingPrize(money, given));
+                }
+            if (r.Errors.Count != before) return null;
+            return new FishingContest(c.Id!, c.Name!, c.EveryDays!.Value, c.Day!.Value, c.FromMinute!.Value, c.ToMinute!.Value, where, judge, rivals, prizes);
         }
 
         private static bool Int(int? v, string path, int min, int max, string what, ValidationReport r)
