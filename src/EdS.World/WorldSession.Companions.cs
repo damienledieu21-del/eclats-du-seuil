@@ -145,6 +145,9 @@ namespace EdS.World
             DismissDoomed();   // revue Codex de la PR #370 : départs différés (compagnon renvoyé avant d'arriver), même sans boss du monde
             if (!ReferenceEquals(_companionZone, Zone))
             {
+                // Revue Codex de la PR #370 : au passage ou au renouvellement, Follow a déjà changé de session : ce que l'ancienne a vu à son
+                // dernier tick (compagnon tombé, lien gagné) est relevé avant d'oublier le suivi, sinon un tombé revenait debout sans halte.
+                if (_companionZone != null) RecordCompanionOutcomes(_companionZone);
                 if (_companionZone != null && !_companionZone.IsOver)
                     foreach (string id in _companionsHere) Dismiss(_companionZone, id);   // attendu : départ différé
                 _companionsHere.Clear();
@@ -154,20 +157,16 @@ namespace EdS.World
             }
             if (Zone.IsOver) return;
             // Ce que le moteur dit de chacun : tombé (hors combat dans la troupe), jauge de lien.
-            SavedCompanions roster = _character.Companions;
-            List<(string, int, bool)>? outcomes = null;
+            RecordCompanionOutcomes(Zone);
             for (int k = _companionsHere.Count - 1; k >= 0; k--)
             {
                 string id = _companionsHere[k];
                 CombatantView v = Zone.Engine.View(id);
-                SavedCompanion? saved = roster.Find(_companionOf[k]);
                 bool gone = v.IsDead || v.HasLeft;
                 // Revue Codex de la PR #370 : une arrivée refusée par le moteur (place prise au début du tick, présence « refused ») n'est
                 // plus attendue : elle quitte le suivi et l'entrée est retentée une seconde plus tard (identité nouvelle, « aveline_v2 »).
                 // Une arrivée attendue (tick d'arrivée pas encore passé) reste suivie.
                 bool refused = !v.IsPresent && !v.IsDead && !v.HasLeft && v.ArrivalTick is long due && due < Zone.Engine.CurrentTick;
-                if (saved != null && (v.IsDead || (v.IsPresent && v.CompanionBond != saved.Bond)))
-                    (outcomes ??= new List<(string, int, bool)>()).Add((saved.Id, v.CompanionBond, v.IsDead));
                 if (gone || refused)
                 {
                     _companionsHere.RemoveAt(k);
@@ -175,7 +174,6 @@ namespace EdS.World
                 }
                 if (refused) _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
             }
-            if (outcomes != null) _character = _character.WithCompanions(CompanionRules.AfterCombat(roster, outcomes));
             CombatantView me = Zone.Engine.View(CombatantId);
             if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector at) || Zone.Engine.CurrentTick < _companionRetryTick) return;
             IReadOnlyList<SavedCompanion> fighters;
@@ -219,6 +217,24 @@ namespace EdS.World
             {
                 _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);   // place prise, règles : refus atomique, nouvel essai
             }
+        }
+
+        /// <summary>
+        /// V3.23 : ce que le moteur de <paramref name="zone"/> dit des compagnons suivis (tombé : hors combat dans la troupe ; jauge de lien
+        /// changée), reporté dans la troupe du personnage. Un tombé ne l'est qu'une fois (il quitte le suivi au même pas, ou le suivi est oublié).
+        /// </summary>
+        private void RecordCompanionOutcomes(Zone zone)
+        {
+            SavedCompanions roster = _character.Companions;
+            List<(string, int, bool)>? outcomes = null;
+            for (int k = 0; k < _companionsHere.Count; k++)
+            {
+                CombatantView v = zone.Engine.View(_companionsHere[k]);
+                SavedCompanion? saved = roster.Find(_companionOf[k]);
+                if (saved != null && (v.IsDead || (v.IsPresent && v.CompanionBond != saved.Bond)))
+                    (outcomes ??= new List<(string, int, bool)>()).Add((saved.Id, v.CompanionBond, v.IsDead));
+            }
+            if (outcomes != null) _character = _character.WithCompanions(CompanionRules.AfterCombat(roster, outcomes));
         }
 
         internal void SetCompanionsForTest(SavedCompanions roster) => _character = _character.WithCompanions(roster);

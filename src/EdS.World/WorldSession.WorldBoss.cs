@@ -446,7 +446,7 @@ namespace EdS.World
             // charge), sans la quitter pour poursuivre ; les points hors de l'aire de la session sont coupés (elle s'arrête au dernier).
             bool assault = e.Stage == WorldBossStage.Assault;
             AssailantBehavior? behavior = t.Behavior;
-            if (assault && behavior != null) behavior = behavior.WithRoute(AssaultRoute(e));
+            if (assault && behavior != null) behavior = behavior.WithRoute(AssaultRoute(e.AssaultAhead(), Zone.Engine.Setup.Space, e.Boss.ObjectiveMs, place.Position));
             // Revue Codex de la PR #178 : la vitesse propre de la forme (données) est gardée à chaque placement.
             place = new CombatantPlacement(place.Position, place.Radius, place.Facing, t.Placement?.Speed);
             string id = t.Id;
@@ -499,17 +499,23 @@ namespace EdS.World
             f.Assault = true;
         }
 
-        /// <summary>V3.23 : route d'assaut de la forme : points qui restent, attente de la préparation de la charge à chaque objectif.</summary>
-        private IReadOnlyList<RoutePoint> AssaultRoute(WorldBossEvent e)
+        /// <summary>
+        /// V3.23 : route d'assaut de la forme : points qui restent (<paramref name="ahead"/>), attente de la préparation de la charge
+        /// (<paramref name="objectiveMs"/>) à chaque objectif, coupée au premier point hors de l'aire <paramref name="space"/>. Revue Codex de la
+        /// PR #370 : une route coupée dès son premier point (prochaine étape dans un autre secteur) n'est jamais vide (une route vide rendrait
+        /// à la forme sa poursuite du personnage) : elle tient en un seul point, sa place <paramref name="stopAt"/>, où la forme reste arrêtée
+        /// à la coupure, tournée vers sa cible (route finie : moteur inchangé).
+        /// </summary>
+        internal static IReadOnlyList<RoutePoint> AssaultRoute(IEnumerable<(GroundVector At, bool Objective)> ahead, CombatSpace? space, long objectiveMs, GroundVector stopAt)
         {
             var route = new List<RoutePoint>();
-            CombatSpace? space = Zone.Engine.Setup.Space;
-            foreach ((GroundVector at, bool objective) in e.AssaultAhead())
+            foreach ((GroundVector at, bool objective) in ahead)
             {
                 if (route.Count >= RoutePoint.MaxPoints) break;
                 if (space != null && (at.X < space.Min.X || at.X > space.Max.X || at.Z < space.Min.Z || at.Z > space.Max.Z)) break;
-                route.Add(new RoutePoint(at, objective ? e.Boss.ObjectiveMs : 0));
+                route.Add(new RoutePoint(at, objective ? objectiveMs : 0));
             }
+            if (route.Count == 0) route.Add(new RoutePoint(stopAt, 0));
             return route;
         }
 

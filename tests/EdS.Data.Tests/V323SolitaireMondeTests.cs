@@ -439,6 +439,27 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
+    public void Revue_Codex_passage_de_session_releve_le_lien_et_la_chute_avant_d_oublier_le_suivi()
+    {
+        // Revue Codex de la PR #370 (P2) : Follow change de session avant le pas de la troupe ; ce que l'ancienne session a vu à son dernier
+        // tick (ici, une jauge de lien qui n'est pas celle de la troupe) est relevé avant d'oublier le suivi.
+        WorldSession w = WithMercenary();
+        for (int k = 0; k < 5; k++) w.Step();
+        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);
+        Zone old = w.Zone;
+        int bond = old.Engine.View("aveline").CompanionBond;
+        WorldSession other = GrandSolitaireMondeTests.Open(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey },
+            PlayerCharacters.Create("bastion", "class.bastion", Progression)), "place_du_village");
+        SavedCompanions roster = w.Character.Companions;
+        w.SetCompanionsForTest(new SavedCompanions(roster.Slots, roster.Recruited.Select(c => c.With(bond: bond + 5)), roster.Active, roster.Former));
+        Assert.NotEqual(bond, w.Character.Companions.Find("companion.aveline")!.Bond);
+        w.PassToForTest(other.Zone);
+        w.Step();
+        Assert.Equal(bond, w.Character.Companions.Find("companion.aveline")!.Bond);   // relevé dans l'ancienne session
+        Assert.False(w.Character.Companions.Find("companion.aveline")!.Down);
+    }
+
+    [Fact]
     public void Relecture_mercenaire_renvoye_puis_reengage_dans_la_meme_session()
     {
         WorldSession w = WithMercenary();

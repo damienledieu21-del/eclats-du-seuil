@@ -1146,7 +1146,15 @@ namespace EdS.Domain.Combat
             Combatants = Frozen.List(combatants, nameof(combatants));
             Commands = Frozen.List(commands, nameof(commands));
             Data = data ?? throw new ArgumentNullException(nameof(data));
+            ScenarioCombatants = Combatants.Count;
         }
+
+        /// <summary>
+        /// V3.23 (revue Codex de la PR #370) : combattants du combat d'origine (les premiers de <see cref="Combatants"/>) ; ceux d'après sont
+        /// entrés en cours de route (<see cref="Completed"/>, <c>CombatEngine.Join</c>). Dans une zone, la limite de compagnons simultanés
+        /// d'un Éveillé est vérifiée ici pour ceux du combat d'origine, à l'arrivée pour les autres.
+        /// </summary>
+        public int ScenarioCombatants { get; private set; }
 
         // Correctif 6.1 : \z exige la fin de la chaîne (« $ » acceptait « bastion\n »).
         private static readonly Regex NamePattern = new Regex(@"^[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
@@ -1814,7 +1822,7 @@ namespace EdS.Domain.Combat
         /// </summary>
         public CombatSetup Completed(IEnumerable<CombatantSetup> joined, IEnumerable<CombatCommand> submitted) =>
             new CombatSetup(Seed, DurationMs, Stats, Damage, Progression, Combat, Combatants.Concat(joined ?? throw new ArgumentNullException(nameof(joined))),
-                Commands.Concat(submitted ?? throw new ArgumentNullException(nameof(submitted))), Data, Space, Zone, Truces);
+                Commands.Concat(submitted ?? throw new ArgumentNullException(nameof(submitted))), Data, Space, Zone, Truces) { ScenarioCombatants = ScenarioCombatants };
 
         /// <summary>
         /// Sous-lot V2.4 : trêves (au plus <see cref="MaxTruces"/>) entre deux équipes valides et différentes, sans doublon (dans un sens ou

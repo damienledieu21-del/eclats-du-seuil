@@ -5,6 +5,7 @@ using EdS.Data.Json;
 using EdS.Data.Scenarios;
 using EdS.Domain.Combat;
 using EdS.Domain.Numerics;
+using EdS.Domain.Space;
 using EdS.Simulation.Engine;
 using static EdS.Data.Tests.ScenarioTestData;
 
@@ -260,5 +261,31 @@ public class V323SolitaireMoteurTests
             engine.Step();
         }
         Assert.True(afterDeadline > 0, "aucun instantané après l'échéance de l'attente");
+    }
+
+    [Fact]
+    public void Revue_Codex_route_d_un_seul_point_a_sa_place_l_ennemi_reste_arrete()
+    {
+        // Revue Codex de la PR #370 (P2) : une route d'assaut coupée dès son premier point devient un seul point, la place de la forme :
+        // route finie, elle reste arrêtée (tournée vers sa cible) au lieu de poursuivre ; le moteur ne change pas.
+        JsonObject root = Json();
+        Aurochs(root)["behavior"]!["route"] = new JsonArray(new JsonObject { ["at"] = new JsonArray(8, 0) });
+        var events = Events(Simulate(Load(root)));
+        var moves = events.Where(e => Kind(e) == "moved").SelectMany(e => e.GetProperty("combatants").EnumerateArray())
+            .Where(c => c.GetProperty("combatant").GetString() == "aurochs").ToList();
+        Assert.Empty(moves);   // le Bastion est à 8 m, au-delà de sa portée (1 m) : sans route, il le poursuivrait
+        JsonObject chase = Json();
+        Aurochs(chase).Remove("behavior");
+        Aurochs(chase)["behavior"] = new JsonObject { ["maxRange"] = 1 };
+        Assert.Contains(Events(Simulate(Load(chase))).Where(e => Kind(e) == "moved").SelectMany(e => e.GetProperty("combatants").EnumerateArray()),
+            c => c.GetProperty("combatant").GetString() == "aurochs");
+        // La route d'assaut : coupée au premier point hors de l'aire, elle tient en la place de la forme.
+        var space = new EdS.Domain.Space.CombatSpace(new GroundVector(Fixed.FromInt(-10), Fixed.FromInt(-10)), new GroundVector(Fixed.FromInt(10), Fixed.FromInt(10)));
+        var stop = new GroundVector(Fixed.FromInt(3), Fixed.FromInt(4));
+        var cut = EdS.World.WorldSession.AssaultRoute(new[] { (new GroundVector(Fixed.FromInt(50), Fixed.Zero), false), (new GroundVector(Fixed.Zero, Fixed.Zero), true) }, space, 30_000, stop);
+        Assert.Equal(stop, Assert.Single(cut).Position);
+        Assert.Equal(0, cut[0].WaitMs);
+        var kept = EdS.World.WorldSession.AssaultRoute(new[] { (new GroundVector(Fixed.FromInt(5), Fixed.Zero), true), (new GroundVector(Fixed.FromInt(50), Fixed.Zero), false) }, space, 30_000, stop);
+        Assert.Equal((Fixed.FromInt(5), 30_000L), (Assert.Single(kept).Position.X, kept[0].WaitMs));
     }
 }

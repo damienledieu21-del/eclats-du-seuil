@@ -14,6 +14,37 @@ namespace EdS.Domain.Combat
     public sealed partial class CombatSetup
     {
         /// <summary>
+        /// V3.23 (revue Codex de la PR #370) : dans une zone, les compagnons du combat d'origine (<see cref="ScenarioCombatants"/> : présences
+        /// initiales et arrivées prévues) d'un même Éveillé ne sont jamais plus de <see cref="CompanionSetup.MaxPerOwner"/> présents en même
+        /// temps : présence de son tick d'arrivée (0 sans arrivée) au tick de sa commande de départ (incluse), ou jusqu'à la fin. Refus au
+        /// compagnon de trop (<c>combatants[i].companion.owner</c>).
+        /// </summary>
+        private void ZoneCompanionOverlaps(List<RuleViolation> errors)
+        {
+            long tick = Combat.TickMilliseconds;
+            if (tick <= 0) return;   // durée du tick invalide : signalée par la validation des règles
+            var spans = new List<(int Index, string Owner, long From, long To)>();
+            int scenario = Math.Min(ScenarioCombatants, Combatants.Count);
+            for (int i = 0; i < scenario; i++)
+            {
+                if (Combatants[i] is not AssailantSetup { Companion: { } companion } a) continue;
+                long from = (a.ArrivalMs ?? 0) / tick, to = long.MaxValue;
+                foreach (CombatCommand c in Commands)
+                    if (c.Action == CombatAction.Leave && string.Equals(c.Actor, a.Id, StringComparison.Ordinal)) to = Math.Min(to, c.AtMs / tick);
+                spans.Add((i, companion.Owner, from, to));
+            }
+            foreach (var s in spans)
+            {
+                // Au tick où il arrive, combien d'autres du même Éveillé sont là (arrivés avant lui, ou au même tick et avant dans la liste) ?
+                int together = spans.Count(o => o.Index != s.Index && string.Equals(o.Owner, s.Owner, StringComparison.Ordinal)
+                    && (o.From < s.From || (o.From == s.From && o.Index < s.Index)) && o.To >= s.From);
+                if (together >= CompanionSetup.MaxPerOwner)
+                    errors.Add(new RuleViolation(RuleViolationKind.LimitExceeded,
+                        $"{together + 1}ᵉ compagnon de « {s.Owner} » présent en même temps, au plus {CompanionSetup.MaxPerOwner}.", $"combatants[{s.Index}].companion.owner"));
+            }
+        }
+
+        /// <summary>
         /// Chaque compagnon : combat positionné, comportement sans distance d'engagement, ni errance, ni fuite, PV, pas de cible de scénario ;
         /// Éveillé connu, personnage de la même équipe, au plus <see cref="CompanionSetup.MaxPerOwner"/> compagnons par Éveillé (hors d'une zone ; V3.23 : dans une zone,
         /// compté à l'arrivée parmi ceux qui sont là ou attendus) ; jauge,
@@ -23,6 +54,7 @@ namespace EdS.Domain.Combat
         {
             long tick = Combat.TickMilliseconds;
             var perOwner = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (Zone) ZoneCompanionOverlaps(errors);
             for (int i = 0; i < Combatants.Count; i++)
             {
                 if (Combatants[i] is not AssailantSetup { Companion: { } companion } a) continue;
@@ -51,8 +83,9 @@ namespace EdS.Domain.Combat
                         errors.Add(new RuleViolation("un compagnon est de l'équipe de son Éveillé.", path + ".team"));
                     perOwner.TryGetValue(owner.Id, out int count);
                     perOwner[owner.Id] = ++count;
-                    // V3.23 (revue Codex de la PR #370) : dans une zone, la limite compte les compagnons là ou attendus, à l'arrivée
-                    // (CombatEngine.Join) : une session en voit passer davantage (secteur revisité, arrivée refusée, mercenaire réengagé).
+                    // V3.23 (revue Codex de la PR #370) : dans une zone, la limite compte les compagnons présents en même temps : ceux du
+                    // combat d'origine ici (ZoneCompanionOverlaps), ceux entrés en cours de route à l'arrivée (CombatEngine.Join) ; une
+                    // session en voit passer davantage (secteur revisité, arrivée refusée, mercenaire réengagé).
                     if (count == CompanionSetup.MaxPerOwner + 1 && !Zone)
                         errors.Add(new RuleViolation(RuleViolationKind.LimitExceeded,
                             $"{count}ᵉ compagnon de « {owner.Id} », au plus {CompanionSetup.MaxPerOwner}.", at + ".owner"));
