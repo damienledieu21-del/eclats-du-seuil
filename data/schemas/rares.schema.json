@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eclats-du-seuil/schemas/rares.schema.json",
+  "title": "Éclats du Seuil — créatures rares nommées",
+  "description": "V3.22, version 1. Documentation ; la validation qui fait foi est celle du programme (RaresValidator), contre les zones reliées (population marquée « rare », zones en schéma 19), les textes et la guilde (avis de chasse, points de la première victoire). Une rare nommée vient à sa place de départ, dans ses conditions (moments, temps hors des lieux abrités, saisons, faits, niveau), l'occasion (jour du monde de 5 h à 5 h) où le tirage de sa chance la fait venir (Pcg32 sur la clé de l'occasion) ; un avis de chasse en cours la fait venir à coup sûr dans ses conditions ; sa première victoire apprend son fait.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "contentVersion",
+    "data"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "rares"
+    },
+    "contentVersion": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rares"
+      ],
+      "properties": {
+        "rares": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "zone",
+              "creature",
+              "name",
+              "epithet",
+              "lore",
+              "clue",
+              "chancePercent",
+              "fact"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 64
+              },
+              "zone": {
+                "type": "string",
+                "pattern": "^zone\\.[a-z0-9_]+$"
+              },
+              "creature": {
+                "type": "string",
+                "description": "Population de la zone, marquée « rare »."
+              },
+              "name": {
+                "$ref": "#/$defs/text"
+              },
+              "epithet": {
+                "$ref": "#/$defs/text"
+              },
+              "lore": {
+                "$ref": "#/$defs/text"
+              },
+              "clue": {
+                "$ref": "#/$defs/text",
+                "description": "Ce que dit la guilde : où et quand."
+              },
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "phases": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "night",
+                        "dawn",
+                        "day",
+                        "dusk"
+                      ]
+                    }
+                  },
+                  "weather": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "clear",
+                        "cloudy",
+                        "mist",
+                        "drizzle",
+                        "shower",
+                        "storm",
+                        "rain"
+                      ]
+                    },
+                    "description": "Jamais dans un intérieur ni sous terre."
+                  },
+                  "seasons": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "spring",
+                        "summer",
+                        "autumn",
+                        "winter"
+                      ]
+                    }
+                  },
+                  "facts": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^fact(\\.[a-z0-9_]+)+$"
+                    }
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "chancePercent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "fact": {
+                "type": "string",
+                "pattern": "^fact(\\.[a-z0-9_]+)+$",
+                "description": "Fait appris à la première victoire (unique)."
+              },
+              "contract": {
+                "type": "string",
+                "pattern": "^contract(\\.[a-z0-9_]+)+$",
+                "description": "Avis de chasse de la guilde qui la vise (contrat « rare »)."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "^text(\\.[a-z0-9_]+)+$"
+    }
+  }
+}

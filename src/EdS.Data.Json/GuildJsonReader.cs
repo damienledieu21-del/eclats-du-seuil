@@ -20,17 +20,17 @@ namespace EdS.Data.Json
         public static string PathIn(string dataDirectory) => System.IO.Path.Combine(dataDirectory, "world", "guild.json");
 
         public static GuildLoadResult ReadFile(string path, TextCatalog texts, StoryBook story, ZoneDefinition zone, IReadOnlyList<ZoneDefinition> zones,
-            ItemCatalog items, MerchantBook? merchants = null)
+            ItemCatalog items, MerchantBook? merchants = null, bool skipUnlinkedRares = false)
         {
             var report = new ValidationReport();
-            return GuildValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), texts, story, zone, zones, items, merchants, report);
+            return GuildValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), texts, story, zone, zones, items, merchants, report, skipUnlinkedRares);
         }
 
         public static GuildLoadResult Read(string json, TextCatalog texts, StoryBook story, ZoneDefinition zone, IReadOnlyList<ZoneDefinition> zones,
-            ItemCatalog items, MerchantBook? merchants = null)
+            ItemCatalog items, MerchantBook? merchants = null, bool skipUnlinkedRares = false)
         {
             var report = new ValidationReport();
-            return GuildValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), texts, story, zone, zones, items, merchants, report);
+            return GuildValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), texts, story, zone, zones, items, merchants, report, skipUnlinkedRares);
         }
 
         /// <summary>Document lu sans validation (tests : document retouché en objets publics, puis validé).</summary>
@@ -47,6 +47,7 @@ namespace EdS.Data.Json
                     ["maxActive"] = (v, p) => d.MaxActive = input.Int32(v, p),
                     ["daily"] = (v, p) => d.Daily = input.Int32(v, p),
                     ["rushDaily"] = (v, p) => d.RushDaily = input.Int32(v, p),   // réponses du 31 octobre 2026 (schéma 2)
+                    ["rareDaily"] = (v, p) => d.RareDaily = input.Int32(v, p),   // V3.22 (schéma 3) : avis de chasse
                     ["ranks"] = (v, p) => d.Ranks = input.ReadLimitedList(v, p, 16, n => $"{n} rangs, au plus 16.", (e, ip) => ReadRank(input, e, ip)),
                     ["titles"] = (v, p) => d.Titles = input.ReadLimitedList(v, p, GuildValidator.MaxTitles,
                         n => $"{n} titres, au plus {GuildValidator.MaxTitles}.", (e, ip) => ReadTitle(input, e, ip)),
@@ -108,6 +109,7 @@ namespace EdS.Data.Json
                 ["points"] = (v, p) => x.Points = input.Int64(v, p),
                 ["xp"] = (v, p) => x.Xp = input.Int64(v, p),
                 ["rush"] = (v, p) => x.Rush = input.Boolean(v, p),   // réponses du 31 octobre 2026 (schéma 2)
+                ["rare"] = (v, p) => x.Rare = input.Boolean(v, p),   // V3.22 (schéma 3) : avis de chasse
             }) ? x : null;
         }
 
