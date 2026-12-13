@@ -352,6 +352,36 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
+    public void Revue_Codex_mercenaire_renvoye_avant_son_arrivee_part_des_qu_il_arrive_sans_double()
+    {
+        // Revue Codex de la PR #370 (P2) : renvoyé entre la programmation de son entrée et son tick d'arrivée, le mercenaire part dès qu'il
+        // arrive (départ différé, nettoyé sans boss du monde) ; réengagé aussitôt, il n'entre qu'une fois l'ancienne entrée partie.
+        WorldSession w = WithMercenary();
+        CombatEngine engine = w.Zone.Engine;
+        for (int k = 0; k < 10 && w.CompanionsHere.Count == 0; k++) w.Step();
+        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);
+        CombatantView pending = engine.View("aveline");
+        Assert.False(pending.IsPresent);   // programmé, pas encore arrivé
+        Assert.Equal(engine.CurrentTick, pending.ArrivalTick);
+        Assert.Null(w.DismissMercenary("companion.aveline"));
+        Assert.Empty(w.CompanionsHere);
+        RosterResult again = CompanionRules.Recruit(Catalog, w.Character.Companions, "companion.aveline", new RecruitContext(false, "g", 1000, _ => 0));
+        Assert.True(again.Accepted, again.Reason);
+        w.SetCompanionsForTest(again.Roster);
+        int both = 0;
+        for (int k = 0; k < 10; k++)
+        {
+            w.Step();
+            bool first = engine.View("aveline").IsPresent, second = engine.HasCombatant("aveline_v2") && engine.View("aveline_v2").IsPresent;
+            if (first && second) both++;
+        }
+        Assert.True(engine.View("aveline").HasLeft);
+        Assert.Equal(0, both);
+        Assert.Equal(new[] { "aveline_v2" }, w.CompanionsHere);
+        Assert.True(engine.View("aveline_v2").IsPresent);
+    }
+
+    [Fact]
     public void Relecture_mercenaire_renvoye_puis_reengage_dans_la_meme_session()
     {
         WorldSession w = WithMercenary();

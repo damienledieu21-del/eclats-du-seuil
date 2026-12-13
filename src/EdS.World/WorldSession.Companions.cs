@@ -142,14 +142,11 @@ namespace EdS.World
         {
             MeetCompanions();
             if (_companionCatalog is null) return;
+            DismissDoomed();   // revue Codex de la PR #370 : départs différés (compagnon renvoyé avant d'arriver), même sans boss du monde
             if (!ReferenceEquals(_companionZone, Zone))
             {
                 if (_companionZone != null && !_companionZone.IsOver)
-                    foreach (string id in _companionsHere)
-                    {
-                        CombatantView old = _companionZone.Engine.View(id);
-                        if (old.IsPresent && !old.IsDead) Dismiss(_companionZone, id);
-                    }
+                    foreach (string id in _companionsHere) Dismiss(_companionZone, id);   // attendu : départ différé
                 _companionsHere.Clear();
                 _companionOf.Clear();
                 _companionZone = Zone;
@@ -190,6 +187,10 @@ namespace EdS.World
             foreach (SavedCompanion c in fighters)
                 if (!_companionOf.Contains(c.Id)) { next = c; break; }
             if (next is null) return;
+            // Revue Codex de la PR #370 : tant qu'une entrée renvoyée de ce compagnon n'est pas partie, il n'entre pas une seconde fois.
+            string member = CompanionRules.CombatantId(next.Id);
+            if (_worldBossDoomed.Exists(d => ReferenceEquals(d.Item1, Zone) && (d.Item2 == member || d.Item2.StartsWith(member + "_v", StringComparison.Ordinal))))
+                return;
             // Une seule entrée par pas : derrière le personnage (selon son regard), à la place libre la plus proche. Relecture indépendante de
             // la PR #370 : un compagnon qui revient dans une session où il a déjà été (secteur revisité, mercenaire renvoyé puis réengagé)
             // prend une identité nouvelle (« aveline_v2 », comme les formes du Grand Solitaire) : le moteur ne réutilise jamais une identité.
@@ -289,8 +290,8 @@ namespace EdS.World
                 string combatant = _companionsHere[here];
                 _companionsHere.RemoveAt(here);
                 _companionOf.RemoveAt(here);
-                CombatantView v = Zone.Engine.View(combatant);
-                if (v.IsPresent && !v.IsDead) Dismiss(Zone, combatant);
+                // Revue Codex de la PR #370 : renvoyé avant son tick d'arrivée, il part dès qu'il arrive (départ différé, DismissDoomed).
+                Dismiss(Zone, combatant);
             }
             return null;
         }

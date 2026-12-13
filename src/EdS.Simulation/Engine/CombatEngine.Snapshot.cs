@@ -964,13 +964,14 @@ namespace EdS.Simulation.Engine
                         && _setup.Commands.Any(c => c.Action == CombatAction.Rest && c.Actor == f.Id && c.AtMs / _tickMs == restedAt),
                         $"{who} au repos sans commande rest à son tick.");
                 // V3.23, route (format 13) : rang dans [0, points de la route], attente seulement à un point visé, commencée à un tick passé,
-                // jamais plus longue que l'attente du point ; rien sans route.
+                // jamais plus longue que l'attente du point (revue Codex de la PR #370 : sauf pour un ennemi mort ou parti pendant son attente,
+                // que PlanRoutes ne fait plus avancer et dont l'attente reste telle quelle) ; rien sans route.
                 {
                     int points = f.Behavior?.Route.Count ?? 0;
                     Require(f.RouteIndex >= 0 && f.RouteIndex <= points, $"Rang de route de {who} hors de [0, {points}].");
                     if (f.RouteArrivedTick is long arrived)
                         Require(f.RouteIndex < points && arrived >= 0 && arrived <= Math.Max(0, previous)
-                            && f.Behavior!.Route[f.RouteIndex].WaitMs > 0 && checked(previous - arrived) <= f.Behavior.Route[f.RouteIndex].WaitMs / _tickMs,
+                            && f.Behavior!.Route[f.RouteIndex].WaitMs > 0 && (f.Out || checked(previous - arrived) <= f.Behavior.Route[f.RouteIndex].WaitMs / _tickMs),
                             $"Attente de route de {who} impossible.");
                 }
                 // 7e tour : les déclencheurs portés par une altération ont les mêmes bornes que les déclencheurs permanents.

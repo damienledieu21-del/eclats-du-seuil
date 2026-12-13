@@ -221,4 +221,44 @@ public class V323SolitaireMoteurTests
         }
         Assert.True(announcing > 0, "aucun instantané pendant l'annonce de l'anneau");
     }
+
+    [Fact]
+    public void Revue_Codex_ennemi_parti_pendant_son_attente_instantane_relu_apres_l_echeance()
+    {
+        // Revue Codex de la PR #370 (P2) : parti pendant son attente à un point de route, l'aurochs garde son début d'attente (PlanRoutes
+        // ne le fait plus avancer) ; l'instantané reste relu et réécrit à l'identique bien après la fin de l'attente (40 ticks).
+        var probe = new CombatEngine(Load(), new MemoryCombatLog());
+        long arrived = -1;
+        while (!probe.IsFinished && arrived < 0)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(probe.Snapshot().Text, "\"routeIndex\":0,\"routeArrivedTick\":([0-9]+)");
+            if (m.Success) arrived = long.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            else probe.Step();
+        }
+        Assert.True(arrived > 0, "l'aurochs n'attend jamais");
+        JsonObject root = Json();
+        root["data"]!["commands"]!.AsArray().Add(new JsonObject { ["atMs"] = checked((arrived + 5) * 50), ["actor"] = "aurochs", ["action"] = "leave" });
+        // Une borne des bêtes, immobile et sans PV comptés, garde le combat ouvert après le départ de l'aurochs.
+        root["data"]!["combatants"]!.AsArray().Add(new JsonObject
+        {
+            ["id"] = "borne", ["type"] = "dummy", ["team"] = "betes", ["initiative"] = 0, ["armor"] = 0, ["magicResistance"] = 0,
+            ["position"] = new JsonArray(-20, -20), ["facing"] = new JsonArray(1, 0), ["radius"] = 0.5,
+        });
+        CombatSetup setup = Load(root);
+        var engine = new CombatEngine(setup, new MemoryCombatLog());
+        int afterDeadline = 0;
+        while (!engine.IsFinished && engine.CurrentTick < arrived + 80)
+        {
+            string text = engine.Snapshot().Text;
+            if (engine.CurrentTick > arrived + 41)
+            {
+                Assert.True(engine.View("aurochs").HasLeft);
+                Assert.Contains($"\"routeArrivedTick\":{arrived}", text);
+                afterDeadline++;
+            }
+            Assert.Equal(text, CombatEngine.Restore(engine.CompletedSetup(), CombatSnapshot.Parse(text), NullCombatLog.Instance).Snapshot().Text);
+            engine.Step();
+        }
+        Assert.True(afterDeadline > 0, "aucun instantané après l'échéance de l'attente");
+    }
 }
