@@ -21,7 +21,7 @@ namespace EdS.Data.Tests;
 /// monde à la récompense), sans livrer le combat.
 /// </summary>
 [Trait("Category", "World")]
-public class V257QuetesTests
+public partial class V257QuetesTests
 {
     private const string Vallons = "zone.vallons", Envers = "zone.envers_vallons";
 

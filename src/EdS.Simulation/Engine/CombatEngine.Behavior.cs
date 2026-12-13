@@ -350,10 +350,15 @@ namespace EdS.Simulation.Engine
                 while (f.RouteIndex < route.Count)
                 {
                     RoutePoint p = route[f.RouteIndex];
-                    if (!Planar.WithinDistance(f.Body.X, f.Body.Z, p.Position.X.Raw, p.Position.Z.Raw, tolerance)) break;
                     long wait = p.WaitMs / _tickMs;
-                    if (wait > 0 && f.RouteArrivedTick is null) { f.RouteArrivedTick = tick; break; }
-                    if (wait > 0 && checked(tick - f.RouteArrivedTick!.Value) < wait) break;
+                    // Relecture indépendante de la PR #370 : une attente commencée continue même si l'ennemi est poussé hors de son point
+                    // (poussée, recul) ; à sa fin, il repart vers le point suivant d'où il est (sinon il restait arrêté pour toujours).
+                    if (f.RouteArrivedTick is null)
+                    {
+                        if (!Planar.WithinDistance(f.Body.X, f.Body.Z, p.Position.X.Raw, p.Position.Z.Raw, tolerance)) break;
+                        if (wait > 0) { f.RouteArrivedTick = tick; break; }
+                    }
+                    else if (checked(tick - f.RouteArrivedTick.Value) < wait) break;
                     f.RouteIndex++;
                     f.RouteArrivedTick = null;
                 }

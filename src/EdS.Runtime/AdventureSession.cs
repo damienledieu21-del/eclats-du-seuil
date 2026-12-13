@@ -768,7 +768,12 @@ namespace EdS.Runtime
             foreach (CorruptionNotice n in world.CorruptionNotices) CorruptionNoticeSaid(n);   // sous-lot V2.42.1 (même sans autre nouvelle)
             CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
-            WorldBossMessages(world);   // V3.23 : Grand Solitaire (signes, assaut, objectifs brisés, points faibles…), même sans autre nouvelle
+            WorldBossMessages(world);
+            foreach (string joined in world.CompanionsJoined)   // V3.23 : Gaspard, Cendre ou Brisecanne rejoint la troupe
+            {
+                _dirty = true;
+                Say("text.ui.v323.companion.joined", _companionCatalog?.Companions.FirstOrDefault(c => c.Id == joined)?.Name ?? joined);
+            }   // V3.23 : Grand Solitaire (signes, assaut, objectifs brisés, points faibles…), même sans autre nouvelle
             if (step.IsEmpty) return;
             _dirty = true;
             foreach (ExperienceGained g in step.Experience)

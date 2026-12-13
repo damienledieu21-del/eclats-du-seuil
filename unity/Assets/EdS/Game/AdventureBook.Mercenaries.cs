@@ -15,7 +15,7 @@ namespace EdS.Game
         private UiButton _mercToggle;
         private bool _mercShown;
         private readonly List<ContractRow> _mercRows = new List<ContractRow>();
-        private IReadOnlyList<MercenaryOffer> _mercData = new MercenaryOffer[0];
+        private IReadOnlyList<MercenaryOffer> _mercData = System.Array.Empty<MercenaryOffer>();
 
         private void BuildMercenaries(RectTransform page)
         {
@@ -46,7 +46,7 @@ namespace EdS.Game
             if (!any) _mercShown = false;
             _mercToggle.Text.Value = _mercShown ? a.Text("text.ui.guild.title") : a.Text("text.ui.v323.companion.board");
             foreach (ContractRow row in _boardRows) if (_mercShown) UiKit.Show(row.Row, false);
-            _mercData = _mercShown ? a.Mercenaries() : new MercenaryOffer[0];
+            _mercData = _mercShown ? a.Mercenaries() : System.Array.Empty<MercenaryOffer>();   // gardés par tick dans la session (pas de liste neuve par image)
             for (int i = 0; i < _mercRows.Count; i++)
             {
                 ContractRow row = _mercRows[i];
@@ -54,10 +54,10 @@ namespace EdS.Game
                 UiKit.Show(row.Row, used);
                 if (!used) continue;
                 MercenaryOffer m = _mercData[i];
-                row.Kind.Value = m.Role + " · rang " + m.Rank;
+                row.Kind.Value = string.Format(a.Text("text.ui.v323.companion.role_rank"), m.Role, m.Rank);
                 row.Name.Value = m.Name;
                 row.Objective.Value = m.Summary;
-                row.Reward.Value = m.Price + " cuivre";
+                row.Reward.Value = string.Format(a.Text("text.ui.v323.companion.price"), m.Price);
                 UiKit.Show(row.Bar, false);
                 row.Button.Text.Value = a.Text(m.Hired ? "text.ui.v323.companion.dismiss" : "text.ui.v323.companion.hire");
                 row.Button.Enable(m.Hired || m.Refusal == null);

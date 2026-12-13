@@ -277,6 +277,41 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
+    public void Relecture_compagnon_qui_revient_dans_une_session_deja_visitee_prend_une_identite_nouvelle()
+    {
+        WorldSession w = WithMercenary();
+        for (int k = 0; k < 5; k++) w.Step();
+        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);
+        // Il quitte la session (comme au départ d'un secteur gardé ouvert) : il revient sous une identité nouvelle, lien gardé.
+        w.Zone.Leave("aveline");
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "aveline_v2" }, w.CompanionsHere);
+        Assert.Equal("companion.aveline", w.CompanionOfCombatant("aveline_v2"));
+        Assert.True(w.Zone.Engine.View("aveline_v2").IsPresent);
+        Assert.Equal(w.Character.Companions.Find("companion.aveline")!.Bond, w.Zone.Engine.View("aveline_v2").CompanionBond);
+        Assert.Equal(EdS.Runtime.StyleSlot.Character, EdS.Runtime.StyleRules.ForCombatant("aveline_v2", false));
+        Assert.Equal("cendre", EdS.Runtime.StyleRules.TroopMember("cendre_v3"));
+    }
+
+    [Fact]
+    public void Relecture_mercenaire_renvoye_puis_reengage_dans_la_meme_session()
+    {
+        WorldSession w = WithMercenary();
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);
+        Assert.Null(w.DismissMercenary("companion.aveline"));
+        Assert.Empty(w.CompanionsHere);
+        Assert.NotNull(w.Character.Companions.FindFormer("companion.aveline"));
+        // Réengagée (règles du recrutement, comme à la Guilde : estime et trait gardés) dans la même session.
+        RosterResult again = CompanionRules.Recruit(Catalog, w.Character.Companions, "companion.aveline", new RecruitContext(false, "g", 1000, _ => 0));
+        Assert.True(again.Accepted, again.Reason);
+        w.SetCompanionsForTest(again.Roster);
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "aveline_v2" }, w.CompanionsHere);
+        Assert.True(w.Zone.Engine.View("aveline_v2").IsPresent);
+    }
+
+    [Fact]
     public void Mercenaires_de_la_guilde_refus_sans_rang_atomique()
     {
         SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression);

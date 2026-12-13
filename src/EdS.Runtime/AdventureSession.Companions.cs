@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using EdS.Data.Allies;
+using EdS.World;
 
 namespace EdS.Runtime
 {
@@ -49,8 +50,18 @@ namespace EdS.Runtime
         }
 
         /// <summary>V3.23 (chantier 29) : les mercenaires du tableau de la Guilde, dans l'ordre des données.</summary>
-        public IReadOnlyList<MercenaryOffer> Mercenaries() =>
-            World.GuildMercenaries().Select(m => new MercenaryOffer(m.Sheet, m.Refusal, m.Refusal is null ? null : Text(RefusalKey(m.Refusal)))).ToList();
+        public IReadOnlyList<MercenaryOffer> Mercenaries()
+        {
+            // Relecture indépendante de la PR #370 : lue à chaque image du tableau ; gardée pour le tick (et refaite après un engagement).
+            long tick = World.Zone.Engine.CurrentTick;
+            if (!ReferenceEquals(_mercenaries.World, World) || _mercenaries.Tick != tick || _mercenaries.Money != World.Money || _mercenaries.Troop != World.Companions)
+                _mercenaries = (World, tick, World.Money, World.Companions,
+                    World.GuildMercenaries().Select(m => new MercenaryOffer(m.Sheet, m.Refusal, m.Refusal is null ? null : Text(RefusalKey(m.Refusal)))).ToList());
+            return _mercenaries.Offers;
+        }
+
+        private (WorldSession? World, long Tick, long Money, EdS.Data.Saves.SavedCompanions? Troop, IReadOnlyList<MercenaryOffer> Offers) _mercenaries =
+            (null, -1, 0, null, Array.Empty<MercenaryOffer>());
 
         /// <summary>V3.23 : engager le mercenaire <paramref name="id"/> (sa paie est retirée) ; faux, avec un message, s'il est refusé.</summary>
         public bool HireMercenary(string id)
@@ -94,10 +105,10 @@ namespace EdS.Runtime
 
         /// <summary>V3.23 : nom affiché du compagnon dont l'identifiant de combattant est <paramref name="combatant"/> (« aveline »), ou null.</summary>
         public string? CompanionName(string combatant) =>
-            _companionCatalog?.Companions.FirstOrDefault(c => CompanionRules.CombatantId(c.Id) == combatant)?.Name;
+            World.CompanionOfCombatant(combatant) is string id ? _companionCatalog?.Companions.FirstOrDefault(c => c.Id == id)?.Name : null;
 
         /// <summary>V3.23 : genre du compagnon (héros, mercenaire, bête) dont l'identifiant de combattant est <paramref name="combatant"/>, ou null.</summary>
         public CompanionKind? CompanionKindOf(string combatant) =>
-            _companionCatalog?.Companions.FirstOrDefault(c => CompanionRules.CombatantId(c.Id) == combatant)?.Kind;
+            World.CompanionOfCombatant(combatant) is string id ? _companionCatalog?.Companions.FirstOrDefault(c => c.Id == id)?.Kind : null;
     }
 }

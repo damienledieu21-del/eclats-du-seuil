@@ -366,8 +366,10 @@ namespace EdS.World
     /// <item><b>Joueurs</b> : entrées et sorties demandées pendant un tick sont appliquées au début du suivant, dans l'ordre des identifiants
     /// (rien ne dépend de l'ordre d'arrivée des messages).</item>
     /// </list>
-    /// Ce qui n'est pas simulé : un secteur fermé (ses créatures repartent d'une session neuve à sa réouverture) ; les montures, compagnons et
-    /// caravanes ne passent pas encore (lots suivants) ; les altérations ne passent pas (limite du moteur 0.31.0).
+    /// Ce qui n'est pas simulé : un secteur fermé (ses créatures repartent d'une session neuve à sa réouverture) ; les montures et caravanes
+    /// ne passent pas encore (lots suivants) ; les altérations ne passent pas (limite du moteur 0.31.0). Les compagnons de la troupe ne passent
+    /// pas par l'hôte : V3.23, la partie (<c>WorldSession.StepCompanions</c>) les fait quitter l'ancien secteur et entrer dans le nouveau, à
+    /// une identité nouvelle s'ils y ont déjà été.
     /// </summary>
     public sealed class SectorWorld
     {

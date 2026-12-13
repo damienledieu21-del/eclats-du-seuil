@@ -85,8 +85,12 @@ namespace EdS.Game.Editor
             string hen = StyleRules.Candidates(models, StyleSlot.Hen).FirstOrDefault();
             string rooster = StyleRules.Candidates(models, StyleSlot.Rooster).FirstOrDefault();
             string bear = StyleRules.Candidates(models, StyleSlot.Bear).FirstOrDefault();
-            foreach (string animated in new[] { stag, doe, hare, cat, crow, cow, dog, horse, donkey, hen, rooster, bear }.Where(p => p != null)) Legacy(animated, false);
-            var animals = new HashSet<string>(new[] { wolf, boar, stag, doe, hare, cat, crow, cow, dog, horse, donkey, hen, rooster, bear }.Where(p => p != null));
+            // V3.23 (décision de Damien du 13 décembre 2026) : le Grand Solitaire prend le « Bull » de Quaternius, là où le pack est installé
+            // (hors du dépôt) ; sans lui, l'aurochs en formes simples.
+            string aurochs = StyleRules.Candidates(models, StyleSlot.Aurochs).FirstOrDefault();
+            if (aurochs == null) notes.Add("Grand Solitaire : aucun taureau (« Bull » de Quaternius) dans Assets/Style : aurochs en formes simples.");
+            foreach (string animated in new[] { stag, doe, hare, cat, crow, cow, dog, horse, donkey, hen, rooster, bear, aurochs }.Where(p => p != null)) Legacy(animated, false);
+            var animals = new HashSet<string>(new[] { wolf, boar, stag, doe, hare, cat, crow, cow, dog, horse, donkey, hen, rooster, bear, aurochs }.Where(p => p != null));
             foreach (string animal in animals) AnimalMaterial(animal, notes);
 
             // Matériaux réalistes des modèles de Poly Haven (couleur, relief, transparence de l'herbe). Les personnages de Mixamo ont les leurs
@@ -167,6 +171,7 @@ namespace EdS.Game.Editor
             catalog.Hen = Load(hen);
             catalog.Rooster = Load(rooster);
             catalog.Bear = Load(bear);
+            catalog.Aurochs = Load(aurochs);   // V3.23
             // Sous-lot V2.9 : la rotation proposée pour un modèle connu (le sanglier de Hanabi_Map regarde de travers dans son fichier),
             // mise une seule fois : un réglage fait ensuite à la main est gardé.
             if (catalog.AnimalVersion < StyleCatalog.AnimalDefaults)

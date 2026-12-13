@@ -58,6 +58,18 @@ namespace EdS.Runtime
         /// <summary>V3.23 : boss du monde présents dans la zone (vides sans boss du monde en jeu).</summary>
         public IReadOnlyList<WorldBossShown> WorldBossesShown()
         {
+            // Relecture indépendante de la PR #370 : lue plusieurs fois par image ; calculée une fois par tick de la session.
+            long tick = World.Zone.Engine.CurrentTick;
+            if (ReferenceEquals(_bossesShown.World, World) && _bossesShown.Tick == tick) return _bossesShown.Shown;
+            IReadOnlyList<WorldBossShown> computed = ComputeWorldBossesShown();
+            _bossesShown = (World, tick, computed);
+            return computed;
+        }
+
+        private (WorldSession? World, long Tick, IReadOnlyList<WorldBossShown> Shown) _bossesShown = (null, -1, Array.Empty<WorldBossShown>());
+
+        private IReadOnlyList<WorldBossShown> ComputeWorldBossesShown()
+        {
             var shown = new List<WorldBossShown>();
             if (World.WorldBosses is null) return shown;
             foreach (WorldBossDefinition b in World.WorldBosses.Bosses)
@@ -144,13 +156,13 @@ namespace EdS.Runtime
             if (d.Repair != null)
             {
                 foreach (KeyValuePair<string, int> need in d.Repair.Items) parts.Add(need.Value.ToString(CultureInfo.InvariantCulture) + " × " + ItemName(need.Key));
-                if (d.Repair.Money > 0) parts.Add(d.Repair.Money.ToString(CultureInfo.InvariantCulture) + " cuivre");
+                if (d.Repair.Money > 0) parts.Add(Format("text.ui.v323.companion.price", d.Repair.Money.ToString(CultureInfo.InvariantCulture)));
             }
             return string.Join(", ", parts);
         }
 
         private string MissingText(KeyValuePair<string, long> m) =>
-            m.Key == "money" ? m.Value.ToString(CultureInfo.InvariantCulture) + " cuivre" : m.Value.ToString(CultureInfo.InvariantCulture) + " × " + ItemName(m.Key);
+            m.Key == "money" ? Format("text.ui.v323.companion.price", m.Value.ToString(CultureInfo.InvariantCulture)) : m.Value.ToString(CultureInfo.InvariantCulture) + " × " + ItemName(m.Key);
 
 
         /// <summary>V3.23 : les nouvelles des boss du monde de ce pas, en messages (signes, apparition, cible, assaut, objectifs, points faibles…).</summary>

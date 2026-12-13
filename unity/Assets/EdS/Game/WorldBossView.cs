@@ -16,7 +16,10 @@ namespace EdS.Game
 
         public static GameObject Dress(GameObject body)
         {
+            // Décision de Damien du 13 décembre 2026 : le « Bull » de Quaternius trouvé par « Préparer l'essai de style » (catalogue de style) ;
+            // un modèle déposé dans Resources/GrandSolitaire/Aurochs passe devant ; sans les deux, null (formes simples).
             GameObject prefab = Resources.Load<GameObject>(Path);
+            if (prefab == null && StyleCatalog.Loaded != null) prefab = StyleCatalog.Loaded.Model(StyleSlot.Aurochs, "grand_solitaire");
             if (prefab == null || body == null) return null;
             GameObject look = StyleLook.Fit(prefab, (float)Wildlife.Height(WildlifeKind.Aurochs), 0f, null, false, out float bottom, out GameObject _, true);
             if (look == null) return null;
@@ -130,8 +133,12 @@ namespace EdS.Game
                 float px = p.X.Raw / 10000f, pz = p.Z.Raw / 10000f;
                 float fx = v.Facing is EdS.Domain.Space.GroundVector f ? f.X.Raw / 10000f : 1f, fz = v.Facing is EdS.Domain.Space.GroundVector g ? g.Z.Raw / 10000f : 0f;
                 EdS.Data.WorldBosses.WeakPointArc arc = b.WeakOpen[0].Arc;
-                float dx = arc == EdS.Data.WorldBosses.WeakPointArc.Front ? fx : arc == EdS.Data.WorldBosses.WeakPointArc.Rear ? -fx : -fz;
-                float dz = arc == EdS.Data.WorldBosses.WeakPointArc.Front ? fz : arc == EdS.Data.WorldBosses.WeakPointArc.Rear ? -fz : fx;
+                // Flanc : du côté où se tient le personnage (relecture indépendante de la PR #370), sinon le flanc gauche.
+                float side = 1f;
+                EdS.Simulation.Engine.CombatantView me = a.World.Zone.Engine.View(a.World.CombatantId);
+                if (me.Position is EdS.Domain.Space.GroundVector h && ((h.X.Raw / 10000f - px) * -fz + (h.Z.Raw / 10000f - pz) * fx) < 0f) side = -1f;
+                float dx = arc == EdS.Data.WorldBosses.WeakPointArc.Front ? fx : arc == EdS.Data.WorldBosses.WeakPointArc.Rear ? -fx : -fz * side;
+                float dz = arc == EdS.Data.WorldBosses.WeakPointArc.Front ? fz : arc == EdS.Data.WorldBosses.WeakPointArc.Rear ? -fz : fx * side;
                 at = new Vector3(px + 3.5f * dx, StyleWorld.StandHeight(px, pz) + 2.8f, pz + 3.5f * dz);
                 break;
             }

@@ -88,6 +88,13 @@ namespace EdS.Runtime
         /// choix de jeu de Damien).
         /// </summary>
         Bear = 20,
+
+        /// <summary>
+        /// V3.23 (décision de Damien du 13 décembre 2026, 1 h 34) : le Grand Solitaire, aurochs géant du Seuil : le « Bull » des Ultimate
+        /// Animated Animals de Quaternius (CC0, hors du dépôt, dans <c>Assets/Style/Animals/Quaternius/</c>), trouvé par « Préparer l'essai de
+        /// style » ; sans lui, l'aurochs en formes simples (<see cref="WildlifeKind.Aurochs"/>).
+        /// </summary>
+        Aurochs = 21,
     }
 
     /// <summary>Essai réaliste : matière d'un bâtiment (textures d'un dossier « Surfaces »).</summary>
@@ -704,6 +711,7 @@ namespace EdS.Runtime
             [StyleSlot.Hen] = (new[] { "poulekill6lucius", "poule", "hen", "chicken" }, new[] { "roasted", "rooster" }),
             [StyleSlot.Rooster] = (new[] { "coqrukh3d", "coq", "rooster", "cockerel" }, new string[0]),
             [StyleSlot.Bear] = (new[] { "ourswildmesh", "ours", "bear" }, new[] { "teddy" }),
+            [StyleSlot.Aurochs] = (new[] { "aurochs", "taureau", "bull", "bison" }, new[] { "bulldog", "bullet", "head", "pitbull", "bullfrog" }),   // V3.23
         };
 
         /// <summary>
@@ -716,6 +724,7 @@ namespace EdS.Runtime
             [StyleSlot.Hen] = ("poulekill6lucius", new[] { "poule", "poules", "hen", "hens", "chicken" }),
             [StyleSlot.Rooster] = ("coqrukh3d", new[] { "coq", "rooster", "cockerel" }),
             [StyleSlot.Bear] = ("ourswildmesh", new[] { "ours", "bear", "grizzly" }),
+            [StyleSlot.Aurochs] = ("aurochs", new[] { "aurochs", "taureau", "bull", "bulls", "bison" }),   // V3.23 : « Bull » de Quaternius, jamais « bulldog »
         };
 
         /// <summary>Mots des objets de décor (nom du fichier), par ordre de préférence.</summary>
@@ -2113,14 +2122,21 @@ namespace EdS.Runtime
         /// et les sangliers ; depuis l'essai réaliste (demande de Damien du 26 octobre 2026), les autres (archer, rôdeur, Gardien) prennent le
         /// personnage de leur dossier Mixamo s'il existe (<see cref="CharacterOf"/>) ; sans lui, ils gardent leur forme simple.
         /// </summary>
+        /// <summary>
+        /// V3.23 : identifiant d'un compagnon de la troupe sans le suffixe de sa vie dans une session revisitée (« cendre_v2 » → « cendre ») ;
+        /// un autre identifiant est rendu tel quel.
+        /// </summary>
+        public static string TroopMember(string id) => Regex.Replace(id ?? string.Empty, "_v[0-9]+$", string.Empty);
+
         public static StyleSlot ForCombatant(string id, bool player)
         {
             if (player) return StyleSlot.Hero;
             // V3.23 (chantier 29) : les bêtes de la troupe, à leur identifiant de combattant : Cendre (louveteau) et Brisecanne (chien courant)
             // prennent le loup à leur taille, Ronce l'ours ; Virevent (faucon) n'a pas de modèle (forme simple). Les mercenaires et les héros
             // sont des corps humains (personnage).
-            if (id == "cendre" || id == "brisecanne") return StyleSlot.Wolf;
-            if (id == "ronce") return StyleSlot.Bear;
+            string member = TroopMember(id);
+            if (member == "cendre" || member == "brisecanne") return StyleSlot.Wolf;
+            if (member == "ronce") return StyleSlot.Bear;
             string key = Key(id);
             // V3.18 (décision de Damien du 11 décembre 2026) : les espèces nouvelles des donjons. Sans leur modèle (Resources/Donjons/Creatures),
             // les bêtes prennent le loup à leur taille (BeastHeight), les autres un corps humain ; feu follet et éclat vivant : boule de lumière.
@@ -2224,8 +2240,8 @@ namespace EdS.Runtime
             string key = Key(id);
             // V3.18 : les espèces nouvelles des donjons, à la hauteur de leur modèle (ou du loup de repli).
             if (DungeonCreatures.SpeciesOf(id) is DungeonSpecies dungeon) return dungeon.Height;
-            if (id == "cendre") return 0.65;   // V3.23 : Cendre, louveteau de la troupe
-            if (id == "brisecanne") return 0.7;   // V3.23 : Brisecanne, chien courant de la troupe
+            if (TroopMember(id) == "cendre") return 0.65;   // V3.23 : Cendre, louveteau de la troupe
+            if (TroopMember(id) == "brisecanne") return 0.7;   // V3.23 : Brisecanne, chien courant de la troupe
             if (key.StartsWith("crocgrisenrage", StringComparison.Ordinal)) return 1.5;
             if (key.StartsWith("crocgris", StringComparison.Ordinal)) return 1.4;
             // Sous-lot V2.9 : hauteur des modèles des bêtes paisibles (bois ou oreilles compris).
