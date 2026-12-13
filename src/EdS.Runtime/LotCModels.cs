@@ -436,7 +436,24 @@ namespace EdS.Runtime
                 "item:item.trophee_ombre_du_vieux_brunot",
                 "item:item.trophee_reflet_de_machefer",
                 "item:item.trophee_abbe_renverse",
-                "item:item.trophee_gardien_de_la_source");
+                "item:item.trophee_gardien_de_la_source",
+                // V3.22 : les trophées des rares nommées et la Coupe du roi de la Fosse, sur le même socle (aucun modèle nouveau).
+                "item:item.trophee_croc_d_argent",
+                "item:item.trophee_grand_groin",
+                "item:item.trophee_mere_ronce",
+                "item:item.trophee_givre_crin",
+                "item:item.trophee_la_couleuvre",
+                "item:item.trophee_tranche_vigne",
+                "item:item.trophee_dame_grise",
+                "item:item.trophee_brise_roc",
+                "item:item.trophee_l_affame",
+                "item:item.trophee_chat_huant",
+                "item:item.trophee_gueule_de_cendre",
+                "item:item.trophee_heraut_sans_visage",
+                "item:item.trophee_dent_de_fer",
+                "item:item.trophee_braise_vive",
+                "item:item.trophee_tisseuse",
+                "item:item.trophee_couronne_de_la_fosse");
             string[] names =
             {
                 "Épieu de batelier", "Couteau de corde", "Gilet de rive", "Cape courte de toile", "Nasse miniature",

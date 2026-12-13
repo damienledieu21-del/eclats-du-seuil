@@ -101,6 +101,7 @@ namespace EdS.Runtime
             if (key.StartsWith("echo_de_la_rupture", StringComparison.Ordinal) || key.StartsWith("voix_de_la_rupture", StringComparison.Ordinal))
                 return EchoKind.Rupture;
             if (key.StartsWith("loup_blanc", StringComparison.Ordinal)) return EchoKind.WhiteWolf;
+            if (key.StartsWith("echo_rare_dame_grise", StringComparison.Ordinal) || key.StartsWith("echo_arene", StringComparison.Ordinal)) return EchoKind.Returned;   // V3.22 : une morte revenue
             // V2.50a : sous les pierres levées, les loups-échos des galeries et le veilleur des éclats sortent de la source : rendu de faille, violet.
             if (FromSeuilDepths(key)) return EchoKind.Rift;
             // V2.51 : les créatures de l'Envers sont des reflets (loups, ours, le reflet du Gardien) : rendu de faille, violet.

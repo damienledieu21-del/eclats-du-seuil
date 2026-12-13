@@ -185,6 +185,7 @@ namespace EdS.Game
             BuildFeast(Page(AdventureScreens.Panel.Feast));   // sous-lot F4 : l'étal de fête du forain (AdventureBook.Feast.cs)
             BuildHome(Page(AdventureScreens.Panel.Home));   // V2.53.3 : le panneau de la maison (AdventureBook.Home.cs)
             BuildUpgrades(Page(AdventureScreens.Panel.Forge));   // V3.20 : la forge poussée (AdventureBook.Upgrades.cs)
+            BuildArena(Page(AdventureScreens.Panel.Arena));   // V3.22 : l'arène du camp (AdventureBook.Arena.cs)
 
             BuildCharacter(Page(AdventureScreens.Panel.Inventory));
             BuildJournal(Page(AdventureScreens.Panel.Journal));
@@ -1142,6 +1143,7 @@ namespace EdS.Game
                 if (screens.Open == AdventureScreens.Panel.Feast) RefreshFeast(a);   // sous-lot F4
                 if (screens.Open == AdventureScreens.Panel.Home) RefreshHome(a);   // V2.53.3
                 if (screens.Open == AdventureScreens.Panel.Forge) RefreshUpgrades(a);   // V3.20 : la forge poussée
+                if (screens.Open == AdventureScreens.Panel.Arena) RefreshArena(a);   // V3.22 : l'arène du camp
                 switch (screens.Open)
                 {
                     case AdventureScreens.Panel.Inventory: RefreshCharacter(a); break;

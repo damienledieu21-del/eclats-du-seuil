@@ -2217,6 +2217,8 @@ namespace EdS.Runtime
         public static double BeastHeight(string id)
         {
             string key = Key(id);
+            // V3.22 : une rare nommée est plus grande que sa créature d'origine.
+            if (RareLooks.Of(id) is RareLook rare && rare.Height > 0) return rare.Height;
             // V3.18 : les espèces nouvelles des donjons, à la hauteur de leur modèle (ou du loup de repli).
             if (DungeonCreatures.SpeciesOf(id) is DungeonSpecies dungeon) return dungeon.Height;
             if (key.StartsWith("crocgrisenrage", StringComparison.Ordinal)) return 1.5;
