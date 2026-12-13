@@ -90,7 +90,7 @@ namespace EdS.Game
             {
                 int index = i;
                 RectTransform row = UiKit.Node(page, "Aide");
-                UiKit.Place(row, new Vector2(PlacedX, 512f + i * 46f), new Vector2(ListWidth, 40f), Vector2.zero);
+                UiKit.Place(row, new Vector2(PlacedX, 512f + i * 40f), new Vector2(ListWidth, 38f), Vector2.zero);
                 UiText label = Text(row, UiFace.Body, 14f, UiKit.Ink, TextAnchor.MiddleLeft, 0f, 20f, ListWidth - 110f, 38f, 0f, 0.5f);
                 label.Wrap();
                 label.ShrinksToFit = true;
@@ -100,7 +100,7 @@ namespace EdS.Game
                 UiKit.Place(more.Rect, new Vector2(ListWidth, 20f), new Vector2(46f, 34f), new Vector2(1f, 0.5f));
                 _fpAids.Add((row, label, less, more));
             }
-            _fpWarn = Text(page, UiFace.Bold, 15f, UiKit.Danger, TextAnchor.UpperLeft, PlacedX, 656f, ListWidth, 80f, 0f, 0f);
+            _fpWarn = Text(page, UiFace.Bold, 15f, UiKit.Danger, TextAnchor.UpperLeft, PlacedX, 676f, ListWidth, 60f, 0f, 0f);
             _fpWarn.Wrap();
             _fpWarn.ShrinksToFit = true;
             _fpUpgradeButton = UiKit.Button(page, "Améliorer", "bouton", "", UiFace.Bold, 16f, new Color(0.1f, 0.05f, 0.02f), UpgradeSelected);
