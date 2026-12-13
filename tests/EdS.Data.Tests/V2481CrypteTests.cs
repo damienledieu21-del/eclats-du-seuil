@@ -66,7 +66,9 @@ public sealed class V2481CrypteTests : IDisposable
     {
         ZoneDefinition[] c = All.Value;
         Assert.All(c, z => Assert.True(z.Underground && z.Sheltered && !z.Indoor && z.SchemaVersion == 15 && z.Region is null, z.Id));
-        Assert.Equal(new[] { ("sortie", "zone.vallons", "porte_crypte_abbaye", DoorKind.Door), ("escalier_du_tombeau", "zone.crypte_tombeau", "escalier_du_tombeau", DoorKind.Stairs) },
+        // V3.21 : et la porte secrète du reliquaire des abbés, que les gisants ouvrent.
+        Assert.Equal(new[] { ("sortie", "zone.vallons", "porte_crypte_abbaye", DoorKind.Door), ("escalier_du_tombeau", "zone.crypte_tombeau", "escalier_du_tombeau", DoorKind.Stairs),
+                ("secret_reliquaire", "zone.crypte_reliquaire", "passage_secret", DoorKind.Door) },
             c[0].Doors.Select(d => (d.Id, d.To, d.ToDoor, d.Kind)));
         Assert.Equal(new[] { ("escalier_du_tombeau", "zone.crypte_abbaye", "escalier_du_tombeau", DoorKind.Stairs) }, c[1].Doors.Select(d => (d.Id, d.To, d.ToDoor, d.Kind)));
         Assert.Equal(new[] { ("dalle", "zone.chapelle", "secret_dalle", DoorKind.Hatch) }, c[2].Doors.Select(d => (d.Id, d.To, d.ToDoor, d.Kind)));
@@ -159,7 +161,7 @@ public sealed class V2481CrypteTests : IDisposable
                     Assert.True(edge > aggro.Raw / 1e4 + 0.5, $"{z.Id} / {d.Id} : {c.Id} à {edge:0.###} m de bord à bord");
                     pairs++;
                 }
-        Assert.Equal(12 + 7 + 1, pairs);   // (4 moines + 2 formes) × 2 portes ; 4 moines + 3 formes ; le sacristain
+        Assert.Equal(21 + 7 + 1, pairs);   // (4 moines, V3.21 : le fantôme de nuit, + 2 formes) × 3 portes (V3.21 : et la porte secrète du reliquaire) ; 4 moines + 3 formes ; le sacristain
     }
 
     [Fact]
@@ -332,7 +334,7 @@ public sealed class V2481CrypteTests : IDisposable
     public void Apparence_des_moines_de_la_crypte()
     {
         var all = All.Value.SelectMany(z => Fighters(z).Select(c => c.Id)).ToList();
-        Assert.Equal(14, all.Count);
+        Assert.Equal(15, all.Count);   // V3.21 : et le fantôme de nuit de la crypte de l'abbaye (le frère Gaucelin)
         foreach (string id in all)
         {
             Assert.StartsWith("moine_echo", id, StringComparison.Ordinal);
@@ -377,7 +379,7 @@ public sealed class V2481CrypteTests : IDisposable
     public void Seule_la_dalle_de_la_chapelle_est_secrete()
     {
         var secret = AllZones().SelectMany(z => z.Doors.Where(AdventureSession.IsSecretDoor).Select(d => (z.Id, d.Id))).ToList();
-        Assert.Equal(new[] { ("zone.chapelle", "secret_dalle") }, secret);
+        Assert.Equal(new[] { ("zone.chapelle", "secret_dalle"), ("zone.crypte_abbaye", "secret_reliquaire") }, secret);   // V3.21 : la salle secrète du reliquaire
         Assert.Throws<ArgumentNullException>(() => AdventureSession.IsSecretDoor(null!));
     }
 

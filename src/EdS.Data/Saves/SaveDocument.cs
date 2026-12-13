@@ -134,6 +134,9 @@ namespace EdS.Data.Saves
         /// <summary>V3.19 (version 35) : exploration récompensée (découvertes faites, chasses en cours), facultative.</summary>
         public SavedExplorationData? Exploration { get; set; }
 
+        /// <summary>V3.21 (version 37) : réveil renforcé de chaque donjon (facultatif : absent tant qu'aucun ne s'est éveillé).</summary>
+        public List<KeyValuePair<string, SavedEranceData?>>? Erance { get; set; }
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }
@@ -156,6 +159,14 @@ namespace EdS.Data.Saves
     {
         public List<string?>? Done { get; set; }
         public List<KeyValuePair<string, int?>>? Hunts { get; set; }
+    }
+
+    /// <summary>V3.21 (version 37) : réveil renforcé d'un donjon tel que lu (<see cref="SavedEranceEntry"/> une fois validé).</summary>
+    public sealed class SavedEranceData
+    {
+        public int? Wins { get; set; }
+        public long? Day { get; set; }
+        public int? Active { get; set; }
     }
 
     /// <summary>Sous-lot 12.3 : pile d'objets d'une place de l'inventaire. Sous-lot V1.3 (version 9) : instance d'objet, propriétés tirées.</summary>
