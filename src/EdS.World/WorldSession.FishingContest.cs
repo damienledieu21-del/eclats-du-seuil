@@ -203,12 +203,14 @@ namespace EdS.World
             FishingPrize? prize = view.Prize;
             long purse = _character.Money;
             if (prize != null && prize.Money > 0 && !Coins.TryAdd(_character.Money, prize.Money, out purse)) return ContestRefusal.Full;
-            var given = new List<KeyValuePair<string, int>>();
-            foreach (KeyValuePair<string, int> item in prize?.Items ?? Array.Empty<KeyValuePair<string, int>>())
+            // Revue Codex de la PR #369 (P1) : tout le prix est essayé sur une copie du sac ; il n'est appliqué que si tout tient (un retrait
+            // après un ajout refusé ne remettait pas les piles comme avant).
+            if (prize != null && prize.Items.Count > 0)
             {
-                if (Inventory.Add(item.Key, item.Value) == InventoryRefusal.None) { given.Add(item); continue; }
-                foreach (KeyValuePair<string, int> back in given) Inventory.Remove(back.Key, back.Value);
-                return ContestRefusal.Full;
+                Inventory trial = Inventory.Clone();
+                foreach (KeyValuePair<string, int> item in prize.Items)
+                    if (trial.Add(item.Key, item.Value) != InventoryRefusal.None) return ContestRefusal.Full;
+                Inventory.CopyFrom(trial);
             }
             SavedEvent line = ContestLine(view.Contest)!;
             var done = new SavedEvent(line.Id, line.Won, line.Lost, line.Last, EventOutcome.Won);

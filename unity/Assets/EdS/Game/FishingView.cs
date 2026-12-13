@@ -21,7 +21,6 @@ namespace EdS.Game
         private LineRenderer _line;
         private readonly Vector3[] _points = new Vector3[14];
         private bool _holesMade;
-        private bool _holesShown;
         private GameObject _holes;
         private Vector3 _water;
         private bool _cast;
@@ -169,9 +168,9 @@ namespace EdS.Game
                     if (book.Spots[i].Passage != null && a.World.SpotOpen(book.Spots[i])) _iceOpen = true;
             }
             bool open = _iceOpen;
-            if (_holes != null && _holesShown != open)
+            // Revue Codex de la PR #369 : l'état affiché est celui de l'objet (créé actif, désactivé hors de la zone), pas un cache à part.
+            if (_holes != null && _holes.activeSelf != open)
             {
-                _holesShown = open;
                 _holes.SetActive(open);
             }
             if (_table != null) _table.SetActive(true);

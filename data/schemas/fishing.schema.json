@@ -219,7 +219,7 @@
             "toMinute": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1440
+              "maximum": 1439
             },
             "spots": {
               "type": "array",

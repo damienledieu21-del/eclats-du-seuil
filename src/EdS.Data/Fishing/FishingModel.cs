@@ -461,7 +461,8 @@ namespace EdS.Data.Fishing
             if (Int(c.Day, p + ".day", 0, MaxEveryDays - 1, "jour du concours dans la période", r) && every && c.Day >= c.EveryDays)
                 r.Add(p + ".day", ValidationCode.OutOfRange, "jour hors de la période (de 0 à everyDays − 1).");
             bool from = Int(c.FromMinute, p + ".fromMinute", 0, 1439, "début (minute du jour)", r);
-            if (Int(c.ToMinute, p + ".toMinute", 1, 1440, "fin (minute du jour)", r) && from && c.ToMinute <= c.FromMinute)
+            // Revue Codex de la PR #369 : la fin est au plus 23 h 59 (minute 1439) : le prix se réclame après la fin, le même jour du monde.
+            if (Int(c.ToMinute, p + ".toMinute", 1, 1439, "fin (minute du jour)", r) && from && c.ToMinute <= c.FromMinute)
                 r.Add(p + ".toMinute", ValidationCode.InvalidValue, "la fin vient après le début, le même jour.");
             var where = new List<string>();
             if (c.Spots is null || c.Spots.Count == 0) Missing(r, p + ".spots", "postes du concours");

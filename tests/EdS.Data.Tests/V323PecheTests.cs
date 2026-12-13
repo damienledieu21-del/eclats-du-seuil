@@ -108,6 +108,8 @@ public class V323PecheTests
         // Le concours : jour hors de la période, fin avant le début, poste inconnu ou de la glace, juge dans l'eau, prix vide, rival à l'envers.
         Assert.Equal("$.data.contest.day", First(root => D(root)["contest"]!["day"] = 7));
         Assert.Equal("$.data.contest.toMinute", First(root => D(root)["contest"]!["toMinute"] = 300));
+        // Revue Codex de la PR #369 : une fin à minuit (1440) ne laisse aucune minute pour réclamer le prix le même jour : refusée.
+        Assert.Equal("$.data.contest.toMinute", First(root => D(root)["contest"]!["toMinute"] = 1440));
         Assert.Equal("$.data.contest.spots[0]", First(root => D(root)["contest"]!["spots"]![0] = "mare"));
         Assert.Equal("$.data.contest.spots[0]", First(root => D(root)["contest"]!["spots"]![0] = "trou_dans_la_glace"));
         Assert.Equal("$.data.contest.judge", First(root => D(root)["contest"]!["judge"] = new JsonArray(5, -44)));
@@ -226,6 +228,55 @@ public class V323PecheTests
             Assert.False(w.FishingContestNow!.Claimed);
         }
         else Assert.Equal(ContestRefusal.None, r);   // une pile d'appâts déjà là a reçu le prix
+    }
+
+    /// <summary>
+    /// Revue Codex de la PR #369 (P1) : un prix de deux objets dont le second ne rentre pas ne change rien au sac, même avec des piles
+    /// partielles (avant : le premier remplissait une pile, puis son retrait vidait la dernière, et une place se libérait).
+    /// </summary>
+    [Fact]
+    public void Prix_refuse_sac_inchange_avec_des_piles_partielles()
+    {
+        FishingBook book = Load(root =>
+        {
+            D(root)["spots"]![2]!["position"] = new JsonArray(-18, -12);
+            D(root)["contest"]!["spots"] = new JsonArray("ponton_ouest", "gue_du_moulin");
+            D(root)["contest"]!["judge"] = new JsonArray(-16, -12);
+            foreach (JsonNode? rival in D(root)["contest"]!["rivals"]!.AsArray())
+            {
+                rival!["minCm"] = 1;
+                rival["maxCm"] = 1;
+            }
+            foreach (JsonNode? prize in D(root)["contest"]!["prizes"]!.AsArray())
+                prize!["items"] = new JsonArray(new JsonObject { ["item"] = "item.ver_de_terre", ["count"] = 1 },
+                    new JsonObject { ["item"] = "item.mouche_de_mai", ["count"] = 1 });
+        }).Book!;
+        WorldSession w = Open(TickAt(6, 9 * 60 + 58), book, new[] { new ItemStack("item.ver_de_terre", 49), new ItemStack("item.ver_de_terre", 2) });
+        Catch(w);   // l'appât vient de la dernière pile : 49 et 1
+        Wait(w, TickAt(6, 10 * 60) + 1);
+        Assert.Equal(1, w.FishingContestNow!.Rank);
+        foreach (var item in ItemsCatalog.Items.Where(i => i.Id != "item.ver_de_terre" && i.Id != "item.mouche_de_mai"))
+            if (w.Inventory.Add(item.Id, 1) != InventoryRefusal.None) break;
+        var before = w.Inventory.SaveInto(w.Character).Inventory.Select(st => (st.Item, st.Count)).ToList();
+        Assert.Contains(("item.ver_de_terre", 49), before);
+        Assert.Contains(("item.ver_de_terre", 1), before);
+        long money = w.Money;
+        Assert.Equal(ContestRefusal.Full, w.ClaimContest(out _));
+        Assert.Equal(before, w.Inventory.SaveInto(w.Character).Inventory.Select(st => (st.Item, st.Count)).ToList());
+        Assert.Equal(money, w.Money);
+        Assert.False(w.FishingContestNow!.Claimed);
+    }
+
+    /// <summary>
+    /// Revue Codex de la PR #369 (P2) : les trous dans la glace se montrent selon l'état de leur objet (créé actif, caché à la sortie de la
+    /// zone), jamais selon un cache à part qui pouvait se désaccorder.
+    /// </summary>
+    [Fact]
+    public void Trous_dans_la_glace_suivent_l_etat_de_leur_objet()
+    {
+        string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "FishingView.cs"));
+        Assert.DoesNotContain("_holesShown", view, StringComparison.Ordinal);
+        Assert.Contains("_holes.activeSelf != open", view, StringComparison.Ordinal);
     }
 
     [Fact]
