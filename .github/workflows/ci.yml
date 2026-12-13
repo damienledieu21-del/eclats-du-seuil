@@ -92,7 +92,8 @@ jobs:
   # tous les tests, quoi que contienne le dépôt. Chaque part doit exécuter au moins un test.
   debug:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # V3.23 : « debug (reste) » annulé deux fois à 2 h sans échec (runners lents ; PR #369, #370, #371) : 3 h, le blame-hang reste à 45 min.
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:

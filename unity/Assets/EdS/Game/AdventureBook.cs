@@ -585,6 +585,7 @@ namespace EdS.Game
         private void BuildJournal(RectTransform page)
         {
             // Sous-lot V1.6 : deux onglets, principales et secondaires (clic ou toucher ; aucune touche de plus que J).
+            BuildFishingJournal(page);   // V3.23 : carnet de pêche (AdventureBook.Fishing.cs)
             _mainTab = JournalTab(page, 60f, QuestCategory.Main);
             _sideTab = JournalTab(page, 260f, QuestCategory.Side);
             _journalEmpty = Text(page, UiFace.Body, 19f, UiKit.Muted, TextAnchor.UpperLeft, 60f, 196f, 800f, 60f, 0f, 0f);
@@ -671,6 +672,7 @@ namespace EdS.Game
             _sideTab.Value = a.Text("text.ui.journal.side") + (a.RewardWaiting(QuestCategory.Side) ? " •" : "");
             _mainTab.Color = _journalTab == QuestCategory.Main && !_cardShown && !_collectionsShown ? UiKit.Dawn : UiKit.Muted;
             _sideTab.Color = _journalTab == QuestCategory.Side && !_cardShown && !_collectionsShown ? UiKit.Dawn : UiKit.Muted;
+            RefreshFishingJournal(a);   // V3.23 : carnet de pêche
             // Sous-lot V1.7 : l'onglet « Carte d'aventurier » remplace les quêtes et les découvertes. V3.17 : l'onglet « Collections » aussi.
             RefreshCard(a);
             RefreshCollections(a);

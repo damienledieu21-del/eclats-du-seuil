@@ -211,8 +211,8 @@ public partial class V257QuetesTests
     public void Histoire_en_schema_17_avec_les_quetes_ajoutees_a_la_fin()
     {
         StoryBook book = Story.Value;
-        Assert.Equal(17, book.SchemaVersion);
-        Assert.Equal(17, StoryValidator.CurrentSchemaVersion);
+        Assert.Equal(18, book.SchemaVersion);
+        Assert.Equal(18, StoryValidator.CurrentSchemaVersion);
         Assert.Equal("quest.le_cheval_de_la_ferme", book.Quests[46].Id);   // les quêtes d'avant gardent leur rang
         Assert.Equal(Quetes, book.Quests.Skip(47).Take(Quetes.Length).Select(q => q.Id));   // V3.20 : la quête du Serment de Galeran ensuite
         Assert.All(Quetes, q => Assert.Equal(QuestCategory.Side, book.Quest(q).Category));
@@ -605,7 +605,7 @@ public partial class V257QuetesTests
     {
         const string Q = "quest.v257.reflet_de_machefer";
         var p = new Partie(HeroAt(25, new[] { "fact.met.capitaine", "fact.ch4.chef.livre", "fact.ch4.chef.decide", "fact.ch4.capitaine.chef" },
-            new[] { "quest.tour_et_camp", "quest.tour_silencieuse", "quest.premier_contrat", "quest.v257.sous_les_paves" }));
+            new[] { "quest.tour_et_camp", "quest.tour_silencieuse", "quest.premier_contrat", "quest.v257.sous_les_paves", "quest.v323.proces_de_machefer" }));
         DialogueView offer = p.View("npc.capitaine");
         Assert.Equal("v257_machefer_offre", offer.Node);
         Assert.True(Says(offer, "text.v257.capitaine.machefer.livre"));   // Mâchefer livré : le capitaine le sait en geôle

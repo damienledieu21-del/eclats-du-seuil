@@ -33,6 +33,9 @@ namespace EdS.World
 
         /// <summary>Aucun appât dans le sac (décision de Damien du 15 novembre 2026 : chaque lancer consomme un appât).</summary>
         NoBait = 7,
+
+        /// <summary>V3.23 : poste sur un passage saisonnier fermé (pêche sous la glace : la glace n'est pas praticable).</summary>
+        Closed = 8,
     }
 
     /// <summary>Pêche et carnet : issue d'un coup de ferrage.</summary>
@@ -118,7 +121,7 @@ namespace EdS.World
         {
             if (_fishing is null || !(player is GroundVector p)) return null;
             FishingBook b = _fishing;
-            return b.Spots.Where(s => !ZonePopulations.Beyond(p, Fixed.Zero, s.Position, Fixed.Zero, b.Range))
+            return b.Spots.Where(s => SpotOpen(s) && !ZonePopulations.Beyond(p, Fixed.Zero, s.Position, Fixed.Zero, b.Range))
                 .OrderBy(s => Planar.LengthSquared(checked(s.Position.X.Raw - p.X.Raw), checked(s.Position.Z.Raw - p.Z.Raw))).FirstOrDefault();
         }
 
@@ -137,6 +140,7 @@ namespace EdS.World
         {
             if (_fishing is null || spot is null || !(_fishing.Spot(spot) is FishingSpot s)) return FishingRefusal.Unknown;
             if (_castSpot != null) return FishingRefusal.AlreadyCasting;
+            if (!SpotOpen(s)) return FishingRefusal.Closed;   // V3.23 : la glace du lac n'est pas praticable
             if (InCombat) return FishingRefusal.InCombat;
             if (!(((INarrativeWorld)this).PlayerPosition is GroundVector p) || ZonePopulations.Beyond(p, Fixed.Zero, s.Position, Fixed.Zero, _fishing.Range))
                 return FishingRefusal.NotHere;
@@ -198,10 +202,29 @@ namespace EdS.World
             bool record = next.Of(kind.Item) != null && (!(cast.Of(kind.Item) is SavedCatch old) || cm > old.BestCm);
             Inventory.Add(kind.Item, 1);
             _character = _character.WithFishing(next);
+            NoteContestCatch(s, cm);   // V3.23 : une prise au concours de pêche
             _castSpot = null;
             outcome = FishingOutcome.Caught;
             caught = new FishingCatch(kind.Item, cm, record);
             return FishingRefusal.None;
+        }
+
+        /// <summary>
+        /// V3.23 : on pêche à ce poste maintenant : un poste ordinaire toujours ; un poste sur un passage saisonnier (la glace du lac) seulement
+        /// passage ouvert (sans contenu saisonnier ni date fournie : fermé, option prudente).
+        /// </summary>
+        public bool SpotOpen(FishingSpot spot)
+        {
+            if (spot is null) throw new ArgumentNullException(nameof(spot));
+            if (spot.Passage is null) return true;
+            try
+            {
+                return PassageOpen(spot.Passage);
+            }
+            catch (ArgumentException)
+            {
+                return false;   // passage inconnu du contenu saisonnier : fermé
+            }
         }
 
         /// <summary>Un lancer de plus, saturé au plafond.</summary>

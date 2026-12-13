@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.30.0-provisoire",
+  "contentVersion": "0.31.0-provisoire",
   "data": {
     "slots": [
       {
@@ -1498,6 +1498,20 @@
         "stack": 10
       },
       {
+        "id": "item.lotte",
+        "name": "Lotte du lac",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.omble_chevalier",
+        "name": "Omble chevalier",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 10
+      },
+      {
         "id": "item.ver_de_terre",
         "name": "Vers de terre",
         "type": "material",
@@ -1743,6 +1757,30 @@
       {
         "id": "item.carnet_de_renart",
         "name": "Carnet de Renart",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "common",
+        "stack": 1
+      },
+      {
+        "id": "item.v323.bourse_des_fermes",
+        "name": "Bourse des fermes",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "common",
+        "stack": 1
+      },
+      {
+        "id": "item.v323.lettre_au_sceau",
+        "name": "Lettre au sceau à trois éclats",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "common",
+        "stack": 1
+      },
+      {
+        "id": "item.v323.piece_d_ambre",
+        "name": "Pièce d'Ambre de Mâchefer",
         "icon": "quete",
         "type": "material",
         "rarity": "common",

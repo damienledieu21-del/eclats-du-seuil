@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/fishing.schema.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "fishing",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "biteMinMs": 3000,
     "biteMaxMs": 12000,
@@ -48,6 +48,21 @@
           "item.gardon",
           "item.truite"
         ]
+      },
+      {
+        "id": "trou_dans_la_glace",
+        "name": "text.fishing.spot.trou_dans_la_glace",
+        "position": [
+          160,
+          -1000
+        ],
+        "fish": [
+          "item.perche",
+          "item.brochet",
+          "item.lotte",
+          "item.omble_chevalier"
+        ],
+        "passage": "glace_du_lac"
       }
     ],
     "fish": [
@@ -87,11 +102,100 @@
         "phases": [
           "night"
         ]
+      },
+      {
+        "item": "item.lotte",
+        "weight": 30,
+        "minCm": 30,
+        "maxCm": 70,
+        "seasons": [
+          "winter"
+        ],
+        "phases": [
+          "dusk",
+          "night"
+        ]
+      },
+      {
+        "item": "item.omble_chevalier",
+        "weight": 18,
+        "minCm": 25,
+        "maxCm": 60,
+        "seasons": [
+          "winter"
+        ]
       }
     ],
     "baits": [
       "item.ver_de_terre",
       "item.mouche_de_mai"
-    ]
+    ],
+    "contest": {
+      "id": "concours_du_lac",
+      "name": "text.fishing.contest.concours_du_lac",
+      "everyDays": 7,
+      "day": 6,
+      "fromMinute": 360,
+      "toMinute": 600,
+      "spots": [
+        "ponton_ouest",
+        "rive_est"
+      ],
+      "judge": [
+        -1,
+        -44
+      ],
+      "rivals": [
+        {
+          "name": "text.fishing.contest.rival.fulbert",
+          "minCm": 30,
+          "maxCm": 75
+        },
+        {
+          "name": "text.fishing.contest.rival.perrine",
+          "minCm": 20,
+          "maxCm": 55
+        },
+        {
+          "name": "text.fishing.contest.rival.jeannot",
+          "minCm": 12,
+          "maxCm": 40
+        },
+        {
+          "name": "text.fishing.contest.rival.anselme",
+          "minCm": 15,
+          "maxCm": 50
+        }
+      ],
+      "prizes": [
+        {
+          "money": 200,
+          "items": [
+            {
+              "item": "item.mouche_de_mai",
+              "count": 10
+            }
+          ]
+        },
+        {
+          "money": 100,
+          "items": [
+            {
+              "item": "item.ver_de_terre",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "money": 50,
+          "items": [
+            {
+              "item": "item.ver_de_terre",
+              "count": 4
+            }
+          ]
+        }
+      ]
+    }
   }
 }
