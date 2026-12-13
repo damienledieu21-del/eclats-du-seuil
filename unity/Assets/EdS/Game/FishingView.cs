@@ -114,6 +114,10 @@ namespace EdS.Game
             _line.SetPositions(_points);
         }
 
+        private long _openDay = -1;
+        private object _openWorld;
+        private bool _iceOpen;
+
         /// <summary>Les trous de pêche sur la glace (seulement passage ouvert) et la table du juge du concours (toujours là).</summary>
         private void Decor(AdventureSession a)
         {
@@ -153,8 +157,18 @@ namespace EdS.Game
                     Part(PrimitiveType.Cube, "Registre", White, t, new Vector3(0.3f, 0.03f, 0.22f), at + new Vector3(-0.2f, 0.83f, 0.1f));
                 }
             }
-            bool open = false;
-            foreach (var spot in book.Spots) if (spot.Passage != null && a.World.SpotOpen(spot)) open = true;
+            // Relecture indépendante de la PR #369 : l'ouverture de la glace (passages saisonniers) relue toutes les 1 200 ticks (une minute), avec une
+            // boucle indexée (pas d'énumérateur d'interface à chaque image).
+            long day = a.World.Zone.WorldTick / 1200;   // une minute de jeu : la saison ne change pas plus vite
+            if (day != _openDay || !ReferenceEquals(a.World, _openWorld))
+            {
+                _openDay = day;
+                _openWorld = a.World;
+                _iceOpen = false;
+                for (int i = 0; i < book.Spots.Count; i++)
+                    if (book.Spots[i].Passage != null && a.World.SpotOpen(book.Spots[i])) _iceOpen = true;
+            }
+            bool open = _iceOpen;
             if (_holes != null && _holesShown != open)
             {
                 _holesShown = open;

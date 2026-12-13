@@ -137,4 +137,21 @@ public partial class V257QuetesTests
     }
 
     private static IEnumerable<string> DiscoveriesOf(Partie p) => p.W.Narrative!.Discoveries;
+
+    /// <summary>
+    /// Relecture indépendante de la PR #369 : pendant le procès, l'attente du capitaine ne masque ni ses offres de quêtes ni l'attente du
+    /// Reflet ; la bourse remise au doyen ne passe pas avant le merci du muret.
+    /// </summary>
+    [Fact]
+    public void Proces_attente_du_capitaine_apres_ses_offres_et_bourse_apres_le_merci_du_doyen()
+    {
+        StoryBook book = Story.Value;
+        List<string> captain = book.Dialogue("dialogue.capitaine").Entries.Select(e => e.Node).ToList();
+        int wait = captain.IndexOf("v323_attente");
+        foreach (string other in new[] { "v257_machefer_attente", "v257_egouts_attente", "ch4_tour", "ch1_contrat", "v257_machefer_offre", "v257_egouts_offre", "v27_capitaine_offre" })
+            Assert.True(captain.IndexOf(other) < wait, other);
+        Assert.True(captain.IndexOf("v323_lettre") < wait && captain.IndexOf("v323_verdict") < wait);   // ses propres étapes restent devant
+        List<string> dean = book.Dialogue("dialogue.doyen").Entries.Select(e => e.Node).ToList();
+        Assert.True(dean.IndexOf("v27_doyen_merci") < dean.IndexOf("v323_bourse"));
+    }
 }

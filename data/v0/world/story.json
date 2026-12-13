@@ -20058,16 +20058,6 @@
             "conditions": [
               {
                 "if": "questAt",
-                "id": "quest.v323.proces_de_machefer",
-                "step": "bourse"
-              }
-            ],
-            "node": "v323_bourse"
-          },
-          {
-            "conditions": [
-              {
-                "if": "questAt",
                 "id": "quest.v27.muret_du_hameau",
                 "step": "retour"
               }
@@ -20138,6 +20128,16 @@
               }
             ],
             "node": "ch4_carnet"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v323.proces_de_machefer",
+                "step": "bourse"
+              }
+            ],
+            "node": "v323_bourse"
           },
           {
             "conditions": [
@@ -22539,15 +22539,6 @@
             "conditions": [
               {
                 "if": "questActive",
-                "id": "quest.v323.proces_de_machefer"
-              }
-            ],
-            "node": "v323_attente"
-          },
-          {
-            "conditions": [
-              {
-                "if": "questActive",
                 "id": "quest.v257.reflet_de_machefer"
               }
             ],
@@ -22682,6 +22673,15 @@
               }
             ],
             "node": "v27_capitaine_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v323.proces_de_machefer"
+              }
+            ],
+            "node": "v323_attente"
           },
           {
             "conditions": [
@@ -23773,6 +23773,26 @@
             "id": "v323_attente",
             "text": "text.v323.machefer.capitaine.attente",
             "choices": [
+              {
+                "text": "text.v27.capitaine.encore",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v27.capitaine.plus_tard"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.ronde_du_capitaine"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "guard",
+                    "step": "liked"
+                  }
+                ],
+                "effects": [],
+                "next": "v27_capitaine_offre"
+              },
               {
                 "text": "text.v323.machefer.capitaine.attente.partir",
                 "conditions": [],

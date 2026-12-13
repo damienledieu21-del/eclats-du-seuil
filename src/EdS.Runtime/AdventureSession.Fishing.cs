@@ -99,6 +99,19 @@ namespace EdS.Runtime
         {
             get
             {
+                // Relecture indépendante de la PR #369 : lue à chaque image ; calculée une fois par tick de la session (poste le plus proche,
+                // classement du concours, texte formaté), comme l'indication de l'exploration.
+                long tick = World.Zone.Engine.CurrentTick;
+                if (!ReferenceEquals(_fishingHint.World, World) || _fishingHint.Tick != tick) _fishingHint = (World, tick, ComputeFishingHint());
+                return _fishingHint.Hint;
+            }
+        }
+
+        private (WorldSession? World, long Tick, string? Hint) _fishingHint;
+
+        private string? ComputeFishingHint()
+        {
+            {
                 if (World.CastSpot != null && World.CastInReach)
                     return Text(World.IsBiting ? "text.ui.fishing.hint.strike" : "text.ui.fishing.hint.wait");
                 if (World.InStoryZone && World.NearContestJudge && World.FishingContestNow is FishingContestView c && c.Over && !c.Claimed && c.BestCm > 0)
