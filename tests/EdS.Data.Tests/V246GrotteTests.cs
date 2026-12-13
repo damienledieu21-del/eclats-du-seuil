@@ -56,7 +56,7 @@ public class V246GrotteTests
     public void Grotte_livree_un_dessous_relie_au_pied_de_la_cascade()
     {
         ZoneDefinition grotte = Grotte.Value;
-        Assert.Equal(15, grotte.SchemaVersion);
+        Assert.Equal(19, grotte.SchemaVersion);   // V3.22 : rares nommées et arène du camp
         Assert.True(grotte.Underground && grotte.Sheltered && !grotte.Indoor);
         Assert.Equal(new[] { "loup_echo_grotte1", "loup_echo_grotte2", "ours_grotte1" }, grotte.Populations.Select(p => p.Creature).Where(c => !V318TestData.Added(c)));   // V3.18 : les créatures ajoutées ont leurs tests
         Assert.Equal(new[] { (10, "salle_du_rideau"), (12, "salle_du_bassin") }, grotte.Places.Select(p => (p.MinLevel, p.Id)));
@@ -300,7 +300,7 @@ public class V246GrotteTests
         Assert.False(w.CanCallMount);
         Assert.True(w.IsDiscovered(grotte, "rideau_d_eau"));
         Assert.Equal(TravelRefusal.UnknownPlace, w.CanTravel(grotte, "rideau_d_eau"));
-        Assert.All(grotte.Populations, p => Assert.True(w.Zone.Engine.View(p.Creature).IsPresent));
+        Assert.All(grotte.Populations.Where(p => !p.Summoned), p => Assert.True(w.Zone.Engine.View(p.Creature).IsPresent));   // V3.22 : une rare nommée vient par son catalogue
     }
 
     [Fact]

@@ -61,7 +61,7 @@ public sealed class V319ExplorationTests : IDisposable
     {
         ExplorationLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((1, 36, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36
+        Assert.Equal((1, 38, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36   // V3.22 : rares nommées et arène du camp
         Assert.Equal((24, 14, 6, 6, 4), (Book.Treasures.Count, Book.Stones.Count, Book.Maps.Count, Book.Puzzles.Count, Book.Hunts.Count));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "exploration.schema.json")).IsValid(JsonDocument.Parse(Shipped).RootElement));
         // Rangs : du premier à 0 au dernier, atteint avec tout le catalogue (« Grand Cartographe des Vallons »).
@@ -82,7 +82,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(270, ItemsCatalog.Items.Count);   // V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20)
+        Assert.Equal(315, ItemsCatalog.Items.Count);   // V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20)   // V3.22 : rares nommées et arène du camp
     }
 
     public static IEnumerable<object[]> Refus() => new[]
@@ -494,7 +494,7 @@ public sealed class V319ExplorationTests : IDisposable
         // Les grandeurs de l'exploration (collections v2) : un trésor ouvert fait obtenir « Premier trésor » au tick suivant ; les pierres,
         // cartes, énigmes et chasses ont les leurs, jusqu'au titre « Enfant des Vallons » pour toutes les découvertes.
         CollectionsBook collections = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal((2, 2), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ExplorationMetricsSince));
+        Assert.Equal((3, 2), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ExplorationMetricsSince));   // V3.22 : rares nommées et arène du camp
         var metrics = new[] { CollectionMetric.Treasures, CollectionMetric.Stones, CollectionMetric.TreasureMaps, CollectionMetric.Puzzles, CollectionMetric.HuntsDone,
             CollectionMetric.Exploration };
         Assert.All(metrics, m => Assert.Contains(collections.Exploits, e => e.When.Metric == m));
@@ -534,6 +534,10 @@ public sealed class V319ExplorationTests : IDisposable
         foreach (JsonNode? e in exploits.Where(e => ((string)e!["text"]!).StartsWith("text.v319.", StringComparison.Ordinal)).ToList()) exploits.Remove(e);
         JsonArray titles = root["data"]!["titles"]!.AsArray();
         foreach (JsonNode? t in titles.Where(t => ((string)t!["id"]!).StartsWith("title.v319.", StringComparison.Ordinal)).ToList()) titles.Remove(t);
+        // V3.22 : ni les paliers propres des rares nommées, ni les hauts faits de l'arène et des rares (version 3).
+        foreach (JsonNode? s in root["data"]!["bestiary"]!["species"]!.AsArray()) s!.AsObject().Remove("thresholds");
+        foreach (JsonNode? e in exploits.Where(e => ((string)e!["id"]!).StartsWith("exploit.v322.", StringComparison.Ordinal)).ToList()) exploits.Remove(e);
+        foreach (JsonNode? t in titles.Where(t => ((string)t!["id"]!).StartsWith("title.v322.", StringComparison.Ordinal)).ToList()) titles.Remove(t);
         CollectionsLoadResult v1 = CollectionsJsonReader.Read(root.ToJsonString(), Texts, ItemsCatalog);
         Assert.True(v1.Book != null, v1.Report.ToString());
         Assert.Equal(1, v1.Book!.SchemaVersion);

@@ -94,7 +94,7 @@ public class Lot124ZoneTests
             "bourg", "champs", "lac", "vergers", "hameau", "plaine_est", "hautes_pierres", "tour_de_guet", "camp_des_rodeurs", "foret_des_loups" },
             z.Places.Select(p => p.Id).Take(19));   // V2.28c (3) : puis les quinze lieux de la région ; Vallons agrandis : dix lieux de plus ; V1.9.5 : le cœur du Seuil (Gardien au niveau 23 au moins)
         Assert.Equal(new[] { "village" }, z.PlacesAt(z.Entry.Position).Select(p => p.Id));
-        Assert.Equal(120, z.Populations.Count);   // V2.44.2 : deux loups de l hiver ;   // V2.40 : neuf créatures des passages ;   // créatures de nuit des lieux (décision de Damien du 17 novembre 2026) : 13 ;   // V2.33 à V2.39 : 23 créatures des lieux ; V2.31, V2.32 : sept créatures des lieux ;   // V2.9.2 : l'ours (crépuscule et nuit), l'ourse, le vieux Brunot ; V2.4 : cinq bêtes de la brume, six cerfs, quatre lièvres ; V2.1 : sept loups de la nuit et quatre échos ; V1.9.4 : le Grand Borgne ; sous-lot V1.6 : quatre bandits et le loup blanc ; V1.7 : le Borgne ; V1.9.3 : trois bandits (hameau, lac, vergers)
+        Assert.Equal(130, z.Populations.Count);   // V3.22 : les dix rares nommées des Vallons ; V2.44.2 : deux loups de l hiver ;   // V2.40 : neuf créatures des passages ;   // créatures de nuit des lieux (décision de Damien du 17 novembre 2026) : 13 ;   // V2.33 à V2.39 : 23 créatures des lieux ; V2.31, V2.32 : sept créatures des lieux ;   // V2.9.2 : l'ours (crépuscule et nuit), l'ourse, le vieux Brunot ; V2.4 : cinq bêtes de la brume, six cerfs, quatre lièvres ; V2.1 : sept loups de la nuit et quatre échos ; V1.9.4 : le Grand Borgne ; sous-lot V1.6 : quatre bandits et le loup blanc ; V1.7 : le Borgne ; V1.9.3 : trois bandits (hameau, lac, vergers)
         Assert.Equal(z.Setup.Combatants.Select(c => c.Id).OrderBy(i => i, StringComparer.Ordinal),
             z.Populations.Select(p => p.Creature).OrderBy(i => i, StringComparer.Ordinal));   // chaque créature du scénario est peuplée
         Population wolf = z.PopulationOf("loup1")!;
@@ -141,7 +141,7 @@ public class Lot124ZoneTests
         // Réponses du 31 octobre 2026 : le loup blanc (créature de la nuit) n'est pas là au début ; sans passage ouvert, l'espace est celui du scénario.
         CombatSetup unchanged = ZoneSetups.For(z, new[] { "zone.vallons/1/death/loup1" });
         Assert.Same(z.Setup.Space, unchanged.Space);
-        Assert.Equal(z.Setup.Combatants.Where(c => c.Id != "loup_blanc" && c.Id != "vieux_brunot"), unchanged.Combatants);   // V2.9.2 : le vieux Brunot aussi
+        Assert.Equal(z.Setup.Combatants.Where(c => c.Id != "loup_blanc" && c.Id != "vieux_brunot" && !c.Id.Contains("_rare_")), unchanged.Combatants);   // V2.9.2 : le vieux Brunot aussi ; V3.22 : et les rares nommées
 
         var session = new WorldSession(NewGame(), z, ShippedData, Progression, Items);
         Assert.Contains(session.Zone.Setup.Space!.Obstacles, o => o.Id == "porte_moulin");

@@ -2056,7 +2056,109 @@ Chantier 25 du [plan jusqu'à l'alpha](PLAN_ALPHA.md) (V3.5 « Exploration réco
 - **Données réduites** : dans l'aventure, le catalogue est lu en laissant de côté les découvertes des zones **non reliées** aux données chargées (une porte retirée, des données copiées pour un test : `ExplorationJsonReader.ReadFile(…, skipUnlinked: true)`), et celles qui les requièrent ; la lecture stricte (outils, tests) les refuse au chemin précis. **Limite** : les hauts faits à **seuil fixe** du catalogue des collections qui demandent tout un genre (« tous les trésors » : 24, « Mémoire d'Orsédia » : 14 pierres, « toutes les cartes » : 6, « Maître des énigmes » : 6, « Grand veneur » : 4, « Enfant des Vallons » : 54) et le dernier rang d'explorateur (54) ne se comptent pas sur le catalogue chargé : avec des données réduites, ils peuvent devenir **inatteignables**. Les données livrées relient toutes les zones de l'exploration : la limite ne touche que des données modifiées.
 - **Relecture indépendante de la PR #366** (agent neuf, pas une revue Codex ; corrigé) : le carnet n'est calculé que **carnet ouvert**, au plus une fois par tick (`AdventureSession.ExplorerNotesThisTick`), et repeint seulement s'il change ; l'étape d'une chasse lue dans la sauvegarde est **ramenée dans les bornes du catalogue** (`Hunt.Bounded` : au-delà de « bête vaincue », la tanière est trouvée et la bête reste à vaincre ; sans bête, au plus la dernière trace : la tanière se fouille) ; aucune créature n'apparaît sur un lieu (1,5 m au moins entre sa place de départ et chaque place à atteindre, testé ; le reliquaire du cloître et le mot « pas » de la tour restent gardés à quelques mètres) ; une **carte vendue dont le trésor est déjà déterré** n'est plus proposée par le marchand (ni offre, ni vitrine ; le tirage du jour ne change pas) ; les quatre pièces d'équipement données par l'exploration (boussole des Seuillards, bague du pisteur, cape du cartographe, collier des Sept Couronnes) sont **nommées**, donc hors de l'équipement « typique » des tests d'équilibre, et **bornées par un test** : stat par stat, pas plus que la meilleure pièce nommée déjà au jeu, et au total pas plus que la meilleure de leur emplacement.
 
+## Créatures rares nommées et arène du camp (V3.22, 12 décembre 2026)
+
+Chantiers 24 (créatures rares nommées liées aux contrats de la guilde) et 26 (arène du camp) du [plan jusqu'à l'alpha](PLAN_ALPHA.md), vague 3
+du [plan des Vallons au max](PLAN_VALLONS_AU_MAX.md). Décisions suivies : « créatures rares nommées (butin spécial, liées aux contrats de la
+guilde) » et « arène au camp » (« on prend tout », 29 octobre 2026), sujet 28 (une trentaine de sortes par région, dont les rares nommées),
+sujet 47 (défis de maître de l'arène, classements de records), sujet 53 (hauts faits, titres, trophées), zones en mélange (sujet 4). Textes
+**proposés par Claude, à relire par Damien** (`text.v322.*`, `text.ui.v322.*`, la maîtresse de l'arène et son dialogue). Aucun modèle
+nouveau, aucune dépense : chaque rare prend le modèle de sa créature d'origine, avec une taille et une teinte propres (`EdS.Runtime/RareLooks.cs`).
+Moteur, règles et journaux inchangés.
+
+### Les rares nommées
+
+- **Quinze rares**, variantes nommées de créatures existantes, chacune avec ses règles (PV, armure, attaques en plus), son butin propre
+  (`loot.rare_<id>` : un matériau toujours, parfois une pièce nommée), son lieu et sa condition de venue :
+  - Vallons (dix) : **Croc-d'Argent** (forêt profonde, la nuit ou à l'aube, brume ou nuages), **Grand-Groin** (champs du sud, aube ou
+    crépuscule, à l'automne), **Mère-Ronce** (forêt profonde, en plein jour, printemps et été), **Givre-Crin** (col des crêtes de fer, la nuit,
+    en hiver), **La Couleuvre** (route du fort, crépuscule ou nuit, temps clair ou couvert, Mâchefer tombé), **Tranche-Vigne** (vignes du
+    château, la nuit, sous la pluie), **la Dame grise** (cloître de l'abbaye, la nuit, dans la brume), **Brise-Roc** (gradins de la grande
+    carrière, sous l'averse ou l'orage), **L'Affamé** (rives du lac, au crépuscule), **le Chat-Huant** (hautes collines, les nuits claires,
+    niveau 17) ;
+  - l'Envers (deux) : **Gueule-de-Cendre** (Envers du bourg, crépuscule et nuit) et **le Héraut sans visage** (fêlure renversée, crépuscule et
+    nuit, une fois le Gardien vaincu) ;
+  - les dessous (trois) : **Dent-de-Fer** (mine des filons, la nuit et à l'aube), **la Braise-Vive** (grotte de la cascade, de jour et au
+    crépuscule), **la Tisseuse de verre** (galeries du Seuil, la nuit). Sous terre, le temps ne compte pas (refusé par le validateur).
+- **Format** : zones en **schéma 19** (`rare` sur une population : `signMs`, `sign` ; exclusif de `night`, `hours`, `weather` ; sa créature du
+  scénario arrive en route, `arrivalMs`, jamais présente au départ : elle ne prend pas de place de départ, bornée à 128) ; catalogue à part
+  `world/rares.json` (format `rares` 1, validateur unique `RaresValidator` à chemin précis, schéma) : zone, créature, textes (nom, surnom,
+  histoire, indice de la guilde), conditions (`phases`, `weather`, `seasons`, `facts`, `level`), chance par occasion, fait de la première
+  victoire (`fact.rare.<id>.vaincu`), avis de chasse. Le validateur exige une entrée pour chaque rare des zones reliées, et un avis de chasse
+  qui vise bien sa créature.
+- **Venue rare et déterministe** (`EdS.World/Rares.cs`, `WorldSession.Rares.cs`) : une **occasion** est un jour du monde compté de 5 h à 5 h ;
+  dans ses conditions, la rare a sa chance une fois par occasion, tirée par un `Pcg32` sur la clé `zone.vallons/rare/<occasion>/<créature>`
+  (la même occasion donne toujours le même tirage) ; elle s'annonce (son signe), arrive dix secondes plus tard à sa place, et s'en va au
+  calme quand ses conditions passent (la vie des rares de la nuit, `ZonePopulations`). Vaincue, la clé de l'occasion entre au registre :
+  elle ne revient pas avant l'occasion suivante.
+- **Signalées par la guilde** (guilde en **schéma 3**) : chaque rare a son **avis de chasse** (`rare` sur un contrat : une prime « vaincre »,
+  rang F ou E, mieux payée), tiré à part chaque jour (`rareDaily` : un par rang ouvert), seulement quand la rare peut venir (sa saison, sa
+  condition). Avec l'avis en cours, elle vient **à coup sûr** dans ses conditions (le tirage ne compte plus) ; hors de ses conditions,
+  jamais. Le tableau ordinaire ne change pas (même tirage qu'avant, testé). Une rare d'un dessous ou de l'Envers peut être visée (zones
+  reliées).
+- **Première victoire** : son fait est appris (une seule fois), la guilde la garde (`story.hunted`) et donne ses points (25 à 50), son
+  **trophée** (meuble de la maison, `item.trophee_<id>`) est remis par les collections, et sa **fiche au bestiaire** s'ouvre (groupe « Rares
+  nommées », paliers propres 1, 3, 10 : points faibles dès la première victoire). Les victoires suivantes donnent son butin et comptent au
+  bestiaire, rien d'unique.
+- **Butin propre** (`loot.rare_<id>`, à chaque victoire) : un matériau de la rare (toujours), le butin ordinaire de son espèce pour les
+  bêtes et les bandits, une potion de soin une fois sur deux et, pour huit d'entre elles, une pièce nommée (20 à 35 %). Les deux échos rares
+  (la Dame grise, Gueule-de-Cendre) ne donnent pas de poussière d'écho : la règle du V3.18.1 (« aucune autre table ») est gardée.
+- **Hauts faits** (collections en **version 3**) : une rare, cinq, dix, toutes (titre « Chasseur de légendes », caché), les saisons
+  (Grand-Groin, Mère-Ronce, Givre-Crin : « Veneur des saisons »), les nuits, les dessous, l'Envers, l'orage ; grandeur `rares`.
+
+### L'arène du camp : la Fosse
+
+- **Lieu** : la **Fosse du camp**, un intérieur (`zone.arene_du_camp`, 36 × 36 m : gradins en bancs, râteliers d'armes, deux statues ;
+  obstacles nommés pour l'aménagement des intérieurs) dont la porte est derrière la palissade ouest du camp des rôdeurs (86, 88). Elle est tenue par **Edwige la Balafrée**, ancienne championne ; ses épreuves ne s'ouvrent qu'une fois **Mâchefer
+  vaincu** (`fact.chef_des_bandits.vaincu`, chapitre 4). F près d'Edwige ouvre son panneau ; son bouton Parler ouvre son dialogue.
+- **Format** : `world/arena.json` (format `arena` 1, validateur unique `ArenaValidator`, schéma) et le scénario des combattants
+  `scenarios/zones/arene_du_camp_combattants.json` (modèles : bêtes des cages, bretteurs et archers, échos, rôdeur, quatre champions).
+- **Dix épreuves** en échelle (chacune ouvre la suivante) : Premier sang, Crocs et défenses, **duel contre Bertrand le Rouge**, Les bandits du
+  fort, Les échos de la Fosse, **duel contre Mahaut l'Écorcheuse**, Les fauves, La grande mêlée, **duel contre Tancrède le Taciturne**, et le
+  **duel contre Gontran, roi de la Fosse**. Niveaux 14 à 24, montés au niveau du personnage moins le réglage de facilité s'il est plus fort
+  (zones en mélange).
+- **Règles** (`WorldSession.Arena.cs`, atomiques et déterministes) : droit d'entrée payé au départ ; les vagues entrent aux places
+  d'arrivée après une pause de 4 s ; la suivante après la chute de la précédente ; **victoire** à la chute de la dernière ; **défaite** si
+  le personnage tombe, si le sablier se vide, s'il abandonne ou s'il quitte la Fosse (la manche ne se sauvegarde pas). Les combattants de
+  l'arène sont **passagers** : ni clé de mort, ni expérience, ni butin de créature, ni bestiaire, ni contrat.
+- **Récompenses, jamais deux fois** : la première victoire donne sa récompense (or, expérience, objets : des pièces nommées bornées,
+  le Heaume couronné de la Fosse et la Coupe du roi de la Fosse, trophée de la maison, au dernier duel) en entier ; sac ou bourse pleins, elle est **due** et se réclame auprès d'Edwige (en entier,
+  une fois) ; les victoires suivantes donnent une **prime** une fois par jour du monde. Le fait de l'épreuve (`fact.arene.<id>.vaincu`) est
+  appris à la première victoire.
+- **Classement personnel** : meilleur temps de chaque épreuve (du premier combattant entré à la chute du dernier), victoires comptées ;
+  nouveau record annoncé. Hauts faits : premier sang, Bertrand, cinq épreuves (« Gladiateur de la Fosse »), trois champions (« Tombeur de
+  champions »), le roi de la Fosse (« Roi de la Fosse »), 25 et 100 victoires (« Légende de la Fosse »), toutes les épreuves ; grandeurs
+  `arenaChallenges`, `arenaDuels`, `arenaWins`.
+- **Sauvegarde v38** (`character.arena`) : voir [Sauvegarde](#sauvegarde).
+
+### Dans Unity
+
+Panneau de l'arène (`AdventureBook.Arena.cs`) : nom, bilan, manche en cours (Abandonner), tableau de chasse des rares (indice de la guilde,
+puis leur histoire une fois vaincues), épreuves (Entrer, Réclamer, grisé avec la raison), Parler ; la ligne d'état dit la manche en cours
+(vague, combattants debout, sablier). Les rares et les champions prennent le modèle de leur créature d'origine, à leur taille et à leur
+teinte, avec leur nom ; l'avis de chasse s'affiche « Avis de chasse » au tableau de la guilde. **Rien n'a été vu sous Unity depuis le
+cloud** (compilé contre CompileCheck seulement).
+
+### Limites connues
+
+- Le Grand Solitaire, le loup blanc, le Borgne et le vieux Brunot gardent leurs règles d'avant (décisions validées) : ils ne sont pas au
+  catalogue des rares (le loup blanc et le vieux Brunot ont déjà leur nuit rare et leur chasse du V3.19).
+- Un avis de chasse pris reste valable après la fin de la saison de sa rare (il s'abandonne sans perte) ; il revient au tableau à la saison suivante.
+- Les hauts faits à pourcentage du bestiaire et des trophées comptent les nouvelles fiches et les nouveaux trophées : 100 % demande désormais
+  aussi les rares.
+- La Fosse est un intérieur au décor d'une maison (murs, sol) tant qu'elle n'a pas de décor propre ; Edwige garde la forme simple.
+- Une partie dont une zone n'est pas reliée (ou dont la population d'une rare manque) laisse de côté la rare, son avis de chasse et ses
+  points (`skipUnlinked`, `skipUnlinkedRares`) ; les données livrées sont vérifiées sans ces options.
+- Les loups rares nommés courent un peu plus vite que les loups (4,6 à 4,8 m/s) mais moins que le Bastion (5) : on peut encore les semer,
+  comme le loup blanc.
+
 ## Sauvegarde
+
+Version **38** depuis l'arène du camp (V3.22, chaînée après la 36 ; la 37 est prise par la PR #368, donjons au max, pas encore fusionnée : la
+dernière fusionnée renumérote) : `character.arena`, facultatif (absent tant qu'aucune épreuve n'est réussie) : `{"cleared": ["premier_sang"],
+"best": {"premier_sang": 61250}, "wins": {"premier_sang": 4}, "paid": {"premier_sang": 12}, "owed": []}` (épreuves réussies, meilleur temps en
+ms, victoires, jour de la dernière prime, premières récompenses dues) ; une sauvegarde v36 ou antérieure se lit sans arène et se réécrit en 38 ;
+une v37 est refusée tant qu'elle est réservée. Les rares nommées n'ajoutent rien à la sauvegarde (faits, `story.hunted`, registre).
 
 Version **36** depuis la forge poussée (V3.20) : `upgrade`, `gems` et `rune` facultatifs sur une instance d'objet ([forge poussée](#forge-poussée--améliorations-pierres-runes-arme-légendaire-v320)) ; une sauvegarde v35, v34 ou v33 se lit telle quelle et se réécrit en 36.
 

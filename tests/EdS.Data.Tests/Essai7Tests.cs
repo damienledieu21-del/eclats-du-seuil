@@ -149,8 +149,10 @@ public class Essai7StyleTests
             .SelectMany(f => JsonNode.Parse(File.ReadAllText(ScenarioPath(f)))!["data"]!["combatants"]!.AsArray())
             .SelectMany(c => c!["attacks"]?.AsArray() ?? new JsonArray()).Select(a => (string)a!["id"]!).Distinct().OrderBy(a => a, StringComparer.Ordinal).ToList();
         // Sous-lot V1.6 : bandits (taille, moulinet, tir, volée), chef des bandits (charge du chef, tourbillon), loup blanc (bond, hurlement).
-        Assert.Equal(new[] { "bond", "charge", "charge_du_chef", "eclat", "ecrasement", "fleche", "griffe", "hurlement", "morsure", "moulinet", "onde", "onde_du_seuil",
-            "pluie", "ruee", "rugissement", "sabot", "taille", "tir", "tourbillon", "volee" }, attacks);   // sous-lot V2.4 : le coup de sabot du cerf ; V2.9.2 : les ours
+        // V3.22 : et les attaques des rares nommées (coup de boutoir, éboulement, flèche empoisonnée, plainte, pluie d'éclats, souffle de givre, toucher glacé).
+        Assert.Equal(new[] { "bond", "charge", "charge_du_chef", "coup_de_boutoir", "eboulement", "eclat", "ecrasement", "fleche", "fleche_empoisonnee", "griffe", "hurlement",
+            "morsure", "moulinet", "onde", "onde_du_seuil", "plainte", "pluie", "pluie_d_eclats", "ruee", "rugissement", "sabot", "souffle_de_givre", "taille", "tir",
+            "toucher_glace", "tourbillon", "volee" }, attacks);   // sous-lot V2.4 : le coup de sabot du cerf ; V2.9.2 : les ours
         var expected = new Dictionary<string, (StyleMotion, string?)>
         {
             ["charge"] = (StyleMotion.Attack, StyleRules.NotJump), ["eclat"] = (StyleMotion.Attack, StyleRules.NotJump),
@@ -162,6 +164,11 @@ public class Essai7StyleTests
             ["tir"] = (StyleMotion.Attack, StyleRules.NotJump), ["tourbillon"] = (StyleMotion.Attack, StyleRules.NotJump), ["volee"] = (StyleMotion.Cast, null),
             // Sous-lot V2.9.2 : l'ours se dresse et retombe (un saut : sans clip de saut, son attaque) ; le vieux Brunot rugit (« Roar »).
             ["ecrasement"] = (StyleMotion.Attack, "jump"), ["rugissement"] = (StyleMotion.Cast, null),
+            // V3.22 : la pluie d'éclats de Brise-Roc est un cri ; les autres attaques des rares nommées, une attaque (jamais le saut).
+            ["pluie_d_eclats"] = (StyleMotion.Cast, null), ["coup_de_boutoir"] = (StyleMotion.Attack, StyleRules.NotJump),
+            ["eboulement"] = (StyleMotion.Attack, StyleRules.NotJump), ["fleche_empoisonnee"] = (StyleMotion.Attack, StyleRules.NotJump),
+            ["plainte"] = (StyleMotion.Attack, StyleRules.NotJump), ["souffle_de_givre"] = (StyleMotion.Attack, StyleRules.NotJump),
+            ["toucher_glace"] = (StyleMotion.Attack, StyleRules.NotJump),
         };
         foreach (string attack in attacks)
         {

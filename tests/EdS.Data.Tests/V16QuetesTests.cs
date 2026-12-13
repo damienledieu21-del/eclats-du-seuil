@@ -108,6 +108,7 @@ public class V16QuetesTests
                 "$.data.npcs[34].zone", "$.data.npcs[35].zone", "$.data.npcs[36].zone",
                 "$.data.npcs[45].zone", "$.data.npcs[46].zone",   // 17 novembre 2026 : les voyageurs de passage, dans les chambres
                 "$.data.npcs[47].zone", "$.data.npcs[48].zone",   // et Perrine et Huguet, à l'auberge
+                "$.data.npcs[56].zone",   // V3.22 : Edwige la Balafrée, dans la fosse du camp
                 "$.data.scenes[0].zone" },   // V2.14 : Bastien et Margot dans leur boutique ;   // sous-lot V1.9.6 : la reine Ysolde et la scène du souvenir
             alone.Report.Errors.Where(e => !e.Path.Contains(".schedule[", StringComparison.Ordinal) && !e.Path.StartsWith("$.data.quests[", StringComparison.Ordinal)
                 && !e.Path.StartsWith("$.data.dialogues[", StringComparison.Ordinal)).Select(e => e.Path));
@@ -467,7 +468,7 @@ public class V16QuetesTests
         // passent en version 8.
         string text = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 1, Array.Empty<string>(), WithQuest(Hero(), Peaux, "chasse", 2, Peaux)));
         Assert.Contains(SaveVersion.Current + ",", text, StringComparison.Ordinal);
-        Assert.Equal(36, SaveValidator.CurrentSchemaVersion);   // V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   // V1.3   /* V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) */ : 9 (instances d'objets) ; V1.7 : 10 (guilde) ; V1.4 : 11 (qualité, usure) ; V1.8c : 12 (bonus)
+        Assert.Equal(38, SaveValidator.CurrentSchemaVersion);   // V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   // V1.3   /* V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) */ : 9 (instances d'objets) ; V1.7 : 10 (guilde) ; V1.4 : 11 (qualité, usure) ; V1.8c : 12 (bonus)   // V3.22 : rares nommées et arène du camp
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json")).IsValid(JsonDocument.Parse(text).RootElement));
         Assert.Equal(text, SaveJsonReader.Write(SaveJsonReader.Read(text).Save!));
         // Sous-lot V1.3 : une sauvegarde de version 8 (même forme, sans instance aux propriétés) est lue, mise à jour et réécrite en version 9,
@@ -541,7 +542,7 @@ public class V16QuetesTests
     public void Chef_des_bandits_livre_a_deux_formes()
     {
         ZoneDefinition z = Zone();
-        Assert.Equal(17, z.SchemaVersion);   // V2.51a : 17 (faille de l'Envers) ; V2.26 : 14 (territoire) ; V2.25.3 : 13 (région) ; V2.6.1 : 12 (propagation) ; V2.6 : 11 (cicatrices) ; V2.5 : 10 (événements) ; V2.4 : 9 (temps) ; V2.1 : 8 (jour et nuit) ; 5 au sous-lot V1.6 ; 6 depuis les réponses du 31 octobre 2026 (créature de la nuit) ; 7 (V1.8 : zones en mélange)
+        Assert.Equal(19, z.SchemaVersion);   // V2.51a : 17 (faille de l'Envers) ; V2.26 : 14 (territoire) ; V2.25.3 : 13 (région) ; V2.6.1 : 12 (propagation) ; V2.6 : 11 (cicatrices) ; V2.5 : 10 (événements) ; V2.4 : 9 (temps) ; V2.1 : 8 (jour et nuit) ; 5 au sous-lot V1.6 ; 6 depuis les réponses du 31 octobre 2026 (créature de la nuit) ; 7 (V1.8 : zones en mélange)   // V3.22 : rares nommées et arène du camp
         Boss chef = z.Chiefs[0];   // sous-lot V1.9.6 : Croc-Gris est le second (V196OuvertureTests)
         Assert.Equal(new[] { "chef_des_bandits", "croc_gris" }, z.Chiefs.Select(c => c.Id));
         Assert.Equal(("chef_des_bandits", "fact.chef_des_bandits.vaincu", "loot.chef_des_bandits"), (chef.Id, chef.Fact, chef.Loot!));

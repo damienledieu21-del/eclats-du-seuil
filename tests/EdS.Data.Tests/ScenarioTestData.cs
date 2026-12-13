@@ -29,7 +29,8 @@ internal static class ScenarioTestData
     /// identifiant (« bloc_rocher_chute_1 », « maison_cabane_du_bucheron_foret », « loup_taniere_foret1 ») ; une étiquette n'apparaît dans
     /// aucun identifiant d'avant le V2.31 (« _cascade » aurait pris falaise_cascade).
     /// </summary>
-    public static readonly string[] LieuTags = { "_chute", "_foret", "_vignes", "_bergers", "_abbaye", "_marais", "_mine", "_fort", "_corrompu", "_passage" };
+    /// <remarks>V3.22 : et les créatures rares nommées (« loup_rare_croc_d_argent »), ajoutées après l'aire d'avant.</remarks>
+    public static readonly string[] LieuTags = { "_chute", "_foret", "_vignes", "_bergers", "_abbaye", "_marais", "_mine", "_fort", "_corrompu", "_passage", "_rare_" };
 
     /// <summary>
     /// Sous-lots V2.31 et suivants : l'aire des Vallons dépasse 256 obstacles avec les lieux de la grande carte ; elle ne se simule plus d'un
@@ -207,8 +208,16 @@ internal static class ScenarioTestData
     /// <summary>V2.43.4 : la zone des Vallons (racine du fichier) sans les portes des lieux reconstruits (V2.46 : ni celles des dessous).</summary>
     public static void WithoutRebuildDoors(JsonObject zone)
     {
+        WithoutRares(zone);   // V3.22 : une zone lue dans un schéma d'avant le 19 n'a pas de rares nommées
         if (zone["data"]?["doors"] is not JsonArray doors) return;
         foreach (var d in doors.Where(d => RebuildDoors.Contains((string)d!["id"]!) || UnderDoors.Contains((string)d!["id"]!) || IsEnversRift((string)d!["id"]!)).ToList()) doors.Remove(d);
+    }
+
+    /// <summary>V3.22 : retire d'une zone (racine du fichier) les populations des rares nommées (schéma 19).</summary>
+    public static void WithoutRares(JsonObject zone)
+    {
+        if (zone["data"]?["populations"] is JsonArray populations)
+            foreach (var p in populations.Where(p => p?["rare"] != null).ToList()) populations.Remove(p);
     }
 
     public static void ZoneBefore(JsonObject zone)

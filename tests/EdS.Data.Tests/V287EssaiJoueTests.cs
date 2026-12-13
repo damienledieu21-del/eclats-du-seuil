@@ -55,6 +55,9 @@ public sealed class V287EssaiJoueTests
         ["item.braies_de_toile"] = WornArmor.Cloth, ["item.jambieres_de_mailles"] = WornArmor.Metal, ["item.jambieres_du_veneur"] = WornArmor.Leather,
         ["item.cuissards_de_la_tour"] = WornArmor.Metal,
         ["item.bottes_de_cuir"] = WornArmor.Leather, ["item.bottes_du_renard"] = WornArmor.Leather, ["item.solerets_de_fer"] = WornArmor.Metal,
+        // V3.22 : les pièces d'armure des rares nommées et de l'arène.
+        ["item.v322.gants_cloutes_de_mere_ronce"] = WornArmor.Leather, ["item.v322.gantelets_de_mahaut"] = WornArmor.Metal,
+        ["item.v322.heaume_de_la_fosse"] = WornArmor.Metal,
     };
 
     [Fact]
