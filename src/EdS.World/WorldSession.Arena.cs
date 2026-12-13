@@ -168,6 +168,7 @@ namespace EdS.World
         /// <summary>V3.22, à chaque tick : avance la manche en cours, puis publie les annonces gardées.</summary>
         private void StepArena()
         {
+            if (_arenaLeaving.Count > 0) LeaveArenaFighters();   // revue Codex de la PR #372 : départ des combattants d'une manche finie
             if (_arenaRun is ArenaRun run) AdvanceArena(run);
             if (_queuedArena.Count == 0) { ArenaNotices = NoArenaNotices; return; }
             ArenaNotices = _queuedArena.ToArray();
@@ -246,15 +247,41 @@ namespace EdS.World
         private void EndArena(ArenaRun run, ArenaEnd end)
         {
             _arenaRun = null;
-            if (ReferenceEquals(run.Session, Zone))
-                foreach (string id in run.Live)
-                {
-                    CombatantPresence v = Zone.Engine.PresenceOf(id);
-                    if (v.IsPresent && !v.IsDead)
-                        try { Zone.Leave(id); }
-                        catch (Exception x) when (x is ArgumentException || x is InvalidOperationException) { StrandArenaFighter(id); }   // déjà parti, file pleine : il reste, passager et sans récompense
-                }
+            // Revue Codex de la PR #372 : chaque combattant de la manche garde son identité de combattant de l'arène (passager, sans
+            // récompense) ; ceux qui sont là partent, et ceux qui sont encore en route (entrés au moteur, arrivée au tick suivant : abandon
+            // juste après l'annonce d'une vague) partent dès leur arrivée (LeaveArenaFighters, à chaque tick).
+            foreach (string id in run.Live)
+            {
+                StrandArenaFighter(id);
+                if (ReferenceEquals(run.Session, Zone)) _arenaLeaving.Add((run.Session, id));
+            }
+            LeaveArenaFighters();
             _queuedArena.Add(new ArenaNotice(ArenaNoticeKind.Defeat, run.Challenge.Id, run.Wave + 1, end: end));
+        }
+
+        /// <summary>Combattants d'une manche finie qui doivent encore quitter la zone (avec la session de leur manche).</summary>
+        private readonly List<(Zone Session, string Id)> _arenaLeaving = new List<(Zone Session, string Id)>();
+
+        /// <summary>
+        /// Revue Codex de la PR #372 : fait partir les combattants d'une manche finie, dès qu'ils sont là ; un départ refusé (file pleine) est
+        /// retenté au tick suivant ; ceux qui sont tombés, déjà partis ou d'une autre session sont oubliés. Ils restent passagers.
+        /// </summary>
+        private void LeaveArenaFighters()
+        {
+            for (int i = _arenaLeaving.Count - 1; i >= 0; i--)
+            {
+                (Zone session, string id) = _arenaLeaving[i];
+                if (!ReferenceEquals(session, Zone) || !Zone.Engine.CombatantIds.Contains(id)) { _arenaLeaving.RemoveAt(i); continue; }
+                CombatantPresence v = Zone.Engine.PresenceOf(id);
+                if (v.IsDead || v.HasLeft) { _arenaLeaving.RemoveAt(i); continue; }
+                if (!v.IsPresent) continue;   // encore en route : il part à son arrivée
+                try
+                {
+                    Zone.Leave(id);
+                    _arenaLeaving.RemoveAt(i);
+                }
+                catch (Exception x) when (x is ArgumentException || x is InvalidOperationException) { }   // file pleine : nouvel essai au tick suivant
+            }
         }
 
         private void WinArena(ArenaRun run, long ms)

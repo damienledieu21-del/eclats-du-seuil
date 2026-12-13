@@ -647,7 +647,50 @@ public sealed class V322AreneRaresTests
         Assert.True(w.IsArenaFighter(fighter!));
         Assert.False(w.IsArenaFighter("loup1"));
         string source = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.World", "WorldSession.Arena.cs"));
-        Assert.Contains("{ StrandArenaFighter(id); }", source, StringComparison.Ordinal);
+        Assert.Contains("StrandArenaFighter(id);", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Abandon_au_tick_de_l_annonce_ceux_en_route_partent_sans_rien_rapporter()
+    {
+        // Revue Codex de la PR #372 : à l'annonce d'une vague, ses combattants sont entrés au moteur mais n'arrivent qu'au tick suivant ;
+        // un abandon à ce moment ne doit pas laisser arriver des combattants hostiles qui rapporteraient de l'expérience.
+        ArenaBook book = SoftArena();
+        WorldSession w = InArena(Champion(), book);
+        long xp = w.Character.Xp;
+        Assert.Equal(ArenaRefusal.None, w.StartArena("premier_sang"));
+        var steps = new List<SessionStep>();
+        bool announced = false;
+        for (int i = 0; i < 400 && !announced; i++)
+        {
+            steps.Add(w.Step());
+            announced = w.ArenaNotices.Any(n => n.Kind == ArenaNoticeKind.WaveArrived);
+        }
+        Assert.True(announced);
+        List<string> fighters = w.Zone.Engine.CombatantIds.Where(w.IsArenaFighter).ToList();
+        Assert.NotEmpty(fighters);
+        Assert.Equal(ArenaRefusal.None, w.AbandonArena());
+        Assert.Null(w.ArenaNow);
+        for (int i = 0; i < 200; i++)
+        {
+            if (i % 10 == 0)
+                foreach (string id in fighters)
+                    try { w.Zone.Engine.Submit(new CombatCommand(w.Zone.Engine.CurrentTick * 50, w.CombatantId, "skill.bastion.frappe_du_rempart", id)); }
+                    catch (ArgumentException) { }
+                    catch (InvalidOperationException) { }
+            steps.Add(w.Step());
+        }
+        // Ceux qui sont arrivés sont repartis (ou tombés) ; tous restent des combattants de l'arène ; rien n'a été rapporté.
+        Assert.All(fighters, id =>
+        {
+            CombatantPresence v = w.Zone.Engine.PresenceOf(id);
+            Assert.True(v.HasLeft || v.IsDead || !v.IsPresent, id);
+            Assert.True(w.IsArenaFighter(id), id);
+        });
+        Assert.Empty(steps.SelectMany(s => s.Experience));
+        Assert.Empty(steps.SelectMany(s => s.Loot));
+        Assert.Equal(xp, w.Character.Xp);
+        Assert.True(w.ArenaState.IsEmpty);
     }
 
     [Fact]

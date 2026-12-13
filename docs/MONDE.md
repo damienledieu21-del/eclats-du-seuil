@@ -2204,7 +2204,8 @@ Moteur, règles et journaux inchangés.
   d'arrivée après une pause de 4 s ; la suivante après la chute de la précédente ; **victoire** à la chute de la dernière ; **défaite** si
   le personnage tombe, si le sablier se vide, s'il abandonne ou s'il quitte la Fosse (la manche ne se sauvegarde pas). Les combattants de
   l'arène sont **passagers** : ni clé de mort, ni expérience, ni butin de créature, ni bestiaire, ni contrat ; un combattant dont le
-  départ est refusé à la fin de sa manche le reste (relecture indépendante de la PR #372). Le droit d'entrée est payé au départ et perdu
+  départ est refusé à la fin de sa manche le reste (relecture indépendante de la PR #372) ; ceux encore en route à la fin de
+  la manche (abandon juste après l'annonce d'une vague) partent dès leur arrivée, passagers (revue Codex de la PR #372). Le droit d'entrée est payé au départ et perdu
   si la manche ne se finit pas par une victoire : défaite, abandon, sortie de la Fosse, mais aussi rechargement de la partie (la manche
   ne se sauvegarde pas) — choix à confirmer par Damien.
 - **Récompenses, jamais deux fois** : la première victoire donne sa récompense (or, expérience, objets : des pièces nommées bornées,
