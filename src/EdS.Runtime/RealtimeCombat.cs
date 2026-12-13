@@ -313,8 +313,13 @@ namespace EdS.Runtime
         public int PendingCompanionRequests => _companionRequests.Count;
 
         /// <summary>Compagnons du joueur (vue au début du prochain tick), dans l'ordre des identifiants.</summary>
+        /// <remarks>Revue Codex de la PR #370 : sans les compagnons partis (mercenaire renvoyé, troupe laissée dans un autre secteur) ni ceux
+        /// dont l'arrivée a été refusée : ils ne reçoivent plus d'ordre, le panneau, le HUD et la sélection ne les montrent plus. Un compagnon
+        /// tombé reste (« hors combat »), un compagnon attendu aussi.</remarks>
         public IReadOnlyList<CompanionState> Companions() => _engine.CombatantIds.OrderBy(id => id, StringComparer.Ordinal)
-            .Select(id => _engine.View(id)).Where(v => v.CompanionOwner == PlayerId).Select(v => new CompanionState(v)).ToArray();
+            .Select(id => _engine.View(id))
+            .Where(v => v.CompanionOwner == PlayerId && !v.HasLeft && (v.IsPresent || v.IsDead || !(v.ArrivalTick is long due) || due >= _engine.CurrentTick))
+            .Select(v => new CompanionState(v)).ToArray();
 
         /// <summary>Ordre simple à un compagnon du joueur au prochain tick ; « cibler » vise la cible sélectionnée (faux sans elle).</summary>
         public bool Order(string companion, CompanionOrder order)

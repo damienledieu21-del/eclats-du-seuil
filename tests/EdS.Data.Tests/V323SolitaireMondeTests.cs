@@ -382,6 +382,30 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
+    public void Revue_Codex_mercenaire_renvoye_n_est_plus_dans_le_panneau_ni_la_selection()
+    {
+        // Revue Codex de la PR #370 (P2) : un compagnon parti n'est plus exposé aux commandes ni au HUD ; réengagé, il n'y figure qu'une fois,
+        // sous sa nouvelle identité, et la sélection par défaut le vise.
+        WorldSession w = WithMercenary();
+        for (int k = 0; k < 3; k++) w.Step();
+        var client = new EdS.Runtime.RealtimeCombat(w.Zone.Setup, w.Zone.Engine, w.CombatantId, () => w.Step(), Fixed.FromInt(20));
+        Assert.Equal(new[] { "aveline" }, client.Companions().Select(c => c.Id));
+        Assert.Null(w.DismissMercenary("companion.aveline"));
+        for (int k = 0; k < 2; k++) w.Step();
+        Assert.True(w.Zone.Engine.View("aveline").HasLeft);
+        Assert.Empty(client.Companions());
+        Assert.False(client.Order("aveline", CompanionOrder.Wait));
+        var controls = new EdS.Runtime.CompanionControls();
+        Assert.False(controls.Perform(client, EdS.Runtime.CompanionAction.Wait));
+        RosterResult again = CompanionRules.Recruit(Catalog, w.Character.Companions, "companion.aveline", new RecruitContext(false, "g", 1000, _ => 0));
+        Assert.True(again.Accepted, again.Reason);
+        w.SetCompanionsForTest(again.Roster);
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "aveline_v2" }, client.Companions().Select(c => c.Id));
+        Assert.True(controls.Perform(client, EdS.Runtime.CompanionAction.Wait));   // la sélection par défaut vise la nouvelle entrée
+    }
+
+    [Fact]
     public void Relecture_mercenaire_renvoye_puis_reengage_dans_la_meme_session()
     {
         WorldSession w = WithMercenary();
