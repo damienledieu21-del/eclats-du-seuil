@@ -11,6 +11,7 @@ using EdS.Data.Fishing;
 using EdS.Data.Guild;
 using EdS.Data.Caravans;
 using EdS.Data.Corruption;
+using EdS.Data.Dungeons;
 using EdS.Data.Exploration;
 using EdS.Data.Items;
 using EdS.Data.Json;
@@ -292,8 +293,9 @@ namespace EdS.Runtime
             StoryBook story, CraftingBook crafting, MerchantBook merchants, GuildBook guild, string savePath, int arrivalRings, SeasonBook? seasons = null,
             WorldBossBook? worldBosses = null, FishingBook? fishing = null, FeastBook? feasts = null, RebuildBook? rebuilds = null,
             HomeBook? home = null, CaravanBook? caravans = null, CorruptionBook? corruption = null, CollectionsBook? collections = null,
-            ExplorationBook? exploration = null)
+            ExplorationBook? exploration = null, DungeonBook? dungeons = null)
         {
+            _dungeonBook = dungeons;   // V3.21 : donjons au max (pièges, portes fermées, réveil renforcé)
             _collectionsBook = collections;   // V3.17 : collections (sauvegarde v34)
             _corruption = corruption;
             _exploration = exploration;   // V3.19 : exploration récompensée
@@ -459,6 +461,11 @@ namespace EdS.Runtime
             string explorationPath = ExplorationJsonReader.PathIn(dataDirectory);
             ExplorationLoadResult? exploration = File.Exists(explorationPath)
                 ? ExplorationJsonReader.ReadFile(explorationPath, zones.Zones, catalog, catalogTexts, skipUnlinked: true) : null;
+            // V3.21 : donjons au max (fichier absent, données d'essai réduites : aucun ; présent, il doit être valide), contre les zones reliées,
+            // les scénarios des pièges, les objets, les textes et l'exploration ; ce qui est dans une zone non reliée est laissé de côté.
+            string dungeonsPath = DungeonJsonReader.PathIn(dataDirectory);
+            DungeonLoadResult? dungeons = File.Exists(dungeonsPath)
+                ? DungeonJsonReader.ReadFile(dungeonsPath, zones.Zones, catalog, catalogTexts, scenariosDirectory, data, exploration?.Book, skipUnlinked: true) : null;
             return new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
                 merchantBook, Need(guild.Book, "guilde", () => guild.Report), savePath, arrivalRings,
                 seasons is null ? null : Need(seasons.Book, "saisons", () => seasons.Report), worldBosses?.Book is WorldBossBook wb ? wb : null,
@@ -468,7 +475,8 @@ namespace EdS.Runtime
                 home is null ? null : Need(home.Book, "maison du joueur", () => home.Report), caravanBook,
                 corruption is null ? null : Need(corruption.Book, "corruption", () => corruption.Report),
                 collections is null ? null : Need(collections.Book, "collections", () => collections.Report),
-                exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report));
+                exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report),
+                dungeons is null ? null : Need(dungeons.Book, "donjons", () => dungeons.Report));
         }
 
         /// <summary>
@@ -500,7 +508,7 @@ namespace EdS.Runtime
 
         /// <summary>Session de <paramref name="zone"/> prête à jouer, sans rien changer à l'aventure (<see cref="Commit"/> la met en jeu).</summary>
         private WorldSession Build(WorldSave save, ZoneDefinition zone, string? safePoint, string? door, GroundVector? place = null) =>
-            new WorldSession(save, Corrupted(zone, save), _data, _progression, _items, _story, _crafting, null, safePoint, door, ZoneId, _market, _guild, place);
+            new WorldSession(save, Dungeoned(Corrupted(zone, save), save), _data, _progression, _items, _story, _crafting, null, safePoint, door, ZoneId, _market, _guild, place);
 
         /// <summary>
         /// Saisons : chaque session nouvelle reçoit le contenu saisonnier et les catalogues de l'aventure. V3.05 (3e partie) : à part de
@@ -512,6 +520,7 @@ namespace EdS.Runtime
             world.UseFeasts(_feasts);   // les 12 fêtes d'Orsédia (sauvegarde v27)
             world.UseCorruption(_corruption);   // sous-lot V2.42.1 : corruption (sauvegarde v32 ; le catalogue ne vaut que dans sa zone)
             world.UseExploration(_exploration);   // V3.19 : exploration récompensée (sauvegarde v35 ; chaque découverte vaut dans sa zone)
+            UseDungeonBook(world);   // V3.21 : pièges de la zone (avant le premier tick), portes fermées, réveil renforcé (sauvegarde v37)
             world.UseCaravans(_caravans);   // sous-lot V2.41.1 : caravanes (leurs attaques sont déjà des événements de la zone de départ)
             world.UseRebuilds(_rebuilds);   // lieux reconstruits (sauvegarde v28 ; le catalogue ne vaut que dans sa zone)
             world.UseHome(_home);   // maison du joueur (sauvegarde v29)
@@ -759,6 +768,7 @@ namespace EdS.Runtime
             foreach (CorruptionNotice n in world.CorruptionNotices) CorruptionNoticeSaid(n);   // sous-lot V2.42.1 (même sans autre nouvelle)
             CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
+            foreach (DungeonNotice n in world.DungeonNotices) DungeonNoticeSaid(n);   // V3.21 : pièges, marée, réveil renforcé
             if (step.IsEmpty) return;
             _dirty = true;
             foreach (ExperienceGained g in step.Experience)
@@ -1029,6 +1039,8 @@ namespace EdS.Runtime
             if (SecretInReach != null) return OpenSecret();
             // V3.19 : puis l'exploration récompensée (trésor, pierre gravée, élément d'une énigme, trace d'une piste), même touche.
             if (DiscoveryInReach) return InteractDiscovery();
+            // V3.21 : puis un piège à désarmer (mécanisme, levier) ou le sceau de l'Érance, même touche.
+            if (DungeonInReach) return InteractDungeon();
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
             // salle du moulin est à portée de ses deux portes) : on sort toujours d'une pièce, on parle en s'approchant du PNJ.
             if (DoorFirst) return UseDoor();
@@ -1234,7 +1246,8 @@ namespace EdS.Runtime
         /// </summary>
         public string? DoorHint => DoorInReach is not Door door ? null
             : QuestNpcNearby is Npc wanted ? string.Format(Text("text.ui.talk.closer_hint"), FrenchText.Inside(FrenchText.Of(Text(wanted.Name))))   // essai du 1er décembre 2026
-            : string.Format(Text(World.DoorAwaitsRebuild(door.Id) ? "text.ui.rebuild.door_closed_hint"
+            : string.Format(Text(World.LockedDoor(door.Id) != null ? "text.ui.v321.door_locked_hint"
+                : World.DoorAwaitsRebuild(door.Id) ? "text.ui.rebuild.door_closed_hint"
                 : World.DoorAwaitsHome(door.Id) ? "text.ui.home.door_closed_hint" : WaterHintKey(World.DoorWaterPass(door.Id), door.Kind)), door.Name,
                 Seconds(door.Water?.DiveMs ?? 0), Seconds(World.BreathMs));
 
@@ -1299,6 +1312,12 @@ namespace EdS.Runtime
                 Say("text.ui.guild.door_rank", RankName(rank));
                 return false;
             }
+            // V3.21 : une porte fermée par une énigme (raccourci, salle secrète) reste fermée tant qu'elle n'est pas résolue.
+            if (World.LockedDoor(door.Id) is DoorLock locked)
+            {
+                Say(locked.Text);
+                return false;
+            }
             // V2.43.4 : la porte de l'intérieur d'un lieu pas encore reconstruit reste fermée.
             if (World.DoorAwaitsRebuild(door.Id))
             {
@@ -1339,7 +1358,8 @@ namespace EdS.Runtime
         public int Dives { get; private set; }
 
         /// <summary>Portes qui se montrent et se passent à pied : toutes, sauf celles qui mènent à une scène (sous-lot V1.9.6).</summary>
-        private IEnumerable<Door> VisibleDoors => _zone.Doors.Where(d => _story.SceneIn(d.To) is null);
+        private IEnumerable<Door> VisibleDoors => _zone.Doors.Where(d => _story.SceneIn(d.To) is null
+            && !(IsSecretDoor(d) && World.LockedDoor(d.Id) != null));   // V3.21 : une porte secrète fermée par une énigme ne se voit ni ne se passe
 
         /// <summary>
         /// Passe <paramref name="door"/> (sans contrôle de portée) : la partie est sauvegardée dans la zone où elle mène, puis une session de
@@ -1994,7 +2014,7 @@ namespace EdS.Runtime
                 {
                     if (id == me) continue;
                     CombatantView v = engine.View(id);
-                    if (v.Team != team && v.IsPresent && !v.IsDead && v.Engaged && v.CurrentTarget == me) return true;
+                    if (v.Team != team && v.IsPresent && !v.IsDead && v.Engaged && v.CurrentTarget == me && !DungeonValidator.IsTrapTeam(v.Team)) return true;   // V3.21 : un piège n'engage pas
                 }
                 return false;
             }

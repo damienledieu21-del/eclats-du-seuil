@@ -1,0 +1,115 @@
+{
+  "$schema": "../../data/schemas/scenario.schema.json",
+  "schemaVersion": 25,
+  "kind": "scenario",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "seed": 473,
+    "durationMs": 3600000,
+    "zone": true,
+    "space": {
+      "bounds": {
+        "min": [
+          -30,
+          -4
+        ],
+        "max": [
+          30,
+          40
+        ]
+      },
+      "obstacles": []
+    },
+    "combatants": [
+      {
+        "id": "piege_poche_de_grisou",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 500,
+        "intervalMs": 7000,
+        "attacks": [
+          {
+            "id": "souffle_de_gaz",
+            "rawDamage": 6,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "burn",
+                "coefficient": 0.3
+              }
+            ],
+            "shape": "persistent",
+            "telegraphMs": 1200,
+            "radius": 2.5,
+            "center": "self",
+            "persistentMs": 4000,
+            "tickMs": 1000
+          }
+        ],
+        "position": [
+          -15,
+          24
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false
+        }
+      },
+      {
+        "id": "piege_galerie_qui_s_effondre",
+        "type": "assailant",
+        "team": "pieges",
+        "initiative": 0,
+        "armor": 0,
+        "magicResistance": 0,
+        "target": null,
+        "firstAttackMs": 800,
+        "intervalMs": 4500,
+        "attacks": [
+          {
+            "id": "chute_de_pierres",
+            "rawDamage": 18,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1200,
+            "radius": 2,
+            "center": "self"
+          }
+        ],
+        "position": [
+          -5.0,
+          17.0
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.2,
+        "speed": 0.1,
+        "behavior": {
+          "maxRange": 100,
+          "minRange": 0,
+          "pack": false,
+          "aggroRange": 2.0
+        }
+      }
+    ],
+    "commands": []
+  }
+}

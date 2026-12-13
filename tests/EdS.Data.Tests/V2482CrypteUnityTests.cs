@@ -322,7 +322,7 @@ public class V2482CrypteUnityTests
                 doors++;
             }
         }
-        Assert.Equal(4, doors);
+        Assert.Equal(5, doors);   // V3.21 : et le passage secret du reliquaire des abbés
         // Frontières : pas de place sur le côté (aire de 1 m de large) ou porte sur le bord : rien.
         Assert.Empty(CryptLooks.StairSteps(0, 0, -0.5, -0.5, 0.5, 10));
         Assert.Empty(CryptLooks.StairSteps(0, -4, -10, -4, 10, 10));

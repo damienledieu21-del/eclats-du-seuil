@@ -233,6 +233,7 @@ namespace EdS.World
                 if (id == CombatantId) continue;
                 CombatantView v = Zone.Engine.View(id);
                 if (v.Kind != CombatantKind.Assailant || !v.IsPresent || v.IsDead || !v.Engaged || v.CurrentTarget != CombatantId) continue;
+                if (EdS.Data.Dungeons.DungeonValidator.IsTrapTeam(v.Team)) continue;   // V3.21 : un piège n'a pas d'espèce
                 if (!(v.Position is EdS.Domain.Space.GroundVector q)) continue;
                 long d2 = checked((q.X.Raw - p.X.Raw) * (q.X.Raw - p.X.Raw) + (q.Z.Raw - p.Z.Raw) * (q.Z.Raw - p.Z.Raw));
                 Population? model = PopulationOf(id) ?? _events?.Of(id);

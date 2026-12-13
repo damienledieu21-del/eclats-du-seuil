@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.25.0-provisoire",
+  "contentVersion": "0.26.0-provisoire",
   "data": {
     "values": [
       {
@@ -348,6 +348,10 @@
       {
         "item": "item.eclat_de_seuil",
         "value": 300
+      },
+      {
+        "item": "item.eclat_d_erance",
+        "value": 900
       },
       {
         "item": "item.herbe_de_l_aube",
@@ -759,6 +763,10 @@
       },
       {
         "item": "item.livre_chanson_de_sire_galeran",
+        "value": 150
+      },
+      {
+        "item": "item.livre_heures_du_frere_gaucelin",
         "value": 150
       },
       {
