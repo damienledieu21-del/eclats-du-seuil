@@ -102,7 +102,7 @@ public class InterieursTests : IDisposable
         Assert.Equal(new[] { "zone.vallons", "zone.auberge", "zone.chapelle", "zone.maison", "zone.guilde", "zone.souvenir_rupture", "zone.boulangerie", "zone.epicerie",
                 "zone.herboristerie", "zone.mercerie", "zone.forge", "zone.grange", "zone.moulin", "zone.tour", "zone.chaumiere", "zone.atelier_charron", "zone.relais_pont", "zone.foulon", "zone.grotte_cascade", "zone.mine_galeries", "zone.crypte_abbaye", "zone.egouts_collecteur", "zone.grottes_noyees_bassins", "zone.galeries_seuil", "zone.garde_du_signal", "zone.dortoir_abbaye", "zone.maison_joueur",
                 "zone.envers_vallons",   // V2.51a : l'Envers des Vallons, par la faille
-                "zone.auberge_cuisine", "zone.auberge_chambres", "zone.crypte_chapelle", "zone.archives", "zone.moulin_meules", "zone.mine_filons", "zone.crypte_tombeau", "zone.egouts_citerne", "zone.grottes_noyees_epaves", "zone.galeries_eclats", "zone.auberge_logement", "zone.mine_cristaux",
+                "zone.auberge_cuisine", "zone.auberge_chambres", "zone.crypte_chapelle", "zone.archives", "zone.moulin_meules", "zone.mine_filons", "zone.crypte_tombeau", "zone.crypte_reliquaire", "zone.egouts_citerne", "zone.grottes_noyees_epaves", "zone.galeries_eclats", "zone.auberge_logement", "zone.mine_cristaux",
                 "zone.auberge_combles" },   // V2.47.1 : les trois niveaux de la mine ; V2.48.1 : les cryptes de l'abbaye et de la chapelle ; V2.49.1 : les égouts du Bourg   // lot C (décisions du 16 novembre 2026) : intérieurs de métier
             linked.Zones.Select(z => z.Id));
         // Sous-lot V2.1 : les Vallons passent au schéma 8 (jour et nuit) ; les intérieurs restent au schéma 7, encore lu.
@@ -160,7 +160,7 @@ public class InterieursTests : IDisposable
         Assert.Equal(new[] { "Auberge de l'Aube", "Chapelle du Bourg", "Maison du Bourg", "Maison de la Guilde", "Souvenir de la Rupture", "Boulangerie de Firmin",
                 "Épicerie de Bertille", "Herboristerie de Sauge", "Mercerie de Margot", "Forge couverte de Maëlle", "Grange", "Moulin", "Tour de guet",
                 "Maison paysanne", "Atelier du charron", "Relais du pont", "Moulin à foulon", "Grotte de la cascade", "Mine : galeries boisées", "Crypte de l'abbaye : galerie des gisants", "Égouts du Bourg : grand collecteur", "Grottes noyées : bassins des roseaux", "Galeries du Seuil : galeries cristallines", "Salle de garde de la tour de signal", "Dortoir de l'abbaye", "Chez soi", "Envers des Vallons", "Cuisine de l'auberge", "Chambres de l'auberge", "Crypte de la chapelle", "Archives de la Guilde", "Étage des meules",
-                "Mine : galeries des filons", "Crypte de l'abbaye : tombeau de l'abbé", "Égouts du Bourg : vieille citerne", "Grottes noyées : salle des épaves", "Galeries du Seuil : salle des éclats géants", "Logement et dortoir de l'auberge", "Mine : cœur de cristal", "Combles de l'auberge" },   // V2.14 : les boutiques ; lot C
+                "Mine : galeries des filons", "Crypte de l'abbaye : tombeau de l'abbé", "Crypte de l'abbaye : reliquaire des abbés", "Égouts du Bourg : vieille citerne", "Grottes noyées : salle des épaves", "Galeries du Seuil : salle des éclats géants", "Logement et dortoir de l'auberge", "Mine : cœur de cristal", "Combles de l'auberge" },   // V2.14 : les boutiques ; lot C
             linked.Zones.Skip(1).Select(z => z.Name));
         MiniJsonSchema schema = MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "zone.schema.json"));
         foreach (string zone in linked.Zones.Select(z => z.Id))
@@ -265,7 +265,7 @@ public class InterieursTests : IDisposable
             "zone.atelier_charron", "zone.relais_pont", "zone.foulon", "zone.garde_du_signal", "zone.dortoir_abbaye", "zone.maison_joueur",
             "zone.grotte_cascade",   // V2.46 : la grotte de la cascade (un dessous)
             "zone.mine_galeries", "zone.mine_filons", "zone.mine_cristaux",
-            "zone.crypte_abbaye", "zone.crypte_tombeau", "zone.crypte_chapelle",
+            "zone.crypte_abbaye", "zone.crypte_tombeau", "zone.crypte_chapelle", "zone.crypte_reliquaire",   // V3.21 : la salle secrète du reliquaire
             "zone.egouts_collecteur", "zone.egouts_citerne", "zone.grottes_noyees_bassins", "zone.grottes_noyees_epaves", "zone.galeries_seuil", "zone.galeries_eclats", "zone.envers_vallons" }.Select(z => Read(ZoneJson(z)).Zone!).ToArray();   // V2.48.1 : les cryptes   // V2.47.1 : les trois niveaux de la mine
         ValidationReport all = ZoneValidator.CheckDoors(new[] { vallons, Read(ZoneJson("zone.auberge")).Zone!, chapelle, maison, guilde, archives, souvenir }.Concat(shops).Concat(trades).ToArray());
         Assert.True(all.IsValid, all.ToString());

@@ -371,6 +371,7 @@ namespace EdS.World
                 CombatantView v = Zone.Engine.View(id);
                 if (v.Team == me.Team || !v.IsPresent || v.IsDead) continue;
                 if (v.Flees) continue;   // revue Codex de la PR #104 (tour 3) : un cerf ou un lièvre n'est pas un combat
+                if (EdS.Data.Dungeons.DungeonValidator.IsTrapTeam(v.Team)) continue;   // V3.21 : un piège n'est pas un combat (on le désarme, on l'évite)
                 long d2 = v.Position is GroundVector q ? checked((q.X.Raw - p.X.Raw) * (q.X.Raw - p.X.Raw) + (q.Z.Raw - p.Z.Raw) * (q.Z.Raw - p.Z.Raw)) : -1;
                 if (v.Engaged && v.CurrentTarget == CombatantId && WithinLeash(v, me)) return Holder(id, "engagé, le vise", d2);
                 // V3.16 : pour le repos (calmCounts faux), un ennemi calme ne compte jamais, à toute distance.

@@ -136,7 +136,7 @@ public sealed class FetesF6CostumesPlatsTests
         Assert.Empty(a.FeastDishes);
         Assert.False(a.EatFeastDish(Carnaval));
         Assert.Contains("Vous n'avez plus de ce plat.", a.DrainMessages());
-        Assert.Equal(38, SaveValidator.CurrentSchemaVersion);   // V3.23 : boss du monde (38, la 37 étant prise par la PR #368) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // format inchangé par les plats (28 : lieux reconstruits)
+        Assert.Equal(38, SaveValidator.CurrentSchemaVersion);   // V3.23 : boss du monde (38) ; V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // format inchangé par les plats (28 : lieux reconstruits)
     }
 
     [Fact]

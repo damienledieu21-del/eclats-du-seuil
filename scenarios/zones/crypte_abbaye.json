@@ -1133,6 +1133,88 @@
           "aggroRange": 6,
           "pack": true
         }
+      },
+      {
+        "id": "moine_echo_fantome1",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 260,
+        "armor": 0,
+        "magicResistance": 40,
+        "target": null,
+        "firstAttackMs": 900,
+        "intervalMs": 1800,
+        "attacks": [
+          {
+            "id": "toucher_glace",
+            "rawDamage": 13,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "freeze"
+              }
+            ],
+            "shape": "target",
+            "range": 1.2
+          },
+          {
+            "id": "plainte_du_frere",
+            "rawDamage": 17,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [
+              {
+                "status": "fragility"
+              }
+            ],
+            "shape": "cone",
+            "telegraphMs": 1200,
+            "range": 5,
+            "angle": 70
+          },
+          {
+            "id": "glas_funebre",
+            "rawDamage": 20,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1400,
+            "radius": 3,
+            "center": "self",
+            "holdPosition": true
+          }
+        ],
+        "position": [
+          -15,
+          11
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "radius": 0.6,
+        "speed": 3.2,
+        "behavior": {
+          "maxRange": 1.0,
+          "aggroRange": 7,
+          "pack": false,
+          "wander": {
+            "style": "patrol",
+            "radius": 5.0,
+            "pace": 0.25,
+            "legMs": 8000,
+            "pauseMs": [
+              2000,
+              5000
+            ]
+          }
+        }
       }
     ],
     "truces": [

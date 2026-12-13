@@ -61,8 +61,8 @@ public sealed class V319ExplorationTests : IDisposable
     {
         ExplorationLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((1, 36, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36
-        Assert.Equal((24, 14, 6, 6, 4), (Book.Treasures.Count, Book.Stones.Count, Book.Maps.Count, Book.Puzzles.Count, Book.Hunts.Count));
+        Assert.Equal((1, 38, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36
+        Assert.Equal((32, 15, 6, 14, 5), (Book.Treasures.Count, Book.Stones.Count, Book.Maps.Count, Book.Puzzles.Count, Book.Hunts.Count));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "exploration.schema.json")).IsValid(JsonDocument.Parse(Shipped).RootElement));
         // Rangs : du premier à 0 au dernier, atteint avec tout le catalogue (« Grand Cartographe des Vallons »).
         Assert.Equal(0, Book.Ranks[0].At);
@@ -82,7 +82,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(270, ItemsCatalog.Items.Count);   // V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20)
+        Assert.Equal(272, ItemsCatalog.Items.Count);   // V3.17 (236), les dix objets de l'exploration, les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)
     }
 
     public static IEnumerable<object[]> Refus() => new[]
@@ -819,7 +819,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.False(a.Interact());
         Assert.Contains(a.DrainMessages(), m => m.StartsWith("Tu creuses… rien. Ce n'est pas ici : Carte du vieux saule", StringComparison.Ordinal));
         ExplorerJournal j = a.ExplorerNotes()!;
-        Assert.Equal(("Promeneur des Vallons", "Curieux des Vallons", 3, 0, 54), (j.Rank, j.NextRank, j.NextRankAt, j.Done, j.Total));
+        Assert.Equal(("Promeneur des Vallons", "Curieux des Vallons", 3, 0, 72), (j.Rank, j.NextRank, j.NextRankAt, j.Done, j.Total));
         Assert.Equal(new[] { "carte_du_vieux_saule", "carte_renversee" }, j.Maps.Select(m => m.Id));
         Assert.Equal(new[] { true, false }, j.Maps.Select(m => m.Here));
         Assert.Equal(5, j.Kinds.Count);

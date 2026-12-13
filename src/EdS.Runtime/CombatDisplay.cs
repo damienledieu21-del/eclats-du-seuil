@@ -1,3 +1,4 @@
+using EdS.Data.Dungeons;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -66,7 +67,8 @@ namespace EdS.Runtime
             CombatantView me = engine.View(playerId);
             long tick = engine.CurrentTick;
             double tickSeconds = engine.TickMilliseconds / 1000.0;
-            return engine.CombatantIds.Where(id => id != playerId).Select(id =>
+            // V3.21 : un piège (équipe des pièges) n'est ni montré, ni ciblé comme une créature : seules ses annonces au sol se voient.
+            return engine.CombatantIds.Where(id => id != playerId && !DungeonValidator.IsTrapTeam(engine.PresenceOf(id).Team)).Select(id =>
             {
                 CombatantView v = engine.View(id);
                 double? next = v.NextAttackTick is long n && Announces(engine, v, me) ? Math.Max(0, Math.Max(0, n - tick) * tickSeconds - shift) : (double?)null;
@@ -186,7 +188,7 @@ namespace EdS.Runtime
             {
                 if (id == playerId) continue;
                 CombatantPresence p = engine.PresenceOf(id);
-                if (p.Team == me.Team || p.IsDead || !p.IsPresent || Distance2(at, p.Position) is not long d || d > limit) continue;
+                if (p.Team == me.Team || p.IsDead || !p.IsPresent || DungeonValidator.IsTrapTeam(p.Team) || Distance2(at, p.Position) is not long d || d > limit) continue;
                 CombatantView v = engine.View(id);
                 if (!InSight(me, v, obstacles)) continue;
                 double? next = v.NextAttackTick is long n && Announces(engine, v, me) ? Math.Max(0, Math.Max(0, n - tick) * tickSeconds) : (double?)null;
@@ -204,7 +206,7 @@ namespace EdS.Runtime
             if (engine is null) throw new ArgumentNullException(nameof(engine));
             if (id == playerId || !engine.HasCombatant(id)) return false;
             CombatantPresence p = engine.PresenceOf(id);
-            return p.Team != engine.PresenceOf(playerId).Team && !p.IsDead && p.IsPresent;
+            return p.Team != engine.PresenceOf(playerId).Team && !p.IsDead && p.IsPresent && !DungeonValidator.IsTrapTeam(p.Team);   // V3.21 : jamais un piège
         }
 
         /// <summary>Carré de l'écart entre deux places (dix-millièmes de mètre au carré) ; null sans place.</summary>

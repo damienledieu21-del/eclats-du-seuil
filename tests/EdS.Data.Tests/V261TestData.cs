@@ -20,6 +20,8 @@ internal static class V261TestData
         JsonArray quests = data["quests"]!.AsArray();
         // Sous-lot V2.28c (4) : sans la quête des passages de la vallée (une réplique de plus pour Aldric, 32 répliques au plus en version 11).
         foreach (JsonNode? q in quests.Where(q => (string?)q!["id"] == Quest || (string?)q!["id"] == "quest.passages_de_la_vallee").ToList()) quests.Remove(q);
+        // V3.23 : sans les rencontres des compagnons (quêtes du dressage et du louveteau, offre de Gaspard : une entrée de plus).
+        foreach (JsonNode? q in quests.Where(q => ((string?)q!["id"])!.StartsWith("quest.v323.", StringComparison.Ordinal)).ToList()) quests.Remove(q);
         foreach (JsonNode? d in data["dialogues"]!.AsArray())
         {
             JsonArray entries = d!["entries"]!.AsArray(), nodes = d["nodes"]!.AsArray();
@@ -30,6 +32,8 @@ internal static class V261TestData
             foreach (JsonNode? n in nodes.Where(n => ((string?)n!["id"])!.StartsWith("v261_", StringComparison.Ordinal)
                 || ((string?)n!["id"])!.StartsWith("v292_", StringComparison.Ordinal)
                 || ((string?)n!["id"])!.StartsWith("v228_", StringComparison.Ordinal)).ToList()) nodes.Remove(n);
+            foreach (JsonNode? e in entries.Where(e => ((string?)e!["node"])!.StartsWith("v323_", StringComparison.Ordinal)).ToList()) entries.Remove(e);
+            foreach (JsonNode? n in nodes.Where(n => ((string?)n!["id"])!.StartsWith("v323_", StringComparison.Ordinal)).ToList()) nodes.Remove(n);
             // Compagnons (PR #175) : sans l'offre de la quête de lien de Gaspard (une entrée de plus, au-delà de seize).
             foreach (JsonNode? e in entries.Where(e => ((string?)e!["node"])!.StartsWith("compagnons_", StringComparison.Ordinal)).ToList()) entries.Remove(e);
             foreach (JsonNode? n in nodes.Where(n => ((string?)n!["id"])!.StartsWith("compagnons_", StringComparison.Ordinal)).ToList()) nodes.Remove(n);
