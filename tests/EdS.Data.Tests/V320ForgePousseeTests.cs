@@ -64,7 +64,7 @@ public class V320ForgePousseeTests
     [Fact]
     public void Catalogue_en_version_9_avec_la_forge_poussee_livree()
     {
-        Assert.Equal((10, 10, "0.29.0-provisoire"), (Items.SchemaVersion, ItemValidator.CurrentSchemaVersion, Items.ContentVersion));
+        Assert.Equal((10, 10, "0.30.0-provisoire"), (Items.SchemaVersion, ItemValidator.CurrentSchemaVersion, Items.ContentVersion));
         ForgeRules f = Items.Forge;
         Assert.Equal(10, f.MaxLevel);
         Assert.Equal(new[] { 100, 100, 95, 90, 80, 70, 60, 45, 35, 30 }, f.Levels.Select(l => l.ChancePercent));
@@ -437,6 +437,58 @@ public class V320ForgePousseeTests
             Assert.Equal(0, w.Save().Character!.Crafts);
         }
         Assert.Equal(1_000_000, top.Money);
+    }
+
+    [Fact]
+    public void V3211_l_eclat_d_erance_est_une_quatrieme_aide_plus_forte_que_la_braise()
+    {
+        // Valeur provisoire (décision de Damien du 12 décembre 2026) : +35 % chacun, deux au plus ; la chance reste bornée à 100 %.
+        Assert.True(Items.Forge.TryGetAid("item.eclat_d_erance", out UpgradeAid erance));
+        Assert.True(Items.Forge.TryGetAid("item.braise_du_seuil", out UpgradeAid braise));
+        Assert.Equal((35, 2), (erance.ChancePercent, erance.Max));
+        Assert.True(erance.ChancePercent > braise.ChancePercent);
+        Assert.Equal(4, Items.Forge.Aids.Count);
+        Assert.Equal(ForgePages.AidRows, Items.Forge.Aids.Count);
+        Assert.Equal("item.eclat_d_erance", Items.Forge.Aids[^1].Item);
+        // Le plan : +9 (35 %) monte à 70 % avec un éclat, à 100 % (borné, 105 sinon) avec deux ; +10 (30 %) à 65 % avec un.
+        WorldSession w = Play(AtForge.Value, Smith(100_000, Sword(8), 0, HighMaterials().Concat(new[] { new ItemStack("item.eclat_d_erance", 3) }).ToArray()));
+        Assert.Equal(35, w.PlanUpgrade("weapon", -1)!.ChancePercent);
+        Assert.Equal(70, w.PlanUpgrade("weapon", -1, new Dictionary<string, int> { ["item.eclat_d_erance"] = 1 })!.ChancePercent);
+        Assert.Equal(100, w.PlanUpgrade("weapon", -1, new Dictionary<string, int> { ["item.eclat_d_erance"] = 2 })!.ChancePercent);
+        // Au-delà de deux exemplaires : refusé, sans rien prendre.
+        Assert.Equal(ForgeRefusal.BadAid, w.Upgrade("weapon", -1, new Dictionary<string, int> { ["item.eclat_d_erance"] = 3 }, true, out _));
+        Assert.Equal(3, w.Inventory.Count("item.eclat_d_erance"));
+        // Deux éclats d'Érance rendent le palier +9 sûr (la pièce part de +8) : réussite certaine, les deux éclats sont pris, la pièce passe à +9.
+        var two = new Dictionary<string, int> { ["item.eclat_d_erance"] = 2 };
+        Assert.Equal(ForgeRefusal.None, w.Upgrade("weapon", -1, two, false, out ForgeLogEntry? done));
+        Assert.True(done!.Success);
+        Assert.Equal(9, w.Inventory.WornInstanceAt("weapon")!.Upgrade);
+        Assert.Equal(1, w.Inventory.Count("item.eclat_d_erance"));
+        // Sans éclat dans le sac : manque, et rien ne change.
+        WorldSession poor = Play(AtForge.Value, Smith(100_000, Sword(8), 0, HighMaterials()));
+        Assert.Equal(ForgeRefusal.MissingMaterials, poor.Upgrade("weapon", -1, two, true, out _));
+        Assert.Equal(8, poor.Inventory.WornInstanceAt("weapon")!.Upgrade);
+    }
+
+    [Fact]
+    public void V3211_l_aide_en_plus_fait_partie_de_l_etat_confirme()
+    {
+        WorldSession w = Play(AtForge.Value, Smith(100_000, Sword(8), 0, HighMaterials().Concat(new[] { new ItemStack("item.eclat_d_erance", 3) }).ToArray()));
+        ItemStack worn = w.Inventory.WornInstanceAt("weapon")!;
+        var one = new Dictionary<string, int> { ["item.eclat_d_erance"] = 1 };
+        var two = new Dictionary<string, int> { ["item.eclat_d_erance"] = 2 };
+        UpgradePlan plan = w.PlanUpgrade("weapon", -1)!;
+        UpgradePlan p1 = w.PlanUpgrade("weapon", -1, one)!, p2 = w.PlanUpgrade("weapon", -1, two)!;
+        Assert.False(ForgeConfirmation.Upgrade(worn, plan, null).Same(ForgeConfirmation.Upgrade(worn, p1, one)));
+        Assert.False(ForgeConfirmation.Upgrade(worn, p1, one).Same(ForgeConfirmation.Upgrade(worn, p2, two)));
+        Assert.True(ForgeConfirmation.Upgrade(worn, p1, one).Same(ForgeConfirmation.Upgrade(worn, p1, new Dictionary<string, int> { ["item.eclat_d_erance"] = 1 })));
+        // Même chance affichée, autre aide : l'état confirmé change quand même (une aide remplacée par une autre).
+        var flux = new Dictionary<string, int> { ["item.flux_de_forge"] = 1 };
+        Assert.False(ForgeConfirmation.Upgrade(worn, p1, one).Same(ForgeConfirmation.Upgrade(worn, p1, flux)));
+        // La page : aucune des quatre aides n'est tronquée, l'écran Unity ne garde aucun nombre de lignes à part.
+        Assert.Equal(4, ForgePages.AidRows);
+        string screen = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.Upgrades.cs"));
+        Assert.Contains("AidRows = ForgePages.AidRows", screen, StringComparison.Ordinal);
     }
 
     /// <summary>Le tirage de la clé (déterminisme : le même que celui de la forge).</summary>

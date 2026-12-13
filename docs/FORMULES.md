@@ -165,7 +165,8 @@ Hors du moteur de combat (aucune règle, aucun journal ne change). Valeurs livr�
   430, 580, 780, 1 050 cuivre). Exemples : +1 d'une épée de garde (niveau 4) : **52** ; +10 de Veille-Aube (niveau 22) : **3 255**. Tout de +1 à
   +10 : 3 770 cuivre au niveau 1, 11 687 au niveau 22.
 - **Chance** : `min(100, base(L) + Σ aide × exemplaires)` (base 100, 100, 95, 90, 80, 70, 60, 45, 35, 30 ; flux +5 × 4, éclat de Seuil +10 × 3,
-  braise du Seuil +25 × 2 : au plus +100). **Tirage** : `Pcg32(FNV-1a(clé), FNV-1a("upgrade:" + objet))`, clé
+  braise du Seuil +25 × 2 : au plus +100 ; **V3.21.1** : éclat d'Érance +35 × 2, quatrième aide, valeur provisoire : au plus +170 au total, la
+  chance reste bornée à 100 % par le `min`, jamais au-delà ; sur +9 (35 %) un éclat donne 70 % et deux 100 %, sur +10 (30 %) un donne 65 % et deux 100 %). **Tirage** : `Pcg32(FNV-1a(clé), FNV-1a("upgrade:" + objet))`, clé
   `<personnage>/upgrade/<objet>/<niveau actuel>/day/<jour du monde>/<compteur des fabrications>` ; réussite si `NextBounded(100) < chance`.
 - **Ce que la clé ne contient pas** (relecture indépendante, remarque mineure assumée) : les aides. Recharger une partie avant une
   tentative permet donc de connaître son tirage, jamais d'en tirer un autre gratuitement (même clé, même tirage ; le compteur, partagé avec
