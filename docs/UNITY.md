@@ -1833,7 +1833,7 @@ Défauts encore ouverts de l'[essai complet du 10 décembre](ESSAI_COMPLET_2026-
   **runes du sac** (« Graver », « Remplacer »). Une ligne en bas dit les runes actives et les accords atteints. Revue Codex de la
   PR #367 : les pierres et les runes du sac se **feuillettent** (flèches ‹ › et « 1 / n » sur la ligne de leur titre, dès qu'il y en a plus
   que de lignes : quatre pierres, trois runes), comme les pièces (« Suivantes ») ; règle pure `ForgePages` (pages, indices), testée contre
-  le contenu livré (sept runes, jusqu'à dix sortes de pierres pour une bague ; trois emplacements et trois aides tiennent sur leurs lignes).
+  le contenu livré (sept runes, jusqu'à dix sortes de pierres pour une bague ; trois emplacements et, depuis la V3.21.1, **quatre aides** (`ForgePages.AidRows` = 4 : flux, éclat de Seuil, braise, éclat d'Érance) tiennent sur leurs lignes : les lignes d'aide sont serrées (pas de 40 au lieu de 46) et l'avertissement rouge descend de 656 à 676 ; pas vu sous Unity).
 - **La pièce choisie suit l'instance travaillée** (revue Codex de la PR #367, second tour) : après améliorer, sertir, retirer, graver ou
   effacer, l'écran garde l'instance que l'opération vient de travailler (`WorldSession.LastWorked`), retrouvée par son **identité**
   (`AdventureSession.Reselect`, règle pure `ForgeSelection.Find` ; place dans l'inventaire : `Inventory.Locate`) ; une opération refusée ne

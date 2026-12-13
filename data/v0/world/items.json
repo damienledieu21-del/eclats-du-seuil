@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.30.0-provisoire",
+  "contentVersion": "0.31.0-provisoire",
   "data": {
     "slots": [
       {
@@ -4983,6 +4983,11 @@
           {
             "item": "item.braise_du_seuil",
             "chancePercent": 25,
+            "max": 2
+          },
+          {
+            "item": "item.eclat_d_erance",
+            "chancePercent": 35,
             "max": 2
           }
         ]
