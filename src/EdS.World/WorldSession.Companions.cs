@@ -165,13 +165,18 @@ namespace EdS.World
                 CombatantView v = Zone.Engine.View(id);
                 SavedCompanion? saved = roster.Find(_companionOf[k]);
                 bool gone = v.IsDead || v.HasLeft;
+                // Revue Codex de la PR #370 : une arrivée refusée par le moteur (place prise au début du tick, présence « refused ») n'est
+                // plus attendue : elle quitte le suivi et l'entrée est retentée une seconde plus tard (identité nouvelle, « aveline_v2 »).
+                // Une arrivée attendue (tick d'arrivée pas encore passé) reste suivie.
+                bool refused = !v.IsPresent && !v.IsDead && !v.HasLeft && v.ArrivalTick is long due && due < Zone.Engine.CurrentTick;
                 if (saved != null && (v.IsDead || (v.IsPresent && v.CompanionBond != saved.Bond)))
                     (outcomes ??= new List<(string, int, bool)>()).Add((saved.Id, v.CompanionBond, v.IsDead));
-                if (gone)
+                if (gone || refused)
                 {
                     _companionsHere.RemoveAt(k);
                     _companionOf.RemoveAt(k);
                 }
+                if (refused) _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
             }
             if (outcomes != null) _character = _character.WithCompanions(CompanionRules.AfterCombat(roster, outcomes));
             CombatantView me = Zone.Engine.View(CombatantId);
@@ -216,6 +221,14 @@ namespace EdS.World
         }
 
         internal void SetCompanionsForTest(SavedCompanions roster) => _character = _character.WithCompanions(roster);
+
+        /// <summary>Tests (revue Codex de la PR #370) : suit le combattant <paramref name="combatant"/> comme compagnon <paramref name="companion"/>.</summary>
+        internal void TrackCompanionForTest(string combatant, string companion)
+        {
+            _companionZone = Zone;
+            _companionsHere.Add(combatant);
+            _companionOf.Add(companion);
+        }
 
         private bool CompanionSheetOf(string companion, out CompanionSheet sheet) => _companionCatalog!.TryGet(companion, out sheet);
 

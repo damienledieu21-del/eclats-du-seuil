@@ -297,8 +297,58 @@ public class V323SolitaireMondeTests
         Assert.Equal("companion.aveline", w.CompanionOfCombatant("aveline_v2"));
         Assert.True(w.Zone.Engine.View("aveline_v2").IsPresent);
         Assert.Equal(w.Character.Companions.Find("companion.aveline")!.Bond, w.Zone.Engine.View("aveline_v2").CompanionBond);
+        // Revue Codex de la PR #370 : une troisième entrée dans la même session (la limite de deux compagnons compte ceux qui sont là).
+        w.Zone.Leave("aveline_v2");
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "aveline_v3" }, w.CompanionsHere);
+        Assert.True(w.Zone.Engine.View("aveline_v3").IsPresent);
         Assert.Equal(EdS.Runtime.StyleSlot.Character, EdS.Runtime.StyleRules.ForCombatant("aveline_v2", false));
         Assert.Equal("cendre", EdS.Runtime.StyleRules.TroopMember("cendre_v3"));
+    }
+
+    [Fact]
+    public void Revue_Codex_arrivee_refusee_quitte_le_suivi_et_retentee_une_seconde_plus_tard()
+    {
+        // Revue Codex de la PR #370 (P1 + P2) : une arrivée de compagnon refusée par le moteur (place prise au début du tick) n'est plus
+        // suivie ; l'entrée est retentée une seconde plus tard, sous une identité nouvelle.
+        RosterResult hired = CompanionRules.Recruit(Catalog, SavedCompanions.Empty, "companion.aveline", new RecruitContext(false, "g", 1000, _ => 0));
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression);
+        WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero), "place_du_village");
+        w.UseCompanions(Catalog);
+        for (int k = 0; k < 3; k++) w.Step();
+        CombatEngine engine = w.Zone.Engine;
+        CombatantView me = engine.View(w.CombatantId);
+        Assert.True(me.IsPresent);
+        Assert.True(Catalog.TryGet("companion.aveline", out CompanionSheet sheet));
+        GroundVector at = me.Position!.Value, spot = new GroundVector(at.X + Fixed.FromInt(3), at.Z);
+        long ms = checked(engine.CurrentTick * engine.TickMilliseconds);
+        // Un bloqueur arrive le premier à la place ; l'arrivée du compagnon, au même tick et à la même place, est refusée.
+        engine.Join(CompanionCombat.Build(Catalog, sheet, 1, "bloqueur", w.CombatantId, me.Team, 0, new CombatantPlacement(spot, Fixed.FromRatio(2, 5), new GroundVector(Fixed.One, Fixed.Zero)), ms));
+        engine.Join(CompanionCombat.Build(Catalog, sheet, 1, "aveline", w.CombatantId, me.Team, 0, new CombatantPlacement(spot, Fixed.FromRatio(2, 5), new GroundVector(Fixed.One, Fixed.Zero)), ms));
+        w.Zone.Transient("aveline");
+        w.TrackCompanionForTest("aveline", "companion.aveline");
+        w.SetCompanionsForTest(hired.Roster);
+        w.Step();
+        CombatantView refused = engine.View("aveline");
+        Assert.False(refused.IsPresent);
+        Assert.False(refused.HasLeft);
+        Assert.Empty(w.CompanionsHere);   // plus suivie (avant la revue : gardée pour toujours, jamais retentée)
+        Assert.Null(w.CompanionOfCombatant("aveline"));
+        for (int k = 0; k < WorldSession.CompanionRetryTicks - 1; k++) w.Step();
+        Assert.Empty(w.CompanionsHere);   // une seconde d'attente
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "aveline_v2" }, w.CompanionsHere);
+        Assert.True(engine.View("aveline_v2").IsPresent);
+        // La limite de deux compagnons par Éveillé compte ceux qui sont là (bloqueur, aveline_v2), pas l'arrivée refusée ; un troisième
+        // est refusé sans rien changer.
+        CombatantView m = engine.View(w.CombatantId);
+        int before = engine.CombatantIds.Count;
+        var third = CompanionCombat.Build(Catalog, sheet, 1, "troisieme", w.CombatantId, m.Team, 0,
+            new CombatantPlacement(new GroundVector(m.Position!.Value.X - Fixed.FromInt(3), m.Position.Value.Z), Fixed.FromRatio(2, 5), new GroundVector(Fixed.One, Fixed.Zero)),
+            checked(engine.CurrentTick * engine.TickMilliseconds));
+        Assert.Contains("déjà 2 compagnons", Assert.Throws<ArgumentException>(() => engine.Join(third)).Message);
+        Assert.Equal(before, engine.CombatantIds.Count);
+        Assert.False(engine.HasCombatant("troisieme"));
     }
 
     [Fact]

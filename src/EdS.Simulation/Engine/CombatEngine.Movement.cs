@@ -182,9 +182,14 @@ namespace EdS.Simulation.Engine
             }
             var plans = new MovePlan[n];
             bool any = false;
-            AdvanceRoutes(tick);   // V3.23 : les ennemis qui suivent une route passent au point suivant (attente comprise)
+            // V3.23 : les ennemis qui suivent une route passent au point suivant (attente comprise) ; revue Codex de la PR #370 (P1) : plan
+            // seulement, appliqué après la réservation du coût de la phase.
+            (int[] Index, long?[] Arrived)? routes = PlanRoutes(tick);
             // Sous-lot 11.5 : intentions des ennemis à comportement, d'après les positions du début de la phase.
-            Intention?[] intentions = Intentions(tick, x, z);
+            Intention?[] intentions;
+            _routePlan = routes;
+            try { intentions = Intentions(tick, x, z); }
+            finally { _routePlan = null; }
             for (int i = 0; i < n; i++)
             {
                 Fighter f = _fightersById[i];
@@ -280,6 +285,7 @@ namespace EdS.Simulation.Engine
             // Sous-lot 11.4d : un absent ne coûte rien (sa place ne change pas).
             long present = _fightersById.LongCount(f => !f.Absent);
             Reserve(checked(present * Cost.Op) + Cost.Line.If(any));
+            ApplyRoutes(routes);
             for (int i = 0; i < n; i++)
             {
                 if (!_fightersById[i].Absent) Charge(1);

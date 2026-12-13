@@ -301,6 +301,13 @@ namespace EdS.Simulation.Engine
             // Revue Codex de la PR #252 : plus aucune identité (le même refus que la validation du combat complété, au-delà du plafond technique).
             if (_setup.Zone && IdentitiesLeft == 0)
                 throw new ArgumentException($"Arrivée refusée : plus aucune identité ({CombatRules.MaxSessionCombatants} au plus dans la session).", nameof(combatant));
+            // V3.23 (revue Codex de la PR #370) : dans une zone, au plus CompanionSetup.MaxPerOwner compagnons d'un même Éveillé là ou
+            // attendus ; un compagnon parti, hors combat ou dont l'arrivée a été refusée laisse sa place (la validation du combat complété
+            // ne compte pas ceux d'une zone).
+            if (_setup.Zone && combatant is AssailantSetup { Companion: { } joining }
+                && _fighters.Count(g => g.Assailant?.Companion is { } c && string.Equals(c.Owner, joining.Owner, StringComparison.Ordinal)
+                    && (g.Presence == Presence.Pending || (g.Presence == Presence.Present && !g.IsDead))) >= CompanionSetup.MaxPerOwner)
+                throw new ArgumentException($"Arrivée refusée : déjà {CompanionSetup.MaxPerOwner} compagnons de « {joining.Owner} » là ou attendus.", nameof(combatant));
             CombatSetup completed = _setup.Completed(_joined.Concat(new[] { combatant }), _submitted);
             IReadOnlyList<RuleViolation> violations = completed.Validate();
             if (violations.Count > 0)

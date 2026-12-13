@@ -1839,10 +1839,10 @@ namespace EdS.Simulation.Engine
                     ? _fightersById.Any(g => g.Team != a.Team && g.Body != null && PresentAtCommands(g, turnTick) && Reachable(g, turnTick, zone.OriginX, zone.OriginZ, extra))
                     : Reachable(a, turnTick, zone.OriginX, zone.OriginZ, extra);
             }
-            if (impact.Attack.Center == ShapeCenter.Target && zone.Shape is AttackShape.Circle or AttackShape.Persistent)
+            if (impact.Attack.Center == ShapeCenter.Target && zone.Shape is AttackShape.Circle or AttackShape.Persistent or AttackShape.Ring)   // V3.23 : l'anneau est rond (revue Codex de la PR #370)
                 return _fightersById.Any(g => g.Team != a.Team && g.Body != null && PresentAtCommands(g, turnTick) && Reachable(g, turnTick, zone.OriginX, zone.OriginZ));
             if (!Reachable(a, turnTick, zone.OriginX, zone.OriginZ)) return false;
-            if (zone.Shape is AttackShape.Circle or AttackShape.Persistent || FreeMover(a) || TravelBound(a, turnTick) > 0) return true;
+            if (zone.Shape is AttackShape.Circle or AttackShape.Persistent or AttackShape.Ring || FreeMover(a) || TravelBound(a, turnTick) > 0) return true;
             return _fightersById.Any(g => g.Team != a.Team && g.Body != null && PresentAtCommands(g, turnTick) && (FreeMover(g) || TravelBound(g, turnTick) > 0
                 || (Planar.TryNormalize(checked(g.Body.X - zone.OriginX), checked(g.Body.Z - zone.OriginZ), out long ux, out long uz)
                     ? ux == zone.AxisX && uz == zone.AxisZ

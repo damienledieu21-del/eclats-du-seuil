@@ -338,30 +338,61 @@ namespace EdS.Simulation.Engine
 
         /// <summary>
         /// V3.23 (moteur 0.38.0) : au début de la phase de déplacement, chaque ennemi vivant qui suit une route et se tient à son point visé y
-        /// commence son attente, ou, l'attente finie (ou nulle), passe au point suivant. Déterministe (positions du début de la phase).
+        /// commence son attente, ou, l'attente finie (ou nulle), passe au point suivant. Déterministe (positions du début de la phase). Revue
+        /// Codex de la PR #370 (P1) : rien n'est modifié ici ; le plan (rang et début d'attente de chaque combattant) est lu par les intentions
+        /// de la phase, puis appliqué après la réservation du coût (<see cref="ApplyRoutes"/>) : un budget épuisé ne fait pas progresser une route.
         /// </summary>
-        private void AdvanceRoutes(long tick)
+        internal (int[] Index, long?[] Arrived)? PlanRoutes(long tick)
         {
-            foreach (Fighter f in _fightersById)
+            int n = _fightersById.Count;
+            int[]? index = null;
+            long?[]? arrived = null;
+            for (int k = 0; k < n; k++)
             {
+                Fighter f = _fightersById[k];
                 if (f.Out || f.Behavior is not { } behavior || behavior.Route.Count == 0 || f.Body is null) continue;
+                if (index is null)
+                {
+                    index = new int[n];
+                    arrived = new long?[n];
+                    for (int m = 0; m < n; m++)
+                    {
+                        index[m] = _fightersById[m].RouteIndex;
+                        arrived[m] = _fightersById[m].RouteArrivedTick;
+                    }
+                }
                 IReadOnlyList<RoutePoint> route = behavior.Route;
                 long tolerance = RouteTolerance(f);
-                while (f.RouteIndex < route.Count)
+                while (index[k] < route.Count)
                 {
-                    RoutePoint p = route[f.RouteIndex];
+                    RoutePoint p = route[index[k]];
                     long wait = p.WaitMs / _tickMs;
                     // Relecture indépendante de la PR #370 : une attente commencée continue même si l'ennemi est poussé hors de son point
                     // (poussée, recul) ; à sa fin, il repart vers le point suivant d'où il est (sinon il restait arrêté pour toujours).
-                    if (f.RouteArrivedTick is null)
+                    if (arrived![k] is null)
                     {
                         if (!Planar.WithinDistance(f.Body.X, f.Body.Z, p.Position.X.Raw, p.Position.Z.Raw, tolerance)) break;
-                        if (wait > 0) { f.RouteArrivedTick = tick; break; }
+                        if (wait > 0) { arrived[k] = tick; break; }
                     }
-                    else if (checked(tick - f.RouteArrivedTick.Value) < wait) break;
-                    f.RouteIndex++;
-                    f.RouteArrivedTick = null;
+                    else if (checked(tick - arrived[k]!.Value) < wait) break;
+                    index[k]++;
+                    arrived[k] = null;
                 }
+            }
+            return index is null ? ((int[], long?[])?)null : (index, arrived!);
+        }
+
+        /// <summary>V3.23 : le plan des routes de la phase en cours (lu par <see cref="RouteIntention"/>), null hors de la phase de déplacement.</summary>
+        private (int[] Index, long?[] Arrived)? _routePlan;
+
+        /// <summary>V3.23 (revue Codex de la PR #370) : applique le plan des routes, une fois le coût de la phase réservé.</summary>
+        private void ApplyRoutes((int[] Index, long?[] Arrived)? plan)
+        {
+            if (!(plan is { } p)) return;
+            for (int k = 0; k < _fightersById.Count; k++)
+            {
+                _fightersById[k].RouteIndex = p.Index[k];
+                _fightersById[k].RouteArrivedTick = p.Arrived[k];
             }
         }
 
@@ -370,8 +401,10 @@ namespace EdS.Simulation.Engine
         {
             Fighter f = _fightersById[i];
             Intention stop = j < 0 ? Intention.Hold : new Intention(false, 0, 0, j);
-            if (announcing || f.RouteIndex >= behavior.Route.Count || f.RouteArrivedTick != null || BlockReason(f, StatusBlocks.Movement) != null) return stop;
-            RoutePoint p = behavior.Route[f.RouteIndex];
+            int routeIndex = _routePlan is { } plan ? plan.Index[i] : f.RouteIndex;
+            long? routeArrived = _routePlan is { } plan2 ? plan2.Arrived[i] : f.RouteArrivedTick;
+            if (announcing || routeIndex >= behavior.Route.Count || routeArrived != null || BlockReason(f, StatusBlocks.Movement) != null) return stop;
+            RoutePoint p = behavior.Route[routeIndex];
             long px = p.Position.X.Raw, pz = p.Position.Z.Raw;
             long gx = checked(px - x[i]), gz = checked(pz - z[i]);
             long d = Domain.Numerics.IntMath.Sqrt(Planar.LengthSquared(gx, gz));

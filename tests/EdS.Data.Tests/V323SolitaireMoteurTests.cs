@@ -168,4 +168,57 @@ public class V323SolitaireMoteurTests
         Assert.True(ring.Touches(0, 0, Fixed.FromInt(10).Raw));
         Assert.InRange(AttackZone.EscapeDistance(AttackShape.Ring, Fixed.FromInt(26).Raw, 0, 0, r, Fixed.FromInt(9).Raw), Fixed.FromRatio(17, 2).Raw + r, Fixed.FromRatio(17, 2).Raw + r + 1);
     }
+
+    [Fact]
+    public void Revue_Codex_plan_des_routes_sans_effet_avant_la_reservation()
+    {
+        // Revue Codex de la PR #370 (P1) : le plan des routes ne modifie rien (l'état n'avance qu'après la réservation du coût de la phase,
+        // dans RunMovement : un budget épuisé laisse la route telle quelle). L'instantané (rang, début d'attente) est le même avant et après
+        // le plan ; le plan, quand il avance, est ce que le tick applique.
+        var engine = new CombatEngine(Load(), new MemoryCombatLog());
+        bool waited = false, last = false;
+        while (!engine.IsFinished && engine.CurrentTick < 600)
+        {
+            string before = engine.Snapshot().Text;
+            Assert.NotNull(engine.PlanRoutes(engine.CurrentTick));
+            Assert.Equal(before, engine.Snapshot().Text);
+            waited |= System.Text.RegularExpressions.Regex.IsMatch(before, "\"routeIndex\":0,\"routeArrivedTick\":[0-9]");
+            last |= before.Contains("\"routeIndex\":2", StringComparison.Ordinal);
+            engine.Step();
+        }
+        Assert.True(waited && last, "la route n'a pas été suivie jusqu'au bout");
+    }
+
+    /// <summary>L'aurochs immobile (ni route ni vitesse), avec l'anneau seul, centré sur lui ou sur sa cible.</summary>
+    private static JsonObject RingOnly(string center)
+    {
+        JsonObject root = Json();
+        JsonObject aurochs = Aurochs(root);
+        aurochs.Remove("behavior");
+        aurochs.Remove("speed");
+        JsonObject ring = Attack(root, "anneau");
+        ring["center"] = center;
+        aurochs["attacks"] = new JsonArray(ring.DeepClone());
+        return root;
+    }
+
+    [Theory]
+    [InlineData("self")]
+    [InlineData("target")]
+    public void Revue_Codex_instantane_restaure_pendant_l_annonce_d_un_anneau(string center)
+    {
+        // Revue Codex de la PR #370 (P2) : l'anneau est rond ; un instantané pris pendant son annonce (assaillant immobile, anneau sur lui ou
+        // sur une cible distante de 8 m) est relu et réécrit à l'identique, à chaque tick.
+        CombatSetup setup = Load(RingOnly(center));
+        var engine = new CombatEngine(setup, new MemoryCombatLog());
+        int announcing = 0;
+        while (!engine.IsFinished && engine.CurrentTick < 300)
+        {
+            string text = engine.Snapshot().Text;
+            if (text.Contains("\"attack\":\"anneau\"", StringComparison.Ordinal)) announcing++;
+            Assert.Equal(text, CombatEngine.Restore(engine.CompletedSetup(), CombatSnapshot.Parse(text), NullCombatLog.Instance).Snapshot().Text);
+            engine.Step();
+        }
+        Assert.True(announcing > 0, "aucun instantané pendant l'annonce de l'anneau");
+    }
 }

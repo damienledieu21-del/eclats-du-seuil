@@ -109,7 +109,7 @@ namespace EdS.Simulation.Engine
         /// cible ; non pour un cercle (ou une zone qui reste) centré sur l'assaillant, qui part même si sa cible est morte.
         /// </summary>
         private static bool UsesTarget(AssailantAttack attack) =>
-            !(attack.Shape is AttackShape.Circle or AttackShape.Persistent && attack.Center == ShapeCenter.Self);
+            !(attack.Shape is AttackShape.Circle or AttackShape.Persistent or AttackShape.Ring && attack.Center == ShapeCenter.Self);
 
         /// <summary>
         /// Zone verrouillée au tour de l'assaillant : origine, axe vers la cible (ou orientation de l'assaillant), dimensions. La cible
