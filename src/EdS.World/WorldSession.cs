@@ -1567,6 +1567,7 @@ namespace EdS.World
                     bool here = ReferenceEquals(fight.Session, _tickZone) && !there.IsDead && (there.IsPresent || (there.HasLeft && wasPresent));
                     if (b.Kind == BossEventKind.Defeated && here && !Registered(Definition!.VictoryKeyOf(fight.Boss))) fight.RewardPending = true;
                     if (b.Kind == BossEventKind.Defeated && ReferenceEquals(fight.Boss, _sourceBoss)) _sourceWonHere = here;   // relecture de la PR #252
+                    if (b.Kind == BossEventKind.Defeated && here) ChiefDown(fight.Boss.Id);   // V3.21 : réveil renforcé vaincu
                 }
                 if (fight.RewardPending) GiveBossRewards(fight, rewards, story);
             }
@@ -1594,6 +1595,8 @@ namespace EdS.World
             StepCorruption();
             // V3.19 : exploration récompensée (bête d'une chasse vaincue, rang d'explorateur), annoncée au tick suivant.
             StepDiscoveries();
+            // V3.21 : pièges (marée, attention), réveil renforcé vaincu, annonces des donjons.
+            StepDungeons(story);
             StepRares();   // V3.22 : annonces des rares nommées
             StepArena();   // V3.22 : la manche en cours de l'arène du camp
             // Sous-lot 12.5 : quêtes, découvertes et confiance, après les récompenses (objectifs « vaincre »), les populations et le chef.
@@ -1644,9 +1647,12 @@ namespace EdS.World
                 // précisément (objectif « vaincre » sur son identifiant), la fait venir à toute heure, comme le loup blanc. Un objectif de
                 // famille ne la force pas : les autres bêtes de sa famille sont là.
                 // Sous-lot V2.4 : une créature qui a son temps (la brume) n'est là que par ce temps (et à ses heures, si elle en a).
-                if (Narrative?.Hunts(population.Creature, string.Empty) == true || HuntWants(population.Creature)) return true;   // V3.19 : chasse à la tanière
+                if (Narrative?.Hunts(population.Creature, string.Empty) == true) return true;
                 WorldTime time = Zone.Clock.At(checked(Zone.StartWorldTick + tick));
+                // V3.21 (revue Codex de la PR #368) : une chasse à la tanière (V3.19) réclame sa bête, mais seulement à ses heures : le fantôme
+                // du frère Gaucelin, tanière trouvée, ne reste pas (ni ne revient) en plein jour. Son temps et sa saison ne la retiennent pas.
                 if (population.Hours is PopulationHours hours && !hours.IsActive((int)time.Phase)) return false;
+                if (HuntWants(population.Creature)) return true;   // V3.19 : chasse à la tanière
                 // Sous-lot V2.44.2 (décision de Damien du 20 novembre 2026) : une créature de saison n'est là qu'en sa saison (les ours hibernent).
                 if (population.Seasons is PopulationSeasons seasons && !seasons.IsActive((Season)SeasonIndex)) return false;
                 return population.Weather is not PopulationWeather weather || WeatherFits(weather, time);

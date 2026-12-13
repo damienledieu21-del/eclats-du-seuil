@@ -696,14 +696,17 @@ public sealed class V322AreneRaresTests
         SaveLoadResult read = SaveJsonReader.Read(text);
         Assert.True(read.IsValid, read.Report.ToString());
         Assert.Equal(text, SaveJsonReader.Write(read.Save!));   // forme canonique
-        // Une version 36 (forge) est lue sans arène et réécrite en 38 ; « arena » y est inconnu ; la 37 est réservée.
+        // Une version 36 (forge) ou 37 (donjons) est lue sans arène et réécrite en 38 ; « arena » y est inconnu.
         string v36 = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, Hero())).Replace("\"schemaVersion\": 38", "\"schemaVersion\": 36");
         SaveLoadResult old = SaveJsonReader.Read(v36);
         Assert.True(old.IsValid, old.Report.ToString());
         Assert.True(old.Save!.Character!.Arena.IsEmpty);
         Assert.Contains("\"schemaVersion\": 38", SaveJsonReader.Write(old.Save), StringComparison.Ordinal);
         Assert.Contains("$.data.character.arena", PathsOf(SaveJsonReader.Read(text.Replace("\"schemaVersion\": 38", "\"schemaVersion\": 36")).Report));
-        Assert.False(SaveJsonReader.Read(v36.Replace("\"schemaVersion\": 36", "\"schemaVersion\": 37")).IsValid);
+        SaveLoadResult v37 = SaveJsonReader.Read(v36.Replace("\"schemaVersion\": 36", "\"schemaVersion\": 37"));
+        Assert.True(v37.IsValid, v37.Report.ToString());
+        Assert.True(v37.Save!.Character!.Arena.IsEmpty);
+        Assert.Contains("$.data.character.arena", PathsOf(SaveJsonReader.Read(text.Replace("\"schemaVersion\": 38", "\"schemaVersion\": 37")).Report));
         // Formes refusées au chemin précis.
         Assert.Contains("$.data.character.arena.best.fauves", PathsOf(SaveJsonReader.Read(text.Replace("\"best\": {\"premier_sang\": 61250}", "\"best\": {\"fauves\": 61250}")).Report));
         Assert.Contains("$.data.character.arena.owed[0]", PathsOf(SaveJsonReader.Read(text.Replace("\"owed\": [\"duel_bertrand\"]", "\"owed\": [\"fauves\"]")).Report));

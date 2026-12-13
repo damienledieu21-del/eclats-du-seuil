@@ -458,7 +458,8 @@ public sealed class V318CreaturesDonjonsTests
         {
             var w = new WorldSession(new WorldSave(z.Id, 0, 0, Array.Empty<string>(), PlayerCharacters.Create("bastion", "class.bastion", Progression)), z, ShippedData, Progression, Items);
             for (int i = 0; i < 40; i++) w.Step();
-            Assert.All(z.Populations.Where(p => !p.Summoned), p => Assert.True(w.Zone.Engine.View(p.Creature).IsPresent, z.Id + " : " + p.Creature));   // V3.22 : une rare nommée vient par son catalogue
+            // V3.21 : le fantôme de la crypte (une créature de la nuit, à ses heures) n'est pas là de jour, à 8 h.
+            Assert.All(z.Populations.Where(p => p.Hours is null && !p.Summoned), p => Assert.True(w.Zone.Engine.View(p.Creature).IsPresent, z.Id + " : " + p.Creature));   // V3.22 : une rare nommée vient par son catalogue
             // Au calme à l'entrée : personne n'est engagé contre le héros, qui garde toute sa vie.
             CombatantView hero = w.Zone.Engine.View(w.CombatantId);
             Assert.Equal(hero.MaxHealth, hero.Health);

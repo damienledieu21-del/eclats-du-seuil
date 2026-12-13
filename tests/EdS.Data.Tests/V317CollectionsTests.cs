@@ -53,7 +53,7 @@ public class V317CollectionsTests
     {
         Assert.True(Shipped.Value.Report.IsValid, Shipped.Value.Report.ToString());
         CollectionsBook book = Catalog;
-        Assert.Equal((3, "0.4.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((3, "0.5.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.21 : 0.4.0 (hauts faits de l'Érance et du frère Gaucelin, seuils de l'exploration) ; V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { 10, 100, 1000 }, book.Thresholds);   // sujet 4 : 10, 100 puis 1 000 bêtes
         Assert.All(book.BonusPermille, b => Assert.InRange(b, 0, CollectionsValidator.MaxBonusPermille));
         Assert.True(book.Species.Count >= 15, book.Species.Count.ToString());
@@ -136,7 +136,11 @@ public class V317CollectionsTests
         facts.UnionWith(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(DataDirectory)));
         CollectionsBook book = Catalog;
         Assert.All(book.Trophies.Where(t => t.Fact != null), t => Assert.Contains(t.Fact!, facts));
-        Assert.All(book.Exploits.SelectMany(e => e.When.Facts), f => Assert.Contains(f, facts));
+        // V3.21 : les réveils renforcés vaincus (« fact.erance.<donjon>.vaincue ») comptent aussi pour les hauts faits (sans trophée).
+        var erance = new HashSet<string>(facts, StringComparer.Ordinal);
+        foreach (JsonNode? d in JsonNode.Parse(File.ReadAllText(Path.Combine(DataDirectory, "world", "dungeons.json")))!["data"]!["dungeons"]!.AsArray())
+            erance.Add("fact.erance." + d!["id"]!.GetValue<string>() + ".vaincue");
+        Assert.All(book.Exploits.SelectMany(e => e.When.Facts), f => Assert.Contains(f, erance));
         // Chaque chef des Vallons et des dessous (hors souvenir de la Rupture) a son trophée, à exposer dans la maison.
         // V3.22 : chaque rare nommée aussi ; les épreuves de l'arène, elles, donnent leur trophée par objet (la couronne de la Fosse).
         Assert.All(facts.Where(f => f != "fact.ch1.souvenir.vecu" && !f.StartsWith("fact.arene.", StringComparison.Ordinal)), f => Assert.Contains(book.Trophies, t => t.Fact == f));
@@ -151,11 +155,12 @@ public class V317CollectionsTests
         CollectionsBook book = Catalog;
         Assert.Contains(book.Books, b => b.Item == "item.livre_de_contes");   // le livre qui existait devient lisible
         Assert.All(new[] { "orsedia", "rupture", "vallons", "conte" }, c => Assert.Contains(book.Books, b => b.Category == c));
-        // Chaque livre se trouve : vendu par un marchand, ou donné par une quête.
+        // Chaque livre se trouve : vendu par un marchand, ou donné par une quête ; V3.21 : ou par une découverte (le fantôme de la crypte).
         string merchants = File.ReadAllText(MerchantsPath);
         string story = File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory));
+        string exploration = File.ReadAllText(Path.Combine(DataDirectory, "world", "exploration.json"));
         Assert.All(book.Books, b => Assert.True(merchants.Contains("\"" + b.Item + "\"", StringComparison.Ordinal)
-            || story.Contains("\"id\": \"" + b.Item + "\"", StringComparison.Ordinal), b.Item));
+            || story.Contains("\"id\": \"" + b.Item + "\"", StringComparison.Ordinal) || exploration.Contains("\"item\": \"" + b.Item + "\"", StringComparison.Ordinal), b.Item));
         // Cohérence avec l'histoire du monde (sujet 2) : la Rupture, la reine Ysolde, Sire Galeran, les Seuillards, la lune fendue.
         string all = string.Join(" ", book.Books.SelectMany(b => b.Pages).Select(Texts.Get));
         foreach (string word in new[] { "Ysolde", "Galeran", "Seuillards", "lune", "Échos", "Paix d'Ambre", "Envers" })
