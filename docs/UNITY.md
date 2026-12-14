@@ -1896,3 +1896,31 @@ Ce que le cœur décide ([MONDE.md](MONDE.md#donjons-au-max--pièges-énigmes-fa
 - **Fantôme** : le frère Gaucelin prend le corps des moines revenus (robe du clergé, rendu d'écho gris-bleu pâle), en attendant son modèle.
 - **Modèles 3D utiles** : liste dans [MONDE.md](MONDE.md#modèles-3d-utiles-sans-dépense-tripo-ici) (aucun crédit Tripo dépensé).
 
+
+## Sauvegarde d'essai avancée (V3.23.2)
+
+Demande de Damien du 14 décembre 2026 : une partie **séparée de la sienne** (la vraie est au niveau 1, quête du moulin) pour essayer en jeu les nouveautés des Vallons. Outil seulement : aucune règle, aucune donnée, aucun format ne change (sauvegarde en version courante, v39). Code : `src/EdS.Tools/Saves/EssaiSave.cs` ; essais : `V3232SauvegardeEssaiTests`.
+
+**La fabriquer** (depuis la racine du dépôt) :
+
+```bash
+dotnet run --project src/EdS.Cli -- essai-sauvegarde essai/vallons.json                 # reprise à la place du Bourg d'Aube
+dotnet run --project src/EdS.Cli -- essai-sauvegarde essai/vallons.json --lieu village  # ou lac, arene, crypte
+dotnet run --project src/EdS.Cli -- essai-sauvegarde --solitaire                        # prochaines venues du Grand Solitaire (heure de Paris)
+```
+
+Le fichier et sa copie de secours identique (`vallons.json.bak`) sont écrits ; la commande dit ce que contient la partie. Lieux : `bourg` (par défaut : Guilde et mercenaires, chapelle, forgeron de la ville), `village` (forge de Maëlle, étang du concours de pêche), `lac` (pontons du grand lac, trou dans la glace l'hiver), `arene` (gradins de la Fosse), `crypte` (crypte de la chapelle, sous la dalle).
+
+**La poser à la place de la vraie** (jeu fermé, ou hors du mode Jeu dans l'éditeur) :
+
+1. Ouvrir le dossier des sauvegardes : `sauvegardes/` dans le dossier des données persistantes d'Unity (sous Windows `%USERPROFILE%\AppData\LocalLow\<société>\<produit>\sauvegardes\`, le chemin de `Application.persistentDataPath`).
+2. **Copier d'abord la vraie partie** ailleurs : `vallons.json` **et** `vallons.json.bak` (par exemple dans un dossier `ma-partie`). Les deux comptent : sans la copie de secours, le jeu reprendrait l'autre fichier.
+3. Mettre `vallons.json` et `vallons.json.bak` de l'essai à leur place (remplacer les deux).
+4. Lancer le jeu, « Continuer ». Le jeu sauvegarde par-dessus pendant l'essai : c'est la partie d'essai qui avance.
+5. **Remettre la vraie** : jeu fermé, supprimer les deux fichiers de l'essai et recopier `vallons.json` et `vallons.json.bak` de `ma-partie`.
+
+**Ce qu'elle contient** : Bastion **niveau 25** (le plafond des données), 24 points de talents placés à l'éditeur dans l'ordre du build « Rempart », compétences et ultime ; chapitres **1 à 4 finis** (Mâchefer livré au capitaine), le chapitre 5 « Le Seuil » commencé, des quêtes secondaires finies (dont les deux épreuves de la Guilde, l'apprentie de Maëlle, le dressage de Brisecanne, le louveteau, le lien au feu) ; **à jouer** : « Le procès de Mâchefer », « Le Serment de Galeran » (Veille-Aube), les dix épreuves de **la Fosse** (chef des bandits vaincu) ; **troupe** : Gaspard, Cendre (actifs, deux places) et Brisecanne recrutés ; Guilde au **rang E** : les six mercenaires s'engagent ; **40 000 cuivre** ; équipement très rare porté, l'arme déjà à **+7** (grenat taillé, rune d'aube) pour essayer tout de suite les paliers risqués ; trois sacs ; matériaux de toute la forge poussée (minerai, ferrures, matériaux des donjons, acier d'aube, braises du Seuil, flux), pierres brutes et taillées, les six autres runes, **2 Éclats d'Érance**, appâts (vers, mouches), potions, élixirs, planches et bois (réparations du village) ; chefs de la crypte de la chapelle et de la grotte vaincus (leur **Érance** peut s'éveiller) ; points sûrs des Vallons découverts (voyage rapide) ; collections commencées (bestiaire, hauts faits gagnés par le jeu, un livre lu, trophées). **Heure du monde** : jour 13 à 5 h 50, un jour de **concours de pêche du lac** (ouvert de 6 h à 10 h du monde, soit dans 75 s).
+
+**Grand Solitaire** : il suit le **temps serveur** (l'heure réelle donnée par le jeu), pas l'heure du monde de la sauvegarde : fenêtres de 6 h, une chance sur deux, signes 3 min avant l'apparition, puis environ une heure (60 min pour l'arrêter, puis l'assaut). Une sauvegarde ne peut pas le faire venir plus tôt sans changer les règles : `essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM]` donne ses prochaines venues (vraie planification), il suffit d'être dans les Vallons (dehors) à ce moment-là.
+
+**Limites** : rien n'a été vu dans Unity (fabriquée et chargée par le cœur seulement) ; l'histoire des quêtes finies est rejouée depuis l'histoire livrée (faits, découvertes, confiance, quêtes que leurs effets commencent), les répliques de dialogue hors objectifs ne sont pas toutes rejouées ; il n'y a pas d'objet « canne à pêche » dans les données (la canne n'est qu'affichée) ; la pêche sous la glace suit la vraie date (glace praticable du 8 décembre à fin février).
