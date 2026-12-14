@@ -108,7 +108,7 @@ public class CompagnonsInterfaceTests
         foreach (string key in HudTextsV21.CompanionActions.Append(HudTextsV21.CompanionDown).Append(HudTextsV21.CompanionDuoReady))
             Assert.True(texts.Has(key), key);
         string game = System.IO.File.ReadAllText(System.IO.Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
-        Assert.Contains("companion: _combat is ICompanionCommands", game);
+        Assert.Contains("companion: (_combat is ICompanionCommands", game);   // V3.23.1 : panneau aussi quand un compagnon attend au repli
         Assert.Contains("Input.GetKeyDown(KeyCode.O)", game);
         Assert.Contains("_hud.Companions(", game);
         Assert.Contains(HelpKeys.Training, k => k.Key == "Y" && k.Action == "Attaque à deux");
