@@ -3122,6 +3122,7 @@ namespace EdS.Game
         private void UpdateHud(float deltaTime)
         {
             _hud.Begin(deltaTime);
+            _hud.Clickable(!AdventureCovered);   // V3.23.4 : un écran du livre ou un dialogue couvre le jeu : le HUD ne capte aucun clic
             _hud.Backdrop(_creator != null && _creator.Open);   // V2.99 (défaut 5) : rien du jeu sous le créateur de personnage
             _hud.Layout(_hudLayout);
             PlayerState player = _combat.Player();
