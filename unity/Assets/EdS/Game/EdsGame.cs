@@ -1252,6 +1252,7 @@ namespace EdS.Game
         private readonly HashSet<string> _fromSeuil = new HashSet<string>();
         private Func<string, bool> _slainChief;
         private Func<string, bool> _returned;   // revue Codex de la PR #115 : vies revenues après une vraie mort
+        private Func<string, string> _companionNames;   // V3.23.3 : nom du compagnon au panneau (catalogue), pas son identifiant
 
         private bool KnowsFact(string fact) => _adventure != null && _adventure.World.Narrative != null && _adventure.World.Narrative.Knows(fact);
 
@@ -3151,7 +3152,8 @@ namespace EdS.Game
                 _hud.Label(camera.WorldToScreenPoint(_arena.Player.position + Vector3.up * 2.4f), overhead, UiKit.Dawn);
             _hud.Player(player, deltaTime);
             // Compagnons : panneau, jauge de lien et menu des ordres (rien sans compagnon).
-            _hud.Companions(_combat is ICompanionCommands withCompanions ? withCompanions.Companions() : null, _companionControls.Selected, _companionControls.MenuOpen);
+            _hud.Companions(_combat is ICompanionCommands withCompanions ? withCompanions.Companions() : null, _companionControls.Selected, _companionControls.MenuOpen,
+                _companionNames ?? (_companionNames = id => _adventure != null ? _adventure.CompanionName(id) : null));   // V3.23.3 : nom, pas identifiant
             // Revue Codex de la PR #34 : la fiche (nom, PV, annonce) apparaît et disparaît avec le corps de la cible, vue jugée à l'écran.
             _hud.Target(_combat.Others().FirstOrDefault(o => o.Id == player.TargetId && o.View.IsPresent && _arena.Shown(o.Id)), deltaTime);
             if (_adventure != null && _adventure.Dialogue != null)
