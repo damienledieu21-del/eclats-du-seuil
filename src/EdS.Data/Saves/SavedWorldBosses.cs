@@ -35,6 +35,9 @@ namespace EdS.Data.Saves
         public const long MaxCount = SavedEvent.MaxCount;
 
         /// <summary>Vie la plus grande d'un boss du monde (comme ses données) ; participation la plus grande d'un joueur.</summary>
+        /// <summary>Joueurs actifs gardés (comme <c>WorldBossEvent.SetPlayers</c> : la vie, elle, suit les joueurs des données).</summary>
+        public const int MaxPlayers = 10_000;
+
         public const long MaxBossHealth = WorldBosses.WorldBossValidator.MaxHealth, MaxContribution = 1_000_000_000_000_000;
 
         public string Boss { get; }
@@ -80,7 +83,7 @@ namespace EdS.Data.Saves
                 || memoryOutcome < 0 || memoryOutcome > 2)
                 throw new ArgumentOutOfRangeException(nameof(memoryWins), "mémoire du boss hors des bornes.");
             if (stage < 0 || stage > 6 || outcome < 0 || outcome > 2) throw new ArgumentOutOfRangeException(nameof(stage), "étape ou issue inconnue.");
-            if (destroyed < 0 || destroyed > 64 || objectiveSince < -1 || plate < 0 || plate > 16 || players < 0 || players > 100)
+            if (destroyed < 0 || destroyed > 64 || objectiveSince < -1 || plate < 0 || plate > 16 || players < 0 || players > MaxPlayers)
                 throw new ArgumentOutOfRangeException(nameof(destroyed), "état de l'assaut hors des bornes.");
             if (maxHealth < 0 || maxHealth > MaxBossHealth || health < 0 || health > maxHealth) throw new ArgumentOutOfRangeException(nameof(health), "vie hors de [0, max].");
             var steps = (path ?? throw new ArgumentNullException(nameof(path))).ToList();
@@ -124,6 +127,60 @@ namespace EdS.Data.Saves
             Shared = shared;
             Contributions = given.AsReadOnly();
             Streams = rolls.AsReadOnly();
+        }
+
+        /// <summary>Étapes de l'événement (comme <c>WorldBossStage</c>) et pas de la grille du temps serveur (ms).</summary>
+        public const int Signs = 0, Roaming = 1, Announced = 2, Assault = 3, Defeated = 4, Victorious = 5, Gone = 6;
+        public const long StepMs = 1000;
+
+        /// <summary>
+        /// Revue Codex de la PR #370 : invariants de l'état que le moteur de l'événement peut atteindre, sans le livre des boss (ceux qui
+        /// dépendent du livre sont vérifiés à la reprise, <c>WorldBossSaves.Problem</c>) ; null si l'état est atteignable, sinon le champ
+        /// fautif (chemin relatif à l'occurrence) et le motif. États atteignables :
+        /// <list type="bullet">
+        /// <item>issue : aucune (0) de « signes » à « assaut » ; joueurs (1) si et seulement si vaincu ; boss (2) si et seulement si vainqueur
+        /// ou parti ;</item>
+        /// <item>grille : multiple de la seconde, au moins la seconde des signes, au plus « maintenant » ; tant que l'événement n'est pas clos
+        /// (vaincu ou parti), « maintenant » est dans la seconde de la grille ;</item>
+        /// <item>signes : ni vie, ni vie maximale, ni plaque, ni participation, ni cible, ni objectif détruit, ni chemin, ni charge ;</item>
+        /// <item>présent (errance à départ) : vie maximale non nulle ; vie de 1 au maximum, nulle seulement vaincu ;</item>
+        /// <item>cible : aucune en errance ; présente de l'annonce au départ ; vaincu, présente ou non ;</item>
+        /// <item>objectifs détruits : aucun avant l'assaut ou sans cible ; parti : chemin vide ;</item>
+        /// <item>charge commencée : seulement à l'assaut (ou vaincu pendant l'assaut), chemin vide, à une seconde de la grille, entre les
+        /// signes et la grille.</item>
+        /// </list>
+        /// </summary>
+        public (string Field, string Message)? Inconsistency()
+        {
+            bool closed = Stage == Defeated || Stage == Gone;
+            if (Outcome != (Stage == Defeated ? 1 : Stage == Victorious || Stage == Gone ? 2 : 0)) return ("outcome", "issue incohérente avec l'étape.");
+            if (GridMs % StepMs != 0 || GridMs < SignsStartMs - SignsStartMs % StepMs) return ("gridMs", "grille hors de la seconde du temps serveur ou avant les signes.");
+            if (!closed && NowMs >= GridMs + StepMs) return ("nowMs", "temps au-delà de la seconde de la grille d'un événement en cours.");
+            if (Stage == Signs)
+            {
+                if (MaxHealth != 0) return ("maxHealth", "vie maximale pendant les signes.");
+                if (Health != 0) return ("health", "vie pendant les signes.");
+                if (Plate != 0) return ("plate", "plaque pendant les signes.");
+                if (Contributions.Count != 0) return ("contributions", "participation pendant les signes.");
+                if (Path.Count != 0) return ("path", "chemin pendant les signes.");
+            }
+            else
+            {
+                if (MaxHealth == 0) return ("maxHealth", "vie maximale nulle d'un boss présent.");
+                if ((Stage == Defeated) != (Health == 0)) return ("health", Stage == Defeated ? "boss vaincu encore en vie." : "boss sans vie qui n'est pas vaincu.");
+            }
+            if ((Stage == Signs || Stage == Roaming) && Target != null) return ("target", "cible avant son annonce.");
+            if (Stage >= Announced && Stage != Defeated && Target is null) return ("target", "cible absente après son annonce.");
+            if ((Stage < Assault || Target is null) && Destroyed != 0) return ("destroyed", "objectif détruit hors de l'assaut.");
+            if (Stage == Gone && Path.Count != 0) return ("path", "chemin d'un boss parti.");
+            if (ObjectiveSince >= 0)
+            {
+                if (Stage != Assault && !(Stage == Defeated && Target != null)) return ("objectiveSince", "charge commencée hors de l'assaut.");
+                if (Path.Count != 0) return ("objectiveSince", "charge commencée avant d'être devant l'objectif (chemin non vide).");
+                if (ObjectiveSince % StepMs != 0 || ObjectiveSince > GridMs || ObjectiveSince < SignsStartMs)
+                    return ("objectiveSince", "charge commencée hors de la grille de l'événement.");
+            }
+            return null;
         }
     }
 

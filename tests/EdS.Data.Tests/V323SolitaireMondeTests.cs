@@ -227,7 +227,7 @@ public class V323SolitaireMondeTests
         Assert.Equal(Occurrence + ".at[1]", FirstPath(With($"\"at\": [{at.Groups[1].Value}, -40960001]", pathField.Value)));
         Assert.Equal(Occurrence + ".path[1][1]", FirstPath(With(at.Value, "\"path\": [[0, 0], [0, 40960001]]")));
         Assert.Equal(Occurrence + ".path[0][0]", FirstPath(With(at.Value, $"\"path\": [[{long.MinValue}, 0]]")));
-        Assert.True(SaveJsonReader.Read(With(at.Value, "\"path\": [[40960000, -40960000]]")).IsValid);   // la limite est admise
+        Assert.True(SaveJsonReader.Read(With("\"at\": [40960000, -40960000]", pathField.Value)).IsValid);   // la limite est admise
         // La construction directe refuse aussi.
         SavedWorldBossOccurrence o = WorldBossSaves.ToSaved(w.WorldBossNow("grand_solitaire")!);
         Assert.Throws<ArgumentOutOfRangeException>(() => new SavedWorldBossOccurrence(o.Boss, o.Window, o.SignsStartMs, o.MemoryWins, o.MemoryLosses,
@@ -267,7 +267,7 @@ public class V323SolitaireMondeTests
         Assert.Equal(O + ".gridMs", First(Set(json, "gridMs", e.NowMs + 1)));
         Assert.Equal(O + ".health", First(Set(json, "health", e.MaxHealth + 1)));
         // La limite est admise : lue, puis rejouée depuis ses signes (hors de sa fenêtre), sans débordement au pas suivant.
-        string edge = Set(Set(Set(json, "nowMs", T), "signsStartMs", T), "gridMs", T);
+        string edge = Set(Set(Set(json, "nowMs", T), "signsStartMs", T), "gridMs", T - T % 1000);
         WorldSave read = SaveJsonReader.Read(edge).Save!;
         SavedWorldBossOccurrence o = Assert.Single(read.Character!.WorldBosses.Occurrences);
         Assert.Equal((T, T), (o.SignsStartMs, o.NowMs));

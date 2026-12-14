@@ -863,24 +863,106 @@ namespace EdS.World
                 new[] { s.SiteStream, s.RoamStream, s.TargetStream }.Select(r => new KeyValuePair<ulong, ulong>(r.State, r.Increment)));
         }
 
+        /// <summary>
+        /// Revue Codex de la PR #370 : la ligne sauvegardée <paramref name="o"/> décrit-elle un état que l'événement de <paramref name="boss"/>
+        /// peut atteindre ? null si oui ; sinon « champ : motif » (chemin relatif à l'occurrence). En plus des invariants sans le livre
+        /// (<see cref="SavedWorldBossOccurrence.Inconsistency"/>), ceux du livre :
+        /// <list type="bullet">
+        /// <item>boss, emplacement et cible connus ; plaque d'une phase du boss ; mémoire d'une fenêtre passée ;</item>
+        /// <item>signes dans leur fenêtre, échéances représentables ; étape selon la grille : signes avant l'apparition (ou la grille de
+        /// départ), errance de l'apparition à l'annonce, annonce jusqu'à la limite, assaut, victoire et départ à partir de la limite, vaincu à
+        /// partir de l'apparition (sans cible avant l'annonce, avec elle après) ;</item>
+        /// <item>vie maximale : celle d'un joueur en solo, celle d'un nombre de joueurs des données en monde partagé ; plaque au plus celle de
+        /// la vie (elle ne recule jamais, l'arrondi du rééchelonnage peut la devancer) ;</item>
+        /// <item>objectifs détruits : moins que ceux de la cible pendant l'assaut (et vaincu), tous à la victoire et au départ ;</item>
+        /// <item>chemin : en errance et annoncé (ou vaincu avant la limite), au plus un point, un emplacement ; à l'assaut (ou vaincu après la
+        /// limite), la fin de la route d'assaut puis le premier objectif sans objectif détruit, au plus l'objectif visé ensuite ; à la
+        /// victoire, la fin de la route à rebours ;</item>
+        /// <item>charge commencée : à la limite ou après, et sa préparation pas encore finie à la grille.</item>
+        /// </list>
+        /// </summary>
+        public static string? Problem(WorldBossDefinition boss, SavedWorldBossOccurrence o)
+        {
+            if (boss is null) throw new ArgumentNullException(nameof(boss));
+            if (o is null) throw new ArgumentNullException(nameof(o));
+            if (o.Boss != boss.Id) return "boss : autre boss.";
+            if (o.Inconsistency() is { } bad) return $"{bad.Field} : {bad.Message}";
+            if (boss.Sites.All(x => x.Id != o.Site)) return "site : emplacement inconnu.";
+            if (o.Plate >= boss.Phases.Count) return "plate : plaque au-delà des phases du boss.";
+            WorldBossTarget? target = o.Target is null ? null : boss.Targets.FirstOrDefault(t => t.Id == o.Target);
+            if (o.Target != null && target is null) return "target : cible inconnue.";
+            if (o.MemoryLastWindow >= o.Window) return "memory[2] : mémoire d'une fenêtre qui n'est pas passée.";
+            if (o.MemoryOutcome != 0 && o.MemoryLastWindow < 0) return "memory[3] : issue sans fenêtre.";
+            long appear, announce, limit;
+            try
+            {
+                long windowMs = WorldBossSchedule.WindowMs(boss), windowStart = checked(o.Window * windowMs);
+                if (o.SignsStartMs < windowStart || o.SignsStartMs >= checked(windowStart + windowMs)) return "signsStartMs : signes hors de leur fenêtre.";
+                appear = checked(o.SignsStartMs + boss.SignsMs);
+                announce = checked(appear + boss.AnnounceMs);
+                limit = checked(appear + boss.LimitMs);
+                _ = checked(Math.Max(o.NowMs, limit) + boss.ObjectiveMs + StepMsOf);
+            }
+            catch (OverflowException)
+            {
+                return "signsStartMs : échéances non représentables.";
+            }
+            var stage = (WorldBossStage)o.Stage;
+            long grid = o.GridMs, start = o.SignsStartMs - o.SignsStartMs % StepMsOf;
+            bool timely = stage switch
+            {
+                WorldBossStage.Signs => grid < appear || grid == start,
+                WorldBossStage.Roaming => grid >= appear && grid < announce,
+                WorldBossStage.Announced => grid >= announce && grid < limit,
+                WorldBossStage.Defeated => grid >= appear,
+                _ => grid >= limit,
+            };
+            if (!timely) return "stage : étape incohérente avec le temps de la grille.";
+            if (stage == WorldBossStage.Defeated && (grid >= announce) != (target != null)) return "target : cible d'un boss vaincu incohérente avec l'annonce.";
+            if (stage != WorldBossStage.Signs)
+            {
+                bool health = o.Shared ? o.MaxHealth >= boss.MaxHealthFor(0) && o.MaxHealth <= boss.MaxHealthFor(boss.MaxPlayers) : o.MaxHealth == boss.SoloHealth;
+                if (!health) return "maxHealth : vie maximale qu'aucun nombre de joueurs ne donne.";
+                if (o.Health > 0 && o.Plate > PlateOf(boss, o.Health, o.MaxHealth)) return "plate : plaque au-delà de celle de la vie.";
+            }
+            bool assaultTime = stage == WorldBossStage.Assault || (stage == WorldBossStage.Defeated && grid >= limit);
+            int objectives = target?.Objectives.Count ?? 0;
+            if (assaultTime && o.Destroyed >= objectives) return "destroyed : plus aucun objectif pendant l'assaut.";
+            if ((stage == WorldBossStage.Victorious || stage == WorldBossStage.Gone) && o.Destroyed != objectives) return "destroyed : victoire sans tous les objectifs.";
+            var path = o.Path.Select(q => GroundVector.FromRaw(q.Key, q.Value)).ToList();
+            static bool Suffix(IReadOnlyList<GroundVector> part, IReadOnlyList<GroundVector> whole) =>
+                part.Count <= whole.Count && part.Select((p, k) => p == whole[whole.Count - part.Count + k]).All(x => x);
+            bool pathOk;
+            if (stage == WorldBossStage.Signs || stage == WorldBossStage.Gone) pathOk = path.Count == 0;
+            else if (stage == WorldBossStage.Victorious) pathOk = Suffix(path, target!.Route.Reverse().ToList());
+            else if (assaultTime)
+                pathOk = o.Destroyed == 0
+                    ? Suffix(path, target!.Route.Concat(new[] { target.Objectives[0].Position }).ToList())
+                    : Suffix(path, new[] { target!.Objectives[o.Destroyed].Position });
+            else pathOk = path.Count <= 1 && path.All(q => boss.Sites.Any(x => x.Position == q));
+            if (!pathOk) return "path : chemin que l'événement ne peut pas suivre.";
+            if (o.ObjectiveSince >= 0 && (o.ObjectiveSince < limit || grid >= checked(o.ObjectiveSince + boss.ObjectiveMs)))
+                return "objectiveSince : charge hors de l'assaut ou déjà finie.";
+            return null;
+        }
+
+        private const long StepMsOf = WorldBossEvent.StepMs;
+
+        private static int PlateOf(WorldBossDefinition boss, long health, long max)
+        {
+            int phase = 0;
+            for (int i = 1; i < boss.Phases.Count; i++)
+                if (checked(health * 100) <= checked(max * boss.Phases[i].FromPercent)) phase = i;
+            return phase;
+        }
+
+        /// <summary>Événement repris d'une ligne sauvegardée ; null si elle ne décrit pas un état atteignable (<see cref="Problem"/>) : rejouée depuis ses signes.</summary>
         public static WorldBossEvent? FromSaved(WorldBossDefinition boss, SavedWorldBossOccurrence o)
         {
             if (boss is null) throw new ArgumentNullException(nameof(boss));
-            if (o is null || o.Boss != boss.Id) return null;
-            if (boss.Sites.All(x => x.Id != o.Site) || o.Plate >= boss.Phases.Count) return null;
-            WorldBossTarget? target = o.Target is null ? null : boss.Targets.FirstOrDefault(t => t.Id == o.Target);
-            if (o.Target != null && target is null) return null;
-            var stage = (WorldBossStage)o.Stage;
-            if (stage >= WorldBossStage.Announced && stage != WorldBossStage.Defeated && target is null) return null;
-            if (o.Destroyed > (target?.Objectives.Count ?? 0)) return null;
-            if (o.MemoryLastWindow >= o.Window) return null;
+            if (o is null || Problem(boss, o) != null) return null;
             try
             {
-                // Revue Codex de la PR #370 : les signes commencent dans leur fenêtre ; échéances représentables (sinon : rejouée).
-                long windowStart = checked(o.Window * WorldBossSchedule.WindowMs(boss));
-                if (o.SignsStartMs < windowStart || o.SignsStartMs >= checked(windowStart + WorldBossSchedule.WindowMs(boss))) return null;
-                _ = checked(o.SignsStartMs + boss.SignsMs + Math.Max(boss.LimitMs, boss.AnnounceMs) + boss.ObjectiveMs);
-                _ = checked(o.NowMs + boss.ObjectiveMs + WorldBossEvent.StepMs);
                 return WorldBossEvent.Restore(boss, new WorldBossSnapshot(o));
             }
             catch (Exception x) when (x is ArgumentException || x is InvalidOperationException || x is OverflowException)

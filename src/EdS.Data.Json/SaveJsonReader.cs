@@ -929,7 +929,7 @@ namespace EdS.Data.Json
             {
                 ("window", 0L, SavedWorldBossOccurrence.MaxWindow), ("signsStartMs", 0L, T), ("nowMs", 0L, T), ("gridMs", 0L, T), ("stage", 0L, 6L),
                 ("outcome", 0L, 2L), ("destroyed", 0L, 64L), ("objectiveSince", -1L, T), ("health", 0L, SavedWorldBossOccurrence.MaxBossHealth),
-                ("maxHealth", 0L, SavedWorldBossOccurrence.MaxBossHealth), ("plate", 0L, 16L), ("players", 0L, 100L),
+                ("maxHealth", 0L, SavedWorldBossOccurrence.MaxBossHealth), ("plate", 0L, 16L), ("players", 0L, SavedWorldBossOccurrence.MaxPlayers),
             })
                 Bound($"{op}.{f}", n[f]!.Value, min, max);
             Bound($"{op}.memory[0]", memory![0], 0, SavedWorldBossOccurrence.MaxCount);
@@ -946,10 +946,17 @@ namespace EdS.Data.Json
             if (input.Report.Errors.Count != errors) return null;
             try
             {
-                return new SavedWorldBossOccurrence(boss!, n["window"]!.Value, n["signsStartMs"]!.Value, memory![0], memory[1], memory[2], checked((int)memory[3]),
+                var occurrence = new SavedWorldBossOccurrence(boss!, n["window"]!.Value, n["signsStartMs"]!.Value, memory![0], memory[1], memory[2], checked((int)memory[3]),
                     n["nowMs"]!.Value, n["gridMs"]!.Value, checked((int)n["stage"]!.Value), checked((int)n["outcome"]!.Value), site!, at![0], at[1], target, path,
                     checked((int)n["destroyed"]!.Value), n["objectiveSince"]!.Value, n["health"]!.Value, n["maxHealth"]!.Value, checked((int)n["plate"]!.Value),
                     checked((int)n["players"]!.Value), shared!.Value, contributions, streams);
+                // Revue Codex de la PR #370 : un état que l'événement ne peut pas atteindre est refusé au champ fautif.
+                if (occurrence.Inconsistency() is { } bad)
+                {
+                    input.Report.Add(op + "." + bad.Field, ValidationCode.InvalidValue, bad.Message);
+                    return null;
+                }
+                return occurrence;
             }
             catch (Exception x) when (x is ArgumentException || x is OverflowException || x is InvalidOperationException)
             {
