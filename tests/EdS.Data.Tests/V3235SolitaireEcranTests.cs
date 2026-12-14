@@ -4,6 +4,7 @@ using EdS.Data.Saves;
 using EdS.Data.Story;
 using EdS.Data.Zones;
 using EdS.Data.WorldBosses;
+using EdS.Domain;
 using EdS.Domain.Combat;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
@@ -247,6 +248,53 @@ public sealed class V3235SolitaireEcranTests : IDisposable
             far |= engine.View("loup_b").Engaged;
         }
         Assert.Equal(farEngaged, far);
+    }
+
+    /// <summary>
+    /// Revue Codex de la PR #377 (P2) : une cible imposée entre un assaillant à l'écart des bêtes et une créature d'une autre équipe est
+    /// refusée à la validation (au champ <c>target</c>), dans les deux sens ; à la résolution, ils ne se touchent jamais (ni coup, ni dégât),
+    /// alors que, sans « aloof », la créature d'une autre équipe la plus proche est attaquée.
+    /// </summary>
+    [Fact]
+    public void Une_cible_imposee_entre_aloof_et_creature_est_refusee_et_rien_ne_passe_entre_eux()
+    {
+        CombatSetup s = ScenarioJsonReader.ReadFile(ScenarioPath("espace_compagnon"), ShippedData).Setup!;
+        AssailantSetup Wolf(string id, string team, string? target, bool aloof, double x, double z)
+        {
+            var a = (AssailantSetup)s.Combatants.First(c => c.Id == id);
+            var place = new CombatantPlacement(new GroundVector(Fixed.FromRaw((long)(x * 10_000)), Fixed.FromRaw((long)(z * 10_000))), a.Placement!.Radius,
+                a.Placement.Facing, a.Placement.Speed);
+            return new AssailantSetup(a.Id, team, a.Armor, a.MagicResistance, target, a.FirstAttackMs, a.IntervalMs, a.Attacks, a.Initiative, a.StatusResistance,
+                a.Triggers, a.Health, place, a.ArrivalMs, a.Behavior, a.Carried, null, AssailantSetup.FullCompanionDamage, aloof);
+        }
+        CombatSetup Build(params AssailantSetup[] wolves) => new(s.Seed, s.DurationMs, s.Stats, s.Damage, s.Progression, s.Combat,
+            new CombatantSetup[] { s.Combatants.First(c => c.Id == "bastion") }.Concat(wolves), Array.Empty<CombatCommand>(), s.Data, s.Space, s.Zone, s.Truces);
+        // Validation : dans les deux sens, au chemin de la cible.
+        IReadOnlyList<RuleViolation> v1 = Build(Wolf("loup_a", "meute", "loup_b", true, 2, 0.5), Wolf("loup_b", "gibier", null, false, 3, -1.5)).Validate();
+        Assert.Contains(v1, v => v.Fields.Contains("combatants[1].target") && v.Message.Contains("à l'écart des bêtes", StringComparison.Ordinal));
+        IReadOnlyList<RuleViolation> v2 = Build(Wolf("loup_a", "meute", null, true, 2, 0.5), Wolf("loup_b", "gibier", "loup_a", false, 3, -1.5)).Validate();
+        Assert.Contains(v2, v => v.Fields.Contains("combatants[2].target") && v.Message.Contains("à l'écart des bêtes", StringComparison.Ordinal));
+        // Témoin : sans « aloof », les deux loups d'équipes ennemies, côte à côte, se battent.
+        Assert.True(Hits(Build(Wolf("loup_a", "meute", null, false, 6, 0), Wolf("loup_b", "gibier", null, false, 7.5, 0))) > 0);
+        // À l'écart des bêtes : aucun coup ni dégât entre eux, quel que soit celui qui l'est ; le héros reste leur ennemi.
+        Assert.Equal(0, Hits(Build(Wolf("loup_a", "meute", null, true, 6, 0), Wolf("loup_b", "gibier", null, false, 7.5, 0))));
+        Assert.Equal(0, Hits(Build(Wolf("loup_a", "meute", null, false, 6, 0), Wolf("loup_b", "gibier", null, true, 7.5, 0))));
+    }
+
+    /// <summary>Coups (et dégâts) échangés entre loup_a et loup_b pendant le combat ; le héros, lui, doit être visé.</summary>
+    private static int Hits(CombatSetup setup)
+    {
+        var engine = new CombatEngine(setup, NullCombatLog.Instance);
+        int hits = 0;
+        bool hero = false;
+        for (int i = 0; i < 400 && !engine.IsFinished; i++)
+        {
+            engine.Step();
+            hits += engine.DealtLastTick.Count(d => (d.Source == "loup_a" && d.Target == "loup_b") || (d.Source == "loup_b" && d.Target == "loup_a"));
+            hero |= engine.View("loup_a").CurrentTarget == "bastion" || engine.View("loup_b").CurrentTarget == "bastion";
+        }
+        Assert.True(hero || hits > 0);
+        return hits;
     }
 
     private static (string Target, long Amount) FirstHit(CombatSetup setup, string source)

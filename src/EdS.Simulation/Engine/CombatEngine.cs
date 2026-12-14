@@ -1435,6 +1435,7 @@ namespace EdS.Simulation.Engine
             if (assailant.Companion != null) return CompanionTarget(assailant);   // compagnons : selon l'ordre reçu
             AssailantSetup setup = assailant.Assailant!;
             Fighter? scripted = setup.Target is null ? null : _byId[setup.Target];
+            if (scripted != null && Isolated(assailant, scripted)) scripted = null;   // V3.23.5 : défense en profondeur (la validation le refuse)
             // Sous-lot 11.5 : un ennemi qui a un comportement vise sa cible de scénario si elle est là et vivante, sinon l'ennemi le plus proche.
             if (setup.Behavior is null) return scripted;
             return scripted is { Out: false } ? scripted : Nearest(assailant, engaging, noticed);
@@ -1479,13 +1480,14 @@ namespace EdS.Simulation.Engine
         private readonly List<string> _teamNames = new List<string>();
         private sbyte[] _hostility = Array.Empty<sbyte>();   // V2.97 : 0 pas encore demandé, 1 ennemies, 2 non
 
-        /// <summary>
-        /// Relecture de la PR #104 : dégâts d'un impact ou d'un tick de DOT de <paramref name="source"/> sur <paramref name="target"/>, ramenés
-        /// pour qu'une créature n'en tue jamais une autre (créatures d'équipes ennemies) : la cible garde au moins 1 PV (0 dégât à 1 PV).
-        /// Sinon, le montant tel quel.
-        /// </summary>
         /// <summary>V3.23.5 : <paramref name="a"/> est à l'écart des bêtes et <paramref name="b"/> est une créature (assaillant sans compagnon).</summary>
         private static bool Aloof(Fighter a, Fighter b) => a.Assailant is { Aloof: true } && b.Assailant is { Companion: null };
+
+        /// <summary>
+        /// V3.23.5 (revue Codex de la PR #377) : deux combattants distincts tenus à l'écart l'un de l'autre (un assaillant à l'écart des bêtes et
+        /// une créature) : jamais une cible l'un de l'autre, jamais un dégât (défense en profondeur, en plus de la validation des cibles).
+        /// </summary>
+        private static bool Isolated(Fighter a, Fighter b) => !ReferenceEquals(a, b) && (Aloof(a, b) || Aloof(b, a));
 
         /// <summary>
         /// V3.23.5 : alliés pour les effets de groupe (soutiens à tous les alliés, déclencheurs d'allié, encerclement) : même équipe, et jamais
@@ -1503,8 +1505,15 @@ namespace EdS.Simulation.Engine
             return IntMath.MulDiv(amount, a.CompanionDamagePercent, AssailantSetup.FullCompanionDamage, RoundingMode.Floor);
         }
 
+        /// <summary>
+        /// Relecture de la PR #104 : dégâts d'un impact ou d'un tick de DOT de <paramref name="source"/> sur <paramref name="target"/>, ramenés
+        /// pour qu'une créature n'en tue jamais une autre (créatures d'équipes ennemies) : la cible garde au moins 1 PV (0 dégât à 1 PV).
+        /// V3.23.5 (revue Codex de la PR #377) : entre un assaillant à l'écart des bêtes et une créature, aucun dégât (aucun chemin n'y échappe,
+        /// même une cible imposée). Sinon, le montant tel quel.
+        /// </summary>
         private long InfightingCap(Fighter? source, Fighter target, long amount)
         {
+            if (source != null && Isolated(source, target)) return 0;
             if (source?.Assailant is null || target.Assailant is null || !Enemies(source, target) || target.Health is not long health) return amount;
             if (source.Companion != null || target.Companion != null) return amount;   // compagnons : un compagnon n'est pas une bête entre bêtes
             return Math.Min(amount, Math.Max(0, health - 1));
@@ -1518,7 +1527,8 @@ namespace EdS.Simulation.Engine
         /// </summary>
         private IReadOnlyList<Fighter> ActionTargets(PendingAction action) => action.Targeting switch
         {
-            SkillTargeting.Enemy or SkillTargeting.Ally => new[] { action.Target! },
+            // V3.23.5 (revue Codex de la PR #377) : jamais une cible tenue à l'écart de l'acteur (ni coup, ni altération).
+            SkillTargeting.Enemy or SkillTargeting.Ally => Isolated(action.Actor, action.Target!) ? Array.Empty<Fighter>() : new[] { action.Target! },
             SkillTargeting.Self => new[] { action.Actor },
             SkillTargeting.AllAllies => WithinArea(action.Actor, _fightersById.Where(f => Allied(f, action.Actor) && !f.Out).ToArray(), action.Range),
             _ => WithinArea(action.Actor, _fightersById.Where(f => Enemies(f, action.Actor) && !f.Out).ToArray(), action.Range),

@@ -665,6 +665,16 @@ namespace EdS.Domain.Combat
         /// </summary>
         public bool Aloof { get; }
 
+        /// <summary>
+        /// V3.23.5 (revue Codex de la PR #377) : <paramref name="a"/> et <paramref name="b"/> (deux combattants distincts) sont tenus à l'écart
+        /// l'un de l'autre : l'un est à l'écart des bêtes et l'autre une créature (assaillant qui n'est pas un compagnon). Ni cible, ni coup,
+        /// ni dégât entre eux.
+        /// </summary>
+        public static bool Isolated(CombatantSetup a, CombatantSetup b) =>
+            !ReferenceEquals(a, b) && a.Id != b.Id && (AloofFrom(a, b) || AloofFrom(b, a));
+
+        private static bool AloofFrom(CombatantSetup a, CombatantSetup b) => a is AssailantSetup { Aloof: true } && b is AssailantSetup { Companion: null };
+
         public AssailantSetup(string id, string team, Fixed armor, Fixed magicResistance, string? target, long firstAttackMs, long intervalMs,
             IEnumerable<AssailantAttack> attacks, int initiative = 0, Fixed statusResistance = default, IEnumerable<TriggerDefinition>? triggers = null,
             long? health = null, CombatantPlacement? placement = null, long? arrivalMs = null, AssailantBehavior? behavior = null,
@@ -1339,6 +1349,10 @@ namespace EdS.Domain.Combat
                         errors.Add(new RuleViolation(RuleViolationKind.UnknownReference, $"combattant inconnu « {targetId} ».", $"combatants[{i}].target"));
                     else if (!Hostile(target.Team, assailant.Team))   // sous-lot V2.4 : ni la même équipe, ni une équipe en trêve
                         errors.Add(new RuleViolation("la cible de l'assaillant doit être un ennemi.", $"combatants[{i}].target"));
+                    // V3.23.5 (revue Codex de la PR #377) : un assaillant à l'écart des bêtes et une créature ne se visent jamais, même par la
+                    // cible du scénario.
+                    else if (AssailantSetup.Isolated(assailant, target))
+                        errors.Add(new RuleViolation("un assaillant à l'écart des bêtes et une créature ne se visent jamais.", $"combatants[{i}].target"));
                 }
             ValidateSpace(errors, maxObstacles);
             ValidateTruces(errors);   // sous-lot V2.4
