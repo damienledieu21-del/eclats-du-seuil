@@ -25,7 +25,11 @@ namespace EdS.Game
         private void BuildFishingJournal(RectTransform page)
         {
             _fishingToggle = UiKit.Button(page, "Pêche", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, () => _fishingShown = !_fishingShown);
-            UiKit.Place(_fishingToggle.Rect, new Vector2(PanelWidth - 50f, 112f), new Vector2(180f, 36f), new Vector2(1f, 0.5f));
+            // V3.23.4 (essai joué du 14 décembre 2026 : le bouton ne réagissait pas à la souris) : il recouvrait la zone de clic « J · fermer »
+            // (1270 à 1450 contre 1134 à 1446, mêmes hauteurs) et n'avait que 36 de haut. Il est maintenant à gauche de cette zone, sans la
+            // toucher, et de 40 de haut au moins pour le doigt (BookLayout.FishingButton, testé).
+            BookLayout.Box box = BookLayout.FishingButton;
+            UiKit.Place(_fishingToggle.Rect, new Vector2((float)box.X, (float)box.Y), new Vector2((float)box.Width, (float)box.Height), Vector2.zero);
 
             _fishingPanel = UiKit.Node(page, "Carnet de pêche");
             UiKit.Place(_fishingPanel, new Vector2(40f, 150f), new Vector2(PanelWidth - 80f, 660f), Vector2.zero);

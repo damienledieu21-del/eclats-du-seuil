@@ -174,7 +174,7 @@ namespace EdS.Game
                 _tabs.Add(tab);
                 tx += Tabs[i].Width;
             }
-            _close = Text(_panel, UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleRight, 1440f, 106f, 300f, 24f, 1f, 0.5f, 12f, true);
+            _close = Text(_panel, UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleRight, 1440f, 106f, (float)BookLayout.CloseWidth, 24f, 1f, 0.5f, 12f, true);   // V3.23.4 : 230 de large, pour laisser la place du bouton « Pêche »
             Image closeHit = UiKit.Image(_close.Rect, "Zone", null, new Color(1f, 1f, 1f, 0f));
             UiKit.Fill(closeHit.rectTransform, -6f);
             UiKit.Pointer(closeHit).Left = () => _request = Request.Close;
@@ -628,13 +628,7 @@ namespace EdS.Game
                 q.Track = follow;
                 _quests.Add(q);
             }
-            _discoveriesTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 960f, 168f, 400f, 20f, 0f, 0.5f, 14f, true);
-            for (int i = 0; i < 9; i++)
-            {
-                UiText line = Text(page, UiFace.Body, 17f, UiKit.Ink, TextAnchor.UpperLeft, 960f, 196f + i * 70f, 480f, 64f, 0f, 0f);
-                line.Wrap();
-                _discoveries.Add(line);
-            }
+            BuildDiscoveries(page);   // V3.23.4 : colonne « Découvertes » à hauteur mesurée, par pages (AdventureBook.Discoveries.cs)
             BuildCard(page);   // sous-lot V1.7 : troisième onglet, la carte d'aventurier (AdventureBook.Guild.cs)
             BuildCollections(page);   // V3.17 : quatrième onglet, les collections (AdventureBook.Collections.cs)
         }
@@ -681,8 +675,7 @@ namespace EdS.Game
             {
                 _journalEmpty.Value = "";
                 foreach (QuestBlock hidden in _quests) UiKit.Show(hidden.Block, false);
-                _discoveriesTitle.Value = "";
-                foreach (UiText line in _discoveries) line.Value = "";
+                HideDiscoveries();
                 return;
             }
             IReadOnlyList<JournalEntry> quests = a.Journal(_journalTab);
@@ -722,10 +715,7 @@ namespace EdS.Game
                     if (offered) block.Rewards[r].Text.Value = q.RewardChoices[r];
                 }
             }
-            IReadOnlyList<string> found = a.Discoveries();
-            _discoveriesTitle.Value = a.Text("text.ui.title.discoveries") + " · " + found.Count;
-            for (int i = 0; i < _discoveries.Count; i++)
-                _discoveries[i].Value = i < found.Count ? "– " + found[i] : "";
+            RefreshDiscoveries(a);   // V3.23.4
         }
 
         // --- Atelier ---------------------------------------------------------------------------------------------------------------
