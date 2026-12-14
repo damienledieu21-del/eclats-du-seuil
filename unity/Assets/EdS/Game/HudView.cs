@@ -158,7 +158,6 @@ namespace EdS.Game
         private HudView()
         {
             _canvas = UiKit.CreateCanvas("Interface (V2.1)", 10);
-            _clicks = _canvas.gameObject.AddComponent<CanvasGroup>();   // V3.23.4 : coupe tous les clics du HUD sous un écran du livre
             Transform root = _canvas.transform;
             _plates = UiKit.Fill(UiKit.Node(root, "Étiquettes"));
             _floats = UiKit.Fill(UiKit.Node(root, "Textes flottants"));
@@ -718,18 +717,6 @@ namespace EdS.Game
             _markerCount = 0;
             _toastCount = 0;
             _labelCount = 0;
-        }
-
-        private readonly CanvasGroup _clicks;
-
-        /// <summary>
-        /// V3.23.4 (essai joué du 14 décembre 2026 : « Entrer dans la Fosse », la flèche de page et « Pêche » restaient sans réponse sous la
-        /// mini-carte et le suivi de quête du HUD) : un écran, un dialogue ou l'arbre des Éclats couvre le jeu : rien du HUD ne reçoit plus
-        /// de clic ni de toucher (<see cref="CanvasGroup.blocksRaycasts"/>), tout va au livre. Une écriture seulement quand l'état change.
-        /// </summary>
-        public void Clickable(bool clickable)
-        {
-            if (_clicks != null && _clicks.blocksRaycasts != clickable) _clicks.blocksRaycasts = clickable;
         }
 
         /// <summary>Cache toute l'interface en jeu (menus, salle d'attente, écran des talents, erreurs).</summary>

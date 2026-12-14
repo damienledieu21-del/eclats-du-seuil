@@ -176,21 +176,6 @@ public sealed class V3234InterfaceTests
         Assert.Contains("(float)BookLayout.SubtitleWidth", book);
     }
 
-    [Fact]
-    public void Le_HUD_ne_capte_aucun_clic_sous_un_ecran_du_livre()
-    {
-        string hud = Game("HudView.cs"), game = Game("EdsGame.cs");
-        Assert.Contains("_clicks = _canvas.gameObject.AddComponent<CanvasGroup>();", hud);
-        Assert.Contains("public void Clickable(bool clickable)", hud);
-        Assert.Contains("_clicks.blocksRaycasts != clickable", hud);   // une écriture seulement au changement
-        Assert.Contains("_hud.Clickable(!AdventureCovered);", game);
-        // Ce qui couvre : un écran du livre, un dialogue, l'arbre des Éclats, la table de cartes.
-        Assert.Contains("_screens.Open != AdventureScreens.Panel.None || _adventure.Dialogue != null || TalentsOpen", game);
-        // Le canevas du livre reste au-dessus de celui du HUD.
-        Assert.Contains("CreateCanvas(\"Interface (V2.1)\", 10)", hud);
-        Assert.Contains("CreateCanvas(\"Écrans de l'aventure\", 15)", Game("AdventureBook.cs"));
-    }
-
     // --- 3. Fosse ------------------------------------------------------------------------------------------------------------------
 
     [Fact]
