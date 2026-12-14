@@ -44,6 +44,8 @@ switch (args[0])
         return RunReport(args.AsSpan(1), SimulationAbortedExitCode, ObjectiveFailedExitCode);
     case "reseau":
         return RunNetwork(args.AsSpan(1));
+    case "essai-sauvegarde":   // V3.23.2 : sauvegarde d'essai avancée (Bastion niveau 25, chapitres 1 à 4, forge, pêche, Fosse, compagnons)
+        return EdS.Tools.Saves.EssaiSave.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "carte":   // sous-lot V2.25.3 : cases de la région, densité, image de contrôle
         return EdS.Tools.Map.RegionMap.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "mesures" when args.Length > 1 && args[1] == "cases":   // sous-lot V2.27 : chargement par cases du terrain de la région
@@ -558,6 +560,8 @@ static void PrintHelp()
     Console.WriteLine("                                                 et le temps de réaction (scénario par défaut : coop/esquive_duo)");
     Console.WriteLine("  eds mesures secteurs [--ticks N]                 sous-lot V2.26 : temps d'un tick d'un secteur de 60 combattants (cible < 1 ms)");
     Console.WriteLine("  eds mesures cases [--secondes N]                 sous-lot V2.27 : chargement par cases du terrain (2 ms par image)");
+    Console.WriteLine("  eds essai-sauvegarde <sortie.json> [--lieu L]    V3.23.2 : sauvegarde d'essai avancée (et sa copie .bak, jamais écrasées sans --ecraser) ; lieux : bourg, village, lac,");
+    Console.WriteLine("                                                 arene, crypte ; --solitaire [--depuis AAAA-MM-JJTHH:MM] : prochaines apparitions du Grand Solitaire");
     Console.WriteLine("  eds carte cases|densite|image [--zone Z] [--data D] [--scenarios S] [--ids] [--vides]");
     Console.WriteLine("            [--out F.png] [--pixels-par-case N] [--cadre c14_r12:c15_r13]");
     Console.WriteLine("                                                 Grille de la région (schéma de zone 13, cases de 128 m, secteurs de 256 m) :");
