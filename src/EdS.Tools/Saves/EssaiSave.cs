@@ -115,8 +115,8 @@ namespace EdS.Tools.Saves
         /// <summary>Passages ouverts par un dialogue (le raccourci du moulin, chez Maëlle) : les autres suivent les quêtes finies.</summary>
         public static readonly IReadOnlyList<string> OpenedPassages = new[] { "moulin" };
 
-        /// <summary>Sacs portés (32 places en plus des 24 du sac de base).</summary>
-        public static readonly IReadOnlyList<string> Bags = new[] { "item.sac_du_guetteur", "item.sac_de_cuir_rivete", "item.besace_de_toile" };
+        /// <summary>Sacs portés, les quatre places de sac (48 places en plus des 24 du sac de base ; une quinzaine restent libres pour les butins).</summary>
+        public static readonly IReadOnlyList<string> Bags = new[] { "item.sac_du_guetteur", "item.sac_de_cuir_rivete", "item.besace_de_toile", "item.sac_des_profondeurs" };
 
         /// <summary>
         /// Équipement porté, par place : pièces « très rares » de niveau 14 à 20 (sans l'arme légendaire Veille-Aube ni les récompenses de la
@@ -217,6 +217,7 @@ namespace EdS.Tools.Saves
                     CollectionRefusal read = world.ReadBook(book);
                     if (read != CollectionRefusal.None) throw new InvalidOperationException($"Livre {book} non lu : {read}.");
                 }
+                GiveQuestItems(world, loaded.Story);
                 Need(SpendTalents(adventure, loaded), "talents");
                 adventure.Advance(SettleSeconds - 1);   // les compagnons rencontrés rejoignent la troupe ; hauts faits et trophées
                 foreach ((string companion, string _) in WorldSession.Meetings)
@@ -321,15 +322,19 @@ namespace EdS.Tools.Saves
         }
 
         /// <summary>
-        /// L'histoire rejouée : les quêtes <see cref="DoneQuests"/> finies (leurs étapes et leurs effets : faits, découvertes, confiance ; les
-        /// objectifs « fait » sont connus), les faits <see cref="ExtraFacts"/>, et les quêtes que leurs effets commencent et qui ne sont pas
-        /// finies, à leur première étape (le chapitre 5, « Le Seuil », commencé à la fin du chapitre 4).
+        /// L'histoire rejouée : les quêtes <see cref="DoneQuests"/> finies (leurs étapes et leurs effets : faits, découvertes, confiance,
+        /// réputation avec ses factions liées ; les objectifs « fait » sont connus ; la réputation d'une quête finie, principale ou secondaire,
+        /// comme <c>Narrative.QuestFinished</c>), les faits <see cref="ExtraFacts"/> et les choix de dialogue qui les posent (relecture
+        /// indépendante de la PR #374 : leurs effets de réputation, de confiance et de découverte, par exemple Mâchefer livré : garde +80), et
+        /// les quêtes que ces effets commencent et qui ne sont pas finies, à leur première étape (le chapitre 5, « Le Seuil »).
+        /// Un choix de dialogue n'est rejoué que si tous les faits qu'il pose sont connus (« Mâchefer abattu » ne l'est pas).
         /// </summary>
         internal static SavedStory StoryOf(StoryBook book)
         {
             var facts = new SortedSet<string>(ExtraFacts, StringComparer.Ordinal);
             var discoveries = new SortedSet<string>(StringComparer.Ordinal);
             var trust = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            var reputation = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var quests = new SortedDictionary<string, QuestProgress>(StringComparer.Ordinal);
             var started = new List<string>();
             foreach (string id in DoneQuests)
@@ -342,11 +347,20 @@ namespace EdS.Tools.Saves
                     Apply(step.Effects);
                 }
                 Apply(q.Effects);
+                foreach (ReputationChange c in book.Reputation.Act(q.Category == QuestCategory.Main ? Reputations.QuestMain : Reputations.QuestSide))
+                    Change(c.Faction, c.Value);
+            }
+            var extra = new HashSet<string>(ExtraFacts, StringComparer.Ordinal);
+            foreach (DialogueChoice choice in book.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices))
+            {
+                var sets = choice.Effects.Where(e => e.Kind == EffectKind.SetFact).Select(e => e.Id).ToList();
+                if (sets.Count == 0 || !sets.Any(extra.Contains) || !sets.All(facts.Contains)) continue;
+                Apply(choice.Effects.Where(e => e.Kind == EffectKind.Reputation || e.Kind == EffectKind.Trust || e.Kind == EffectKind.Discover));
             }
             foreach (string id in started.Where(s => !quests.ContainsKey(s)).Distinct(StringComparer.Ordinal).ToList())
                 quests[id] = new QuestProgress(book.Quest(id).Steps[0].Id);
             string? tracked = started.FirstOrDefault(s => !quests[s].IsDone);
-            return new SavedStory(facts, quests, trust, discoveries, tracked, GuildCard());
+            return new SavedStory(facts, quests, trust, discoveries, tracked, GuildCard(), reputation: reputation);
 
             void Apply(IEnumerable<StoryEffect> effects)
             {
@@ -359,8 +373,43 @@ namespace EdS.Tools.Saves
                         case EffectKind.Trust:
                             trust[e.Id] = (int)Math.Max(-SaveValidator.MaxTrust, Math.Min(SaveValidator.MaxTrust, (trust.TryGetValue(e.Id, out int t) ? t : 0) + e.Value));
                             break;
+                        case EffectKind.Reputation:   // comme Narrative.ReputationEffect : la faction, puis ses factions liées (part en pour cent)
+                            int real = Change(e.Id, e.Value);
+                            foreach (ReputationChange link in book.Reputation.LinksOf(e.Id))
+                                if (checked((long)real * link.Value) / 100 is long part && part != 0) Change(link.Faction, part);
+                            break;
                     }
             }
+
+            int Change(string faction, long delta)
+            {
+                if (!Reputations.IsFaction(faction) || delta == 0) return 0;
+                int before = reputation.TryGetValue(faction, out int r) ? r : 0;
+                int after = Reputations.Clamp(checked(before + delta));
+                if (after == 0) reputation.Remove(faction);
+                else reputation[faction] = after;
+                return after - before;
+            }
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #374 : objets que les quêtes finies laissent au personnage : leurs dons (<c>giveItem</c>, étapes et
+        /// fin) moins ce que leurs objectifs reprennent (<c>deliver</c>, <c>takeItem</c>), au moins 0 ; et la première récompense au choix d'une
+        /// quête qui en a. Les objets donnés par un dialogue puis livrés (lettres, chat de Rosalie, bourses) ne restent pas : ils ne comptent pas.
+        /// </summary>
+        public static IReadOnlyList<(string Item, int Count)> QuestItems(StoryBook book)
+        {
+            var net = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            void Add(string item, long n) => net[item] = (net.TryGetValue(item, out long v) ? v : 0) + n;
+            foreach (Quest q in DoneQuests.Select(book.Quest))
+            {
+                foreach (StoryEffect e in q.Steps.SelectMany(st => st.Effects).Concat(q.Effects))
+                    if (e.Kind == EffectKind.GiveItem) Add(e.Id, e.Value);
+                    else if (e.Kind == EffectKind.TakeItem) Add(e.Id, -e.Value);
+                foreach (QuestStep st in q.Steps.Where(st => st.Objective.Kind == ObjectiveKind.Deliver)) Add(st.Objective.Id, -st.Objective.Value);
+                if (q.RewardChoices.Count > 0) Add(q.RewardChoices[0].Item, q.RewardChoices[0].Count);
+            }
+            return net.Where(n => n.Value > 0).Select(n => (n.Key, (int)n.Value)).ToList();
         }
 
         /// <summary>Livres reçus des quêtes finies (récompenses <c>giveItem</c> « item.livre_… ») : lus pendant la fabrication.</summary>
@@ -422,6 +471,17 @@ namespace EdS.Tools.Saves
             foreach ((string item, int count) in Bag) Need(Refused(inventory.Add(new ItemStack(item, count))), $"objet {item} ×{count}");
         }
 
+        /// <summary>Les objets des quêtes finies (<see cref="QuestItems"/>) qui ne sont pas déjà dans le sac, portés ou en sac porté.</summary>
+        private static void GiveQuestItems(WorldSession world, StoryBook book)
+        {
+            Inventory inventory = world.Inventory;
+            foreach ((string item, int count) in QuestItems(book))
+            {
+                int have = inventory.Count(item) + inventory.Bags.Count(b => b == item) + inventory.Places().Count(p => inventory.WornAt(p) == item);
+                if (have < count) Need(Refused(inventory.Add(item, count - have)), $"objet de quête {item} ×{count - have}");
+            }
+        }
+
         private static string? Refused(InventoryRefusal r) => r == InventoryRefusal.None ? null : r.ToString();
 
         private static int PlaceOf(Inventory inventory, string item)
@@ -480,8 +540,8 @@ namespace EdS.Tools.Saves
                 $"Collections : {c.Collections.Bestiary.Count} espèces, {c.Collections.Exploits.Count} hauts faits, {c.Collections.Books.Count} livres, {c.Collections.Trophies.Count} trophées",
                 $"Registre : {save.Consumed.Count} clés (passages, points sûrs, chefs vaincus)",
             };
-            if (w.WorldBosses?.Bosses.FirstOrDefault() is WorldBossDefinition boss)
-                lines.Add($"Grand Solitaire : réglé par le temps serveur (heure réelle), pas par la sauvegarde ; prochaines apparitions : eds essai-sauvegarde --solitaire");
+            if (w.WorldBosses?.Bosses.Count > 0)
+                lines.Add("Grand Solitaire : réglé par le temps serveur (heure réelle), pas par la sauvegarde ; prochaines venues : eds essai-sauvegarde --solitaire");
             return lines;
         }
 
@@ -490,37 +550,44 @@ namespace EdS.Tools.Saves
         /// <summary>
         /// Les <paramref name="count"/> prochaines occurrences du boss du monde à partir de l'instant UTC <paramref name="fromUtcSeconds"/>,
         /// d'après la vraie planification (<see cref="WorldBossSchedule.InWindow"/>, fenêtres de 6 h, une chance sur deux) : début des signes et
-        /// apparition, en ms depuis l'époque Unix. Le Grand Solitaire suit le temps serveur (l'heure réelle fournie par l'hôte), jamais l'heure
-        /// du monde de la sauvegarde : une sauvegarde ne peut pas le faire venir plus tôt sans changer les règles.
+        /// apparition, en ms depuis l'époque Unix ; <c>Ongoing</c> : l'occurrence a déjà commencé à cet instant et dure encore (signes, limite et
+        /// assaut, <see cref="WorldBossSchedule.LongestMs"/>) : la rejoindre maintenant la trouve en cours. Le Grand Solitaire suit le temps
+        /// serveur (l'heure réelle fournie par l'hôte), jamais l'heure du monde de la sauvegarde : une sauvegarde ne peut pas le faire venir plus
+        /// tôt sans changer les règles.
         /// </summary>
-        public static IReadOnlyList<(long SignsMs, long AppearMs)> NextWorldBoss(WorldBossDefinition boss, long fromUtcSeconds, int count)
+        public static IReadOnlyList<(long SignsMs, long AppearMs, bool Ongoing)> NextWorldBoss(WorldBossDefinition boss, long fromUtcSeconds, int count)
         {
-            var found = new List<(long, long)>();
+            if (boss is null) throw new ArgumentNullException(nameof(boss));
+            var found = new List<(long, long, bool)>();
             long from = checked(fromUtcSeconds * 1000);
-            for (long window = WorldBossSchedule.WindowOf(boss, from); found.Count < count && window < WorldBossSchedule.WindowOf(boss, from) + 10_000; window++)
-                if (WorldBossSchedule.InWindow(boss, window) is WorldBossOccurrence o && o.SignsStartMs + boss.SignsMs >= from)
-                    found.Add((o.SignsStartMs, checked(o.SignsStartMs + boss.SignsMs)));
+            long first = WorldBossSchedule.WindowOf(boss, from);
+            for (long window = Math.Max(0, first - 1); found.Count < count && window < first + 10_000; window++)
+                if (WorldBossSchedule.InWindow(boss, window) is WorldBossOccurrence o && checked(o.SignsStartMs + WorldBossSchedule.LongestMs(boss)) > from)
+                    found.Add((o.SignsStartMs, checked(o.SignsStartMs + boss.SignsMs), o.SignsStartMs <= from));
             return found;
         }
 
         // --- Ligne de commande -------------------------------------------------------------------------------------------------------
 
-        public const string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu bourg|village|lac|arene|crypte] [--data D] [--scenarios S]\n"
+        public const string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu bourg|village|lac|arene|crypte] [--ecraser] [--data D] [--scenarios S]\n"
             + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]";
 
         /// <summary>
-        /// <c>eds essai-sauvegarde &lt;sortie.json&gt; [--lieu L]</c> : écrit la sauvegarde d'essai et sa copie de secours identique
-        /// (<c>.bak</c>) ; <c>--solitaire</c> : prochaines apparitions du Grand Solitaire (heure de Paris).
+        /// <c>eds essai-sauvegarde &lt;sortie.json&gt; [--lieu L] [--ecraser]</c> : écrit la sauvegarde d'essai et sa copie de secours identique
+        /// (<c>.bak</c>) ; refuse d'écraser un fichier existant (la sortie ou sa copie) sans <c>--ecraser</c> (relecture indépendante de la PR
+        /// #374 : la vraie partie de Damien ne doit jamais être remplacée par mégarde) ; chaque fichier est écrit à côté (<c>.tmp</c>) puis mis
+        /// à sa place. <c>--solitaire</c> : prochaines venues du Grand Solitaire (heure de Paris). Toute erreur (données, écriture) donne un
+        /// message et le code 1.
         /// </summary>
         public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
         {
             string? path = null, lieu = DefaultPlace, since = null;
             string data = Path.Combine("data", "v0"), scenarios = "scenarios";
-            bool solitaire = false;
+            bool solitaire = false, overwrite = false;
             int count = 8;
             for (int i = 0; i < args.Count; i++)
             {
-                bool hasValue = i + 1 < args.Count;
+                bool hasValue = i + 1 < args.Count && !args[i + 1].StartsWith("--", StringComparison.Ordinal);
                 switch (args[i])
                 {
                     case "--lieu" when hasValue: lieu = args[++i]; break;
@@ -532,10 +599,11 @@ namespace EdS.Tools.Saves
                         i++;
                         break;
                     case "--solitaire": solitaire = true; break;
+                    case "--ecraser": overwrite = true; break;
                     default:
                         if (args[i].StartsWith("--", StringComparison.Ordinal) || path != null)
                         {
-                            error.WriteLine($"Option inconnue ou invalide : {args[i]}");
+                            error.WriteLine($"Option inconnue, en double ou sans valeur : {args[i]}");
                             error.WriteLine(Usage);
                             return 1;
                         }
@@ -543,30 +611,77 @@ namespace EdS.Tools.Saves
                         break;
                 }
             }
-            if (solitaire) return RunSolitaire(data, scenarios, since, count, output, error);
+            if (!Directory.Exists(data) || !Directory.Exists(scenarios))
+            {
+                error.WriteLine($"Dossier introuvable : {(Directory.Exists(data) ? scenarios : data)}. Lancer la commande depuis la racine du dépôt, "
+                    + "ou donner les dossiers : --data <dépôt>/data/v0 --scenarios <dépôt>/scenarios.");
+                return 1;
+            }
+            if (solitaire)
+            {
+                if (path != null)
+                {
+                    error.WriteLine($"--solitaire n'écrit pas de sauvegarde : « {path} » est de trop (le retirer, ou retirer --solitaire).");
+                    return 1;
+                }
+                return Guarded(() => RunSolitaire(data, scenarios, since, count, output, error), "Prochaines venues du Grand Solitaire impossibles", error);
+            }
             if (path is null || Places.All(p => p.Id != lieu))
             {
+                if (path != null) error.WriteLine($"Lieu « {lieu} » inconnu : {string.Join(", ", Places.Select(p => p.Id))}.");
                 error.WriteLine(Usage);
                 return 1;
             }
-            EssaiSaveResult result;
-            try
+            string backup = SaveStore.BackupPath(path);
+            if (!overwrite && (File.Exists(path) || File.Exists(backup)))
             {
-                result = Build(data, scenarios, lieu!);
-            }
-            catch (Exception e) when (e is InvalidDataException || e is InvalidOperationException || e is IOException || e is ArgumentException)
-            {
-                error.WriteLine("Sauvegarde d'essai impossible : " + e.Message);
+                error.WriteLine($"« {(File.Exists(path) ? path : backup)} » existe déjà : rien n'est écrit. Choisir un autre fichier, ou ajouter --ecraser "
+                    + "(jamais sur la vraie partie sans l'avoir copiée).");
                 return 1;
             }
-            string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
-            if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
-            byte[] bytes = new UTF8Encoding(false).GetBytes(result.Text);
-            File.WriteAllBytes(path, bytes);
-            File.WriteAllBytes(SaveStore.BackupPath(path), bytes);   // copie de secours identique : le jeu reprend la même partie si l'une manque
-            output.WriteLine($"Sauvegarde d'essai écrite : {path} (et {SaveStore.BackupPath(path)}), lieu « {lieu} ».");
-            foreach (string line in result.Summary) output.WriteLine("  " + line);
-            return 0;
+            return Guarded(() =>
+            {
+                EssaiSaveResult result = Build(data, scenarios, lieu!);
+                string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
+                if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                byte[] bytes = new UTF8Encoding(false).GetBytes(result.Text);
+                WriteReplacing(path, bytes);
+                WriteReplacing(backup, bytes);   // copie de secours identique : le jeu reprend la même partie si l'une manque
+                output.WriteLine($"Sauvegarde d'essai écrite : {path} (et {backup}), lieu « {lieu} ».");
+                foreach (string line in result.Summary) output.WriteLine("  " + line);
+                return 0;
+            }, "Sauvegarde d'essai impossible", error);
+        }
+
+        /// <summary>Écrit <paramref name="bytes"/> à côté (<c>.tmp</c>, vidé sur le disque), puis le met à la place de <paramref name="path"/>.</summary>
+        internal static void WriteReplacing(string path, byte[] bytes)
+        {
+            string temporary = SaveStore.TemporaryPath(path);
+            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(true);
+            }
+            File.Move(temporary, path, true);
+        }
+
+        /// <summary>Lance <paramref name="run"/> ; une erreur de données ou d'écriture devient un message clair et le code 1.</summary>
+        private static int Guarded(Func<int> run, string what, TextWriter error)
+        {
+            try
+            {
+                return run();
+            }
+            catch (Exception e) when (e is InvalidDataException || e is InvalidOperationException || e is IOException || e is ArgumentException
+                || e is UnauthorizedAccessException || e is KeyNotFoundException || e is JsonException)
+            {
+                string kind = e is UnauthorizedAccessException ? "accès refusé" : e is IOException ? "lecture ou écriture" : e is JsonException ? "JSON illisible"
+                    : e is KeyNotFoundException ? "donnée attendue absente" : "données";
+                error.WriteLine($"{what} ({kind}) : {e.Message}");
+                if (e is not UnauthorizedAccessException && e is not IOException)
+                    error.WriteLine("Vérifier que --data et --scenarios désignent bien data/v0 et scenarios du dépôt.");
+                return 1;
+            }
         }
 
         private static int RunSolitaire(string data, string scenarios, string? since, int count, TextWriter output, TextWriter error)
@@ -603,8 +718,8 @@ namespace EdS.Tools.Saves
             foreach (WorldBossDefinition boss in bosses.Book.Bosses)
             {
                 output.WriteLine($"{boss.Id} : prochaines venues (heure de Paris, temps réel) : les signes, puis 3 min après son apparition ; il reste environ une heure (60 min pour l'arrêter, puis l'assaut) ; jouer dans les Vallons (dehors) pendant ce temps :");
-                foreach ((long signs, long appear) in NextWorldBoss(boss, from, count))
-                    output.WriteLine($"  signes {ParisText(signs)}, apparition {ParisText(appear)}");
+                foreach ((long signs, long appear, bool ongoing) in NextWorldBoss(boss, from, count))
+                    output.WriteLine($"  {(ongoing ? "EN COURS : " : "")}signes {ParisText(signs)}, apparition {ParisText(appear)}");
             }
             return 0;
         }
@@ -612,12 +727,18 @@ namespace EdS.Tools.Saves
         private static readonly string[] DayNames = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
         private static readonly string[] MonthNames = { "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre" };
 
-        /// <summary>Instant UTC (s) d'une heure de Paris (heure d'hiver ou d'été du jeu, <see cref="EdS.Domain.Time.ParisTime"/>).</summary>
+        /// <summary>
+        /// Instant UTC (s) d'une heure de Paris (heure d'hiver UTC+1, d'été UTC+2, changements de <see cref="EdS.Domain.Time.ParisTime"/>).
+        /// Relecture indépendante de la PR #374, règle des cas limites : une heure qui existe deux fois (fin octobre, de 2 h à 3 h) est prise
+        /// au <b>premier passage</b> (heure d'été) ; une heure qui n'existe pas (fin mars, de 2 h à 3 h) est <b>décalée d'une heure</b>, comme
+        /// l'horloge (2 h 30 devient 3 h 30, heure d'été).
+        /// </summary>
         public static long ParisToUtc(DateTime local)
         {
             long seconds = new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Utc)).ToUnixTimeSeconds();
-            long winter = seconds - 3600;
-            return EdS.Domain.Time.ParisTime.OffsetMinutes(winter) == 60 ? winter : seconds - 7200;
+            long summer = seconds - 7200;
+            if (EdS.Domain.Time.ParisTime.OffsetMinutes(summer) == 120) return summer;   // heure d'été, ou premier passage d'une heure en double
+            return seconds - 3600;   // heure d'hiver ; heure inexistante : décalage d'hiver, l'instant d'après le saut (une heure plus tard, heure d'été)
         }
 
         /// <summary>« lundi 14 décembre 2026, 20 h 05 » (heure de Paris), sans base de fuseaux ni culture du système.</summary>

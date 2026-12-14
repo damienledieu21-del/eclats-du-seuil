@@ -560,7 +560,7 @@ static void PrintHelp()
     Console.WriteLine("                                                 et le temps de réaction (scénario par défaut : coop/esquive_duo)");
     Console.WriteLine("  eds mesures secteurs [--ticks N]                 sous-lot V2.26 : temps d'un tick d'un secteur de 60 combattants (cible < 1 ms)");
     Console.WriteLine("  eds mesures cases [--secondes N]                 sous-lot V2.27 : chargement par cases du terrain (2 ms par image)");
-    Console.WriteLine("  eds essai-sauvegarde <sortie.json> [--lieu L]    V3.23.2 : sauvegarde d'essai avancée (et sa copie .bak) ; lieux : bourg, village, lac,");
+    Console.WriteLine("  eds essai-sauvegarde <sortie.json> [--lieu L]    V3.23.2 : sauvegarde d'essai avancée (et sa copie .bak, jamais écrasées sans --ecraser) ; lieux : bourg, village, lac,");
     Console.WriteLine("                                                 arene, crypte ; --solitaire [--depuis AAAA-MM-JJTHH:MM] : prochaines apparitions du Grand Solitaire");
     Console.WriteLine("  eds carte cases|densite|image [--zone Z] [--data D] [--scenarios S] [--ids] [--vides]");
     Console.WriteLine("            [--out F.png] [--pixels-par-case N] [--cadre c14_r12:c15_r13]");

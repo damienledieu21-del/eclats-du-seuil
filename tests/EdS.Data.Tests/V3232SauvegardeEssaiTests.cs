@@ -132,6 +132,40 @@ public class V3232SauvegardeEssaiTests
         Assert.Equal(6, EssaiSave.WorldDay % 7);
     }
 
+    [Fact]
+    public void Reputation_des_quetes_et_des_choix_rejoues_et_objets_de_quete_gardes()
+    {
+        AdventureSession adventure = Loaded(Bourg.Value, out _);
+        WorldSession w = adventure.World;
+        // Mâchefer livré au capitaine (choix chez Thibaut) : garde +80, plus les quêtes finies (principales, secondaires).
+        Assert.True(w.Narrative!.Reputation("guard") >= 80, w.Narrative.Reputation("guard").ToString());
+        Assert.True(w.Narrative.Reputation("villagers") > 0);
+        Assert.False(w.Narrative.Knows("fact.ch4.chef.abattu"));   // le choix « abattu » n'est pas rejoué
+        // Objets laissés par les quêtes finies : équipement du chapitre 1, anneau de cuivre, deux livres de contes ; pas ce qui a été livré.
+        IReadOnlyList<(string Item, int Count)> quest = EssaiSave.QuestItems(w.Narrative.Book);
+        Assert.Contains(("item.gambison", 1), quest);
+        Assert.Contains(("item.anneau_de_cuivre", 1), quest);
+        Assert.Contains(("item.livre_de_contes", 2), quest);
+        Assert.DoesNotContain(quest, q => q.Item is "item.chat_de_rosalie" or "item.lettre_de_rosalie" or "item.lettre_de_thibaut" or "item.peau_de_loup");
+        Inventory bag = w.Inventory;
+        foreach ((string item, int count) in quest)
+            Assert.True(bag.Count(item) + bag.Bags.Count(b => b == item) + bag.Places().Count(p => bag.WornAt(p) == item) >= count, item);
+        Assert.True(bag.Capacity - bag.Stacks.Count >= 10, $"{bag.Stacks.Count} places sur {bag.Capacity}");   // de la place pour les butins
+    }
+
+    [Theory]
+    [InlineData("village")]
+    [InlineData("lac")]
+    public void Heure_du_monde_et_resume_des_lieux_du_dehors(string lieu)
+    {
+        EssaiSaveResult result = EssaiSave.Build(Data, Scenarios, lieu);
+        WorldTime time = new WorldClock(50).At(result.Save.WorldTick);
+        Assert.Equal((EssaiSave.WorldDay, true), (time.Day, time.Minute >= EssaiSave.WorldMinute && time.Minute < 6 * 60));
+        Assert.Contains(result.Summary, l => l.StartsWith("Niveau : 25", StringComparison.Ordinal));
+        Assert.Contains(result.Summary, l => l.StartsWith($"Heure du monde : jour {EssaiSave.WorldDay}, 05 h 50", StringComparison.Ordinal));
+        Assert.Contains(result.Summary, l => l.Contains(EssaiSave.PlaceOf(lieu).SafePoint, StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("village", "zone.vallons", "place_du_village")]
     [InlineData("lac", "zone.vallons", "pontons_du_lac")]
@@ -160,8 +194,72 @@ public class V3232SauvegardeEssaiTests
         Assert.Equal(Bourg.Value.Text, File.ReadAllText(path));
         Assert.Equal(File.ReadAllBytes(path), File.ReadAllBytes(path + ".bak"));
         Assert.Contains("Niveau : 25", output.ToString(), StringComparison.Ordinal);
-        Assert.Equal(1, EssaiSave.Run(new[] { path, "--lieu", "lune" }, TextWriter.Null, error));
+        Assert.False(File.Exists(path + ".tmp"));
+        Assert.Equal(1, EssaiSave.Run(new[] { TempFile("v.json"), "--lieu", "lune", "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, error));
         Assert.Equal(1, EssaiSave.Run(Array.Empty<string>(), TextWriter.Null, TextWriter.Null));
+        // --lieu sans valeur (en fin de ligne, ou suivi d'une autre option) : refusé.
+        Assert.Equal(1, EssaiSave.Run(new[] { TempFile("v.json"), "--lieu" }, TextWriter.Null, TextWriter.Null));
+        Assert.Equal(1, EssaiSave.Run(new[] { TempFile("v.json"), "--lieu", "--ecraser" }, TextWriter.Null, TextWriter.Null));
+    }
+
+    [Fact]
+    public void Ne_remplace_jamais_un_fichier_existant_sans_ecraser()
+    {
+        string path = TempFile("vallons.json");
+        File.WriteAllText(path, "ma vraie partie");
+        var error = new StringWriter();
+        Assert.Equal(1, EssaiSave.Run(new[] { path, "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, error));
+        Assert.Equal("ma vraie partie", File.ReadAllText(path));
+        Assert.False(File.Exists(path + ".bak"));
+        Assert.Contains("--ecraser", error.ToString(), StringComparison.Ordinal);
+        // La copie de secours seule suffit à refuser.
+        string other = TempFile("vallons.json");
+        File.WriteAllText(other + ".bak", "copie");
+        Assert.Equal(1, EssaiSave.Run(new[] { other, "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, TextWriter.Null));
+        Assert.False(File.Exists(other));
+        // --ecraser : remplacées toutes les deux, sans fichier temporaire laissé.
+        Assert.Equal(0, EssaiSave.Run(new[] { path, "--ecraser", "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, TextWriter.Null));
+        Assert.Equal(Bourg.Value.Text, File.ReadAllText(path));
+        Assert.Equal(Bourg.Value.Text, File.ReadAllText(path + ".bak"));
+        Assert.False(File.Exists(path + ".tmp") || File.Exists(path + ".bak.tmp"));
+    }
+
+    [Fact]
+    public void Erreurs_de_donnees_et_d_ecriture_donnent_un_message_et_le_code_1()
+    {
+        var error = new StringWriter();
+        // Dossier de données absent : la commande dit d'où la lancer.
+        Assert.Equal(1, EssaiSave.Run(new[] { TempFile("v.json"), "--data", Path.Combine(Path.GetTempPath(), "eds_v3232_absent_" + Guid.NewGuid().ToString("N")) }, TextWriter.Null, error));
+        Assert.Contains("--data", error.ToString(), StringComparison.Ordinal);
+        // Dossier de données vide : données refusées, sans exception.
+        string empty = Path.GetDirectoryName(TempFile("x"))!;
+        error = new StringWriter();
+        Assert.Equal(1, EssaiSave.Run(new[] { TempFile("v.json"), "--data", empty, "--scenarios", Scenarios }, TextWriter.Null, error));
+        Assert.Contains("--data", error.ToString(), StringComparison.Ordinal);
+        // Sortie impossible à écrire (son dossier est un fichier) : erreur d'écriture, code 1.
+        string blocker = TempFile("fichier");
+        File.WriteAllText(blocker, "x");
+        error = new StringWriter();
+        Assert.Equal(1, EssaiSave.Run(new[] { Path.Combine(blocker, "v.json"), "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, error));
+        Assert.Contains("impossible", error.ToString(), StringComparison.Ordinal);
+        // --solitaire avec un chemin de sortie : refusé avec un message.
+        error = new StringWriter();
+        Assert.Equal(1, EssaiSave.Run(new[] { "--solitaire", TempFile("v.json"), "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, error));
+        Assert.Contains("--solitaire", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Heure_de_Paris_cas_limites_des_changements_d_heure()
+    {
+        // Heure en double (25 octobre 2026, 2 h 30 passe deux fois) : premier passage, heure d'été (0 h 30 UTC).
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero).ToUnixTimeSeconds(), EssaiSave.ParisToUtc(new DateTime(2026, 10, 25, 2, 30, 0)));
+        // Juste après : 3 h 30, heure d'hiver.
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.Zero).ToUnixTimeSeconds(), EssaiSave.ParisToUtc(new DateTime(2026, 10, 25, 3, 30, 0)));
+        // Heure inexistante (28 mars 2027, de 2 h à 3 h) : décalée d'une heure, comme l'horloge : 2 h 30 devient 3 h 30 d'été (1 h 30 UTC).
+        long gap = EssaiSave.ParisToUtc(new DateTime(2027, 3, 28, 2, 30, 0));
+        Assert.Equal(new DateTimeOffset(2027, 3, 28, 1, 30, 0, TimeSpan.Zero).ToUnixTimeSeconds(), gap);
+        Assert.Equal("dimanche 28 mars 2027, 03 h 30", EssaiSave.ParisText(gap * 1000));
+        Assert.Equal(new DateTimeOffset(2027, 3, 28, 0, 30, 0, TimeSpan.Zero).ToUnixTimeSeconds(), EssaiSave.ParisToUtc(new DateTime(2027, 3, 28, 1, 30, 0)));
     }
 
     [Fact]
@@ -181,11 +279,15 @@ public class V3232SauvegardeEssaiTests
             probe.Vallons, probe.Items, Scenarios, probe.Game).Book!;
         WorldBossDefinition boss = book.Bosses[0];
         long from = 1_797_000_000;
-        IReadOnlyList<(long SignsMs, long AppearMs)> next = EssaiSave.NextWorldBoss(boss, from, 5);
+        IReadOnlyList<(long SignsMs, long AppearMs, bool Ongoing)> next = EssaiSave.NextWorldBoss(boss, from, 5);
         Assert.Equal(5, next.Count);
-        foreach ((long signs, long appear) in next)
+        // Une venue déjà commencée (10 min après ses signes) est rendue d'abord, marquée en cours.
+        IReadOnlyList<(long SignsMs, long AppearMs, bool Ongoing)> during = EssaiSave.NextWorldBoss(boss, next[1].SignsMs / 1000 + 600, 1);
+        Assert.Equal((next[1].SignsMs, true), (during[0].SignsMs, during[0].Ongoing));
+        foreach ((long signs, long appear, bool ongoing) in next)
         {
-            Assert.True(appear >= from * 1000);
+            Assert.True(signs + WorldBossSchedule.LongestMs(boss) > from * 1000);
+            Assert.Equal(signs <= from * 1000, ongoing);
             Assert.Equal(boss.SignsMs, appear - signs);
             WorldBossOccurrence? o = WorldBossSchedule.InWindow(boss, WorldBossSchedule.WindowOf(boss, signs));
             Assert.Equal(signs, o!.Value.SignsStartMs);
