@@ -138,7 +138,9 @@ namespace EdS.Simulation.Engine
                 if (!other.Out && other.Character != null && Enemies(other, f) && other.Body != null && EdgeDistance(f.Body!, other.Body) <= aggro) return true;
             if (!behavior.Pack) return false;
             foreach (Fighter ally in _fightersById)
-                if (ally != f && !ally.Out && ally.Team == f.Team && ally.Assailant is not { Aloof: true } && ally.Behavior != null && ally.Engaged && ally.Noticed
+                // V3.23.5 (revue Codex de la PR #377) : relation symétrique : ni une créature n'entraîne un assaillant à l'écart des bêtes de son
+                // équipe, ni l'inverse.
+                if (ally != f && !ally.Out && Allied(ally, f) && ally.Behavior != null && ally.Engaged && ally.Noticed
                     && EdgeDistance(f.Body!, ally.Body!) <= aggro)
                     return true;
             return false;
@@ -163,7 +165,7 @@ namespace EdS.Simulation.Engine
             // Sous-lot 11.9 : seulement un ennemi de meute (pack, vrai par défaut) ; un solitaire ne s'engage que pour lui-même.
             if (!behavior.Pack) return null;
             foreach (Fighter ally in _fightersById)
-                if (ally != f && !ally.Out && ally.Team == f.Team && ally.Assailant is not { Aloof: true } && ally.Behavior != null && ally.Engaged
+                if (ally != f && !ally.Out && Allied(ally, f) && ally.Behavior != null && ally.Engaged
                     && !(wanders && ally.QuietSince != null)
                     && EdgeDistance(f.Body!, ally.Body!) <= aggro) return "pack";
             return null;

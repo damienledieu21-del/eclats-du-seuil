@@ -71,7 +71,7 @@ namespace EdS.Simulation.Engine
             Fighter? first = null;
             foreach (Fighter g in _fightersById)
             {
-                if (!Wanders(g) || g.Team != f.Team || g.Behavior!.Wander!.Group != group) continue;
+                if (!Wanders(g) || !Allied(g, f) || g.Behavior!.Wander!.Group != group) continue;
                 if (g.Behavior.Wander.Lead) return g;
                 first ??= g;
             }
@@ -166,7 +166,7 @@ namespace EdS.Simulation.Engine
             for (int k = 0; k < _fightersById.Count && k <= i; k++)
             {
                 Fighter g = _fightersById[k];
-                if (k != l && Wanders(g) && g.Team == f.Team && g.Behavior!.Wander!.Group == w.Group && FollowsLeader(g, leader, x, z)) rank++;
+                if (k != l && Wanders(g) && Allied(g, f) && g.Behavior!.Wander!.Group == w.Group && FollowsLeader(g, leader, x, z)) rank++;
             }
             Body lb = leader.Body!;
             long backX = checked(-lb.FacingX), backZ = checked(-lb.FacingZ);

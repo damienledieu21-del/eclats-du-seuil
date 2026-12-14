@@ -212,6 +212,43 @@ public sealed class V3235SolitaireEcranTests : IDisposable
         Assert.Empty(offenders);
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #377 (P1) : la meute se propage par une relation symétrique (<c>Allied</c>) : une créature de son équipe
+    /// n'entraîne pas un assaillant à l'écart des bêtes (et ne lui apprend pas où est le héros), ni l'inverse. Témoin : sans « aloof », le
+    /// loup lointain est bien entraîné par la meute.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, true)]   // témoin : la meute entraîne le loup lointain
+    [InlineData(false, true, false)]   // le lointain est à l'écart des bêtes : le proche (créature) ne l'entraîne pas
+    [InlineData(true, false, false)]   // le proche est à l'écart des bêtes : il n'entraîne pas le lointain (créature)
+    public void La_meute_ne_passe_jamais_entre_une_creature_et_un_assaillant_a_l_ecart(bool nearAloof, bool farAloof, bool farEngaged)
+    {
+        CombatSetup s = ScenarioJsonReader.ReadFile(ScenarioPath("espace_compagnon"), ShippedData).Setup!;
+        AssailantSetup Placed(string id, double x, double z, bool aloof)
+        {
+            var a = (AssailantSetup)s.Combatants.First(c => c.Id == id);
+            var b = a.Behavior!;
+            var behavior = new AssailantBehavior(b.MaxRange, b.MinRange, b.AggroRange, b.Encircle, pack: true, b.Flee, b.Wander, b.Route);
+            var place = new CombatantPlacement(new GroundVector(Fixed.FromRaw((long)(x * 10_000)), Fixed.FromRaw((long)(z * 10_000))), a.Placement!.Radius,
+                a.Placement.Facing, a.Placement.Speed);
+            return new AssailantSetup(a.Id, a.Team, a.Armor, a.MagicResistance, null, a.FirstAttackMs, a.IntervalMs, a.Attacks, a.Initiative, a.StatusResistance,
+                a.Triggers, a.Health, place, a.ArrivalMs, behavior, a.Carried, null, AssailantSetup.FullCompanionDamage, aloof);
+        }
+        // Héros en (−4, 0), à l'arrêt ; le proche (1,5 ; 0) le voit (6 m d'engagement) ; le lointain (8 ; 3) ne voit que le proche (5,96 m entre les bords).
+        var combatants = new List<CombatantSetup> { s.Combatants.First(c => c.Id == "bastion"), Placed("loup_a", 1.5, 0, nearAloof), Placed("loup_b", 8, 3, farAloof) };
+        var setup = new CombatSetup(s.Seed, s.DurationMs, s.Stats, s.Damage, s.Progression, s.Combat, combatants, Array.Empty<CombatCommand>(), s.Data, s.Space, s.Zone, s.Truces);
+        Assert.Empty(setup.Validate());
+        var engine = new CombatEngine(setup, NullCombatLog.Instance);
+        bool far = false;
+        for (int i = 0; i < 40 && !engine.IsFinished; i++)
+        {
+            engine.Step();
+            Assert.True(engine.View("loup_a").Engaged || i < 2, "le proche voit le héros");
+            far |= engine.View("loup_b").Engaged;
+        }
+        Assert.Equal(farEngaged, far);
+    }
+
     private static (string Target, long Amount) FirstHit(CombatSetup setup, string source)
     {
         var engine = new CombatEngine(setup, NullCombatLog.Instance);

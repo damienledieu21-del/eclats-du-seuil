@@ -1722,7 +1722,7 @@ namespace EdS.Simulation.Engine
             if (f.Struck || f.Result.DamageTaken > 0 || f.Taunted) return true;
             // Sous-lot 11.9 : la meute n'entraîne qu'un ennemi de meute (pack).
             // Revue Codex de la PR #111 (tour 2) : un allié qui erre et s'est calmé a pu être engagé à ce tick (son tick n'est plus gardé).
-            if (f.Behavior!.Pack && _fightersById.Any(a => a != f && a.Team == f.Team && a.Behavior != null
+            if (f.Behavior!.Pack && _fightersById.Any(a => a != f && Allied(a, f) && a.Behavior != null
                 && (a.EngagedTick is long at && at <= tick || a.Calms > 0))) return true;
             if (f.Body is null || FreeMover(f)) return true;
             long aggro = f.Behavior!.AggroRange!.Value.Raw, own = TravelBound(f, tick);
