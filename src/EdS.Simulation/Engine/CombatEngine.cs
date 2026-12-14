@@ -31,7 +31,7 @@ namespace EdS.Simulation.Engine
     public sealed partial class CombatEngine
     {
         /// <summary>Version du moteur, inscrite au journal : un rejeu exige la même version.</summary>
-        public const string Version = "0.37.0";   // V3.16 : repos hors combat (commandes rest et restEnd) ; 0.36.0 : neige ; 0.35.0 : réconfort
+        public const string Version = "0.38.0";   // V3.23 : anneau, cercle en disques, route d'un ennemi (Grand Solitaire) ; 0.37.0 : repos hors combat (commandes rest et restEnd) ; 0.36.0 : neige ; 0.35.0 : réconfort
 
         public const string LogFormat = "eds-combat-log";
 
@@ -150,9 +150,13 @@ namespace EdS.Simulation.Engine
         /// (<c>actor</c>, <c>command</c>, <c>perMille</c>), <c>restEnded</c> (<c>actor</c>, <c>command</c>) et, en phase
         /// <c>regeneration</c>, <c>healthRegenerated</c> (<c>actor</c>, <c>amount</c>, <c>health</c>) à chaque seconde pleine de repos d'un
         /// personnage vivant et blessé ; nouveaux refus <c>actorCannotRest</c>, <c>alreadyRested</c>, <c>notRested</c>. Sans repos : mêmes
-        /// lignes d'événements qu'au format 30. Un journal d'un autre format est refusé au rejeu.
+        /// lignes d'événements qu'au format 30. 32 (V3.23, le Grand Solitaire à l'écran) : forme <c>ring</c> (anneau : <c>attackStarted</c> écrit
+        /// <c>radius</c> et <c>innerRadius</c>) ; cercle en disques (<c>attackStarted</c> écrit <c>radius</c> et <c>discs</c> : centre et tick
+        /// d'impact de chaque disque ; <c>attackLanded</c> et <c>attackCancelled</c> écrivent <c>disc</c>, son rang) ; route d'un ennemi
+        /// (<c>behavior.route</c> dans l'en-tête). Sans anneau, disques ni route : mêmes lignes d'événements qu'au format 31. Un journal d'un
+        /// autre format est refusé au rejeu.
         /// </summary>
-        public const int LogFormatVersion = 31;
+        public const int LogFormatVersion = 32;
 
         // Identifiants stables du journal.
         public const string Resonance = "resonance";
@@ -254,6 +258,13 @@ namespace EdS.Simulation.Engine
             /// chaque seconde pleine depuis ce tick (phase « regeneration »). Le monde ne l'envoie que hors combat.
             /// </summary>
             public long? RestedTick;
+
+            /// <summary>
+            /// V3.23 (moteur 0.38.0, instantané au format 13) : route d'un ennemi (<c>behavior.route</c>) : rang du point visé (le nombre de
+            /// points : route finie) et tick de son arrivée au point visé s'il y attend, null sinon.
+            /// </summary>
+            public int RouteIndex;
+            public long? RouteArrivedTick;
 
             /// <summary>
             /// Altérations actives (lot 7.2), une instance par clé : (altération, source) pour un cumul par source, (altération) sinon ;
@@ -798,6 +809,7 @@ namespace EdS.Simulation.Engine
             long tick = CurrentTick;
             _eventsThisTick = 0;
             _workThisTick = 0;
+            _dealtThisTick.Clear();   // V3.23 : relevé des dégâts du tick qui commence
             _scopeWork = _scopeEvents = _scopeEnqueues = 0;
             _countEvents = true;
             try
@@ -976,8 +988,11 @@ namespace EdS.Simulation.Engine
                 || (target is { Out: true } && UsesTarget(attack)) || DirectedReach(assailant, attack, target) != null;
             // Sous-lot 11.4c : une attaque annoncée (ou une zone) programme son impact, s'il tombe avant la fin.
             bool impact = !skipped && Deferred(attack) && ImpactTickOf(tick, attack) < _durationTicks;
+            // V3.23 : un cercle en disques programme un impact par disque qui tombe avant la fin.
+            long impacts = !impact ? 0 : attack.Discs.Count == 0 ? 1
+                : attack.Discs.Count(d => checked(ImpactTickOf(tick, attack) + d.DelayMs / _tickMs) < _durationTicks);
             return Cost.Enqueue.If(checked(tick + setup.IntervalMs / _tickMs) < _durationTicks) + (skipped ? Cost.Line : Observable(TriggerEvent.SkillCast))
-                + Cost.Enqueue.If(impact);
+                + impacts * Cost.Enqueue;
         }
 
         private (SkillDefinition? Skill, Fighter? Target, int ResonanceCost) CastContext(CommandItem item, Fighter actor)
@@ -1371,16 +1386,29 @@ namespace EdS.Simulation.Engine
             bool deferred = Deferred(attack);
             long impactTick = ImpactTickOf(tick, attack);
             AttackZone? zone = attack.IsZone ? LockZone(assailant, attack, target) : null;
+            var discs = attack.Discs.Count > 0 ? LockDiscs(assailant, attack, target) : null;   // V3.23 : cercle en disques
             Provenance root = Provenance.NewRoot($"assailantTurn:{assailant.Id}:{turn.Turn}", assailant.Id);
             long started = Emit(tick, CombatPhase.Commands, "attackStarted", root, new ObservedEvent { Kind = TriggerEvent.SkillCast, Source = assailant.Id, Target = target?.Id, Skill = attack.Id }, w =>
             {
                 w.Field("actor", assailant.Id).Field("attack", attack.Id).Field("target", target?.Id)
                     .Field("rawDamage", attack.RawDamage).Field("unblockable", attack.Unblockable).Names("applies", attack.Applies.Select(a => a.Status));
-                if (attack.Shape != null) WriteForm(w, attack, zone, impactTick);
+                if (attack.Shape != null) WriteForm(w, attack, zone, impactTick, discs);
             });
             Provenance origin = root.CausedBy(started);
             if (!deferred) return new PendingAction { Actor = assailant, Attack = attack, Target = target, GeneratesResonance = false, Origin = origin };
-            if (impactTick < _durationTicks)
+            if (impactTick < _durationTicks && discs != null)
+            {
+                // V3.23 : un impact par disque, chacun à son tick (ceux qui tombent après la fin ne sont pas programmés).
+                for (int k = 0; k < discs.Count; k++)
+                {
+                    long at = checked(impactTick + discs[k].DelayTicks);
+                    if (at >= _durationTicks) continue;
+                    var disc = new AttackImpact { Assailant = assailant, Attack = attack, Zone = discs[k].Zone, ImpactTick = at, Origin = origin, Disc = k };
+                    Schedule(at, CombatPhase.Resolution, disc);
+                    _announced.Add(disc);
+                }
+            }
+            else if (impactTick < _durationTicks)
             {
                 var impact = new AttackImpact { Assailant = assailant, Attack = attack, Target = zone is null ? target : null, Zone = zone, ImpactTick = impactTick, Origin = origin };
                 Schedule(impactTick, CombatPhase.Resolution, impact);
@@ -1776,6 +1804,7 @@ namespace EdS.Simulation.Engine
             target.Result.DamageAbsorbed = update.Absorbed;
             target.Result.DamageTransferred = update.Transferred;
             target.Result.DamageMitigated = mitigated;
+            NoteDealt(actor, target, checked(update.Dealt!.Value - actor.Result.DamageDealt));
             actor.Result.DamageDealt = update.Dealt!.Value;
             actor.Result.Hits = update.Hits;
             if (critical) actor.Result.CriticalHits++;
@@ -2652,7 +2681,11 @@ namespace EdS.Simulation.Engine
             target.Result.DamageAbsorbed = update.Absorbed;
             target.Result.DamageTransferred = update.Transferred;
             target.Result.DamageMitigated = mitigated;
-            if (source != null) source.Result.DamageDealt = update.Dealt!.Value;
+            if (source != null)
+            {
+                NoteDealt(source, target, checked(update.Dealt!.Value - source.Result.DamageDealt));
+                source.Result.DamageDealt = update.Dealt!.Value;
+            }
             ApplyAbsorption(absorption);
             ApplyTransfer(transfer, received);
             ObservedEvent dotObserved = StateObserved(TriggerEvent.DotTick, target, status);

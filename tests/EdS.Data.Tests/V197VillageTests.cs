@@ -360,7 +360,7 @@ public class V197VillageTests
     public void Cinq_quetes_du_village_livrees()
     {
         StoryBook book = Story.Value;
-        Assert.Equal(new[] { Opening, Chat, Puits, Garde, Champignons, Contrat }, book.Quests.TakeLast(33).SkipLast(27).Select(q => q.Id));   // V3.23 : le procès de Mâchefer ensuite ; V3.20 : la quête du Serment de Galeran à la fin ; V2.7 : puis les six quêtes de faction   // ajoutées à la fin (V2.6.1 : la quête des cicatrices après elles) ; V2.28d (3) : la quête du cheval
+        Assert.Equal(new[] { Opening, Chat, Puits, Garde, Champignons, Contrat }, book.Quests.TakeLast(35).SkipLast(29).Select(q => q.Id));   // V3.23 : le procès de Mâchefer ensuite, puis le dressage et le louveteau ; V3.20 : la quête du Serment de Galeran à la fin ; V2.7 : puis les six quêtes de faction   // ajoutées à la fin (V2.6.1 : la quête des cicatrices après elles) ; V2.28d (3) : la quête du cheval
         Assert.All(new[] { Chat, Puits, Garde, Champignons, Contrat }, q => Assert.Equal(QuestCategory.Side, book.Quest(q).Category));
         Assert.Equal(new long?[] { null, 2, 3, 4, 5 }, new[] { Chat, Puits, Garde, Champignons, Contrat }
             .Select(q => book.Quest(q).Requires.FirstOrDefault(c => c.Kind == ConditionKind.LevelAtLeast)?.Value));

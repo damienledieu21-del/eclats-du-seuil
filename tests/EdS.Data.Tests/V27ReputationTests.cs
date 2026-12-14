@@ -68,12 +68,12 @@ public class V27ReputationTests
     public void Versions_du_sous_lot()
     {
         Assert.Equal((18, 11), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema11));
-        Assert.Equal((38, 15, 14), (SaveValidator.CurrentSchemaVersion, SaveValidator.ReputationSince, SaveValidator.ScarsSince));   // V3.22 : rares nommées et arène du camp
-        Assert.Equal((18, "0.44.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((39, 15, 14), (SaveValidator.CurrentSchemaVersion, SaveValidator.ReputationSince, SaveValidator.ScarsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((18, "0.45.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { "villagers", "guard", "rangers", "bandits" }, Reputations.Factions);
         Assert.Equal(7, Reputations.Tiers.Count);
         // Ni le moteur, ni le journal, ni les scénarios.
-        Assert.Equal(("0.37.0", 31, 25), (EdS.Simulation.Engine.CombatEngine.Version, EdS.Simulation.Engine.CombatEngine.LogFormatVersion, EdS.Data.Scenarios.ScenarioValidator.CurrentSchemaVersion));
+        Assert.Equal(("0.38.0", 32, 26), (EdS.Simulation.Engine.CombatEngine.Version, EdS.Simulation.Engine.CombatEngine.LogFormatVersion, EdS.Data.Scenarios.ScenarioValidator.CurrentSchemaVersion));
     }
 
     // --- Données livrées -----------------------------------------------------------------------------------------------

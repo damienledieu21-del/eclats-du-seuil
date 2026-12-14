@@ -385,6 +385,36 @@ public class CompagnonsMoteurTests
         // Trois compagnons pour un Éveillé : refusé au troisième.
         Assert.Contains("combatants[3].companion.owner", Problems(Fight(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"),
             Companion(At("2", "-2"), id: "c"), wolf })));
+        // V3.23 (revue Codex de la PR #370) : dans une zone, la limite compte les compagnons du combat d'origine présents en même temps
+        // (présences initiales, arrivées prévues, départs), refusés au compagnon de trop ; ceux entrés en cours de route sont comptés à l'arrivée.
+        CombatSetup Zoned(IEnumerable<CombatantSetup> combatants, IEnumerable<CombatCommand>? commands = null)
+        {
+            CombatSetup f = Fight(combatants, commands);
+            return new CombatSetup(f.Seed, f.DurationMs, f.Stats, f.Damage, f.Progression, f.Combat, f.Combatants, f.Commands, f.Data, f.Space, zone: true, f.Truces);
+        }
+        AssailantSetup Later(string id, CombatantPlacement at, long arrivalMs) => new(id, "joueurs", Fixed.Zero, Fixed.Zero, null, 500, 1000, new[] { Seax() },
+            health: 800, placement: at, arrivalMs: arrivalMs, behavior: new AssailantBehavior(Fixed.Parse("0.5")),
+            companion: new CompanionSetup("bastion", 0, Fixed.Parse("1.5"), Fixed.Parse("10"), 3000, 10, 5));
+        CombatSetup three = Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"), Companion(At("2", "-2"), id: "c"), wolf });
+        Assert.Contains("combatants[3].companion.owner", Problems(three));
+        Assert.ThrowsAny<Exception>(() => new CombatEngine(three, new MemoryCombatLog()));   // refusé avant le premier tick
+        Assert.Contains("combatants[3].companion.owner", Problems(Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"),
+            Later("c", At("2", "-2"), 0), wolf })));   // arrivé au tick 0 : présent dès le début
+        // Une arrivée plus tard est contrôlée quand elle a lieu : refusée (« companions ») si les deux autres sont là, admise si l'un est parti.
+        CombatSetup later = Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"), Later("c", At("2", "-2"), 2000), wolf });
+        Assert.DoesNotContain("combatants[3].companion.owner", Problems(later));
+        var refusedLog = new MemoryCombatLog();
+        CombatEngine.Run(later, refusedLog);
+        Assert.Contains(Lines(refusedLog, "arrivalRefused"), r => r.Str("combatant") == "c" && r.Str("reason") == "companions");
+        var admittedLog = new MemoryCombatLog();
+        CombatEngine.Run(Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"), Later("c", At("2", "-2"), 2000), wolf },
+            new[] { new CombatCommand(1000, "a", CombatAction.Leave) }), admittedLog);   // « a » parti avant : deux à la fois
+        Assert.DoesNotContain(Lines(admittedLog, "arrivalRefused"), r => r.Str("combatant") == "c");
+        Assert.Contains(Lines(admittedLog, "combatantJoined"), r => r.Str("combatant") == "c");
+        // Identités successives entrées en cours de route : le combat complété reste valide (contrôle à l'arrivée, pas dans l'en-tête).
+        CombatSetup two = Zoned(new[] { player, Companion(At("2", "0"), id: "a"), Companion(At("2", "2"), id: "b"), wolf });
+        CombatSetup completed = two.Completed(new[] { Later("a_v2", At("2", "-2"), 1000) }, new[] { new CombatCommand(500, "a", CombatAction.Leave) });
+        Assert.DoesNotContain("combatants[4].companion.owner", Problems(completed));
         // Sans espace : refusé.
         var flat = new CombatSetup(1, 1000, Domain.Stats.StatRules.Provisional, DamageRules.Provisional, ProgressionRules.Provisional, Rules,
             new CombatantSetup[] { Character(), new AssailantSetup("nyx", "joueurs", Fixed.Zero, Fixed.Zero, null, 0, 1000, new[] { Blow() }, health: 10,

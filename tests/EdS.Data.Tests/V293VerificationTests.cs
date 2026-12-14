@@ -21,7 +21,7 @@ public sealed class V293VerificationTests
     private static IEnumerable<string> AllScripts() =>
         Directory.EnumerateFiles(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText);
 
-    private static readonly IReadOnlyList<string> AllFiles = EssaiManifest.Models.SelectMany(m => m.Files).ToList();
+    private static readonly IReadOnlyList<string> AllFiles = EssaiManifest.Models.SelectMany(m => m.Files).Distinct().ToList();   // V3.23 : le taureau sert à la vache (repli) et au Grand Solitaire : un seul fichier
 
     [Fact]
     public void Chaque_modele_attendu_est_reconnu_dans_l_ordre_de_la_preparation()

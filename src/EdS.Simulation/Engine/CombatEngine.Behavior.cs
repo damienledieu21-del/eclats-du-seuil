@@ -237,6 +237,13 @@ namespace EdS.Simulation.Engine
                     continue;
                 }
                 int j = targets[i];
+                // V3.23 (moteur 0.38.0) : un ennemi qui suit une route ne la quitte jamais pour poursuivre : il marche vers son point,
+                // attend, puis reste au dernier ; il s'arrête pendant l'annonce d'une attaque qui arrête ; à l'arrêt, il se tourne vers sa cible.
+                if (behavior.Route.Count > 0)
+                {
+                    intentions[i] = RouteIntention(i, x, z, j, behavior, announcing.Contains(f));
+                    continue;
+                }
                 // Compagnons : suivre, attendre, revenir, attaque à deux ; null : approche ordinaire de sa cible.
                 if (f.Companion != null && !announcing.Contains(f) && CompanionIntention(i, tick, x, z, j) is { } companionIntention)
                 {
@@ -323,6 +330,89 @@ namespace EdS.Simulation.Engine
                 intentions[i] = Planar.TryNormalize(gx, gz, out long ux, out long uz) ? new Intention(true, ux, uz, j, maxStep) : new Intention(false, 0, 0, j);
             }
             return intentions;
+        }
+
+        /// <summary>V3.23 : distance (unités brutes) sous laquelle un point de route est atteint : un pas de l'ennemi, au moins 0,3 m.</summary>
+        private long RouteTolerance(Fighter f) =>
+            Math.Max(3_000, Domain.Numerics.IntMath.MulDiv(f.Body!.Speed, _tickMs, 1000, Domain.Numerics.RoundingMode.Ceiling));
+
+        /// <summary>
+        /// V3.23 (moteur 0.38.0) : au début de la phase de déplacement, chaque ennemi vivant qui suit une route et se tient à son point visé y
+        /// commence son attente, ou, l'attente finie (ou nulle), passe au point suivant. Déterministe (positions du début de la phase). Revue
+        /// Codex de la PR #370 (P1) : rien n'est modifié ici ; le plan (rang et début d'attente de chaque combattant) est lu par les intentions
+        /// de la phase, puis appliqué après la réservation du coût (<see cref="ApplyRoutes"/>) : un budget épuisé ne fait pas progresser une route.
+        /// </summary>
+        internal (int[] Index, long?[] Arrived)? PlanRoutes(long tick)
+        {
+            int n = _fightersById.Count;
+            int[]? index = null;
+            long?[]? arrived = null;
+            for (int k = 0; k < n; k++)
+            {
+                Fighter f = _fightersById[k];
+                if (f.Out || f.Behavior is not { } behavior || behavior.Route.Count == 0 || f.Body is null) continue;
+                if (index is null)
+                {
+                    index = new int[n];
+                    arrived = new long?[n];
+                    for (int m = 0; m < n; m++)
+                    {
+                        index[m] = _fightersById[m].RouteIndex;
+                        arrived[m] = _fightersById[m].RouteArrivedTick;
+                    }
+                }
+                IReadOnlyList<RoutePoint> route = behavior.Route;
+                long tolerance = RouteTolerance(f);
+                while (index[k] < route.Count)
+                {
+                    RoutePoint p = route[index[k]];
+                    long wait = p.WaitMs / _tickMs;
+                    // Relecture indépendante de la PR #370 : une attente commencée continue même si l'ennemi est poussé hors de son point
+                    // (poussée, recul) ; à sa fin, il repart vers le point suivant d'où il est (sinon il restait arrêté pour toujours).
+                    if (arrived![k] is null)
+                    {
+                        if (!Planar.WithinDistance(f.Body.X, f.Body.Z, p.Position.X.Raw, p.Position.Z.Raw, tolerance)) break;
+                        if (wait > 0) { arrived[k] = tick; break; }
+                    }
+                    else if (checked(tick - arrived[k]!.Value) < wait) break;
+                    index[k]++;
+                    arrived[k] = null;
+                }
+            }
+            return index is null ? ((int[], long?[])?)null : (index, arrived!);
+        }
+
+        /// <summary>V3.23 : le plan des routes de la phase en cours (lu par <see cref="RouteIntention"/>), null hors de la phase de déplacement.</summary>
+        private (int[] Index, long?[] Arrived)? _routePlan;
+
+        /// <summary>V3.23 (revue Codex de la PR #370) : applique le plan des routes, une fois le coût de la phase réservé.</summary>
+        private void ApplyRoutes((int[] Index, long?[] Arrived)? plan)
+        {
+            if (!(plan is { } p)) return;
+            for (int k = 0; k < _fightersById.Count; k++)
+            {
+                _fightersById[k].RouteIndex = p.Index[k];
+                _fightersById[k].RouteArrivedTick = p.Arrived[k];
+            }
+        }
+
+        /// <summary>V3.23 : intention d'un ennemi qui suit une route (marche vers son point, ou arrêt tourné vers sa cible <paramref name="j"/>).</summary>
+        private Intention RouteIntention(int i, long[] x, long[] z, int j, AssailantBehavior behavior, bool announcing)
+        {
+            Fighter f = _fightersById[i];
+            Intention stop = j < 0 ? Intention.Hold : new Intention(false, 0, 0, j);
+            int routeIndex = _routePlan is { } plan ? plan.Index[i] : f.RouteIndex;
+            long? routeArrived = _routePlan is { } plan2 ? plan2.Arrived[i] : f.RouteArrivedTick;
+            if (announcing || routeIndex >= behavior.Route.Count || routeArrived != null || BlockReason(f, StatusBlocks.Movement) != null) return stop;
+            RoutePoint p = behavior.Route[routeIndex];
+            long px = p.Position.X.Raw, pz = p.Position.Z.Raw;
+            long gx = checked(px - x[i]), gz = checked(pz - z[i]);
+            long d = Domain.Numerics.IntMath.Sqrt(Planar.LengthSquared(gx, gz));
+            if (d <= RouteTolerance(f)) return stop;
+            // Sous-lot V2.8 : un point derrière un obstacle se contourne ; sans chemin, il attend tourné vers sa cible.
+            if (!SteerToward(i, x, z, px, pz, out long sx, out long sz)) return stop;
+            (gx, gz) = (checked(sx - x[i]), checked(sz - z[i]));
+            return Planar.TryNormalize(gx, gz, out long ux, out long uz) ? new Intention(true, ux, uz, j, d) : stop;
         }
 
         /// <summary>

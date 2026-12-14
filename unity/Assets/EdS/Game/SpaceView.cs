@@ -3101,7 +3101,7 @@ namespace EdS.Game
         public void Show(AttackZone zone, float progress, bool unblockable, bool lingering)
         {
             string key = zone.Shape + "|" + zone.OriginX + "|" + zone.OriginZ + "|" + zone.AxisX + "|" + zone.AxisZ + "|" + zone.Reach + "|" + zone.Angle + "|"
-                + zone.HalfWidth;
+                + zone.HalfWidth + "|" + zone.InnerReach;
             if (key != _shape)
             {
                 _shape = key;
@@ -3109,6 +3109,7 @@ namespace EdS.Game
                 float ax = zone.AxisX / 10000f, az = zone.AxisZ / 10000f;
                 TelegraphMesh shape = zone.Shape == AttackShape.Cone ? TelegraphShapes.Cone(ox, oz, Mathf.Atan2(az, ax), zone.Angle * Mathf.Deg2Rad, reach)
                     : zone.Shape == AttackShape.Line ? TelegraphShapes.Line(ox, oz, ax, az, reach, zone.HalfWidth / 10000f)
+                    : zone.Shape == AttackShape.Ring ? TelegraphShapes.Ring(ox, oz, zone.InnerReach / 10000f, reach)   // V3.23 : anneau du Seuil
                     : TelegraphShapes.Circle(ox, oz, reach);   // cercle, zone qui reste
                 Annonces.Fill(_mesh, shape, true);
             }

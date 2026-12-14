@@ -139,6 +139,9 @@ namespace EdS.Data.Saves
         /// <summary>V3.22 (version 38) : arène du camp, facultative.</summary>
         public SavedArenaData? Arena { get; set; }
 
+        /// <summary>V3.23 (version 39) : boss du monde (occurrences en cours, dégâts au village), facultatif ; déjà construit par le lecteur.</summary>
+        public SavedWorldBosses? WorldBosses { get; set; }
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }

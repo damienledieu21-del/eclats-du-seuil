@@ -83,6 +83,28 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// V3.23 (moteur 0.38.0) : anneau de centre (<paramref name="x"/>, <paramref name="z"/>), du rayon intérieur <paramref name="inner"/>
+        /// (centre sûr, non dessiné) au rayon extérieur <paramref name="radius"/> ; le front avance de l'intérieur vers l'extérieur.
+        /// </summary>
+        public static TelegraphMesh Ring(double x, double z, double inner, double radius)
+        {
+            double r = Math.Max(0.1, radius), i0 = Math.Max(0, Math.Min(r - 0.05, inner));
+            var mesh = new TelegraphMesh { Reach = r };
+            int rings = Count(r - i0, 4, 24), segments = 64;
+            for (int i = 0; i <= rings; i++)
+            {
+                double d = i0 + (r - i0) * i / rings;
+                for (int j = 0; j <= segments; j++)
+                {
+                    double a = 2 * Math.PI * j / segments;
+                    mesh.Add(x + Math.Cos(a) * d, z + Math.Sin(a) * d, (d - i0) / (r - i0), 2.0 * j / segments - 1, Math.Min(r - d, d - i0));
+                }
+            }
+            mesh.Grid(0, rings, segments, false);
+            return mesh;
+        }
+
+        /// <summary>
         /// Cône de sommet (<paramref name="x"/>, <paramref name="z"/>), d'axe <paramref name="axis"/> (radians, sens trigonométrique depuis +x),
         /// d'ouverture totale <paramref name="angle"/> (radians) et de longueur <paramref name="reach"/>.
         /// </summary>

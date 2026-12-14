@@ -40,7 +40,7 @@ public sealed class V321DonjonsTests
     {
         DungeonLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((1, 38, 37), (DungeonValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.EranceSince));   // V3.22 : l'arène du camp prend la 38
+        Assert.Equal((1, 39, 37), (DungeonValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.EranceSince));   // V3.22 : l'arène du camp prend la 38
         Assert.Equal(7, r.Book!.Dungeons.Count);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "dungeons.schema.json")).IsValid(System.Text.Json.JsonDocument.Parse(Shipped).RootElement));
         foreach (Dungeon d in r.Book.Dungeons)

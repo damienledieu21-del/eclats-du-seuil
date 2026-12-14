@@ -106,7 +106,7 @@ public class SaisonsV2442Tests
     [Fact]
     public void Versions_et_facteur()
     {
-        Assert.Equal(("0.37.0", 31, 25, 12), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.38.0", 32, 26, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal(Fixed.FromRatio(9, 10), ShippedData.Rules.Combat.SnowSpeedFactor);
         Assert.Equal(("snow", "snowEnd"), (CombatActionIds.Of(CombatAction.Snow), CombatActionIds.Of(CombatAction.SnowEnd)));
         Assert.Equal((2, 1), (SeasonValidator.CurrentSchemaVersion, SeasonValidator.Schema1));
@@ -180,7 +180,7 @@ public class SaisonsV2442Tests
         var engine = new CombatEngine(Load(), log);
         while (engine.CurrentTick < 30) engine.Step();
         CombatSnapshot snapshot = engine.Snapshot();
-        Assert.StartsWith("{\"snapshot\":12,", snapshot.Text);
+        Assert.StartsWith("{\"snapshot\":13,", snapshot.Text);
         Assert.Contains("\"snowbound\":true", snapshot.Text);
         Assert.True(engine.View("bastion").Snowbound);
         var resumedLog = new MemoryCombatLog();

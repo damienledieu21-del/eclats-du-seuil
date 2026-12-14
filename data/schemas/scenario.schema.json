@@ -16,7 +16,7 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 25
+      "const": 26
     },
     "kind": {
       "const": "scenario"
@@ -356,6 +356,21 @@
             "flee": {
               "type": "boolean",
               "description": "Sous-lot V2.4 (schéma 16) : bête qui fuit (cerf, lièvre) : engagée, elle ne s'approche jamais et s'éloigne de sa cible tant qu'elle est en deçà de minRange (obligatoirement > 0, sans encircle). Faux par défaut."
+            },
+            "route": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "description": "V3.23 (schéma 26) : route suivie point après point (at [x, z], attente waitMs facultative) ; l'ennemi ne la quitte pas pour poursuivre et reste au dernier point. Ni errance, ni fuite, ni compagnon.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["at"],
+                "properties": {
+                  "at": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+                  "waitMs": { "type": "integer", "minimum": 0, "maximum": 600000 }
+                }
+              }
             },
             "wander": {
               "type": "object",
@@ -969,7 +984,8 @@
             "cone",
             "circle",
             "line",
-            "persistent"
+            "persistent",
+            "ring"
           ],
           "description": "Sous-lot 11.4c, combat positionné, targeting enemy : coup dirigé (target), cône depuis l'assaillant (cone : range, angle), cercle autour de la cible ou de l'assaillant (circle : radius, center), bande (line : range, width), zone qui reste (persistent : radius, center, persistentMs, tickMs). Absente : attaque historique."
         },
@@ -1040,6 +1056,25 @@
         "holdPosition": {
           "type": "boolean",
           "description": "Sous-lot 11.9 (schéma 9) : un ennemi à comportement s'arrête-t-il de marcher pendant l'annonce de cette attaque ? Vrai par défaut."
+        },
+        "innerRadius": {
+          "type": "number",
+          "description": "V3.23 (schéma 26) : rayon du disque intérieur sûr d'un anneau (shape ring), plus petit que radius."
+        },
+        "discs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "V3.23 (schéma 26) : un cercle (shape circle) frappé en plusieurs disques : décalage [en avant vers la cible, à droite] (m) et délai (ms, multiple du tick) de chacun.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["offset"],
+            "properties": {
+              "offset": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+              "delayMs": { "type": "integer", "minimum": 0, "maximum": 10000 }
+            }
+          }
         }
       }
     },

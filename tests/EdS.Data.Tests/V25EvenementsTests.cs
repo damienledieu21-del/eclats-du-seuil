@@ -152,10 +152,10 @@ public class V25EvenementsTests
     {
         // V2.6.1 : zones en schéma 12 ; V2.6 : zones en schéma 11 (10 encore lu), sauvegarde v14, Vallons au contenu 0.14.0.
         Assert.Equal((19, 10, 9, 8, 7), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.EventsSchemaVersion, ZoneValidator.WeatherSchemaVersion, ZoneValidator.PreviousSchemaVersion, ZoneValidator.OldestSchemaVersion));   // V3.22 : rares nommées et arène du camp
-        Assert.Equal((38, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((39, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
         Assert.Equal((19, "0.30.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : région ; V2.6.1 : propagation   // V3.22 : rares nommées et arène du camp
         // Ni le moteur, ni les règles, ni le journal ne changent.
-        Assert.Equal(("0.37.0", 31, 25), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion));
+        Assert.Equal(("0.38.0", 32, 26), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion));
     }
 
     [Fact]
@@ -962,7 +962,7 @@ public class V25EvenementsTests
 [Trait("Category", "Regression")]
 public class V25EvenementScenarioTests
 {
-    private static string Frozen => Path.Combine(AppContext.BaseDirectory, "Fixtures", "evenements-0.37.0-regles-0.19.0", "evenement_hameau.jsonl");
+    private static string Frozen => Path.Combine(AppContext.BaseDirectory, "Fixtures", "evenements-0.38.0-regles-0.19.0", "evenement_hameau.jsonl");
 
     [Fact]
     public void Scenario_d_evenement_fige_identique_et_rejoue()

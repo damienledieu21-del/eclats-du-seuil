@@ -93,7 +93,7 @@ public class V228c4QueteValleeTests
         w = Open(Gaspard, Hero(Done("fact.moulin.porte_ouverte")));
         Say(w, "npc.gaspard", "v228_vallee");
         Assert.Contains($"QuestStarted {Vallee}/aldric", Choose(w, 0));
-        Say(w, "npc.gaspard", "garde");
+        Say(w, "npc.gaspard", "v323_compagnon");   // V3.23 : puis il propose de rejoindre la troupe (avant son accueil)
         Assert.All(Passages, p => Assert.False(w.IsPassageOpen(p)));
         // Aldric, au gué : les trois passages s'ouvrent, gardés dans la sauvegarde.
         w = Go(w, Archer);

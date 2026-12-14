@@ -80,7 +80,7 @@ namespace EdS.Data.Scenarios
         /// <c>snowEnd</c> d'un personnage d'un combat positionné. Version 25 (V3.16, repos hors combat, décision de Damien du 11 décembre
         /// 2026) : actions <c>rest</c> et <c>restEnd</c> d'un personnage d'un combat positionné.
         /// </summary>
-        public const int CurrentSchemaVersion = 25;   // V3.16 : actions rest et restEnd
+        public const int CurrentSchemaVersion = 26;   // V3.23 : anneau (ring, innerRadius), cercle en disques (discs), route (behavior.route) ; 25 : actions rest et restEnd
 
         public static IReadOnlyList<string> CombatantTypes { get; } = Array.AsReadOnly(new[] { "character", "dummy", "assailant" });
 
@@ -211,12 +211,15 @@ namespace EdS.Data.Scenarios
                         ClassValidator.Targetings[a.Targeting!], a.Unblockable!.Value, ClassValidator.Applications(a.Applies!),
                         a.Shape is null ? null : AttackShapeIds.Shapes[a.Shape], a.TelegraphMs ?? 0, a.Range, a.Radius, a.Angle, a.Width,
                         a.Center is null ? ShapeCenter.Target : AttackShapeIds.Centers[a.Center], a.PersistentMs ?? 0, a.TickMs ?? 0, a.Guardable, a.Parryable,
-                        a.Charge ?? false, a.Push, a.HoldPosition ?? true));
+                        a.Charge ?? false, a.Push, a.HoldPosition ?? true, a.InnerRadius,
+                        a.Discs?.Select(d => new AttackDisc(d!.Offset!.X!.Value, d.Offset.Z!.Value, d.DelayMs ?? 0))));   // V3.23 (schéma 26)
                     combatants.Add(new AssailantSetup(c.Id!, c.Team!, c.Armor!.Value, c.MagicResistance!.Value, c.Target,
                         c.FirstAttackMs!.Value, c.IntervalMs!.Value, attacks, c.Initiative!.Value, c.StatusResistance ?? Fixed.Zero,
                         Triggers.TriggerShape.Build(c.Triggers), c.Health, placement, c.ArrivalMs,
                         c.Behavior is { } b ? new AssailantBehavior(b.MaxRange!.Value, b.MinRange, b.AggroRange, b.Encircle ?? false, b.Pack ?? true, b.Flee ?? false,
-                            b.Wander is { } w ? BuildWander(w) : null) : null, Carried(c.Carried), Companion(c.Companion)));
+                            b.Wander is { } w ? BuildWander(w) : null,
+                            b.Route?.Select(r => new RoutePoint(new Domain.Space.GroundVector(r!.At!.X!.Value, r.At.Z!.Value), r.WaitMs ?? 0))) : null,   // V3.23 (schéma 26)
+                        Carried(c.Carried), Companion(c.Companion)));
                 }
                 else
                 {
@@ -433,6 +436,14 @@ namespace EdS.Data.Scenarios
                         Items(c.Attacks, path + ".attacks", "liste des attaques, jouées dans l'ordre puis en boucle", CheckAttack);
                         if (c.Behavior is { } behavior) Present(behavior.MaxRange, path + ".behavior.maxRange", "distance maximale à la cible, en mètres");   // sous-lot 11.5
                         if (c.Behavior?.Wander is { } wander) CheckWander(wander, path + ".behavior.wander");   // sous-lot V2.4.1
+                        // V3.23 (schéma 26) : chaque point de route a sa place ; le reste est jugé par CombatSetup.Validate.
+                        if (c.Behavior?.Route is { } route)
+                            for (int k = 0; k < route.Count; k++)
+                            {
+                                string rp = $"{path}.behavior.route[{k}]";
+                                if (route[k] is not RoutePointData r) _report.Add(rp, ValidationCode.MissingField, "champ obligatoire absent (point de route).");
+                                else if (r.At?.X is null || r.At.Z is null) _report.Add(rp + ".at", ValidationCode.MissingField, "champ obligatoire absent ([x, z]).");
+                            }
                         if (c.Companion is { } companion) CheckCompanion(companion, path + ".companion");   // compagnons (schéma 21)
                         Triggers.TriggerShape.Check(c.Triggers, path + ".triggers", _report);
                         break;
@@ -486,6 +497,14 @@ namespace EdS.Data.Scenarios
                 if (a.Center != null && !AttackShapeIds.Centers.ContainsKey(a.Center))
                     _report.Add(path + ".center", ValidationCode.UnknownReference,
                         $"valeur inconnue « {a.Center} » ; valeurs possibles : {string.Join(", ", AttackShapeIds.Centers.Keys)}.");
+                // V3.23 (schéma 26) : chaque disque a son décalage [en avant, à droite].
+                if (a.Discs is { } discs)
+                    for (int k = 0; k < discs.Count; k++)
+                    {
+                        string dp = $"{path}.discs[{k}]";
+                        if (discs[k] is not DiscData d) _report.Add(dp, ValidationCode.MissingField, "champ obligatoire absent (disque).");
+                        else if (d.Offset?.X is null || d.Offset.Z is null) _report.Add(dp + ".offset", ValidationCode.MissingField, "champ obligatoire absent ([en avant, à droite]).");
+                    }
             }
 
             /// <summary>

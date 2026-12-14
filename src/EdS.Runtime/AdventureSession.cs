@@ -13,6 +13,7 @@ using EdS.Data.Caravans;
 using EdS.Data.Corruption;
 using EdS.Data.Dungeons;
 using EdS.Data.Exploration;
+using EdS.Data.Allies;
 using EdS.Data.Arena;
 using EdS.Data.Rares;
 using EdS.Data.Items;
@@ -467,6 +468,11 @@ namespace EdS.Runtime
             string explorationPath = ExplorationJsonReader.PathIn(dataDirectory);
             ExplorationLoadResult? exploration = File.Exists(explorationPath)
                 ? ExplorationJsonReader.ReadFile(explorationPath, zones.Zones, catalog, catalogTexts, skipUnlinked: true) : null;
+            // V3.23 (chantier 29) : la troupe des compagnons entre dans les sessions (fichier absent, données d'essai réduites : aucun
+            // compagnon ne combat ; présent, il doit être valide, contre l'histoire).
+            string companionsPath = CompanionJsonReader.PathIn(dataDirectory);
+            CompanionLoadResult? companions = File.Exists(companionsPath) ? CompanionJsonReader.ReadFile(companionsPath, storyBook) : null;
+            CompanionCatalog? companionCatalog = companions is null ? null : Need(companions.Catalog, "compagnons", () => companions.Report);
             // V3.21 : donjons au max (fichier absent, données d'essai réduites : aucun ; présent, il doit être valide), contre les zones reliées,
             // les scénarios des pièges, les objets, les textes et l'exploration ; ce qui est dans une zone non reliée est laissé de côté.
             string dungeonsPath = DungeonJsonReader.PathIn(dataDirectory);
@@ -483,7 +489,7 @@ namespace EdS.Runtime
             string arenaPath = ArenaJsonReader.PathIn(dataDirectory);
             ArenaLoadResult? arena = File.Exists(arenaPath) && !(ArenaZoneOf(arenaPath) is string arenaZone && zones.Zones.All(z => z.Id != arenaZone))
                 ? ArenaJsonReader.ReadFile(arenaPath, zones.Zones, catalog, storyBook, catalogTexts, scenariosDirectory, data, progression.LevelCap) : null;
-            return new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
+            var session = new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
                 merchantBook, guildBook, savePath, arrivalRings,
                 seasons is null ? null : Need(seasons.Book, "saisons", () => seasons.Report), worldBosses?.Book is WorldBossBook wb ? wb : null,
                 fishing is null ? null : Need(fishing.Book, "pêche", () => fishing.Report),
@@ -496,6 +502,8 @@ namespace EdS.Runtime
                 dungeons is null ? null : Need(dungeons.Book, "donjons", () => dungeons.Report),
                 rares is null ? null : Need(rares.Book, "rares nommées", () => rares.Report),
                 arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report));
+            if (companionCatalog != null) session.UseCompanionCatalog(companionCatalog);
+            return session;
         }
 
         /// <summary>
@@ -584,6 +592,7 @@ namespace EdS.Runtime
                 _civilUtc = civil;
                 world.SetCivilTime(civil);
             }
+            if (_companionCatalog != null) world.UseCompanions(_companionCatalog);   // V3.23 : la troupe suit le personnage dans chaque session
             if (World != null) world.CarryComfort(World.ComfortUntilMinute);   // sous-lot F7 : le réconfort d'un plat suit le personnage (hors sauvegarde)
             // V2.53.2 (relecture indépendante de la PR #230) : l'attente de l'atelier de la maison suit le personnage d'une session à l'autre
             // (porte, retour à la maison, halte) ; hors sauvegarde (décision de Damien du 20 novembre 2026) : seul un rechargement l'efface.
@@ -817,6 +826,12 @@ namespace EdS.Runtime
             CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
             foreach (DungeonNotice n in world.DungeonNotices) DungeonNoticeSaid(n);   // V3.21 : pièges, marée, réveil renforcé
+            WorldBossMessages(world);
+            foreach (string joined in world.CompanionsJoined)   // V3.23 : Gaspard, Cendre ou Brisecanne rejoint la troupe
+            {
+                _dirty = true;
+                Say("text.ui.v323.companion.joined", _companionCatalog?.Companions.FirstOrDefault(c => c.Id == joined)?.Name ?? joined);
+            }   // V3.23 : Grand Solitaire (signes, assaut, objectifs brisés, points faibles…), même sans autre nouvelle
             foreach (RareNotice n in world.RareNotices) RareNoticeSaid(n);   // V3.22 : victoire sur une rare nommée
             foreach (ArenaNotice n in world.ArenaNotices) ArenaNoticeSaid(n);   // V3.22 : arène du camp
             if (step.IsEmpty) return;
@@ -1091,6 +1106,8 @@ namespace EdS.Runtime
             if (DiscoveryInReach) return InteractDiscovery();
             // V3.21 : puis un piège à désarmer (mécanisme, levier) ou le sceau de l'Érance, même touche.
             if (DungeonInReach) return InteractDungeon();
+            // V3.23 : puis un objectif brisé par le Grand Solitaire, à réparer (palissade, porte, auvent), même touche.
+            if (WorldBossDamageInReach != null) return RepairWorldBossDamage();
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
             // salle du moulin est à portée de ses deux portes) : on sort toujours d'une pièce, on parle en s'approchant du PNJ.
             if (DoorFirst) return UseDoor();
@@ -3178,6 +3195,7 @@ namespace EdS.Runtime
         {
             if (!CanRest) return false;
             TrackSafePoint();
+            World.CampCompanions();   // V3.23 : à la halte, les compagnons tombés se relèvent (lien d'une halte)
             Reopen("text.ui.rested");
             return true;
         }

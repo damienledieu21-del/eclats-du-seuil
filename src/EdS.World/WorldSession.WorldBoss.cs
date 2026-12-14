@@ -48,6 +48,12 @@ namespace EdS.World
 
         /// <summary>Il se dégage du combat (personnage loin, absent ou vaincu ; assaut) et reprend sa marche.</summary>
         Disengaged = 11,
+
+        /// <summary>V3.23 : un point faible s'ouvre après l'attaque qui le découvre (<see cref="WorldBossNotice.Items"/> : son identifiant).</summary>
+        WeakPointOpened = 12,
+
+        /// <summary>V3.23 : coup porté au point faible ouvert, du bon côté (<see cref="WorldBossNotice.Items"/> : identifiant, dégâts en plus).</summary>
+        WeakPointHit = 13,
     }
 
     public sealed class WorldBossNotice
@@ -92,6 +98,15 @@ namespace EdS.World
 
             /// <summary>Changement de phase en cours : l'ancienne forme part à ce tick, la suivante arrive au pas suivant à cette place.</summary>
             public CombatantPlacement? Swap;
+
+            /// <summary>V3.23 : forme entrée pendant l'assaut (elle suit sa route d'assaut dans le moteur).</summary>
+            public bool Assault;
+
+            /// <summary>V3.23 : points faibles : dernier tick d'effet de l'attaque qui les découvre (annonce vue), fin de leur ouverture.</summary>
+            public readonly Dictionary<string, long> WeakDue = new Dictionary<string, long>(StringComparer.Ordinal);
+            public readonly Dictionary<string, long> WeakUntil = new Dictionary<string, long>(StringComparer.Ordinal);
+
+            /// <summary>V3.23 : dégâts infligés par le personnage lus au dernier pas (pour le bonus d'un point faible).</summary>
         }
 
         private BossFormSlot?[] _worldBossForms = Array.Empty<BossFormSlot?>();
@@ -150,6 +165,18 @@ namespace EdS.World
 
         private bool _heldForTest;
 
+        /// <summary>Pour les essais (revue Codex de la PR #370) : ouvre tous les points faibles de la forme du boss pendant <paramref name="ticks"/> ticks.</summary>
+        internal void OpenWeakPointsForTest(string boss, long ticks)
+        {
+            BossFormSlot f = _worldBossForms[WorldBossIndex(boss)] ?? throw new InvalidOperationException("Aucune forme.");
+            foreach (WorldBossWeakPoint w in _worldBossEvents[WorldBossIndex(boss)]!.Boss.WeakPoints)
+                f.WeakUntil[w.Id] = checked(f.Session.Engine.CurrentTick + ticks);
+        }
+
+        /// <summary>Pour les essais : points faibles encore ouverts de la forme du boss.</summary>
+        internal IReadOnlyList<string> OpenWeakPointsForTest(string boss) =>
+            _worldBossForms[WorldBossIndex(boss)] is BossFormSlot f ? f.WeakUntil.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList() : (IReadOnlyList<string>)Array.Empty<string>();
+
         private readonly HashSet<string> _worldBossFormIds = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>Distance du personnage au boss sous laquelle sa forme entre dans le moteur (celle du point d'émergence, 30 m).</summary>
@@ -193,6 +220,19 @@ namespace EdS.World
                 carried[k]?.Disengage();
                 _worldBossEvents[k] = carried[k];
             }
+            // V3.23 (sauvegarde v39) : première session de la partie : les occurrences en cours reprennent telles que sauvegardées (vie,
+            // participation, place, chemin) ; une ligne qui ne s'accorde plus avec le livre est ignorée (rejouée depuis ses signes).
+            for (int k = 0; carried is null && k < book.Bosses.Count; k++)
+                if (_character.WorldBosses.Occurrences.FirstOrDefault(o => o.Boss == book.Bosses[k].Id) is SavedWorldBossOccurrence saved)
+                    _worldBossEvents[k] = WorldBossSaves.FromSaved(book.Bosses[k], saved);
+        }
+
+        /// <summary>V3.23 (sauvegarde v39) : le personnage avec les occurrences en cours de cette session (inchangé sans boss du monde en jeu).</summary>
+        private SavedCharacter WithWorldBossOccurrences(SavedCharacter character)
+        {
+            if (_worldBosses is null) return character;
+            var occurrences = _worldBossEvents.Where(e => e != null).Select(e => WorldBossSaves.ToSaved(e!)).ToList();
+            return character.WithWorldBosses(character.WorldBosses.WithOccurrences(occurrences));
         }
 
         /// <summary>Occurrences en cours de chaque boss (dans l'ordre du livre), à reprendre dans la session suivante de la partie.</summary>
@@ -305,8 +345,13 @@ namespace EdS.World
                 // Grand Solitaire, 2e partie : le combat dans le moteur d'abord (dégâts du tick, place de la forme), puis le temps serveur.
                 FightWorldBoss(i, e, ref notices);
                 e.Advance(now, players);
-                if (e.Stage >= WorldBossStage.Assault && _worldBossForms[i] != null) Release(i, e, ref notices);
+                // V3.23 : à l'assaut, une forme entrée avant (sans route) laisse la place à la forme qui suit sa route d'assaut, au pas suivant.
+                if (e.Stage == WorldBossStage.Assault && _worldBossForms[i] is BossFormSlot early && !early.Assault && early.Swap is null)
+                    ToAssault(i, e, early);
+                else if (e.Stage > WorldBossStage.Assault && _worldBossForms[i] != null) Release(i, e, ref notices);
                 Noticed(e, before, destroyed, ref notices);
+                for (int k = destroyed; k < e.ObjectivesDestroyed && e.Target != null; k++)   // V3.23 : dégâts laissés au village, à réparer
+                    _character = _character.WithWorldBosses(_character.WorldBosses.WithDamage(new SavedWorldBossDamage(b.Id, e.Target.Id, e.Target.Objectives[k].Id)));
                 if ((e.Stage == WorldBossStage.Gone || e.Stage == WorldBossStage.Defeated) && _worldBossForms[i] != null) Release(i, e, ref notices);
                 if (e.Outcome != WorldBossOutcome.None && memory.LastWindow < e.Window) SettleWorldBoss(b, key, e, ref notices);
             }
@@ -344,7 +389,12 @@ namespace EdS.World
                     CombatantView gone = f.Session.Engine.View(f.Id);
                     if (gone.Health is long last && last < f.Health && e.IsFightable) e.Damage(CombatantId, f.Health - last);
                     _worldBossForms[i] = null;
-                    if (e.IsFightable && JoinForm(i, e, swap)) Add(ref notices, WorldBossNoticeKind.PhaseChanged, e);
+                    bool toAssault = f.Assault && f.Phase == e.Phase;
+                    if (e.IsFightable && JoinForm(i, e, swap))
+                    {
+                        if (!e.Engaged) e.Engage();   // l'assaut l'avait dégagé : la forme qui suit sa route reprend le combat
+                        if (!toAssault) Add(ref notices, WorldBossNoticeKind.PhaseChanged, e);
+                    }
                     else { e.Disengage(); Add(ref notices, WorldBossNoticeKind.Disengaged, e); }
                     return;
                 }
@@ -358,8 +408,18 @@ namespace EdS.World
                     Add(ref notices, WorldBossNoticeKind.Disengaged, e);
                     return;
                 }
-                if (v.Health is long hp && hp < f.Health && e.IsFightable) e.Damage(CombatantId, f.Health - hp);
+                long drop = v.Health is long hp && hp < f.Health ? f.Health - hp : 0;
+                // Revue Codex de la PR #370 : la participation du personnage est ce que lui et ses compagnons ont infligé à cette forme pendant
+                // le tick (relevé du moteur, source et cible) ; le reste de la vie perdue (autre joueur de la session, autre créature) blesse
+                // l'événement sans être compté au personnage.
+                if (drop > 0 && e.IsFightable)
+                {
+                    long mine = Math.Min(drop, DealtTo(f, includeCompanions: true));
+                    if (mine > 0) e.Damage(CombatantId, mine);
+                    if (drop > mine && e.IsFightable) e.Wound(drop - mine);
+                }
                 if (v.Health is long now) f.Health = now;
+                WeakPoints(i, e, f, v, me, drop, ref notices);
                 if (v.Position is GroundVector at && e.Engaged) e.Follow(at);
                 if (!e.IsFightable) return;   // vaincu : la forme quitte le moteur après le pas du temps serveur
                 bool far = !heroHere || !(v.Position is GroundVector p) || !Near(me.Position!.Value, p, LeashDistance(b));
@@ -378,7 +438,7 @@ namespace EdS.World
                 }
                 return;
             }
-            if (!e.IsFightable || e.Stage >= WorldBossStage.Assault || !heroHere || Zone.IsOver) return;
+            if (!e.IsFightable || e.Stage > WorldBossStage.Assault || !heroHere || Zone.IsOver) return;
             if (_host != null && _host.Map.OwnerOf(e.Position) != _zoneSector) return;   // sur l'hôte des secteurs : dans le secteur du personnage
             if (!Near(me.Position!.Value, e.Position, EngageDistance(b))) return;
             // Place libre la plus proche de la sienne (règle d'arrivée : sa marche en ligne droite peut longer un obstacle).
@@ -401,12 +461,17 @@ namespace EdS.World
             if (_worldBossJoinCount >= MaxWorldBossJoins
                 || Zone.Engine.IdentitiesLeft <= checked(ReservedPlaces + ZonePopulations.QuestReserve + 1)) return false;
             AssailantSetup t = e.PhaseNow.Form!;
+            // V3.23 (moteur 0.38.0) : pendant l'assaut, la forme suit sa route d'assaut (chemin, puis chaque objectif où elle prépare sa
+            // charge), sans la quitter pour poursuivre ; les points hors de l'aire de la session sont coupés (elle s'arrête au dernier).
+            bool assault = e.Stage == WorldBossStage.Assault;
+            AssailantBehavior? behavior = t.Behavior;
+            if (assault && behavior != null) behavior = behavior.WithRoute(AssaultRoute(e.AssaultAhead(), Zone.Engine.Setup.Space, e.Boss.ObjectiveMs, place.Position));
             // Revue Codex de la PR #178 : la vitesse propre de la forme (données) est gardée à chaque placement.
             place = new CombatantPlacement(place.Position, place.Radius, place.Facing, t.Placement?.Speed);
             string id = t.Id;
             for (int n = 2; Zone.Engine.CombatantIds.Contains(id); n++) id = $"{t.Id}_v{n}";
             var form = new AssailantSetup(id, t.Team, t.Armor, t.MagicResistance, null, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
-                t.Triggers, e.MaxHealth, place, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), t.Behavior,
+                t.Triggers, e.MaxHealth, place, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), behavior,
                 e.Health < e.MaxHealth ? new CarriedState(health: e.Health) : null);
             try
             {
@@ -419,7 +484,10 @@ namespace EdS.World
             Zone.Transient(id);   // aucune clé de mort au registre : l'issue est celle de l'événement
             _worldBossFormIds.Add(id);
             _worldBossJoinCount++;
-            _worldBossForms[i] = new BossFormSlot { Id = id, Session = Zone, Health = e.Health, Phase = e.Phase };
+            _worldBossForms[i] = new BossFormSlot
+            {
+                Id = id, Session = Zone, Health = e.Health, Phase = e.Phase, Assault = assault,
+            };
             return true;
         }
 
@@ -432,6 +500,131 @@ namespace EdS.World
             bool was = e.Engaged;
             e.Disengage();
             if (was || e.IsFightable) Add(ref notices, WorldBossNoticeKind.Disengaged, e);
+        }
+
+        /// <summary>V3.23 : la forme entrée avant l'assaut part ; celle qui suit la route d'assaut prend sa place au pas suivant (même vie).</summary>
+        private void ToAssault(int i, WorldBossEvent e, BossFormSlot f)
+        {
+            CombatantView v = f.Session.Engine.View(f.Id);
+            if (!ReferenceEquals(f.Session, Zone) || !v.IsPresent || v.IsDead || !(v.Position is GroundVector at))
+            {
+                List<WorldBossNotice>? none = null;
+                Release(i, e, ref none);
+                return;
+            }
+            f.Session.Leave(f.Id);
+            f.Swap = new CombatantPlacement(at, v.Radius ?? e.Boss.Radius, v.Facing);
+            f.Assault = true;
+        }
+
+        /// <summary>
+        /// V3.23 : route d'assaut de la forme : points qui restent (<paramref name="ahead"/>), attente de la préparation de la charge
+        /// (<paramref name="objectiveMs"/>) à chaque objectif, coupée au premier point hors de l'aire <paramref name="space"/>. Revue Codex de la
+        /// PR #370 : une route coupée dès son premier point (prochaine étape dans un autre secteur) n'est jamais vide (une route vide rendrait
+        /// à la forme sa poursuite du personnage) : elle tient en un seul point, sa place <paramref name="stopAt"/>, où la forme reste arrêtée
+        /// à la coupure, tournée vers sa cible (route finie : moteur inchangé).
+        /// </summary>
+        internal static IReadOnlyList<RoutePoint> AssaultRoute(IEnumerable<(GroundVector At, bool Objective)> ahead, CombatSpace? space, long objectiveMs, GroundVector stopAt)
+        {
+            var route = new List<RoutePoint>();
+            foreach ((GroundVector at, bool objective) in ahead)
+            {
+                if (route.Count >= RoutePoint.MaxPoints) break;
+                if (space != null && (at.X < space.Min.X || at.X > space.Max.X || at.Z < space.Min.Z || at.Z > space.Max.Z)) break;
+                route.Add(new RoutePoint(at, objective ? objectiveMs : 0));
+            }
+            if (route.Count == 0) route.Add(new RoutePoint(stopAt, 0));
+            return route;
+        }
+
+        /// <summary>
+        /// Revue Codex de la PR #370 : dégâts infligés à la forme <paramref name="f"/> pendant le dernier tick de sa session par le personnage
+        /// (et ses compagnons si <paramref name="includeCompanions"/>), d'après le relevé du moteur (source et cible de chaque coup).
+        /// </summary>
+        private long DealtTo(BossFormSlot f, bool includeCompanions)
+        {
+            CombatEngine engine = f.Session.Engine;
+            return DealtTo(engine.DealtLastTick, f.Id, CombatantId,
+                includeCompanions ? id => engine.HasCombatant(id) ? engine.View(id).CompanionOwner : null : (Func<string, string?>?)null);
+        }
+
+        /// <summary>Dégâts du relevé <paramref name="dealt"/> infligés à <paramref name="target"/> par <paramref name="hero"/> (ou par un compagnon dont <paramref name="ownerOf"/> le donne pour Éveillé).</summary>
+        internal static long DealtTo(IEnumerable<DealtDamage> dealt, string target, string hero, Func<string, string?>? ownerOf)
+        {
+            long total = 0;
+            foreach (DealtDamage d in dealt)
+                if (d.Target == target && (d.Source == hero || (ownerOf != null && ownerOf(d.Source) == hero))) total = checked(total + d.Amount);
+            return total;
+        }
+
+        /// <summary>
+        /// V3.23 : points faibles (données du boss, schéma 3). Après l'impact de l'attaque qui le découvre (vue dans les annonces du moteur),
+        /// un point faible reste ouvert <see cref="WorldBossWeakPoint.OpenMs"/> ; un coup du personnage porté de son côté (face, flanc ou dos,
+        /// selon l'orientation de la forme) pendant l'ouverture inflige en plus <see cref="WorldBossWeakPoint.BonusPercent"/> % de ses dégâts
+        /// à l'événement (participation comprise). Revue Codex de la PR #370 : les dégâts du coup sont ceux que le personnage lui-même a infligés
+        /// à cette forme pendant le tick (<see cref="CombatEngine.DealtLastTick"/>, source et cible), bornés par ce qu'elle a perdu ; jamais
+        /// déduits des compteurs globaux (un coup sur une autre créature pendant qu'un compagnon blesse la forme ne déclenche rien).
+        /// </summary>
+        private void WeakPoints(int i, WorldBossEvent e, BossFormSlot f, CombatantView v, CombatantView me, long drop, ref List<WorldBossNotice>? notices)
+        {
+            IReadOnlyList<WorldBossWeakPoint> weak = e.Boss.WeakPoints;
+            long dealt = DealtTo(f, includeCompanions: false);
+            if (weak.Count == 0) return;
+            CombatEngine engine = f.Session.Engine;
+            long tick = engine.CurrentTick;
+            IReadOnlyList<AnnouncedAttack> announced = engine.Announced();
+            foreach (WorldBossWeakPoint w in weak)
+            {
+                foreach (AnnouncedAttack a in announced)
+                    if (a.Actor == f.Id && a.Attack == w.After)
+                        f.WeakDue[w.Id] = f.WeakDue.TryGetValue(w.Id, out long due) ? Math.Max(due, a.LastTick) : a.LastTick;
+                if (f.WeakDue.TryGetValue(w.Id, out long last) && tick > last && !announced.Any(a => a.Actor == f.Id && a.Attack == w.After))
+                {
+                    f.WeakDue.Remove(w.Id);
+                    f.WeakUntil[w.Id] = checked(tick + w.OpenMs / engine.TickMilliseconds);
+                    (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.WeakPointOpened, e.Boss.Id, e.Window, new[] { w.Id }));
+                }
+            }
+            long hit = Math.Min(dealt, drop);
+            if (hit <= 0 || !e.IsFightable || !(v.Position is GroundVector at) || !(me.Position is GroundVector hero)) return;
+            WeakPointArc side = SideOf(at, v.Facing, hero);
+            foreach (WorldBossWeakPoint w in weak)
+            {
+                if (!f.WeakUntil.TryGetValue(w.Id, out long until) || tick > until || w.Arc != side) continue;
+                long bonus = IntMath.MulDiv(hit, w.BonusPercent, 100, RoundingMode.Floor);
+                if (bonus <= 0) continue;
+                f.WeakUntil.Remove(w.Id);   // un coup par ouverture
+                e.Damage(CombatantId, bonus);
+                (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.WeakPointHit, e.Boss.Id, e.Window,
+                    new[] { w.Id, bonus.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+                if (!e.IsFightable) return;
+            }
+        }
+
+        /// <summary>
+        /// V3.23 : côté d'où frappe <paramref name="hero"/> par rapport à la forme en <paramref name="at"/>, tournée vers
+        /// <paramref name="facing"/> : face (à moins de 60° de son regard), dos (à moins de 60° de l'arrière), flanc sinon.
+        /// </summary>
+        public static WeakPointArc SideOf(GroundVector at, GroundVector? facing, GroundVector hero)
+        {
+            long dx = checked(hero.X.Raw - at.X.Raw), dz = checked(hero.Z.Raw - at.Z.Raw);
+            if (!(facing is GroundVector look) || (dx == 0 && dz == 0)) return WeakPointArc.Front;
+            long fx = look.X.Raw, fz = look.Z.Raw;
+            long lf = IntMath.Sqrt(Planar.LengthSquared(fx, fz)), ld = IntMath.Sqrt(Planar.LengthSquared(dx, dz));
+            if (lf == 0) return WeakPointArc.Front;
+            long dot = checked(fx * dx + fz * dz), half = checked(lf * ld);
+            if (checked(dot * 2) >= half) return WeakPointArc.Front;
+            if (checked(dot * 2) <= -half) return WeakPointArc.Rear;
+            return WeakPointArc.Flank;
+        }
+
+        /// <summary>V3.23 : points faibles ouverts de la forme du boss en ce moment (affichage : lueur du côté à frapper).</summary>
+        public IReadOnlyList<WorldBossWeakPoint> WorldBossWeakOpen(string boss)
+        {
+            int i = WorldBossIndex(boss);
+            if (!(_worldBossForms[i] is BossFormSlot f) || !(_worldBossEvents[i] is WorldBossEvent e)) return Array.Empty<WorldBossWeakPoint>();
+            long tick = f.Session.Engine.CurrentTick;
+            return e.Boss.WeakPoints.Where(w => f.WeakUntil.TryGetValue(w.Id, out long until) && tick <= until).ToList();
         }
 
         private static void Add(ref List<WorldBossNotice>? notices, WorldBossNoticeKind kind, WorldBossEvent e) =>

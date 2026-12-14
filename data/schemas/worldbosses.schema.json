@@ -16,7 +16,7 @@
       "type": "string"
     },
     "schemaVersion": {
-      "enum": [1, 2]
+      "enum": [1, 2, 3]
     },
     "kind": {
       "const": "worldBosses"
@@ -376,6 +376,25 @@
                             "items": {
                               "type": "number"
                             }
+                          },
+                          "name": { "type": "string", "description": "V3.23 (schéma 3) : clé du nom affiché de l'objectif." },
+                          "repair": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "V3.23 (schéma 3) : réparation de l'objectif détruit (dégâts locaux au village) : objets du catalogue et cuivre.",
+                            "properties": {
+                              "money": { "type": "integer", "minimum": 0, "maximum": 100000 },
+                              "items": {
+                                "type": "array",
+                                "maxItems": 4,
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": ["item", "count"],
+                                  "properties": { "item": { "type": "string" }, "count": { "type": "integer", "minimum": 1, "maximum": 99 } }
+                                }
+                              }
+                            }
                           }
                         }
                       }
@@ -394,6 +413,24 @@
                 "maxItems": 2,
                 "items": {
                   "type": "number"
+                }
+              },
+              "weakPoints": {
+                "type": "array",
+                "maxItems": 8,
+                "description": "V3.23 (schéma 3) : points faibles : ouverts openMs après l'impact de l'attaque after ; les coups portés du côté arc (front, flank, rear) font bonusPercent % de dégâts en plus.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "name", "after", "openMs", "arc", "bonusPercent"],
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                    "name": { "type": "string" },
+                    "after": { "type": "string" },
+                    "openMs": { "type": "integer", "minimum": 500, "maximum": 20000 },
+                    "arc": { "enum": ["front", "flank", "rear"] },
+                    "bonusPercent": { "type": "integer", "minimum": 10, "maximum": 200 }
+                  }
                 }
               },
               "loot": {

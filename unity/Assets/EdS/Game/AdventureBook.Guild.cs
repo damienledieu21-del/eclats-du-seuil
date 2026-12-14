@@ -91,6 +91,7 @@ namespace EdS.Game
             _boardHint.Wrap();
             _boardTalk = UiKit.Button(page, "Parler", "bouton_sobre", "", UiFace.Bold, 16f, UiKit.Ink, () => _session?.TalkToGuildmistress());
             UiKit.Place(_boardTalk.Rect, new Vector2(1440f, 834f), new Vector2(200f, 44f), new Vector2(1f, 0.5f));
+            BuildMercenaries(page);   // V3.23 : les mercenaires de la Guilde
         }
 
         /// <summary>Une ligne de contrat : sorte et rang, nom, objectif, récompense, une note (raison, avancement), une barre et un bouton.</summary>
@@ -170,6 +171,7 @@ namespace EdS.Game
             }
             _boardHint.Value = a.Text("text.ui.guild.board_hint");
             _boardTalk.Text.Value = a.Text("text.ui.guild.talk");
+            RefreshMercenaries(a);   // V3.23
         }
 
         private static void Fill(ContractRow row, ContractEntry c)

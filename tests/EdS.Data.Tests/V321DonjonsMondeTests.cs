@@ -191,6 +191,39 @@ public sealed class V321DonjonsMondeTests : IDisposable
         Assert.Equal(DungeonRefusal.NotArmed, w.Disarm(dalles.Id));
     }
 
+    /// <summary>
+    /// V3.23 (relecture indépendante de la PR #370) : un compagnon de la troupe dans un donjon à pièges : il entre derrière le personnage, ne
+    /// prend jamais un piège pour cible (ni lui, ni le personnage n'ouvrent de combat contre eux) et ne déclenche pas les pièges qu'il ne foule
+    /// pas ; à la halte (repos), un compagnon tombé se relève.
+    /// </summary>
+    [Fact]
+    public void Compagnon_dans_un_donjon_a_pieges_sans_declenchement_abusif()
+    {
+        ZoneDefinition zone = Bare("zone.crypte_chapelle");
+        EdS.Data.Allies.CompanionCatalog catalog = EdS.Data.Json.CompanionJsonReader.ReadFile(EdS.Data.Json.CompanionJsonReader.PathIn(DataDirectory)).Catalog!;
+        EdS.Data.Allies.RosterResult hired = EdS.Data.Allies.CompanionRules.Recruit(catalog, SavedCompanions.Empty, "companion.aveline",
+            new EdS.Data.Allies.RecruitContext(false, "g", 1000, _ => 0));
+        WorldSession w = Open(zone, HeroAt(7).WithCompanions(hired.Roster));
+        w.UseCompanions(catalog);
+        for (int i = 0; i < 200; i++)
+        {
+            Tick(w);
+            CombatantView c = w.Zone.Engine.View("aveline");
+            if (!c.IsPresent) continue;
+            Assert.False(c.SelectedTarget != null && w.IsTrap(c.SelectedTarget), "le compagnon vise un piège");
+            Assert.False(c.CompanionOrderTarget != null && w.IsTrap(c.CompanionOrderTarget));
+        }
+        Assert.Contains("aveline", w.CompanionsHere);
+        Assert.False(w.InCombat);
+        Assert.DoesNotContain(w.Zone.Engine.Announced(), a => w.IsTrap(a.Actor));   // personne sur un piège : aucun ne frappe
+        Assert.All(w.Traps, t => Assert.True(t.Armed));
+        // Halte : un compagnon tombé se relève (les règles des compagnons, comme au feu de camp).
+        w.SetCompanionsForTest(EdS.Data.Allies.CompanionRules.AfterCombat(w.Character.Companions, new[] { ("companion.aveline", 0, true) }));
+        Assert.True(w.Character.Companions.Find("companion.aveline")!.Down);
+        w.CampCompanions();
+        Assert.False(w.Character.Companions.Find("companion.aveline")!.Down);
+    }
+
     [Fact]
     public void Qui_sort_de_l_annonce_a_temps_n_est_pas_touche()
     {

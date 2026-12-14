@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 18,
   "kind": "story",
-  "contentVersion": "0.44.0-provisoire",
+  "contentVersion": "0.45.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -5920,6 +5920,19 @@
             "node": "v292_brunot"
           },
           {
+            "conditions": [
+              {
+                "if": "questDone",
+                "id": "quest.traces_sous_le_moulin"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v323.compagnon.gaspard"
+              }
+            ],
+            "node": "v323_compagnon"
+          },
+          {
             "conditions": [],
             "node": "garde"
           }
@@ -9478,6 +9491,152 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              }
+            ]
+          },
+          {
+            "id": "v323_compagnon",
+            "text": "text.v323.gaspard.compagnon",
+            "choices": [
+              {
+                "text": "text.v323.gaspard.compagnon.viens",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v323.le_louveteau"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v323.compagnon.gaspard"
+                  },
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v323.le_louveteau"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.ch1.gaspard.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.gaspard.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.gaspard.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.gaspard.poussiere.dire",
+                "conditions": [
+                  {
+                    "if": "hasItem",
+                    "id": "item.poussiere_d_echo",
+                    "value": 1
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.gaspard.poussiere"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.gaspard.poussiere"
+                  }
+                ],
+                "next": "ch1_poussiere"
+              },
+              {
+                "text": "text.ch1.gaspard.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.secret"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.gaspard.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.gaspard.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_secret"
+              },
+              {
+                "text": "text.ch1.gaspard.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.moque"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.gaspard.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.gaspard.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v27.gaspard.encore",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v27.gaspard.plus_tard"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.piste_des_rodeurs"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "rangers",
+                    "step": "liked"
+                  }
+                ],
+                "effects": [],
+                "next": "v27_gaspard_offre"
+              },
+              {
+                "text": "text.compagnons.lien_au_feu.reprendre",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.compagnons.lien_plus_tard"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.compagnons.lien_au_feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.chef_des_bandits.vaincu"
+                  }
+                ],
+                "effects": [],
+                "next": "compagnons_lien"
               }
             ]
           }
@@ -21139,6 +21298,25 @@
             "conditions": [
               {
                 "if": "questAt",
+                "id": "quest.v323.dressage_de_brisecanne",
+                "step": "retour"
+              }
+            ],
+            "node": "v323_dressage_retour"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v323.dressage_de_brisecanne"
+              }
+            ],
+            "node": "v323_dressage_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
                 "id": "quest.sangliers_des_champs",
                 "step": "retour"
               }
@@ -21213,6 +21391,19 @@
               }
             ],
             "node": "v2283_deja_monture"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questDone",
+                "id": "quest.traces_sous_le_moulin"
+              },
+              {
+                "if": "questNotStarted",
+                "id": "quest.v323.dressage_de_brisecanne"
+              }
+            ],
+            "node": "v323_dressage"
           },
           {
             "conditions": [
@@ -21452,6 +21643,58 @@
                     "id": "fact.v2283.deja_monture_dit"
                   }
                 ],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_dressage",
+            "text": "text.v323.fermier.dressage",
+            "choices": [
+              {
+                "text": "text.v323.fermier.dressage.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v323.dressage_de_brisecanne"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v323.dressage_de_brisecanne"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v323.fermier.dressage.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": "ch3_accueil"
+              }
+            ]
+          },
+          {
+            "id": "v323_dressage_attente",
+            "text": "text.v323.fermier.dressage.attente",
+            "choices": [
+              {
+                "text": "text.v323.fermier.dressage.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v323_dressage_retour",
+            "text": "text.v323.fermier.dressage.retour",
+            "choices": [
+              {
+                "text": "text.v323.fermier.dressage.retour.merci",
+                "conditions": [],
+                "effects": [],
                 "next": null
               }
             ]
@@ -33041,6 +33284,106 @@
             "do": "reputation",
             "id": "guard",
             "value": 20
+          }
+        ]
+      },
+      {
+        "id": "quest.v323.dressage_de_brisecanne",
+        "name": "text.v323.quest.dressage.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          }
+        ],
+        "steps": [
+          {
+            "id": "piste",
+            "text": "text.v323.quest.dressage.piste",
+            "objective": {
+              "kind": "reach",
+              "id": "vergers"
+            },
+            "effects": []
+          },
+          {
+            "id": "rappel",
+            "text": "text.v323.quest.dressage.rappel",
+            "objective": {
+              "kind": "reach",
+              "id": "champs"
+            },
+            "effects": []
+          },
+          {
+            "id": "retour",
+            "text": "text.v323.quest.dressage.retour",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.fermier"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 60
+          },
+          {
+            "do": "setFact",
+            "id": "fact.v323.compagnon.brisecanne"
+          }
+        ]
+      },
+      {
+        "id": "quest.v323.le_louveteau",
+        "name": "text.v323.quest.louveteau.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          }
+        ],
+        "steps": [
+          {
+            "id": "taniere",
+            "text": "text.v323.quest.louveteau.taniere",
+            "objective": {
+              "kind": "reach",
+              "id": "pre_nord"
+            },
+            "effects": []
+          },
+          {
+            "id": "cendre",
+            "text": "text.v323.quest.louveteau.cendre",
+            "objective": {
+              "kind": "reach",
+              "id": "foret_des_loups"
+            },
+            "effects": []
+          },
+          {
+            "id": "gaspard",
+            "text": "text.v323.quest.louveteau.gaspard",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.gaspard"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 80
+          },
+          {
+            "do": "setFact",
+            "id": "fact.v323.compagnon.cendre"
           }
         ]
       }

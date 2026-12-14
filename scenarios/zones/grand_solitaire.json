@@ -1,8 +1,8 @@
 {
   "$schema": "../../data/schemas/scenario.schema.json",
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "kind": "scenario",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "seed": 31,
     "durationMs": 3600000,
@@ -56,7 +56,22 @@
             "telegraphMs": 2800,
             "radius": 6,
             "center": "self",
-            "holdPosition": true
+            "holdPosition": true,
+            "discs": [
+              {
+                "offset": [
+                  3,
+                  -1.5
+                ]
+              },
+              {
+                "offset": [
+                  3,
+                  1.5
+                ],
+                "delayMs": 800
+              }
+            ]
           }
         ],
         "position": [
@@ -110,7 +125,22 @@
             "telegraphMs": 2800,
             "radius": 6,
             "center": "self",
-            "holdPosition": true
+            "holdPosition": true,
+            "discs": [
+              {
+                "offset": [
+                  3,
+                  -1.5
+                ]
+              },
+              {
+                "offset": [
+                  3,
+                  1.5
+                ],
+                "delayMs": 800
+              }
+            ]
           },
           {
             "id": "charge",
@@ -176,7 +206,22 @@
             "telegraphMs": 2800,
             "radius": 6,
             "center": "self",
-            "holdPosition": true
+            "holdPosition": true,
+            "discs": [
+              {
+                "offset": [
+                  3,
+                  -1.5
+                ]
+              },
+              {
+                "offset": [
+                  3,
+                  1.5
+                ],
+                "delayMs": 800
+              }
+            ]
           },
           {
             "id": "charge",
@@ -191,6 +236,20 @@
             "width": 10
           },
           {
+            "id": "anneau",
+            "rawDamage": 50,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "ring",
+            "telegraphMs": 3200,
+            "radius": 26,
+            "innerRadius": 9,
+            "center": "self",
+            "holdPosition": true
+          },
+          {
             "id": "eclats",
             "rawDamage": 40,
             "damageType": "physique",
@@ -200,7 +259,27 @@
             "shape": "circle",
             "telegraphMs": 3000,
             "radius": 4,
-            "center": "target"
+            "center": "target",
+            "discs": [
+              {
+                "offset": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "offset": [
+                  4,
+                  -3
+                ]
+              },
+              {
+                "offset": [
+                  -3,
+                  4
+                ]
+              }
+            ]
           }
         ],
         "position": [

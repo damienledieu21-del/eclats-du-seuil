@@ -85,7 +85,7 @@ public class V228RepriseTests : IDisposable
     [Fact]
     public void Version_19_point_de_reprise_ecrit_relu_canonique()
     {
-        Assert.Equal((38, 19), (SaveValidator.CurrentSchemaVersion, SaveValidator.ResumeSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((39, 19), (SaveValidator.CurrentSchemaVersion, SaveValidator.ResumeSince));   // V3.22 : rares nommées et arène du camp
         var save = new WorldSave("zone.vallons", 1200, 3, new[] { "zone.vallons/safe/place_du_bourg" }, null, false, null, new SavedResume("place_du_bourg", "s07_06"));
         string written = SaveJsonReader.Write(save);
         Assert.Contains(SaveVersion.Current, written, StringComparison.Ordinal);

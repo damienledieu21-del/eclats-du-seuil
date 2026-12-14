@@ -25,6 +25,12 @@ namespace EdS.Domain.Combat
 
         /// <summary>Cercle qui reste <c>persistentMs</c> et frappe toutes les <c>tickMs</c> ce qui est dedans ; il faut en sortir.</summary>
         Persistent = 4,
+
+        /// <summary>
+        /// V3.23 (moteur 0.38.0, anneau du Seuil du Grand Solitaire) : anneau entre <c>innerRadius</c> et <c>radius</c> autour d'un point (la
+        /// cible ou l'assaillant) ; le centre est sûr : une emprise entièrement dans le disque intérieur n'est pas touchée.
+        /// </summary>
+        Ring = 5,
     }
 
     /// <summary>Sous-lot 11.4c : centre d'une zone circulaire (cercle, zone persistante).</summary>
@@ -48,6 +54,7 @@ namespace EdS.Domain.Combat
                 ["circle"] = AttackShape.Circle,
                 ["line"] = AttackShape.Line,
                 ["persistent"] = AttackShape.Persistent,
+                ["ring"] = AttackShape.Ring,   // V3.23
             });
 
         public static IReadOnlyDictionary<string, ShapeCenter> Centers { get; } = new System.Collections.ObjectModel.ReadOnlyDictionary<string, ShapeCenter>(
@@ -64,6 +71,7 @@ namespace EdS.Domain.Combat
             AttackShape.Circle => "circle",
             AttackShape.Line => "line",
             AttackShape.Persistent => "persistent",
+            AttackShape.Ring => "ring",
             _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, null),
         };
 
@@ -101,8 +109,12 @@ namespace EdS.Domain.Combat
         /// <summary>Demi-largeur d'une bande, en unités brutes ; 0 sinon.</summary>
         public long HalfWidth { get; }
 
-        public AttackZone(AttackShape shape, long originX, long originZ, long axisX, long axisZ, long reach, int angle = 0, long halfWidth = 0)
+        /// <summary>V3.23 : rayon du disque intérieur sûr d'un anneau, en unités brutes ; 0 sinon.</summary>
+        public long InnerReach { get; }
+
+        public AttackZone(AttackShape shape, long originX, long originZ, long axisX, long axisZ, long reach, int angle = 0, long halfWidth = 0, long innerReach = 0)
         {
+            InnerReach = innerReach;
             Shape = shape;
             OriginX = originX;
             OriginZ = originZ;
@@ -129,6 +141,10 @@ namespace EdS.Domain.Combat
                 case AttackShape.Circle:
                 case AttackShape.Persistent:
                     return Planar.WithinDistance(OriginX, OriginZ, px, pz, checked(Reach + r));
+                case AttackShape.Ring:
+                    // V3.23 : touchée si l'emprise atteint l'anneau : au plus rayon + r du centre, et pas entièrement dans le disque intérieur.
+                    return Planar.WithinDistance(OriginX, OriginZ, px, pz, checked(Reach + r))
+                        && (InnerReach <= r || !Planar.WithinDistance(OriginX, OriginZ, px, pz, checked(InnerReach - r - 1)));
                 case AttackShape.Line:
                 {
                     End(0, out long ex, out long ez);
@@ -152,10 +168,14 @@ namespace EdS.Domain.Combat
         /// cette forme et de ces dimensions : rayon de la zone + emprise (cercle), demi-largeur + emprise (bande), rayon du cercle inscrit
         /// + emprise (cône : longueur × sin(a/2) / (1 + sin(a/2))). Sert au contrôle des annonces évitables.
         /// </summary>
-        public static long EscapeDistance(AttackShape shape, long reach, int angle, long halfWidth, long radius)
+        public static long EscapeDistance(AttackShape shape, long reach, int angle, long halfWidth, long radius, long innerReach = 0)
         {
             switch (shape)
             {
+                case AttackShape.Ring:
+                    // V3.23 : au pire au milieu de la bande : vers le centre sûr ou vers l'extérieur, la moitié de la bande + emprise (le centre
+                    // sûr doit pouvoir contenir l'emprise, sinon il faut sortir par l'extérieur).
+                    return innerReach > 2 * radius ? checked((reach - innerReach + 1) / 2 + radius) : checked(reach + radius);
                 case AttackShape.Circle:
                 case AttackShape.Persistent:
                     return checked(reach + radius);

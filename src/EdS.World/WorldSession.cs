@@ -1545,6 +1545,7 @@ namespace EdS.World
             // Sous-lot V2.5 : les événements du monde après les populations (même règle de place : réserve des quêtes, places des chefs).
             IReadOnlyList<WorldEventNotice> worldEvents = StepEvents(story);
             StepWorldBosses();   // Grand Solitaire (2e partie) : les boss du monde, en temps serveur fourni par l'hôte
+            StepCompanions();   // V3.23 : la troupe suit le personnage (entrée, changement de secteur, tombés, lien)
             CombatantView me = Zone.Engine.View(CombatantId);
             // Sous-lot 12.7 : le chef (formes, victoire, récompenses une seule fois) et la défaite.
             var boss = new List<BossEvent>();
@@ -1857,6 +1858,7 @@ namespace EdS.World
             if (Market != null) character = character.WithStock(StockToSave(character.Stock));   // sous-lot V2.10 : les lignes revenues à rien ne sont plus écrites
             character = PlayerCharacters.GiveHorse(character, character.Story);   // sous-lot V2.28d (2b) : le cheval, donné à la fin du chapitre 1
             character = WithExploration(character);   // sous-lot V2.29 (2) : cases vues de la région
+            character = WithWorldBossOccurrences(character);   // V3.23 (sauvegarde v39) : occurrences en cours des boss du monde
             // Sous-lot V2.28b (2) : sur une aire à plusieurs secteurs, la sauvegarde est celle du monde : session du monde, registre du monde et
             // de chaque session ouverte, dernière session de chaque secteur.
             if (_host != null && !_host.Map.HomeHoldsArea)

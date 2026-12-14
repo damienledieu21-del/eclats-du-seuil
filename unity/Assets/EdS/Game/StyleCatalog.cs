@@ -420,6 +420,8 @@ namespace EdS.Game
         public GameObject Hen;
         public GameObject Rooster;
         public GameObject Bear;
+        /// <summary>V3.23 : le Grand Solitaire (« Bull » de Quaternius, trouvé par « Préparer l'essai de style ») ; vide : formes simples.</summary>
+        public GameObject Aurochs;
         public float BearYaw;
         /// <summary>Sous-lot V2.11 (5e vague) : le grand loup animé d'emptypen2477, pour Croc-Gris et le loup blanc (<see cref="Wave5.IsDireWolf"/>).</summary>
         public GameObject DireWolf;
@@ -840,6 +842,7 @@ namespace EdS.Game
                 case StyleSlot.Hen: return Hen;
                 case StyleSlot.Rooster: return Rooster;
                 case StyleSlot.Bear: return Bear;
+                case StyleSlot.Aurochs: return Aurochs;   // V3.23
                 default: return null;
             }
         }

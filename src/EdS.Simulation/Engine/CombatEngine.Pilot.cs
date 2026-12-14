@@ -294,6 +294,21 @@ namespace EdS.Simulation.Engine
     }
 
     /// <summary>Sous-lot 9.2 : compteurs d'un combattant en cours de combat (copie, aucune référence à l'état du moteur).</summary>
+    /// <summary>V3.23 : dégâts d'une source à une cible pendant un tick (<see cref="CombatEngine.DealtLastTick"/>).</summary>
+    public readonly struct DealtDamage
+    {
+        public DealtDamage(string source, string target, long amount)
+        {
+            Source = source;
+            Target = target;
+            Amount = amount;
+        }
+
+        public string Source { get; }
+        public string Target { get; }
+        public long Amount { get; }
+    }
+
     public sealed class CombatantCounters
     {
         public long DamageDealt { get; internal set; }
@@ -325,6 +340,22 @@ namespace EdS.Simulation.Engine
         private long _initialEvents = -1;
 
         /// <summary>Identifiants des combattants, dans l'ordre du scénario.</summary>
+        private readonly List<DealtDamage> _dealtThisTick = new List<DealtDamage>();
+
+        /// <summary>V3.23 : note les dégâts de <paramref name="source"/> à <paramref name="target"/> (comptés dans ses dégâts infligés).</summary>
+        private void NoteDealt(Fighter source, Fighter target, long amount)
+        {
+            if (amount > 0) _dealtThisTick.Add(new DealtDamage(source.Id, target.Id, amount));
+        }
+
+        /// <summary>
+        /// V3.23 (revue Codex de la PR #370) : dégâts infligés pendant le dernier tick joué, par source et cible, dans l'ordre où ils ont été
+        /// comptés dans <see cref="CombatantCounters.DamageDealt"/> (coups, compétences et ticks de DOT) : l'attribution exacte d'un coup à une
+        /// cible, que les compteurs globaux ne donnent pas. Relevé d'observation seulement : rien dans le combat n'en dépend, il n'entre ni
+        /// dans le journal ni dans l'instantané (vide après une reprise, jusqu'au tick suivant).
+        /// </summary>
+        public IReadOnlyList<DealtDamage> DealtLastTick => _dealtThisTick;
+
         public IReadOnlyList<string> CombatantIds => _ids ??= Array.AsReadOnly(_fighters.Select(f => f.Id).ToArray());
 
         /// <summary>

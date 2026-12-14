@@ -37,6 +37,21 @@ public class GrandSolitaireMondeTests
 
     private static JsonObject B(JsonObject root) => root["data"]!["bosses"]![0]!.AsObject();
 
+    /// <summary>V3.23 : le livre sans ce que le schéma 3 ajoute (points faibles, nom et réparation des objectifs), pour lire un schéma d'avant.</summary>
+    internal static void Before3(JsonObject root)
+    {
+        foreach (JsonNode? boss in root["data"]!["bosses"]!.AsArray())
+        {
+            boss!.AsObject().Remove("weakPoints");
+            foreach (JsonNode? t in boss["targets"]!.AsArray())
+                foreach (JsonNode? o in t!["objectives"]!.AsArray())
+                {
+                    o!.AsObject().Remove("name");
+                    o.AsObject().Remove("repair");
+                }
+        }
+    }
+
     internal static WorldBossDefinition Boss => Book.Value.Boss("grand_solitaire");
 
     internal static WorldSession Open(WorldSave? save = null, string? safePoint = null)
@@ -175,7 +190,7 @@ public class GrandSolitaireMondeTests
         WorldBossLoadResult r = Load();
         Assert.True(r.IsValid, r.Report.ToString());
         WorldBossDefinition b = r.Book!.Boss("grand_solitaire");
-        Assert.Equal((2, 2, "0.4.0-provisoire"), (r.Book.SchemaVersion, WorldBossValidator.CurrentSchemaVersion, r.Book.ContentVersion));
+        Assert.Equal((3, 3, "0.5.0-provisoire"), (r.Book.SchemaVersion, WorldBossValidator.CurrentSchemaVersion, r.Book.ContentVersion));
         Assert.True(b.Fightable);
         Assert.Equal(new[] { "grand_solitaire_calme", "grand_solitaire_blesse", "grand_solitaire_enrage" }, b.Phases.Select(p => p.Form!.Id));
         // Chaque forme n'a que des attaques de sa phase, annoncées au sol (l'anneau attend une forme nouvelle du moteur).
@@ -194,10 +209,10 @@ public class GrandSolitaireMondeTests
         Assert.Equal("$.data.bosses[0].phases[0].form", First(root => B(root)["phases"]![0]!["form"] = "grand_solitaire_enrage"));   // attaques hors de la phase
         Assert.Equal("$.data.bosses[0].scenario", First(root => B(root)["scenario"] = "zones/inexistant"));
         Assert.Equal("$.data.bosses[0].scenario", First(root => B(root)["scenario"] = "../hors"));
-        Assert.Equal("$.data.bosses[0].scenario", First(root => root["schemaVersion"] = 1));
-        Assert.Equal("$.data.bosses[0].phases[0].form", First(root => { root["schemaVersion"] = 1; B(root).Remove("scenario"); }));
+        Assert.Equal("$.data.bosses[0].scenario", First(root => { Before3(root); root["schemaVersion"] = 1; }));
+        Assert.Equal("$.data.bosses[0].phases[0].form", First(root => { Before3(root); root["schemaVersion"] = 1; B(root).Remove("scenario"); }));
         // Le schéma 1 sans formes reste lu.
-        WorldBossLoadResult v1 = Load(root => { root["schemaVersion"] = 1; B(root).Remove("scenario"); foreach (JsonNode? ph in B(root)["phases"]!.AsArray()) ph!.AsObject().Remove("form"); });
+        WorldBossLoadResult v1 = Load(root => { Before3(root); root["schemaVersion"] = 1; B(root).Remove("scenario"); foreach (JsonNode? ph in B(root)["phases"]!.AsArray()) ph!.AsObject().Remove("form"); });
         Assert.True(v1.IsValid, v1.Report.ToString());
         Assert.False(v1.Book!.Boss("grand_solitaire").Fightable);
     }
@@ -281,14 +296,14 @@ public class GrandSolitaireMondeTests
         CombatantView b = w.Zone.Engine.View(blesse);
         Assert.Equal(e.Health, b.Health);
         Assert.Equal(before, b.Position);
-        // L'assaut le dégage : la forme quitte le moteur, il marche vers sa cible.
+        // V3.23 : à l'assaut, la forme engagée laisse la place à celle qui suit sa route d'assaut (moteur 0.38.0) ; le combat continue.
         At(w, e.LimitAtMs + 1000);
-        Assert.Null(w.WorldBossForm("grand_solitaire"));
-        Assert.False(e.Engaged);
         Assert.Equal(WorldBossStage.Assault, e.Stage);
-        Assert.Contains(WorldBossNoticeKind.Disengaged, Kinds(w));
-        w.Step();   // le départ prend effet au tick suivant
+        Assert.DoesNotContain(WorldBossNoticeKind.Disengaged, Kinds(w));
+        w.Step();   // le départ prend effet ; la forme de l'assaut entre à sa place
         Assert.True(w.Zone.Engine.View(blesse).HasLeft);
+        Assert.NotEqual(blesse, w.WorldBossForm("grand_solitaire"));
+        Assert.True(e.Engaged);
     }
 
     [Fact]
@@ -549,11 +564,11 @@ public class GrandSolitaireMondeTests
         Assert.Equal("$.data.bosses[0].phases[0].form", First(root => B(root)["attacks"]![0]!["range"] = 15));
         // L'annonce du piétinement changée : refusé.
         Assert.Equal("$.data.bosses[0].phases[0].form", First(root => B(root)["attacks"]![1]!["announceMs"] = 2900));
-        // Une attaque de la phase absente de la forme (sauf l'anneau) : refusé.
+        // Une attaque de la phase absente de la forme : refusé.
         Assert.Equal("$.data.bosses[0].phases[1].form", First(root => B(root)["phases"]![1]!["attacks"]!.AsArray().Add("eclats")));
         WorldBossDefinition b = Boss;
         WorldBossPhase enrage = b.Phases.Single(p => p.Id == "enrage");
         Assert.Contains("anneau", enrage.Attacks);
-        Assert.DoesNotContain(enrage.Form!.Attacks, a => a.Id == "anneau");
+        Assert.Contains(enrage.Form!.Attacks, a => a.Id == "anneau");   // V3.23 (moteur 0.38.0) : l'anneau du Seuil est dans la forme enragée
     }
 }

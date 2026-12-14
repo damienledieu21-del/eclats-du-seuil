@@ -1,8 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using EdS.Data.Allies;
 using EdS.Data.Saves;
 using EdS.Data.Story;
+using EdS.Data.WorldBosses;
+using EdS.Domain.Combat;
+using EdS.Domain.Numerics;
+using EdS.Domain.Space;
+using EdS.Simulation.Engine;
 using EdS.Simulation.Randomness;
 
 namespace EdS.World
@@ -55,6 +61,292 @@ namespace EdS.World
         {
             if (Narrative is null || _character.Companions.Recruited.Count == 0) return;
             Narrative.Learn(StoryValidator.CompanionRecruitedFact, events ?? new List<StoryEvent>());
+        }
+
+        // --- V3.23 (chantier 29 du plan alpha) : la troupe dans la partie -------------------------------------------------------------
+
+        private CompanionCatalog? _companionCatalog;
+        private Zone? _companionZone;
+        private readonly List<string> _companionsHere = new List<string>();
+        private readonly List<string> _companionOf = new List<string>();   // compagnon (« companion.aveline ») de chaque combattant ci-dessus
+        private long _companionRetryTick = -1;
+
+        /// <summary>V3.23 : nouvel essai d'entrée d'un compagnon refusé par le moteur (place prise) : une seconde plus tard (20 ticks).</summary>
+        public const int CompanionRetryTicks = 20;
+
+        /// <summary>V3.23 : distance de la place d'entrée d'un compagnon au personnage (2,5 m, derrière lui).</summary>
+        public static readonly Fixed CompanionSpawnDistance = Fixed.FromRaw(25_000);
+
+        /// <summary>
+        /// V3.23 : la troupe entre dans les sessions de la partie (catalogue des compagnons). Sans lui, aucun compagnon ne combat (comme avant).
+        /// </summary>
+        public void UseCompanions(CompanionCatalog catalog)
+        {
+            _companionCatalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            IReadOnlyList<string> problems = CompanionRules.Check(catalog, _character.Companions);
+            CompanionsProblem = problems.Count == 0 ? null : problems[0];
+        }
+
+        /// <summary>V3.23 : motif pour lequel la troupe ne s'accorde pas au catalogue (compagnon inconnu…) ; null : tout va bien.</summary>
+        public string? CompanionsProblem { get; private set; }
+
+        /// <summary>Le catalogue des compagnons en jeu, ou null.</summary>
+        public CompanionCatalog? CompanionCatalog => _companionCatalog;
+
+        /// <summary>V3.23 : identifiants de combattant des compagnons de la troupe présents dans la session du personnage.</summary>
+        public IReadOnlyList<string> CompanionsHere => _companionsHere;
+
+        /// <summary>
+        /// V3.23 : à chaque pas, la troupe suit le personnage. Les compagnons actifs et debout entrent dans la session du personnage, à
+        /// 2,5 m derrière lui (place libre la plus proche ; une entrée refusée est retentée une seconde plus tard) ; ils y suivent, combattent
+        /// et obéissent aux ordres (commandes du moteur, <c>RealtimeCombat</c>). Le personnage change de secteur : ils quittent l'ancien et
+        /// entrent dans le nouveau. Un compagnon tombé est « hors combat » dans la troupe jusqu'à la prochaine halte (<see cref="CampCompanions"/>) ;
+        /// sa jauge de lien est gardée dans la troupe dès qu'elle change. Rien n'est tiré au sort ; aucune clé de mort au registre.
+        /// </summary>
+        /// <summary>
+        /// V3.23 (décisions de Damien du 13 décembre 2026, 1 h 34) : lieux de rencontre des compagnons de l'histoire et du dressage dans les
+        /// Vallons, chacun par un fait de l'histoire : Gaspard (« Viens avec moi », après sa quête des traces), Cendre (au bout de la quête du
+        /// louveteau), Brisecanne (au bout du dressage, au chenil de la ferme des champs).
+        /// </summary>
+        public static readonly IReadOnlyList<(string Companion, string Fact)> Meetings = new[]
+        {
+            ("companion.gaspard", "fact.v323.compagnon.gaspard"),
+            ("companion.cendre", "fact.v323.compagnon.cendre"),
+            ("companion.brisecanne", "fact.v323.compagnon.brisecanne"),
+        };
+
+        private readonly List<string> _companionsJoined = new List<string>();
+
+        /// <summary>V3.23 : compagnons rencontrés à ce pas (ils rejoignent la troupe), pour les messages de l'aventure.</summary>
+        public IReadOnlyList<string> CompanionsJoined => _companionsJoined;
+
+        /// <summary>
+        /// V3.23 : un compagnon rencontré (fait de l'histoire connu, ni recruté, ni renvoyé) rejoint la troupe : recrutement par les règles
+        /// (<see cref="CompanionRules.Recruit"/>, refus atomique : troupe complète, rien ne change ; nouvel essai une seconde plus tard).
+        /// </summary>
+        private void MeetCompanions()
+        {
+            _companionsJoined.Clear();
+            if (_companionCatalog is null || Narrative is null || Zone.Engine.CurrentTick < _meetRetryTick) return;
+            foreach ((string companion, string fact) in Meetings)
+            {
+                if (!Narrative.Knows(fact) || _character.Companions.Find(companion) != null || _character.Companions.FindFormer(companion) != null
+                    || !_companionCatalog.TryGet(companion, out _)) continue;
+                if (RecruitCompanion(_companionCatalog, companion, available: true) is null) _companionsJoined.Add(companion);
+                else _meetRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
+            }
+        }
+
+        private long _meetRetryTick = -1;
+
+        private void StepCompanions()
+        {
+            MeetCompanions();
+            if (_companionCatalog is null) return;
+            DismissDoomed();   // revue Codex de la PR #370 : départs différés (compagnon renvoyé avant d'arriver), même sans boss du monde
+            if (!ReferenceEquals(_companionZone, Zone))
+            {
+                // Revue Codex de la PR #370 : au passage ou au renouvellement, Follow a déjà changé de session : ce que l'ancienne a vu à son
+                // dernier tick (compagnon tombé, lien gagné) est relevé avant d'oublier le suivi, sinon un tombé revenait debout sans halte.
+                if (_companionZone != null) RecordCompanionOutcomes(_companionZone);
+                if (_companionZone != null && !_companionZone.IsOver)
+                    foreach (string id in _companionsHere) Dismiss(_companionZone, id);   // attendu : départ différé
+                _companionsHere.Clear();
+                _companionOf.Clear();
+                _companionZone = Zone;
+                _companionRetryTick = -1;
+            }
+            if (Zone.IsOver) return;
+            // Ce que le moteur dit de chacun : tombé (hors combat dans la troupe), jauge de lien.
+            RecordCompanionOutcomes(Zone);
+            for (int k = _companionsHere.Count - 1; k >= 0; k--)
+            {
+                string id = _companionsHere[k];
+                CombatantView v = Zone.Engine.View(id);
+                bool gone = v.IsDead || v.HasLeft;
+                // Revue Codex de la PR #370 : une arrivée refusée par le moteur (place prise au début du tick, présence « refused ») n'est
+                // plus attendue : elle quitte le suivi et l'entrée est retentée une seconde plus tard (identité nouvelle, « aveline_v2 »).
+                // Une arrivée attendue (tick d'arrivée pas encore passé) reste suivie.
+                bool refused = !v.IsPresent && !v.IsDead && !v.HasLeft && v.ArrivalTick is long due && due < Zone.Engine.CurrentTick;
+                if (gone || refused)
+                {
+                    _companionsHere.RemoveAt(k);
+                    _companionOf.RemoveAt(k);
+                }
+                if (refused) _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
+            }
+            IReadOnlyList<SavedCompanion> fighters;
+            // Relecture indépendante de la PR #370 : la troupe est vérifiée contre le catalogue au chargement (UseCompanions) ; une troupe
+            // qui ne s'accorde pas n'y entre pas (motif gardé dans CompanionsProblem), au lieu d'une exception avalée à chaque pas.
+            if (CompanionsProblem != null) return;
+            fighters = CompanionRules.Fighters(_companionCatalog, _character.Companions, worldBoss: false);
+            // Revue Codex de la PR #370 : contre un boss du monde engagé dans cette session, un seul compagnon au combat (CADRAGE.md,
+            // WorldBossCompanions.Assign) ; les autres attendent au point de repli de l'événement : déjà entrés, ils partent (départ
+            // programmé) ; ils reviennent quand le boss n'est plus engagé ici.
+            _companionsAtFallback.Clear();
+            _companionFallback = null;
+            if (WorldBossFightHere() is WorldBossDefinition boss)
+            {
+                (IReadOnlyList<string> inCombat, IReadOnlyList<string> atFallback) = WorldBossCompanions.Assign(boss, fighters.Select(c => c.Id).ToList());
+                _companionsAtFallback.AddRange(atFallback);
+                if (atFallback.Count > 0) _companionFallback = boss.Fallback;
+                for (int k = _companionsHere.Count - 1; k >= 0; k--)
+                {
+                    if (inCombat.Contains(_companionOf[k])) continue;
+                    Dismiss(Zone, _companionsHere[k]);
+                    _companionsHere.RemoveAt(k);
+                    _companionOf.RemoveAt(k);
+                }
+                fighters = fighters.Where(c => inCombat.Contains(c.Id)).ToList();
+            }
+            CombatantView me = Zone.Engine.View(CombatantId);
+            if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector at) || Zone.Engine.CurrentTick < _companionRetryTick) return;
+            SavedCompanion? next = null;
+            foreach (SavedCompanion c in fighters)
+                if (!_companionOf.Contains(c.Id)) { next = c; break; }
+            if (next is null) return;
+            // Revue Codex de la PR #370 : tant qu'une entrée renvoyée de ce compagnon n'est pas partie, il n'entre pas une seconde fois.
+            string member = CompanionRules.CombatantId(next.Id);
+            if (_worldBossDoomed.Exists(d => ReferenceEquals(d.Item1, Zone) && (d.Item2 == member || d.Item2.StartsWith(member + "_v", StringComparison.Ordinal))))
+                return;
+            // Une seule entrée par pas : derrière le personnage (selon son regard), à la place libre la plus proche. Relecture indépendante de
+            // la PR #370 : un compagnon qui revient dans une session où il a déjà été (secteur revisité, mercenaire renvoyé puis réengagé)
+            // prend une identité nouvelle (« aveline_v2 », comme les formes du Grand Solitaire) : le moteur ne réutilise jamais une identité.
+            string combatant = CompanionRules.CombatantId(next.Id);
+            for (int n = 2; Zone.Engine.CombatantIds.Contains(combatant); n++) combatant = $"{CompanionRules.CombatantId(next.Id)}_v{n}";
+            if (Zone.Engine.IdentitiesLeft <= checked(ReservedPlaces + ZonePopulations.QuestReserve + 1) || !CompanionSheetOf(next.Id, out CompanionSheet sheet))
+            {
+                _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
+                return;
+            }
+            GroundVector look = me.Facing ?? new GroundVector(Fixed.One, Fixed.Zero);
+            GroundVector behind = GroundVector.FromRaw(checked(at.X.Raw - IntMath.MulDiv(look.X.Raw, CompanionSpawnDistance.Raw, Fixed.One.Raw, RoundingMode.Floor)),
+                checked(at.Z.Raw - IntMath.MulDiv(look.Z.Raw, CompanionSpawnDistance.Raw, Fixed.One.Raw, RoundingMode.Floor)));
+            try
+            {
+                Fixed radius = Fixed.FromRaw(4_000);
+                GroundVector spot = SectorWorld.FreeSpotOf(Zone, behind, radius, character: false) ?? behind;
+                AssailantSetup setup = CompanionCombat.Build(_companionCatalog, sheet, CompanionRules.LevelOf(Level), combatant, CombatantId, me.Team, next.Bond,
+                    new CombatantPlacement(spot, radius, look), checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds));
+                Zone.Engine.Join(setup);
+                Zone.Transient(setup.Id);   // aucune clé de mort au registre : un compagnon tombé se relève à la halte
+                _companionsHere.Add(setup.Id);
+                _companionOf.Add(next.Id);
+            }
+            catch (Exception x) when (x is ArgumentException || x is InvalidOperationException)
+            {
+                _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);   // place prise, règles : refus atomique, nouvel essai
+            }
+        }
+
+        /// <summary>
+        /// V3.23 : ce que le moteur de <paramref name="zone"/> dit des compagnons suivis (tombé : hors combat dans la troupe ; jauge de lien
+        /// changée), reporté dans la troupe du personnage. Un tombé ne l'est qu'une fois (il quitte le suivi au même pas, ou le suivi est oublié).
+        /// </summary>
+        private void RecordCompanionOutcomes(Zone zone)
+        {
+            SavedCompanions roster = _character.Companions;
+            List<(string, int, bool)>? outcomes = null;
+            for (int k = 0; k < _companionsHere.Count; k++)
+            {
+                CombatantView v = zone.Engine.View(_companionsHere[k]);
+                SavedCompanion? saved = roster.Find(_companionOf[k]);
+                if (saved != null && (v.IsDead || (v.IsPresent && v.CompanionBond != saved.Bond)))
+                    (outcomes ??= new List<(string, int, bool)>()).Add((saved.Id, v.CompanionBond, v.IsDead));
+            }
+            if (outcomes != null) _character = _character.WithCompanions(CompanionRules.AfterCombat(roster, outcomes));
+        }
+
+        private readonly List<string> _companionsAtFallback = new List<string>();
+        private GroundVector? _companionFallback;
+
+        /// <summary>V3.23 : compagnons de la troupe qui attendent au point de repli du boss du monde engagé ici (vide sinon).</summary>
+        public IReadOnlyList<string> CompanionsAtFallback => _companionsAtFallback;
+
+        /// <summary>V3.23 : point de repli de l'événement du boss du monde engagé ici, où attendent les compagnons qui ne combattent pas (null sinon).</summary>
+        public GroundVector? CompanionFallback => _companionFallback;
+
+        /// <summary>V3.23 : le boss du monde dont une forme combat dans cette session (null sinon).</summary>
+        private WorldBossDefinition? WorldBossFightHere()
+        {
+            for (int i = 0; i < _worldBossForms.Length; i++)
+                if (_worldBossForms[i] is BossFormSlot f && ReferenceEquals(f.Session, Zone) && _worldBossEvents[i] is WorldBossEvent e) return e.Boss;
+            return null;
+        }
+
+        internal void SetCompanionsForTest(SavedCompanions roster) => _character = _character.WithCompanions(roster);
+
+        /// <summary>Tests (revue Codex de la PR #370) : suit le combattant <paramref name="combatant"/> comme compagnon <paramref name="companion"/>.</summary>
+        internal void TrackCompanionForTest(string combatant, string companion)
+        {
+            _companionZone = Zone;
+            _companionsHere.Add(combatant);
+            _companionOf.Add(companion);
+        }
+
+        private bool CompanionSheetOf(string companion, out CompanionSheet sheet) => _companionCatalog!.TryGet(companion, out sheet);
+
+        /// <summary>V3.23 : compagnon (« companion.aveline ») du combattant <paramref name="combatant"/> de la troupe (« aveline_v2 »), ou null.</summary>
+        public string? CompanionOfCombatant(string combatant)
+        {
+            int k = _companionsHere.IndexOf(combatant);
+            return k < 0 ? null : _companionOf[k];
+        }
+
+        /// <summary>V3.23 : halte au feu de camp : les compagnons tombés se relèvent, les actifs gagnent le lien d'une halte.</summary>
+        public void CampCompanions()
+        {
+            if (_companionCatalog is null || _character.Companions.Recruited.Count == 0) return;
+            _character = _character.WithCompanions(CompanionRules.Camp(_companionCatalog, _character.Companions));
+        }
+
+        /// <summary>
+        /// V3.23 : mercenaires de la Guilde qu'on peut engager (catalogue, ordre des données) : chacun avec son prix, le rang demandé et l'état
+        /// (déjà dans la troupe, rang trop bas, bourse trop maigre).
+        /// </summary>
+        public IReadOnlyList<(CompanionSheet Sheet, string? Refusal)> GuildMercenaries()
+        {
+            var list = new List<(CompanionSheet, string?)>();
+            if (_companionCatalog is null) return list;
+            foreach (CompanionSheet sheet in _companionCatalog.Companions)
+            {
+                if (sheet.Kind != CompanionKind.Mercenary) continue;
+                string? refusal = null;
+                if (_character.Companions.Find(sheet.Id) != null) refusal = "alreadyRecruited";
+                else if (_character.Companions.Recruited.Count >= SavedCompanions.MaxRecruited) refusal = "rosterFull";
+                else if (EdS.Data.Guild.GuildRanks.IndexOf(Narrative?.GuildRankId) < 0
+                    || EdS.Data.Guild.GuildRanks.IndexOf(Narrative?.GuildRankId) < EdS.Data.Guild.GuildRanks.IndexOf(sheet.Recruit.GuildRank)) refusal = "guildRankTooLow";
+                else if (_character.Money < sheet.Recruit.Price) refusal = "notEnoughMoney";
+                list.Add((sheet, refusal));
+            }
+            return list;
+        }
+
+        /// <summary>V3.23 : engage le mercenaire <paramref name="companionId"/> à la Guilde (paie retirée) ; null, ou le motif du refus.</summary>
+        public string? HireMercenary(string companionId)
+        {
+            if (_companionCatalog is null) return "unknownCompanion";
+            if (!_companionCatalog.TryGet(companionId, out CompanionSheet sheet) || sheet.Kind != CompanionKind.Mercenary) return "unknownCompanion";
+            return RecruitCompanion(_companionCatalog, companionId, available: false);
+        }
+
+        /// <summary>V3.23 : renvoie le mercenaire <paramref name="companionId"/> (il quitte la session) ; null, ou le motif du refus.</summary>
+        public string? DismissMercenary(string companionId)
+        {
+            if (_companionCatalog is null) return "unknownCompanion";
+            RosterResult result = CompanionRules.Dismiss(_companionCatalog, _character.Companions, companionId);
+            if (!result.Accepted) return result.Reason;
+            _character = _character.WithCompanions(result.Roster);
+            int here = _companionOf.IndexOf(companionId);
+            if (here >= 0)
+            {
+                string combatant = _companionsHere[here];
+                _companionsHere.RemoveAt(here);
+                _companionOf.RemoveAt(here);
+                // Revue Codex de la PR #370 : renvoyé avant son tick d'arrivée, il part dès qu'il arrive (départ différé, DismissDoomed).
+                Dismiss(Zone, combatant);
+            }
+            return null;
         }
     }
 }

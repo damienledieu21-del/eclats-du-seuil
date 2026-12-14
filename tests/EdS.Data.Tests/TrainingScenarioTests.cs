@@ -86,10 +86,10 @@ public class TrainingScenarioTests
     }
 
     [Theory]
-    [InlineData("entrainement_garde_parade", "49a6527d9eebfaa5f7ef84cd29a1a1c3dc2e89519710dbba22507b813bdd1849")]
-    [InlineData("entrainement_rupture", "677c19241dff537cac9480a46e1295c810412310233c7dd3202232952f13c168")]
-    [InlineData("entrainement_alterations", "e7aeb1a565bacae14408d239c8d962518c76519c1f967b1f9875474a534eb8e9")]
-    [InlineData("entrainement_declencheurs", "ab80fdd99c4254d28da2105bfb81f6ea78bb29256802bbf8eab8c910fb5713ce")]
+    [InlineData("entrainement_garde_parade", "bd75f9ea7aaecab6bcb551f18fe3d8bb8fbdc49d6e2da03145fab4edc705a453")]
+    [InlineData("entrainement_rupture", "68b5ebea5823e8ef0c8d33fc4115543a537dfb7eba6290ee388debdc5f847d67")]
+    [InlineData("entrainement_alterations", "190f01f1f62266d9ab141c64ff945829bb5ad9ea60d197b24263b9819dab5914")]
+    [InlineData("entrainement_declencheurs", "b8c14e168e5e619ed2dbc0d1f5f17879f09262bdbd18894ad48b88ea9a1f727b")]
     public void Journaux_d_entrainement_stables(string name, string expected)
     {
         // Références avec data/v0 : à mettre à jour sciemment si les données, les scénarios ou le moteur changent.
@@ -157,7 +157,7 @@ public class TrainingScenarioTests
         // Sous-lot V2.8 : moteur 0.30.0, format 24 (recherche de chemin) ; sans espace : seul l'en-tête change ; référence dans
         // Fixtures/reference-0.30.0-contenu-0.6.0-regles-0.17.0. Sous-lot V2.26 : moteur 0.31.0, format 25 (état emporté), scénarios en schéma
         // 18 ; sans état emporté : seul l'en-tête change. Compagnons : moteur 0.33.0, format 27, scénarios en schéma 21 ; sans compagnon : seul
-        // l'en-tête change ; référence dans Fixtures/reference-0.37.0-contenu-0.6.0-regles-0.19.0.
+        // l'en-tête change ; référence dans Fixtures/reference-0.38.0-contenu-0.6.0-regles-0.19.0.
         string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Simulate(name).ToString()))).ToLowerInvariant();
         Assert.True(hash == expected, $"empreinte {hash}, attendue {expected}");
     }

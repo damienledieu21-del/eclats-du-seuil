@@ -322,15 +322,32 @@ namespace EdS.Domain.Combat
         public bool Parryable => ParryableOverride ?? (!Unblockable && !IsZone);
 
         /// <summary>Cône, cercle, bande ou zone persistante : frappe ce qui est dedans à l'impact.</summary>
-        public bool IsZone => Shape is AttackShape.Cone or AttackShape.Circle or AttackShape.Line or AttackShape.Persistent;
+        public bool IsZone => Shape is AttackShape.Cone or AttackShape.Circle or AttackShape.Line or AttackShape.Persistent or AttackShape.Ring;
+
+        /// <summary>V3.23 (moteur 0.38.0) : rayon du disque intérieur sûr d'un anneau (<see cref="AttackShape.Ring"/>) ; null sinon.</summary>
+        public Fixed? InnerRadius { get; }
+
+        /// <summary>
+        /// V3.23 (moteur 0.38.0, piétinement et éclats du Grand Solitaire) : un cercle frappé en plusieurs disques, chacun décalé de son centre
+        /// (en avant vers la cible, et sur le côté) et frappant après son propre délai ; vide : un seul cercle, comme avant.
+        /// </summary>
+        public IReadOnlyList<AttackDisc> Discs { get; }
+
+        /// <summary>Plus long délai d'un disque (ms), 0 sans disques.</summary>
+        public long LongestDiscDelayMs => Discs.Count == 0 ? 0 : Discs.Max(d => d.DelayMs);
+
+        /// <summary>Impacts programmés par un tour : un par disque, sinon un.</summary>
+        public int ImpactCount => Discs.Count == 0 ? 1 : Discs.Count;
 
         public AssailantAttack(string id, long rawDamage, DamageType damageType = DamageType.Physique,
             SkillTargeting targeting = SkillTargeting.Enemy, bool unblockable = false, IEnumerable<StatusApplication>? applies = null,
             AttackShape? shape = null, long telegraphMs = 0, Fixed? range = null, Fixed? radius = null, int? angle = null, Fixed? width = null,
             ShapeCenter center = ShapeCenter.Target, long persistentMs = 0, long pulseMs = 0, bool? guardable = null, bool? parryable = null,
-            bool charge = false, Fixed? push = null, bool holdPosition = true)
+            bool charge = false, Fixed? push = null, bool holdPosition = true, Fixed? innerRadius = null, IEnumerable<AttackDisc>? discs = null)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
+            InnerRadius = innerRadius;
+            Discs = Frozen.ListOrEmpty(discs, nameof(discs));
             Charge = charge;
             Push = push;
             HoldPosition = holdPosition;
@@ -373,6 +390,47 @@ namespace EdS.Domain.Combat
         /// s'arrête-t-il de marcher pendant l'annonce de cette attaque ? Vrai par défaut (comportement du sous-lot 11.5).
         /// </summary>
         public bool HoldPosition { get; }
+    }
+
+    /// <summary>
+    /// V3.23 (moteur 0.38.0) : un disque d'un cercle frappé en plusieurs disques : décalage de son centre (<see cref="Forward"/> vers la cible, ou
+    /// l'orientation de l'assaillant ; <see cref="Side"/> à droite de cet axe), et délai de son impact après celui de l'annonce.
+    /// </summary>
+    public sealed class AttackDisc
+    {
+        /// <summary>Disques au plus par attaque ; délai au plus (ms).</summary>
+        public const int MaxDiscs = 8;
+        public const long MaxDelayMs = 10_000;
+
+        public Fixed Forward { get; }
+        public Fixed Side { get; }
+        public long DelayMs { get; }
+
+        public AttackDisc(Fixed forward, Fixed side, long delayMs = 0)
+        {
+            Forward = forward;
+            Side = side;
+            DelayMs = delayMs;
+        }
+    }
+
+    /// <summary>
+    /// V3.23 (moteur 0.38.0, le Grand Solitaire pendant l'assaut) : un point de la route d'un ennemi, et l'attente (ms) qu'il y fait une fois
+    /// arrivé (la charge préparée devant un objectif du village).
+    /// </summary>
+    public sealed class RoutePoint
+    {
+        public const int MaxPoints = 32;
+        public const long MaxWaitMs = 600_000;
+
+        public GroundVector Position { get; }
+        public long WaitMs { get; }
+
+        public RoutePoint(GroundVector position, long waitMs = 0)
+        {
+            Position = position;
+            WaitMs = waitMs;
+        }
     }
 
     /// <summary>
@@ -420,9 +478,17 @@ namespace EdS.Domain.Combat
         /// </summary>
         public WanderBehavior? Wander { get; }
 
+        /// <summary>
+        /// V3.23 (moteur 0.38.0) : route que l'ennemi suit, point après point (attente comprise), sans jamais la quitter pour poursuivre : il
+        /// frappe ce qui vient à sa portée en marchant (il s'arrête pendant l'annonce d'une attaque qui arrête), puis reste au dernier point.
+        /// Vide : pas de route (comportement ordinaire).
+        /// </summary>
+        public IReadOnlyList<RoutePoint> Route { get; }
+
         public AssailantBehavior(Fixed maxRange, Fixed? minRange = null, Fixed? aggroRange = null, bool encircle = false, bool pack = true, bool flee = false,
-            WanderBehavior? wander = null)
+            WanderBehavior? wander = null, IEnumerable<RoutePoint>? route = null)
         {
+            Route = Frozen.ListOrEmpty(route, nameof(route));
             MaxRange = maxRange;
             MinRange = minRange ?? Fixed.Zero;
             AggroRange = aggroRange;
@@ -436,7 +502,10 @@ namespace EdS.Domain.Combat
         /// Sous-lot V2.4.1 : le même comportement, sans errance (une créature d'événement copiée d'une population attend à sa place, comme en
         /// V2.5) ; lui-même s'il n'erre pas.
         /// </summary>
-        public AssailantBehavior WithoutWander() => Wander is null ? this : new AssailantBehavior(MaxRange, MinRange, AggroRange, Encircle, Pack, Flee);
+        public AssailantBehavior WithoutWander() => Wander is null ? this : new AssailantBehavior(MaxRange, MinRange, AggroRange, Encircle, Pack, Flee, null, Route);
+
+        /// <summary>V3.23 : le même comportement avec la route <paramref name="route"/> (vide : sans route).</summary>
+        public AssailantBehavior WithRoute(IEnumerable<RoutePoint>? route) => new AssailantBehavior(MaxRange, MinRange, AggroRange, Encircle, Pack, Flee, Wander, route);
     }
 
     /// <summary>Sous-lot V2.4.1 : manière d'errer d'une bête hors combat.</summary>
@@ -1612,8 +1681,10 @@ namespace EdS.Domain.Combat
                         int n = a.Attacks.Count;
                         // Sous-lot 11.4c : un tour d'attaque annoncée laisse un impact en file jusqu'à son tick, une zone persistante une
                         // place jusqu'à sa fin ; au plus autant que de tours dans la plus longue annonce + durée de zone.
-                        long lasting = a.Attacks.Select(x => (x.TelegraphMs + (x.Shape == AttackShape.Persistent ? x.PersistentMs : 0)) / tick).DefaultIfEmpty(0).Max();
-                        if (lasting > 0) pendingAttacks = checked(pendingAttacks + Math.Min(turns, lasting / interval + 1));
+                        long lasting = a.Attacks.Select(x => (x.TelegraphMs + x.LongestDiscDelayMs + (x.Shape == AttackShape.Persistent ? x.PersistentMs : 0)) / tick).DefaultIfEmpty(0).Max();
+                        // V3.23 : un cercle en disques laisse un impact par disque (jusqu'à son délai).
+                        int perTurn = a.Attacks.Select(x => x.ImpactCount).DefaultIfEmpty(1).Max();
+                        if (lasting > 0) pendingAttacks = checked(pendingAttacks + Math.Min(turns, lasting / interval + 1) * perTurn);
                         foreach (string status in a.Attacks.SelectMany(x => x.Applies).Select(x => x.Status).Distinct(StringComparer.Ordinal))
                         {
                             if (!catalog.TryGet(status, out StatusDefinition? d)) continue;
@@ -1793,6 +1864,29 @@ namespace EdS.Domain.Combat
             if (b.Flee && b.MinRange == Fixed.Zero) errors.Add(new RuleViolation("une bête qui fuit a une distance de fuite (minRange > 0).", at + ".minRange"));
             if (b.Flee && b.Encircle) errors.Add(new RuleViolation("une bête qui fuit ne cerne pas sa cible (encircle).", at + ".encircle"));
             if (b.Wander is { } w) ValidateWander(a, w, at + ".wander", errors);   // sous-lot V2.4.1
+            // V3.23 (moteur 0.38.0) : une route, de 1 à 32 points dans l'aire, attentes multiples du tick ; ni errance, ni fuite, ni compagnon.
+            if (b.Route.Count > 0)
+            {
+                if (b.Route.Count > RoutePoint.MaxPoints)
+                    errors.Add(new RuleViolation(RuleViolationKind.LimitExceeded, $"{b.Route.Count} points de route, au plus {RoutePoint.MaxPoints}.", at + ".route"));
+                if (b.Wander != null) errors.Add(new RuleViolation("une route et une errance ne vont pas ensemble.", at + ".route"));
+                if (b.Flee) errors.Add(new RuleViolation("une bête qui fuit ne suit pas de route.", at + ".route"));
+                if (a.Companion != null) errors.Add(new RuleViolation("un compagnon suit son Éveillé, pas une route.", at + ".route"));
+                // Revue Codex de la PR #370 : un ennemi qui suit sa route ne cerne pas sa cible (sa place est celle de sa route).
+                if (b.Encircle) errors.Add(new RuleViolation("un ennemi qui suit une route ne cerne pas sa cible (encircle).", at + ".encircle"));
+                long tick = Combat.TickMilliseconds;
+                for (int k = 0; k < b.Route.Count && k < RoutePoint.MaxPoints; k++)
+                {
+                    RoutePoint r = b.Route[k];
+                    string rp = $"{at}.route[{k}]";
+                    if (Space is { } space && (r.Position.X < space.Min.X || r.Position.X > space.Max.X || r.Position.Z < space.Min.Z || r.Position.Z > space.Max.Z))
+                        errors.Add(new RuleViolation(RuleViolationKind.NumericLimit, "point hors de l'aire du combat.", rp + ".at"));
+                    if (r.WaitMs < 0 || r.WaitMs > RoutePoint.MaxWaitMs)
+                        errors.Add(new RuleViolation(RuleViolationKind.NumericLimit, $"attente hors de [0, {RoutePoint.MaxWaitMs}] ms.", rp + ".waitMs"));
+                    else if (tick > 0 && r.WaitMs % tick != 0)
+                        errors.Add(new RuleViolation($"{r.WaitMs} ms n'est pas un multiple de la durée du tick ({tick} ms).", rp + ".waitMs"));
+                }
+            }
         }
 
         /// <summary>
@@ -1937,6 +2031,9 @@ namespace EdS.Domain.Combat
                 Forbidden(attack.Charge, "charge", historical);
                 Forbidden(attack.Push != null, "push", historical);
                 Forbidden(!attack.HoldPosition, "holdPosition", historical);
+                // V3.23 (revue Codex de la PR #370) : les champs de forme du moteur 0.38.0 aussi (sinon le moteur lisait un rayon absent).
+                Forbidden(attack.InnerRadius != null, "innerRadius", historical);
+                Forbidden(attack.Discs.Count > 0, "discs", historical);
                 return;
             }
             if (!Enum.IsDefined(typeof(AttackShape), shape))
@@ -1950,7 +2047,7 @@ namespace EdS.Domain.Combat
             Duration(attack.TelegraphMs, "telegraphMs", positive: false);
             string name = AttackShapeIds.Of(shape);
             string notFor = $"champ sans objet pour la forme {name}.";
-            bool round = shape is AttackShape.Circle or AttackShape.Persistent;
+            bool round = shape is AttackShape.Circle or AttackShape.Persistent or AttackShape.Ring;
             Length(attack.Range, "range", shape is AttackShape.Cone or AttackShape.Line, shape == AttackShape.Target ? "portée" : "longueur");
             Forbidden(round && attack.Range != null, "range", notFor);
             Length(attack.Radius, "radius", round, "rayon");
@@ -1965,6 +2062,32 @@ namespace EdS.Domain.Combat
             else Forbidden(attack.Angle != null, "angle", notFor);
             Length(attack.Width, "width", shape == AttackShape.Line, "largeur");
             Forbidden(shape != AttackShape.Line && attack.Width != null, "width", notFor);
+            // V3.23 (moteur 0.38.0) : l'anneau a un disque intérieur sûr, plus petit que son rayon.
+            if (shape == AttackShape.Ring)
+            {
+                Length(attack.InnerRadius, "innerRadius", true, "rayon intérieur");
+                if (attack.InnerRadius is { } inner && attack.Radius is { } outer && inner >= outer)
+                    errors.Add(new RuleViolation("rayon intérieur au moins égal au rayon : l'anneau serait vide.", path + ".innerRadius"));
+            }
+            else Forbidden(attack.InnerRadius != null, "innerRadius", notFor);
+            // V3.23 : des disques pour un cercle seulement (1 à 8, décalages dans les bornes, délais multiples du tick).
+            if (attack.Discs.Count > 0)
+            {
+                if (shape != AttackShape.Circle) errors.Add(new RuleViolation("seul un cercle (shape circle) se frappe en disques.", path + ".discs"));
+                if (attack.Discs.Count > AttackDisc.MaxDiscs)
+                    errors.Add(new RuleViolation(RuleViolationKind.LimitExceeded, $"{attack.Discs.Count} disques, au plus {AttackDisc.MaxDiscs}.", path + ".discs"));
+                for (int k = 0; k < attack.Discs.Count && k < AttackDisc.MaxDiscs; k++)
+                {
+                    AttackDisc d = attack.Discs[k];
+                    string dp = $"{path}.discs[{k}]";
+                    if (d.Forward.Abs() > SpaceLimits.MaxRange || d.Side.Abs() > SpaceLimits.MaxRange)
+                        errors.Add(new RuleViolation(RuleViolationKind.NumericLimit, $"décalage hors de [−{SpaceLimits.MaxRange}, {SpaceLimits.MaxRange}] m.", dp + ".offset"));
+                    if (d.DelayMs < 0 || d.DelayMs > AttackDisc.MaxDelayMs)
+                        errors.Add(new RuleViolation(RuleViolationKind.NumericLimit, $"délai hors de [0, {AttackDisc.MaxDelayMs}] ms.", dp + ".delayMs"));
+                    else if (tick > 0 && d.DelayMs % tick != 0)
+                        errors.Add(new RuleViolation($"{d.DelayMs} ms n'est pas un multiple de la durée du tick ({tick} ms).", dp + ".delayMs"));
+                }
+            }
             if (shape == AttackShape.Persistent)
             {
                 Duration(attack.PersistentMs, "persistentMs", positive: true);
@@ -1990,7 +2113,7 @@ namespace EdS.Domain.Combat
             long largest = Combatants.OfType<CharacterSetup>().Select(c => c.Placement?.Radius.Raw ?? 0).DefaultIfEmpty(0).Max();
             if (largest == 0 || speed <= 0) return;
             long reach = (attack.Range ?? attack.Radius)!.Value.Raw;
-            long escape = AttackZone.EscapeDistance(shape, reach, attack.Angle ?? 0, (attack.Width?.Raw ?? 0) / 2, largest);
+            long escape = AttackZone.EscapeDistance(shape, reach, attack.Angle ?? 0, (attack.Width?.Raw ?? 0) / 2, largest, attack.InnerRadius?.Raw ?? 0);
             long escapeMs = checked(escape * 1000 + speed - 1) / speed;
             long needed = checked(Combat.TelegraphMinReactionMs + escapeMs);
             if (attack.TelegraphMs < needed)

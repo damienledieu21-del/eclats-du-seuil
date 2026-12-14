@@ -144,6 +144,8 @@ namespace EdS.Runtime
             new EssaiModel("Poule", StyleSlot.Hen, "pas de poule dans la basse-cour", false, (A3 + "Poule_kill6lucius.fbx", true)),
             new EssaiModel("Coq", StyleSlot.Rooster, "pas de coq dans la basse-cour", false, (A3 + "Coq_rukh3d.fbx", true)),
             new EssaiModel("Ours", StyleSlot.Bear, "ours en formes simples", false, (A3 + "Ours_WildMesh.fbx", true)),
+            // V3.23 (décision de Damien du 13 décembre 2026) : le Grand Solitaire prend le taureau de Quaternius (CC0, hors du dépôt).
+            new EssaiModel("Grand Solitaire (aurochs)", StyleSlot.Aurochs, "aurochs en formes simples", false, (Uaa + "Bull.fbx", true)),
         };
 
         /// <summary>Voix des bêtes, cloches et failles (fenêtre de la préparation : « … sur 11 »).</summary>
