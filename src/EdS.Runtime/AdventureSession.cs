@@ -660,7 +660,9 @@ namespace EdS.Runtime
             int steps = MustContinue ? 0 : Combat.Advance(seconds);
             if (steps > 0) EnforceCurfew();   // sous-lot V2.7 : la garde qui hait le personnage le chasse du bourg la nuit
             // Pêche et carnet : la touche s'annonce une fois.
-            if (World.IsBiting && !_biteAnnounced) { _biteAnnounced = true; Say("text.ui.fishing.bite"); }
+            if (World.IsBiting && !_biteAnnounced) { _biteAnnounced = true; BitesAnnounced++; Say("text.ui.fishing.bite"); }
+            // V3.23.5 (essai en jeu du 14 décembre 2026) : la fenêtre passée sans ferrer, le poisson a filé : dit une fois, sans attendre F.
+            if (World.BitePassed && !_goneAnnounced) { _goneAnnounced = true; Say("text.ui.fishing.gone"); }
             if (steps > 0) AnnounceFishingContest();   // V3.23 : concours de pêche du lac
             if (boons && steps > 0) _dirty = true;
             // Sous-lot V2.29 (2), relecture de la PR #185 : de nouvelles cases vues vont à la prochaine sauvegarde automatique.
@@ -743,6 +745,13 @@ namespace EdS.Runtime
         private string ItemName(string item) => _items.Items.FirstOrDefault(i => i.Id == item)?.Name ?? item;
 
         private bool _biteAnnounced;
+        private bool _goneAnnounced;
+
+        /// <summary>
+        /// V3.23.5 (essai en jeu du 14 décembre 2026 : « F : ferrer ! » jamais vu, la fenêtre dure 1,5 s) : touches annoncées depuis
+        /// l'ouverture de l'aventure ; l'interface écrit « Ça mord ! » en grand au-dessus du personnage, avec un son. Affichage seulement.
+        /// </summary>
+        public int BitesAnnounced { get; private set; }
 
         /// <summary>Pêche et carnet : poste de pêche à portée (zone de l'histoire seulement), ou null.</summary>
         public FishingSpot? FishingSpotInReach => World.InStoryZone ? World.FishingSpotNear(Me) : null;
@@ -755,6 +764,7 @@ namespace EdS.Runtime
             if (refusal == FishingRefusal.None)
             {
                 _biteAnnounced = false;
+                _goneAnnounced = false;
                 _dirty = true;
                 _castWaitTicks = World.BiteTick is long bite ? bite - before : 0;   // V3.23 : l'âge de la ligne, pour l'animation du lancer
                 Say("text.ui.fishing.cast", Text(spot.Name));

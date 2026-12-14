@@ -54,6 +54,14 @@ namespace EdS.World
 
         /// <summary>V3.23 : coup porté au point faible ouvert, du bon côté (<see cref="WorldBossNotice.Items"/> : identifiant, dégâts en plus).</summary>
         WeakPointHit = 13,
+
+        /// <summary>
+        /// V3.23.5 (essai en jeu du 14 décembre 2026 : « aucun avis visible pendant les signes ») : le signe d'arrivée change pendant les
+        /// signes (le ciel se refroidit, puis les animaux quittent la route ; <see cref="WorldBossNotice.Items"/> : « sky » ou « animals »).
+        /// Le premier signe (la terre) est dit par <see cref="Signs"/>, qui porte « ground » (ou le signe du moment, pour une occurrence
+        /// trouvée en cours de signes).
+        /// </summary>
+        SignChanged = 14,
     }
 
     public sealed class WorldBossNotice
@@ -335,11 +343,12 @@ namespace EdS.World
                     e = new WorldBossEvent(b, memory, occ, players, shared: false);
                     e.SetPlayers(1);
                     _worldBossEvents[i] = e;
-                    (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.Signs, b.Id, e.Window));
+                    (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.Signs, b.Id, e.Window, new[] { SignKey(e.Sign) }));
                 }
                 // Le temps serveur ne recule jamais pour l'événement : une horloge reculée par l'hôte le laisse en attente.
                 if (now < e.NowMs) continue;
                 WorldBossStage before = e.Stage;
+                WorldBossSign signBefore = e.Sign;
                 int destroyed = e.ObjectivesDestroyed;
                 players ??= WorldBossPlayers();
                 // Grand Solitaire, 2e partie : le combat dans le moteur d'abord (dégâts du tick, place de la forme), puis le temps serveur.
@@ -349,6 +358,9 @@ namespace EdS.World
                 if (e.Stage == WorldBossStage.Assault && _worldBossForms[i] is BossFormSlot early && !early.Assault && early.Swap is null)
                     ToAssault(i, e, early);
                 else if (e.Stage > WorldBossStage.Assault && _worldBossForms[i] != null) Release(i, e, ref notices);
+                // V3.23.5 : chaque nouveau signe d'arrivée (ciel, animaux) est dit, pas seulement le premier.
+                if (e.Sign != WorldBossSign.None && e.Sign != signBefore)
+                    (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.SignChanged, b.Id, e.Window, new[] { SignKey(e.Sign) }));
                 Noticed(e, before, destroyed, ref notices);
                 for (int k = destroyed; k < e.ObjectivesDestroyed && e.Target != null; k++)   // V3.23 : dégâts laissés au village, à réparer
                     _character = _character.WithWorldBosses(_character.WorldBosses.WithDamage(new SavedWorldBossDamage(b.Id, e.Target.Id, e.Target.Objectives[k].Id)));
@@ -357,6 +369,15 @@ namespace EdS.World
             }
             _worldBossNotices = (IReadOnlyList<WorldBossNotice>?)notices ?? Array.Empty<WorldBossNotice>();
         }
+
+        /// <summary>V3.23.5 : nom d'un signe d'arrivée dans les avis (« ground », « sky », « animals » ; vide hors des signes).</summary>
+        public static string SignKey(WorldBossSign sign) => sign switch
+        {
+            WorldBossSign.Ground => "ground",
+            WorldBossSign.Sky => "sky",
+            WorldBossSign.Animals => "animals",
+            _ => "",
+        };
 
         /// <summary>
         /// Combat dans le moteur (boss à formes, schéma 2) : les dégâts que sa forme a reçus depuis le dernier pas comptent pour l'événement
@@ -470,7 +491,12 @@ namespace EdS.World
             place = new CombatantPlacement(place.Position, place.Radius, place.Facing, t.Placement?.Speed);
             string id = t.Id;
             for (int n = 2; Zone.Engine.CombatantIds.Contains(id); n++) id = $"{t.Id}_v{n}";
-            var form = new AssailantSetup(id, t.Team, t.Armor, t.MagicResistance, null, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
+            // V3.23.5 (essai en jeu du 14 décembre 2026 : boss à 1 PV sur 2 400 sans un coup du héros) : la forme ne se bat pas avec les
+            // créatures de la session (équipe en trêve avec chacune, FormTeam) ; sinon, les bêtes la ramenaient à 1 PV (une créature n'en tue
+            // jamais une autre) et l'événement perdait cette vie sans participation.
+            string team = FormTeam(Zone.Engine.Setup, Zone.Engine.CombatantIds.Select(c => Zone.Engine.PresenceOf(c).Team)
+                .Concat(Zone.Engine.Setup.Combatants.Select(c => c.Team)), t.Team, Zone.Engine.PresenceOf(CombatantId).Team);
+            var form = new AssailantSetup(id, team, t.Armor, t.MagicResistance, null, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
                 t.Triggers, e.MaxHealth, place, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), behavior,
                 e.Health < e.MaxHealth ? new CarriedState(health: e.Health) : null);
             try
@@ -489,6 +515,32 @@ namespace EdS.World
                 Id = id, Session = Zone, Health = e.Health, Phase = e.Phase, Assault = assault,
             };
             return true;
+        }
+
+        /// <summary>V3.23.5 : équipe préférée pour une forme de boss du monde, après celle des données : ce qui sort du Seuil (les échos).</summary>
+        public const string SeuilTeam = "echos";
+
+        /// <summary>
+        /// V3.23.5 (essai en jeu du 14 décembre 2026) : équipe de la forme d'un boss du monde dans une session. Le Grand Solitaire combat les
+        /// joueurs et leurs compagnons, jamais les créatures : son équipe doit être en trêve (<see cref="CombatSetup.AtTruce"/>) avec chaque
+        /// autre équipe de la session (<paramref name="teams"/>, celle du personnage <paramref name="heroTeam"/> exceptée) et hostile au
+        /// personnage. Dans l'ordre : l'équipe des données <paramref name="dataTeam"/>, <see cref="SeuilTeam"/>, puis les équipes des trêves
+        /// de la session dans l'ordre ordinal ; aucune ne convient (session sans trêve) : celle des données, comme avant. Déterministe.
+        /// Dans les Vallons (trêves meute-bandits, gibier-bandits, échos-meute, échos-bandits, échos-gibier), « meute » se battait avec le
+        /// gibier (sangliers, cerfs) : la forme prend « echos ».
+        /// </summary>
+        public static string FormTeam(CombatSetup setup, IEnumerable<string> teams, string dataTeam, string heroTeam)
+        {
+            if (setup is null) throw new ArgumentNullException(nameof(setup));
+            if (teams is null) throw new ArgumentNullException(nameof(teams));
+            var others = teams.Where(x => x != null && !string.Equals(x, heroTeam, StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
+            bool Peaceful(string c) => !string.Equals(c, heroTeam, StringComparison.Ordinal) && !setup.AtTruce(c, heroTeam)
+                && others.All(x => string.Equals(x, c, StringComparison.Ordinal) || setup.AtTruce(c, x));
+            if (Peaceful(dataTeam)) return dataTeam;
+            if (Peaceful(SeuilTeam)) return SeuilTeam;
+            foreach (string c in setup.Truces.SelectMany(t => new[] { t.A, t.B }).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal))
+                if (Peaceful(c)) return c;
+            return dataTeam;
         }
 
         /// <summary>La forme quitte le moteur (si elle y est encore) et le boss reprend sa marche.</summary>

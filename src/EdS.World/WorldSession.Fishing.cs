@@ -103,6 +103,12 @@ namespace EdS.World
         /// <summary>Ça mord : la fenêtre pour ferrer est ouverte.</summary>
         public bool IsBiting => _castSpot != null && Zone.WorldTick >= _biteTick && Zone.WorldTick <= _windowEndTick;
 
+        /// <summary>
+        /// V3.23.5 (essai en jeu du 14 décembre 2026 : l'invite « attends que le bouchon plonge » restait une minute après la touche) : la
+        /// fenêtre pour ferrer est passée, le poisson a filé ; ferrer ne donne plus que « trop tard ». Lecture seule.
+        /// </summary>
+        public bool BitePassed => _castSpot != null && Zone.WorldTick > _windowEndTick;
+
         /// <summary>Le personnage est à portée du poste d'où sa ligne est lancée (faux sans ligne à l'eau).</summary>
         public bool CastInReach => _fishing != null && _castSpot is FishingSpot s && ((INarrativeWorld)this).PlayerPosition is GroundVector p
             && !ZonePopulations.Beyond(p, Fixed.Zero, s.Position, Fixed.Zero, _fishing.Range);

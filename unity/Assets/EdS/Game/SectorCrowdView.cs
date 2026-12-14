@@ -149,9 +149,13 @@ namespace EdS.Game
             float d = (float)(2.0 * m.Radius);
             if (d > 0f) body.transform.localScale = new Vector3(d, 1f, d);
             StyleSlot slot = StyleRules.ForCombatant(m.Id, false);
-            StyleBody look = StyleLook.Dress(body, slot, m.Id, slot == StyleSlot.Hero || slot == StyleSlot.Character ? 1.8f : (float)StyleRules.BeastHeight(m.Id));
-            WildlifeLook wild = look == null && Wildlife.KindOf(m.Id) is WildlifeKind kind && kind != WildlifeKind.None ? new WildlifeLook(body, kind) : null;
-            if (look == null) DungeonCreatureLook.Orb(body, m.Id);   // V3.18 : feu follet, éclat vivant
+            // V3.23.5 : une forme du Grand Solitaire vue dans un secteur voisin est l'aurochs (son modèle, sinon ses formes simples), comme
+            // dans l'arène ; jamais un corps humain.
+            bool aurochs = slot == StyleSlot.Aurochs;
+            StyleBody look = aurochs ? null : StyleLook.Dress(body, slot, m.Id, slot == StyleSlot.Hero || slot == StyleSlot.Character ? 1.8f : (float)StyleRules.BeastHeight(m.Id));
+            WildlifeLook wild = aurochs ? (AurochsModel.Dress(body) == null ? new WildlifeLook(body, WildlifeKind.Aurochs) : null)
+                : look == null && Wildlife.KindOf(m.Id) is WildlifeKind kind && kind != WildlifeKind.None ? new WildlifeLook(body, kind) : null;
+            if (look == null && !aurochs) DungeonCreatureLook.Orb(body, m.Id);   // V3.18 : feu follet, éclat vivant
             body.SetActive(false);
             return new Shown { Body = body, Look = look, Wild = wild, Active = false };
         }

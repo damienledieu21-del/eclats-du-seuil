@@ -1080,7 +1080,9 @@ namespace EdS.Game
             {
                 if (!_bodies.TryGetValue(v.Id, out GameObject body) || !shown.TryGetValue(v.Id, out Vector3 at)) continue;
                 bool visible = present.TryGetValue(v.Id, out bool here) && here;
-                if (visible && meShown && enemies.Contains(v.Id))
+                // V3.23.5 (essai en jeu du 14 décembre 2026 : « on ne voyait pas le corps du boss ») : le Grand Solitaire (3,4 m au garrot)
+                // dépasse les murets et les haies : son corps reste montré hors de la ligne de vue (le ciblage, lui, la demande toujours).
+                if (visible && meShown && enemies.Contains(v.Id) && !StyleRules.AlwaysShown(v.Id))
                     visible = CombatDisplay.InSightAt(Raw(eye.x), Raw(eye.z), Raw(at.x), Raw(at.z), _obstacles);
                 body.SetActive(visible);
                 // Les oursons ne sont là qu'avec leur mère (l'ourse n'est là que le jour).

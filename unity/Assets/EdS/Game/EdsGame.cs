@@ -51,6 +51,9 @@ namespace EdS.Game
             public string Text;
             public Color Color;
             public float Born;
+
+            /// <summary>V3.23.5 : durée de l'écrit (les grands avis du Grand Solitaire restent plus longtemps).</summary>
+            public float Seconds = FloatingSeconds;
         }
 
         private string _repoRoot;
@@ -203,6 +206,7 @@ namespace EdS.Game
         }
         private float _moodAge = 99f;
         private int _shownQuests, _shownLoot, _shownExploits;   // V3.17 : hauts faits annoncés
+        private int _shownBossAnnounces, _shownBites;   // V3.23.5 : grands avis du Grand Solitaire, touches de pêche
         private string _startupError;
 
         /// <summary>
@@ -629,6 +633,8 @@ namespace EdS.Game
             _shownLoot = _adventure.LootAnnounced;
             _shownGathers = _adventure.GathersAnnounced;
             _shownExploits = _adventure.ExploitsAnnounced;
+            _shownBossAnnounces = _adventure.WorldBossAnnounced;   // V3.23.5
+            _shownBites = _adventure.BitesAnnounced;
             if (_music == null && _camera != null)
             {
                 // Revue Codex de la PR #63 : la musique part dès l'ouverture de l'aventure ; l'écouteur de la caméra doit exister avant elle
@@ -1698,6 +1704,23 @@ namespace EdS.Game
                     _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 2.6f, Text = a.LastExploit, Color = new Color(1f, 0.84f, 0.42f), Born = Time.time });
             }
             _shownExploits = a.ExploitsAnnounced;
+            // V3.23.5 (essai en jeu du 14 décembre 2026 : « aucun avis visible pendant les signes ») : un grand avis du Grand Solitaire
+            // (signes, apparition, cible, assaut, issue) s'écrit en grand au-dessus du personnage, avec un grondement, en plus du message.
+            if (a.WorldBossAnnounced > _shownBossAnnounces)
+            {
+                StyleLook.Play(Audio, StyleSound.Roar, 0.5f);
+                if (_arena.Player != null)
+                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 3f, Text = a.LastWorldBossAnnounce, Color = new Color(0.85f, 0.6f, 1f), Born = Time.time, Seconds = 4.5f });
+            }
+            _shownBossAnnounces = a.WorldBossAnnounced;
+            // V3.23.5 : « Ça mord ! » au-dessus du personnage, avec un son (la fenêtre pour ferrer ne dure que 1,5 s).
+            if (a.BitesAnnounced > _shownBites)
+            {
+                UiSounds.Play(UiCue.SkillReady);
+                if (_arena.Player != null)
+                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 2.4f, Text = a.Text("text.ui.fishing.bite"), Color = new Color(0.55f, 0.85f, 1f), Born = Time.time });
+            }
+            _shownBites = a.BitesAnnounced;
             FrameProbe.Lap("commandes et retours");
             _markers.Sync(a);
             FrameProbe.Lap("repères : nœuds, étals, enseignes");   // V3.09 : relevé plus fin des repères (défauts 3 et 7 de l'essai du soir)
@@ -2536,6 +2559,7 @@ namespace EdS.Game
                 bool boss = _adventure != null && _adventure.IsBoss(actor);
                 if (slot == StyleSlot.Wolf && StyleRules.Voiced(actor)) StyleLook.Play(Audio, StyleSound.Growl, 0.6f);   // V2.49.2 : pas les rats
                 else if (slot == StyleSlot.Boar) StyleLook.Play(Audio, StyleSound.Grunt, 0.6f);
+                else if (slot == StyleSlot.Aurochs) StyleLook.Play(Audio, StyleSound.Roar, 0.7f);   // V3.23.5 : le Grand Solitaire mugit à chaque attaque
                 else if (boss && StyleRules.AttackAnimation(attackId).Motion == StyleMotion.Cast)
                 {
                     StyleLook.Play(Audio, StyleSound.Roar, 0.8f);
@@ -3145,11 +3169,11 @@ namespace EdS.Game
                 if (_adventure != null && _arena.Player != null && (head.Value - _arena.Player.position).sqrMagnitude > OverheadRange * OverheadRange) continue;
                 _hud.Overhead(camera.WorldToScreenPoint(head.Value), other, other.Id == player.TargetId);
             }
-            _floating.RemoveAll(f => Time.time - f.Born > FloatingSeconds);
+            _floating.RemoveAll(f => Time.time - f.Born > f.Seconds);
             foreach (Floating f in _floating)
             {
                 float age = Time.time - f.Born;
-                _hud.Floating(camera.WorldToScreenPoint(f.World + Vector3.up * age * 0.9f), f.Text, f.Color, age / FloatingSeconds);
+                _hud.Floating(camera.WorldToScreenPoint(f.World + Vector3.up * age * 0.9f * FloatingSeconds / f.Seconds), f.Text, f.Color, age / f.Seconds);
             }
             if (_adventure != null && _arena.Player != null) _markers?.Labels(camera, _arena.Player.position, _hud);
             if (_adventure != null && _arena.Player != null) _arena.ResidentBubbles(camera, _arena.Player.position, _hud);   // V2.58 : saluts et bavardages

@@ -2118,16 +2118,23 @@ namespace EdS.Runtime
         }
 
         /// <summary>
-        /// Ce qu'habille un combattant, d'après son identifiant (vies suivantes comprises : « loup1_v3 ») : le joueur en chevalier, les loups
-        /// et les sangliers ; depuis l'essai réaliste (demande de Damien du 26 octobre 2026), les autres (archer, rôdeur, Gardien) prennent le
-        /// personnage de leur dossier Mixamo s'il existe (<see cref="CharacterOf"/>) ; sans lui, ils gardent leur forme simple.
-        /// </summary>
-        /// <summary>
         /// V3.23 : identifiant d'un compagnon de la troupe sans le suffixe de sa vie dans une session revisitée (« cendre_v2 » → « cendre ») ;
         /// un autre identifiant est rendu tel quel.
         /// </summary>
         public static string TroopMember(string id) => Regex.Replace(id ?? string.Empty, "_v[0-9]+$", string.Empty);
 
+        /// <summary>
+        /// V3.23.5 (essai en jeu du 14 décembre 2026) : un combattant dont le corps se montre même hors de la ligne de vue du joueur (les
+        /// autres ennemis cachés derrière une paroi ne s'affichent pas) : le Grand Solitaire, 3,4 m au garrot, dépasse les murets et les
+        /// haies. Affichage seulement : le ciblage demande toujours la ligne de vue.
+        /// </summary>
+        public static bool AlwaysShown(string id) => Wildlife.KindOf(id) == WildlifeKind.Aurochs;
+
+        /// <summary>
+        /// Ce qu'habille un combattant, d'après son identifiant (vies suivantes comprises : « loup1_v3 ») : le joueur en chevalier, les loups
+        /// et les sangliers ; depuis l'essai réaliste (demande de Damien du 26 octobre 2026), les autres (archer, rôdeur, Gardien) prennent le
+        /// personnage de leur dossier Mixamo s'il existe (<see cref="CharacterOf"/>) ; sans lui, ils gardent leur forme simple.
+        /// </summary>
         public static StyleSlot ForCombatant(string id, bool player)
         {
             if (player) return StyleSlot.Hero;
@@ -2136,6 +2143,9 @@ namespace EdS.Runtime
             // sont des corps humains (personnage).
             string member = TroopMember(id);
             if (member == "cendre" || member == "brisecanne") return StyleSlot.Wolf;
+            // V3.23.5 (essai en jeu du 14 décembre 2026) : les formes du Grand Solitaire (« grand_solitaire_enrage », « …_v2 ») sont l'aurochs,
+            // partout où une vue habille un combattant par sa case (foule des secteurs voisins, gestes et cris) ; jamais un corps humain.
+            if (Wildlife.KindOf(id) == WildlifeKind.Aurochs) return StyleSlot.Aurochs;
             if (member == "ronce") return StyleSlot.Bear;
             string key = Key(id);
             // V3.18 (décision de Damien du 11 décembre 2026) : les espèces nouvelles des donjons. Sans leur modèle (Resources/Donjons/Creatures),
@@ -2242,6 +2252,7 @@ namespace EdS.Runtime
             if (RareLooks.Of(id) is RareLook rare && rare.Height > 0) return rare.Height;
             // V3.18 : les espèces nouvelles des donjons, à la hauteur de leur modèle (ou du loup de repli).
             if (DungeonCreatures.SpeciesOf(id) is DungeonSpecies dungeon) return dungeon.Height;
+            if (Wildlife.KindOf(id) == WildlifeKind.Aurochs) return Wildlife.Height(WildlifeKind.Aurochs);   // V3.23.5 : le Grand Solitaire (3,4 m au garrot)
             if (TroopMember(id) == "cendre") return 0.65;   // V3.23 : Cendre, louveteau de la troupe
             if (TroopMember(id) == "brisecanne") return 0.7;   // V3.23 : Brisecanne, chien courant de la troupe
             if (key.StartsWith("crocgrisenrage", StringComparison.Ordinal)) return 1.5;
