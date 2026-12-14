@@ -1254,6 +1254,7 @@ namespace EdS.Game
         private readonly HashSet<string> _fromSeuil = new HashSet<string>();
         private Func<string, bool> _slainChief;
         private Func<string, bool> _returned;   // revue Codex de la PR #115 : vies revenues après une vraie mort
+        private Func<string, string> _companionNames;   // V3.23.3 : nom du compagnon au panneau (catalogue), pas son identifiant
 
         private bool KnowsFact(string fact) => _adventure != null && _adventure.World.Narrative != null && _adventure.World.Narrative.Knows(fact);
 
@@ -2974,7 +2975,8 @@ namespace EdS.Game
             // gauche de la parade (HudLayoutV21).
             _hudLayout.Update(UiKit.Width, UiKit.ReferenceHeight, insets, _touch.Active, mode, dodge: HudLayoutV21.DodgeFor(_combat),
                 companion: (_combat is ICompanionCommands withCompanions && withCompanions.Companions().Count > 0)
-                    || !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText));   // compagnons : panneau et menu, ou ligne du repli
+                    || !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText)   // compagnons : panneau et menu, ou ligne du repli
+                    || !string.IsNullOrEmpty(_adventure?.CompanionWaitingNote()));   // V3.23.3 (revue Codex de la PR #376) : ou compagnon sans place
         }
 
         /// <summary>Essai réaliste 6, étape 2 : écrans et dialogue de l'aventure (uGUI) ; un onglet peut ouvrir l'arbre des Éclats.</summary>
@@ -3159,7 +3161,9 @@ namespace EdS.Game
             _hud.Player(player, deltaTime);
             // Compagnons : panneau, jauge de lien et menu des ordres (rien sans compagnon).
             _hud.Companions(_combat is ICompanionCommands withCompanions ? withCompanions.Companions() : null, _companionControls.Selected, _companionControls.MenuOpen,
-                _adventure?.CompanionsWaitingText);   // V3.23.1 : « Nom — attend au point de repli », grisé
+                _adventure?.CompanionsWaitingText,   // V3.23.1 : « Nom — attend au point de repli », grisé
+                _companionNames ?? (_companionNames = id => _adventure != null ? _adventure.CompanionName(id) : null),   // V3.23.3 : nom, pas identifiant
+                _adventure != null ? _adventure.CompanionWaitingNote() : null);   // V3.23.3 : compagnon qui ne trouve pas de place
             // Revue Codex de la PR #34 : la fiche (nom, PV, annonce) apparaît et disparaît avec le corps de la cible, vue jugée à l'écran.
             _hud.Target(_combat.Others().FirstOrDefault(o => o.Id == player.TargetId && o.View.IsPresent && _arena.Shown(o.Id)), deltaTime);
             if (_adventure != null && _adventure.Dialogue != null)

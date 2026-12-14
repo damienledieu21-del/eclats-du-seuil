@@ -39,7 +39,7 @@ public class V3231CompagnonRepliTests
     public void Textes_la_ligne_du_repli_et_la_version_du_contenu()
     {
         Assert.Equal("{0} — attend au point de repli", Texts.Get("text.ui.v323.companion.waiting"));
-        Assert.Equal("0.57.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.58.0-provisoire", Texts.ContentVersion);   // V3.23.3 : 0.58.0 (compagnon qui ne trouve pas de place)
     }
 
     [Fact]
@@ -230,10 +230,11 @@ public class V3231CompagnonRepliTests
         Assert.DoesNotContain("_companionWaiting.Rect.gameObject.AddComponent", panel, StringComparison.Ordinal);
         // Il n'entre pas dans la sélection : le compte des compagnons, le « 1/2 » et les cases ne regardent que la liste des combattants.
         // Revue de la PR #373 : le panneau se montre aussi quand personne ne combat mais qu'un compagnon attend ; la hauteur de la ligne est bornée.
-        Assert.Contains("bool shown = _layout != null && _layout.CompanionShown && (fighting || waits);", panel, StringComparison.Ordinal);
+        Assert.Contains("bool shown = _layout != null && _layout.CompanionShown && (fighting || waits || noted);", panel, StringComparison.Ordinal);   // V3.23.3 : ou la note d'un compagnon sans place
         Assert.Contains("WaitingLines * 1.25f", panel, StringComparison.Ordinal);
         Assert.Contains("|| !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText)", Unity("EdsGame.cs"), StringComparison.Ordinal);
-        Assert.Contains("companions.Count >= 2", panel, StringComparison.Ordinal);
+        // V3.23.3 : le « 1/2 » de deux compagnons est fait par CompanionControls.Title (nom du compagnon, jamais son identifiant).
+        Assert.Contains("CompanionControls.Title(companions, selected", panel, StringComparison.Ordinal);
         Assert.DoesNotContain("waiting.", panel.Replace("string.IsNullOrEmpty(waiting)", ""), StringComparison.Ordinal);
         string session = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "AdventureSession.Companions.cs"));
         Assert.Contains("text.ui.v323.companion.waiting", session, StringComparison.Ordinal);

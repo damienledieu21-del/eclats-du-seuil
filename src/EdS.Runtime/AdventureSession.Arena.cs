@@ -52,6 +52,21 @@ namespace EdS.Runtime
         /// <summary>Pourquoi elle ne peut pas commencer (traduit), ou vide.</summary>
         public string Why { get; }
 
+        /// <summary>
+        /// V3.23.3 (essai en jeu du 14 décembre 2026 : « Entrer dans la Fosse » ne faisait rien, sans message) : la note de la ligne. Le
+        /// bouton est grisé tant qu'elle ne peut pas commencer, et la note d'une épreuve déjà réussie montrait son classement à la place du
+        /// motif : le motif est toujours dit (après le classement, s'il y en a un).
+        /// </summary>
+        public string Note => NoteOf(Record, Why);
+
+        /// <summary>V3.23.3 : note d'une ligne : le classement <paramref name="record"/>, puis le motif <paramref name="why"/> s'il y en a un.</summary>
+        public static string NoteOf(string record, string why)
+        {
+            record ??= string.Empty;
+            why ??= string.Empty;
+            return why.Length == 0 ? record : record.Length == 0 ? why : record + " · " + why;
+        }
+
         internal ArenaEntry(string id, string name, string text, string kind, string terms, string reward, string record, ArenaEntryState state, bool owed, bool canStart, string why)
         {
             Id = id;

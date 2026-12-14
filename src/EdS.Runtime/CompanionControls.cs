@@ -77,6 +77,24 @@ namespace EdS.Runtime
 
         public void CloseMenu() => MenuOpen = false;
 
+        /// <summary>
+        /// V3.23.3 (essai en jeu du 14 décembre 2026 : le panneau montrait « gaspard », « cendre_v38 1/2 ») : le titre du panneau, le nom du
+        /// compagnon choisi (<paramref name="names"/> : nom du catalogue selon l'identifiant de combattant, null s'il est inconnu), sinon le nom
+        /// d'affichage de son identifiant sans sa vie suivante (« cendre_v38 » → « Cendre »), jamais l'identifiant brut ; « 1/2 » avec deux
+        /// compagnons. Vide sans compagnon.
+        /// </summary>
+        /// <remarks>V3.23.3 : <paramref name="note"/> (un compagnon qui ne trouve pas de place, <c>AdventureSession.CompanionWaitingNote</c>) suit le nom.</remarks>
+        public static string Title(IReadOnlyList<CompanionState>? companions, int selected, Func<string, string?>? names, string? note = null)
+        {
+            if (companions is null || companions.Count == 0) return string.Empty;
+            int k = Math.Max(0, Math.Min(selected, companions.Count - 1));
+            string id = companions[k].Id;
+            string? named = names?.Invoke(id);
+            string name = string.IsNullOrEmpty(named) ? DisplayNames.Of(id) : named!;
+            string title = companions.Count >= 2 ? name + " " + (k + 1) + "/" + companions.Count : name;
+            return string.IsNullOrEmpty(note) ? title : title + " · " + note;
+        }
+
         /// <summary>Passe au compagnon suivant (avec deux compagnons) ; rien avec un seul.</summary>
         public void NextCompanion(int count)
         {
