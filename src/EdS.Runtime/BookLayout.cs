@@ -5,8 +5,8 @@ namespace EdS.Runtime
 {
     /// <summary>
     /// V3.23.4 (défauts d'affichage vus en jeu le 14 décembre 2026) : règles de mise en page du livre d'aventure, testées sans Unity.
-    /// Trois choses : la hauteur et la pagination des entrées de la colonne « Découvertes » du journal (les entrées longues se chevauchaient
-    /// parce que chacune avait la même hauteur fixe), la place du bouton « Pêche » par rapport à la zone « J · fermer », et la largeur
+    /// Deux choses : la hauteur et la pagination des entrées de la colonne « Découvertes » du journal (les entrées longues se chevauchaient
+    /// parce que chacune avait la même hauteur fixe), la largeur
     /// réservée au texte d'une carte d'épreuve de la Fosse (la ligne de récompense passait sous le bouton « Entrer dans la Fosse »).
     /// Unités : pixels de l'interface de référence du livre, origine en haut à gauche du panneau.
     /// </summary>
@@ -79,67 +79,8 @@ namespace EdS.Runtime
         /// <summary>Haut de chaque entrée d'une page : la première en <paramref name="top"/>, les suivantes de la hauteur de la précédente plus <paramref name="gap"/>.</summary>
         public static double NextTop(double top, double height, double gap) => top + height + gap;
 
-        // --- Bouton « Pêche » et zone « fermer » --------------------------------------------------------------------------------------
-
-        /// <summary>Un rectangle (coin haut gauche, largeur, hauteur).</summary>
-        public readonly struct Box
-        {
-            public Box(double x, double y, double width, double height)
-            {
-                X = x;
-                Y = y;
-                Width = width;
-                Height = height;
-            }
-
-            public double X { get; }
-            public double Y { get; }
-            public double Width { get; }
-            public double Height { get; }
-            public double Right => X + Width;
-            public double Bottom => Y + Height;
-
-            /// <summary>Vrai si les deux rectangles ont une partie commune (des bords qui se touchent seulement n'en font pas une).</summary>
-            public bool Overlaps(Box other) => X < other.Right && other.X < Right && Y < other.Bottom && other.Y < Bottom;
-
-            /// <summary>Le rectangle agrandi de <paramref name="margin"/> de chaque côté.</summary>
-            public Box Grow(double margin) => new Box(X - margin, Y - margin, Width + 2 * margin, Height + 2 * margin);
-        }
-
-        /// <summary>Largeur du panneau du livre.</summary>
-        public const double PanelWidth = 1500;
-
-        /// <summary>Zone qui reçoit le clic « J · fermer » : texte aligné à droite, bord droit à 1440, centre à 106, marge de 6 de chaque côté.</summary>
-        public static Box CloseZone => new Box(1440 - CloseWidth, 106 - 12, CloseWidth, 24).Grow(6);
-
-        /// <summary>
-        /// Largeur de la case du texte « fermer » : le plus long texte réel (« ÉCHAP · FERMER (ÉCHAP) », 22 signes en majuscules, corps 20,
-        /// crénelage 12) estimé à 273 par <c>HudTextsV21.EstimateWidth</c>, avec une marge d'environ 15 % ; le texte rétrécit s'il faut.
-        /// </summary>
-        public const double CloseWidth = 320;
-
-        /// <summary>Bord droit de la case du sous-titre : il s'arrête avant le bouton « Pêche » (la case commence à 62).</summary>
-        public const double SubtitleWidth = 860;
-
-        /// <summary>Hauteur minimale d'un bouton que le doigt doit viser (en pixels de référence, environ 30 pixels à l'écran d'un portable).</summary>
+        /// <summary>Hauteur minimale d'un bouton que le doigt doit viser (pixels de référence).</summary>
         public const double TouchHeight = 40;
-
-        /// <summary>Bouton « Pêche » : dans la bande du titre, à gauche de la zone « fermer », sans la toucher.</summary>
-        public static Box FishingButton => new Box(CloseZone.X - FishingGap - FishingWidth, 93, FishingWidth, FishingHeight);
-
-        /// <summary>
-        /// Hauteur du bouton : de 93 (sous les zones des onglets) à 131 (au-dessus du filet, y = 132) ; un peu moins que <see cref="TouchHeight"/>,
-        /// la bande n'en offre pas davantage.
-        /// </summary>
-        public const double FishingHeight = 38;
-
-        public const double FishingWidth = 160, FishingGap = 16;
-
-        /// <summary>Bande des onglets du livre (leurs zones de clic, marge comprise) : le bouton ne doit pas la recouvrir.</summary>
-        public static Box TabStrip => new Box(0, 51, PanelWidth, 42);
-
-        /// <summary>Haut du filet sous la bande du titre.</summary>
-        public const double RuleTop = 132;
 
         // --- Carte d'épreuve de la Fosse ----------------------------------------------------------------------------------------------
 
