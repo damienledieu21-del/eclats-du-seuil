@@ -645,24 +645,55 @@ namespace EdS.Tools.Saves
                 string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
                 if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
                 byte[] bytes = new UTF8Encoding(false).GetBytes(result.Text);
-                WriteReplacing(path, bytes);
-                WriteReplacing(backup, bytes);   // copie de secours identique : le jeu reprend la même partie si l'une manque
+                WritePair(path, backup, bytes);   // copie de secours identique : le jeu reprend la même partie si l'une manque
                 output.WriteLine($"Sauvegarde d'essai écrite : {path} (et {backup}), lieu « {lieu} ».");
                 foreach (string line in result.Summary) output.WriteLine("  " + line);
                 return 0;
             }, "Sauvegarde d'essai impossible", error);
         }
 
-        /// <summary>Écrit <paramref name="bytes"/> à côté (<c>.tmp</c>, vidé sur le disque), puis le met à la place de <paramref name="path"/>.</summary>
-        internal static void WriteReplacing(string path, byte[] bytes)
+        /// <summary>Suffixe de la copie de l'ancien fichier principal, gardée pendant le remplacement (<see cref="WritePair"/>).</summary>
+        public const string KeptSuffix = ".avant.tmp";
+
+        /// <summary>
+        /// Revue Codex de la PR #374 : écrit la sauvegarde <paramref name="path"/> et sa copie de secours <paramref name="backup"/>, tout ou
+        /// rien. Les deux fichiers temporaires (<c>.tmp</c>, vidés sur le disque) sont préparés <b>avant</b> tout remplacement ; l'ancien
+        /// principal est copié à côté (<see cref="KeptSuffix"/>) jusqu'au bout ; si la copie de secours ne peut pas être mise à sa place, le
+        /// principal est restauré (ou retiré s'il n'existait pas) et l'erreur remonte. Les temporaires ne restent jamais.
+        /// </summary>
+        internal static void WritePair(string path, string backup, byte[] bytes)
         {
-            string temporary = SaveStore.TemporaryPath(path);
-            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+            string mainTemp = SaveStore.TemporaryPath(path), backupTemp = SaveStore.TemporaryPath(backup), kept = path + KeptSuffix;
+            try
             {
-                stream.Write(bytes, 0, bytes.Length);
-                stream.Flush(true);
+                WriteFlushed(mainTemp, bytes);
+                WriteFlushed(backupTemp, bytes);
+                bool hadMain = File.Exists(path);
+                if (hadMain) File.Copy(path, kept, true);
+                File.Move(mainTemp, path, true);
+                try
+                {
+                    File.Move(backupTemp, backup, true);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    if (hadMain) File.Copy(kept, path, true);   // l'ancien principal, octet pour octet
+                    else File.Delete(path);
+                    throw;
+                }
             }
-            File.Move(temporary, path, true);
+            finally
+            {
+                foreach (string temp in new[] { mainTemp, backupTemp, kept })
+                    try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        private static void WriteFlushed(string path, byte[] bytes)
+        {
+            using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            stream.Write(bytes, 0, bytes.Length);
+            stream.Flush(true);
         }
 
         /// <summary>Lance <paramref name="run"/> ; une erreur de données ou d'écriture devient un message clair et le code 1.</summary>

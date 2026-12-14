@@ -224,6 +224,33 @@ public class V3232SauvegardeEssaiTests
         Assert.False(File.Exists(path + ".tmp") || File.Exists(path + ".bak.tmp"));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Copie_de_secours_impossible_le_principal_reste_tel_quel(bool overwrite)
+    {
+        // Revue Codex de la PR #374 : « vallons.json.bak » est un dossier ; la commande échoue (code 1) sans avoir touché au principal.
+        string path = TempFile("vallons.json");
+        if (overwrite) File.WriteAllText(path, "ma vraie partie");
+        Directory.CreateDirectory(path + ".bak");
+        var args = new List<string> { path, "--data", Data, "--scenarios", Scenarios };
+        if (overwrite) args.Add("--ecraser");
+        var error = new StringWriter();
+        Assert.Equal(1, EssaiSave.Run(args, TextWriter.Null, error));
+        Assert.Contains("impossible", error.ToString(), StringComparison.Ordinal);
+        if (overwrite) Assert.Equal("ma vraie partie", File.ReadAllText(path));
+        else Assert.False(File.Exists(path));
+        Assert.True(Directory.Exists(path + ".bak"));
+        Assert.DoesNotContain(Directory.GetFiles(Path.GetDirectoryName(path)!), f => f.EndsWith(".tmp", StringComparison.Ordinal));
+        // Temporaire de la copie inaccessible (« .bak.tmp » est un dossier) : rien n'est remplacé non plus.
+        string other = TempFile("vallons.json");
+        File.WriteAllText(other, "autre partie");
+        Directory.CreateDirectory(other + ".bak.tmp");
+        Assert.Equal(1, EssaiSave.Run(new[] { other, "--ecraser", "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, TextWriter.Null));
+        Assert.Equal("autre partie", File.ReadAllText(other));
+        Assert.False(File.Exists(other + ".bak") || File.Exists(other + ".tmp") || File.Exists(other + EssaiSave.KeptSuffix));
+    }
+
     [Fact]
     public void Erreurs_de_donnees_et_d_ecriture_donnent_un_message_et_le_code_1()
     {
