@@ -736,7 +736,8 @@ namespace EdS.Game
         // --- Compagnons ------------------------------------------------------------------------------------------------------------
 
         private RectTransform _companion;
-        private UiText _companionName, _companionOrder;
+        private const int WaitingLines = 2;   // V3.23.1 : lignes du repli au plus (la session n'en donne pas davantage)
+        private UiText _companionName, _companionOrder, _companionWaiting;   // V3.23.1 : la ligne grisée de ceux qui attendent
         private Image _bondTrack, _bondBar;
         private readonly Image[] _companionCases = new Image[6];
         private readonly UiText[] _companionLabels = new UiText[6];
@@ -746,9 +747,15 @@ namespace EdS.Game
         /// Compagnons : panneau du compagnon choisi (nom, ordre en cours en toutes lettres, jauge de lien) et, menu ouvert, les six cases (cinq
         /// ordres et l'attaque à deux, chacune avec son mot ; « À deux » s'allume quand la jauge est pleine). Rien sans compagnon.
         /// </summary>
-        public void Companions(IReadOnlyList<CompanionState> companions, int selected, bool menuOpen)
+        public void Companions(IReadOnlyList<CompanionState> companions, int selected, bool menuOpen, string waiting = null,
+            System.Func<string, string> names = null, string note = null)
         {
-            bool shown = _layout != null && _layout.CompanionShown && companions != null && companions.Count > 0;
+            // Revue de la PR #373 : le panneau est là dès qu'un compagnon combat OU qu'un autre attend au repli (une entrée retentée peut
+            // faire attendre le corps du combattant : la ligne du repli se lit quand même).
+            bool fighting = companions != null && companions.Count > 0, waits = !string.IsNullOrEmpty(waiting);
+            // V3.23.3 (revue Codex de la PR #376) : un compagnon qui ne trouve pas de place (note) montre aussi le panneau, même seul.
+            bool noted = !string.IsNullOrEmpty(note);
+            bool shown = _layout != null && _layout.CompanionShown && (fighting || waits || noted);
             if (_companion == null)
             {
                 if (!shown) return;
@@ -759,6 +766,9 @@ namespace EdS.Game
                 _bondTrack = UiKit.Image(_companion, "Rail du lien", UiV21Art.Track, Color.white, Image.Type.Sliced);
                 _bondBar = Filled(_bondTrack.transform, "Lien", UiV21Art.Gold, Image.FillMethod.Horizontal);
                 UiKit.Fill(_bondBar.rectTransform, 2f);
+                // V3.23.1 : sous l'en-tête, une ligne grisée par compagnon qui attend au point de repli (jamais une case : sans ordre).
+                _companionWaiting = Text(_screen, "Compagnon au repli", UiFace.Body, UiKit.Alpha(UiV21Art.Parchment, 0.55f), TextAnchor.UpperLeft);
+                _companionWaiting.Wraps = true;
                 for (int i = 0; i < 6; i++)
                 {
                     _companionCases[i] = UiKit.Image(_screen, "Ordre " + (i + 1), UiV21Art.ButtonSprite, Color.white, Image.Type.Sliced);
@@ -768,7 +778,9 @@ namespace EdS.Game
                 }
             }
             UiKit.Show(_companion, shown);
-            for (int i = 0; i < 6; i++) UiKit.Show(_companionCases[i], shown && menuOpen);
+            for (int i = 0; i < 6; i++) UiKit.Show(_companionCases[i], shown && fighting && menuOpen);
+            // V3.23.1 : la place sous l'en-tête est celle des cases ; elles ne sont là que menu ouvert, la ligne seulement menu fermé.
+            UiKit.Show(_companionWaiting.Rect, shown && !menuOpen && waits);
             if (!shown) return;
             if (_companionPlaced != _layout.Version)
             {
@@ -783,19 +795,33 @@ namespace EdS.Game
                 At(_companionName.Rect, pad, 0f, panel.W * 0.55f, header * 0.6f);
                 At(_companionOrder.Rect, panel.W * 0.45f, 0f, panel.W * 0.55f - pad, header * 0.6f);
                 At(_bondTrack, pad, header * 0.65f, panel.W - 2f * pad, Mathf.Max(3f, header * 0.25f));
+                // Hauteur bornée : la place sous l'en-tête porte au plus WaitingLines lignes (la police rétrécit au besoin, jamais de débordement).
+                float room = Mathf.Max(1f, panel.H - header);
+                _companionWaiting.Size = Mathf.Min(text, room / (WaitingLines * 1.25f));
+                At(_companionWaiting.Rect, panel.X + pad, panel.Y + header, panel.W - 2f * pad, room);
                 for (int i = 0; i < 6; i++)
                 {
                     At(_companionCases[i], l.CompanionAction(i));
                     _companionLabels[i].Size = l.LabelFont(l.CompanionAction(i)) * 0.8f;
                 }
             }
+            if (!fighting)
+            {
+                // Personne au combat (entrée retentée) : l'en-tête dit la note du compagnon qui ne trouve pas de place (V3.23.3, revue
+                // Codex de la PR #376), sinon il est vide ; la ligne du repli parle dessous.
+                _companionName.Value = noted ? note : "";
+                _companionOrder.Value = "";
+                _bondBar.fillAmount = 0f;
+                _companionWaiting.Value = waiting ?? "";
+                return;
+            }
             CompanionState c = companions[Mathf.Clamp(selected, 0, companions.Count - 1)];
             // Deux compagnons : le nom dit lequel est choisi (« 1/2 ») ; au doigt, le toucher passe au suivant (revue Codex de la PR #176).
-            _companionName.Value = companions.Count >= 2
-                ? c.Id + " " + (Mathf.Clamp(selected, 0, companions.Count - 1) + 1) + "/" + companions.Count
-                : c.Id;
+            // V3.23.3 : le nom du compagnon (« Cendre »), jamais son identifiant de combattant (« cendre_v38 »).
+            _companionName.Value = CompanionControls.Title(companions, selected, names, note);   // V3.23.3 : « · Cendre cherche une place près de toi »
             _companionOrder.Value = UiTexts.Get(c.Down ? HudTextsV21.CompanionDown : HudTextsV21.CompanionActions[(int)c.Order]);
             _bondBar.fillAmount = (float)c.Bond;
+            if (!menuOpen && !string.IsNullOrEmpty(waiting)) _companionWaiting.Value = waiting;   // texte déjà fait par la session (gardé), sans allocation
             // La jauge pleine se lit aussi par le mot de la case « À deux », jamais par la couleur seule.
             _companionLabels[5].Value = UiTexts.Get(c.DuoReady ? HudTextsV21.CompanionDuoReady : HudTextsV21.CompanionActions[5]);
             _companionCases[5].color = c.DuoReady ? UiKit.Dawn : Color.white;

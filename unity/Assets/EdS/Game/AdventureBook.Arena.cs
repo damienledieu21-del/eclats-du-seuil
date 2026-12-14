@@ -130,7 +130,7 @@ namespace EdS.Game
                 UiKit.Show(row.Bar, false);
                 row.Button.Text.Value = a.Text(e.Owed ? "text.ui.v322.arena.claim" : "text.ui.v322.arena.start");
                 row.Button.Enable(e.Owed || e.CanStart);
-                row.Note.Value = e.Record.Length > 0 ? e.Record : e.Why;
+                row.Note.Value = e.Note;   // V3.23.3 : le motif d'un refus se lit même sur une épreuve déjà réussie
             }
             _arenaTalk.Text.Value = a.Text("text.ui.v322.arena.talk");
         }

@@ -22,7 +22,7 @@ namespace EdS.Data.Tests;
 [Trait("Category", "World")]
 public class V323SolitaireMondeTests
 {
-    private static readonly Lazy<CompanionCatalog> Companions = new(() =>
+    internal static readonly Lazy<CompanionCatalog> Companions = new(() =>
         CompanionJsonReader.ReadFile(CompanionJsonReader.PathIn(DataDirectory), Book(Zone())).Catalog!);
 
     private static IEnumerable<WorldBossNoticeKind> Kinds(WorldSession w) => w.WorldBossNotices.Select(n => n.Kind);
@@ -649,7 +649,7 @@ public class V323SolitaireMondeTests
         Assert.True(texts.Has("text.worldboss.target.bourg") && texts.Has("text.worldboss.target.hameau"));
     }
 
-    private static (WorldBossOccurrence, string) OnHisWayForTest()
+    internal static (WorldBossOccurrence, string) OnHisWayForTest()
     {
         ZoneDefinition zone = Zone();
         long near = 25L * Fixed.One.Raw;
