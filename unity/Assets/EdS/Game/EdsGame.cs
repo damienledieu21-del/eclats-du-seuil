@@ -1160,6 +1160,7 @@ namespace EdS.Game
                 _markersSeconds = markerClock.ElapsedMilliseconds / 1000f;
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 if (_shownZone != null) _fade = 1f;
+                _companionFallback?.Forget();   // V3.23.1 : les corps du point de repli de l'ancienne zone
                 SpaceView.ForgetZoneModels();   // V2.63 : modèles de l'ancien dessous rendus à la mémoire (voir _unloadIn)
                 _unloadIn = UnloadDelay;
                 // V2.54 (passe son) : une porte passée s'entend (une plongée a son propre bruit).
@@ -1247,6 +1248,7 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.5 : failles du Seuil, hameau pillé, cloche (affichage des événements du monde).</summary>
         private WorldEventsView _worldEvents;
         private WorldBossView _worldBoss;   // V3.23 : le Grand Solitaire hors du combat
+        private CompanionFallbackView _companionFallback;   // V3.23.1 : le compagnon qui attend au point de repli
 
         // Sous-lot V2.9.1 : créatures sorties du Seuil (reprises à chaque image, sans allocation), chefs déjà tués.
         private readonly HashSet<string> _fromSeuil = new HashSet<string>();
@@ -1367,6 +1369,8 @@ namespace EdS.Game
             _worldEvents = null;
             _worldBoss?.Destroy();   // V3.23
             _worldBoss = null;
+            _companionFallback?.Destroy();   // V3.23.1
+            _companionFallback = null;
             _scars?.Destroy();   // sous-lot V2.6
             _scars = null;
             _caravans?.Destroy();   // sous-lot V2.41.2
@@ -1770,6 +1774,8 @@ namespace EdS.Game
             _worldEvents.Sync(a, GameDelta);
             if (_worldBoss == null) _worldBoss = new WorldBossView();   // V3.23 : le Grand Solitaire qui marche (hors du combat)
             _worldBoss.Sync(a, GameDelta);
+            if (_companionFallback == null) _companionFallback = new CompanionFallbackView();   // V3.23.1 : le second compagnon attend au point de repli
+            _companionFallback.Sync(a, _arena.Player, GameDelta);
             // Sous-lot V2.6 : cicatrices du Seuil, couleurs fanées autour de la caméra.
             if (_scars == null) _scars = new ScarsView();
             _scars.Sync(a, _camera.Camera.transform.position, GameDelta);
@@ -2968,7 +2974,8 @@ namespace EdS.Game
             // Esquive : le bouton est montré dans un combat positionné (la règle existe depuis le moteur 0.32.0) ; la garde monte alors à
             // gauche de la parade (HudLayoutV21).
             _hudLayout.Update(UiKit.Width, UiKit.ReferenceHeight, insets, _touch.Active, mode, dodge: HudLayoutV21.DodgeFor(_combat),
-                companion: _combat is ICompanionCommands withCompanions && withCompanions.Companions().Count > 0);   // compagnons : panneau et menu
+                companion: (_combat is ICompanionCommands withCompanions && withCompanions.Companions().Count > 0)
+                    || !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText));   // compagnons : panneau et menu, ou ligne du repli
         }
 
         /// <summary>Essai réaliste 6, étape 2 : écrans et dialogue de l'aventure (uGUI) ; un onglet peut ouvrir l'arbre des Éclats.</summary>
@@ -3153,6 +3160,7 @@ namespace EdS.Game
             _hud.Player(player, deltaTime);
             // Compagnons : panneau, jauge de lien et menu des ordres (rien sans compagnon).
             _hud.Companions(_combat is ICompanionCommands withCompanions ? withCompanions.Companions() : null, _companionControls.Selected, _companionControls.MenuOpen,
+                _adventure?.CompanionsWaitingText,   // V3.23.1 : « Nom — attend au point de repli », grisé
                 _companionNames ?? (_companionNames = id => _adventure != null ? _adventure.CompanionName(id) : null),   // V3.23.3 : nom, pas identifiant
                 _adventure != null ? _adventure.CompanionWaitingNote() : null);   // V3.23.3 : compagnon qui ne trouve pas de place
             // Revue Codex de la PR #34 : la fiche (nom, PV, annonce) apparaît et disparaît avec le corps de la cible, vue jugée à l'écran.

@@ -218,6 +218,10 @@ namespace EdS.World
         {
             MeetCompanions();
             _companionsStranded.Clear();
+            // Relecture indépendante de la PR #373 : l'attente au repli est recalculée à chaque pas, donc vidée avant toute sortie
+            // (zone finie, troupe en défaut) : après la victoire ou la défaite, plus personne n'attend au repli.
+            _companionsAtFallback.Clear();
+            _companionFallback = null;
             if (_companionCatalog is null) return;
             DismissDoomed();   // revue Codex de la PR #370 : départs différés (compagnon renvoyé avant d'arriver), même sans boss du monde
             if (!ReferenceEquals(_companionZone, Zone))
@@ -264,8 +268,6 @@ namespace EdS.World
             // Revue Codex de la PR #370 : contre un boss du monde engagé dans cette session, un seul compagnon au combat (CADRAGE.md,
             // WorldBossCompanions.Assign) ; les autres attendent au point de repli de l'événement : déjà entrés, ils partent (départ
             // programmé) ; ils reviennent quand le boss n'est plus engagé ici.
-            _companionsAtFallback.Clear();
-            _companionFallback = null;
             if (WorldBossFightHere() is WorldBossDefinition boss)
             {
                 (IReadOnlyList<string> inCombat, IReadOnlyList<string> atFallback) = WorldBossCompanions.Assign(boss, fighters.Select(c => c.Id).ToList());
