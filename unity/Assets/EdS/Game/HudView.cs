@@ -736,7 +736,7 @@ namespace EdS.Game
         // --- Compagnons ------------------------------------------------------------------------------------------------------------
 
         private RectTransform _companion;
-        private UiText _companionName, _companionOrder;
+        private UiText _companionName, _companionOrder, _companionWaiting;   // V3.23.1 : la ligne grisée de ceux qui attendent
         private Image _bondTrack, _bondBar;
         private readonly Image[] _companionCases = new Image[6];
         private readonly UiText[] _companionLabels = new UiText[6];
@@ -746,7 +746,7 @@ namespace EdS.Game
         /// Compagnons : panneau du compagnon choisi (nom, ordre en cours en toutes lettres, jauge de lien) et, menu ouvert, les six cases (cinq
         /// ordres et l'attaque à deux, chacune avec son mot ; « À deux » s'allume quand la jauge est pleine). Rien sans compagnon.
         /// </summary>
-        public void Companions(IReadOnlyList<CompanionState> companions, int selected, bool menuOpen)
+        public void Companions(IReadOnlyList<CompanionState> companions, int selected, bool menuOpen, string waiting = null)
         {
             bool shown = _layout != null && _layout.CompanionShown && companions != null && companions.Count > 0;
             if (_companion == null)
@@ -759,6 +759,9 @@ namespace EdS.Game
                 _bondTrack = UiKit.Image(_companion, "Rail du lien", UiV21Art.Track, Color.white, Image.Type.Sliced);
                 _bondBar = Filled(_bondTrack.transform, "Lien", UiV21Art.Gold, Image.FillMethod.Horizontal);
                 UiKit.Fill(_bondBar.rectTransform, 2f);
+                // V3.23.1 : sous l'en-tête, une ligne grisée par compagnon qui attend au point de repli (jamais une case : sans ordre).
+                _companionWaiting = Text(_screen, "Compagnon au repli", UiFace.Body, UiKit.Alpha(UiV21Art.Parchment, 0.55f), TextAnchor.UpperLeft);
+                _companionWaiting.Wraps = true;
                 for (int i = 0; i < 6; i++)
                 {
                     _companionCases[i] = UiKit.Image(_screen, "Ordre " + (i + 1), UiV21Art.ButtonSprite, Color.white, Image.Type.Sliced);
@@ -769,6 +772,8 @@ namespace EdS.Game
             }
             UiKit.Show(_companion, shown);
             for (int i = 0; i < 6; i++) UiKit.Show(_companionCases[i], shown && menuOpen);
+            // V3.23.1 : la place sous l'en-tête est celle des cases ; elles ne sont là que menu ouvert, la ligne seulement menu fermé.
+            UiKit.Show(_companionWaiting.Rect, shown && !menuOpen && !string.IsNullOrEmpty(waiting));
             if (!shown) return;
             if (_companionPlaced != _layout.Version)
             {
@@ -783,6 +788,8 @@ namespace EdS.Game
                 At(_companionName.Rect, pad, 0f, panel.W * 0.55f, header * 0.6f);
                 At(_companionOrder.Rect, panel.W * 0.45f, 0f, panel.W * 0.55f - pad, header * 0.6f);
                 At(_bondTrack, pad, header * 0.65f, panel.W - 2f * pad, Mathf.Max(3f, header * 0.25f));
+                _companionWaiting.Size = text;
+                At(_companionWaiting.Rect, panel.X + pad, panel.Y + header, panel.W - 2f * pad, Mathf.Max(1f, panel.H - header));
                 for (int i = 0; i < 6; i++)
                 {
                     At(_companionCases[i], l.CompanionAction(i));
@@ -796,6 +803,7 @@ namespace EdS.Game
                 : c.Id;
             _companionOrder.Value = UiTexts.Get(c.Down ? HudTextsV21.CompanionDown : HudTextsV21.CompanionActions[(int)c.Order]);
             _bondBar.fillAmount = (float)c.Bond;
+            if (!menuOpen && !string.IsNullOrEmpty(waiting)) _companionWaiting.Value = waiting;   // texte déjà fait par la session (gardé), sans allocation
             // La jauge pleine se lit aussi par le mot de la case « À deux », jamais par la couleur seule.
             _companionLabels[5].Value = UiTexts.Get(c.DuoReady ? HudTextsV21.CompanionDuoReady : HudTextsV21.CompanionActions[5]);
             _companionCases[5].color = c.DuoReady ? UiKit.Dawn : Color.white;

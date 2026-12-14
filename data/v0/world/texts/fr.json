@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.56.0-provisoire",
+  "contentVersion": "0.57.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -345,6 +345,7 @@
       "text.ui.v323.companion.refused.unknown_companion": "Compagnon inconnu.",
       "text.ui.v323.companion.refused.not_mercenary": "Un héros ou une bête ne se renvoie pas : son histoire continue.",
       "text.ui.v323.companion.refused.not_recruited": "Il n'est pas dans ta troupe.",
+      "text.ui.v323.companion.waiting": "{0} — attend au point de repli",
       "text.ui.v323.companion.board": "Mercenaires de la Guilde",
       "text.ui.v323.companion.hire": "Engager",
       "text.ui.v323.companion.dismiss": "Renvoyer",
