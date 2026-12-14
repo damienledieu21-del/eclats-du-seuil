@@ -79,6 +79,100 @@ public class V3231CompagnonRepliTests
             WaitingCompanions.Build(catalog, new[] { "companion.hadrien", "companion.inconnu", "companion.aveline" }, fallback, "{0}").Select(x => x.Id));
     }
 
+    /// <summary>Le Grand Solitaire engagé, deux compagnons : l'un combat (aveline), l'autre attend au repli (hadrien).</summary>
+    private static (WorldSession W, WorldBossEvent E) EngagedWithTwo()
+    {
+        CompanionCatalog catalog = V323SolitaireMondeTests.Companions.Value;
+        RosterResult one = CompanionRules.Recruit(catalog, new SavedCompanions(2, null, null), "companion.aveline", new RecruitContext(false, "g", 10_000, _ => 0));
+        RosterResult two = CompanionRules.Recruit(catalog, one.Roster, "companion.hadrien", new RecruitContext(false, "sss", 10_000, _ => 0));
+        Assert.True(two.Accepted, two.Reason);
+        (WorldBossOccurrence occ, string safePoint) = V323SolitaireMondeTests.OnHisWayForTest();
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithCompanions(two.Roster);
+        WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero), safePoint);
+        w.UseCompanions(catalog);
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        for (int k = 0; k < 6; k++) w.Step();
+        WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
+        long t = e.AppearMs;
+        while (w.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) GrandSolitaireMondeTests.At(w, t += 1000);
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Equal(new[] { "companion.hadrien" }, w.CompanionsAtFallback);
+        Assert.NotNull(w.CompanionFallback);
+        return (w, e);
+    }
+
+    [Fact]
+    public void Revue_PR373_defaite_du_personnage_plus_personne_au_repli()
+    {
+        (WorldSession w, _) = EngagedWithTwo();
+        for (int k = 0; k < 20000 && !w.Zone.Engine.View(w.CombatantId).IsDead; k++) w.Step();
+        Assert.True(w.Zone.Engine.View(w.CombatantId).IsDead);
+        for (int k = 0; k < 3; k++) w.Step();
+        Assert.Null(w.WorldBossForm("grand_solitaire"));   // le boss n'est plus engagé : le repli est vide
+        Assert.Empty(w.CompanionsAtFallback);
+        Assert.Null(w.CompanionFallback);
+    }
+
+    [Fact]
+    public void Revue_PR373_troupe_en_defaut_le_repli_est_vide_avant_la_sortie_du_pas()
+    {
+        // Le pas sort tôt quand la troupe ne s'accorde pas au catalogue (CompanionsProblem) : l'ancien repli ne reste pas affiché.
+        (WorldSession w, _) = EngagedWithTwo();
+        SavedCompanions troop = w.Character.Companions;
+        w.SetCompanionsForTest(new SavedCompanions(troop.Slots, troop.Recruited.Append(new SavedCompanion("companion.inconnu", 0, 0, null, false)), troop.Active));
+        w.UseCompanions(V323SolitaireMondeTests.Companions.Value);
+        Assert.NotNull(w.CompanionsProblem);
+        w.Step();
+        Assert.Empty(w.CompanionsAtFallback);
+        Assert.Null(w.CompanionFallback);
+    }
+
+    [Fact]
+    public void Revue_PR373_aventure_CompanionsWaiting_apparait_disparait_et_passe_au_combat_a_la_mort_du_premier()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3231_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            (WorldSession src, _) = EngagedWithTwo();
+            // Reprise dans l'aventure : la sauvegarde est celle du monde d'avant l'engagement, deux compagnons actifs.
+            CompanionCatalog catalog = V323SolitaireMondeTests.Companions.Value;
+            Directory.CreateDirectory(folder);
+            string save = Path.Combine(folder, "partie.json");
+            File.WriteAllText(save, SaveJsonReader.Write(src.Save()));
+            AdventureSession a = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), save);
+            Assert.Equal(2, a.World.Character.Companions.Active.Count);
+            Assert.Empty(a.CompanionsWaiting());
+            WorldBossOccurrence occ = GrandSolitaireMondeTests.FirstOccurrence();
+            a.SetCivilTime(occ.SignsStartMs / 1000 + 1);
+            a.World.Step();
+            WorldBossEvent e = a.World.WorldBossNow("grand_solitaire")!;
+            long t = e.AppearMs;
+            while (a.World.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) { a.SetCivilTime((t += 1000) / 1000); a.World.Step(); }
+            for (int k = 0; k < 3; k++) a.World.Step();
+            // Apparition : un seul, au repli, avec sa ligne ; la liste est gardée (même objet tant que rien ne change).
+            IReadOnlyList<WaitingCompanion> waiting = a.CompanionsWaiting();
+            WaitingCompanion hadrien = Assert.Single(waiting);
+            Assert.Equal("Hadrien Fosse — attend au point de repli", hadrien.Line);
+            Assert.Same(waiting, a.CompanionsWaiting());
+            Assert.Equal(hadrien.Line, a.CompanionsWaitingText);
+            Assert.NotNull(catalog);
+            // Mort du compagnon qui combat : la liste suit le monde (le second passe au combat, plus personne n'attend dans le même pas).
+            SavedCompanions troop = a.World.Character.Companions;
+            a.World.SetCompanionsForTest(new SavedCompanions(troop.Slots, troop.Recruited.Select(c => c.Id == "companion.aveline" ? c.With(down: true) : c), troop.Active));
+            a.World.Step();
+            Assert.Equal(a.World.CompanionsAtFallback.Count, a.CompanionsWaiting().Count);
+            Assert.Empty(a.CompanionsWaiting());
+            Assert.Null(a.CompanionsWaitingText);
+            Assert.Empty(a.CompanionsWaiting());
+            Assert.Null(a.CompanionsWaitingText);
+            Assert.Empty(a.CompanionsWaiting());
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
     [Fact]
     public void Unity_corps_pose_au_repli_meme_modele_sans_materiau_par_instance_ni_allocation_par_image()
     {
@@ -132,9 +226,13 @@ public class V3231CompagnonRepliTests
         // Un texte (jamais une case de l'ordre, un bouton ou une image cliquable), grisé, montré seulement menu fermé (la place des cases).
         Assert.Contains("_companionWaiting = Text(_screen,", panel, StringComparison.Ordinal);
         Assert.Contains("UiKit.Alpha(UiV21Art.Parchment, 0.55f)", panel, StringComparison.Ordinal);
-        Assert.Contains("shown && !menuOpen && !string.IsNullOrEmpty(waiting)", panel, StringComparison.Ordinal);
+        Assert.Contains("shown && !menuOpen && waits", panel, StringComparison.Ordinal);
         Assert.DoesNotContain("_companionWaiting.Rect.gameObject.AddComponent", panel, StringComparison.Ordinal);
         // Il n'entre pas dans la sélection : le compte des compagnons, le « 1/2 » et les cases ne regardent que la liste des combattants.
+        // Revue de la PR #373 : le panneau se montre aussi quand personne ne combat mais qu'un compagnon attend ; la hauteur de la ligne est bornée.
+        Assert.Contains("bool shown = _layout != null && _layout.CompanionShown && (fighting || waits);", panel, StringComparison.Ordinal);
+        Assert.Contains("WaitingLines * 1.25f", panel, StringComparison.Ordinal);
+        Assert.Contains("|| !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText)", Unity("EdsGame.cs"), StringComparison.Ordinal);
         Assert.Contains("companions.Count >= 2", panel, StringComparison.Ordinal);
         Assert.DoesNotContain("waiting.", panel.Replace("string.IsNullOrEmpty(waiting)", ""), StringComparison.Ordinal);
         string session = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "AdventureSession.Companions.cs"));

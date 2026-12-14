@@ -96,6 +96,9 @@ namespace EdS.Runtime
     {
         private CompanionCatalog? _companionCatalog;
 
+        /// <summary>V3.23.1 : lignes du panneau au plus (le panneau a la place de deux ; la liste <see cref="CompanionsWaiting"/>, elle, est entière).</summary>
+        public const int MaxWaitingLines = 2;
+
         private static readonly IReadOnlyList<WaitingCompanion> NoWaiting = Array.Empty<WaitingCompanion>();
         private (WorldSession? World, string Key, IReadOnlyList<WaitingCompanion> List, string? Text) _waiting = (null, "", NoWaiting, null);
 
@@ -119,7 +122,7 @@ namespace EdS.Runtime
             for (int i = 0; same && i < ids.Count; i++) same = _waiting.List[i].Id == ids[i];
             if (same) return _waiting.List;
             IReadOnlyList<WaitingCompanion> list = WaitingCompanions.Build(_companionCatalog, ids, p, Text("text.ui.v323.companion.waiting"));
-            _waiting = (World, list.Count == 0 ? "" : string.Join("|", list.Select(w => w.Id)), list, list.Count == 0 ? null : string.Join("\n", list.Select(w => w.Line)));
+            _waiting = (World, list.Count == 0 ? "" : string.Join("|", list.Select(w => w.Id)), list, list.Count == 0 ? null : string.Join("\n", list.Take(MaxWaitingLines).Select(w => w.Line)));
             return list;
         }
 

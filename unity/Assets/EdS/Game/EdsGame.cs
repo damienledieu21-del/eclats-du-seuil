@@ -2973,7 +2973,8 @@ namespace EdS.Game
             // Esquive : le bouton est montré dans un combat positionné (la règle existe depuis le moteur 0.32.0) ; la garde monte alors à
             // gauche de la parade (HudLayoutV21).
             _hudLayout.Update(UiKit.Width, UiKit.ReferenceHeight, insets, _touch.Active, mode, dodge: HudLayoutV21.DodgeFor(_combat),
-                companion: _combat is ICompanionCommands withCompanions && withCompanions.Companions().Count > 0);   // compagnons : panneau et menu
+                companion: (_combat is ICompanionCommands withCompanions && withCompanions.Companions().Count > 0)
+                    || !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText));   // compagnons : panneau et menu, ou ligne du repli
         }
 
         /// <summary>Essai réaliste 6, étape 2 : écrans et dialogue de l'aventure (uGUI) ; un onglet peut ouvrir l'arbre des Éclats.</summary>

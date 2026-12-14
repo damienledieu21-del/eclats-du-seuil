@@ -736,6 +736,7 @@ namespace EdS.Game
         // --- Compagnons ------------------------------------------------------------------------------------------------------------
 
         private RectTransform _companion;
+        private const int WaitingLines = 2;   // V3.23.1 : lignes du repli au plus (la session n'en donne pas davantage)
         private UiText _companionName, _companionOrder, _companionWaiting;   // V3.23.1 : la ligne grisée de ceux qui attendent
         private Image _bondTrack, _bondBar;
         private readonly Image[] _companionCases = new Image[6];
@@ -748,7 +749,10 @@ namespace EdS.Game
         /// </summary>
         public void Companions(IReadOnlyList<CompanionState> companions, int selected, bool menuOpen, string waiting = null)
         {
-            bool shown = _layout != null && _layout.CompanionShown && companions != null && companions.Count > 0;
+            // Revue de la PR #373 : le panneau est là dès qu'un compagnon combat OU qu'un autre attend au repli (une entrée retentée peut
+            // faire attendre le corps du combattant : la ligne du repli se lit quand même).
+            bool fighting = companions != null && companions.Count > 0, waits = !string.IsNullOrEmpty(waiting);
+            bool shown = _layout != null && _layout.CompanionShown && (fighting || waits);
             if (_companion == null)
             {
                 if (!shown) return;
@@ -771,9 +775,9 @@ namespace EdS.Game
                 }
             }
             UiKit.Show(_companion, shown);
-            for (int i = 0; i < 6; i++) UiKit.Show(_companionCases[i], shown && menuOpen);
+            for (int i = 0; i < 6; i++) UiKit.Show(_companionCases[i], shown && fighting && menuOpen);
             // V3.23.1 : la place sous l'en-tête est celle des cases ; elles ne sont là que menu ouvert, la ligne seulement menu fermé.
-            UiKit.Show(_companionWaiting.Rect, shown && !menuOpen && !string.IsNullOrEmpty(waiting));
+            UiKit.Show(_companionWaiting.Rect, shown && !menuOpen && waits);
             if (!shown) return;
             if (_companionPlaced != _layout.Version)
             {
@@ -788,13 +792,24 @@ namespace EdS.Game
                 At(_companionName.Rect, pad, 0f, panel.W * 0.55f, header * 0.6f);
                 At(_companionOrder.Rect, panel.W * 0.45f, 0f, panel.W * 0.55f - pad, header * 0.6f);
                 At(_bondTrack, pad, header * 0.65f, panel.W - 2f * pad, Mathf.Max(3f, header * 0.25f));
-                _companionWaiting.Size = text;
-                At(_companionWaiting.Rect, panel.X + pad, panel.Y + header, panel.W - 2f * pad, Mathf.Max(1f, panel.H - header));
+                // Hauteur bornée : la place sous l'en-tête porte au plus WaitingLines lignes (la police rétrécit au besoin, jamais de débordement).
+                float room = Mathf.Max(1f, panel.H - header);
+                _companionWaiting.Size = Mathf.Min(text, room / (WaitingLines * 1.25f));
+                At(_companionWaiting.Rect, panel.X + pad, panel.Y + header, panel.W - 2f * pad, room);
                 for (int i = 0; i < 6; i++)
                 {
                     At(_companionCases[i], l.CompanionAction(i));
                     _companionLabels[i].Size = l.LabelFont(l.CompanionAction(i)) * 0.8f;
                 }
+            }
+            if (!fighting)
+            {
+                // Personne au combat (entrée retentée) : l'en-tête est vide, seule la ligne du repli parle.
+                _companionName.Value = "";
+                _companionOrder.Value = "";
+                _bondBar.fillAmount = 0f;
+                _companionWaiting.Value = waiting;
+                return;
             }
             CompanionState c = companions[Mathf.Clamp(selected, 0, companions.Count - 1)];
             // Deux compagnons : le nom dit lequel est choisi (« 1/2 ») ; au doigt, le toucher passe au suivant (revue Codex de la PR #176).
