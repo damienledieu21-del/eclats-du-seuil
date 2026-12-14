@@ -831,7 +831,9 @@ namespace EdS.Runtime
             {
                 _dirty = true;
                 Say("text.ui.v323.companion.joined", _companionCatalog?.Companions.FirstOrDefault(c => c.Id == joined)?.Name ?? joined);
-            }   // V3.23 : Grand Solitaire (signes, assaut, objectifs brisés, points faibles…), même sans autre nouvelle
+            }
+            foreach (string stranded in world.CompanionsStranded)   // V3.23.3 : trop d'essais manqués, il ne vient pas dans ce lieu
+                Say("text.ui.v3233.companion.stranded", _companionCatalog?.Companions.FirstOrDefault(c => c.Id == stranded)?.Name ?? stranded);   // V3.23 : Grand Solitaire (signes, assaut, objectifs brisés, points faibles…), même sans autre nouvelle
             foreach (RareNotice n in world.RareNotices) RareNoticeSaid(n);   // V3.22 : victoire sur une rare nommée
             foreach (ArenaNotice n in world.ArenaNotices) ArenaNoticeSaid(n);   // V3.22 : arène du camp
             if (step.IsEmpty) return;
