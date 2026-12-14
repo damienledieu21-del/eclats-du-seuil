@@ -622,10 +622,21 @@ namespace EdS.World
         public bool Damage(string player, long amount)
         {
             if (player is null) throw new ArgumentNullException(nameof(player));
+            return Hurt(player, amount);
+        }
+
+        /// <summary>
+        /// V3.23 (revue Codex de la PR #370) : blessure sans participation comptée (vie perdue par la forme sous des coups qui ne sont ni du
+        /// personnage ni de ses compagnons) ; mêmes règles que <see cref="Damage"/> pour la vie, les phases et la défaite.
+        /// </summary>
+        public bool Wound(long amount) => Hurt(null, amount);
+
+        private bool Hurt(string? player, long amount)
+        {
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
             if (!IsFightable) return false;
             long dealt = Math.Min(amount, Health);
-            Contribute(player, WorldBossContribution.Damage, dealt);   // relecture de la PR #171 : la participation d'abord, puis la vie
+            if (player != null) Contribute(player, WorldBossContribution.Damage, dealt);   // relecture de la PR #171 : la participation d'abord, puis la vie
             Health -= dealt;
             if (Health == 0)
             {

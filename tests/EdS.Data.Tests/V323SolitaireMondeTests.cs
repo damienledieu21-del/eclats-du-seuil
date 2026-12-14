@@ -538,6 +538,61 @@ public class V323SolitaireMondeTests
     }
 
     [Fact]
+    public void Revue_Codex_compagnon_sur_la_forme_ne_consomme_pas_le_point_faible_et_compte_au_personnage()
+    {
+        // Revue Codex de la PR #370 (P2) : le compagnon frappe la forme pendant qu'un point faible est ouvert ; le personnage ne la frappe pas :
+        // aucun bonus, l'ouverture reste ; ses coups comptent dans la participation du personnage (relevé du moteur, source et cible).
+        RosterResult hired = CompanionRules.Recruit(Catalog, SavedCompanions.Empty, "companion.aveline", new RecruitContext(false, "g", 10_000, _ => 0));
+        (WorldBossOccurrence occ, string safePoint) = OnHisWayForTest();
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression).WithCompanions(hired.Roster);
+        WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero), safePoint);
+        w.UseCompanions(Catalog);
+        GrandSolitaireMondeTests.At(w, occ.SignsStartMs + 1000);
+        WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
+        long t = e.AppearMs;
+        while (w.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) GrandSolitaireMondeTests.At(w, t += 1000);
+        string form = w.WorldBossForm("grand_solitaire")!;
+        for (int k = 0; k < 4; k++) w.Step();
+        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);
+        var client = new EdS.Runtime.RealtimeCombat(w.Zone.Setup, w.Zone.Engine, w.CombatantId, () => w.Step(), Fixed.FromInt(60));
+        client.SelectTarget(form);
+        Assert.True(client.Order("aveline", CompanionOrder.Target));
+        w.OpenWeakPointsForTest("grand_solitaire", 100_000);
+        long before = e.Contributions.Where(c => c.Key == w.CombatantId).Sum(c => c.Value);
+        long companionHits = 0;
+        for (int k = 0; k < 400 && companionHits == 0; k++)
+        {
+            client.StepOnce();   // soumet l'ordre, puis le pas de la partie
+            companionHits += w.Zone.Engine.DealtLastTick.Where(d => d.Source == "aveline" && d.Target == form).Sum(d => d.Amount);
+            Assert.DoesNotContain(w.WorldBossNotices, n => n.Kind == WorldBossNoticeKind.WeakPointHit);
+        }
+        Assert.True(companionHits > 0, "le compagnon n'a pas frappé la forme");
+        Assert.Equal(new[] { "joint_de_la_crete", "plaque", "sutures" }, w.OpenWeakPointsForTest("grand_solitaire"));   // ouvertures gardées
+        Assert.True(e.Contributions.Where(c => c.Key == w.CombatantId).Sum(c => c.Value) > before);   // le compagnon compte pour son Éveillé
+        // Le personnage frappe lui-même la forme (de n'importe quel côté : les trois points sont ouverts) : bonus, une ouverture consommée.
+        bool bonus = false;
+        for (int k = 0; k < 600 && !bonus && w.WorldBossForm("grand_solitaire") == form; k++)
+        {
+            CombatantView me = w.Zone.Engine.View(w.CombatantId), boss = w.Zone.Engine.View(form);
+            long dx = boss.Position!.Value.X.Raw - me.Position!.Value.X.Raw, dz = boss.Position.Value.Z.Raw - me.Position.Value.Z.Raw;
+            if (IntMath.Sqrt(Planar.LengthSquared(dx, dz)) > 4 * Fixed.One.Raw)
+            {
+                Planar.TryNormalize(dx, dz, out long ux, out long uz);
+                w.Zone.Engine.Submit(new CombatCommand(w.Zone.Engine.CurrentTick * w.Zone.Engine.TickMilliseconds, w.CombatantId, GroundVector.FromRaw(ux, uz)));
+            }
+            else
+            {
+                if (client.TargetId != form) client.SelectTarget(form);
+                client.UseSlot(0);
+            }
+            client.StepOnce();
+            bonus = w.WorldBossNotices.Any(n => n.Kind == WorldBossNoticeKind.WeakPointHit);
+        }
+        Assert.True(bonus, "aucun bonus quand le personnage frappe la forme");
+        Assert.Equal(2, w.OpenWeakPointsForTest("grand_solitaire").Count);
+    }
+
+    [Fact]
     public void Relecture_mercenaire_renvoye_puis_reengage_dans_la_meme_session()
     {
         WorldSession w = WithMercenary();

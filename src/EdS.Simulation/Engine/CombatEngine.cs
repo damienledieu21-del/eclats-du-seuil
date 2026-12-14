@@ -809,6 +809,7 @@ namespace EdS.Simulation.Engine
             long tick = CurrentTick;
             _eventsThisTick = 0;
             _workThisTick = 0;
+            _dealtThisTick.Clear();   // V3.23 : relevé des dégâts du tick qui commence
             _scopeWork = _scopeEvents = _scopeEnqueues = 0;
             _countEvents = true;
             try
@@ -1803,6 +1804,7 @@ namespace EdS.Simulation.Engine
             target.Result.DamageAbsorbed = update.Absorbed;
             target.Result.DamageTransferred = update.Transferred;
             target.Result.DamageMitigated = mitigated;
+            NoteDealt(actor, target, checked(update.Dealt!.Value - actor.Result.DamageDealt));
             actor.Result.DamageDealt = update.Dealt!.Value;
             actor.Result.Hits = update.Hits;
             if (critical) actor.Result.CriticalHits++;
@@ -2679,7 +2681,11 @@ namespace EdS.Simulation.Engine
             target.Result.DamageAbsorbed = update.Absorbed;
             target.Result.DamageTransferred = update.Transferred;
             target.Result.DamageMitigated = mitigated;
-            if (source != null) source.Result.DamageDealt = update.Dealt!.Value;
+            if (source != null)
+            {
+                NoteDealt(source, target, checked(update.Dealt!.Value - source.Result.DamageDealt));
+                source.Result.DamageDealt = update.Dealt!.Value;
+            }
             ApplyAbsorption(absorption);
             ApplyTransfer(transfer, received);
             ObservedEvent dotObserved = StateObserved(TriggerEvent.DotTick, target, status);

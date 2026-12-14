@@ -343,4 +343,51 @@ public class V323SolitaireMoteurTests
         }
         Assert.True(walkedUnengaged, "l'aurochs n'a pas marché sur sa route avant d'être engagé");
     }
+
+    [Fact]
+    public void Revue_Codex_releve_des_degats_par_source_et_cible_du_tick()
+    {
+        // Revue Codex de la PR #370 (P2) : le relevé du moteur (DealtLastTick) attribue chaque coup à sa source et à sa cible ; par source, il
+        // somme exactement la hausse de ses dégâts infligés au tick ; chaque entrée a son événement de dégâts au journal (même tick, même
+        // source, même cible). Il n'entre ni dans le journal ni dans l'instantané : les journaux figés ne changent pas.
+        CombatSetup setup = ScenarioJsonReader.ReadFile(ScenarioPath("espace_compagnon"), ShippedData).Setup!;
+        var log = new MemoryCombatLog();
+        var engine = new CombatEngine(setup, log);
+        var seen = new HashSet<(string, string)>();
+        var before = setup.Combatants.ToDictionary(c => c.Id, c => 0L);
+        while (!engine.IsFinished)
+        {
+            long tick = engine.CurrentTick;
+            int lines = log.Lines.Count;
+            engine.Step();
+            var events = log.Lines.Skip(lines).Select(l => JsonDocument.Parse(l).RootElement)
+                .Where(e => e.TryGetProperty("event", out JsonElement k) && (k.GetString() == "damage" || k.GetString() == "dotDamage") && e.GetProperty("tick").GetInt64() == tick)
+                .Select(e => (e.GetProperty("source").GetString(), e.GetProperty("target").GetString())).ToHashSet();
+            foreach (DealtDamage d in engine.DealtLastTick)
+            {
+                Assert.True(d.Amount > 0);
+                Assert.Contains((d.Source, d.Target), events);
+                seen.Add((d.Source, d.Target));
+            }
+            if (engine.IsFinished) break;
+            foreach (string id in engine.CombatantIds)
+            {
+                long now = engine.View(id).Counters.DamageDealt;
+                Assert.Equal(now - before[id], engine.DealtLastTick.Where(d => d.Source == id).Sum(d => d.Amount));
+                before[id] = now;
+            }
+            // Le relevé n'entre pas dans l'instantané : une reprise donne le même texte, relevé vide.
+            Assert.Equal(engine.Snapshot().Text, CombatEngine.Restore(engine.CompletedSetup(), engine.Snapshot(), NullCombatLog.Instance).Snapshot().Text);
+        }
+        Assert.Contains(seen, x => x.Item1 == "bastion");
+        Assert.Contains(seen, x => x.Item1 == "nyx");   // le compagnon, attribué à lui-même
+        Assert.Equal(File.ReadAllLines(Fixture(Latest, "espace_compagnon")), log.Lines);   // journal inchangé
+        // Attribution d'une forme : le personnage seul (point faible), ou avec ses compagnons (participation).
+        var dealt = new[] { new DealtDamage("bastion", "loup_a", 40), new DealtDamage("nyx", "forme", 30), new DealtDamage("bastion", "forme", 12),
+            new DealtDamage("autre", "forme", 7) };
+        Func<string, string?> owner = id => id == "nyx" ? "bastion" : null;
+        Assert.Equal(12, EdS.World.WorldSession.DealtTo(dealt, "forme", "bastion", null));
+        Assert.Equal(42, EdS.World.WorldSession.DealtTo(dealt, "forme", "bastion", owner));
+        Assert.Equal(0, EdS.World.WorldSession.DealtTo(dealt.Where(d => d.Source != "bastion" || d.Target != "forme"), "forme", "bastion", null));   // coup ailleurs + compagnon sur la forme : pas de bonus
+    }
 }

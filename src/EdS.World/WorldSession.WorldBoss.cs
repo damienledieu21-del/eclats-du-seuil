@@ -107,7 +107,6 @@ namespace EdS.World
             public readonly Dictionary<string, long> WeakUntil = new Dictionary<string, long>(StringComparer.Ordinal);
 
             /// <summary>V3.23 : dégâts infligés par le personnage lus au dernier pas (pour le bonus d'un point faible).</summary>
-            public long HeroDealt;
         }
 
         private BossFormSlot?[] _worldBossForms = Array.Empty<BossFormSlot?>();
@@ -165,6 +164,18 @@ namespace EdS.World
         }
 
         private bool _heldForTest;
+
+        /// <summary>Pour les essais (revue Codex de la PR #370) : ouvre tous les points faibles de la forme du boss pendant <paramref name="ticks"/> ticks.</summary>
+        internal void OpenWeakPointsForTest(string boss, long ticks)
+        {
+            BossFormSlot f = _worldBossForms[WorldBossIndex(boss)] ?? throw new InvalidOperationException("Aucune forme.");
+            foreach (WorldBossWeakPoint w in _worldBossEvents[WorldBossIndex(boss)]!.Boss.WeakPoints)
+                f.WeakUntil[w.Id] = checked(f.Session.Engine.CurrentTick + ticks);
+        }
+
+        /// <summary>Pour les essais : points faibles encore ouverts de la forme du boss.</summary>
+        internal IReadOnlyList<string> OpenWeakPointsForTest(string boss) =>
+            _worldBossForms[WorldBossIndex(boss)] is BossFormSlot f ? f.WeakUntil.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList() : (IReadOnlyList<string>)Array.Empty<string>();
 
         private readonly HashSet<string> _worldBossFormIds = new HashSet<string>(StringComparer.Ordinal);
 
@@ -398,7 +409,15 @@ namespace EdS.World
                     return;
                 }
                 long drop = v.Health is long hp && hp < f.Health ? f.Health - hp : 0;
-                if (drop > 0 && e.IsFightable) e.Damage(CombatantId, drop);
+                // Revue Codex de la PR #370 : la participation du personnage est ce que lui et ses compagnons ont infligé à cette forme pendant
+                // le tick (relevé du moteur, source et cible) ; le reste de la vie perdue (autre joueur de la session, autre créature) blesse
+                // l'événement sans être compté au personnage.
+                if (drop > 0 && e.IsFightable)
+                {
+                    long mine = Math.Min(drop, DealtTo(f, includeCompanions: true));
+                    if (mine > 0) e.Damage(CombatantId, mine);
+                    if (drop > mine && e.IsFightable) e.Wound(drop - mine);
+                }
                 if (v.Health is long now) f.Health = now;
                 WeakPoints(i, e, f, v, me, drop, ref notices);
                 if (v.Position is GroundVector at && e.Engaged) e.Follow(at);
@@ -468,7 +487,6 @@ namespace EdS.World
             _worldBossForms[i] = new BossFormSlot
             {
                 Id = id, Session = Zone, Health = e.Health, Phase = e.Phase, Assault = assault,
-                HeroDealt = Zone.Engine.View(CombatantId).Counters.DamageDealt,
             };
             return true;
         }
@@ -520,16 +538,37 @@ namespace EdS.World
         }
 
         /// <summary>
+        /// Revue Codex de la PR #370 : dégâts infligés à la forme <paramref name="f"/> pendant le dernier tick de sa session par le personnage
+        /// (et ses compagnons si <paramref name="includeCompanions"/>), d'après le relevé du moteur (source et cible de chaque coup).
+        /// </summary>
+        private long DealtTo(BossFormSlot f, bool includeCompanions)
+        {
+            CombatEngine engine = f.Session.Engine;
+            return DealtTo(engine.DealtLastTick, f.Id, CombatantId,
+                includeCompanions ? id => engine.HasCombatant(id) ? engine.View(id).CompanionOwner : null : (Func<string, string?>?)null);
+        }
+
+        /// <summary>Dégâts du relevé <paramref name="dealt"/> infligés à <paramref name="target"/> par <paramref name="hero"/> (ou par un compagnon dont <paramref name="ownerOf"/> le donne pour Éveillé).</summary>
+        internal static long DealtTo(IEnumerable<DealtDamage> dealt, string target, string hero, Func<string, string?>? ownerOf)
+        {
+            long total = 0;
+            foreach (DealtDamage d in dealt)
+                if (d.Target == target && (d.Source == hero || (ownerOf != null && ownerOf(d.Source) == hero))) total = checked(total + d.Amount);
+            return total;
+        }
+
+        /// <summary>
         /// V3.23 : points faibles (données du boss, schéma 3). Après l'impact de l'attaque qui le découvre (vue dans les annonces du moteur),
         /// un point faible reste ouvert <see cref="WorldBossWeakPoint.OpenMs"/> ; un coup du personnage porté de son côté (face, flanc ou dos,
         /// selon l'orientation de la forme) pendant l'ouverture inflige en plus <see cref="WorldBossWeakPoint.BonusPercent"/> % de ses dégâts
-        /// à l'événement (participation comprise). Les dégâts du coup sont ceux que la forme a perdus et que le personnage a infligés à ce pas.
+        /// à l'événement (participation comprise). Revue Codex de la PR #370 : les dégâts du coup sont ceux que le personnage lui-même a infligés
+        /// à cette forme pendant le tick (<see cref="CombatEngine.DealtLastTick"/>, source et cible), bornés par ce qu'elle a perdu ; jamais
+        /// déduits des compteurs globaux (un coup sur une autre créature pendant qu'un compagnon blesse la forme ne déclenche rien).
         /// </summary>
         private void WeakPoints(int i, WorldBossEvent e, BossFormSlot f, CombatantView v, CombatantView me, long drop, ref List<WorldBossNotice>? notices)
         {
             IReadOnlyList<WorldBossWeakPoint> weak = e.Boss.WeakPoints;
-            long dealt = Math.Max(0, checked(me.Counters.DamageDealt - f.HeroDealt));
-            f.HeroDealt = me.Counters.DamageDealt;
+            long dealt = DealtTo(f, includeCompanions: false);
             if (weak.Count == 0) return;
             CombatEngine engine = f.Session.Engine;
             long tick = engine.CurrentTick;
