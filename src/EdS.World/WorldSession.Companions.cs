@@ -13,6 +13,22 @@ using EdS.Simulation.Randomness;
 
 namespace EdS.World
 {
+    /// <summary>V3.23.3 : où en est l'entrée d'un compagnon de la troupe dans la session du personnage.</summary>
+    public enum CompanionArrival
+    {
+        /// <summary>Rien à signaler (entré, ou essai à venir).</summary>
+        Ready = 0,
+
+        /// <summary>Sa dernière arrivée a été refusée (moteur ou Join) : nouvel essai plus tard.</summary>
+        Refused = 1,
+
+        /// <summary>Aucune place libre derrière le personnage pour son emprise : nouvel essai plus tard.</summary>
+        NoPlace = 2,
+
+        /// <summary>Trop d'essais manqués de suite : il n'entre plus dans cette session (il revient à la suivante).</summary>
+        GaveUp = 3,
+    }
+
     /// <summary>
     /// Compagnons (décisions de Damien du 14 novembre 2026) : la troupe du personnage dans la partie. Recruter un compagnon et ouvrir la
     /// deuxième place passent par les règles pures (<see cref="CompanionRules"/>) ; un refus rend son motif et ne change rien (atomique).
@@ -39,6 +55,7 @@ namespace EdS.World
             RosterResult result = CompanionRules.Recruit(catalog, _character.Companions, companionId, context);
             if (!result.Accepted) return result.Reason;
             _character = _character.WithCompanions(result.Roster).WithMoney(checked(_character.Money - result.Cost));
+            ForgetCompanionMisses(companionId);   // V3.23.3 : un mercenaire réengagé repart de zéro
             NoteRecruitedCompanions(events);
             return null;
         }
@@ -70,8 +87,13 @@ namespace EdS.World
         private readonly List<string> _companionsHere = new List<string>();
         private readonly List<string> _companionOf = new List<string>();   // compagnon (« companion.aveline ») de chaque combattant ci-dessus
         private long _companionRetryTick = -1;
-        // V3.23.3 : arrivées refusées par le moteur de suite, par compagnon, dans cette session (oubliées à son arrivée admise).
+        // V3.23.3 : essais d'entrée manqués de suite, par compagnon, dans cette session (refus du moteur, de Join, ou aucune place libre),
+        // le tick de son prochain essai et l'état montré ; oubliés à son arrivée admise, au changement de session, à un (r)engagement.
+        // Lus par clé seulement (jamais parcourus) : l'ordre des essais suit celui de la troupe.
         private readonly Dictionary<string, int> _companionRefusals = new Dictionary<string, int>(StringComparer.Ordinal);
+        private readonly Dictionary<string, long> _companionRetryAt = new Dictionary<string, long>(StringComparer.Ordinal);
+        private readonly Dictionary<string, CompanionArrival> _companionArrival = new Dictionary<string, CompanionArrival>(StringComparer.Ordinal);
+        private readonly List<string> _companionsStranded = new List<string>();
 
         /// <summary>V3.23 : nouvel essai d'entrée d'un compagnon refusé par le moteur (place prise) : une seconde plus tard (20 ticks).</summary>
         public const int CompanionRetryTicks = 20;
@@ -83,7 +105,7 @@ namespace EdS.World
         public const int CompanionRetryMaxTicks = 1200;
 
         /// <summary>
-        /// V3.23.3 : arrivées refusées de suite au plus dans une session ; au-delà, la troupe n'y entre plus (elle revient à la session suivante).
+        /// V3.23.3 : essais manqués de suite au plus par compagnon dans une session ; au-delà, il n'y entre plus (il revient à la session suivante).
         /// Chaque essai prend une identité que le moteur ne rend jamais : sans borne, les essais vidaient la session de ses identités, et l'arène,
         /// le Grand Solitaire ou la corruption n'y trouvaient plus de place.
         /// </summary>
@@ -97,8 +119,35 @@ namespace EdS.World
             return (int)Math.Min(delay, CompanionRetryMaxTicks);
         }
 
-        /// <summary>V3.23.3 : arrivées du compagnon <paramref name="companion"/> refusées de suite dans la session du personnage (essais, diagnostic).</summary>
+        /// <summary>V3.23.3 : essais d'entrée du compagnon <paramref name="companion"/> manqués de suite dans la session du personnage.</summary>
         public int CompanionRefusalsOf(string companion) => _companionRefusals.TryGetValue(companion, out int n) ? n : 0;
+
+        /// <summary>V3.23.3 : où en est l'entrée du compagnon <paramref name="companion"/> dans la session du personnage (pour le panneau).</summary>
+        public CompanionArrival CompanionArrivalOf(string companion) => _companionArrival.TryGetValue(companion, out CompanionArrival a) ? a : CompanionArrival.Ready;
+
+        /// <summary>V3.23.3 : compagnons qui renoncent à entrer dans cette session à ce pas (borne des essais atteinte), pour les messages.</summary>
+        public IReadOnlyList<string> CompanionsStranded => _companionsStranded;
+
+        /// <summary>
+        /// V3.23.3 : un essai d'entrée de <paramref name="companion"/> a manqué (<paramref name="why"/>) : l'attente de son prochain essai double
+        /// (1 s à 1 min) ; à la borne, il renonce pour cette session. Les autres compagnons de la troupe n'attendent pas.
+        /// </summary>
+        private void CompanionMissed(string companion, CompanionArrival why)
+        {
+            int n = checked(CompanionRefusalsOf(companion) + 1);
+            _companionRefusals[companion] = n;
+            _companionRetryAt[companion] = checked(Zone.Engine.CurrentTick + CompanionRetryDelay(n));
+            _companionArrival[companion] = n >= MaxCompanionRefusals ? CompanionArrival.GaveUp : why;
+            if (n == MaxCompanionRefusals) _companionsStranded.Add(companion);
+        }
+
+        /// <summary>V3.23.3 : oublie les essais manqués de <paramref name="companion"/> (arrivé, ou renvoyé, ou engagé de nouveau).</summary>
+        private void ForgetCompanionMisses(string companion)
+        {
+            _companionRefusals.Remove(companion);
+            _companionRetryAt.Remove(companion);
+            _companionArrival.Remove(companion);
+        }
 
         /// <summary>V3.23 : distance de la place d'entrée d'un compagnon au personnage (2,5 m, derrière lui).</summary>
         public static readonly Fixed CompanionSpawnDistance = Fixed.FromRaw(25_000);
@@ -168,6 +217,7 @@ namespace EdS.World
         private void StepCompanions()
         {
             MeetCompanions();
+            _companionsStranded.Clear();
             if (_companionCatalog is null) return;
             DismissDoomed();   // revue Codex de la PR #370 : départs différés (compagnon renvoyé avant d'arriver), même sans boss du monde
             if (!ReferenceEquals(_companionZone, Zone))
@@ -182,6 +232,8 @@ namespace EdS.World
                 _companionZone = Zone;
                 _companionRetryTick = -1;
                 _companionRefusals.Clear();
+                _companionRetryAt.Clear();
+                _companionArrival.Clear();
             }
             if (Zone.IsOver) return;
             // Ce que le moteur dit de chacun : tombé (hors combat dans la troupe), jauge de lien.
@@ -195,14 +247,9 @@ namespace EdS.World
                 // plus attendue : elle quitte le suivi et l'entrée est retentée une seconde plus tard (identité nouvelle, « aveline_v2 »).
                 // Une arrivée attendue (tick d'arrivée pas encore passé) reste suivie.
                 bool refused = !v.IsPresent && !v.IsDead && !v.HasLeft && v.ArrivalTick is long due && due < Zone.Engine.CurrentTick;
-                if (v.IsPresent && v.ArrivedTick != null) _companionRefusals.Remove(_companionOf[k]);   // V3.23.3 : arrivé : l'attente repart d'une seconde
-                if (refused)
-                {
-                    // V3.23.3 : l'attente double à chaque refus de suite de ce compagnon (une identité est prise à chaque essai, jamais rendue).
-                    int refusals = checked(CompanionRefusalsOf(_companionOf[k]) + 1);
-                    _companionRefusals[_companionOf[k]] = refusals;
-                    _companionRetryTick = Math.Max(_companionRetryTick, checked(Zone.Engine.CurrentTick + CompanionRetryDelay(refusals)));
-                }
+                if (v.IsPresent && v.ArrivedTick != null) ForgetCompanionMisses(_companionOf[k]);   // V3.23.3 : arrivé : l'attente repart d'une seconde
+                // V3.23.3 : l'attente de ce compagnon double à chaque refus de suite (une identité est prise à chaque essai, jamais rendue).
+                if (refused) CompanionMissed(_companionOf[k], CompanionArrival.Refused);
                 if (gone || refused)
                 {
                     _companionsHere.RemoveAt(k);
@@ -235,9 +282,12 @@ namespace EdS.World
             }
             CombatantView me = Zone.Engine.View(CombatantId);
             if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector at) || Zone.Engine.CurrentTick < _companionRetryTick) return;
+            // V3.23.3 (relecture indépendante de la PR #376) : chacun son attente ; un compagnon qui attend (ou a renoncé) laisse passer le suivant.
+            long now = Zone.Engine.CurrentTick;
             SavedCompanion? next = null;
             foreach (SavedCompanion c in fighters)
-                if (!_companionOf.Contains(c.Id) && CompanionRefusalsOf(c.Id) < MaxCompanionRefusals) { next = c; break; }   // V3.23.3 : borne des refus
+                if (!_companionOf.Contains(c.Id) && CompanionRefusalsOf(c.Id) < MaxCompanionRefusals
+                    && !(_companionRetryAt.TryGetValue(c.Id, out long due) && now < due)) { next = c; break; }
             if (next is null) return;
             // Revue Codex de la PR #370 : tant qu'une entrée renvoyée de ce compagnon n'est pas partie, il n'entre pas une seconde fois.
             string member = CompanionRules.CombatantId(next.Id);
@@ -261,9 +311,10 @@ namespace EdS.World
             // moteur, qui refusait l'arrivée (« occupied ») ; la même place était reprise à chaque essai, sous une identité nouvelle, sans fin.
             // La place est cherchée pour l'emprise réelle ; sans place libre, aucun essai (aucune identité prise), nouvel essai plus tard.
             Fixed radius = sheet.StageAt(CompanionRules.LevelOf(Level)).Radius;
+            // Sans place, l'essai compte comme manqué (même attente doublée, même borne), sans prendre d'identité.
             if (!(SectorWorld.FreeSpotOf(Zone, behind, radius, character: false) is GroundVector spot))
             {
-                _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
+                CompanionMissed(next.Id, CompanionArrival.NoPlace);
                 return;
             }
             try
@@ -277,7 +328,8 @@ namespace EdS.World
             }
             catch (Exception x) when (x is ArgumentException || x is InvalidOperationException)
             {
-                _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);   // place prise, règles : refus atomique, nouvel essai
+                // Refus atomique de Join (ses contrôles précèdent tout ajout : aucune identité prise) : compté comme un refus du moteur.
+                CompanionMissed(next.Id, CompanionArrival.Refused);
             }
         }
 
@@ -317,6 +369,13 @@ namespace EdS.World
         }
 
         internal void SetCompanionsForTest(SavedCompanions roster) => _character = _character.WithCompanions(roster);
+
+        /// <summary>Tests (V3.23.3) : un essai d'entrée de <paramref name="companion"/> manqué (<paramref name="why"/>) dans la session du personnage.</summary>
+        internal void MissCompanionForTest(string companion, CompanionArrival why)
+        {
+            _companionZone ??= Zone;
+            CompanionMissed(companion, why);
+        }
 
         /// <summary>Tests (revue Codex de la PR #370) : suit le combattant <paramref name="combatant"/> comme compagnon <paramref name="companion"/>.</summary>
         internal void TrackCompanionForTest(string combatant, string companion)
@@ -379,6 +438,7 @@ namespace EdS.World
             RosterResult result = CompanionRules.Dismiss(_companionCatalog, _character.Companions, companionId);
             if (!result.Accepted) return result.Reason;
             _character = _character.WithCompanions(result.Roster);
+            ForgetCompanionMisses(companionId);   // V3.23.3 : renvoyé, il repart de zéro s'il est réengagé
             int here = _companionOf.IndexOf(companionId);
             if (here >= 0)
             {

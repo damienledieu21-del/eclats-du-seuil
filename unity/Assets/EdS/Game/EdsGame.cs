@@ -3153,7 +3153,8 @@ namespace EdS.Game
             _hud.Player(player, deltaTime);
             // Compagnons : panneau, jauge de lien et menu des ordres (rien sans compagnon).
             _hud.Companions(_combat is ICompanionCommands withCompanions ? withCompanions.Companions() : null, _companionControls.Selected, _companionControls.MenuOpen,
-                _companionNames ?? (_companionNames = id => _adventure != null ? _adventure.CompanionName(id) : null));   // V3.23.3 : nom, pas identifiant
+                _companionNames ?? (_companionNames = id => _adventure != null ? _adventure.CompanionName(id) : null),   // V3.23.3 : nom, pas identifiant
+                _adventure != null ? _adventure.CompanionWaitingNote() : null);   // V3.23.3 : compagnon qui ne trouve pas de place
             // Revue Codex de la PR #34 : la fiche (nom, PV, annonce) apparaît et disparaît avec le corps de la cible, vue jugée à l'écran.
             _hud.Target(_combat.Others().FirstOrDefault(o => o.Id == player.TargetId && o.View.IsPresent && _arena.Shown(o.Id)), deltaTime);
             if (_adventure != null && _adventure.Dialogue != null)

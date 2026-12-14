@@ -107,6 +107,25 @@ namespace EdS.Runtime
         public string? CompanionName(string combatant) =>
             World.CompanionOfCombatant(combatant) is string id ? _companionCatalog?.Companions.FirstOrDefault(c => c.Id == id)?.Name : null;
 
+        /// <summary>
+        /// V3.23.3 : note du panneau des compagnons pour le premier compagnon actif et debout qui n'est pas là (dans l'ordre de la troupe) et
+        /// qui ne trouve pas de place ou dont l'arrivée a été refusée (« Cendre cherche une place près de toi »), ou qui y a renoncé dans ce
+        /// lieu (« Cendre ne peut pas venir ici ») ; null sinon.
+        /// </summary>
+        public string? CompanionWaitingNote()
+        {
+            if (_companionCatalog is null) return null;
+            foreach (string id in World.Companions.Active)
+            {
+                EdS.World.CompanionArrival state = World.CompanionArrivalOf(id);
+                if (state == EdS.World.CompanionArrival.Ready || World.CompanionsHere.Any(c => World.CompanionOfCombatant(c) == id)) continue;
+                string name = _companionCatalog.Companions.FirstOrDefault(c => c.Id == id)?.Name ?? id;
+                return string.Format(CultureInfo.InvariantCulture,
+                    Text(state == EdS.World.CompanionArrival.GaveUp ? "text.ui.v3233.companion.stranded_short" : "text.ui.v3233.companion.waiting"), name);
+            }
+            return null;
+        }
+
         /// <summary>V3.23 : genre du compagnon (héros, mercenaire, bête) dont l'identifiant de combattant est <paramref name="combatant"/>, ou null.</summary>
         public CompanionKind? CompanionKindOf(string combatant) =>
             World.CompanionOfCombatant(combatant) is string id ? _companionCatalog?.Companions.FirstOrDefault(c => c.Id == id)?.Kind : null;

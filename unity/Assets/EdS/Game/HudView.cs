@@ -746,7 +746,7 @@ namespace EdS.Game
         /// Compagnons : panneau du compagnon choisi (nom, ordre en cours en toutes lettres, jauge de lien) et, menu ouvert, les six cases (cinq
         /// ordres et l'attaque à deux, chacune avec son mot ; « À deux » s'allume quand la jauge est pleine). Rien sans compagnon.
         /// </summary>
-        public void Companions(IReadOnlyList<CompanionState> companions, int selected, bool menuOpen, System.Func<string, string> names = null)
+        public void Companions(IReadOnlyList<CompanionState> companions, int selected, bool menuOpen, System.Func<string, string> names = null, string note = null)
         {
             bool shown = _layout != null && _layout.CompanionShown && companions != null && companions.Count > 0;
             if (_companion == null)
@@ -792,7 +792,7 @@ namespace EdS.Game
             CompanionState c = companions[Mathf.Clamp(selected, 0, companions.Count - 1)];
             // Deux compagnons : le nom dit lequel est choisi (« 1/2 ») ; au doigt, le toucher passe au suivant (revue Codex de la PR #176).
             // V3.23.3 : le nom du compagnon (« Cendre »), jamais son identifiant de combattant (« cendre_v38 »).
-            _companionName.Value = CompanionControls.Title(companions, selected, names);
+            _companionName.Value = CompanionControls.Title(companions, selected, names, note);   // V3.23.3 : « · Cendre cherche une place près de toi »
             _companionOrder.Value = UiTexts.Get(c.Down ? HudTextsV21.CompanionDown : HudTextsV21.CompanionActions[(int)c.Order]);
             _bondBar.fillAmount = (float)c.Bond;
             // La jauge pleine se lit aussi par le mot de la case « À deux », jamais par la couleur seule.

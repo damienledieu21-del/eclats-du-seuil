@@ -1,4 +1,5 @@
 using EdS.Data.Allies;
+using EdS.Data.Saves;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
 using EdS.Runtime;
@@ -125,7 +126,11 @@ public sealed class V3233CendreTests : IDisposable
         {
             RefusedEntry(a, "cendre_refus" + k);
             Assert.Equal(k, a.World.CompanionRefusalsOf("companion.cendre"));
+            // Le pas qui relève le dernier refus annonce qu'elle renonce (message « … n'arrive pas à te rejoindre ici »).
+            Assert.Equal(k == WorldSession.MaxCompanionRefusals, a.World.CompanionsStranded.Contains("companion.cendre"));
         }
+        Assert.Equal(CompanionArrival.GaveUp, a.World.CompanionArrivalOf("companion.cendre"));
+        Assert.Equal("Cendre ne peut pas venir ici", a.CompanionWaitingNote());
         int left = e.IdentitiesLeft;
         Idle(a, 2 * WorldSession.CompanionRetryMaxTicks);
         Assert.DoesNotContain("cendre", e.CombatantIds);   // la session n'essaie plus : Cendre reviendra à la session suivante
@@ -149,9 +154,47 @@ public sealed class V3233CendreTests : IDisposable
         Assert.Equal("Cendre", CompanionControls.Title(shown.Take(1).ToList(), 0, _ => ""));
         string root = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
         string hud = File.ReadAllText(Path.Combine(root, "HudView.cs"));
-        Assert.Contains("_companionName.Value = CompanionControls.Title(companions, selected, names);", hud);
+        Assert.Contains("_companionName.Value = CompanionControls.Title(companions, selected, names, note);", hud);
+        Assert.Contains("_adventure.CompanionWaitingNote()", File.ReadAllText(Path.Combine(root, "EdsGame.cs")));
         Assert.DoesNotContain("? c.Id + \" \"", hud);
         Assert.Contains("_adventure.CompanionName(id)", File.ReadAllText(Path.Combine(root, "EdsGame.cs")));
         Assert.Contains("row.Note.Value = e.Note;", File.ReadAllText(Path.Combine(root, "AdventureBook.Arena.cs")));
+    }
+
+    [Fact]
+    public void Chaque_compagnon_a_son_attente_cendre_refusee_ne_retient_pas_gaspard()
+    {
+        AdventureSession a = Village();
+        WorldSession w = a.World;
+        SavedCompanions troop = w.Companions;
+        w.SetCompanionsForTest(new SavedCompanions(troop.Slots, troop.Recruited, new[] { "companion.cendre", "companion.gaspard" }, troop.Former));
+        for (int k = 0; k < 5; k++) w.MissCompanionForTest("companion.cendre", CompanionArrival.NoPlace);   // Cendre attend 320 ticks
+        Assert.Equal(CompanionArrival.NoPlace, w.CompanionArrivalOf("companion.cendre"));
+        Idle(a, 2);
+        Assert.Equal(new[] { "gaspard" }, w.CompanionsHere);   // Gaspard entre tout de suite, sans attendre Cendre
+        Assert.Equal("Cendre cherche une place près de toi", a.CompanionWaitingNote());
+        Assert.Equal("Gaspard · Cendre cherche une place près de toi", CompanionControls.Title(a.Combat.Companions(), 0, a.CompanionName, a.CompanionWaitingNote()));
+        Idle(a, WorldSession.CompanionRetryDelay(5) + 5);
+        Assert.Equal(new[] { "gaspard", "cendre" }, w.CompanionsHere);
+        Assert.Equal(CompanionArrival.Ready, w.CompanionArrivalOf("companion.cendre"));
+        Assert.Null(a.CompanionWaitingNote());
+    }
+
+    [Fact]
+    public void Un_mercenaire_renvoye_puis_reengage_repart_de_zero()
+    {
+        AdventureSession a = Village();
+        WorldSession w = a.World;
+        Idle(a, 3);
+        (CompanionSheet Sheet, string? Refusal) offer = w.GuildMercenaries().First(m => m.Refusal is null);
+        string id = offer.Sheet.Id;
+        Assert.Null(w.HireMercenary(id));
+        for (int k = 0; k < WorldSession.MaxCompanionRefusals; k++) w.MissCompanionForTest(id, CompanionArrival.Refused);
+        Assert.Equal(CompanionArrival.GaveUp, w.CompanionArrivalOf(id));
+        Assert.Null(w.DismissMercenary(id));
+        Assert.Equal(0, w.CompanionRefusalsOf(id));
+        Assert.Equal(CompanionArrival.Ready, w.CompanionArrivalOf(id));
+        Assert.Null(w.HireMercenary(id));
+        Assert.Equal(0, w.CompanionRefusalsOf(id));
     }
 }

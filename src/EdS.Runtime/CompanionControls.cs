@@ -83,14 +83,16 @@ namespace EdS.Runtime
         /// d'affichage de son identifiant sans sa vie suivante (« cendre_v38 » → « Cendre »), jamais l'identifiant brut ; « 1/2 » avec deux
         /// compagnons. Vide sans compagnon.
         /// </summary>
-        public static string Title(IReadOnlyList<CompanionState>? companions, int selected, Func<string, string?>? names)
+        /// <remarks>V3.23.3 : <paramref name="note"/> (un compagnon qui ne trouve pas de place, <c>AdventureSession.CompanionWaitingNote</c>) suit le nom.</remarks>
+        public static string Title(IReadOnlyList<CompanionState>? companions, int selected, Func<string, string?>? names, string? note = null)
         {
             if (companions is null || companions.Count == 0) return string.Empty;
             int k = Math.Max(0, Math.Min(selected, companions.Count - 1));
             string id = companions[k].Id;
             string? named = names?.Invoke(id);
             string name = string.IsNullOrEmpty(named) ? DisplayNames.Of(id) : named!;
-            return companions.Count >= 2 ? name + " " + (k + 1) + "/" + companions.Count : name;
+            string title = companions.Count >= 2 ? name + " " + (k + 1) + "/" + companions.Count : name;
+            return string.IsNullOrEmpty(note) ? title : title + " · " + note;
         }
 
         /// <summary>Passe au compagnon suivant (avec deux compagnons) ; rien avec un seul.</summary>

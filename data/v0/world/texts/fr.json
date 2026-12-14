@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.56.0-provisoire",
+  "contentVersion": "0.57.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -333,6 +333,9 @@
       "text.v323.gaspard.compagnon": "Croc-Gris est mort, mais j'ai vu de petites empreintes près de sa tanière. Et toi, tu as besoin de quelqu'un qui connaît les chemins. Je peux poser ma lance un temps et marcher avec toi.",
       "text.v323.gaspard.compagnon.viens": "Viens avec moi, Gaspard.",
       "text.ui.v323.companion.joined": "{0} rejoint ta troupe.",
+      "text.ui.v3233.companion.stranded": "{0} n'arrive pas à te rejoindre ici. Change de lieu : il te retrouvera.",
+      "text.ui.v3233.companion.waiting": "{0} cherche une place près de toi",
+      "text.ui.v3233.companion.stranded_short": "{0} ne peut pas venir ici",
       "text.ui.v323.companion.price": "{0} cuivre",
       "text.ui.v323.companion.role_rank": "{0} · rang {1}",
       "text.ui.v323.companion.hired": "{0} rejoint ta troupe ({1} cuivre de paie). Il te suit dès maintenant.",
