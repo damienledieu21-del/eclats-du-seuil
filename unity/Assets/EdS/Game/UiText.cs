@@ -333,6 +333,16 @@ namespace EdS.Game
             _tmp.UpdateMeshPadding();
         }
 
+        /// <summary>
+        /// V3.23.4 : hauteur que prend <paramref name="text"/> dans une largeur de <paramref name="width"/>, à la police et à la taille de ce texte
+        /// (retour à la ligne compris) ; 0 avec le texte ordinaire, qui ne sait pas la mesurer sans rectangle (l'estimation de BookLayout reste).
+        /// </summary>
+        public float PreferredHeight(float width, string text)
+        {
+            if (_tmp == null || string.IsNullOrEmpty(text)) return 0f;
+            return _tmp.GetPreferredValues(text, width, 0f).y;
+        }
+
         /// <summary>Retour à la ligne dans la largeur du rectangle (texte sur plusieurs lignes).</summary>
         public UiText Wrap()
         {
