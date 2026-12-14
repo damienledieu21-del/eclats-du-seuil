@@ -156,6 +156,10 @@ public sealed class V3233CendreTests : IDisposable
         string hud = File.ReadAllText(Path.Combine(root, "HudView.cs"));
         Assert.Contains("_companionName.Value = CompanionControls.Title(companions, selected, names, note);", hud);
         Assert.Contains("_adventure.CompanionWaitingNote()", File.ReadAllText(Path.Combine(root, "EdsGame.cs")));
+        // Revue Codex de la PR #376 : la note montre le panneau même sans compagnon au combat (disposition et panneau), dans l'en-tête.
+        Assert.Contains("|| !string.IsNullOrEmpty(_adventure?.CompanionWaitingNote()));", File.ReadAllText(Path.Combine(root, "EdsGame.cs")));
+        Assert.Contains("bool shown = _layout != null && _layout.CompanionShown && (fighting || waits || noted);", hud);
+        Assert.Contains("_companionName.Value = noted ? note : \"\";", hud);
         Assert.DoesNotContain("? c.Id + \" \"", hud);
         Assert.Contains("_adventure.CompanionName(id)", File.ReadAllText(Path.Combine(root, "EdsGame.cs")));
         Assert.Contains("row.Note.Value = e.Note;", File.ReadAllText(Path.Combine(root, "AdventureBook.Arena.cs")));
@@ -196,5 +200,19 @@ public sealed class V3233CendreTests : IDisposable
         Assert.Equal(CompanionArrival.Ready, w.CompanionArrivalOf(id));
         Assert.Null(w.HireMercenary(id));
         Assert.Equal(0, w.CompanionRefusalsOf(id));
+    }
+
+    [Fact]
+    public void Seule_dans_la_troupe_cendre_sans_place_a_sa_note_sans_compagnon_au_combat()
+    {
+        AdventureSession a = Village();
+        WorldSession w = a.World;
+        SavedCompanions troop = w.Companions;
+        w.SetCompanionsForTest(new SavedCompanions(troop.Slots, troop.Recruited, new[] { "companion.cendre" }, troop.Former));
+        for (int k = 0; k < 5; k++) w.MissCompanionForTest("companion.cendre", CompanionArrival.NoPlace);
+        Idle(a, 2);
+        Assert.Empty(w.CompanionsHere);
+        Assert.Empty(a.Combat.Companions());   // aucun compagnon au combat : le panneau ne tient qu'à la note
+        Assert.Equal("Cendre cherche une place près de toi", a.CompanionWaitingNote());
     }
 }

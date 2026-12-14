@@ -230,7 +230,7 @@ public class V3231CompagnonRepliTests
         Assert.DoesNotContain("_companionWaiting.Rect.gameObject.AddComponent", panel, StringComparison.Ordinal);
         // Il n'entre pas dans la sélection : le compte des compagnons, le « 1/2 » et les cases ne regardent que la liste des combattants.
         // Revue de la PR #373 : le panneau se montre aussi quand personne ne combat mais qu'un compagnon attend ; la hauteur de la ligne est bornée.
-        Assert.Contains("bool shown = _layout != null && _layout.CompanionShown && (fighting || waits);", panel, StringComparison.Ordinal);
+        Assert.Contains("bool shown = _layout != null && _layout.CompanionShown && (fighting || waits || noted);", panel, StringComparison.Ordinal);   // V3.23.3 : ou la note d'un compagnon sans place
         Assert.Contains("WaitingLines * 1.25f", panel, StringComparison.Ordinal);
         Assert.Contains("|| !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText)", Unity("EdsGame.cs"), StringComparison.Ordinal);
         // V3.23.3 : le « 1/2 » de deux compagnons est fait par CompanionControls.Title (nom du compagnon, jamais son identifiant).

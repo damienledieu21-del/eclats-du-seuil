@@ -210,6 +210,17 @@ namespace EdS.Runtime
         /// </summary>
         public string? CompanionWaitingNote()
         {
+            // Lue à chaque image (disposition et panneau) : faite une fois par tick de la session.
+            long tick = World.Zone.Engine.CurrentTick;
+            if (!ReferenceEquals(_waitingNote.World, World) || _waitingNote.Tick != tick || _waitingNote.Troop != World.Companions)
+                _waitingNote = (World, tick, World.Companions, BuildCompanionWaitingNote());
+            return _waitingNote.Text;
+        }
+
+        private (WorldSession? World, long Tick, EdS.Data.Saves.SavedCompanions? Troop, string? Text) _waitingNote = (null, -1, null, null);
+
+        private string? BuildCompanionWaitingNote()
+        {
             if (_companionCatalog is null) return null;
             foreach (string id in World.Companions.Active)
             {

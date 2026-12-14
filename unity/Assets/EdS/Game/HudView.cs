@@ -753,7 +753,9 @@ namespace EdS.Game
             // Revue de la PR #373 : le panneau est là dès qu'un compagnon combat OU qu'un autre attend au repli (une entrée retentée peut
             // faire attendre le corps du combattant : la ligne du repli se lit quand même).
             bool fighting = companions != null && companions.Count > 0, waits = !string.IsNullOrEmpty(waiting);
-            bool shown = _layout != null && _layout.CompanionShown && (fighting || waits);
+            // V3.23.3 (revue Codex de la PR #376) : un compagnon qui ne trouve pas de place (note) montre aussi le panneau, même seul.
+            bool noted = !string.IsNullOrEmpty(note);
+            bool shown = _layout != null && _layout.CompanionShown && (fighting || waits || noted);
             if (_companion == null)
             {
                 if (!shown) return;
@@ -805,11 +807,12 @@ namespace EdS.Game
             }
             if (!fighting)
             {
-                // Personne au combat (entrée retentée) : l'en-tête est vide, seule la ligne du repli parle.
-                _companionName.Value = "";
+                // Personne au combat (entrée retentée) : l'en-tête dit la note du compagnon qui ne trouve pas de place (V3.23.3, revue
+                // Codex de la PR #376), sinon il est vide ; la ligne du repli parle dessous.
+                _companionName.Value = noted ? note : "";
                 _companionOrder.Value = "";
                 _bondBar.fillAmount = 0f;
-                _companionWaiting.Value = waiting;
+                _companionWaiting.Value = waiting ?? "";
                 return;
             }
             CompanionState c = companions[Mathf.Clamp(selected, 0, companions.Count - 1)];

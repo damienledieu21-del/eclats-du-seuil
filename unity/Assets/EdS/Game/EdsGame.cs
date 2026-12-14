@@ -2975,7 +2975,8 @@ namespace EdS.Game
             // gauche de la parade (HudLayoutV21).
             _hudLayout.Update(UiKit.Width, UiKit.ReferenceHeight, insets, _touch.Active, mode, dodge: HudLayoutV21.DodgeFor(_combat),
                 companion: (_combat is ICompanionCommands withCompanions && withCompanions.Companions().Count > 0)
-                    || !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText));   // compagnons : panneau et menu, ou ligne du repli
+                    || !string.IsNullOrEmpty(_adventure?.CompanionsWaitingText)   // compagnons : panneau et menu, ou ligne du repli
+                    || !string.IsNullOrEmpty(_adventure?.CompanionWaitingNote()));   // V3.23.3 (revue Codex de la PR #376) : ou compagnon sans place
         }
 
         /// <summary>Essai réaliste 6, étape 2 : écrans et dialogue de l'aventure (uGUI) ; un onglet peut ouvrir l'arbre des Éclats.</summary>
