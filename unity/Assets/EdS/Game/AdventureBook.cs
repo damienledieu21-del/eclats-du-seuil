@@ -162,7 +162,8 @@ namespace EdS.Game
             _title = Text(_panel, UiFace.Title, 40f, Color.white, TextAnchor.MiddleLeft, 60f, 62f, 468f, 50f, 0f, 0.5f, 3f);
             _title.ShrinksToFit = true;
             _title.Gold();
-            _subtitle = Text(_panel, UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleLeft, 62f, 104f, 900f, 22f, 0f, 0.5f, 12f, true);
+            _subtitle = Text(_panel, UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleLeft, 62f, 104f, (float)BookLayout.SubtitleWidth, 22f, 0f, 0.5f, 12f, true);
+            _subtitle.ShrinksToFit = true;   // V3.23.4 : s'arrête avant le bouton « Pêche »
             float tx = 540f;
             for (int i = 0; i < Tabs.Length; i++)
             {
@@ -174,7 +175,8 @@ namespace EdS.Game
                 _tabs.Add(tab);
                 tx += Tabs[i].Width;
             }
-            _close = Text(_panel, UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleRight, 1440f, 106f, (float)BookLayout.CloseWidth, 24f, 1f, 0.5f, 12f, true);   // V3.23.4 : 230 de large, pour laisser la place du bouton « Pêche »
+            _close = Text(_panel, UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleRight, 1440f, 106f, (float)BookLayout.CloseWidth, 24f, 1f, 0.5f, 12f, true);   // V3.23.4 : 320 de large (le plus long texte réel en tient), pour laisser la place du bouton « Pêche »
+            _close.ShrinksToFit = true;   // V3.23.4 : un texte plus long rétrécit au lieu de passer sous le bouton « Pêche »
             Image closeHit = UiKit.Image(_close.Rect, "Zone", null, new Color(1f, 1f, 1f, 0f));
             UiKit.Fill(closeHit.rectTransform, -6f);
             UiKit.Pointer(closeHit).Left = () => _request = Request.Close;

@@ -53,25 +53,25 @@ namespace EdS.Game
             UiKit.Place(_arenaTalk.Rect, new Vector2(1440f, 834f), new Vector2(200f, 44f), new Vector2(1f, 0.5f));
         }
 
-        private const float ArenaCardHeight = 96f;
+        private const float ArenaCardHeight = 98f;
 
         /// <summary>
         /// V3.23.4 (essai joué du 14 décembre 2026 : « Première victoire : … Ensuite, une fois par jour : … » passait sous le bouton « Entrer dans la
         /// Fosse ») : sur une seule ligne sans retour, la récompense débordait de la carte. Les conditions et la récompense s'arrêtent maintenant
-        /// avant la colonne du bouton et de la note (<see cref="BookLayout.CardTextWidth"/>), reviennent à la ligne (la récompense en tient deux)
-        /// et rétrécissent au besoin plutôt que de déborder.
+        /// avant la colonne de la note et du bouton (<see cref="BookLayout.CardTextWidth"/>), reviennent à la ligne (deux lignes chacune, corps 13)
+        /// et rétrécissent au besoin plutôt que de déborder ; 4 de marge en bas de la carte.
         /// </summary>
         private static void FitArenaCard(ContractRow row, float cardWidth)
         {
             float width = (float)BookLayout.CardTextWidth(cardWidth);
-            UiKit.Place(row.Kind.Rect, new Vector2(14f, 13f), new Vector2(300f, 18f), new Vector2(0f, 0.5f));
-            UiKit.Place(row.Name.Rect, new Vector2(14f, 34f), new Vector2(width, 24f), new Vector2(0f, 0.5f));
-            UiKit.Place(row.Objective.Rect, new Vector2(14f, 55f), new Vector2(width, 20f), new Vector2(0f, 0.5f));
-            UiKit.Place(row.Reward.Rect, new Vector2(14f, 81f), new Vector2(width, 30f), new Vector2(0f, 0.5f));
+            UiKit.Place(row.Kind.Rect, new Vector2(14f, 11f), new Vector2(300f, 14f), new Vector2(0f, 0.5f));
+            UiKit.Place(row.Name.Rect, new Vector2(14f, 29f), new Vector2(width, 22f), new Vector2(0f, 0.5f));
+            UiKit.Place(row.Objective.Rect, new Vector2(14f, 53f), new Vector2(width, 26f), new Vector2(0f, 0.5f));
+            UiKit.Place(row.Reward.Rect, new Vector2(14f, 80f), new Vector2(width, 28f), new Vector2(0f, 0.5f));
             row.Objective.ShrinksToFit = true;
-            row.Objective.Size = 14f;
+            row.Objective.Size = 13f;
             row.Reward.ShrinksToFit = true;
-            row.Reward.Size = 14f;
+            row.Reward.Size = 13f;
         }
 
         /// <summary>Le bouton d'une épreuve : réclamer une récompense due, sinon entrer dans la Fosse.</summary>

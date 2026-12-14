@@ -107,7 +107,9 @@ public sealed class V3234InterfaceTests
         Assert.DoesNotContain("_discoveries[i].Value = i < found.Count", book);
         Assert.Contains("BookLayout.EntryHeight(text, ruler.PreferredHeight(", disc);
         Assert.Contains("BookLayout.Pages(_discoveryHeights", disc);
-        Assert.Contains("new Pager(page, 1,", disc);   // pages au doigt comme à la souris
+        Assert.Contains("new Pager(page, 1, 1390f, 168f, (float)BookLayout.TouchHeight)", disc);   // pages au doigt comme à la souris, 40 de haut
+        Assert.Contains("_discoveryPager.Reset();", disc);   // liste changée : première page
+        Assert.Contains("label != _discoveryLabel", disc);   // titre refait au changement de langue
         // Relue deux fois par seconde au plus, posée seulement si la liste ou la page change.
         Assert.Contains("Time.unscaledTime - _discoveryRead >= DiscoveryRefresh", disc);
         Assert.Contains("if (!_discoveryDirty && _discoveryPager.Page == _discoveryAppliedPage && _discoveryVisible) return;", disc);
@@ -128,12 +130,35 @@ public sealed class V3234InterfaceTests
         Assert.False(fishing.Overlaps(BookLayout.CloseZone));
         Assert.True(fishing.Right + BookLayout.FishingGap <= BookLayout.CloseZone.X + 1e-9);
         Assert.False(fishing.Overlaps(BookLayout.TabStrip));
-        Assert.True(fishing.X > 962, "il ne recouvre pas la ligne du sous-titre (62 à 962)");
-        Assert.True(fishing.Y >= 94 && fishing.Bottom <= 134, "dans la bande du titre, sous le filet (132) à peine");
-        Assert.True(fishing.Height >= BookLayout.TouchHeight);
+        Assert.True(fishing.X >= 62 + BookLayout.SubtitleWidth, "il ne recouvre pas la case du sous-titre");
+        Assert.True(fishing.Y >= 93 && fishing.Bottom < BookLayout.RuleTop, "dans la bande du titre, au-dessus du filet (132)");
+        Assert.True(fishing.Height >= 38);
         Assert.True(fishing.Right < BookLayout.PanelWidth && fishing.X > 0);
-        // La zone « fermer » reste de l'ordre d'un texte : 230 de large, bord droit à 1446 avec sa marge.
         Assert.Equal(1446, BookLayout.CloseZone.Right);
+    }
+
+    [Fact]
+    public void La_case_fermer_tient_le_plus_long_texte_reel()
+    {
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "data", "v0", "world", "texts", "fr.json")));
+        string close = Find(doc.RootElement, "text.ui.close")!;
+        Assert.Equal("Fermer (Échap)", close);
+        // Les touches de KeyOf : « Échap » est la plus longue ; majuscules espacées (corps 20, crénelage 12), comme à l'écran.
+        string longest = ("Échap" + " · " + close).ToUpperInvariant();
+        Assert.True(HudTextsV21.EstimateWidth(longest, 20f, 12f) * 1.1f <= BookLayout.CloseWidth, longest);
+        Assert.True(HudTextsV21.EstimateWidth(("J" + " · " + close).ToUpperInvariant(), 20f, 12f) < BookLayout.CloseWidth);
+    }
+
+    private static string? Find(JsonElement e, string key)
+    {
+        if (e.ValueKind != JsonValueKind.Object) return null;
+        foreach (JsonProperty p in e.EnumerateObject())
+        {
+            if (p.Name == key && p.Value.ValueKind == JsonValueKind.String) return p.Value.GetString();
+            string? inner = Find(p.Value, key);
+            if (inner != null) return inner;
+        }
+        return null;
     }
 
     [Fact]
@@ -141,11 +166,14 @@ public sealed class V3234InterfaceTests
     {
         string fishing = Game("AdventureBook.Fishing.cs");
         Assert.Contains("BookLayout.Box box = BookLayout.FishingButton;", fishing);
+        Assert.Contains("Debug.Log(\"Pêche : clic reçu par le bouton du carnet", fishing);   // trace de diagnostic, une ligne par clic
         Assert.DoesNotContain("new Vector2(PanelWidth - 50f, 112f)", fishing);
         string book = Game("AdventureBook.cs");
         // La case du texte « fermer » du jeu a la largeur et la place de la règle (bord droit 1440, centre 106, 24 de haut).
         Assert.Contains("TextAnchor.MiddleRight, 1440f, 106f, (float)BookLayout.CloseWidth, 24f, 1f, 0.5f", book);
         Assert.Contains("UiKit.Fill(closeHit.rectTransform, -6f);", book);
+        Assert.Contains("_close.ShrinksToFit = true;", book);
+        Assert.Contains("(float)BookLayout.SubtitleWidth", book);
     }
 
     // --- 3. Fosse ------------------------------------------------------------------------------------------------------------------
@@ -176,7 +204,8 @@ public sealed class V3234InterfaceTests
         Assert.Contains("row.Reward.ShrinksToFit = true;", arena);
         Assert.Contains("ArenaCardHeight", arena);
         Assert.DoesNotContain("700f, 92f, () => ArenaRow(index)", arena);
-        // Six cartes de 96 tous les 100 : la dernière finit avant le bouton « Parler » (812).
-        Assert.True(192 + 5 * 100 + 96 < 812);
+        // Six cartes de 98 tous les 100 : la dernière finit avant le bouton « Parler » (812), avec 4 de marge en bas de carte.
+        Assert.True(192 + 5 * 100 + 98 < 812);
+        Assert.Contains("new Vector2(14f, 80f), new Vector2(width, 28f)", arena);
     }
 }

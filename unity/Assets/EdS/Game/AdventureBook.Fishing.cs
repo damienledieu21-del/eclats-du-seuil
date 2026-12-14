@@ -24,7 +24,12 @@ namespace EdS.Game
         /// <summary>Le bouton du carnet et son panneau, cachés tant qu'on ne l'ouvre pas (appelé par <see cref="BuildJournal"/>).</summary>
         private void BuildFishingJournal(RectTransform page)
         {
-            _fishingToggle = UiKit.Button(page, "Pêche", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, () => _fishingShown = !_fishingShown);
+            _fishingToggle = UiKit.Button(page, "Pêche", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, () =>
+            {
+                _fishingShown = !_fishingShown;
+                // V3.23.4 : la cause du bouton muet n'est pas prouvée ; une ligne par clic reçu confirme en jeu qu'il arrive jusqu'ici.
+                Debug.Log("Pêche : clic reçu par le bouton du carnet (carnet " + (_fishingShown ? "ouvert" : "fermé") + ")");
+            });
             // V3.23.4 (essai joué du 14 décembre 2026 : le bouton ne réagissait pas à la souris) : il recouvrait la zone de clic « J · fermer »
             // (1270 à 1450 contre 1134 à 1446, mêmes hauteurs) et n'avait que 36 de haut. Il est maintenant à gauche de cette zone, sans la
             // toucher, et de 40 de haut au moins pour le doigt (BookLayout.FishingButton, testé).

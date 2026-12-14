@@ -19,7 +19,7 @@ namespace EdS.Game
         private readonly List<string> _discoverySource = new List<string>(), _discoveryTexts = new List<string>();
         private readonly List<double> _discoveryHeights = new List<double>();
         private List<int> _discoveryStarts = new List<int> { 0 };
-        private string _discoveryTitleText = "";
+        private string _discoveryTitleText = "", _discoveryLabel = "";
         private float _discoveryRead = -10f;
         private int _discoveryAppliedPage = -1;
         private bool _discoveryDirty = true, _discoveryVisible, _discoveryLoaded;
@@ -28,7 +28,7 @@ namespace EdS.Game
         private void BuildDiscoveries(RectTransform page)
         {
             _discoveriesTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, DiscoveryX, 168f, 300f, 20f, 0f, 0.5f, 14f, true);
-            _discoveryPager = new Pager(page, 1, 1390f, 168f, 28f);
+            _discoveryPager = new Pager(page, 1, 1390f, 168f, (float)BookLayout.TouchHeight);   // 40 de haut : au doigt
             for (int i = 0; i < DiscoveryRows; i++)
             {
                 UiText line = Text(page, UiFace.Body, (float)BookLayout.DiscoveryFont, UiKit.Ink, TextAnchor.UpperLeft, DiscoveryX, (float)BookLayout.DiscoveryTop,
@@ -57,7 +57,9 @@ namespace EdS.Game
                 IReadOnlyList<string> found = a.Discoveries();
                 bool same = found.Count == _discoverySource.Count;
                 for (int i = 0; same && i < found.Count; i++) same = found[i] == _discoverySource[i];
-                if (!same || !_discoveryLoaded) LoadDiscoveries(a, found);
+                // Le titre suit aussi la langue (son libellé change sans que la liste change).
+                string label = a.Text("text.ui.title.discoveries");
+                if (!same || !_discoveryLoaded || label != _discoveryLabel) LoadDiscoveries(a, found, label);
             }
             if (!_discoveryDirty && _discoveryPager.Page == _discoveryAppliedPage && _discoveryVisible) return;
             _discoveryDirty = false;
@@ -81,7 +83,7 @@ namespace EdS.Game
         }
 
         /// <summary>La liste a changé : textes, hauteurs mesurées, pages.</summary>
-        private void LoadDiscoveries(AdventureSession a, IReadOnlyList<string> found)
+        private void LoadDiscoveries(AdventureSession a, IReadOnlyList<string> found, string label)
         {
             _discoverySource.Clear();
             _discoveryTexts.Clear();
@@ -95,7 +97,9 @@ namespace EdS.Game
                 _discoveryHeights.Add(BookLayout.EntryHeight(text, ruler.PreferredHeight((float)BookLayout.DiscoveryWidth, text)));
             }
             _discoveryStarts = BookLayout.Pages(_discoveryHeights, BookLayout.DiscoveryAvailable, BookLayout.DiscoveryGap, DiscoveryRows);
-            _discoveryTitleText = a.Text("text.ui.title.discoveries") + " · " + found.Count;
+            _discoveryLabel = label;
+            _discoveryTitleText = label + " · " + found.Count;
+            _discoveryPager.Reset();   // la liste a changé : retour à la première page
             _discoveryDirty = true;
             _discoveryLoaded = true;
         }
