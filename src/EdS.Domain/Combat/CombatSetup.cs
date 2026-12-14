@@ -647,12 +647,32 @@ namespace EdS.Domain.Combat
         /// </summary>
         public CompanionSetup? Companion { get; }
 
+        /// <summary>Part des dégâts qu'il reçoit des compagnons, par défaut (tout).</summary>
+        public const int FullCompanionDamage = 100;
+
+        /// <summary>
+        /// V3.23.5 (moteur 0.39.0, décision de Damien du 14 décembre 2026 : « dégâts des compagnons contre un boss du monde divisés par 2 ») :
+        /// pourcentage des dégâts qu'il reçoit d'un compagnon (coups et dégâts sur la durée), dans [0, 100] ; arrondi par défaut, après la
+        /// défense ; 100 par défaut (rien ne change). Les formes du Grand Solitaire : 50.
+        /// </summary>
+        public int CompanionDamagePercent { get; }
+
+        /// <summary>
+        /// V3.23.5 (moteur 0.39.0, essai en jeu du 14 décembre 2026 : le Grand Solitaire ramené à 1 PV par les sangliers) : « à l'écart des
+        /// bêtes ». Ni lui ni une créature (assaillant qui n'est pas un compagnon) ne se tiennent pour ennemis, quelles que soient leurs équipes
+        /// (ni cible, ni coup de zone, ni engagement) ; il n'entraîne aucun allié de meute de son équipe. Il reste l'ennemi des personnages et
+        /// de leurs compagnons. Faux par défaut. Les formes des boss du monde.
+        /// </summary>
+        public bool Aloof { get; }
+
         public AssailantSetup(string id, string team, Fixed armor, Fixed magicResistance, string? target, long firstAttackMs, long intervalMs,
             IEnumerable<AssailantAttack> attacks, int initiative = 0, Fixed statusResistance = default, IEnumerable<TriggerDefinition>? triggers = null,
             long? health = null, CombatantPlacement? placement = null, long? arrivalMs = null, AssailantBehavior? behavior = null,
-            CarriedState? carried = null, CompanionSetup? companion = null)
+            CarriedState? carried = null, CompanionSetup? companion = null, int companionDamagePercent = FullCompanionDamage, bool aloof = false)
             : base(id, team, initiative, placement, arrivalMs, carried)
         {
+            CompanionDamagePercent = companionDamagePercent;
+            Aloof = aloof;
             Companion = companion;
             Behavior = behavior;
             Health = health;
@@ -1942,6 +1962,10 @@ namespace EdS.Domain.Combat
             Defense(a.Armor, "l'armure de l'assaillant", path + ".armor", errors);
             Defense(a.MagicResistance, "la résistance magique de l'assaillant", path + ".magicResistance", errors);
             Defense(a.StatusResistance, "la résistance aux altérations de l'assaillant", path + ".statusResistance", errors);
+            // V3.23.5 (moteur 0.39.0) : part des dégâts reçus des compagnons ; un compagnon n'est jamais « à l'écart des bêtes ».
+            if (a.CompanionDamagePercent < 0 || a.CompanionDamagePercent > AssailantSetup.FullCompanionDamage)
+                errors.Add(new RuleViolation($"pourcentage hors de [0, {AssailantSetup.FullCompanionDamage}].", path + ".companionDamagePercent"));
+            if (a.Aloof && a.Companion != null) errors.Add(new RuleViolation("un compagnon n'est jamais à l'écart des bêtes.", path + ".aloof"));
             if (a.FirstAttackMs < 0 || a.FirstAttackMs > Combat.MaxDurationMs)
                 errors.Add(new RuleViolation($"instant hors de [0, {Combat.MaxDurationMs}] ms.", path + ".firstAttackMs"));
             else if (a.FirstAttackMs % tick != 0)

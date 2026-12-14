@@ -437,7 +437,11 @@ namespace EdS.World
                 {
                     long mine = Math.Min(drop, DealtTo(f, includeCompanions: true));
                     if (mine > 0) e.Damage(CombatantId, mine);
-                    if (drop > mine && e.IsFightable) e.Wound(drop - mine);
+                    // V3.23.5 (relecture indépendante de la PR #377) : seuls les coups d'autres joueurs (et de leurs compagnons) blessent
+                    // l'événement sans participation ; ceux d'une créature n'y comptent jamais (le moteur 0.39.0 les empêche déjà : la forme est
+                    // à l'écart des bêtes).
+                    long others = Math.Min(drop - mine, ByOtherPlayers(f));
+                    if (others > 0 && e.IsFightable) e.Wound(others);
                 }
                 if (v.Health is long now) f.Health = now;
                 WeakPoints(i, e, f, v, me, drop, ref notices);
@@ -491,14 +495,12 @@ namespace EdS.World
             place = new CombatantPlacement(place.Position, place.Radius, place.Facing, t.Placement?.Speed);
             string id = t.Id;
             for (int n = 2; Zone.Engine.CombatantIds.Contains(id); n++) id = $"{t.Id}_v{n}";
-            // V3.23.5 (essai en jeu du 14 décembre 2026 : boss à 1 PV sur 2 400 sans un coup du héros) : la forme ne se bat pas avec les
-            // créatures de la session (équipe en trêve avec chacune, FormTeam) ; sinon, les bêtes la ramenaient à 1 PV (une créature n'en tue
-            // jamais une autre) et l'événement perdait cette vie sans participation.
-            string team = FormTeam(Zone.Engine.Setup, Zone.Engine.CombatantIds.Select(c => Zone.Engine.PresenceOf(c).Team)
-                .Concat(Zone.Engine.Setup.Combatants.Select(c => c.Team)), t.Team, Zone.Engine.PresenceOf(CombatantId).Team);
-            var form = new AssailantSetup(id, team, t.Armor, t.MagicResistance, null, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
+            // V3.23.5 (essai en jeu du 14 décembre 2026 : boss à 1 PV sur 2 400 sans un coup du héros ; moteur 0.39.0) : la forme est toujours
+            // « à l'écart des bêtes » (aucun combat avec les créatures, quelles que soient les équipes de la session ; elle n'entraîne pas la
+            // meute de son équipe) ; les compagnons ne lui font que la part des données (50 %, décision de Damien du 14 décembre 2026).
+            var form = new AssailantSetup(id, t.Team, t.Armor, t.MagicResistance, null, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
                 t.Triggers, e.MaxHealth, place, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), behavior,
-                e.Health < e.MaxHealth ? new CarriedState(health: e.Health) : null);
+                e.Health < e.MaxHealth ? new CarriedState(health: e.Health) : null, companionDamagePercent: t.CompanionDamagePercent, aloof: true);
             try
             {
                 Zone.Engine.Join(form);
@@ -515,32 +517,6 @@ namespace EdS.World
                 Id = id, Session = Zone, Health = e.Health, Phase = e.Phase, Assault = assault,
             };
             return true;
-        }
-
-        /// <summary>V3.23.5 : équipe préférée pour une forme de boss du monde, après celle des données : ce qui sort du Seuil (les échos).</summary>
-        public const string SeuilTeam = "echos";
-
-        /// <summary>
-        /// V3.23.5 (essai en jeu du 14 décembre 2026) : équipe de la forme d'un boss du monde dans une session. Le Grand Solitaire combat les
-        /// joueurs et leurs compagnons, jamais les créatures : son équipe doit être en trêve (<see cref="CombatSetup.AtTruce"/>) avec chaque
-        /// autre équipe de la session (<paramref name="teams"/>, celle du personnage <paramref name="heroTeam"/> exceptée) et hostile au
-        /// personnage. Dans l'ordre : l'équipe des données <paramref name="dataTeam"/>, <see cref="SeuilTeam"/>, puis les équipes des trêves
-        /// de la session dans l'ordre ordinal ; aucune ne convient (session sans trêve) : celle des données, comme avant. Déterministe.
-        /// Dans les Vallons (trêves meute-bandits, gibier-bandits, échos-meute, échos-bandits, échos-gibier), « meute » se battait avec le
-        /// gibier (sangliers, cerfs) : la forme prend « echos ».
-        /// </summary>
-        public static string FormTeam(CombatSetup setup, IEnumerable<string> teams, string dataTeam, string heroTeam)
-        {
-            if (setup is null) throw new ArgumentNullException(nameof(setup));
-            if (teams is null) throw new ArgumentNullException(nameof(teams));
-            var others = teams.Where(x => x != null && !string.Equals(x, heroTeam, StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
-            bool Peaceful(string c) => !string.Equals(c, heroTeam, StringComparison.Ordinal) && !setup.AtTruce(c, heroTeam)
-                && others.All(x => string.Equals(x, c, StringComparison.Ordinal) || setup.AtTruce(c, x));
-            if (Peaceful(dataTeam)) return dataTeam;
-            if (Peaceful(SeuilTeam)) return SeuilTeam;
-            foreach (string c in setup.Truces.SelectMany(t => new[] { t.A, t.B }).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal))
-                if (Peaceful(c)) return c;
-            return dataTeam;
         }
 
         /// <summary>La forme quitte le moteur (si elle y est encore) et le boss reprend sa marche.</summary>
@@ -598,6 +574,23 @@ namespace EdS.World
             CombatEngine engine = f.Session.Engine;
             return DealtTo(engine.DealtLastTick, f.Id, CombatantId,
                 includeCompanions ? id => engine.HasCombatant(id) ? engine.View(id).CompanionOwner : null : (Func<string, string?>?)null);
+        }
+
+        /// <summary>
+        /// V3.23.5 : dégâts infligés à la forme <paramref name="f"/> pendant le dernier tick par d'autres joueurs que le personnage ou par leurs
+        /// compagnons (relevé du moteur) ; jamais ceux d'une créature.
+        /// </summary>
+        private long ByOtherPlayers(BossFormSlot f)
+        {
+            CombatEngine engine = f.Session.Engine;
+            long total = 0;
+            foreach (DealtDamage d in engine.DealtLastTick)
+            {
+                if (d.Target != f.Id || d.Source == CombatantId || !engine.HasCombatant(d.Source)) continue;
+                CombatantView v = engine.View(d.Source);
+                if ((v.Kind == CombatantKind.Character || v.CompanionOwner != null) && v.CompanionOwner != CombatantId) total = checked(total + d.Amount);
+            }
+            return total;
         }
 
         /// <summary>Dégâts du relevé <paramref name="dealt"/> infligés à <paramref name="target"/> par <paramref name="hero"/> (ou par un compagnon dont <paramref name="ownerOf"/> le donne pour Éveillé).</summary>

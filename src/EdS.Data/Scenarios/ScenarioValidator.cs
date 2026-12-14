@@ -80,7 +80,7 @@ namespace EdS.Data.Scenarios
         /// <c>snowEnd</c> d'un personnage d'un combat positionné. Version 25 (V3.16, repos hors combat, décision de Damien du 11 décembre
         /// 2026) : actions <c>rest</c> et <c>restEnd</c> d'un personnage d'un combat positionné.
         /// </summary>
-        public const int CurrentSchemaVersion = 26;   // V3.23 : anneau (ring, innerRadius), cercle en disques (discs), route (behavior.route) ; 25 : actions rest et restEnd
+        public const int CurrentSchemaVersion = 27;   // V3.23.5 : companionDamagePercent et aloof d'un assaillant (moteur 0.39.0) ; 26 (V3.23) : anneau (ring, innerRadius), cercle en disques (discs), route (behavior.route) ; 25 : actions rest et restEnd
 
         public static IReadOnlyList<string> CombatantTypes { get; } = Array.AsReadOnly(new[] { "character", "dummy", "assailant" });
 
@@ -89,7 +89,7 @@ namespace EdS.Data.Scenarios
         {
             ["character"] = new[] { "class", "build", "gear", "consumables", "shield", "equipment", "carried", "mount" },
             ["dummy"] = new[] { "armor", "magicResistance", "statusResistance" },
-            ["assailant"] = new[] { "health", "armor", "magicResistance", "statusResistance", "target", "firstAttackMs", "intervalMs", "attacks", "triggers", "speed", "behavior", "carried", "companion" },
+            ["assailant"] = new[] { "health", "armor", "magicResistance", "statusResistance", "target", "firstAttackMs", "intervalMs", "attacks", "triggers", "speed", "behavior", "carried", "companion", "companionDamagePercent", "aloof" },
         };
 
         /// <summary>Le champ propre à un type est-il renseigné dans l'objet (indépendamment du lecteur JSON) ? Une cible nulle vaut absente.</summary>
@@ -115,6 +115,8 @@ namespace EdS.Data.Scenarios
             "behavior" => c.Behavior != null,
             "carried" => c.Carried != null,   // sous-lot V2.26 (schéma 18)
             "companion" => c.Companion != null,   // compagnons (schéma 21)
+            "companionDamagePercent" => c.CompanionDamagePercent != null,   // V3.23.5 (schéma 27)
+            "aloof" => c.Aloof != null,   // V3.23.5 (schéma 27)
             _ => false,
         };
 
@@ -219,7 +221,7 @@ namespace EdS.Data.Scenarios
                         c.Behavior is { } b ? new AssailantBehavior(b.MaxRange!.Value, b.MinRange, b.AggroRange, b.Encircle ?? false, b.Pack ?? true, b.Flee ?? false,
                             b.Wander is { } w ? BuildWander(w) : null,
                             b.Route?.Select(r => new RoutePoint(new Domain.Space.GroundVector(r!.At!.X!.Value, r.At.Z!.Value), r.WaitMs ?? 0))) : null,   // V3.23 (schéma 26)
-                        Carried(c.Carried), Companion(c.Companion)));
+                        Carried(c.Carried), Companion(c.Companion), c.CompanionDamagePercent ?? AssailantSetup.FullCompanionDamage, c.Aloof ?? false));   // V3.23.5 (schéma 27)
                 }
                 else
                 {

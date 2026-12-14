@@ -319,6 +319,7 @@
       "text.ui.worldboss.sign_name.animals": "les bêtes fuient",
       "text.ui.worldboss.status.signs": "Grand Solitaire : {0} {1}, là dans {2} min",
       "text.ui.worldboss.toward.near": "tout près",
+      "text.ui.worldboss.toward.far": "au loin",
       "text.ui.worldboss.toward.north": "au nord",
       "text.ui.worldboss.toward.northeast": "au nord-est",
       "text.ui.worldboss.toward.east": "à l'est",

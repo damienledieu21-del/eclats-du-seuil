@@ -1884,7 +1884,7 @@ Décision de Damien du 14 décembre 2026 : contre le Grand Solitaire, un seul co
 Essai en jeu du 14 décembre 2026 ([MONDE.md](MONDE.md#le-grand-solitaire-à-lécran-et-la-pêche-v3235-essai-en-jeu-du-14-décembre-2026)). Compilé contre `tests/EdS.Unity.CompileCheck` seulement ; rien n'est vu dans Unity depuis le cloud.
 
 - **Grands avis** (`EdsGame`) : chaque nouvel avis du Grand Solitaire (`AdventureSession.WorldBossAnnounced` : trois signes, apparition, cible, assaut, issue) s'écrit en grand au-dessus du héros (`LastWorldBossAnnounce`, violet, 4,5 s : durée propre d'un écrit, `Floating.Seconds`) avec un grondement ; la ligne d'état montre les signes, leur direction et le temps avant l'apparition.
-- **Corps** : `ArenaView` montre la forme hors de la ligne de vue (`StyleRules.AlwaysShown`) ; `SectorCrowdView` l'habille de l'aurochs (`AurochsModel.Dress`, sinon ses formes simples) ; elle mugit à chaque attaque (`SyncGestures`, case `StyleSlot.Aurochs`).
+- **Corps** : `ArenaView` montre la forme hors de la ligne de vue (`StyleRules.AlwaysShown`) ; `SectorCrowdView` l'habille de l'aurochs (`AurochsModel.Dress`, sinon ses formes simples) ; elle mugit en attaquant, au plus une fois toutes les 8 s (`SyncGestures`, case `StyleSlot.Aurochs`) ; la ligne d'état dit « au loin » sans place du héros.
 - **Pêche** : « Ça mord ! » s'écrit au-dessus du héros avec un son (`BitesAnnounced`) ; après la fenêtre, l'invite dit que le poisson a filé.
 
 ## Pêche à l'écran (V3.23)

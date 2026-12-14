@@ -207,6 +207,11 @@ namespace EdS.Game
         private float _moodAge = 99f;
         private int _shownQuests, _shownLoot, _shownExploits;   // V3.17 : hauts faits annoncés
         private int _shownBossAnnounces, _shownBites;   // V3.23.5 : grands avis du Grand Solitaire, touches de pêche
+
+        /// <summary>V3.23.5 : écart minimal entre deux mugissements du Grand Solitaire (s).</summary>
+        private const float AurochsRoarSeconds = 8f;
+
+        private float _aurochsRoarAt = -100f;
         private string _startupError;
 
         /// <summary>
@@ -2559,7 +2564,15 @@ namespace EdS.Game
                 bool boss = _adventure != null && _adventure.IsBoss(actor);
                 if (slot == StyleSlot.Wolf && StyleRules.Voiced(actor)) StyleLook.Play(Audio, StyleSound.Growl, 0.6f);   // V2.49.2 : pas les rats
                 else if (slot == StyleSlot.Boar) StyleLook.Play(Audio, StyleSound.Grunt, 0.6f);
-                else if (slot == StyleSlot.Aurochs) StyleLook.Play(Audio, StyleSound.Roar, 0.7f);   // V3.23.5 : le Grand Solitaire mugit à chaque attaque
+                else if (slot == StyleSlot.Aurochs)
+                {
+                    // V3.23.5 : le Grand Solitaire mugit en attaquant, au plus une fois toutes les AurochsRoarSeconds (relecture de la PR #377).
+                    if (Time.time - _aurochsRoarAt >= AurochsRoarSeconds)
+                    {
+                        _aurochsRoarAt = Time.time;
+                        StyleLook.Play(Audio, StyleSound.Roar, 0.7f);
+                    }
+                }
                 else if (boss && StyleRules.AttackAnimation(attackId).Motion == StyleMotion.Cast)
                 {
                     StyleLook.Play(Audio, StyleSound.Roar, 0.8f);

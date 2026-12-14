@@ -140,6 +140,12 @@ namespace EdS.Data.Scenarios
         /// <summary>Compagnons (schéma 21) : ce qui fait de l'assaillant un compagnon.</summary>
         public CompanionData? Companion { get; set; }
 
+        /// <summary>V3.23.5 (schéma 27) : part des dégâts reçus des compagnons, en % ; absent : 100.</summary>
+        public int? CompanionDamagePercent { get; set; }
+
+        /// <summary>V3.23.5 (schéma 27) : à l'écart des bêtes (ni ennemi des créatures, ni allié de leur meute) ; absent : faux.</summary>
+        public bool? Aloof { get; set; }
+
         /// <summary>Champs effectivement présents dans le fichier, pour refuser ceux qui ne conviennent pas au type.</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }

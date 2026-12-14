@@ -16,7 +16,7 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 26
+      "const": 27
     },
     "kind": {
       "const": "scenario"
@@ -436,6 +436,16 @@
           "type": "integer",
           "minimum": 0,
           "description": "Sous-lot 11.4d : arrivée en cours de combat, en millisecondes (multiple du tick, avant la fin) ; absente : présent dès le départ. Avant son arrivée, le combattant n'agit pas et n'est pas ciblé ; arrivée refusée si une emprise solide occupe sa place (ou, dans une zone, sans place libre : V2.26)."
+        },
+        "companionDamagePercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "V3.23.5 (schéma 27, moteur 0.39.0, décision de Damien du 14 décembre 2026) : assaillant seulement ; pourcentage des dégâts reçus d'un compagnon (coups et dégâts sur la durée), arrondi par défaut ; absent : 100. Les formes du Grand Solitaire : 50."
+        },
+        "aloof": {
+          "type": "boolean",
+          "description": "V3.23.5 (schéma 27, moteur 0.39.0) : assaillant seulement (jamais un compagnon) ; « à l'écart des bêtes » : ni ennemi des créatures (assaillants qui ne sont pas des compagnons), quelles que soient les équipes, ni allié de la meute de son équipe (soutiens, déclencheurs d'allié, encerclement, entraînement de meute). Absent : faux. Les formes des boss du monde."
         },
         "companion": {
           "type": "object",

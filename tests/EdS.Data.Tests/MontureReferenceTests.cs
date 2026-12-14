@@ -59,7 +59,7 @@ public class MontureReferenceTests
     [Fact]
     public void Versions()
     {
-        Assert.Equal(("0.38.0", 32, 26, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.39.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal((Fixed.FromInt(13), Fixed.FromInt(12)), (MountSetup.HorseSpeed, ShippedData.Rules.Combat.MountSafeDistance));
     }
 

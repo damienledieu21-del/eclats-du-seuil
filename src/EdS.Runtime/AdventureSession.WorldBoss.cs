@@ -100,8 +100,16 @@ namespace EdS.Runtime
                     // V3.23.5 (essai en jeu du 14 décembre 2026 : rien à l'écran pendant les signes) : la ligne d'état dit aussi les signes,
                     // leur direction et le temps avant l'apparition.
                     if (e.Stage == WorldBossStage.Signs)
-                        return Format("text.ui.worldboss.status.signs", Text("text.ui.worldboss.sign_name." + WorldSession.SignKey(e.Sign)), Toward(e.Site.Position),
-                            Math.Max(1, (e.AppearMs - e.NowMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture));
+                    {
+                        // Relecture indépendante de la PR #377 : lue à chaque image ; le texte n'est refait que si le signe, la direction ou
+                        // les minutes changent.
+                        string toward = TowardKeyOf(e.Site.Position);
+                        long left = Math.Max(1, (e.AppearMs - e.NowMs + 59_999) / 60_000);
+                        if (_signStatus.Text is null || _signStatus.Sign != e.Sign || !ReferenceEquals(_signStatus.Toward, toward) || _signStatus.Minutes != left)
+                            _signStatus = (e.Sign, toward, left, Format("text.ui.worldboss.status.signs", Text(SignNameKeys[(int)e.Sign]),
+                                Text(TowardKeys[toward]), left.ToString(CultureInfo.InvariantCulture)));
+                        return _signStatus.Text;
+                    }
                     if (!e.IsPresent) continue;
                     string minutes = Math.Max(1, (e.RemainingMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture);
                     string target = e.Target is null ? "" : Text("text.worldboss.target." + e.Target.Id);
@@ -233,26 +241,36 @@ namespace EdS.Runtime
             LastWorldBossAnnounce = args.Length > 0 ? string.Format(CultureInfo.InvariantCulture, Text(key), args) : Text(key);
         }
 
+        private (WorldBossSign Sign, string? Toward, long Minutes, string? Text) _signStatus;
+
+        private static readonly string[] SignNameKeys =
+            { "text.ui.worldboss.sign_name.ground", "text.ui.worldboss.sign_name.ground", "text.ui.worldboss.sign_name.sky", "text.ui.worldboss.sign_name.animals" };
+
+        /// <summary>V3.23.5 : les huit directions, dans l'ordre des angles (est, puis sens inverse des aiguilles d'une montre).</summary>
+        private static readonly string[] Directions = { "east", "northeast", "north", "northwest", "west", "southwest", "south", "southeast" };
+
+        /// <summary>V3.23.5 : clé du texte de chaque direction (« near », « far » compris), faite une fois.</summary>
+        private static readonly Dictionary<string, string> TowardKeys = Directions.Concat(new[] { "near", "far" })
+            .ToDictionary(d => d, d => "text.ui.worldboss.toward." + d, StringComparer.Ordinal);
+
         /// <summary>
         /// V3.23.5 : direction d'un lieu vu du personnage (« au nord », « à l'est »…, huit directions, +z au nord ; « tout près » à moins de
-        /// <see cref="NearMeters"/>) ; vide sans place du personnage.
+        /// <see cref="NearMeters"/>) ; sans place du personnage (relecture indépendante de la PR #377), « au loin », sans direction.
         /// </summary>
-        public string Toward(GroundVector at)
-        {
-            if (!(Me is GroundVector me)) return "";
-            return Text("text.ui.worldboss.toward." + TowardKey((at.X.Raw - me.X.Raw) / 10000.0, (at.Z.Raw - me.Z.Raw) / 10000.0));
-        }
+        public string Toward(GroundVector at) => Text(TowardKeys[TowardKeyOf(at)]);
+
+        private string TowardKeyOf(GroundVector at) =>
+            Me is GroundVector me ? TowardKey((at.X.Raw - me.X.Raw) / 10000.0, (at.Z.Raw - me.Z.Raw) / 10000.0) : "far";
 
         /// <summary>V3.23.5 : en deçà (m), le lieu est « tout près ».</summary>
         public const double NearMeters = 40;
 
-        /// <summary>V3.23.5 : clé de la direction (dx vers l'est, dz vers le nord, en mètres) : « near », « east », « northeast »… (règle pure).</summary>
+        /// <summary>V3.23.5 : clé de la direction (dx vers l'est, dz vers le nord, en mètres) : « near », « east », « northeast »… (règle pure, sans allocation).</summary>
         public static string TowardKey(double dx, double dz)
         {
             if (dx * dx + dz * dz < NearMeters * NearMeters) return "near";
-            string[] dirs = { "east", "northeast", "north", "northwest", "west", "southwest", "south", "southeast" };
             int sector = (int)Math.Round(Math.Atan2(dz, dx) / (Math.PI / 4));
-            return dirs[((sector % 8) + 8) % 8];
+            return Directions[((sector % 8) + 8) % 8];
         }
 
         private static string ArcKey(WeakPointArc arc) => arc == WeakPointArc.Rear ? "rear" : arc == WeakPointArc.Flank ? "flank" : "front";

@@ -1,4 +1,5 @@
 using EdS.Data.Json;
+using EdS.Data.Scenarios;
 using EdS.Data.Saves;
 using EdS.Data.Story;
 using EdS.Data.WorldBosses;
@@ -101,38 +102,23 @@ public sealed class V3235SolitaireEcranTests : IDisposable
         }
         Assert.Equal(new[] { "ground", "sky", "animals", "" },
             new[] { WorldBossSign.Ground, WorldBossSign.Sky, WorldBossSign.Animals, WorldBossSign.None }.Select(WorldSession.SignKey));
-        Assert.Equal("0.59.0-provisoire", t.ContentVersion);
+        Assert.Equal("0.59.0-provisoire", t.ContentVersion);   // textes de la V3.23.5
+        Assert.True(t.Has("text.ui.worldboss.toward.far"));
     }
 
     // --- 2 et 3. La forme et les créatures ------------------------------------------------------------------------------------------
 
-    [Fact]
-    public void Dans_les_vallons_la_forme_prend_une_equipe_en_treve_avec_toutes_les_creatures()
-    {
-        AdventureSession a = Village();
-        CombatSetup setup = a.World.Zone.Engine.Setup;
-        string hero = a.World.Zone.Engine.PresenceOf(a.World.CombatantId).Team;
-        IEnumerable<string> teams = setup.Combatants.Select(c => c.Team);
-        // « meute » (celle des données) se bat avec le gibier : la forme prend les échos, en trêve avec la meute, les bandits et le gibier.
-        Assert.False(setup.AtTruce("meute", "gibier"));
-        Assert.Equal("echos", WorldSession.FormTeam(setup, teams, "meute", hero));
-        // Une équipe des données déjà en trêve avec tout le monde est gardée ; sans trêve possible, celle des données, comme avant.
-        Assert.Equal("bandits", WorldSession.FormTeam(setup, teams, "bandits", hero));
-        Assert.Equal("meute", WorldSession.FormTeam(setup, new[] { "meute", "cristaux" }, "meute", hero));
-        // Jamais l'équipe du personnage.
-        Assert.NotEqual(hero, WorldSession.FormTeam(setup, teams, hero, hero));
-    }
-
     /// <summary>
     /// Le défaut de la sauvegarde « pendant-solitaire » (1 PV sur 2 400, phase enragée, aucune participation) : la forme (équipe « meute »)
-    /// se battait avec le gibier ; une créature n'en tue jamais une autre (le coup s'arrête à 1 PV, moteur, relecture de la PR #104), et la
-    /// vie perdue blessait l'événement sans participation (<see cref="WorldBossEvent.Wound"/>). Ici, un sanglier posé contre la forme.
+    /// se battait avec le gibier ; une créature n'en tue jamais une autre (le coup s'arrête à 1 PV) et la vie perdue blessait l'événement
+    /// sans participation. Avant le correctif, un sanglier posé contre elle la faisait tomber à 780/2 400 en 4 min. Cas réel (relecture
+    /// indépendante de la PR #377) : Gaspard et Cendre actifs ; la forme reste l'ennemie du héros et de son compagnon.
     /// </summary>
     [Fact]
-    public void La_forme_ne_se_bat_pas_avec_un_sanglier_et_l_evenement_garde_sa_vie()
+    public void La_forme_ne_se_bat_pas_avec_un_sanglier_et_reste_l_ennemie_du_heros()
     {
         AdventureSession a = Village();
-        a.World.SetCompanionsForTest(new SavedCompanions(2, a.World.Companions.Recruited, Array.Empty<string>()));   // ni Gaspard ni Cendre
+        Assert.Equal(new[] { "companion.gaspard", "companion.cendre" }, a.World.Companions.Active);
         a.SetCivilTime(SignsMs / 1000 + 170);
         int guard = 0;
         while (a.World.WorldBossForm("grand_solitaire") is not string f || !a.World.Zone.Engine.View(f).IsPresent)
@@ -142,24 +128,78 @@ public sealed class V3235SolitaireEcranTests : IDisposable
         }
         CombatEngine engine = a.World.Zone.Engine;
         string form = a.World.WorldBossForm("grand_solitaire")!;
-        Assert.Equal("echos", engine.View(form).Team);
+        string hero = a.World.CombatantId;
         CombatantView fv = engine.View(form);
+        Assert.Equal("meute", fv.Team);   // l'équipe des données : la trêve n'y est pour rien, le moteur la tient à l'écart des bêtes
         var boar = (AssailantSetup)engine.Setup.Combatants.First(c => c.Id == "sanglier2");
+        Assert.False(engine.Setup.AtTruce("meute", boar.Team));
         var at = GroundVector.FromRaw(fv.Position!.Value.X.Raw - 50_000, fv.Position.Value.Z.Raw);
         engine.Join(new AssailantSetup("sanglier_v3235", boar.Team, boar.Armor, boar.MagicResistance, null, boar.FirstAttackMs, boar.IntervalMs, boar.Attacks,
             boar.Initiative, boar.StatusResistance, boar.Triggers, boar.Health, new CombatantPlacement(at, Fixed.FromRaw(6_000), fv.Facing),
             checked(engine.CurrentTick * engine.TickMilliseconds), boar.Behavior));
         WorldBossEvent e = a.World.WorldBossNow("grand_solitaire")!;
-        for (int i = 0; i < 20 * 30; i++)
+        bool heroSide = false;
+        for (int i = 0; i < 20 * 60 && e.IsFightable; i++)
         {
             a.Combat.SetMove(0, 0);
             a.Advance(0.05);
-            Assert.DoesNotContain(engine.DealtLastTick, d => (d.Source == "sanglier_v3235" && d.Target == form) || (d.Source == form && d.Target == "sanglier_v3235"));
-            if (engine.View(form).IsPresent) Assert.NotEqual("sanglier_v3235", engine.View(form).CurrentTarget);
+            if (a.World.WorldBossForm("grand_solitaire") is not string now || !engine.HasCombatant(now)) continue;
+            Assert.DoesNotContain(engine.DealtLastTick, d => (d.Source == "sanglier_v3235" && d.Target == now) || (d.Source == now && d.Target == "sanglier_v3235"));
+            CombatantView v = engine.View(now);
+            if (v.IsPresent) Assert.NotEqual("sanglier_v3235", v.CurrentTarget);
+            heroSide |= v.CurrentTarget == hero || v.CurrentTarget == "gaspard"
+                || engine.DealtLastTick.Any(d => d.Target == now && (d.Source == hero || d.Source == "gaspard"));
         }
-        Assert.Equal(e.MaxHealth, e.Health);
-        Assert.Empty(e.Contributions);
+        Assert.True(heroSide, "la forme se bat avec le héros et son compagnon");
+        // Toute la vie perdue par l'événement l'a été sous les coups du héros et de son compagnon : comptée dans sa participation.
+        long counted = e.Contributions.Where(c => c.Key == hero).Sum(c => c.Value);
+        Assert.Equal(e.MaxHealth - e.Health, counted);
+        Assert.True(counted > 0);
     }
+
+    /// <summary>Décision de Damien du 14 décembre 2026 : les compagnons ne font que la moitié de leurs dégâts à un boss du monde (moteur 0.39.0).</summary>
+    [Fact]
+    public void Un_compagnon_ne_fait_que_la_moitie_de_ses_degats_a_une_forme_du_boss()
+    {
+        CombatSetup baseSetup = ScenarioJsonReader.ReadFile(ScenarioPath("espace_compagnon"), ShippedData).Setup!;
+        CombatSetup halved = With(baseSetup, c => c.Team == "meute" ? Copy(c, 50, aloof: true) : c);
+        (string Target, long Amount) first = FirstHit(baseSetup, "nyx"), firstHalved = FirstHit(halved, "nyx");
+        Assert.Equal(first.Target, firstHalved.Target);
+        Assert.Equal(first.Amount / 2, firstHalved.Amount);
+        Assert.True(first.Amount >= 2);
+        // Les coups du personnage, eux, ne changent pas ; « à l'écart des bêtes » ne touche ni le héros ni son compagnon.
+        Assert.Equal(FirstHit(baseSetup, "bastion"), FirstHit(halved, "bastion"));
+        // Journal au format 33 : les deux champs sont écrits (hors des valeurs par défaut) et le rejeu est identique, octet par octet.
+        var log = new MemoryCombatLog();
+        CombatEngine.Run(halved, log);
+        Assert.Contains("\"companionDamagePercent\":50", log.Lines[0]);
+        Assert.Contains("\"aloof\":true", log.Lines[0]);
+        Assert.Contains("\"formatVersion\":33", log.Lines[0]);
+        Assert.Equal(ReplayStatus.Identical, CombatLogReplayer.Replay(log.Lines, ShippedData).Status);
+        // Validation : pourcentage dans [0, 100], jamais un compagnon à l'écart des bêtes.
+        Assert.Contains(With(baseSetup, c => c.Team == "meute" ? Copy(c, 101, aloof: false) : c).Validate(), v => v.Fields.Any(f => f.EndsWith(".companionDamagePercent", StringComparison.Ordinal)));
+        Assert.Contains(With(baseSetup, c => c.Companion != null ? Copy(c, 100, aloof: true) : c).Validate(), v => v.Fields.Any(f => f.EndsWith(".aloof", StringComparison.Ordinal)));
+    }
+
+    private static (string Target, long Amount) FirstHit(CombatSetup setup, string source)
+    {
+        var engine = new CombatEngine(setup, NullCombatLog.Instance);
+        for (int i = 0; i < 2000 && !engine.IsFinished; i++)
+        {
+            engine.Step();
+            foreach (DealtDamage d in engine.DealtLastTick)
+                if (d.Source == source && d.Amount > 0) return (d.Target, d.Amount);
+        }
+        throw new InvalidOperationException("aucun coup de " + source);
+    }
+
+    private static CombatSetup With(CombatSetup s, Func<AssailantSetup, AssailantSetup> change) =>
+        new(s.Seed, s.DurationMs, s.Stats, s.Damage, s.Progression, s.Combat, s.Combatants.Select(c => c is AssailantSetup a ? change(a) : c), s.Commands, s.Data,
+            s.Space, s.Zone, s.Truces);
+
+    private static AssailantSetup Copy(AssailantSetup a, int percent, bool aloof) =>
+        new(a.Id, a.Team, a.Armor, a.MagicResistance, a.Target, a.FirstAttackMs, a.IntervalMs, a.Attacks, a.Initiative, a.StatusResistance, a.Triggers, a.Health,
+            a.Placement, a.ArrivalMs, a.Behavior, a.Carried, a.Companion, percent, aloof);
 
     [Fact]
     public void La_sauvegarde_en_plein_combat_est_relue_telle_quelle()
