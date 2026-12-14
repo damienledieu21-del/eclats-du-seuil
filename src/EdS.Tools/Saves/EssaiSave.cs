@@ -1,0 +1,632 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using EdS.Data;
+using EdS.Data.Allies;
+using EdS.Data.Characters;
+using EdS.Data.Json;
+using EdS.Data.Items;
+using EdS.Data.Saves;
+using EdS.Data.Story;
+using EdS.Data.WorldBosses;
+using EdS.Data.Zones;
+using EdS.Runtime;
+using EdS.World;
+
+namespace EdS.Tools.Saves
+{
+    /// <summary>Lieu de départ d'une sauvegarde d'essai : zone et point sûr où la partie reprend.</summary>
+    public sealed record EssaiPlace(string Id, string Zone, string SafePoint, string Label);
+
+    /// <summary>Ce que la fabrication d'une sauvegarde d'essai a donné : le texte canonique de la sauvegarde et ce qu'elle contient.</summary>
+    public sealed class EssaiSaveResult
+    {
+        public EssaiSaveResult(string text, WorldSave save, IReadOnlyList<string> summary)
+        {
+            Text = text;
+            Save = save;
+            Summary = summary;
+        }
+
+        /// <summary>Texte de la sauvegarde, tel que <see cref="SaveJsonReader.Write"/> l'écrit (forme canonique, celle du jeu).</summary>
+        public string Text { get; }
+
+        public WorldSave Save { get; }
+
+        /// <summary>Résumé lisible du contenu (niveau, quêtes, compagnons, objets…).</summary>
+        public IReadOnlyList<string> Summary { get; }
+    }
+
+    /// <summary>
+    /// V3.23.2 (demande de Damien du 14 décembre 2026) : <b>sauvegarde d'essai avancée</b>, séparée de la vraie, pour essayer en jeu les
+    /// nouveautés des Vallons. Outil seulement : aucune règle ni donnée ne change. La sauvegarde est fabriquée par les vraies API du jeu :
+    /// <list type="number">
+    /// <item>un personnage de départ (<see cref="PlayerCharacters.Create"/>, <see cref="Inventory.Outfit"/>), avec l'histoire des chapitres
+    /// 1 à 4 rejouée depuis l'histoire livrée (quêtes finies, leurs faits, découvertes, confiance), l'expérience du plafond de niveau, la carte
+    /// de la Guilde au rang E, les chefs vaincus (faits, clés de victoire, récompenses), les points sûrs découverts et l'heure du monde ;</item>
+    /// <item>cette graine est écrite puis <b>chargée dans une vraie aventure</b> (<see cref="AdventureSession.Load(string, string, string)"/>) :
+    /// la deuxième place de la troupe s'ouvre (<see cref="WorldSession.OpenSecondCompanionSlot"/>), les compagnons rencontrés rejoignent la troupe
+    /// au pas suivant (règle de V3.23), les sacs et l'équipement passent par l'inventaire (<see cref="WorldSession.EquipBag"/>,
+    /// <see cref="WorldSession.Equip"/>), les livres sont lus (<see cref="WorldSession.ReadBook"/>), les talents sont choisis à l'éditeur de
+    /// talents (<see cref="AdventureSession.SetTalents"/>), les hauts faits se gagnent seuls ;</item>
+    /// <item>l'aventure écrit sa sauvegarde (<see cref="AdventureSession.Save"/>) ; un lieu du dehors est rejoint par le voyage
+    /// (<see cref="AdventureSession.Travel"/>), un intérieur (arène, crypte) en reprenant à son point sûr, puis la sauvegarde est rechargée
+    /// et réécrite par une aventure neuve (elle doit donc être valide pour le vrai lecteur et le vrai chargement).</item>
+    /// </list>
+    /// Tout est déterministe : aucune horloge, aucun tirage hors des clés du jeu ; deux fabrications donnent le même texte.
+    /// </summary>
+    public static class EssaiSave
+    {
+        public const string DefaultPlace = "bourg";
+
+        /// <summary>Lieux de départ possibles (<c>--lieu</c>) ; le premier est celui par défaut.</summary>
+        public static readonly IReadOnlyList<EssaiPlace> Places = new[]
+        {
+            new EssaiPlace("bourg", AdventureSession.ZoneId, "place_du_bourg", "place du Bourg d'Aube (Guilde et mercenaires, chapelle et sa crypte, forgeron de la ville)"),
+            new EssaiPlace("village", AdventureSession.ZoneId, "place_du_village", "place du village (forge de Maëlle, étang du concours de pêche)"),
+            new EssaiPlace("lac", AdventureSession.ZoneId, "pontons_du_lac", "pontons du grand lac (trou dans la glace, l'hiver)"),
+            new EssaiPlace("arene", "zone.arene_du_camp", "gradins", "gradins de la Fosse, l'arène du camp"),
+            new EssaiPlace("crypte", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, sous la dalle"),
+        };
+
+        /// <summary>Jour du monde de la sauvegarde : un jour de concours de pêche (tous les 7 jours, le 6e), le 2e après le début.</summary>
+        public const int WorldDay = 13;
+
+        /// <summary>Heure du monde (minutes) : 5 h 50, dix minutes du monde (75 s) avant l'ouverture du concours du lac (6 h).</summary>
+        public const int WorldMinute = 5 * 60 + 50;
+
+        /// <summary>Bourse : de quoi engager les mercenaires, payer les dix épreuves de la Fosse et la forge poussée.</summary>
+        public const long Money = 40_000;
+
+        /// <summary>Temps joué par l'aventure pendant la fabrication (compagnons qui rejoignent, hauts faits) : 3 s, soit 60 ticks.</summary>
+        public const double SettleSeconds = 3;
+
+        /// <summary>Quêtes finies : chapitres 1 à 4 et les quêtes secondaires qui ouvrent ce qu'il y a à essayer.</summary>
+        public static readonly IReadOnlyList<string> DoneQuests = new[]
+        {
+            "quest.reveil", "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.champs_et_hameau", "quest.tour_et_camp",
+            "quest.passages_de_la_vallee", "quest.le_cheval_de_la_ferme", "quest.chat_de_rosalie", "quest.puits_du_moulin", "quest.garde_de_nuit",
+            "quest.peaux_pour_l_auberge", "quest.pain_du_matin", "quest.ferrure_de_rechange", "quest.premier_contrat",
+            "quest.epreuve_rang_f", "quest.epreuve_rang_e", "quest.apprentie_de_maelle",
+            "quest.v323.dressage_de_brisecanne", "quest.v323.le_louveteau", "quest.compagnons.lien_au_feu",
+        };
+
+        /// <summary>
+        /// Faits des dialogues et des chefs que les quêtes finies supposent : Mâchefer livré au capitaine (ouvre « Le procès de Mâchefer »), les
+        /// trois rencontres des compagnons (V3.23), le premier recrutement, les chefs vaincus (Croc-Gris, chef des bandits : ouvre la Fosse ;
+        /// le sacristain de la crypte de la chapelle et le gardien de la grotte : leur réveil renforcé « Érance » peut s'éveiller).
+        /// </summary>
+        public static readonly IReadOnlyList<string> ExtraFacts = new[]
+        {
+            "fact.ch4.chef.livre", "fact.ch4.chef.decide", "fact.ch4.capitaine.chef",
+            "fact.met.capitaine", "fact.met.thibaut", "fact.met.doyen", "fact.met.maelle",
+            StoryValidator.CompanionRecruitedFact,
+            "fact.v323.compagnon.gaspard", "fact.v323.compagnon.cendre", "fact.v323.compagnon.brisecanne",
+            "fact.croc_gris.vaincu", "fact.chef_des_bandits.vaincu", "fact.sacristain.apaise", "fact.gardien_de_la_grotte.vaincu",
+        };
+
+        /// <summary>Chefs vaincus : zone, chef (clé de victoire au registre, récompenses de la première victoire données).</summary>
+        public static readonly IReadOnlyList<(string Zone, string Chief)> BeatenChiefs = new[]
+        {
+            (AdventureSession.ZoneId, "croc_gris"), (AdventureSession.ZoneId, "chef_des_bandits"),
+            ("zone.crypte_chapelle", "sacristain"), ("zone.grotte_cascade", "gardien_de_la_grotte"),
+        };
+
+        /// <summary>Passages ouverts par un dialogue (le raccourci du moulin, chez Maëlle) : les autres suivent les quêtes finies.</summary>
+        public static readonly IReadOnlyList<string> OpenedPassages = new[] { "moulin" };
+
+        /// <summary>Sacs portés (32 places en plus des 24 du sac de base).</summary>
+        public static readonly IReadOnlyList<string> Bags = new[] { "item.sac_du_guetteur", "item.sac_de_cuir_rivete", "item.besace_de_toile" };
+
+        /// <summary>
+        /// Équipement porté, par place : pièces « très rares » de niveau 14 à 20 (sans l'arme légendaire Veille-Aube ni les récompenses de la
+        /// Fosse, laissées à gagner). L'arme est déjà poussée (+7, un grenat taillé, une rune d'aube) pour essayer tout de suite les paliers
+        /// risqués (+8 à +10) ; le reste est à +0, à améliorer.
+        /// </summary>
+        public static readonly IReadOnlyList<(string Slot, ItemStack Stack)> Worn = new[]
+        {
+            ("weapon", new ItemStack("item.lame_de_la_tour", 1, upgrade: 7, gems: new[] { "item.grenat_taille" }, rune: "item.rune_d_aube")),
+            ("shield", new ItemStack("item.pavois_des_hautes_pierres", 1)),
+            ("head", new ItemStack("item.heaume_de_la_tour", 1)),
+            ("shoulders", new ItemStack("item.mantelet_du_capitaine", 1)),
+            ("cloak", new ItemStack("item.cape_du_seuil", 1)),
+            ("chest", new ItemStack("item.plastron_de_la_tour", 1)),
+            ("bracers", new ItemStack("item.brassards_de_garde", 1)),
+            ("hands", new ItemStack("item.gantelets_de_la_tour", 1)),
+            ("belt", new ItemStack("item.ceinture_du_capitaine", 1)),
+            ("legs", new ItemStack("item.cuissards_de_la_tour", 1)),
+            ("feet", new ItemStack("item.solerets_de_fer", 1)),
+            ("neck", new ItemStack("item.medaillon_du_capitaine", 1)),
+            ("ring_1", new ItemStack("item.anneau_du_seuil", 1)),
+            ("ring_2", new ItemStack("item.chevaliere_du_bourg", 1)),
+            ("relic_1", new ItemStack("item.relique_de_l_ordre", 1)),
+            ("relic_2", new ItemStack("item.dent_de_loup", 1)),
+            ("tool", new ItemStack("item.marteau_de_forge", 1)),
+        };
+
+        /// <summary>Le sac : matériaux de forge, pierres, runes, 2 Éclats d'Érance, appâts, potions, bonus, bois pour les réparations.</summary>
+        public static readonly IReadOnlyList<(string Item, int Count)> Bag = new[]
+        {
+            ("item.eclat_d_erance", 2),
+            ("item.ver_de_terre", 40), ("item.mouche_de_mai", 30),
+            ("item.potion_de_soin", 5), ("item.potion_de_soin", 5), ("item.remede_de_l_aube", 3),
+            ("item.pierre_a_aiguiser", 5), ("item.elixir_de_vigueur", 5), ("item.elixir_de_garde", 5),
+            ("item.minerai_de_fer", 50), ("item.ferrure", 5), ("item.ferrure", 5), ("item.flux_de_forge", 12),
+            ("item.aile_de_chauve_souris", 10), ("item.pince_de_crabe", 10), ("item.glande_de_crapaud", 10), ("item.peau_de_salamandre", 10),
+            ("item.acier_d_aube", 10), ("item.griffe_d_ours", 10), ("item.eclat_de_seuil", 20), ("item.braise_du_seuil", 6),
+            ("item.grenat_taille", 3), ("item.jaspe_taille", 3), ("item.hematite_taillee", 3), ("item.saphir_du_lac_taille", 2),
+            ("item.ambre_taille", 2), ("item.perle_de_brume_polie", 2), ("item.grenat_brut", 3), ("item.hematite_brute", 3),
+            ("item.rune_du_rempart", 1), ("item.rune_de_seve", 1), ("item.rune_du_souffle", 1), ("item.rune_du_marteau", 1),
+            ("item.rune_d_echo", 1), ("item.rune_de_braise", 1),
+            ("item.planche", 12), ("item.bois", 8),
+        };
+
+        /// <summary>Bestiaire : créatures déjà vaincues pendant les chapitres 1 à 4 (victoires par espèce) ; les hauts faits suivent seuls.</summary>
+        public static readonly IReadOnlyList<KeyValuePair<string, long>> Bestiary = new[]
+        {
+            new KeyValuePair<string, long>("species.loup", 64), new KeyValuePair<string, long>("species.sanglier", 27),
+            new KeyValuePair<string, long>("species.ours", 6), new KeyValuePair<string, long>("species.bandit", 41),
+            new KeyValuePair<string, long>("species.archer_bandit", 18), new KeyValuePair<string, long>("species.bandit_brute", 7),
+            new KeyValuePair<string, long>("species.rodeur", 9), new KeyValuePair<string, long>("species.echo", 14),
+            new KeyValuePair<string, long>("species.loup_echo", 8), new KeyValuePair<string, long>("species.chauve_souris", 22),
+            new KeyValuePair<string, long>("species.rat", 15), new KeyValuePair<string, long>("species.rat_geant", 4),
+            new KeyValuePair<string, long>("species.moine_echo", 11), new KeyValuePair<string, long>("species.gisant", 5),
+        };
+
+        /// <summary>Carte de la Guilde : rang E (Lame), les deux épreuves faites ; tous les mercenaires s'engagent (rangs G, F, E).</summary>
+        public static SavedGuildCard GuildCard() => new SavedGuildCard("e", 460, 14,
+            new[] { "title.guilde.recrue", "title.guilde.eclaireur", "title.guilde.lame" }, "title.guilde.lame");
+
+        /// <summary>Tick du monde du jour <paramref name="day"/> à la minute <paramref name="minute"/> (horloge du jeu, 3 h par jour).</summary>
+        public static long TickAt(int day, int minute)
+        {
+            var clock = new WorldClock(50);
+            long minutes = checked((long)day * WorldClock.MinutesPerDay + minute - clock.StartMinute);
+            if (minutes < 0) throw new ArgumentOutOfRangeException(nameof(minute), "Avant le début du monde.");
+            long ms = checked(minutes * clock.DayLengthMs / WorldClock.MinutesPerDay);
+            if (ms % clock.TickMilliseconds != 0) throw new ArgumentException("Minute hors de la grille des ticks.");
+            return ms / clock.TickMilliseconds;
+        }
+
+        public static EssaiPlace PlaceOf(string id) =>
+            Places.FirstOrDefault(p => p.Id == id) ?? throw new ArgumentException($"Lieu « {id} » inconnu (lieux : {string.Join(", ", Places.Select(p => p.Id))}).", nameof(id));
+
+        /// <summary>Fabrique la sauvegarde d'essai (dossiers <c>data/v0</c> et <c>scenarios</c>), au lieu <paramref name="place"/>.</summary>
+        public static EssaiSaveResult Build(string dataDirectory, string scenariosDirectory, string place = DefaultPlace)
+        {
+            EssaiPlace where = PlaceOf(place);
+            string work = Path.Combine(Path.GetTempPath(), "eds-essai-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(work);
+            try
+            {
+                Loaded loaded = Loaded.From(dataDirectory, scenariosDirectory);
+                string seedPath = Path.Combine(work, "graine.json");
+                File.WriteAllText(seedPath, SaveJsonReader.Write(Seed(loaded)), new UTF8Encoding(false));
+
+                // 1. La graine dans une vraie aventure, au Bourg.
+                AdventureSession adventure = AdventureSession.Load(dataDirectory, scenariosDirectory, seedPath);
+                WorldSession world = adventure.World;
+                CompanionCatalog companions = world.CompanionCatalog ?? throw new InvalidOperationException("Aucun catalogue des compagnons.");
+                Need(world.OpenSecondCompanionSlot(companions), "deuxième place de la troupe");
+                adventure.Advance(1);   // le personnage entre dans la session au premier tick (avant, il est « absent » pour l'équipement)
+                if (world.GearCombatHolder is string holder) throw new InvalidOperationException("Personnage tenu en combat : " + holder);
+                Outfit(world, loaded.Items);
+                foreach (string book in BooksOf(loaded))
+                {
+                    Need(Refused(world.Inventory.Add(book, 1)), "livre " + book);
+                    CollectionRefusal read = world.ReadBook(book);
+                    if (read != CollectionRefusal.None) throw new InvalidOperationException($"Livre {book} non lu : {read}.");
+                }
+                Need(SpendTalents(adventure, loaded), "talents");
+                adventure.Advance(SettleSeconds - 1);   // les compagnons rencontrés rejoignent la troupe ; hauts faits et trophées
+                foreach ((string companion, string _) in WorldSession.Meetings)
+                    if (world.Companions.Find(companion) is null) throw new InvalidOperationException($"Le compagnon {companion} n'a pas rejoint la troupe.");
+                adventure.Save();
+
+                // 2. Le lieu de départ : voyage pour un lieu du dehors, point sûr de l'intérieur sinon.
+                string savePath = Path.Combine(work, "essai.json");
+                if (where.Zone == AdventureSession.ZoneId && where.SafePoint != "place_du_bourg")
+                {
+                    TravelRefusal travel = adventure.Travel(where.Zone, where.SafePoint);
+                    if (travel != TravelRefusal.None) throw new InvalidOperationException($"Voyage vers {where.SafePoint} refusé : {travel}.");
+                    adventure.Save();
+                }
+                WorldSave saved = Read(seedPath);   // l'aventure écrit là où elle a été chargée
+                if (where.Zone != AdventureSession.ZoneId)
+                    saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
+                        new SavedResume(where.SafePoint));
+                File.WriteAllText(savePath, SaveJsonReader.Write(saved), new UTF8Encoding(false));
+
+                // 3. Rechargée et réécrite par une aventure neuve (vrai lecteur, vrai chargement, point sûr pris).
+                AdventureSession again = AdventureSession.Load(dataDirectory, scenariosDirectory, savePath);
+                if (again.World.Definition?.Id != where.Zone) throw new InvalidOperationException($"La partie reprend dans {again.World.Definition?.Id}, pas dans {where.Zone}.");
+                again.Save();
+                WorldSave final = Read(savePath);
+                string text = SaveJsonReader.Write(final);
+                return new EssaiSaveResult(text, final, Summarize(final, again, loaded));
+            }
+            finally
+            {
+                try { Directory.Delete(work, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        private static WorldSave Read(string path)
+        {
+            SaveLoadResult read = SaveJsonReader.ReadFile(path);
+            return read.Save ?? throw new InvalidDataException("Sauvegarde d'essai refusée par le lecteur : " + read.Report);
+        }
+
+        private static void Need(string? refusal, string what)
+        {
+            if (refusal != null) throw new InvalidOperationException($"Refusé ({what}) : {refusal}");
+        }
+
+        // --- La graine ---------------------------------------------------------------------------------------------------------------
+
+        /// <summary>Données du jeu lues comme l'aventure les lit (ce dont la graine a besoin).</summary>
+        internal sealed class Loaded
+        {
+            public CharacterProgression Progression { get; private set; } = null!;
+            public ItemCatalog Items { get; private set; } = null!;
+            public IReadOnlyList<ZoneDefinition> Zones { get; private set; } = null!;
+            public StoryBook Story { get; private set; } = null!;
+            public IReadOnlyList<string> RebuildSafePoints { get; private set; } = Array.Empty<string>();
+            public string Builds { get; private set; } = "";
+
+            public static Loaded From(string dataDirectory, string scenariosDirectory)
+            {
+                GameDataLoadResult data = GameDataLoader.Load(dataDirectory);
+                GameData game = data.Data ?? throw new InvalidDataException("Données refusées : " + string.Join(" ; ", data.Failures.Select(f => $"{f.Path} : {f.Report}")));
+                CharacterProgression progression = ProgressionJsonReader.ReadFile(ProgressionJsonReader.PathIn(dataDirectory), game).Progression
+                    ?? throw new InvalidDataException("Progression refusée.");
+                ItemCatalog items = ItemJsonReader.ReadFile(ItemJsonReader.PathIn(dataDirectory), game).Catalog ?? throw new InvalidDataException("Objets refusés.");
+                WorldZonesLoadResult zones = ZoneJsonReader.ReadLinked(dataDirectory, AdventureSession.ZoneId, scenariosDirectory, game, items);
+                if (!zones.IsValid) throw new InvalidDataException($"Zones refusées : {zones.Report}");
+                TextCatalog texts = StoryJsonReader.ReadTextsFile(StoryJsonReader.TextsPathIn(dataDirectory)).Texts ?? throw new InvalidDataException("Textes refusés.");
+                StoryLoadResult story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(dataDirectory), texts, zones.Zones[0], items,
+                    zones.Zones.Skip(1).ToList(), progression.LevelCap, RebuildJsonReader.DeclaredFacts(RebuildJsonReader.PathIn(dataDirectory))
+                        .Concat(RaresJsonReader.DeclaredFacts(RaresJsonReader.PathIn(dataDirectory)))
+                        .Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory))).ToList());
+                StoryBook book = story.Story ?? throw new InvalidDataException("Histoire refusée : " + story.Report);
+                return new Loaded
+                {
+                    Progression = progression, Items = items, Zones = zones.Zones, Story = book,
+                    RebuildSafePoints = RebuildSafePointsIn(RebuildJsonReader.PathIn(dataDirectory)),
+                    Builds = Path.Combine(dataDirectory, "builds", "bastion.json"),
+                };
+            }
+
+            /// <summary>Points sûrs des lieux à reconstruire (ils n'existent qu'une fois le lieu reconstruit) : jamais découverts d'avance.</summary>
+            private static IReadOnlyList<string> RebuildSafePointsIn(string path)
+            {
+                if (!File.Exists(path)) return Array.Empty<string>();
+                using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
+                var found = new List<string>();
+                void Walk(JsonElement e)
+                {
+                    if (e.ValueKind == JsonValueKind.Object)
+                        foreach (JsonProperty p in e.EnumerateObject())
+                        {
+                            if (p.Name == "safePoints" && p.Value.ValueKind == JsonValueKind.Array)
+                                found.AddRange(p.Value.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!));
+                            else Walk(p.Value);
+                        }
+                    else if (e.ValueKind == JsonValueKind.Array)
+                        foreach (JsonElement x in e.EnumerateArray()) Walk(x);
+                }
+                Walk(doc.RootElement);
+                return found.Distinct(StringComparer.Ordinal).ToList();
+            }
+        }
+
+        /// <summary>
+        /// L'histoire rejouée : les quêtes <see cref="DoneQuests"/> finies (leurs étapes et leurs effets : faits, découvertes, confiance ; les
+        /// objectifs « fait » sont connus), les faits <see cref="ExtraFacts"/>, et les quêtes que leurs effets commencent et qui ne sont pas
+        /// finies, à leur première étape (le chapitre 5, « Le Seuil », commencé à la fin du chapitre 4).
+        /// </summary>
+        internal static SavedStory StoryOf(StoryBook book)
+        {
+            var facts = new SortedSet<string>(ExtraFacts, StringComparer.Ordinal);
+            var discoveries = new SortedSet<string>(StringComparer.Ordinal);
+            var trust = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            var quests = new SortedDictionary<string, QuestProgress>(StringComparer.Ordinal);
+            var started = new List<string>();
+            foreach (string id in DoneQuests)
+            {
+                Quest q = book.Quest(id);
+                quests[id] = new QuestProgress(QuestProgress.Done);
+                foreach (QuestStep step in q.Steps)
+                {
+                    if (step.Objective.Kind == ObjectiveKind.Fact) facts.Add(step.Objective.Id);
+                    Apply(step.Effects);
+                }
+                Apply(q.Effects);
+            }
+            foreach (string id in started.Where(s => !quests.ContainsKey(s)).Distinct(StringComparer.Ordinal).ToList())
+                quests[id] = new QuestProgress(book.Quest(id).Steps[0].Id);
+            string? tracked = started.FirstOrDefault(s => !quests[s].IsDone);
+            return new SavedStory(facts, quests, trust, discoveries, tracked, GuildCard());
+
+            void Apply(IEnumerable<StoryEffect> effects)
+            {
+                foreach (StoryEffect e in effects)
+                    switch (e.Kind)
+                    {
+                        case EffectKind.SetFact: facts.Add(e.Id); break;
+                        case EffectKind.Discover: discoveries.Add(e.Id); break;
+                        case EffectKind.StartQuest: started.Add(e.Id); break;
+                        case EffectKind.Trust:
+                            trust[e.Id] = (int)Math.Max(-SaveValidator.MaxTrust, Math.Min(SaveValidator.MaxTrust, (trust.TryGetValue(e.Id, out int t) ? t : 0) + e.Value));
+                            break;
+                    }
+            }
+        }
+
+        /// <summary>Livres reçus des quêtes finies (récompenses <c>giveItem</c> « item.livre_… ») : lus pendant la fabrication.</summary>
+        internal static IReadOnlyList<string> BooksOf(Loaded loaded) =>
+            DoneQuests.Select(loaded.Story.Quest).SelectMany(q => q.Effects.Concat(q.Steps.SelectMany(s => s.Effects)))
+                .Where(e => e.Kind == EffectKind.GiveItem && e.Id.StartsWith("item.livre_", StringComparison.Ordinal))
+                .Select(e => e.Id).Distinct(StringComparer.Ordinal).ToList();
+
+        internal static WorldSave Seed(Loaded loaded)
+        {
+            ZoneDefinition vallons = loaded.Zones[0];
+            SavedCharacter hero = Inventory.Outfit(PlayerCharacters.Create(AdventureSession.PlayerId, AdventureSession.PlayerClass, loaded.Progression), loaded.Items)
+                .WithXp(loaded.Progression.XpToLevel[loaded.Progression.LevelCap - 1])
+                .WithStory(StoryOf(loaded.Story))
+                .WithMoney(Money)
+                .WithCollections(new SavedCollections(Bestiary));
+            // Partie commencée après la V1.8 (barre des compétences à places) : sans cette clé, l'expérience serait convertie des anciens seuils.
+            var consumed = new SortedSet<string>(StringComparer.Ordinal) { PlayerCharacters.PlacesKey };
+            foreach (string passage in OpenedPassages) consumed.Add(vallons.PassageKey(passage));
+            var hidden = new HashSet<string>(loaded.Story.Reputation.Hidden.Select(h => h.SafePoint), StringComparer.Ordinal);
+            foreach (SafePoint s in vallons.SafePoints)
+                if (!hidden.Contains(s.Id) && !loaded.RebuildSafePoints.Contains(s.Id)) consumed.Add(vallons.SafePointKey(s.Id));
+            foreach ((string zoneId, string chief) in BeatenChiefs)
+            {
+                ZoneDefinition zone = loaded.Zones.First(z => z.Id == zoneId);
+                Boss boss = zone.Chiefs.Concat(zone.Boss is null ? Array.Empty<Boss>() : new[] { zone.Boss }).First(b => b.Id == chief);
+                consumed.Add(zone.VictoryKeyOf(boss));
+                // Un donjon dont le chef est vaincu a été parcouru : son arrivée est découverte (la dalle de la chapelle n'est plus cachée).
+                if (zone.Id != vallons.Id && !zone.Indoor) consumed.Add(zone.SafePointKey(zone.Entry.Id));
+            }
+            // Récompenses des chefs vaincus, dans le sac (comme à leur première victoire).
+            var rewards = BeatenChiefs.SelectMany(c =>
+            {
+                ZoneDefinition zone = loaded.Zones.First(z => z.Id == c.Zone);
+                return zone.Chiefs.Concat(zone.Boss is null ? Array.Empty<Boss>() : new[] { zone.Boss }).First(b => b.Id == c.Chief).Rewards;
+            }).Select(r => new ItemStack(r.Item, r.Count));
+            hero = hero.WithItems(hero.Inventory.Concat(rewards), hero.EquipmentInstances);
+            long tick = TickAt(WorldDay, WorldMinute);   // la fabrication joue ensuite 3 s (moins d'une minute du monde, 7,5 s)
+            return new WorldSave(AdventureSession.ZoneId, tick, 0, consumed, hero).WithResume(new SavedResume("place_du_bourg"));
+        }
+
+        // --- Dans l'aventure ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>Sacs, équipement porté et sac garni, par l'inventaire du monde (refus : la fabrication s'arrête).</summary>
+        private static void Outfit(WorldSession world, ItemCatalog items)
+        {
+            Inventory inventory = world.Inventory;
+            foreach (string bag in Bags)
+            {
+                Need(Refused(inventory.Add(bag, 1)), "sac " + bag);
+                Need(Refused(world.EquipBag(PlaceOf(inventory, bag))), "porter " + bag);
+            }
+            foreach ((string slot, ItemStack stack) in Worn)
+            {
+                Need(Refused(inventory.Add(stack)), "objet " + stack.Item);
+                Need(Refused(world.EquipTo(PlaceOf(inventory, stack.Item), slot)), $"porter {stack.Item} ({slot})");
+            }
+            // L'épée et l'écu du novice, remplacés, restent dans le sac (le jeu les garde : ils ne se jettent pas).
+            foreach ((string item, int count) in Bag) Need(Refused(inventory.Add(new ItemStack(item, count))), $"objet {item} ×{count}");
+        }
+
+        private static string? Refused(InventoryRefusal r) => r == InventoryRefusal.None ? null : r.ToString();
+
+        private static int PlaceOf(Inventory inventory, string item)
+        {
+            for (int i = inventory.Stacks.Count - 1; i >= 0; i--) if (inventory.Stacks[i].Item == item) return i;
+            throw new InvalidOperationException($"{item} absent du sac.");
+        }
+
+        /// <summary>
+        /// Talents : les points du niveau dépensés à l'éditeur de talents, dans l'ordre du build de référence « Rempart » (données
+        /// <c>builds/bastion.json</c>, rang par rang, chaque ajout jugé par l'éditeur), puis gardés par l'aventure.
+        /// </summary>
+        private static string? SpendTalents(AdventureSession adventure, Loaded loaded)
+        {
+            TalentEditor editor = adventure.CreateTalentEditor();
+            foreach ((string talent, int rank) in ReferenceTalents(loaded.Builds))
+                for (int r = editor.Rank(talent); r < rank && editor.PointsRemaining > 0 && editor.WhyNotAdd(talent) is null; r++)
+                    editor.Add(talent);
+            // Points restants : n'importe quel talent encore permis, dans l'ordre des arbres.
+            bool added = true;
+            while (editor.PointsRemaining > 0 && added)
+            {
+                added = false;
+                foreach (string talent in editor.Trees.SelectMany(t => t.Talents).Select(t => t.Id))
+                    if (editor.PointsRemaining > 0 && editor.WhyNotAdd(talent) is null) { editor.Add(talent); added = true; }
+            }
+            return adventure.SetTalents(editor.Build);
+        }
+
+        internal static IReadOnlyList<(string Talent, int Rank)> ReferenceTalents(string buildsPath)
+        {
+            using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(buildsPath));
+            JsonElement build = doc.RootElement.GetProperty("data").GetProperty("builds").EnumerateArray()
+                .First(b => b.GetProperty("id").GetString() == "build.bastion.rempart").GetProperty("build");
+            return build.GetProperty("talents").EnumerateObject().Select(p => (p.Name, p.Value.GetInt32())).ToList();
+        }
+
+        // --- Résumé ------------------------------------------------------------------------------------------------------------------
+
+        private static IReadOnlyList<string> Summarize(WorldSave save, AdventureSession adventure, Loaded loaded)
+        {
+            SavedCharacter c = save.Character!;
+            WorldSession w = adventure.World;
+            WorldTime time = new WorldClock(50).At(save.WorldTick);
+            var lines = new List<string>
+            {
+                $"Zone : {save.Zone}, reprise : {save.Resume}",
+                $"Niveau : {w.Level} (plafond des données : {loaded.Progression.LevelCap}), expérience {c.Xp}, bourse {c.Money} cuivre",
+                $"Heure du monde : {time} (concours de pêche du lac ce jour-là, de 6 h à 10 h du monde ; une minute du monde dure 7,5 s)",
+                $"Quêtes finies : {c.Story.Quests.Count(q => q.Value.IsDone)} ; en cours : {string.Join(", ", c.Story.Quests.Where(q => !q.Value.IsDone).Select(q => q.Key))}",
+                $"Faits : {c.Story.Facts.Count}, découvertes : {c.Story.Discoveries.Count}, Guilde : rang {c.Story.Guild?.Rank} ({c.Story.Guild?.Points} points)",
+                $"Troupe : {c.Companions.Slots} places, recrutés {string.Join(", ", c.Companions.Recruited.Select(r => r.Id))}, actifs {string.Join(", ", c.Companions.Active)}",
+                $"Talents : {c.Talents.Values.Sum()} points ; compétences {string.Join(", ", c.ActiveSkills)} ; ultime {c.Ultimate}",
+                $"Porté : {string.Join(", ", c.Equipment.Select(e => e.Key + "=" + (c.EquipmentInstances.TryGetValue(e.Key, out ItemStack? i) ? i.ToString() : e.Value)))}",
+                $"Sacs : {string.Join(", ", c.Bags)} ; sac : {c.Inventory.Count} places occupées",
+                $"Collections : {c.Collections.Bestiary.Count} espèces, {c.Collections.Exploits.Count} hauts faits, {c.Collections.Books.Count} livres, {c.Collections.Trophies.Count} trophées",
+                $"Registre : {save.Consumed.Count} clés (passages, points sûrs, chefs vaincus)",
+            };
+            if (w.WorldBosses?.Bosses.FirstOrDefault() is WorldBossDefinition boss)
+                lines.Add($"Grand Solitaire : réglé par le temps serveur (heure réelle), pas par la sauvegarde ; prochaines apparitions : eds essai-sauvegarde --solitaire");
+            return lines;
+        }
+
+        // --- Grand Solitaire : prochaines apparitions en temps réel --------------------------------------------------------------------
+
+        /// <summary>
+        /// Les <paramref name="count"/> prochaines occurrences du boss du monde à partir de l'instant UTC <paramref name="fromUtcSeconds"/>,
+        /// d'après la vraie planification (<see cref="WorldBossSchedule.InWindow"/>, fenêtres de 6 h, une chance sur deux) : début des signes et
+        /// apparition, en ms depuis l'époque Unix. Le Grand Solitaire suit le temps serveur (l'heure réelle fournie par l'hôte), jamais l'heure
+        /// du monde de la sauvegarde : une sauvegarde ne peut pas le faire venir plus tôt sans changer les règles.
+        /// </summary>
+        public static IReadOnlyList<(long SignsMs, long AppearMs)> NextWorldBoss(WorldBossDefinition boss, long fromUtcSeconds, int count)
+        {
+            var found = new List<(long, long)>();
+            long from = checked(fromUtcSeconds * 1000);
+            for (long window = WorldBossSchedule.WindowOf(boss, from); found.Count < count && window < WorldBossSchedule.WindowOf(boss, from) + 10_000; window++)
+                if (WorldBossSchedule.InWindow(boss, window) is WorldBossOccurrence o && o.SignsStartMs + boss.SignsMs >= from)
+                    found.Add((o.SignsStartMs, checked(o.SignsStartMs + boss.SignsMs)));
+            return found;
+        }
+
+        // --- Ligne de commande -------------------------------------------------------------------------------------------------------
+
+        public const string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu bourg|village|lac|arene|crypte] [--data D] [--scenarios S]\n"
+            + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]";
+
+        /// <summary>
+        /// <c>eds essai-sauvegarde &lt;sortie.json&gt; [--lieu L]</c> : écrit la sauvegarde d'essai et sa copie de secours identique
+        /// (<c>.bak</c>) ; <c>--solitaire</c> : prochaines apparitions du Grand Solitaire (heure de Paris).
+        /// </summary>
+        public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
+        {
+            string? path = null, lieu = DefaultPlace, since = null;
+            string data = Path.Combine("data", "v0"), scenarios = "scenarios";
+            bool solitaire = false;
+            int count = 8;
+            for (int i = 0; i < args.Count; i++)
+            {
+                bool hasValue = i + 1 < args.Count;
+                switch (args[i])
+                {
+                    case "--lieu" when hasValue: lieu = args[++i]; break;
+                    case "--data" when hasValue: data = args[++i]; break;
+                    case "--scenarios" when hasValue: scenarios = args[++i]; break;
+                    case "--depuis" when hasValue: since = args[++i]; break;
+                    case "--nombre" when hasValue && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1 && n <= 100:
+                        count = n;
+                        i++;
+                        break;
+                    case "--solitaire": solitaire = true; break;
+                    default:
+                        if (args[i].StartsWith("--", StringComparison.Ordinal) || path != null)
+                        {
+                            error.WriteLine($"Option inconnue ou invalide : {args[i]}");
+                            error.WriteLine(Usage);
+                            return 1;
+                        }
+                        path = args[i];
+                        break;
+                }
+            }
+            if (solitaire) return RunSolitaire(data, scenarios, since, count, output, error);
+            if (path is null || Places.All(p => p.Id != lieu))
+            {
+                error.WriteLine(Usage);
+                return 1;
+            }
+            EssaiSaveResult result;
+            try
+            {
+                result = Build(data, scenarios, lieu!);
+            }
+            catch (Exception e) when (e is InvalidDataException || e is InvalidOperationException || e is IOException || e is ArgumentException)
+            {
+                error.WriteLine("Sauvegarde d'essai impossible : " + e.Message);
+                return 1;
+            }
+            string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+            byte[] bytes = new UTF8Encoding(false).GetBytes(result.Text);
+            File.WriteAllBytes(path, bytes);
+            File.WriteAllBytes(SaveStore.BackupPath(path), bytes);   // copie de secours identique : le jeu reprend la même partie si l'une manque
+            output.WriteLine($"Sauvegarde d'essai écrite : {path} (et {SaveStore.BackupPath(path)}), lieu « {lieu} ».");
+            foreach (string line in result.Summary) output.WriteLine("  " + line);
+            return 0;
+        }
+
+        private static int RunSolitaire(string data, string scenarios, string? since, int count, TextWriter output, TextWriter error)
+        {
+            long from;
+            if (since is null) from = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            else if (DateTime.TryParseExact(since, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime local))
+                from = ParisToUtc(local);
+            else
+            {
+                error.WriteLine("--depuis : date attendue sous la forme AAAA-MM-JJTHH:MM (heure de Paris).");
+                return 1;
+            }
+            GameDataLoadResult loaded = GameDataLoader.Load(data);
+            if (loaded.Data is null)
+            {
+                foreach (var (p, report) in loaded.Failures) error.WriteLine($"{p} : {report}");
+                return 1;
+            }
+            ItemCatalog? items = ItemJsonReader.ReadFile(ItemJsonReader.PathIn(data), loaded.Data).Catalog;
+            WorldZonesLoadResult zones = items is null ? null! : ZoneJsonReader.ReadLinked(data, AdventureSession.ZoneId, scenarios, loaded.Data, items);
+            TextCatalog? texts = StoryJsonReader.ReadTextsFile(StoryJsonReader.TextsPathIn(data)).Texts;
+            if (items is null || !zones.IsValid || texts is null)
+            {
+                error.WriteLine("Données refusées (objets, zones ou textes).");
+                return 1;
+            }
+            WorldBossLoadResult bosses = WorldBossJsonReader.ReadFile(WorldBossJsonReader.PathIn(data), texts, zones.Zones[0], items, scenarios, loaded.Data);
+            if (bosses.Book is null)
+            {
+                error.WriteLine("Boss du monde refusés : " + bosses.Report);
+                return 1;
+            }
+            foreach (WorldBossDefinition boss in bosses.Book.Bosses)
+            {
+                output.WriteLine($"{boss.Id} : prochaines venues (heure de Paris, temps réel) : les signes, puis 3 min après son apparition ; il reste environ une heure (60 min pour l'arrêter, puis l'assaut) ; jouer dans les Vallons (dehors) pendant ce temps :");
+                foreach ((long signs, long appear) in NextWorldBoss(boss, from, count))
+                    output.WriteLine($"  signes {ParisText(signs)}, apparition {ParisText(appear)}");
+            }
+            return 0;
+        }
+
+        private static readonly string[] DayNames = { "dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" };
+        private static readonly string[] MonthNames = { "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre" };
+
+        /// <summary>Instant UTC (s) d'une heure de Paris (heure d'hiver ou d'été du jeu, <see cref="EdS.Domain.Time.ParisTime"/>).</summary>
+        public static long ParisToUtc(DateTime local)
+        {
+            long seconds = new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Utc)).ToUnixTimeSeconds();
+            long winter = seconds - 3600;
+            return EdS.Domain.Time.ParisTime.OffsetMinutes(winter) == 60 ? winter : seconds - 7200;
+        }
+
+        /// <summary>« lundi 14 décembre 2026, 20 h 05 » (heure de Paris), sans base de fuseaux ni culture du système.</summary>
+        public static string ParisText(long utcMs)
+        {
+            EdS.Domain.Time.CivilMoment local = EdS.Domain.Time.ParisTime.ToLocal(utcMs / 1000);
+            EdS.Domain.Time.CivilDate d = local.Date;
+            string day = DayNames[(int)new DateTime(d.Year, d.Month, d.Day, 0, 0, 0, DateTimeKind.Utc).DayOfWeek];
+            return string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3}, {4:00} h {5:00}", day, d.Day, MonthNames[d.Month - 1], d.Year, local.Minute / 60, local.Minute % 60);
+        }
+    }
+}
