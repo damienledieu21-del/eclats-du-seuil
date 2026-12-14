@@ -147,6 +147,61 @@ public class V323SolitaireMoteurTests
         Assert.Contains(Read(Modify(r => Attack(r, "pietinement")["discs"] = many)).Report.Errors, e => e.Path.Contains("discs", StringComparison.Ordinal));
     }
 
+    /// <summary>Une attaque sans forme (historique) : sans annonce, ni dimensions, ni centre, ni maintien.</summary>
+    private static void Shapeless(JsonObject attack)
+    {
+        foreach (string f in new[] { "shape", "telegraphMs", "radius", "center", "holdPosition" }) attack.Remove(f);
+    }
+
+    private static IEnumerable<string> Paths(JsonObject root) => Read(root).Report.Errors.Select(e => e.Path);
+
+    [Fact]
+    public void Revue_Codex_combinaisons_incoherentes_des_champs_du_moteur_0_38_refusees_avant_le_premier_tick()
+    {
+        // Revue Codex de la PR #370 (P2) : chaque champ ajouté par le moteur 0.38.0 (anneau, disques, route) dans une combinaison incohérente
+        // est refusé par le validateur unique, au chemin du champ, avant le premier tick (le scénario n'est jamais simulé).
+        const string A = "$.data.combatants[1]";
+        // Sans forme : ni disques (le cas de la revue : le moteur lisait un rayon absent), ni rayon intérieur.
+        Assert.Equal(A + ".attacks[2].discs", FirstError(Modify(r => Shapeless(Attack(r, "eclats")))));
+        Assert.Equal(A + ".attacks[2].discs", FirstError(Modify(r => { Shapeless(Attack(r, "eclats")); Attack(r, "eclats")["discs"] = new JsonArray(new JsonObject { ["offset"] = new JsonArray(0, 0) }); })));
+        Assert.Equal(A + ".attacks[1].innerRadius", FirstError(Modify(r => Shapeless(Attack(r, "anneau")))));
+        // Disques sur une autre forme qu'un cercle (anneau : test plus haut ; cône ici).
+        Assert.Equal(A + ".attacks[2].discs", FirstError(Modify(r =>
+        {
+            JsonObject e = Attack(r, "eclats");
+            e["shape"] = "cone";
+            e.Remove("radius");
+            e["range"] = 6;
+            e["angle"] = 90;
+        })));
+        // Disques hors bornes : décalage, délai.
+        Assert.Equal(A + ".attacks[2].discs[1].offset", FirstError(Modify(r => Attack(r, "eclats")["discs"]![1]!["offset"] = new JsonArray(400, 0))));
+        Assert.Equal(A + ".attacks[2].discs[2].delayMs", FirstError(Modify(r => Attack(r, "eclats")["discs"]![2]!["delayMs"] = 10_050)));
+        // Rayon intérieur hors des bornes techniques.
+        Assert.Contains(A + ".attacks[1].innerRadius", Paths(Modify(r => Attack(r, "anneau")["innerRadius"] = 0)));
+        // Route : avec une errance, une fuite (test plus haut), le cercle autour de la cible, un compagnon ; trop de points.
+        Assert.Contains(A + ".behavior.encircle", Paths(Modify(r => Aurochs(r)["behavior"]!["encircle"] = true)));
+        Assert.Contains(A + ".behavior.route", Paths(Modify(r =>
+        {
+            JsonObject b = Aurochs(r)["behavior"]!.AsObject();
+            b["aggroRange"] = 4;
+            b["wander"] = new JsonObject { ["style"] = "graze", ["radius"] = 3, ["pace"] = 0.25, ["legMs"] = 10000, ["pauseMs"] = new JsonArray(4000, 8000), ["group"] = "aurochs" };
+        })));
+        Assert.Contains(A + ".behavior.route", Paths(Modify(r =>
+        {
+            JsonObject aurochs = Aurochs(r);
+            aurochs["team"] = "joueurs";
+            aurochs.Remove("target");
+            aurochs["companion"] = new JsonObject { ["owner"] = "bastion", ["bond"] = 0, ["followDistance"] = 1.5, ["leash"] = 10, ["bondWindowMs"] = 3000,
+                ["coordinatedGain"] = 10, ["protectGain"] = 5 };
+        })));
+        var points = new JsonArray();
+        for (int i = 0; i < 33; i++) points.Add(new JsonObject { ["at"] = new JsonArray(10, 0) });
+        Assert.Contains(A + ".behavior.route", Paths(Modify(r => Aurochs(r)["behavior"]!["route"] = points)));
+        // Aucune de ces formes ne passe : le scénario n'a jamais de mise en place.
+        Assert.Null(Read(Modify(r => Shapeless(Attack(r, "eclats")))).Setup);
+    }
+
     private static JsonObject Modify(Action<JsonObject> change)
     {
         JsonObject root = Json();

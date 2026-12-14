@@ -1872,6 +1872,8 @@ namespace EdS.Domain.Combat
                 if (b.Wander != null) errors.Add(new RuleViolation("une route et une errance ne vont pas ensemble.", at + ".route"));
                 if (b.Flee) errors.Add(new RuleViolation("une bête qui fuit ne suit pas de route.", at + ".route"));
                 if (a.Companion != null) errors.Add(new RuleViolation("un compagnon suit son Éveillé, pas une route.", at + ".route"));
+                // Revue Codex de la PR #370 : un ennemi qui suit sa route ne cerne pas sa cible (sa place est celle de sa route).
+                if (b.Encircle) errors.Add(new RuleViolation("un ennemi qui suit une route ne cerne pas sa cible (encircle).", at + ".encircle"));
                 long tick = Combat.TickMilliseconds;
                 for (int k = 0; k < b.Route.Count && k < RoutePoint.MaxPoints; k++)
                 {
@@ -2029,6 +2031,9 @@ namespace EdS.Domain.Combat
                 Forbidden(attack.Charge, "charge", historical);
                 Forbidden(attack.Push != null, "push", historical);
                 Forbidden(!attack.HoldPosition, "holdPosition", historical);
+                // V3.23 (revue Codex de la PR #370) : les champs de forme du moteur 0.38.0 aussi (sinon le moteur lisait un rayon absent).
+                Forbidden(attack.InnerRadius != null, "innerRadius", historical);
+                Forbidden(attack.Discs.Count > 0, "discs", historical);
                 return;
             }
             if (!Enum.IsDefined(typeof(AttackShape), shape))
