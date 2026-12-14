@@ -500,8 +500,7 @@ namespace EdS.World
                 return null;
             }
             string? target = adapted.Target;
-            var setup = new AssailantSetup(id, t.Team, t.Armor, t.MagicResistance, target, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative,
-                t.StatusResistance, t.Triggers, t.Health, t.Placement, checked(now * tickMs), t.Behavior);
+            var setup = t.Copy(id, target, t.Attacks, t.Health, t.Placement, checked(now * tickMs), t.Behavior, null, null);
             try
             {
                 engine.Join(setup);

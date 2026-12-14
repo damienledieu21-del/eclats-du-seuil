@@ -237,8 +237,7 @@ namespace EdS.World
             if (Definition?.Scaling is ZoneScaling s)
                 a = s.Scale(a, s.BaseLevel, s.CreatureLevel(Definition.MinLevelAt(t.Position), EnteredLevel));
             if (_erancePercent > 100) a = ZoneScaling.Strengthen(a, _erancePercent);
-            return new AssailantSetup(id, a.Team, a.Armor, a.MagicResistance, null, a.FirstAttackMs, a.IntervalMs, a.Attacks, a.Initiative, a.StatusResistance,
-                a.Triggers, a.Health, a.Placement, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), a.Behavior);
+            return a.Copy(id, null, a.Attacks, a.Health, a.Placement, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), a.Behavior, null, null);
         }
 
         /// <summary>Fait entrer le piège (identité nouvelle à chaque vie) ; refusé (place prise, file pleine) : réessayé une seconde plus tard.</summary>

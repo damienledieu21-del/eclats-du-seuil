@@ -2,6 +2,7 @@ using EdS.Data.Json;
 using EdS.Data.Scenarios;
 using EdS.Data.Saves;
 using EdS.Data.Story;
+using EdS.Data.Zones;
 using EdS.Data.WorldBosses;
 using EdS.Domain.Combat;
 using EdS.Domain.Numerics;
@@ -151,6 +152,9 @@ public sealed class V3235SolitaireEcranTests : IDisposable
                 || engine.DealtLastTick.Any(d => d.Target == now && (d.Source == hero || d.Source == "gaspard"));
         }
         Assert.True(heroSide, "la forme se bat avec le héros et son compagnon");
+        // Revue Codex de la PR #377 : la forme entrée (et celle de chaque phase) garde les deux champs des données.
+        foreach (AssailantSetup joined in engine.CompletedSetup().Combatants.OfType<AssailantSetup>().Where(c => c.Id.StartsWith("grand_solitaire", StringComparison.Ordinal)))
+            Assert.Equal((50, true), (joined.CompanionDamagePercent, joined.Aloof));
         // Toute la vie perdue par l'événement l'a été sous les coups du héros et de son compagnon : comptée dans sa participation.
         long counted = e.Contributions.Where(c => c.Key == hero).Sum(c => c.Value);
         Assert.Equal(e.MaxHealth - e.Health, counted);
@@ -179,6 +183,33 @@ public sealed class V3235SolitaireEcranTests : IDisposable
         // Validation : pourcentage dans [0, 100], jamais un compagnon à l'écart des bêtes.
         Assert.Contains(With(baseSetup, c => c.Team == "meute" ? Copy(c, 101, aloof: false) : c).Validate(), v => v.Fields.Any(f => f.EndsWith(".companionDamagePercent", StringComparison.Ordinal)));
         Assert.Contains(With(baseSetup, c => c.Companion != null ? Copy(c, 100, aloof: true) : c).Validate(), v => v.Fields.Any(f => f.EndsWith(".aloof", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// Revue Codex de la PR #377 (P2) : les copies d'un assaillant de modèle (montée de niveau d'une zone, réapparition, créatures d'événement,
+    /// arène, pièges, passage de secteur, formes des chefs) gardaient tout sauf <c>companionDamagePercent</c> et <c>aloof</c>. Une seule copie,
+    /// <see cref="AssailantSetup.Copy"/>, les reprend ; plus aucune construction à la main hors des lectures et des fabriques.
+    /// </summary>
+    [Fact]
+    public void Les_copies_d_un_assaillant_gardent_aloof_et_la_part_des_compagnons()
+    {
+        CombatSetup setup = ScenarioJsonReader.ReadFile(ScenarioPath("zones/grand_solitaire"), ShippedData).Setup!;
+        AssailantSetup form = setup.Combatants.OfType<AssailantSetup>().First();
+        Assert.Equal((50, true), (form.CompanionDamagePercent, form.Aloof));
+        // Montée de niveau d'une zone (ZoneScaling.Strengthen, aussi pour les formes des chefs).
+        AssailantSetup strong = ZoneScaling.Strengthen(form, 150);
+        Assert.Equal((50, true), (strong.CompanionDamagePercent, strong.Aloof));
+        Assert.True(strong.Health > form.Health);
+        // Réapparition, arrivée, passage : la copie.
+        AssailantSetup copy = form.Copy("grand_solitaire_calme_v9", null, form.Attacks, 7, form.Placement, 0, form.Behavior, null, null);
+        Assert.Equal((50, true, "grand_solitaire_calme_v9", 7L, form.Team), (copy.CompanionDamagePercent, copy.Aloof, copy.Id, copy.Health!.Value, copy.Team));
+        // Structure : « new AssailantSetup( » seulement dans les lectures, les fabriques et la forme du boss du monde (aloof forcé).
+        string[] allowed = { "CombatSetup.cs", "ScenarioValidator.cs", "CompanionModel.cs", "WorldSession.WorldBoss.cs", "SectorMeasures.cs" };
+        string src = Path.Combine(Lot93UnityPackageTests.Root, "src");
+        var offenders = Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !allowed.Contains(Path.GetFileName(f)))
+            .Where(f => File.ReadAllText(f).Contains("new AssailantSetup(", StringComparison.Ordinal)).Select(Path.GetFileName).ToList();
+        Assert.Empty(offenders);
     }
 
     private static (string Target, long Amount) FirstHit(CombatSetup setup, string source)

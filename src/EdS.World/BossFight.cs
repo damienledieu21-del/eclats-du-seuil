@@ -359,8 +359,7 @@ namespace EdS.World
         /// </summary>
         private static AssailantSetup? Copy(AssailantSetup t, string id, CombatEngine engine, CombatantPlacement? placement = null, CarriedState? carried = null)
         {
-            var form = new AssailantSetup(id, t.Team, t.Armor, t.MagicResistance, t.Target, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
-                t.Triggers, t.Health, placement ?? t.Placement, checked(engine.CurrentTick * engine.TickMilliseconds), t.Behavior, carried);
+            var form = t.Copy(id, t.Target, t.Attacks, t.Health, placement ?? t.Placement, checked(engine.CurrentTick * engine.TickMilliseconds), t.Behavior, carried, null);
             var present = new HashSet<string>(engine.CombatantIds, StringComparer.Ordinal);
             return CombatantReferences.Adapt(form, present.Contains);
         }

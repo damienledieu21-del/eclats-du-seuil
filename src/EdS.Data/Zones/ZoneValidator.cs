@@ -1896,8 +1896,7 @@ namespace EdS.Data.Zones
         private static string? ArrivalRefused(CombatSetup scenario, IEnumerable<AssailantSetup> earlier, AssailantSetup form)
         {
             static AssailantSetup Arriving(AssailantSetup t) =>
-                new AssailantSetup(t.Id, t.Team, t.Armor, t.MagicResistance, t.Target, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
-                    t.Triggers, t.Health, t.Placement, 0, t.Behavior);
+                t.Copy(t.Id, t.Target, t.Attacks, t.Health, t.Placement, 0, t.Behavior, null, null);
             CombatSetup completed = scenario.Completed(earlier.Append(form).Select(Arriving), Array.Empty<CombatCommand>());
             // Sous-lot V2.28c : l'aire d'une zone à région (lue comme telle : plus de 256 obstacles) se valide comme une aire ; chaque secteur
             // est vérifié à part (CheckSectorObstacles).

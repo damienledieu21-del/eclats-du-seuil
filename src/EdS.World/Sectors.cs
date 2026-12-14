@@ -286,8 +286,7 @@ namespace EdS.World
             if (a is null) throw new ArgumentNullException(nameof(a));
             if (a.Target is not string target || present(target)) return a;
             if (a.Behavior is null && a.Attacks.Any(x => x.Targeting == SkillTargeting.Enemy)) return null;
-            return new AssailantSetup(a.Id, a.Team, a.Armor, a.MagicResistance, null, a.FirstAttackMs, a.IntervalMs, a.Attacks, a.Initiative, a.StatusResistance,
-                a.Triggers, a.Health, a.Placement, a.ArrivalMs, a.Behavior, a.Carried);
+            return a.Copy(a.Id, null, a.Attacks, a.Health, a.Placement, a.ArrivalMs, a.Behavior, a.Carried, null);
         }
 
         /// <summary>Une commande est gardée si son acteur et sa cible (s'il y en a une) sont présents ; sinon elle est retirée.</summary>

@@ -68,9 +68,7 @@ namespace EdS.Data.Zones
             var attacks = creature.Attacks.Select(a => new AssailantAttack(a.Id, Math.Min(CombatantStats.MaxRawDamage, checked(a.RawDamage * dmg) / 100), a.DamageType, a.Targeting, a.Unblockable,
                 a.Applies, a.Shape, a.TelegraphMs, a.Range, a.Radius, a.Angle, a.Width, a.Center, a.PersistentMs, a.PulseMs, a.GuardableOverride,
                 a.ParryableOverride, a.Charge, a.Push, a.HoldPosition)).ToList();
-            return new AssailantSetup(creature.Id, creature.Team, creature.Armor, creature.MagicResistance, creature.Target, creature.FirstAttackMs,
-                creature.IntervalMs, attacks, creature.Initiative, creature.StatusResistance, creature.Triggers, health, creature.Placement,
-                creature.ArrivalMs, creature.Behavior);
+            return creature.Copy(creature.Id, creature.Target, attacks, health, creature.Placement, creature.ArrivalMs, creature.Behavior, null, null);
         }
     }
 }

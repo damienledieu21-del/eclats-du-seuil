@@ -229,8 +229,7 @@ namespace EdS.World
             var place = new CombatantPlacement(free, radius, Facing(free, me), t.Placement?.Speed);
             string id = $"{template}_v{checked(++_arenaSerial + 1)}";
             while (Zone.Engine.CombatantIds.Contains(id)) id = $"{template}_v{checked(++_arenaSerial + 1)}";
-            var fighter = new AssailantSetup(id, t.Team, t.Armor, t.MagicResistance, null, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
-                t.Triggers, t.Health, place, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), t.Behavior);
+            var fighter = t.Copy(id, null, t.Attacks, t.Health, place, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), t.Behavior, null, null);
             try
             {
                 Zone.Engine.Join(fighter);

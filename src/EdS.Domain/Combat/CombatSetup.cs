@@ -685,6 +685,16 @@ namespace EdS.Domain.Combat
             IntervalMs = intervalMs;
             Attacks = Frozen.List(attacks, nameof(attacks));
         }
+
+        /// <summary>
+        /// V3.23.5 (revue Codex de la PR #377) : la seule copie d'un assaillant de modèle (montée de niveau d'une zone, réapparition, arrivée
+        /// d'une créature d'événement, de l'arène ou d'un piège, passage de secteur, formes des chefs) : tout ce qui n'est pas donné ici est
+        /// repris tel quel du modèle, dont <see cref="CompanionDamagePercent"/> et <see cref="Aloof"/> (avant, chaque copie les perdait).
+        /// </summary>
+        public AssailantSetup Copy(string id, string? target, IEnumerable<AssailantAttack> attacks, long? health, CombatantPlacement? placement, long? arrivalMs,
+            AssailantBehavior? behavior, CarriedState? carried, CompanionSetup? companion) =>
+            new AssailantSetup(id, Team, Armor, MagicResistance, target, FirstAttackMs, IntervalMs, attacks, Initiative, StatusResistance, Triggers, health, placement,
+                arrivalMs, behavior, carried, companion, CompanionDamagePercent, Aloof);
     }
 
     /// <summary>Nature d'une commande.</summary>
