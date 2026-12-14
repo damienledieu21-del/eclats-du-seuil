@@ -70,9 +70,35 @@ namespace EdS.World
         private readonly List<string> _companionsHere = new List<string>();
         private readonly List<string> _companionOf = new List<string>();   // compagnon (« companion.aveline ») de chaque combattant ci-dessus
         private long _companionRetryTick = -1;
+        // V3.23.3 : arrivées refusées par le moteur de suite, par compagnon, dans cette session (oubliées à son arrivée admise).
+        private readonly Dictionary<string, int> _companionRefusals = new Dictionary<string, int>(StringComparer.Ordinal);
 
         /// <summary>V3.23 : nouvel essai d'entrée d'un compagnon refusé par le moteur (place prise) : une seconde plus tard (20 ticks).</summary>
         public const int CompanionRetryTicks = 20;
+
+        /// <summary>
+        /// V3.23.3 (essai en jeu du 14 décembre 2026 : Cendre refusée puis retentée sans fin, « cendre_v67 ») : chaque refus de suite double
+        /// l'attente du nouvel essai (1 s, 2 s, 4 s…), jusqu'à une minute (1 200 ticks) ; une arrivée admise ou une session nouvelle la remet à 1 s.
+        /// </summary>
+        public const int CompanionRetryMaxTicks = 1200;
+
+        /// <summary>
+        /// V3.23.3 : arrivées refusées de suite au plus dans une session ; au-delà, la troupe n'y entre plus (elle revient à la session suivante).
+        /// Chaque essai prend une identité que le moteur ne rend jamais : sans borne, les essais vidaient la session de ses identités, et l'arène,
+        /// le Grand Solitaire ou la corruption n'y trouvaient plus de place.
+        /// </summary>
+        public const int MaxCompanionRefusals = 16;
+
+        /// <summary>V3.23.3 : attente avant un nouvel essai après <paramref name="refusals"/> refus de suite (1 s, doublée à chaque refus, 1 min au plus).</summary>
+        public static int CompanionRetryDelay(int refusals)
+        {
+            long delay = CompanionRetryTicks;
+            for (int k = 1; k < refusals && delay < CompanionRetryMaxTicks; k++) delay *= 2;
+            return (int)Math.Min(delay, CompanionRetryMaxTicks);
+        }
+
+        /// <summary>V3.23.3 : arrivées du compagnon <paramref name="companion"/> refusées de suite dans la session du personnage (essais, diagnostic).</summary>
+        public int CompanionRefusalsOf(string companion) => _companionRefusals.TryGetValue(companion, out int n) ? n : 0;
 
         /// <summary>V3.23 : distance de la place d'entrée d'un compagnon au personnage (2,5 m, derrière lui).</summary>
         public static readonly Fixed CompanionSpawnDistance = Fixed.FromRaw(25_000);
@@ -155,6 +181,7 @@ namespace EdS.World
                 _companionOf.Clear();
                 _companionZone = Zone;
                 _companionRetryTick = -1;
+                _companionRefusals.Clear();
             }
             if (Zone.IsOver) return;
             // Ce que le moteur dit de chacun : tombé (hors combat dans la troupe), jauge de lien.
@@ -168,12 +195,19 @@ namespace EdS.World
                 // plus attendue : elle quitte le suivi et l'entrée est retentée une seconde plus tard (identité nouvelle, « aveline_v2 »).
                 // Une arrivée attendue (tick d'arrivée pas encore passé) reste suivie.
                 bool refused = !v.IsPresent && !v.IsDead && !v.HasLeft && v.ArrivalTick is long due && due < Zone.Engine.CurrentTick;
+                if (v.IsPresent && v.ArrivedTick != null) _companionRefusals.Remove(_companionOf[k]);   // V3.23.3 : arrivé : l'attente repart d'une seconde
+                if (refused)
+                {
+                    // V3.23.3 : l'attente double à chaque refus de suite de ce compagnon (une identité est prise à chaque essai, jamais rendue).
+                    int refusals = checked(CompanionRefusalsOf(_companionOf[k]) + 1);
+                    _companionRefusals[_companionOf[k]] = refusals;
+                    _companionRetryTick = Math.Max(_companionRetryTick, checked(Zone.Engine.CurrentTick + CompanionRetryDelay(refusals)));
+                }
                 if (gone || refused)
                 {
                     _companionsHere.RemoveAt(k);
                     _companionOf.RemoveAt(k);
                 }
-                if (refused) _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
             }
             IReadOnlyList<SavedCompanion> fighters;
             // Relecture indépendante de la PR #370 : la troupe est vérifiée contre le catalogue au chargement (UseCompanions) ; une troupe
@@ -203,7 +237,7 @@ namespace EdS.World
             if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector at) || Zone.Engine.CurrentTick < _companionRetryTick) return;
             SavedCompanion? next = null;
             foreach (SavedCompanion c in fighters)
-                if (!_companionOf.Contains(c.Id)) { next = c; break; }
+                if (!_companionOf.Contains(c.Id) && CompanionRefusalsOf(c.Id) < MaxCompanionRefusals) { next = c; break; }   // V3.23.3 : borne des refus
             if (next is null) return;
             // Revue Codex de la PR #370 : tant qu'une entrée renvoyée de ce compagnon n'est pas partie, il n'entre pas une seconde fois.
             string member = CompanionRules.CombatantId(next.Id);
@@ -222,10 +256,18 @@ namespace EdS.World
             GroundVector look = me.Facing ?? new GroundVector(Fixed.One, Fixed.Zero);
             GroundVector behind = GroundVector.FromRaw(checked(at.X.Raw - IntMath.MulDiv(look.X.Raw, CompanionSpawnDistance.Raw, Fixed.One.Raw, RoundingMode.Floor)),
                 checked(at.Z.Raw - IntMath.MulDiv(look.Z.Raw, CompanionSpawnDistance.Raw, Fixed.One.Raw, RoundingMode.Floor)));
+            // V3.23.3 (essai en jeu du 14 décembre 2026) : la place libre se cherchait pour une emprise de 0,4 m, mais le compagnon entre avec
+            // celle de son stade (Cendre, loup dressé : 0,6 m) : à l'arrêt, Gaspard (0,5 m) à 1 m de cette place la rendait occupée pour le
+            // moteur, qui refusait l'arrivée (« occupied ») ; la même place était reprise à chaque essai, sous une identité nouvelle, sans fin.
+            // La place est cherchée pour l'emprise réelle ; sans place libre, aucun essai (aucune identité prise), nouvel essai plus tard.
+            Fixed radius = sheet.StageAt(CompanionRules.LevelOf(Level)).Radius;
+            if (!(SectorWorld.FreeSpotOf(Zone, behind, radius, character: false) is GroundVector spot))
+            {
+                _companionRetryTick = checked(Zone.Engine.CurrentTick + CompanionRetryTicks);
+                return;
+            }
             try
             {
-                Fixed radius = Fixed.FromRaw(4_000);
-                GroundVector spot = SectorWorld.FreeSpotOf(Zone, behind, radius, character: false) ?? behind;
                 AssailantSetup setup = CompanionCombat.Build(_companionCatalog, sheet, CompanionRules.LevelOf(Level), combatant, CombatantId, me.Team, next.Bond,
                     new CombatantPlacement(spot, radius, look), checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds));
                 Zone.Engine.Join(setup);
