@@ -25,11 +25,11 @@ namespace EdS.Tools.Saves
     /// <summary>
     /// Lieu de départ d'une sauvegarde d'essai : zone et point sûr où la partie reprend (le jeu ne sauvegarde que le point sûr : la place de
     /// départ est celle du point sûr), ce qu'il y a à essayer à côté (<see cref="Target"/>), l'heure du monde si elle n'est pas celle par défaut
-    /// (<see cref="Minute"/>), l'état de Brisecanne (<see cref="WithoutBrisecanne"/>) et la condition qui ne tient pas à la sauvegarde
-    /// (<see cref="Condition"/>).
+    /// (<see cref="Minute"/>), l'état de Brisecanne (<see cref="WithoutBrisecanne"/>), la condition qui ne tient pas à la sauvegarde
+    /// (<see cref="Condition"/>) et la quête déjà en cours, à sa première étape et suivie (<see cref="ActiveQuest"/>, V3.23.8).
     /// </summary>
     public sealed record EssaiPlace(string Id, string Zone, string SafePoint, string Label, EssaiTarget? Target = null, int? Minute = null,
-        bool WithoutBrisecanne = false, string? Condition = null, string? RevealFact = null);
+        bool WithoutBrisecanne = false, string? Condition = null, string? RevealFact = null, string? ActiveQuest = null);
 
     /// <summary>Ce que la fabrication d'une sauvegarde d'essai a donné : le texte canonique de la sauvegarde et ce qu'elle contient.</summary>
     public sealed class EssaiSaveResult
@@ -88,8 +88,10 @@ namespace EdS.Tools.Saves
             new EssaiPlace("chenil", AdventureSession.ZoneId, "ferme_des_champs", "ferme des champs, près du fermier : Brisecanne n'est PAS encore recruté (dressage à son dernier pas : lui parler)",
                 new EssaiTarget("fermier", -66, -36, 5), WithoutBrisecanne: true,
                 Condition: "le fermier est aux champs de 5 h 30 à 12 h et de 13 h à 19 h (il y est à 5 h 50) ; il faut faire 2 m vers lui (la parole porte à 3 m) ; lui parler finit le dressage et Brisecanne rejoint la troupe"),
-            new EssaiPlace("machefer", AdventureSession.ZoneId, "place_du_village", "place du village : Mâchefer dans sa cage, 13 m à l'est (près du poste du capitaine) ; « Le procès de Mâchefer » est ouvert",
-                new EssaiTarget("Mâchefer (cage)", -5, -11, 14)),
+            // V3.23.8 (essai du 15 décembre 2026) : le procès est déjà accepté auprès du capitaine, à l'étape « geole » : on arrive devant la cage
+            // et l'on peut choisir le marché.
+            new EssaiPlace("machefer", AdventureSession.ZoneId, "place_du_village", "place du village : Mâchefer dans sa cage, 13 m à l'est (près du poste du capitaine) ; « Le procès de Mâchefer » est en cours, étape « geole » : lui parler (marché ou non)",
+                new EssaiTarget("Mâchefer (cage)", -5, -11, 14), ActiveQuest: ProcesQuest),
             new EssaiPlace("glace", AdventureSession.ZoneId, "pontons_du_lac", "pontons du grand lac, en hiver : la bande de glace part de la rive nord, à 157 m à l'est ; le trou de pêche est 150 m plus au sud",
                 new EssaiTarget("trou dans la glace (bande de glace)", 160, -1000, 210),
                 Condition: "la glace dépend de la DATE RÉELLE (heure de Paris), pas de la sauvegarde : praticable du 8 décembre à fin février, sinon il n'y a rien à pêcher ; appâts en sac"),
@@ -129,13 +131,29 @@ namespace EdS.Tools.Saves
         /// <summary>Quête du dressage de Brisecanne et le fait de sa rencontre (lieu « chenil » : à son dernier pas, pas encore finie).</summary>
         public const string DressageQuest = "quest.v323.dressage_de_brisecanne", DressageLastStep = "retour", BrisecanneFact = "fact.v323.compagnon.brisecanne";
 
-        /// <summary>Quêtes finies : chapitres 1 à 4 et les quêtes secondaires qui ouvrent ce qu'il y a à essayer.</summary>
+        /// <summary>Quête du procès de Mâchefer : en cours, à sa première étape (« geole »), pour le lieu « machefer » (V3.23.8).</summary>
+        public const string ProcesQuest = "quest.v323.proces_de_machefer";
+
+        /// <summary>
+        /// Quêtes finies : le parcours des chapitres 1 à 4 (quêtes principales et toutes leurs quêtes secondaires : V3.23.8, essai du 15 décembre
+        /// 2026, la tour silencieuse et les autres manquaient, et le capitaine offrait encore la tour de guet), et les quêtes qui ouvrent ce qu'il
+        /// y a à essayer. Les quêtes des suites (V2.57, V2.7, V3.20…) ne sont pas finies : elles restent à essayer.
+        /// </summary>
         public static readonly IReadOnlyList<string> DoneQuests = new[]
         {
             "quest.reveil", "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.champs_et_hameau", "quest.tour_et_camp",
-            "quest.passages_de_la_vallee", "quest.le_cheval_de_la_ferme", "quest.chat_de_rosalie", "quest.puits_du_moulin", "quest.garde_de_nuit",
-            "quest.peaux_pour_l_auberge", "quest.pain_du_matin", "quest.ferrure_de_rechange", "quest.premier_contrat",
-            "quest.epreuve_rang_f", "quest.epreuve_rang_e", "quest.apprentie_de_maelle",
+            // Chapitre 1.
+            "quest.chat_de_rosalie", "quest.puits_du_moulin", "quest.garde_de_nuit", "quest.pain_du_matin", "quest.ferrure_de_rechange", "quest.premier_contrat",
+            "quest.peaux_pour_l_auberge", "quest.bete_blanche", "quest.registres_de_l_archiviste", "quest.fleches_perdues", "quest.champignons_de_sauge",
+            // Chapitre 2.
+            "quest.apprentie_de_maelle", "quest.dette_a_l_auberge", "quest.cloches_de_la_chapelle", "quest.derniere_lanterne", "quest.puits_qui_murmure",
+            "quest.herbes_pour_la_chapelle",
+            // Chapitre 3.
+            "quest.sangliers_des_champs", "quest.lettre_au_fond_du_lac", "quest.vergers_pilles", "quest.potions_du_hameau", "quest.pont_des_vallons",
+            // Chapitre 4.
+            "quest.tour_silencieuse", "quest.deserteur", "quest.prime_du_borgne", "quest.marchand_qui_en_savait_trop",
+            // Ce qu'il y a à essayer.
+            "quest.passages_de_la_vallee", "quest.le_cheval_de_la_ferme", "quest.epreuve_rang_f", "quest.epreuve_rang_e",
             DressageQuest, "quest.v323.le_louveteau", "quest.compagnons.lien_au_feu",
         };
 
@@ -169,7 +187,7 @@ namespace EdS.Tools.Saves
         /// <summary>Passages ouverts par un dialogue (le raccourci du moulin, chez Maëlle) : les autres suivent les quêtes finies.</summary>
         public static readonly IReadOnlyList<string> OpenedPassages = new[] { "moulin" };
 
-        /// <summary>Sacs portés, les quatre places de sac (48 places en plus des 24 du sac de base ; une quinzaine restent libres pour les butins).</summary>
+        /// <summary>Sacs portés, les quatre places de sac (48 places en plus des 24 du sac de base ; avec les récompenses des quêtes des chapitres 1 à 4, sept restent libres pour les butins, V3.23.8).</summary>
         public static readonly IReadOnlyList<string> Bags = new[] { "item.sac_du_guetteur", "item.sac_de_cuir_rivete", "item.besace_de_toile", "item.sac_des_profondeurs" };
 
         /// <summary>
@@ -395,7 +413,7 @@ namespace EdS.Tools.Saves
         /// les quêtes que ces effets commencent et qui ne sont pas finies, à leur première étape (le chapitre 5, « Le Seuil »).
         /// Un choix de dialogue n'est rejoué que si tous les faits qu'il pose sont connus (« Mâchefer abattu » ne l'est pas).
         /// </summary>
-        internal static SavedStory StoryOf(StoryBook book, bool withoutBrisecanne = false, string? revealFact = null)
+        internal static SavedStory StoryOf(StoryBook book, bool withoutBrisecanne = false, string? revealFact = null, string? activeQuest = null)
         {
             var facts = new SortedSet<string>(FactsFor(withoutBrisecanne), StringComparer.Ordinal);
             if (revealFact != null) facts.Add(revealFact);
@@ -432,6 +450,12 @@ namespace EdS.Tools.Saves
                 // Lieu « chenil » : le chien a été mené sur la piste (vergers) et rappelé (champs) ; il reste à le ramener au fermier.
                 quests[DressageQuest] = new QuestProgress(DressageLastStep);
                 tracked = DressageQuest;
+            }
+            if (activeQuest != null)
+            {
+                // V3.23.8 : quête déjà acceptée (lieu « machefer » : le procès, à l'étape « geole »), suivie.
+                quests[activeQuest] = new QuestProgress(book.Quest(activeQuest).Steps[0].Id);
+                tracked = activeQuest;
             }
             return new SavedStory(facts, quests, trust, discoveries, tracked, GuildCard(), reputation: reputation);
 
@@ -496,7 +520,7 @@ namespace EdS.Tools.Saves
             ZoneDefinition vallons = loaded.Zones[0];
             SavedCharacter hero = Inventory.Outfit(PlayerCharacters.Create(AdventureSession.PlayerId, AdventureSession.PlayerClass, loaded.Progression), loaded.Items)
                 .WithXp(loaded.Progression.XpToLevel[loaded.Progression.LevelCap - 1])
-                .WithStory(StoryOf(loaded.Story, place?.WithoutBrisecanne ?? false, place?.RevealFact))
+                .WithStory(StoryOf(loaded.Story, place?.WithoutBrisecanne ?? false, place?.RevealFact, place?.ActiveQuest))
                 .WithMoney(Money)
                 .WithCollections(new SavedCollections(Bestiary));
             // Partie commencée après la V1.8 (barre des compétences à places) : sans cette clé, l'expérience serait convertie des anciens seuils.

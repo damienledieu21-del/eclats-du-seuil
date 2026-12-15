@@ -144,13 +144,13 @@ public class V3232SauvegardeEssaiTests
         // Objets laissés par les quêtes finies : équipement du chapitre 1, anneau de cuivre, deux livres de contes ; pas ce qui a été livré.
         IReadOnlyList<(string Item, int Count)> quest = EssaiSave.QuestItems(w.Narrative.Book);
         Assert.Contains(("item.gambison", 1), quest);
-        Assert.Contains(("item.anneau_de_cuivre", 1), quest);
+        Assert.Contains(("item.anneau_de_cuivre", 2), quest);   // V3.23.8 : une seconde, avec les quêtes secondaires des chapitres 1 à 4
         Assert.Contains(("item.livre_de_contes", 2), quest);
         Assert.DoesNotContain(quest, q => q.Item is "item.chat_de_rosalie" or "item.lettre_de_rosalie" or "item.lettre_de_thibaut" or "item.peau_de_loup");
         Inventory bag = w.Inventory;
         foreach ((string item, int count) in quest)
             Assert.True(bag.Count(item) + bag.Bags.Count(b => b == item) + bag.Places().Count(p => bag.WornAt(p) == item) >= count, item);
-        Assert.True(bag.Capacity - bag.Stacks.Count >= 10, $"{bag.Stacks.Count} places sur {bag.Capacity}");   // de la place pour les butins
+        Assert.True(bag.Capacity - bag.Stacks.Count >= 7, $"{bag.Stacks.Count} places sur {bag.Capacity}");   // de la place pour les butins (V3.23.8 : 7, avec les récompenses des quêtes secondaires des chapitres 1 à 4 ; 16 avant)
     }
 
     [Theory]
