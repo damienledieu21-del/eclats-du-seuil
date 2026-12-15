@@ -121,6 +121,48 @@ public class V32311PlaceDeRepriseTests : IDisposable
         Assert.Contains(read.Report.Errors, e => e.Path == path && e.Code == code);
     }
 
+    /// <summary>Sauvegarde lue en objets publics (sans validation), pour la retoucher comme le ferait un appelant de l'API.</summary>
+    private static SaveDocument DocumentOf(string json)
+    {
+        var report = new ValidationReport();
+        var document = new SaveDocument();
+        JsonHeader header = JsonInput.Parse(JsonInput.Utf8(json, report)!, report, (input, element) => document.Data = SaveJsonReader.ReadData(input, element, "$.data"));
+        (document.SchemaVersion, document.Kind, document.ContentVersion) = (header.SchemaVersion, header.Kind, header.ContentVersion);
+        Assert.True(report.IsValid, report.ToString());
+        return document;
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    public void Validateur_seul_element_manquant_de_la_place_refuse_au_chemin_precis_sans_exception(bool at, int index)
+    {
+        // Revue Codex de la PR #383 (9c3d092) : un appelant de SaveValidator.Validate (sans le lecteur JSON) qui laisse un élément nul dans
+        // la place ou le regard reçoit un refus au chemin de l'élément, jamais une exception ; rien n'est rendu.
+        SaveDocument document = DocumentOf(Text(Resume("{ \"at\": [1, 2], \"facing\": [0, 1] }")));
+        ResumePositionData position = document.Data!.Resume!.Position!;
+        (at ? position.At! : position.Facing!)[index] = null;
+        SaveLoadResult read = SaveValidator.Validate(document);
+        Assert.False(read.IsValid);
+        Assert.Null(read.Save);
+        string path = "$.data.resume.position." + (at ? "at" : "facing") + "[" + index + "]";
+        ValidationError e = Assert.Single(read.Report.Errors);
+        Assert.Equal((path, ValidationCode.MissingField), (e.Path, e.Code));
+        // Paire ou objet absents, liste d'une autre longueur : refusés de même par le validateur seul.
+        SaveDocument other = DocumentOf(Text(Resume("{ \"at\": [1, 2], \"facing\": [0, 1] }")));
+        other.Data!.Resume!.Position!.At = null;
+        other.Data.Resume.Position.Facing = new List<Fixed?> { Fixed.One };
+        SaveLoadResult both = SaveValidator.Validate(other);
+        Assert.Null(both.Save);
+        Assert.Contains(both.Report.Errors, x => x.Path == "$.data.resume.position.at" && x.Code == ValidationCode.MissingField);
+        Assert.Contains(both.Report.Errors, x => x.Path == "$.data.resume.position.facing" && x.Code == ValidationCode.OutOfRange);
+        // Le lecteur JSON ne signale toujours qu'une erreur pour un élément illisible (pas de doublon du validateur).
+        SaveLoadResult json = SaveJsonReader.Read(Text(Resume("{ \"at\": [\"1\", 2], \"facing\": [0, 1] }")));
+        Assert.Single(json.Report.Errors);
+    }
+
     [Fact]
     public void Modele_refuse_une_place_hors_de_l_espace_ou_un_regard_nul_et_le_regard_vers_une_cible_est_exact()
     {

@@ -1368,10 +1368,18 @@ namespace EdS.Data.Saves
             bool ok = true;
             for (int i = 0; i < 2; i++)
             {
-                if (!(pair[i] is Fixed v)) { ok = false; continue; }   // illisible : déjà signalé par le lecteur, au même chemin
+                string at = $"{path}[{i}]";
+                if (!(pair[i] is Fixed v))
+                {
+                    // Revue Codex de la PR #383 (9c3d092) : un élément manquant est signalé ici même (un appel direct au validateur, sans le
+                    // lecteur JSON, n'a aucune autre erreur) ; sauf si le lecteur a déjà refusé cet élément ou la paire (une erreur, pas deux).
+                    if (!report.Errors.Any(e => e.Path == at || e.Path == path)) Missing(report, at, what + ", élément " + i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    ok = false;
+                    continue;
+                }
                 if (!admit(v))
                 {
-                    report.Add($"{path}[{i}]", ValidationCode.OutOfRange, refusal);
+                    report.Add(at, ValidationCode.OutOfRange, refusal);
                     ok = false;
                 }
             }
