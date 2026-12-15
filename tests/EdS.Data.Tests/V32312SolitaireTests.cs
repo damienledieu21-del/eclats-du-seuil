@@ -75,7 +75,7 @@ public sealed class V32312SolitaireTests : IDisposable
     private sealed class Seen
     {
         public readonly List<(string When, string Text)> Said = new List<(string, string)>();
-        public long HeroDealt, CompanionsDealt, CompanionsBeforeHero;
+        public long HeroDealt, CompanionsDealt, CompanionsBeforeHero, WeakBonus;
         public readonly HashSet<string> Sources = new HashSet<string>(StringComparer.Ordinal);
         public string? EngagedAt, DefeatedAt, RoamingStatus;
         public int MostWaiting;
@@ -110,6 +110,9 @@ public sealed class V32312SolitaireTests : IDisposable
             }
             else clock.Step();
             foreach (string m in a.DrainMessages()) seen.Said.Add((Hhmmss(clock.Now), m));
+            if (a.World.WorldBosses != null)
+                foreach (WorldBossNotice n in a.World.WorldBossNotices)
+                    if (n.Kind == WorldBossNoticeKind.WeakPointHit) seen.WeakBonus += long.Parse(n.Items[1], System.Globalization.CultureInfo.InvariantCulture);
             CombatEngine engine = a.World.Zone.Engine;
             foreach (DealtDamage d in engine.DealtLastTick)
                 if (d.Target.StartsWith("grand_solitaire", StringComparison.Ordinal))
@@ -171,6 +174,8 @@ public sealed class V32312SolitaireTests : IDisposable
         // Point faible : dit une fois par point (avant : toutes les 6 s, personne ne frappant).
         var weak = seen.Said.Where(s => s.Text.StartsWith("Point faible", StringComparison.Ordinal)).Select(s => s.Text).ToList();
         Assert.Equal(weak.Distinct().Count(), weak.Count);
+        // Relecture indépendante de la PR #384 : les points faibles déjà dits sont bornés à la venue en cours (au plus un par point).
+        Assert.InRange(a.World.WeakSaidCountForTest, 0, a.World.WorldBosses!.Bosses[0].WeakPoints.Count);
         // L'essai d'avant la décision (sauvegarde du jeu) : vaincu par Gaspard seul, à la place où la forme est entrée puis s'est battue.
         JsonNode occ = Saved("solitaire-pendant.json")["character"]!["worldBosses"]!["occurrences"]![0]!;
         Assert.Equal(SignsMs, occ["signsStartMs"]!.GetValue<long>());
@@ -231,6 +236,9 @@ public sealed class V32312SolitaireTests : IDisposable
         Assert.Equal(WorldBossOutcome.PlayersWon, done.Outcome);
         long own = done.OwnDamage(hero);
         Assert.InRange(own, 1, done.DamageTaken / 10 - 1);
+        // Relecture indépendante de la PR #384 : au départ d'une forme (changement de phase), le coup de Gaspard qui fait passer la phase
+        // n'est pas compté dans les dégâts du héros lui-même : sa part est exactement son coup (et le bonus d'un point faible, s'il y en a).
+        Assert.Equal(seen.HeroDealt + seen.WeakBonus, own);
         Assert.False(WorldBossSpoils.Eligible(done, hero));
         Assert.Contains(seen.Said, s => s.Text == "Le Grand Solitaire tombe. Les Vallons respirent.");
         long percent = own * 100 / done.DamageTaken;
@@ -240,6 +248,29 @@ public sealed class V32312SolitaireTests : IDisposable
         var entry = a.World.Save().Character!.Events.Single(x => x.Id.EndsWith("worldboss.grand_solitaire", StringComparison.Ordinal));
         Assert.Equal((0L, done.Window, false), (entry.Won, entry.Last, entry.Owed));   // réglée (ne revient pas), pas comptée parmi ses victoires
         Assert.Null(a.World.WorldBossNow("grand_solitaire"));
+    }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #384 : au départ d'une forme (changement de phase), la vie perdue pendant le tick du départ était
+    /// créditée tout entière comme dégâts du héros lui-même (<c>e.Damage(joueur, montant)</c>), même quand le coup venait de son compagnon.
+    /// La part propre se calcule maintenant comme au pas normal (<c>WorldSession.OwnShare</c> : ses seuls coups du tick, bornés par la perte).
+    /// </summary>
+    [Fact]
+    public void Au_depart_d_une_forme_le_coup_d_un_compagnon_n_est_pas_compte_au_heros()
+    {
+        var companionBlow = new[] { new DealtDamage("gaspard_v2", "grand_solitaire_calme", 86) };
+        Assert.Equal(0, WorldSession.OwnShare(companionBlow, "grand_solitaire_calme", "bastion", 86));
+        var both = new[]
+        {
+            new DealtDamage("gaspard_v2", "grand_solitaire_calme", 86), new DealtDamage("bastion", "grand_solitaire_calme", 40),
+            new DealtDamage("bastion", "loup3", 500),   // un coup à une autre créature ne compte pas
+        };
+        Assert.Equal(40, WorldSession.OwnShare(both, "grand_solitaire_calme", "bastion", 126));
+        Assert.Equal(30, WorldSession.OwnShare(both, "grand_solitaire_calme", "bastion", 30));   // borné par la vie créditée
+        // Le départ d'une forme passe par cette règle, plus par la surcharge à deux arguments (tout compté au héros lui-même).
+        string world = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.World", "WorldSession.WorldBoss.cs"));
+        Assert.Contains("e.Damage(CombatantId, f.Health - last, OwnShare(f.Session.Engine.DealtLastTick, f.Id, CombatantId, f.Health - last));", world);
+        Assert.DoesNotContain("e.Damage(CombatantId, f.Health - last);", world);
     }
 
     /// <summary>La règle des 10 % (décision de Damien du 15 décembre 2026), aux bornes ; les dégâts des compagnons n'y comptent pas.</summary>

@@ -701,6 +701,7 @@ namespace EdS.World
         public long OwnDamage(string player) => player != null && _own.TryGetValue(player, out long o) ? o : 0;
 
         /// <summary>V3.23.12 : vie perdue par le boss pendant cette occurrence (sa vie maximale du moment moins sa vie).</summary>
+        /// <remarks>Suppose une vie maximale constante (solo : un joueur) ; dans le monde partagé, rééchelonnée à chaque phase, à revoir.</remarks>
         public long DamageTaken => checked(MaxHealth - Health);
 
         /// <summary>Mémoire après cette occurrence (inchangée tant qu'elle n'a pas d'issue).</summary>
@@ -873,7 +874,7 @@ namespace EdS.World
         /// <summary>
         /// V3.23.12 : en solo, le joueur <paramref name="player"/> a-t-il droit au butin de cette occurrence ? Victoire des joueurs, et ses propres
         /// dégâts (<see cref="WorldBossEvent.OwnDamage"/>) font au moins <see cref="MinOwnSharePercent"/> % de la vie perdue par le boss
-        /// (<see cref="WorldBossEvent.DamageTaken"/>), jamais zéro.
+        /// (<see cref="WorldBossEvent.DamageTaken"/>), jamais zéro. Suppose la vie maximale du solo (constante) : à revoir pour le monde partagé.
         /// </summary>
         public static bool Eligible(WorldBossEvent e, string player)
         {

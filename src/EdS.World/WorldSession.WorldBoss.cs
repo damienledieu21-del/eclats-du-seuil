@@ -126,9 +126,15 @@ namespace EdS.World
         private BossFormSlot?[] _worldBossForms = Array.Empty<BossFormSlot?>();
 
         // V3.23.12 : tick du monde du dernier coup porté au boss par le personnage lui-même (−1 : aucun) ; points faibles déjà dits
-        // (« fenêtre/point »), pour ne pas redire une ouverture à un personnage qui ne frappe pas.
+        // (« boss/fenêtre/point »), pour ne pas redire une ouverture à un personnage qui ne frappe pas. Relecture indépendante de la PR #384 :
+        // bornés à la venue en cours de chaque boss (vidés à sa fin et au début de la suivante) : au plus boss × points faibles.
         private long _worldBossHeroHitTick = -1;
         private readonly HashSet<string> _worldBossWeakSaid = new HashSet<string>(StringComparer.Ordinal);
+
+        private void ForgetWeakSaid(string boss) => _worldBossWeakSaid.RemoveWhere(k => k.StartsWith(boss + "/", StringComparison.Ordinal));
+
+        /// <summary>Pour les essais : points faibles déjà dits (bornés à la venue en cours).</summary>
+        internal int WeakSaidCountForTest => _worldBossWeakSaid.Count;
 
         /// <summary>V3.23.12 : délai (ticks du monde, 15 s) pendant lequel un personnage qui a frappé le boss est « au combat » pour les avis.</summary>
         private bool HeroFoughtRecently => _worldBossHeroHitTick >= 0 && checked(Zone.WorldTick - _worldBossHeroHitTick) * Zone.Clock.TickMilliseconds <= 15_000;
@@ -361,6 +367,7 @@ namespace EdS.World
                     if (memory.LastWindow < e.Window && !_worldBossUnsaved[i] && SettleWorldBoss(b, key, e, ref notices) == false) continue;
                     if (WorldBossSchedule.WindowOf(b, now) <= e.Window) continue;
                     _worldBossEvents[i] = null;   // sa fenêtre est passée : l'occurrence suivante peut venir dès ce pas
+                    ForgetWeakSaid(b.Id);   // relecture indépendante de la PR #384 : points faibles dits, seulement pour la venue en cours
                     _worldBossUnsaved[i] = false;
                     e = null;
                     memory = WorldBossMemory.FromEvent(_character.Events.FirstOrDefault(x => x.Id == key));
@@ -371,6 +378,7 @@ namespace EdS.World
                     if (memory.LastWindow >= window || !(WorldBossSchedule.InWindow(b, window) is WorldBossOccurrence occ)) continue;
                     if (now < occ.SignsStartMs || now >= checked(occ.SignsStartMs + WorldBossSchedule.LongestMs(b))) continue;
                     players ??= WorldBossPlayers();
+                    ForgetWeakSaid(b.Id);
                     e = new WorldBossEvent(b, memory, occ, players, shared: false);
                     e.SetPlayers(1);
                     _worldBossEvents[i] = e;
@@ -439,7 +447,10 @@ namespace EdS.World
                     // Revue Codex de la PR #178 (2e tour) : les dégâts reçus par l'ancienne forme pendant son départ comptent (un coup mortel
                     // compris) avant de décider de la suivante.
                     CombatantView gone = f.Session.Engine.View(f.Id);
-                    if (gone.Health is long last && last < f.Health && e.IsFightable) e.Damage(CombatantId, f.Health - last);
+                    // Relecture indépendante de la PR #384 : la part du personnage lui-même est bornée à ses propres coups du tick (un coup de
+                    // compagnon pendant le départ compte dans sa participation, pas dans ses dégâts propres).
+                    if (gone.Health is long last && last < f.Health && e.IsFightable)
+                        e.Damage(CombatantId, f.Health - last, OwnShare(f.Session.Engine.DealtLastTick, f.Id, CombatantId, f.Health - last));
                     _worldBossForms[i] = null;
                     bool toAssault = f.Assault && f.Phase == e.Phase;
                     if (e.IsFightable && JoinForm(i, e, swap))
@@ -469,7 +480,7 @@ namespace EdS.World
                     long mine = Math.Min(drop, DealtTo(f, includeCompanions: true));
                     // V3.23.12 (décision de Damien du 15 décembre 2026, « le héros doit s'impliquer ») : la part portée par le personnage
                     // lui-même est comptée à part (butin : au moins 10 % de la vie perdue ; compagnons au combat après son premier coup).
-                    long own = Math.Min(mine, DealtTo(f, includeCompanions: false));
+                    long own = OwnShare(f.Session.Engine.DealtLastTick, f.Id, CombatantId, mine);
                     if (own > 0) _worldBossHeroHitTick = Zone.WorldTick;
                     if (mine > 0) e.Damage(CombatantId, mine, own);
                     // V3.23.5 (relecture indépendante de la PR #377) : seuls les coups d'autres joueurs (et de leurs compagnons) blessent
@@ -628,6 +639,14 @@ namespace EdS.World
             return total;
         }
 
+        /// <summary>
+        /// V3.23.12 (relecture indépendante de la PR #384) : part de <paramref name="credited"/> (vie perdue créditée au personnage) portée par
+        /// <paramref name="hero"/> lui-même à la forme <paramref name="form"/> pendant le tick du relevé <paramref name="dealt"/> (jamais ses
+        /// compagnons), au plus <paramref name="credited"/>. Même règle au pas normal et au départ d'une forme (changement de phase).
+        /// </summary>
+        internal static long OwnShare(IEnumerable<DealtDamage> dealt, string form, string hero, long credited) =>
+            Math.Max(0, Math.Min(credited, DealtTo(dealt, form, hero, null)));
+
         /// <summary>Dégâts du relevé <paramref name="dealt"/> infligés à <paramref name="target"/> par <paramref name="hero"/> (ou par un compagnon dont <paramref name="ownerOf"/> le donne pour Éveillé).</summary>
         internal static long DealtTo(IEnumerable<DealtDamage> dealt, string target, string hero, Func<string, string?>? ownerOf)
         {
@@ -665,7 +684,7 @@ namespace EdS.World
                     // V3.23.12 (essai en jeu du 15 décembre 2026 : « Point faible : la plaque de l'échine ! » redit toutes les 6 s pendant que
                     // personne ne frappait) : dit la première fois de l'occurrence, puis seulement si le personnage a frappé le boss lui-même
                     // dans les 15 dernières secondes ; la lueur dorée, elle, se montre à chaque ouverture.
-                    if (_worldBossWeakSaid.Add(e.Window + "/" + w.Id) || HeroFoughtRecently)
+                    if (_worldBossWeakSaid.Add(e.Boss.Id + "/" + e.Window + "/" + w.Id) || HeroFoughtRecently)
                         (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.WeakPointOpened, e.Boss.Id, e.Window, new[] { w.Id }));
                 }
             }
