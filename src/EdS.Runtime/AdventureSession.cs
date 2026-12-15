@@ -664,6 +664,7 @@ namespace EdS.Runtime
             // V3.23.5 (essai en jeu du 14 décembre 2026) : la fenêtre passée sans ferrer, le poisson a filé : dit une fois, sans attendre F.
             if (World.BitePassed && !_goneAnnounced) { _goneAnnounced = true; Say("text.ui.fishing.gone"); }
             if (steps > 0) AnnounceFishingContest();   // V3.23 : concours de pêche du lac
+            if (steps > 0) GreetRivals();   // V3.23.10 : un rival du concours dit sa réplique quand on passe près de lui
             if (boons && steps > 0) _dirty = true;
             // Sous-lot V2.29 (2), relecture de la PR #185 : de nouvelles cases vues vont à la prochaine sauvegarde automatique.
             int explored = World.Explored?.Count ?? 0;
@@ -1095,7 +1096,14 @@ namespace EdS.Runtime
         /// Sous-lot V1.6 : PNJ de la zone en cours (ceux de l'histoire dehors, ceux de la pièce dans un intérieur). Sous-lot V2.3.1 : ceux qui
         /// s'y tiennent à cette heure (un PNJ qui change de lieu n'est que dans la zone de son créneau en cours).
         /// </summary>
-        private IEnumerable<Npc> HereNpcs => _story.VisitorsOf(HereKey).Where(World.NpcHere);
+        private IEnumerable<Npc> HereNpcs => _story.VisitorsOf(HereKey).Concat(TroopNpcsVisiting).Where(World.NpcHere);
+
+        /// <summary>
+        /// V3.23.10 (relecture indépendante de la PR #381) : les PNJ qui suivent la troupe (Gaspard compagnon actif) sont là où va la troupe,
+        /// même dans un lieu où ils ne passent jamais d'eux-mêmes (un intérieur, un dessous) : ils s'ajoutent aux visiteurs de la zone.
+        /// </summary>
+        private IEnumerable<Npc> TroopNpcsVisiting => WorldSession.CompanionNpcs.Where(c => _story.HasNpc(c.Npc)).Select(c => _story.Npc(c.Npc))
+            .Where(n => World.NpcWithTroop(n) && !_story.VisitorsOf(HereKey).Contains(n));
 
         /// <summary>Sous-lot V2.3.1 : PNJ qui vivent dans la zone en cours (leurs étals y sont), où qu'ils soient à cette heure.</summary>
         private IEnumerable<Npc> HomeNpcs => _story.NpcsIn(HereKey);

@@ -8,7 +8,7 @@ namespace EdS.Game
     /// V3.23.10 (essai en jeu du 15 décembre 2026 : aucun juge ni rival au lac le jour du concours ; ni chien ni chenil à la ferme pour le
     /// dressage de Brisecanne) : les silhouettes placées par le cœur (<see cref="AdventureSession.StageFigures"/>) et le chenil de la ferme
     /// (<see cref="FarmKennel"/>). Corps faits comme ceux des PNJ et des compagnons (<see cref="StyleLook.Dress"/> : un corps humain pour le
-    /// juge et les rivaux, le corps du compagnon Brisecanne pour le chien), sinon la capsule de repli ; nom au-dessus d'eux à portée
+    /// juge et les quatre rivaux, le corps du compagnon Brisecanne pour le chien), sinon la capsule de repli ; nom au-dessus d'eux à portée
     /// (<see cref="Labels"/>). Le chenil est fait de formes simples (niche de planches, toit, gamelle, enclos bas), sans achat ni obstacle.
     /// Un chien qui suit le personnage (dressage) marche à 1,8 m derrière lui. Affichage seulement : rien ne change dans la partie.
     /// </summary>

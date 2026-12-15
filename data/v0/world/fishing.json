@@ -2,7 +2,7 @@
   "$schema": "../../schemas/fishing.schema.json",
   "schemaVersion": 2,
   "kind": "fishing",
-  "contentVersion": "0.3.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "biteMinMs": 3000,
     "biteMaxMs": 12000,
@@ -157,12 +157,12 @@
           "maxCm": 55
         },
         {
-          "name": "text.fishing.contest.rival.jeannot",
+          "name": "text.fishing.contest.rival.aubry",
           "minCm": 12,
           "maxCm": 40
         },
         {
-          "name": "text.fishing.contest.rival.anselme",
+          "name": "text.fishing.contest.rival.isaure",
           "minCm": 15,
           "maxCm": 50
         }

@@ -44,8 +44,13 @@ namespace EdS.Runtime
         /// <summary>Elle suit le personnage (Brisecanne pendant son dressage) : sa place est alors celle du personnage.</summary>
         public bool Follows { get; }
 
-        internal StageFigure(string id, string name, FigureKind kind, string look, double x, double z, double faceX, double faceZ, bool follows = false)
+        /// <summary>Clé du texte de sa réplique, dite une fois par jour quand le personnage passe près d'elle (un rival du concours), ou null.</summary>
+        public string? Line { get; }
+
+        internal StageFigure(string id, string name, FigureKind kind, string look, double x, double z, double faceX, double faceZ, bool follows = false,
+            string? line = null)
         {
+            Line = line;
             Id = id;
             Name = name;
             Kind = kind;
@@ -77,22 +82,31 @@ namespace EdS.Runtime
     }
 
     /// <summary>
-    /// V3.23.10 : places des silhouettes du concours de pêche du lac. Le juge se tient derrière sa table (au nord, côté terre), tourné vers le
-    /// lac. Seuls les rivaux qui ne sont pas déjà un PNJ ailleurs à cette heure se montrent : Fulbert (au ponton de l'ouest) et Perrine, la
-    /// lavandière (à la rive est) ; frère Anselme est à l'autel de la chapelle et le petit Jeannot pourrait être l'apprenti de la mercerie
-    /// (question posée à Damien dans la PR) : les montrer au lac ferait deux fois la même personne, comme Gaspard.
+    /// V3.23.10 : places des silhouettes du concours de pêche du lac. Le juge, Maître Eudes (décision de Damien du 15 décembre 2026), se
+    /// tient derrière sa table (au nord, côté terre), tourné vers le lac. Les quatre rivaux du tirage se montrent à leur poste pendant les
+    /// heures du concours, deux par poste, sur la rive : Fulbert et Aubry au ponton de l'ouest, Perrine et Isaure à la rive est. Décision de
+    /// Damien du 15 décembre 2026 : frère Anselme et le petit Jeannot (déjà des PNJ ailleurs à ces heures) sont remplacés par deux pêcheurs
+    /// créés pour le concours, Aubry, le coupeur de joncs, et Isaure, la ravaudeuse de filets (pêche 0.4.0). Chacun a une réplique courte.
     /// </summary>
     public static class ContestStage
     {
         /// <summary>Écart du juge derrière le centre de sa table (mètres, vers le nord).</summary>
         public const double JudgeBehind = 0.9;
 
-        /// <summary>Rivaux montrés : texte du nom, poste, place (à 2,9 m du poste, sur la rive, hors de l'eau).</summary>
+        /// <summary>Distance (m) sous laquelle un rival dit sa réplique (une fois par jour du monde).</summary>
+        public const double LineRange = 4;
+
+        /// <summary>Rivaux montrés : texte du nom (celui du tirage), poste, place (à 2,9 m du poste, sur la rive, hors de l'eau).</summary>
         public static readonly IReadOnlyList<(string Name, string Spot, double X, double Z)> ShownRivals = new[]
         {
             ("text.fishing.contest.rival.fulbert", "ponton_ouest", -10.5, -51.5),
+            ("text.fishing.contest.rival.aubry", "ponton_ouest", -10.5, -56.5),
             ("text.fishing.contest.rival.perrine", "rive_est", 21.5, -51.5),
+            ("text.fishing.contest.rival.isaure", "rive_est", 21.5, -56.5),
         };
+
+        /// <summary>Clé de la réplique d'un rival (« fulbert » → « text.v32310.contest.rival_line.fulbert »).</summary>
+        public static string LineOf(string key) => "text.v32310.contest.rival_line." + key;
     }
 
     public sealed partial class AdventureSession
@@ -115,6 +129,32 @@ namespace EdS.Runtime
         /// <summary>V3.23.10 : le chenil de la ferme est dans la zone en cours (la zone de l'histoire, dehors).</summary>
         public bool KennelHere => World.InStoryZone && !_zone.Indoor && _zone.Places.Any(p => p.Id == "champs");
 
+        private readonly HashSet<string> _rivalsGreeted = new HashSet<string>(StringComparer.Ordinal);
+        private long _rivalsDay = -1;
+
+        /// <summary>
+        /// V3.23.10 : un rival du concours qui voit passer le personnage à moins de <see cref="ContestStage.LineRange"/> m dit sa réplique,
+        /// une fois par jour du monde (message du jeu). Rien ne change dans la partie.
+        /// </summary>
+        private void GreetRivals()
+        {
+            long day = World.Zone.Time.Day;
+            if (day != _rivalsDay)
+            {
+                _rivalsDay = day;
+                _rivalsGreeted.Clear();
+            }
+            if (!(Me is GroundVector me)) return;
+            foreach (StageFigure f in StageFigures())
+            {
+                if (f.Line is null || _rivalsGreeted.Contains(f.Id)) continue;
+                double dx = f.X - Meters(me.X), dz = f.Z - Meters(me.Z);
+                if (dx * dx + dz * dz > ContestStage.LineRange * ContestStage.LineRange) continue;
+                _rivalsGreeted.Add(f.Id);
+                Say(f.Line);
+            }
+        }
+
         private IReadOnlyList<StageFigure> ComputeFigures()
         {
             if (!World.InStoryZone || _zone.Indoor) return Array.Empty<StageFigure>();
@@ -132,7 +172,8 @@ namespace EdS.Runtime
                         string key = name.Substring(name.LastIndexOf('.') + 1);
                         // Tournés vers l'eau : du poste, à l'opposé de leur place.
                         double sx = Meters(spot.Position.X), sz = Meters(spot.Position.Z);
-                        list.Add(new StageFigure("figure.rival." + key, Text(name), FigureKind.Person, "rival_" + key, x, z, 2 * sx - x, 2 * sz - z));
+                        list.Add(new StageFigure("figure.rival." + key, Text(name), FigureKind.Person, "rival_" + key, x, z, 2 * sx - x, 2 * sz - z,
+                            line: ContestStage.LineOf(key)));
                     }
             }
             if (KennelHere && World.Narrative is EdS.World.Narrative story && !story.Knows(FarmKennel.Fact)

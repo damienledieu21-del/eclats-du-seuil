@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using EdS.Data.Allies;
 using EdS.Data.Items;
 using EdS.Data.Saves;
+using EdS.Data.Story;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
 using EdS.Runtime;
@@ -132,10 +133,8 @@ public sealed class V32310EssaiTests : IDisposable
         Assert.False(stage.Present);
         // F ne lui parle pas avant le reste (aucune étape ne l'attend) ; à deux pas, rien d'autre à portée, F lui parle.
         Assert.NotEqual("npc.gaspard", a.NpcInReach?.Id);
-        Assert.True(a.TryPlayerPosition(out double mx, out double mz));
-        double bx = body.Position.Value.X.Raw / 10000.0 - mx, bz = body.Position.Value.Z.Raw / 10000.0 - mz;
-        bool near = bx * bx + bz * bz <= 2.9 * 2.9;
-        if (near) Assert.Equal("npc.gaspard", a.TroopNpcInReach?.Id);
+        Assert.True(Distance(a, body.Position.Value) <= 2.9, "le compagnon attend à deux pas du héros arrêté");
+        Assert.Equal("npc.gaspard", a.TroopNpcInReach?.Id);
 
         // Tombé (jusqu'à la halte) : il n'est plus dans la troupe active ; le PNJ est de nouveau à son poste, avec son corps.
         SavedCompanions roster = w.Companions;
@@ -144,6 +143,80 @@ public sealed class V32310EssaiTests : IDisposable
         Assert.False(w.NpcWithTroop(gaspard));
         Assert.NotEqual(body.Position.Value, w.NpcPosition(gaspard));
         Assert.Null(a.TroopNpcInReach);
+    }
+
+    private static double Distance(AdventureSession a, GroundVector at)
+    {
+        Assert.True(a.TryPlayerPosition(out double x, out double z));
+        double dx = at.X.Raw / 10000.0 - x, dz = at.Z.Raw / 10000.0 - z;
+        return Math.Sqrt(dx * dx + dz * dz);
+    }
+
+    /// <summary>Ajoute (ou remplace) une quête de la sauvegarde à l'étape <paramref name="step"/>, en gardant l'ordre ordinal des quêtes.</summary>
+    private static void SetQuest(JsonObject root, string quest, string step)
+    {
+        JsonObject quests = Character(root)["story"]!["quests"]!.AsObject();
+        var all = quests.Select(q => (q.Key, Value: q.Value!.DeepClone())).Where(q => q.Key != quest).ToList();
+        all.Add((quest, new JsonObject { ["step"] = step, ["progress"] = 0 }));
+        quests.Clear();
+        foreach ((string key, JsonNode value) in all.OrderBy(q => q.Key, StringComparer.Ordinal)) quests[key] = value;
+    }
+
+    [Theory]
+    [InlineData(false)]   // inactif : la seconde place est à Cendre
+    [InlineData(true)]   // renvoyé : il a quitté la troupe
+    public void Gaspard_inactif_ou_renvoye_est_a_son_poste(bool dismissed)
+    {
+        AdventureSession a = Village(root =>
+        {
+            JsonObject troop = Character(root)["companions"]!.AsObject();
+            troop["active"] = new JsonArray("companion.cendre");
+            if (!dismissed) return;
+            JsonArray recruited = troop["recruited"]!.AsArray();
+            JsonNode gaspard = recruited.First(n => (string)n!["id"]! == "companion.gaspard")!;
+            recruited.Remove(gaspard);
+            troop["former"] = new JsonArray(new JsonObject { ["id"] = "companion.gaspard", ["approval"] = 0, ["trait"] = null });
+        });
+        Idle(a, 400);
+        Data.Story.Npc gaspard = a.World.Narrative!.Book.Npc("npc.gaspard");
+        Assert.Equal(dismissed, a.World.Companions.FindFormer("companion.gaspard") != null);
+        Assert.DoesNotContain("gaspard", a.World.CompanionsHere);
+        Assert.False(a.World.NpcWithTroop(gaspard));
+        Assert.Null(a.TroopNpcInReach);
+        Assert.True(Assert.Single(a.NpcStage(), n => n.Id == "npc.gaspard").Present);   // son corps de PNJ, à son poste
+    }
+
+    [Fact]
+    public void Gaspard_attendu_par_une_etape_F_lui_parle_avant_le_reste()
+    {
+        // La piste des rôdeurs à son retour : « parle à Gaspard ». Il suit la troupe ; F lui parle avant récolte, pêche, portes et fouille.
+        AdventureSession a = Village(root => SetQuest(root, "quest.v27.piste_des_rodeurs", "retour"));
+        Idle(a, 400);
+        Assert.True(a.World.Narrative!.StepAwaits("npc.gaspard"));
+        Assert.Equal("npc.gaspard", a.NpcInReach?.Id);
+        Assert.True(a.Interact());
+        Assert.NotNull(a.Dialogue);
+    }
+
+    [Fact]
+    public void Gaspard_suit_la_troupe_jusque_dans_un_interieur()
+    {
+        // Relecture indépendante de la PR #381 : dans un lieu où il ne passe jamais (la salle de l'auberge), il est là, et on lui parle.
+        AdventureSession a = Village(root =>
+        {
+            JsonObject data = root["data"]!.AsObject();
+            data["zone"] = "zone.auberge";
+            data.Remove("resume");
+        });
+        Assert.True(a.Indoors);
+        Idle(a, 400);
+        Data.Story.Npc gaspard = a.World.Narrative!.Book.Npc("npc.gaspard");
+        Assert.Contains(a.World.CompanionsHere, id => a.World.CompanionOfCombatant(id) == "companion.gaspard");
+        Assert.True(a.World.NpcHere(gaspard));
+        Assert.Contains(a.Npcs(), n => n.Id == "npc.gaspard");
+        Assert.True(Distance(a, a.World.NpcPosition(gaspard)) <= 3);
+        Assert.Contains(a.TroopNpcInReach?.Id, new[] { "npc.gaspard" });
+        Assert.Equal(DialogueRefusal.None, a.World.Talk("npc.gaspard", out _));
     }
 
     [Fact]
@@ -221,7 +294,7 @@ public sealed class V32310EssaiTests : IDisposable
     });
 
     [Fact]
-    public void Concours_le_juge_et_deux_rivaux_se_montrent()
+    public void Concours_le_juge_et_les_quatre_rivaux_se_montrent()
     {
         AdventureSession a = Contest(380);   // 6 h 20, le jour du concours (l'heure de l'essai)
         Assert.True(a.World.FishingContestNow!.Open);
@@ -234,8 +307,12 @@ public sealed class V32310EssaiTests : IDisposable
         Assert.Equal("Maître Eudes, juge du concours", judge.Name);
         Clear(a, judge.X, judge.Z, 0.4, "le juge");
         // Fulbert et Perrine, la lavandière, à leur poste, sur la rive (hors de l'eau du lac), à moins de 3,5 m du poste.
+        // Décision de Damien du 15 décembre 2026 : les quatre rivaux du tirage se montrent ; Aubry et Isaure remplacent Anselme et Jeannot.
         string[] rivals = figures.Where(f => f.Id.StartsWith("figure.rival.", StringComparison.Ordinal)).Select(f => f.Name).ToArray();
-        Assert.Equal(new[] { "Fulbert, le pêcheur du lac", "Perrine, la lavandière" }, rivals);
+        Assert.Equal(new[] { "Fulbert, le pêcheur du lac", "Aubry, le coupeur de joncs", "Perrine, la lavandière", "Isaure, la ravaudeuse de filets" }, rivals);
+        Assert.Equal(a.World.FishingBook!.Contest!.Rivals.Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal),
+            ContestStage.ShownRivals.Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
+        Assert.All(figures.Where(f => f.Line != null), f => Assert.NotEqual(f.Line, a.Text(f.Line!)));   // chaque réplique a son texte
         foreach ((string _, string spotId, double x, double z) in ContestStage.ShownRivals)
         {
             Clear(a, x, z, 0.4, "un rival");
@@ -245,6 +322,35 @@ public sealed class V32310EssaiTests : IDisposable
         }
         // Loin de la table (place du village), le juge ne dit rien.
         Assert.Null(a.JudgeNote());
+        // Le héros marche jusqu'à la table : l'invite du juge, et F la dit.
+        WalkTo(a, -1, -41.5);
+        Assert.Equal("Maître Eudes : « La plus belle prise des postes du lac, de 06 h 00 à 10 h 00. Reviens me la montrer après. »", a.JudgeNote());
+        Assert.Equal(a.JudgeNote(), a.FishingHint);
+        a.DrainMessages();
+        Assert.False(a.Interact());
+        Assert.Contains(a.JudgeNote(), a.DrainMessages());
+    }
+
+    /// <summary>Le héros marche droit vers (x ; z), en contournant au plus simple (pas de côté), jusqu'à moins d'un mètre.</summary>
+    private static void WalkTo(AdventureSession a, double x, double z)
+    {
+        for (int i = 0; i < 2400; i++)
+        {
+            if (!a.TryPlayerPosition(out double px, out double pz))
+            {
+                a.Advance(0.05);   // arrivée ou passage d'un secteur à l'autre : le corps n'est pas encore là
+                continue;
+            }
+            double dx = x - px, dz = z - pz;
+            if (dx * dx + dz * dz < 1) break;
+            a.Combat.SetMove(dx, dz);
+            a.Advance(0.05);
+        }
+        a.Combat.SetMove(0, 0);
+        Idle(a, 4);
+        for (int i = 0; i < 100 && !a.TryPlayerPosition(out _, out _); i++) a.Advance(0.05);
+        Assert.True(a.TryPlayerPosition(out double ex, out double ez));
+        Assert.True((x - ex) * (x - ex) + (z - ez) * (z - ez) < 2.5, $"arrivé en ({ex:0.0} ; {ez:0.0})");
     }
 
     [Fact]
