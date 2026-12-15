@@ -15,6 +15,7 @@ internal static class V261TestData
 
     public static void WithoutSuites(JsonObject root)
     {
+        V3238TestData.WithoutAutreChose(root);   // V3.23.8 : « Autre chose à me demander ? » mène aussi aux offres retirées ici
         V257TestData.WithoutQuetes(root);   // V3.23 : le procès de Mâchefer (présence d'un PNJ, schéma 18) et les quêtes du V2.57 (schéma 17)
         V27TestData.WithoutReputation(root);   // sous-lot V2.7 : la réputation demande la version 12
         JsonObject data = root["data"]!.AsObject();

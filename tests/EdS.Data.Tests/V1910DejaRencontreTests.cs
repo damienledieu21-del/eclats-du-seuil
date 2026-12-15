@@ -116,7 +116,9 @@ public sealed class V1910DejaRencontreTests
             Dialogue d = book.Dialogue(npc.Dialogue);
             foreach (DialogueEntry e in d.Entries.Where(x => x.Conditions.Any(c => c.Kind == ConditionKind.Weather)))
                 Assert.Contains(e.Conditions, c => c.Kind == ConditionKind.Fact && c.Id == met);
-            foreach (DialogueNode n in d.Nodes)
+            // V3.23.8 : sauf le nœud « Autre chose à me demander ? » (v3238_autre), dont les répliques disent s'il reste une offre (on n'y
+            // arrive qu'en parlant au PNJ, et elles ne se disent pas en arrivant).
+            foreach (DialogueNode n in d.Nodes.Where(x => x.Id != "v3238_autre"))
                 foreach (DialogueLine l in n.Lines)
                     Assert.Contains(l.Conditions, c => c.Kind == ConditionKind.Fact && c.Id == met);
         }

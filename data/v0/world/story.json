@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 18,
   "kind": "story",
-  "contentVersion": "0.45.0-provisoire",
+  "contentVersion": "0.46.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -4035,6 +4035,12 @@
                   }
                 ],
                 "next": "ch1_puits"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -4738,6 +4744,76 @@
             "id": "v257_moulin_silence",
             "text": "text.v257.odile.moulin_silence",
             "choices": []
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.odile.rien",
+            "choices": [
+              {
+                "text": "text.v3238.odile.ch1_ferrure",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.moulin.porte_ouverte"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.ferrure_de_rechange"
+                  }
+                ],
+                "effects": [],
+                "next": "ch1_ferrure"
+              },
+              {
+                "text": "text.v3238.odile.ch3_pont",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.pont_des_vallons"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 12
+                  }
+                ],
+                "effects": [],
+                "next": "ch3_pont"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.moulin.porte_ouverte"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.ferrure_de_rechange"
+                  }
+                ],
+                "text": "text.v3238.odile.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.pont_des_vallons"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 12
+                  }
+                ],
+                "text": "text.v3238.odile.autre"
+              }
+            ]
           }
         ]
       },
@@ -5477,6 +5553,12 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -5509,6 +5591,12 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -5541,6 +5629,76 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.maelle.rien",
+            "choices": [
+              {
+                "text": "text.v3238.maelle.ch2_apprentie",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.apprentie_de_maelle"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 6
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_apprentie"
+              },
+              {
+                "text": "text.v3238.maelle.v320_serment_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v320.serment_de_galeran"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 18
+                  }
+                ],
+                "effects": [],
+                "next": "v320_serment_offre"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.apprentie_de_maelle"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 6
+                  }
+                ],
+                "text": "text.v3238.maelle.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v320.serment_de_galeran"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 18
+                  }
+                ],
+                "text": "text.v3238.maelle.autre"
               }
             ]
           }
@@ -6343,6 +6501,12 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -6779,6 +6943,12 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -6968,6 +7138,12 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -7280,6 +7456,12 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -7386,6 +7568,12 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -8488,6 +8676,12 @@
                 ],
                 "effects": [],
                 "next": "compagnons_lien"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -9093,6 +9287,12 @@
                 ],
                 "effects": [],
                 "next": "v27_gaspard_offre"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -9305,6 +9505,12 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -9398,6 +9604,12 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -9637,6 +9849,250 @@
                 ],
                 "effects": [],
                 "next": "compagnons_lien"
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.gaspard.rien",
+            "choices": [
+              {
+                "text": "text.v3238.gaspard.v228_vallee",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.passages_de_la_vallee"
+                  }
+                ],
+                "effects": [],
+                "next": "v228_vallee"
+              },
+              {
+                "text": "text.v3238.gaspard.ch5_loup",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.le_loup_blanc"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 21
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.bete_blanche"
+                  }
+                ],
+                "effects": [],
+                "next": "ch5_loup"
+              },
+              {
+                "text": "text.v3238.gaspard.ch5_pierres",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.pierres_gravees"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 21
+                  }
+                ],
+                "effects": [],
+                "next": "ch5_pierres"
+              },
+              {
+                "text": "text.v3238.gaspard.v257_brunot_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.ombre_de_brunot"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 25
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.le_vieux_brunot"
+                  }
+                ],
+                "effects": [],
+                "next": "v257_brunot_offre"
+              },
+              {
+                "text": "text.v3238.gaspard.v27_gaspard_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.piste_des_rodeurs"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "rangers",
+                    "step": "liked"
+                  }
+                ],
+                "effects": [],
+                "next": "v27_gaspard_offre"
+              },
+              {
+                "text": "text.v3238.gaspard.compagnons_lien",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.compagnons.lien_au_feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.chef_des_bandits.vaincu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.compagnons.recrute"
+                  }
+                ],
+                "effects": [],
+                "next": "compagnons_lien"
+              },
+              {
+                "text": "text.v3238.gaspard.v292_brunot",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.le_vieux_brunot"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 14
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  }
+                ],
+                "effects": [],
+                "next": "v292_brunot"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.passages_de_la_vallee"
+                  }
+                ],
+                "text": "text.v3238.gaspard.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.le_loup_blanc"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 21
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.bete_blanche"
+                  }
+                ],
+                "text": "text.v3238.gaspard.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.pierres_gravees"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 21
+                  }
+                ],
+                "text": "text.v3238.gaspard.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.ombre_de_brunot"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 25
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.le_vieux_brunot"
+                  }
+                ],
+                "text": "text.v3238.gaspard.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.piste_des_rodeurs"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "rangers",
+                    "step": "liked"
+                  }
+                ],
+                "text": "text.v3238.gaspard.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.compagnons.lien_au_feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.chef_des_bandits.vaincu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.compagnons.recrute"
+                  }
+                ],
+                "text": "text.v3238.gaspard.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.le_vieux_brunot"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 14
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  }
+                ],
+                "text": "text.v3238.gaspard.autre"
               }
             ]
           }
@@ -9957,6 +10413,12 @@
                   }
                 ],
                 "next": "ch1_puits"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -10431,6 +10893,56 @@
                   }
                 ],
                 "next": "ch1_puits"
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.herboriste.rien",
+            "choices": [
+              {
+                "text": "text.v3238.herboriste.ch1_champignons",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.champignons_de_sauge"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 4
+                  },
+                  {
+                    "if": "passageOpen",
+                    "id": "moulin"
+                  }
+                ],
+                "effects": [],
+                "next": "ch1_champignons"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.champignons_de_sauge"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 4
+                  },
+                  {
+                    "if": "passageOpen",
+                    "id": "moulin"
+                  }
+                ],
+                "text": "text.v3238.herboriste.autre"
               }
             ]
           }
@@ -11095,6 +11607,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -11107,6 +11625,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -11278,6 +11802,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -11290,6 +11820,104 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.aubergiste.rien",
+            "choices": [
+              {
+                "text": "text.v3238.aubergiste.accueil",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.peaux_pour_l_auberge"
+                  }
+                ],
+                "effects": [],
+                "next": "accueil"
+              },
+              {
+                "text": "text.v3238.aubergiste.ch2_dette",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.dette_a_l_auberge"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 5
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_dette"
+              },
+              {
+                "text": "text.v3238.aubergiste.v257_citerne_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.ce_qui_remonte"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 8
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.peaux_pour_l_auberge"
+                  }
+                ],
+                "effects": [],
+                "next": "v257_citerne_offre"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.peaux_pour_l_auberge"
+                  }
+                ],
+                "text": "text.v3238.aubergiste.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.dette_a_l_auberge"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 5
+                  }
+                ],
+                "text": "text.v3238.aubergiste.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.ce_qui_remonte"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 8
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.peaux_pour_l_auberge"
+                  }
+                ],
+                "text": "text.v3238.aubergiste.autre"
               }
             ]
           }
@@ -11650,6 +12278,12 @@
                 ],
                 "effects": [],
                 "next": "ch2_cloches"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -11689,6 +12323,12 @@
                 ],
                 "effects": [],
                 "next": "ch2_cloches"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -11748,6 +12388,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -11760,6 +12406,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -12076,6 +12728,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -12088,6 +12746,104 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.pretre.rien",
+            "choices": [
+              {
+                "text": "text.v3238.pretre.demande",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.bete_blanche"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 3
+                  }
+                ],
+                "effects": [],
+                "next": "demande"
+              },
+              {
+                "text": "text.v3238.pretre.ch2_cloches",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.cloches_de_la_chapelle"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 5
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_cloches"
+              },
+              {
+                "text": "text.v3238.pretre.v257_sacristain_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.le_sacristain"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 6
+                  }
+                ],
+                "effects": [],
+                "next": "v257_sacristain_offre"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.bete_blanche"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 3
+                  }
+                ],
+                "text": "text.v3238.pretre.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.cloches_de_la_chapelle"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 5
+                  }
+                ],
+                "text": "text.v3238.pretre.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.le_sacristain"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 6
+                  }
+                ],
+                "text": "text.v3238.pretre.autre"
               }
             ]
           }
@@ -18162,6 +18918,12 @@
                 ],
                 "effects": [],
                 "next": "ch2_herbes"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -18195,6 +18957,12 @@
                 ],
                 "effects": [],
                 "next": "ch2_herbes"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -18524,6 +19292,12 @@
                   }
                 ],
                 "next": "ch5_ancienne"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -18620,6 +19394,12 @@
                   }
                 ],
                 "next": "ch5_ancienne"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -19002,6 +19782,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ],
             "lines": [
@@ -19064,6 +19850,12 @@
                   }
                 ],
                 "next": "v26_rode"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ],
             "lines": [
@@ -19126,6 +19918,12 @@
                   }
                 ],
                 "next": "v26_rode"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ],
             "lines": [
@@ -19225,6 +20023,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -19249,6 +20053,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -19261,6 +20071,148 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.albe.rien",
+            "choices": [
+              {
+                "text": "text.v3238.albe.ch2_herbes",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch2.albe.rencontree"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.herbes_pour_la_chapelle"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 6
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_herbes"
+              },
+              {
+                "text": "text.v3238.albe.v261_offre",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.event.faille_du_seuil.cicatrice"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.cicatrices_du_seuil"
+                  }
+                ],
+                "effects": [],
+                "next": "v261_offre"
+              },
+              {
+                "text": "text.v3238.albe.v257_moulin_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.voix_du_moulin"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 24
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.le_seuil"
+                  }
+                ],
+                "effects": [],
+                "next": "v257_moulin_offre"
+              },
+              {
+                "text": "text.v3238.albe.ch2_ancienne",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.bourg_d_aube"
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_ancienne"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch2.albe.rencontree"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.herbes_pour_la_chapelle"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 6
+                  }
+                ],
+                "text": "text.v3238.albe.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.event.faille_du_seuil.cicatrice"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.cicatrices_du_seuil"
+                  }
+                ],
+                "text": "text.v3238.albe.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.voix_du_moulin"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 24
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.le_seuil"
+                  }
+                ],
+                "text": "text.v3238.albe.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.bourg_d_aube"
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  }
+                ],
+                "text": "text.v3238.albe.autre"
               }
             ]
           }
@@ -20589,6 +21541,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -20601,6 +21559,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -20917,6 +21881,50 @@
                   }
                 ],
                 "text": "text.v323.machefer.josse.bourse.ordre"
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.doyen.rien",
+            "choices": [
+              {
+                "text": "text.v3238.doyen.v27_doyen_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.muret_du_hameau"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "villagers",
+                    "step": "liked"
+                  }
+                ],
+                "effects": [],
+                "next": "v27_doyen_offre"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.muret_du_hameau"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "villagers",
+                    "step": "liked"
+                  }
+                ],
+                "text": "text.v3238.doyen.autre"
               }
             ]
           }
@@ -21517,6 +22525,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -21603,6 +22617,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -21615,6 +22635,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -21684,6 +22710,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -21696,6 +22728,112 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.fermier.rien",
+            "choices": [
+              {
+                "text": "text.v3238.fermier.ch3_sangliers",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.sangliers_des_champs"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 10
+                  }
+                ],
+                "effects": [],
+                "next": "ch3_sangliers"
+              },
+              {
+                "text": "text.v3238.fermier.v2283_cheval",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.le_cheval_de_la_ferme"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v2283.monture"
+                  }
+                ],
+                "effects": [],
+                "next": "v2283_cheval"
+              },
+              {
+                "text": "text.v3238.fermier.v323_dressage",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v323.dressage_de_brisecanne"
+                  }
+                ],
+                "effects": [],
+                "next": "v323_dressage"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.sangliers_des_champs"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 10
+                  }
+                ],
+                "text": "text.v3238.fermier.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.le_cheval_de_la_ferme"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v2283.monture"
+                  }
+                ],
+                "text": "text.v3238.fermier.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v323.dressage_de_brisecanne"
+                  }
+                ],
+                "text": "text.v3238.fermier.autre"
               }
             ]
           }
@@ -22293,6 +23431,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -22356,6 +23500,84 @@
             "id": "v257_lac_silence",
             "text": "text.v257.veuve.lac_silence",
             "choices": []
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.veuve.rien",
+            "choices": [
+              {
+                "text": "text.v3238.veuve.ch3_lettre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.lettre_au_fond_du_lac"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 11
+                  }
+                ],
+                "effects": [],
+                "next": "ch3_lettre"
+              },
+              {
+                "text": "text.v3238.veuve.v257_lac_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.ce_que_le_lac_garde"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 12
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.lettre_au_fond_du_lac"
+                  }
+                ],
+                "effects": [],
+                "next": "v257_lac_offre"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.lettre_au_fond_du_lac"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 11
+                  }
+                ],
+                "text": "text.v3238.veuve.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.ce_que_le_lac_garde"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 12
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.lettre_au_fond_du_lac"
+                  }
+                ],
+                "text": "text.v3238.veuve.autre"
+              }
+            ]
           }
         ]
       },
@@ -23232,6 +24454,12 @@
                 ],
                 "effects": [],
                 "next": "ch1_contrat"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23270,6 +24498,12 @@
                 ],
                 "effects": [],
                 "next": "ch1_contrat"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23291,6 +24525,12 @@
                 ],
                 "effects": [],
                 "next": "ch1_contrat"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23318,6 +24558,12 @@
                 ],
                 "effects": [],
                 "next": "ch1_contrat"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23339,6 +24585,12 @@
                 ],
                 "effects": [],
                 "next": "ch1_contrat"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23464,6 +24716,12 @@
                 ],
                 "effects": [],
                 "next": "ch4_tour"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23485,6 +24743,12 @@
                 ],
                 "effects": [],
                 "next": "ch4_tour"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23809,6 +25073,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23821,6 +25091,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -23924,6 +25200,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ],
             "lines": [
@@ -23990,6 +25272,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -24045,6 +25333,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -24201,6 +25495,12 @@
                   }
                 ],
                 "next": "v323_carriere"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ],
             "lines": [
@@ -24252,6 +25552,214 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.capitaine.rien",
+            "choices": [
+              {
+                "text": "text.v3238.capitaine.ch4_tour",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.tour_silencieuse"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 16
+                  }
+                ],
+                "effects": [],
+                "next": "ch4_tour"
+              },
+              {
+                "text": "text.v3238.capitaine.ch1_contrat",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.premier_contrat"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 5
+                  }
+                ],
+                "effects": [],
+                "next": "ch1_contrat"
+              },
+              {
+                "text": "text.v3238.capitaine.v257_machefer_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.reflet_de_machefer"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 25
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.tour_et_camp"
+                  }
+                ],
+                "effects": [],
+                "next": "v257_machefer_offre"
+              },
+              {
+                "text": "text.v3238.capitaine.v257_egouts_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.sous_les_paves"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 7
+                  }
+                ],
+                "effects": [],
+                "next": "v257_egouts_offre"
+              },
+              {
+                "text": "text.v3238.capitaine.v323_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v323.proces_de_machefer"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 18
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.tour_et_camp"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.ch4.chef.livre"
+                  }
+                ],
+                "effects": [],
+                "next": "v323_offre"
+              },
+              {
+                "text": "text.v3238.capitaine.v27_capitaine_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.ronde_du_capitaine"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "guard",
+                    "step": "liked"
+                  }
+                ],
+                "effects": [],
+                "next": "v27_capitaine_offre"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.tour_silencieuse"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 16
+                  }
+                ],
+                "text": "text.v3238.capitaine.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.premier_contrat"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 5
+                  }
+                ],
+                "text": "text.v3238.capitaine.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.reflet_de_machefer"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 25
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.tour_et_camp"
+                  }
+                ],
+                "text": "text.v3238.capitaine.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.sous_les_paves"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 7
+                  }
+                ],
+                "text": "text.v3238.capitaine.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v323.proces_de_machefer"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 18
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.tour_et_camp"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.ch4.chef.livre"
+                  }
+                ],
+                "text": "text.v3238.capitaine.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.ronde_du_capitaine"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "guard",
+                    "step": "liked"
+                  }
+                ],
+                "text": "text.v3238.capitaine.autre"
               }
             ]
           }
@@ -25131,6 +26639,12 @@
                   }
                 ],
                 "next": "ch5_lu"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -25316,6 +26830,56 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3238_autre",
+            "text": "text.v3238.ysarn.rien",
+            "choices": [
+              {
+                "text": "text.v3238.ysarn.v257_eclats_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.ce_que_gardent_les_eclats"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 22
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.le_seuil"
+                  }
+                ],
+                "effects": [],
+                "next": "v257_eclats_offre"
+              },
+              {
+                "text": "text.v3238.autre.fin",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v257.ce_que_gardent_les_eclats"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 22
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.le_seuil"
+                  }
+                ],
+                "text": "text.v3238.ysarn.autre"
               }
             ]
           }
