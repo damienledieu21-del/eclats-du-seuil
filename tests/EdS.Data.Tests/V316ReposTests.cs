@@ -25,17 +25,17 @@ namespace EdS.Data.Tests;
 /// 10 décembre) : moteur 0.37.0 (commandes <c>rest</c> et <c>restEnd</c>), journal au format 31, scénarios en schéma 25, instantané au
 /// format 12, règles au schéma 18 (bloc <c>combat.rest</c>, contenu 0.19.0 : 6 s sans combat, puis 2 % des PV maximaux par seconde,
 /// valeurs provisoires). Scénario de référence <c>scenarios/espace_repos.json</c>, figé dans
-/// <c>Fixtures/reference-0.39.0-contenu-0.6.0-regles-0.19.0</c> (les autres journaux y ont le même corps qu'en 0.36.0).
+/// <c>Fixtures/reference-0.40.0-contenu-0.6.0-regles-0.19.0</c> (les autres journaux y ont le même corps qu'en 0.36.0).
 /// </summary>
 [Trait("Category", "Regression")]
 [Trait("Category", "Scenario")]
 public class V316ReposReferenceTests
 {
     private const string Repos = "espace_repos";
-    private const string Latest = "reference-0.39.0-contenu-0.6.0-regles-0.19.0", Previous = "reference-0.36.0-contenu-0.6.0-regles-0.18.0";
+    private const string Latest = "reference-0.40.0-contenu-0.6.0-regles-0.19.0", Previous = "reference-0.36.0-contenu-0.6.0-regles-0.18.0";
 
     /// <summary>Empreinte du journal figé du scénario du repos (format 31), documentée dans MOTEUR.md.</summary>
-    public const string ReposFingerprint = "b634d1e52dc7047a0d832e71f0af45de77ee80675e815e702e34db30bef21c64";   // V3.23.5 : en-tête du moteur 0.39.0 (ancienne empreinte 29f209dc…) ; V3.23 : en-tête du moteur 0.38.0 (ancienne empreinte 8140ada7…)
+    public const string ReposFingerprint = "432567643d2e5d49190482617e528c35353cd8053fb46894293695e818301589";   // V3.23.9 : en-tête du moteur 0.40.0 (ancienne empreinte b634d1e5…) ; V3.23.5 : en-tête du moteur 0.39.0 (ancienne empreinte 29f209dc…) ; V3.23 : en-tête du moteur 0.38.0 (ancienne empreinte 8140ada7…)
 
     private static string Fixture(string dir, string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", dir, name + ".jsonl");
 
@@ -67,7 +67,7 @@ public class V316ReposReferenceTests
     [Fact]
     public void Versions_et_regles_du_repos()
     {
-        Assert.Equal(("0.39.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.40.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal((18, "0.19.0-provisoire"), (DataFormat.RulesSchemaVersion, ShippedData.Rules.ContentVersion));
         Assert.Equal((6000L, 20L), (ShippedData.Rules.Combat.RestDelayMs, ShippedData.Rules.Combat.RestHealthPerMille));
         Assert.Equal(("rest", "restEnd"), (CombatActionIds.Of(CombatAction.Rest), CombatActionIds.Of(CombatAction.RestEnd)));
@@ -105,12 +105,12 @@ public class V316ReposReferenceTests
             string[] before = File.ReadAllLines(Fixture(Previous, name)), after = File.ReadAllLines(Fixture(Latest, name));
             Assert.Equal(before.Skip(1), after.Skip(1));
             Assert.Contains("\"formatVersion\":33", after[0]);
-            Assert.Contains("\"engineVersion\":\"0.39.0\"", after[0]);
+            Assert.Contains("\"engineVersion\":\"0.40.0\"", after[0]);
             Assert.Contains("\"contentVersion\":\"0.19.0-provisoire\"", after[0]);
             Assert.Equal(ReplayStatus.Identical, CombatLogReplayer.Replay(after, ShippedData).Status);
             Assert.Equal(ReplayStatus.Refused, CombatLogReplayer.Replay(before, ShippedData).Status);   // journal historique : autre moteur
         }
-        Assert.Contains("\"formatVersion\":33", File.ReadAllLines(Fixture("evenements-0.39.0-regles-0.19.0", "evenement_hameau"))[0]);
+        Assert.Contains("\"formatVersion\":33", File.ReadAllLines(Fixture("evenements-0.40.0-regles-0.19.0", "evenement_hameau"))[0]);
     }
 
     [Fact]
