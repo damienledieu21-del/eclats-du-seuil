@@ -65,7 +65,7 @@ dotnet run --project src/EdS.Cli -- report                 # mesures des builds 
 dotnet run --project src/EdS.Cli -- report --json --logs journaux   # rapport JSON reproductible, journaux rejouables
 dotnet run --project src/EdS.Server -- --local      # serveur de coopération à deux joueurs (lot 10), port 7777 (--robot : équipier robot)
 dotnet run --project src/EdS.Cli -- reseau           # mesures du jeu en réseau (latence, gigue, coupures), rapport Markdown
-dotnet run --project src/EdS.Cli -- essai-sauvegarde essai/vallons.json [--lieu bourg|village|lac|arene|crypte]   # V3.23.2 : sauvegarde d'essai avancée
+dotnet run --project src/EdS.Cli -- essai-sauvegarde essai/vallons.json [--lieu bourg|village|lac|arene|crypte|guilde|chenil|machefer|glace|concours|forge|runes|cascade|mine|abbaye|egouts|galeries|noyees|piege|enigme]   # V3.23.2 (lieux V3.23.7) : sauvegarde d'essai avancée
 python3 -m unittest discover -s scripts -p 'test_ci_provenance.py' -v   # générateur du rapport CI non signé
 ```
 
