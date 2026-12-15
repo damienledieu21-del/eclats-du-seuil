@@ -190,6 +190,44 @@ namespace EdS.World
             ("companion.brisecanne", "fact.v323.compagnon.brisecanne"),
         };
 
+        /// <summary>
+        /// V3.23.10 (essai en jeu du 15 décembre 2026 : deux Gaspard au feu de camp, le compagnon et le PNJ « à son poste ») : les compagnons
+        /// qui sont aussi un PNJ de l'histoire. Tant que le compagnon est actif et debout dans la troupe, le PNJ la suit : il n'est plus à son
+        /// poste ; il se tient là où est le corps du compagnon (on lui parle là, ses quêtes continuent), et nulle part s'il n'est pas entré dans
+        /// la session. Inactif (seconde place), tombé (jusqu'à la halte) ou renvoyé, il est de nouveau à son poste. Rien n'est sauvegardé.
+        /// </summary>
+        public static readonly IReadOnlyList<(string Companion, string Npc)> CompanionNpcs = new[]
+        {
+            ("companion.gaspard", "npc.gaspard"),
+        };
+
+        /// <summary>V3.23.10 : compagnon de la troupe que le PNJ <paramref name="npc"/> suit en ce moment (actif et debout), ou null.</summary>
+        public string? TroopCompanionOf(Npc npc)
+        {
+            if (npc is null) throw new ArgumentNullException(nameof(npc));
+            if (_companionCatalog is null || CompanionsProblem != null) return null;
+            SavedCompanions roster = _character.Companions;
+            foreach ((string companion, string id) in CompanionNpcs)
+                if (id == npc.Id && roster.Active.Contains(companion) && roster.Find(companion) is { Down: false }) return companion;
+            return null;
+        }
+
+        /// <summary>V3.23.10 : le PNJ <paramref name="npc"/> suit la troupe (son compagnon est actif et debout).</summary>
+        public bool NpcWithTroop(Npc npc) => TroopCompanionOf(npc) != null;
+
+        /// <summary>V3.23.10 : place du corps du compagnon <paramref name="companion"/> dans la session du personnage, ou null s'il n'y est pas.</summary>
+        private GroundVector? TroopBodyOf(string companion)
+        {
+            if (!ReferenceEquals(_companionZone, Zone) || Zone.IsOver) return null;
+            int k = _companionOf.IndexOf(companion);
+            if (k < 0) return null;
+            CombatantView v = Zone.Engine.View(_companionsHere[k]);
+            return v.IsPresent && !v.IsDead && v.Position is GroundVector at ? at : (GroundVector?)null;
+        }
+
+        /// <summary>V3.23.10 : place du PNJ <paramref name="npc"/> qui suit la troupe (le corps de son compagnon), ou null (pas dans la troupe, ou pas entré ici).</summary>
+        private GroundVector? TroopPlaceOf(Npc npc) => TroopCompanionOf(npc) is string companion ? TroopBodyOf(companion) : null;
+
         private readonly List<string> _companionsJoined = new List<string>();
 
         /// <summary>V3.23 : compagnons rencontrés à ce pas (ils rejoignent la troupe), pour les messages de l'aventure.</summary>

@@ -31,6 +31,7 @@ namespace EdS.Game
         private UiText _boardRank, _boardPoints, _boardTrial, _boardContracts, _boardActiveTitle, _boardHint;
         private Image _boardBar;
         private UiButton _boardJoin, _boardTrialButton, _boardTalk;
+        private UiText _boardColumnTitle;
         private readonly List<ContractRow> _boardRows = new List<ContractRow>();
         private readonly List<ContractRow> _boardActive = new List<ContractRow>();
         private Pager _boardPager, _boardActivePager, _cardActivePager;
@@ -79,7 +80,8 @@ namespace EdS.Game
                 _boardActive.Add(row);
             }
 
-            Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 740f, 168f, 480f, 20f, 0f, 0.5f, 14f, true).Value = "Contrats du jour";
+            // V3.23.10 (essai en jeu du 15 décembre 2026) : le titre de la colonne suit ce qu'elle montre (contrats du jour ou mercenaires).
+            _boardColumnTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 740f, 168f, 480f, 20f, 0f, 0.5f, 14f, true);
             _boardPager = new Pager(page, BoardRows, 1300f, 168f, 30f);
             for (int i = 0; i < BoardRows; i++)
             {
@@ -143,7 +145,7 @@ namespace EdS.Game
             _boardTrial.Value = card.Member ? card.TrialText : "";
             UiKit.Show(_boardJoin.Rect, !card.Member);
             _boardJoin.Text.Value = a.Text("text.ui.guild.join");
-            UiKit.Show(_boardTrialButton.Rect, card.Member);
+            UiKit.Show(_boardTrialButton.Rect, card.TrialShown);   // V3.23.10 : pas de bouton au plus haut rang ouvert (sa raison est écrite au-dessus)
             _boardTrialButton.Text.Value = a.Text("text.ui.guild.trial_start");
             _boardTrialButton.Enable(card.TrialReady);
 
