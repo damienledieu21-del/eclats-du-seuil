@@ -1890,6 +1890,15 @@ Essai en jeu du 15 décembre 2026 (build de `main` 765c817, écran de 1456 × 81
 - **`StageFiguresView.cs`** (créé par `EdsGame`, rendu au changement de zone) : les silhouettes placées par le cœur (`AdventureSession.StageFigures`), corps habillés comme les PNJ (`StyleLook.Dress`, sinon la capsule), nom au-dessus à moins de 14 m : le **juge du concours** (Maître Eudes) derrière sa table tout le jour du concours, les **quatre rivaux** (Fulbert et Aubry au ponton de l'ouest, Perrine et Isaure à la rive est ; décision de Damien du 15 décembre 2026) à leur poste pendant les heures du concours, **Brisecanne** couché devant le chenil avant son dressage, puis sur les talons du héros (1,8 m derrière lui, 5,5 m/s) pendant le dressage, le corps du compagnon Brisecanne (loup à 0,7 m, comme au combat). Le **chenil** de la ferme (formes simples : niche de planches, toit à deux pans, gamelle, enclos bas) près de la porte de la maison paysanne (`FarmKennel`).
 - **Limites** : rien n'a été vu dans Unity ; les rivaux ne lancent pas de ligne (debout, tournés vers l'eau) ; le chien qui suit ne contourne pas les obstacles (ligne droite, il rattrape sa place au-delà de 8 m d'un coup) ; le chenil n'a pas de modèle (formes simples, aucun achat).
 
+## Grand Solitaire vaincu à l'écran (V3.23.12)
+
+Essai en jeu du 15 décembre 2026 ([MONDE.md](MONDE.md#le-grand-solitaire-vaincu-sans-que-le-joueur-le-voie-v32312-essai-en-jeu-du-15-décembre-2026)). Compilé contre `tests/EdS.Unity.CompileCheck` seulement ; **rien n'est vu dans Unity depuis le cloud**.
+
+- **Forme vaincue** (`ArenaView`, `AurochsModel.Fall`) : le corps habillé du modèle de l'aurochs gardait sa marche (ou son attente) en boucle une fois mort, debout et assombri. À sa mort, il joue son clip de mort une fois et le tient (`Wildlife.AurochsClip`, testé hors de Unity : « …|Death », sinon un nom qui commence par « death », « die » ou « dying ») ; sans clip de mort, il se couche sur le flanc (comme les formes simples, `WildlifeLook`). Vivant, le choix ne change pas (la marche, sinon l'attente ; jamais « manger »).
+- **Repère** : `MapMarkerKind.WorldBoss` (violet vif, `HudView.WorldBossColor`) sur la mini-carte (au bord s'il est loin) et sur la carte du livre (avec son nom, à travers le brouillard).
+- **Ligne d'état** : « Le Grand Solitaire est vaincu depuis N min : les Vallons respirent » pendant 10 min (cœur, `WorldBossStatus`).
+- **À vérifier en jeu** : la chute du « Bull » (nom réel du clip de mort dans le projet), le repère sur la mini-carte pendant qu'il erre, et qu'un clic ou Tab ciblent bien la forme vivante (le rejeu le cible tout seul à 21 h 55 min 59 s).
+
 ## Grand Solitaire à l'écran et touche de pêche (V3.23.5)
 
 Essai en jeu du 14 décembre 2026 ([MONDE.md](MONDE.md#le-grand-solitaire-à-lécran-et-la-pêche-v3235-essai-en-jeu-du-14-décembre-2026)). Compilé contre `tests/EdS.Unity.CompileCheck` seulement ; rien n'est vu dans Unity depuis le cloud.
