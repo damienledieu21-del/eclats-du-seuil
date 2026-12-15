@@ -202,11 +202,12 @@ public class V3143EssaiChapitre2Tests : IDisposable
         Assert.Equal(1, a.World.Inventory.Count("item.bourse_d_eclats"));
         Assert.Equal(TravelRefusal.None, a.Travel("zone.vallons", "place_du_bourg"));
         a.Advance(0.2);
-        // La bourse rendue à Sœur Albe (« Voici : Bourse d'éclats volés ×1 », sa deuxième réponse).
+        // La bourse rendue à Sœur Albe (« Voici : Bourse d'éclats volés ×1 », sa troisième réponse : V3.23.8, « Autre chose à me demander ? »
+        // passe devant, les livraisons suivant les réponses du nœud).
         Assert.True(Walk(a, (-1086, -38), (-1099, -38), (-1105, -39.6)));
         Door(a, "zone.chapelle");
         Assert.True(Walk(a, (0, -5.5), (0, 2.6), (3.0, 3.0)));
-        Assert.Equal("ch2_bourse", Talk(a, 1));
+        Assert.Equal("ch2_bourse", Talk(a, 2));
         Assert.Equal("guilde", Step(a, Bourg));
         Assert.True(Walk(a, (0, 2.6), (0, -6.6)));
         Door(a, "zone.vallons");
