@@ -39,7 +39,7 @@ public class V3231CompagnonRepliTests
     public void Textes_la_ligne_du_repli_et_la_version_du_contenu()
     {
         Assert.Equal("{0} — attend au point de repli", Texts.Get("text.ui.v323.companion.waiting"));
-        Assert.Equal("0.61.0-provisoire", Texts.ContentVersion);   // V3.23.5 : 0.59.0 (signes et ligne du Grand Solitaire, poisson qui a filé) ; V3.23.3 : 0.58.0 (compagnon qui ne trouve pas de place)
+        Assert.Equal("0.62.0-provisoire", Texts.ContentVersion);   // V3.23.5 : 0.59.0 (signes et ligne du Grand Solitaire, poisson qui a filé) ; V3.23.3 : 0.58.0 (compagnon qui ne trouve pas de place)
     }
 
     [Fact]

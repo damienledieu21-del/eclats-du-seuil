@@ -34,17 +34,42 @@ namespace EdS.Game
             Animation animation = look.GetComponentInChildren<Animation>();
             if (animation != null)
             {
-                string pose = null;
+                var names = new List<string>();
                 foreach (AnimationState state in animation)
                 {
-                    int bar = state.name.LastIndexOf('|');
-                    string tail = StyleRules.Key(bar >= 0 ? state.name.Substring(bar + 1) : state.name);
                     state.wrapMode = WrapMode.Loop;
-                    if (tail == "walk" || (pose == null && tail == "idle")) pose = state.name;
+                    names.Add(state.name);
                 }
+                string pose = Wildlife.AurochsClip(names, false);
                 if (pose != null) animation.Play(pose);
             }
             return look;
+        }
+
+        /// <summary>
+        /// V3.23.12 (essai en jeu du 15 décembre 2026 : la forme vaincue restait debout, sa marche en boucle, assombrie, sans nom ni barre :
+        /// un « taureau noir » qui semblait brouter) : le modèle <paramref name="look"/> d'une forme morte joue sa mort une fois et la tient
+        /// (<see cref="Wildlife.AurochsClip"/>) ; sans clip de mort, il se couche sur le flanc (comme les formes simples). Affichage seulement.
+        /// </summary>
+        public static void Fall(GameObject look)
+        {
+            if (look == null) return;
+            Animation animation = look.GetComponentInChildren<Animation>();
+            string death = null;
+            if (animation != null)
+            {
+                var names = new List<string>();
+                foreach (AnimationState state in animation) names.Add(state.name);
+                death = Wildlife.AurochsClip(names, true);
+            }
+            if (death != null)
+            {
+                animation[death].wrapMode = WrapMode.ClampForever;
+                animation.CrossFade(death, 0.2f);
+                return;
+            }
+            if (animation != null) animation.Stop();
+            look.transform.localRotation = look.transform.localRotation * Quaternion.Euler(0f, 0f, 80f);
         }
     }
 

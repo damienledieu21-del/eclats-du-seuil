@@ -96,6 +96,31 @@ namespace EdS.Runtime
             return WildlifeKind.None;
         }
 
+        /// <summary>
+        /// V3.23.12 (essai en jeu du 15 décembre 2026 : après la victoire, un « taureau noir » debout qui broutait près du héros, sans nom ni
+        /// barre, impossible à cibler : la forme vaincue du Grand Solitaire, restée dans le moteur comme tout corps, dont le modèle rejouait sa
+        /// marche ou son attente en boucle) : l'animation du modèle de l'aurochs (noms de ses clips, « AnimalArmature|Death » compris) :
+        /// vivant, sa marche, sinon son attente (jamais « manger ») ; mort, sa mort (jouée une fois, tenue à la dernière image), sinon null
+        /// (l'appelant le couche sur le flanc, comme les formes simples).
+        /// </summary>
+        public static string? AurochsClip(IEnumerable<string> clips, bool dead)
+        {
+            if (clips is null) throw new ArgumentNullException(nameof(clips));
+            string? walk = null, idle = null, death = null, dying = null;
+            foreach (string name in clips)
+            {
+                if (name is null) continue;
+                int bar = name.LastIndexOf('|');
+                string tail = StyleRules.Key(bar >= 0 ? name.Substring(bar + 1) : name);
+                if (tail == "walk") walk ??= name;
+                else if (tail == "idle") idle ??= name;
+                else if (tail == "death") death ??= name;
+                else if (tail.StartsWith("death", StringComparison.Ordinal) || tail.StartsWith("die", StringComparison.Ordinal) || tail.StartsWith("dying", StringComparison.Ordinal))
+                    dying ??= name;
+            }
+            return dead ? death ?? dying : walk ?? idle;
+        }
+
         /// <summary>Hauteur au garrot (m), pour le nom et la barre de vie au-dessus de la bête.</summary>
         public static double Height(WildlifeKind kind) =>
             kind == WildlifeKind.Deer ? 1.9 : kind == WildlifeKind.Hare ? 0.45 : kind == WildlifeKind.Aurochs ? 3.4 : 0;

@@ -2732,6 +2732,7 @@ namespace EdS.Runtime
             if (Me is GroundVector me) list.Add(new MapMarker(MapMarkerKind.Player, Text("text.ui.map.you"), Meters(me.X), Meters(me.Z)));
             if (Objective is MapMarker objective) list.Add(objective);
             if (Destination is MapMarker destination) list.Add(destination);
+            list.AddRange(WorldBossMarkers());   // V3.23.12
             return list;
         }
 
