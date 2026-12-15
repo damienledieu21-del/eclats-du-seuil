@@ -242,12 +242,16 @@ public class V3237LieuxEssaiTests
     }
 
     [Fact]
-    public void Machefer_dans_sa_cage_a_portee_de_parole_et_son_proces_ouvert()
+    public void Machefer_dans_sa_cage_a_portee_de_parole_et_son_proces_en_cours()
     {
         AdventureSession a = Open("machefer");
-        Assert.Equal(DialogueRefusal.None, a.World.Talk("npc.machefer", out _));   // V3.23.11 : devant la cage, à 2,5 m, sans bouger
+        // V3.23.8 : le procès est déjà accepté, à l'étape « geole », et suivi ; devant la cage, Mâchefer propose son marché.
+        Assert.True(a.World.Narrative!.IsActive("quest.v323.proces_de_machefer"));
+        Assert.Equal("geole", a.World.Narrative.CurrentStep("quest.v323.proces_de_machefer")!.Id);
+        Assert.Equal("quest.v323.proces_de_machefer", a.World.Narrative.Tracked);
+        Assert.Equal(DialogueRefusal.None, a.World.Talk("npc.machefer", out DialogueView? view));   // V3.23.11 : devant la cage, à 2,5 m, sans bouger
+        Assert.Equal("v323_marche", view!.Node);
         a.CloseDialogue();
-        Assert.True(a.World.Narrative!.IsOpen("quest.v323.proces_de_machefer"));
     }
 
     [Fact]
