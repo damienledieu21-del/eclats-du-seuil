@@ -141,16 +141,51 @@ namespace EdS.World
         /// <summary>
         /// Sous-lot V2.28 : point de reprise à sauvegarder : <see cref="LastSafePoint"/> et, pour une zone à région, le secteur de simulation
         /// qui possède sa place (<see cref="SectorMap.OwnerOf"/>). Sans zone du monde : celui de la sauvegarde d'entrée, inchangé.
+        /// <para>V3.23.11 (décision de Damien du 15 décembre 2026, « Oui, place exacte », qui remplace la reprise au seul dernier point sûr du
+        /// 13 novembre 2026) : avec la place exacte du personnage et son regard (<see cref="ResumePlace"/>) quand reprendre là est sûr ; sinon
+        /// le point sûr seul, comme avant.</para>
         /// </summary>
         public SavedResume? Resume
         {
             get
             {
                 if (Definition is null || _lastSafePoint is null) return _savedResume;
-                if (Definition.Region is null || Definition.Setup.Space is null) return new SavedResume(_lastSafePoint);
+                SavedResumePosition? place = ResumePlace;
+                if (Definition.Region is null || Definition.Setup.Space is null) return new SavedResume(_lastSafePoint, null, place);
                 SafePoint point = Definition.SafePoints.First(s => s.Id == _lastSafePoint);
                 _resumeSectors ??= SectorMap.For(Definition);
-                return new SavedResume(_lastSafePoint, _resumeSectors.OwnerOf(point.Position));
+                return new SavedResume(_lastSafePoint, _resumeSectors.OwnerOf(point.Position), place);
+            }
+        }
+
+        /// <summary>V3.23.11 : place exacte et regard où cette session a été ouverte par une reprise à la place (null : ouverte ailleurs).</summary>
+        private SavedResumePosition? _openedAtPlace;
+
+        /// <summary>
+        /// V3.23.11 (décision de Damien du 15 décembre 2026, « Oui, place exacte ») : la place du personnage et son regard, à écrire dans la
+        /// sauvegarde (<see cref="Resume"/>), ou null : la partie reprendra au point sûr. Null (reprendre là serait interdit ou dangereux, choix
+        /// de V3.23.11) : zone sans espace ; personnage tombé, défait ou en plein combat (<see cref="InCombat"/> : ennemi à moins de 12 m, ou
+        /// qui le vise à sa laisse) ; une manche de l'arène en cours (<see cref="ArenaNow"/>) ; le défi de la source en cours ; un piège armé
+        /// à sa distance d'attention (sa place ou son levier). Pas encore entré dans la session (avant son premier tick) : la place où elle a
+        /// été ouverte par une reprise à la place, s'il y en a une (une sauvegarde aussitôt après le chargement ne la perd pas). La monture n'est
+        /// pas gardée (la partie reprend à pied) ; l'eau (glace fondue entre deux parties, marée) est jugée à la reprise
+        /// (<see cref="ResumePlaceFree"/> : repli au point sûr).
+        /// </summary>
+        public SavedResumePosition? ResumePlace
+        {
+            get
+            {
+                if (Definition?.Setup.Space is null || IsDefeated) return null;
+                CombatantView me = Zone.Engine.View(CombatantId);
+                if (me.IsDead) return null;
+                if (!me.IsPresent || !(me.Position is GroundVector at)) return Zone.Engine.CurrentTick == 0 ? _openedAtPlace : null;
+                if (InCombat || ArenaNow != null || SourceChallengeUnderway) return null;
+                foreach (TrapState t in Traps)
+                    if (t.Armed && (Within(at, t.Trap.Position, t.Trap.Notice) || Within(at, t.Trap.Disarm.Position, t.Trap.Notice))) return null;
+                GroundVector facing = me.Facing is GroundVector f && (f.X.Raw != 0 || f.Z.Raw != 0)
+                    && SavedResumePosition.IsFacingComponent(f.X) && SavedResumePosition.IsFacingComponent(f.Z) ? f : CombatantPlacement.DefaultFacing;
+                if (!SavedResumePosition.InSpace(at.X) || !SavedResumePosition.InSpace(at.Z)) return null;
+                return new SavedResumePosition(at, facing);
             }
         }
 

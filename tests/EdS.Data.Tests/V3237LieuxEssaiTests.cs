@@ -328,6 +328,11 @@ public class V3237LieuxEssaiTests
             AdventureSession a = Open(lieu);
             a.Advance(0.5);
             Assert.Equal(DungeonRefusal.None, a.World.CanDisarm(trap));
+            // V3.23.11 (« Oui, place exacte ») : près d'un piège armé, la sauvegarde garde le point sûr seul ; désarmé, la place du héros.
+            Assert.Null(a.World.ResumePlace);
+            Assert.Equal(DungeonRefusal.None, a.World.Disarm(trap));
+            a.Advance(0.1);
+            Assert.NotNull(a.World.Save().Resume!.Position);
         }
         // Le premier levier de l'énigme des ruines (« lune ») à 2,5 m ; les trois autres à moins de 20 m.
         (double ex, double ez) = Where(Open("enigme"));

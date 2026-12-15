@@ -1241,7 +1241,7 @@ namespace EdS.Game
                 if (_adventure.ResumedAtPlace is EdS.Domain.Space.GroundVector look)
                 {
                     _playerYaw = Mathf.Atan2(look.X.Raw, look.Z.Raw) * Mathf.Rad2Deg;
-                    _camera.FaceYaw(_playerYaw);
+                    _camera?.FaceYaw(_playerYaw);   // relecture indépendante de la PR #383 : sans caméra (essais), rien
                 }
             }
             // Revue Codex de la PR #320 (2e tour) : les étagères d'une zone montée après l'ouverture (porte, secteur) sont gardées aussi.

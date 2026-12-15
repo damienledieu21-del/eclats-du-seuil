@@ -16,8 +16,10 @@ namespace EdS.Data.Tests;
 /// <summary>
 /// V3.23.11 (décision de Damien du 15 décembre 2026, « Oui ajoute la ») : sauvegarde en version 40 avec une place exacte de reprise
 /// facultative (<c>resume.position</c> : place et regard). Lecture de la version 39 par migration (sans place : au point sûr, comme avant) ;
-/// un seul validateur, refus atomiques aux chemins précis ; une place hors de la zone, dans un obstacle ou occupée ramène au point sûr ; le jeu
-/// n'écrit pas de place (seul l'outil des sauvegardes d'essai l'écrit).
+/// un seul validateur, refus atomiques aux chemins précis ; une place hors de la zone, dans un obstacle ou occupée ramène au point sûr.
+/// Décision de Damien du 15 décembre 2026 (« Oui, place exacte », qui remplace la reprise au seul dernier point sûr du 13 novembre 2026) : le
+/// jeu écrit la place et le regard à chaque sauvegarde quand reprendre là est sûr (pas en combat, ni tombé, ni dans une manche de l'arène, ni
+/// près d'un piège armé) ; sinon le point sûr seul.
 /// </summary>
 [Trait("Category", "World")]
 public class V32311PlaceDeRepriseTests : IDisposable
@@ -193,7 +195,7 @@ public class V32311PlaceDeRepriseTests : IDisposable
     }
 
     [Fact]
-    public void Jeu_charge_a_la_place_et_n_ecrit_pas_de_place_a_la_sauvegarde()
+    public void Jeu_charge_a_la_place_et_reecrit_la_place_ou_l_on_a_quitte()
     {
         string path = Path.Combine(_folder, "partie", "sauvegarde.json");
         AdventureSession.Load(DataDirectory, ScenariosDirectory, path).Save();
@@ -202,20 +204,31 @@ public class V32311PlaceDeRepriseTests : IDisposable
         SaveStore.Write(path, fresh.WithResume(new SavedResume("place_du_village", "s07_06", new SavedResumePosition(spot, look))));
         AdventureSession a = AdventureSession.Load(DataDirectory, ScenariosDirectory, path);
         Assert.Equal(look, a.ResumedAtPlace);
+        // Sauvegardée aussitôt (avant le premier tick) : la place où la partie a repris n'est pas perdue.
+        a.Save();
+        Assert.Equal(new SavedResumePosition(spot, look), SaveStore.Read(path).Save!.Resume!.Position);
         a.Advance(0.1);
         Assert.Equal(spot, a.World.Zone.Engine.View(a.World.CombatantId).Position);
         GroundVector facing = a.World.Zone.Engine.View(a.World.CombatantId).Facing!.Value;
         Assert.True(facing.X.Raw > 0 && facing.Z.Raw < 0 && Math.Abs(facing.X.Raw * 8 + facing.Z.Raw * 6) < 200, facing.ToString());   // même direction
-        // Recommandation suivie (question posée à Damien) : le jeu garde la reprise au point sûr ; sa sauvegarde n'écrit pas de place.
+        // Décision « Oui, place exacte » : on marche, la sauvegarde normale écrit la place et le regard du héros ; rechargée, la partie reprend là.
+        a.Combat.SetMove(-1, 0);
+        a.Advance(1);
+        a.Combat.SetMove(0, 0);
+        a.Advance(0.2);
+        GroundVector here = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+        Assert.NotEqual(spot, here);
         a.Save();
         WorldSave again = SaveStore.Read(path).Save!;
         Assert.Equal("place_du_village", again.Resume!.SafePoint);
-        Assert.Null(again.Resume.Position);
-        Assert.DoesNotContain("\"position\"", File.ReadAllText(path), StringComparison.Ordinal);
-        // Rechargée : au point sûr, comme avant.
+        Assert.Equal(here, again.Resume.Position!.At);
+        Assert.True(again.Resume.Position.Facing.X.Raw < 0, again.Resume.Position.Facing.ToString());   // il regarde vers l'ouest, où il a marché
+        Assert.Contains("\"position\": { \"at\": [", File.ReadAllText(path), StringComparison.Ordinal);
         AdventureSession b = AdventureSession.Load(DataDirectory, ScenariosDirectory, path);
-        Assert.Null(b.ResumedAtPlace);
-        // Une place dans un mur : au point sûr, sans erreur, et rien n'est réécrit tant que le jeu ne sauvegarde pas.
+        Assert.Equal(again.Resume.Position.Facing, b.ResumedAtPlace);
+        b.Advance(0.1);
+        Assert.Equal(here, b.World.Zone.Engine.View(b.World.CombatantId).Position);
+        // Repli : une place devenue un mur (autres données, ou place abîmée) reprend au point sûr, sans erreur, et rien n'est réécrit.
         SafePoint village = V11TestData.Zone().SafePoints.Single(s => s.Id == "place_du_village");
         SpaceObstacle wall = V11TestData.Zone().Setup.Space!.Obstacles.First(o => o.Points.Count >= 3);
         var inside = GroundVector.FromRaw((long)wall.Points.Average(p => p.X.Raw), (long)wall.Points.Average(p => p.Z.Raw));
@@ -226,6 +239,50 @@ public class V32311PlaceDeRepriseTests : IDisposable
         c.Advance(0.1);
         Assert.Equal(village.Position, c.World.Zone.Engine.View(c.World.CombatantId).Position);
         Assert.Equal(before, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void En_combat_la_sauvegarde_garde_le_point_sur_seul()
+    {
+        // Un sanglier à 3 m du héros au début de la session : en plein combat, la place n'est pas écrite (reprise au point sûr).
+        ZoneDefinition busy = V11TestData.Zone(scenario: s => BoarAt(s, -15, -12)), calm = V11TestData.Zone();
+        foreach ((ZoneDefinition zone, bool fighting) in new[] { (busy, true), (calm, false) })
+        {
+            var session = new WorldSession(Save(zone, "place_du_village", null), zone, ShippedData, Progression, ItemsCatalog, safePoint: "place_du_village");
+            Assert.Null(session.ResumePlace);   // avant le premier tick, sans reprise à la place : rien
+            session.Step();
+            session.Step();
+            Assert.Equal(fighting, session.InCombat);
+            SavedResume resume = session.Save().Resume!;
+            Assert.Equal("place_du_village", resume.SafePoint);
+            if (fighting) Assert.Null(resume.Position);
+            else Assert.Equal(session.Zone.Engine.View("bastion").Position, resume.Position!.At);
+        }
+    }
+
+    [Fact]
+    public void LoadAt_sans_contenu_saisonnier_ne_leve_pas()
+    {
+        // Relecture indépendante de la PR #383 : des données sans seasons.json (données d'essai réduites) se chargent par LoadAt comme par Load.
+        string data = Path.Combine(_folder, "data");
+        CopyDirectory(DataDirectory, data);
+        File.Delete(Path.Combine(data, "world", "seasons.json"));
+        string path = Path.Combine(_folder, "sans-saisons.json");
+        AdventureSession a = AdventureSession.LoadAt(data, ScenariosDirectory, path, EdS.Tools.Saves.EssaiSave.WinterProbe);
+        a.Advance(0.1);
+        Assert.Null(a.World.Seasons);
+        Assert.NotNull(AdventureSession.Load(data, ScenariosDirectory, Path.Combine(_folder, "sans-saisons-2.json")));
+    }
+
+    private static void CopyDirectory(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
     }
 
     // --- Sauvegardes figées de la version 40 (nouvelles ; celles des versions d'avant ne changent pas) ------------------------------

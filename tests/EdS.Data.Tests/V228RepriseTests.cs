@@ -285,9 +285,12 @@ public class V228RepriseTests : IDisposable
         WorldSave saved = SaveStore.Read(SavePath).Save!;
         Assert.Equal(("zone.vallons", "place_du_bourg", "s03_06"), (saved.Zone, saved.Resume!.SafePoint, saved.Resume.Sector));
         long sessions = saved.Sessions;
-        // Le jeu est relancé : nouvelle session au point sûr (PV pleins), plus à l'entrée de la zone.
+        // Le jeu est relancé : nouvelle session (PV pleins), plus à l'entrée de la zone. V3.23.11 (décision de Damien du 15 décembre 2026,
+        // « Oui, place exacte », qui remplace la reprise au seul point sûr) : exactement là où l'on a quitté, vers la rue du marché ; le point
+        // sûr du Bourg reste celui de la reprise (repli, halte, défaite).
+        Assert.Equal(Position(a), saved.Resume.Position!.At);
         AdventureSession again = Adventure(SavePath);
-        Assert.Equal(At(-1090, -40), Position(again));
+        Assert.Equal(saved.Resume.Position.At, Position(again));
         Assert.Equal("Place du Bourg", again.LastSafePoint);
         Assert.Equal(sessions + 1, again.World.Zone.Session);
         Assert.Equal(again.World.Zone.Engine.View(AdventureSession.PlayerId).MaxHealth, again.World.Zone.Engine.View(AdventureSession.PlayerId).Health);
@@ -296,7 +299,10 @@ public class V228RepriseTests : IDisposable
         again.Save();
         Assert.Equal("place_du_bourg", SaveStore.Read(SavePath).Save!.Resume!.SafePoint);
         AdventureSession third = Adventure(SavePath);
-        Assert.Equal(At(-1090, -40), Position(third));
+        Assert.Equal(saved.Resume.Position.At, Position(third));
+        // Sans place (sauvegarde d'avant la version 40, ou place retirée), au point sûr, comme au V2.28a.
+        SaveStore.Write(SavePath, saved.WithResume(saved.Resume.WithPosition(null)));
+        Assert.Equal(At(-1090, -40), Position(Adventure(SavePath)));
     }
 
     [Fact]

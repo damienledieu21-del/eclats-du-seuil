@@ -239,6 +239,7 @@ public class V229BrouillardTests : IDisposable
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(SavePath))!.AsObject();
         root["schemaVersion"] = 22;
         root["data"]!["character"]!.AsObject().Remove("explored");
+        (root["data"]!["resume"] as System.Text.Json.Nodes.JsonObject)?.Remove("position");   // V3.23.11 : la place exacte n'existe qu'en version 40
         File.WriteAllText(SavePath, root.ToJsonString());
         SaveReadResult read = SaveStore.Read(SavePath);
         Assert.False(read.Unreadable, read.Problem);

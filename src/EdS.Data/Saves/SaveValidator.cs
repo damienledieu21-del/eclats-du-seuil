@@ -939,8 +939,9 @@ namespace EdS.Data.Saves
         /// chaque coordonnée dans ±<see cref="SpaceLimits.MaxCoordinateMeters"/> m), et le sens du regard (composantes dans [−1, 1], pas toutes
         /// deux nulles ; le moteur le normalise). Le point sûr reste obligatoire : il sert quand la place ne va pas. La forme est vérifiée ici
         /// (refus atomique, chemin précis) ; l'accord avec la zone (bornes, obstacles, place libre au début de la session) à la reprise
-        /// (<c>WorldSession.ResumeArrivalAt</c>), qui ramène alors au point sûr, sans erreur. Le jeu ne l'écrit pas (la reprise d'une partie
-        /// reste au dernier point sûr, décision existante) : seul l'outil des sauvegardes d'essai l'écrit. Une sauvegarde de version 39 ou
+        /// (<c>WorldSession.ResumeArrivalAt</c>), qui ramène alors au point sûr, sans erreur. Le jeu l'écrit à chaque sauvegarde quand reprendre là est
+        /// sûr (décision de Damien du 15 décembre 2026, « Oui, place exacte », qui remplace la reprise au seul dernier point sûr ;
+        /// <c>WorldSession.ResumePlace</c>) ; l'outil des sauvegardes d'essai pose la sienne. Une sauvegarde de version 39 ou
         /// antérieure est lue telle quelle (reprise au point sûr) et mise à jour ; avant la version 40, <c>position</c> est inconnu.</remarks>
         public const int CurrentSchemaVersion = 40;
 

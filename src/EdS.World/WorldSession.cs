@@ -895,6 +895,7 @@ namespace EdS.World
                 null, log, CheckZone(save, zone, story, crafting, market, guild), zone, storyZone, CaughtUpPassages(save, zone, story, storyZone), SeasonsAtStart(seasons, civilUtcSeconds))
         {
             Definition = zone;
+            if (exactPlace && place is GroundVector exactAt) _openedAtPlace = new SavedResumePosition(exactAt, facing ?? CombatantPlacement.DefaultFacing);   // V3.23.11
             _storyZone = storyZone ?? zone.Id;
             // Sous-lot V2.28b : sur l'hôte des secteurs, les vies des populations sont celles du secteur du personnage (les mêmes, dans le même ordre).
             _populations = _host?.PopulationsIn(_host.SectorOf(_character.Id)!) ?? new ZonePopulations(zone, StartPhase(zone, save), StartWeather(zone, save, storyZone), StartSeason(zone, save));

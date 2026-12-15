@@ -84,7 +84,7 @@ namespace EdS.Tools.Saves
             // V3.23.7 (demande de Damien du 15 décembre 2026) : un départ au plus près de chaque chose à essayer, au point sûr le plus proche.
             // V3.23.11 (décision de Damien du 15 décembre 2026, sauvegarde v40) : la sauvegarde garde maintenant une place exacte de reprise :
             // chaque lieu qui a une cible pose le héros à 2 à 3 m d'elle (Approach), face à elle ; le point sûr reste celui où la partie
-            // reprend si la place ne va pas (et après la première sauvegarde du jeu, qui n'écrit pas de place).
+            // reprend si la place ne va pas ; le jeu réécrit ensuite la place du héros à chaque sauvegarde (décision « Oui, place exacte »).
             new EssaiPlace("guilde", "zone.guilde", "salle_commune", "salle commune de la Maison de la Guilde (Bourg), devant la maîtresse de guilde : tableau des mercenaires",
                 new EssaiTarget("maîtresse de guilde", 0, 3.1, 3)),
             new EssaiPlace("chenil", AdventureSession.ZoneId, "ferme_des_champs", "aux champs, devant le fermier : Brisecanne n'est PAS encore recruté (dressage à son dernier pas : lui parler)",
@@ -377,11 +377,12 @@ namespace EdS.Tools.Saves
                 again.Save();
                 WorldSave final = Read(savePath);
                 ZoneDefinition zone = loaded.Zones.First(z => z.Id == where.Zone);
-                // V3.23.11 (sauvegarde v40) : la place exacte à 1,5 à 3 m de la cible (ApproachMeters), face à elle ; le jeu n'écrit pas de place : l'outil l'ajoute.
+                // V3.23.11 (sauvegarde v40) : la place exacte à 1,5 à 3 m de la cible (ApproachMeters), face à elle, choisie par l'outil.
                 IReadOnlyList<string> seasonal = where.Id == "glace" ? WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, WinterProbe) : Array.Empty<string>();
                 if (where.Id == "glace" && seasonal.Count == 0) throw new InvalidOperationException("La glace du lac n'est pas un passage saisonnier ouvert l'hiver.");
                 SavedResumePosition? spot = where.Target is null ? null : Approach(where, final, zone, loaded.Progression, seasonal);
-                if (spot != null) final = final.WithResume(final.Resume!.WithPosition(spot));
+                // V3.23.11 (décision « Oui, place exacte ») : le jeu écrit aussi sa place ; un lieu sans cible part de son point sûr (place retirée).
+                final = final.WithResume(final.Resume!.WithPosition(spot));
                 string text = SaveJsonReader.Write(final);
                 File.WriteAllText(savePath, text, new UTF8Encoding(false));
                 // Rechargée telle qu'écrite : à la place exacte (la glace : un jour d'hiver), sinon exactement au point sûr du lieu (V3.23.7).

@@ -290,8 +290,8 @@ namespace EdS.Runtime
         public string? SaveProblem { get; }
 
         /// <summary>
-        /// V3.23.11 (sauvegarde v40) : regard du personnage quand la partie chargée a repris à la place exacte de la sauvegarde (sauvegarde
-        /// d'essai) ; null : reprise au point sûr, comme avant. L'interface y tourne la caméra derrière lui, une fois, au chargement.
+        /// V3.23.11 (sauvegarde v40) : regard du personnage quand la partie chargée a repris à la place exacte de la sauvegarde (là où l'on
+        /// avait quitté, ou une sauvegarde d'essai) ; null : reprise au point sûr. L'interface y tourne la caméra derrière lui, une fois, au chargement.
         /// </summary>
         public GroundVector? ResumedAtPlace { get; }
 
@@ -383,7 +383,10 @@ namespace EdS.Runtime
                 WorldSession.ResumeArrivalAt(save, _zone, progression, story, ZoneId, _arrivalRings, seasonal);
             ResumedAtPlace = resumeFacing;
             Commit(new WorldSession(save, Dungeoned(Corrupted(_zone, save), save), _data, _progression, _items, _story, _crafting, null, resumeAt, null, ZoneId,
-                _market, _guild, resumePlace, resumeFacing, resumeFacing != null, _civilUtc is null ? null : seasons, _civilUtc is null ? null : _civilUtc));
+                _market, _guild, resumePlace, resumeFacing, resumeFacing != null,
+                // Relecture indépendante de la PR #383 : sans contenu saisonnier (données d'essai réduites, pas de seasons.json), la date seule
+                // n'ouvre rien : ni l'un ni l'autre, comme Load (aucune exception).
+                seasons != null && _civilUtc != null ? seasons : null, seasons != null ? _civilUtc : null));
             Say(read.Save is null ? "text.ui.new_game" : read.FromBackup ? "text.ui.loaded_backup" : "text.ui.loaded");
             // Sous-lot V1.9.6 : une nouvelle partie dit d'emblée la première étape de l'ouverture (le réveil).
             if (read.Save is null && World.Narrative?.CurrentStep(StoryConversions.Opening) is QuestStep first) Say("text.ui.quest_step", Text(first.Text));
@@ -703,6 +706,9 @@ namespace EdS.Runtime
             _sinceSave += seconds;
             // Revue Codex de la PR #49 : la défaite ne perd rien (cadrage Q8) : les acquis d'avant la chute se sauvegardent encore
             // (World.Save garde l'expérience, les objets, l'histoire ; jamais les PV du combat).
+            // V3.23.11 (décision de Damien du 15 décembre 2026, « Oui, place exacte ») : la place du personnage s'écrit dans la sauvegarde ;
+            // marcher loin de la dernière place écrite (10 m) compte comme un changement : un arrêt brutal reprend près de là où il était.
+            if (!_dirty && _sinceSave >= AutosaveSeconds && Moved()) _dirty = true;
             if (_dirty && _sinceSave >= AutosaveSeconds)
             {
                 // Un disque plein ou inaccessible ne coupe pas la partie : le motif s'affiche et l'essai reprend 5 s plus tard.
@@ -3265,8 +3271,31 @@ namespace EdS.Runtime
         /// <exception cref="IOException">Disque plein ou inaccessible (de même <see cref="UnauthorizedAccessException"/>).</exception>
         public void Save() => Write(World.Save());
 
+        /// <summary>V3.23.11 : place exacte écrite à la dernière sauvegarde (null : aucune, reprise au point sûr).</summary>
+        private GroundVector? _writtenPlace;
+
+        /// <summary>V3.23.11 : distance (m) à la dernière place écrite au-delà de laquelle la sauvegarde automatique se refait.</summary>
+        public const int MovedMeters = 10;
+
+        /// <summary>
+        /// V3.23.11 : le personnage, présent et vivant, est à plus de <see cref="MovedMeters"/> de la dernière place écrite (sans place écrite :
+        /// de la première place vue depuis, prise pour repère ; rien ne se réécrit sans qu'il ait marché).
+        /// </summary>
+        private bool Moved()
+        {
+            if (!(Me is GroundVector p)) return false;
+            if (!(_writtenPlace is GroundVector w))
+            {
+                _writtenPlace = p;
+                return false;
+            }
+            long dx = checked(p.X.Raw - w.X.Raw), dz = checked(p.Z.Raw - w.Z.Raw), m = (long)MovedMeters * Fixed.Scale;
+            return checked(dx * dx + dz * dz) > checked(m * m);
+        }
+
         private void Write(WorldSave save)
         {
+            _writtenPlace = save.Resume?.Position?.At;
             string? folder = Path.GetDirectoryName(SavePath);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
             SaveStore.Write(SavePath, save);
