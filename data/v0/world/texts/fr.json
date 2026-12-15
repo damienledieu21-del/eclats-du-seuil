@@ -353,6 +353,7 @@
       "text.ui.worldboss.assault": "Assaut ! Le Grand Solitaire charge vers {0}.",
       "text.ui.worldboss.objective_destroyed": "Le Grand Solitaire a brisé {0}.",
       "text.ui.worldboss.defeated": "Le Grand Solitaire tombe. Les Vallons respirent.",
+      "text.ui.worldboss.not_earned": "Tu l'as trop peu frappé toi-même ({0} % de ses blessures, {1} % demandés) : pas de butin cette fois.",
       "text.ui.worldboss.victorious": "Le Grand Solitaire a eu raison de {0}. Il s'en retourne vers le Seuil.",
       "text.ui.worldboss.engaged": "Le Grand Solitaire te fait face.",
       "text.ui.worldboss.disengaged": "Le Grand Solitaire se détourne et reprend sa marche.",

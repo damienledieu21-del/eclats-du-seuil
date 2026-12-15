@@ -64,13 +64,20 @@ namespace EdS.Data.Saves
         public int Players { get; }
         public bool Shared { get; }
         public IReadOnlyList<KeyValuePair<string, long>> Contributions { get; }
+
+        /// <summary>
+        /// V3.23.12 (sauvegarde v41, décision de Damien du 15 décembre 2026, « le héros doit s'impliquer ») : dégâts portés par chaque joueur
+        /// <b>lui-même</b> (sans ses compagnons), triés ; seulement des participants, chacun au plus sa participation ; vide avant la version 41.
+        /// </summary>
+        public IReadOnlyList<KeyValuePair<string, long>> Own { get; }
+
         /// <summary>Flux tirés (état, incrément) : emplacement, errance, cible.</summary>
         public IReadOnlyList<KeyValuePair<ulong, ulong>> Streams { get; }
 
         public SavedWorldBossOccurrence(string boss, long window, long signsStartMs, long memoryWins, long memoryLosses, long memoryLastWindow, int memoryOutcome,
             long nowMs, long gridMs, int stage, int outcome, string site, long x, long z, string? target, IEnumerable<KeyValuePair<long, long>> path, int destroyed,
             long objectiveSince, long health, long maxHealth, int plate, int players, bool shared, IEnumerable<KeyValuePair<string, long>> contributions,
-            IEnumerable<KeyValuePair<ulong, ulong>> streams)
+            IEnumerable<KeyValuePair<ulong, ulong>> streams, IEnumerable<KeyValuePair<string, long>>? own = null)
         {
             if (!SavedRebuild.IsLocalId(boss)) throw new ArgumentException($"Boss « {boss} » hors du format des sauvegardes.", nameof(boss));
             if (!SavedRebuild.IsLocalId(site)) throw new ArgumentException($"Emplacement « {site} » hors du format des sauvegardes.", nameof(site));
@@ -99,6 +106,15 @@ namespace EdS.Data.Saves
                 if (i > 0 && given[i - 1].Key == given[i].Key) throw new ArgumentException($"Participant « {given[i].Key} » en double.", nameof(contributions));
                 if (given[i].Value < 0 || given[i].Value > MaxContribution) throw new ArgumentOutOfRangeException(nameof(contributions), "participation hors des bornes.");
             }
+            // V3.23.12 (version 41) : dégâts du joueur lui-même, même forme que la participation.
+            var mine = (own ?? Array.Empty<KeyValuePair<string, long>>()).OrderBy(c => c.Key, StringComparer.Ordinal).ToList();
+            if (mine.Count > MaxContributors) throw new ArgumentException($"{mine.Count} joueurs, au plus {MaxContributors}.", nameof(own));
+            for (int i = 0; i < mine.Count; i++)
+            {
+                if (!SaveValidator.IsDataId(mine[i].Key)) throw new ArgumentException($"Joueur « {mine[i].Key} » hors du format.", nameof(own));
+                if (i > 0 && mine[i - 1].Key == mine[i].Key) throw new ArgumentException($"Joueur « {mine[i].Key} » en double.", nameof(own));
+                if (mine[i].Value < 0 || mine[i].Value > MaxContribution) throw new ArgumentOutOfRangeException(nameof(own), "dégâts du joueur hors des bornes.");
+            }
             var rolls = (streams ?? throw new ArgumentNullException(nameof(streams))).ToList();
             if (rolls.Count != 3) throw new ArgumentException("trois flux tirés attendus (emplacement, errance, cible).", nameof(streams));
             if (rolls.Any(r => (r.Value & 1UL) == 0)) throw new ArgumentException("incrément d'un flux pair.", nameof(streams));
@@ -126,6 +142,7 @@ namespace EdS.Data.Saves
             Players = players;
             Shared = shared;
             Contributions = given.AsReadOnly();
+            Own = mine.AsReadOnly();
             Streams = rolls.AsReadOnly();
         }
 
@@ -142,7 +159,8 @@ namespace EdS.Data.Saves
         /// ou parti ;</item>
         /// <item>grille : multiple de la seconde, au moins la seconde des signes, au plus « maintenant » ; tant que l'événement n'est pas clos
         /// (vaincu ou parti), « maintenant » est dans la seconde de la grille ;</item>
-        /// <item>signes : ni vie, ni vie maximale, ni plaque, ni participation, ni cible, ni objectif détruit, ni chemin, ni charge ;</item>
+        /// <item>signes : ni vie, ni vie maximale, ni plaque, ni participation, ni dégâts d'un joueur, ni cible, ni objectif détruit, ni chemin, ni charge ;</item>
+        /// <item>dégâts d'un joueur lui-même (V3.23.12) : d'un participant, au plus sa participation ;</item>
         /// <item>présent (errance à départ) : vie maximale non nulle ; vie de 1 au maximum, nulle seulement vaincu ;</item>
         /// <item>cible : aucune en errance ; présente de l'annonce au départ ; vaincu, présente ou non ;</item>
         /// <item>objectifs détruits : aucun avant l'assaut ou sans cible ; parti : chemin vide ;</item>
@@ -162,6 +180,7 @@ namespace EdS.Data.Saves
                 if (Health != 0) return ("health", "vie pendant les signes.");
                 if (Plate != 0) return ("plate", "plaque pendant les signes.");
                 if (Contributions.Count != 0) return ("contributions", "participation pendant les signes.");
+                if (Own.Count != 0) return ("own", "dégâts du joueur pendant les signes.");
                 if (Path.Count != 0) return ("path", "chemin pendant les signes.");
             }
             else
@@ -169,6 +188,10 @@ namespace EdS.Data.Saves
                 if (MaxHealth == 0) return ("maxHealth", "vie maximale nulle d'un boss présent.");
                 if ((Stage == Defeated) != (Health == 0)) return ("health", Stage == Defeated ? "boss vaincu encore en vie." : "boss sans vie qui n'est pas vaincu.");
             }
+            // V3.23.12 : les dégâts d'un joueur lui-même font partie de sa participation.
+            foreach (KeyValuePair<string, long> m in Own)
+                if (!(Contributions.FirstOrDefault(c => c.Key == m.Key) is { Key: not null } c) || m.Value > c.Value)
+                    return ("own", $"dégâts de « {m.Key} » au-delà de sa participation.");
             if ((Stage == Signs || Stage == Roaming) && Target != null) return ("target", "cible avant son annonce.");
             if (Stage >= Announced && Stage != Defeated && Target is null) return ("target", "cible absente après son annonce.");
             if ((Stage < Assault || Target is null) && Destroyed != 0) return ("destroyed", "objectif détruit hors de l'assaut.");

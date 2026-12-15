@@ -309,6 +309,15 @@ namespace EdS.World
             if (WorldBossFightHere() is WorldBossDefinition boss)
             {
                 (IReadOnlyList<string> inCombat, IReadOnlyList<string> atFallback) = WorldBossCompanions.Assign(boss, fighters.Select(c => c.Id).ToList());
+                // V3.23.12 (décision de Damien du 15 décembre 2026, « le héros doit s'impliquer » ; essai en jeu du même jour : Gaspard l'avait
+                // abattu seul, le héros immobile) : tant que le personnage n'a pas frappé le boss lui-même pendant cette occurrence, aucun
+                // compagnon ne le combat : tous attendent au point de repli (le plus sûr : ils ne restent pas non plus pour se défendre, un héros
+                // absent ne gagne jamais) ; le premier revient au combat dès ce premier coup.
+                if (!HeroStruckWorldBoss(boss.Id))
+                {
+                    atFallback = inCombat.Concat(atFallback).ToList();
+                    inCombat = Array.Empty<string>();
+                }
                 _companionsAtFallback.AddRange(atFallback);
                 if (atFallback.Count > 0) _companionFallback = boss.Fallback;
                 for (int k = _companionsHere.Count - 1; k >= 0; k--)

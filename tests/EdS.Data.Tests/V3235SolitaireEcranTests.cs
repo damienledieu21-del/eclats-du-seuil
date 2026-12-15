@@ -128,6 +128,7 @@ public sealed class V3235SolitaireEcranTests : IDisposable
             Assert.True(++guard < 20 * 120, "forme engagée");
             StepToward(a, 3, -11);   // vers le gué du moulin
         }
+        a.World.HeroStrikeForTest("grand_solitaire");   // V3.23.12 : les compagnons ne combattent qu'après le premier coup du héros
         CombatEngine engine = a.World.Zone.Engine;
         string form = a.World.WorldBossForm("grand_solitaire")!;
         string hero = a.World.CombatantId;

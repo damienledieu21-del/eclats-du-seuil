@@ -237,6 +237,10 @@ namespace EdS.Runtime
                         Say("text.ui.worldboss.objective_destroyed", o?.Name is null ? o?.Id ?? "" : Text(o.Name));
                         break;
                     case WorldBossNoticeKind.Defeated: Announce("text.ui.worldboss.defeated"); break;
+                    // V3.23.12 (décision de Damien du 15 décembre 2026) : vaincu sans assez de coups du héros lui-même : aucun butin, dit pourquoi.
+                    case WorldBossNoticeKind.NotEarned:
+                        Say("text.ui.worldboss.not_earned", n.Items.Count > 0 ? n.Items[0] : "0", n.Items.Count > 1 ? n.Items[1] : "10");
+                        break;
                     case WorldBossNoticeKind.Victorious: Announce("text.ui.worldboss.victorious", target); break;
                     case WorldBossNoticeKind.Engaged: Say("text.ui.worldboss.engaged"); break;
                     case WorldBossNoticeKind.Disengaged: if (e != null && e.IsFightable) Say("text.ui.worldboss.disengaged"); break;
