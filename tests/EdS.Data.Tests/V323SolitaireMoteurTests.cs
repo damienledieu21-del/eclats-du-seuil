@@ -16,7 +16,7 @@ namespace EdS.Data.Tests;
 /// l'<b>anneau</b> (<c>shape: "ring"</c>, <c>innerRadius</c> : le centre est sûr), le <b>cercle en disques</b> (<c>discs</c> : décalage en
 /// avant et sur le côté, délai propre ; un impact et une ligne <c>attackLanded</c> par disque, avec son rang) et la <b>route</b> d'un ennemi
 /// (<c>behavior.route</c> : il la suit point après point, attend où on le lui dit, ne la quitte pas pour poursuivre). Scénario de référence
-/// <c>scenarios/espace_solitaire.json</c>, figé dans <c>Fixtures/reference-0.39.0-contenu-0.6.0-regles-0.19.0</c> ; les autres journaux de
+/// <c>scenarios/espace_solitaire.json</c>, figé dans <c>Fixtures/reference-0.40.0-contenu-0.6.0-regles-0.19.0</c> ; les autres journaux de
 /// la référence 0.37.0 gardent leurs corps.
 /// </summary>
 [Trait("Category", "Regression")]
@@ -24,13 +24,13 @@ namespace EdS.Data.Tests;
 public class V323SolitaireMoteurTests
 {
     private const string Name = "espace_solitaire";
-    private const string Latest = "reference-0.39.0-contenu-0.6.0-regles-0.19.0", Previous = "reference-0.37.0-contenu-0.6.0-regles-0.19.0";
+    private const string Latest = "reference-0.40.0-contenu-0.6.0-regles-0.19.0", Previous = "reference-0.37.0-contenu-0.6.0-regles-0.19.0";
 
     /// <summary>
-    /// Empreinte du journal figé du scénario du Grand Solitaire, documentée dans MOTEUR.md : format 33 (moteur 0.39.0, V3.23.5 : seul
-    /// l'en-tête change ; format 32 : 7e182ce1…).
+    /// Empreinte du journal figé du scénario du Grand Solitaire, documentée dans MOTEUR.md : format 33 (moteur 0.40.0, V3.23.9 : seul
+    /// l'en-tête change ; moteur 0.39.0 : bc337807… ; format 32 : 7e182ce1…).
     /// </summary>
-    public const string Fingerprint = "bc337807455d8a05b79116a190bad54097d9c358ac3aaadc856c70ce9ff64ed5";
+    public const string Fingerprint = "15ba869ddcda390f11dc4ded6de2df1c4e5d849156cf573a0fdb402f1c83d850";
 
     private static string Fixture(string dir, string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", dir, name + ".jsonl");
 
@@ -70,7 +70,7 @@ public class V323SolitaireMoteurTests
     [Fact]
     public void Versions_du_moteur_du_journal_des_scenarios_et_de_l_instantane()
     {
-        Assert.Equal(("0.39.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.40.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal("ring", AttackShapeIds.Of(AttackShape.Ring));
         Assert.True(AttackShapeIds.Shapes.TryGetValue("ring", out AttackShape ring) && ring == AttackShape.Ring);
     }
@@ -126,7 +126,7 @@ public class V323SolitaireMoteurTests
             string[] before = File.ReadAllLines(Fixture(Previous, name)), after = File.ReadAllLines(Fixture(Latest, name));
             Assert.Equal(before.Skip(1), after.Skip(1));
             Assert.Contains("\"formatVersion\":33", after[0]);
-            Assert.Contains("\"engineVersion\":\"0.39.0\"", after[0]);
+            Assert.Contains("\"engineVersion\":\"0.40.0\"", after[0]);
             Assert.Equal(ReplayStatus.Identical, CombatLogReplayer.Replay(after, ShippedData).Status);
             Assert.Equal(ReplayStatus.Refused, CombatLogReplayer.Replay(before, ShippedData).Status);   // journal historique : autre moteur
         }

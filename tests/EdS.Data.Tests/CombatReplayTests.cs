@@ -170,5 +170,6 @@ public class CombatReplayTests
     // (ancienne empreinte 07416c78…).
     // V3.23, le Grand Solitaire : moteur 0.38.0, format 32, scénario en schéma 26 ; seul l'en-tête change (ancienne empreinte 4e31623b…).
     // V3.23.5 : moteur 0.39.0, format 33, scénario en schéma 27 ; seul l'en-tête change (ancienne empreinte 99ef8937…).
-    internal const string MannequinLogHash = "4b46581ba551f6be5a59e5f7746065363a778c276b65e60e4a44c203dd47f6b0";
+    // V3.23.9 : moteur 0.40.0 ; seul l'en-tête change (ancienne empreinte 4b46581b…).
+    internal const string MannequinLogHash = "7a67b9c10503db043239f04c4c91768906eff82576c8a609f6380ade0020ca58";
 }

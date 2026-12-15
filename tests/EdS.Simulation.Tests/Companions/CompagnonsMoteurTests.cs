@@ -83,6 +83,41 @@ public class CompagnonsMoteurTests
         Assert.All(Hits(log, "nyx"), h => Assert.Equal("loup", h.Str("target")));
     }
 
+    /// <summary>
+    /// V3.23.9 (moteur 0.40.0, essai en jeu du 15 décembre 2026, mine des cristaux) : un piège de donjon est un assaillant immortel (PV
+    /// infinis), engagé d'emblée quand il n'a pas de distance d'engagement. Avant, « suivre » le prenait pour cible (le plus proche, à la
+    /// laisse de l'Éveillé), allait le frapper sans fin et tombait sous ses coups. Il ne le prend plus de lui-même : il reste près de
+    /// l'Éveillé tant qu'il n'y a rien d'autre, puis vise le loup qui arrive dans la laisse.
+    /// </summary>
+    [Fact]
+    public void Suivre_ne_prend_jamais_un_ennemi_aux_PV_infinis()
+    {
+        var trap = new AssailantSetup("piege", "pieges", Fixed.Zero, Fixed.Zero, null, 300, 1000,
+            new[] { new AssailantAttack("lames", 200, shape: AttackShape.Circle, telegraphMs: 400, radius: Fixed.Parse("1.5"), center: ShapeCenter.Self) },
+            placement: At("0", "5", "0.2"), behavior: new AssailantBehavior(Fixed.Parse("0.1")));
+        var (track, log, engine) = Trace(Fight(new CombatantSetup[] { Player("bastion", At("0", "0")), Companion(At("0", "-1.5", "0.45")), trap,
+            Wolf("loup", At("-9", "-9", "0.6")) }, durationMs: 8000));
+        Assert.Null(engine.View("piege").MaxHealth);
+        Assert.DoesNotContain(Hits(log, "nyx"), h => h.Str("target") == "piege");
+        Assert.DoesNotContain(Lines(log, "damage"), d => d.Str("source") == "piege" && d.Str("target") == "nyx");
+        // Jamais plus près du piège que sa place près de l'Éveillé (bords du piège à plus de 1,5 m).
+        Assert.All(track["nyx"], p => Assert.True(DistanceSquaredRaw(p, V("0", "5")) > Fixed.Parse("2.2").Raw * Fixed.Parse("2.2").Raw));
+        Assert.NotEmpty(Hits(log, "nyx"));
+        Assert.All(Hits(log, "nyx"), h => Assert.Equal("loup", h.Str("target")));
+    }
+
+    [Fact]
+    public void Cibler_un_ennemi_aux_PV_infinis_reste_le_choix_du_joueur()
+    {
+        var immortal = new AssailantSetup("statue", "pieges", Fixed.Zero, Fixed.Zero, null, 600_000, 1000, new[] { Seax() },
+            placement: At("0", "3", "0.4"), behavior: new AssailantBehavior(Fixed.Parse("0.1")));
+        var (_, log) = Run(Fight(new CombatantSetup[] { Player("bastion", At("0", "0")), Companion(At("0", "-1.5", "0.45")), immortal },
+            new[] { Order(0, CompanionOrder.Target, "statue") }, durationMs: 4000));
+        Assert.Single(Lines(log, "orderGiven"));
+        Assert.NotEmpty(Hits(log, "nyx"));
+        Assert.All(Hits(log, "nyx"), h => Assert.Equal("statue", h.Str("target")));
+    }
+
     // --- Cibler ------------------------------------------------------------------------------------------------------
 
     [Fact]
