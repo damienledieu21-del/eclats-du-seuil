@@ -58,7 +58,10 @@ namespace EdS.Game
                     Vector3 back = player.position - player.forward * FollowBehind;
                     target = new Vector3(back.x, 0f, back.z);
                 }
-                target.y = StyleWorld.StandHeight(target.x, target.z);
+                // Revue Codex de la PR #381 (P2) : StyleLook.Dress habille une capsule centrée au-dessus du sol (les pieds à y = −1 en local),
+                // comme CompanionFallbackView : le centre est à la demi-hauteur effective de la capsule (son échelle en y) au-dessus du sol.
+                float lift = s.Body.transform.localScale.y;
+                target.y = StyleWorld.StandHeight(target.x, target.z) + lift;
                 Vector3 at = s.Body.transform.position;
                 bool moving = false;
                 if (!s.Active || (at - target).sqrMagnitude > 64f)
@@ -72,7 +75,7 @@ namespace EdS.Game
                     Vector3 step = Vector3.MoveTowards(at, target, FollowSpeed * deltaTime);
                     moving = (step - at).sqrMagnitude > 1e-6f;
                     at = step;
-                    at.y = StyleWorld.StandHeight(at.x, at.z);
+                    at.y = StyleWorld.StandHeight(at.x, at.z) + lift;
                 }
                 else at = target;
                 s.Body.transform.position = at;

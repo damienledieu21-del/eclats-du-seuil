@@ -216,7 +216,11 @@ public sealed class V32310EssaiTests : IDisposable
         Assert.Contains(a.Npcs(), n => n.Id == "npc.gaspard");
         Assert.True(Distance(a, a.World.NpcPosition(gaspard)) <= 3);
         Assert.Contains(a.TroopNpcInReach?.Id, new[] { "npc.gaspard" });
-        Assert.Equal(DialogueRefusal.None, a.World.Talk("npc.gaspard", out _));
+        Assert.Equal(DialogueRefusal.None, a.World.Talk("npc.gaspard", out DialogueView? view));
+        // Revue Codex de la PR #381 (P1) : la zone gardée à l'ouverture était celle de son poste (dehors) ; chaque choix était refusé « trop loin ».
+        Assert.NotEmpty(view!.Options);
+        Assert.Equal("zone.auberge", a.World.NpcZone(gaspard));
+        Assert.Equal(DialogueRefusal.None, a.World.Choose(view.Options[0].Index, out _, out _));
     }
 
     [Fact]
