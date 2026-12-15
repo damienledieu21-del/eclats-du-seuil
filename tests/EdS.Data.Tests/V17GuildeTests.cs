@@ -815,6 +815,25 @@ public class V17GuildeTests : IDisposable
 
     // --- L'aventure -----------------------------------------------------------------------------------------------------
 
+    /// <summary>
+    /// V3.23.10 (essai en jeu du 15 décembre 2026) : au rang E, plus haut rang ouvert des Vallons, « Passer l'épreuve » se montrait (grisé,
+    /// sans rien faire) sous « Le rang suivant viendra avec les autres régions ». Le bouton n'est montré que s'il y a une épreuve à passer.
+    /// </summary>
+    [Theory]
+    [InlineData("e", 5000, false, false)]   // plus haut rang ouvert : pas de bouton
+    [InlineData("g", 0, true, false)]   // l'épreuve du rang F attend ses points : bouton grisé, la raison écrite au-dessus
+    [InlineData("g", 100, true, true)]   // l'épreuve est prête
+    public void V32310_bouton_de_l_epreuve_seulement_s_il_y_en_a_une(string rank, long points, bool shown, bool ready)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SavePath)!);
+        SaveStore.Write(SavePath, new WorldSave("zone.guilde", 0, 1, Array.Empty<string>(),
+            WithCard(Inventory.Outfit(Hero(1000), ItemsCatalog), Card(rank, points))));
+        GuildCardView card = Adventure(SavePath).GuildCard();
+        Assert.True(card.Member);
+        Assert.Equal((shown, ready), (card.TrialShown, card.TrialReady));
+        if (!shown) Assert.Equal("Le rang suivant viendra avec les autres régions.", card.TrialText);
+    }
+
     [Fact]
     public void Aventure_a_la_guilde_tableau_carte_et_sauvegarde()
     {

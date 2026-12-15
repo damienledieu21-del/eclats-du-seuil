@@ -1177,6 +1177,7 @@ namespace EdS.Game
                 _crowdAsked = false;   // sous-lot V2.14 : nouvel espace, nouvelle foule
                 if (_shownZone != null) _fade = 1f;
                 _companionFallback?.Forget();   // V3.23.1 : les corps du point de repli de l'ancienne zone
+                _figures?.Forget();   // V3.23.10 : juge, rivaux, Brisecanne de l'ancienne zone
                 SpaceView.ForgetZoneModels();   // V2.63 : modèles de l'ancien dessous rendus à la mémoire (voir _unloadIn)
                 _unloadIn = UnloadDelay;
                 // V2.54 (passe son) : une porte passée s'entend (une plongée a son propre bruit).
@@ -1313,6 +1314,7 @@ namespace EdS.Game
         private CaravansView _caravans;   // sous-lot V2.41.2
         private ExplorationView _exploration;   // V3.19 : exploration récompensée (trésors, pierres, énigmes, traces)
         private FishingView _fishing;   // V3.23 : la pêche à l'écran
+        private StageFiguresView _figures;   // V3.23.10 : juge et rivaux du concours, chenil et Brisecanne
         private DungeonView _dungeons;   // V3.21 : donjons (pièges, leviers, sceau de l'Érance)
         private CorruptionDecorView _corruption;   // sous-lot V2.42.2
 
@@ -1406,6 +1408,8 @@ namespace EdS.Game
             _exploration = null;
             _fishing?.Destroy();   // V3.23
             _fishing = null;
+            _figures?.Destroy();   // V3.23.10
+            _figures = null;
             _dungeons?.Destroy();   // V3.21
             _dungeons = null;
             _corruption?.Destroy();   // sous-lot V2.42.2
@@ -1829,6 +1833,8 @@ namespace EdS.Game
             _exploration.Sync(a, _camera.Camera.transform.position, GameDelta);
             if (_fishing == null) _fishing = new FishingView();   // V3.23 : canne, ligne, bouchon, trous dans la glace, table du juge
             _fishing.Sync(a, _arena.Player, GameDelta);
+            if (_figures == null) _figures = new StageFiguresView();   // V3.23.10 : juge et rivaux du concours, chenil et Brisecanne
+            _figures.Sync(a, _arena.Player, GameDelta);
             if (_dungeons == null) _dungeons = new DungeonView();   // V3.21 : pièges, mécanismes, leviers, sceau de l'Érance
             _dungeons.Sync(a, _camera.Camera.transform.position, GameDelta);
             if (_corruption == null) _corruption = new CorruptionDecorView();   // sous-lot V2.42.2 : décor des terres corrompues et autels
@@ -1973,6 +1979,8 @@ namespace EdS.Game
             if (a.ExplorationStatus is string status) return status;   // V3.19 : l'énigme en cours tout près, ou l'indice d'un trésor caché
             if (a.DungeonStatus is string dungeonStatus) return dungeonStatus;   // V3.21 : l'indice d'un piège remarqué tout près, ou l'Érance en cours
             if (a.WorldBossStatus is string boss) return boss;   // V3.23 : le compte à rebours du Grand Solitaire
+            // V3.23.10 : rien d'autre à portée : F parle au PNJ qui suit la troupe (Gaspard compagnon), comme Interact.
+            if (a.TroopNpcInReach is EdS.Data.Story.Npc buddy) return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(buddy.Name)));
             return null;
         }
 
@@ -3205,6 +3213,7 @@ namespace EdS.Game
                 _hud.Floating(camera.WorldToScreenPoint(f.World + Vector3.up * age * 0.9f * FloatingSeconds / f.Seconds), f.Text, f.Color, age / f.Seconds);
             }
             if (_adventure != null && _arena.Player != null) _markers?.Labels(camera, _arena.Player.position, _hud);
+            if (_adventure != null && _arena.Player != null) _figures?.Labels(camera, _arena.Player.position, _hud);   // V3.23.10
             if (_adventure != null && _arena.Player != null) _arena.ResidentBubbles(camera, _arena.Player.position, _hud);   // V2.58 : saluts et bavardages
             // Sous-lot V1.7 : le titre de guilde affiché, au-dessus du personnage. Sous-lot V1.9.8 : dans le souvenir, le nom de celui qu'on
             // est (« Galeran »).

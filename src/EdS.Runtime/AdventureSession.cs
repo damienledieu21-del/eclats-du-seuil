@@ -695,6 +695,7 @@ namespace EdS.Runtime
             // V3.23.5 (essai en jeu du 14 décembre 2026) : la fenêtre passée sans ferrer, le poisson a filé : dit une fois, sans attendre F.
             if (World.BitePassed && !_goneAnnounced) { _goneAnnounced = true; Say("text.ui.fishing.gone"); }
             if (steps > 0) AnnounceFishingContest();   // V3.23 : concours de pêche du lac
+            if (steps > 0) GreetRivals();   // V3.23.10 : un rival du concours dit sa réplique quand on passe près de lui
             if (boons && steps > 0) _dirty = true;
             // Sous-lot V2.29 (2), relecture de la PR #185 : de nouvelles cases vues vont à la prochaine sauvegarde automatique.
             int explored = World.Explored?.Count ?? 0;
@@ -759,6 +760,13 @@ namespace EdS.Runtime
             if (key == "text.ui.loot" || key == "text.ui.item_given" || CoinKeys.Contains(key)) LootAnnounced++;   // sous-lot V1.1 : les pièces aussi
             string text = Texts.Get(key);
             if (args.Length > 0) text = string.Format(CultureInfo.InvariantCulture, text, args);
+            if (_messages.Count >= MaxMessages) _messages.RemoveAt(0);
+            _messages.Add(text);
+        }
+
+        /// <summary>V3.23.10 : un message déjà traduit (le juge du concours).</summary>
+        private void SayText(string text)
+        {
             if (_messages.Count >= MaxMessages) _messages.RemoveAt(0);
             _messages.Add(text);
         }
@@ -1063,7 +1071,21 @@ namespace EdS.Runtime
         /// l'aubergiste, le prêtre, l'habitant).
         /// </summary>
         public Npc? NpcInReach => Me is GroundVector p
-            ? HereNpcs.Where(n => Within(p, World.NpcPosition(n), Narrative.TalkRange)).OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
+            ? HereNpcs.Where(n => Within(p, World.NpcPosition(n), Narrative.TalkRange) && !Quiet(n))
+                .OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
+
+        /// <summary>
+        /// V3.23.10 (essai en jeu du 15 décembre 2026 : deux Gaspard au feu de camp) : un PNJ qui suit la troupe (Gaspard compagnon actif,
+        /// <see cref="WorldSession.CompanionNpcs"/>) est toujours à deux pas : il ne prend la touche F avant le reste (récolte, pêche, portes,
+        /// fouille) que si l'étape en cours d'une quête l'attend (lui parler, lui livrer) ; sinon on lui parle par F quand rien d'autre n'est à
+        /// portée (<see cref="TroopNpcInReach"/>).
+        /// </summary>
+        private bool Quiet(Npc npc) => World.NpcWithTroop(npc) && World.Narrative?.StepAwaits(npc.Id) != true;
+
+        /// <summary>V3.23.10 : PNJ qui suit la troupe, à portée de parole, à qui F parle quand rien d'autre n'est à portée ; null sinon.</summary>
+        public Npc? TroopNpcInReach => Me is GroundVector p
+            ? HereNpcs.Where(n => World.NpcWithTroop(n) && Within(p, World.NpcPosition(n), Narrative.TalkRange))
+                .OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
 
         /// <summary>
         /// Essai du 1er décembre 2026 (tutoriel : F passait la porte du moulin au lieu de parler à Odile, à 5 m) : dehors, PNJ que la quête
@@ -1108,7 +1130,14 @@ namespace EdS.Runtime
         /// Sous-lot V1.6 : PNJ de la zone en cours (ceux de l'histoire dehors, ceux de la pièce dans un intérieur). Sous-lot V2.3.1 : ceux qui
         /// s'y tiennent à cette heure (un PNJ qui change de lieu n'est que dans la zone de son créneau en cours).
         /// </summary>
-        private IEnumerable<Npc> HereNpcs => _story.VisitorsOf(HereKey).Where(World.NpcHere);
+        private IEnumerable<Npc> HereNpcs => _story.VisitorsOf(HereKey).Concat(TroopNpcsVisiting).Where(World.NpcHere);
+
+        /// <summary>
+        /// V3.23.10 (relecture indépendante de la PR #381) : les PNJ qui suivent la troupe (Gaspard compagnon actif) sont là où va la troupe,
+        /// même dans un lieu où ils ne passent jamais d'eux-mêmes (un intérieur, un dessous) : ils s'ajoutent aux visiteurs de la zone.
+        /// </summary>
+        private IEnumerable<Npc> TroopNpcsVisiting => WorldSession.CompanionNpcs.Where(c => _story.HasNpc(c.Npc)).Select(c => _story.Npc(c.Npc))
+            .Where(n => World.NpcWithTroop(n) && !_story.VisitorsOf(HereKey).Contains(n));
 
         /// <summary>Sous-lot V2.3.1 : PNJ qui vivent dans la zone en cours (leurs étals y sont), où qu'ils soient à cette heure.</summary>
         private IEnumerable<Npc> HomeNpcs => _story.NpcsIn(HereKey);
@@ -1182,14 +1211,7 @@ namespace EdS.Runtime
                 // Sous-lot V1.7 : parler à la maîtresse de guilde ouvre son tableau (inscription, contrats, épreuve).
                 if (IsGuildmistress(npc.Id)) return OpenGuild();
                 if (IsArenaMaster(npc.Id)) return OpenArena();   // V3.22 : le maître de l'arène ouvre ses épreuves
-                DialogueRefusal refusal = World.Talk(npc.Id, out _);
-                // Relecture de la PR #76 : un PNJ sans rien à dire, mais à qui l'on vient de parler ou de livrer pour une quête : l'objectif
-                // rempli s'annonce (au tick suivant), pas « rien à dire ».
-                if (refusal == DialogueRefusal.NothingToSay && World.Narrative?.LastTalkFilled > 0) return true;
-                if (refusal == DialogueRefusal.NothingToSay) Say("text.ui.nothing_to_say", Text(npc.Name));
-                if (refusal == DialogueRefusal.Shunned) Say("text.ui.shunned", Text(npc.Name));   // sous-lot V2.7 : la garde ne lui parle plus
-                if (refusal == DialogueRefusal.None && World.Narrative?.LastTalkCold == true) Say("text.ui.shunned.story", Text(npc.Name));   // mais l'histoire continue
-                return refusal == DialogueRefusal.None;
+                return TalkTo(npc);
             }
             // Pêche et carnet : à un poste de pêche, la même touche lance la ligne, puis ferre. Relecture indépendante de la PR #181 : loin du
             // poste, la ligne est ramenée (avec un message), puis la touche sert au reste (récolte, comptoir, portes).
@@ -1201,6 +1223,12 @@ namespace EdS.Runtime
             // V3.23 : au juge du concours du lac, après la fin, la touche demande le prix.
             if (World.InStoryZone && World.NearContestJudge && World.FishingContestNow is FishingContestView contest && contest.Over && !contest.Claimed && contest.BestCm > 0)
                 return ClaimFishingContest();
+            // V3.23.10 : à la table du juge, le jour du concours, sans prix à demander : il dit où en est le concours.
+            if (JudgeNote() is string judge)
+            {
+                SayText(judge);
+                return false;
+            }
             if (FishingSpotInReach is FishingSpot spot && NodeInReach is null) return CastLine(spot);
             if (NodeInReach is GatheringNode node)
             {
@@ -1255,8 +1283,23 @@ namespace EdS.Runtime
             // sac, on creuse.
             bool found = SearchOrDig(out bool tried);
             if (tried) return found;
+            // V3.23.10 : rien d'autre à portée : F parle au PNJ qui suit la troupe (Gaspard compagnon), s'il est à deux pas.
+            if (TroopNpcInReach is Npc buddy) return TalkTo(buddy);
             Say("text.ui.nothing_here");
             return false;
+        }
+
+        /// <summary>Ouvre le dialogue de l'histoire de <paramref name="npc"/> (à portée) ; un refus se dit.</summary>
+        private bool TalkTo(Npc npc)
+        {
+            DialogueRefusal refusal = World.Talk(npc.Id, out _);
+            // Relecture de la PR #76 : un PNJ sans rien à dire, mais à qui l'on vient de parler ou de livrer pour une quête : l'objectif
+            // rempli s'annonce (au tick suivant), pas « rien à dire ».
+            if (refusal == DialogueRefusal.NothingToSay && World.Narrative?.LastTalkFilled > 0) return true;
+            if (refusal == DialogueRefusal.NothingToSay) Say("text.ui.nothing_to_say", Text(npc.Name));
+            if (refusal == DialogueRefusal.Shunned) Say("text.ui.shunned", Text(npc.Name));   // sous-lot V2.7 : la garde ne lui parle plus
+            if (refusal == DialogueRefusal.None && World.Narrative?.LastTalkCold == true) Say("text.ui.shunned.story", Text(npc.Name));   // mais l'histoire continue
+            return refusal == DialogueRefusal.None;
         }
 
         /// <summary>
@@ -2325,7 +2368,9 @@ namespace EdS.Runtime
         /// cache, puis le montre à la porte de l'autre côté et le fait marcher jusqu'à sa place. Le cœur ne connaît que <see cref="Npcs"/>.
         /// </summary>
         public IReadOnlyList<WorldMarker> NpcStage() => _story.VisitorsOf(HereKey)
-            .Select(n => World.NpcHere(n) ? new WorldMarker(n.Id, Text(n.Name), World.NpcPosition(n))
+            // V3.23.10 : un PNJ qui suit la troupe n'a pas de corps de PNJ (celui du compagnon le montre) : caché à sa place de jour.
+            .Select(n => World.NpcWithTroop(n) ? new WorldMarker(n.Id, Text(n.Name), DayPlace(n), present: false)
+                : World.NpcHere(n) ? new WorldMarker(n.Id, Text(n.Name), World.NpcPosition(n))
                 : new WorldMarker(n.Id, Text(n.Name), DoorToward(World.NpcZone(n)), present: false))
             .ToList();
 

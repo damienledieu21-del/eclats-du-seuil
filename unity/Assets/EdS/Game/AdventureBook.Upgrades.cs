@@ -111,10 +111,19 @@ namespace EdS.Game
             for (int i = 0; i < SocketRows; i++)
             {
                 int index = i;
-                var row = ForgeRow(page, "Emplacement", ChestX, 190f + i * 50f, ChestWidth, 110f, () => UnsocketSelected(index, true));
-                UiButton broken = UiKit.Button(row.Item1, "Briser", "bouton_sobre", "", UiFace.Bold, 13f, UiKit.Ink, () => UnsocketSelected(index, false));
-                UiKit.Place(broken.Rect, new Vector2(ChestWidth - 122f, 23f), new Vector2(90f, 34f), new Vector2(1f, 0.5f));
-                row.Item2.Rect.sizeDelta = new Vector2(ChestWidth - 240f, row.Item2.Rect.sizeDelta.y);
+                // V3.23.10 (essai en jeu du 15 décembre 2026 : « Retirer · 1 argent 80 cuivre » passait sous « Briser » et sortait du cadre) :
+                // le nom, « Briser », puis « Retirer » et son prix abrégé sur deux lignes, côte à côte dans la ligne (ForgeLayout, testée).
+                var row = ForgeRow(page, "Emplacement", ChestX, 190f + i * 50f, ChestWidth, (float)ForgeLayout.RemoveWidth, () => UnsocketSelected(index, true));
+                UiKit.Place(row.Item3.Rect, new Vector2((float)(ForgeLayout.SocketRowWidth - ForgeLayout.Margin), 23f),
+                    new Vector2((float)ForgeLayout.RemoveWidth, (float)ForgeLayout.ButtonHeight), new Vector2(1f, 0.5f));
+                row.Item3.Text.Size = (float)ForgeLayout.RemoveFont;
+                row.Item3.Text.ShrinksToFit = true;
+                UiButton broken = UiKit.Button(row.Item1, "Briser", "bouton_sobre", "", UiFace.Bold, (float)ForgeLayout.BreakFont, UiKit.Ink,
+                    () => UnsocketSelected(index, false));
+                UiKit.Place(broken.Rect, new Vector2((float)ForgeLayout.BreakLeft(ForgeLayout.SocketRowWidth), 23f),
+                    new Vector2((float)ForgeLayout.BreakWidth, (float)ForgeLayout.ButtonHeight), new Vector2(0f, 0.5f));
+                broken.Text.ShrinksToFit = true;
+                row.Item2.Rect.sizeDelta = new Vector2((float)ForgeLayout.NameWidth(ForgeLayout.SocketRowWidth), row.Item2.Rect.sizeDelta.y);
                 _fpSockets.Add((row.Item1, row.Item2, row.Item3, broken));
             }
             _fpGemsTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, ChestX, 352f, ChestWidth - 150f, 20f, 0f, 0.5f, 14f, true);
@@ -343,7 +352,7 @@ namespace EdS.Game
                 UiKit.Show(row.Keep.Rect, full && anvil);
                 UiKit.Show(row.Break.Rect, full && anvil);
                 if (!full) continue;
-                row.Keep.Text.Value = string.Format(a.Text("text.ui.forge.remove"), a.RemovePriceText(piece.Stack.Gems[i]));
+                row.Keep.Text.Value = a.RemoveButtonText(piece.Stack.Gems[i]);   // V3.23.10 : « Retirer », puis le prix abrégé
                 row.Break.Text.Value = a.Text(Armed(ForgeConfirmation.Break(piece.Stack, i)) ? "text.ui.forge.confirm_short" : "text.ui.forge.break");
             }
             _fpGemLines = has && anvil ? a.GemsFor(piece) : new (string, string, int)[0];
