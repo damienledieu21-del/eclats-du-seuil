@@ -4750,7 +4750,7 @@
             "text": "text.v3238.odile.rien",
             "choices": [
               {
-                "text": "text.ch1.quest.ferrure.name",
+                "text": "text.v3238.odile.ch1_ferrure",
                 "conditions": [
                   {
                     "if": "fact",
@@ -4765,7 +4765,7 @@
                 "next": "ch1_ferrure"
               },
               {
-                "text": "text.ch3.quest.pont.name",
+                "text": "text.v3238.odile.ch3_pont",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -5637,7 +5637,7 @@
             "text": "text.v3238.maelle.rien",
             "choices": [
               {
-                "text": "text.ch2.quest.apprentie.name",
+                "text": "text.v3238.maelle.ch2_apprentie",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -5652,7 +5652,7 @@
                 "next": "ch2_apprentie"
               },
               {
-                "text": "text.v320.quest.serment.name",
+                "text": "text.v3238.maelle.v320_serment_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -9857,7 +9857,7 @@
             "text": "text.v3238.gaspard.rien",
             "choices": [
               {
-                "text": "text.v228.quest.vallee.name",
+                "text": "text.v3238.gaspard.v228_vallee",
                 "conditions": [
                   {
                     "if": "questDone",
@@ -9872,7 +9872,7 @@
                 "next": "v228_vallee"
               },
               {
-                "text": "text.ch5.quest.loup.name",
+                "text": "text.v3238.gaspard.ch5_loup",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -9891,7 +9891,7 @@
                 "next": "ch5_loup"
               },
               {
-                "text": "text.ch5.quest.pierres.name",
+                "text": "text.v3238.gaspard.ch5_pierres",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -9906,7 +9906,7 @@
                 "next": "ch5_pierres"
               },
               {
-                "text": "text.v257.quest.ombre_de_brunot.name",
+                "text": "text.v3238.gaspard.v257_brunot_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -9925,7 +9925,7 @@
                 "next": "v257_brunot_offre"
               },
               {
-                "text": "text.v27.piste_des_rodeurs.name",
+                "text": "text.v3238.gaspard.v27_gaspard_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -9941,7 +9941,7 @@
                 "next": "v27_gaspard_offre"
               },
               {
-                "text": "text.compagnons.lien_au_feu.name",
+                "text": "text.v3238.gaspard.compagnons_lien",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -9960,7 +9960,7 @@
                 "next": "compagnons_lien"
               },
               {
-                "text": "text.v292.quest.brunot.name",
+                "text": "text.v3238.gaspard.v292_brunot",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -10901,7 +10901,7 @@
             "text": "text.v3238.herboriste.rien",
             "choices": [
               {
-                "text": "text.ch1.quest.champignons.name",
+                "text": "text.v3238.herboriste.ch1_champignons",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -11828,7 +11828,7 @@
             "text": "text.v3238.aubergiste.rien",
             "choices": [
               {
-                "text": "text.quest.peaux.name",
+                "text": "text.v3238.aubergiste.accueil",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -11839,7 +11839,7 @@
                 "next": "accueil"
               },
               {
-                "text": "text.ch2.quest.dette.name",
+                "text": "text.v3238.aubergiste.ch2_dette",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -11854,7 +11854,7 @@
                 "next": "ch2_dette"
               },
               {
-                "text": "text.v257.quest.ce_qui_remonte.name",
+                "text": "text.v3238.aubergiste.v257_citerne_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -12754,7 +12754,7 @@
             "text": "text.v3238.pretre.rien",
             "choices": [
               {
-                "text": "text.quest.bete.name",
+                "text": "text.v3238.pretre.demande",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -12769,7 +12769,7 @@
                 "next": "demande"
               },
               {
-                "text": "text.ch2.quest.cloches.name",
+                "text": "text.v3238.pretre.ch2_cloches",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -12784,7 +12784,7 @@
                 "next": "ch2_cloches"
               },
               {
-                "text": "text.v257.quest.le_sacristain.name",
+                "text": "text.v3238.pretre.v257_sacristain_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -20079,7 +20079,7 @@
             "text": "text.v3238.albe.rien",
             "choices": [
               {
-                "text": "text.ch2.quest.herbes.name",
+                "text": "text.v3238.albe.ch2_herbes",
                 "conditions": [
                   {
                     "if": "fact",
@@ -20098,7 +20098,7 @@
                 "next": "ch2_herbes"
               },
               {
-                "text": "text.v261.quest.cicatrices.name",
+                "text": "text.v3238.albe.v261_offre",
                 "conditions": [
                   {
                     "if": "fact",
@@ -20113,7 +20113,7 @@
                 "next": "v261_offre"
               },
               {
-                "text": "text.v257.quest.voix_du_moulin.name",
+                "text": "text.v3238.albe.v257_moulin_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -20132,7 +20132,7 @@
                 "next": "v257_moulin_offre"
               },
               {
-                "text": "text.ch2.quest.bourg.name",
+                "text": "text.v3238.albe.ch2_ancienne",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -21889,7 +21889,7 @@
             "text": "text.v3238.doyen.rien",
             "choices": [
               {
-                "text": "text.v27.muret_du_hameau.name",
+                "text": "text.v3238.doyen.v27_doyen_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -22736,7 +22736,7 @@
             "text": "text.v3238.fermier.rien",
             "choices": [
               {
-                "text": "text.ch3.quest.sangliers.name",
+                "text": "text.v3238.fermier.ch3_sangliers",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -22751,7 +22751,7 @@
                 "next": "ch3_sangliers"
               },
               {
-                "text": "text.v2283.quest.cheval.name",
+                "text": "text.v3238.fermier.v2283_cheval",
                 "conditions": [
                   {
                     "if": "questDone",
@@ -22770,7 +22770,7 @@
                 "next": "v2283_cheval"
               },
               {
-                "text": "text.v323.quest.dressage.name",
+                "text": "text.v3238.fermier.v323_dressage",
                 "conditions": [
                   {
                     "if": "questDone",
@@ -23506,7 +23506,7 @@
             "text": "text.v3238.veuve.rien",
             "choices": [
               {
-                "text": "text.ch3.quest.lettre.name",
+                "text": "text.v3238.veuve.ch3_lettre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -23521,7 +23521,7 @@
                 "next": "ch3_lettre"
               },
               {
-                "text": "text.v257.quest.ce_que_le_lac_garde.name",
+                "text": "text.v3238.veuve.v257_lac_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -25560,7 +25560,7 @@
             "text": "text.v3238.capitaine.rien",
             "choices": [
               {
-                "text": "text.ch4.quest.silence.name",
+                "text": "text.v3238.capitaine.ch4_tour",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -25575,7 +25575,7 @@
                 "next": "ch4_tour"
               },
               {
-                "text": "text.ch1.quest.contrat.name",
+                "text": "text.v3238.capitaine.ch1_contrat",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -25590,7 +25590,7 @@
                 "next": "ch1_contrat"
               },
               {
-                "text": "text.v257.quest.reflet_de_machefer.name",
+                "text": "text.v3238.capitaine.v257_machefer_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -25609,7 +25609,7 @@
                 "next": "v257_machefer_offre"
               },
               {
-                "text": "text.v257.quest.sous_les_paves.name",
+                "text": "text.v3238.capitaine.v257_egouts_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -25624,7 +25624,7 @@
                 "next": "v257_egouts_offre"
               },
               {
-                "text": "text.v323.machefer.quest.name",
+                "text": "text.v3238.capitaine.v323_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -25647,7 +25647,7 @@
                 "next": "v323_offre"
               },
               {
-                "text": "text.v27.ronde_du_capitaine.name",
+                "text": "text.v3238.capitaine.v27_capitaine_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",
@@ -26838,7 +26838,7 @@
             "text": "text.v3238.ysarn.rien",
             "choices": [
               {
-                "text": "text.v257.quest.ce_que_gardent_les_eclats.name",
+                "text": "text.v3238.ysarn.v257_eclats_offre",
                 "conditions": [
                   {
                     "if": "questNotStarted",

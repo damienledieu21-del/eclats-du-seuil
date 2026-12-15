@@ -138,9 +138,33 @@ public class V3238ProcesEssaiTests
         Assert.DoesNotContain(first.Options, o => o.Text == "text.ch4.capitaine.tour.accepter");
         Answer(a, "text.v3238.autre");
         Assert.Equal("v3238_autre", a.Dialogue!.Node);
-        Assert.Equal(new[] { "text.v257.quest.reflet_de_machefer.name", "text.v257.quest.sous_les_paves.name", "text.v3238.autre.fin" },
+        Assert.Equal(new[] { "text.v3238.capitaine.v257_machefer_offre", "text.v3238.capitaine.v257_egouts_offre", "text.v3238.autre.fin" },
             a.Dialogue.Options.Select(o => o.Text).ToArray());
         a.CloseDialogue();
+    }
+
+    /// <summary>
+    /// Relecture de la PR #379 : le lieu « runes » connaissait le fait du sentier sans avoir fini sa quête (récompense à toucher deux fois).
+    /// Il finit maintenant le sentier des contrebandiers et les deux quêtes qui l'ouvrent (déserteur aidé), avec leurs effets ; les autres
+    /// lieux ne les ont pas.
+    /// </summary>
+    [Fact]
+    public void Lieu_runes_le_sentier_des_contrebandiers_est_fini_avec_ses_effets_et_ne_se_reprend_pas()
+    {
+        EssaiSaveResult runes = EssaiSave.Build(Data, Scenarios, "runes");
+        EdS.Data.Saves.SavedStory story = runes.Save.Character!.Story;
+        foreach (string q in EssaiSave.SentierQuests) Assert.True(story.Quests[q].IsDone, q);
+        Assert.Contains("fact.v27.sentier_revele", story.Facts);
+        Assert.Contains("fact.ch4.deserteur.aide", story.Facts);
+        Assert.True(story.Reputation.TryGetValue("bandits", out int bandits) && bandits > 0, bandits.ToString());   // +60, +40, +50 rejoués
+        string path = Path.Combine(Path.GetTempPath(), "eds_v3238_runes_" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(path, runes.Text, new UTF8Encoding(false));
+        AdventureSession a = AdventureSession.Load(Data, Scenarios, path);
+        a.Advance(0.1);
+        Assert.False(a.World.Narrative!.IsOpen("quest.v27.sentier_des_contrebandiers"));
+        Assert.True(a.World.Narrative.IsDone("quest.v27.sentier_des_contrebandiers"));
+        // Les autres lieux ne les ont pas finies.
+        Assert.All(EssaiSave.SentierQuests, q => Assert.False(Built.Value.Save.Character!.Story.Quests.ContainsKey(q)));
     }
 
     [Fact]

@@ -42,12 +42,13 @@ public partial class V257QuetesTests
             Assert.All(hub.Lines, l => Assert.Equal($"text.v3238.{npc}.autre", l.Text));
             Assert.Equal("text.v3238.autre.fin", hub.Choices[^1].Text);
             Assert.Null(hub.Choices[^1].Next);
-            // Chaque réponse du nœud mène à une offre, sous le nom de sa quête, avec les conditions de sa quête ; rien n'est commencé ici.
+            // Chaque réponse du nœud mène à une offre, par une réplique du héros à elle (décision de Damien du 15 décembre 2026 : une phrase
+            // par offre, plutôt que le nom de la quête), avec les conditions de sa quête ; rien n'est commencé ici.
             foreach (DialogueChoice c in hub.Choices.Take(hub.Choices.Count - 1))
             {
                 Assert.Empty(c.Effects);
-                Quest q = book.Quests.Single(x => x.Name == c.Text);
-                Assert.Contains(d.Node(c.Next!).Choices.SelectMany(x => x.Effects), e => e.Kind == EffectKind.StartQuest && e.Id == q.Id);
+                Assert.Equal($"text.v3238.{npc}.{c.Next}", c.Text);
+                Quest q = book.Quest(d.Node(c.Next!).Choices.SelectMany(x => x.Effects).First(e => e.Kind == EffectKind.StartQuest).Id);
                 Assert.Contains(c.Conditions, x => x.Kind == ConditionKind.QuestNotStarted && x.Id == q.Id);
                 Assert.All(q.Requires, r => Assert.Contains(c.Conditions, x => x.Kind == r.Kind && x.Id == r.Id && x.Value == r.Value && x.Step == r.Step));
             }
@@ -55,6 +56,7 @@ public partial class V257QuetesTests
             Assert.True(hub.Choices.Count <= StoryValidator.MaxChoices);
         }
         Assert.Equal("Autre chose à me demander ?", Texts.Get(AutreChoix));
+        Assert.Equal("Et le procès de Mâchefer, capitaine ?", Texts.Get("text.v3238.capitaine.v323_offre"));
         Assert.Equal("Toujours. Le poste ne manque jamais d'affaires : choisis celle qui te va.", Texts.Get("text.v3238.capitaine.autre"));
     }
 
@@ -74,9 +76,9 @@ public partial class V257QuetesTests
         Assert.Equal(Autre, view.Node);
         Assert.True(Says(view, "text.v3238.capitaine.autre"), view.Text);
         string[] names = view.Options.Select(o => o.Text).ToArray();
-        Assert.Equal(new[] { "text.ch4.quest.silence.name", "text.ch1.quest.contrat.name", "text.v257.quest.sous_les_paves.name",
-            "text.v323.machefer.quest.name", "text.v3238.autre.fin" }, names);
-        view = Pick(p, view, "text.v323.machefer.quest.name");
+        Assert.Equal(new[] { "text.v3238.capitaine.ch4_tour", "text.v3238.capitaine.ch1_contrat", "text.v3238.capitaine.v257_egouts_offre",
+            "text.v3238.capitaine.v323_offre", "text.v3238.autre.fin" }, names);
+        view = Pick(p, view, "text.v3238.capitaine.v323_offre");
         Assert.Equal("v323_offre", view.Node);
         Pick(p, view, "text.v323.machefer.capitaine.offre.accepter");
         p.Ticks();
@@ -88,9 +90,9 @@ public partial class V257QuetesTests
         Near("npc.capitaine", p);
         Assert.Equal(DialogueRefusal.None, p.W.Talk("npc.capitaine", out view));
         view = Pick(p, view!, AutreChoix);
-        Assert.Equal(new[] { "text.ch1.quest.contrat.name", "text.v257.quest.sous_les_paves.name", "text.v3238.autre.fin" },
+        Assert.Equal(new[] { "text.v3238.capitaine.ch1_contrat", "text.v3238.capitaine.v257_egouts_offre", "text.v3238.autre.fin" },
             view.Options.Select(o => o.Text).ToArray());
-        view = Pick(p, view, "text.v257.quest.sous_les_paves.name");
+        view = Pick(p, view, "text.v3238.capitaine.v257_egouts_offre");
         Assert.Equal("v257_egouts_offre", view.Node);
         p.W.Narrative.Close();
         // « Ce sera tout. » ferme le dialogue ; les offres restent ouvertes (au niveau 25, le reflet s'y ajoute).
@@ -115,6 +117,35 @@ public partial class V257QuetesTests
         Assert.Equal(DialogueRefusal.None, p.W.Choose(view.Options[0].Index, out DialogueView? next, out _));
         Assert.Null(next);
         Assert.Null(p.W.Narrative!.Open);
+    }
+
+    /// <summary>
+    /// Style (docs/ECRITURE.md) des répliques du héros et des PNJ du nœud : courtes (une ou deux phrases), une question pour le héros, ni mot
+    /// interdit ni unité moderne, apostrophes droites et points de suspension d'un seul signe comme le reste des textes ; version des textes.
+    /// </summary>
+    [Fact]
+    public void Repliques_du_noeud_autre_chose_dans_le_style_du_jeu()
+    {
+        StoryBook book = Story.Value;
+        string[] forbidden = { "ok", "super", "cool", "stress", "timing", "bug", "mec", "en fait", "kilomètre", "minute", "seconde" };
+        var keys = DialoguesAvecAutreChose.SelectMany(id => book.Dialogue(id).Node(Autre) is DialogueNode n
+            ? n.Choices.Select(c => c.Text).Concat(n.Lines.Select(l => l.Text)).Append(n.Text) : Enumerable.Empty<string>()).Append(AutreChoix).Distinct().ToList();
+        Assert.Equal(26 + 35, keys.Count);   // 2 communes, 2 par PNJ, 35 répliques du héros (une par offre)
+        foreach (string key in keys)
+        {
+            Assert.StartsWith("text.v3238.", key, StringComparison.Ordinal);
+            string text = Texts.Get(key);
+            Assert.InRange(text.Length, 8, 110);
+            Assert.True(text.Count(ch => ch is '.' or '?' or '!') <= 4, key);
+            Assert.DoesNotContain("...", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("’", text, StringComparison.Ordinal);
+            string lower = " " + text.ToLowerInvariant().Replace(",", " ").Replace(".", " ").Replace("?", " ") + " ";
+            Assert.All(forbidden, w => Assert.DoesNotContain(" " + w + " ", lower, StringComparison.Ordinal));
+            if (key.Count(ch => ch == '.') == 3 && !key.EndsWith(".autre", StringComparison.Ordinal) && !key.EndsWith(".rien", StringComparison.Ordinal)
+                && key != "text.v3238.autre.fin")
+                Assert.EndsWith(" ?", text, StringComparison.Ordinal);   // réplique du héros : une question
+        }
+        Assert.Equal("0.61.0-provisoire", Texts.ContentVersion);   // V3.23.8 : 0.61.0 (0.60.0 est pris par la PR #381, V3.23.10)
     }
 
     /// <summary>Se tient à côté du PNJ sans ouvrir de dialogue (la partie rouvre la zone).</summary>

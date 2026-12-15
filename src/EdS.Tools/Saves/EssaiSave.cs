@@ -26,10 +26,13 @@ namespace EdS.Tools.Saves
     /// Lieu de départ d'une sauvegarde d'essai : zone et point sûr où la partie reprend (le jeu ne sauvegarde que le point sûr : la place de
     /// départ est celle du point sûr), ce qu'il y a à essayer à côté (<see cref="Target"/>), l'heure du monde si elle n'est pas celle par défaut
     /// (<see cref="Minute"/>), l'état de Brisecanne (<see cref="WithoutBrisecanne"/>), la condition qui ne tient pas à la sauvegarde
-    /// (<see cref="Condition"/>) et la quête déjà en cours, à sa première étape et suivie (<see cref="ActiveQuest"/>, V3.23.8).
+    /// (<see cref="Condition"/>), la quête déjà en cours, à sa première étape et suivie (<see cref="ActiveQuest"/>, V3.23.8), et les quêtes finies
+    /// en plus de celles de tous les lieux, avec leurs effets (<see cref="AlsoDone"/>), et les faits de choix qu'elles supposent
+    /// (<see cref="AlsoFacts"/>) (V3.23.8, relecture de la PR #379 : le lieu « runes » connaissait le fait du sentier sans la quête qui le pose).
     /// </summary>
     public sealed record EssaiPlace(string Id, string Zone, string SafePoint, string Label, EssaiTarget? Target = null, int? Minute = null,
-        bool WithoutBrisecanne = false, string? Condition = null, string? RevealFact = null, string? ActiveQuest = null);
+        bool WithoutBrisecanne = false, string? Condition = null, string? RevealFact = null, string? ActiveQuest = null,
+        IReadOnlyList<string>? AlsoDone = null, IReadOnlyList<string>? AlsoFacts = null);
 
     /// <summary>Ce que la fabrication d'une sauvegarde d'essai a donné : le texte canonique de la sauvegarde et ce qu'elle contient.</summary>
     public sealed class EssaiSaveResult
@@ -72,6 +75,13 @@ namespace EdS.Tools.Saves
     {
         public const string DefaultPlace = "bourg";
 
+        /// <summary>
+        /// V3.23.8 (relecture de la PR #379) : le sentier des contrebandiers et les deux quêtes qui l'ouvrent (le déserteur aidé au chapitre 4),
+        /// finis pour le lieu « runes » : sa récompense ne se touche plus une seconde fois. Déclaré avant <see cref="Places"/> (ordre
+        /// d'initialisation des champs statiques).
+        /// </summary>
+        public static readonly IReadOnlyList<string> SentierQuests = new[] { "quest.v27.mot_de_passe", "quest.v27.remede_du_camp", "quest.v27.sentier_des_contrebandiers" };
+
         /// <summary>Lieux de départ possibles (<c>--lieu</c>) ; le premier est celui par défaut.</summary>
         public static readonly IReadOnlyList<EssaiPlace> Places = new[]
         {
@@ -102,7 +112,8 @@ namespace EdS.Tools.Saves
                 new EssaiTarget("enclume", -0.05, -0.45, 3)),
             new EssaiPlace("runes", AdventureSession.ZoneId, "planque_des_contrebandiers", "planque des contrebandiers, déjà dans les hautes pierres : graver les runes (runes en sac) ; Ysarn est à 20 m",
                 new EssaiTarget("Ysarn", 66, 50, 20), RevealFact: "fact.v27.sentier_revele",
-                Condition: "ce point sûr est secret : la sauvegarde de ce lieu connaît le fait qui le révèle (fact.v27.sentier_revele) sans avoir fini la quête du sentier ; on grave partout dans les hautes pierres, pas à la forge"),
+                Condition: "ce point sûr est secret : la sauvegarde de ce lieu a fini la quête du sentier des contrebandiers (et les deux qui l'ouvrent), qui le révèle (fact.v27.sentier_revele) ; on grave partout dans les hautes pierres, pas à la forge",
+                AlsoDone: SentierQuests, AlsoFacts: new[] { "fact.ch4.deserteur.aide" }),
             new EssaiPlace("cascade", "zone.grotte_cascade", "rideau_d_eau", "entrée de la grotte de la cascade (donjon)"),
             new EssaiPlace("mine", "zone.mine_galeries", "bouche_des_galeries", "entrée de la mine de la carrière (donjon)"),
             new EssaiPlace("abbaye", "zone.crypte_abbaye", "pied_de_l_escalier", "entrée de la crypte de l'abbaye (donjon)"),
@@ -179,7 +190,8 @@ namespace EdS.Tools.Saves
         };
 
         /// <summary>Quêtes finies du lieu : sans le dressage de Brisecanne pour le lieu « chenil ».</summary>
-        internal static IReadOnlyList<string> DoneFor(bool withoutBrisecanne) => withoutBrisecanne ? DoneQuests.Where(q => q != DressageQuest).ToList() : DoneQuests;
+        internal static IReadOnlyList<string> DoneFor(bool withoutBrisecanne, IReadOnlyList<string>? alsoDone = null) =>
+            (withoutBrisecanne ? DoneQuests.Where(q => q != DressageQuest) : DoneQuests).Concat(alsoDone ?? Array.Empty<string>()).ToList();
 
         /// <summary>Faits supposés du lieu : sans la rencontre de Brisecanne pour le lieu « chenil ».</summary>
         internal static IReadOnlyList<string> FactsFor(bool withoutBrisecanne) => withoutBrisecanne ? ExtraFacts.Where(f => f != BrisecanneFact).ToList() : ExtraFacts;
@@ -289,7 +301,7 @@ namespace EdS.Tools.Saves
                     CollectionRefusal read = world.ReadBook(book);
                     if (read != CollectionRefusal.None) throw new InvalidOperationException($"Livre {book} non lu : {read}.");
                 }
-                GiveQuestItems(world, loaded.Story, where.WithoutBrisecanne);
+                GiveQuestItems(world, loaded.Story, where.WithoutBrisecanne, where.AlsoDone);
                 Need(SpendTalents(adventure, loaded), "talents");
                 adventure.Advance(SettleSeconds - 1);   // les compagnons rencontrés rejoignent la troupe ; hauts faits et trophées
                 foreach ((string companion, string _) in WorldSession.Meetings)
@@ -413,16 +425,17 @@ namespace EdS.Tools.Saves
         /// les quêtes que ces effets commencent et qui ne sont pas finies, à leur première étape (le chapitre 5, « Le Seuil »).
         /// Un choix de dialogue n'est rejoué que si tous les faits qu'il pose sont connus (« Mâchefer abattu » ne l'est pas).
         /// </summary>
-        internal static SavedStory StoryOf(StoryBook book, bool withoutBrisecanne = false, string? revealFact = null, string? activeQuest = null)
+        internal static SavedStory StoryOf(StoryBook book, bool withoutBrisecanne = false, string? revealFact = null, string? activeQuest = null,
+            IReadOnlyList<string>? alsoDone = null, IReadOnlyList<string>? alsoFacts = null)
         {
-            var facts = new SortedSet<string>(FactsFor(withoutBrisecanne), StringComparer.Ordinal);
+            var facts = new SortedSet<string>(FactsFor(withoutBrisecanne).Concat(alsoFacts ?? Array.Empty<string>()), StringComparer.Ordinal);
             if (revealFact != null) facts.Add(revealFact);
             var discoveries = new SortedSet<string>(StringComparer.Ordinal);
             var trust = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var reputation = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var quests = new SortedDictionary<string, QuestProgress>(StringComparer.Ordinal);
             var started = new List<string>();
-            foreach (string id in DoneFor(withoutBrisecanne))
+            foreach (string id in DoneFor(withoutBrisecanne, alsoDone))
             {
                 Quest q = book.Quest(id);
                 quests[id] = new QuestProgress(QuestProgress.Done);
@@ -494,11 +507,11 @@ namespace EdS.Tools.Saves
         /// fin) moins ce que leurs objectifs reprennent (<c>deliver</c>, <c>takeItem</c>), au moins 0 ; et la première récompense au choix d'une
         /// quête qui en a. Les objets donnés par un dialogue puis livrés (lettres, chat de Rosalie, bourses) ne restent pas : ils ne comptent pas.
         /// </summary>
-        public static IReadOnlyList<(string Item, int Count)> QuestItems(StoryBook book, bool withoutBrisecanne = false)
+        public static IReadOnlyList<(string Item, int Count)> QuestItems(StoryBook book, bool withoutBrisecanne = false, IReadOnlyList<string>? alsoDone = null)
         {
             var net = new SortedDictionary<string, long>(StringComparer.Ordinal);
             void Add(string item, long n) => net[item] = (net.TryGetValue(item, out long v) ? v : 0) + n;
-            foreach (Quest q in DoneFor(withoutBrisecanne).Select(book.Quest))
+            foreach (Quest q in DoneFor(withoutBrisecanne, alsoDone).Select(book.Quest))
             {
                 foreach (StoryEffect e in q.Steps.SelectMany(st => st.Effects).Concat(q.Effects))
                     if (e.Kind == EffectKind.GiveItem) Add(e.Id, e.Value);
@@ -520,7 +533,7 @@ namespace EdS.Tools.Saves
             ZoneDefinition vallons = loaded.Zones[0];
             SavedCharacter hero = Inventory.Outfit(PlayerCharacters.Create(AdventureSession.PlayerId, AdventureSession.PlayerClass, loaded.Progression), loaded.Items)
                 .WithXp(loaded.Progression.XpToLevel[loaded.Progression.LevelCap - 1])
-                .WithStory(StoryOf(loaded.Story, place?.WithoutBrisecanne ?? false, place?.RevealFact, place?.ActiveQuest))
+                .WithStory(StoryOf(loaded.Story, place?.WithoutBrisecanne ?? false, place?.RevealFact, place?.ActiveQuest, place?.AlsoDone, place?.AlsoFacts))
                 .WithMoney(Money)
                 .WithCollections(new SavedCollections(Bestiary));
             // Partie commencée après la V1.8 (barre des compétences à places) : sans cette clé, l'expérience serait convertie des anciens seuils.
@@ -571,10 +584,10 @@ namespace EdS.Tools.Saves
         }
 
         /// <summary>Les objets des quêtes finies (<see cref="QuestItems"/>) qui ne sont pas déjà dans le sac, portés ou en sac porté.</summary>
-        private static void GiveQuestItems(WorldSession world, StoryBook book, bool withoutBrisecanne)
+        private static void GiveQuestItems(WorldSession world, StoryBook book, bool withoutBrisecanne, IReadOnlyList<string>? alsoDone)
         {
             Inventory inventory = world.Inventory;
-            foreach ((string item, int count) in QuestItems(book, withoutBrisecanne))
+            foreach ((string item, int count) in QuestItems(book, withoutBrisecanne, alsoDone))
             {
                 int have = inventory.Count(item) + inventory.Bags.Count(b => b == item) + inventory.Places().Count(p => inventory.WornAt(p) == item);
                 if (have < count) Need(Refused(inventory.Add(item, count - have)), $"objet de quête {item} ×{count - have}");
