@@ -85,7 +85,7 @@ public class V228RepriseTests : IDisposable
     [Fact]
     public void Version_19_point_de_reprise_ecrit_relu_canonique()
     {
-        Assert.Equal((39, 19), (SaveValidator.CurrentSchemaVersion, SaveValidator.ResumeSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((40, 19), (SaveValidator.CurrentSchemaVersion, SaveValidator.ResumeSince));   // V3.22 : rares nommées et arène du camp
         var save = new WorldSave("zone.vallons", 1200, 3, new[] { "zone.vallons/safe/place_du_bourg" }, null, false, null, new SavedResume("place_du_bourg", "s07_06"));
         string written = SaveJsonReader.Write(save);
         Assert.Contains(SaveVersion.Current, written, StringComparison.Ordinal);
@@ -140,7 +140,8 @@ public class V228RepriseTests : IDisposable
     [InlineData("{ \"safePoint\": \"place\", \"sector\": \"s7_6\" }", "$.data.resume.sector", ValidationCode.InvalidValue)]
     [InlineData("{ \"safePoint\": \"place\", \"sector\": \"\" }", "$.data.resume.sector", ValidationCode.InvalidValue)]
     [InlineData("{ \"safePoint\": \"place\", \"sector\": \"c14_r12\" }", "$.data.resume.sector", ValidationCode.InvalidValue)]
-    [InlineData("{ \"safePoint\": \"place\", \"position\": [1, 2] }", "$.data.resume.position", ValidationCode.UnknownField)]
+    [InlineData("{ \"safePoint\": \"place\", \"position\": [1, 2] }", "$.data.resume.position", ValidationCode.WrongType)]   // V3.23.11 : un objet depuis la version 40
+    [InlineData("{ \"safePoint\": \"place\", \"cap\": 90 }", "$.data.resume.cap", ValidationCode.UnknownField)]
     public void Point_de_reprise_refuse(string resume, string path, ValidationCode code)
     {
         SaveLoadResult read = SaveJsonReader.Read(Text("    \"resume\": " + resume + ",\n"));

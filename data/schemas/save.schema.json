@@ -16,8 +16,8 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 39,
-      "description": "Version 39 (V3.23, boss du monde : character.worldBosses) ; 38 (V3.22, arène du camp : character.arena) ; 37 (V3.21) : réveil renforcé des donjons (character.erance). Le programme lit aussi les versions 1 à 38 et les met à jour."
+      "const": 40,
+      "description": "Version 40 (V3.23.11, place exacte de reprise : resume.position) ; 39 (V3.23, boss du monde : character.worldBosses) ; 38 (V3.22, arène du camp : character.arena) ; 37 (V3.21) : réveil renforcé des donjons (character.erance). Le programme lit aussi les versions 1 à 39 et les met à jour."
     },
     "kind": {
       "const": "save"
@@ -79,6 +79,39 @@
             "sector": {
               "type": "string",
               "pattern": "^s[0-9]{2}_[0-9]{2}$"
+            },
+            "position": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "facing"
+              ],
+              "properties": {
+                "at": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "number",
+                    "minimum": -4096,
+                    "maximum": 4096
+                  },
+                  "description": "Place [x, z] en mètres, virgule fixe (4 décimales au plus), dans l'espace (±4 096 m)."
+                },
+                "facing": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "description": "Sens du regard [x, z], composantes dans [−1, 1], pas toutes deux nulles (refusé par le programme) ; le moteur le normalise."
+                }
+              },
+              "description": "V3.23.11 (version 40) : place exacte de reprise dans la zone de la sauvegarde (data.zone), facultative. Prise au chargement si elle est franchissable telle quelle au début de la session ; sinon la partie reprend au point sûr. Écrite par l'outil des sauvegardes d'essai seulement (le jeu garde la reprise au point sûr)."
             }
           },
           "description": "Sous-lot V2.28 (version 19) : où la partie reprend dans la zone de la sauvegarde : dernier point sûr approché, et son secteur de simulation pour une zone à région (le point sûr fait foi, le secteur est recalculé des données) ; facultatif (absent : entrée de la zone)."

@@ -76,7 +76,7 @@ public class V26SeuilGranditTests
     public void Versions_du_sous_lot()
     {
         Assert.Equal((19, 10, 9), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.EventsSchemaVersion, ZoneValidator.WeatherSchemaVersion));   // V3.23.3 : compagnon qui ne trouve pas de place ; V3.22 : rares nommées et arène du camp
-        Assert.Equal((39, 14, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.ScarsSince, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((40, 14, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.ScarsSince, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
         Assert.Equal((19, "0.30.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : région ; V2.6.1 : propagation   // V3.22 : rares nommées et arène du camp
         Assert.Equal("0.45.0-provisoire", JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!["contentVersion"]!.GetValue<string>());   // V3.22 : rares nommées et arène du camp
         Assert.Equal("0.59.0-provisoire", JsonNode.Parse(File.ReadAllText(StoryJsonReader.TextsPathIn(DataDirectory)))!["contentVersion"]!.GetValue<string>());   // V3.22 : rares nommées et arène du camp

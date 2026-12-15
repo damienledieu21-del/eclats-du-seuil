@@ -6,6 +6,8 @@ using EdS.Data.Guild;
 using EdS.Data.Items;
 using EdS.Data.Validation;
 using EdS.Domain.Collections;
+using EdS.Domain.Numerics;
+using EdS.Domain.Space;
 
 namespace EdS.Data.Saves
 {
@@ -931,7 +933,19 @@ namespace EdS.Data.Saves
         /// « boss.cible.objectif »). Chaînée après la 38 de l'arène (PR #372, V3.22).
         /// Une sauvegarde de version 38 ou antérieure est lue telle quelle (aucune occurrence gardée : rejouée depuis ses signes ; aucun dégât ;
         /// arène, réveils renforcés, pièces forgées et exploration gardés) et mise à jour.</remarks>
-        public const int CurrentSchemaVersion = 39;
+        /// <remarks>Version 40 (V3.23.11, <see cref="ResumePositionSince"/>, décision de Damien du 15 décembre 2026 : « Oui ajoute la ») :
+        /// <c>position</c> facultatif dans <c>resume</c> : <c>{ "at": [x, z], "facing": [x, z] }</c>, la place exacte où le personnage reprend
+        /// dans la zone de la sauvegarde (<c>data.zone</c>, une zone du dehors ou un intérieur), en mètres à virgule fixe (4 décimales au plus,
+        /// chaque coordonnée dans ±<see cref="SpaceLimits.MaxCoordinateMeters"/> m), et le sens du regard (composantes dans [−1, 1], pas toutes
+        /// deux nulles ; le moteur le normalise). Le point sûr reste obligatoire : il sert quand la place ne va pas. La forme est vérifiée ici
+        /// (refus atomique, chemin précis) ; l'accord avec la zone (bornes, obstacles, place libre au début de la session) à la reprise
+        /// (<c>WorldSession.ResumeArrivalAt</c>), qui ramène alors au point sûr, sans erreur. Le jeu ne l'écrit pas (la reprise d'une partie
+        /// reste au dernier point sûr, décision existante) : seul l'outil des sauvegardes d'essai l'écrit. Une sauvegarde de version 39 ou
+        /// antérieure est lue telle quelle (reprise au point sûr) et mise à jour ; avant la version 40, <c>position</c> est inconnu.</remarks>
+        public const int CurrentSchemaVersion = 40;
+
+        /// <summary>V3.23.11 : version où la place exacte de reprise (<c>resume.position</c>) entre dans la sauvegarde.</summary>
+        public const int ResumePositionSince = 40;
 
         /// <summary>V3.22 : version où l'arène du camp (<c>arena</c>) entre dans la sauvegarde.</summary>
         public const int ArenaSince = 38;
@@ -1309,12 +1323,58 @@ namespace EdS.Data.Saves
                         report.Add("$.data.resume.safePoint", ValidationCode.InvalidValue, $"point sûr « {resume.SafePoint} » invalide : minuscules, chiffres et « _ », commençant par une lettre, 64 caractères au plus.");
                     if (resume.Sector != null && !IsSectorName(resume.Sector))
                         report.Add("$.data.resume.sector", ValidationCode.InvalidValue, $"secteur « {resume.Sector} » mal nommé : « s<col>_<rang> ».");
+                    // V3.23.11 (version 40) : place exacte et regard de la reprise, facultatifs.
+                    if (resume.Position is ResumePositionData position)
+                    {
+                        if (version < ResumePositionSince)
+                            report.Add("$.data.resume.position", ValidationCode.UnknownField, $"champ inconnu en version {version} (place exacte de reprise : version {ResumePositionSince}).");
+                        else
+                        {
+                            CheckPair(position.At, "$.data.resume.position.at", "place [x, z] en mètres", SavedResumePosition.InSpace,
+                                $"coordonnée hors de l'espace (±{SpaceLimits.MaxCoordinateMeters} m).", report);
+                            if (CheckPair(position.Facing, "$.data.resume.position.facing", "regard [x, z]", SavedResumePosition.IsFacingComponent,
+                                    "composante du regard hors de [−1, 1].", report)
+                                && position.Facing![0]!.Value.Raw == 0 && position.Facing[1]!.Value.Raw == 0)
+                                report.Add("$.data.resume.position.facing", ValidationCode.InvalidValue, "regard nul : une direction est attendue.");
+                        }
+                    }
                 }
             }
             if (!report.IsValid || document.ContentVersion is null) return new SaveLoadResult(report, null);
             return new SaveLoadResult(report, new WorldSave(data.Zone!, data.WorldTick!.Value, data.Sessions!.Value, data.Consumed!.Select(k => k!), character, migrating,
                 data.Sectors?.Select(s => new KeyValuePair<string, long>(s.Key, s.Value!.Value)),
-                data.Resume is ResumeData r ? new SavedResume(r.SafePoint!, r.Sector) : null));
+                data.Resume is ResumeData r ? new SavedResume(r.SafePoint!, r.Sector, r.Position is ResumePositionData p
+                    ? new SavedResumePosition(new GroundVector(p.At![0]!.Value, p.At[1]!.Value), new GroundVector(p.Facing![0]!.Value, p.Facing[1]!.Value))
+                    : null) : null));
+        }
+
+        /// <summary>
+        /// V3.23.11 : une paire <c>[x, z]</c> de nombres à virgule fixe : présente, deux éléments lisibles, chacun admis par
+        /// <paramref name="admit"/> (erreur au chemin de l'élément sinon). Rend vrai si la paire est entière et admise.
+        /// </summary>
+        private static bool CheckPair(IReadOnlyList<Fixed?>? pair, string path, string what, Func<Fixed, bool> admit, string refusal, ValidationReport report)
+        {
+            if (pair is null)
+            {
+                Missing(report, path, what);
+                return false;
+            }
+            if (pair.Count != 2)
+            {
+                report.Add(path, ValidationCode.OutOfRange, $"{pair.Count} nombres, deux attendus ({what}).");
+                return false;
+            }
+            bool ok = true;
+            for (int i = 0; i < 2; i++)
+            {
+                if (!(pair[i] is Fixed v)) { ok = false; continue; }   // illisible : déjà signalé par le lecteur, au même chemin
+                if (!admit(v))
+                {
+                    report.Add($"{path}[{i}]", ValidationCode.OutOfRange, refusal);
+                    ok = false;
+                }
+            }
+            return ok;
         }
 
         private static SavedCharacter? CheckCharacter(CharacterData c, int version, ValidationReport report)

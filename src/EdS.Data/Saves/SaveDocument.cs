@@ -43,6 +43,19 @@ namespace EdS.Data.Saves
     {
         public string? SafePoint { get; set; }
         public string? Sector { get; set; }
+
+        /// <summary>V3.23.11 (version 40) : place exacte et regard, tels que lus ; null : absente.</summary>
+        public ResumePositionData? Position { get; set; }
+    }
+
+    /// <summary>V3.23.11 (version 40) : place exacte de la reprise telle que lue (<see cref="SavedResumePosition"/> une fois validée).</summary>
+    public sealed class ResumePositionData
+    {
+        /// <summary>Place <c>[x, z]</c> en mètres ; un élément illisible reste null.</summary>
+        public List<EdS.Domain.Numerics.Fixed?>? At { get; set; }
+
+        /// <summary>Regard <c>[x, z]</c> ; un élément illisible reste null.</summary>
+        public List<EdS.Domain.Numerics.Fixed?>? Facing { get; set; }
     }
 
     /// <summary>Sous-lot 12.2 : personnage persistant (le niveau se déduit de l'expérience, les attributs de la classe et du niveau).</summary>

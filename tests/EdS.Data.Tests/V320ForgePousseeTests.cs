@@ -271,7 +271,7 @@ public class V320ForgePousseeTests
     [Fact]
     public void Sauvegarde_v36_aller_retour_sac_porte_et_forme_canonique()
     {
-        Assert.Equal((39, 36, 35, 34, 10, 8), (SaveValidator.CurrentSchemaVersion, SaveValidator.ForgeSince, SaveValidator.ExplorationSince,   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((40, 36, 35, 34, 10, 8), (SaveValidator.CurrentSchemaVersion, SaveValidator.ForgeSince, SaveValidator.ExplorationSince,   // V3.22 : rares nommées et arène du camp
             SaveValidator.CollectionsSince, SaveValidator.MaxUpgrade, SaveValidator.MaxGems));
         SavedCharacter hero = Smith(0, Sword(8, new[] { "item.grenat_taille" }, "item.rune_d_aube"), 0, new ItemStack("item.anneau_de_fer", 1, upgrade: 2, rune: "item.rune_de_seve"));
         string text = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(), hero));
