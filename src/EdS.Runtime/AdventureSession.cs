@@ -382,6 +382,9 @@ namespace EdS.Runtime
             (string? resumeAt, GroundVector? resumePlace, GroundVector? resumeFacing) =
                 WorldSession.ResumeArrivalAt(save, _zone, progression, story, ZoneId, _arrivalRings, seasonal, _dungeonBook);   // revue Codex de la PR #383 : pièges réarmés
             ResumedAtPlace = resumeFacing;
+            // Revue Codex de la PR #383 (901ee7b) : le repère de la sauvegarde automatique est la place où la partie reprend (exacte, d'arrivée
+            // ou le point sûr) : marcher 10 m avant la première sauvegarde la refait.
+            _writtenPlace = resumePlace ?? (resumeAt is string resumedPoint ? _zone.SafePoints.First(sp => sp.Id == resumedPoint).Position : _zone.Entry.Position);
             Commit(new WorldSession(save, Dungeoned(Corrupted(_zone, save), save), _data, _progression, _items, _story, _crafting, null, resumeAt, null, ZoneId,
                 _market, _guild, resumePlace, resumeFacing, resumeFacing != null,
                 // Relecture indépendante de la PR #383 : sans contenu saisonnier (données d'essai réduites, pas de seasons.json), la date seule
@@ -3340,7 +3343,8 @@ namespace EdS.Runtime
 
         private void Write(WorldSave save)
         {
-            _writtenPlace = save.Resume?.Position?.At;
+            // Revue Codex de la PR #383 (901ee7b) : sans place écrite (combat, piège…), le repère est la place du héros au moment de l'écriture.
+            _writtenPlace = save.Resume?.Position?.At ?? Me;
             string? folder = Path.GetDirectoryName(SavePath);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
             SaveStore.Write(SavePath, save);

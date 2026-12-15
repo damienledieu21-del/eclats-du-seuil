@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using EdS.Data.Json;
@@ -281,6 +282,41 @@ public class V32311PlaceDeRepriseTests : IDisposable
         c.Advance(0.1);
         Assert.Equal(village.Position, c.World.Zone.Engine.View(c.World.CombatantId).Position);
         Assert.Equal(before, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void Sauvegarde_automatique_apres_10_m_de_marche_depuis_la_place_reprise_sans_Save_explicite()
+    {
+        // Revue Codex de la PR #383 (901ee7b) : le repère de la sauvegarde automatique est la place reprise au chargement ; avant, il était
+        // pris à la première vérification (5 s), après la marche, et rien ne s'écrivait. Le premier tick d'une session a d'ordinaire de quoi
+        // sauvegarder (arrivées, annonces) : on l'efface ici pour la session où il n'y a rien d'autre (seule la marche compte).
+        string path = Path.Combine(_folder, "machefer.json");
+        Directory.CreateDirectory(_folder);
+        GroundVector spot = At(-25, -1.5);   // sur la grand-rue, vers l'ouest (chemin de V2.28a vers le Bourg)
+        WorldSave essai = SaveJsonReader.ReadFile(Path.Combine(Fixtures, "v3.23.11", "vallons-machefer.json")).Save!;
+        SaveStore.Write(path, essai.WithResume(essai.Resume!.WithPosition(new SavedResumePosition(spot, At(-1, 0)))));
+        AdventureSession a = AdventureSession.Load(DataDirectory, ScenariosDirectory, path);
+        Assert.NotNull(a.ResumedAtPlace);
+        FieldInfo dirty = typeof(AdventureSession).GetField("_dirty", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        a.Advance(0.05);
+        dirty.SetValue(a, false);
+        double walked = 0, seconds = 0.05;
+        for (int i = 0; i < 90 && walked < 13; i++)   // vers l'ouest, 13 m avant la première vérification (5 s)
+        {
+            a.Combat.SetMove(-1, 0);
+            a.Advance(0.05);
+            seconds += 0.05;
+            dirty.SetValue(a, false);
+            GroundVector p = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+            walked = Math.Abs(p.X.Raw - spot.X.Raw) / 1e4;
+        }
+        a.Combat.SetMove(0, 0);
+        Assert.True(walked >= 13 && seconds < 4.5, $"{walked} m en {seconds} s");
+        string before = File.ReadAllText(path);
+        for (; seconds < 6; seconds += 0.05) a.Advance(0.05);   // la première vérification passe, arrêté, sans appel à Save()
+        Assert.NotEqual(before, File.ReadAllText(path));
+        GroundVector here = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+        Assert.Equal(here, SaveStore.Read(path).Save!.Resume!.Position?.At);
     }
 
     [Fact]

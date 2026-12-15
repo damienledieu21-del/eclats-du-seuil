@@ -480,6 +480,7 @@ public class ConcoursPatisserieTests
         JsonObject root = JsonNode.Parse(SaveJsonReader.Write(w.Save()))!.AsObject();
         root["schemaVersion"] = 21;   // un chef-d'œuvre signé se lisait déjà en version 21
         root["data"]!["character"]!.AsObject().Remove("explored");   // cases explorées : version 23 (brouillard)
+        (root["data"]!["resume"] as JsonObject)?.Remove("position");   // V3.23.11 : place exacte de reprise, version 40
         SaveLoadResult old = SaveJsonReader.Read(root.ToJsonString());
         Assert.True(old.IsValid, old.Report.ToString());
         Assert.True(old.Save!.Migrated);
