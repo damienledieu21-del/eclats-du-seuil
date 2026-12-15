@@ -198,6 +198,61 @@ public class V3238ProcesEssaiTests
         Assert.True(n.IsActive("quest.v27.mot_de_passe"));
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #382 (déserteur, puis lettre de Guérin) : dans la sauvegarde de chaque lieu, chaque quête finie dont un objectif
+    /// « fait » est posé par une réponse de dialogue a une telle réponse enregistrée en entier (tous les faits qu'elle pose sont connus) : pas
+    /// de « décidé » sans le fait du choix, qui rendrait les suites injouables.
+    /// </summary>
+    [Fact]
+    public void Chaque_quete_finie_a_le_choix_qui_pose_son_objectif()
+    {
+        StoryBook book = Open().World.Narrative!.Book;
+        var choices = book.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices).ToList();
+        var missing = new List<string>();
+        foreach (EssaiPlace place in EssaiSave.Places)
+        {
+            EdS.Data.Saves.SavedStory story = (place.Id == "machefer" ? Built.Value : EssaiSave.Build(Data, Scenarios, place.Id)).Save.Character!.Story;
+            var facts = new HashSet<string>(story.Facts, StringComparer.Ordinal);
+            foreach (string q in story.Quests.Where(x => x.Value.IsDone).Select(x => x.Key))
+                foreach (QuestStep step in book.Quest(q).Steps.Where(st => st.Objective.Kind == ObjectiveKind.Fact))
+                {
+                    var setters = choices.Where(c => c.Effects.Any(e => e.Kind == EffectKind.SetFact && e.Id == step.Objective.Id)).ToList();
+                    if (setters.Count > 0 && !setters.Any(c => c.Effects.Where(e => e.Kind == EffectKind.SetFact).All(e => facts.Contains(e.Id))))
+                        missing.Add($"{place.Id} : {q} / {step.Id} ({step.Objective.Id})");
+                }
+        }
+        Assert.True(missing.Count == 0, string.Join("\n", missing));
+    }
+
+    /// <summary>
+    /// Les trois choix enregistrés (revue Codex de la PR #382) et leurs effets exacts : Aldric gardé secret (confiance d'Aldric 1, une seule
+    /// fois bien que deux réponses posent les mêmes faits) ; la lettre de Guérin gardée, au sac, à montrer à Albe ; le carnet caché chez Josse.
+    /// </summary>
+    [Fact]
+    public void Lettre_gardee_carnet_cache_et_aldric_secret_avec_leurs_effets()
+    {
+        AdventureSession a = Open();
+        Narrative n = a.World.Narrative!;
+        EdS.Data.Saves.SavedStory story = Built.Value.Save.Character!.Story;
+        Assert.True(n.Knows("fact.ch3.lettre.gardee") && n.Knows("fact.ch3.lettre.decidee") && !n.Knows("fact.ch3.lettre.rendue"));
+        Assert.Equal(1, a.World.Inventory.Count("item.lettre_mouillee"));
+        Assert.False(n.Knows("fact.ch3.lettre.montree"));
+        // La réponse « montrer la lettre » d'Albe a toutes ses conditions : le fait gardé, la lettre au sac, pas encore montrée.
+        DialogueChoice show = n.Book.Dialogue("dialogue.albe").Node("ch2_accueil").Choices.Single(c => c.Next == "ch3_lettre");
+        Assert.All(show.Conditions, c => Assert.True(c.Kind switch
+        {
+            ConditionKind.Fact => n.Knows(c.Id),
+            ConditionKind.NotFact => !n.Knows(c.Id),
+            ConditionKind.HasItem => a.World.Inventory.Count(c.Id) >= c.Value,
+            _ => false,
+        }, c.Kind + " " + c.Id));
+        Assert.True(n.Knows("fact.ch4.carnet.cache") && !n.Knows("fact.ch4.carnet.lu"));
+        Assert.Equal(0, a.World.Inventory.Count("item.carnet_de_renart"));
+        Assert.True(n.Knows("fact.ch1.aldric.secret") && !n.Knows("fact.ch1.aldric.moque"));
+        Assert.Equal(1, story.Trust["npc.archer_garde"]);
+        Assert.False(story.Trust.ContainsKey("npc.veuve"));   // « Je n'ai rien trouvé » : ni confiance ni argent
+    }
+
     [Fact]
     public void Le_proces_se_joue_jusqu_au_verdict_depuis_la_sauvegarde_d_essai()
     {

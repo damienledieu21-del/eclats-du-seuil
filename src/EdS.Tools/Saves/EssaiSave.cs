@@ -183,6 +183,10 @@ namespace EdS.Tools.Saves
             // V3.23.8 (revue Codex de la PR #382) : le déserteur fini suppose un choix ; « aidé » (confiance d'Aubine +1, bandits +50, rejoués
             // avec le choix) garde jouable la suite des contrebandiers (mot de passe, remède, sentier), qui reste à essayer.
             DeserterHelped, "fact.ch4.deserteur.decide",
+            // V3.23.8 (revue Codex de la PR #382) : de même, chaque quête finie dont un choix de dialogue pose l'objectif a son choix
+            // (test V3238ProcesEssaiTests.Chaque_quete_finie_a_le_choix_qui_pose_son_objectif) : Aldric gardé secret (Aldric +1),
+            // la lettre de Guérin gardée (elle reste au sac : la montrer à Albe reste à jouer), le carnet de Renart caché chez Josse.
+            "fact.ch1.aldric.secret", "fact.ch3.lettre.gardee", "fact.ch4.carnet.cache",
             "fact.met.capitaine", "fact.met.thibaut", "fact.met.doyen", "fact.met.maelle",
             StoryValidator.CompanionRecruitedFact,
             "fact.v323.compagnon.gaspard", "fact.v323.compagnon.cendre", BrisecanneFact,
@@ -457,12 +461,14 @@ namespace EdS.Tools.Saves
             }
             // Revue Codex de la PR #382 : les faits propres au lieu choisissent aussi les choix rejoués.
             var extra = new HashSet<string>(FactsFor(withoutBrisecanne).Concat(alsoFacts ?? Array.Empty<string>()), StringComparer.Ordinal);
-            foreach (DialogueChoice choice in book.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices))
-            {
-                var sets = choice.Effects.Where(e => e.Kind == EffectKind.SetFact).Select(e => e.Id).ToList();
-                if (sets.Count == 0 || !sets.Any(extra.Contains) || !sets.All(facts.Contains)) continue;
-                Apply(choice.Effects.Where(e => e.Kind == EffectKind.Reputation || e.Kind == EffectKind.Trust || e.Kind == EffectKind.Discover));
-            }
+            foreach (DialogueNode node in book.Dialogues.SelectMany(d => d.Nodes))
+                foreach (DialogueChoice choice in node.Choices)
+                {
+                    var sets = choice.Effects.Where(e => e.Kind == EffectKind.SetFact).Select(e => e.Id).ToList();
+                    if (sets.Count == 0 || !sets.Any(extra.Contains) || !sets.All(facts.Contains)) continue;
+                    Apply(choice.Effects.Where(e => e.Kind == EffectKind.Reputation || e.Kind == EffectKind.Trust || e.Kind == EffectKind.Discover));
+                    break;   // V3.23.8 : une seule réponse par nœud (deux réponses qui posent les mêmes faits ne comptent qu'une fois)
+                }
             foreach (string id in started.Where(s => !quests.ContainsKey(s)).Distinct(StringComparer.Ordinal).ToList())
                 quests[id] = new QuestProgress(book.Quest(id).Steps[0].Id);
             string? tracked = started.FirstOrDefault(s => !quests[s].IsDone);
