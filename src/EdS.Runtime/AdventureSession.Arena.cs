@@ -200,7 +200,8 @@ namespace EdS.Runtime
                 bool cleared = state.HasCleared(c.Id);
                 bool opened = World.ArenaUnlocked && (c.Requires is null || state.HasCleared(c.Requires));
                 ArenaRefusal can = World.CanStartArena(c.Id);
-                string kind = Format(c.Kind == ChallengeKind.Duel ? "text.ui.v322.arena.kind.duel" : "text.ui.v322.arena.kind.waves", c.Level, c.Waves.Count);
+                // V3.23.6 : le niveau dit est celui des combattants (monté au niveau du personnage moins la facilité), pas celui de départ.
+                string kind = Format(c.Kind == ChallengeKind.Duel ? "text.ui.v322.arena.kind.duel" : "text.ui.v322.arena.kind.waves", World.ArenaFighterLevel(c), c.Waves.Count);
                 string terms = Format("text.ui.v322.arena.terms", Coins.Format(c.Fee), Duration(c.LimitMs));
                 string reward = Format("text.ui.v322.arena.reward", RewardText(c.First)) + (c.Again.IsEmpty ? "" : " " + Format("text.ui.v322.arena.again", RewardText(c.Again)));
                 string record = cleared ? Format("text.ui.v322.arena.record", Duration(state.BestOf(c.Id) ?? 0), state.WinsOf(c.Id)) : "";
