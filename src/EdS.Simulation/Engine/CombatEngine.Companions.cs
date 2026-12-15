@@ -18,7 +18,8 @@ namespace EdS.Simulation.Engine
     /// <item><b>Cible</b> : « cibler » vise la cible désignée ; « suivre » l'ennemi le plus proche de lui parmi ceux à la laisse de l'Éveillé ;
     /// « protéger » l'ennemi le plus proche de l'Éveillé, à sa laisse ; « attendre » l'ennemi le plus proche de lui, à sa laisse ;
     /// « revenir » aucune. Hors « cibler », il ne provoque ni une bête qui n'est pas engagée (paisible, endormie, qui erre) ni une bête qui
-    /// fuit. Son Éveillé hors du combat, il garde sa place et ne vise que ce qui est à sa laisse.</item>
+    /// fuit, ni (moteur 0.40.0) un ennemi aux PV infinis (piège, mannequin). Son Éveillé hors du combat, il garde sa place et ne vise que ce qui
+    /// est à sa laisse.</item>
     /// <item><b>Placement</b> : sans cible (ou en revenant), il rejoint l'Éveillé jusqu'à la distance de suite ; avec une cible, il l'approche
     /// comme un ennemi à comportement ; « attendre » ne bouge pas ; pendant une attaque à deux, il s'arrête tourné vers la cible.</item>
     /// <item><b>Attaques</b> : ses tours suivent sa liste d'attaques ; il saute son attaque en revenant (<c>recalled</c>) et pendant une
@@ -210,9 +211,12 @@ namespace EdS.Simulation.Engine
 
         /// <summary>
         /// Ennemi qu'un compagnon peut prendre de lui-même : présent, vivant, positionné ; hors une bête paisible (non engagée) ou qui fuit.
+        /// V3.23.9 (moteur 0.40.0, essai en jeu du 15 décembre 2026, mine des cristaux : Gaspard et Cendre tombés en 22 s sur un piège à côté
+        /// du héros immobile) : jamais un ennemi aux PV infinis (piège d'un donjon, mannequin), qu'on ne peut pas abattre ; « cibler » reste
+        /// possible (choix du joueur).
         /// </summary>
         private bool CompanionPrey(Fighter companion, Fighter other) =>
-            !other.Out && other.Body != null && Enemies(companion, other)
+            !other.Out && other.Body != null && other.MaxHealth != null && Enemies(companion, other)
             && !(other.Behavior is { } behavior && (!other.Engaged || behavior.Flee));
 
         /// <summary>Cible d'un compagnon selon son ordre (voir l'en-tête du fichier) ; null : aucune.</summary>
