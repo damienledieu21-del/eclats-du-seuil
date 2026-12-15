@@ -561,8 +561,9 @@ static void PrintHelp()
     Console.WriteLine("  eds mesures secteurs [--ticks N]                 sous-lot V2.26 : temps d'un tick d'un secteur de 60 combattants (cible < 1 ms)");
     Console.WriteLine("  eds mesures cases [--secondes N]                 sous-lot V2.27 : chargement par cases du terrain (2 ms par image)");
     Console.WriteLine("  eds essai-sauvegarde <sortie.json> [--lieu L]    V3.23.2 : sauvegarde d'essai avancée (et sa copie .bak, jamais écrasées sans --ecraser) ; lieux : bourg, village, lac,");
-    Console.WriteLine("                                                 arene, crypte ; V3.23.7, départ à 2-3 m de la chose à essayer : guilde, chenil, machefer, glace, concours, forge, runes,");
-    Console.WriteLine("                                                 cascade, mine, abbaye, egouts, galeries, noyees, piege, enigme (liste détaillée : eds essai-sauvegarde sans argument) ;");
+    Console.WriteLine("                                                 arene, crypte (au point sûr) ; V3.23.7 et V3.23.11, place exacte face à la cible, à 2,5 m (ponton 1,5 m ; juge, enclume 2 m) :");
+    Console.WriteLine("                                                 guilde, chenil, machefer, glace, concours, ponton, forge, runes, piege, enigme ; donjons : cascade, mine, abbaye,");
+    Console.WriteLine("                                                 galeries, noyees (devant l'entrée), egouts (levier du piège) (liste détaillée : eds essai-sauvegarde sans argument) ;");
     Console.WriteLine("                                                 --solitaire [--depuis AAAA-MM-JJTHH:MM] : prochaines apparitions du Grand Solitaire");
     Console.WriteLine("  eds carte cases|densite|image [--zone Z] [--data D] [--scenarios S] [--ids] [--vides]");
     Console.WriteLine("            [--out F.png] [--pixels-par-case N] [--cadre c14_r12:c15_r13]");

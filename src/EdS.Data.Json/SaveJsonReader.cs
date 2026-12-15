@@ -144,6 +144,15 @@ namespace EdS.Data.Json
                     {
                         ["safePoint"] = (e, ip) => resume.SafePoint = input.Text(e, ip),
                         ["sector"] = (e, ip) => resume.Sector = input.Text(e, ip),
+                        ["position"] = (e, ip) =>   // V3.23.11 (version 40) : place exacte et regard
+                        {
+                            var position = new ResumePositionData();
+                            if (input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                            {
+                                ["at"] = (f, fp) => position.At = ReadPair(input, f, fp),
+                                ["facing"] = (f, fp) => position.Facing = ReadPair(input, f, fp),
+                            })) resume.Position = position;
+                        },
                     })) data.Resume = resume;
                 },
                 ["character"] = (v, p) =>   // sous-lot 12.2 (version 2) : null ou le personnage
@@ -153,6 +162,26 @@ namespace EdS.Data.Json
                 },
             });
             return ok ? data : null;
+        }
+
+        /// <summary>
+        /// V3.23.11 : paire <c>[x, z]</c> de nombres décimaux. Un tableau d'une autre longueur est refusé ici (une seule erreur, au chemin du
+        /// tableau, sans lire ses éléments) et rendu comme deux éléments illisibles, que le validateur ne signale pas une seconde fois.
+        /// </summary>
+        private static List<EdS.Domain.Numerics.Fixed?>? ReadPair(JsonInput input, JsonElement element, string path)
+        {
+            if (!input.RequireKind(element, JsonValueKind.Array, path, "tableau")) return null;
+            int length = element.GetArrayLength();
+            if (length != 2)
+            {
+                input.Report.Add(path, ValidationCode.OutOfRange, $"{length} nombres, deux attendus ([x, z]).");
+                return new List<EdS.Domain.Numerics.Fixed?> { null, null };
+            }
+            var list = new List<EdS.Domain.Numerics.Fixed?>();
+            int k = 0;
+            foreach (JsonElement e in element.EnumerateArray())
+                list.Add(input.Decimal(e, path + "[" + (k++).ToString(CultureInfo.InvariantCulture) + "]"));
+            return list;
         }
 
         private static CharacterData? ReadCharacter(JsonInput input, JsonElement element, string path)
@@ -1036,6 +1065,9 @@ namespace EdS.Data.Json
             {
                 b.Append("    \"resume\": {\n      \"safePoint\": \"").Append(resume.SafePoint).Append('"');
                 if (resume.Sector != null) b.Append(",\n      \"sector\": \"").Append(resume.Sector).Append('"');
+                if (resume.Position is SavedResumePosition at)   // V3.23.11 (version 40) : place exacte et regard (virgule fixe, forme canonique)
+                    b.Append(",\n      \"position\": { \"at\": [").Append(at.At.X.ToString()).Append(", ").Append(at.At.Z.ToString())
+                        .Append("], \"facing\": [").Append(at.Facing.X.ToString()).Append(", ").Append(at.Facing.Z.ToString()).Append("] }");
                 b.Append("\n    },\n");
             }
             if (save.Consumed.Count == 0) b.Append("    \"consumed\": []\n");

@@ -67,6 +67,9 @@ namespace EdS.Game
         private ArenaView _arena;
         private CameraRig _camera;
         private float _playerYaw;
+
+        /// <summary>V3.23.11 : partie chargée dont la place exacte de reprise a déjà tourné la caméra (une seule fois par chargement).</summary>
+        private AdventureSession _facedAdventure;
         private bool _moving;
         private readonly List<Floating> _floating = new List<Floating>();
         private readonly List<KeyValuePair<float, string>> _messages = new List<KeyValuePair<float, string>>();
@@ -470,7 +473,8 @@ namespace EdS.Game
                 }
                 try
                 {
-                AdventureSession session = AdventureSession.Load(data, scenarios, save);
+                // V3.23.11 : la date réelle dès le chargement (glace du lac ouverte dès la première session ; place exacte d'une sauvegarde d'essai).
+                AdventureSession session = AdventureSession.LoadAt(data, scenarios, save, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 // V3.03 (9/n) : carte, Bourg, champs et relief de la zone calculés ici plutôt que sur le fil du jeu ; un échec n'empêche pas
                 // la partie (le fil du jeu les recalcule alors, et montre l'erreur comme avant).
                 MapWarmup.Prepared prepared = null;
@@ -589,7 +593,8 @@ namespace EdS.Game
             bool failed = false;
             try
             {
-                _adventure = _preloaded ?? AdventureSession.Load(Path.Combine(_repoRoot, "data", "v0"), Path.Combine(_repoRoot, "scenarios"), SavePath);
+                _adventure = _preloaded ?? AdventureSession.LoadAt(Path.Combine(_repoRoot, "data", "v0"), Path.Combine(_repoRoot, "scenarios"), SavePath,
+                    DateTimeOffset.UtcNow.ToUnixTimeSeconds());   // V3.23.11 : la date réelle dès le chargement
                 _preloaded = null;
                 FrameProbe.Lap("démarrage : partie lue");
                 _ownedMountKnown = false;   // relecture de la PR #184 : pas d'annonce du cheval au chargement
@@ -1229,6 +1234,17 @@ namespace EdS.Game
             _paused = _creator != null && _creator.Open;   // V2.16 : jamais de reprise du jeu sous le créateur de personnage
             _floating.Clear();
             _playerYaw = 0f;
+            // V3.23.11 (sauvegarde v40) : une partie reprise à la place exacte d'une sauvegarde d'essai montre le héros face à ce qu'il y a à
+            // essayer, la caméra derrière lui ; une seule fois, à la première session de la partie chargée.
+            if (!ReferenceEquals(_facedAdventure, _adventure))
+            {
+                _facedAdventure = _adventure;
+                if (_adventure.ResumedAtPlace is EdS.Domain.Space.GroundVector look)
+                {
+                    _playerYaw = Mathf.Atan2(look.X.Raw, look.Z.Raw) * Mathf.Rad2Deg;
+                    _camera?.FaceYaw(_playerYaw);   // relecture indépendante de la PR #383 : sans caméra (essais), rien
+                }
+            }
             // Revue Codex de la PR #320 (2e tour) : les étagères d'une zone montée après l'ouverture (porte, secteur) sont gardées aussi.
             if (_ready) StyleShelf.SaveUsed();
         }

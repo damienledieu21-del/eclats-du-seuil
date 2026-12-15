@@ -289,6 +289,12 @@ namespace EdS.Runtime
         /// <summary>La sauvegarde trouvée était illisible (ainsi que sa copie) : nouvelle partie, motif dans <see cref="SaveProblem"/>.</summary>
         public string? SaveProblem { get; }
 
+        /// <summary>
+        /// V3.23.11 (sauvegarde v40) : regard du personnage quand la partie chargée a repris à la place exacte de la sauvegarde (là où l'on
+        /// avait quitté, ou une sauvegarde d'essai) ; null : reprise au point sûr. L'interface y tourne la caméra derrière lui, une fois, au chargement.
+        /// </summary>
+        public GroundVector? ResumedAtPlace { get; }
+
         /// <summary>Sous-lot V2.16 : vrai pour une vraie nouvelle partie (aucune sauvegarde lue) : le jeu propose alors le créateur de personnage.</summary>
         public bool IsNewGame { get; }
 
@@ -296,8 +302,10 @@ namespace EdS.Runtime
             StoryBook story, CraftingBook crafting, MerchantBook merchants, GuildBook guild, string savePath, int arrivalRings, SeasonBook? seasons = null,
             WorldBossBook? worldBosses = null, FishingBook? fishing = null, FeastBook? feasts = null, RebuildBook? rebuilds = null,
             HomeBook? home = null, CaravanBook? caravans = null, CorruptionBook? corruption = null, CollectionsBook? collections = null,
-            ExplorationBook? exploration = null, DungeonBook? dungeons = null, RaresBook? rares = null, ArenaBook? arena = null)
+            ExplorationBook? exploration = null, DungeonBook? dungeons = null, RaresBook? rares = null, ArenaBook? arena = null, long? civilAtLoad = null)
         {
+            if (civilAtLoad is long civilNow) SeasonCalendar.AtUtc(civilNow);   // V3.23.11 : instant hors bornes refusé avant toute mise en jeu
+            _civilUtc = civilAtLoad;   // V3.23.11 : date réelle connue dès le chargement (LoadAt)
             _dungeonBook = dungeons;   // V3.21 : donjons au max (pièges, portes fermées, réveil renforcé)
             _rares = rares;   // V3.22 : créatures rares nommées
             _arena = arena;   // V3.22 : arène du camp (sauvegarde v38)
@@ -366,8 +374,22 @@ namespace EdS.Runtime
                 HomeRules.Check(savedHome, _home, items, save.Character!.Feasts, homeReport, "$.data.character.home");
                 if (!homeReport.IsValid) throw new InvalidDataException($"Sauvegarde refusée (maison du joueur) : {homeReport}");
             }
-            (string? resumeAt, GroundVector? resumePlace) = WorldSession.ResumeArrival(save, _zone, progression, story, ZoneId, _arrivalRings);
-            Open(save, resumeAt, null, resumePlace);
+            // V3.23.11 (sauvegarde v40, décision de Damien du 15 décembre 2026) : une place exacte de reprise (outil des sauvegardes d'essai)
+            // passe avant le point sûr si elle est franchissable telle quelle au début de la session, face au regard sauvegardé ; sinon la
+            // règle d'avant. Avec la date réelle connue au chargement (LoadAt), les passages saisonniers qu'elle ouvre (la glace du lac)
+            // comptent pour la place et sont ouverts dès la première session.
+            IReadOnlyList<string> seasonal = WorldSession.SeasonalOpenKeys(_zone, seasons, _civilUtc);
+            (string? resumeAt, GroundVector? resumePlace, GroundVector? resumeFacing) =
+                WorldSession.ResumeArrivalAt(save, _zone, progression, story, ZoneId, _arrivalRings, seasonal, _dungeonBook);   // revue Codex de la PR #383 : pièges réarmés
+            ResumedAtPlace = resumeFacing;
+            // Revue Codex de la PR #383 (901ee7b) : le repère de la sauvegarde automatique est la place où la partie reprend (exacte, d'arrivée
+            // ou le point sûr) : marcher 10 m avant la première sauvegarde la refait.
+            _writtenPlace = resumePlace ?? (resumeAt is string resumedPoint ? _zone.SafePoints.First(sp => sp.Id == resumedPoint).Position : _zone.Entry.Position);
+            Commit(new WorldSession(save, Dungeoned(Corrupted(_zone, save), save), _data, _progression, _items, _story, _crafting, null, resumeAt, null, ZoneId,
+                _market, _guild, resumePlace, resumeFacing, resumeFacing != null,
+                // Relecture indépendante de la PR #383 : sans contenu saisonnier (données d'essai réduites, pas de seasons.json), la date seule
+                // n'ouvre rien : ni l'un ni l'autre, comme Load (aucune exception).
+                seasons != null && _civilUtc != null ? seasons : null, seasons != null ? _civilUtc : null));
             Say(read.Save is null ? "text.ui.new_game" : read.FromBackup ? "text.ui.loaded_backup" : "text.ui.loaded");
             // Sous-lot V1.9.6 : une nouvelle partie dit d'emblée la première étape de l'ouverture (le réveil).
             if (read.Save is null && World.Narrative?.CurrentStep(StoryConversions.Opening) is QuestStep first) Say("text.ui.quest_step", Text(first.Text));
@@ -387,7 +409,19 @@ namespace EdS.Runtime
         /// anneaux de 0,5 m (de 0 à <see cref="WorldSession.ArrivalRings"/>, la valeur du jeu), pour les essais du dernier recours (aucune
         /// place libre autour du point sûr).
         /// </summary>
-        public static AdventureSession Load(string dataDirectory, string scenariosDirectory, string savePath, int arrivalRings)
+        public static AdventureSession Load(string dataDirectory, string scenariosDirectory, string savePath, int arrivalRings) =>
+            Load(dataDirectory, scenariosDirectory, savePath, arrivalRings, null);
+
+        /// <summary>
+        /// V3.23.11 : la même aventure, la date réelle (instant UTC <paramref name="civilUtcSeconds"/>, secondes, fourni par l'hôte) connue dès
+        /// le chargement : les passages saisonniers qu'elle ouvre (la glace du lac, l'hiver) le sont dès la première session, et une place
+        /// exacte de reprise posée sur eux (sauvegarde d'essai « glace ») est franchissable. Sans elle (<see cref="Load(string, string, string)"/>),
+        /// la date arrive avec <see cref="SetCivilTime"/>, comme avant.
+        /// </summary>
+        public static AdventureSession LoadAt(string dataDirectory, string scenariosDirectory, string savePath, long civilUtcSeconds) =>
+            Load(dataDirectory, scenariosDirectory, savePath, WorldSession.ArrivalRings, civilUtcSeconds);
+
+        private static AdventureSession Load(string dataDirectory, string scenariosDirectory, string savePath, int arrivalRings, long? civilUtcSeconds)
         {
             if (savePath is null) throw new ArgumentNullException(nameof(savePath));
             GameDataLoadResult loaded = GameDataLoader.Load(dataDirectory);
@@ -501,7 +535,7 @@ namespace EdS.Runtime
                 exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report),
                 dungeons is null ? null : Need(dungeons.Book, "donjons", () => dungeons.Report),
                 rares is null ? null : Need(rares.Book, "rares nommées", () => rares.Report),
-                arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report));
+                arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report), civilUtcSeconds);
             if (companionCatalog != null) session.UseCompanionCatalog(companionCatalog);
             return session;
         }
@@ -676,6 +710,9 @@ namespace EdS.Runtime
             _sinceSave += seconds;
             // Revue Codex de la PR #49 : la défaite ne perd rien (cadrage Q8) : les acquis d'avant la chute se sauvegardent encore
             // (World.Save garde l'expérience, les objets, l'histoire ; jamais les PV du combat).
+            // V3.23.11 (décision de Damien du 15 décembre 2026, « Oui, place exacte ») : la place du personnage s'écrit dans la sauvegarde ;
+            // marcher loin de la dernière place écrite (10 m) compte comme un changement : un arrêt brutal reprend près de là où il était.
+            if (!_dirty && _sinceSave >= AutosaveSeconds && Moved()) _dirty = true;
             if (_dirty && _sinceSave >= AutosaveSeconds)
             {
                 // Un disque plein ou inaccessible ne coupe pas la partie : le motif s'affiche et l'essai reprend 5 s plus tard.
@@ -3283,8 +3320,32 @@ namespace EdS.Runtime
         /// <exception cref="IOException">Disque plein ou inaccessible (de même <see cref="UnauthorizedAccessException"/>).</exception>
         public void Save() => Write(World.Save());
 
+        /// <summary>V3.23.11 : place exacte écrite à la dernière sauvegarde (null : aucune, reprise au point sûr).</summary>
+        private GroundVector? _writtenPlace;
+
+        /// <summary>V3.23.11 : distance (m) à la dernière place écrite au-delà de laquelle la sauvegarde automatique se refait.</summary>
+        public const int MovedMeters = 10;
+
+        /// <summary>
+        /// V3.23.11 : le personnage, présent et vivant, est à plus de <see cref="MovedMeters"/> de la dernière place écrite (sans place écrite :
+        /// de la première place vue depuis, prise pour repère ; rien ne se réécrit sans qu'il ait marché).
+        /// </summary>
+        private bool Moved()
+        {
+            if (!(Me is GroundVector p)) return false;
+            if (!(_writtenPlace is GroundVector w))
+            {
+                _writtenPlace = p;
+                return false;
+            }
+            long dx = checked(p.X.Raw - w.X.Raw), dz = checked(p.Z.Raw - w.Z.Raw), m = (long)MovedMeters * Fixed.Scale;
+            return checked(dx * dx + dz * dz) > checked(m * m);
+        }
+
         private void Write(WorldSave save)
         {
+            // Revue Codex de la PR #383 (901ee7b) : sans place écrite (combat, piège…), le repère est la place du héros au moment de l'écriture.
+            _writtenPlace = save.Resume?.Position?.At ?? Me;
             string? folder = Path.GetDirectoryName(SavePath);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
             SaveStore.Write(SavePath, save);

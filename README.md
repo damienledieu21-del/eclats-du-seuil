@@ -65,7 +65,7 @@ dotnet run --project src/EdS.Cli -- report                 # mesures des builds 
 dotnet run --project src/EdS.Cli -- report --json --logs journaux   # rapport JSON reproductible, journaux rejouables
 dotnet run --project src/EdS.Server -- --local      # serveur de coopération à deux joueurs (lot 10), port 7777 (--robot : équipier robot)
 dotnet run --project src/EdS.Cli -- reseau           # mesures du jeu en réseau (latence, gigue, coupures), rapport Markdown
-dotnet run --project src/EdS.Cli -- essai-sauvegarde essai/vallons.json [--lieu bourg|village|lac|arene|crypte|guilde|chenil|machefer|glace|concours|forge|runes|cascade|mine|abbaye|egouts|galeries|noyees|piege|enigme]   # V3.23.2 (lieux V3.23.7) : sauvegarde d'essai avancée
+dotnet run --project src/EdS.Cli -- essai-sauvegarde essai/vallons.json [--lieu bourg|village|lac|arene|crypte|guilde|chenil|machefer|glace|concours|ponton|forge|runes|cascade|mine|abbaye|egouts|galeries|noyees|piege|enigme]   # V3.23.2 (lieux V3.23.7) : sauvegarde d'essai avancée ; V3.23.11 (sauvegarde v40) : chaque lieu qui a une cible part d'une place exacte, face à elle, à 2,5 m (1,5 m pour le poste du ponton, 2 m pour le juge et l'enclume) ; bourg, village, lac, arene, crypte : au point sûr ; donjons : cascade, mine, abbaye, galeries, noyees (devant leur entrée, dehors), egouts (au levier de son piège), piege (levier des cristaux), plus crypte (crypte de la chapelle)
 python3 -m unittest discover -s scripts -p 'test_ci_provenance.py' -v   # générateur du rapport CI non signé
 ```
 
