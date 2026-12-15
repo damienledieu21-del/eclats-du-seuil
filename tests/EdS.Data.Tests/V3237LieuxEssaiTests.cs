@@ -157,7 +157,8 @@ public class V3237LieuxEssaiTests
             Assert.True(spot.At.X.Raw - r >= space.Min.X.Raw && spot.At.X.Raw + r <= space.Max.X.Raw && spot.At.Z.Raw - r >= space.Min.Z.Raw && spot.At.Z.Raw + r <= space.Max.Z.Raw);
             if (lieu != "glace") Assert.False(walls.AnyOverlapsCircle(spot.At.X.Raw, spot.At.Z.Raw, r), $"{lieu} : la place touche un obstacle");
             Assert.True(WorldSession.ResumePlaceFree(result.Save, zone, Progression.Value, spot.At, AdventureSession.ZoneId,
-                lieu == "glace" ? WorldSession.SeasonalOpenKeys(zone, adventure.World.Seasons, EssaiSave.WinterProbe) : null));
+                lieu == "glace" ? WorldSession.SeasonalOpenKeys(zone, adventure.World.Seasons, EssaiSave.WinterProbe) : null, adventure.World.DungeonBook));
+            Assert.False(WorldSession.NearTrap(adventure.World.DungeonBook, zone.Id, spot.At), $"{lieu} : place à l'attention d'un piège");
             Assert.Contains(result.Summary, l => l.StartsWith("À voir : ", StringComparison.Ordinal) && l.Contains(t.What, StringComparison.Ordinal));
             // Les compagnons apparaissent près du héros, comme d'habitude.
             adventure.Advance(1);
@@ -328,8 +329,7 @@ public class V3237LieuxEssaiTests
             AdventureSession a = Open(lieu);
             a.Advance(0.5);
             Assert.Equal(DungeonRefusal.None, a.World.CanDisarm(trap));
-            // V3.23.11 (« Oui, place exacte ») : près d'un piège armé, la sauvegarde garde le point sûr seul ; désarmé, la place du héros.
-            Assert.Null(a.World.ResumePlace);
+            // V3.23.11 : le levier est hors de l'attention du piège (là où il frappe) : la place devant le levier s'écrit et se reprend.
             Assert.Equal(DungeonRefusal.None, a.World.Disarm(trap));
             a.Advance(0.1);
             Assert.NotNull(a.World.Save().Resume!.Position);
@@ -338,6 +338,60 @@ public class V3237LieuxEssaiTests
         (double ex, double ez) = Where(Open("enigme"));
         Assert.InRange(Math.Sqrt((20.5 - ex) * (20.5 - ex) + (-9 - ez) * (-9 - ez)), 2.45, 2.55);
         Assert.All(new[] { (22.5, -4.0), (22.5, 4.0), (20.5, 9.0) }, lever => Assert.True(Math.Sqrt((lever.Item1 - ex) * (lever.Item1 - ex) + (lever.Item2 - ez) * (lever.Item2 - ez)) < 20));
+    }
+
+    [Fact]
+    public void Piege_desarme_puis_sauvegarde_dans_son_attention_point_sur_seul_car_rearme_au_chargement()
+    {
+        // Revue Codex de la PR #383 : les désarmements ne sont pas sauvegardés ; le chargement réarme le piège. Désarmé puis approché à 6 m de
+        // sa place (attention : 8 m), le héros n'a pas de place écrite ; et une place dans cette attention est refusée à la reprise.
+        AdventureSession a = Open("egouts");
+        Assert.Equal(DungeonRefusal.None, a.World.Disarm("fil_des_contrebandiers"));
+        // Une place libre à moins de 8 m du piège (-22 ; 12), à plus de 12,5 m des rats de départ (hors combat) : la première d'une liste fixe.
+        ZoneDefinition collecteur = Probe.Value.Zones.Single(zd => zd.Id == "zone.egouts_collecteur");
+        (double X, double Z)[] rats = { (-13, 8), (-12, 9.5), (-14, 9.5) };
+        (double tx, double tz) = new[] { (-26.0, 6.0), (-25.0, 6.0), (-27.0, 7.0), (-25.0, 5.5), (-24.0, 5.0), (-26.0, 8.0), (-27.0, 9.0) }
+            .First(c => Math.Sqrt(Math.Pow(c.Item1 + 22, 2) + Math.Pow(c.Item2 - 12, 2)) < 7.8
+                && rats.All(r => Math.Sqrt(Math.Pow(c.Item1 - r.X, 2) + Math.Pow(c.Item2 - r.Z, 2)) > 12.5)
+                && WorldSession.ResumePlaceFree(Result("egouts").Save, collecteur, Progression.Value,
+                    new GroundVector(Fixed.Parse(c.Item1.ToString(System.Globalization.CultureInfo.InvariantCulture)), Fixed.Parse(c.Item2.ToString(System.Globalization.CultureInfo.InvariantCulture))), AdventureSession.ZoneId));
+        Assert.True(WalkTo(a, tx, tz, 0.3), $"couloir vers le piège ({tx} ; {tz})");
+        (double x, double z) = Where(a);
+        GroundVector here = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+        Assert.True(WorldSession.NearTrap(a.World.DungeonBook, "zone.egouts_collecteur", here), $"({x} ; {z})");
+        Assert.False(a.World.InCombat);
+        Assert.Null(a.World.ResumePlace);
+        Assert.Null(a.World.Save().Resume!.Position);
+        // À la lecture : la même place, libre au sens des murs et des créatures, est refusée parce qu'un piège y sera armé.
+        EssaiSaveResult egouts = Result("egouts");
+        ZoneDefinition zone = Probe.Value.Zones.Single(zd => zd.Id == "zone.egouts_collecteur");
+        WorldSave there = egouts.Save.WithResume(egouts.Save.Resume!.WithPosition(new SavedResumePosition(here, CombatantPlacement.DefaultFacing)));
+        Assert.True(WorldSession.ResumePlaceFree(there, zone, Progression.Value, here, AdventureSession.ZoneId));
+        Assert.False(WorldSession.ResumePlaceFree(there, zone, Progression.Value, here, AdventureSession.ZoneId, null, a.World.DungeonBook));
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3237_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "piege.json");
+        File.WriteAllText(path, SaveJsonReader.Write(there), new UTF8Encoding(false));
+        AdventureSession again = AdventureSession.Load(Data, Scenarios, path);
+        Assert.Null(again.ResumedAtPlace);
+        again.Advance(0.1);
+        SafePoint start = zone.SafePoints.Single(sp => sp.Id == "sous_la_bouche_du_marche");
+        Assert.Equal(start.Position, again.World.Zone.Engine.View(again.World.CombatantId).Position);
+    }
+
+    [Fact]
+    public void Manche_de_l_arene_en_cours_point_sur_seul()
+    {
+        AdventureSession a = Open("arene");
+        WorldSession w = a.World;
+        Assert.NotNull(w.ResumePlace);   // aux gradins, hors manche : la place s'écrit
+        GroundVector master = w.NpcPosition(w.Narrative!.Book.Npc(w.ArenaBook!.Master));
+        Assert.True(WalkTo(a, master.X.Raw / 1e4, master.Z.Raw / 1e4, 2.2), "jusqu'au maître de l'arène");
+        Assert.Equal(ArenaRefusal.None, w.StartArena("premier_sang"));
+        Assert.NotNull(w.ArenaNow);
+        Assert.False(w.InCombat);   // pendant la pause avant la première vague : seule la manche en cours compte
+        Assert.Null(w.ResumePlace);
+        Assert.Null(w.Save().Resume!.Position);
     }
 
     [Fact]

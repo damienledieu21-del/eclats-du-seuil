@@ -158,7 +158,7 @@ namespace EdS.Tools.Saves
         /// Déterministe (virgule fixe). Aucune place : la fabrication s'arrête.
         /// </summary>
         internal static SavedResumePosition Approach(EssaiPlace where, WorldSave save, ZoneDefinition zone, CharacterProgression progression,
-            IEnumerable<string> seasonalOpen)
+            IEnumerable<string> seasonalOpen, EdS.Data.Dungeons.DungeonBook? dungeons = null)
         {
             EssaiTarget t = where.Target ?? throw new ArgumentException("Lieu sans cible.", nameof(where));
             var target = new GroundVector(Fixed.FromRaw((long)Math.Round(t.X * Fixed.Scale)), Fixed.FromRaw((long)Math.Round(t.Z * Fixed.Scale)));
@@ -174,7 +174,7 @@ namespace EdS.Tools.Saves
                 foreach ((long dx, long dz) in order)
                 {
                     var at = GroundVector.FromRaw(checked(target.X.Raw + dx * m / Fixed.Scale), checked(target.Z.Raw + dz * m / Fixed.Scale));
-                    if (!WorldSession.ResumePlaceFree(save, zone, progression, at, AdventureSession.ZoneId, seasonalOpen)) continue;
+                    if (!WorldSession.ResumePlaceFree(save, zone, progression, at, AdventureSession.ZoneId, seasonalOpen, dungeons)) continue;   // hors de l'attention des pièges
                     long stop = m - Fixed.Scale;   // la vue jusqu'à 1 m de la cible (une porte, un levier, une enclume tiennent souvent à un mur)
                     var near = GroundVector.FromRaw(checked(at.X.Raw - dx * stop / Fixed.Scale), checked(at.Z.Raw - dz * stop / Fixed.Scale));
                     if (walls.AnyIntersectsSegment(at.X.Raw, at.Z.Raw, near.X.Raw, near.Z.Raw)) continue;
@@ -380,7 +380,7 @@ namespace EdS.Tools.Saves
                 // V3.23.11 (sauvegarde v40) : la place exacte à 1,5 à 3 m de la cible (ApproachMeters), face à elle, choisie par l'outil.
                 IReadOnlyList<string> seasonal = where.Id == "glace" ? WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, WinterProbe) : Array.Empty<string>();
                 if (where.Id == "glace" && seasonal.Count == 0) throw new InvalidOperationException("La glace du lac n'est pas un passage saisonnier ouvert l'hiver.");
-                SavedResumePosition? spot = where.Target is null ? null : Approach(where, final, zone, loaded.Progression, seasonal);
+                SavedResumePosition? spot = where.Target is null ? null : Approach(where, final, zone, loaded.Progression, seasonal, again.World.DungeonBook);
                 // V3.23.11 (décision « Oui, place exacte ») : le jeu écrit aussi sa place ; un lieu sans cible part de son point sûr (place retirée).
                 final = final.WithResume(final.Resume!.WithPosition(spot));
                 string text = SaveJsonReader.Write(final);

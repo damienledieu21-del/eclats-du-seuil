@@ -380,7 +380,7 @@ namespace EdS.Runtime
             // comptent pour la place et sont ouverts dès la première session.
             IReadOnlyList<string> seasonal = WorldSession.SeasonalOpenKeys(_zone, seasons, _civilUtc);
             (string? resumeAt, GroundVector? resumePlace, GroundVector? resumeFacing) =
-                WorldSession.ResumeArrivalAt(save, _zone, progression, story, ZoneId, _arrivalRings, seasonal);
+                WorldSession.ResumeArrivalAt(save, _zone, progression, story, ZoneId, _arrivalRings, seasonal, _dungeonBook);   // revue Codex de la PR #383 : pièges réarmés
             ResumedAtPlace = resumeFacing;
             Commit(new WorldSession(save, Dungeoned(Corrupted(_zone, save), save), _data, _progression, _items, _story, _crafting, null, resumeAt, null, ZoneId,
                 _market, _guild, resumePlace, resumeFacing, resumeFacing != null,

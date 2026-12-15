@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EdS.Data.Characters;
+using EdS.Data.Dungeons;
 using EdS.Data.Saves;
 using EdS.Data.Seasons;
 using EdS.Data.Story;
@@ -165,8 +166,9 @@ namespace EdS.World
         /// V3.23.11 (décision de Damien du 15 décembre 2026, « Oui, place exacte ») : la place du personnage et son regard, à écrire dans la
         /// sauvegarde (<see cref="Resume"/>), ou null : la partie reprendra au point sûr. Null (reprendre là serait interdit ou dangereux, choix
         /// de V3.23.11) : zone sans espace ; personnage tombé, défait ou en plein combat (<see cref="InCombat"/> : ennemi à moins de 12 m, ou
-        /// qui le vise à sa laisse) ; une manche de l'arène en cours (<see cref="ArenaNow"/>) ; le défi de la source en cours ; un piège armé
-        /// à sa distance d'attention (sa place ou son levier). Pas encore entré dans la session (avant son premier tick) : la place où elle a
+        /// qui le vise à sa laisse) ; une manche de l'arène en cours (<see cref="ArenaNow"/>) ; le défi de la source en cours ; à la distance
+        /// d'attention d'un piège de la zone, <b>armé ou désarmé</b> (revue Codex de la PR #383 : le chargement réarme tout piège,
+        /// <see cref="NearTrap"/>). Pas encore entré dans la session (avant son premier tick) : la place où elle a
         /// été ouverte par une reprise à la place, s'il y en a une (une sauvegarde aussitôt après le chargement ne la perd pas). La monture n'est
         /// pas gardée (la partie reprend à pied) ; l'eau (glace fondue entre deux parties, marée) est jugée à la reprise
         /// (<see cref="ResumePlaceFree"/> : repli au point sûr).
@@ -180,8 +182,7 @@ namespace EdS.World
                 if (me.IsDead) return null;
                 if (!me.IsPresent || !(me.Position is GroundVector at)) return Zone.Engine.CurrentTick == 0 ? _openedAtPlace : null;
                 if (InCombat || ArenaNow != null || SourceChallengeUnderway) return null;
-                foreach (TrapState t in Traps)
-                    if (t.Armed && (Within(at, t.Trap.Position, t.Trap.Notice) || Within(at, t.Trap.Disarm.Position, t.Trap.Notice))) return null;
+                if (NearTrap(_dungeons, Definition.Id, at)) return null;
                 GroundVector facing = me.Facing is GroundVector f && (f.X.Raw != 0 || f.Z.Raw != 0)
                     && SavedResumePosition.IsFacingComponent(f.X) && SavedResumePosition.IsFacingComponent(f.Z) ? f : CombatantPlacement.DefaultFacing;
                 if (!SavedResumePosition.InSpace(at.X) || !SavedResumePosition.InSpace(at.Z)) return null;
@@ -268,8 +269,9 @@ namespace EdS.World
         /// <item>La place exacte, face au regard sauvegardé (<c>Facing</c> non nul), si le point sûr de reprise vaut
         /// (<see cref="ResumeSafePoint"/> : de cette zone, existant, pas un point secret inconnu) <b>et</b> si la place est franchissable telle
         /// quelle au début de la session (<see cref="ResumePlaceFree"/> : dans les bornes de l'espace, hors de tout obstacle, ni créature de
-        /// départ ni première forme de chef dessus ; les passages saisonniers que la date ouvre comptent, <paramref name="seasonalOpen"/>).
-        /// Elle n'est jamais déplacée : une place qui ne va pas telle quelle ne vaut pas.</item>
+        /// départ ni première forme de chef dessus ; les passages saisonniers que la date ouvre comptent, <paramref name="seasonalOpen"/>)
+        /// <b>et</b> hors de la distance d'attention de tout piège de la zone (<paramref name="dungeons"/>, <see cref="NearTrap"/> : revue Codex
+        /// de la PR #383, le chargement réarme les pièges). Elle n'est jamais déplacée : une place qui ne va pas telle quelle ne vaut pas.</item>
         /// <item>Sinon la règle d'avant (<see cref="ResumeArrival(WorldSave, ZoneDefinition, CharacterProgression, StoryBook?, string?, int)"/>) :
         /// le point sûr, sa place libre la plus proche, ou l'entrée de la zone ; regard par défaut (<c>Facing</c> null). Sans erreur : une place
         /// hors de la zone, dans un mur ou sur l'eau ramène au point sûr (choix documenté de V3.23.11 : la sauvegarde reste lisible, la partie
@@ -278,13 +280,13 @@ namespace EdS.World
         /// </summary>
         public static (string? SafePoint, GroundVector? Place, GroundVector? Facing) ResumeArrivalAt(WorldSave save, ZoneDefinition zone,
             CharacterProgression progression, StoryBook? story = null, string? storyZone = null, int rings = SectorWorld.ArrivalRings,
-            IEnumerable<string>? seasonalOpen = null)
+            IEnumerable<string>? seasonalOpen = null, DungeonBook? dungeons = null)
         {
             if (save is null) throw new ArgumentNullException(nameof(save));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (progression is null) throw new ArgumentNullException(nameof(progression));
             string? safePoint = ResumeSafePoint(save, zone, story, storyZone);
-            if (safePoint != null && save.Resume?.Position is SavedResumePosition exact && ResumePlaceFree(save, zone, progression, exact.At, storyZone, seasonalOpen))
+            if (safePoint != null && save.Resume?.Position is SavedResumePosition exact && ResumePlaceFree(save, zone, progression, exact.At, storyZone, seasonalOpen, dungeons))
                 return (safePoint, exact.At, exact.Facing);
             (string? at, GroundVector? place) = ResumeArrival(save, zone, progression, story, storyZone, rings);
             return (at, place, null);
@@ -295,15 +297,16 @@ namespace EdS.World
         /// <paramref name="save"/> (même zone réglée au niveau du personnage, même décor à l'heure, au temps et à la saison de la sauvegarde,
         /// mêmes créatures de départ et premières formes des chefs) : l'emprise du personnage est dans les bornes de l'espace, ne touche aucun
         /// obstacle (murs, eau, passages fermés ; <paramref name="seasonalOpen"/> : clés des passages saisonniers que la date ouvre) ni aucune
-        /// emprise solide posée au début. Fonction pure. Une zone sans espace (combat abstrait) n'a pas de place exacte : faux.
+        /// emprise solide posée au début ; ni à la distance d'attention d'un piège de la zone (<paramref name="dungeons"/>, <see cref="NearTrap"/>,
+        /// armé ou non : revue Codex de la PR #383). Fonction pure. Une zone sans espace (combat abstrait) n'a pas de place exacte : faux.
         /// </summary>
         public static bool ResumePlaceFree(WorldSave save, ZoneDefinition zone, CharacterProgression progression, GroundVector at, string? storyZone = null,
-            IEnumerable<string>? seasonalOpen = null)
+            IEnumerable<string>? seasonalOpen = null, DungeonBook? dungeons = null)
         {
             if (save is null) throw new ArgumentNullException(nameof(save));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (progression is null) throw new ArgumentNullException(nameof(progression));
-            if (zone.Setup.Space is null) return false;
+            if (zone.Setup.Space is null || NearTrap(dungeons, zone.Id, at)) return false;
             ZoneDefinition played = ForPlayer(zone, save, progression, storyZone);
             CombatSetup setup = ZoneSetups.For(played, save.Consumed.Concat(seasonalOpen ?? Array.Empty<string>()), StartPhase(played, save),
                 StartWeather(played, save, storyZone), StartSeason(played, save));
