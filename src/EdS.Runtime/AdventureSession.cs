@@ -289,6 +289,12 @@ namespace EdS.Runtime
         /// <summary>La sauvegarde trouvée était illisible (ainsi que sa copie) : nouvelle partie, motif dans <see cref="SaveProblem"/>.</summary>
         public string? SaveProblem { get; }
 
+        /// <summary>
+        /// V3.23.11 (sauvegarde v40) : regard du personnage quand la partie chargée a repris à la place exacte de la sauvegarde (sauvegarde
+        /// d'essai) ; null : reprise au point sûr, comme avant. L'interface y tourne la caméra derrière lui, une fois, au chargement.
+        /// </summary>
+        public GroundVector? ResumedAtPlace { get; }
+
         /// <summary>Sous-lot V2.16 : vrai pour une vraie nouvelle partie (aucune sauvegarde lue) : le jeu propose alors le créateur de personnage.</summary>
         public bool IsNewGame { get; }
 
@@ -296,8 +302,10 @@ namespace EdS.Runtime
             StoryBook story, CraftingBook crafting, MerchantBook merchants, GuildBook guild, string savePath, int arrivalRings, SeasonBook? seasons = null,
             WorldBossBook? worldBosses = null, FishingBook? fishing = null, FeastBook? feasts = null, RebuildBook? rebuilds = null,
             HomeBook? home = null, CaravanBook? caravans = null, CorruptionBook? corruption = null, CollectionsBook? collections = null,
-            ExplorationBook? exploration = null, DungeonBook? dungeons = null, RaresBook? rares = null, ArenaBook? arena = null)
+            ExplorationBook? exploration = null, DungeonBook? dungeons = null, RaresBook? rares = null, ArenaBook? arena = null, long? civilAtLoad = null)
         {
+            if (civilAtLoad is long civilNow) SeasonCalendar.AtUtc(civilNow);   // V3.23.11 : instant hors bornes refusé avant toute mise en jeu
+            _civilUtc = civilAtLoad;   // V3.23.11 : date réelle connue dès le chargement (LoadAt)
             _dungeonBook = dungeons;   // V3.21 : donjons au max (pièges, portes fermées, réveil renforcé)
             _rares = rares;   // V3.22 : créatures rares nommées
             _arena = arena;   // V3.22 : arène du camp (sauvegarde v38)
@@ -366,8 +374,16 @@ namespace EdS.Runtime
                 HomeRules.Check(savedHome, _home, items, save.Character!.Feasts, homeReport, "$.data.character.home");
                 if (!homeReport.IsValid) throw new InvalidDataException($"Sauvegarde refusée (maison du joueur) : {homeReport}");
             }
-            (string? resumeAt, GroundVector? resumePlace) = WorldSession.ResumeArrival(save, _zone, progression, story, ZoneId, _arrivalRings);
-            Open(save, resumeAt, null, resumePlace);
+            // V3.23.11 (sauvegarde v40, décision de Damien du 15 décembre 2026) : une place exacte de reprise (outil des sauvegardes d'essai)
+            // passe avant le point sûr si elle est franchissable telle quelle au début de la session, face au regard sauvegardé ; sinon la
+            // règle d'avant. Avec la date réelle connue au chargement (LoadAt), les passages saisonniers qu'elle ouvre (la glace du lac)
+            // comptent pour la place et sont ouverts dès la première session.
+            IReadOnlyList<string> seasonal = WorldSession.SeasonalOpenKeys(_zone, seasons, _civilUtc);
+            (string? resumeAt, GroundVector? resumePlace, GroundVector? resumeFacing) =
+                WorldSession.ResumeArrivalAt(save, _zone, progression, story, ZoneId, _arrivalRings, seasonal);
+            ResumedAtPlace = resumeFacing;
+            Commit(new WorldSession(save, Dungeoned(Corrupted(_zone, save), save), _data, _progression, _items, _story, _crafting, null, resumeAt, null, ZoneId,
+                _market, _guild, resumePlace, resumeFacing, resumeFacing != null, _civilUtc is null ? null : seasons, _civilUtc is null ? null : _civilUtc));
             Say(read.Save is null ? "text.ui.new_game" : read.FromBackup ? "text.ui.loaded_backup" : "text.ui.loaded");
             // Sous-lot V1.9.6 : une nouvelle partie dit d'emblée la première étape de l'ouverture (le réveil).
             if (read.Save is null && World.Narrative?.CurrentStep(StoryConversions.Opening) is QuestStep first) Say("text.ui.quest_step", Text(first.Text));
@@ -387,7 +403,19 @@ namespace EdS.Runtime
         /// anneaux de 0,5 m (de 0 à <see cref="WorldSession.ArrivalRings"/>, la valeur du jeu), pour les essais du dernier recours (aucune
         /// place libre autour du point sûr).
         /// </summary>
-        public static AdventureSession Load(string dataDirectory, string scenariosDirectory, string savePath, int arrivalRings)
+        public static AdventureSession Load(string dataDirectory, string scenariosDirectory, string savePath, int arrivalRings) =>
+            Load(dataDirectory, scenariosDirectory, savePath, arrivalRings, null);
+
+        /// <summary>
+        /// V3.23.11 : la même aventure, la date réelle (instant UTC <paramref name="civilUtcSeconds"/>, secondes, fourni par l'hôte) connue dès
+        /// le chargement : les passages saisonniers qu'elle ouvre (la glace du lac, l'hiver) le sont dès la première session, et une place
+        /// exacte de reprise posée sur eux (sauvegarde d'essai « glace ») est franchissable. Sans elle (<see cref="Load(string, string, string)"/>),
+        /// la date arrive avec <see cref="SetCivilTime"/>, comme avant.
+        /// </summary>
+        public static AdventureSession LoadAt(string dataDirectory, string scenariosDirectory, string savePath, long civilUtcSeconds) =>
+            Load(dataDirectory, scenariosDirectory, savePath, WorldSession.ArrivalRings, civilUtcSeconds);
+
+        private static AdventureSession Load(string dataDirectory, string scenariosDirectory, string savePath, int arrivalRings, long? civilUtcSeconds)
         {
             if (savePath is null) throw new ArgumentNullException(nameof(savePath));
             GameDataLoadResult loaded = GameDataLoader.Load(dataDirectory);
@@ -501,7 +529,7 @@ namespace EdS.Runtime
                 exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report),
                 dungeons is null ? null : Need(dungeons.Book, "donjons", () => dungeons.Report),
                 rares is null ? null : Need(rares.Book, "rares nommées", () => rares.Report),
-                arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report));
+                arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report), civilUtcSeconds);
             if (companionCatalog != null) session.UseCompanionCatalog(companionCatalog);
             return session;
         }

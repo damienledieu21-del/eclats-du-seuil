@@ -9,6 +9,7 @@ using EdS.Data.Crafting;
 using EdS.Data.Guild;
 using EdS.Data.Items;
 using EdS.Data.Saves;
+using EdS.Data.Seasons;
 using EdS.Data.Story;
 using EdS.Data.Zones;
 using EdS.Domain.Builds;
@@ -424,9 +425,15 @@ namespace EdS.World
 
         private WorldSession(WorldSave save, CombatSetup zoneSetup, GameData data, CharacterProgression progression, ItemCatalog items,
             CombatantPlacement placement, IReadOnlyDictionary<string, string>? lootTables, ICombatLog? log, bool _, ZoneDefinition? hosted = null,
-            string? storyZone = null, IReadOnlyList<string>? caughtUp = null)
+            string? storyZone = null, IReadOnlyList<string>? caughtUp = null, (SeasonBook Book, SeasonState State)? seasonsAtStart = null)
         {
             _items = items;
+            // V3.23.11 : contenu saisonnier et date connus dès l'ouverture (avant l'hôte des secteurs : la glace ouverte dès la première session).
+            if (seasonsAtStart is (SeasonBook book, SeasonState state))
+            {
+                _seasons = book;
+                _civilSeason = state;
+            }
             if (save is null) throw new ArgumentNullException(nameof(save));
             _progression = progression ?? throw new ArgumentNullException(nameof(progression));
             if (items is null) throw new ArgumentNullException(nameof(items));
@@ -860,23 +867,32 @@ namespace EdS.World
         /// <param name="place">Sous-lot V2.28 : place d'arrivée d'une partie relancée quand celle du point sûr est prise
         /// (<see cref="ResumeArrival(WorldSave, ZoneDefinition, CharacterProgression, StoryBook?, string?)"/>), à 8 m au plus de lui ; null :
         /// la place du point sûr. Jamais avec une porte.</param>
+        /// <param name="facing">V3.23.11 : sens du regard du personnage à l'arrivée (null : vers le nord, comme avant).</param>
+        /// <param name="exactPlace">V3.23.11 (sauvegarde v40) : <paramref name="place"/> est la place exacte de reprise de la sauvegarde
+        /// (<see cref="ResumeArrivalAt"/>), déjà jugée libre : elle n'a pas à rester à 8 m du point sûr. Demande une place.</param>
+        /// <param name="seasons">V3.23.11 : contenu saisonnier connu dès l'ouverture, avec <paramref name="civilUtcSeconds"/> : les passages
+        /// saisonniers que la date ouvre (la glace du lac) le sont dès la première session de secteur (sinon au tick d'après la date fournie,
+        /// comme avant). Les deux ou aucun.</param>
+        /// <param name="civilUtcSeconds">V3.23.11 : date réelle connue dès l'ouverture (instant UTC, secondes), avec <paramref name="seasons"/>.</param>
         public WorldSession(WorldSave save, ZoneDefinition zone, GameData data, CharacterProgression progression, ItemCatalog items, StoryBook? story = null,
             CraftingBook? crafting = null, ICombatLog? log = null, string? safePoint = null, string? door = null, string? storyZone = null, Market? market = null,
-            GuildBook? guild = null, GroundVector? place = null)
+            GuildBook? guild = null, GroundVector? place = null, GroundVector? facing = null, bool exactPlace = false, SeasonBook? seasons = null,
+            long? civilUtcSeconds = null)
             : this(save ?? throw new ArgumentNullException(nameof(save)),
                 // Sous-lot V1.8 (zones en mélange) : la zone telle que le personnage la trouve à son niveau d'entrée (créatures, chefs),
                 // calculée une seule fois (relecture de la PR #83).
                 ForPlayer(zone ?? throw new ArgumentNullException(nameof(zone)), save, progression, storyZone), data, progression, items, story, crafting, log, safePoint,
-                door, storyZone, market, guild, scaled: true, place)
+                door, storyZone, market, guild, scaled: true, place, facing, exactPlace, seasons, civilUtcSeconds)
         {
         }
 
         /// <summary>Forme de la session pour une zone déjà réglée au niveau du personnage (<paramref name="zone"/>, <see cref="ForPlayer"/>).</summary>
         private WorldSession(WorldSave save, ZoneDefinition zone, GameData data, CharacterProgression progression, ItemCatalog items, StoryBook? story,
             CraftingBook? crafting, ICombatLog? log, string? safePoint, string? door, string? storyZone, Market? market, GuildBook? guild, bool scaled,
-            GroundVector? place = null)
-            : this(save, ZoneSetups.For(zone, save.Consumed.Concat(CaughtUpPassages(save, zone, story, storyZone).Select(zone.PassageKey)), StartPhase(zone, save), StartWeather(zone, save, storyZone), StartSeason(zone, save)), data, progression, items, new CombatantPlacement(EntryOf(zone, safePoint, door, place), CharacterRadius),
-                null, log, CheckZone(save, zone, story, crafting, market, guild), zone, storyZone, CaughtUpPassages(save, zone, story, storyZone))
+            GroundVector? place = null, GroundVector? facing = null, bool exactPlace = false, SeasonBook? seasons = null, long? civilUtcSeconds = null)
+            : this(save, ZoneSetups.For(zone, save.Consumed.Concat(CaughtUpPassages(save, zone, story, storyZone).Select(zone.PassageKey)), StartPhase(zone, save), StartWeather(zone, save, storyZone), StartSeason(zone, save)), data, progression, items,
+                new CombatantPlacement(EntryOf(zone, safePoint, door, place, exactPlace), CharacterRadius, facing),
+                null, log, CheckZone(save, zone, story, crafting, market, guild), zone, storyZone, CaughtUpPassages(save, zone, story, storyZone), SeasonsAtStart(seasons, civilUtcSeconds))
         {
             Definition = zone;
             _storyZone = storyZone ?? zone.Id;
@@ -1353,7 +1369,16 @@ namespace EdS.World
         public bool InStoryZone => Definition is null || Definition.Id == _storyZone;
 
         /// <summary>Place d'entrée : la porte demandée, sinon le point sûr demandé, sinon l'entrée de la zone.</summary>
-        private static GroundVector EntryOf(ZoneDefinition zone, string? safePoint, string? door, GroundVector? place = null)
+        /// <summary>V3.23.11 : contenu saisonnier et saison réelle d'une date connue dès l'ouverture (les deux ou aucun).</summary>
+        /// <exception cref="ArgumentException">L'un sans l'autre.</exception>
+        private static (SeasonBook, SeasonState)? SeasonsAtStart(SeasonBook? seasons, long? civilUtcSeconds)
+        {
+            if (seasons is null && civilUtcSeconds is null) return null;
+            if (seasons is null || !(civilUtcSeconds is long utc)) throw new ArgumentException("Contenu saisonnier et date à l'ouverture : les deux ou aucun.", nameof(seasons));
+            return (seasons, SeasonCalendar.AtUtc(utc));
+        }
+
+        private static GroundVector EntryOf(ZoneDefinition zone, string? safePoint, string? door, GroundVector? place = null, bool exactPlace = false)
         {
             if (door != null)
             {
@@ -1363,6 +1388,8 @@ namespace EdS.World
             }
             GroundVector at = (safePoint is null ? zone.Entry
                 : zone.SafePoints.FirstOrDefault(p => p.Id == safePoint) ?? throw new ArgumentException($"Point sûr « {safePoint} » inconnu de {zone.Id}.", nameof(safePoint))).Position;
+            // V3.23.11 (sauvegarde v40) : la place exacte de reprise, jugée libre par ResumeArrivalAt, vaut où qu'elle soit dans la zone.
+            if (exactPlace) return place ?? throw new ArgumentException("Une place exacte de reprise demande une place.", nameof(place));
             if (!(place is GroundVector near)) return at;
             // Sous-lot V2.28 : une place d'arrivée reste dans les anneaux de la règle d'arrivée autour du point sûr (8 m), jamais ailleurs.
             long reach = checked(SectorWorld.ArrivalRings * Fixed.Scale / 2), dx = checked(near.X.Raw - at.X.Raw), dz = checked(near.Z.Raw - at.Z.Raw);
