@@ -28,7 +28,8 @@ namespace EdS.Tools.Saves
     /// (<see cref="Minute"/>), l'état de Brisecanne (<see cref="WithoutBrisecanne"/>), la condition qui ne tient pas à la sauvegarde
     /// (<see cref="Condition"/>), la quête déjà en cours, à sa première étape et suivie (<see cref="ActiveQuest"/>, V3.23.8), et les quêtes finies
     /// en plus de celles de tous les lieux, avec leurs effets (<see cref="AlsoDone"/>), et les faits de choix qu'elles supposent
-    /// (<see cref="AlsoFacts"/>) (V3.23.8, relecture de la PR #379 : le lieu « runes » connaissait le fait du sentier sans la quête qui le pose).
+    /// (<see cref="AlsoFacts"/>) (V3.23.8, relecture de la PR #379 : le lieu « runes » connaissait le fait du sentier sans la quête qui le pose ; les choix de
+    /// dialogue qui posent ces faits sont rejoués avec leurs effets).
     /// </summary>
     public sealed record EssaiPlace(string Id, string Zone, string SafePoint, string Label, EssaiTarget? Target = null, int? Minute = null,
         bool WithoutBrisecanne = false, string? Condition = null, string? RevealFact = null, string? ActiveQuest = null,
@@ -113,7 +114,7 @@ namespace EdS.Tools.Saves
             new EssaiPlace("runes", AdventureSession.ZoneId, "planque_des_contrebandiers", "planque des contrebandiers, déjà dans les hautes pierres : graver les runes (runes en sac) ; Ysarn est à 20 m",
                 new EssaiTarget("Ysarn", 66, 50, 20), RevealFact: "fact.v27.sentier_revele",
                 Condition: "ce point sûr est secret : la sauvegarde de ce lieu a fini la quête du sentier des contrebandiers (et les deux qui l'ouvrent), qui le révèle (fact.v27.sentier_revele) ; on grave partout dans les hautes pierres, pas à la forge",
-                AlsoDone: SentierQuests, AlsoFacts: new[] { "fact.ch4.deserteur.aide" }),
+                AlsoDone: SentierQuests),
             new EssaiPlace("cascade", "zone.grotte_cascade", "rideau_d_eau", "entrée de la grotte de la cascade (donjon)"),
             new EssaiPlace("mine", "zone.mine_galeries", "bouche_des_galeries", "entrée de la mine de la carrière (donjon)"),
             new EssaiPlace("abbaye", "zone.crypte_abbaye", "pied_de_l_escalier", "entrée de la crypte de l'abbaye (donjon)"),
@@ -141,6 +142,9 @@ namespace EdS.Tools.Saves
 
         /// <summary>Quête du dressage de Brisecanne et le fait de sa rencontre (lieu « chenil » : à son dernier pas, pas encore finie).</summary>
         public const string DressageQuest = "quest.v323.dressage_de_brisecanne", DressageLastStep = "retour", BrisecanneFact = "fact.v323.compagnon.brisecanne";
+
+        /// <summary>Fait du choix « aider Colin le déserteur » (chapitre 4), qui ouvre la suite des contrebandiers.</summary>
+        public const string DeserterHelped = "fact.ch4.deserteur.aide";
 
         /// <summary>Quête du procès de Mâchefer : en cours, à sa première étape (« geole »), pour le lieu « machefer » (V3.23.8).</summary>
         public const string ProcesQuest = "quest.v323.proces_de_machefer";
@@ -176,6 +180,9 @@ namespace EdS.Tools.Saves
         public static readonly IReadOnlyList<string> ExtraFacts = new[]
         {
             "fact.ch4.chef.livre", "fact.ch4.chef.decide", "fact.ch4.capitaine.chef",
+            // V3.23.8 (revue Codex de la PR #382) : le déserteur fini suppose un choix ; « aidé » (confiance d'Aubine +1, bandits +50, rejoués
+            // avec le choix) garde jouable la suite des contrebandiers (mot de passe, remède, sentier), qui reste à essayer.
+            DeserterHelped, "fact.ch4.deserteur.decide",
             "fact.met.capitaine", "fact.met.thibaut", "fact.met.doyen", "fact.met.maelle",
             StoryValidator.CompanionRecruitedFact,
             "fact.v323.compagnon.gaspard", "fact.v323.compagnon.cendre", BrisecanneFact,
@@ -448,7 +455,8 @@ namespace EdS.Tools.Saves
                 foreach (ReputationChange c in book.Reputation.Act(q.Category == QuestCategory.Main ? Reputations.QuestMain : Reputations.QuestSide))
                     Change(c.Faction, c.Value);
             }
-            var extra = new HashSet<string>(FactsFor(withoutBrisecanne), StringComparer.Ordinal);
+            // Revue Codex de la PR #382 : les faits propres au lieu choisissent aussi les choix rejoués.
+            var extra = new HashSet<string>(FactsFor(withoutBrisecanne).Concat(alsoFacts ?? Array.Empty<string>()), StringComparer.Ordinal);
             foreach (DialogueChoice choice in book.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices))
             {
                 var sets = choice.Effects.Where(e => e.Kind == EffectKind.SetFact).Select(e => e.Id).ToList();

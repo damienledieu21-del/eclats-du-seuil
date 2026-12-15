@@ -156,7 +156,15 @@ public class V3238ProcesEssaiTests
         foreach (string q in EssaiSave.SentierQuests) Assert.True(story.Quests[q].IsDone, q);
         Assert.Contains("fact.v27.sentier_revele", story.Facts);
         Assert.Contains("fact.ch4.deserteur.aide", story.Facts);
-        Assert.True(story.Reputation.TryGetValue("bandits", out int bandits) && bandits > 0, bandits.ToString());   // +60, +40, +50 rejoués
+        // Effets exacts (revue Codex de la PR #382), par rapport au lieu « machefer » : les trois quêtes du sentier, bandits +60, +40 et +50
+        // (factions liées : garde −50 %, soit −30, −20, −25 ; villageois −25 %, soit −15, −10, −12) et quête secondaire (villageois +10
+        // chacune) : bandits +150, garde −75, villageois −7. Le choix « aider Colin » est rejoué partout : confiance d'Aubine 2 (1 de sa quête).
+        EdS.Data.Saves.SavedStory other = Built.Value.Save.Character!.Story;
+        int Rep(EdS.Data.Saves.SavedStory st, string f) => st.Reputation.TryGetValue(f, out int v) ? v : 0;
+        Assert.Equal((160, -20, 456), (Rep(story, "bandits"), Rep(story, "guard"), Rep(story, "villagers")));
+        Assert.Equal((150, -75, -7), (Rep(story, "bandits") - Rep(other, "bandits"), Rep(story, "guard") - Rep(other, "guard"), Rep(story, "villagers") - Rep(other, "villagers")));
+        Assert.Equal(2, story.Trust["npc.herboriste_hameau"]);
+        Assert.Equal(2, other.Trust["npc.herboriste_hameau"]);
         string path = Path.Combine(Path.GetTempPath(), "eds_v3238_runes_" + Guid.NewGuid().ToString("N") + ".json");
         File.WriteAllText(path, runes.Text, new UTF8Encoding(false));
         AdventureSession a = AdventureSession.Load(Data, Scenarios, path);
@@ -165,6 +173,29 @@ public class V3238ProcesEssaiTests
         Assert.True(a.World.Narrative.IsDone("quest.v27.sentier_des_contrebandiers"));
         // Les autres lieux ne les ont pas finies.
         Assert.All(EssaiSave.SentierQuests, q => Assert.False(Built.Value.Save.Character!.Story.Quests.ContainsKey(q)));
+    }
+
+    /// <summary>
+    /// Revue Codex de la PR #382 : le déserteur fini suppose un choix ; la sauvegarde rejoue « aider Colin » (aide et décidé ; Aubine +1,
+    /// bandits +50 : −40 → 10, neutres) : la suite des contrebandiers reste jouable hors du lieu « runes » : Colin propose le mot de passe.
+    /// </summary>
+    [Fact]
+    public void Hors_runes_la_suite_des_contrebandiers_reste_jouable()
+    {
+        AdventureSession a = Open();
+        Narrative n = a.World.Narrative!;
+        Assert.True(n.Knows(EssaiSave.DeserterHelped) && n.Knows("fact.ch4.deserteur.decide") && !n.Knows("fact.ch4.deserteur.livre"));
+        Assert.Equal(10, n.Reputation("bandits"));
+        Assert.Equal(2, Built.Value.Save.Character!.Story.Trust["npc.herboriste_hameau"]);
+        Assert.True(n.IsDone("quest.deserteur"));
+        foreach (string q in EssaiSave.SentierQuests) Assert.False(n.IsDone(q) || n.IsActive(q), q);
+        Assert.True(n.IsOpen("quest.v27.mot_de_passe"));
+        WalkToNpc(a, "npc.deserteur");
+        Talk(a, "npc.deserteur", "v27_deserteur_offre");
+        Answer(a, "text.v27.deserteur.offre.oui");
+        a.CloseDialogue();
+        a.Advance(0.2);
+        Assert.True(n.IsActive("quest.v27.mot_de_passe"));
     }
 
     [Fact]

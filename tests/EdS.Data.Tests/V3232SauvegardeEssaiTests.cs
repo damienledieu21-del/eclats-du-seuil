@@ -138,7 +138,9 @@ public class V3232SauvegardeEssaiTests
         AdventureSession adventure = Loaded(Bourg.Value, out _);
         WorldSession w = adventure.World;
         // Mâchefer livré au capitaine (choix chez Thibaut) : garde +80, plus les quêtes finies (principales, secondaires).
-        Assert.True(w.Narrative!.Reputation("guard") >= 80, w.Narrative.Reputation("guard").ToString());
+        // V3.23.8 (revue Codex de la PR #382) : le choix « aider Colin le déserteur » est rejoué aussi (bandits +50, garde −25) : 80 − 25.
+        Assert.Equal(55, w.Narrative!.Reputation("guard"));
+        Assert.Equal(10, w.Narrative.Reputation("bandits"));
         Assert.True(w.Narrative.Reputation("villagers") > 0);
         Assert.False(w.Narrative.Knows("fact.ch4.chef.abattu"));   // le choix « abattu » n'est pas rejoué
         // Objets laissés par les quêtes finies : équipement du chapitre 1, anneau de cuivre, deux livres de contes ; pas ce qui a été livré.
