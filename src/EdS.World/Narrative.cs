@@ -582,6 +582,18 @@ namespace EdS.World
             npc != null && _tracked != null && CurrentStep(_tracked) is { Objective: { Kind: ObjectiveKind.Talk } o } && o.Id == npc;
 
         /// <summary>
+        /// V3.23.10 : l'étape en cours d'une quête commencée demande de parler à <paramref name="npc"/> ou de lui livrer (lecture seule).
+        /// </summary>
+        public bool StepAwaits(string npc)
+        {
+            if (npc is null || !_book.HasNpc(npc)) return false;
+            foreach (string id in _quests.Keys)
+                if (CurrentStep(id) is { Objective: { } o }
+                    && ((o.Kind == ObjectiveKind.Talk && o.Id == npc) || (o.Kind == ObjectiveKind.Deliver && o.Npc == npc))) return true;
+            return false;
+        }
+
+        /// <summary>
         /// Sous-lot V2.7 (décision de Damien du 8 novembre 2026 : l'histoire n'est jamais bloquée par la réputation) : le PNJ
         /// <paramref name="npc"/> a affaire à une quête : l'étape en cours d'une quête commencée lui parle ou lui livre, ou la première entrée de
         /// son dialogue qui convient porte sur une quête commencée (à une étape, en cours, à sa récompense), ou ouvre une quête principale. Une
@@ -589,10 +601,8 @@ namespace EdS.World
         /// </summary>
         public bool SpeaksForQuest(string npc)
         {
+            if (StepAwaits(npc)) return true;
             if (npc is null || !_book.HasNpc(npc)) return false;
-            foreach (string id in _quests.Keys)
-                if (CurrentStep(id) is { Objective: { } o }
-                    && ((o.Kind == ObjectiveKind.Talk && o.Id == npc) || (o.Kind == ObjectiveKind.Deliver && o.Npc == npc))) return true;
             DialogueEntry? entry = _book.Dialogue(_book.Npc(npc).Dialogue).Entries.FirstOrDefault(e => All(e.Conditions));
             return entry != null && entry.Conditions.Any(c => c.Kind is ConditionKind.QuestActive or ConditionKind.QuestAt or ConditionKind.QuestReward
                 || (c.Kind == ConditionKind.QuestNotStarted && _book.HasQuest(c.Id) && _book.Quest(c.Id).Category == QuestCategory.Main));

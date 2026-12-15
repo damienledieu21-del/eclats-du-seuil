@@ -55,9 +55,17 @@ namespace EdS.Runtime
         /// <summary>L'épreuve peut commencer auprès de la maîtresse (<see cref="AdventureSession.StartTrial"/>).</summary>
         public bool TrialReady { get; }
 
+        /// <summary>
+        /// V3.23.10 (essai en jeu du 15 décembre 2026 : « Passer l'épreuve » au rang E, alors que le rang suivant n'est pas ouvert) : il y a
+        /// une épreuve à passer, prête ou non (le bouton se montre, grisé avec sa raison s'il ne peut pas servir) ; faux au plus haut rang
+        /// ouvert (« Le rang suivant viendra avec les autres régions » : aucun bouton) et pour qui n'est pas inscrit.
+        /// </summary>
+        public bool TrialShown { get; }
+
         internal GuildCardView(bool member, string? rank, string rankName, string pointsText, double progress, string contractsText, string? title,
-            IReadOnlyList<TitleEntry> titles, string trialText, bool trialReady)
+            IReadOnlyList<TitleEntry> titles, string trialText, bool trialReady, bool trialShown = false)
         {
+            TrialShown = member && trialShown;
             Member = member;
             Rank = rank;
             RankName = rankName;
@@ -207,7 +215,7 @@ namespace EdS.Runtime
             };
             var titles = n.Titles.Select(id => new TitleEntry(id, _guild.TryGetTitle(id, out GuildTitle t) ? Text(t.Name) : id, n.ShownTitle == id)).Concat(ace).ToList();
             return new GuildCardView(true, rank.Id, Text(rank.Name), points, progress, Format("text.ui.guild.contracts_done", n.ContractsDone), ShownTitle, titles,
-                trialText, trial == GuildRefusal.None);
+                trialText, trial == GuildRefusal.None, trial != GuildRefusal.TopRank);
         }
 
         /// <summary>Contrats du tableau du jour, avec le refus qu'aurait leur prise maintenant ; rien ne change.</summary>

@@ -1137,7 +1137,9 @@ namespace EdS.World
         {
             Narrative story = Narrative ?? throw new InvalidOperationException("Partie sans histoire.");
             Npc? who = npc != null && story.Book.HasNpc(npc) ? story.Book.Npc(npc) : null;
-            (string? Zone, (string Activity, GroundVector Position)? Slot)? before = who is null ? null : (ZoneNow(who), SlotNow(who));
+            // V3.23.10 (revue Codex de la PR #381) : un PNJ qui suit la troupe garde la zone où il est vraiment (celle du personnage).
+            (string? Zone, (string Activity, GroundVector Position)? Slot)? before = who is null ? null
+                : (TroopPlaceOf(who) != null ? TroopZone : ZoneNow(who), SlotNow(who));
             DialogueRefusal refusal = story.Talk(npc!, out view);
             if (refusal == DialogueRefusal.None && who != null && before is { } b && story.OpenNpc == who.Id)
                 _held = new Held(who.Id, story.Opened, b.Zone, b.Slot);
@@ -1162,6 +1164,9 @@ namespace EdS.World
         }
 
         private Held? _held;
+
+        /// <summary>V3.23.10 : zone d'un PNJ qui suit la troupe : celle du personnage (null : la zone de l'histoire, convention de <see cref="NpcZone"/>).</summary>
+        private string? TroopZone => Definition is null || Definition.Id == _storyZone ? null : Definition.Id;
 
         /// <summary>Sous-lot V2.3.1 : ce que garde <paramref name="npc"/>, si son dialogue (ouvert par <see cref="Talk"/>) l'est encore.</summary>
         private Held? HeldBy(Npc npc) =>
@@ -1243,6 +1248,8 @@ namespace EdS.World
         public GroundVector NpcPosition(Npc npc)
         {
             if (npc is null) throw new ArgumentNullException(nameof(npc));
+            // V3.23.10 : un PNJ qui suit la troupe est là où est le corps de son compagnon (Gaspard actif : un seul Gaspard à l'écran).
+            if (TroopPlaceOf(npc) is GroundVector withTroop) return withTroop;
             // Sous-lot V2.5 : pendant une attaque, les villageois du lieu sont au refuge (la cloche a sonné).
             if (RefugeOf(npc.Id) is GroundVector refuge && (NpcZone(npc) ?? _storyZone) == Definition?.Id) return refuge;
             if (NpcSlot(npc) is { } slot) return slot.Position;
@@ -1262,7 +1269,11 @@ namespace EdS.World
         public string? NpcZone(Npc npc)
         {
             if (npc is null) throw new ArgumentNullException(nameof(npc));
-            return HeldBy(npc) is { } held ? held.Zone : ZoneNow(npc);
+            // V3.23.10 : un PNJ qui suit la troupe est dans la zone du personnage (null : la zone de l'histoire), dialogue ouvert compris
+            // (revue Codex de la PR #381 : la zone gardée à l'ouverture était celle de son poste, et les choix étaient refusés « trop loin »).
+            if (TroopPlaceOf(npc) != null) return TroopZone;
+            if (HeldBy(npc) is { } held) return held.Zone;
+            return ZoneNow(npc);
         }
 
         string? INarrativeWorld.NpcZone(Npc npc) => NpcZone(npc);
