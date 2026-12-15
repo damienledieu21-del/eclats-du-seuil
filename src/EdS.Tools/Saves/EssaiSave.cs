@@ -377,7 +377,7 @@ namespace EdS.Tools.Saves
                 again.Save();
                 WorldSave final = Read(savePath);
                 ZoneDefinition zone = loaded.Zones.First(z => z.Id == where.Zone);
-                // V3.23.11 (sauvegarde v40) : la place exacte à 2 ou 3 m de la cible, face à elle ; le jeu n'écrit pas de place : l'outil l'ajoute.
+                // V3.23.11 (sauvegarde v40) : la place exacte à 1,5 à 3 m de la cible (ApproachMeters), face à elle ; le jeu n'écrit pas de place : l'outil l'ajoute.
                 IReadOnlyList<string> seasonal = where.Id == "glace" ? WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, WinterProbe) : Array.Empty<string>();
                 if (where.Id == "glace" && seasonal.Count == 0) throw new InvalidOperationException("La glace du lac n'est pas un passage saisonnier ouvert l'hiver.");
                 SavedResumePosition? spot = where.Target is null ? null : Approach(where, final, zone, loaded.Progression, seasonal);
@@ -752,7 +752,8 @@ namespace EdS.Tools.Saves
 
         public static readonly string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu " + string.Join("|", Places.Select(p => p.Id)) + "] [--ecraser] [--data D] [--scenarios S]\n"
             + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]\n"
-            + "Lieux (place exacte à 2 ou 3 m de ce qu'il y a à essayer, face à lui, sauvegarde v40 ; heure du monde : jour 13, 5 h 50, sauf concours) :\n"
+            + "Lieux (sauvegarde v40 : un lieu qui a une cible part d'une place exacte, face à elle, à 2,5 m ; 1,5 m du poste du ponton, 2 m du juge et de l'enclume ;\n"
+            + "  bourg, village, lac, arene, crypte : au point sûr ; heure du monde : jour 13, 5 h 50, sauf concours) :\n"
             + string.Join("\n", Places.Select(p => $"  {p.Id,-9} {p.Label}"));
 
         /// <summary>
