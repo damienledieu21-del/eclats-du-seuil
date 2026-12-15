@@ -106,7 +106,7 @@ public class SaisonsV2442Tests
     [Fact]
     public void Versions_et_facteur()
     {
-        Assert.Equal(("0.39.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.40.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal(Fixed.FromRatio(9, 10), ShippedData.Rules.Combat.SnowSpeedFactor);
         Assert.Equal(("snow", "snowEnd"), (CombatActionIds.Of(CombatAction.Snow), CombatActionIds.Of(CombatAction.SnowEnd)));
         Assert.Equal((2, 1), (SeasonValidator.CurrentSchemaVersion, SeasonValidator.Schema1));

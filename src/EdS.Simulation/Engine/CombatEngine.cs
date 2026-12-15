@@ -31,7 +31,7 @@ namespace EdS.Simulation.Engine
     public sealed partial class CombatEngine
     {
         /// <summary>Version du moteur, inscrite au journal : un rejeu exige la même version.</summary>
-        public const string Version = "0.39.0";   // V3.23.5 : à l'écart des bêtes (aloof), part des dégâts des compagnons (companionDamagePercent) ; 0.38.0 (V3.23) : anneau, cercle en disques, route d'un ennemi (Grand Solitaire) ; 0.37.0 : repos hors combat (commandes rest et restEnd) ; 0.36.0 : neige ; 0.35.0 : réconfort
+        public const string Version = "0.40.0";   // V3.23.9 : un compagnon ne prend jamais de lui-même un ennemi aux PV infinis (piège, mannequin) ; 0.39.0 (V3.23.5) : à l'écart des bêtes (aloof), part des dégâts des compagnons (companionDamagePercent) ; 0.38.0 (V3.23) : anneau, cercle en disques, route d'un ennemi (Grand Solitaire) ; 0.37.0 : repos hors combat (commandes rest et restEnd) ; 0.36.0 : neige ; 0.35.0 : réconfort
 
         public const string LogFormat = "eds-combat-log";
 
