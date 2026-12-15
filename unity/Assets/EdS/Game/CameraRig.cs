@@ -237,6 +237,15 @@ namespace EdS.Game
             Save();
         }
 
+        /// <summary>
+        /// V3.23.11 : tourne la vue derrière le personnage qui regarde vers <paramref name="playerYaw"/> (degrés), sans rien garder dans les
+        /// réglages (inclinaison et distance inchangées) : reprise à la place exacte d'une sauvegarde d'essai.
+        /// </summary>
+        public void FaceYaw(float playerYaw)
+        {
+            _yaw = playerYaw;
+        }
+
         /// <summary>Réglages (pause) : souris libre ou clic maintenu.</summary>
         public void SetClickLook(bool click)
         {

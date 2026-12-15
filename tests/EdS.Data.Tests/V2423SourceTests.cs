@@ -289,6 +289,7 @@ public class V2423SourceTests
         long xpBefore = w.Save().Character!.Xp;
         Assert.Equal(SourceChallengeRefusal.None, w.ChallengeSource());
         Assert.True(w.SourceChallengeUnderway);
+        Assert.Null(w.ResumePlace);   // V3.23.11 : défi de la source en cours (non sauvegardé) : la sauvegarde garde le point sûr seul
         Assert.Equal("gardien_de_la_source", w.SourceGuardianForm);
         Assert.Equal(SourceChallengeRefusal.Underway, w.ChallengeSource());
         var notices = new List<CorruptionNotice>();

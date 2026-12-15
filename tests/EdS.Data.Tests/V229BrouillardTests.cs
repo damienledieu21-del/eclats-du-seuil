@@ -102,7 +102,7 @@ public class V229BrouillardTests : IDisposable
     [Fact]
     public void Version_23_cases_explorees_ecrites_relues_et_controlees()
     {
-        Assert.Equal((39, 23, 22), (SaveValidator.CurrentSchemaVersion, SaveValidator.ExploredSince, SaveValidator.MountSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((40, 23, 22), (SaveValidator.CurrentSchemaVersion, SaveValidator.ExploredSince, SaveValidator.MountSince));   // V3.22 : rares nommées et arène du camp
         var cells = new ExploredCells(RegionGrid.Vallons());
         cells.Reveal(At(-18, -12), 128);
         var map = new Dictionary<string, string> { ["zone.vallons"] = cells.ToHex()! };
@@ -239,6 +239,7 @@ public class V229BrouillardTests : IDisposable
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(SavePath))!.AsObject();
         root["schemaVersion"] = 22;
         root["data"]!["character"]!.AsObject().Remove("explored");
+        (root["data"]!["resume"] as System.Text.Json.Nodes.JsonObject)?.Remove("position");   // V3.23.11 : la place exacte n'existe qu'en version 40
         File.WriteAllText(SavePath, root.ToJsonString());
         SaveReadResult read = SaveStore.Read(SavePath);
         Assert.False(read.Unreadable, read.Problem);

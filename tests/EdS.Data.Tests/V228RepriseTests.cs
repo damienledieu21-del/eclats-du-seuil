@@ -85,7 +85,7 @@ public class V228RepriseTests : IDisposable
     [Fact]
     public void Version_19_point_de_reprise_ecrit_relu_canonique()
     {
-        Assert.Equal((39, 19), (SaveValidator.CurrentSchemaVersion, SaveValidator.ResumeSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((40, 19), (SaveValidator.CurrentSchemaVersion, SaveValidator.ResumeSince));   // V3.22 : rares nommées et arène du camp
         var save = new WorldSave("zone.vallons", 1200, 3, new[] { "zone.vallons/safe/place_du_bourg" }, null, false, null, new SavedResume("place_du_bourg", "s07_06"));
         string written = SaveJsonReader.Write(save);
         Assert.Contains(SaveVersion.Current, written, StringComparison.Ordinal);
@@ -140,7 +140,8 @@ public class V228RepriseTests : IDisposable
     [InlineData("{ \"safePoint\": \"place\", \"sector\": \"s7_6\" }", "$.data.resume.sector", ValidationCode.InvalidValue)]
     [InlineData("{ \"safePoint\": \"place\", \"sector\": \"\" }", "$.data.resume.sector", ValidationCode.InvalidValue)]
     [InlineData("{ \"safePoint\": \"place\", \"sector\": \"c14_r12\" }", "$.data.resume.sector", ValidationCode.InvalidValue)]
-    [InlineData("{ \"safePoint\": \"place\", \"position\": [1, 2] }", "$.data.resume.position", ValidationCode.UnknownField)]
+    [InlineData("{ \"safePoint\": \"place\", \"position\": [1, 2] }", "$.data.resume.position", ValidationCode.WrongType)]   // V3.23.11 : un objet depuis la version 40
+    [InlineData("{ \"safePoint\": \"place\", \"cap\": 90 }", "$.data.resume.cap", ValidationCode.UnknownField)]
     public void Point_de_reprise_refuse(string resume, string path, ValidationCode code)
     {
         SaveLoadResult read = SaveJsonReader.Read(Text("    \"resume\": " + resume + ",\n"));
@@ -284,9 +285,12 @@ public class V228RepriseTests : IDisposable
         WorldSave saved = SaveStore.Read(SavePath).Save!;
         Assert.Equal(("zone.vallons", "place_du_bourg", "s03_06"), (saved.Zone, saved.Resume!.SafePoint, saved.Resume.Sector));
         long sessions = saved.Sessions;
-        // Le jeu est relancé : nouvelle session au point sûr (PV pleins), plus à l'entrée de la zone.
+        // Le jeu est relancé : nouvelle session (PV pleins), plus à l'entrée de la zone. V3.23.11 (décision de Damien du 15 décembre 2026,
+        // « Oui, place exacte », qui remplace la reprise au seul point sûr) : exactement là où l'on a quitté, vers la rue du marché ; le point
+        // sûr du Bourg reste celui de la reprise (repli, halte, défaite).
+        Assert.Equal(Position(a), saved.Resume.Position!.At);
         AdventureSession again = Adventure(SavePath);
-        Assert.Equal(At(-1090, -40), Position(again));
+        Assert.Equal(saved.Resume.Position.At, Position(again));
         Assert.Equal("Place du Bourg", again.LastSafePoint);
         Assert.Equal(sessions + 1, again.World.Zone.Session);
         Assert.Equal(again.World.Zone.Engine.View(AdventureSession.PlayerId).MaxHealth, again.World.Zone.Engine.View(AdventureSession.PlayerId).Health);
@@ -295,7 +299,10 @@ public class V228RepriseTests : IDisposable
         again.Save();
         Assert.Equal("place_du_bourg", SaveStore.Read(SavePath).Save!.Resume!.SafePoint);
         AdventureSession third = Adventure(SavePath);
-        Assert.Equal(At(-1090, -40), Position(third));
+        Assert.Equal(saved.Resume.Position.At, Position(third));
+        // Sans place (sauvegarde d'avant la version 40, ou place retirée), au point sûr, comme au V2.28a.
+        SaveStore.Write(SavePath, saved.WithResume(saved.Resume.WithPosition(null)));
+        Assert.Equal(At(-1090, -40), Position(Adventure(SavePath)));
     }
 
     [Fact]

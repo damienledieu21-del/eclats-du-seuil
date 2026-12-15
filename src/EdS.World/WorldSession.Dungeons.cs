@@ -188,6 +188,20 @@ namespace EdS.World
 
         public DungeonBook? DungeonBook => _dungeons;
 
+        /// <summary>
+        /// V3.23.11 (revue Codex de la PR #383) : <paramref name="at"/> est à la distance d'attention d'un piège de la zone
+        /// <paramref name="zone"/> (de centre à centre, depuis la place du piège, là où il frappe), <b>armé ou non</b> : les désarmements ne
+        /// sont pas sauvegardés (tout piège est réarmé au chargement) et la marée peut être haute à la reprise. Fonction pure ; sans catalogue
+        /// des donjons : faux. Le levier d'un piège est en général hors de cette distance (on le désarme de loin).
+        /// </summary>
+        public static bool NearTrap(DungeonBook? book, string zone, GroundVector at)
+        {
+            if (book is null) return false;
+            foreach (DungeonTrap t in book.TrapsIn(zone ?? throw new ArgumentNullException(nameof(zone))))
+                if (Within(at, t.Position, t.Notice)) return true;
+            return false;
+        }
+
         /// <summary>Le donjon dont la zone de la partie est un niveau, ou null.</summary>
         public Dungeon? Dungeon => Definition is ZoneDefinition z ? _dungeons?.DungeonOfZone(z.Id) : null;
 

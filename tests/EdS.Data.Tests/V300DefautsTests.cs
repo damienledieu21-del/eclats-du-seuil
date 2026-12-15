@@ -59,8 +59,9 @@ public sealed class V300DefautsTests : IDisposable
         // les étapes s'écrivent dans le journal du jeu (Player.log) pour le prochain relevé.
         string game = Script("Game", "EdsGame.cs");
         Assert.Contains("System.Threading.Tasks.Task.Run(() =>", game, StringComparison.Ordinal);   // V3.03 (9/n) : avec la carte préparée
-        Assert.Contains("AdventureSession session = AdventureSession.Load(data, scenarios, save);", game, StringComparison.Ordinal);
-        Assert.Contains("_adventure = _preloaded ?? AdventureSession.Load(", game, StringComparison.Ordinal);
+        // V3.23.11 : chargée avec la date réelle (glace du lac dès la première session, place exacte d'une sauvegarde d'essai).
+        Assert.Contains("AdventureSession session = AdventureSession.LoadAt(data, scenarios, save, DateTimeOffset.UtcNow.ToUnixTimeSeconds());", game, StringComparison.Ordinal);
+        Assert.Contains("_adventure = _preloaded ?? AdventureSession.LoadAt(", game, StringComparison.Ordinal);
         Assert.Contains("foreach (bool _ in OpenAdventure()) yield return null;", game, StringComparison.Ordinal);
         Assert.Contains("foreach (bool _ in OpenAdventure()) { }", game, StringComparison.Ordinal);
         int open = game.IndexOf("foreach (bool _ in OpenAdventure()) yield return null;", StringComparison.Ordinal);

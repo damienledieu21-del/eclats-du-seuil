@@ -10,6 +10,7 @@ using EdS.Data.Saves;
 using EdS.Data.Story;
 using EdS.Data.WorldBosses;
 using EdS.Data.Zones;
+using EdS.Domain.Numerics;
 using EdS.Domain.Space;
 using EdS.Runtime;
 using EdS.World;
@@ -91,42 +92,111 @@ namespace EdS.Tools.Saves
             new EssaiPlace("lac", AdventureSession.ZoneId, "pontons_du_lac", "pontons du grand lac (trou dans la glace, l'hiver)"),
             new EssaiPlace("arene", "zone.arene_du_camp", "gradins", "gradins de la Fosse, l'arène du camp"),
             new EssaiPlace("crypte", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, sous la dalle"),
-            // V3.23.7 (demande de Damien du 15 décembre 2026) : un départ au plus près de chaque chose à essayer. Le jeu ne sauvegarde que le point
-            // sûr de reprise (format v39 inchangé, aucune donnée de zone ajoutée) : la place de départ est celle d'un point sûr existant ; la distance
-            // à la cible est dite dans le résumé de la commande et bornée par un test (EssaiTarget.MaxMeters).
+            // V3.23.7 (demande de Damien du 15 décembre 2026) : un départ au plus près de chaque chose à essayer, au point sûr le plus proche.
+            // V3.23.11 (décision de Damien du 15 décembre 2026, sauvegarde v40) : la sauvegarde garde maintenant une place exacte de reprise :
+            // chaque lieu qui a une cible pose le héros à 2 à 3 m d'elle (Approach), face à elle ; le point sûr reste celui où la partie
+            // reprend si la place ne va pas ; le jeu réécrit ensuite la place du héros à chaque sauvegarde (décision « Oui, place exacte »).
             new EssaiPlace("guilde", "zone.guilde", "salle_commune", "salle commune de la Maison de la Guilde (Bourg), devant la maîtresse de guilde : tableau des mercenaires",
                 new EssaiTarget("maîtresse de guilde", 0, 3.1, 3)),
-            new EssaiPlace("chenil", AdventureSession.ZoneId, "ferme_des_champs", "ferme des champs, près du fermier : Brisecanne n'est PAS encore recruté (dressage à son dernier pas : lui parler)",
-                new EssaiTarget("fermier", -66, -36, 5), WithoutBrisecanne: true,
-                Condition: "le fermier est aux champs de 5 h 30 à 12 h et de 13 h à 19 h (il y est à 5 h 50) ; il faut faire 2 m vers lui (la parole porte à 3 m) ; lui parler finit le dressage et Brisecanne rejoint la troupe"),
             // V3.23.8 (essai du 15 décembre 2026) : le procès est déjà accepté auprès du capitaine, à l'étape « geole » : on arrive devant la cage
             // et l'on peut choisir le marché.
-            new EssaiPlace("machefer", AdventureSession.ZoneId, "place_du_village", "place du village : Mâchefer dans sa cage, 13 m à l'est (près du poste du capitaine) ; « Le procès de Mâchefer » est en cours, étape « geole » : lui parler (marché ou non)",
-                new EssaiTarget("Mâchefer (cage)", -5, -11, 14), ActiveQuest: ProcesQuest),
-            new EssaiPlace("glace", AdventureSession.ZoneId, "pontons_du_lac", "pontons du grand lac, en hiver : la bande de glace part de la rive nord, à 157 m à l'est ; le trou de pêche est 150 m plus au sud",
-                new EssaiTarget("trou dans la glace (bande de glace)", 160, -1000, 210),
-                Condition: "la glace dépend de la DATE RÉELLE (heure de Paris), pas de la sauvegarde : praticable du 8 décembre à fin février, sinon il n'y a rien à pêcher ; appâts en sac"),
-            new EssaiPlace("concours", AdventureSession.ZoneId, "place_du_village", "place du village, un jour de concours de pêche, concours ouvert : le juge est à 36 m au sud (étang)",
-                new EssaiTarget("juge du concours", -1, -44, 37), Minute: 6 * 60 + 10,
+            new EssaiPlace("chenil", AdventureSession.ZoneId, "ferme_des_champs", "aux champs, devant le fermier : Brisecanne n'est PAS encore recruté (dressage à son dernier pas : lui parler)",
+                new EssaiTarget("fermier", -66, -36, 3), WithoutBrisecanne: true,
+                Condition: "le fermier est aux champs de 5 h 30 à 12 h et de 13 h à 19 h (il y est à 5 h 50) ; lui parler (à portée, 3 m) finit le dressage et Brisecanne rejoint la troupe"),
+            new EssaiPlace("machefer", AdventureSession.ZoneId, "place_du_village", "devant la cage de Mâchefer (près du poste du capitaine) ; « Le procès de Mâchefer » est en cours, étape « geole » : lui parler (marché)",
+                new EssaiTarget("Mâchefer (cage)", -5, -11, 3), ActiveQuest: ProcesQuest),
+            new EssaiPlace("glace", AdventureSession.ZoneId, "pontons_du_lac", "sur la glace du grand lac, au trou de pêche (l'hiver)",
+                new EssaiTarget("trou dans la glace", 160, -1000, 3),
+                Condition: "la glace dépend de la DATE RÉELLE (heure de Paris), pas de la sauvegarde : praticable du 8 décembre à fin février ; hors de ces dates, la place sur la glace ne vaut pas et la partie reprend aux pontons du lac (à 206 m) ; appâts en sac"),
+            new EssaiPlace("concours", AdventureSession.ZoneId, "place_du_village", "à l'étang du village, un jour de concours de pêche, concours ouvert : à 2 m du juge",
+                new EssaiTarget("juge du concours", -1, -44, 2.25), Minute: 6 * 60 + 10,
                 Condition: "jour 13 (concours tous les 7 jours à partir du jour 6), 6 h 10 du monde ; le concours dure de 6 h à 10 h, soit environ 29 min réelles (une minute du monde = 7,5 s)"),
-            new EssaiPlace("forge", "zone.forge", "enclume", "forge couverte de Maëlle, à l'enclume : améliorer et sertir des gemmes (gemmes en sac)",
+            new EssaiPlace("ponton", AdventureSession.ZoneId, "place_du_village", "à l'étang du village, à 1,5 m du poste de pêche « ponton ouest » : pêcher tout de suite (appâts en sac)",
+                new EssaiTarget("poste de pêche ponton ouest", -9, -54, 1.75)),
+            new EssaiPlace("forge", "zone.forge", "enclume", "forge couverte de Maëlle, devant l'enclume : améliorer et sertir des gemmes (gemmes en sac)",
                 new EssaiTarget("enclume", -0.05, -0.45, 3)),
-            new EssaiPlace("runes", AdventureSession.ZoneId, "planque_des_contrebandiers", "planque des contrebandiers, déjà dans les hautes pierres : graver les runes (runes en sac) ; Ysarn est à 20 m",
-                new EssaiTarget("Ysarn", 66, 50, 20), RevealFact: "fact.v27.sentier_revele",
+            new EssaiPlace("runes", AdventureSession.ZoneId, "planque_des_contrebandiers", "dans les hautes pierres, devant Ysarn : graver les runes (runes en sac)",
+                new EssaiTarget("Ysarn", 66, 50, 3), RevealFact: "fact.v27.sentier_revele",
                 Condition: "ce point sûr est secret : la sauvegarde de ce lieu a fini la quête du sentier des contrebandiers (et les deux qui l'ouvrent), qui le révèle (fact.v27.sentier_revele) ; on grave partout dans les hautes pierres, pas à la forge",
                 AlsoDone: SentierQuests),
-            new EssaiPlace("cascade", "zone.grotte_cascade", "rideau_d_eau", "entrée de la grotte de la cascade (donjon)"),
-            new EssaiPlace("mine", "zone.mine_galeries", "bouche_des_galeries", "entrée de la mine de la carrière (donjon)"),
-            new EssaiPlace("abbaye", "zone.crypte_abbaye", "pied_de_l_escalier", "entrée de la crypte de l'abbaye (donjon)"),
-            new EssaiPlace("egouts", "zone.egouts_collecteur", "sous_la_bouche_du_marche", "entrée des égouts du marché (donjon, piège à fléchettes à 4 m)",
-                new EssaiTarget("levier du piège « fil des contrebandiers »", -21.5, 2.5, 5)),
-            new EssaiPlace("galeries", "zone.galeries_seuil", "sous_les_pierres_levees", "entrée des galeries du Seuil (donjon)"),
-            new EssaiPlace("noyees", "zone.grottes_noyees_bassins", "sous_les_roseaux", "entrée des grottes noyées (donjon, marée)"),
-            new EssaiPlace("piege", "zone.mine_cristaux", "pied_des_echelles", "pied des échelles des cristaux (mine) : piège à lames, signalé à 8 m",
-                new EssaiTarget("levier du piège « cristaux tranchants »", -3.5, 2.5, 5)),
-            new EssaiPlace("enigme", AdventureSession.ZoneId, "camp_de_la_carriere", "camp de la carrière, 16 m des quatre leviers de l'énigme des ruines (à l'ouest)",
-                new EssaiTarget("énigme des leviers des ruines", 21, 0, 16)),
+            new EssaiPlace("cascade", AdventureSession.ZoneId, "pied_de_la_cascade", "devant l'entrée de la grotte de la cascade (donjon) : F pour entrer",
+                new EssaiTarget("entrée de la grotte de la cascade", 600, 1076, 3)),
+            new EssaiPlace("mine", AdventureSession.ZoneId, "bouche_de_la_mine", "devant l'entrée de la mine de la carrière (donjon) : F pour entrer",
+                new EssaiTarget("entrée de la mine de la carrière", 1185, 360, 3)),
+            new EssaiPlace("abbaye", AdventureSession.ZoneId, "parvis_de_l_abbaye", "devant l'escalier de la crypte de l'abbaye (donjon) : F pour entrer",
+                new EssaiTarget("escalier de la crypte de l'abbaye", 1759, 146, 3)),
+            new EssaiPlace("egouts", "zone.egouts_collecteur", "sous_la_bouche_du_marche", "égouts du marché (donjon), devant le levier du piège à fléchettes « fil des contrebandiers »",
+                new EssaiTarget("levier du piège « fil des contrebandiers »", -21.5, 2.5, 3)),
+            new EssaiPlace("galeries", AdventureSession.ZoneId, "lisiere_des_terres_grises", "devant l'entrée des galeries sous les pierres (donjon du Seuil) : F pour entrer",
+                new EssaiTarget("entrée des galeries du Seuil", 1572, -606, 3)),
+            new EssaiPlace("noyees", AdventureSession.ZoneId, "pontons_du_lac", "devant l'entrée des grottes noyées du lac (donjon, marée) : F pour entrer",
+                new EssaiTarget("entrée des grottes noyées", 420, -846, 3)),
+            new EssaiPlace("piege", "zone.mine_cristaux", "pied_des_echelles", "pied des échelles des cristaux (mine), devant le levier du piège à lames « cristaux tranchants »",
+                new EssaiTarget("levier du piège « cristaux tranchants »", -3.5, 2.5, 3)),
+            new EssaiPlace("enigme", AdventureSession.ZoneId, "camp_de_la_carriere", "aux ruines près du camp de la carrière, devant le premier levier de l'énigme des leviers (« lune »)",
+                new EssaiTarget("premier levier de l'énigme (lune)", 20.5, -9, 3)),
         };
+
+        /// <summary>
+        /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
+        /// 2,75, 2 et 3 m) ; le poste de pêche « ponton » à 1,5 m, le juge du concours à 2 m.
+        /// </summary>
+        public static IReadOnlyList<double> ApproachMeters(EssaiPlace place) => place.Id switch
+        {
+            "ponton" => new[] { 1.5, 1.25, 1.75 },
+            "concours" => new[] { 2.0, 1.75, 2.25 },
+            _ => new[] { 2.5, 2.25, 2.75, 2.0, 3.0 },
+        };
+
+        /// <summary>V3.23.11 : instant d'hiver (15 janvier 2027, midi à Paris) où la fabrication juge la place sur la glace (glace praticable).</summary>
+        public static readonly long WinterProbe = ParisToUtc(new DateTime(2027, 1, 15, 12, 0, 0));
+
+        /// <summary>V3.23.11 : seize directions (pas de 22,5°), composantes à 4 décimales (virgule fixe), en partant de l'est.</summary>
+        internal static IReadOnlyList<(long X, long Z)> Directions()
+        {
+            long[] cos = { 10000, 9239, 7071, 3827 }, sin = { 0, 3827, 7071, 9239 };   // 0°, 22,5°, 45°, 67,5°
+            var list = new List<(long, long)>();
+            for (int k = 0; k < 16; k++)
+            {
+                long c = cos[k % 4], sn = sin[k % 4];
+                list.Add((k / 4) switch { 0 => (c, sn), 1 => (-sn, c), 2 => (-c, -sn), _ => (sn, -c) });   // quart de tour par quart de tour
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// V3.23.11 : place de départ du lieu <paramref name="where"/> (qui a une cible) : la première, dans l'ordre fixe des distances
+        /// (<see cref="ApproachMeters"/>) puis des seize directions (celles du côté du point sûr de reprise d'abord), qui est franchissable telle
+        /// quelle au début de la session (<see cref="WorldSession.ResumePlaceFree"/>, passages saisonniers <paramref name="seasonalOpen"/>
+        /// compris) et d'où la vue sur la cible est dégagée (aucun obstacle sur le segment jusqu'à 1 m d'elle) ; le regard va vers la cible.
+        /// Déterministe (virgule fixe). Aucune place : la fabrication s'arrête.
+        /// </summary>
+        internal static SavedResumePosition Approach(EssaiPlace where, WorldSave save, ZoneDefinition zone, CharacterProgression progression,
+            IEnumerable<string> seasonalOpen, EdS.Data.Dungeons.DungeonBook? dungeons = null)
+        {
+            EssaiTarget t = where.Target ?? throw new ArgumentException("Lieu sans cible.", nameof(where));
+            var target = new GroundVector(Fixed.FromRaw((long)Math.Round(t.X * Fixed.Scale)), Fixed.FromRaw((long)Math.Round(t.Z * Fixed.Scale)));
+            SafePoint home = zone.SafePoints.First(p => p.Id == where.SafePoint);
+            long hx = checked(home.Position.X.Raw - target.X.Raw), hz = checked(home.Position.Z.Raw - target.Z.Raw);
+            var open = new HashSet<string>(save.Consumed.Concat(seasonalOpen), StringComparer.Ordinal);
+            var openObstacles = new HashSet<string>(zone.Passages.Where(p => open.Contains(zone.PassageKey(p.Id))).Select(p => p.Obstacle), StringComparer.Ordinal);
+            var walls = new ObstacleIndex(zone.Setup.Space!.Obstacles.Where(o => !openObstacles.Contains(o.Id)).Select(o => new ConvexPolygon(o.Points)).ToArray());
+            var order = Directions().Select((d, i) => (d, i)).OrderByDescending(x => checked(x.d.X * (hx / 10000) + x.d.Z * (hz / 10000))).ThenBy(x => x.i).Select(x => x.d).ToList();
+            foreach (double meters in ApproachMeters(where))
+            {
+                long m = (long)Math.Round(meters * Fixed.Scale);
+                foreach ((long dx, long dz) in order)
+                {
+                    var at = GroundVector.FromRaw(checked(target.X.Raw + dx * m / Fixed.Scale), checked(target.Z.Raw + dz * m / Fixed.Scale));
+                    if (!WorldSession.ResumePlaceFree(save, zone, progression, at, AdventureSession.ZoneId, seasonalOpen, dungeons)) continue;   // hors de l'attention des pièges
+                    long stop = m - Fixed.Scale;   // la vue jusqu'à 1 m de la cible (une porte, un levier, une enclume tiennent souvent à un mur)
+                    var near = GroundVector.FromRaw(checked(at.X.Raw - dx * stop / Fixed.Scale), checked(at.Z.Raw - dz * stop / Fixed.Scale));
+                    if (walls.AnyIntersectsSegment(at.X.Raw, at.Z.Raw, near.X.Raw, near.Z.Raw)) continue;
+                    return new SavedResumePosition(at, SavedResumePosition.Toward(at, target)!.Value);
+                }
+            }
+            throw new InvalidOperationException($"Aucune place franchissable à {string.Join(", ", ApproachMeters(where))} m de « {t.What} » (lieu « {where.Id} »).");
+        }
 
         /// <summary>Jour du monde de la sauvegarde : un jour de concours de pêche (tous les 7 jours, le 6e), le 2e après le début.</summary>
         public const int WorldDay = 13;
@@ -287,7 +357,9 @@ namespace EdS.Tools.Saves
             Places.FirstOrDefault(p => p.Id == id) ?? throw new ArgumentException($"Lieu « {id} » inconnu (lieux : {string.Join(", ", Places.Select(p => p.Id))}).", nameof(id));
 
         /// <summary>Fabrique la sauvegarde d'essai (dossiers <c>data/v0</c> et <c>scenarios</c>), au lieu <paramref name="place"/>.</summary>
-        public static EssaiSaveResult Build(string dataDirectory, string scenariosDirectory, string place = DefaultPlace)
+        /// <param name="nowUtcSeconds">V3.23.11 : instant réel (UTC) pour le résumé seulement (la glace est-elle praticable aujourd'hui ?) ;
+        /// le texte de la sauvegarde n'en dépend pas.</param>
+        public static EssaiSaveResult Build(string dataDirectory, string scenariosDirectory, string place = DefaultPlace, long? nowUtcSeconds = null)
         {
             EssaiPlace where = PlaceOf(place);
             string work = Path.Combine(Path.GetTempPath(), "eds-essai-" + Guid.NewGuid().ToString("N"));
@@ -345,13 +417,34 @@ namespace EdS.Tools.Saves
                 if (again.World.Definition?.Id != where.Zone) throw new InvalidOperationException($"La partie reprend dans {again.World.Definition?.Id}, pas dans {where.Zone}.");
                 again.Save();
                 WorldSave final = Read(savePath);
-                string text = SaveJsonReader.Write(final);
-                // V3.23.7 : la partie rechargée arrive exactement au point sûr du lieu (place libre au premier tick : ni mur, ni créature dessus).
                 ZoneDefinition zone = loaded.Zones.First(z => z.Id == where.Zone);
-                (string? arrivedAt, GroundVector? moved) = WorldSession.ResumeArrival(final, zone, loaded.Progression, loaded.Story, AdventureSession.ZoneId);
-                if (arrivedAt != where.SafePoint || moved != null)
-                    throw new InvalidOperationException($"Le point sûr « {where.SafePoint} » n'est pas franchissable tel quel (arrivée : {arrivedAt ?? "entrée de la zone"}, déplacée : {moved}).");
-                return new EssaiSaveResult(text, final, Summarize(final, again, loaded, where, zone));
+                // V3.23.11 (sauvegarde v40) : la place exacte à 1,5 à 3 m de la cible (ApproachMeters), face à elle, choisie par l'outil.
+                IReadOnlyList<string> seasonal = where.Id == "glace" ? WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, WinterProbe) : Array.Empty<string>();
+                if (where.Id == "glace" && seasonal.Count == 0) throw new InvalidOperationException("La glace du lac n'est pas un passage saisonnier ouvert l'hiver.");
+                SavedResumePosition? spot = where.Target is null ? null : Approach(where, final, zone, loaded.Progression, seasonal, again.World.DungeonBook);
+                // V3.23.11 (décision « Oui, place exacte ») : le jeu écrit aussi sa place ; un lieu sans cible part de son point sûr (place retirée).
+                final = final.WithResume(final.Resume!.WithPosition(spot));
+                string text = SaveJsonReader.Write(final);
+                File.WriteAllText(savePath, text, new UTF8Encoding(false));
+                // Rechargée telle qu'écrite : à la place exacte (la glace : un jour d'hiver), sinon exactement au point sûr du lieu (V3.23.7).
+                AdventureSession check = where.Id == "glace" ? AdventureSession.LoadAt(dataDirectory, scenariosDirectory, savePath, WinterProbe)
+                    : AdventureSession.Load(dataDirectory, scenariosDirectory, savePath);
+                if (check.World.LastSafePoint != where.SafePoint)
+                    throw new InvalidOperationException($"La partie reprend au point sûr {check.World.LastSafePoint}, pas à {where.SafePoint}.");
+                if (spot != null && !Equals(check.ResumedAtPlace, spot.Facing))
+                    throw new InvalidOperationException($"La place {spot} de « {where.Id} » n'est pas prise au chargement.");
+                if (spot is null)
+                {
+                    (string? arrivedAt, GroundVector? moved) = WorldSession.ResumeArrival(final, zone, loaded.Progression, loaded.Story, AdventureSession.ZoneId);
+                    if (arrivedAt != where.SafePoint || moved != null)
+                        throw new InvalidOperationException($"Le point sûr « {where.SafePoint} » n'est pas franchissable tel quel (arrivée : {arrivedAt ?? "entrée de la zone"}, déplacée : {moved}).");
+                }
+                var summary = Summarize(final, again, loaded, where, zone).ToList();
+                if (where.Id == "glace" && nowUtcSeconds is long now)
+                    summary.Insert(where.Target is null ? 2 : 3, WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, now).Count > 0
+                        ? $"Glace à la date réelle ({ParisText(now * 1000)}) : PRATICABLE, le héros reprend sur la glace, au trou."
+                        : $"Glace à la date réelle ({ParisText(now * 1000)}) : PAS PRATICABLE (praticable du 8 décembre à fin février) : la partie reprendra aux pontons du lac, à 206 m.");
+                return new EssaiSaveResult(text, final, summary);
             }
             finally
             {
@@ -668,7 +761,13 @@ namespace EdS.Tools.Saves
             };
             SafePoint start = zone.SafePoints.First(p => p.Id == where.SafePoint);
             double sx = start.Position.X.Raw / 1e4, sz = start.Position.Z.Raw / 1e4;
-            lines.Insert(1, $"Lieu « {where.Id} » : {where.Label} ; départ en ({F(sx)} ; {F(sz)})");
+            if (save.Resume?.Position is SavedResumePosition exact)   // V3.23.11 : place exacte et regard
+            {
+                sx = exact.At.X.Raw / 1e4;
+                sz = exact.At.Z.Raw / 1e4;
+            }
+            lines.Insert(1, $"Lieu « {where.Id} » : {where.Label} ; départ en ({F(sx)} ; {F(sz)})"
+                + (save.Resume?.Position is SavedResumePosition p ? $", regard ({p.Facing.X} ; {p.Facing.Z}) vers la cible ; point sûr de repli : {where.SafePoint}" : ", au point sûr"));
             if (where.Target is EssaiTarget t)
                 lines.Insert(2, $"À voir : {t.What} en ({F(t.X)} ; {F(t.Z)}), à {F(Math.Sqrt((t.X - sx) * (t.X - sx) + (t.Z - sz) * (t.Z - sz)))} m du départ (dx {F(t.X - sx)}, dz {F(t.Z - sz)})");
             if (where.Condition != null) lines.Insert(where.Target is null ? 2 : 3, "Condition : " + where.Condition);
@@ -705,7 +804,8 @@ namespace EdS.Tools.Saves
 
         public static readonly string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu " + string.Join("|", Places.Select(p => p.Id)) + "] [--ecraser] [--data D] [--scenarios S]\n"
             + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]\n"
-            + "Lieux (départ à 2 ou 3 m de ce qu'il y a à essayer ; heure du monde : jour 13, 5 h 50, sauf concours) :\n"
+            + "Lieux (sauvegarde v40 : un lieu qui a une cible part d'une place exacte, face à elle, à 2,5 m ; 1,5 m du poste du ponton, 2 m du juge et de l'enclume ;\n"
+            + "  bourg, village, lac, arene, crypte : au point sûr ; heure du monde : jour 13, 5 h 50, sauf concours) :\n"
             + string.Join("\n", Places.Select(p => $"  {p.Id,-9} {p.Label}"));
 
         /// <summary>
@@ -777,7 +877,7 @@ namespace EdS.Tools.Saves
             }
             return Guarded(() =>
             {
-                EssaiSaveResult result = Build(data, scenarios, lieu!);
+                EssaiSaveResult result = Build(data, scenarios, lieu!, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
                 if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
                 byte[] bytes = new UTF8Encoding(false).GetBytes(result.Text);

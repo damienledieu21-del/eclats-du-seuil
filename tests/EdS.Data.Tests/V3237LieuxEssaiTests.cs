@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using EdS.Data.Characters;
 using EdS.Data.Fishing;
 using EdS.Data.Json;
 using EdS.Data.Saves;
@@ -17,6 +18,9 @@ namespace EdS.Data.Tests;
 /// (Guilde, chenil, Mâchefer, glace, concours de pêche, forge, runes, donjons, piège, énigme). Le jeu ne sauvegarde que le point sûr : chaque
 /// position est celle d'un point sûr existant (donnée de la zone), franchissable (ni mur, ni créature), et la sauvegarde se charge. Format v39
 /// et données de zone inchangés.
+/// <para>V3.23.11 (sauvegarde v40) : un lieu qui a une cible part d'une place exacte à 2 ou 3 m d'elle (1,5 m pour le ponton, 2 m pour le
+/// juge), face à elle ; le point sûr du lieu reste celui de la reprise si la place ne va pas. Les lieux des donjons sont devant leur entrée,
+/// dehors.</para>
 /// </summary>
 [Trait("Category", "World")]
 public class V3237LieuxEssaiTests
@@ -29,13 +33,15 @@ public class V3237LieuxEssaiTests
 
     private static EssaiSaveResult Result(string lieu) => Built.GetOrAdd(lieu, l => new Lazy<EssaiSaveResult>(() => EssaiSave.Build(Data, Scenarios, l))).Value;
 
-    private static AdventureSession Open(string lieu)
+    private static AdventureSession Open(string lieu, long? civilUtc = null)
     {
         string folder = Path.Combine(Path.GetTempPath(), "eds_v3237_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, "essai.json");
         File.WriteAllText(path, Result(lieu).Text, new UTF8Encoding(false));
-        AdventureSession a = AdventureSession.Load(Data, Scenarios, path);
+        // V3.23.11 : la glace se juge un jour d'hiver (la date réelle, connue au chargement comme dans le jeu).
+        long? civil = civilUtc ?? (lieu == "glace" ? EssaiSave.WinterProbe : null);
+        AdventureSession a = civil is long c ? AdventureSession.LoadAt(Data, Scenarios, path, c) : AdventureSession.Load(Data, Scenarios, path);
         a.Advance(0.1);   // le personnage entre dans la session
         return a;
     }
@@ -65,6 +71,21 @@ public class V3237LieuxEssaiTests
         return false;
     }
 
+    private static readonly Lazy<CharacterProgression> Progression = new(() =>
+        ProgressionJsonReader.ReadFile(ProgressionJsonReader.PathIn(Data), GameDataLoader.Load(Data).Data!).Progression!);
+
+    /// <summary>V3.23.11 : la sauvegarde du lieu chargée sans date (comme avant V3.23.11 : la date arrive après le chargement).</summary>
+    private static AdventureSession LoadPlain(string lieu)
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3237_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "essai.json");
+        File.WriteAllText(path, Result(lieu).Text, new UTF8Encoding(false));
+        AdventureSession a = AdventureSession.Load(Data, Scenarios, path);
+        a.Advance(0.1);
+        return a;
+    }
+
     public static IEnumerable<object[]> Lieux() => EssaiSave.Places.Select(p => new object[] { p.Id });
 
     [Fact]
@@ -72,7 +93,7 @@ public class V3237LieuxEssaiTests
     {
         string[] ids = EssaiSave.Places.Select(p => p.Id).ToArray();
         Assert.Equal(ids.Length, ids.Distinct().Count());
-        foreach (string expected in new[] { "bourg", "village", "lac", "arene", "crypte", "guilde", "chenil", "machefer", "glace", "concours", "forge", "runes",
+        foreach (string expected in new[] { "bourg", "village", "lac", "arene", "crypte", "guilde", "chenil", "machefer", "glace", "concours", "ponton", "forge", "runes",
             "cascade", "mine", "abbaye", "egouts", "galeries", "noyees", "piege", "enigme" })
             Assert.Contains(expected, ids);
         foreach (EssaiPlace place in EssaiSave.Places)
@@ -81,50 +102,106 @@ public class V3237LieuxEssaiTests
             Assert.Contains(zone.SafePoints, s => s.Id == place.SafePoint);
             Assert.Contains(place.Id, EssaiSave.Usage, StringComparison.Ordinal);   // l'aide les liste tous
         }
-        // Les donjons des Vallons (hors la crypte de la chapelle, lieu « crypte ») ont chacun un lieu : leur première zone.
+        // V3.23.11 : les donjons des Vallons (hors la crypte de la chapelle, lieu « crypte », et les égouts, lieu « egouts » au levier de leur
+        // piège) ont chacun un lieu devant leur entrée, dehors : la cible est la porte des Vallons qui mène à leur première zone.
+        ZoneDefinition vallons = Probe.Value.Zones[0];
         var dungeons = new[] { ("cascade", "zone.grotte_cascade"), ("mine", "zone.mine_galeries"), ("abbaye", "zone.crypte_abbaye"),
-            ("egouts", "zone.egouts_collecteur"), ("galeries", "zone.galeries_seuil"), ("noyees", "zone.grottes_noyees_bassins") };
-        foreach ((string id, string zone) in dungeons) Assert.Equal(zone, EssaiSave.PlaceOf(id).Zone);
+            ("galeries", "zone.galeries_seuil"), ("noyees", "zone.grottes_noyees_bassins") };
+        foreach ((string id, string zone) in dungeons)
+        {
+            EssaiPlace place = EssaiSave.PlaceOf(id);
+            Assert.Equal(vallons.Id, place.Zone);
+            Door door = vallons.Doors.Single(d => d.To == zone);
+            Assert.Equal((door.Position.X.Raw / 1e4, door.Position.Z.Raw / 1e4), (place.Target!.X, place.Target.Z));
+        }
+        Assert.Equal("zone.egouts_collecteur", EssaiSave.PlaceOf("egouts").Zone);
     }
 
     [Theory]
     [MemberData(nameof(Lieux))]
-    public void Chaque_lieu_se_charge_arrive_au_point_sur_franchissable_a_portee_de_sa_cible(string lieu)
+    public void Chaque_lieu_se_charge_a_sa_place_franchissable_face_a_sa_cible(string lieu)
     {
         EssaiPlace place = EssaiSave.PlaceOf(lieu);
         EssaiSaveResult result = Result(lieu);
-        // Format v39 inchangé, relue et réécrite à l'identique.
-        Assert.Equal(SaveValidator.CurrentSchemaVersion, 39);
+        // V3.23.11 : format v40, relue et réécrite à l'identique.
+        Assert.Equal(40, SaveValidator.CurrentSchemaVersion);
         Assert.Equal(place.Zone, result.Save.Zone);
         Assert.Equal(place.SafePoint, result.Save.Resume!.SafePoint);
+        SaveLoadResult reread = SaveJsonReader.Read(result.Text);
+        Assert.True(reread.IsValid, reread.Report.ToString());
+        Assert.Equal(result.Text, SaveJsonReader.Write(reread.Save!));
         AdventureSession adventure = Open(lieu);
         Assert.Equal(place.Zone, adventure.World.Definition!.Id);
         ZoneDefinition zone = Probe.Value.Zones.Single(z => z.Id == place.Zone);
         SafePoint point = zone.SafePoints.Single(s => s.Id == place.SafePoint);
         Assert.Equal(place.SafePoint, adventure.World.LastSafePoint);
-        // La place de départ est celle du point sûr (donnée de la zone), exactement : libre, pas déplacée.
         (double x, double z) = Where(adventure);
-        double sx = point.Position.X.Raw / 1e4, sz = point.Position.Z.Raw / 1e4;
-        Assert.True(Math.Abs(x - sx) < 0.05 && Math.Abs(z - sz) < 0.05, $"arrivé en ({x} ; {z}), point sûr en ({sx} ; {sz})");
-        // Franchissable : le disque du personnage ne touche aucun obstacle de la zone (ni mur, ni eau) et reste dans ses bornes.
         CombatSpace space = zone.Setup.Space!;
         var walls = new ObstacleIndex(space.Obstacles.Select(o => new ConvexPolygon(o.Points)).ToArray());
         long r = ZoneValidator.CharacterRadius.Raw;
-        Assert.False(walls.AnyOverlapsCircle(point.Position.X.Raw, point.Position.Z.Raw, r), $"{lieu} : le point sûr touche un obstacle");
-        Assert.True(point.Position.X.Raw - r >= space.Min.X.Raw && point.Position.X.Raw + r <= space.Max.X.Raw
-            && point.Position.Z.Raw - r >= space.Min.Z.Raw && point.Position.Z.Raw + r <= space.Max.Z.Raw);
-        // À portée de ce qu'il y a à essayer.
         if (place.Target is EssaiTarget t)
         {
+            // Une place exacte, à la distance voulue de la cible, face à elle, prise telle quelle au chargement.
+            SavedResumePosition spot = result.Save.Resume.Position!;
+            Assert.Equal(spot.Facing, adventure.ResumedAtPlace);
+            double sx = spot.At.X.Raw / 1e4, sz = spot.At.Z.Raw / 1e4;
+            Assert.True(Math.Abs(x - sx) < 0.05 && Math.Abs(z - sz) < 0.05, $"{lieu} : arrivé en ({x} ; {z}), place sauvegardée ({sx} ; {sz})");
             double d = Math.Sqrt((t.X - sx) * (t.X - sx) + (t.Z - sz) * (t.Z - sz));
-            Assert.True(d <= t.MaxMeters, $"{lieu} : {t.What} à {d:0.##} m (au plus {t.MaxMeters} m)");
-            Assert.True(d >= 0.8, $"{lieu} : collé à sa cible ({d:0.##} m)");
+            IReadOnlyList<double> wanted = EssaiSave.ApproachMeters(place);
+            Assert.True(d >= wanted.Min() - 0.01 && d <= wanted.Max() + 0.01 && d <= t.MaxMeters + 0.01, $"{lieu} : {t.What} à {d:0.###} m");
+            Assert.InRange(d, 1.25, 3.01);
+            // Le regard va vers la cible : même direction (produit vectoriel nul à l'arrondi près, produit scalaire positif).
+            double fx = spot.Facing.X.Raw / 1e4, fz = spot.Facing.Z.Raw / 1e4, tx = t.X - sx, tz = t.Z - sz;
+            Assert.True(fx * tx + fz * tz > 0 && Math.Abs(fx * tz - fz * tx) / Math.Sqrt(fx * fx + fz * fz) < 0.01, $"{lieu} : regard ({fx} ; {fz}) vers ({tx} ; {tz})");
+            // Franchissable : dans les bornes, et hors de tout obstacle de la zone sauf la glace l'hiver (passage saisonnier ouvert).
+            Assert.True(spot.At.X.Raw - r >= space.Min.X.Raw && spot.At.X.Raw + r <= space.Max.X.Raw && spot.At.Z.Raw - r >= space.Min.Z.Raw && spot.At.Z.Raw + r <= space.Max.Z.Raw);
+            if (lieu != "glace") Assert.False(walls.AnyOverlapsCircle(spot.At.X.Raw, spot.At.Z.Raw, r), $"{lieu} : la place touche un obstacle");
+            Assert.True(WorldSession.ResumePlaceFree(result.Save, zone, Progression.Value, spot.At, AdventureSession.ZoneId,
+                lieu == "glace" ? WorldSession.SeasonalOpenKeys(zone, adventure.World.Seasons, EssaiSave.WinterProbe) : null, adventure.World.DungeonBook));
+            Assert.False(WorldSession.NearTrap(adventure.World.DungeonBook, zone.Id, spot.At), $"{lieu} : place à l'attention d'un piège");
             Assert.Contains(result.Summary, l => l.StartsWith("À voir : ", StringComparison.Ordinal) && l.Contains(t.What, StringComparison.Ordinal));
+            // Les compagnons apparaissent près du héros, comme d'habitude.
+            adventure.Advance(1);
+            int near = 0;
+            foreach (string id in adventure.World.Zone.Engine.CombatantIds)
+                if (adventure.World.CompanionOfCombatant(id) is string companion && adventure.World.Zone.Engine.View(id).Position is GroundVector c)
+                {
+                    Assert.True(Math.Sqrt(Math.Pow(c.X.Raw / 1e4 - sx, 2) + Math.Pow(c.Z.Raw / 1e4 - sz, 2)) < 12, $"{lieu} : {companion} loin du héros");
+                    near++;
+                }
+            Assert.True(near > 0 || zone.Indoor || adventure.World.Definition!.Sheltered, $"{lieu} : aucun compagnon près du héros");
+        }
+        else
+        {
+            // Sans cible : au point sûr, exactement, comme en V3.23.7 (aucune place exacte écrite).
+            Assert.Null(result.Save.Resume.Position);
+            Assert.Null(adventure.ResumedAtPlace);
+            double sx = point.Position.X.Raw / 1e4, sz = point.Position.Z.Raw / 1e4;
+            Assert.True(Math.Abs(x - sx) < 0.05 && Math.Abs(z - sz) < 0.05, $"arrivé en ({x} ; {z}), point sûr en ({sx} ; {sz})");
+            Assert.False(walls.AnyOverlapsCircle(point.Position.X.Raw, point.Position.Z.Raw, r), $"{lieu} : le point sûr touche un obstacle");
         }
         Assert.Contains(result.Summary, l => l.StartsWith($"Lieu « {lieu} »", StringComparison.Ordinal));
         // Même personnage qu'au Bourg, à l'heure près et à Brisecanne près (seuls le lieu, l'heure du concours et le chenil changent).
         Assert.Equal(25, adventure.World.Level);
         Assert.Contains("companion.gaspard", adventure.World.Companions.Recruited.Select(c => c.Id));
+    }
+
+    [Theory]
+    [InlineData("cascade", "zone.grotte_cascade")]
+    [InlineData("mine", "zone.mine_galeries")]
+    [InlineData("abbaye", "zone.crypte_abbaye")]
+    [InlineData("galeries", "zone.galeries_seuil")]
+    [InlineData("noyees", "zone.grottes_noyees_bassins")]
+    public void Donjon_devant_son_entree_un_pas_puis_la_porte(string lieu, string dungeon)
+    {
+        AdventureSession a = Open(lieu);
+        EssaiTarget t = EssaiSave.PlaceOf(lieu).Target!;
+        Assert.Null(a.DoorInReach);   // 2,5 m : la porte se passe à 2 m
+        Assert.True(WalkTo(a, t.X, t.Z, 1.5), $"{lieu} : la porte n'est pas atteinte");
+        Assert.Equal(dungeon, a.DoorInReach!.To);
+        Assert.True(a.UseDoor(), $"{lieu} : porte refusée");
+        a.Advance(0.1);
+        Assert.Equal(dungeon, a.World.Definition!.Id);
     }
 
     [Fact]
@@ -152,9 +229,7 @@ public class V3237LieuxEssaiTests
         Assert.False(w.Narrative.IsDone(EssaiSave.DressageQuest));
         Assert.Equal(EssaiSave.DressageLastStep, w.Character.Story.Quests[EssaiSave.DressageQuest].Step);
         Assert.Equal(new[] { "companion.cendre", "companion.gaspard" }, w.Companions.Recruited.Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal));
-        // Le fermier est aux champs, à 4,5 m : trop loin pour parler (3 m), puis, deux mètres plus près, le dernier pas du dressage fait arriver Brisecanne.
-        Assert.Equal(DialogueRefusal.TooFar, w.Talk("npc.fermier", out _));
-        Assert.True(WalkTo(a, -67.5, -36.5));
+        // V3.23.11 : le fermier est aux champs, à 2,5 m, face au héros : à portée de parole (3 m) sans bouger ; le dernier pas du dressage fait arriver Brisecanne.
         Assert.Equal(DialogueRefusal.None, w.Talk("npc.fermier", out DialogueView? view));
         Assert.Equal("v323_dressage_retour", view!.Node);
         Assert.Equal(DialogueRefusal.None, a.Choose(0));
@@ -174,9 +249,7 @@ public class V3237LieuxEssaiTests
         Assert.True(a.World.Narrative!.IsActive("quest.v323.proces_de_machefer"));
         Assert.Equal("geole", a.World.Narrative.CurrentStep("quest.v323.proces_de_machefer")!.Id);
         Assert.Equal("quest.v323.proces_de_machefer", a.World.Narrative.Tracked);
-        Assert.Equal(DialogueRefusal.TooFar, a.World.Talk("npc.machefer", out _));   // à 13 m, à l'est de la place du village
-        Assert.True(WalkTo(a, -7.5, -11));
-        Assert.Equal(DialogueRefusal.None, a.World.Talk("npc.machefer", out DialogueView? view));
+        Assert.Equal(DialogueRefusal.None, a.World.Talk("npc.machefer", out DialogueView? view));   // V3.23.11 : devant la cage, à 2,5 m, sans bouger
         Assert.Equal("v323_marche", view!.Node);
         a.CloseDialogue();
     }
@@ -184,7 +257,23 @@ public class V3237LieuxEssaiTests
     [Fact]
     public void Glace_la_glace_s_ouvre_a_la_date_reelle_d_hiver_et_les_appats_sont_en_sac()
     {
-        AdventureSession a = Open("glace");
+        // V3.23.11 : chargée un jour d'hiver (date réelle connue au chargement), la partie reprend sur la glace, à 2,5 m du trou : on y pêche.
+        AdventureSession winter = Open("glace");
+        FishingSpot hole = winter.World.FishingBook!.Spots.Single(s => s.Id == "trou_dans_la_glace");
+        Assert.NotNull(winter.ResumedAtPlace);
+        winter.Advance(0.1);
+        GroundVector me = winter.World.Zone.Engine.View(winter.World.CombatantId).Position!.Value;
+        Assert.Equal("trou_dans_la_glace", winter.World.FishingSpotNear(me)?.Id);
+        // Hors de l'hiver (ou sans date au chargement), la glace n'est pas là : la place ne vaut pas, la partie reprend aux pontons.
+        SafePoint pontons = Probe.Value.Zones[0].SafePoints.Single(s => s.Id == "pontons_du_lac");
+        foreach (AdventureSession off in new[] { Open("glace", EssaiSave.ParisToUtc(new DateTime(2027, 6, 15, 12, 0, 0))), LoadPlain("glace") })
+        {
+            Assert.Null(off.ResumedAtPlace);
+            (double px, double pz) = Where(off);
+            Assert.True(Math.Abs(px - pontons.Position.X.Raw / 1e4) < 0.05 && Math.Abs(pz - pontons.Position.Z.Raw / 1e4) < 0.05, $"({px} ; {pz})");
+            Assert.False(off.World.SpotOpen(hole));
+        }
+        AdventureSession a = LoadPlain("glace");
         WorldSession w = a.World;
         Assert.True(w.Inventory.Count("item.ver_de_terre") > 0 && w.Inventory.Count("item.mouche_de_mai") > 0);
         FishingSpot spot = w.FishingBook!.Spots.Single(s => s.Id == "trou_dans_la_glace");
@@ -198,7 +287,7 @@ public class V3237LieuxEssaiTests
         Assert.True(w.SpotOpen(spot));
         w.SetCivilTime(EssaiSave.ParisToUtc(new DateTime(2027, 3, 1, 12, 0, 0)));
         Assert.False(w.SpotOpen(spot));
-        // Le départ est aux pontons du grand lac : la bande de glace est à l'est, le trou à environ 206 m.
+        // Le point sûr de reprise reste les pontons du grand lac (la bande de glace est à l'est, le trou à environ 206 m).
         Assert.Equal("pontons_du_lac", a.World.LastSafePoint);
     }
 
@@ -211,7 +300,7 @@ public class V3237LieuxEssaiTests
         Assert.True(view.Today);
         Assert.True(view.Open, "le concours est ouvert (jour de concours, entre 6 h et 10 h du monde)");
         Assert.False(view.Over);
-        Assert.False(w.NearContestJudge);   // le juge est à 36 m au sud, près de l'étang
+        Assert.True(w.NearContestJudge);   // V3.23.11 : à 2 m du juge, près de l'étang
         Assert.True(w.Zone.Time.Day >= 6 && (w.Zone.Time.Day - 6) % 7 == 0);
         Assert.InRange(w.Zone.Time.Minute, 6 * 60, 10 * 60 - 120);   // il reste au moins deux heures du monde (15 min réelles) avant la fin
         // Les autres lieux gardent 5 h 50, juste avant l'ouverture.
@@ -236,18 +325,88 @@ public class V3237LieuxEssaiTests
     }
 
     [Fact]
-    public void Pieges_a_portee_de_vue_et_enigme_a_16_m()
+    public void Pieges_leviers_a_portee_et_premier_levier_de_l_enigme_devant_soi()
     {
-        // Le piège de l'égout (levier à 4,3 m) et celui des cristaux (levier à 4,9 m) sont signalés à 8 m : vus dès le départ.
+        // V3.23.11 : devant le levier du piège de l'égout et de celui des cristaux, à 2,5 m : à portée de désarmement (2 m + l'emprise), sans bouger.
         foreach ((string lieu, string trap) in new[] { ("egouts", "fil_des_contrebandiers"), ("piege", "cristaux_tranchants") })
         {
-            EssaiPlace place = EssaiSave.PlaceOf(lieu);
-            (double x, double z) = Where(Open(lieu));
-            Assert.True(Math.Sqrt((place.Target!.X - x) * (place.Target.X - x) + (place.Target.Z - z) * (place.Target.Z - z)) < 8, trap);
+            AdventureSession a = Open(lieu);
+            a.Advance(0.5);
+            Assert.Equal(DungeonRefusal.None, a.World.CanDisarm(trap));
+            // V3.23.11 : le levier est hors de l'attention du piège (là où il frappe) : la place devant le levier s'écrit et se reprend.
+            Assert.Equal(DungeonRefusal.None, a.World.Disarm(trap));
+            a.Advance(0.1);
+            Assert.NotNull(a.World.Save().Resume!.Position);
         }
-        // Les leviers de l'énigme sont aux ruines, à l'ouest du camp de la carrière, au plus à 20 m de lui.
+        // Le premier levier de l'énigme des ruines (« lune ») à 2,5 m ; les trois autres à moins de 20 m.
         (double ex, double ez) = Where(Open("enigme"));
-        Assert.All(new[] { (20.5, -9.0), (22.5, -4.0), (22.5, 4.0), (20.5, 9.0) }, lever => Assert.True(Math.Sqrt((lever.Item1 - ex) * (lever.Item1 - ex) + (lever.Item2 - ez) * (lever.Item2 - ez)) < 25));
+        Assert.InRange(Math.Sqrt((20.5 - ex) * (20.5 - ex) + (-9 - ez) * (-9 - ez)), 2.45, 2.55);
+        Assert.All(new[] { (22.5, -4.0), (22.5, 4.0), (20.5, 9.0) }, lever => Assert.True(Math.Sqrt((lever.Item1 - ex) * (lever.Item1 - ex) + (lever.Item2 - ez) * (lever.Item2 - ez)) < 20));
+    }
+
+    [Fact]
+    public void Piege_desarme_puis_sauvegarde_dans_son_attention_point_sur_seul_car_rearme_au_chargement()
+    {
+        // Revue Codex de la PR #383 : les désarmements ne sont pas sauvegardés ; le chargement réarme le piège. Désarmé puis approché à 6 m de
+        // sa place (attention : 8 m), le héros n'a pas de place écrite ; et une place dans cette attention est refusée à la reprise.
+        AdventureSession a = Open("egouts");
+        Assert.Equal(DungeonRefusal.None, a.World.Disarm("fil_des_contrebandiers"));
+        // Une place libre à moins de 8 m du piège (-22 ; 12), à plus de 12,5 m des rats de départ (hors combat) : la première d'une liste fixe.
+        ZoneDefinition collecteur = Probe.Value.Zones.Single(zd => zd.Id == "zone.egouts_collecteur");
+        (double X, double Z)[] rats = { (-13, 8), (-12, 9.5), (-14, 9.5) };
+        (double tx, double tz) = new[] { (-26.0, 6.0), (-25.0, 6.0), (-27.0, 7.0), (-25.0, 5.5), (-24.0, 5.0), (-26.0, 8.0), (-27.0, 9.0) }
+            .First(c => Math.Sqrt(Math.Pow(c.Item1 + 22, 2) + Math.Pow(c.Item2 - 12, 2)) < 7.8
+                && rats.All(r => Math.Sqrt(Math.Pow(c.Item1 - r.X, 2) + Math.Pow(c.Item2 - r.Z, 2)) > 12.5)
+                && WorldSession.ResumePlaceFree(Result("egouts").Save, collecteur, Progression.Value,
+                    new GroundVector(Fixed.Parse(c.Item1.ToString(System.Globalization.CultureInfo.InvariantCulture)), Fixed.Parse(c.Item2.ToString(System.Globalization.CultureInfo.InvariantCulture))), AdventureSession.ZoneId));
+        Assert.True(WalkTo(a, tx, tz, 0.3), $"couloir vers le piège ({tx} ; {tz})");
+        (double x, double z) = Where(a);
+        GroundVector here = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+        Assert.True(WorldSession.NearTrap(a.World.DungeonBook, "zone.egouts_collecteur", here), $"({x} ; {z})");
+        Assert.False(a.World.InCombat);
+        Assert.Null(a.World.ResumePlace);
+        Assert.Null(a.World.Save().Resume!.Position);
+        // À la lecture : la même place, libre au sens des murs et des créatures, est refusée parce qu'un piège y sera armé.
+        EssaiSaveResult egouts = Result("egouts");
+        ZoneDefinition zone = Probe.Value.Zones.Single(zd => zd.Id == "zone.egouts_collecteur");
+        WorldSave there = egouts.Save.WithResume(egouts.Save.Resume!.WithPosition(new SavedResumePosition(here, CombatantPlacement.DefaultFacing)));
+        Assert.True(WorldSession.ResumePlaceFree(there, zone, Progression.Value, here, AdventureSession.ZoneId));
+        Assert.False(WorldSession.ResumePlaceFree(there, zone, Progression.Value, here, AdventureSession.ZoneId, null, a.World.DungeonBook));
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3237_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "piege.json");
+        File.WriteAllText(path, SaveJsonReader.Write(there), new UTF8Encoding(false));
+        AdventureSession again = AdventureSession.Load(Data, Scenarios, path);
+        Assert.Null(again.ResumedAtPlace);
+        again.Advance(0.1);
+        SafePoint start = zone.SafePoints.Single(sp => sp.Id == "sous_la_bouche_du_marche");
+        Assert.Equal(start.Position, again.World.Zone.Engine.View(again.World.CombatantId).Position);
+    }
+
+    [Fact]
+    public void Manche_de_l_arene_en_cours_point_sur_seul()
+    {
+        AdventureSession a = Open("arene");
+        WorldSession w = a.World;
+        Assert.NotNull(w.ResumePlace);   // aux gradins, hors manche : la place s'écrit
+        GroundVector master = w.NpcPosition(w.Narrative!.Book.Npc(w.ArenaBook!.Master));
+        Assert.True(WalkTo(a, master.X.Raw / 1e4, master.Z.Raw / 1e4, 2.2), "jusqu'au maître de l'arène");
+        Assert.Equal(ArenaRefusal.None, w.StartArena("premier_sang"));
+        Assert.NotNull(w.ArenaNow);
+        Assert.False(w.InCombat);   // pendant la pause avant la première vague : seule la manche en cours compte
+        Assert.Null(w.ResumePlace);
+        Assert.Null(w.Save().Resume!.Position);
+    }
+
+    [Fact]
+    public void Ponton_et_forge_et_runes_a_portee_sans_bouger()
+    {
+        AdventureSession ponton = Open("ponton");
+        GroundVector me = ponton.World.Zone.Engine.View(ponton.World.CombatantId).Position!.Value;
+        Assert.Equal("ponton_ouest", ponton.World.FishingSpotNear(me)?.Id);
+        Assert.Equal(ForgeRefusal.None, Open("forge").World.CanForgeHere());
+        Assert.Equal(ForgeRefusal.None, Open("runes").World.CanEngraveHere());
+        Assert.Equal(DialogueRefusal.None, Open("runes").World.Talk("npc.ysarn", out _));
     }
 
     [Fact]
@@ -263,6 +422,7 @@ public class V3237LieuxEssaiTests
         Assert.Equal(File.ReadAllBytes(path), File.ReadAllBytes(path + ".bak"));
         Assert.Contains("Condition : ", output.ToString(), StringComparison.Ordinal);
         Assert.Contains("À voir : fermier", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("\"position\": { \"at\": [", File.ReadAllText(path), StringComparison.Ordinal);   // V3.23.11 : la place exacte est écrite
         Assert.Equal(1, EssaiSave.Run(new[] { Path.Combine(folder, "x.json"), "--lieu", "lune", "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, TextWriter.Null));
     }
 
