@@ -323,6 +323,14 @@ namespace EdS.Game
 
             public void Reset() => Page = 0;
 
+            /// <summary>V3.23.10 : cache les contrôles (la colonne montre autre chose) ; le prochain <see cref="Refresh"/> les remontre.</summary>
+            public void Hide()
+            {
+                UiKit.Show(_previous.Rect, false);
+                UiKit.Show(_next.Rect, false);
+                UiKit.Show(_label.Rect, false);
+            }
+
             /// <summary>Ajuste la page à une liste de <paramref name="count"/> entrées (la dernière si la liste a raccourci).</summary>
             public void Refresh(int count)
             {

@@ -45,6 +45,11 @@ namespace EdS.Game
             UiKit.Show(_mercToggle.Rect, any);
             if (!any) _mercShown = false;
             _mercToggle.Text.Value = _mercShown ? a.Text("text.ui.guild.title") : a.Text("text.ui.v323.companion.board");
+            // V3.23.10 (essai en jeu du 15 décembre 2026 : « Contrats du jour » restait au-dessus des mercenaires) : le titre de la colonne,
+            // les pages et l'aide des contrats suivent l'onglet.
+            if (_boardColumnTitle != null) _boardColumnTitle.Value = a.Text(_mercShown ? "text.ui.v323.companion.board" : "text.ui.guild.board");
+            if (_mercShown) _boardPager?.Hide();
+            if (_boardHint != null) _boardHint.Value = _mercShown ? a.Text("text.ui.v32310.mercenaries_hint") : a.Text("text.ui.guild.board_hint");
             foreach (ContractRow row in _boardRows) if (_mercShown) UiKit.Show(row.Row, false);
             _mercData = _mercShown ? a.Mercenaries() : System.Array.Empty<MercenaryOffer>();   // gardés par tick dans la session (pas de liste neuve par image)
             for (int i = 0; i < _mercRows.Count; i++)
