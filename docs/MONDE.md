@@ -2301,6 +2301,23 @@ Moteur, règles et journaux inchangés.
   `arenaChallenges`, `arenaDuels`, `arenaWins`.
 - **Sauvegarde v38** (`character.arena`) : voir [Sauvegarde](#sauvegarde).
 
+### Niveau des épreuves au panneau (V3.23.6, essai en jeu du 15 décembre 2026)
+
+- **Constat** : avec la sauvegarde d'essai « arene » (Bastion de niveau 25, 1 268 PV, armure 950, arme +7, Gaspard et Cendre), « Premier sang »
+  était annoncée « Vagues (3) · niveau 14 » et perdue en 45 s environ (pilotage à distance, presque sans défense).
+- **Mesures sans Unity** (vraie sauvegarde, `AdventureSession`) : équipement porté et compté (armure 950, +840 PV, +101 de puissance
+  physique), talents appliqués (vigilance +4 % de PV, peau de fer −7,5 % de dégâts reçus) ; combattants montés au niveau **23** (25 moins la
+  facilité de 2 : loup 618 PV et morsure de 76 brut, sanglier 691 PV et charge de 190 brut, qui reste à 3 à 6 m), soit **36** par morsure et
+  **90** par charge sur le Bastion. Un Bastion qui ne fait rien : les loups vont d'abord aux compagnons (Cendre tombe à 26 s, Gaspard à
+  44 s), puis il tombe à **62 s** pendant la 3e vague (1 314 dégâts reçus : 864 des loups, 450 du sanglier). Frappes 1 et 2 sans bouger :
+  tombé à 86 s, surtout sous les charges du sanglier hors d'atteinte. Rotation simple sur le plus proche, en allant au contact (sans garde,
+  parade ni potion) : **victoire en 37 s avec 782 PV sur 1 268 (62 %)**.
+- **Verdict** : ni défaut de mise à l'échelle, ni équipement ou talents oubliés, ni dégâts de vague cumulés : c'est l'équilibrage voulu
+  (V1.8 : un groupe deux niveaux sous le joueur tue le Bastion qui ne se défend pas au chapitre 5, on gagne en jouant). Le seul défaut : le
+  panneau disait le niveau de départ de l'épreuve, pas celui des combattants. Il dit maintenant le niveau auquel ils entrent
+  (`WorldSession.ArenaFighterLevel`, la même règle que `JoinArenaFighter` : celui de l'épreuve, ou du personnage moins la facilité s'il est
+  plus fort) : « Vagues (3) · niveau 23 » au niveau 25. Textes inchangés. Essais : `V3236FosseNiveauTests` (panneau et PV des loups entrés).
+
 ### Dans Unity
 
 Panneau de l'arène (`AdventureBook.Arena.cs`) : nom, bilan, manche en cours (Abandonner), tableau de chasse des rares (indice de la guilde,

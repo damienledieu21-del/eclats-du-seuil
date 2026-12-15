@@ -56,6 +56,17 @@ namespace EdS.World
         /// <summary>V3.22 : la session est-elle celle de l'arène ?</summary>
         public bool InArena => _arena != null && Definition?.Id == _arena.Zone;
 
+        /// <summary>
+        /// V3.23.6 (essai en jeu du 15 décembre 2026 : « Premier sang » annoncée « niveau 14 », perdue au niveau 25) : niveau auquel les
+        /// combattants de l'épreuve <paramref name="challenge"/> entrent maintenant, celui de l'épreuve ou du personnage moins la facilité
+        /// s'il est plus fort (zones en mélange, la règle de la session) ; le panneau d'Edwige dit ce niveau-là.
+        /// </summary>
+        public int ArenaFighterLevel(ArenaChallenge challenge)
+        {
+            if (challenge is null) throw new ArgumentNullException(nameof(challenge));
+            return Definition?.Scaling is ZoneScaling s ? s.CreatureLevel(challenge.Level, Level) : challenge.Level;
+        }
+
         /// <summary>V3.22 : les épreuves sont ouvertes (faits d'ouverture connus).</summary>
         public bool ArenaUnlocked => _arena != null && _arena.Unlock.All(HasFact);
 
@@ -221,7 +232,7 @@ namespace EdS.World
         {
             ArenaBook book = _arena!;
             AssailantSetup t = book.Templates[template];
-            if (Definition?.Scaling is ZoneScaling s) t = s.Scale(t, s.BaseLevel, s.CreatureLevel(run.Challenge.Level, Level));
+            if (Definition?.Scaling is ZoneScaling s) t = s.Scale(t, s.BaseLevel, ArenaFighterLevel(run.Challenge));
             GroundVector spot = book.Spots[rank % book.Spots.Count];
             Fixed radius = t.Placement?.Radius ?? Fixed.One;
             if (!(SectorWorld.FreeSpotOf(Zone, spot, radius, character: false) is GroundVector free)) return false;
