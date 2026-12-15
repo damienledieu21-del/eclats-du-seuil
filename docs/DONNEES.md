@@ -366,6 +366,10 @@ Décision de Damien du 15 décembre 2026 (« Oui ajoute la ») : **sauvegarde en
 - **Écriture** : dans `resume`, après `sector`, sur une ligne : `"position": { "at": [x, z], "facing": [x, z] }` (écriture canonique de `Fixed`).
 - Essais : `V32311PlaceDeRepriseTests` (format, migration de la version 39 et des sauvegardes figées v39, refus aux chemins, place libre, hors de la zone, dans un mur, occupée, point sûr inconnu, session à la place et au regard, le jeu n'écrit pas de place, sauvegardes figées v40 `Fixtures/v3.23.11/`), `V3237LieuxEssaiTests` (chaque lieu d'essai).
 
+## Dégâts du héros lui-même contre un boss du monde (V3.23.12, sauvegarde v41)
+
+Décision de Damien du 15 décembre 2026 (« le héros doit s'impliquer », [MONDE.md](MONDE.md#le-grand-solitaire-vaincu-sans-que-le-joueur-le-voie-v32312-essai-en-jeu-du-15-décembre-2026)) : **sauvegarde en version 41** (40 et antérieures encore lues, mises à jour). Une occurrence en cours de `character.worldBosses.occurrences` peut porter `own` : `{ "bastion": 312 }`, les dégâts portés au boss par chaque joueur **lui-même** (sans ses compagnons), entiers de 0 à 10¹⁵, au plus 128 joueurs, écrit seulement s'il y en a. Refusés au champ : `own` avant la version 41 (champ inconnu), joueur hors du format ou en double, valeur hors bornes, dégâts pendant les signes ou au-delà de la participation du joueur (`contributions`). Une occurrence de version 40 ou antérieure n'a pas de dégâts du héros : ils sont comptés nuls. Schéma JSON : `data/schemas/save.schema.json`.
+
 ## Étages : dessous et genres de porte (chantier V2.45)
 
 Chantier V2.45 du [plan de la grande carte](PLAN_GRANDE_CARTE.md#3-les-trois-étages-recommandation-sur-la-base-du-retenu) (§ 3, « Dessous » et « Plafonds ») : **zones en schéma 15** (14 à 7 encore lues, sans ces champs et avec les bornes d'avant). La reprise au dernier point sûr est celle du V2.28a.
