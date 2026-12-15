@@ -10,13 +10,26 @@ using EdS.Data.Saves;
 using EdS.Data.Story;
 using EdS.Data.WorldBosses;
 using EdS.Data.Zones;
+using EdS.Domain.Space;
 using EdS.Runtime;
 using EdS.World;
 
 namespace EdS.Tools.Saves
 {
-    /// <summary>Lieu de départ d'une sauvegarde d'essai : zone et point sûr où la partie reprend.</summary>
-    public sealed record EssaiPlace(string Id, string Zone, string SafePoint, string Label);
+    /// <summary>
+    /// Ce qu'un lieu d'essai donne à voir : son nom, sa place dans la zone (données : PNJ, poste de pêche, enclume, levier, lieu de l'histoire)
+    /// et la distance maximale (m) à laquelle le point sûr de départ doit se trouver (3 m : la portée de la parole).
+    /// </summary>
+    public sealed record EssaiTarget(string What, double X, double Z, double MaxMeters);
+
+    /// <summary>
+    /// Lieu de départ d'une sauvegarde d'essai : zone et point sûr où la partie reprend (le jeu ne sauvegarde que le point sûr : la place de
+    /// départ est celle du point sûr), ce qu'il y a à essayer à côté (<see cref="Target"/>), l'heure du monde si elle n'est pas celle par défaut
+    /// (<see cref="Minute"/>), l'état de Brisecanne (<see cref="WithoutBrisecanne"/>) et la condition qui ne tient pas à la sauvegarde
+    /// (<see cref="Condition"/>).
+    /// </summary>
+    public sealed record EssaiPlace(string Id, string Zone, string SafePoint, string Label, EssaiTarget? Target = null, int? Minute = null,
+        bool WithoutBrisecanne = false, string? Condition = null, string? RevealFact = null);
 
     /// <summary>Ce que la fabrication d'une sauvegarde d'essai a donné : le texte canonique de la sauvegarde et ce qu'elle contient.</summary>
     public sealed class EssaiSaveResult
@@ -67,6 +80,38 @@ namespace EdS.Tools.Saves
             new EssaiPlace("lac", AdventureSession.ZoneId, "pontons_du_lac", "pontons du grand lac (trou dans la glace, l'hiver)"),
             new EssaiPlace("arene", "zone.arene_du_camp", "gradins", "gradins de la Fosse, l'arène du camp"),
             new EssaiPlace("crypte", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, sous la dalle"),
+            // V3.23.7 (demande de Damien du 15 décembre 2026) : un départ au plus près de chaque chose à essayer. Le jeu ne sauvegarde que le point
+            // sûr de reprise (format v39 inchangé, aucune donnée de zone ajoutée) : la place de départ est celle d'un point sûr existant ; la distance
+            // à la cible est dite dans le résumé de la commande et bornée par un test (EssaiTarget.MaxMeters).
+            new EssaiPlace("guilde", "zone.guilde", "salle_commune", "salle commune de la Maison de la Guilde (Bourg), devant la maîtresse de guilde : tableau des mercenaires",
+                new EssaiTarget("maîtresse de guilde", 0, 3.1, 3)),
+            new EssaiPlace("chenil", AdventureSession.ZoneId, "ferme_des_champs", "ferme des champs, près du fermier : Brisecanne n'est PAS encore recruté (dressage à son dernier pas : lui parler)",
+                new EssaiTarget("fermier", -66, -36, 5), WithoutBrisecanne: true,
+                Condition: "le fermier est aux champs de 5 h 30 à 12 h et de 13 h à 19 h (il y est à 5 h 50) ; il faut faire 2 m vers lui (la parole porte à 3 m) ; lui parler finit le dressage et Brisecanne rejoint la troupe"),
+            new EssaiPlace("machefer", AdventureSession.ZoneId, "place_du_village", "place du village : Mâchefer dans sa cage, 13 m à l'est (près du poste du capitaine) ; « Le procès de Mâchefer » est ouvert",
+                new EssaiTarget("Mâchefer (cage)", -5, -11, 14)),
+            new EssaiPlace("glace", AdventureSession.ZoneId, "pontons_du_lac", "pontons du grand lac, en hiver : la bande de glace part de la rive nord, à 157 m à l'est ; le trou de pêche est 150 m plus au sud",
+                new EssaiTarget("trou dans la glace (bande de glace)", 160, -1000, 210),
+                Condition: "la glace dépend de la DATE RÉELLE (heure de Paris), pas de la sauvegarde : praticable du 8 décembre à fin février, sinon il n'y a rien à pêcher ; appâts en sac"),
+            new EssaiPlace("concours", AdventureSession.ZoneId, "place_du_village", "place du village, un jour de concours de pêche, concours ouvert : le juge est à 36 m au sud (étang)",
+                new EssaiTarget("juge du concours", -1, -44, 37), Minute: 6 * 60 + 10,
+                Condition: "jour 13 (concours tous les 7 jours à partir du jour 6), 6 h 10 du monde ; le concours dure de 6 h à 10 h, soit environ 29 min réelles (une minute du monde = 7,5 s)"),
+            new EssaiPlace("forge", "zone.forge", "enclume", "forge couverte de Maëlle, à l'enclume : améliorer et sertir des gemmes (gemmes en sac)",
+                new EssaiTarget("enclume", -0.05, -0.45, 3)),
+            new EssaiPlace("runes", AdventureSession.ZoneId, "planque_des_contrebandiers", "planque des contrebandiers, déjà dans les hautes pierres : graver les runes (runes en sac) ; Ysarn est à 20 m",
+                new EssaiTarget("Ysarn", 66, 50, 20), RevealFact: "fact.v27.sentier_revele",
+                Condition: "ce point sûr est secret : la sauvegarde de ce lieu connaît le fait qui le révèle (fact.v27.sentier_revele) sans avoir fini la quête du sentier ; on grave partout dans les hautes pierres, pas à la forge"),
+            new EssaiPlace("cascade", "zone.grotte_cascade", "rideau_d_eau", "entrée de la grotte de la cascade (donjon)"),
+            new EssaiPlace("mine", "zone.mine_galeries", "bouche_des_galeries", "entrée de la mine de la carrière (donjon)"),
+            new EssaiPlace("abbaye", "zone.crypte_abbaye", "pied_de_l_escalier", "entrée de la crypte de l'abbaye (donjon)"),
+            new EssaiPlace("egouts", "zone.egouts_collecteur", "sous_la_bouche_du_marche", "entrée des égouts du marché (donjon, piège à fléchettes à 4 m)",
+                new EssaiTarget("levier du piège « fil des contrebandiers »", -21.5, 2.5, 5)),
+            new EssaiPlace("galeries", "zone.galeries_seuil", "sous_les_pierres_levees", "entrée des galeries du Seuil (donjon)"),
+            new EssaiPlace("noyees", "zone.grottes_noyees_bassins", "sous_les_roseaux", "entrée des grottes noyées (donjon, marée)"),
+            new EssaiPlace("piege", "zone.mine_cristaux", "pied_des_echelles", "pied des échelles des cristaux (mine) : piège à lames, signalé à 8 m",
+                new EssaiTarget("levier du piège « cristaux tranchants »", -3.5, 2.5, 5)),
+            new EssaiPlace("enigme", AdventureSession.ZoneId, "camp_de_la_carriere", "camp de la carrière, 16 m des quatre leviers de l'énigme des ruines (à l'ouest)",
+                new EssaiTarget("énigme des leviers des ruines", 21, 0, 16)),
         };
 
         /// <summary>Jour du monde de la sauvegarde : un jour de concours de pêche (tous les 7 jours, le 6e), le 2e après le début.</summary>
@@ -81,6 +126,9 @@ namespace EdS.Tools.Saves
         /// <summary>Temps joué par l'aventure pendant la fabrication (compagnons qui rejoignent, hauts faits) : 3 s, soit 60 ticks.</summary>
         public const double SettleSeconds = 3;
 
+        /// <summary>Quête du dressage de Brisecanne et le fait de sa rencontre (lieu « chenil » : à son dernier pas, pas encore finie).</summary>
+        public const string DressageQuest = "quest.v323.dressage_de_brisecanne", DressageLastStep = "retour", BrisecanneFact = "fact.v323.compagnon.brisecanne";
+
         /// <summary>Quêtes finies : chapitres 1 à 4 et les quêtes secondaires qui ouvrent ce qu'il y a à essayer.</summary>
         public static readonly IReadOnlyList<string> DoneQuests = new[]
         {
@@ -88,7 +136,7 @@ namespace EdS.Tools.Saves
             "quest.passages_de_la_vallee", "quest.le_cheval_de_la_ferme", "quest.chat_de_rosalie", "quest.puits_du_moulin", "quest.garde_de_nuit",
             "quest.peaux_pour_l_auberge", "quest.pain_du_matin", "quest.ferrure_de_rechange", "quest.premier_contrat",
             "quest.epreuve_rang_f", "quest.epreuve_rang_e", "quest.apprentie_de_maelle",
-            "quest.v323.dressage_de_brisecanne", "quest.v323.le_louveteau", "quest.compagnons.lien_au_feu",
+            DressageQuest, "quest.v323.le_louveteau", "quest.compagnons.lien_au_feu",
         };
 
         /// <summary>
@@ -101,7 +149,7 @@ namespace EdS.Tools.Saves
             "fact.ch4.chef.livre", "fact.ch4.chef.decide", "fact.ch4.capitaine.chef",
             "fact.met.capitaine", "fact.met.thibaut", "fact.met.doyen", "fact.met.maelle",
             StoryValidator.CompanionRecruitedFact,
-            "fact.v323.compagnon.gaspard", "fact.v323.compagnon.cendre", "fact.v323.compagnon.brisecanne",
+            "fact.v323.compagnon.gaspard", "fact.v323.compagnon.cendre", BrisecanneFact,
             "fact.croc_gris.vaincu", "fact.chef_des_bandits.vaincu", "fact.sacristain.apaise", "fact.gardien_de_la_grotte.vaincu",
         };
 
@@ -111,6 +159,12 @@ namespace EdS.Tools.Saves
             (AdventureSession.ZoneId, "croc_gris"), (AdventureSession.ZoneId, "chef_des_bandits"),
             ("zone.crypte_chapelle", "sacristain"), ("zone.grotte_cascade", "gardien_de_la_grotte"),
         };
+
+        /// <summary>Quêtes finies du lieu : sans le dressage de Brisecanne pour le lieu « chenil ».</summary>
+        internal static IReadOnlyList<string> DoneFor(bool withoutBrisecanne) => withoutBrisecanne ? DoneQuests.Where(q => q != DressageQuest).ToList() : DoneQuests;
+
+        /// <summary>Faits supposés du lieu : sans la rencontre de Brisecanne pour le lieu « chenil ».</summary>
+        internal static IReadOnlyList<string> FactsFor(bool withoutBrisecanne) => withoutBrisecanne ? ExtraFacts.Where(f => f != BrisecanneFact).ToList() : ExtraFacts;
 
         /// <summary>Passages ouverts par un dialogue (le raccourci du moulin, chez Maëlle) : les autres suivent les quêtes finies.</summary>
         public static readonly IReadOnlyList<string> OpenedPassages = new[] { "moulin" };
@@ -201,7 +255,7 @@ namespace EdS.Tools.Saves
             {
                 Loaded loaded = Loaded.From(dataDirectory, scenariosDirectory);
                 string seedPath = Path.Combine(work, "graine.json");
-                File.WriteAllText(seedPath, SaveJsonReader.Write(Seed(loaded)), new UTF8Encoding(false));
+                File.WriteAllText(seedPath, SaveJsonReader.Write(Seed(loaded, where)), new UTF8Encoding(false));
 
                 // 1. La graine dans une vraie aventure, au Bourg.
                 AdventureSession adventure = AdventureSession.Load(dataDirectory, scenariosDirectory, seedPath);
@@ -217,11 +271,18 @@ namespace EdS.Tools.Saves
                     CollectionRefusal read = world.ReadBook(book);
                     if (read != CollectionRefusal.None) throw new InvalidOperationException($"Livre {book} non lu : {read}.");
                 }
-                GiveQuestItems(world, loaded.Story);
+                GiveQuestItems(world, loaded.Story, where.WithoutBrisecanne);
                 Need(SpendTalents(adventure, loaded), "talents");
                 adventure.Advance(SettleSeconds - 1);   // les compagnons rencontrés rejoignent la troupe ; hauts faits et trophées
                 foreach ((string companion, string _) in WorldSession.Meetings)
+                {
+                    if (where.WithoutBrisecanne && companion == "companion.brisecanne")
+                    {
+                        if (world.Companions.Find(companion) != null) throw new InvalidOperationException("Brisecanne a rejoint la troupe : le lieu « chenil » le veut pas encore recruté.");
+                        continue;
+                    }
                     if (world.Companions.Find(companion) is null) throw new InvalidOperationException($"Le compagnon {companion} n'a pas rejoint la troupe.");
+                }
                 adventure.Save();
 
                 // 2. Le lieu de départ : voyage pour un lieu du dehors, point sûr de l'intérieur sinon.
@@ -244,7 +305,12 @@ namespace EdS.Tools.Saves
                 again.Save();
                 WorldSave final = Read(savePath);
                 string text = SaveJsonReader.Write(final);
-                return new EssaiSaveResult(text, final, Summarize(final, again, loaded));
+                // V3.23.7 : la partie rechargée arrive exactement au point sûr du lieu (place libre au premier tick : ni mur, ni créature dessus).
+                ZoneDefinition zone = loaded.Zones.First(z => z.Id == where.Zone);
+                (string? arrivedAt, GroundVector? moved) = WorldSession.ResumeArrival(final, zone, loaded.Progression, loaded.Story, AdventureSession.ZoneId);
+                if (arrivedAt != where.SafePoint || moved != null)
+                    throw new InvalidOperationException($"Le point sûr « {where.SafePoint} » n'est pas franchissable tel quel (arrivée : {arrivedAt ?? "entrée de la zone"}, déplacée : {moved}).");
+                return new EssaiSaveResult(text, final, Summarize(final, again, loaded, where, zone));
             }
             finally
             {
@@ -329,15 +395,16 @@ namespace EdS.Tools.Saves
         /// les quêtes que ces effets commencent et qui ne sont pas finies, à leur première étape (le chapitre 5, « Le Seuil »).
         /// Un choix de dialogue n'est rejoué que si tous les faits qu'il pose sont connus (« Mâchefer abattu » ne l'est pas).
         /// </summary>
-        internal static SavedStory StoryOf(StoryBook book)
+        internal static SavedStory StoryOf(StoryBook book, bool withoutBrisecanne = false, string? revealFact = null)
         {
-            var facts = new SortedSet<string>(ExtraFacts, StringComparer.Ordinal);
+            var facts = new SortedSet<string>(FactsFor(withoutBrisecanne), StringComparer.Ordinal);
+            if (revealFact != null) facts.Add(revealFact);
             var discoveries = new SortedSet<string>(StringComparer.Ordinal);
             var trust = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var reputation = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var quests = new SortedDictionary<string, QuestProgress>(StringComparer.Ordinal);
             var started = new List<string>();
-            foreach (string id in DoneQuests)
+            foreach (string id in DoneFor(withoutBrisecanne))
             {
                 Quest q = book.Quest(id);
                 quests[id] = new QuestProgress(QuestProgress.Done);
@@ -350,7 +417,7 @@ namespace EdS.Tools.Saves
                 foreach (ReputationChange c in book.Reputation.Act(q.Category == QuestCategory.Main ? Reputations.QuestMain : Reputations.QuestSide))
                     Change(c.Faction, c.Value);
             }
-            var extra = new HashSet<string>(ExtraFacts, StringComparer.Ordinal);
+            var extra = new HashSet<string>(FactsFor(withoutBrisecanne), StringComparer.Ordinal);
             foreach (DialogueChoice choice in book.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices))
             {
                 var sets = choice.Effects.Where(e => e.Kind == EffectKind.SetFact).Select(e => e.Id).ToList();
@@ -360,6 +427,12 @@ namespace EdS.Tools.Saves
             foreach (string id in started.Where(s => !quests.ContainsKey(s)).Distinct(StringComparer.Ordinal).ToList())
                 quests[id] = new QuestProgress(book.Quest(id).Steps[0].Id);
             string? tracked = started.FirstOrDefault(s => !quests[s].IsDone);
+            if (withoutBrisecanne)
+            {
+                // Lieu « chenil » : le chien a été mené sur la piste (vergers) et rappelé (champs) ; il reste à le ramener au fermier.
+                quests[DressageQuest] = new QuestProgress(DressageLastStep);
+                tracked = DressageQuest;
+            }
             return new SavedStory(facts, quests, trust, discoveries, tracked, GuildCard(), reputation: reputation);
 
             void Apply(IEnumerable<StoryEffect> effects)
@@ -397,11 +470,11 @@ namespace EdS.Tools.Saves
         /// fin) moins ce que leurs objectifs reprennent (<c>deliver</c>, <c>takeItem</c>), au moins 0 ; et la première récompense au choix d'une
         /// quête qui en a. Les objets donnés par un dialogue puis livrés (lettres, chat de Rosalie, bourses) ne restent pas : ils ne comptent pas.
         /// </summary>
-        public static IReadOnlyList<(string Item, int Count)> QuestItems(StoryBook book)
+        public static IReadOnlyList<(string Item, int Count)> QuestItems(StoryBook book, bool withoutBrisecanne = false)
         {
             var net = new SortedDictionary<string, long>(StringComparer.Ordinal);
             void Add(string item, long n) => net[item] = (net.TryGetValue(item, out long v) ? v : 0) + n;
-            foreach (Quest q in DoneQuests.Select(book.Quest))
+            foreach (Quest q in DoneFor(withoutBrisecanne).Select(book.Quest))
             {
                 foreach (StoryEffect e in q.Steps.SelectMany(st => st.Effects).Concat(q.Effects))
                     if (e.Kind == EffectKind.GiveItem) Add(e.Id, e.Value);
@@ -418,12 +491,12 @@ namespace EdS.Tools.Saves
                 .Where(e => e.Kind == EffectKind.GiveItem && e.Id.StartsWith("item.livre_", StringComparison.Ordinal))
                 .Select(e => e.Id).Distinct(StringComparer.Ordinal).ToList();
 
-        internal static WorldSave Seed(Loaded loaded)
+        internal static WorldSave Seed(Loaded loaded, EssaiPlace? place = null)
         {
             ZoneDefinition vallons = loaded.Zones[0];
             SavedCharacter hero = Inventory.Outfit(PlayerCharacters.Create(AdventureSession.PlayerId, AdventureSession.PlayerClass, loaded.Progression), loaded.Items)
                 .WithXp(loaded.Progression.XpToLevel[loaded.Progression.LevelCap - 1])
-                .WithStory(StoryOf(loaded.Story))
+                .WithStory(StoryOf(loaded.Story, place?.WithoutBrisecanne ?? false, place?.RevealFact))
                 .WithMoney(Money)
                 .WithCollections(new SavedCollections(Bestiary));
             // Partie commencée après la V1.8 (barre des compétences à places) : sans cette clé, l'expérience serait convertie des anciens seuils.
@@ -432,6 +505,8 @@ namespace EdS.Tools.Saves
             var hidden = new HashSet<string>(loaded.Story.Reputation.Hidden.Select(h => h.SafePoint), StringComparer.Ordinal);
             foreach (SafePoint s in vallons.SafePoints)
                 if (!hidden.Contains(s.Id) && !loaded.RebuildSafePoints.Contains(s.Id)) consumed.Add(vallons.SafePointKey(s.Id));
+            // Lieu « runes » : le point sûr secret où l'on part est découvert (le voyage n'y mène que découvert) et son fait connu.
+            if (place?.RevealFact != null && place.Zone == vallons.Id) consumed.Add(vallons.SafePointKey(place.SafePoint));
             foreach ((string zoneId, string chief) in BeatenChiefs)
             {
                 ZoneDefinition zone = loaded.Zones.First(z => z.Id == zoneId);
@@ -447,7 +522,7 @@ namespace EdS.Tools.Saves
                 return zone.Chiefs.Concat(zone.Boss is null ? Array.Empty<Boss>() : new[] { zone.Boss }).First(b => b.Id == c.Chief).Rewards;
             }).Select(r => new ItemStack(r.Item, r.Count));
             hero = hero.WithItems(hero.Inventory.Concat(rewards), hero.EquipmentInstances);
-            long tick = TickAt(WorldDay, WorldMinute);   // la fabrication joue ensuite 3 s (moins d'une minute du monde, 7,5 s)
+            long tick = TickAt(WorldDay, place?.Minute ?? WorldMinute);   // la fabrication joue ensuite 3 s (moins d'une minute du monde, 7,5 s)
             return new WorldSave(AdventureSession.ZoneId, tick, 0, consumed, hero).WithResume(new SavedResume("place_du_bourg"));
         }
 
@@ -472,10 +547,10 @@ namespace EdS.Tools.Saves
         }
 
         /// <summary>Les objets des quêtes finies (<see cref="QuestItems"/>) qui ne sont pas déjà dans le sac, portés ou en sac porté.</summary>
-        private static void GiveQuestItems(WorldSession world, StoryBook book)
+        private static void GiveQuestItems(WorldSession world, StoryBook book, bool withoutBrisecanne)
         {
             Inventory inventory = world.Inventory;
-            foreach ((string item, int count) in QuestItems(book))
+            foreach ((string item, int count) in QuestItems(book, withoutBrisecanne))
             {
                 int have = inventory.Count(item) + inventory.Bags.Count(b => b == item) + inventory.Places().Count(p => inventory.WornAt(p) == item);
                 if (have < count) Need(Refused(inventory.Add(item, count - have)), $"objet de quête {item} ×{count - have}");
@@ -521,7 +596,7 @@ namespace EdS.Tools.Saves
 
         // --- Résumé ------------------------------------------------------------------------------------------------------------------
 
-        private static IReadOnlyList<string> Summarize(WorldSave save, AdventureSession adventure, Loaded loaded)
+        private static IReadOnlyList<string> Summarize(WorldSave save, AdventureSession adventure, Loaded loaded, EssaiPlace where, ZoneDefinition zone)
         {
             SavedCharacter c = save.Character!;
             WorldSession w = adventure.World;
@@ -540,10 +615,18 @@ namespace EdS.Tools.Saves
                 $"Collections : {c.Collections.Bestiary.Count} espèces, {c.Collections.Exploits.Count} hauts faits, {c.Collections.Books.Count} livres, {c.Collections.Trophies.Count} trophées",
                 $"Registre : {save.Consumed.Count} clés (passages, points sûrs, chefs vaincus)",
             };
+            SafePoint start = zone.SafePoints.First(p => p.Id == where.SafePoint);
+            double sx = start.Position.X.Raw / 1e4, sz = start.Position.Z.Raw / 1e4;
+            lines.Insert(1, $"Lieu « {where.Id} » : {where.Label} ; départ en ({F(sx)} ; {F(sz)})");
+            if (where.Target is EssaiTarget t)
+                lines.Insert(2, $"À voir : {t.What} en ({F(t.X)} ; {F(t.Z)}), à {F(Math.Sqrt((t.X - sx) * (t.X - sx) + (t.Z - sz) * (t.Z - sz)))} m du départ (dx {F(t.X - sx)}, dz {F(t.Z - sz)})");
+            if (where.Condition != null) lines.Insert(where.Target is null ? 2 : 3, "Condition : " + where.Condition);
             if (w.WorldBosses?.Bosses.Count > 0)
                 lines.Add("Grand Solitaire : réglé par le temps serveur (heure réelle), pas par la sauvegarde ; prochaines venues : eds essai-sauvegarde --solitaire");
             return lines;
         }
+
+        private static string F(double v) => Math.Round(v, 2).ToString("0.##", CultureInfo.InvariantCulture);
 
         // --- Grand Solitaire : prochaines apparitions en temps réel --------------------------------------------------------------------
 
@@ -569,8 +652,10 @@ namespace EdS.Tools.Saves
 
         // --- Ligne de commande -------------------------------------------------------------------------------------------------------
 
-        public const string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu bourg|village|lac|arene|crypte] [--ecraser] [--data D] [--scenarios S]\n"
-            + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]";
+        public static readonly string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu " + string.Join("|", Places.Select(p => p.Id)) + "] [--ecraser] [--data D] [--scenarios S]\n"
+            + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]\n"
+            + "Lieux (départ à 2 ou 3 m de ce qu'il y a à essayer ; heure du monde : jour 13, 5 h 50, sauf concours) :\n"
+            + string.Join("\n", Places.Select(p => $"  {p.Id,-9} {p.Label}"));
 
         /// <summary>
         /// <c>eds essai-sauvegarde &lt;sortie.json&gt; [--lieu L] [--ecraser]</c> : écrit la sauvegarde d'essai et sa copie de secours identique
