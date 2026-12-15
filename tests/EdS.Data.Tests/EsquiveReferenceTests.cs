@@ -56,7 +56,7 @@ public class EsquiveReferenceTests
     [Fact]
     public void Versions_et_regles_livrees()
     {
-        Assert.Equal(("0.39.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.40.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal((18, "0.19.0-provisoire"), (DataFormat.RulesSchemaVersion, ShippedData.Rules.ContentVersion));
         CombatRules rules = ShippedData.Rules.Combat;
         Assert.Equal((Fixed.FromInt(3), 150L, 300L, 20L, 1000L),

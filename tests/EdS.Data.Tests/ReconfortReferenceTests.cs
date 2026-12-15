@@ -66,7 +66,7 @@ public class ReconfortReferenceTests
     [Fact]
     public void Versions_et_facteur()
     {
-        Assert.Equal(("0.39.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
+        Assert.Equal(("0.40.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal(Fixed.FromRatio(11, 10), ShippedData.Rules.Combat.ComfortSpeedFactor);
         Assert.Equal(("comfort", "comfortEnd"), (CombatActionIds.Of(CombatAction.Comfort), CombatActionIds.Of(CombatAction.ComfortEnd)));
     }
