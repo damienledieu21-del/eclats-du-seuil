@@ -116,6 +116,7 @@ namespace EdS.Runtime
                     return Text(World.IsBiting ? "text.ui.fishing.hint.strike" : World.BitePassed ? "text.ui.fishing.hint.gone" : "text.ui.fishing.hint.wait");
                 if (World.InStoryZone && World.NearContestJudge && World.FishingContestNow is FishingContestView c && c.Over && !c.Claimed && c.BestCm > 0)
                     return Text("text.ui.fishing.contest.judge");
+                if (JudgeNote() is string note) return note;   // V3.23.10 : le juge parle aussi avant la fin, ou une fois le prix remis
                 if (FishingSpotInReach is FishingSpot spot && NodeInReach is null)
                     return World.BaitInBag is string bait
                         ? string.Format(CultureInfo.InvariantCulture, Text("text.ui.fishing.hint.cast"), Text(spot.Name), ItemName(bait), World.Inventory.Count(bait))
@@ -123,6 +124,23 @@ namespace EdS.Runtime
                 return null;
             }
         }
+
+        /// <summary>
+        /// V3.23.10 (essai en jeu du 15 décembre 2026 : aucun juge visible ni invite le jour du concours) : à la table du juge, le jour du
+        /// concours, ce qu'il dit quand il n'y a pas de prix à demander (concours à venir ou en cours, prix déjà remis, aucune prise) ; null
+        /// ailleurs, un autre jour, ou quand le prix attend (l'invite « F : prix du concours » passe avant).
+        /// </summary>
+        public string? JudgeNote()
+        {
+            if (!World.InStoryZone || !World.NearContestJudge || !(World.FishingContestNow is FishingContestView c) || !c.Today) return null;
+            if (!c.Over)
+                return Format("text.v32310.contest.judge_open", Clock(c.Contest.FromMinute), Clock(c.Contest.ToMinute));
+            if (c.Claimed) return Text("text.v32310.contest.judge_claimed");
+            return c.BestCm > 0 ? null : Text("text.v32310.contest.judge_nothing");
+        }
+
+        private static string Clock(int minute) =>
+            (minute / 60).ToString("00", CultureInfo.InvariantCulture) + " h " + (minute % 60).ToString("00", CultureInfo.InvariantCulture);
 
         /// <summary>V3.23 : demande le prix au juge du concours (touche d'action à sa portée) ; un message dit la place et le prix, ou le refus.</summary>
         public bool ClaimFishingContest()

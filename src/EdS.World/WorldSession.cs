@@ -1243,6 +1243,8 @@ namespace EdS.World
         public GroundVector NpcPosition(Npc npc)
         {
             if (npc is null) throw new ArgumentNullException(nameof(npc));
+            // V3.23.10 : un PNJ qui suit la troupe est là où est le corps de son compagnon (Gaspard actif : un seul Gaspard à l'écran).
+            if (TroopPlaceOf(npc) is GroundVector withTroop) return withTroop;
             // Sous-lot V2.5 : pendant une attaque, les villageois du lieu sont au refuge (la cloche a sonné).
             if (RefugeOf(npc.Id) is GroundVector refuge && (NpcZone(npc) ?? _storyZone) == Definition?.Id) return refuge;
             if (NpcSlot(npc) is { } slot) return slot.Position;
@@ -1262,7 +1264,10 @@ namespace EdS.World
         public string? NpcZone(Npc npc)
         {
             if (npc is null) throw new ArgumentNullException(nameof(npc));
-            return HeldBy(npc) is { } held ? held.Zone : ZoneNow(npc);
+            if (HeldBy(npc) is { } held) return held.Zone;
+            // V3.23.10 : un PNJ qui suit la troupe est dans la zone du personnage (null : la zone de l'histoire).
+            if (TroopPlaceOf(npc) != null) return Definition is null || Definition.Id == _storyZone ? null : Definition.Id;
+            return ZoneNow(npc);
         }
 
         string? INarrativeWorld.NpcZone(Npc npc) => NpcZone(npc);

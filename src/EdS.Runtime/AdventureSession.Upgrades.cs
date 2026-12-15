@@ -162,6 +162,14 @@ namespace EdS.Runtime
         /// <summary>Prix pour retirer intacte la pierre <paramref name="gem"/>, en texte.</summary>
         public string RemovePriceText(string gem) => MoneyText(World.Forge.TryGetGem(gem, out GemDefinition g) ? g.RemoveMoney : 0);
 
+        /// <summary>
+        /// V3.23.10 (essai en jeu du 15 décembre 2026) : le texte du bouton « Retirer » d'une pierre sertie, sur deux lignes : le mot, puis le
+        /// prix abrégé (« Retirer\n1 ar 80 cu ») ; il tient dans le bouton (<see cref="ForgeLayout"/>).
+        /// </summary>
+        public string RemoveButtonText(string gem) =>
+            Format("text.ui.forge.remove_button", ForgeLayout.ShortPrice(World.Forge.TryGetGem(gem, out GemDefinition g) ? g.RemoveMoney : 0,
+                Text("text.ui.money.short.gold"), Text("text.ui.money.short.silver"), Text("text.ui.money.short.copper")));
+
         /// <summary>Runes actives de l'équipement porté et accords atteints, en texte (une ligne chacun).</summary>
         public IReadOnlyList<string> ActiveRuneLines
         {

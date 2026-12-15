@@ -1055,6 +1055,14 @@ namespace EdS.Game
                 else Hud.Centered(new Rect(w / 2f - 300f, h - 64f, 600f, 30f), "X : passer le souvenir", new Color(0.85f, 0.9f, 1f, 0.75f));
             }
             if (free && !a.InScene) DrawTutorial(a, w, now, touch);
+            // V3.23.10 (essai en jeu du 15 décembre 2026 : le texte de repli du souvenir passé restait par-dessus l'atelier) : la mise en scène
+            // est dessinée en OnGUI, au-dessus des panneaux de l'interface ; un panneau ouvert (ou la pause, ou les talents) efface la légende
+            // (le texte du souvenir reste lisible dans les découvertes du journal) et cache le bandeau tant qu'il est ouvert.
+            if (!calm)
+            {
+                _captionText = _captionTitle = null;
+                return;
+            }
             DrawBanner(w, now);
             DrawCaption(w, h, now);
         }

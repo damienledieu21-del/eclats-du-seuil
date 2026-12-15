@@ -109,6 +109,8 @@ namespace EdS.World
             if (AwaitsRebuild(npc.Id)) return true;   // V2.43.2b : PNJ d'un lieu pas encore reconstruit
             // V3.23 (histoire en schéma 18) : un PNJ présent sous conditions (Mâchefer dans la geôle jusqu'au verdict) ; sans histoire, absent.
             if (npc.Present.Count > 0 && !(Narrative is Narrative story && story.Allows(npc.Present))) return true;
+            // V3.23.10 : un PNJ qui suit la troupe (Gaspard compagnon actif) n'est plus à son poste ; il n'est là que si son corps est entré ici.
+            if (NpcWithTroop(npc) && TroopPlaceOf(npc) is null) return true;
             return npc.Festivals.Count > 0 && !(Festival is Festival f && npc.Festivals.Contains(f.Id)) && !AtMarket(npc.Festivals, false);
         }
 
