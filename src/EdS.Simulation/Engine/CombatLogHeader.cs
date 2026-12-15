@@ -353,6 +353,9 @@ namespace EdS.Simulation.Engine
                     if (assailant.Triggers.Count > 0) WriteTriggers(w, assailant.Triggers);
                     // Sous-lot 11.1 : PV d'un assaillant mortel, écrits seulement s'il en a (format 9), comme dans le fichier de scénario.
                     if (assailant.Health is long health) w.Field("health", health);
+                    // V3.23.5 (format 33) : part des dégâts des compagnons et « à l'écart des bêtes », seulement hors des valeurs par défaut.
+                    if (assailant.CompanionDamagePercent != AssailantSetup.FullCompanionDamage) w.Field("companionDamagePercent", assailant.CompanionDamagePercent);
+                    if (assailant.Aloof) w.Field("aloof", true);
                     // Sous-lot 11.5 (format 14) : comportement, seulement s'il en a un, sous la forme du fichier de scénario.
                     if (assailant.Behavior is { } behavior)
                     {

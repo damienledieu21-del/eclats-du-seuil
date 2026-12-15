@@ -113,7 +113,7 @@ namespace EdS.Runtime
         {
             {
                 if (World.CastSpot != null && World.CastInReach)
-                    return Text(World.IsBiting ? "text.ui.fishing.hint.strike" : "text.ui.fishing.hint.wait");
+                    return Text(World.IsBiting ? "text.ui.fishing.hint.strike" : World.BitePassed ? "text.ui.fishing.hint.gone" : "text.ui.fishing.hint.wait");
                 if (World.InStoryZone && World.NearContestJudge && World.FishingContestNow is FishingContestView c && c.Over && !c.Claimed && c.BestCm > 0)
                     return Text("text.ui.fishing.contest.judge");
                 if (FishingSpotInReach is FishingSpot spot && NodeInReach is null)

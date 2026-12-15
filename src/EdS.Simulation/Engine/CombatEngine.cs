@@ -31,7 +31,7 @@ namespace EdS.Simulation.Engine
     public sealed partial class CombatEngine
     {
         /// <summary>Version du moteur, inscrite au journal : un rejeu exige la même version.</summary>
-        public const string Version = "0.38.0";   // V3.23 : anneau, cercle en disques, route d'un ennemi (Grand Solitaire) ; 0.37.0 : repos hors combat (commandes rest et restEnd) ; 0.36.0 : neige ; 0.35.0 : réconfort
+        public const string Version = "0.39.0";   // V3.23.5 : à l'écart des bêtes (aloof), part des dégâts des compagnons (companionDamagePercent) ; 0.38.0 (V3.23) : anneau, cercle en disques, route d'un ennemi (Grand Solitaire) ; 0.37.0 : repos hors combat (commandes rest et restEnd) ; 0.36.0 : neige ; 0.35.0 : réconfort
 
         public const string LogFormat = "eds-combat-log";
 
@@ -156,7 +156,7 @@ namespace EdS.Simulation.Engine
         /// (<c>behavior.route</c> dans l'en-tête). Sans anneau, disques ni route : mêmes lignes d'événements qu'au format 31. Un journal d'un
         /// autre format est refusé au rejeu.
         /// </summary>
-        public const int LogFormatVersion = 32;
+        public const int LogFormatVersion = 33;
 
         // Identifiants stables du journal.
         public const string Resonance = "resonance";
@@ -1435,6 +1435,7 @@ namespace EdS.Simulation.Engine
             if (assailant.Companion != null) return CompanionTarget(assailant);   // compagnons : selon l'ordre reçu
             AssailantSetup setup = assailant.Assailant!;
             Fighter? scripted = setup.Target is null ? null : _byId[setup.Target];
+            if (scripted != null && Isolated(assailant, scripted)) scripted = null;   // V3.23.5 : défense en profondeur (la validation le refuse)
             // Sous-lot 11.5 : un ennemi qui a un comportement vise sa cible de scénario si elle est là et vivante, sinon l'ennemi le plus proche.
             if (setup.Behavior is null) return scripted;
             return scripted is { Out: false } ? scripted : Nearest(assailant, engaging, noticed);
@@ -1446,6 +1447,8 @@ namespace EdS.Simulation.Engine
         /// </summary>
         private bool Enemies(Fighter a, Fighter b)
         {
+            // V3.23.5 (moteur 0.39.0) : un assaillant « à l'écart des bêtes » (forme d'un boss du monde) et une créature ne sont jamais ennemis.
+            if (Aloof(a, b) || Aloof(b, a)) return false;
             // V2.97 (village à 15 images/s : la recherche de la cible de chaque bête demandait l'hostilité de chaque paire de combattants,
             // une recherche par nom d'équipe à chaque fois) : la réponse de la règle (CombatSetup.Hostile, fixe pour un combat) est gardée
             // par paire d'équipes numérotées.
@@ -1477,13 +1480,40 @@ namespace EdS.Simulation.Engine
         private readonly List<string> _teamNames = new List<string>();
         private sbyte[] _hostility = Array.Empty<sbyte>();   // V2.97 : 0 pas encore demandé, 1 ennemies, 2 non
 
+        /// <summary>V3.23.5 : <paramref name="a"/> est à l'écart des bêtes et <paramref name="b"/> est une créature (assaillant sans compagnon).</summary>
+        private static bool Aloof(Fighter a, Fighter b) => a.Assailant is { Aloof: true } && b.Assailant is { Companion: null };
+
+        /// <summary>
+        /// V3.23.5 (revue Codex de la PR #377) : deux combattants distincts tenus à l'écart l'un de l'autre (un assaillant à l'écart des bêtes et
+        /// une créature) : jamais une cible l'un de l'autre, jamais un dégât (défense en profondeur, en plus de la validation des cibles).
+        /// </summary>
+        private static bool Isolated(Fighter a, Fighter b) => !ReferenceEquals(a, b) && (Aloof(a, b) || Aloof(b, a));
+
+        /// <summary>
+        /// V3.23.5 : alliés pour les effets de groupe (soutiens à tous les alliés, déclencheurs d'allié, encerclement) : même équipe, et jamais
+        /// un assaillant à l'écart des bêtes avec une créature (il n'appelle ni n'aide la meute de son équipe).
+        /// </summary>
+        private static bool Allied(Fighter a, Fighter b) => ReferenceEquals(a, b) || (a.Team == b.Team && !Aloof(a, b) && !Aloof(b, a));
+
+        /// <summary>
+        /// V3.23.5 (moteur 0.39.0, décision de Damien du 14 décembre 2026) : dégâts d'un compagnon <paramref name="source"/> sur un assaillant
+        /// qui n'en reçoit qu'une part (<see cref="AssailantSetup.CompanionDamagePercent"/>), arrondis par défaut ; sinon le montant tel quel.
+        /// </summary>
+        private static long CompanionShare(Fighter? source, Fighter target, long amount)
+        {
+            if (source?.Assailant?.Companion is null || !(target.Assailant is { } a) || a.CompanionDamagePercent >= AssailantSetup.FullCompanionDamage) return amount;
+            return IntMath.MulDiv(amount, a.CompanionDamagePercent, AssailantSetup.FullCompanionDamage, RoundingMode.Floor);
+        }
+
         /// <summary>
         /// Relecture de la PR #104 : dégâts d'un impact ou d'un tick de DOT de <paramref name="source"/> sur <paramref name="target"/>, ramenés
         /// pour qu'une créature n'en tue jamais une autre (créatures d'équipes ennemies) : la cible garde au moins 1 PV (0 dégât à 1 PV).
-        /// Sinon, le montant tel quel.
+        /// V3.23.5 (revue Codex de la PR #377) : entre un assaillant à l'écart des bêtes et une créature, aucun dégât (aucun chemin n'y échappe,
+        /// même une cible imposée). Sinon, le montant tel quel.
         /// </summary>
         private long InfightingCap(Fighter? source, Fighter target, long amount)
         {
+            if (source != null && Isolated(source, target)) return 0;
             if (source?.Assailant is null || target.Assailant is null || !Enemies(source, target) || target.Health is not long health) return amount;
             if (source.Companion != null || target.Companion != null) return amount;   // compagnons : un compagnon n'est pas une bête entre bêtes
             return Math.Min(amount, Math.Max(0, health - 1));
@@ -1497,9 +1527,10 @@ namespace EdS.Simulation.Engine
         /// </summary>
         private IReadOnlyList<Fighter> ActionTargets(PendingAction action) => action.Targeting switch
         {
-            SkillTargeting.Enemy or SkillTargeting.Ally => new[] { action.Target! },
+            // V3.23.5 (revue Codex de la PR #377) : jamais une cible tenue à l'écart de l'acteur (ni coup, ni altération).
+            SkillTargeting.Enemy or SkillTargeting.Ally => Isolated(action.Actor, action.Target!) ? Array.Empty<Fighter>() : new[] { action.Target! },
             SkillTargeting.Self => new[] { action.Actor },
-            SkillTargeting.AllAllies => WithinArea(action.Actor, _fightersById.Where(f => f.Team == action.Actor.Team && !f.Out).ToArray(), action.Range),
+            SkillTargeting.AllAllies => WithinArea(action.Actor, _fightersById.Where(f => Allied(f, action.Actor) && !f.Out).ToArray(), action.Range),
             _ => WithinArea(action.Actor, _fightersById.Where(f => Enemies(f, action.Actor) && !f.Out).ToArray(), action.Range),
         };
 
@@ -1510,7 +1541,7 @@ namespace EdS.Simulation.Engine
         private IReadOnlyList<Fighter> OwnTargets(Fighter actor, StatusApplication application) => application.Target switch
         {
             ApplicationTarget.Self => new[] { actor },
-            ApplicationTarget.AllAllies => WithinArea(actor, _fightersById.Where(f => f.Team == actor.Team && !f.Out).ToArray(), application.Range),
+            ApplicationTarget.AllAllies => WithinArea(actor, _fightersById.Where(f => Allied(f, actor) && !f.Out).ToArray(), application.Range),
             _ => WithinArea(actor, _fightersById.Where(f => Enemies(f, actor) && !f.Out).ToArray(), application.Range),
         };
 
@@ -1785,6 +1816,7 @@ namespace EdS.Simulation.Engine
             // Relecture de la PR #104 : une bête ne tue jamais une autre bête (combat entre créatures de deux équipes) : le coup s'arrête à 1 PV
             // (après le calcul des dégâts atténués : ce n'est pas une réduction). Les bêtes se blessent ; c'est au joueur d'achever. Aucune mort
             // sans le joueur, donc aucune vie de la session usée par la prédation.
+            amount = CompanionShare(actor, target, amount);   // V3.23.5 : un boss du monde ne reçoit que la moitié des coups des compagnons
             amount = InfightingCap(actor, target, amount);
 
             // Correctif 7.3.1 (A73-M01) : nouvelles valeurs préparées et vérifiées avant toute affectation ; un débordement arrête
@@ -2668,6 +2700,7 @@ namespace EdS.Simulation.Engine
             // Correctif 7.3.1 (A73-M01) : PV et compteurs préparés et vérifiés avant toute affectation (voir PrepareDamage). Sous-lot 8.2
             // (A6) : les boucliers de la cible absorbent aussi les DOT.
             Fighter? source = status.Source != null && _byId.TryGetValue(status.Source, out Fighter? s) ? s : null;
+            amount = CompanionShare(source, target, amount);   // V3.23.5 : part reçue des compagnons
             amount = InfightingCap(source, target, amount);   // relecture de la PR #104 : jamais mortel entre bêtes
             // Sous-lot 8.3 (X6) : une protection transfère aussi sa part d'un tick de DOT.
             Transfer transfer = PlanTransfer(tick, source, target, amount);

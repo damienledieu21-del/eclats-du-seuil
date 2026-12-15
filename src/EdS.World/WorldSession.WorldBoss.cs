@@ -54,6 +54,14 @@ namespace EdS.World
 
         /// <summary>V3.23 : coup porté au point faible ouvert, du bon côté (<see cref="WorldBossNotice.Items"/> : identifiant, dégâts en plus).</summary>
         WeakPointHit = 13,
+
+        /// <summary>
+        /// V3.23.5 (essai en jeu du 14 décembre 2026 : « aucun avis visible pendant les signes ») : le signe d'arrivée change pendant les
+        /// signes (le ciel se refroidit, puis les animaux quittent la route ; <see cref="WorldBossNotice.Items"/> : « sky » ou « animals »).
+        /// Le premier signe (la terre) est dit par <see cref="Signs"/>, qui porte « ground » (ou le signe du moment, pour une occurrence
+        /// trouvée en cours de signes).
+        /// </summary>
+        SignChanged = 14,
     }
 
     public sealed class WorldBossNotice
@@ -335,11 +343,12 @@ namespace EdS.World
                     e = new WorldBossEvent(b, memory, occ, players, shared: false);
                     e.SetPlayers(1);
                     _worldBossEvents[i] = e;
-                    (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.Signs, b.Id, e.Window));
+                    (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.Signs, b.Id, e.Window, new[] { SignKey(e.Sign) }));
                 }
                 // Le temps serveur ne recule jamais pour l'événement : une horloge reculée par l'hôte le laisse en attente.
                 if (now < e.NowMs) continue;
                 WorldBossStage before = e.Stage;
+                WorldBossSign signBefore = e.Sign;
                 int destroyed = e.ObjectivesDestroyed;
                 players ??= WorldBossPlayers();
                 // Grand Solitaire, 2e partie : le combat dans le moteur d'abord (dégâts du tick, place de la forme), puis le temps serveur.
@@ -349,6 +358,9 @@ namespace EdS.World
                 if (e.Stage == WorldBossStage.Assault && _worldBossForms[i] is BossFormSlot early && !early.Assault && early.Swap is null)
                     ToAssault(i, e, early);
                 else if (e.Stage > WorldBossStage.Assault && _worldBossForms[i] != null) Release(i, e, ref notices);
+                // V3.23.5 : chaque nouveau signe d'arrivée (ciel, animaux) est dit, pas seulement le premier.
+                if (e.Sign != WorldBossSign.None && e.Sign != signBefore)
+                    (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.SignChanged, b.Id, e.Window, new[] { SignKey(e.Sign) }));
                 Noticed(e, before, destroyed, ref notices);
                 for (int k = destroyed; k < e.ObjectivesDestroyed && e.Target != null; k++)   // V3.23 : dégâts laissés au village, à réparer
                     _character = _character.WithWorldBosses(_character.WorldBosses.WithDamage(new SavedWorldBossDamage(b.Id, e.Target.Id, e.Target.Objectives[k].Id)));
@@ -357,6 +369,15 @@ namespace EdS.World
             }
             _worldBossNotices = (IReadOnlyList<WorldBossNotice>?)notices ?? Array.Empty<WorldBossNotice>();
         }
+
+        /// <summary>V3.23.5 : nom d'un signe d'arrivée dans les avis (« ground », « sky », « animals » ; vide hors des signes).</summary>
+        public static string SignKey(WorldBossSign sign) => sign switch
+        {
+            WorldBossSign.Ground => "ground",
+            WorldBossSign.Sky => "sky",
+            WorldBossSign.Animals => "animals",
+            _ => "",
+        };
 
         /// <summary>
         /// Combat dans le moteur (boss à formes, schéma 2) : les dégâts que sa forme a reçus depuis le dernier pas comptent pour l'événement
@@ -416,7 +437,11 @@ namespace EdS.World
                 {
                     long mine = Math.Min(drop, DealtTo(f, includeCompanions: true));
                     if (mine > 0) e.Damage(CombatantId, mine);
-                    if (drop > mine && e.IsFightable) e.Wound(drop - mine);
+                    // V3.23.5 (relecture indépendante de la PR #377) : seuls les coups d'autres joueurs (et de leurs compagnons) blessent
+                    // l'événement sans participation ; ceux d'une créature n'y comptent jamais (le moteur 0.39.0 les empêche déjà : la forme est
+                    // à l'écart des bêtes).
+                    long others = Math.Min(drop - mine, ByOtherPlayers(f));
+                    if (others > 0 && e.IsFightable) e.Wound(others);
                 }
                 if (v.Health is long now) f.Health = now;
                 WeakPoints(i, e, f, v, me, drop, ref notices);
@@ -470,9 +495,12 @@ namespace EdS.World
             place = new CombatantPlacement(place.Position, place.Radius, place.Facing, t.Placement?.Speed);
             string id = t.Id;
             for (int n = 2; Zone.Engine.CombatantIds.Contains(id); n++) id = $"{t.Id}_v{n}";
+            // V3.23.5 (essai en jeu du 14 décembre 2026 : boss à 1 PV sur 2 400 sans un coup du héros ; moteur 0.39.0) : la forme est toujours
+            // « à l'écart des bêtes » (aucun combat avec les créatures, quelles que soient les équipes de la session ; elle n'entraîne pas la
+            // meute de son équipe) ; les compagnons ne lui font que la part des données (50 %, décision de Damien du 14 décembre 2026).
             var form = new AssailantSetup(id, t.Team, t.Armor, t.MagicResistance, null, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative, t.StatusResistance,
                 t.Triggers, e.MaxHealth, place, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), behavior,
-                e.Health < e.MaxHealth ? new CarriedState(health: e.Health) : null);
+                e.Health < e.MaxHealth ? new CarriedState(health: e.Health) : null, companionDamagePercent: t.CompanionDamagePercent, aloof: true);
             try
             {
                 Zone.Engine.Join(form);
@@ -546,6 +574,23 @@ namespace EdS.World
             CombatEngine engine = f.Session.Engine;
             return DealtTo(engine.DealtLastTick, f.Id, CombatantId,
                 includeCompanions ? id => engine.HasCombatant(id) ? engine.View(id).CompanionOwner : null : (Func<string, string?>?)null);
+        }
+
+        /// <summary>
+        /// V3.23.5 : dégâts infligés à la forme <paramref name="f"/> pendant le dernier tick par d'autres joueurs que le personnage ou par leurs
+        /// compagnons (relevé du moteur) ; jamais ceux d'une créature.
+        /// </summary>
+        private long ByOtherPlayers(BossFormSlot f)
+        {
+            CombatEngine engine = f.Session.Engine;
+            long total = 0;
+            foreach (DealtDamage d in engine.DealtLastTick)
+            {
+                if (d.Target != f.Id || d.Source == CombatantId || !engine.HasCombatant(d.Source)) continue;
+                CombatantView v = engine.View(d.Source);
+                if ((v.Kind == CombatantKind.Character || v.CompanionOwner != null) && v.CompanionOwner != CombatantId) total = checked(total + d.Amount);
+            }
+            return total;
         }
 
         /// <summary>Dégâts du relevé <paramref name="dealt"/> infligés à <paramref name="target"/> par <paramref name="hero"/> (ou par un compagnon dont <paramref name="ownerOf"/> le donne pour Éveillé).</summary>

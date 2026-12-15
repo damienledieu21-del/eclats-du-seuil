@@ -126,6 +126,8 @@ namespace EdS.Data.Json
                 ["behavior"] = Track("behavior", (v, p) => c.Behavior = ReadBehavior(input, v, p)),   // sous-lot 11.5 (schéma 8)
                 ["carried"] = Track("carried", (v, p) => c.Carried = ReadCarried(input, v, p)),   // sous-lot V2.26 (schéma 18)
                 ["companion"] = Track("companion", (v, p) => c.Companion = ReadCompanion(input, v, p)),   // compagnons (schéma 21)
+                ["companionDamagePercent"] = Track("companionDamagePercent", (v, p) => c.CompanionDamagePercent = input.Int32(v, p)),   // V3.23.5 (schéma 27)
+                ["aloof"] = Track("aloof", (v, p) => c.Aloof = input.Boolean(v, p)),   // V3.23.5 (schéma 27)
             });
             return ok ? c : null;
         }

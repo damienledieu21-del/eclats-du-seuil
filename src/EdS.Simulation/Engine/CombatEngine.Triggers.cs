@@ -277,7 +277,7 @@ namespace EdS.Simulation.Engine
             if (d.On != e.Kind && d.On != e.Also) return false;
             if (d.EffectiveRole == TriggerRole.Ally)
                 return e.Target != null && !string.Equals(e.Target, slot.Bearer.Id, StringComparison.Ordinal)
-                    && _byId.TryGetValue(e.Target, out Fighter? ally) && ally.Team == slot.Bearer.Team && !ally.Out;
+                    && _byId.TryGetValue(e.Target, out Fighter? ally) && Allied(ally, slot.Bearer) && !ally.Out;
             string? holder = d.EffectiveRole == TriggerRole.Target ? e.Target : e.Source;   // self et source : l'auteur
             return string.Equals(holder, slot.Bearer.Id, StringComparison.Ordinal);
         }

@@ -1,8 +1,8 @@
 {
   "$schema": "../../data/schemas/scenario.schema.json",
-  "schemaVersion": 26,
+  "schemaVersion": 27,
   "kind": "scenario",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "seed": 31,
     "durationMs": 3600000,
@@ -88,7 +88,9 @@
           "maxRange": 1,
           "aggroRange": 30,
           "pack": false
-        }
+        },
+        "companionDamagePercent": 50,
+        "aloof": true
       },
       {
         "id": "grand_solitaire_blesse",
@@ -169,7 +171,9 @@
           "maxRange": 1,
           "aggroRange": 30,
           "pack": false
-        }
+        },
+        "companionDamagePercent": 50,
+        "aloof": true
       },
       {
         "id": "grand_solitaire_enrage",
@@ -296,7 +300,9 @@
           "maxRange": 1,
           "aggroRange": 30,
           "pack": false
-        }
+        },
+        "companionDamagePercent": 50,
+        "aloof": true
       }
     ],
     "commands": []

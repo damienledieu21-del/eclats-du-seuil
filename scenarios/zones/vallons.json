@@ -1,6 +1,6 @@
 {
   "$schema": "../../data/schemas/scenario.schema.json",
-  "schemaVersion": 26,
+  "schemaVersion": 27,
   "kind": "scenario",
   "contentVersion": "0.18.0-provisoire",
   "data": {

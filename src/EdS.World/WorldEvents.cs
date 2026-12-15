@@ -896,10 +896,9 @@ namespace EdS.World
             do id = $"{s.Like.Creature}_ev{_counter = checked(_counter + 1)}"; while (taken.Contains(id));
             // Revue Codex de la PR #159 (4e tour) : références adaptées aux combattants de la session par la règle unique
             // (CombatantReferences.Adapt) ; une créature liée à une cible absente ne vient pas (aucun nouvel essai sans fin).
-            if (CombatantReferences.Adapt(new AssailantSetup(id, t.Team, t.Armor, t.MagicResistance, t.Target, t.FirstAttackMs, t.IntervalMs, t.Attacks, t.Initiative,
-                // Sous-lot V2.4.1 : elle n'erre pas (elle attend à sa place, comme en V2.5 : la faille, l'attaque, la chasse ne changent pas).
-                t.StatusResistance, t.Triggers, t.Health, place, checked(engine.CurrentTick * tickMs), t.Behavior?.WithoutWander(), s.CarryPlace != null ? s.CarryState : null),
-                taken.Contains) is not AssailantSetup setup)
+            // Sous-lot V2.4.1 : elle n'erre pas (elle attend à sa place, comme en V2.5 : la faille, l'attaque, la chasse ne changent pas).
+            if (CombatantReferences.Adapt(t.Copy(id, t.Target, t.Attacks, t.Health, place, checked(engine.CurrentTick * tickMs), t.Behavior?.WithoutWander(),
+                s.CarryPlace != null ? s.CarryState : null, null), taken.Contains) is not AssailantSetup setup)
             {
                 s.Gone = true;
                 s.RetryAt = null;
@@ -1120,9 +1119,8 @@ namespace EdS.World
                     var taken = new HashSet<string>(to.CombatantIds, StringComparer.Ordinal);
                     string candidate;
                     do candidate = $"{s.Like.Creature}_ev{counter = checked(counter + 1)}"; while (taken.Contains(candidate));
-                    if (CombatantReferences.Adapt(new AssailantSetup(candidate, t.Team, t.Armor, t.MagicResistance, t.Target, t.FirstAttackMs, t.IntervalMs, t.Attacks,
-                        t.Initiative, t.StatusResistance, t.Triggers, t.Health, new CombatantPlacement(free, radius, v.Facing, t.Placement!.Speed),
-                        checked(to.CurrentTick * tickMs), t.Behavior?.WithoutWander(), state), taken.Contains) is AssailantSetup setup)
+                    if (CombatantReferences.Adapt(t.Copy(candidate, t.Target, t.Attacks, t.Health, new CombatantPlacement(free, radius, v.Facing, t.Placement!.Speed),
+                        checked(to.CurrentTick * tickMs), t.Behavior?.WithoutWander(), state, null), taken.Contains) is AssailantSetup setup)
                     {
                         try
                         {

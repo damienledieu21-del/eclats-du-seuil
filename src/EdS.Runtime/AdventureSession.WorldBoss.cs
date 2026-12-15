@@ -96,7 +96,21 @@ namespace EdS.Runtime
                 if (World.WorldBosses is null) return null;
                 foreach (WorldBossDefinition b in World.WorldBosses.Bosses)
                 {
-                    if (!(World.WorldBossNow(b.Id) is WorldBossEvent e) || !e.IsPresent) continue;
+                    if (!(World.WorldBossNow(b.Id) is WorldBossEvent e)) continue;
+                    // V3.23.5 (essai en jeu du 14 décembre 2026 : rien à l'écran pendant les signes) : la ligne d'état dit aussi les signes,
+                    // leur direction et le temps avant l'apparition.
+                    if (e.Stage == WorldBossStage.Signs)
+                    {
+                        // Relecture indépendante de la PR #377 : lue à chaque image ; le texte n'est refait que si le signe, la direction ou
+                        // les minutes changent.
+                        string toward = TowardKeyOf(e.Site.Position);
+                        long left = Math.Max(1, (e.AppearMs - e.NowMs + 59_999) / 60_000);
+                        if (_signStatus.Text is null || _signStatus.Sign != e.Sign || !ReferenceEquals(_signStatus.Toward, toward) || _signStatus.Minutes != left)
+                            _signStatus = (e.Sign, toward, left, Format("text.ui.worldboss.status.signs", Text(SignNameKeys[(int)e.Sign]),
+                                Text(TowardKeys[toward]), left.ToString(CultureInfo.InvariantCulture)));
+                        return _signStatus.Text;
+                    }
+                    if (!e.IsPresent) continue;
                     string minutes = Math.Max(1, (e.RemainingMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture);
                     string target = e.Target is null ? "" : Text("text.worldboss.target." + e.Target.Id);
                     switch (e.Stage)
@@ -177,16 +191,23 @@ namespace EdS.Runtime
                 string minutes = e is null ? "0" : Math.Max(1, (e.RemainingMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture);
                 switch (n.Kind)
                 {
-                    case WorldBossNoticeKind.Signs: Say("text.ui.worldboss.signs"); break;
-                    case WorldBossNoticeKind.Appeared: Say("text.ui.worldboss.appeared", minutes); break;
-                    case WorldBossNoticeKind.TargetAnnounced: Say("text.ui.worldboss.target", target, minutes); break;
-                    case WorldBossNoticeKind.Assault: Say("text.ui.worldboss.assault", target); break;
+                    case WorldBossNoticeKind.Signs:
+                    case WorldBossNoticeKind.SignChanged:
+                        // V3.23.5 : chaque signe (terre, ciel, animaux) est dit, avec sa direction et le temps avant l'apparition ; en grand.
+                        string sign = n.Items.Count > 0 && n.Items[0].Length > 0 ? n.Items[0] : "ground";
+                        string toward = e is null ? "" : Toward(e.Site.Position);
+                        string left = e is null ? "3" : Math.Max(1, (e.AppearMs - e.NowMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture);
+                        Announce("text.ui.worldboss.sign." + sign, toward, left);
+                        break;
+                    case WorldBossNoticeKind.Appeared: Announce("text.ui.worldboss.appeared", minutes); break;
+                    case WorldBossNoticeKind.TargetAnnounced: Announce("text.ui.worldboss.target", target, minutes); break;
+                    case WorldBossNoticeKind.Assault: Announce("text.ui.worldboss.assault", target); break;
                     case WorldBossNoticeKind.ObjectiveDestroyed:
                         WorldBossObjective? o = e?.Target is null || e.ObjectivesDestroyed == 0 ? null : e.Target.Objectives[Math.Min(e.ObjectivesDestroyed, e.Target.Objectives.Count) - 1];
                         Say("text.ui.worldboss.objective_destroyed", o?.Name is null ? o?.Id ?? "" : Text(o.Name));
                         break;
-                    case WorldBossNoticeKind.Defeated: Say("text.ui.worldboss.defeated"); break;
-                    case WorldBossNoticeKind.Victorious: Say("text.ui.worldboss.victorious", target); break;
+                    case WorldBossNoticeKind.Defeated: Announce("text.ui.worldboss.defeated"); break;
+                    case WorldBossNoticeKind.Victorious: Announce("text.ui.worldboss.victorious", target); break;
                     case WorldBossNoticeKind.Engaged: Say("text.ui.worldboss.engaged"); break;
                     case WorldBossNoticeKind.Disengaged: if (e != null && e.IsFightable) Say("text.ui.worldboss.disengaged"); break;
                     case WorldBossNoticeKind.PhaseChanged: Say("text.ui.worldboss.phase"); break;
@@ -201,6 +222,55 @@ namespace EdS.Runtime
                         break;
                 }
             }
+        }
+
+        /// <summary>
+        /// V3.23.5 (essai en jeu du 14 décembre 2026 : « aucun avis visible pendant les signes ») : grands avis du boss du monde (signes,
+        /// apparition, cible, assaut, issue) depuis l'ouverture de l'aventure ; l'interface écrit le dernier (<see cref="LastWorldBossAnnounce"/>)
+        /// en grand au-dessus du personnage, avec un grondement, en plus du message (qui ne reste que quelques secondes). Affichage seulement.
+        /// </summary>
+        public int WorldBossAnnounced { get; private set; }
+
+        /// <summary>V3.23.5 : le texte du dernier grand avis du boss du monde (vide avant le premier).</summary>
+        public string LastWorldBossAnnounce { get; private set; } = "";
+
+        private void Announce(string key, params object[] args)
+        {
+            Say(key, args);
+            WorldBossAnnounced++;
+            LastWorldBossAnnounce = args.Length > 0 ? string.Format(CultureInfo.InvariantCulture, Text(key), args) : Text(key);
+        }
+
+        private (WorldBossSign Sign, string? Toward, long Minutes, string? Text) _signStatus;
+
+        private static readonly string[] SignNameKeys =
+            { "text.ui.worldboss.sign_name.ground", "text.ui.worldboss.sign_name.ground", "text.ui.worldboss.sign_name.sky", "text.ui.worldboss.sign_name.animals" };
+
+        /// <summary>V3.23.5 : les huit directions, dans l'ordre des angles (est, puis sens inverse des aiguilles d'une montre).</summary>
+        private static readonly string[] Directions = { "east", "northeast", "north", "northwest", "west", "southwest", "south", "southeast" };
+
+        /// <summary>V3.23.5 : clé du texte de chaque direction (« near », « far » compris), faite une fois.</summary>
+        private static readonly Dictionary<string, string> TowardKeys = Directions.Concat(new[] { "near", "far" })
+            .ToDictionary(d => d, d => "text.ui.worldboss.toward." + d, StringComparer.Ordinal);
+
+        /// <summary>
+        /// V3.23.5 : direction d'un lieu vu du personnage (« au nord », « à l'est »…, huit directions, +z au nord ; « tout près » à moins de
+        /// <see cref="NearMeters"/>) ; sans place du personnage (relecture indépendante de la PR #377), « au loin », sans direction.
+        /// </summary>
+        public string Toward(GroundVector at) => Text(TowardKeys[TowardKeyOf(at)]);
+
+        private string TowardKeyOf(GroundVector at) =>
+            Me is GroundVector me ? TowardKey((at.X.Raw - me.X.Raw) / 10000.0, (at.Z.Raw - me.Z.Raw) / 10000.0) : "far";
+
+        /// <summary>V3.23.5 : en deçà (m), le lieu est « tout près ».</summary>
+        public const double NearMeters = 40;
+
+        /// <summary>V3.23.5 : clé de la direction (dx vers l'est, dz vers le nord, en mètres) : « near », « east », « northeast »… (règle pure, sans allocation).</summary>
+        public static string TowardKey(double dx, double dz)
+        {
+            if (dx * dx + dz * dz < NearMeters * NearMeters) return "near";
+            int sector = (int)Math.Round(Math.Atan2(dz, dx) / (Math.PI / 4));
+            return Directions[((sector % 8) + 8) % 8];
         }
 
         private static string ArcKey(WeakPointArc arc) => arc == WeakPointArc.Rear ? "rear" : arc == WeakPointArc.Flank ? "flank" : "front";

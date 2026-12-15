@@ -169,5 +169,6 @@ public class CombatReplayTests
     // Repos hors combat (V3.16) : moteur 0.37.0, format 31, règles 0.19.0 (schéma 18), scénario en schéma 25 ; seul l'en-tête change
     // (ancienne empreinte 07416c78…).
     // V3.23, le Grand Solitaire : moteur 0.38.0, format 32, scénario en schéma 26 ; seul l'en-tête change (ancienne empreinte 4e31623b…).
-    internal const string MannequinLogHash = "99ef8937107b2ba2af07d9294ac5285130ec6d859f42c2c7481423928abe051d";
+    // V3.23.5 : moteur 0.39.0, format 33, scénario en schéma 27 ; seul l'en-tête change (ancienne empreinte 99ef8937…).
+    internal const string MannequinLogHash = "4b46581ba551f6be5a59e5f7746065363a778c276b65e60e4a44c203dd47f6b0";
 }
