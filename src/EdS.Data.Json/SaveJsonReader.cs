@@ -873,6 +873,7 @@ namespace EdS.Data.Json
             long[]? memory = null, at = null;
             var path = new List<KeyValuePair<long, long>>();
             var contributions = new List<KeyValuePair<string, long>>();
+            var own = new List<KeyValuePair<string, long>>();   // V3.23.12 (version 41), facultatif
             var streams = new List<KeyValuePair<ulong, ulong>>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             int errors = input.Report.Errors.Count;
@@ -927,6 +928,15 @@ namespace EdS.Data.Json
                     if (input.Int64(property.Value, ep + "." + property.Name) is long amount) contributions.Add(new KeyValuePair<string, long>(property.Name, amount));
                 }
             };
+            fields["own"] = (e, ep) =>   // V3.23.12 (version 41) : dégâts portés par chaque joueur lui-même
+            {
+                if (!input.RequireKind(e, JsonValueKind.Object, ep, "objet « joueur : dégâts portés lui-même »")) return;
+                foreach (JsonProperty property in input.UniqueProperties(e, ep))
+                {
+                    if (own.Count >= SavedWorldBossOccurrence.MaxContributors) { input.Report.Add(ep, ValidationCode.LimitExceeded, "trop de joueurs."); return; }
+                    if (input.Int64(property.Value, ep + "." + property.Name) is long amount) own.Add(new KeyValuePair<string, long>(property.Name, amount));
+                }
+            };
             fields["streams"] = (e, ep) =>
             {
                 seen.Add("streams");
@@ -966,6 +976,7 @@ namespace EdS.Data.Json
             Bound($"{op}.memory[2]", memory[2], -1, SavedWorldBossOccurrence.MaxWindow);
             Bound($"{op}.memory[3]", memory[3], 0, 2);
             foreach (KeyValuePair<string, long> c in contributions) Bound($"{op}.contributions.{c.Key}", c.Value, 0, SavedWorldBossOccurrence.MaxContribution);
+            foreach (KeyValuePair<string, long> c in own) Bound($"{op}.own.{c.Key}", c.Value, 0, SavedWorldBossOccurrence.MaxContribution);
             if (input.Report.Errors.Count != errors) return null;
             long now = n["nowMs"]!.Value;
             if (n["signsStartMs"]!.Value > now) input.Report.Add(op + ".signsStartMs", ValidationCode.InvalidValue, "début des signes après « nowMs ».");
@@ -978,7 +989,7 @@ namespace EdS.Data.Json
                 var occurrence = new SavedWorldBossOccurrence(boss!, n["window"]!.Value, n["signsStartMs"]!.Value, memory![0], memory[1], memory[2], checked((int)memory[3]),
                     n["nowMs"]!.Value, n["gridMs"]!.Value, checked((int)n["stage"]!.Value), checked((int)n["outcome"]!.Value), site!, at![0], at[1], target, path,
                     checked((int)n["destroyed"]!.Value), n["objectiveSince"]!.Value, n["health"]!.Value, n["maxHealth"]!.Value, checked((int)n["plate"]!.Value),
-                    checked((int)n["players"]!.Value), shared!.Value, contributions, streams);
+                    checked((int)n["players"]!.Value), shared!.Value, contributions, streams, own);
                 // Revue Codex de la PR #370 : un état que l'événement ne peut pas atteindre est refusé au champ fautif.
                 if (occurrence.Inconsistency() is { } bad)
                 {
@@ -1019,6 +1030,8 @@ namespace EdS.Data.Json
                     f.Add("\"players\": " + N(o.Players));
                     f.Add("\"shared\": " + (o.Shared ? "true" : "false"));
                     f.Add("\"contributions\": {" + string.Join(", ", o.Contributions.Select(c => Quoted(c.Key) + ": " + N(c.Value))) + "}");
+                    // V3.23.12 (version 41) : écrit seulement s'il y en a (une sauvegarde sans coup du héros reste celle d'avant).
+                    if (o.Own.Count > 0) f.Add("\"own\": {" + string.Join(", ", o.Own.Select(c => Quoted(c.Key) + ": " + N(c.Value))) + "}");
                     f.Add("\"streams\": [" + string.Join(", ", o.Streams.Select(s => "\"" + s.Key.ToString(CultureInfo.InvariantCulture) + ":"
                         + s.Value.ToString(CultureInfo.InvariantCulture) + "\"")) + "]");
                     return "{" + string.Join(", ", f) + "}";

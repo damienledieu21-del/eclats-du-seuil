@@ -62,6 +62,12 @@ namespace EdS.World
         /// trouvée en cours de signes).
         /// </summary>
         SignChanged = 14,
+
+        /// <summary>
+        /// V3.23.12 (décision de Damien du 15 décembre 2026) : vaincu, mais le personnage ne l'a pas assez frappé lui-même : aucun butin
+        /// (<see cref="WorldBossNotice.Items"/> : sa part en %, la part demandée en %).
+        /// </summary>
+        NotEarned = 15,
     }
 
     public sealed class WorldBossNotice
@@ -118,6 +124,37 @@ namespace EdS.World
         }
 
         private BossFormSlot?[] _worldBossForms = Array.Empty<BossFormSlot?>();
+
+        // V3.23.12 : tick du monde du dernier coup porté au boss par le personnage lui-même (−1 : aucun) ; points faibles déjà dits
+        // (« boss/fenêtre/point »), pour ne pas redire une ouverture à un personnage qui ne frappe pas. Relecture indépendante de la PR #384 :
+        // bornés à la venue en cours de chaque boss (vidés à sa fin et au début de la suivante) : au plus boss × points faibles.
+        private long _worldBossHeroHitTick = -1;
+        private readonly HashSet<string> _worldBossWeakSaid = new HashSet<string>(StringComparer.Ordinal);
+
+        private void ForgetWeakSaid(string boss) => _worldBossWeakSaid.RemoveWhere(k => k.StartsWith(boss + "/", StringComparison.Ordinal));
+
+        /// <summary>Pour les essais : points faibles déjà dits (bornés à la venue en cours).</summary>
+        internal int WeakSaidCountForTest => _worldBossWeakSaid.Count;
+
+        /// <summary>V3.23.12 : délai (ticks du monde, 15 s) pendant lequel un personnage qui a frappé le boss est « au combat » pour les avis.</summary>
+        private bool HeroFoughtRecently => _worldBossHeroHitTick >= 0 && checked(Zone.WorldTick - _worldBossHeroHitTick) * Zone.Clock.TickMilliseconds <= 15_000;
+
+        /// <summary>
+        /// V3.23.12 (décision de Damien du 15 décembre 2026, « le héros doit s'impliquer ») : le personnage a-t-il frappé lui-même le boss
+        /// <paramref name="boss"/> pendant son occurrence en cours ? Tant que non, ses compagnons attendent au point de repli (aucun ne le
+        /// combat, même attaqué : un héros absent ne gagne jamais).
+        /// </summary>
+        /// <summary>
+        /// Pour les essais d'avant la V3.23.12 (un compagnon au combat, l'autre au repli) : le personnage porte lui-même <paramref name="amount"/>
+        /// au boss engagé (la vie de l'événement, pas celle de la forme), comme son premier coup.
+        /// </summary>
+        internal void HeroStrikeForTest(string boss, long amount = 1)
+        {
+            WorldBossEvent e = _worldBossEvents[WorldBossIndex(boss)] ?? throw new InvalidOperationException("Aucune occurrence.");
+            e.Damage(CombatantId, amount, amount);
+        }
+
+        public bool HeroStruckWorldBoss(string boss) => _worldBossEvents[WorldBossIndex(boss)] is WorldBossEvent e && e.OwnDamage(CombatantId) > 0;
 
         // Revue Codex de la PR #178 (2e tour) : formes oubliées dont l'arrivée était encore en attente (un départ ne se soumet qu'à un
         // combattant présent) ; elles quittent leur session dès qu'elles y sont arrivées. Au plus une par entrée de forme (bornée).
@@ -330,6 +367,7 @@ namespace EdS.World
                     if (memory.LastWindow < e.Window && !_worldBossUnsaved[i] && SettleWorldBoss(b, key, e, ref notices) == false) continue;
                     if (WorldBossSchedule.WindowOf(b, now) <= e.Window) continue;
                     _worldBossEvents[i] = null;   // sa fenêtre est passée : l'occurrence suivante peut venir dès ce pas
+                    ForgetWeakSaid(b.Id);   // relecture indépendante de la PR #384 : points faibles dits, seulement pour la venue en cours
                     _worldBossUnsaved[i] = false;
                     e = null;
                     memory = WorldBossMemory.FromEvent(_character.Events.FirstOrDefault(x => x.Id == key));
@@ -340,6 +378,7 @@ namespace EdS.World
                     if (memory.LastWindow >= window || !(WorldBossSchedule.InWindow(b, window) is WorldBossOccurrence occ)) continue;
                     if (now < occ.SignsStartMs || now >= checked(occ.SignsStartMs + WorldBossSchedule.LongestMs(b))) continue;
                     players ??= WorldBossPlayers();
+                    ForgetWeakSaid(b.Id);
                     e = new WorldBossEvent(b, memory, occ, players, shared: false);
                     e.SetPlayers(1);
                     _worldBossEvents[i] = e;
@@ -408,7 +447,10 @@ namespace EdS.World
                     // Revue Codex de la PR #178 (2e tour) : les dégâts reçus par l'ancienne forme pendant son départ comptent (un coup mortel
                     // compris) avant de décider de la suivante.
                     CombatantView gone = f.Session.Engine.View(f.Id);
-                    if (gone.Health is long last && last < f.Health && e.IsFightable) e.Damage(CombatantId, f.Health - last);
+                    // Relecture indépendante de la PR #384 : la part du personnage lui-même est bornée à ses propres coups du tick (un coup de
+                    // compagnon pendant le départ compte dans sa participation, pas dans ses dégâts propres).
+                    if (gone.Health is long last && last < f.Health && e.IsFightable)
+                        e.Damage(CombatantId, f.Health - last, OwnShare(f.Session.Engine.DealtLastTick, f.Id, CombatantId, f.Health - last));
                     _worldBossForms[i] = null;
                     bool toAssault = f.Assault && f.Phase == e.Phase;
                     if (e.IsFightable && JoinForm(i, e, swap))
@@ -436,7 +478,11 @@ namespace EdS.World
                 if (drop > 0 && e.IsFightable)
                 {
                     long mine = Math.Min(drop, DealtTo(f, includeCompanions: true));
-                    if (mine > 0) e.Damage(CombatantId, mine);
+                    // V3.23.12 (décision de Damien du 15 décembre 2026, « le héros doit s'impliquer ») : la part portée par le personnage
+                    // lui-même est comptée à part (butin : au moins 10 % de la vie perdue ; compagnons au combat après son premier coup).
+                    long own = OwnShare(f.Session.Engine.DealtLastTick, f.Id, CombatantId, mine);
+                    if (own > 0) _worldBossHeroHitTick = Zone.WorldTick;
+                    if (mine > 0) e.Damage(CombatantId, mine, own);
                     // V3.23.5 (relecture indépendante de la PR #377) : seuls les coups d'autres joueurs (et de leurs compagnons) blessent
                     // l'événement sans participation ; ceux d'une créature n'y comptent jamais (le moteur 0.39.0 les empêche déjà : la forme est
                     // à l'écart des bêtes).
@@ -593,6 +639,14 @@ namespace EdS.World
             return total;
         }
 
+        /// <summary>
+        /// V3.23.12 (relecture indépendante de la PR #384) : part de <paramref name="credited"/> (vie perdue créditée au personnage) portée par
+        /// <paramref name="hero"/> lui-même à la forme <paramref name="form"/> pendant le tick du relevé <paramref name="dealt"/> (jamais ses
+        /// compagnons), au plus <paramref name="credited"/>. Même règle au pas normal et au départ d'une forme (changement de phase).
+        /// </summary>
+        internal static long OwnShare(IEnumerable<DealtDamage> dealt, string form, string hero, long credited) =>
+            Math.Max(0, Math.Min(credited, DealtTo(dealt, form, hero, null)));
+
         /// <summary>Dégâts du relevé <paramref name="dealt"/> infligés à <paramref name="target"/> par <paramref name="hero"/> (ou par un compagnon dont <paramref name="ownerOf"/> le donne pour Éveillé).</summary>
         internal static long DealtTo(IEnumerable<DealtDamage> dealt, string target, string hero, Func<string, string?>? ownerOf)
         {
@@ -627,7 +681,11 @@ namespace EdS.World
                 {
                     f.WeakDue.Remove(w.Id);
                     f.WeakUntil[w.Id] = checked(tick + w.OpenMs / engine.TickMilliseconds);
-                    (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.WeakPointOpened, e.Boss.Id, e.Window, new[] { w.Id }));
+                    // V3.23.12 (essai en jeu du 15 décembre 2026 : « Point faible : la plaque de l'échine ! » redit toutes les 6 s pendant que
+                    // personne ne frappait) : dit la première fois de l'occurrence, puis seulement si le personnage a frappé le boss lui-même
+                    // dans les 15 dernières secondes ; la lueur dorée, elle, se montre à chaque ouverture.
+                    if (_worldBossWeakSaid.Add(e.Boss.Id + "/" + e.Window + "/" + w.Id) || HeroFoughtRecently)
+                        (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.WeakPointOpened, e.Boss.Id, e.Window, new[] { w.Id }));
                 }
             }
             long hit = Math.Min(dealt, drop);
@@ -639,7 +697,7 @@ namespace EdS.World
                 long bonus = IntMath.MulDiv(hit, w.BonusPercent, 100, RoundingMode.Floor);
                 if (bonus <= 0) continue;
                 f.WeakUntil.Remove(w.Id);   // un coup par ouverture
-                e.Damage(CombatantId, bonus);
+                e.Damage(CombatantId, bonus, bonus);   // V3.23.12 : le bonus vient d'un coup du personnage lui-même
                 (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.WeakPointHit, e.Boss.Id, e.Window,
                     new[] { w.Id, bonus.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
                 if (!e.IsFightable) return;
@@ -715,8 +773,21 @@ namespace EdS.World
                 _worldBossUnsaved[Array.IndexOf(_worldBossEvents, e)] = true;
                 return null;
             }
-            WorldBossMemory after = WorldBossMemory.FromEvent(entry).After(e.Window, e.Outcome);
-            bool earned = e.Outcome == WorldBossOutcome.PlayersWon && e.Contributions.Any(c => c.Key == CombatantId && c.Value > 0);
+            WorldBossMemory before = WorldBossMemory.FromEvent(entry);
+            WorldBossMemory after = before.After(e.Window, e.Outcome);
+            // V3.23.12 (décision de Damien du 15 décembre 2026, « le héros doit s'impliquer ») : butin (victoire, titre, haut fait, trophée,
+            // objets) seulement si le personnage a ôté lui-même au moins 10 % de la vie perdue par le boss (WorldBossSpoils.Eligible). Une
+            // victoire sans lui n'est pas comptée parmi ses victoires (le butin de la première victoire reste à gagner) ; l'occurrence est
+            // réglée quand même (elle ne revient pas).
+            bool earned = WorldBossSpoils.Eligible(e, CombatantId);
+            if (e.Outcome == WorldBossOutcome.PlayersWon && !earned)
+            {
+                after = new WorldBossMemory(before.PlayerWins, before.BossWins, e.Window, WorldBossOutcome.PlayersWon);
+                long taken = e.DamageTaken, own = e.OwnDamage(CombatantId);
+                long percent = taken > 0 ? IntMath.MulDiv(own, 100, taken, RoundingMode.Floor) : 0;
+                (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.NotEarned, b.Id, e.Window,
+                    new[] { percent.ToString(System.Globalization.CultureInfo.InvariantCulture), WorldBossSpoils.MinOwnSharePercent.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+            }
             SavedEvent saved = after.ToEvent(key);
             if (earned) saved = new SavedEvent(key, saved.Won, saved.Lost, saved.Last, saved.Outcome, owed: true, lostDay: saved.LostDay, recovered: saved.Recovered, recoveredOnce: saved.RecoveredOnce);
             _character = _character.WithEvents(_character.Events.Where(x => x.Id != key).Concat(new[] { saved }));

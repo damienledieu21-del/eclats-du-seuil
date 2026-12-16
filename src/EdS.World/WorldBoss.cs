@@ -197,6 +197,9 @@ namespace EdS.World
         /// <summary>Engagé dans le moteur (sa forme y combat).</summary>
         public bool Engaged { get; }
         public IReadOnlyList<KeyValuePair<string, long>> Contributions { get; }
+
+        /// <summary>V3.23.12 : dégâts portés par chaque joueur lui-même (sans ses compagnons).</summary>
+        public IReadOnlyList<KeyValuePair<string, long>> Own { get; }
         public Pcg32State SiteStream { get; }
         public Pcg32State RoamStream { get; }
         public Pcg32State TargetStream { get; }
@@ -224,6 +227,7 @@ namespace EdS.World
             Shared = o.Shared;
             Engaged = false;   // la forme est restée dans la session d'avant : il reprend sa marche
             Contributions = o.Contributions;
+            Own = o.Own;   // V3.23.12 : vide pour une ligne de version 40 ou antérieure (dégâts du héros inconnus : comptés nuls)
             SiteStream = new Pcg32State(o.Streams[0].Key, o.Streams[0].Value);
             RoamStream = new Pcg32State(o.Streams[1].Key, o.Streams[1].Value);
             TargetStream = new Pcg32State(o.Streams[2].Key, o.Streams[2].Value);
@@ -252,6 +256,7 @@ namespace EdS.World
             Shared = e.Shared;
             Engaged = e.Engaged;
             Contributions = e.Contributions;
+            Own = e.Own;
             SiteStream = site;
             RoamStream = roam;
             TargetStream = target;
@@ -277,6 +282,7 @@ namespace EdS.World
         private readonly WorldBossDefinition _boss;
         private readonly Pcg32 _siteRandom, _roamRandom, _targetRandom;
         private readonly Dictionary<string, long> _contributions = new Dictionary<string, long>(StringComparer.Ordinal);
+        private readonly Dictionary<string, long> _own = new Dictionary<string, long>(StringComparer.Ordinal);   // V3.23.12
         private readonly List<GroundVector> _path = new List<GroundVector>();
         private int _players;
         private int _plate;
@@ -372,6 +378,7 @@ namespace EdS.World
             _plate = s.Plate;
             _players = s.Players;
             foreach (KeyValuePair<string, long> c in s.Contributions) _contributions[c.Key] = c.Value;
+            foreach (KeyValuePair<string, long> c in s.Own) _own[c.Key] = c.Value;
             _siteRandom = Pcg32.Restore(s.SiteStream);
             _roamRandom = Pcg32.Restore(s.RoamStream);
             _targetRandom = Pcg32.Restore(s.TargetStream);
@@ -619,23 +626,33 @@ namespace EdS.World
         /// Coup porté au boss par le joueur <paramref name="player"/> (participation comptée). Refusé (rien ne change) hors combat : pas encore
         /// là, déjà vaincu, ou vainqueur. À 0 PV, les joueurs ont gagné, même pendant l'assaut.
         /// </summary>
-        public bool Damage(string player, long amount)
+        public bool Damage(string player, long amount) => Damage(player, amount, amount);   // V3.23.12 : coup du joueur lui-même
+
+        /// <summary>
+        /// V3.23.12 (décision de Damien du 15 décembre 2026, « le héros doit s'impliquer ») : comme <see cref="Damage(string, long)"/> (où tout
+        /// est porté par le joueur lui-même), dont seulement <paramref name="own"/> (au plus <paramref name="amount"/>) porté par le joueur
+        /// lui-même, le reste par ses compagnons : compté à part
+        /// (<see cref="OwnDamage"/>), dans la limite de la vie qui restait.
+        /// </summary>
+        public bool Damage(string player, long amount, long own)
         {
             if (player is null) throw new ArgumentNullException(nameof(player));
-            return Hurt(player, amount);
+            if (own < 0 || own > amount) throw new ArgumentOutOfRangeException(nameof(own));
+            return Hurt(player, amount, own);
         }
 
         /// <summary>
         /// V3.23 (revue Codex de la PR #370) : blessure sans participation comptée (vie perdue par la forme sous des coups qui ne sont ni du
         /// personnage ni de ses compagnons) ; mêmes règles que <see cref="Damage"/> pour la vie, les phases et la défaite.
         /// </summary>
-        public bool Wound(long amount) => Hurt(null, amount);
+        public bool Wound(long amount) => Hurt(null, amount, 0);
 
-        private bool Hurt(string? player, long amount)
+        private bool Hurt(string? player, long amount, long own)
         {
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
             if (!IsFightable) return false;
             long dealt = Math.Min(amount, Health);
+            if (player != null && own > 0) _own[player] = checked((_own.TryGetValue(player, out long o) ? o : 0) + Math.Min(own, dealt));
             if (player != null) Contribute(player, WorldBossContribution.Damage, dealt);   // relecture de la PR #171 : la participation d'abord, puis la vie
             Health -= dealt;
             if (Health == 0)
@@ -676,6 +693,16 @@ namespace EdS.World
 
         /// <summary>Participation de chaque joueur, triée par identifiant.</summary>
         public IReadOnlyList<KeyValuePair<string, long>> Contributions => _contributions.OrderBy(c => c.Key, StringComparer.Ordinal).ToList();
+
+        /// <summary>V3.23.12 : dégâts portés par chaque joueur lui-même (sans ses compagnons), triés par identifiant.</summary>
+        public IReadOnlyList<KeyValuePair<string, long>> Own => _own.OrderBy(c => c.Key, StringComparer.Ordinal).ToList();
+
+        /// <summary>V3.23.12 : dégâts portés au boss par <paramref name="player"/> lui-même pendant cette occurrence.</summary>
+        public long OwnDamage(string player) => player != null && _own.TryGetValue(player, out long o) ? o : 0;
+
+        /// <summary>V3.23.12 : vie perdue par le boss pendant cette occurrence (sa vie maximale du moment moins sa vie).</summary>
+        /// <remarks>Suppose une vie maximale constante (solo : un joueur) ; dans le monde partagé, rééchelonnée à chaque phase, à revoir.</remarks>
+        public long DamageTaken => checked(MaxHealth - Health);
 
         /// <summary>Mémoire après cette occurrence (inchangée tant qu'elle n'a pas d'issue).</summary>
         public WorldBossMemory MemoryAfter => Outcome == WorldBossOutcome.None ? Memory : Memory.After(Window, Outcome);
@@ -829,10 +856,32 @@ namespace EdS.World
             WorldBossLoot loot = e.Boss.Loot;
             foreach (KeyValuePair<string, long> c in e.Contributions)
             {
+                // V3.23.12 : la règle des 10 % (Eligible) vaut pour la partie solo (règlement de WorldSession) ; dans le monde partagé, la
+                // participation utile des données (dégâts, soin, protection, objectifs) reste la règle, à revoir avec le serveur du monde.
                 if (c.Value <= 0) continue;
                 awards.Add(For(e.Boss, e.Window, c.Key, priorWins(c.Key)));
             }
             return awards;
+        }
+
+        /// <summary>
+        /// V3.23.12 (décision de Damien du 15 décembre 2026, « le héros doit s'impliquer » ; essai en jeu du même jour : Gaspard avait abattu le
+        /// boss seul, le héros immobile, et le personnage avait tout reçu) : part minimale (en %) de la vie perdue par le boss que le joueur doit
+        /// lui avoir ôtée <b>lui-même</b> (sans ses compagnons) pour son butin (victoire, titre, haut fait, trophée, objets).
+        /// </summary>
+        public const int MinOwnSharePercent = 10;
+
+        /// <summary>
+        /// V3.23.12 : en solo, le joueur <paramref name="player"/> a-t-il droit au butin de cette occurrence ? Victoire des joueurs, et ses propres
+        /// dégâts (<see cref="WorldBossEvent.OwnDamage"/>) font au moins <see cref="MinOwnSharePercent"/> % de la vie perdue par le boss
+        /// (<see cref="WorldBossEvent.DamageTaken"/>), jamais zéro. Suppose la vie maximale du solo (constante) : à revoir pour le monde partagé.
+        /// </summary>
+        public static bool Eligible(WorldBossEvent e, string player)
+        {
+            if (e is null) throw new ArgumentNullException(nameof(e));
+            if (player is null) throw new ArgumentNullException(nameof(player));
+            long own = e.OwnDamage(player);
+            return e.Outcome == WorldBossOutcome.PlayersWon && own > 0 && checked(own * 100) >= checked(e.DamageTaken * MinOwnSharePercent);
         }
 
         /// <summary>
@@ -871,7 +920,7 @@ namespace EdS.World
                 s.NowMs, s.GridMs, (int)s.Stage, (int)s.Outcome, s.Site, s.Position.X.Raw, s.Position.Z.Raw, s.Target,
                 s.Path.Select(p => new KeyValuePair<long, long>(p.X.Raw, p.Z.Raw)), s.ObjectivesDestroyed, s.ObjectiveSince, s.Health, s.MaxHealth, s.Plate,
                 s.Players, s.Shared, s.Contributions,
-                new[] { s.SiteStream, s.RoamStream, s.TargetStream }.Select(r => new KeyValuePair<ulong, ulong>(r.State, r.Increment)));
+                new[] { s.SiteStream, s.RoamStream, s.TargetStream }.Select(r => new KeyValuePair<ulong, ulong>(r.State, r.Increment)), s.Own);
         }
 
         /// <summary>

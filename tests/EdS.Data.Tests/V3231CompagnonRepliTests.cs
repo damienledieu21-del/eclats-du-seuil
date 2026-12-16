@@ -39,7 +39,7 @@ public class V3231CompagnonRepliTests
     public void Textes_la_ligne_du_repli_et_la_version_du_contenu()
     {
         Assert.Equal("{0} — attend au point de repli", Texts.Get("text.ui.v323.companion.waiting"));
-        Assert.Equal("0.61.0-provisoire", Texts.ContentVersion);   // V3.23.5 : 0.59.0 (signes et ligne du Grand Solitaire, poisson qui a filé) ; V3.23.3 : 0.58.0 (compagnon qui ne trouve pas de place)
+        Assert.Equal("0.62.0-provisoire", Texts.ContentVersion);   // V3.23.5 : 0.59.0 (signes et ligne du Grand Solitaire, poisson qui a filé) ; V3.23.3 : 0.58.0 (compagnon qui ne trouve pas de place)
     }
 
     [Fact]
@@ -61,6 +61,7 @@ public class V3231CompagnonRepliTests
         WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
         long t = e.AppearMs;
         while (w.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) GrandSolitaireMondeTests.At(w, t += 1000);
+        w.HeroStrikeForTest("grand_solitaire");   // V3.23.12 : les compagnons ne combattent qu'après le premier coup du héros
         for (int k = 0; k < 3; k++) w.Step();
         Assert.Equal(new[] { "companion.hadrien" }, w.CompanionsAtFallback);
         GroundVector fallback = w.CompanionFallback!.Value;
@@ -95,6 +96,7 @@ public class V3231CompagnonRepliTests
         WorldBossEvent e = w.WorldBossNow("grand_solitaire")!;
         long t = e.AppearMs;
         while (w.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) GrandSolitaireMondeTests.At(w, t += 1000);
+        w.HeroStrikeForTest("grand_solitaire");   // V3.23.12 : les compagnons ne combattent qu'après le premier coup du héros
         for (int k = 0; k < 3; k++) w.Step();
         Assert.Equal(new[] { "companion.hadrien" }, w.CompanionsAtFallback);
         Assert.NotNull(w.CompanionFallback);
@@ -148,6 +150,7 @@ public class V3231CompagnonRepliTests
             WorldBossEvent e = a.World.WorldBossNow("grand_solitaire")!;
             long t = e.AppearMs;
             while (a.World.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) { a.SetCivilTime((t += 1000) / 1000); a.World.Step(); }
+            a.World.HeroStrikeForTest("grand_solitaire");   // V3.23.12 : les compagnons ne combattent qu'après le premier coup du héros
             for (int k = 0; k < 3; k++) a.World.Step();
             // Apparition : un seul, au repli, avec sa ligne ; la liste est gardée (même objet tant que rien ne change).
             IReadOnlyList<WaitingCompanion> waiting = a.CompanionsWaiting();

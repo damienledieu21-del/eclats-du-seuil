@@ -974,7 +974,9 @@ namespace EdS.Game
             foreach (MapMarker m in markers)
             {
                 // V2.99 (défaut 22) : le lieu à trouver (le Bourg d'Aube) se voit aussi à travers le brouillard.
-                if (m.Kind != MapMarkerKind.Player && m.Kind != MapMarkerKind.Objective && m.Kind != MapMarkerKind.Destination && !MapFog.Visible(seen, m.X, m.Z)) continue;
+                // V3.23.12 : le Grand Solitaire présent aussi (il s'annonce dans toute la région).
+                if (m.Kind != MapMarkerKind.Player && m.Kind != MapMarkerKind.Objective && m.Kind != MapMarkerKind.WorldBoss
+                    && m.Kind != MapMarkerKind.Destination && !MapFog.Visible(seen, m.X, m.Z)) continue;
                 if (m.Kind != MapMarkerKind.Player && !InView(m.X, m.Z)) continue;
                 Vector2 p = At(m.X, m.Z);
                 switch (m.Kind)
@@ -992,6 +994,10 @@ namespace EdS.Game
                     case MapMarkerKind.Destination:
                         Marker("repere_objectif", p, 26f, UiV21Art.BrightGold);
                         MapName(p, m.Name, 17f, UiV21Art.BrightGold, ObjectiveNameOffset(p, youAt), 4.5, null);
+                        continue;
+                    case MapMarkerKind.WorldBoss:   // V3.23.12 (essai du 15 décembre 2026)
+                        Marker("repere_ennemi", p, 26f, HudView.WorldBossColor);
+                        MapName(p, m.Name, 16f, HudView.WorldBossColor, ObjectiveNameOffset(p, youAt), 4.0, null);
                         continue;
                 }
                 float hx = pointer.x - p.x, hy = pointer.y - p.y;

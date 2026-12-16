@@ -1314,6 +1314,8 @@ namespace EdS.Game
                     case MapMarkerKind.Door: Marker("repere_rond", m.X - cx, m.Z - cz, 10f, new Color(0.95f, 0.66f, 0.28f), false); break;   // intérieurs
                     case MapMarkerKind.Objective: Marker("repere_objectif", m.X - cx, m.Z - cz, 22f, Color.white, true); break;
                     case MapMarkerKind.Destination: Marker("repere_objectif", m.X - cx, m.Z - cz, 18f, UiV21Art.BrightGold, true); break;   // V2.99 (défaut 22)
+                    // V3.23.12 (essai du 15 décembre 2026) : le Grand Solitaire présent, au bord de la mini-carte s'il est loin.
+                    case MapMarkerKind.WorldBoss: Marker("repere_ennemi", m.X - cx, m.Z - cz, 20f, WorldBossColor, true); break;
                 }
             }
             for (int i = _markerCount; i < _markerPool.Count; i++) UiKit.Show(_markerPool[i], false);
@@ -1392,6 +1394,9 @@ namespace EdS.Game
             if (destination != null)
                 _destinationText.Rect.anchoredPosition = new Vector2(_destinationPin.rectTransform.anchoredPosition.x, _destinationText.Rect.anchoredPosition.y);
         }
+
+        /// <summary>V3.23.12 : couleur du repère d'un boss du monde (le violet des chefs, plus vif).</summary>
+        public static readonly Color WorldBossColor = new Color(0.85f, 0.4f, 1f);
 
         /// <summary>Écart (degrés) de la direction de devant au-delà duquel un repère de la boussole reste au bord de la bande.</summary>
         private const float PinEdge = 80f;

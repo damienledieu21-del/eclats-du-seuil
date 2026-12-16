@@ -26,6 +26,12 @@ namespace EdS.Runtime
         /// et sur la boussole : le Bourg d'Aube tant que son point sûr n'est pas découvert.
         /// </summary>
         Destination = 7,
+
+        /// <summary>
+        /// V3.23.12 (essai en jeu du 15 décembre 2026) : un boss du monde présent (le Grand Solitaire), qu'il marche ou qu'il combatte, montré
+        /// sur la mini-carte (au bord s'il est loin) et sur la carte du livre (à travers le brouillard).
+        /// </summary>
+        WorldBoss = 8,
     }
 
     /// <summary>
