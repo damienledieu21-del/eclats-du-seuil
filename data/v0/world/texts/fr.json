@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.61.0-provisoire",
+  "contentVersion": "0.62.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -353,6 +353,7 @@
       "text.ui.worldboss.assault": "Assaut ! Le Grand Solitaire charge vers {0}.",
       "text.ui.worldboss.objective_destroyed": "Le Grand Solitaire a brisé {0}.",
       "text.ui.worldboss.defeated": "Le Grand Solitaire tombe. Les Vallons respirent.",
+      "text.ui.worldboss.not_earned": "Tu l'as trop peu frappé toi-même ({0} % de ses blessures, {1} % demandés) : pas de butin cette fois.",
       "text.ui.worldboss.victorious": "Le Grand Solitaire a eu raison de {0}. Il s'en retourne vers le Seuil.",
       "text.ui.worldboss.engaged": "Le Grand Solitaire te fait face.",
       "text.ui.worldboss.disengaged": "Le Grand Solitaire se détourne et reprend sa marche.",
@@ -390,6 +391,8 @@
       "text.ui.worldboss.status.roaming": "Grand Solitaire : assaut dans {0} min",
       "text.ui.worldboss.status.announced": "Grand Solitaire : assaut sur {0} dans {1} min",
       "text.ui.worldboss.status.assault": "Grand Solitaire : assaut sur {0} ({1} brisé sur {2})",
+      "text.ui.worldboss.status.defeated_now": "{0} est vaincu : les Vallons respirent",
+      "text.ui.worldboss.status.defeated": "{0} est vaincu depuis {1} min : les Vallons respirent",
       "text.worldboss.target.bourg": "le Bourg d'Aube",
       "text.worldboss.target.hameau": "le hameau",
       "text.v323.quest.dressage.name": "Le dressage de Brisecanne",

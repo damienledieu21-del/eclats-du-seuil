@@ -94,9 +94,22 @@ namespace EdS.Runtime
             get
             {
                 if (World.WorldBosses is null) return null;
-                foreach (WorldBossDefinition b in World.WorldBosses.Bosses)
+                for (int i = 0; i < World.WorldBosses.Bosses.Count; i++)
                 {
-                    if (!(World.WorldBossNow(b.Id) is WorldBossEvent e)) continue;
+                    WorldBossDefinition b = World.WorldBosses.Bosses[i];
+                    if (!(World.WorldBossNow(b.Id) is WorldBossEvent e))
+                    {
+                        // V3.23.12 (essai en jeu du 15 décembre 2026 : Gaspard l'avait abattu pendant que le jeu n'était pas au premier plan ;
+                        // au retour, plus rien ne disait l'issue) : une victoire reste écrite dans la ligne d'état pendant 10 min de temps serveur.
+                        if (World.WorldBossEvents[i] is WorldBossEvent done && done.Stage == WorldBossStage.Defeated && done.Outcome == WorldBossOutcome.PlayersWon
+                            && World.ServerMs is long now && now >= done.NowMs && now - done.NowMs < VictoryStatusMs)
+                        {
+                            long ago = (now - done.NowMs) / 60_000;
+                            return ago < 1 ? Format("text.ui.worldboss.status.defeated_now", Text(b.Name))
+                                : Format("text.ui.worldboss.status.defeated", Text(b.Name), ago.ToString(CultureInfo.InvariantCulture));
+                        }
+                        continue;
+                    }
                     // V3.23.5 (essai en jeu du 14 décembre 2026 : rien à l'écran pendant les signes) : la ligne d'état dit aussi les signes,
                     // leur direction et le temps avant l'apparition.
                     if (e.Stage == WorldBossStage.Signs)
@@ -123,6 +136,23 @@ namespace EdS.Runtime
                     }
                 }
                 return null;
+            }
+        }
+
+        /// <summary>V3.23.12 : durée (temps serveur) pendant laquelle la ligne d'état dit une victoire sur un boss du monde.</summary>
+        public const long VictoryStatusMs = 600_000;
+
+        /// <summary>
+        /// V3.23.12 (essai en jeu du 15 décembre 2026 : « aucun repère sur la mini-carte ») : un repère par boss du monde présent (qu'il marche
+        /// ou qu'il combatte), à sa place, avec son nom ; aucun pendant les signes, ni une fois vaincu ou reparti.
+        /// </summary>
+        public IEnumerable<MapMarker> WorldBossMarkers()
+        {
+            if (World.WorldBosses is null || Indoors) yield break;
+            foreach (WorldBossShown b in WorldBossesShown())
+            {
+                WorldBossDefinition? d = World.WorldBosses.Bosses.FirstOrDefault(x => x.Id == b.Boss);
+                yield return new MapMarker(MapMarkerKind.WorldBoss, d is null ? b.Boss : Text(d.Name), b.X, b.Z);
             }
         }
 
@@ -207,6 +237,10 @@ namespace EdS.Runtime
                         Say("text.ui.worldboss.objective_destroyed", o?.Name is null ? o?.Id ?? "" : Text(o.Name));
                         break;
                     case WorldBossNoticeKind.Defeated: Announce("text.ui.worldboss.defeated"); break;
+                    // V3.23.12 (décision de Damien du 15 décembre 2026) : vaincu sans assez de coups du héros lui-même : aucun butin, dit pourquoi.
+                    case WorldBossNoticeKind.NotEarned:
+                        Say("text.ui.worldboss.not_earned", n.Items.Count > 0 ? n.Items[0] : "0", n.Items.Count > 1 ? n.Items[1] : "10");
+                        break;
                     case WorldBossNoticeKind.Victorious: Announce("text.ui.worldboss.victorious", target); break;
                     case WorldBossNoticeKind.Engaged: Say("text.ui.worldboss.engaged"); break;
                     case WorldBossNoticeKind.Disengaged: if (e != null && e.IsFightable) Say("text.ui.worldboss.disengaged"); break;

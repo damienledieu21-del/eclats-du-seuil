@@ -161,7 +161,7 @@ public class V323SolitaireMondeTests
         e.Damage(w.CombatantId, 300);
         string json = SaveJsonReader.Write(w.Save());
         Assert.Contains("\"worldBosses\"", json);
-        Assert.Contains("\"schemaVersion\": 40", json);
+        Assert.Contains("\"schemaVersion\": 41", json);
         WorldSave saved = SaveJsonReader.Read(json).Save!;
         Assert.Equal(json, SaveJsonReader.Write(saved));   // écriture canonique relue à l'identique
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json"))
@@ -528,8 +528,15 @@ public class V323SolitaireMondeTests
         long t = e.AppearMs;
         while (w.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) GrandSolitaireMondeTests.At(w, t += 1000);
         Assert.NotNull(w.WorldBossForm("grand_solitaire"));
+        // V3.23.12 (décision de Damien du 15 décembre 2026) : tant que le héros n'a pas frappé, les deux attendent au repli ; après son
+        // premier coup, la première place revient au combat (identité nouvelle : le moteur ne réutilise jamais une identité).
+        w.Step();
+        Assert.Equal(new[] { "companion.aveline", "companion.hadrien" }, w.CompanionsAtFallback);
+        Assert.Empty(w.CompanionsHere);
+        w.HeroStrikeForTest("grand_solitaire");
+        for (int k = 0; k < 200 && w.CompanionsHere.Count == 0; k++) w.Step();
         for (int k = 0; k < 3; k++) w.Step();
-        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);   // la première place combat
+        Assert.StartsWith("aveline", Assert.Single(w.CompanionsHere), StringComparison.Ordinal);   // la première place combat
         Assert.Equal(new[] { "companion.hadrien" }, w.CompanionsAtFallback);
         Assert.Equal(GrandSolitaireMondeTests.Boss.Fallback, w.CompanionFallback);
         Assert.True(w.Zone.Engine.View("hadrien").HasLeft);   // déjà entré : il est parti
@@ -552,18 +559,21 @@ public class V323SolitaireMondeTests
         long t = e.AppearMs;
         while (w.WorldBossForm("grand_solitaire") is null && t < e.LimitAtMs) GrandSolitaireMondeTests.At(w, t += 1000);
         string form = w.WorldBossForm("grand_solitaire")!;
+        w.HeroStrikeForTest("grand_solitaire");   // V3.23.12 : les compagnons ne combattent qu'après le premier coup du héros
+        for (int k = 0; k < 200 && w.CompanionsHere.Count == 0; k++) w.Step();
         for (int k = 0; k < 4; k++) w.Step();
-        Assert.Equal(new[] { "aveline" }, w.CompanionsHere);
+        string aveline = Assert.Single(w.CompanionsHere);
+        Assert.StartsWith("aveline", aveline, StringComparison.Ordinal);
         var client = new EdS.Runtime.RealtimeCombat(w.Zone.Setup, w.Zone.Engine, w.CombatantId, () => w.Step(), Fixed.FromInt(60));
         client.SelectTarget(form);
-        Assert.True(client.Order("aveline", CompanionOrder.Target));
+        Assert.True(client.Order(aveline, CompanionOrder.Target));
         w.OpenWeakPointsForTest("grand_solitaire", 100_000);
         long before = e.Contributions.Where(c => c.Key == w.CombatantId).Sum(c => c.Value);
         long companionHits = 0;
         for (int k = 0; k < 400 && companionHits == 0; k++)
         {
             client.StepOnce();   // soumet l'ordre, puis le pas de la partie
-            companionHits += w.Zone.Engine.DealtLastTick.Where(d => d.Source == "aveline" && d.Target == form).Sum(d => d.Amount);
+            companionHits += w.Zone.Engine.DealtLastTick.Where(d => d.Source == aveline && d.Target == form).Sum(d => d.Amount);
             Assert.DoesNotContain(w.WorldBossNotices, n => n.Kind == WorldBossNoticeKind.WeakPointHit);
         }
         Assert.True(companionHits > 0, "le compagnon n'a pas frappé la forme");

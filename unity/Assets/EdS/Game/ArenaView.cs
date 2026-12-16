@@ -48,6 +48,10 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.4 : bêtes paisibles dessinées en formes simples (cerfs, lièvres), par combattant.</summary>
         private readonly Dictionary<string, WildlifeLook> _wild = new Dictionary<string, WildlifeLook>();
 
+        // V3.23.12 : le modèle de chaque forme du Grand Solitaire, et celles déjà tombées (sa mort jouée une fois, voir AurochsModel.Fall).
+        private readonly Dictionary<string, GameObject> _aurochs = new Dictionary<string, GameObject>();
+        private readonly HashSet<string> _aurochsFallen = new HashSet<string>();
+
         /// <summary>Sous-lot V2.9 : voix des bêtes (hurlements, brame, grognements, lièvre qui détale), faites au premier besoin.</summary>
         private BeastVoices _voices;
 
@@ -380,6 +384,8 @@ namespace EdS.Game
             _cubsPending.Clear();
             _looks.Clear();
             _wild.Clear();
+            _aurochs.Clear();
+            _aurochsFallen.Clear();
             _voices?.Clear();
             _renderers.Clear();
             foreach (Material material in _glowing.Values)
@@ -637,7 +643,9 @@ namespace EdS.Game
             // « Bull » de Quaternius, CC0), sinon l'aurochs en formes simples (Wildlife.Parts) ; jamais un corps humain.
             if (!player && Wildlife.KindOf(id) == WildlifeKind.Aurochs)
             {
-                if (AurochsModel.Dress(body) == null) _wild[id] = new WildlifeLook(body, WildlifeKind.Aurochs);
+                GameObject model = AurochsModel.Dress(body);
+                if (model == null) _wild[id] = new WildlifeLook(body, WildlifeKind.Aurochs);
+                else _aurochs[id] = model;
                 return;
             }
             StyleSlot slot = StyleRules.ForCombatant(id, player);
@@ -1268,6 +1276,9 @@ namespace EdS.Game
                     bool near = me.IsPresent && !other.View.IsDead && (hero - shown.transform.position).sqrMagnitude < 81f;
                     look.Watch(near ? hero : (Vector3?)null);
                 }
+                // V3.23.12 (essai en jeu du 15 décembre 2026) : la forme vaincue du Grand Solitaire tombe (sa mort, ou couchée sur le flanc) au
+                // lieu de rester debout à rejouer sa marche.
+                if (other.View.IsDead && _aurochs.TryGetValue(other.Id, out GameObject fallen) && _aurochsFallen.Add(other.Id)) AurochsModel.Fall(fallen);
                 // Sous-lot V2.4 : les bêtes paisibles galopent ou bondissent quand elles fuient. V2.4.1 : elles broutent, guettent, se tapissent.
                 if (_wild.TryGetValue(other.Id, out WildlifeLook wild) && _bodies.TryGetValue(other.Id, out GameObject animal) && animal.activeSelf)
                     wild.Update(animal.transform.position, other.View.IsDead, Time.deltaTime, other.View.Wander);

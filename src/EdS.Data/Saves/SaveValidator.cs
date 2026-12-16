@@ -943,7 +943,16 @@ namespace EdS.Data.Saves
         /// sûr (décision de Damien du 15 décembre 2026, « Oui, place exacte », qui remplace la reprise au seul dernier point sûr ;
         /// <c>WorldSession.ResumePlace</c>) ; l'outil des sauvegardes d'essai pose la sienne. Une sauvegarde de version 39 ou
         /// antérieure est lue telle quelle (reprise au point sûr) et mise à jour ; avant la version 40, <c>position</c> est inconnu.</remarks>
-        public const int CurrentSchemaVersion = 40;
+        /// <remarks>Version 41 (V3.23.12, <see cref="WorldBossOwnSince"/>, décision de Damien du 15 décembre 2026 : « le héros doit
+        /// s'impliquer ») : <c>own</c> facultatif dans une occurrence de <c>worldBosses.occurrences</c> : <c>{ "joueur": dégâts }</c>, les dégâts
+        /// portés au boss par chaque joueur <b>lui-même</b> (sans ses compagnons), au plus sa participation ; écrit seulement s'il y en a. Le
+        /// butin demande qu'ils fassent au moins 10 % de la vie perdue par le boss, et les compagnons n'attaquent qu'après le premier coup du
+        /// héros. Une sauvegarde de version 40 ou antérieure est lue telle quelle et mise à jour : une occurrence en cours y a des dégâts du
+        /// héros inconnus, comptés nuls (le plus sûr : un héros absent ne gagne jamais) ; avant la version 41, <c>own</c> est inconnu.</remarks>
+        public const int CurrentSchemaVersion = 41;
+
+        /// <summary>V3.23.12 : version où les dégâts du joueur lui-même (<c>worldBosses.occurrences[].own</c>) entrent dans la sauvegarde.</summary>
+        public const int WorldBossOwnSince = 41;
 
         /// <summary>V3.23.11 : version où la place exacte de reprise (<c>resume.position</c>) entre dans la sauvegarde.</summary>
         public const int ResumePositionSince = 40;
@@ -1694,6 +1703,12 @@ namespace EdS.Data.Saves
             }
             else if (c.Arena != null) CheckArena(c.Arena, path + ".arena", report);
             else if (c.Present.Contains("arena")) Missing(report, path + ".arena", "arène du camp");
+            // V3.23.12 (version 41) : dégâts du joueur lui-même dans une occurrence, inconnus avant.
+            if (version < WorldBossOwnSince && c.WorldBosses != null)
+                for (int i = 0; i < c.WorldBosses.Occurrences.Count; i++)
+                    if (c.WorldBosses.Occurrences[i].Own.Count > 0)
+                        report.Add($"{path}.worldBosses.occurrences[{i}].own", ValidationCode.UnknownField,
+                            $"champ inconnu en version {version} (dégâts du joueur lui-même : version {WorldBossOwnSince}).");
             // V3.23 (version 39) : boss du monde, facultatifs ; déjà construits (et leur forme vérifiée) par le lecteur.
             if (version < WorldBossesSince && (c.Present.Contains("worldBosses") || c.WorldBosses != null))
                 report.Add(path + ".worldBosses", ValidationCode.UnknownField, $"champ inconnu en version {version} (boss du monde : version {WorldBossesSince}).");
