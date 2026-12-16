@@ -298,7 +298,9 @@ namespace EdS.World
         /// mêmes créatures de départ et premières formes des chefs) : l'emprise du personnage est dans les bornes de l'espace, ne touche aucun
         /// obstacle (murs, eau, passages fermés ; <paramref name="seasonalOpen"/> : clés des passages saisonniers que la date ouvre) ni aucune
         /// emprise solide posée au début ; ni à la distance d'attention d'un piège de la zone (<paramref name="dungeons"/>, <see cref="NearTrap"/>,
-        /// armé ou non : revue Codex de la PR #383). Fonction pure. Une zone sans espace (combat abstrait) n'a pas de place exacte : faux.
+        /// armé ou non : revue Codex de la PR #383) ; ni enfermée (<see cref="Enclosed"/>, V3.23.13 : revue Codex de la PR #385, une place
+        /// sauvegardée là où la cage de la garde a été posée depuis). Fonction pure. Une zone sans espace (combat abstrait) n'a pas de place
+        /// exacte : faux.
         /// </summary>
         public static bool ResumePlaceFree(WorldSave save, ZoneDefinition zone, CharacterProgression progression, GroundVector at, string? storyZone = null,
             IEnumerable<string>? seasonalOpen = null, DungeonBook? dungeons = null)
@@ -311,7 +313,67 @@ namespace EdS.World
             CombatSetup setup = ZoneSetups.For(played, save.Consumed.Concat(seasonalOpen ?? Array.Empty<string>()), StartPhase(played, save),
                 StartWeather(played, save, storyZone), StartSeason(played, save));
             List<CombatantSetup> forms = played.Bosses.Select(b => (CombatantSetup)b.Forms[0]).ToList();
-            return FreeArrival(setup, forms, at, CharacterRadius, 0) == at;
+            return FreeArrival(setup, forms, at, CharacterRadius, 0) == at
+                && !Enclosed(setup.Space!, at, CharacterRadius, zone.SafePoints.Select(p => p.Position).Concat(zone.Doors.Select(d => d.Position)));
+        }
+
+        /// <summary>V3.23.13 : demi-côté (m) du carré exploré autour d'une place de reprise pour savoir si l'on peut en sortir.</summary>
+        public const int EscapeReachMeters = 4;
+
+        /// <summary>V3.23.13 : pas (unités de virgule fixe, 0,25 m) de la grille de cette exploration.</summary>
+        private const long EscapeStep = 2_500;
+
+        /// <summary>V3.23.13 : distance (0,5 m) sous laquelle une case explorée atteint un point sûr ou une porte (une sortie).</summary>
+        private const long ExitReach = 5_000;
+
+        /// <summary>
+        /// V3.23.13 (revue Codex de la PR #385) : la place <paramref name="at"/> est enfermée : un personnage de rayon <paramref name="radius"/>
+        /// posé là ne peut pas, en marchant, s'éloigner de <see cref="EscapeReachMeters"/> m (bord du carré exploré) parmi les obstacles de
+        /// <paramref name="space"/> (les bornes de l'espace comptent comme un mur), ni atteindre l'une des <paramref name="exits"/> (à 0,5 m
+        /// près : les points sûrs et les portes de la zone ; une pièce plus petite que le carré exploré, comme la forge, n'est pas une prison
+        /// puisqu'on y atteint sa porte ou son point sûr). Exemple : dans la cage de la garde, fermée par quatre
+        /// obstacles bas ; une place de reprise sauvegardée là (avant la cage, V3.23.11) ramène au point sûr. Recherche en largeur sur une
+        /// grille de 0,25 m (33 × 33 cases, quatre voisins) : une case est libre si l'emprise du personnage n'y touche aucun obstacle ; les
+        /// cases libres de part et d'autre d'un mur sont à plus d'un pas l'une de l'autre (elles sont chacune à un rayon du mur), la grille ne
+        /// traverse donc pas un mur. Entiers seulement, fonction pure.
+        /// </summary>
+        internal static bool Enclosed(CombatSpace space, GroundVector at, Fixed radius, IEnumerable<GroundVector> exits)
+        {
+            if (space is null) throw new ArgumentNullException(nameof(space));
+            if (exits is null) throw new ArgumentNullException(nameof(exits));
+            List<GroundVector> near = exits.ToList();
+            var index = new ObstacleIndex(space.Obstacles.Select(o => new ConvexPolygon(o.Points)).ToArray());
+            int half = checked((int)(EscapeReachMeters * Fixed.Scale / EscapeStep)), side = checked(2 * half + 1);
+            long x0 = at.X.Raw, z0 = at.Z.Raw, r = radius.Raw;
+            bool Free(int i, int j)
+            {
+                long x = checked(x0 + (i - half) * EscapeStep), z = checked(z0 + (j - half) * EscapeStep);
+                if (x - r < space.Min.X.Raw || x + r > space.Max.X.Raw || z - r < space.Min.Z.Raw || z + r > space.Max.Z.Raw) return false;
+                return !index.AnyOverlapsCircle(x, z, r);
+            }
+            var seen = new bool[side, side];
+            var todo = new Queue<(int, int)>();
+            seen[half, half] = true;
+            todo.Enqueue((half, half));
+            while (todo.Count > 0)
+            {
+                (int i, int j) = todo.Dequeue();
+                if (i == 0 || j == 0 || i == side - 1 || j == side - 1) return false;   // au bord du carré : on en sort
+                long cx = checked(x0 + (i - half) * EscapeStep), cz = checked(z0 + (j - half) * EscapeStep);
+                foreach (GroundVector e in near)
+                {
+                    long dx = checked(e.X.Raw - cx), dz = checked(e.Z.Raw - cz);
+                    if (Math.Abs(dx) <= ExitReach && Math.Abs(dz) <= ExitReach && checked(dx * dx + dz * dz) <= ExitReach * ExitReach) return false;   // un point sûr, une porte
+                }
+                foreach ((int di, int dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    int ni = i + di, nj = j + dj;
+                    if (seen[ni, nj]) continue;
+                    seen[ni, nj] = true;
+                    if (Free(ni, nj)) todo.Enqueue((ni, nj));
+                }
+            }
+            return true;
         }
 
         /// <summary>

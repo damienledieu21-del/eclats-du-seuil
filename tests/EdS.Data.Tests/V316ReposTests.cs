@@ -480,6 +480,13 @@ public class V316ReposMondeTests : IDisposable
 
     private const int Never = 600000;
 
+    /// <summary>
+    /// Le sanglier est posé à 5 m au sud du départ (place du village, −18 ; −12). V3.23.13 : il était à 5 m à l'est ; en reculant (il garde
+    /// 3 à 6 m), il buttait 6 m plus loin contre la cage de la garde, où le Bastion le tuait (40 PV) avant sa première charge (2 s) : le
+    /// combat ne coûtait plus rien. Au sud, rien ne gêne son recul sur 12 m.
+    /// </summary>
+    private const double Boar = 5;
+
     /// <summary>Départ de la partie neuve dans les Vallons (place du village), sans rien changer.</summary>
     private (double X, double Z) Start()
     {
@@ -491,7 +498,7 @@ public class V316ReposMondeTests : IDisposable
     public void Vallons_les_PV_remontent_apres_six_secondes_au_rythme_de_deux_pour_cent()
     {
         (double x, double z) = Start();
-        AdventureSession a = Open("zone.vallons", "vallons", 0, ("sanglier5", x + 5, z, 30, Never));
+        AdventureSession a = Open("zone.vallons", "vallons", 0, ("sanglier5", x, z - Boar, 30, Never));
         Assert.True(Kill(a, "sanglier5"), "le Bastion est tombé");
         Rests(a);
     }
@@ -501,7 +508,7 @@ public class V316ReposMondeTests : IDisposable
     {
         // Le sanglier revient 9 s après sa mort à sa place : le Bastion, au repos et encore blessé, va vers lui.
         (double x, double z) = Start();
-        AdventureSession a = Open("zone.vallons", "vallons", 0, ("sanglier5", x + 5, z, 60, 9000));
+        AdventureSession a = Open("zone.vallons", "vallons", 0, ("sanglier5", x, z - Boar, 60, 9000));
         Assert.True(Kill(a, "sanglier5"), "le Bastion est tombé");
         a.Combat.SetMove(0, 0);
         for (int i = 0; i < 20 * 10 && !a.Combat.Rested; i++) a.Advance(0.05);
@@ -513,7 +520,7 @@ public class V316ReposMondeTests : IDisposable
             back = a.World.CurrentCreature("sanglier5");
             bool here = a.World.Zone.Engine.CombatantIds.Contains(back) && a.World.Zone.Engine.View(back) is { IsPresent: true, IsDead: false };
             (double px, double pz) = Pos(a);
-            (double tx, double tz) = here ? Pos(a, back) : (x + 5, z);
+            (double tx, double tz) = here ? Pos(a, back) : (x, z - Boar);
             if (D((px, pz), (tx, tz)) > 2) a.Combat.SetMove(tx - px, tz - pz);
             else a.Combat.SetMove(0, 0);
             bool engaged = here && a.World.Zone.Engine.View(back).Engaged;
@@ -557,7 +564,7 @@ public class V316ReposMondeTests : IDisposable
         (double x, double z) = Start();
         SavedCharacter hero = V11TestData.Hero(0, new ItemStack("item.potion_de_soin", 2))
             .WithStory(new SavedStory(quests: new Dictionary<string, QuestProgress>(StringComparer.Ordinal) { ["quest.reveil"] = new QuestProgress("boire") }));
-        AdventureSession a = Open("zone.vallons", "vallons", hero, ("sanglier5", x + 5, z, 30, Never));
+        AdventureSession a = Open("zone.vallons", "vallons", hero, ("sanglier5", x, z - Boar, 30, Never));
         Assert.True(Kill(a, "sanglier5"), "le Bastion est tombé");
         a.Combat.SetMove(0, 0);
         long hurt = Me(a).Health!.Value;
@@ -625,7 +632,7 @@ public class V316ReposMondeTests : IDisposable
     public void Mort_pas_de_repos_et_la_reprise_rend_les_PV()
     {
         (double x, double z) = Start();
-        AdventureSession a = Open("zone.vallons", "vallons", 0, ("sanglier5", x + 5, z, 60, Never));
+        AdventureSession a = Open("zone.vallons", "vallons", 0, ("sanglier5", x, z - Boar, 60, Never));
         // Le Bastion ne se défend pas : il tombe.
         for (int i = 0; i < 20 * 120 && !a.World.IsDefeated; i++) a.Advance(0.05);
         Assert.True(a.World.IsDefeated);

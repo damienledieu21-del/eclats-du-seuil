@@ -245,6 +245,29 @@ public class V32313CageTests
         return false;
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #385 (P2) : une partie sauvegardée avant la cage (sauvegarde v40 ou v41, place exacte de reprise de la V3.23.11)
+    /// avec le héros là où est maintenant la cage reprenait dans la cage fermée (la place ne touche aucun obstacle : seule l'emprise était
+    /// regardée). Une place enfermée ne vaut pas : la partie reprend au point sûr (la place du village), dehors.
+    /// </summary>
+    [Theory]
+    [InlineData(-5.0, -11.0)]   // au centre, la place de Mâchefer
+    [InlineData(-4.4, -11.5)]   // dans un coin, à 0,6 m et plus des barreaux
+    public void Une_ancienne_place_de_reprise_dans_la_cage_ramene_au_point_sur(double x, double z)
+    {
+        AdventureSession a = Open(root =>
+        {
+            JsonObject resume = root["data"]!["resume"]!.AsObject();
+            resume["position"] = new JsonObject { ["at"] = new JsonArray(x, z), ["facing"] = new JsonArray(1, 0) };
+        });
+        (double hx, double hz) = Where(a);
+        Assert.False(GuardCage.Inside(hx, hz), $"repris dans la cage en ({hx} ; {hz})");
+        Assert.True(ToCage(hx, hz) > 8, $"pas au point sûr : ({hx} ; {hz})");   // la place du village (−18 ; −12), à 13 m
+        // La même place, juste hors de la cage (celle de la sauvegarde d'essai), vaut toujours : reprise exacte.
+        (double ox, double oz) = Where(Open());
+        Assert.Equal((GuardCage.X - 2.5, GuardCage.Z), (ox, oz));
+    }
+
     [Fact]
     public void Place_de_depart_de_l_essai_regarde_Machefer_par_dessus_les_barreaux()
     {
