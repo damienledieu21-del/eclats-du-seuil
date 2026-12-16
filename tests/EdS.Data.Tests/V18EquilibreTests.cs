@@ -83,7 +83,9 @@ public class V18EquilibreTests
             JsonObject zone = JsonNode.Parse(File.ReadAllText(ScenarioPath("zones/vallons")))!.AsObject();
             if (boss) root["data"]!["safePoints"]![0]!["position"] = new JsonArray(51.5, 36);
             // V3.23.13 : l'arène de ces mesures est la place du village telle qu'elles ont été réglées, sans la cage de la garde posée
-            // depuis à 4 m de leurs créatures (ses barreaux arrêtaient les poursuites et déplaçaient les résultats).
+            // depuis à 4 m de leurs créatures. Relevé avec la cage : les archers qui gardent leurs distances reculent vers l'est et la
+            // trouvent sur leur chemin (chapitre 4 : l'archer bandit reste collé au côté ouest des barreaux, à 2 m du Bastion, au lieu de
+            // reculer ; chapitre 2 : l'archer longe le coin sud-est), ce qui change le combat (PV restants hors des bornes 34 à 66 %).
             JsonArray obstacles = zone["data"]!["space"]!["obstacles"]!.AsArray();
             foreach (JsonNode? o in obstacles.Where(o => EdS.Runtime.GuardCage.IsBar((string)o!["id"]!)).ToList()) obstacles.Remove(o);
             int k = 0;

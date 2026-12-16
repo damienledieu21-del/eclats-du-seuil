@@ -183,6 +183,68 @@ public class V32313CageTests
         }
     }
 
+    /// <summary>Navigation des créatures (V2.8) sur toute la place du village, avec les obstacles de la zone (la cage comprise).</summary>
+    private static Navigator Square(AdventureSession a) =>
+        new Navigator(-400_000, -400_000, 200_000, 200_000, a.World.Definition!.Setup.Space!.Obstacles.Select(o => new ConvexPolygon(o.Points)).ToArray());
+
+    /// <summary>
+    /// Relecture indépendante de la PR #385 : la cage barre la ligne droite de la place du village (point sûr, −18 ; −12) au gué du moulin
+    /// (3 ; −11), mais on la contourne. Une créature (navigation des créatures, emprise d'un loup) trouve un chemin complet et libre ; le
+    /// héros qui va droit au gué glisse le long des barreaux et arrive.
+    /// </summary>
+    [Fact]
+    public void De_la_place_au_gue_du_moulin_on_contourne_la_cage()
+    {
+        AdventureSession a = Open();
+        Navigator nav = Square(a);
+        long fromX = -180_000, fromZ = -120_000, toX = 30_000, toZ = -110_000;
+        // Une créature : la ligne droite est barrée, le chemin contourne et arrive au gué.
+        long wolf = 6_000;
+        Assert.False(nav.Clear(fromX, fromZ, toX, toZ, wolf));
+        Assert.Equal(NavSteer.Path, nav.Steer(wolf, fromX, fromZ, toX, toZ, out _, out _));
+        List<GroundVector> route = nav.Route(wolf, fromX, fromZ, toX, toZ, out bool complete)!;
+        Assert.True(complete);
+        Assert.Equal(GroundVector.FromRaw(toX, toZ), route[^1]);
+        long ax = fromX, az = fromZ;
+        foreach (GroundVector p in route)
+        {
+            Assert.True(nav.Clear(ax, az, p.X.Raw, p.Z.Raw, wolf), $"segment jusqu'à {p} dans un mur");
+            (ax, az) = (p.X.Raw, p.Z.Raw);
+        }
+
+        // Le héros : d'abord au point sûr de la place (à l'ouest, rien ne barre), puis droit vers le gué : il bute sur les barreaux, glisse
+        // le long de la cage (sans jamais y entrer) et arrive.
+        Assert.True(Walk(a, new[] { GroundVector.FromRaw(fromX, fromZ) }, 20));
+        Assert.True(Walk(a, new[] { GroundVector.FromRaw(toX, toZ) }, 20), $"héros resté en {Where(a)}");
+    }
+
+    /// <summary>Le héros suit les points de passage (pas de 50 ms), au plus <paramref name="seconds"/> s ; vrai s'il atteint le dernier à 0,3 m.</summary>
+    private static bool Walk(AdventureSession a, IReadOnlyList<GroundVector> points, double seconds)
+    {
+        int next = 0;
+        for (int i = 0; i < seconds * 20; i++)
+        {
+            (double x, double z) = Where(a);
+            Assert.False(GuardCage.Inside(x, z));
+            double px = points[next].X.Raw / 1e4, pz = points[next].Z.Raw / 1e4, d = Math.Sqrt((px - x) * (px - x) + (pz - z) * (pz - z));
+            if (d <= 0.3)
+            {
+                if (++next == points.Count)
+                {
+                    a.Combat.SetMove(0, 0);
+                    a.Advance(0.05);
+                    return true;
+                }
+                continue;
+            }
+            a.Combat.SetMove(px - x, pz - z);
+            a.Advance(0.05);
+        }
+        a.Combat.SetMove(0, 0);
+        a.Advance(0.05);
+        return false;
+    }
+
     [Fact]
     public void Place_de_depart_de_l_essai_regarde_Machefer_par_dessus_les_barreaux()
     {

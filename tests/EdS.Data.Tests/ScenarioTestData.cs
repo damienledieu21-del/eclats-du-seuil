@@ -376,10 +376,6 @@ internal static class ScenarioTestData
     }
 
     /// <summary>
-    /// Intérieurs (28 octobre 2026) : copie dans <paramref name="scenarios"/> les scénarios de zone livrés qui y manquent (les intérieurs
-    /// reliés aux Vallons par leurs portes, que l'aventure lit avec eux).
-    /// </summary>
-    /// <summary>
     /// V3.23.13 : copie des scénarios livrés où l'aire des Vallons est sans la cage de la garde (ses quatre côtés, obstacles bas autour de
     /// (−5 ; −11)), pour les essais qui rejouent une partie d'avant la cage (V3.23.5 : la marche en ligne droite de la place du village au
     /// gué du moulin, qui passe par là).
@@ -404,6 +400,10 @@ internal static class ScenarioTestData
         return target;
     });
 
+    /// <summary>
+    /// Intérieurs (28 octobre 2026) : copie dans <paramref name="scenarios"/> les scénarios de zone livrés qui y manquent (les intérieurs
+    /// reliés aux Vallons par leurs portes, que l'aventure lit avec eux).
+    /// </summary>
     public static void CopyMissingZoneScenarios(string scenarios)
     {
         Directory.CreateDirectory(Path.Combine(scenarios, "zones"));
