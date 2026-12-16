@@ -451,11 +451,11 @@ public class V15SkillScreenTests : IDisposable
 
     /// <summary>
     /// Relecture indépendante de la PR #71 : la règle des 12 m seule. Un loup à 8 m qui ne s'engage qu'à 1 m (donc pas engagé) refuse le
-    /// changement ; à 14 m, il est permis.
+    /// changement ; à 16 m (14 m avant la cage de la garde, V3.23.13), il est permis.
     /// </summary>
     [Theory]
     [InlineData(-10, false)]   // 8 m du point sûr d'entrée (-18, -12)
-    [InlineData(-4, true)]     // 14 m
+    [InlineData(-2, true)]     // 16 m (V3.23.13 : à 14 m, en (−4 ; −12), il serait dans la cage de la garde)
     public void La_regle_des_12_m_seule(int x, bool allowed)
     {
         AdventureSession a = Start(Level10, wolf: (x, -12), aggro: 1);
