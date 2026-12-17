@@ -65,6 +65,10 @@ namespace EdS.Runtime
             {
                 if (World.IsDefeated || World.SourceChallengeUnderway || !(World.CorruptionBook is CorruptionBook book) || book.Challenge is null
                     || !(Me is GroundVector p)) return false;
+                // V3.23.14 (essai du 17 décembre 2026, sauvegarde d'essai « galeries ») : la porte des galeries sous les pierres est dans le
+                // disque de la source (45 m) ; F y proposait toujours le défi, et l'on ne pouvait pas entrer. Une porte à portée passe avant le
+                // défi (on le lance partout ailleurs dans le cercle).
+                if (DoorInReach != null) return false;
                 return !CorruptionValidator.Beyond(p, book.Source.Position, book.Source.Radius);
             }
         }
