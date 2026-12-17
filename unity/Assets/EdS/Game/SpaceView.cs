@@ -862,6 +862,8 @@ namespace EdS.Game
             string id = obstacle.Id;
             if (_envers && EnversLieuObstacle(obstacle)) return;   // V2.52b : pièces des douze lieux, construites par case autour de la caméra
             if (_envers && EnversObstacle(obstacle)) return;   // V2.51b : arbres morts, ruines inversées, éclats noirs, autel de l'Aube
+            // V3.23.13 : les côtés de la cage de la garde (obstacles bas) sont dessinés avec la cage, barreaux, toit et porte (StageFiguresView).
+            if (GuardCage.IsBar(id)) return;
             List<Vector3> points = obstacle.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
             // V3.15.4 : falaises, cabanes du pêcheur et du bûcheron, tanière et pierres des druides prennent les modèles de leur kit ; sans eux, l'habit d'avant.
             if (ValleyObstacle(obstacle, points)) return;

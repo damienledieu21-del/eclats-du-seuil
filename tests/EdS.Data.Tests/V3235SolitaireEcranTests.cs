@@ -38,7 +38,8 @@ public sealed class V3235SolitaireEcranTests : IDisposable
     {
         Directory.CreateDirectory(_folder);
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", dir, file), Path.Combine(_folder, "partie.json"), true);
-        return AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), Path.Combine(_folder, "partie.json"));
+        // V3.23.13 : l'essai du 14 décembre 2026 est d'avant la cage de la garde, sur la ligne droite de la place du village au gué du moulin.
+        return AdventureSession.Load(DataDirectory, WithoutGuardCageDirectory, Path.Combine(_folder, "partie.json"));
     }
 
     private AdventureSession Village() => Load("v3.23.3", "vallons-village.json");

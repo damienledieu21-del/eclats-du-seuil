@@ -10,7 +10,9 @@ namespace EdS.Game
     /// (<see cref="FarmKennel"/>). Corps faits comme ceux des PNJ et des compagnons (<see cref="StyleLook.Dress"/> : un corps humain pour le
     /// juge et les quatre rivaux, le corps du compagnon Brisecanne pour le chien), sinon la capsule de repli ; nom au-dessus d'eux à portée
     /// (<see cref="Labels"/>). Le chenil est fait de formes simples (niche de planches, toit, gamelle, enclos bas), sans achat ni obstacle.
-    /// Un chien qui suit le personnage (dressage) marche à 1,8 m derrière lui. Affichage seulement : rien ne change dans la partie.
+    /// Un chien qui suit le personnage (dressage) marche à 1,8 m derrière lui. V3.23.13 : la cage de la garde autour de Mâchefer
+    /// (<see cref="GuardCage"/> ; ses côtés sont des obstacles bas du cœur, que <see cref="SpaceView"/> ne dessine pas). Affichage seulement :
+    /// rien ne change dans la partie.
     /// </summary>
     public sealed class StageFiguresView
     {
@@ -35,14 +37,24 @@ namespace EdS.Game
 
         private readonly Dictionary<string, Shown> _bodies = new Dictionary<string, Shown>();
         private readonly List<string> _gone = new List<string>();
-        private GameObject _root, _kennel;
+        private GameObject _root, _kennel, _cage;
+        private Transform _cageDoor;
+        private GameObject _cageLock;
+        private float _cageDoorAngle;
         private int _frame;
+
+        /// <summary>V3.23.13 : angle (degrés, autour de la verticale) de la porte de la cage ouverte, et vitesse à laquelle elle tourne (degrés/s).</summary>
+        public const float CageDoorOpen = -100f, CageDoorSpeed = 120f;
+
+        private static readonly Color Iron = new Color(0.2f, 0.2f, 0.22f), Stone = new Color(0.5f, 0.48f, 0.44f), Straw = new Color(0.78f, 0.66f, 0.32f),
+            Brass = new Color(0.72f, 0.56f, 0.22f);
 
         public void Sync(AdventureSession a, Transform player, float deltaTime)
         {
             if (a == null) return;
             if (_root == null) _root = new GameObject("Silhouettes : juge, rivaux, Brisecanne (V3.23.10)");
             Kennel(a);
+            Cage(a, deltaTime);
             IReadOnlyList<StageFigure> figures = a.InScene ? null : a.StageFigures();
             _frame++;
             int count = figures != null ? figures.Count : 0;
@@ -157,6 +169,111 @@ namespace EdS.Game
             if (_kennel != null && _kennel.activeSelf != here) _kennel.SetActive(here);
         }
 
+        /// <summary>
+        /// V3.23.13 (« Fait mâchefer », 15 décembre 2026) : la cage de la garde autour de la place de Mâchefer (<see cref="GuardCage"/>),
+        /// formes simples, posée une fois : socle de pierre sous les barreaux, barreaux de fer sur les quatre côtés (là où le cœur a ses
+        /// obstacles bas), poteaux d'angle et traverses, toit de planches à deux pans, paille et seau dedans, porte à l'est (gonds au nord)
+        /// avec son cadenas. Mâchefer dedans : porte fermée, cadenas ; cage vide (après le verdict, ou s'il n'a jamais été livré) : porte
+        /// ouverte vers l'extérieur, sans cadenas. Aucun achat, aucun modèle.
+        /// </summary>
+        private void Cage(AdventureSession a, float deltaTime)
+        {
+            GuardCageState? state = a.InScene ? null : a.GuardCageNow();
+            bool here = state.HasValue;
+            if (here && _cage == null)
+            {
+                _cage = new GameObject("Cage de la garde (V3.23.13)");
+                _cage.transform.SetParent(_root.transform, false);
+                Transform t = _cage.transform;
+                Vector3 at = StyleWorld.OnGround(new Vector3((float)GuardCage.X, 0f, (float)GuardCage.Z));
+                Material iron = ArenaView.MakeMaterial(Iron), stone = ArenaView.MakeMaterial(Stone), roof = ArenaView.MakeMaterial(Roof),
+                    wood = ArenaView.MakeMaterial(Wood), straw = ArenaView.MakeMaterial(Straw), brass = ArenaView.MakeMaterial(Brass);
+                float mid = (float)((GuardCage.Inner + GuardCage.Outer) / 2), height = (float)GuardCage.BarHeight, door = (float)GuardCage.DoorWidth / 2f;
+                float side = 2f * mid;
+                // Le socle : quatre longrines de pierre sous les barreaux.
+                Part(PrimitiveType.Cube, "Socle nord", stone, t, new Vector3(side + 0.3f, 0.25f, 0.3f), at + new Vector3(0f, 0.125f, mid));
+                Part(PrimitiveType.Cube, "Socle sud", stone, t, new Vector3(side + 0.3f, 0.25f, 0.3f), at + new Vector3(0f, 0.125f, -mid));
+                Part(PrimitiveType.Cube, "Socle ouest", stone, t, new Vector3(0.3f, 0.25f, side - 0.3f), at + new Vector3(-mid, 0.125f, 0f));
+                Part(PrimitiveType.Cube, "Socle est", stone, t, new Vector3(0.3f, 0.25f, side - 0.3f), at + new Vector3(mid, 0.125f, 0f));
+                // Les barreaux, tous les 20 cm ; à l'est, pas dans l'ouverture de la porte.
+                for (int i = 0; i <= 12; i++)
+                {
+                    float u = -mid + i * (side / 12f);
+                    Bar(iron, t, at + new Vector3(u, 0f, mid), height);
+                    Bar(iron, t, at + new Vector3(u, 0f, -mid), height);
+                    if (i == 0 || i == 12) continue;   // les coins ont déjà leurs barreaux (nord et sud)
+                    Bar(iron, t, at + new Vector3(-mid, 0f, u), height);
+                    if (Mathf.Abs(u) > door + 0.05f) Bar(iron, t, at + new Vector3(mid, 0f, u), height);
+                }
+                // Poteaux d'angle, traverses du haut et du milieu (coupée par la porte à l'est), montants de la porte.
+                foreach (float x in new[] { -mid, mid })
+                    foreach (float z in new[] { -mid, mid })
+                        Part(PrimitiveType.Cube, "Poteau d'angle", iron, t, new Vector3(0.12f, height + 0.25f, 0.12f), at + new Vector3(x, (height + 0.25f) / 2f, z));
+                foreach (float y in new[] { 1.2f, height + 0.2f })
+                {
+                    Part(PrimitiveType.Cube, "Traverse nord", iron, t, new Vector3(side, 0.07f, 0.07f), at + new Vector3(0f, y, mid));
+                    Part(PrimitiveType.Cube, "Traverse sud", iron, t, new Vector3(side, 0.07f, 0.07f), at + new Vector3(0f, y, -mid));
+                    Part(PrimitiveType.Cube, "Traverse ouest", iron, t, new Vector3(0.07f, 0.07f, side), at + new Vector3(-mid, y, 0f));
+                    if (y > 2f) Part(PrimitiveType.Cube, "Traverse est", iron, t, new Vector3(0.07f, 0.07f, side), at + new Vector3(mid, y, 0f));
+                    else
+                    {
+                        float piece = mid - door;
+                        Part(PrimitiveType.Cube, "Traverse est", iron, t, new Vector3(0.07f, 0.07f, piece), at + new Vector3(mid, y, door + piece / 2f));
+                        Part(PrimitiveType.Cube, "Traverse est", iron, t, new Vector3(0.07f, 0.07f, piece), at + new Vector3(mid, y, -door - piece / 2f));
+                    }
+                }
+                foreach (float z in new[] { -door, door })
+                    Part(PrimitiveType.Cube, "Montant de la porte", iron, t, new Vector3(0.1f, height, 0.1f), at + new Vector3(mid, 0.25f + height / 2f, z));
+                Part(PrimitiveType.Cube, "Gâche du cadenas", iron, t, new Vector3(0.14f, 0.1f, 0.04f), at + new Vector3(mid + 0.06f, 1.15f, -door));
+                // Le toit : deux pans de planches (faîtage est-ouest) et sa poutre.
+                Part(PrimitiveType.Cube, "Faîtage", wood, t, new Vector3(side + 0.6f, 0.12f, 0.12f), at + new Vector3(0f, height + 0.85f, 0f));
+                Part(PrimitiveType.Cube, "Pan nord", roof, t, new Vector3(side + 0.6f, 0.07f, 1.75f), at + new Vector3(0f, height + 0.55f, 0.75f)).localRotation = Quaternion.Euler(28f, 0f, 0f);
+                Part(PrimitiveType.Cube, "Pan sud", roof, t, new Vector3(side + 0.6f, 0.07f, 1.75f), at + new Vector3(0f, height + 0.55f, -0.75f)).localRotation = Quaternion.Euler(-28f, 0f, 0f);
+                // Dedans, dans les coins (Mâchefer se tient au milieu) : la paille et le seau.
+                Part(PrimitiveType.Cube, "Paille", straw, t, new Vector3(0.9f, 0.1f, 0.55f), at + new Vector3(-0.55f, 0.05f, 0.6f)).localRotation = Quaternion.Euler(0f, 12f, 0f);
+                Part(PrimitiveType.Cylinder, "Seau", wood, t, new Vector3(0.28f, 0.16f, 0.28f), at + new Vector3(0.72f, 0.16f, 0.72f));
+                // La porte : gonds au nord de l'ouverture ; ses barreaux vont vers le sud (axe −z local) ; elle tourne vers l'extérieur (l'est).
+                var hinge = new GameObject("Porte de la cage");
+                hinge.transform.SetParent(t, false);
+                hinge.transform.position = at + new Vector3(mid, 0f, door);
+                _cageDoor = hinge.transform;
+                float width = 2f * door;
+                for (int i = 1; i <= 4; i++) Bar(iron, _cageDoor, at + new Vector3(mid, 0f, door - i * width / 5f), height);
+                foreach (float y in new[] { 0.3f, 1.2f, height + 0.15f })
+                    Part(PrimitiveType.Cube, "Cadre de la porte", iron, _cageDoor, new Vector3(0.07f, 0.07f, width), at + new Vector3(mid, y, 0f));
+                // Le cadenas, sur le bord libre de la porte, face à la gâche (accroché à la porte : il part avec elle, caché porte ouverte).
+                var padlock = new GameObject("Cadenas");
+                padlock.transform.SetParent(_cageDoor, false);
+                padlock.transform.position = at + new Vector3(mid + 0.1f, 1.08f, -door + 0.04f);
+                Part(PrimitiveType.Cube, "Corps du cadenas", brass, padlock.transform, new Vector3(0.06f, 0.13f, 0.11f), padlock.transform.position);
+                Part(PrimitiveType.Cylinder, "Anse du cadenas", iron, padlock.transform, new Vector3(0.07f, 0.05f, 0.07f), padlock.transform.position + new Vector3(0f, 0.1f, 0f));
+                _cageLock = padlock;
+                _cageDoorAngle = state.Value.DoorOpen ? CageDoorOpen : 0f;
+            }
+            if (_cage != null && _cage.activeSelf != here) _cage.SetActive(here);
+            if (!here || _cageDoor == null) return;
+            float target = state.Value.DoorOpen ? CageDoorOpen : 0f;
+            _cageDoorAngle = Mathf.MoveTowards(_cageDoorAngle, target, CageDoorSpeed * Mathf.Max(0f, deltaTime));
+            _cageDoor.localRotation = Quaternion.Euler(0f, _cageDoorAngle, 0f);
+            if (_cageLock != null && _cageLock.activeSelf != !state.Value.DoorOpen) _cageLock.SetActive(!state.Value.DoorOpen);
+        }
+
+        /// <summary>V3.23.13 : un barreau de fer rond (3 cm de rayon) planté sur le socle, de la hauteur donnée.</summary>
+        private static void Bar(Material iron, Transform parent, Vector3 foot, float height) =>
+            Part(PrimitiveType.Cylinder, "Barreau", iron, parent, new Vector3(0.06f, height / 2f, 0.06f), foot + new Vector3(0f, 0.25f + height / 2f, 0f));
+
+        private static Transform Part(PrimitiveType shape, string name, Material material, Transform parent, Vector3 scale, Vector3 position)
+        {
+            GameObject piece = GameObject.CreatePrimitive(shape);
+            piece.name = name;
+            Object.Destroy(piece.GetComponent<Collider>());
+            piece.transform.SetParent(parent, false);
+            piece.transform.localScale = scale;
+            piece.transform.position = position;
+            piece.GetComponent<Renderer>().sharedMaterial = material;
+            return piece.transform;
+        }
+
         private static Transform Part(PrimitiveType shape, string name, Color color, Transform parent, Vector3 scale, Vector3 position)
         {
             GameObject piece = GameObject.CreatePrimitive(shape);
@@ -186,7 +303,7 @@ namespace EdS.Game
             }
         }
 
-        /// <summary>Changement de zone : les corps sont rendus (refaits au prochain besoin) ; le chenil reste (caché hors de la zone de l'histoire).</summary>
+        /// <summary>Changement de zone : les corps sont rendus (refaits au prochain besoin) ; le chenil et la cage restent (caché hors de la zone de l'histoire).</summary>
         public void Forget()
         {
             _gone.Clear();
@@ -205,6 +322,9 @@ namespace EdS.Game
             if (_root != null) Object.Destroy(_root);
             _root = null;
             _kennel = null;
+            _cage = null;
+            _cageDoor = null;
+            _cageLock = null;
         }
     }
 }

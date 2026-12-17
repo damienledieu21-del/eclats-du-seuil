@@ -29,8 +29,9 @@ internal static class ScenarioTestData
     /// identifiant (« bloc_rocher_chute_1 », « maison_cabane_du_bucheron_foret », « loup_taniere_foret1 ») ; une étiquette n'apparaît dans
     /// aucun identifiant d'avant le V2.31 (« _cascade » aurait pris falaise_cascade).
     /// </summary>
-    /// <remarks>V3.22 : et les créatures rares nommées (« loup_rare_croc_d_argent »), ajoutées après l'aire d'avant.</remarks>
-    public static readonly string[] LieuTags = { "_chute", "_foret", "_vignes", "_bergers", "_abbaye", "_marais", "_mine", "_fort", "_corrompu", "_passage", "_rare_" };
+    /// <remarks>V3.22 : et les créatures rares nommées (« loup_rare_croc_d_argent »), ajoutées après l'aire d'avant. V3.23.13 : et les
+    /// quatre côtés de la cage de la garde (« cage_garde_nord »…), ajoutés après l'aire d'avant (qui a 253 obstacles : 256 au plus d'un bloc).</remarks>
+    public static readonly string[] LieuTags = { "_chute", "_foret", "_vignes", "_bergers", "_abbaye", "_marais", "_mine", "_fort", "_corrompu", "_passage", "_rare_", "cage_garde_" };
 
     /// <summary>
     /// Sous-lots V2.31 et suivants : l'aire des Vallons dépasse 256 obstacles avec les lieux de la grande carte ; elle ne se simule plus d'un
@@ -373,6 +374,31 @@ internal static class ScenarioTestData
         var sectors = EdS.World.SectorMap.For(zone);
         return sectors.SetupFor(sectors.OwnerOf(zone.SafePoints.Single(s => s.Id == "place_du_bourg").Position), 0).Space!;
     }
+
+    /// <summary>
+    /// V3.23.13 : copie des scénarios livrés où l'aire des Vallons est sans la cage de la garde (ses quatre côtés, obstacles bas autour de
+    /// (−5 ; −11)), pour les essais qui rejouent une partie d'avant la cage (V3.23.5 : la marche en ligne droite de la place du village au
+    /// gué du moulin, qui passe par là).
+    /// </summary>
+    public static string WithoutGuardCageDirectory => WithoutGuardCage.Value;
+
+    private static readonly Lazy<string> WithoutGuardCage = new(() =>
+    {
+        string source = Path.Combine(AppContext.BaseDirectory, "scenarios");
+        string target = Path.Combine(Path.GetTempPath(), "eds-scenarios-sans-cage-" + Environment.ProcessId);
+        foreach (string file in Directory.GetFiles(source, "*.json", SearchOption.AllDirectories))
+        {
+            string to = Path.Combine(target, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to, overwrite: true);
+        }
+        string vallons = Path.Combine(target, "zones", "vallons.json");
+        JsonObject root = JsonNode.Parse(File.ReadAllText(vallons))!.AsObject();
+        JsonArray obstacles = root["data"]!["space"]!["obstacles"]!.AsArray();
+        foreach (JsonNode? o in obstacles.Where(o => EdS.Runtime.GuardCage.IsBar((string)o!["id"]!)).ToList()) obstacles.Remove(o);
+        File.WriteAllText(vallons, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        return target;
+    });
 
     /// <summary>
     /// Intérieurs (28 octobre 2026) : copie dans <paramref name="scenarios"/> les scénarios de zone livrés qui y manquent (les intérieurs

@@ -148,6 +148,13 @@ namespace EdS.Tools.Saves
             _ => new[] { 2.5, 2.25, 2.75, 2.0, 3.0 },
         };
 
+        /// <summary>
+        /// V3.23.13 : distance (m) de la cible jusqu'où la vue doit être dégagée depuis la place de départ : 1 m (une porte, un levier, une
+        /// enclume tiennent souvent à un mur) ; 1,5 m pour Mâchefer, dans la cage de la garde : ses barreaux (obstacles bas, à 1,1 à 1,3 m de lui)
+        /// sont entre lui et le héros, qui lui parle depuis dehors.
+        /// </summary>
+        public static double ApproachView(EssaiPlace place) => place.Id == "machefer" ? 1.5 : 1.0;
+
         /// <summary>V3.23.11 : instant d'hiver (15 janvier 2027, midi à Paris) où la fabrication juge la place sur la glace (glace praticable).</summary>
         public static readonly long WinterProbe = ParisToUtc(new DateTime(2027, 1, 15, 12, 0, 0));
 
@@ -189,7 +196,8 @@ namespace EdS.Tools.Saves
                 {
                     var at = GroundVector.FromRaw(checked(target.X.Raw + dx * m / Fixed.Scale), checked(target.Z.Raw + dz * m / Fixed.Scale));
                     if (!WorldSession.ResumePlaceFree(save, zone, progression, at, AdventureSession.ZoneId, seasonalOpen, dungeons)) continue;   // hors de l'attention des pièges
-                    long stop = m - Fixed.Scale;   // la vue jusqu'à 1 m de la cible (une porte, un levier, une enclume tiennent souvent à un mur)
+                    long stop = m - (long)Math.Round(ApproachView(where) * Fixed.Scale);   // la vue jusqu'à 1 m de la cible (1,5 m : la cage, V3.23.13)
+                    if (stop <= 0) continue;
                     var near = GroundVector.FromRaw(checked(at.X.Raw - dx * stop / Fixed.Scale), checked(at.Z.Raw - dz * stop / Fixed.Scale));
                     if (walls.AnyIntersectsSegment(at.X.Raw, at.Z.Raw, near.X.Raw, near.Z.Raw)) continue;
                     return new SavedResumePosition(at, SavedResumePosition.Toward(at, target)!.Value);
