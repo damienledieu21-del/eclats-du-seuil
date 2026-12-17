@@ -559,7 +559,9 @@ Constat (vers 23 h 30, build de main f515c10, sauvegarde « cascade ») : à l'e
 | Ours qui hibernent, loups de l'hiver, Givre-Crin (rare, col, la nuit) | oui | oui (créatures du bestiaire) |
 | Coffre des bergers « sous la neige d'hiver » | oui (trésor d'hiver) | coffre ordinaire : rien ne le montre enfoui sous la neige |
 | Échos dans la brume (plus nombreux en automne) | taux seulement | **pas dans le jeu** : personne ne les fait apparaître (limite connue depuis le 15 novembre 2026) |
-| Neige qui tombe | — | **non documenté** : l'hiver, la pluie tombe en pluie (idée à proposer, pas une décision) |
+| Neige qui tombe | — | pas encore : l'hiver, la pluie tombe en pluie ; **décidée par Damien le 18 décembre 2026**, vient au V3.23.17 |
+
+**Décisions de Damien du 18 décembre 2026, 0 h 22** (questions de la PR #387) : (1) **seul le lac gèle** (ni le bassin au pied de la chute ni les rivières) ; (2) **oui à la neige qui tombe** à la place de la pluie en hiver ; (3) **oui à la dépense** pour un **modèle Tripo de cascade de glace**. La neige qui tombe et le modèle Tripo viennent au sous-lot **V3.23.17** ; d'ici là, la chute gelée garde les formes simples de ce sous-lot.
 
 ### Le procès de Mâchefer (V3.23, suite de Mâchefer livré)
 
