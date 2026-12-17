@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EdS.Data.Saves;
 using EdS.World;
+using EdS.Domain.Time;
 using EdS.Runtime;
 using static EdS.Data.Tests.ScenarioTestData;
 
@@ -90,6 +91,35 @@ public sealed class V32317NeigeTests : IDisposable
         Assert.Equal(0, SnowfallLooks.SnowShare(envers.SeasonShown, 0));
         // Dans un dessous, la météo ne fait rien tomber (Sheltered : ni pluie ni neige, voir le branchement Unity).
         Assert.True(Session("zone.grotte_cascade").Sheltered);
+    }
+
+    [Fact]
+    public void Saison_affichee_une_seule_regle_en_solo_et_en_reseau()
+    {
+        // Relecture indépendante de la PR #389 : en réseau, SyncServer prenait la saison brute, même dans l'Envers.
+        SeasonState winter = SeasonCalendar.AtUtc(Essai);
+        SeasonLook raw = SeasonLook.Of(winter);
+        Assert.Equal(1, SnowfallLooks.SnowShare(raw, 0));
+        Assert.Equal(EnversLook.Season, SeasonLook.Displayed(raw, true, false));
+        Assert.Equal(EnversLook.Season, SeasonLook.Displayed(raw, true, true));
+        Assert.Equal(0, SnowfallLooks.SnowShare(SeasonLook.Displayed(raw, true, false), 0));
+        Assert.Equal(raw, SeasonLook.Displayed(raw, false, false));
+        Assert.Equal(raw.Indoors(), SeasonLook.Displayed(raw, false, true));
+        // Le solo suit la même règle : l'Envers le soir de l'essai montre son automne figé.
+        AdventureSession envers = Session("zone.envers_vallons");
+        envers.SetCivilTime(Essai);
+        Assert.Equal(SeasonLook.Displayed(envers.SeasonShown, true, false), envers.SeasonShown);
+        Assert.Equal(EnversLook.Season, envers.SeasonShown);
+        // Les deux appels passent par la règle : SyncServer (réseau, avec l'Envers de l'aventure montrée) et SeasonShown (solo).
+        string season = File.ReadAllText(Root("unity", "Assets", "EdS", "Game", "SeasonView.cs"));
+        string sync = season.Substring(season.IndexOf("public void SyncServer(", StringComparison.Ordinal));
+        sync = sync.Substring(0, sync.IndexOf("private void Show(", StringComparison.Ordinal));
+        Assert.Contains("SeasonLook look = SeasonLook.Displayed(SeasonLook.Of(state), envers, false);", sync);
+        Assert.Contains("Show(look);", sync);
+        Assert.Contains("_seasonView.SyncServer(client.ServerCivilNow.Value, _adventure != null && _adventure.InEnvers);",
+            File.ReadAllText(Root("unity", "Assets", "EdS", "Game", "EdsGame.cs")));
+        Assert.Contains("return SeasonLook.Displayed(look, World.Definition?.Envers == true, World.Definition?.Sheltered == true);",
+            File.ReadAllText(Root("src", "EdS.Runtime", "AdventureSession.cs")));
     }
 
     [Fact]
@@ -205,6 +235,8 @@ public sealed class V32317NeigeTests : IDisposable
         Assert.Contains("noise.enabled = true;", weather);
         Assert.Contains("SnowfallLooks.Column(camera.y, _snow.MinSpeed)", weather);
         Assert.Contains("layer.Key == StyleAmbience.Rain ? 1f - StyleWeather.SnowShare : 1f", audio);
+        Assert.Contains("SnowShare = outside ? share : 0f;", weather);   // à l'abri, le son de la pluie sur le toit ne baisse pas
+        Assert.Contains("SnowShare = 0f;", weather.Substring(weather.IndexOf("public void Destroy()", StringComparison.Ordinal)));
         // La cascade de glace sculptée : à la place des formes simples une fois la chute prise, repli sinon ; oubliée à chaque zone.
         Assert.Contains("IceFallLooks.Shown(step, SculptureModel() != null)", flow);
         Assert.Contains("SpaceView.Dressed(Resources.Load<GameObject>(IceFallLooks.Folder + IceFallLooks.Model))", flow);

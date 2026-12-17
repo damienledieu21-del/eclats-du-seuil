@@ -3058,8 +3058,9 @@ namespace EdS.Runtime
             get
             {
                 SeasonLook look = World.CivilSeason is SeasonState s ? SeasonLook.Of(s).WithSnow(World.Seasons?.Snow, World.CivilDay) : SeasonLook.Steady(World.SeasonIndex);
-                if (World.Definition?.Envers == true) return EnversLook.Season;   // V2.51b : l'Envers n'a pas de saisons : un automne mort figé
-                return World.Definition?.Sheltered == true ? look.Indoors() : look;   // V2.44.3 : ni neige ni glace dans une pièce ; V2.45.2 : ni dans un dessous
+                // V2.51b : l'Envers n'a pas de saisons (un automne mort figé) ; V2.44.3 : ni neige ni glace dans une pièce ; V2.45.2 : ni dans
+                // un dessous. V3.23.17 : une seule règle avec le réseau (SeasonLook.Displayed).
+                return SeasonLook.Displayed(look, World.Definition?.Envers == true, World.Definition?.Sheltered == true);
             }
         }
 

@@ -7,7 +7,7 @@
 # besoin : l'empreinte est presque carrée, on ne tourne donc jamais d'après le plus long côté), échelle unique d'après la hauteur de la
 # fiche (jamais d'étirement : c'est le jeu qui ajuste la cascade à la chute, FrozenFallLooks.IcePose), allégée au nombre de triangles de
 # la fiche puis sommets soudés, pivot au sol au centre de l'emprise, textures de 1 024 px au plus, export FBX « Forward −Z, Up Y ». Les
-# mesures du modèle fini vont dans mesures.json (à côté de ce script), que reprend FrozenFallLooks.IceModelSize. Aucun secret, aucun réseau.
+# mesures du modèle fini vont dans mesures.json (à côté de ce script), que reprend IceFallLooks.ModelSize. Aucun secret, aucun réseau.
 import bpy, bmesh, json, math, os, sys
 from mathutils import Matrix
 

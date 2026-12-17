@@ -49,7 +49,10 @@ namespace EdS.Game
         private float _shownRain = -1f, _column = -1f, _rateFactor = 1f;
         private float _shownSnow = -1f, _snowColumn = -1f, _snowFactor = 1f;
 
-        /// <summary>V3.23.17 : la part de la chute montrée qui tombe en neige (0 à 1), pour la nappe de pluie du catalogue (<see cref="StyleAudio"/>).</summary>
+        /// <summary>
+        /// V3.23.17 : la part de la chute montrée qui tombe en neige (0 à 1), pour la nappe de pluie du catalogue (<see cref="StyleAudio"/>) ;
+        /// 0 à l'abri et pendant le souvenir (rien n'y tombe : la pluie sur le toit s'entend comme avant).
+        /// </summary>
         public static float SnowShare { get; private set; }
 
         private StyleWeather()
@@ -212,13 +215,13 @@ namespace EdS.Game
         {
             // V3.23.17 : la part qui tombe en neige (saison montrée, sol sous la caméra pour la neige du col) ; le reste tombe en pluie.
             float share = SeasonView.HasLook ? (float)SnowfallLooks.SnowShare(SeasonView.Shown, StyleWorld.OnGround(new Vector3(camera.x, 0f, camera.z)).y) : 0f;
-            SnowShare = share;
             float fall = hushed ? 0f : (float)look.Rain;
             (double rainPart, double snowPart) = SnowfallLooks.Split(fall, share);
             float rain = (float)rainPart;
             bool outside = !indoors && !hushed;
             float shown = outside ? rain : 0f;
             float snowShown = outside ? (float)snowPart : 0f;
+            SnowShare = outside ? share : 0f;   // relecture indépendante de la PR #389 : le partage réellement affiché (à l'abri, aucun)
             // Revue Codex de la PR #101 : la colonne de pluie suit la hauteur de la caméra (de près comme de 25 m de haut, les gouttes
             // touchent le sol) ; relue seulement quand elle change d'un demi-mètre.
             (double height, double life, double factor) = WeatherCycle.RainColumn(camera.y);
@@ -331,6 +334,7 @@ namespace EdS.Game
             foreach (AudioClip clip in _ownedClips)
                 if (clip != null) Object.Destroy(clip);
             _ownedClips.Clear();
+            // Les matériaux propres à chaque système (gouttes, éclaboussures et, V3.23.17, flocons : tous sous _root) sont libérés.
             foreach (ParticleSystemRenderer r in _root.GetComponentsInChildren<ParticleSystemRenderer>())
                 if (r.sharedMaterial != null) Object.Destroy(r.sharedMaterial);
             Object.Destroy(_root);
