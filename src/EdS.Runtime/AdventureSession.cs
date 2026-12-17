@@ -1073,7 +1073,7 @@ namespace EdS.Runtime
         /// PNJ à qui parler parmi ceux à portée, ou null. Sous-lot V1.6 : ceux de la zone où l'on est (dehors, ou dans un intérieur :
         /// l'aubergiste, le prêtre, l'habitant). V3.23.16 (essai du 18 décembre 2026 : F parlait à Mâchefer dans sa cage, puis à Gaspard, au
         /// lieu du capitaine que le héros regardait) : plus le plus proche, mais le choix de <see cref="Interlocutors.Choose"/> : un PNJ qui
-        /// suit la troupe en dernier quand un autre est à portée, puis celui que le héros regarde, puis celui que la quête attend, puis le plus
+        /// suit la troupe en dernier quand un autre est à portée (sauf attendu par l'étape de la quête montrée), puis celui que le héros regarde, puis celui que la quête attend, puis le plus
         /// proche.
         /// </summary>
         public Npc? NpcInReach

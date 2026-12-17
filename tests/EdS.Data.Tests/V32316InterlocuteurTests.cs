@@ -63,8 +63,9 @@ public class V32316InterlocuteurTests
     [Fact]
     public void Un_PNJ_de_la_troupe_passe_en_dernier_quand_un_autre_est_a_portee()
     {
-        // Gaspard suit la troupe : collé au héros, regardé et attendu par la quête, il passe quand même après le capitaine, derrière le héros.
-        var list = new[] { C("npc.gaspard", 0.8, 0, troop: true, quest: 0), C("npc.capitaine", -2.8, 0, quest: 2) };
+        // Gaspard suit la troupe : collé au héros, regardé et attendu par une autre quête que celle montrée (le cas de l'essai : « Le Seuil »
+        // l'attendait), il passe quand même après le capitaine, derrière le héros.
+        var list = new[] { C("npc.gaspard", 0.8, 0, troop: true, quest: 1), C("npc.capitaine", -2.8, 0, quest: 2) };
         Assert.Equal("npc.capitaine", Interlocutors.Choose(list, At(0, 0), At(1, 0)));
         // Seul à portée : on lui parle.
         Assert.Equal("npc.gaspard", Interlocutors.Choose(new[] { list[0] }, At(0, 0), At(1, 0)));
@@ -72,6 +73,26 @@ public class V32316InterlocuteurTests
         var troop = new[] { C("npc.b", 1, 0, troop: true), C("npc.a", -0.5, 0, troop: true) };
         Assert.Equal("npc.b", Interlocutors.Choose(troop, At(0, 0), At(1, 0)));
         Assert.Null(Interlocutors.Choose(Array.Empty<InterlocutorCandidate>(), At(0, 0), At(1, 0)));
+    }
+
+    [Fact]
+    public void Un_PNJ_de_la_troupe_attendu_par_la_quete_montree_garde_son_rang()
+    {
+        // Relecture indépendante de la PR #388 : Gaspard attendu par l'étape de la quête montrée (Quiet le laisse à portée pour cela) ne passe
+        // pas après n'importe quel PNJ : il garde le rang « attendu par la quête », après le PNJ regardé et avant le plus proche.
+        GroundVector me = At(0, 0), f = At(1, 0);
+        InterlocutorCandidate gaspard = C("npc.gaspard", -2, 0, troop: true, quest: 0);   // derrière le héros
+        // Un PNJ quelconque plus proche, hors du regard aussi : Gaspard d'abord.
+        Assert.Equal("npc.gaspard", Interlocutors.Choose(new[] { gaspard, C("npc.passant", 0, -1) }, me, f));
+        // Une autre quête attend le passant : la quête montrée passe avant.
+        Assert.Equal("npc.gaspard", Interlocutors.Choose(new[] { gaspard, C("npc.passant", 0, -1, quest: 1) }, me, f));
+        // Le PNJ regardé passe avant lui.
+        Assert.Equal("npc.capitaine", Interlocutors.Choose(new[] { gaspard, C("npc.capitaine", 2.5, 0) }, me, f));
+        // Regardé lui aussi : Gaspard, attendu, avant un PNJ regardé plus proche mais pas attendu.
+        InterlocutorCandidate devant = C("npc.gaspard", 2.5, 0, troop: true, quest: 0);
+        Assert.Equal("npc.gaspard", Interlocutors.Choose(new[] { devant, C("npc.capitaine", 1, 0) }, me, f));
+        // Pas attendu par la quête montrée : de nouveau en dernier.
+        Assert.Equal("npc.passant", Interlocutors.Choose(new[] { C("npc.gaspard", 1, 0, troop: true, quest: 2), C("npc.passant", 0, -1) }, me, f));
     }
 
     [Fact]
@@ -187,6 +208,26 @@ public class V32316InterlocuteurTests
         Assert.Equal(("Loup", "Sanglier", "Cerf", "Ours", "Archer"),
             (DisplayNames.Of("loup3"), DisplayNames.Of("sanglier2_v2"), DisplayNames.Of("cerf1"), DisplayNames.Of("ours1"), DisplayNames.Of("archer2")));
         Assert.Equal("Le Grand Solitaire enragé", DisplayNames.Of("grand_solitaire_enrage_v2"));
+    }
+
+    [Theory]
+    [InlineData("vieux_brunot", "Le vieux Brunot", "du vieux Brunot", "au vieux Brunot", "le vieux Brunot")]
+    [InlineData("vieux_brunot_v2", "Le vieux Brunot", "du vieux Brunot", "au vieux Brunot", "le vieux Brunot")]
+    [InlineData("grand_solitaire_calme", "Le Grand Solitaire", "du Grand Solitaire", "au Grand Solitaire", "le Grand Solitaire")]
+    [InlineData("grand_solitaire_enrage_v3", "Le Grand Solitaire enragé", "du Grand Solitaire enragé", "au Grand Solitaire enragé", "le Grand Solitaire enragé")]
+    [InlineData("grand_solitaire_blesse", "Le Grand Solitaire blessé", "du Grand Solitaire blessé", "au Grand Solitaire blessé", "le Grand Solitaire blessé")]
+    [InlineData("le_borgne", "Le Borgne", "du Borgne", "au Borgne", "le Borgne")]
+    [InlineData("moine_reflet_abbe", "L'abbé renversé", "de l'abbé renversé", "à l'abbé renversé", "l'abbé renversé")]
+    public void Les_noms_avec_article_restent_justes_a_travers_FrenchText(string id, string shown, string of, string to, string plain)
+    {
+        // Relecture indépendante de la PR #388 : le nom montré tel quel (majuscule de l'article, minuscule du reste), et ses formes « de »,
+        // « à » et après « avec » contractées sans déformer la suite (« du vieux Brunot », jamais « de Le vieux Brunot » ni « du Vieux brunot »).
+        Assert.True(DisplayNames.IsNamed(id));
+        Assert.Equal(shown, DisplayNames.Of(id));
+        Assert.Equal(of, FrenchText.Of(DisplayNames.Of(id)));
+        Assert.Equal(to, FrenchText.To(DisplayNames.Of(id)));
+        Assert.Equal(plain, FrenchText.Plain(DisplayNames.Of(id)));
+        Assert.Equal(shown + ".", FrenchText.Sentence(DisplayNames.Of(id)));
     }
 
     [Fact]

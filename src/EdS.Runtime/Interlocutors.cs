@@ -37,7 +37,9 @@ namespace EdS.Runtime
     /// le capitaine n'a jamais pu être choisi) : à qui parle la touche F parmi les PNJ à portée. Avant : le plus proche. Maintenant, dans
     /// l'ordre :
     /// <list type="number">
-    /// <item>un PNJ qui suit la troupe passe en dernier dès qu'un autre PNJ est à portée ;</item>
+    /// <item>un PNJ qui suit la troupe passe en dernier dès qu'un autre PNJ est à portée, sauf s'il est attendu par l'étape de la quête
+    /// montrée (relecture indépendante de la PR #388 : un Gaspard attendu ne passe pas après n'importe quel PNJ ; il garde son rang de
+    /// PNJ attendu : après le PNJ regardé, avant le plus proche) ;</item>
     /// <item>le PNJ que le héros regarde (dans le cône de <see cref="FacingArcDegrees"/>° devant lui) ;</item>
     /// <item>le PNJ que l'étape en cours de la quête montrée attend, puis celui qu'attend une autre quête commencée ;</item>
     /// <item>le plus proche ; à égalité, l'identifiant (ordre ordinal).</item>
@@ -63,7 +65,7 @@ namespace EdS.Runtime
             for (int i = 0; i < candidates.Count; i++)
             {
                 InterlocutorCandidate c = candidates[i];
-                (int, int, int, long) key = (others && c.WithTroop ? 1 : 0, Faces(me, facing, c.At) ? 0 : 1, c.QuestRank, Distance2(me, c.At));
+                (int, int, int, long) key = (others && c.WithTroop && c.QuestRank != 0 ? 1 : 0, Faces(me, facing, c.At) ? 0 : 1, c.QuestRank, Distance2(me, c.At));
                 if (best < 0 || Less(key, c.Id, bestKey, candidates[best].Id)) (best, bestKey) = (i, key);
             }
             return candidates[best].Id;
