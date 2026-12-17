@@ -1058,7 +1058,9 @@ namespace EdS.Game
             // V3.23.10 (essai en jeu du 15 décembre 2026 : le texte de repli du souvenir passé restait par-dessus l'atelier) : la mise en scène
             // est dessinée en OnGUI, au-dessus des panneaux de l'interface ; un panneau ouvert (ou la pause, ou les talents) efface la légende
             // (le texte du souvenir reste lisible dans les découvertes du journal) et cache le bandeau tant qu'il est ouvert.
-            if (!calm)
+            // V3.23.14 (essai en jeu du 17 décembre 2026 : après « Passer (X) », le résumé du souvenir restait par-dessus la fenêtre de
+            // dialogue de Mâchefer) : un dialogue ouvert l'efface aussi, comme un panneau (l'indice « X : passer le souvenir », lui, reste).
+            if (!calm || a.Dialogue != null)
             {
                 _captionText = _captionTitle = null;
                 return;
