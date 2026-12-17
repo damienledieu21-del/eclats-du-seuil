@@ -211,7 +211,8 @@ namespace EdS.Game
                 float target = ambience * (float)(StyleRules.IsPlaceAmbience(layer.Key)
                     ? StyleRules.PlaceVolume(layer.Key, places, mood.Minute, mood.ForgeDistance, fighting, mood.Indoors, mood.Night, mood.Rain)
                     : StyleRules.AmbienceVolume(layer.Key, mood.RiverDistance, mood.InVillage, fighting, mood.Indoors, mood.Night,
-                        mood.Rain));   // sous-lot V2.2 : la nappe de pluie suit la pluie
+                        mood.Rain))   // sous-lot V2.2 : la nappe de pluie suit la pluie
+                    * (layer.Key == StyleAmbience.Rain ? 1f - StyleWeather.SnowShare : 1f);   // V3.23.17 : la neige tombe sans bruit de pluie
                 layer.Value.volume = Mathf.MoveTowards(layer.Value.volume, target, deltaTime * 0.5f);
             }
         }
