@@ -125,6 +125,12 @@ namespace EdS.Game
             WaterfallFlow flow = root.AddComponent<WaterfallFlow>();
             flow.Water = water;
             flow.Sheet = mesh;
+            flow.WaterRenderer = renderer;   // V3.23.15 : la chute gelée (rideau, colonnes et dôme de glace)
+            flow.Fall = fall;
+            flow.Segments = segments;
+            flow.Columns = FrozenFallLooks.Columns(tier);
+            flow.Mound = true;
+            flow.Foot = sunk;
             flow.Rumble = FallSound(root, fall, new Vector3((float)fall.FootX, sunk + 1f, (float)fall.FootZ), out flow.RumbleBase);
             if (_fallMist == null) return root;
             var foot = new Vector3((float)fall.FootX, sunk + 0.15f, (float)fall.FootZ);

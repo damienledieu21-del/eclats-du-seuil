@@ -26,6 +26,12 @@ namespace EdS.Game
 
         public static bool HasLook { get; private set; }
 
+        /// <summary>
+        /// V3.23.15 : la glace de la saison du dehors (0 à 1), même à l'abri (<see cref="AdventureSession.OutsideIce"/>) : le rideau d'eau de la
+        /// grotte de la cascade, vu de dedans, gèle avec la chute. 0 sans saison montrée.
+        /// </summary>
+        public static float OutsideIce { get; private set; }
+
         private float _sinceClock = float.MaxValue;
         private bool _shown;
         private SeasonLook _last;
@@ -38,6 +44,7 @@ namespace EdS.Game
                 _sinceClock = 0f;
                 adventure.SetCivilTime(DateTimeOffset.UtcNow.ToUnixTimeSeconds());   // l'hôte fournit la date, en UTC (le fuseau du téléphone n'y est pour rien)
             }
+            OutsideIce = adventure.OutsideIce;   // V3.23.15
             Show(adventure.SeasonShown);
         }
 
@@ -47,7 +54,9 @@ namespace EdS.Game
         /// </summary>
         public void SyncServer(long serverUtcSeconds)
         {
-            Show(SeasonLook.Of(SeasonCalendar.AtUtc(serverUtcSeconds)));
+            SeasonLook look = SeasonLook.Of(SeasonCalendar.AtUtc(serverUtcSeconds));
+            OutsideIce = look.Ice;   // V3.23.15
+            Show(look);
         }
 
         private void Show(SeasonLook look)
@@ -72,6 +81,7 @@ namespace EdS.Game
         public static void Clear()
         {
             HasLook = false;
+            OutsideIce = 0f;   // V3.23.15
             Shader.SetGlobalColor(TintId, new Color(0.5f, 0.5f, 0.5f, 0f));
             Shader.SetGlobalFloat(SnowId, 0f);
             Shader.SetGlobalFloat(IceId, 0f);

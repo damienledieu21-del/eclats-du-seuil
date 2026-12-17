@@ -22,6 +22,22 @@ namespace EdS.Game
         internal float MistRate, FoamRate, RumbleBase;
         internal AudioSource Rumble;
 
+        /// <summary>
+        /// V3.23.15 (essai du 17 décembre 2026 : « la chute coule normalement ») : la nappe d'eau (cachée une fois le rideau de glace venu),
+        /// la chute (pour sa glace : <see cref="FrozenFallLooks.Mesh"/>), ses rangs, ses colonnes de glace, son dôme du pied et la hauteur de
+        /// son pied (la surface de l'eau dessinée).
+        /// </summary>
+        internal Renderer WaterRenderer;
+        internal Waterfall Fall;
+        internal int Segments, Columns;
+        internal bool Mound;
+        internal float Foot;
+
+        private GameObject _ice;
+        private Mesh _iceMesh;
+        private float _iced = -1f;   // le gel (arrondi) dont la glace est faite (-1 : rien de fait)
+        private static Material _iceMaterial;
+
         /// <summary>Clarté de la nappe en pleine nuit (part de celle du jour).</summary>
         internal const float NightLight = 0.32f;
 
@@ -56,6 +72,8 @@ namespace EdS.Game
                 Water.SetColor(Tint, new Color((float)r, (float)g, (float)b, (float)mix));
                 Water.SetFloat(Opacity, (float)opacity);
             }
+            float step = (float)FrozenFallLooks.Stepped(freeze);
+            if (_iced != step) ShowIce(step);   // V3.23.15 : rideau, colonnes et dôme de glace, refaits seulement quand le gel change de pas
             if (_frozen == freeze) return;
             _frozen = freeze;
             float spray = (float)WaterfallLooks.Spray(freeze);
@@ -75,6 +93,69 @@ namespace EdS.Game
         private void OnDestroy()
         {
             if (Sheet != null) Destroy(Sheet);
+            if (_iceMesh != null) Destroy(_iceMesh);
+        }
+
+        /// <summary>
+        /// V3.23.15 : la glace de la chute au gel <paramref name="step"/> (arrondi) : la nappe d'eau se cache dès le rideau de glace
+        /// (<see cref="FrozenFallLooks.WaterShown"/>), le maillage de glace (formes simples, matériau éclairé bleu très pâle, partagé) est refait
+        /// d'après la règle pure ; rien sans gel.
+        /// </summary>
+        private void ShowIce(float step)
+        {
+            _iced = step;
+            if (WaterRenderer != null) WaterRenderer.enabled = FrozenFallLooks.WaterShown(step);
+            FrozenFallMesh ice = FrozenFallLooks.Mesh(Fall, Segments, Columns, step, Mound);
+            if (ice.IsEmpty)
+            {
+                if (_ice != null) _ice.SetActive(false);
+                return;
+            }
+            if (_ice == null)
+            {
+                _ice = Pose(transform, "Glace de la chute (V3.23.15)", out _iceMesh);
+            }
+            Fill(_iceMesh, ice, Foot);
+            _ice.SetActive(true);
+        }
+
+        /// <summary>V3.23.15 : un objet de glace sous <paramref name="parent"/> (maillage à remplir, matériau de glace partagé, sans ombre portée).</summary>
+        internal static GameObject Pose(Transform parent, string name, out Mesh mesh)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            mesh = new Mesh { name = name };
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = IceMaterial();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
+        /// <summary>V3.23.15 : remplit <paramref name="mesh"/> de la glace <paramref name="ice"/>, levée de <paramref name="foot"/> (le pied de la chute).</summary>
+        internal static void Fill(Mesh mesh, FrozenFallMesh ice, float foot)
+        {
+            var vertices = new Vector3[ice.Vertices.Count];
+            for (int i = 0; i < vertices.Length; i++)
+                vertices[i] = new Vector3((float)ice.Vertices[i].X, foot + (float)ice.Vertices[i].Y, (float)ice.Vertices[i].Z);
+            var triangles = new int[ice.Triangles.Count];
+            for (int i = 0; i < triangles.Length; i++) triangles[i] = ice.Triangles[i];
+            mesh.Clear();
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+        }
+
+        private static Material IceMaterial()
+        {
+            if (_iceMaterial != null) return _iceMaterial;
+            _iceMaterial = ArenaView.MakeMaterial(new Color((float)FrozenFallLooks.R, (float)FrozenFallLooks.G, (float)FrozenFallLooks.B));
+            _iceMaterial.name = "Glace de chute";
+            if (_iceMaterial.HasProperty("_Smoothness")) _iceMaterial.SetFloat("_Smoothness", (float)FrozenFallLooks.Smoothness);
+            if (_iceMaterial.HasProperty("_Glossiness")) _iceMaterial.SetFloat("_Glossiness", (float)FrozenFallLooks.Smoothness);
+            if (_iceMaterial.HasProperty("_Cull")) _iceMaterial.SetFloat("_Cull", 0f);   // vue des deux côtés (le rideau de la grotte, vu de dedans)
+            return _iceMaterial;
         }
     }
 }
