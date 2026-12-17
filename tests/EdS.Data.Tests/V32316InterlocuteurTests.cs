@@ -140,8 +140,12 @@ public class V32316InterlocuteurTests
     [Fact]
     public void Les_lieux_devant_un_PNJ_sont_bien_trouves()
     {
-        // Le test précédent ne vérifie rien pour un lieu sans PNJ à sa cible : ceux-ci doivent en avoir un.
-        foreach (string lieu in new[] { "guilde", "chenil", "machefer", "runes" })
+        // Le test précédent ne vérifie rien pour un lieu sans PNJ à sa cible : ceux-ci doivent en avoir un. Les lieux des étapes du procès
+        // (« proces-… », PR #386) sont vérifiés dès qu'ils existent : sans le choix de V3.23.16, « proces-capitaine » et « proces-verdict »
+        // donnaient Mâchefer, dans sa cage, au lieu du capitaine.
+        string[] withNpc = { "guilde", "chenil", "machefer", "runes", "proces-thibaut", "proces-doyen", "proces-capitaine", "proces-verdict", "proces-verdict-sans" };
+        Assert.Contains("machefer", EssaiSave.Places.Select(p => p.Id));
+        foreach (string lieu in withNpc.Where(id => EssaiSave.Places.Any(p => p.Id == id)))
         {
             AdventureSession a = Open(lieu);
             Assert.NotNull(NpcAtTarget(a, EssaiSave.PlaceOf(lieu).Target!));

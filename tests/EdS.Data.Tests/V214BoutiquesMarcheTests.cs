@@ -746,6 +746,15 @@ public class V214BoutiquesMarcheTests
                 SaveStore.Write(save, new WorldSave(c.Zone, TickAt(2, 9 * 60) - 1, 0, Array.Empty<string>(), Hero(1000)));   // mercredi, 9 h : tout est ouvert
                 AdventureSession a = V11TestData.Adventure(save, data, scenarios);
                 a.DrainMessages();
+                // V3.23.16 : F parle au PNJ que le héros regarde (la couturière, devant lui à la mercerie, passerait avant le commis) : le
+                // héros se tourne d'abord vers l'employé, d'un pas.
+                var me = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+                var at = a.World.NpcPosition(Story.Value.Npc(c.Npc));
+                a.Combat.SetMove((at.X.Raw - me.X.Raw) / 1e4, (at.Z.Raw - me.Z.Raw) / 1e4);
+                a.Advance(0.05);
+                a.Combat.SetMove(0, 0);
+                a.Advance(0.05);
+                a.DrainMessages();
                 Assert.Equal(c.Npc, a.NpcInReach!.Id);
                 Assert.True(a.Interact(), c.Zone);
                 Assert.Equal(c.Merchant, a.Shop);
