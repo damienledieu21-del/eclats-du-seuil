@@ -7,6 +7,7 @@ Décision de Damien du 9 novembre 2026 : nous fabriquons nous-mêmes les modèle
 - `fort/` : le kit de la mine, du fort des bandits, des terres corrompues et des passages (V3.15.6), dix-neuf modèles générés par Tripo et finis dans Blender (voir plus bas).
 - `boulangerie_firmin.py` : la boulangerie de Firmin, pour l'obstacle `maison2` des Vallons (14,5 × 11 m, porte au milieu du sud). Elle se compose de la maison à colombages et du fournil avec son cul-de-four.
 - `vallee/` : le kit de la vallée, de la cascade et de la forêt (V3.15.4), onze modèles générés par Tripo d'après des descriptions, finis dans Blender (voir plus bas).
+- `cascade/` : la cascade de glace sculptée (V3.23.17), un modèle généré par Tripo et fini dans Blender avec les outils de `vallee/finir_vallee.py` (voir plus bas).
 
 Chaque bâtiment se construit en deux versions :
 1. une version **détaillée** (pierre par pierre, tuile par tuile ; environ 380 000 triangles) pour les images ;
@@ -122,3 +123,14 @@ v/bin/python -I apercu_heros.py /tmp/heros/sortie /tmp/heros/rendus
 ```
 
 Conventions du kit : mètres, l'avant du héros vers −Y dans Blender (+Z dans Unity), export FBX « Forward −Z, Up Y », un seul matériau du nom du modèle.
+
+## Cascade de glace sculptée (V3.23.17)
+
+Décision de Damien du 18 décembre 2026 (0 h 22) : un modèle Tripo de cascade de glace, une ou deux tentatives au plus. Le dossier `cascade/` contient la fiche (`modeles.json`, G01), la génération (`tripo_cascade.py` : texture détaillée, 40 000 faces demandées, au plus `ESSAIS` tâches, 2 par défaut, l'identifiant noté dès la création ; la clé est lue dans le fichier nommé par `TRIPO_KEY_FILE`, par défaut `~/.secrets/tripo_api_key`, jamais écrite ni affichée), la finition (`finir_cascade.py`, qui reprend les outils de `vallee/finir_vallee.py` : un seul maillage, « tourner » de la fiche (le brut reçu avait sa face de glace vers +X), échelle d'après la hauteur, allègement puis soudure, pivot au sol au centre, textures de 1 024 px, FBX), les mesures (`mesures.json`, reprises par `IceFallLooks.ModelSize`) et la dépense (`depenses.json` : 30 crédits, une seule tâche).
+
+```bash
+python -I cascade/tripo_cascade.py <bruts> G01          # dépense des crédits : accord de Damien d'abord
+python -I cascade/tripo_cascade.py <bruts> compte       # crédits comptés par Tripo pour chaque tâche, et leur somme
+v/bin/python -I cascade/finir_cascade.py <bruts> <fini> <rendus> G01
+# Copier <fini>/* dans unity/Assets/EdS/Modeles/Resources/Cascade/ ; la planche <rendus>/cascade_glace.png, en JPEG, est docs/cartes/kit_cascade_glace.jpg.
+```

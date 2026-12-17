@@ -559,9 +559,13 @@ Constat (vers 23 h 30, build de main f515c10, sauvegarde « cascade ») : à l'e
 | Ours qui hibernent, loups de l'hiver, Givre-Crin (rare, col, la nuit) | oui | oui (créatures du bestiaire) |
 | Coffre des bergers « sous la neige d'hiver » | oui (trésor d'hiver) | coffre ordinaire : rien ne le montre enfoui sous la neige |
 | Échos dans la brume (plus nombreux en automne) | taux seulement | **pas dans le jeu** : personne ne les fait apparaître (limite connue depuis le 15 novembre 2026) |
-| Neige qui tombe | — | pas encore : l'hiver, la pluie tombe en pluie ; **décidée par Damien le 18 décembre 2026**, vient au V3.23.17 |
+| Neige qui tombe | — | **V3.23.17** (décision de Damien du 18 décembre 2026) : l'hiver, la pluie de la météo tombe en neige (affichage seulement) |
 
-**Décisions de Damien du 18 décembre 2026, 0 h 22** (questions de la PR #387) : (1) **seul le lac gèle** (ni le bassin au pied de la chute ni les rivières) ; (2) **oui à la neige qui tombe** à la place de la pluie en hiver ; (3) **oui à la dépense** pour un **modèle Tripo de cascade de glace**. La neige qui tombe et le modèle Tripo viennent au sous-lot **V3.23.17** ; d'ici là, la chute gelée garde les formes simples de ce sous-lot.
+**Décisions de Damien du 18 décembre 2026, 0 h 22** (questions de la PR #387) : (1) **seul le lac gèle** (ni le bassin au pied de la chute ni les rivières) ; (2) **oui à la neige qui tombe** à la place de la pluie en hiver ; (3) **oui à la dépense** pour un **modèle Tripo de cascade de glace**. La neige qui tombe et le modèle Tripo sont faits au sous-lot **V3.23.17** (ci-dessous).
+
+### La neige qui tombe et la cascade de glace sculptée (V3.23.17)
+
+Décisions de Damien du 18 décembre 2026 (0 h 22). **Règle « neige ou pluie »** (`EdS.Runtime/SnowfallLooks.cs`, testée) : quand la météo du monde fait tomber de la pluie, la part qui tombe en neige est la plus forte de : l'hiver (sa transition de sept jours, puis tout), la neige de plaine (rapportée à son plein), la glace du lac, et la neige du col au-dessus de sa limite (sol affiché sous la caméra, fondu de 25 m). Été, printemps et automne installés : pluie. Pendant que l'hiver vient : pluie et neige mêlées. À l'abri (pièce, dessous) : rien ne tombe, comme la pluie ; dans l'Envers, rien (saison figée sans neige). Le temps du monde (`WeatherState`), les répliques des villageois, les règles, les données, la sauvegarde et le journal ne changent pas : c'est la même pluie, montrée en neige. **Cascade de glace** : une fois la chute prise, la cascade de glace sculptée de Tripo remplace les formes simples du V3.23.15 (qui restent en repli et dans la grotte). **Seul le lac gèle** : le bassin au pied de la chute et les rivières coulent (inchangé). Détail : [UNITY.md](UNITY.md#la-neige-qui-tombe-et-la-cascade-de-glace-sculptée-v32317).
 
 ### Le procès de Mâchefer (V3.23, suite de Mâchefer livré)
 
