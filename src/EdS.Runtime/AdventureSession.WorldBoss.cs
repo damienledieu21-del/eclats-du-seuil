@@ -141,12 +141,31 @@ namespace EdS.Runtime
 
         /// <summary>
         /// V3.23.14 (essai en jeu du 17 décembre 2026 : rien à l'écran pendant les signes, le héros à la place du village) : la ligne de l'état
-        /// du monde, en haut de l'écran (Unity : <c>HudView.Clock</c>), toujours montrée quand il y a quelque chose à dire. Le boss du monde
-        /// d'abord (signes, compte à rebours, issue), puis un événement du monde, une cicatrice, la corruption. Avant, la ligne du boss n'était
-        /// qu'une indication du bas de l'écran, la dernière de la liste : à un point sûr, « F : faire halte » passait devant, et pendant les
-        /// trois minutes des signes rien ne restait affiché.
+        /// du monde, en haut de l'écran (Unity : <c>HudView.Clock</c>), toujours montrée quand il y a quelque chose à dire. Avant, la ligne du
+        /// boss n'était qu'une indication du bas de l'écran, la dernière de la liste : à un point sûr, « F : faire halte » passait devant, et
+        /// pendant les trois minutes des signes rien ne restait affiché. <b>Décision de Damien du 17 décembre 2026</b> : le Grand Solitaire
+        /// passe en premier ; l'événement du monde en cours (« En cours : … »), sinon la cicatrice ou la corruption, suit dans la même ligne
+        /// (relecture indépendante de la PR #386 : ils ne disparaissent pas pendant la venue).
         /// </summary>
-        public string? WorldStateLine => WorldBossStatus ?? EventBanner ?? ScarLabel ?? CorruptionLabel;
+        public string? WorldStateLine
+        {
+            get
+            {
+                string? boss = WorldBossStatus, other = EventBanner ?? ScarLabel ?? CorruptionLabel;
+                if (boss is null || other is null) return boss ?? other;
+                if (boss != _stateLine.Boss || other != _stateLine.Other)   // refaite seulement quand l'une change (lue à chaque image)
+                    _stateLine = (boss, other, StateLine(boss, other));
+                return _stateLine.Text;
+            }
+        }
+
+        private (string? Boss, string? Other, string? Text) _stateLine;
+
+        /// <summary>V3.23.14 : séparateur de la ligne de l'état du monde (le boss, puis le reste).</summary>
+        public const string StateSeparator = " · ";
+
+        /// <summary>V3.23.14 : la ligne de l'état du monde : <paramref name="boss"/> d'abord, puis <paramref name="other"/> ; l'un ou l'autre seul s'il manque.</summary>
+        public static string? StateLine(string? boss, string? other) => boss is null ? other : other is null ? boss : boss + StateSeparator + other;
 
         /// <summary>V3.23.12 : durée (temps serveur) pendant laquelle la ligne d'état dit une victoire sur un boss du monde.</summary>
         public const long VictoryStatusMs = 600_000;

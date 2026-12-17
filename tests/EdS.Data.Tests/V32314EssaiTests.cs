@@ -170,11 +170,49 @@ public sealed class V32314EssaiTests
         }
         a.Combat.SetMove(0, 0);
         Assert.NotNull(a.DoorInReach);
+        Assert.True(a.DoorPassable(a.DoorInReach!));
         Assert.False(a.SourceInReach);
         Assert.Null(a.SourceHint);
         Assert.True(a.Interact());
         for (int i = 0; i < 40 && a.CurrentZone == AdventureSession.ZoneId; i++) a.Advance(0.05);
         Assert.Equal("zone.galeries_seuil", a.CurrentZone);
+    }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #386 : seule une porte qu'on peut passer passe avant le défi de la source ; une porte fermée (ici
+    /// celles des lieux pas encore reconstruits des Vallons) ne l'est pas (<see cref="AdventureSession.DoorPassable"/>, mêmes refus que
+    /// <c>UseDoor</c>).
+    /// </summary>
+    [Fact]
+    public void Une_porte_fermee_ne_passe_pas_avant_le_defi()
+    {
+        AdventureSession a = Open(EssaiSave.Build(Data, Scenarios, "galeries"), null);
+        a.Advance(0.5);
+        var closed = a.World.Definition!.Doors.Where(d => a.World.DoorAwaitsRebuild(d.Id)).ToList();
+        Assert.NotEmpty(closed);
+        Assert.All(closed, d => Assert.False(a.DoorPassable(d), d.Id));
+        Assert.Contains(a.World.Definition!.Doors, d => d.To == "zone.galeries_seuil" && a.DoorPassable(d));
+    }
+
+    /// <summary>
+    /// Décision de Damien du 17 décembre 2026 : dans la ligne du haut, le Grand Solitaire passe en premier ; l'autre état du monde (ici la
+    /// corruption des terres grises, devant les galeries) suit dans la même ligne au lieu de disparaître pendant la venue (relecture
+    /// indépendante de la PR #386).
+    /// </summary>
+    [Fact]
+    public void Ligne_du_haut_le_boss_puis_l_autre_etat_du_monde()
+    {
+        Assert.Equal("A · B", AdventureSession.StateLine("A", "B"));
+        Assert.Equal("A", AdventureSession.StateLine("A", null));
+        Assert.Equal("B", AdventureSession.StateLine(null, "B"));
+        Assert.Null(AdventureSession.StateLine(null, null));
+        AdventureSession a = Open(EssaiSave.Build(Data, Scenarios, "galeries"), At2310);
+        Steps(a, At2310, 20);
+        string boss = Assert.IsType<string>(a.WorldBossStatus);
+        string other = Assert.IsType<string>(a.EventBanner ?? a.ScarLabel ?? a.CorruptionLabel);
+        Assert.Equal(boss + " · " + other, a.WorldStateLine);
+        Assert.StartsWith("Grand Solitaire : ", a.WorldStateLine, StringComparison.Ordinal);
+        Assert.Same(a.WorldStateLine, a.WorldStateLine);   // même texte d'une image à l'autre
     }
 
     // --- 4. La glace du lac ------------------------------------------------------------------------------------------------------------
