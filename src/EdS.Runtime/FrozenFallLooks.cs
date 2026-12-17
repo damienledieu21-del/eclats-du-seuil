@@ -60,14 +60,26 @@ namespace EdS.Runtime
         /// <summary>Le rideau de la grotte : largeur (m), avancée de son pied (m), recul de sa lèvre hors de la grotte (m).</summary>
         public const double CaveWidth = 5.0, CaveReach = 0.6, CaveBack = 1.4;
 
-        /// <summary>La nappe d'eau se montre (gel sous <see cref="CurtainFrom"/>).</summary>
-        public static bool WaterShown(double freeze) => WaterfallLooks.Freeze(freeze) < CurtainFrom;
+        /// <summary>
+        /// La nappe d'eau se montre : gel, arrondi au <see cref="Step"/> (<see cref="Stepped"/>), sous <see cref="CurtainFrom"/>. Relecture
+        /// indépendante de la PR #387 : la chute du dehors (gel arrondi) et le rideau de la grotte (gel brut) basculaient à des seuils
+        /// différents entre 0,475 et 0,5 ; l'arrondi est fait ici, une fois pour tous.
+        /// </summary>
+        public static bool WaterShown(double freeze) => Stepped(freeze) < CurtainFrom;
 
         /// <summary>Le rideau de glace se montre (gel d'au moins <see cref="CurtainFrom"/>).</summary>
         public static bool CurtainShown(double freeze) => !WaterShown(freeze);
 
         /// <summary>Le gel arrondi au <see cref="Step"/> (borné de 0 à 1, NaN = 0).</summary>
         public static double Stepped(double freeze) => Math.Round(WaterfallLooks.Freeze(freeze) / Step) * Step;
+
+        /// <summary>
+        /// La glace du dehors (0 à 1) pour la saison réelle <paramref name="state"/> (null : sans date), même à l'abri ; 0 dans l'Envers
+        /// (<paramref name="envers"/>, sans saisons). Une seule règle pour le solo (<see cref="AdventureSession.OutsideIce"/>) et le réseau
+        /// (saison du serveur) : relecture indépendante de la PR #387.
+        /// </summary>
+        public static float OutsideIce(EdS.Domain.Time.SeasonState? state, bool envers) =>
+            envers || !(state is EdS.Domain.Time.SeasonState s) ? 0f : SeasonLook.Of(s).Ice;
 
         /// <summary>Colonnes de glace selon la machine.</summary>
         public static int Columns(DeviceTier tier) => tier == DeviceTier.Phone ? 4 : tier == DeviceTier.Modest ? 6 : 9;

@@ -217,6 +217,6 @@ public class SaisonServeurTests
         string body = game.Substring(start, end - start);
         Assert.Contains("_seasonView = null;", body);
         Assert.Contains("SeasonView.Clear();", body);
-        Assert.Contains("_seasonView.SyncServer(client.ServerCivilNow.Value)", game);
+        Assert.Contains("_seasonView.SyncServer(client.ServerCivilNow.Value, _adventure != null && _adventure.InEnvers)", game);   // V3.23.15 : l'Envers
     }
 }

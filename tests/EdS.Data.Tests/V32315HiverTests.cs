@@ -166,6 +166,33 @@ public sealed class V32315HiverTests : IDisposable
     private static (double, double, double) Cross((double X, double Y, double Z) u, (double X, double Y, double Z) v) =>
         (u.Y * v.Z - u.Z * v.Y, u.Z * v.X - u.X * v.Z, u.X * v.Y - u.Y * v.X);
 
+    /// <summary>
+    /// Relecture indépendante de la PR #387 : la chute du dehors et le rideau de la grotte basculent au même seuil (gel arrondi au pas, dans
+    /// la règle elle-même) ; la glace du dehors suit la même règle en solo et en réseau (0 dans l'Envers).
+    /// </summary>
+    [Fact]
+    public void Meme_seuil_dehors_et_dans_la_grotte_et_meme_glace_en_solo_et_en_reseau()
+    {
+        foreach (double raw in new[] { 0.0, 0.47, 0.474, 0.475, 0.48, 0.49, 0.499, 0.5, 0.6, 1.0 })
+        {
+            float step = (float)FrozenFallLooks.Stepped(raw);   // ce que fait WaterfallFlow avant ShowIce
+            Assert.Equal(FrozenFallLooks.WaterShown(step), FrozenFallLooks.WaterShown(raw));   // le rideau de la grotte lit le gel brut
+            Assert.Equal(FrozenFallLooks.CurtainShown(step), FrozenFallLooks.CurtainShown(raw));
+            Assert.Equal(FrozenFallLooks.CurtainShown(step), FrozenFallLooks.Mesh(Fall, 16, 9, raw, true).CurtainEnd > 0);   // et la glace dessinée
+            Assert.NotEqual(FrozenFallLooks.WaterShown(raw), FrozenFallLooks.CurtainShown(raw));
+        }
+        Assert.True(FrozenFallLooks.CurtainShown(0.48));   // arrondi à 0,5 : rideau, dehors comme dedans
+        Assert.True(FrozenFallLooks.WaterShown(0.47));     // arrondi à 0,45 : encore de l'eau
+        SeasonState winter = SeasonCalendar.AtUtc(Essai);
+        Assert.Equal(1f, FrozenFallLooks.OutsideIce(winter, false));
+        Assert.Equal(0f, FrozenFallLooks.OutsideIce(winter, true));
+        Assert.Equal(0f, FrozenFallLooks.OutsideIce(null, false));
+        string season = File.ReadAllText(Root("unity", "Assets", "EdS", "Game", "SeasonView.cs"));
+        Assert.Contains("OutsideIce = FrozenFallLooks.OutsideIce(state, envers);", season);
+        Assert.Contains("public float OutsideIce => FrozenFallLooks.OutsideIce(World.CivilSeason, World.Definition?.Envers == true);",
+            File.ReadAllText(Root("src", "EdS.Runtime", "AdventureSession.Winter.cs")));
+    }
+
     [Fact]
     public void Rideau_de_la_grotte_en_chute_tournee_vers_l_interieur()
     {
@@ -200,7 +227,6 @@ public sealed class V32315HiverTests : IDisposable
         Assert.Contains("FrozenFallLooks.CaveCurtain(door.Id, door.X, door.Z, facing.OutX, facing.OutZ, h)", cave);
         Assert.Contains("FrozenFallLooks.CurtainShown(SeasonView.OutsideIce)", cave);
         Assert.Contains("OutsideIce = adventure.OutsideIce;", season);
-        Assert.Contains("OutsideIce = look.Ice;", season);
-        Assert.Contains("OutsideIce = 0f;", season);
+                Assert.Contains("OutsideIce = 0f;", season);
     }
 }

@@ -1,5 +1,3 @@
-using EdS.Domain.Time;
-
 namespace EdS.Runtime
 {
     public sealed partial class AdventureSession
@@ -10,13 +8,6 @@ namespace EdS.Runtime
         /// dedans la grotte est la chute de la cascade, qui gèle avec elle. <see cref="SeasonShown"/> garde sa règle (ni neige ni glace dans un
         /// dessous). 0 sans date fournie et dans l'Envers (sans saisons). Affichage seulement.
         /// </summary>
-        public float OutsideIce
-        {
-            get
-            {
-                if (World.Definition?.Envers == true || !(World.CivilSeason is SeasonState s)) return 0f;
-                return SeasonLook.Of(s).Ice;
-            }
-        }
+        public float OutsideIce => FrozenFallLooks.OutsideIce(World.CivilSeason, World.Definition?.Envers == true);
     }
 }

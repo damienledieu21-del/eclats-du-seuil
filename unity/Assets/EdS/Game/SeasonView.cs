@@ -50,12 +50,14 @@ namespace EdS.Game
 
         /// <summary>
         /// Sous-lot V2.44.1 (protocole 6, le serveur fait foi) : en partie en réseau, la saison vient de la date du serveur
-        /// (<c>NetworkClient.ServerCivilNow</c>), jamais de l'horloge du poste.
+        /// (<c>NetworkClient.ServerCivilNow</c>), jamais de l'horloge du poste. V3.23.15 : <paramref name="envers"/> vrai si l'aventure
+        /// montrée est dans l'Envers (sans saisons : pas de glace du dehors).
         /// </summary>
-        public void SyncServer(long serverUtcSeconds)
+        public void SyncServer(long serverUtcSeconds, bool envers)
         {
-            SeasonLook look = SeasonLook.Of(SeasonCalendar.AtUtc(serverUtcSeconds));
-            OutsideIce = look.Ice;   // V3.23.15
+            SeasonState state = SeasonCalendar.AtUtc(serverUtcSeconds);
+            SeasonLook look = SeasonLook.Of(state);
+            OutsideIce = FrozenFallLooks.OutsideIce(state, envers);   // V3.23.15 : même règle qu'en solo (0 dans l'Envers)
             Show(look);
         }
 

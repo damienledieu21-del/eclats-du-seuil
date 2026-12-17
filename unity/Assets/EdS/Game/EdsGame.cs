@@ -2768,7 +2768,7 @@ namespace EdS.Game
             if (client != null && client.ServerCivilNow.HasValue)
             {
                 if (_seasonView == null) _seasonView = new SeasonView();
-                _seasonView.SyncServer(client.ServerCivilNow.Value);
+                _seasonView.SyncServer(client.ServerCivilNow.Value, _adventure != null && _adventure.InEnvers);   // V3.23.15 : l'Envers n'a pas de glace
             }
             NetworkCombat combat = client?.Combat;
             if (combat != null && combat != _shownCombat)
