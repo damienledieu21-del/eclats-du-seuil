@@ -1,0 +1,13 @@
+{
+ "commentaire": "Dépense Tripo de la cascade de glace sculptée (V3.23.17), relevée par tâche (champ consumed_credit, 18 décembre 2026). Dépense validée par Damien le 18 décembre 2026 (0 h 22) pour un seul modèle, une ou deux tentatives au plus : une seule tentative faite (texture détaillée, 40 000 faces demandées), acceptée.",
+ "taches": [
+  {
+   "code": "G01",
+   "nom": "cascade_glace",
+   "tache": "1299860b-1176-4703-b519-3ce50702e43e",
+   "etat": "success",
+   "credits": 30
+  }
+ ],
+ "total": 30
+}

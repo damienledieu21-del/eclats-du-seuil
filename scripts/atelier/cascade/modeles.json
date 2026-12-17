@@ -1,0 +1,19 @@
+{
+ "commentaire": "Fiche de la cascade de glace sculptée (V3.23.17, décision de Damien du 18 décembre 2026, 0 h 22 : « oui à la dépense » pour un modèle Tripo de cascade de glace). taille : largeur au sol (le long de la falaise), épaisseur (de la roche vers le large), hauteur du modèle fini (m) ; la hauteur fixe l'échelle (echelle « hauteur ») : Tripo respecte mal les proportions, le modèle reçu n'est jamais étiré par l'atelier et ses mesures (mesures.json) deviennent FrozenFallLooks.IceModelSize. L'avant (la face de glace qui regarde le large) va vers −Y de Blender, +Z de Unity ; le dos (contre la roche) vers +Y. tourner : degrés autour de la verticale (le brut reçu le 18 décembre 2026 a sa face de glace vers +X et sa roche vers −X : −90 la met vers −Y). Une description et le style font 1 024 caractères au plus.",
+ "style": "Stylized realistic fantasy game asset, hand-painted PBR look, soft even overcast lighting, no cast shadows. Single isolated object centered on a plain neutral grey background, flat bottom, no ground plane, no terrain, no grass, no liquid water, no snow field, no people, no animals, no text.",
+ "modeles": [
+  {
+   "code": "G01",
+   "nom": "cascade_glace",
+   "taille": [
+    6.0,
+    2.4,
+    11.0
+   ],
+   "echelle": "hauteur",
+   "tourner": -90,
+   "alleger": 12000,
+   "description": "A tall frozen waterfall seen from the front: a whole waterfall turned to sculpted ice, hanging down the face of a short strip of dark wet rock cliff that backs it. Thick rippled curtains of pale translucent blue ice pour from the rocky lip at the top and widen downward, with long fluted vertical ribs, bulging frozen cascades, layered drips, hundreds of icicles and long sharp stalactites hanging from every ledge, frosted rims, a few bright glassy streaks of clear blue ice, white rime and a little powder snow on the ledges. The bottom ends in a heap of fused icicle columns and ice boulders. Taller than wide, about 11 meters tall, 6 meters wide, 2 meters deep. The front is all ice; the back is flat rock."
+  }
+ ]
+}

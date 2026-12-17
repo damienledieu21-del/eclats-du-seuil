@@ -1,0 +1,13 @@
+{
+ "cascade_glace": {
+  "code": "G01",
+  "nom": "cascade_glace",
+  "taille": [
+   6.47,
+   6.07,
+   11.02
+  ],
+  "triangles": 12000,
+  "relief": true
+ }
+}
