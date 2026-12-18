@@ -34,7 +34,7 @@ namespace EdS.Tools.Saves
     /// </summary>
     public sealed record EssaiPlace(string Id, string Zone, string SafePoint, string Label, EssaiTarget? Target = null, int? Minute = null,
         bool WithoutBrisecanne = false, string? Condition = null, string? RevealFact = null, string? ActiveQuest = null,
-        IReadOnlyList<string>? AlsoDone = null, IReadOnlyList<string>? AlsoFacts = null);
+        IReadOnlyList<string>? AlsoDone = null, IReadOnlyList<string>? AlsoFacts = null, string? ActiveStep = null);
 
     /// <summary>Ce que la fabrication d'une sauvegarde d'essai a donné : le texte canonique de la sauvegarde et ce qu'elle contient.</summary>
     public sealed class EssaiSaveResult
@@ -73,7 +73,7 @@ namespace EdS.Tools.Saves
     /// </list>
     /// Tout est déterministe : aucune horloge, aucun tirage hors des clés du jeu ; deux fabrications donnent le même texte.
     /// </summary>
-    public static class EssaiSave
+    public static partial class EssaiSave
     {
         public const string DefaultPlace = "bourg";
 
@@ -135,7 +135,7 @@ namespace EdS.Tools.Saves
                 new EssaiTarget("levier du piège « cristaux tranchants »", -3.5, 2.5, 3)),
             new EssaiPlace("enigme", AdventureSession.ZoneId, "camp_de_la_carriere", "aux ruines près du camp de la carrière, devant le premier levier de l'énigme des leviers (« lune »)",
                 new EssaiTarget("premier levier de l'énigme (lune)", 20.5, -9, 3)),
-        };
+        }.Concat(ProcesPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -143,6 +143,7 @@ namespace EdS.Tools.Saves
         /// </summary>
         public static IReadOnlyList<double> ApproachMeters(EssaiPlace place) => place.Id switch
         {
+            _ when place.Id.StartsWith(RarePrefix, StringComparison.Ordinal) => RareMeters,   // V3.23.14 : à 18 m de la rare
             "ponton" => new[] { 1.5, 1.25, 1.75 },
             "concours" => new[] { 2.0, 1.75, 2.25 },
             _ => new[] { 2.5, 2.25, 2.75, 2.0, 3.0 },
@@ -392,7 +393,7 @@ namespace EdS.Tools.Saves
                     CollectionRefusal read = world.ReadBook(book);
                     if (read != CollectionRefusal.None) throw new InvalidOperationException($"Livre {book} non lu : {read}.");
                 }
-                GiveQuestItems(world, loaded.Story, where.WithoutBrisecanne, where.AlsoDone);
+                GiveQuestItems(world, loaded.Story, where.WithoutBrisecanne, where.AlsoDone, where.ActiveQuest, where.ActiveStep);
                 Need(SpendTalents(adventure, loaded), "talents");
                 adventure.Advance(SettleSeconds - 1);   // les compagnons rencontrés rejoignent la troupe ; hauts faits et trophées
                 foreach ((string companion, string _) in WorldSession.Meetings)
@@ -406,6 +407,38 @@ namespace EdS.Tools.Saves
                 }
                 adventure.Save();
 
+                // V3.23.14 : lieux calculés à la fabrication : le Grand Solitaire (heure réelle) et les rares nommées.
+                SolitairePlan? solitaire = null;
+                RarePlan? rarePlan = null;
+                if (IsDynamic(where.Id))
+                {
+                    long realNow = nowUtcSeconds ?? throw new ArgumentException($"Le lieu « {where.Id} » demande l'heure réelle de la fabrication.", nameof(nowUtcSeconds));
+                    ZoneDefinition vallons = loaded.Zones[0];
+                    WorldSave seed = Read(seedPath);
+                    if (where.Id == SolitairePlace)
+                    {
+                        WorldBossDefinition boss = world.WorldBosses?.Bosses.FirstOrDefault() ?? throw new InvalidOperationException("Aucun boss du monde dans les données.");
+                        solitaire = PlanSolitaire(boss, checked(realNow * 1000));
+                        where = where with
+                        {
+                            SafePoint = NearestSafePoint(vallons, seed, solitaire.Target),
+                            Target = new EssaiTarget(solitaire.Signs ? "point d'émergence du Grand Solitaire (" + solitaire.Site + ")" : "le Grand Solitaire",
+                                solitaire.Target.X.Raw / 1e4, solitaire.Target.Z.Raw / 1e4, 30),
+                        };
+                    }
+                    else
+                    {
+                        rarePlan = PlanRare(where.Id.Substring(RarePrefix.Length), world.RaresBook ?? throw new InvalidOperationException("Aucune rare nommée dans les données."),
+                            loaded.Zones, world, realNow);
+                        where = where with
+                        {
+                            Zone = rarePlan.Zone.Id,
+                            SafePoint = rarePlan.Zone.Id == AdventureSession.ZoneId ? NearestSafePoint(vallons, seed, rarePlan.Target) : rarePlan.SafePoint,
+                            Target = new EssaiTarget(adventure.Text(rarePlan.Rare.Name) + " (" + rarePlan.Rare.Creature + ")", rarePlan.Target.X.Raw / 1e4, rarePlan.Target.Z.Raw / 1e4, 30),
+                        };
+                    }
+                }
+
                 // 2. Le lieu de départ : voyage pour un lieu du dehors, point sûr de l'intérieur sinon.
                 string savePath = Path.Combine(work, "essai.json");
                 if (where.Zone == AdventureSession.ZoneId && where.SafePoint != "place_du_bourg")
@@ -418,6 +451,7 @@ namespace EdS.Tools.Saves
                 if (where.Zone != AdventureSession.ZoneId)
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
                         new SavedResume(where.SafePoint));
+                if (rarePlan != null) saved = WithTick(saved, rarePlan.Tick);   // V3.23.14 : le moment du monde où la rare vient
                 File.WriteAllText(savePath, SaveJsonReader.Write(saved), new UTF8Encoding(false));
 
                 // 3. Rechargée et réécrite par une aventure neuve (vrai lecteur, vrai chargement, point sûr pris).
@@ -429,13 +463,25 @@ namespace EdS.Tools.Saves
                 // V3.23.11 (sauvegarde v40) : la place exacte à 1,5 à 3 m de la cible (ApproachMeters), face à elle, choisie par l'outil.
                 IReadOnlyList<string> seasonal = where.Id == "glace" ? WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, WinterProbe) : Array.Empty<string>();
                 if (where.Id == "glace" && seasonal.Count == 0) throw new InvalidOperationException("La glace du lac n'est pas un passage saisonnier ouvert l'hiver.");
-                SavedResumePosition? spot = where.Target is null ? null : Approach(where, final, zone, loaded.Progression, seasonal, again.World.DungeonBook);
+                SavedResumePosition? spot;
+                if (solitaire != null)
+                {
+                    // V3.23.14 : places autour du Grand Solitaire qui ne changent pas sa venue ; puis, d'après une partie chargée à la première,
+                    // la première loin des créatures hostiles (pas de combat avec elles au départ, si possible).
+                    List<SavedResumePosition> spots = SolitaireSpots(solitaire, where.SafePoint, final, zone, loaded.Progression, again.World.DungeonBook);
+                    File.WriteAllText(savePath, SaveJsonReader.Write(final.WithResume(final.Resume!.WithPosition(spots[0]))), new UTF8Encoding(false));
+                    AdventureSession probe = AdventureSession.LoadAt(dataDirectory, scenariosDirectory, savePath, nowUtcSeconds!.Value);
+                    probe.Advance(1);
+                    spot = AwayFromCreatures(spots, Hostiles(probe));
+                }
+                else spot = where.Target is null ? null : Approach(where, final, zone, loaded.Progression, seasonal, again.World.DungeonBook);
                 // V3.23.11 (décision « Oui, place exacte ») : le jeu écrit aussi sa place ; un lieu sans cible part de son point sûr (place retirée).
                 final = final.WithResume(final.Resume!.WithPosition(spot));
                 string text = SaveJsonReader.Write(final);
                 File.WriteAllText(savePath, text, new UTF8Encoding(false));
                 // Rechargée telle qu'écrite : à la place exacte (la glace : un jour d'hiver), sinon exactement au point sûr du lieu (V3.23.7).
                 AdventureSession check = where.Id == "glace" ? AdventureSession.LoadAt(dataDirectory, scenariosDirectory, savePath, WinterProbe)
+                    : IsDynamic(where.Id) ? AdventureSession.LoadAt(dataDirectory, scenariosDirectory, savePath, nowUtcSeconds!.Value)
                     : AdventureSession.Load(dataDirectory, scenariosDirectory, savePath);
                 if (check.World.LastSafePoint != where.SafePoint)
                     throw new InvalidOperationException($"La partie reprend au point sûr {check.World.LastSafePoint}, pas à {where.SafePoint}.");
@@ -448,6 +494,8 @@ namespace EdS.Tools.Saves
                         throw new InvalidOperationException($"Le point sûr « {where.SafePoint} » n'est pas franchissable tel quel (arrivée : {arrivedAt ?? "entrée de la zone"}, déplacée : {moved}).");
                 }
                 var summary = Summarize(final, again, loaded, where, zone).ToList();
+                if (solitaire != null) summary.InsertRange(3, SolitaireCheck(check, solitaire, nowUtcSeconds!.Value));
+                if (rarePlan != null) summary.InsertRange(3, RareCheck(check, rarePlan));
                 if (where.Id == "glace" && nowUtcSeconds is long now)
                     summary.Insert(where.Target is null ? 2 : 3, WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, now).Count > 0
                         ? $"Glace à la date réelle ({ParisText(now * 1000)}) : PRATICABLE, le héros reprend sur la glace, au trou."
@@ -538,7 +586,7 @@ namespace EdS.Tools.Saves
         /// Un choix de dialogue n'est rejoué que si tous les faits qu'il pose sont connus (« Mâchefer abattu » ne l'est pas).
         /// </summary>
         internal static SavedStory StoryOf(StoryBook book, bool withoutBrisecanne = false, string? revealFact = null, string? activeQuest = null,
-            IReadOnlyList<string>? alsoDone = null, IReadOnlyList<string>? alsoFacts = null)
+            IReadOnlyList<string>? alsoDone = null, IReadOnlyList<string>? alsoFacts = null, string? activeStep = null)
         {
             var facts = new SortedSet<string>(FactsFor(withoutBrisecanne).Concat(alsoFacts ?? Array.Empty<string>()), StringComparer.Ordinal);
             if (revealFact != null) facts.Add(revealFact);
@@ -582,7 +630,16 @@ namespace EdS.Tools.Saves
             if (activeQuest != null)
             {
                 // V3.23.8 : quête déjà acceptée (lieu « machefer » : le procès, à l'étape « geole »), suivie.
-                quests[activeQuest] = new QuestProgress(book.Quest(activeQuest).Steps[0].Id);
+                Quest active = book.Quest(activeQuest);
+                // V3.23.14 : ou à une étape plus loin (lieux « proces-… ») : les étapes d'avant sont faites (leurs faits objectifs et leurs
+                // effets : faits, découvertes, confiance, réputation ; leurs objets : ActiveStepItems).
+                int at = activeStep is null ? 0 : active.Steps.Select((st, i) => (st, i)).First(x => x.st.Id == activeStep).i;
+                for (int i = 0; i < at; i++)
+                {
+                    if (active.Steps[i].Objective.Kind == ObjectiveKind.Fact) facts.Add(active.Steps[i].Objective.Id);
+                    Apply(active.Steps[i].Effects);
+                }
+                quests[activeQuest] = new QuestProgress(active.Steps[at].Id);
                 tracked = activeQuest;
             }
             return new SavedStory(facts, quests, trust, discoveries, tracked, GuildCard(), reputation: reputation);
@@ -637,6 +694,25 @@ namespace EdS.Tools.Saves
             return net.Where(n => n.Value > 0).Select(n => (n.Key, (int)n.Value)).ToList();
         }
 
+        /// <summary>
+        /// V3.23.14 : objets que les étapes déjà faites de la quête en cours ont laissés (donnés moins livrés), pour un lieu « proces-… » (la
+        /// bourse des fermes et la lettre au sceau à l'étape « bourse »).
+        /// </summary>
+        public static IReadOnlyList<(string Item, int Count)> ActiveStepItems(StoryBook book, string? activeQuest, string? activeStep)
+        {
+            if (activeQuest is null || activeStep is null) return Array.Empty<(string, int)>();
+            Quest q = book.Quest(activeQuest);
+            var net = new SortedDictionary<string, long>(StringComparer.Ordinal);
+            foreach (QuestStep st in q.Steps.TakeWhile(st => st.Id != activeStep))
+            {
+                foreach (StoryEffect e in st.Effects)
+                    if (e.Kind == EffectKind.GiveItem) net[e.Id] = (net.TryGetValue(e.Id, out long v) ? v : 0) + e.Value;
+                    else if (e.Kind == EffectKind.TakeItem) net[e.Id] = (net.TryGetValue(e.Id, out long v) ? v : 0) - e.Value;
+                if (st.Objective.Kind == ObjectiveKind.Deliver) net[st.Objective.Id] = (net.TryGetValue(st.Objective.Id, out long d) ? d : 0) - st.Objective.Value;
+            }
+            return net.Where(n => n.Value > 0).Select(n => (n.Key, (int)n.Value)).ToList();
+        }
+
         /// <summary>Livres reçus des quêtes finies (récompenses <c>giveItem</c> « item.livre_… ») : lus pendant la fabrication.</summary>
         internal static IReadOnlyList<string> BooksOf(Loaded loaded) =>
             DoneQuests.Select(loaded.Story.Quest).SelectMany(q => q.Effects.Concat(q.Steps.SelectMany(s => s.Effects)))
@@ -648,7 +724,7 @@ namespace EdS.Tools.Saves
             ZoneDefinition vallons = loaded.Zones[0];
             SavedCharacter hero = Inventory.Outfit(PlayerCharacters.Create(AdventureSession.PlayerId, AdventureSession.PlayerClass, loaded.Progression), loaded.Items)
                 .WithXp(loaded.Progression.XpToLevel[loaded.Progression.LevelCap - 1])
-                .WithStory(StoryOf(loaded.Story, place?.WithoutBrisecanne ?? false, place?.RevealFact, place?.ActiveQuest, place?.AlsoDone, place?.AlsoFacts))
+                .WithStory(StoryOf(loaded.Story, place?.WithoutBrisecanne ?? false, place?.RevealFact, place?.ActiveQuest, place?.AlsoDone, place?.AlsoFacts, place?.ActiveStep))
                 .WithMoney(Money)
                 .WithCollections(new SavedCollections(Bestiary));
             // Partie commencée après la V1.8 (barre des compétences à places) : sans cette clé, l'expérience serait convertie des anciens seuils.
@@ -699,10 +775,11 @@ namespace EdS.Tools.Saves
         }
 
         /// <summary>Les objets des quêtes finies (<see cref="QuestItems"/>) qui ne sont pas déjà dans le sac, portés ou en sac porté.</summary>
-        private static void GiveQuestItems(WorldSession world, StoryBook book, bool withoutBrisecanne, IReadOnlyList<string>? alsoDone)
+        private static void GiveQuestItems(WorldSession world, StoryBook book, bool withoutBrisecanne, IReadOnlyList<string>? alsoDone,
+            string? activeQuest = null, string? activeStep = null)
         {
             Inventory inventory = world.Inventory;
-            foreach ((string item, int count) in QuestItems(book, withoutBrisecanne, alsoDone))
+            foreach ((string item, int count) in QuestItems(book, withoutBrisecanne, alsoDone).Concat(ActiveStepItems(book, activeQuest, activeStep)))
             {
                 int have = inventory.Count(item) + inventory.Bags.Count(b => b == item) + inventory.Places().Count(p => inventory.WornAt(p) == item);
                 if (have < count) Need(Refused(inventory.Add(item, count - have)), $"objet de quête {item} ×{count - have}");
@@ -812,6 +889,7 @@ namespace EdS.Tools.Saves
 
         public static readonly string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu " + string.Join("|", Places.Select(p => p.Id)) + "] [--ecraser] [--data D] [--scenarios S]\n"
             + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]\n"
+            + "  --heure AAAA-MM-JJTHH:MM[:SS] : instant réel (heure de Paris) pris pour la fabrication (par défaut : maintenant) : lieux « solitaire » et « rare-… »\n"
             + "Lieux (sauvegarde v40 : un lieu qui a une cible part d'une place exacte, face à elle, à 2,5 m ; 1,5 m du poste du ponton, 2 m du juge et de l'enclume ;\n"
             + "  bourg, village, lac, arene, crypte : au point sûr ; heure du monde : jour 13, 5 h 50, sauf concours) :\n"
             + string.Join("\n", Places.Select(p => $"  {p.Id,-9} {p.Label}"));
@@ -825,7 +903,7 @@ namespace EdS.Tools.Saves
         /// </summary>
         public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
         {
-            string? path = null, lieu = DefaultPlace, since = null;
+            string? path = null, lieu = DefaultPlace, since = null, heure = null;
             string data = Path.Combine("data", "v0"), scenarios = "scenarios";
             bool solitaire = false, overwrite = false;
             int count = 8;
@@ -838,6 +916,7 @@ namespace EdS.Tools.Saves
                     case "--data" when hasValue: data = args[++i]; break;
                     case "--scenarios" when hasValue: scenarios = args[++i]; break;
                     case "--depuis" when hasValue: since = args[++i]; break;
+                    case "--heure" when hasValue: heure = args[++i]; break;   // V3.23.14 : instant réel de la fabrication (heure de Paris)
                     case "--nombre" when hasValue && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1 && n <= 100:
                         count = n;
                         i++;
@@ -883,9 +962,20 @@ namespace EdS.Tools.Saves
                     + "(jamais sur la vraie partie sans l'avoir copiée).");
                 return 1;
             }
+            long fabrication = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (heure != null)
+            {
+                if (!DateTime.TryParseExact(heure, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime at)
+                    && !DateTime.TryParseExact(heure, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out at))
+                {
+                    error.WriteLine("--heure : date attendue sous la forme AAAA-MM-JJTHH:MM[:SS] (heure de Paris).");
+                    return 1;
+                }
+                fabrication = ParisToUtc(at);
+            }
             return Guarded(() =>
             {
-                EssaiSaveResult result = Build(data, scenarios, lieu!, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                EssaiSaveResult result = Build(data, scenarios, lieu!, fabrication);
                 string? folder = Path.GetDirectoryName(Path.GetFullPath(path));
                 if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
                 byte[] bytes = new UTF8Encoding(false).GetBytes(result.Text);

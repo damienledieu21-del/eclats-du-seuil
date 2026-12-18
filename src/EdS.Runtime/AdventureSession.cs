@@ -1070,12 +1070,31 @@ namespace EdS.Runtime
         private static bool Within(GroundVector a, GroundVector b, Fixed range) => Distance2(a, b) <= checked(range.Raw * range.Raw);
 
         /// <summary>
-        /// PNJ à qui parler (le plus proche à portée), ou null. Sous-lot V1.6 : ceux de la zone où l'on est (dehors, ou dans un intérieur :
-        /// l'aubergiste, le prêtre, l'habitant).
+        /// PNJ à qui parler parmi ceux à portée, ou null. Sous-lot V1.6 : ceux de la zone où l'on est (dehors, ou dans un intérieur :
+        /// l'aubergiste, le prêtre, l'habitant). V3.23.16 (essai du 18 décembre 2026 : F parlait à Mâchefer dans sa cage, puis à Gaspard, au
+        /// lieu du capitaine que le héros regardait) : plus le plus proche, mais le choix de <see cref="Interlocutors.Choose"/> : un PNJ qui
+        /// suit la troupe en dernier quand un autre est à portée (sauf attendu par l'étape de la quête montrée), puis celui que le héros regarde, puis celui que la quête attend, puis le plus
+        /// proche.
         /// </summary>
-        public Npc? NpcInReach => Me is GroundVector p
-            ? HereNpcs.Where(n => Within(p, World.NpcPosition(n), Narrative.TalkRange) && !Quiet(n))
-                .OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
+        public Npc? NpcInReach
+        {
+            get
+            {
+                if (!(Me is GroundVector p)) return null;
+                List<Npc>? near = null;
+                foreach (Npc n in HereNpcs)
+                    if (Within(p, World.NpcPosition(n), Narrative.TalkRange) && !Quiet(n)) (near ??= new List<Npc>()).Add(n);
+                if (near is null) return null;
+                if (near.Count == 1) return near[0];
+                string? followed = FollowedTalkTarget();
+                var candidates = new List<InterlocutorCandidate>(near.Count);
+                foreach (Npc n in near)
+                    candidates.Add(new InterlocutorCandidate(n.Id, World.NpcPosition(n), World.NpcWithTroop(n),
+                        n.Id == followed ? 0 : World.Narrative?.StepAwaits(n.Id) == true ? 1 : 2));
+                string? chosen = Interlocutors.Choose(candidates, p, World.Zone.Engine.View(World.CombatantId).Facing);
+                return near.First(n => n.Id == chosen);
+            }
+        }
 
         /// <summary>
         /// V3.23.10 (essai en jeu du 15 décembre 2026 : deux Gaspard au feu de camp) : un PNJ qui suit la troupe (Gaspard compagnon actif,
@@ -1450,6 +1469,19 @@ namespace EdS.Runtime
                 if (!(World.TideTurnsIn is int minutes)) return Text("text.ui.tide.frozen");
                 return string.Format(Text(low ? "text.ui.tide.low" : "text.ui.tide.high"), minutes / 60, (minutes % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture));
             }
+        }
+
+        /// <summary>
+        /// V3.23.14 (relecture indépendante de la PR #386) : la porte <paramref name="door"/> n'est fermée par rien qui ne dépende pas du moment
+        /// (rang de la guilde, énigme, lieu pas reconstruit, maison pas achetée, passage noyé sans souffle) : les refus de <see cref="UseDoor"/>
+        /// avant tout passage. Les conditions du moment (combat, dialogue) n'y entrent pas.
+        /// </summary>
+        public bool DoorPassable(Door door)
+        {
+            if (door is null) throw new ArgumentNullException(nameof(door));
+            if (World.DoorNeedsRank(door.Id) != null || World.LockedDoor(door.Id) != null || World.DoorAwaitsRebuild(door.Id) || World.DoorAwaitsHome(door.Id)) return false;
+            WaterPass water = World.DoorWaterPass(door.Id);
+            return water != WaterPass.Drowned && water != WaterPass.NoBreath;
         }
 
         public bool CanUseDoor => DoorInReach != null && Dialogue is null && !MustContinue

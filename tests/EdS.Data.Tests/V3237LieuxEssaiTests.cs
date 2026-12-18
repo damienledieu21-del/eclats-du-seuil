@@ -86,7 +86,8 @@ public class V3237LieuxEssaiTests
         return a;
     }
 
-    public static IEnumerable<object[]> Lieux() => EssaiSave.Places.Select(p => new object[] { p.Id });
+    /// <summary>V3.23.14 : sans les lieux calculés à la fabrication (Grand Solitaire, rares nommées : <c>V32314EssaiTests</c>).</summary>
+    public static IEnumerable<object[]> Lieux() => EssaiSave.Places.Where(p => !EssaiSave.IsDynamic(p.Id)).Select(p => new object[] { p.Id });
 
     [Fact]
     public void Les_lieux_sont_ceux_de_l_aide_et_leurs_points_surs_existent_dans_les_donnees()
