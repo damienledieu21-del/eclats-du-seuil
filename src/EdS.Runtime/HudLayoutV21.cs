@@ -192,15 +192,48 @@ namespace EdS.Runtime
         /// rectangle (repère de l'écran de référence, origine en haut à gauche) mord-il sur un panneau fixe du haut de l'écran (vie et endurance,
         /// cible, boussole, petite carte, quêtes) ? Une étiquette de la scène qui le ferait n'est pas montrée.
         /// </summary>
+        /// <remarks>
+        /// V3.23.20 (essai en jeu du 18 décembre 2026 : le titre « Lame de la Guilde » au-dessus du héros posé sur la ligne de l'état du
+        /// monde, « Grand Solitaire : la terre tremble tout près… », et collé en haut au milieu de l'écran caméra rapprochée) : la bande du
+        /// haut au milieu (<see cref="TopReserved"/> : cadre de la cible ou du boss, coup annoncé, boussole et ligne de l'état du monde,
+        /// jusqu'au haut de l'écran et au-delà) compte aussi : une étiquette qui y mord, même par le dessus de l'écran, n'est pas montrée.
+        /// </remarks>
         public bool CoversPanels(float x, float y, float w, float h)
         {
-            foreach (HudPart part in new[] { HudPart.Vitals, HudPart.Target, HudPart.Compass, HudPart.MiniMap, HudPart.Quests })
+            foreach (HudPart part in Panels)
             {
                 UiBox b = this[part];
                 if (b.W <= 0f || b.H <= 0f) continue;
                 if (x < b.X + b.W && x + w > b.X && y < b.Y + b.H && y + h > b.Y) return true;
             }
-            return false;
+            UiBox top = TopReserved;
+            return !top.IsEmpty && x < top.Right && x + w > top.X && y < top.Bottom;   // aucun bas : au-dessus du haut de l'écran compris
+        }
+
+        private static readonly HudPart[] Panels = { HudPart.Vitals, HudPart.Target, HudPart.Compass, HudPart.MiniMap, HudPart.Quests };
+
+        private static readonly HudPart[] TopCenter = { HudPart.Target, HudPart.Announce, HudPart.Compass, HudPart.WorldState };
+
+        /// <summary>
+        /// V3.23.20 : zone réservée de l'interface du haut, au milieu : du haut de l'écran (y = 0) au bas de la plus basse des parties du
+        /// milieu (cadre de la cible ou du boss, coup annoncé, boussole, ligne de l'état du monde), sur la largeur de la plus large ; vide si
+        /// aucune n'est posée. Aucune étiquette de la scène n'y est montrée (<see cref="CoversPanels"/>).
+        /// </summary>
+        public UiBox TopReserved
+        {
+            get
+            {
+                float left = float.MaxValue, right = float.MinValue, bottom = float.MinValue;
+                foreach (HudPart part in TopCenter)
+                {
+                    UiBox b = this[part];
+                    if (b.IsEmpty) continue;
+                    left = Math.Min(left, b.X);
+                    right = Math.Max(right, b.Right);
+                    bottom = Math.Max(bottom, b.Bottom);
+                }
+                return right > left && bottom > 0f ? new UiBox(left, 0f, right - left, bottom) : default;
+            }
         }
 
         /// <summary>Rectangle d'un bouton (vide s'il n'existe pas dans ce mode ou sur PC).</summary>

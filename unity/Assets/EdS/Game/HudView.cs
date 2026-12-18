@@ -1090,7 +1090,9 @@ namespace EdS.Game
         /// <summary>Étiquette au-dessus d'un combattant (position à l'écran en pixels réels, z négatif : derrière la caméra).</summary>
         public void Overhead(Vector3 screen, OtherState other, bool isTarget)
         {
-            if (screen.z <= 0f) return;
+            // V3.23.20 (essai en jeu du 18 décembre 2026) : derrière la caméra, tout contre elle ou hors de l'écran, aucune étiquette (rien de
+            // collé au bord) ; devant la zone du haut (cible, boussole, état du monde), aucune non plus (CoversPanels).
+            if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;
             float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
             // V2.95 (défaut 32) : une étiquette qui passerait sur la vie, la cible, la boussole, la carte ou les quêtes n'est pas montrée.
             float px = screen.x * k, under = (Screen.height - screen.y) * k;
@@ -1171,7 +1173,10 @@ namespace EdS.Game
         /// <summary>Nom d'un PNJ, d'un point sûr ou d'un nœud de récolte au-dessus de lui (position à l'écran en pixels réels).</summary>
         public void Label(Vector3 screen, string text, Color color)
         {
-            if (screen.z <= 0f) return;
+            // V3.23.20 (essai en jeu du 18 décembre 2026 : le titre « Lame de la Guilde » du héros sur la ligne de l'état du monde, collé en
+            // haut au milieu caméra rapprochée) : derrière la caméra, tout contre elle ou hors de l'écran, aucune étiquette ; et la zone du haut
+            // au milieu (cible ou boss, boussole, état du monde, jusqu'au bord) est réservée (HudLayoutV21.TopReserved, dans CoversPanels).
+            if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;
             // V2.99 (défaut 15 de l'essai du 3 décembre 2026 : « Maëlle, la forgeronne · à la forge », « Forge de Maëlle » à moitié sous le cadre
             // de la vie et sous la boussole) : comme les étiquettes des combattants, une étiquette de la scène qui passerait sur un panneau (vie,
             // cible, boussole, carte, quête) n'est pas montrée, plutôt que coupée à moitié.
