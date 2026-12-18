@@ -15,25 +15,25 @@ namespace EdS.Game.Editor
     {
         private static string SavePath => Path.Combine(Application.persistentDataPath, "sauvegardes", "vallons.json");
 
-        [MenuItem("Éclats du Seuil/Essai de la météo : pluie fine")]
+        [MenuItem("Éclats du Seuil/Essais/Météo/Pluie fine", false, 300)]
         private static void Drizzle() => Try("drizzle", "pluie fine");
 
-        [MenuItem("Éclats du Seuil/Essai de la météo : averse")]
+        [MenuItem("Éclats du Seuil/Essais/Météo/Averse", false, 301)]
         private static void Shower() => Try("shower", "averse");
 
-        [MenuItem("Éclats du Seuil/Essai de la météo : orage")]
+        [MenuItem("Éclats du Seuil/Essais/Météo/Orage", false, 302)]
         private static void Storm() => Try("storm", "orage");
 
-        [MenuItem("Éclats du Seuil/Essai de la météo : brume du matin")]
+        [MenuItem("Éclats du Seuil/Essais/Météo/Brume du matin", false, 303)]
         private static void Mist() => Try("mist", "brume du matin");
 
-        [MenuItem("Éclats du Seuil/Essai de la météo : ciel couvert")]
+        [MenuItem("Éclats du Seuil/Essais/Météo/Ciel couvert", false, 304)]
         private static void Cloudy() => Try("cloudy", "ciel couvert");
 
-        [MenuItem("Éclats du Seuil/Essai de la météo : temps clair")]
+        [MenuItem("Éclats du Seuil/Essais/Météo/Temps clair", false, 305)]
         private static void Clear() => Try("clear", "temps clair");
 
-        [MenuItem("Éclats du Seuil/Essai de la météo : temps du monde (ne plus forcer)")]
+        [MenuItem("Éclats du Seuil/Essais/Météo/Temps du monde (ne plus forcer)", false, 306)]
         private static void World()
         {
             StyleWeather.Force(null);
@@ -46,7 +46,7 @@ namespace EdS.Game.Editor
             {
                 // En mode Jeu : seulement l'affichage (la partie en cours ne change pas).
                 StyleWeather.Force(id);
-                EditorUtility.DisplayDialog("Essai de la météo", $"Temps forcé à l'affichage : {name}. Menu « temps du monde » pour revenir.", "OK");
+                EditorUtility.DisplayDialog("Essai de la météo", $"Temps forcé à l'affichage : {name}. Menu « Essais → Météo → Temps du monde » pour revenir.", "OK");
                 return;
             }
             if (EditorApplication.isPlayingOrWillChangePlaymode)

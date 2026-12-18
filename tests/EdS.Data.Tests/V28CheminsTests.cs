@@ -726,8 +726,8 @@ public class V28CheminsMondeTests
         while (root != null && !File.Exists(Path.Combine(root, "global.json"))) root = Path.GetDirectoryName(root);
         Assert.NotNull(root);
         string menu = File.ReadAllText(Path.Combine(root!, "unity", "Assets", "EdS", "Editor", "EdsPathsTrial.cs"));
-        Assert.Contains("Éclats du Seuil/Essai des chemins : 11 h 30 (les PNJ traversent le bourg)", menu);
-        Assert.Contains("Éclats du Seuil/Essai des chemins : 19 h (portes de l'auberge, passants)", menu);
+        Assert.Contains("Éclats du Seuil/Essais/Chemins/11 h 30 (les PNJ traversent le bourg)", menu);
+        Assert.Contains("Éclats du Seuil/Essais/Chemins/19 h (portes de l'auberge, passants)", menu);
         string essai = File.ReadAllText(Path.Combine(root!, "docs", "ESSAI_V1.10.md"));
         Assert.Contains("## 15. Les chemins (V2.8)", essai);
         string directory = Path.Combine(Path.GetTempPath(), "eds_v28_" + Guid.NewGuid().ToString("N"));

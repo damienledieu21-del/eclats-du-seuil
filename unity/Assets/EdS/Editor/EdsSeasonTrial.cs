@@ -9,19 +9,19 @@ namespace EdS.Game.Editor
     /// </summary>
     public static class EdsSeasonTrial
     {
-        [MenuItem("Éclats du Seuil/Essai des saisons : printemps")]
+        [MenuItem("Éclats du Seuil/Essais/Saisons/Printemps", false, 310)]
         private static void Spring() => Force(0, "printemps");
 
-        [MenuItem("Éclats du Seuil/Essai des saisons : été")]
+        [MenuItem("Éclats du Seuil/Essais/Saisons/Été", false, 311)]
         private static void Summer() => Force(1, "été");
 
-        [MenuItem("Éclats du Seuil/Essai des saisons : automne")]
+        [MenuItem("Éclats du Seuil/Essais/Saisons/Automne", false, 312)]
         private static void Autumn() => Force(2, "automne");
 
-        [MenuItem("Éclats du Seuil/Essai des saisons : hiver")]
+        [MenuItem("Éclats du Seuil/Essais/Saisons/Hiver", false, 313)]
         private static void Winter() => Force(3, "hiver");
 
-        [MenuItem("Éclats du Seuil/Essai des saisons : saison du monde (ne plus forcer)")]
+        [MenuItem("Éclats du Seuil/Essais/Saisons/Saison du monde (ne plus forcer)", false, 314)]
         private static void World() => Force(-1, "saison du monde");
 
         private static void Force(int season, string name)
@@ -33,7 +33,7 @@ namespace EdS.Game.Editor
             }
             SpaceView.ForcedSeason = season;
             EditorUtility.DisplayDialog("Essai des saisons", season < 0 ? "Les arbres suivent de nouveau la saison du monde."
-                : "Arbres en " + name + " (affichage seulement). Menu « saison du monde » pour revenir.", "OK");
+                : "Arbres en " + name + " (affichage seulement). Menu « Essais → Saisons → Saison du monde » pour revenir.", "OK");
         }
     }
 }

@@ -605,8 +605,8 @@ public class V24AnimauxMondeTests
         Assert.All(Deer, id => Assert.True(Present(w, id), id));
         // Menu de l'éditeur (comme l'essai de la nuit et celui de la météo).
         string menu = File.ReadAllText(Path.Combine(RepositoryRoot(), "unity", "Assets", "EdS", "Editor", "EdsWildlifeTrial.cs"));
-        Assert.Contains("Éclats du Seuil/Essai des animaux : l'aube des cerfs", menu);
-        Assert.Contains("Éclats du Seuil/Essai des animaux : la brume (loups gris et échos)", menu);
+        Assert.Contains("Éclats du Seuil/Essais/Animaux/L'aube des cerfs", menu);
+        Assert.Contains("Éclats du Seuil/Essais/Animaux/La brume (loups gris et échos)", menu);
     }
 
     private static string RepositoryRoot()

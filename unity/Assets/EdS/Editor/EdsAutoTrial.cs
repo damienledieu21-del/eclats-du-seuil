@@ -18,7 +18,7 @@ namespace EdS.Game.Editor
     /// À chaque arrêt : attente du chargement, 20 s de mesure (images par seconde, saccades, erreurs de la console, mémoire), une capture.
     /// Résultats dans <c>unity/Logs/EssaiAuto/&lt;date&gt;/</c> (dossier ignoré par git) : <c>rapport.txt</c> et les captures ; le journal
     /// <c>etat.txt</c> suit chaque étape. Le jeu s'arrête à la fin, le héros au Bourg.
-    /// Lancement : un menu « Éclats du Seuil → Essai automatique », ou un fichier <c>unity/Logs/EssaiAuto/ESSAI</c> qui contient le nom du
+    /// Lancement : un menu « Éclats du Seuil → Essais → Automatique », ou un fichier <c>unity/Logs/EssaiAuto/ESSAI</c> qui contient le nom du
     /// parcours (<c>complet</c> ou <c>dessous</c>), suivi de <c>minimum</c> pour tout mettre au plus bas (réglage du jeu « Basse » et niveau
     /// de qualité Unity le plus bas, gardés ensuite) et/ou de <c>remettre</c> (V2.94) pour remettre la sauvegarde d'avant l'essai même quand
     /// il va au bout : le fichier est lu dès que l'éditeur est au repos, ce qui permet de lancer l'essai sans toucher à l'éditeur.
@@ -96,10 +96,10 @@ namespace EdS.Game.Editor
 
         private static string Root => Path.Combine(Path.GetDirectoryName(Application.dataPath), "Logs", "EssaiAuto");
 
-        [MenuItem("Éclats du Seuil/Essai automatique : parcours complet")]
+        [MenuItem("Éclats du Seuil/Essais/Automatique/Parcours complet", false, 100)]
         private static void LaunchFull() => Launch(EssaiRoutes.Full, false);
 
-        [MenuItem("Éclats du Seuil/Essai automatique : dessous")]
+        [MenuItem("Éclats du Seuil/Essais/Automatique/Dessous", false, 101)]
         private static void LaunchUnderground() => Launch(EssaiRoutes.Underground, false);
 
         private static void Launch(string route, bool minimum, bool putBack = false)

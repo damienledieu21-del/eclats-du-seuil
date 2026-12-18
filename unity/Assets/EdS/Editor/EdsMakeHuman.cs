@@ -38,7 +38,7 @@ namespace EdS.Game.Editor
             + "# heros = Aldric/Aldric.fbx\n"
             + "# Un dossier qui porte le prénom d'un PNJ (Assets/Style/MakeHuman/Gaspard) est pris sans ligne ici.\n";
 
-        [MenuItem("Éclats du Seuil/Importer les personnages MakeHuman")]
+        [MenuItem("Éclats du Seuil/Importer les personnages MakeHuman", false, 24)]
         private static void ImportFromMenu()
         {
             if (!AssetDatabase.IsValidFolder(EdsStyle.Root))

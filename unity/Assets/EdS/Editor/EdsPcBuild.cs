@@ -37,17 +37,17 @@ namespace EdS.Game.Editor
 
         private static bool OnWindows => EditorUserBuildSettings.activeBuildTarget == BuildTarget.StandaloneWindows64;
 
-        [MenuItem("Éclats du Seuil/Régler le projet pour ce PC")]
+        [MenuItem("Éclats du Seuil/Régler le projet pour ce PC", false, 1)]
         public static void SwitchToPc() => Show(SwitchStep());
 
-        [MenuItem("Éclats du Seuil/Construire le jeu pour ce PC")]
+        [MenuItem("Éclats du Seuil/Construire le jeu pour ce PC", false, 0)]
         public static void Build() => Build(false);
 
         /// <summary>
         /// V3.03 (6/n) : jeu de mesure, construit « de développement » dans <see cref="PcBuildPlan.ProfiledOutput"/> : au lancement, il écrit
-        /// le relevé du Profiler (<c>StartupProfile</c>) ; le menu « Analyser le relevé du lancement » le lit.
+        /// le relevé du Profiler (<c>StartupProfile</c>) ; le menu « Mesures → Analyser le relevé du lancement » le lit.
         /// </summary>
-        [MenuItem("Éclats du Seuil/Construire le jeu de mesure (Profiler)", false, -18)]
+        [MenuItem("Éclats du Seuil/Mesures/Construire le jeu de mesure (Profiler)", false, 40)]
         public static void BuildProfiled() => Build(true);
 
         private static void Build(bool profiled)
@@ -61,6 +61,9 @@ namespace EdS.Game.Editor
                 Show(step);
                 return;
             }
+            // V3.23.19 (essai du 18 décembre 2026 : cascade de glace sans matière, donc écartée) : ce qui manque aux modèles chargés par leur
+            // nom (matières des kits, aurochs du catalogue) est préparé d'abord, sans relancer toute la préparation du style.
+            EdsStyle.PrepareForBuild();
             // V3.02 (1/n) : textures des modèles en chargement progressif (une question avant la première, longue, réimportation).
             global::EdS.Editor.EdsTextureStreaming.Prepare(true);
             string output = Path.GetFullPath(profiled ? PcBuildPlan.ProfiledOutput : Output);

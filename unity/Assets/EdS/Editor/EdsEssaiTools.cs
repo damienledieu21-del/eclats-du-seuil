@@ -38,7 +38,7 @@ namespace EdS.Game.Editor
             };
         }
 
-        [MenuItem("Éclats du Seuil/Sauvegarder le dossier des ressources")]
+        [MenuItem("Éclats du Seuil/Sauvegarder le dossier des ressources", false, 6)]
         private static void BackupFromMenu()
         {
             string message;
@@ -70,7 +70,7 @@ namespace EdS.Game.Editor
             }
         }
 
-        [MenuItem("Éclats du Seuil/Préparer et lancer l'essai")]
+        [MenuItem("Éclats du Seuil/Préparer et lancer l'essai", false, 3)]
         private static void PrepareAndPlay()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -145,7 +145,7 @@ namespace EdS.Game.Editor
             StartPlayIfAsked();
         }
 
-        [MenuItem("Éclats du Seuil/Lancer l'essai (déjà préparé)")]
+        [MenuItem("Éclats du Seuil/Lancer l'essai (déjà préparé)", false, 4)]
         private static void PlayPrepared()
         {
             // V2.12.9 : ni préparation ni vérification complète (PC modeste). La décision est dans EssaiTools.PreparedLaunch (testée) ; la scène

@@ -15,19 +15,19 @@ namespace EdS.Game.Editor
     {
         private static string SavePath => Path.Combine(Application.persistentDataPath, "sauvegardes", "vallons.json");
 
-        [MenuItem("Éclats du Seuil/Essai des fêtes : jour de marché, 8 h")]
+        [MenuItem("Éclats du Seuil/Essais/Fêtes/Jour de marché, 8 h", false, 223)]
         private static void Market() => Move(DayTrial.Weekday(5), 8 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des fêtes : Semailles, 9 h")]
+        [MenuItem("Éclats du Seuil/Essais/Fêtes/Semailles, 9 h", false, 224)]
         private static void Fair() => Move(DayTrial.SeasonDay(0, 14), 9 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des fêtes : Fête des Moissons, 10 h 30")]
+        [MenuItem("Éclats du Seuil/Essais/Fêtes/Fête des Moissons, 10 h 30", false, 225)]
         private static void Harvest() => Move(DayTrial.SeasonDay(2, 7), 10 * 60 + 30);
 
-        [MenuItem("Éclats du Seuil/Essai des fêtes : Veillée des Contes, 19 h")]
+        [MenuItem("Éclats du Seuil/Essais/Fêtes/Veillée des Contes, 19 h", false, 226)]
         private static void Vigil() => Move(DayTrial.SeasonDay(3, 21), 19 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des fêtes : le lendemain, 9 h (stock regagné)")]
+        [MenuItem("Éclats du Seuil/Essais/Fêtes/Le lendemain, 9 h (stock regagné)", false, 227)]
         private static void NextDay() => Move(null, 9 * 60);
 
         private static void Move(System.Func<long, bool> day, int minute)

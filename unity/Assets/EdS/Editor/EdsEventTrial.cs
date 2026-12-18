@@ -22,13 +22,13 @@ namespace EdS.Game.Editor
         /// <summary>Le dépôt : le parent du projet Unity (données <c>data/v0</c> et <c>scenarios</c>).</summary>
         private static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
-        [MenuItem("Éclats du Seuil/Essai des événements : l'attaque du hameau maintenant")]
+        [MenuItem("Éclats du Seuil/Essais/Événements/L'attaque du hameau maintenant", false, 405)]
         private static void Raid() => Run("attaque_hameau");
 
-        [MenuItem("Éclats du Seuil/Essai des événements : ouvrir une faille du Seuil")]
+        [MenuItem("Éclats du Seuil/Essais/Événements/Ouvrir une faille du Seuil", false, 406)]
         private static void Rift() => Run("faille_du_seuil");
 
-        [MenuItem("Éclats du Seuil/Essai des événements : la chasse de l'aube (loups et sangliers)")]
+        [MenuItem("Éclats du Seuil/Essais/Événements/La chasse de l'aube (loups et sangliers)", false, 407)]
         private static void Hunt() => Run("chasse_de_l_aube");
 
         private static void Run(string eventId)

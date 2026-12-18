@@ -95,7 +95,7 @@ Touches (clavier AZERTY) : **Z Q S D** marcher · **souris** tourner la caméra 
 
 ## 7. V2.2.1 : Pain-d'Épice suit le joueur (compagnon d'affichage)
 
-Quand **Pain-d'Épice, le chat de Rosalie** est dans le sac (quête du chapitre 1), un chat roux suit le personnage à l'écran. Affichage seulement : il ne combat pas, n'est pas sauvegardé (c'est l'objet qui l'est), aucun format ne change. Pour le voir sans faire la quête : lancer le jeu (Play) et l'aventure, puis menu **Éclats du Seuil → Essai du compagnon : montrer Pain-d'Épice** (« ne plus forcer » pour le voir partir ; le sac ne change pas).
+Quand **Pain-d'Épice, le chat de Rosalie** est dans le sac (quête du chapitre 1), un chat roux suit le personnage à l'écran. Affichage seulement : il ne combat pas, n'est pas sauvegardé (c'est l'objet qui l'est), aucun format ne change. Pour le voir sans faire la quête : lancer le jeu (Play) et l'aventure, puis menu **Éclats du Seuil → Essais → Compagnon → Montrer Pain-d'Épice** (« ne plus forcer » pour le voir partir ; le sac ne change pas).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -103,7 +103,7 @@ Quand **Pain-d'Épice, le chat de Rosalie** est dans le sac (quête du chapitre 
 | 7.2 | Marche, cours, tourne autour d'une maison | Il suit **ton chemin** à environ 1,7 m (il contourne la maison comme toi), sans à-coup ; pattes qui marchent, queue dressée au bout recourbé | [ ] | |
 | 7.3 | Arrête-toi | Il freine, s'assoit tourné vers toi, la queue autour des pattes ; puis toilette, regard qui fait le tour, étirement, miaulement ; un ronronnement (une fois) s'il est près de toi | [ ] | |
 | 7.4 | Reste 30 s sans bouger | Il se couche en boule ; il se relève dès que tu repars | [ ] | |
-| 7.5 | Passe une porte, fais un voyage, la nuit (**Essai de la nuit**) | Il reparaît derrière toi ; la nuit, ses yeux luisent un peu | [ ] | |
+| 7.5 | Passe une porte, fais un voyage, la nuit (**Essais → Nuit**) | Il reparaît derrière toi ; la nuit, ses yeux luisent un peu | [ ] | |
 | 7.6 | Combat (un loup) | Il s'écarte en trottinant jusqu'à environ 6 m, puis s'assoit ; rien ne le touche, il ne gêne ni tes coups ni la caméra | [ ] | |
 | 7.7 | Menu « ne plus forcer » (ou rends le chat à Rosalie) | Il rapetisse sur place et disparaît | [ ] | |
 | 7.8 | Ton avis : taille, couleur, vitesse, distance, sons | — | [ ] | |
@@ -112,7 +112,7 @@ Quand **Pain-d'Épice, le chat de Rosalie** est dans le sac (quête du chapitre 
 
 ## 8. La journée du village (V2.3)
 
-Menus **Éclats du Seuil → Essai de la journée du village : …**, hors du mode Jeu (détail : [UNITY.md](UNITY.md#essai-v23--la-journée-du-village)).
+Menus **Éclats du Seuil → Essais → Journée du village → …**, hors du mode Jeu (détail : [UNITY.md](UNITY.md#essai-v23--la-journée-du-village)).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -125,7 +125,7 @@ Menus **Éclats du Seuil → Essai de la journée du village : …**, hors du mo
 
 ## 9. Les animaux (V2.4)
 
-Menu **Éclats du Seuil → Essai des animaux : …**, **hors du mode Jeu** (il avance la partie jusqu'au bon moment ; une copie de la sauvegarde est gardée, comme pour l'essai de la nuit). Détail : [MONDE.md](MONDE.md#animaux-paisibles-et-bêtes-qui-se-battent-sous-lot-v24).
+Menu **Éclats du Seuil → Essais → Animaux → …**, **hors du mode Jeu** (il avance la partie jusqu'au bon moment ; une copie de la sauvegarde est gardée, comme pour l'essai de la nuit). Détail : [MONDE.md](MONDE.md#animaux-paisibles-et-bêtes-qui-se-battent-sous-lot-v24).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -141,7 +141,7 @@ Menu **Éclats du Seuil → Essai des animaux : …**, **hors du mode Jeu** (il 
 
 ## 10. Les événements du monde (V2.5)
 
-Menu **Éclats du Seuil → Essai des événements : …**, **hors du mode Jeu** (il avance la partie jusqu'à 5 minutes du monde avant le prochain événement ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#événements-du-monde-sous-lot-v25).
+Menu **Éclats du Seuil → Essais → Événements → …**, **hors du mode Jeu** (il avance la partie jusqu'à 5 minutes du monde avant le prochain événement ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#événements-du-monde-sous-lot-v25).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -159,7 +159,7 @@ Menu **Éclats du Seuil → Essai des événements : …**, **hors du mode Jeu**
 
 ## 11. Le Seuil qui grandit (V2.6)
 
-Menu **Éclats du Seuil → Essai du Seuil qui grandit : …**, **hors du mode Jeu** (il écrit une cicatrice dans la sauvegarde, avance les jours du monde ou efface les cicatrices ; une copie de la sauvegarde est gardée à chaque fois). Pour purifier, il faut un **éclat de Seuil** (Renart, la guilde, ou la première faille refermée). Détail : [MONDE.md](MONDE.md#le-seuil-qui-grandit-sous-lot-v26).
+Menu **Éclats du Seuil → Essais → Seuil qui grandit → …**, **hors du mode Jeu** (il écrit une cicatrice dans la sauvegarde, avance les jours du monde ou efface les cicatrices ; une copie de la sauvegarde est gardée à chaque fois). Pour purifier, il faut un **éclat de Seuil** (Renart, la guilde, ou la première faille refermée). Détail : [MONDE.md](MONDE.md#le-seuil-qui-grandit-sous-lot-v26).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -169,14 +169,14 @@ Menu **Éclats du Seuil → Essai du Seuil qui grandit : …**, **hors du mode J
 | 11.4 | Approcher du cœur avec l'écho debout, appuyer sur F (« F : purifier la cicatrice ») | « Des échos rôdent encore… » ; sans éclat : « Il te faut un éclat de Seuil… » | [ ] | |
 | 11.5 | Vaincre l'écho, puis F au cœur avec un éclat de Seuil | « Tu poses l'éclat de Seuil au cœur… » ; **200 points** ; la cicatrice disparaît, les couleurs reviennent ; l'écho ne revient plus | [ ] | |
 | 11.6 | « une cicatrice aux ruines (palier 3, échos rôdeurs) », puis « avancer de 6 jours » | Palier 4 sur 4 (« le Seuil respire »), 20 m, trois échos rôdeurs à 145 %, couleurs presque grises au cœur | [ ] | |
-| 11.7 | Essai des événements : « ouvrir une faille du Seuil » sur une cicatrice, la refermer | Échos de la faille plus forts ; une fois refermée, « la cicatrice recule » (un palier de moins) | [ ] | |
+| 11.7 | Essais → Événements → « Ouvrir une faille du Seuil » sur une cicatrice, la refermer | Échos de la faille plus forts ; une fois refermée, « la cicatrice recule » (un palier de moins) | [ ] | |
 | 11.8 | Laisser une faille ouverte (ne pas y aller jusqu'à la fin) | « …une cicatrice froide reste dans l'air », puis « La faille s'est éteinte…, mais elle a laissé une cicatrice » | [ ] | |
 | 11.9 | Parler à **Sauge** (après une cicatrice), à **Sœur Albe** (après des échos rôdeurs), à **Firmin** (après une purification) | Une réplique chacun, une seule fois | [ ] | |
 | 11.10 | « effacer toutes les cicatrices » | Plus rien aux ruines, au lac ni dans le pré | [ ] | |
 | 11.11 | Ton avis : vitesse (un palier tous les 2 jours), force des échos (+15 % par palier), nombre de rôdeurs, prix de la purification (un éclat), couleurs | — | [ ] | |
 ## 12. Les bêtes qui se promènent (V2.4.1)
 
-(Le § 11 est réservé au Seuil qui grandit, V2.6.) Menu **Éclats du Seuil → Essai des bêtes qui se promènent : …**, **hors du mode Jeu** (il avance la partie au bon moment ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#bêtes-qui-se-promènent-sous-lot-v241).
+(Le § 11 est réservé au Seuil qui grandit, V2.6.) Menu **Éclats du Seuil → Essais → Bêtes qui se promènent → …**, **hors du mode Jeu** (il avance la partie au bon moment ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#bêtes-qui-se-promènent-sous-lot-v241).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -190,7 +190,7 @@ Menu **Éclats du Seuil → Essai du Seuil qui grandit : …**, **hors du mode J
 
 ## 13. Les PNJ qui changent de lieu (V2.3.1)
 
-Menu **Éclats du Seuil → Essai des PNJ qui changent de lieu : …**, **hors du mode Jeu** (il avance la partie jusqu'à cinq minutes avant le départ ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#pnj-qui-changent-de-lieu-sous-lot-v231).
+Menu **Éclats du Seuil → Essais → PNJ qui changent de lieu → …**, **hors du mode Jeu** (il avance la partie jusqu'à cinq minutes avant le départ ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#pnj-qui-changent-de-lieu-sous-lot-v231).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -205,7 +205,7 @@ Menu **Éclats du Seuil → Essai des PNJ qui changent de lieu : …**, **hors d
 
 ## 14. Les suites du Seuil (V2.6.1)
 
-Menu **Éclats du Seuil → Essai des suites du Seuil : …**, **hors du mode Jeu** (une copie de la sauvegarde est gardée à chaque fois). Détail : [MONDE.md](MONDE.md#suites-du-seuil-sous-lot-v261).
+Menu **Éclats du Seuil → Essais → Suites du Seuil → …**, **hors du mode Jeu** (une copie de la sauvegarde est gardée à chaque fois). Détail : [MONDE.md](MONDE.md#suites-du-seuil-sous-lot-v261).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -223,7 +223,7 @@ Menu **Éclats du Seuil → Essai des suites du Seuil : …**, **hors du mode Je
 
 ## 15. Les chemins (V2.8)
 
-(Le § 14 est réservé à un autre lot.) Menu **Éclats du Seuil → Essai des chemins : …**, **hors du mode Jeu** (il avance la partie au bon moment ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#recherche-de-chemin-sous-lot-v28).
+(Le § 14 est réservé à un autre lot.) Menu **Éclats du Seuil → Essais → Chemins → …**, **hors du mode Jeu** (il avance la partie au bon moment ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#recherche-de-chemin-sous-lot-v28).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -353,7 +353,7 @@ Avant l'essai : les dossiers de la 5e vague déposés tels quels sous `Assets/St
 
 ## 21. Marchands vivants et fêtes du bourg (V2.10)
 
-Avant l'essai : une partie déjà lancée une fois. Les menus **Éclats du Seuil → Essai des fêtes** avancent la partie (hors du mode Jeu) au prochain jour de marché (8 h), à la foire de printemps (9 h), à la fête des moissons (10 h 30), à la veillée de l'Aube (19 h), ou au lendemain à 9 h (le stock se regagne). Valeurs provisoires : [MONDE.md](MONDE.md#marchands-vivants-et-fêtes-du-bourg-sous-lot-v210).
+Avant l'essai : une partie déjà lancée une fois. Les menus **Éclats du Seuil → Essais → Fêtes** avancent la partie (hors du mode Jeu) au prochain jour de marché (8 h), à la foire de printemps (9 h), à la fête des moissons (10 h 30), à la veillée de l'Aube (19 h), ou au lendemain à 9 h (le stock se regagne). Valeurs provisoires : [MONDE.md](MONDE.md#marchands-vivants-et-fêtes-du-bourg-sous-lot-v210).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -503,7 +503,7 @@ Ton souhait du 9 novembre 2026 : « designer des choses nous-mêmes ». Guide co
 
 ## 30. Vraies boutiques et grand jour de marché (V2.14)
 
-Avant l'essai : une partie déjà lancée une fois. Les menus **Éclats du Seuil → Essai des boutiques** avancent la partie (hors du mode Jeu) au prochain mercredi de marché (6 h 30, 9 h, 18 h), au jeudi (10 h), au mardi (5 h, 6 h, 19 h 15), au lundi (10 h) ou au dimanche (10 h). Le calendrier : le jour 0 est un lundi ; marché le **mercredi** et le **samedi**.
+Avant l'essai : une partie déjà lancée une fois. Les menus **Éclats du Seuil → Essais → Boutiques** avancent la partie (hors du mode Jeu) au prochain mercredi de marché (6 h 30, 9 h, 18 h), au jeudi (10 h), au mardi (5 h, 6 h, 19 h 15), au lundi (10 h) ou au dimanche (10 h). Le calendrier : le jour 0 est un lundi ; marché le **mercredi** et le **samedi**.
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -686,7 +686,7 @@ Avant l'essai : récupérer `main` à jour, puis **Éclats du Seuil → Prépare
 | 41.4 | Rivière et lac | Saules et aulnes sur les berges, pas dans l'eau ni sur le pont | [ ] | |
 | 41.5 | Le Seuil, de jour puis la nuit | Arbres corrompus autour des pierres, hors du cercle de cailloux ; veines qui luisent la nuit | [ ] | |
 | 41.6 | S'éloigner d'un bois | Passage LOD1 → LOD2 → imposteur sans saut gênant ; l'imposteur garde la bonne face en tournant autour | [ ] | Imposteur à l'envers ou de travers ? |
-| 41.7 | Mode Jeu, menu Essai des saisons : printemps, été, automne, hiver | Le feuillage change ; feuilles au sol en automne seulement ; branches nues en hiver | [ ] | |
+| 41.7 | Mode Jeu, menu Essais → Saisons → Printemps, Été, Automne, Hiver | Le feuillage change ; feuilles au sol en automne seulement ; branches nues en hiver | [ ] | |
 | 41.8 | Sur téléphone (ou PC modeste) | Imposteurs plus tôt, pas de saccade | [ ] | |
 | 41.9 | Ton avis : tailles réelles (chênes de 16 à 20 m), densité des bois, arbres qu'on traverse | — | [ ] | |
 

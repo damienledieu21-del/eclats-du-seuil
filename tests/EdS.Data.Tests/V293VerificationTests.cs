@@ -197,7 +197,7 @@ public sealed class V293VerificationTests
     public void Menu_lancement_et_rapport_hors_de_git()
     {
         string verification = Script("Editor", "EdsVerification.cs"), tools = Script("Editor", "EdsEssaiTools.cs");
-        Assert.Contains("[MenuItem(\"Éclats du Seuil/Vérifier l'essai\")]", verification);
+        Assert.Contains("[MenuItem(\"Éclats du Seuil/Vérifier l'essai\", false, ", verification);
         Assert.Contains("AdventureSession.Load(", verification);   // le validateur du jeu, pas une copie
         int check = tools.IndexOf("EdsVerification.RunBase()", StringComparison.Ordinal), scene = tools.IndexOf("EdsStartupScene.Ensure(false)", StringComparison.Ordinal);
         int prepare = tools.IndexOf("EdsStyle.Prepare(false)", StringComparison.Ordinal), after = tools.IndexOf("EdsVerification.RunAfter(check)", StringComparison.Ordinal);

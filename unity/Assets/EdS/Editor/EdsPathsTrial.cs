@@ -18,10 +18,10 @@ namespace EdS.Game.Editor
 
         private static string Stamp => System.DateTime.Now.ToString("yyyyMMdd-HHmmss");
 
-        [MenuItem("Éclats du Seuil/Essai des chemins : 11 h 30 (les PNJ traversent le bourg)")]
+        [MenuItem("Éclats du Seuil/Essais/Chemins/11 h 30 (les PNJ traversent le bourg)", false, 212)]
         private static void Market() => Run(() => PathsTrial.MoveToMarket(SavePath, stamp: Stamp));
 
-        [MenuItem("Éclats du Seuil/Essai des chemins : 19 h (portes de l'auberge, passants)")]
+        [MenuItem("Éclats du Seuil/Essais/Chemins/19 h (portes de l'auberge, passants)", false, 213)]
         private static void Evening() => Run(() => PathsTrial.MoveToEvening(SavePath, stamp: Stamp));
 
         private static void Run(System.Func<string> move)

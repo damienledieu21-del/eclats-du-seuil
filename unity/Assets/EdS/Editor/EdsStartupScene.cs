@@ -33,7 +33,7 @@ namespace EdS.Game.Editor
             EditorApplication.delayCall += () => Ensure(false);
         }
 
-        [MenuItem("Éclats du Seuil/Créer la scène de démarrage")]
+        [MenuItem("Éclats du Seuil/Créer la scène de démarrage", false, 20)]
         private static void EnsureFromMenu() => Ensure(true);
 
 

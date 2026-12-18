@@ -15,31 +15,31 @@ namespace EdS.Game.Editor
     {
         private static string SavePath => Path.Combine(Application.persistentDataPath, "sauvegardes", "vallons.json");
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : mercredi de marché, 6 h 30 (installation)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Mercredi de marché, 6 h 30 (installation)", false, 214)]
         private static void Setup() => Move(DayTrial.Weekday(2), 6 * 60 + 30);
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : mercredi de marché, 9 h (marché)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Mercredi de marché, 9 h (marché)", false, 215)]
         private static void Market() => Move(DayTrial.Weekday(2), 9 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : mercredi de marché, 18 h (démontage)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Mercredi de marché, 18 h (démontage)", false, 216)]
         private static void Teardown() => Move(DayTrial.Weekday(2), 18 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : jeudi, 10 h (place calme)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Jeudi, 10 h (place calme)", false, 217)]
         private static void Calm() => Move(DayTrial.Weekday(3), 10 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : mardi, 5 h (avant la première fournée)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Mardi, 5 h (avant la première fournée)", false, 218)]
         private static void Dawn() => Move(DayTrial.Weekday(1), 5 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : mardi, 6 h (pains chauds)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Mardi, 6 h (pains chauds)", false, 219)]
         private static void Warm() => Move(DayTrial.Weekday(1), 6 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : mardi, 19 h 15 (rupture du soir)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Mardi, 19 h 15 (rupture du soir)", false, 220)]
         private static void SoldOut() => Move(DayTrial.Weekday(1), 19 * 60 + 15);
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : lundi, 10 h (jour de repos du fournil)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Lundi, 10 h (jour de repos du fournil)", false, 221)]
         private static void Monday() => Move(DayTrial.Weekday(0), 10 * 60);
 
-        [MenuItem("Éclats du Seuil/Essai des boutiques : dimanche, 10 h (Garin et Bertille fermés)")]
+        [MenuItem("Éclats du Seuil/Essais/Boutiques/Dimanche, 10 h (Garin et Bertille fermés)", false, 222)]
         private static void Sunday() => Move(DayTrial.Weekday(6), 10 * 60);
 
         private static void Move(System.Func<long, bool> day, int minute)

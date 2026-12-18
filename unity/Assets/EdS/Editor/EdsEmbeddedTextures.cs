@@ -35,7 +35,7 @@ namespace EdS.Game.Editor
             EditorApplication.delayCall += () => Repair(false);
         }
 
-        [MenuItem("Éclats du Seuil/Textures intégrées des modèles (Sketchfab)")]
+        [MenuItem("Éclats du Seuil/Textures intégrées des modèles (Sketchfab)", false, 25)]
         private static void RepairAll() => Repair(true);
 
         private sealed class Maps

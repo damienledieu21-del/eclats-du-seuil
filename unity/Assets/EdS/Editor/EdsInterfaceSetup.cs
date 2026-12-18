@@ -26,7 +26,7 @@ namespace EdS.Game.Editor
             EditorApplication.delayCall += () => Import(false);
         }
 
-        [MenuItem("Éclats du Seuil/Préparer l'interface (TextMeshPro)")]
+        [MenuItem("Éclats du Seuil/Préparer l'interface (TextMeshPro)", false, 22)]
         private static void ImportFromMenu() => Import(true);
 
         private static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));

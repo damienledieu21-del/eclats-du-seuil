@@ -15,25 +15,25 @@ namespace EdS.Game.Editor
     {
         private static string SavePath => Path.Combine(Application.persistentDataPath, "sauvegardes", "vallons.json");
 
-        [MenuItem("Éclats du Seuil/Essai de la journée du village : 5 h 30, l'aube (Firmin au fournil)")]
+        [MenuItem("Éclats du Seuil/Essais/Journée du village/5 h 30, l'aube (Firmin au fournil)", false, 200)]
         private static void Dawn() => Move(5 * 60 + 25);
 
-        [MenuItem("Éclats du Seuil/Essai de la journée du village : 9 h 15, le marché")]
+        [MenuItem("Éclats du Seuil/Essais/Journée du village/9 h 15, le marché", false, 201)]
         private static void Market() => Move(9 * 60 + 10);
 
-        [MenuItem("Éclats du Seuil/Essai de la journée du village : 12 h 15, midi")]
+        [MenuItem("Éclats du Seuil/Essais/Journée du village/12 h 15, midi", false, 202)]
         private static void Noon() => Move(12 * 60 + 10);
 
-        [MenuItem("Éclats du Seuil/Essai de la journée du village : 14 h 30, l'après-midi")]
+        [MenuItem("Éclats du Seuil/Essais/Journée du village/14 h 30, l'après-midi", false, 203)]
         private static void Afternoon() => Move(14 * 60 + 25);
 
-        [MenuItem("Éclats du Seuil/Essai de la journée du village : 19 h 45, la taverne")]
+        [MenuItem("Éclats du Seuil/Essais/Journée du village/19 h 45, la taverne", false, 204)]
         private static void Tavern() => Move(19 * 60 + 40);
 
-        [MenuItem("Éclats du Seuil/Essai de la journée du village : 22 h 15, chacun rentre")]
+        [MenuItem("Éclats du Seuil/Essais/Journée du village/22 h 15, chacun rentre", false, 205)]
         private static void Night() => Move(22 * 60 + 10);
 
-        [MenuItem("Éclats du Seuil/Essai de la journée du village : la prochaine averse (on s'abrite)")]
+        [MenuItem("Éclats du Seuil/Essais/Journée du village/La prochaine averse (on s'abrite)", false, 206)]
         private static void Shower()
         {
             if (Busy()) return;

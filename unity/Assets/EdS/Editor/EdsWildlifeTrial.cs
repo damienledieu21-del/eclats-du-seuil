@@ -18,13 +18,13 @@ namespace EdS.Game.Editor
 
         private static string Stamp => System.DateTime.Now.ToString("yyyyMMdd-HHmmss");
 
-        [MenuItem("Éclats du Seuil/Essai des animaux : l'aube des cerfs")]
+        [MenuItem("Éclats du Seuil/Essais/Animaux/L'aube des cerfs", false, 400)]
         private static void Deer() => Run(() => WildlifeTrial.MoveToDeer(SavePath, stamp: Stamp));
 
-        [MenuItem("Éclats du Seuil/Essai des animaux : le crépuscule des lièvres")]
+        [MenuItem("Éclats du Seuil/Essais/Animaux/Le crépuscule des lièvres", false, 401)]
         private static void Hares() => Run(() => WildlifeTrial.MoveToHares(SavePath, stamp: Stamp));
 
-        [MenuItem("Éclats du Seuil/Essai des animaux : la brume (loups gris et échos)")]
+        [MenuItem("Éclats du Seuil/Essais/Animaux/La brume (loups gris et échos)", false, 402)]
         private static void Mist() => Run(() => WildlifeTrial.MoveToMist(SavePath, stamp: Stamp));
 
         private static void Run(System.Func<string> move)

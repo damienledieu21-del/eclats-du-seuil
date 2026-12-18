@@ -280,8 +280,8 @@ public class V2254ArbresTests : IDisposable
         // La partie donne la saison du monde ; le menu d'essai la force ; le feuillage, les imposteurs et les feuilles au sol suivent.
         Assert.Contains("_arena.Season(EnversLook.DecorSeason(a.InEnvers, (int)a.WardrobeSeason));", File.ReadAllText(Path.Combine(Game, "EdsGame.cs")), StringComparison.Ordinal);   // V2.51b : l'automne mort dans l'Envers
         string trial = File.ReadAllText(Path.Combine(Editor, "EdsSeasonTrial.cs"));
-        foreach (string s in new[] { "printemps", "été", "automne", "hiver", "saison du monde" })
-            Assert.Contains("Essai des saisons : " + s, trial, StringComparison.Ordinal);
+        foreach (string s in new[] { "Printemps", "Été", "Automne", "Hiver", "Saison du monde" })
+            Assert.Contains("Essais/Saisons/" + s, trial, StringComparison.Ordinal);   // V3.23.19 : sous-menu des essais
         string trees = File.ReadAllText(Path.Combine(Game, "SpaceView.Trees.cs"));
         Assert.Contains("if (season != _treeSeason || FadingFrom(season) != _treeFrom) TreeSeason(season);", trees, StringComparison.Ordinal);   // V2.44.3 : et pendant le fondu
         Assert.Contains("_groundLeaves[i].SetActive(ground);", trees, StringComparison.Ordinal);

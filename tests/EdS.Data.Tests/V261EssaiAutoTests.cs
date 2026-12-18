@@ -91,8 +91,8 @@ public class V261EssaiAutoTests
     public void Outil_de_l_editeur_branche()
     {
         string tool = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Editor", "EdsAutoTrial.cs"));
-        Assert.Contains("[MenuItem(\"Éclats du Seuil/Essai automatique : parcours complet\")]", tool);
-        Assert.Contains("[MenuItem(\"Éclats du Seuil/Essai automatique : dessous\")]", tool);
+        Assert.Contains("[MenuItem(\"Éclats du Seuil/Essais/Automatique/Parcours complet\", false, ", tool);   // V3.23.19 : sous-menu des essais
+        Assert.Contains("[MenuItem(\"Éclats du Seuil/Essais/Automatique/Dessous\", false, ", tool);
         Assert.Contains(".Concat(EssaiRoutes.Route(route)).ToList();", tool);   // V2.66 : précédé du retour dans les Vallons
         Assert.Contains("EssaiRoutes.ReportLine(place, EssaiRoutes.Measure(_frames)", tool);
         Assert.Contains("if (File.Exists(save)) File.Copy(save, backup, false);", tool);   // sauvegarde gardée avant

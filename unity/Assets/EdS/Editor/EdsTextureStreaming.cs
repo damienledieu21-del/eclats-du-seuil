@@ -19,7 +19,7 @@ namespace EdS.Editor
     {
         private const string Title = "Éclats du Seuil : chargement progressif des textures";
 
-        [MenuItem("Éclats du Seuil/Textures : chargement progressif (lancement plus court)")]
+        [MenuItem("Éclats du Seuil/Textures : chargement progressif (lancement plus court)", false, 27)]
         private static void FromMenu() => Prepare(true, true);
 
         /// <summary>
