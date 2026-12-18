@@ -61,6 +61,9 @@ namespace EdS.Game.Editor
                 Show(step);
                 return;
             }
+            // V3.23.19 (essai du 18 décembre 2026 : cascade de glace sans matière, donc écartée) : ce qui manque aux modèles chargés par leur
+            // nom (matières des kits, aurochs du catalogue) est préparé d'abord, sans relancer toute la préparation du style.
+            EdsStyle.PrepareForBuild();
             // V3.02 (1/n) : textures des modèles en chargement progressif (une question avant la première, longue, réimportation).
             global::EdS.Editor.EdsTextureStreaming.Prepare(true);
             string output = Path.GetFullPath(profiled ? PcBuildPlan.ProfiledOutput : Output);

@@ -315,6 +315,8 @@ namespace UnityEditor
     public static class BuildPipeline { public static bool isBuildingPlayer => false; public static UnityEditor.Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions options) => null; }
     // Sous-lot V2.64 : construction du jeu pour le PC.
     [System.Flags] public enum BuildOptions { None = 0, Development = 1 }
+    // V3.23.19 : préparation avant le bouton de construction de la fenêtre de Unity.
+    public class BuildPlayerWindow : EditorWindow { public static void RegisterBuildPlayerHandler(System.Action<BuildPlayerOptions> func) { } public static class DefaultBuildMethods { public static void BuildPlayer(BuildPlayerOptions options) { } } }
     public struct BuildPlayerOptions { public string[] scenes; public string locationPathName; public BuildTarget target; public BuildTargetGroup targetGroup; public BuildOptions options; }
     public sealed class EditorBuildSettingsScene { public EditorBuildSettingsScene(string path, bool enabled) { } public string path => ""; public bool enabled => false; }
     public static class EditorBuildSettings { public static EditorBuildSettingsScene[] scenes { get; set; } }

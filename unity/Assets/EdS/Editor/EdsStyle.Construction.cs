@@ -1,0 +1,144 @@
+using System.Collections.Generic;
+using System.Linq;
+using EdS.Runtime;
+using UnityEditor;
+using UnityEngine;
+
+namespace EdS.Game.Editor
+{
+    public static partial class EdsStyle
+    {
+        /// <summary>Une famille de modèles chargée par son nom dans <c>Resources</c> (sans le catalogue), et l'étape qui lui pose ses matières.</summary>
+        private readonly struct BuildKit
+        {
+            public BuildKit(string name, string folder, System.Action<List<string>> prepare)
+            {
+                Name = name;
+                Folder = folder;
+                Prepare = prepare;
+            }
+
+            public string Name { get; }
+
+            public string Folder { get; }
+
+            public System.Action<List<string>> Prepare { get; }
+        }
+
+        /// <summary>
+        /// V3.23.19 (essai de Damien du 18 décembre 2026, 14 h 40) : les familles chargées par <c>Resources.Load</c> et écartées par le jeu tant
+        /// qu'elles n'ont pas reçu leurs matières (<see cref="SpaceView.Dressed"/>), avec l'étape de « Préparer l'essai de style » qui les leur
+        /// pose. Toute nouvelle famille de ce genre s'ajoute ici (un test le vérifie : chaque dossier de modèles de
+        /// <c>Assets/EdS/Modeles/Resources</c> et chaque étape « …Pieces(notes) » de la préparation y figurent).
+        /// </summary>
+        private static BuildKit[] BuildKits() => new[]
+        {
+            new BuildKit("Grotte", CaveLooks.AssetFolder, CavePieces),
+            new BuildKit("Mine", MineLooks.AssetFolder, MinePieces),
+            new BuildKit("Crypte", CryptLooks.AssetFolder, CryptPieces),
+            new BuildKit("Créatures des donjons", DungeonCreatures.AssetFolder, DungeonCreaturePieces),
+            new BuildKit("Galeries", GalleryLooks.AssetFolder, GalleryPieces),
+            new BuildKit("Égouts", SewerLooks.AssetFolder, SewerPieces),
+            new BuildKit("Grottes noyées", DrownedLooks.AssetFolder, DrownedPieces),
+            new BuildKit("Lac des Aubes", LakeLooks.AssetFolder, LakePieces),
+            new BuildKit("Kit du héros", HeroKit.AssetFolder, HeroPieces),
+            new BuildKit("Coteaux et collines", CoteauxLooks.AssetFolder, CoteauxPieces),
+            new BuildKit("Envers", EnversLook.AssetFolder, EnversPieces),
+            new BuildKit("Envers des lieux", EnversLieux.AssetFolder, EnversLieuxPieces),
+            new BuildKit("Abbaye", AbbeyLooks.AssetFolder, AbbeyPieces),
+            new BuildKit("Mine, fort et passages", FortMineLooks.AssetFolder, FortMinePieces),
+            new BuildKit("Rats", SewerLooks.RatAssetFolder, RatModel),
+            new BuildKit("Vallée et forêt", ValleyLooks.AssetFolder, ValleyPieces),
+            new BuildKit("Cascade de glace sculptée", IceFallLooks.AssetFolder, IceFallPiece),
+        };
+
+        /// <summary>
+        /// V3.23.19 : avant chaque construction (« Construire le jeu pour ce PC », jeu de mesure, construction pour téléphone depuis la
+        /// fenêtre de construction de Unity), prépare seulement ce qui manque, sans relancer toute la préparation du style :
+        /// <list type="bullet">
+        /// <item>chaque famille de <see cref="BuildKits"/> dont un modèle n'a pas reçu ses matières (règle du jeu, <see cref="SpaceView.Wears"/>)
+        /// repasse par son étape (par exemple la cascade de glace : matière d'après <c>cascade_glace_couleur</c> et <c>cascade_glace_normale</c>,
+        /// glace polie) ; les familles déjà prêtes ne sont pas touchées ;</item>
+        /// <item>le Grand Solitaire (V3.23) : si le catalogue n'a pas d'aurochs alors que le « Bull » de Quaternius est dans <c>Assets/Style</c>,
+        /// il le reçoit (animations « Legacy », matière), comme à la préparation complète.</item>
+        /// </list>
+        /// Sans le dossier <c>Assets/Style</c>, sans modèle ou sans texture : rien n'est cassé (une note le dit, le jeu garde les formes
+        /// simples). Rend les notes, aussi écrites dans la Console.
+        /// </summary>
+        internal static List<string> PrepareForBuild()
+        {
+            var notes = new List<string>();
+            if (!AssetDatabase.IsValidFolder(Root))
+            {
+                notes.Add("Avant la construction : dossier « " + Root + " » absent, rien à préparer (les modèles sans matière gardent les formes simples).");
+                Report(notes);
+                return notes;
+            }
+            if (!AssetDatabase.IsValidFolder(Generated)) AssetDatabase.CreateFolder(Root, "Generated");
+            bool changed = false;
+            foreach (BuildKit kit in BuildKits())
+            {
+                List<string> bare = Undressed(kit.Folder);
+                if (bare.Count == 0) continue;
+                kit.Prepare(notes);
+                changed = true;
+                List<string> still = Undressed(kit.Folder);
+                notes.Add("Avant la construction : " + kit.Name + " préparé (" + bare.Count + " modèle" + (bare.Count > 1 ? "s" : "") + " sans matière : "
+                    + string.Join(", ", bare.Select(System.IO.Path.GetFileNameWithoutExtension)) + ").");
+                if (still.Count > 0)
+                    notes.Add("Avant la construction : " + kit.Name + ", toujours sans matière (textures « _couleur » absentes ?) : "
+                        + string.Join(", ", still.Select(System.IO.Path.GetFileNameWithoutExtension)) + " ; le jeu garde les formes simples.");
+            }
+            changed |= AurochsForBuild(notes);
+            if (changed) AssetDatabase.SaveAssets();
+            Report(notes);
+            return notes;
+        }
+
+        /// <summary>V3.23.19 : ce qui manquerait au jeu construit, sans rien changer (vérification faite au début de toute construction).</summary>
+        internal static List<string> MissingForBuild()
+        {
+            var missing = new List<string>();
+            if (!AssetDatabase.IsValidFolder(Root)) return missing;
+            foreach (BuildKit kit in BuildKits())
+            {
+                List<string> bare = Undressed(kit.Folder);
+                if (bare.Count > 0) missing.Add(kit.Name + " (" + string.Join(", ", bare.Select(System.IO.Path.GetFileNameWithoutExtension)) + ")");
+            }
+            return missing;
+        }
+
+        /// <summary>Les modèles du dossier (sous-dossiers compris) que le jeu écarterait faute de matières ; vide sans dossier.</summary>
+        private static List<string> Undressed(string folder)
+        {
+            if (string.IsNullOrEmpty(folder) || !AssetDatabase.IsValidFolder(folder)) return new List<string>();
+            return (AssetDatabase.FindAssets("t:Model", new[] { folder }) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath).Distinct()
+                .OrderBy(p => p, System.StringComparer.Ordinal)
+                .Where(p => AssetDatabase.LoadAssetAtPath<GameObject>(p) is GameObject model && !SpaceView.Wears(model)).ToList();
+        }
+
+        /// <summary>Le Grand Solitaire (V3.23) : l'aurochs du catalogue, s'il manque et que le « Bull » est là. Vrai si le catalogue a changé.</summary>
+        private static bool AurochsForBuild(List<string> notes)
+        {
+            StyleCatalog catalog = AssetDatabase.LoadAssetAtPath<StyleCatalog>(CatalogPath);
+            if (catalog == null || catalog.Aurochs != null) return false;
+            List<string> models = StyleRules.Highest((AssetDatabase.FindAssets("t:Model", new[] { Root }) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => !MadeHumans.IsUnderFolder(p)).Distinct()).ToList();
+            string aurochs = StyleRules.Candidates(models, StyleSlot.Aurochs).FirstOrDefault();
+            if (aurochs == null) return false;
+            Legacy(aurochs, false);
+            AnimalMaterial(aurochs, notes);
+            catalog = AssetDatabase.LoadAssetAtPath<StyleCatalog>(CatalogPath);   // rechargé : la réimportation a pu le décharger
+            if (catalog == null) return false;
+            catalog.Aurochs = Load(aurochs);
+            EditorUtility.SetDirty(catalog);
+            notes.Add("Avant la construction : Grand Solitaire, aurochs du catalogue « " + System.IO.Path.GetFileNameWithoutExtension(aurochs) + " ».");
+            return true;
+        }
+
+        private static void Report(List<string> notes)
+        {
+            foreach (string note in notes) Debug.Log("Éclats du Seuil : " + note);
+        }
+    }
+}

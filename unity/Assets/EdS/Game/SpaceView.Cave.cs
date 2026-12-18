@@ -43,6 +43,19 @@ namespace EdS.Game
         internal static GameObject Dressed(GameObject model)
         {
             if (model == null) return null;
+            if (Wears(model)) return model;
+            Debug.LogWarning("Modèle « " + model.name + " » sans texture (matières pas encore posées : relancer « Préparer l'essai de style ») : forme de remplacement.");
+            return null;
+        }
+
+        /// <summary>
+        /// La règle de <see cref="Dressed"/>, sans avertissement : le modèle a-t-il reçu ses matières (une texture, ou une couleur unie qui
+        /// n'est pas blanche) ? V3.23.19 : l'éditeur s'en sert avant de construire le jeu (<c>EdsStyle.PrepareForBuild</c>) pour préparer ce
+        /// que le jeu écarterait.
+        /// </summary>
+        public static bool Wears(GameObject model)
+        {
+            if (model == null) return false;
             // Relecture indépendante de la PR #301 : n'importe quelle texture compte (Shader Graph, autres noms), et une matière de couleur
             // unie (pas blanche) aussi : seul un modèle tout blanc et sans texture est écarté.
             foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
@@ -50,12 +63,11 @@ namespace EdS.Game
                 {
                     if (m == null) continue;
                     foreach (string t in m.GetTexturePropertyNames() ?? new string[0])
-                        if (m.GetTexture(t) != null) return model;
+                        if (m.GetTexture(t) != null) return true;
                     Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
-                    if (c.r < 0.95f || c.g < 0.95f || c.b < 0.95f) return model;
+                    if (c.r < 0.95f || c.g < 0.95f || c.b < 0.95f) return true;
                 }
-            Debug.LogWarning("Modèle « " + model.name + " » sans texture (matières pas encore posées : relancer « Préparer l'essai de style ») : forme de remplacement.");
-            return null;
+            return false;
         }
 
         /// <summary>Le modèle du kit nommé <paramref name="name"/>, ou null (cherché une seule fois).</summary>
