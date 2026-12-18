@@ -207,11 +207,20 @@ namespace EdS.Runtime
         /// </summary>
         public string RefusalText(string reason)
         {
-            string text = Text(RefusalKey(reason));
-            if (reason != WorldSession.NoFreeSlot) return text;
-            IEnumerable<string> names = World.Companions.Active.Select(a => _companionCatalog?.Companions.FirstOrDefault(c => c.Id == a)?.Name ?? a);
+            if (reason != WorldSession.NoFreeSlot) return Text(RefusalKey(reason));
+            IReadOnlyList<CompanionSheet?> active = World.Companions.Active.Select(a => _companionCatalog?.Companions.FirstOrDefault(c => c.Id == a)).ToList();
+            IEnumerable<string> names = World.Companions.Active.Select((a, i) => active[i]?.Name ?? a);
+            // Relecture indépendante de la PR #393 : « renvoie d'abord un mercenaire » seulement si un mercenaire actif peut l'être.
+            string text = Text(NoFreeSlotKey(active.Any(c => c?.Kind == CompanionKind.Mercenary)));
             return string.Format(CultureInfo.InvariantCulture, text, string.Join(", ", names));
         }
+
+        /// <summary>
+        /// V3.23.21 (relecture indépendante de la PR #393) : texte du refus « places prises » : avec un mercenaire actif (qu'on peut renvoyer),
+        /// il propose de le renvoyer ; sans (héros et bêtes ne se renvoient pas), il dit seulement qu'aucune place n'est libre.
+        /// </summary>
+        public static string NoFreeSlotKey(bool mercenaryActive) =>
+            mercenaryActive ? "text.ui.v323.companion.refused.no_free_slot" : "text.ui.v323.companion.refused.no_free_slot_no_mercenary";
 
         /// <summary>V3.23 : clé du texte d'un refus des règles des compagnons (« guildRankTooLow » → « …refused.guild_rank_too_low »).</summary>
         public static string RefusalKey(string reason)

@@ -425,6 +425,7 @@
       "text.ui.v323.companion.refused.already_recruited": "Déjà dans ta troupe.",
       "text.ui.v323.companion.refused.roster_full": "Ta troupe est complète.",
       "text.ui.v323.companion.refused.no_free_slot": "Tes places de compagnon sont prises ({0}) : un mercenaire engagé ne pourrait pas te suivre. Renvoie d'abord un mercenaire.",
+      "text.ui.v323.companion.refused.no_free_slot_no_mercenary": "Tes places de compagnon sont prises ({0}) : aucune place libre pour un mercenaire.",
       "text.ui.v323.companion.refused.guild_rank_too_low": "Ton rang de Guilde est trop bas pour ce contrat.",
       "text.ui.v323.companion.refused.not_enough_money": "Ta bourse ne suffit pas pour sa paie.",
       "text.ui.v323.companion.refused.not_available": "Pas encore disponible.",

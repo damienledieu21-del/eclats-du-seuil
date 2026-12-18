@@ -73,7 +73,7 @@ public class V32321PetitLotTests
         Assert.Contains("public bool CaptionShown => _captionText != null && _captionTitle == null", stage, StringComparison.Ordinal);
         Assert.Contains("\"Fermer\", true)) DismissCaption();", stage, StringComparison.Ordinal);
         // Échap : avant la pause (la légende se ferme, le jeu ne se met pas en pause).
-        string escape = "else if (_stage != null && _stage.CaptionShown && Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _stage.DismissCaption();";
+        string escape = "else if (_stage != null && !_paused && _stage.CaptionShown && Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _stage.DismissCaption();";
         Assert.Contains(escape, game, StringComparison.Ordinal);
         Assert.True(game.IndexOf(escape, StringComparison.Ordinal) < game.IndexOf("else if (Input.GetKeyDown(KeyCode.Escape) || _touch.PausePressed) _paused = !_paused;", StringComparison.Ordinal));
     }
@@ -129,7 +129,8 @@ public class V32321PetitLotTests
         Assert.Equal(new[] { "companion.gaspard", "companion.cendre" }, before.Active);
         long money = a.World.Money;
         Assert.True(a.World.NoFreeCompanionPlace);
-        string expected = "Tes places de compagnon sont prises (Gaspard, Cendre) : un mercenaire engagé ne pourrait pas te suivre. Renvoie d'abord un mercenaire.";
+        // Relecture indépendante de la PR #393 : aucun mercenaire actif (Gaspard, Cendre) : le motif ne promet pas un renvoi impossible.
+        string expected = "Tes places de compagnon sont prises (Gaspard, Cendre) : aucune place libre pour un mercenaire.";
         Assert.All(a.Mercenaries(), m => Assert.Equal(expected, m.Refusal));   // boutons grisés, motif sur chaque carte (noms, pas « {0} »)
         a.DrainMessages();
         Assert.False(a.HireMercenary("companion.aveline"));
@@ -155,7 +156,8 @@ public class V32321PetitLotTests
         Assert.True(a.Mercenaries().First(m => m.Id == "companion.aveline").Hired);
         // Les deux places prises : le suivant est refusé, avec les noms.
         Assert.False(a.HireMercenary("companion.hadrien"));
-        Assert.Contains("(Gaspard, Aveline Dorne)", a.MercenaryNote, StringComparison.Ordinal);
+        Assert.Equal("Tes places de compagnon sont prises (Gaspard, Aveline Dorne) : un mercenaire engagé ne pourrait pas te suivre. Renvoie d'abord un mercenaire.",
+            a.MercenaryNote);   // un mercenaire actif peut être renvoyé : le motif le propose
         // Renvoyée : sa place se libère, le message le dit aussi.
         Assert.True(a.DismissMercenary("companion.aveline"));
         Assert.StartsWith("Aveline Dorne quitte ta troupe.", a.MercenaryNote, StringComparison.Ordinal);
@@ -197,5 +199,18 @@ public class V32321PetitLotTests
         EssaiSaveResult result = EssaiSave.Build(Data, Scenarios, "rare-heraut_sans_visage", At2320);
         Assert.Contains("fact.chef.vaincu", result.Save.Character!.Story.Facts);
         Assert.Contains(result.Summary, l => l.StartsWith("Rare « heraut_sans_visage » : présente", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Le_motif_places_prises_ne_propose_le_renvoi_que_s_il_est_possible()
+    {
+        Assert.Equal("text.ui.v323.companion.refused.no_free_slot", AdventureSession.NoFreeSlotKey(mercenaryActive: true));
+        Assert.Equal("text.ui.v323.companion.refused.no_free_slot_no_mercenary", AdventureSession.NoFreeSlotKey(mercenaryActive: false));
+        string game = Read("unity", "Assets", "EdS", "Game", "EdsGame.cs"), stage = Read("unity", "Assets", "EdS", "Game", "StoryStage.cs");
+        // En pause, Échap reprend le jeu (la légende ne passe pas avant) ; X n'agit qu'hors pause (free).
+        Assert.Contains("_stage != null && !_paused && _stage.CaptionShown", game, StringComparison.Ordinal);
+        Assert.Contains("bool calm = !TalentsOpen && !_paused", game, StringComparison.Ordinal);
+        Assert.True(stage.IndexOf("if (!free || _wake >= 0f && _wake < StandAt) return;", StringComparison.Ordinal)
+            < stage.IndexOf("if (CaptionShown && Input.GetKeyDown(KeyCode.X)) DismissCaption();", StringComparison.Ordinal));
     }
 }
