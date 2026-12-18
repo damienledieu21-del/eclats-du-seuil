@@ -374,6 +374,11 @@ namespace EdS.Tools.Saves
         public static EssaiSaveResult Build(string dataDirectory, string scenariosDirectory, string place = DefaultPlace, long? nowUtcSeconds = null)
         {
             EssaiPlace where = PlaceOf(place);
+            // V3.23.21 (essai du 19 décembre 2026 : « --lieu rare-heraut_sans_visage » refusé, « il manque le fait fact.chef.vaincu ») : le lieu
+            // d'une rare nommée pose lui-même les faits qu'elle demande (rejoués avec les choix de dialogue qui les posent) ; seule la saison
+            // réelle, qui ne tient pas à la sauvegarde, peut encore refuser.
+            if (where.Id.StartsWith(RarePrefix, StringComparison.Ordinal))
+                where = where with { AlsoFacts = (where.AlsoFacts ?? Array.Empty<string>()).Concat(RareFacts(dataDirectory, where.Id.Substring(RarePrefix.Length))).Distinct(StringComparer.Ordinal).ToList() };
             string work = Path.Combine(Path.GetTempPath(), "eds-essai-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(work);
             try
@@ -520,6 +525,19 @@ namespace EdS.Tools.Saves
             {
                 try { Directory.Delete(work, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
+        }
+
+        /// <summary>V3.23.21 : les faits que demande la rare nommée <paramref name="rare"/> (<c>when.facts</c> de <c>rares.json</c>) ; vide si elle n'en demande pas.</summary>
+        public static IReadOnlyList<string> RareFacts(string dataDirectory, string rare)
+        {
+            using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(RaresJsonReader.PathIn(dataDirectory)));
+            foreach (JsonElement r in doc.RootElement.GetProperty("data").GetProperty("rares").EnumerateArray())
+            {
+                if (r.GetProperty("id").GetString() != rare) continue;
+                if (!r.TryGetProperty("when", out JsonElement when) || !when.TryGetProperty("facts", out JsonElement facts)) return Array.Empty<string>();
+                return facts.EnumerateArray().Select(f => f.GetString() ?? "").Where(f => f.Length > 0).ToList();
+            }
+            return Array.Empty<string>();
         }
 
         private static WorldSave Read(string path)

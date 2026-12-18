@@ -186,4 +186,16 @@ public class V32321PetitLotTests
         Assert.Contains("row.Objective.ShrinksToFit = true;", merc, StringComparison.Ordinal);
         Assert.Contains("bool used = !_mercShown && index < _boardData.Count;", guild, StringComparison.Ordinal);
     }
+
+    // --- 6. Le lieu d'essai d'une rare pose ses faits ----------------------------------------------------------------------------
+
+    [Fact]
+    public void Le_lieu_du_Heraut_sans_visage_pose_le_fait_qu_il_demande()
+    {
+        Assert.Equal(new[] { "fact.chef.vaincu" }, EssaiSave.RareFacts(Data, "heraut_sans_visage"));
+        Assert.Empty(EssaiSave.RareFacts(Data, "givre_crin"));
+        EssaiSaveResult result = EssaiSave.Build(Data, Scenarios, "rare-heraut_sans_visage", At2320);
+        Assert.Contains("fact.chef.vaincu", result.Save.Character!.Story.Facts);
+        Assert.Contains(result.Summary, l => l.StartsWith("Rare « heraut_sans_visage » : présente", StringComparison.Ordinal));
+    }
 }

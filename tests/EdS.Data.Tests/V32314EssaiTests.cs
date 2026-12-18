@@ -138,14 +138,16 @@ public sealed class V32314EssaiTests
         Assert.Contains(a.World.Zone.Engine.CombatantIds, c => c.StartsWith("loup_rare_givre_crin", StringComparison.Ordinal));
     }
 
-    /// <summary>Ce qui manque est dit : la saison réelle (le Grand Groin ne vient qu'en automne), un fait (le Héraut sans visage).</summary>
+    /// <summary>
+    /// Ce qui manque est dit : la saison réelle (le Grand Groin ne vient qu'en automne). V3.23.21 : un fait demandé (le Héraut sans visage :
+    /// <c>fact.chef.vaincu</c>) n'est plus un refus : le lieu de la rare le pose lui-même (<c>V32321PetitLotTests</c>).
+    /// </summary>
     [Fact]
     public void Rare_impossible_l_outil_dit_ce_qui_manque()
     {
         var e1 = Assert.Throws<InvalidOperationException>(() => EssaiSave.Build(Data, Scenarios, "rare-grand_groin", At2320));
         Assert.Contains("il manque la saison : elle ne vient qu'en autumn", e1.Message, StringComparison.Ordinal);
-        var e2 = Assert.Throws<InvalidOperationException>(() => EssaiSave.Build(Data, Scenarios, "rare-heraut_sans_visage", At2320));
-        Assert.Contains("le fait fact.chef.vaincu", e2.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("le fait", e1.Message, StringComparison.Ordinal);
     }
 
     // --- 5. La porte des galeries avant le défi de la source -------------------------------------------------------------------------
