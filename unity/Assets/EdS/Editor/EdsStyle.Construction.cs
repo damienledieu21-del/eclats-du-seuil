@@ -122,8 +122,7 @@ namespace EdS.Game.Editor
         {
             List<string> bare = Undressed(kit.Folder);
             if (bare.Count == 0) return false;
-            string mark = string.Join("|", bare) + "#" + (AssetDatabase.FindAssets("t:Texture2D", new[] { kit.Folder }) ?? new string[0]).Length;
-            if (SessionState.GetString(BareKey + kit.Name, "") == mark) return false;   // déjà essayé, rien n'a changé depuis
+            if (SessionState.GetString(BareKey + kit.Name, "") == BareMark(kit.Folder, bare)) return false;   // déjà essayé, rien n'a changé depuis
             kit.Prepare(notes);
             List<string> still = Undressed(kit.Folder);
             notes.Add("Avant la construction : " + kit.Name + " préparé (" + bare.Count + " modèle" + (bare.Count > 1 ? "s" : "") + " sans matière : "
@@ -132,11 +131,24 @@ namespace EdS.Game.Editor
             {
                 notes.Add("Avant la construction : " + kit.Name + ", toujours sans matière (textures « _couleur » absentes ?) : "
                     + string.Join(", ", still.Select(System.IO.Path.GetFileNameWithoutExtension)) + " ; le jeu garde les formes simples.");
-                SessionState.SetString(BareKey + kit.Name, string.Join("|", still) + "#"
-                    + (AssetDatabase.FindAssets("t:Texture2D", new[] { kit.Folder }) ?? new string[0]).Length);
+                SessionState.SetString(BareKey + kit.Name, BareMark(kit.Folder, still));
             }
             else SessionState.SetString(BareKey + kit.Name, "");
             return true;
+        }
+
+        /// <summary>
+        /// Marque d'une famille restée sans matière : ses modèles sans matière, puis chaque texture de son dossier (chemin et empreinte de
+        /// Unity, <see cref="AssetDatabase.GetAssetDependencyHash"/> : contenu et réglages d'import), ainsi que l'empreinte de chaque modèle
+        /// sans matière. Revue Codex de la PR #391 : une texture renommée en « _couleur », ajoutée, retirée ou modifiée change la marque, et
+        /// l'étape repasse à la construction suivante.
+        /// </summary>
+        private static string BareMark(string folder, IEnumerable<string> bare)
+        {
+            IEnumerable<string> textures = (AssetDatabase.FindAssets("t:Texture2D", new[] { folder }) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath)
+                .Distinct().OrderBy(p => p, System.StringComparer.Ordinal);
+            return string.Join("|", bare.OrderBy(p => p, System.StringComparer.Ordinal).Select(p => p + "=" + AssetDatabase.GetAssetDependencyHash(p)))
+                + "#" + string.Join("|", textures.Select(p => p + "=" + AssetDatabase.GetAssetDependencyHash(p)));
         }
 
         /// <summary>V3.23.19 : ce qui manquerait au jeu construit, sans rien changer (vérification faite au début de toute construction).</summary>

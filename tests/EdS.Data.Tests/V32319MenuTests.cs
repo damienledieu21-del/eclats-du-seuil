@@ -186,7 +186,17 @@ public sealed class V32319MenuTests
         prepare = prepare.Substring(0, prepare.IndexOf("private const string BareKey", StringComparison.Ordinal));
         Assert.Contains("changed |= PrepareKitForBuild(kit, notes);", prepare.Substring(prepare.IndexOf("try", prepare.IndexOf("foreach (BuildKit kit", StringComparison.Ordinal), StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Equal(3, Regex.Matches(prepare, "catch \\(System.Exception e\\)").Count);
-        Assert.Contains("if (SessionState.GetString(BareKey + kit.Name, \"\") == mark) return false;", prep, StringComparison.Ordinal);
+        Assert.Contains("if (SessionState.GetString(BareKey + kit.Name, \"\") == BareMark(kit.Folder, bare)) return false;", prep, StringComparison.Ordinal);
+        Assert.Contains("SessionState.SetString(BareKey + kit.Name, BareMark(kit.Folder, still));", prep, StringComparison.Ordinal);
+        // Revue Codex de la PR #391 : la marque tient compte du chemin et de l'empreinte de chaque texture du dossier (une texture renommée
+        // en « _couleur » ou modifiée relance l'étape), et de l'empreinte des modèles sans matière ; pas d'un simple nombre de textures.
+        string mark = prep.Substring(prep.IndexOf("private static string BareMark(", StringComparison.Ordinal));
+        mark = mark.Substring(0, mark.IndexOf("\n        }\n", StringComparison.Ordinal));
+        Assert.Contains("FindAssets(\"t:Texture2D\", new[] { folder })", mark, StringComparison.Ordinal);
+        Assert.Contains("textures.Select(p => p + \"=\" + AssetDatabase.GetAssetDependencyHash(p))", mark, StringComparison.Ordinal);
+        Assert.Contains("bare.OrderBy(p => p, System.StringComparer.Ordinal).Select(p => p + \"=\" + AssetDatabase.GetAssetDependencyHash(p))", mark, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Length", mark, StringComparison.Ordinal);
+        Assert.DoesNotContain("FindAssets(\"t:Texture2D\"", prep.Replace(mark, ""), StringComparison.Ordinal);   // une seule façon de marquer
         Assert.Contains("if (catalog == null || catalog.Aurochs != null) return false;", prep, StringComparison.Ordinal);
     }
 }
