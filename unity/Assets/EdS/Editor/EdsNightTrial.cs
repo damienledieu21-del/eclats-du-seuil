@@ -13,13 +13,13 @@ namespace EdS.Game.Editor
     {
         private static string SavePath => Path.Combine(Application.persistentDataPath, "sauvegardes", "vallons.json");
 
-        [MenuItem("Éclats du Seuil/Essai de la nuit : avancer la partie à 21 h 55")]
+        [MenuItem("Éclats du Seuil/Essais/Nuit/Avancer la partie à 21 h 55", false, 307)]
         private static void Dusk() => Move(21 * 60 + 55);
 
-        [MenuItem("Éclats du Seuil/Essai de la nuit : avancer la partie à 4 h 55")]
+        [MenuItem("Éclats du Seuil/Essais/Nuit/Avancer la partie à 4 h 55", false, 308)]
         private static void Dawn() => Move(4 * 60 + 55);
 
-        [MenuItem("Éclats du Seuil/Essai de la nuit : avancer la partie à minuit")]
+        [MenuItem("Éclats du Seuil/Essais/Nuit/Avancer la partie à minuit", false, 309)]
         private static void Midnight() => Move(0);
 
         private static void Move(int minute)

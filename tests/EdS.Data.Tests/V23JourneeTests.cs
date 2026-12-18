@@ -662,7 +662,7 @@ public sealed class V23JourneeTests : IDisposable
     public void Menu_d_essai_de_la_journee_du_village()
     {
         string menu = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Editor", "EdsVillageTrial.cs"));
-        Assert.Equal(7, menu.Split("[MenuItem(\"Éclats du Seuil/Essai de la journée du village").Length - 1);
+        Assert.Equal(7, menu.Split("[MenuItem(\"Éclats du Seuil/Essais/Journée du village/").Length - 1);
         Assert.Contains("DayTrial.MoveSave(SavePath, minute", menu, StringComparison.Ordinal);
         Assert.Contains("WeatherTrial.MoveSave(SavePath, \"shower\"", menu, StringComparison.Ordinal);
         Assert.Contains("isPlayingOrWillChangePlaymode", menu, StringComparison.Ordinal);

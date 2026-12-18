@@ -22,7 +22,7 @@ namespace EdS.Game.Editor
             EditorApplication.delayCall += () => Configure(false);
         }
 
-        [MenuItem("Éclats du Seuil/Configurer le rendu URP")]
+        [MenuItem("Éclats du Seuil/Configurer le rendu URP", false, 21)]
         private static void ConfigureFromMenu() => Configure(true);
 
         private static void Configure(bool fromMenu)

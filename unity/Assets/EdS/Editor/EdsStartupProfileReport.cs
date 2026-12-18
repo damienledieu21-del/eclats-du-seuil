@@ -21,7 +21,7 @@ namespace EdS.Game.Editor
         private const float SlowFrameMs = 300f, ShownShare = 0.04f;
         private const int Depth = 6, ThreadsTried = 64;
 
-        [MenuItem("Éclats du Seuil/Analyser le relevé du lancement (Profiler)", false, -17)]
+        [MenuItem("Éclats du Seuil/Mesures/Analyser le relevé du lancement (Profiler)", false, 41)]
         public static void Write()
         {
             string raw = FindRaw();

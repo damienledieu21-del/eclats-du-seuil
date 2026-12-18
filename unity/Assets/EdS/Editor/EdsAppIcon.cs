@@ -23,7 +23,7 @@ namespace EdS.Game.Editor
             EditorApplication.delayCall += () => Apply(false);
         }
 
-        [MenuItem("Éclats du Seuil/Appliquer l'icône de l'application")]
+        [MenuItem("Éclats du Seuil/Appliquer l'icône de l'application", false, 23)]
         private static void ApplyFromMenu() => Apply(true);
 
         private static void Apply(bool replace)

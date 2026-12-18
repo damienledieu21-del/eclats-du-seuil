@@ -17,19 +17,19 @@ namespace EdS.Game.Editor
 
         private static string SavePath => Path.Combine(Application.persistentDataPath, "sauvegardes", "vallons.json");
 
-        [MenuItem("Éclats du Seuil/Essai des PNJ qui changent de lieu : 6 h 25, Rosalie va prier à la chapelle")]
+        [MenuItem("Éclats du Seuil/Essais/PNJ qui changent de lieu/6 h 25, Rosalie va prier à la chapelle", false, 207)]
         private static void Chapel() => Move(6 * 60 + 25);
 
-        [MenuItem("Éclats du Seuil/Essai des PNJ qui changent de lieu : 11 h 55, le puits et la salle à midi")]
+        [MenuItem("Éclats du Seuil/Essais/PNJ qui changent de lieu/11 h 55, le puits et la salle à midi", false, 208)]
         private static void Noon() => Move(11 * 60 + 55);
 
-        [MenuItem("Éclats du Seuil/Essai des PNJ qui changent de lieu : 15 h 25, la tournée de Frère Anselme")]
+        [MenuItem("Éclats du Seuil/Essais/PNJ qui changent de lieu/15 h 25, la tournée de Frère Anselme", false, 209)]
         private static void Round() => Move(15 * 60 + 25);
 
-        [MenuItem("Éclats du Seuil/Essai des PNJ qui changent de lieu : 15 h 55, Mathurin sort fumer")]
+        [MenuItem("Éclats du Seuil/Essais/PNJ qui changent de lieu/15 h 55, Mathurin sort fumer", false, 210)]
         private static void Pipe() => Move(15 * 60 + 55);
 
-        [MenuItem("Éclats du Seuil/Essai des PNJ qui changent de lieu : 18 h 25, la salle de l'auberge se remplit")]
+        [MenuItem("Éclats du Seuil/Essais/PNJ qui changent de lieu/18 h 25, la salle de l'auberge se remplit", false, 211)]
         private static void Evening() => Move(18 * 60 + 25);
 
         private static void Move(int minute)

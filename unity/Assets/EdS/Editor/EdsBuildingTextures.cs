@@ -20,7 +20,7 @@ namespace EdS.Editor
             EditorApplication.delayCall += () => Sort(false);
         }
 
-        [MenuItem("Éclats du Seuil/Textures des bâtiments (netteté en qualité Basse)")]
+        [MenuItem("Éclats du Seuil/Textures des bâtiments (netteté en qualité Basse)", false, 26)]
         private static void SortFromMenu() => Sort(true);
 
         /// <summary>V2.92 : dossier des sols du kit du Bourg (dalles de la place, bordure, rue pavée, ruelle).</summary>

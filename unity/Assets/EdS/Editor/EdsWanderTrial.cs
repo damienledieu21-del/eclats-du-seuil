@@ -18,10 +18,10 @@ namespace EdS.Game.Editor
 
         private static string Stamp => System.DateTime.Now.ToString("yyyyMMdd-HHmmss");
 
-        [MenuItem("Éclats du Seuil/Essai des bêtes qui se promènent : le matin (harde, meute, sangliers)")]
+        [MenuItem("Éclats du Seuil/Essais/Bêtes qui se promènent/Le matin (harde, meute, sangliers)", false, 403)]
         private static void Morning() => Run(() => WildlifeTrial.MoveToWanderMorning(SavePath, stamp: Stamp));
 
-        [MenuItem("Éclats du Seuil/Essai des bêtes qui se promènent : le crépuscule (lièvres)")]
+        [MenuItem("Éclats du Seuil/Essais/Bêtes qui se promènent/Le crépuscule (lièvres)", false, 404)]
         private static void Dusk() => Run(() => WildlifeTrial.MoveToWanderDusk(SavePath, stamp: Stamp));
 
         private static void Run(System.Func<string> move)

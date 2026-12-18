@@ -37,17 +37,17 @@ namespace EdS.Game.Editor
 
         private static bool OnWindows => EditorUserBuildSettings.activeBuildTarget == BuildTarget.StandaloneWindows64;
 
-        [MenuItem("Éclats du Seuil/Régler le projet pour ce PC")]
+        [MenuItem("Éclats du Seuil/Régler le projet pour ce PC", false, 1)]
         public static void SwitchToPc() => Show(SwitchStep());
 
-        [MenuItem("Éclats du Seuil/Construire le jeu pour ce PC")]
+        [MenuItem("Éclats du Seuil/Construire le jeu pour ce PC", false, 0)]
         public static void Build() => Build(false);
 
         /// <summary>
         /// V3.03 (6/n) : jeu de mesure, construit « de développement » dans <see cref="PcBuildPlan.ProfiledOutput"/> : au lancement, il écrit
-        /// le relevé du Profiler (<c>StartupProfile</c>) ; le menu « Analyser le relevé du lancement » le lit.
+        /// le relevé du Profiler (<c>StartupProfile</c>) ; le menu « Mesures → Analyser le relevé du lancement » le lit.
         /// </summary>
-        [MenuItem("Éclats du Seuil/Construire le jeu de mesure (Profiler)", false, -18)]
+        [MenuItem("Éclats du Seuil/Mesures/Construire le jeu de mesure (Profiler)", false, 40)]
         public static void BuildProfiled() => Build(true);
 
         private static void Build(bool profiled)

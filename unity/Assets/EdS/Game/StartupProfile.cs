@@ -5,10 +5,10 @@ using UnityEngine.Profiling;
 namespace EdS.Game
 {
     /// <summary>
-    /// V3.03 (6/n) : dans le jeu de mesure (construit « de développement », menu « Construire le jeu de mesure »), le Profiler de Unity écrit
+    /// V3.03 (6/n) : dans le jeu de mesure (construit « de développement », menu « Mesures → Construire le jeu de mesure »), le Profiler de Unity écrit
     /// son relevé de la construction de la zone dans <see cref="FileName"/> (données du jeu), jusqu'à quelques secondes après l'ouverture de
     /// l'aventure et <see cref="MaxSeconds"/> s au plus ; le menu
-    /// « Analyser le relevé du lancement » de l'éditeur en tire les images lentes. Rien dans le jeu normal.
+    /// « Mesures → Analyser le relevé du lancement » de l'éditeur en tire les images lentes. Rien dans le jeu normal.
     /// </summary>
     public static class StartupProfile
     {

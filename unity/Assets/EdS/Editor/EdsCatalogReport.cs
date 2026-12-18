@@ -19,7 +19,7 @@ namespace EdS.Game.Editor
     {
         public const string Output = "Logs/catalogue_tailles.txt";
 
-        [MenuItem("Éclats du Seuil/Rapport du catalogue (tailles par famille)", false, -20)]
+        [MenuItem("Éclats du Seuil/Mesures/Rapport du catalogue (tailles par famille)", false, 42)]
         public static void Write()
         {
             StyleCatalog catalog = AssetDatabase.LoadAssetAtPath<StyleCatalog>(EdsStyle.CatalogPath);

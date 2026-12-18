@@ -31,7 +31,7 @@ namespace EdS.Game.Editor
         /// <summary>Données d'effets d'image livrées avec URP (ce que coche « Post-processing » dans l'inspecteur du renderer).</summary>
         private const string PostProcessDataPath = "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset";
 
-        [MenuItem("Éclats du Seuil/Préparer l'essai de style")]
+        [MenuItem("Éclats du Seuil/Préparer l'essai de style", false, 2)]
         private static void PrepareFromMenu() => Prepare(true);
 
         /// <summary>V1.10.1 : préparation relançable sans risque ; <paramref name="showReport"/> faux = rapport dans la Console seulement (menu « Préparer et lancer l'essai »). Faux renvoyé si le dossier des ressources manque.</summary>

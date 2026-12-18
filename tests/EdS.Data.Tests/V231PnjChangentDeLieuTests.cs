@@ -618,7 +618,7 @@ public sealed class V231PnjChangentDeLieuTests : IDisposable
         string space = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "SpaceView.cs"));
         Assert.Contains("public bool ShowSpeaker(string id, bool shown)", space, StringComparison.Ordinal);
         string menu = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Editor", "EdsRoamingTrial.cs"));
-        Assert.True(menu.Split("[MenuItem(\"Éclats du Seuil/Essai des PNJ qui changent de lieu").Length - 1 >= 5);
+        Assert.True(menu.Split("[MenuItem(\"Éclats du Seuil/Essais/PNJ qui changent de lieu/").Length - 1 >= 5);
         Assert.Contains("DayTrial.MoveSave(", menu, StringComparison.Ordinal);
         Assert.Contains("isPlayingOrWillChangePlaymode", menu, StringComparison.Ordinal);
         Assert.Contains("Mathurin", RoamingTrial.Guide(16 * 60 + 5), StringComparison.Ordinal);

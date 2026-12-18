@@ -44,7 +44,7 @@ namespace EdS.Game.Editor
         private static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
         private static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
-        [MenuItem("Éclats du Seuil/Vérifier l'essai")]
+        [MenuItem("Éclats du Seuil/Vérifier l'essai", false, 5)]
         private static void FromMenu() => EdsVerificationWindow.ShowIfNeeded(Run());
 
         /// <summary>Toute la vérification (base et suite), rapport écrit (fichier et Console).</summary>

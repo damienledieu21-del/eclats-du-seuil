@@ -717,8 +717,8 @@ public class V261SuitesDuSeuilTests
             Assert.Contains("Aucune sauvegarde", ScarTrial.Propagate(Path.Combine(dir, "absente.json"), DataDirectory, ScenariosDirectory));
             // Les menus Unity de l'essai (compilés par Unity, pas par ces tests) : lus dans le dépôt.
             string menu = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Editor", "EdsScarTrial.cs"));
-            Assert.Contains("[MenuItem(\"Éclats du Seuil/Essai des suites du Seuil : propager", menu, StringComparison.Ordinal);
-            Assert.Contains("[MenuItem(\"Éclats du Seuil/Essai des suites du Seuil : lancer la quête", menu, StringComparison.Ordinal);
+            Assert.Contains("[MenuItem(\"Éclats du Seuil/Essais/Suites du Seuil/Propager", menu, StringComparison.Ordinal);
+            Assert.Contains("[MenuItem(\"Éclats du Seuil/Essais/Suites du Seuil/Lancer la quête", menu, StringComparison.Ordinal);
             Assert.Contains("ScarTrial.Propagate(", menu, StringComparison.Ordinal);
             Assert.Contains("ScarTrial.StartQuest(", menu, StringComparison.Ordinal);
             Assert.Contains("isPlayingOrWillChangePlaymode", menu, StringComparison.Ordinal);

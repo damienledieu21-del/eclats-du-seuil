@@ -6,7 +6,7 @@ using UnityEngine;
 namespace EdS.Game
 {
     /// <summary>
-    /// Sous-lot V2.2.1 : essai du compagnon sous Unity (menu « Essai du compagnon »). Affichage seulement : la partie, le sac et la sauvegarde
+    /// Sous-lot V2.2.1 : essai du compagnon sous Unity (menu « Essais → Compagnon », V3.23.19). Affichage seulement : la partie, le sac et la sauvegarde
     /// ne changent pas.
     /// </summary>
     public static class CompanionTrial

@@ -734,8 +734,8 @@ public class V241PromenadeMondeTests
         while (root != null && !File.Exists(Path.Combine(root, "global.json"))) root = Path.GetDirectoryName(root);
         Assert.NotNull(root);
         string menu = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Editor", "EdsWanderTrial.cs"));
-        Assert.Contains("Éclats du Seuil/Essai des bêtes qui se promènent : le matin (harde, meute, sangliers)", menu);
-        Assert.Contains("Éclats du Seuil/Essai des bêtes qui se promènent : le crépuscule (lièvres)", menu);
+        Assert.Contains("Éclats du Seuil/Essais/Bêtes qui se promènent/Le matin (harde, meute, sangliers)", menu);
+        Assert.Contains("Éclats du Seuil/Essais/Bêtes qui se promènent/Le crépuscule (lièvres)", menu);
         Assert.Contains("Aucune sauvegarde", WildlifeTrial.MoveToWanderMorning(Path.Combine(Path.GetTempPath(), "eds_absente_" + Guid.NewGuid().ToString("N") + ".json")));
     }
 

@@ -10,7 +10,7 @@ namespace EdS.Game.Editor
     /// </summary>
     public static class EdsCompanionTrial
     {
-        [MenuItem("Éclats du Seuil/Essai du compagnon : montrer Pain-d'Épice")]
+        [MenuItem("Éclats du Seuil/Essais/Compagnon/Montrer Pain-d'Épice", false, 600)]
         private static void Show()
         {
             if (!EditorApplication.isPlaying)
@@ -21,10 +21,10 @@ namespace EdS.Game.Editor
             CompanionTrial.Forced = Companions.PainDEpice.Id;
             EditorUtility.DisplayDialog("Essai du compagnon",
                 "Pain-d'Épice suit le joueur (affichage seulement). Marche, arrête-toi, attends : il s'assoit, fait sa toilette, ronronne. "
-                + "Menu « ne plus forcer » pour le voir partir.", "OK");
+                + "Menu « Essais → Compagnon → Ne plus forcer » pour le voir partir.", "OK");
         }
 
-        [MenuItem("Éclats du Seuil/Essai du compagnon : ne plus forcer")]
+        [MenuItem("Éclats du Seuil/Essais/Compagnon/Ne plus forcer", false, 601)]
         private static void Release()
         {
             CompanionTrial.Forced = null;
