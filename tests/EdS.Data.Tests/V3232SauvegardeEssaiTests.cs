@@ -97,7 +97,11 @@ public class V3232SauvegardeEssaiTests
         Assert.Equal(2, troop.Active.Count);
         IReadOnlyList<MercenaryOffer> offers = adventure.Mercenaries();
         Assert.NotEmpty(offers);
-        Assert.All(offers, o => Assert.Null(o.Refusal));   // rang E et bourse : tous s'engagent
+        // V3.23.21 : les deux places sont prises (Gaspard, Cendre) : aucun ne s'engage, le motif le dit ; une place libérée, tous s'engagent
+        // (rang E et bourse).
+        Assert.All(offers, o => Assert.StartsWith("Tes places de compagnon sont prises (Gaspard, Cendre)", o.Refusal, StringComparison.Ordinal));
+        adventure.World.SetCompanionsForTest(new SavedCompanions(troop.Slots, troop.Recruited, troop.Active.Take(1), troop.Former));
+        Assert.All(adventure.Mercenaries(), o => Assert.Null(o.Refusal));
         long money = adventure.World.Money;
         Assert.True(adventure.HireMercenary("companion.nahla"));
         Assert.True(adventure.World.Money < money);

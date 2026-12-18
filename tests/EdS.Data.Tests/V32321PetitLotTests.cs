@@ -1,4 +1,5 @@
 using System.Text;
+using EdS.Data.Saves;
 using EdS.Runtime;
 using EdS.Tools.Saves;
 using EdS.World;
@@ -20,16 +21,21 @@ public class V32321PetitLotTests
 
     private static string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { Lot93UnityPackageTests.Root }.Concat(parts).ToArray()));
 
-    private static AdventureSession Open(string? lieu)
+    private static AdventureSession Open(string? lieu) => Open(lieu is null ? EssaiSave.Build(Data, Scenarios) : EssaiSave.Build(Data, Scenarios, lieu));
+
+    private static AdventureSession Open(EssaiSaveResult result, long? civil = null)
     {
         string folder = Path.Combine(Path.GetTempPath(), "eds_v32321_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, "essai.json");
-        File.WriteAllText(path, (lieu is null ? EssaiSave.Build(Data, Scenarios) : EssaiSave.Build(Data, Scenarios, lieu)).Text, new UTF8Encoding(false));
-        AdventureSession a = AdventureSession.Load(Data, Scenarios, path);
+        File.WriteAllText(path, result.Text, new UTF8Encoding(false));
+        AdventureSession a = civil is long c ? AdventureSession.LoadAt(Data, Scenarios, path, c) : AdventureSession.Load(Data, Scenarios, path);
         a.Advance(0.1);
         return a;
     }
+
+    /// <summary>23 h 20 à Paris un soir d'hiver (même instant que <c>V32314EssaiTests</c>).</summary>
+    private const long At2320 = 1797546000;
 
     [Theory]
     [InlineData(null)]
@@ -109,5 +115,58 @@ public class V32321PetitLotTests
         Assert.Contains("\"_BaseColor\", \"_Color\"", cascade, StringComparison.Ordinal);
         // Préparation avant construction : une matière déjà faite reçoit aussi la teinte (sans refaire l'étape ni le modèle).
         Assert.Contains("changed |= IceFallTintForBuild(notes);", build, StringComparison.Ordinal);
+    }
+
+    // --- 4. Engager un mercenaire ------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Places_prises_l_engagement_est_refuse_avec_un_message_clair_et_rien_ne_change()
+    {
+        // Sauvegarde d'essai par défaut : Gaspard et Cendre tiennent les deux places (Brisecanne recruté attend).
+        AdventureSession a = Open((string?)null);
+        SavedCompanions before = a.World.Companions;
+        Assert.Equal(2, before.Slots);
+        Assert.Equal(new[] { "companion.gaspard", "companion.cendre" }, before.Active);
+        long money = a.World.Money;
+        Assert.True(a.World.NoFreeCompanionPlace);
+        string expected = "Tes places de compagnon sont prises (Gaspard, Cendre) : un mercenaire engagé ne pourrait pas te suivre. Renvoie d'abord un mercenaire.";
+        Assert.All(a.Mercenaries(), m => Assert.Equal(expected, m.Refusal));   // boutons grisés, motif sur chaque carte (noms, pas « {0} »)
+        a.DrainMessages();
+        Assert.False(a.HireMercenary("companion.aveline"));
+        Assert.Equal(money, a.World.Money);
+        Assert.Same(before, a.World.Companions);   // refus atomique
+        Assert.Equal(expected, a.MercenaryNote);
+        Assert.Contains(expected, a.DrainMessages());
+    }
+
+    [Fact]
+    public void Au_lieu_de_la_Guilde_une_place_est_libre_et_le_mercenaire_engage_suit()
+    {
+        AdventureSession a = Open("guilde");
+        SavedCompanions troop = a.World.Companions;
+        Assert.Equal(new[] { "companion.gaspard" }, troop.Active);   // Cendre attend, toujours recrutée
+        Assert.NotNull(troop.Find("companion.cendre"));
+        long money = a.World.Money;
+        Assert.Null(a.Mercenaries().First(m => m.Id == "companion.aveline").Refusal);
+        Assert.True(a.HireMercenary("companion.aveline"));
+        Assert.Equal(money - 300, a.World.Money);
+        Assert.Equal(new[] { "companion.gaspard", "companion.aveline" }, a.World.Companions.Active);
+        Assert.Equal("Aveline Dorne rejoint ta troupe (300 cuivre de paie). Il te suit dès maintenant.", a.MercenaryNote);
+        Assert.True(a.Mercenaries().First(m => m.Id == "companion.aveline").Hired);
+        // Les deux places prises : le suivant est refusé, avec les noms.
+        Assert.False(a.HireMercenary("companion.hadrien"));
+        Assert.Contains("(Gaspard, Aveline Dorne)", a.MercenaryNote, StringComparison.Ordinal);
+        // Renvoyée : sa place se libère, le message le dit aussi.
+        Assert.True(a.DismissMercenary("companion.aveline"));
+        Assert.StartsWith("Aveline Dorne quitte ta troupe.", a.MercenaryNote, StringComparison.Ordinal);
+        Assert.False(a.World.NoFreeCompanionPlace);
+    }
+
+    [Fact]
+    public void Le_tableau_ecrit_le_resultat_de_l_engagement()
+    {
+        string merc = Read("unity", "Assets", "EdS", "Game", "AdventureBook.Mercenaries.cs");
+        Assert.Contains("_mercNote = _session.MercenaryNote;", merc, StringComparison.Ordinal);
+        Assert.Contains("_boardHint.Value = noted ? _mercNote", merc, StringComparison.Ordinal);
     }
 }

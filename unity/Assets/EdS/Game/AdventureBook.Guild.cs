@@ -159,7 +159,7 @@ namespace EdS.Game
             {
                 ContractRow row = _boardRows[i];
                 int index = _boardPager.First + i;
-                bool used = index < _boardData.Count;
+                bool used = !_mercShown && index < _boardData.Count;   // V3.23.21 : plus montrées puis cachées à chaque image sous les mercenaires
                 UiKit.Show(row.Row, used);
                 if (!used) continue;
                 ContractEntry c = _boardData[index];

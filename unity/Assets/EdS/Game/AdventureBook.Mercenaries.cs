@@ -30,12 +30,22 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>V3.23.21 : combien de secondes le résultat du dernier « Engager » ou « Renvoyer » reste écrit sous les cartes.</summary>
+        private const float MercenaryNoteSeconds = 8f;
+
+        private string _mercNote;
+        private float _mercNoteAt = -99f;
+
         private void MercenaryAction(int index)
         {
             if (_session == null || index >= _mercData.Count) return;
             MercenaryOffer m = _mercData[index];
             if (m.Hired) _session.DismissMercenary(m.Id);
             else _session.HireMercenary(m.Id);
+            // V3.23.21 (essai du 19 décembre 2026 : « Engager » ne disait rien) : les annonces du HUD passent sous les écrans ouverts ; le
+            // résultat (accord ou motif du refus) s'écrit aussi dans le tableau, à la place de l'aide, quelques secondes.
+            _mercNote = _session.MercenaryNote;
+            _mercNoteAt = Time.unscaledTime;
         }
 
         private void RefreshMercenaries(AdventureSession a)
@@ -49,8 +59,9 @@ namespace EdS.Game
             // les pages et l'aide des contrats suivent l'onglet.
             if (_boardColumnTitle != null) _boardColumnTitle.Value = a.Text(_mercShown ? "text.ui.v323.companion.board" : "text.ui.guild.board");
             if (_mercShown) _boardPager?.Hide();
-            if (_boardHint != null) _boardHint.Value = _mercShown ? a.Text("text.ui.v32310.mercenaries_hint") : a.Text("text.ui.guild.board_hint");
-            foreach (ContractRow row in _boardRows) if (_mercShown) UiKit.Show(row.Row, false);
+            bool noted = _mercShown && _mercNote != null && Time.unscaledTime - _mercNoteAt < MercenaryNoteSeconds;
+            if (_boardHint != null) _boardHint.Value = noted ? _mercNote : _mercShown ? a.Text("text.ui.v32310.mercenaries_hint") : a.Text("text.ui.guild.board_hint");
+            foreach (ContractRow row in _boardRows) if (_mercShown) UiKit.Show(row.Row, false);   // (V3.23.21 : RefreshGuild ne les montre plus sous les mercenaires)
             _mercData = _mercShown ? a.Mercenaries() : System.Array.Empty<MercenaryOffer>();   // gardés par tick dans la session (pas de liste neuve par image)
             for (int i = 0; i < _mercRows.Count; i++)
             {

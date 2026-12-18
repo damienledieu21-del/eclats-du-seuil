@@ -85,6 +85,9 @@ namespace EdS.Tools.Saves
         public static readonly IReadOnlyList<string> SentierQuests = new[] { "quest.v27.mot_de_passe", "quest.v27.remede_du_camp", "quest.v27.sentier_des_contrebandiers" };
 
         /// <summary>Lieux de départ possibles (<c>--lieu</c>) ; le premier est celui par défaut.</summary>
+        /// <summary>V3.23.21 : le lieu du tableau des mercenaires, où une place de la troupe reste libre pour en engager un.</summary>
+        public const string MercenaryPlace = "guilde";
+
         public static readonly IReadOnlyList<EssaiPlace> Places = new[]
         {
             new EssaiPlace("bourg", AdventureSession.ZoneId, "place_du_bourg", "place du Bourg d'Aube (Guilde et mercenaires, chapelle et sa crypte, forgeron de la ville)"),
@@ -448,6 +451,17 @@ namespace EdS.Tools.Saves
                     adventure.Save();
                 }
                 WorldSave saved = Read(seedPath);   // l'aventure écrit là où elle a été chargée
+                if (where.Id == MercenaryPlace)
+                {
+                    // V3.23.21 (essai du 19 décembre 2026 : « Engager » au tableau de la Guilde, Gaspard et Cendre tenaient les deux places) :
+                    // au lieu des mercenaires, une place reste libre pour en engager un ; le dernier actif attend dans la troupe (toujours recruté).
+                    SavedCharacter hero = saved.Character ?? throw new InvalidOperationException("Sauvegarde d'essai sans personnage.");
+                    SavedCompanions troop = hero.Companions;
+                    if (troop.Active.Count >= troop.Slots && troop.Active.Count > 0)
+                        saved = new WorldSave(saved.Zone, saved.WorldTick, saved.Sessions, saved.Consumed,
+                            hero.WithCompanions(new SavedCompanions(troop.Slots, troop.Recruited, troop.Active.Take(troop.Slots - 1), troop.Former)),
+                            saved.Migrated, saved.Sectors, saved.Resume);
+                }
                 if (where.Zone != AdventureSession.ZoneId)
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
                         new SavedResume(where.SafePoint));
