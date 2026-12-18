@@ -201,6 +201,7 @@ namespace EdS.Game
                     foreach (Collider c in copy.GetComponentsInChildren<Collider>()) Object.Destroy(c);
                     copy.transform.rotation = turn;
                     copy.transform.position = at + outward * 0.8f;
+                    _curtainWater.Add(copy);   // V3.23.15 : caché quand la chute est gelée
                 }
                 else
                 {
@@ -213,7 +214,16 @@ namespace EdS.Game
                     sheet.transform.localScale = new Vector3(5f, h, 0.15f);
                     sheet.GetComponent<Renderer>().sharedMaterial = _water;
                     _waters.Add(sheet);
+                    _curtainWater.Add(sheet);   // V3.23.15
                 }
+                // V3.23.15 (essai du 17 décembre 2026) : le même rideau, pris par la glace (montré quand la chute du dehors est gelée).
+                Waterfall frozen = FrozenFallLooks.CaveCurtain(door.Id, door.X, door.Z, facing.OutX, facing.OutZ, h);
+                GameObject ice = WaterfallFlow.Pose(_root.transform, "Rideau de glace (" + door.Id + ")", out Mesh iceMesh);
+                WaterfallFlow.Fill(iceMesh, FrozenFallLooks.Mesh(frozen, WaterfallLooks.Segments(DeviceQuality.Tier), FrozenFallLooks.Columns(DeviceQuality.Tier), 1.0, false), 0f);
+                _meshes.Add(iceMesh);   // détruit avec le décor
+                ice.SetActive(false);
+                _curtainIce.Add(ice);
+                _curtainFrozen = -1;
                 Vector3 glow = at - outward * 1.5f;
                 _curtains.Add(CaveGlow("Jour du rideau (" + door.Id + ")", glow.x, glow.z, new Color(0.75f, 0.85f, 1f), 0f, (float)CaveLooks.CurtainReach));
             }
@@ -299,7 +309,18 @@ namespace EdS.Game
             if (!_cave) return;
             foreach (Light light in _curtains)
                 if (light != null) light.intensity = 2.2f * (float)CaveLooks.CurtainLight(0, daylight);
+            // V3.23.15 : le rideau d'eau de la grotte de la cascade gèle avec la chute du dehors (même à l'abri : SeasonView.OutsideIce).
+            int frozen = FrozenFallLooks.CurtainShown(SeasonView.OutsideIce) ? 1 : 0;
+            if (frozen == _curtainFrozen) return;
+            _curtainFrozen = frozen;
+            foreach (GameObject water in _curtainWater)
+                if (water != null) water.SetActive(frozen == 0);
+            foreach (GameObject ice in _curtainIce)
+                if (ice != null) ice.SetActive(frozen == 1);
         }
+
+        private readonly List<GameObject> _curtainWater = new List<GameObject>(), _curtainIce = new List<GameObject>();
+        private int _curtainFrozen = -1;
 
         private bool _cave;
         private Material _caveCrystal;
