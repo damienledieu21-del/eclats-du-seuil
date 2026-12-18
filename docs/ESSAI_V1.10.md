@@ -95,7 +95,7 @@ Touches (clavier AZERTY) : **Z Q S D** marcher · **souris** tourner la caméra 
 
 ## 7. V2.2.1 : Pain-d'Épice suit le joueur (compagnon d'affichage)
 
-Quand **Pain-d'Épice, le chat de Rosalie** est dans le sac (quête du chapitre 1), un chat roux suit le personnage à l'écran. Affichage seulement : il ne combat pas, n'est pas sauvegardé (c'est l'objet qui l'est), aucun format ne change. Pour le voir sans faire la quête : lancer le jeu (Play) et l'aventure, puis menu **Éclats du Seuil → Essai du compagnon : montrer Pain-d'Épice** (« ne plus forcer » pour le voir partir ; le sac ne change pas).
+Quand **Pain-d'Épice, le chat de Rosalie** est dans le sac (quête du chapitre 1), un chat roux suit le personnage à l'écran. Affichage seulement : il ne combat pas, n'est pas sauvegardé (c'est l'objet qui l'est), aucun format ne change. Pour le voir sans faire la quête : lancer le jeu (Play) et l'aventure, puis menu **Éclats du Seuil → Essais → Compagnon → Montrer Pain-d'Épice** (« ne plus forcer » pour le voir partir ; le sac ne change pas).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -112,7 +112,7 @@ Quand **Pain-d'Épice, le chat de Rosalie** est dans le sac (quête du chapitre 
 
 ## 8. La journée du village (V2.3)
 
-Menus **Éclats du Seuil → Essai de la journée du village : …**, hors du mode Jeu (détail : [UNITY.md](UNITY.md#essai-v23--la-journée-du-village)).
+Menus **Éclats du Seuil → Essais → Journée du village → …**, hors du mode Jeu (détail : [UNITY.md](UNITY.md#essai-v23--la-journée-du-village)).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -125,7 +125,7 @@ Menus **Éclats du Seuil → Essai de la journée du village : …**, hors du mo
 
 ## 9. Les animaux (V2.4)
 
-Menu **Éclats du Seuil → Essai des animaux : …**, **hors du mode Jeu** (il avance la partie jusqu'au bon moment ; une copie de la sauvegarde est gardée, comme pour l'essai de la nuit). Détail : [MONDE.md](MONDE.md#animaux-paisibles-et-bêtes-qui-se-battent-sous-lot-v24).
+Menu **Éclats du Seuil → Essais → Animaux → …**, **hors du mode Jeu** (il avance la partie jusqu'au bon moment ; une copie de la sauvegarde est gardée, comme pour l'essai de la nuit). Détail : [MONDE.md](MONDE.md#animaux-paisibles-et-bêtes-qui-se-battent-sous-lot-v24).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -141,7 +141,7 @@ Menu **Éclats du Seuil → Essai des animaux : …**, **hors du mode Jeu** (il 
 
 ## 10. Les événements du monde (V2.5)
 
-Menu **Éclats du Seuil → Essai des événements : …**, **hors du mode Jeu** (il avance la partie jusqu'à 5 minutes du monde avant le prochain événement ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#événements-du-monde-sous-lot-v25).
+Menu **Éclats du Seuil → Essais → Événements → …**, **hors du mode Jeu** (il avance la partie jusqu'à 5 minutes du monde avant le prochain événement ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#événements-du-monde-sous-lot-v25).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -159,7 +159,7 @@ Menu **Éclats du Seuil → Essai des événements : …**, **hors du mode Jeu**
 
 ## 11. Le Seuil qui grandit (V2.6)
 
-Menu **Éclats du Seuil → Essai du Seuil qui grandit : …**, **hors du mode Jeu** (il écrit une cicatrice dans la sauvegarde, avance les jours du monde ou efface les cicatrices ; une copie de la sauvegarde est gardée à chaque fois). Pour purifier, il faut un **éclat de Seuil** (Renart, la guilde, ou la première faille refermée). Détail : [MONDE.md](MONDE.md#le-seuil-qui-grandit-sous-lot-v26).
+Menu **Éclats du Seuil → Essais → Seuil qui grandit → …**, **hors du mode Jeu** (il écrit une cicatrice dans la sauvegarde, avance les jours du monde ou efface les cicatrices ; une copie de la sauvegarde est gardée à chaque fois). Pour purifier, il faut un **éclat de Seuil** (Renart, la guilde, ou la première faille refermée). Détail : [MONDE.md](MONDE.md#le-seuil-qui-grandit-sous-lot-v26).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -176,7 +176,7 @@ Menu **Éclats du Seuil → Essai du Seuil qui grandit : …**, **hors du mode J
 | 11.11 | Ton avis : vitesse (un palier tous les 2 jours), force des échos (+15 % par palier), nombre de rôdeurs, prix de la purification (un éclat), couleurs | — | [ ] | |
 ## 12. Les bêtes qui se promènent (V2.4.1)
 
-(Le § 11 est réservé au Seuil qui grandit, V2.6.) Menu **Éclats du Seuil → Essai des bêtes qui se promènent : …**, **hors du mode Jeu** (il avance la partie au bon moment ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#bêtes-qui-se-promènent-sous-lot-v241).
+(Le § 11 est réservé au Seuil qui grandit, V2.6.) Menu **Éclats du Seuil → Essais → Bêtes qui se promènent → …**, **hors du mode Jeu** (il avance la partie au bon moment ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#bêtes-qui-se-promènent-sous-lot-v241).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -190,7 +190,7 @@ Menu **Éclats du Seuil → Essai du Seuil qui grandit : …**, **hors du mode J
 
 ## 13. Les PNJ qui changent de lieu (V2.3.1)
 
-Menu **Éclats du Seuil → Essai des PNJ qui changent de lieu : …**, **hors du mode Jeu** (il avance la partie jusqu'à cinq minutes avant le départ ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#pnj-qui-changent-de-lieu-sous-lot-v231).
+Menu **Éclats du Seuil → Essais → PNJ qui changent de lieu → …**, **hors du mode Jeu** (il avance la partie jusqu'à cinq minutes avant le départ ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#pnj-qui-changent-de-lieu-sous-lot-v231).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -205,7 +205,7 @@ Menu **Éclats du Seuil → Essai des PNJ qui changent de lieu : …**, **hors d
 
 ## 14. Les suites du Seuil (V2.6.1)
 
-Menu **Éclats du Seuil → Essai des suites du Seuil : …**, **hors du mode Jeu** (une copie de la sauvegarde est gardée à chaque fois). Détail : [MONDE.md](MONDE.md#suites-du-seuil-sous-lot-v261).
+Menu **Éclats du Seuil → Essais → Suites du Seuil → …**, **hors du mode Jeu** (une copie de la sauvegarde est gardée à chaque fois). Détail : [MONDE.md](MONDE.md#suites-du-seuil-sous-lot-v261).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -223,7 +223,7 @@ Menu **Éclats du Seuil → Essai des suites du Seuil : …**, **hors du mode Je
 
 ## 15. Les chemins (V2.8)
 
-(Le § 14 est réservé à un autre lot.) Menu **Éclats du Seuil → Essai des chemins : …**, **hors du mode Jeu** (il avance la partie au bon moment ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#recherche-de-chemin-sous-lot-v28).
+(Le § 14 est réservé à un autre lot.) Menu **Éclats du Seuil → Essais → Chemins → …**, **hors du mode Jeu** (il avance la partie au bon moment ; une copie de la sauvegarde est gardée). Détail : [MONDE.md](MONDE.md#recherche-de-chemin-sous-lot-v28).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -353,7 +353,7 @@ Avant l'essai : les dossiers de la 5e vague déposés tels quels sous `Assets/St
 
 ## 21. Marchands vivants et fêtes du bourg (V2.10)
 
-Avant l'essai : une partie déjà lancée une fois. Les menus **Éclats du Seuil → Essai des fêtes** avancent la partie (hors du mode Jeu) au prochain jour de marché (8 h), à la foire de printemps (9 h), à la fête des moissons (10 h 30), à la veillée de l'Aube (19 h), ou au lendemain à 9 h (le stock se regagne). Valeurs provisoires : [MONDE.md](MONDE.md#marchands-vivants-et-fêtes-du-bourg-sous-lot-v210).
+Avant l'essai : une partie déjà lancée une fois. Les menus **Éclats du Seuil → Essais → Fêtes** avancent la partie (hors du mode Jeu) au prochain jour de marché (8 h), à la foire de printemps (9 h), à la fête des moissons (10 h 30), à la veillée de l'Aube (19 h), ou au lendemain à 9 h (le stock se regagne). Valeurs provisoires : [MONDE.md](MONDE.md#marchands-vivants-et-fêtes-du-bourg-sous-lot-v210).
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
@@ -503,7 +503,7 @@ Ton souhait du 9 novembre 2026 : « designer des choses nous-mêmes ». Guide co
 
 ## 30. Vraies boutiques et grand jour de marché (V2.14)
 
-Avant l'essai : une partie déjà lancée une fois. Les menus **Éclats du Seuil → Essai des boutiques** avancent la partie (hors du mode Jeu) au prochain mercredi de marché (6 h 30, 9 h, 18 h), au jeudi (10 h), au mardi (5 h, 6 h, 19 h 15), au lundi (10 h) ou au dimanche (10 h). Le calendrier : le jour 0 est un lundi ; marché le **mercredi** et le **samedi**.
+Avant l'essai : une partie déjà lancée une fois. Les menus **Éclats du Seuil → Essais → Boutiques** avancent la partie (hors du mode Jeu) au prochain mercredi de marché (6 h 30, 9 h, 18 h), au jeudi (10 h), au mardi (5 h, 6 h, 19 h 15), au lundi (10 h) ou au dimanche (10 h). Le calendrier : le jour 0 est un lundi ; marché le **mercredi** et le **samedi**.
 
 | # | À faire | Ce que tu dois voir | OK | Remarque |
 |---|---|---|---|---|
