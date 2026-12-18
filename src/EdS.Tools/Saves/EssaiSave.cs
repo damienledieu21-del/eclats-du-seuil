@@ -642,6 +642,11 @@ namespace EdS.Tools.Saves
                 quests[activeQuest] = new QuestProgress(active.Steps[at].Id);
                 tracked = activeQuest;
             }
+            // V3.23.21 (essai de Damien du 18 décembre 2026 : à chaque reprise d'une sauvegarde d'essai, « Un souvenir remonte » revenait,
+            // puis son texte de repli) : une scène commencée par l'histoire rejouée (le souvenir de la Rupture, posé par l'étape de la meute)
+            // est vécue, comme pour un joueur arrivé au chapitre 5 : son fait de fin est connu, elle n'est plus proposée.
+            foreach (Scene scene in book.Scenes)
+                if (facts.Contains(scene.Start)) facts.Add(scene.End);
             return new SavedStory(facts, quests, trust, discoveries, tracked, GuildCard(), reputation: reputation);
 
             void Apply(IEnumerable<StoryEffect> effects)
