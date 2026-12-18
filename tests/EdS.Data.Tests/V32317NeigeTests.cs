@@ -75,6 +75,14 @@ public sealed class V32317NeigeTests : IDisposable
         Assert.Equal(0.8, rain + snow, 9);
         Assert.Equal((0.0, 0.0), SnowfallLooks.Split(double.NaN, 0.5));
         Assert.Equal((1.0, 0.0), SnowfallLooks.Split(3, -2));
+        // Revue Codex de la PR #389 : à l'abri, l'hiver reste l'hiver (Indoors garde la saison) : la part de neige vaut 1, mais on entend
+        // la pluie sur le toit, entière ; dehors, seulement la part de pluie.
+        SeasonLook indoorsWinter = SeasonLook.Steady(3).Indoors();
+        Assert.Equal(1, SnowfallLooks.SnowShare(indoorsWinter, 0));
+        Assert.Equal(0.8, SnowfallLooks.HeardRain(0.8, SnowfallLooks.SnowShare(indoorsWinter, 0), true), 9);
+        Assert.Equal(0, SnowfallLooks.HeardRain(0.8, 1, false), 9);
+        Assert.Equal(0.6, SnowfallLooks.HeardRain(0.8, 0.25, false), 9);
+        Assert.Equal(0, SnowfallLooks.HeardRain(double.NaN, 0, true));
     }
 
     [Fact]
@@ -235,7 +243,20 @@ public sealed class V32317NeigeTests : IDisposable
         Assert.Contains("noise.enabled = true;", weather);
         Assert.Contains("SnowfallLooks.Column(camera.y, _snow.MinSpeed)", weather);
         Assert.Contains("layer.Key == StyleAmbience.Rain ? 1f - StyleWeather.SnowShare : 1f", audio);
-        Assert.Contains("SnowShare = outside ? share : 0f;", weather);   // à l'abri, le son de la pluie sur le toit ne baisse pas
+        Assert.Contains("SnowShare = outside ? share : 0f;", weather);
+        Assert.Contains("float heard = (float)SnowfallLooks.HeardRain(fall, share, !outside);", weather);
+        Assert.Contains("StyleRules.AmbienceVolume(StyleAmbience.Rain, double.NaN, false, false, indoors, 0, heard)", weather);
+        // Revue Codex de la PR #389 : la cascade sculptée garde la transformation d'import du FBX sous « pose » (comme ValleyPose),
+        // mesurée sur ses bornes visibles, sans être effacée ensuite.
+        string sculpture = flow.Substring(flow.IndexOf("private static GameObject Sculpture(", StringComparison.Ordinal));
+        sculpture = sculpture.Substring(0, sculpture.IndexOf("internal static GameObject Pose(", StringComparison.Ordinal));
+        Assert.Contains("Instantiate(model, fit.transform, false);", sculpture);
+        Assert.Contains("StyleLook.VisibleBounds(root, out b)", sculpture);
+        Assert.Contains("fit.transform.localScale = scale;", sculpture);
+        Assert.DoesNotContain("localRotation = Quaternion.identity", sculpture);
+        Assert.DoesNotContain("localScale = Vector3.one", sculpture);
+        Assert.True(sculpture.IndexOf("StyleLook.VisibleBounds(root, out b)", StringComparison.Ordinal)
+            < sculpture.IndexOf("root.transform.SetParent(parent, false);", StringComparison.Ordinal), "mesuré avant d'être posé (racine à l'origine)");   // à l'abri, le son de la pluie sur le toit ne baisse pas
         Assert.Contains("SnowShare = 0f;", weather.Substring(weather.IndexOf("public void Destroy()", StringComparison.Ordinal)));
         // La cascade de glace sculptée : à la place des formes simples une fois la chute prise, repli sinon ; oubliée à chaque zone.
         Assert.Contains("IceFallLooks.Shown(step, SculptureModel() != null)", flow);

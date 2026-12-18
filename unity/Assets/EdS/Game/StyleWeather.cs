@@ -304,11 +304,13 @@ namespace EdS.Game
                     _thunderSource.PlayOneShot(_thunderClip, volume);
             }
 
-            // Pluie de synthèse (sans fichier « pluie ») : même volume que la nappe du catalogue.
+            // Pluie de synthèse (sans fichier « pluie ») : même volume que la nappe du catalogue. V3.23.17 (revue Codex de la PR #389) : à
+            // l'abri, la chute entière, non partagée (on entend la pluie sur le toit, comme la nappe du catalogue : SnowShare y vaut 0).
             if (_rainSource != null)
             {
                 StyleCatalog catalog = StyleCatalog.Loaded;
-                float target = hushed ? 0f : (float)StyleRules.AmbienceVolume(StyleAmbience.Rain, double.NaN, false, false, indoors, 0, rain)
+                float heard = (float)SnowfallLooks.HeardRain(fall, share, !outside);
+                float target = hushed ? 0f : (float)StyleRules.AmbienceVolume(StyleAmbience.Rain, double.NaN, false, false, indoors, 0, heard)
                     * (catalog != null ? catalog.AmbienceVolume : 0.6f) * (paused ? 0.5f : 1f) * SoundMixer.Gain(SoundBus.Ambience)
                     * (SoundMixer.Underwater ? 0f : 1f);   // revue de la PR #267 : pas de pluie sous l'eau
                 _rainSource.volume = Mathf.MoveTowards(_rainSource.volume, target, deltaTime * 0.4f);

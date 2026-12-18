@@ -76,6 +76,14 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// Revue Codex de la PR #389 : la pluie qu'on entend (0 à 1) pour une chute <paramref name="rain"/> et une part de neige
+        /// <paramref name="share"/> : dehors, la part de pluie (<see cref="Split"/>) ; à l'abri (<paramref name="sheltered"/> : pièce,
+        /// dessous, où rien ne tombe à l'écran), la chute entière, non partagée : la pluie sur le toit s'entend comme avant, même en hiver
+        /// (la saison d'une pièce, <see cref="SeasonLook.Indoors"/>, garde son hiver).
+        /// </summary>
+        public static double HeardRain(double rain, double share, bool sheltered) => sheltered ? Unit(rain) : Split(rain, share).Rain;
+
+        /// <summary>
         /// Quantités de la neige selon la machine : PC complet 2 400 flocons au plus sur 30 m de côté ; PC modeste 1 200 sur 24 m ; téléphone
         /// 500 sur 18 m, plus gros et sans seconde octave de dérive. Le débit fait que la colonne de référence remplie ne dépasse jamais le plafond.
         /// </summary>

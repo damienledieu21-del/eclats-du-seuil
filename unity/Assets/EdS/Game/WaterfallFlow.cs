@@ -40,7 +40,7 @@ namespace EdS.Game
         private Mesh _iceMesh;
         private GameObject _sculpture;   // V3.23.17 : la cascade de glace sculptée de cette chute (faite au premier gel pris)
         private static GameObject _sculptureModel;
-        private static bool _sculptureTried, _sculptureMeasured;
+        private static bool _sculptureTried, _sculptureMeasured, _sculptureKnown;
         private static Bounds _sculptureBounds;
         private float _iced = -1f;   // le gel (arrondi) dont la glace est faite (-1 : rien de fait)
         private static Material _iceMaterial;
@@ -141,6 +141,7 @@ namespace EdS.Game
             _sculptureModel = null;
             _sculptureTried = false;
             _sculptureMeasured = false;
+            _sculptureKnown = false;
         }
 
         /// <summary>
@@ -159,43 +160,42 @@ namespace EdS.Game
 
         /// <summary>
         /// V3.23.17 : pose la cascade de glace sculptée de la chute <paramref name="fall"/> sous <paramref name="parent"/> d'après
-        /// <see cref="IceFallLooks.Pose"/> : une copie du modèle mise à la taille voulue d'après ses bornes réelles (mesurées une fois, sur
-        /// une copie hors de toute racine : quelle que soit l'échelle d'import), échelle avant le lacet (pas de cisaillement), son pied
-        /// <see cref="IceFallLooks.Sink"/> m sous la surface de l'eau (<paramref name="foot"/>). Null si le modèle manque.
+        /// <see cref="IceFallLooks.Pose"/>, comme <see cref="SpaceView.ValleyPose"/> : la copie du modèle garde sa transformation d'import
+        /// (rotation et échelle du FBX) sous « pose » ; ses bornes visibles sont mesurées une fois, sur la première copie, racine à
+        /// l'origine sans rotation ni échelle (revue Codex de la PR #389 : mesurer puis effacer la transformation d'import couchait ou
+        /// déformait la cascade) ; « pose » reçoit l'échelle voulue (avant le lacet : pas de cisaillement), la racine le lacet et la place,
+        /// son pied <see cref="IceFallLooks.Sink"/> m sous la surface de l'eau (<paramref name="foot"/>). Null si le modèle manque.
         /// </summary>
         private static GameObject Sculpture(Transform parent, Waterfall fall, float foot)
         {
             GameObject model = SculptureModel();
             if (model == null) return null;
-            GameObject copy = Instantiate(model);
+            var root = new GameObject("Cascade de glace sculptée (V3.23.17)");
+            var fit = new GameObject("pose");
+            fit.transform.SetParent(root.transform, false);
+            Instantiate(model, fit.transform, false);   // la transformation d'import du FBX reste sur la copie
             if (!_sculptureMeasured)
             {
                 _sculptureMeasured = true;
-                bool any = false;
-                foreach (Renderer r in copy.GetComponentsInChildren<Renderer>())
-                {
-                    if (!any) _sculptureBounds = r.bounds;
-                    else _sculptureBounds.Encapsulate(r.bounds);
-                    any = true;
-                }
-                if (!any) _sculptureBounds = new Bounds(Vector3.zero, Vector3.one);
+                Bounds b;
+                _sculptureKnown = StyleLook.VisibleBounds(root, out b) && b.size.x > 0.01f && b.size.y > 0.01f && b.size.z > 0.01f;
+                _sculptureBounds = b;
             }
             IceFallPose pose = IceFallLooks.Pose(fall, IceFallLooks.ModelSize);
-            var root = new GameObject("Cascade de glace sculptée (V3.23.17)");
-            root.transform.SetParent(parent, false);
-            root.transform.localPosition = new Vector3((float)pose.X, foot - (float)IceFallLooks.Sink, (float)pose.Z);
-            root.transform.localRotation = Quaternion.Euler(0f, (float)pose.Yaw, 0f);
-            var fit = new GameObject("pose");
-            fit.transform.SetParent(root.transform, false);
-            Vector3 size = _sculptureBounds.size, center = _sculptureBounds.center;
-            var scale = new Vector3((float)pose.Width / Mathf.Max(size.x, 0.01f), (float)pose.Height / Mathf.Max(size.y, 0.01f),
-                (float)pose.Depth / Mathf.Max(size.z, 0.01f));
+            Vector3 scale = Vector3.one, center = Vector3.zero;
+            float bottom = 0f;
+            if (_sculptureKnown)
+            {
+                Vector3 size = _sculptureBounds.size;
+                scale = new Vector3((float)pose.Width / size.x, (float)pose.Height / size.y, (float)pose.Depth / size.z);
+                center = new Vector3(_sculptureBounds.center.x * scale.x, 0f, _sculptureBounds.center.z * scale.z);
+                bottom = _sculptureBounds.min.y * scale.y;
+            }
             fit.transform.localScale = scale;
-            fit.transform.localPosition = new Vector3(-center.x * scale.x, -_sculptureBounds.min.y * scale.y, -center.z * scale.z);
-            copy.transform.SetParent(fit.transform, false);
-            copy.transform.localPosition = Vector3.zero;
-            copy.transform.localRotation = Quaternion.identity;
-            copy.transform.localScale = Vector3.one;
+            fit.transform.localPosition = new Vector3(-center.x, -bottom, -center.z);
+            root.transform.SetParent(parent, false);
+            root.transform.localRotation = Quaternion.Euler(0f, (float)pose.Yaw, 0f);
+            root.transform.localPosition = new Vector3((float)pose.X, foot - (float)IceFallLooks.Sink, (float)pose.Z);
             return root;
         }
 
