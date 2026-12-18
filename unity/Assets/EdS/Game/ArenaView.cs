@@ -503,6 +503,11 @@ namespace EdS.Game
             }
             else
             {
+            // V3.23.18 (essai du 18 décembre 2026 : bouclier dédoublé) : le corps d'avant du héros, s'il n'était plus dans les corps défaits
+            // plus haut (remplissage interrompu par un autre, corps relevé qui n'était plus le sien), est défait aussi, avec ce qu'il porte :
+            // jamais deux corps du héros l'un dans l'autre, ni deux boucliers.
+            _gear?.Clear();
+            if (_player != null) Object.Destroy(_player);
             _player = Body(combat.PlayerId, PrimitiveType.Capsule, new Color(0.25f, 0.45f, 0.95f), Vector3.zero);
             _playerId = combat.PlayerId;
             Fit(_player, combat.Player().View);

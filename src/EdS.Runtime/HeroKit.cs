@@ -124,6 +124,77 @@ namespace EdS.Runtime
         public static bool UsesKitShield(ShieldLook look, bool bodyHasShield) =>
             look != ShieldLook.None && (!bodyHasShield || ReplacesBodyShield(look));
 
+        // --- Un seul bouclier (V3.23.18) ------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// V3.23.18 (essai de Damien du 18 décembre 2026 à 14 h 28 : « le bouclier est dédoublé », le pavois des hautes pierres et un écu
+        /// pointu sur le même bras) : les sources possibles du bouclier montré sur le héros, dans l'ordre où elles sont essayées. La première
+        /// qui se pose est la seule montrée ; le bouclier du modèle du corps (<see cref="ShieldSource.Body"/>) est caché pour toute autre.
+        /// </summary>
+        public enum ShieldSource
+        {
+            /// <summary>Le bouclier du kit du héros (rondache, écu ou pavois, <see cref="ShieldModel"/>).</summary>
+            Kit = 1,
+
+            /// <summary>Le bouclier que le modèle du corps porte déjà (l'écu du paladin de Mixamo), laissé visible.</summary>
+            Body = 2,
+
+            /// <summary>V2.94 : une copie du bouclier du paladin à l'avant-bras d'un corps qui n'en a pas.</summary>
+            PaladinCopy = 3,
+
+            /// <summary>Le bouclier de repli en formes simples (bois, cerclage, umbo).</summary>
+            Simple = 4,
+        }
+
+        private static readonly ShieldSource[] NoShield = new ShieldSource[0];
+        private static readonly ShieldSource[] KitThenBody = { ShieldSource.Kit, ShieldSource.Body };
+        private static readonly ShieldSource[] BodyOnly = { ShieldSource.Body };
+        private static readonly ShieldSource[] KitThenCopies = { ShieldSource.Kit, ShieldSource.PaladinCopy, ShieldSource.Simple };
+
+        /// <summary>
+        /// V3.23.18 : les sources du bouclier <paramref name="look"/> à essayer, dans l'ordre, sans doublon : aucune sans bouclier ; pour un
+        /// corps qui a son bouclier (<paramref name="bodyHasShield"/>), le kit puis le sien si le kit le remplace
+        /// (<see cref="ReplacesBodyShield"/>), sinon le sien seul ; pour un corps sans bouclier, le kit, la copie de celui du paladin, puis
+        /// les formes simples. Le bouclier du corps n'est jamais une source de plus après une autre posée : un seul bouclier.
+        /// </summary>
+        public static IReadOnlyList<ShieldSource> ShieldSources(ShieldLook look, bool bodyHasShield)
+        {
+            if (look == ShieldLook.None) return NoShield;
+            if (bodyHasShield) return UsesKitShield(look, true) ? KitThenBody : BodyOnly;
+            return KitThenCopies;
+        }
+
+        /// <summary>V3.23.18 : le bouclier du modèle du corps reste visible seulement s'il est la source posée (jamais à côté d'un autre).</summary>
+        public static bool ShowsBodyShield(ShieldSource? placed) => placed == ShieldSource.Body;
+
+        /// <summary>V3.23.18 : début du nom des supports que <c>GearLook</c> pose sur le corps (bouclier, arme, cape).</summary>
+        public const string ShieldHolderPrefix = "Bouclier (", WeaponHolderPrefix = "Arme (", CloakHolderPrefix = "Cape (";
+
+        /// <summary>
+        /// V3.23.18 : un support d'équipement posé par <c>GearLook</c> (« Bouclier (V3.15.3 · pavois_heros) », « Bouclier (V2.94) »,
+        /// « Arme (V2.11) », « Cape (V3.15.3) ») : un support que l'équipement en cours n'a pas posé lui-même est un reste, détruit.
+        /// </summary>
+        public static bool IsGearHolder(string? name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            return name!.StartsWith(ShieldHolderPrefix, StringComparison.Ordinal) || name.StartsWith(WeaponHolderPrefix, StringComparison.Ordinal)
+                || name.StartsWith(CloakHolderPrefix, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// V3.23.18 : une pièce de bouclier du modèle du corps, d'après le nom de son rendu (« Paladin_J_Nordstrom_Shield », « Shield »,
+        /// « bouclier », « buckler », sans tenir compte de la casse) ; jamais un support posé par <c>GearLook</c> ni un modèle du kit
+        /// (rondache, écu, pavois), qui sont à lui.
+        /// </summary>
+        public static bool IsBodyShieldPart(string? name)
+        {
+            if (string.IsNullOrEmpty(name) || IsGearHolder(name)) return false;
+            string low = name!.ToLowerInvariant();
+            foreach (string kit in new[] { RoundShieldModel, HeaterShieldModel, TowerShieldModel })
+                if (low.StartsWith(kit, StringComparison.Ordinal)) return false;
+            return low.Contains("shield") || low.Contains("bouclier") || low.Contains("buckler");
+        }
+
         /// <summary>Le téléphone prend la version légère (environ 1 200 triangles par pièce au lieu de 3 000), les autres machines la pleine.</summary>
         public static bool Light(DeviceTier tier) => tier == DeviceTier.Phone;
 

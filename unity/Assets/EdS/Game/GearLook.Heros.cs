@@ -95,7 +95,7 @@ namespace EdS.Game
             if (prefab == null) return false;
             bool inHand = _styled && _hand != null;
             Transform parent = inHand ? _hand : _body;
-            GameObject holder = KitHolder("Arme (V3.15.3 · " + name + ")", prefab, name, rarity);
+            GameObject holder = KitHolder(HeroKit.WeaponHolderPrefix + "V3.15.3 · " + name + ")", prefab, name, rarity);
             float parentScale = Mathf.Max(0.01f, parent.lossyScale.y);
             holder.transform.SetParent(parent, false);
             holder.transform.localScale = Vector3.one / parentScale;
@@ -119,7 +119,7 @@ namespace EdS.Game
             if (_styled && _back == null) return false;
             GameObject prefab = KitModel(HeroKit.CloakModel);
             if (prefab == null) return false;
-            GameObject holder = KitHolder("Cape (V3.15.3)", prefab, HeroKit.CloakModel, rarity);
+            GameObject holder = KitHolder(HeroKit.CloakHolderPrefix + "V3.15.3)", prefab, HeroKit.CloakModel, rarity);
             if (_styled)
             {
                 Vector3 up = _body.rotation * Vector3.up;
@@ -158,7 +158,7 @@ namespace EdS.Game
             if (prefab == null) return false;
             if (!_styled)
             {
-                GameObject simple = KitHolder("Bouclier (V3.15.3 · " + name + ")", prefab, name, rarity);
+                GameObject simple = KitHolder(HeroKit.ShieldHolderPrefix + "V3.15.3 · " + name + ")", prefab, name, rarity);
                 float parentScale = Mathf.Max(0.01f, _body.lossyScale.y);
                 var at = HeroKit.SimpleShield;
                 simple.transform.SetParent(_body, false);
@@ -175,7 +175,7 @@ namespace EdS.Game
             along /= length;
             Vector3 outward = Across(along, -_body.right);
             float k = (float)HeroKit.ShieldScale(length);
-            GameObject holder = KitHolder("Bouclier (V3.15.3 · " + name + ")", prefab, name, rarity);
+            GameObject holder = KitHolder(HeroKit.ShieldHolderPrefix + "V3.15.3 · " + name + ")", prefab, name, rarity);
             holder.transform.rotation = Quaternion.LookRotation(outward, Across(outward, (_body.rotation * Vector3.up)));
             holder.transform.localScale = Vector3.one * k;
             holder.transform.position = arm.position + along * (length * (float)HeroKit.ShieldAlong) + outward * ((float)HeroKit.ShieldApartOf(name) * k);
