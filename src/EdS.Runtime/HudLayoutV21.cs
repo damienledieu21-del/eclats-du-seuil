@@ -80,6 +80,19 @@ namespace EdS.Runtime
         Home,
     }
 
+    /// <summary>V3.23.20 : rôle d'une étiquette de la scène, pour les lignes du haut (<see cref="HudLayoutV21.CoversTopLines"/>).</summary>
+    public enum WorldLabelRole
+    {
+        /// <summary>Nom d'un combattant, d'un PNJ, d'un repère, titre du héros : caché sur les lignes du haut.</summary>
+        Name,
+
+        /// <summary>Plaque de la cible actuelle : toujours montrée sur les lignes du haut.</summary>
+        Target,
+
+        /// <summary>Bulle de paroles (salut, bavardage d'un habitant) : toujours montrée sur les lignes du haut.</summary>
+        Speech,
+    }
+
     /// <summary>Ce qui est en jeu : entraînement (seul), coopération en réseau, aventure dans les Vallons.</summary>
     public enum HudMode { Training, Network, Adventure }
 
@@ -190,50 +203,54 @@ namespace EdS.Runtime
         /// <summary>
         /// V2.95 (essai joué du 2 décembre 2026, défaut 32 : nom et barres d'une araignée de cristal sur la vie et l'endurance du héros) : le
         /// rectangle (repère de l'écran de référence, origine en haut à gauche) mord-il sur un panneau fixe du haut de l'écran (vie et endurance,
-        /// cible, boussole, petite carte, quêtes) ? Une étiquette de la scène qui le ferait n'est pas montrée.
+        /// boussole, petite carte, quêtes, et le cadre de la cible quand une cible est montrée : <see cref="TargetShown"/>) ? Une étiquette de la
+        /// scène qui le ferait n'est pas montrée. La ligne de l'état du monde et le coup annoncé : <see cref="CoversTopLines"/>.
         /// </summary>
-        /// <remarks>
-        /// V3.23.20 (essai en jeu du 18 décembre 2026 : le titre « Lame de la Guilde » au-dessus du héros posé sur la ligne de l'état du
-        /// monde, « Grand Solitaire : la terre tremble tout près… », et collé en haut au milieu de l'écran caméra rapprochée) : la bande du
-        /// haut au milieu (<see cref="TopReserved"/> : cadre de la cible ou du boss, coup annoncé, boussole et ligne de l'état du monde,
-        /// jusqu'au haut de l'écran et au-delà) compte aussi : une étiquette qui y mord, même par le dessus de l'écran, n'est pas montrée.
-        /// </remarks>
         public bool CoversPanels(float x, float y, float w, float h)
         {
             foreach (HudPart part in Panels)
             {
-                UiBox b = this[part];
-                if (b.W <= 0f || b.H <= 0f) continue;
-                if (x < b.X + b.W && x + w > b.X && y < b.Y + b.H && y + h > b.Y) return true;
+                if (part == HudPart.Target && !TargetShown) continue;   // V3.23.20 : sans cible, son cadre n'est pas affiché
+                if (Hits(this[part], x, y, w, h)) return true;
             }
-            UiBox top = TopReserved;
-            return !top.IsEmpty && x < top.Right && x + w > top.X && y < top.Bottom;   // aucun bas : au-dessus du haut de l'écran compris
+            return false;
         }
 
         private static readonly HudPart[] Panels = { HudPart.Vitals, HudPart.Target, HudPart.Compass, HudPart.MiniMap, HudPart.Quests };
 
-        private static readonly HudPart[] TopCenter = { HudPart.Target, HudPart.Announce, HudPart.Compass, HudPart.WorldState };
+        private static bool Hits(UiBox b, float x, float y, float w, float h) =>
+            b.W > 0f && b.H > 0f && x < b.X + b.W && x + w > b.X && y < b.Y + b.H && y + h > b.Y;
 
         /// <summary>
-        /// V3.23.20 : zone réservée de l'interface du haut, au milieu : du haut de l'écran (y = 0) au bas de la plus basse des parties du
-        /// milieu (cadre de la cible ou du boss, coup annoncé, boussole, ligne de l'état du monde), sur la largeur de la plus large ; vide si
-        /// aucune n'est posée. Aucune étiquette de la scène n'y est montrée (<see cref="CoversPanels"/>).
+        /// V3.23.20 : ce qui est affiché en haut à cette image (affichage seulement, ne change pas la disposition ni <see cref="Version"/>) :
+        /// le cadre de la cible (vrai par défaut, comme avant), le coup annoncé, le texte de l'état du monde dans sa ligne (faux par défaut).
         /// </summary>
-        public UiBox TopReserved
+        public void Shown(bool target, bool announce, bool worldState)
         {
-            get
-            {
-                float left = float.MaxValue, right = float.MinValue, bottom = float.MinValue;
-                foreach (HudPart part in TopCenter)
-                {
-                    UiBox b = this[part];
-                    if (b.IsEmpty) continue;
-                    left = Math.Min(left, b.X);
-                    right = Math.Max(right, b.Right);
-                    bottom = Math.Max(bottom, b.Bottom);
-                }
-                return right > left && bottom > 0f ? new UiBox(left, 0f, right - left, bottom) : default;
-            }
+            TargetShown = target;
+            AnnounceShown = announce;
+            WorldStateShown = worldState;
+        }
+
+        public bool TargetShown { get; private set; } = true;
+
+        public bool AnnounceShown { get; private set; }
+
+        public bool WorldStateShown { get; private set; }
+
+        /// <summary>
+        /// V3.23.20 (essai en jeu du 18 décembre 2026 : le titre « Lame de la Guilde » du héros posé sur la ligne de l'état du monde, « Grand
+        /// Solitaire : la terre tremble tout près… », ou à moitié hors du haut de l'écran) : le rectangle d'une étiquette de rôle
+        /// <paramref name="role"/> mord-il sur la ligne de l'état du monde (si un texte y est affiché), sur celle du coup annoncé (s'il y en a
+        /// un), chacune à sa taille exacte, ou dépasse-t-il du haut de l'écran ? La plaque de la cible actuelle et les bulles de paroles ne sont
+        /// jamais cachées par cette règle.
+        /// </summary>
+        public bool CoversTopLines(float x, float y, float w, float h, WorldLabelRole role = WorldLabelRole.Name)
+        {
+            if (role != WorldLabelRole.Name) return false;
+            if (y < 0f) return true;   // coupée par le haut de l'écran
+            if (AnnounceShown && Hits(this[HudPart.Announce], x, y, w, h)) return true;
+            return WorldStateShown && Hits(this[HudPart.WorldState], x, y, w, h);
         }
 
         /// <summary>Rectangle d'un bouton (vide s'il n'existe pas dans ce mode ou sur PC).</summary>

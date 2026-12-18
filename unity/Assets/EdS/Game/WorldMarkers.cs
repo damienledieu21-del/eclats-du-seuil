@@ -1146,7 +1146,7 @@ namespace EdS.Game
                 if (d2 > m.Range * m.Range) continue;
                 // Revue Codex de la PR #144 : le nom suit le sol affiché sous le repère (PNJ qui marchent compris).
                 Vector3 screen = camera.WorldToScreenPoint(new Vector3(at.x, m.Height + StyleWorld.StandHeight(at.x, at.z), at.z));
-                if (screen.z <= 0f) continue;
+                if (screen.z < WorldLabels.MinDepth) continue;   // V3.23.20
                 string text = m.Label ?? m.Data.Name;   // sous-lot V2.3 : et son activité
                 // V3.07 (défaut 8 de l'essai joué du 8 décembre 2026) : un nom près du bord est décalé vers l'intérieur avant la mise en place,
                 // pour que deux noms voisins ne se chevauchent pas une fois décalés (HudView.Label garde la même place) ; hors de l'écran, aucun.

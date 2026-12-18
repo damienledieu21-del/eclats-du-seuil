@@ -301,7 +301,7 @@ namespace EdS.Game
                 Vector3 at = b.Body.position;
                 float dx = at.x - player.x, dz = at.z - player.z;
                 if (dx * dx + dz * dz > 18f * 18f) continue;
-                hud.Label(camera.WorldToScreenPoint(at + Vector3.up * (1.15f * b.Height)), b.Bubble, new Color(1f, 0.95f, 0.82f));
+                hud.Label(camera.WorldToScreenPoint(at + Vector3.up * (1.15f * b.Height)), b.Bubble, new Color(1f, 0.95f, 0.82f), true);   // V3.23.20 : bulle de paroles
             }
         }
     }

@@ -108,6 +108,7 @@ namespace EdS.Game
         private float _clockSize = 16f;
         private float _placeSubSize = 14f, _placeSubWidth;   // revue Codex de la PR #279 : la ligne zone · fête · marché sous la carte   // V2.66 : taille normale de l'état du monde (le texte long rétrécit ou passe sur deux lignes)
         private bool _compassShown;
+        private bool _targetShown, _announceShown, _clockShown;   // V3.23.20 : cadre de la cible, coup annoncé, texte de l'état du monde
 
         // Carte, lieu, quête.
         private RectTransform _map, _markers, _quest;
@@ -556,6 +557,8 @@ namespace EdS.Game
         {
             if (layout == null) return;
             _layout = layout;
+            // V3.23.20 : ce qui est affiché en haut (état de l'image précédente : la cible et l'état du monde sont posés après les étiquettes).
+            layout.Shown(_targetShown, _announceShown, _clockShown && _compassShown);
             if (_placedVersion == layout.Version) return;
             _placedVersion = layout.Version;
             Place();
@@ -1012,6 +1015,8 @@ namespace EdS.Game
         public void Target(OtherState target, float deltaTime)
         {
             UiKit.Show(_target, target != null);
+            _targetShown = target != null;
+            _announceShown = false;
             if (target == null)
             {
                 UiKit.Show(_chip, false);
@@ -1059,6 +1064,7 @@ namespace EdS.Game
             _lastTargetFraction = fraction;
             bool announced = v.NextAttack != null && target.NextAttackSeconds is double && !v.IsDead;
             UiKit.Show(_chip, announced);
+            _announceShown = announced;
             if (announced)
             {
                 double next = target.NextAttackSeconds ?? 0;
@@ -1091,16 +1097,19 @@ namespace EdS.Game
         public void Overhead(Vector3 screen, OtherState other, bool isTarget)
         {
             // V3.23.20 (essai en jeu du 18 décembre 2026) : derrière la caméra, tout contre elle ou hors de l'écran, aucune étiquette (rien de
-            // collé au bord) ; devant la zone du haut (cible, boussole, état du monde), aucune non plus (CoversPanels).
+            // collé au bord) ; sur la ligne de l'état du monde ou du coup annoncé affichée, aucune non plus, sauf la plaque de la cible.
             if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;
+            WorldLabelRole role = isTarget ? WorldLabelRole.Target : WorldLabelRole.Name;
             float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
             // V2.95 (défaut 32) : une étiquette qui passerait sur la vie, la cible, la boussole, la carte ou les quêtes n'est pas montrée.
             float px = screen.x * k, under = (Screen.height - screen.y) * k;
             float py = _plateStack.Unstacked(px, under, PlateKeepWidth * _worldScale, PlateKeepHeight * _worldScale);
             // Relecture de la PR #314 : une étiquette montée qui passerait sur un panneau reprend sa place (mieux vaut deux noms l'un sur
             // l'autre qu'un nom caché) ; à sa place, si elle y passe aussi, elle n'est pas montrée.
+            if (py != under && TopLines(px, py, role)) py = under;   // V3.23.20 : montée sur une ligne du haut, elle reprend sa place
             if (py != under && CoversPanels(px, py)) py = under;
             if (CoversPanels(px, py)) return;
+            if (TopLines(px, py, role)) return;
             _plateStack.Keep(px, py);
             if (_plateCount == _platePool.Count) _platePool.Add(BuildPlate());
             Plate plate = _platePool[_plateCount++];
@@ -1131,6 +1140,13 @@ namespace EdS.Game
         private bool CoversPanels(float x, float y) =>
             _layout != null && _layout.CoversPanels(x - 90f * _worldScale, y - 60f * _worldScale, 180f * _worldScale, 120f * _worldScale);   // marge au-dessus et au-dessous
 
+        /// <summary>
+        /// V3.23.20 : la plaque posée en (<paramref name="x"/>, <paramref name="y"/>) (180 × 60, bas en y) passerait-elle sur la ligne de
+        /// l'état du monde ou du coup annoncé affichée, ou au-dessus du haut de l'écran ? Sa taille exacte, sans marge.
+        /// </summary>
+        private bool TopLines(float x, float y, WorldLabelRole role) =>
+            _layout != null && _layout.CoversTopLines(x - 90f * _worldScale, y - 60f * _worldScale, 180f * _worldScale, 60f * _worldScale, role);
+
         private Plate BuildPlate()
         {
             var plate = new Plate { Node = UiKit.Node(_plates, "Étiquette") };
@@ -1147,7 +1163,7 @@ namespace EdS.Game
         /// <summary>Texte flottant (retour de combat : dégâts, critiques, soins) : position à l'écran, couleur, âge de 0 (naissance) à 1 (effacé).</summary>
         public void Floating(Vector3 screen, string text, Color color, float age)
         {
-            if (screen.z <= 0f) return;
+            if (screen.z < WorldLabels.MinDepth) return;   // V3.23.20 : tout contre la caméra, projection sans valeur
             if (_floatCount == _floatPool.Count)
             {
                 UiText t = UiText.Create(_floats, "Retour", UiFace.Title, 30f, Color.white, TextAnchor.MiddleCenter, 2f);
@@ -1171,11 +1187,12 @@ namespace EdS.Game
         public static float LabelScale => UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
 
         /// <summary>Nom d'un PNJ, d'un point sûr ou d'un nœud de récolte au-dessus de lui (position à l'écran en pixels réels).</summary>
-        public void Label(Vector3 screen, string text, Color color)
+        public void Label(Vector3 screen, string text, Color color, bool speech = false)
         {
             // V3.23.20 (essai en jeu du 18 décembre 2026 : le titre « Lame de la Guilde » du héros sur la ligne de l'état du monde, collé en
-            // haut au milieu caméra rapprochée) : derrière la caméra, tout contre elle ou hors de l'écran, aucune étiquette ; et la zone du haut
-            // au milieu (cible ou boss, boussole, état du monde, jusqu'au bord) est réservée (HudLayoutV21.TopReserved, dans CoversPanels).
+            // haut au milieu caméra rapprochée) : derrière la caméra, tout contre elle ou hors de l'écran, aucune étiquette ; et rien sur la
+            // ligne de l'état du monde ni du coup annoncé quand elles sont affichées, ni coupé par le haut (HudLayoutV21.CoversTopLines), sauf
+            // une bulle de paroles (<paramref name="speech"/>).
             if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;
             // V2.99 (défaut 15 de l'essai du 3 décembre 2026 : « Maëlle, la forgeronne · à la forge », « Forge de Maëlle » à moitié sous le cadre
             // de la vie et sous la boussole) : comme les étiquettes des combattants, une étiquette de la scène qui passerait sur un panneau (vie,
@@ -1190,6 +1207,7 @@ namespace EdS.Game
             if (double.IsNaN(kept)) return;
             lx = (float)kept;
             if (_layout != null && _layout.CoversPanels(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)) return;
+            if (_layout != null && _layout.CoversTopLines(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight, speech ? WorldLabelRole.Speech : WorldLabelRole.Name)) return;
             if (_labelCount == _labelPool.Count)
             {
                 UiText t = UiText.Create(_plates, "Nom", UiFace.Bold, LabelFont, Color.white, TextAnchor.MiddleCenter, 8f, true);
@@ -1210,6 +1228,7 @@ namespace EdS.Game
         public void Clock(string text)
         {
             _clock.Show(!string.IsNullOrEmpty(text));
+            _clockShown = !string.IsNullOrEmpty(text);
             if ((text ?? "") == _clock.Value) return;
             _clock.Value = text;
             FitClock();

@@ -298,7 +298,7 @@ namespace EdS.Game
                 float dx = at.x - player.x, dz = at.z - player.z;
                 if (dx * dx + dz * dz > LabelRange * LabelRange) continue;
                 Vector3 screen = camera.WorldToScreenPoint(new Vector3(at.x, s.Height + StyleWorld.StandHeight(at.x, at.z), at.z));
-                if (screen.z <= 0f) continue;
+                if (screen.z < WorldLabels.MinDepth) continue;   // V3.23.20
                 hud.Label(screen, s.Data.Name, new Color(0.97f, 0.89f, 0.65f));
             }
         }
