@@ -36,6 +36,50 @@ namespace EdS.Runtime
         /// <summary>Identifiant d'obstacle d'eau où la glace est praticable (la bande du passage <c>glace_du_lac</c>).</summary>
         public const string WalkableIceTag = "glace_du_lac";
 
+        /// <summary>
+        /// V3.23.14 (essai du 17 décembre 2026, sauvegarde « glace » : le héros se tenait sur une eau liquide qui ondulait, aucune glace autour
+        /// du trou) : la bande praticable est couverte d'une <b>nappe de glace</b> opaque, posée sur le sol affiché (le héros y marche), à
+        /// <see cref="IceSheetLift"/> au-dessus de lui ; elle ne dépend plus du matériau de l'eau (gel par le shader). Mailles de
+        /// <see cref="IceSheetStep"/> m qui suivent le relief. Le trou de pêche est dessiné au-dessus d'elle (<see cref="IceHoleLift"/>).
+        /// </summary>
+        public const double IceSheetLift = 0.02, IceHoleLift = 0.045, IceSheetStep = 2;
+
+        /// <summary>Couleur de la nappe de glace (bleu très pâle, un peu de blanc de neige).</summary>
+        public const double IceSheetR = 0.80, IceSheetG = 0.89, IceSheetB = 0.95;
+
+        /// <summary>
+        /// V3.23.14 : mailles de la nappe de glace sur le polygone <paramref name="polygon"/> (bande du lac) : carrés de <see cref="IceSheetStep"/>
+        /// m de la boîte du polygone, rognés à elle, gardés si leur centre est dans le polygone (la bande est un rectangle : toutes les mailles
+        /// de la boîte). Coins (x0, z0, x1, z1) en mètres, dans un ordre stable.
+        /// </summary>
+        public static IReadOnlyList<(double X0, double Z0, double X1, double Z1)> IceSheetCells(IReadOnlyList<(double X, double Z)> polygon)
+        {
+            if (polygon is null) throw new ArgumentNullException(nameof(polygon));
+            var cells = new List<(double, double, double, double)>();
+            if (polygon.Count < 3) return cells;
+            double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
+            foreach ((double x, double z) in polygon)
+            {
+                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
+                minZ = Math.Min(minZ, z); maxZ = Math.Max(maxZ, z);
+            }
+            for (double x = minX; x < maxX - 1e-9; x += IceSheetStep)
+                for (double z = minZ; z < maxZ - 1e-9; z += IceSheetStep)
+                {
+                    double x1 = Math.Min(maxX, x + IceSheetStep), z1 = Math.Min(maxZ, z + IceSheetStep);
+                    if (Inside((x + x1) / 2, (z + z1) / 2, polygon)) cells.Add((x, z, x1, z1));
+                }
+            return cells;
+        }
+
+        private static bool Inside(double x, double z, IReadOnlyList<(double X, double Z)> poly)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+                if ((poly[i].Z > z) != (poly[j].Z > z) && x < (poly[j].X - poly[i].X) * (z - poly[i].Z) / (poly[j].Z - poly[i].Z) + poly[i].X) inside = !inside;
+            return inside;
+        }
+
         /// <summary>Revue Codex de la PR #232 : verdict sur un modèle ; un refus passager (modèle coupé, en fondu) est réexaminé plus tard.</summary>
         public enum Verdict
         {
