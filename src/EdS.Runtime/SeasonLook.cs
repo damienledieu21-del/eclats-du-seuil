@@ -107,6 +107,15 @@ namespace EdS.Runtime
                 snow.PassAltitude.Raw / 10000f);
         }
 
+        /// <summary>
+        /// V3.23.17 (relecture indépendante de la PR #389) : la saison affichée, une seule règle pour le solo
+        /// (<see cref="AdventureSession.SeasonShown"/>) et le réseau (<c>SeasonView.SyncServer</c>) : dans l'Envers, son automne mort figé
+        /// (<see cref="EnversLook.Season"/> : ni neige, ni glace, ni neige qui tombe) ; à l'abri (<paramref name="sheltered"/> : pièce,
+        /// dessous), ni neige ni glace (<see cref="Indoors"/>) ; ailleurs, <paramref name="look"/>.
+        /// </summary>
+        public static SeasonLook Displayed(SeasonLook look, bool envers, bool sheltered) =>
+            envers ? EnversLook.Season : sheltered ? look.Indoors() : look;
+
         /// <summary>V2.44.3 : dans un intérieur, ni neige ni glace (la teinte reste).</summary>
         public SeasonLook Indoors() => new SeasonLook(R, G, B, Strength, 0f, 0f, Season, Blend);
 

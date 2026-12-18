@@ -56,7 +56,9 @@ namespace EdS.Game
         public void SyncServer(long serverUtcSeconds, bool envers)
         {
             SeasonState state = SeasonCalendar.AtUtc(serverUtcSeconds);
-            SeasonLook look = SeasonLook.Of(state);
+            // V3.23.17 (relecture indépendante de la PR #389) : la même règle qu'en solo : dans l'Envers, son automne figé (ni neige au sol,
+            // ni teinte d'hiver, ni neige qui tombe).
+            SeasonLook look = SeasonLook.Displayed(SeasonLook.Of(state), envers, false);
             OutsideIce = FrozenFallLooks.OutsideIce(state, envers);   // V3.23.15 : même règle qu'en solo (0 dans l'Envers)
             Show(look);
         }

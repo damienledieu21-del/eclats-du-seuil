@@ -107,6 +107,7 @@ namespace UnityEngine
     public enum ParticleSystemStopBehavior { StopEmittingAndClear = 0, StopEmitting = 1 }
     public sealed class ParticleSystemRenderer : Renderer { public ParticleSystemRenderMode renderMode { get; set; } public float velocityScale { get; set; } public float lengthScale { get; set; } public Material trailMaterial { get; set; } }
     public enum ParticleSystemScalingMode { Hierarchy, Local, Shape }
+    public enum ParticleSystemNoiseQuality { Low = 0, Medium = 1, High = 2 }
     public enum ParticleSystemShapeType { Sphere = 0, Hemisphere = 2, Cone = 4, Box = 5 }
     public sealed class ParticleSystem : Component
     {
@@ -117,12 +118,14 @@ namespace UnityEngine
         public struct ShapeModule { public bool enabled { get; set; } public ParticleSystemShapeType shapeType { get; set; } public float angle { get; set; } public float radius { get; set; } public Vector3 scale { get; set; } }
         public struct ColorOverLifetimeModule { public bool enabled { get; set; } public MinMaxGradient color { get; set; } }
         public struct SizeOverLifetimeModule { public bool enabled { get; set; } public MinMaxCurve size { get; set; } }
+        public struct NoiseModule { public bool enabled { get; set; } public MinMaxCurve strength { get; set; } public float frequency { get; set; } public MinMaxCurve scrollSpeed { get; set; } public bool damping { get; set; } public int octaveCount { get; set; } public ParticleSystemNoiseQuality quality { get; set; } }
         public struct EmitParams { public Vector3 position { get; set; } public Vector3 velocity { get; set; } public float startSize { get; set; } public float startLifetime { get; set; } public Color32 startColor { get; set; } public float rotation { get; set; } public bool applyShapeToPosition { get; set; } }
         public MainModule main => default;
         public EmissionModule emission => default;
         public ShapeModule shape => default;
         public ColorOverLifetimeModule colorOverLifetime => default;
         public SizeOverLifetimeModule sizeOverLifetime => default;
+        public NoiseModule noise => default;
         public void Emit(EmitParams emitParams, int count) { }
         public void Play() { }
         public void Play(bool withChildren) { }
