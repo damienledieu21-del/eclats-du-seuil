@@ -45,6 +45,9 @@ namespace EdS.Game
         private const float FloatingSeconds = 1.2f;
         private const float MessageSeconds = 3f;
 
+        /// <summary>V3.23.14 : durée d'un grand avis du Grand Solitaire au-dessus du héros (4,5 s avant ; essai du 17 décembre 2026).</summary>
+        private const float BossAnnounceSeconds = 8f;
+
         private sealed class Floating
         {
             public Vector3 World;
@@ -1735,7 +1738,7 @@ namespace EdS.Game
             {
                 StyleLook.Play(Audio, StyleSound.Roar, 0.5f);
                 if (_arena.Player != null)
-                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 3f, Text = a.LastWorldBossAnnounce, Color = new Color(0.85f, 0.6f, 1f), Born = Time.time, Seconds = 4.5f });
+                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 3f, Text = a.LastWorldBossAnnounce, Color = new Color(0.85f, 0.6f, 1f), Born = Time.time, Seconds = BossAnnounceSeconds });
             }
             _shownBossAnnounces = a.WorldBossAnnounced;
             // V3.23.5 : « Ça mord ! » au-dessus du personnage, avec un son (la fenêtre pour ferrer ne dure que 1,5 s).
@@ -1978,7 +1981,8 @@ namespace EdS.Game
             if (a.TideHint is string tide) return tide;   // V2.50.1b : la marée, dans les grottes noyées
             if (a.ExplorationStatus is string status) return status;   // V3.19 : l'énigme en cours tout près, ou l'indice d'un trésor caché
             if (a.DungeonStatus is string dungeonStatus) return dungeonStatus;   // V3.21 : l'indice d'un piège remarqué tout près, ou l'Érance en cours
-            if (a.WorldBossStatus is string boss) return boss;   // V3.23 : le compte à rebours du Grand Solitaire
+            // V3.23.14 (essai du 17 décembre 2026) : la ligne du Grand Solitaire n'est plus une indication du bas de l'écran (à un point sûr,
+            // « faire halte » passait devant) : elle est dans la ligne de l'état du monde, en haut (AdventureSession.WorldStateLine).
             // V3.23.10 : rien d'autre à portée : F parle au PNJ qui suit la troupe (Gaspard compagnon), comme Interact.
             if (a.TroopNpcInReach is EdS.Data.Story.Npc buddy) return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(buddy.Name)));
             return null;
@@ -3258,7 +3262,7 @@ namespace EdS.Game
                     : a.Text(a.World.IsDefeated ? "text.ui.defeated" : a.Stranded ? "text.ui.stranded" : "text.ui.session_over");
                 _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice, AdventureHint());   // V2.96 (défaut 3) : pas sur le créateur
                 _hud.Settings(_paused && open && notice == null && !(_creator != null && _creator.Open), _camera.ClickLook, _camera.InvertY, _camera.Sensitivity, true);
-                _hud.Clock(a.EventBanner ?? a.ScarLabel ?? a.CorruptionLabel);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 »
+                _hud.Clock(a.WorldStateLine);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 » ; V3.23.14 : le Grand Solitaire d'abord
                 if (_adventureHelp == null) _adventureHelp = HelpKeys.Adventure(a.Text("text.ui.help"));
                 // V2.59 : le texte de l'aide n'est construit que si elle est affichée (Help ne le lit pas sinon).
                 // V2.86 : ni sous le créateur de personnage ni sous la bulle d'étape du réveil (trois panneaux se superposaient).
