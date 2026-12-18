@@ -132,6 +132,54 @@ namespace EdS.Runtime
             ["moine_echo_chapelle"] = "Moine revenu",
             ["araignee_cristal_grotte"] = "Araignée de cristal",
             ["araignee_cristal_mine"] = "Araignée de cristal",
+            // V3.23.16 (essai du 18 décembre 2026 : « ECHO NUIT COL PASSAGE » au-dessus d'un écho, la nuit d'hiver, au col) : un vrai nom pour
+            // chaque créature des zones du jeu qui n'en avait pas (le nom était fabriqué de l'identifiant). Les noms d'un seul mot déjà justes
+            // (« Loup », « Sanglier », « Cerf », « Ours », « Archer ») sont gardés tels quels.
+            ["loup"] = "Loup",
+            ["sanglier"] = "Sanglier",
+            ["cerf"] = "Cerf",
+            ["ours"] = "Ours",
+            ["ourse"] = "Ourse",
+            ["archer"] = "Archer",
+            ["echo_nuit_col_passage"] = "Écho de la nuit du col",
+            ["echo_nuit_abbaye"] = "Écho de la nuit de l'abbaye",
+            ["echo_nuit_bergers"] = "Écho de la nuit des bergers",
+            ["echo_nuit_chute"] = "Écho de la nuit de la chute",
+            ["echo_nuit_corrompu"] = "Écho de la nuit corrompu",
+            ["echo_nuit_route_est_passage"] = "Écho de la nuit de la route",
+            ["echo_abbaye"] = "Écho de l'abbaye",
+            ["echo_corrompu"] = "Écho corrompu",
+            ["loup_echo"] = "Loup-écho",
+            ["loup_echo_grotte"] = "Loup-écho de la grotte",
+            ["moine_echo_fantome"] = "Moine fantôme",
+            ["archer_tour_fort"] = "Archer de la tour du fort",
+            ["bandit_arc_fort"] = "Archer du fort",
+            ["bandit_fort"] = "Bandit du fort",
+            ["bandit_peage_passage"] = "Bandit du péage",
+            ["rodeur_peage_passage"] = "Rôdeur du péage",
+            ["cerf_bergers"] = "Cerf des bergers",
+            ["sanglier_chute"] = "Sanglier de la chute",
+            ["sanglier_vignes"] = "Sanglier des vignes",
+            ["loup_col_passage"] = "Loup du col",
+            ["loup_crete_bergers"] = "Loup de la crête",
+            ["loup_hiver_col_passage"] = "Loup d'hiver du col",
+            ["loup_hiver_foret"] = "Loup d'hiver",
+            ["loup_marais"] = "Loup des marais",
+            ["loup_murmures_passage"] = "Loup des Murmures",
+            ["loup_nuit"] = "Loup de nuit",
+            ["loup_nuit_foret"] = "Loup de nuit de la forêt",
+            ["loup_nuit_marais"] = "Loup de nuit des marais",
+            ["loup_nuit_murmures_passage"] = "Loup de nuit des Murmures",
+            ["loup_nuit_vignes"] = "Loup de nuit des vignes",
+            ["loup_taniere_foret"] = "Loup de la tanière",
+            ["ours_foret"] = "Ours de la forêt",
+            ["ours_grotte"] = "Ours de la grotte",
+            ["ours_gardien_grotte"] = "Gardien de la grotte",
+            ["ours_gardien_grotte_furieux"] = "Gardien de la grotte furieux",
+            ["vieux_brunot"] = "Le vieux Brunot",
+            ["grand_solitaire_calme"] = "Le Grand Solitaire",
+            ["grand_solitaire_enrage"] = "Le Grand Solitaire enragé",
+            ["grand_solitaire_blesse"] = "Le Grand Solitaire blessé",
         };
 
         private static readonly Dictionary<string, string> Attacks = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -215,23 +263,32 @@ namespace EdS.Runtime
             return name.Length == 0 ? "Coup" : name;
         }
 
-        private static string Show(string id, Dictionary<string, string> known, bool creature = false)
+        /// <summary>
+        /// V3.23.16 (essai du 18 décembre 2026 : « ECHO NUIT COL PASSAGE » au-dessus d'un écho de la nuit, au col) : vrai si le nom de
+        /// <paramref name="id"/> vient d'une table (rare nommée, nom propre, espèce des donjons), faux s'il est fabriqué de l'identifiant
+        /// (« echo_nuit_col_passage1 » → « Echo nuit col passage »). Les tests le demandent pour chaque ennemi d'une zone du jeu.
+        /// </summary>
+        public static bool IsNamed(string id) => RareLooks.Of(id) != null || Resolve(id, Combatants, true).Named;
+
+        private static string Show(string id, Dictionary<string, string> known, bool creature = false) => Resolve(id, known, creature).Name;
+
+        private static (string Name, bool Named) Resolve(string id, Dictionary<string, string> known, bool creature)
         {
             string key = (id ?? string.Empty).Trim().ToLowerInvariant();
-            if (key.Length == 0) return string.Empty;
+            if (key.Length == 0) return (string.Empty, false);
             // Vie suivante : « sanglier2_v3 » → « sanglier2 ».
             int life = key.LastIndexOf("_v", StringComparison.Ordinal);
             if (life > 0 && key.Substring(life + 2).Length > 0 && key.Substring(life + 2).All(char.IsDigit)) key = key.Substring(0, life);
-            if (known.TryGetValue(key, out string name)) return name;
+            if (known.TryGetValue(key, out string name)) return (name, true);
             // Numéro ou lettre d'exemplaire : « loup1 », « geant2 », « loup_a », « pillard_b », « coup_2 ».
             key = key.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').TrimEnd('_');
             int part = key.LastIndexOf('_');
             if (part > 0 && key.Length - part == 2) key = key.Substring(0, part);
-            if (known.TryGetValue(key, out name)) return name;
+            if (known.TryGetValue(key, out name)) return (name, true);
             // V3.18 : une espèce nouvelle des donjons sans nom propre à son lieu (« chauve_souris_grotte2 » → « Chauve-souris des cavernes »).
-            if (creature && DungeonCreatures.SpeciesOf(id) is DungeonSpecies dungeon) return dungeon.Name;
+            if (creature && DungeonCreatures.SpeciesOf(id) is DungeonSpecies dungeon) return (dungeon.Name, true);
             string words = key.Replace('_', ' ').Trim();
-            return words.Length == 0 ? id ?? string.Empty : char.ToUpperInvariant(words[0]) + words.Substring(1);
+            return (words.Length == 0 ? id ?? string.Empty : char.ToUpperInvariant(words[0]) + words.Substring(1), false);
         }
     }
 }
