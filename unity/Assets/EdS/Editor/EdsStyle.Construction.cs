@@ -68,42 +68,93 @@ namespace EdS.Game.Editor
         internal static List<string> PrepareForBuild()
         {
             var notes = new List<string>();
-            if (!AssetDatabase.IsValidFolder(Root))
+            // Relecture indépendante de la PR #391 : une étape qui échoue (shader introuvable, modèle illisible…) ne doit jamais empêcher la
+            // construction : elle est notée dans la Console et la construction continue.
+            try
             {
-                notes.Add("Avant la construction : dossier « " + Root + " » absent, rien à préparer (les modèles sans matière gardent les formes simples).");
-                Report(notes);
+                if (!AssetDatabase.IsValidFolder(Root))
+                {
+                    notes.Add("Avant la construction : dossier « " + Root + " » absent, rien à préparer (les modèles sans matière gardent les formes simples).");
+                    Report(notes);
+                    return notes;
+                }
+                if (!AssetDatabase.IsValidFolder(Generated)) AssetDatabase.CreateFolder(Root, "Generated");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Éclats du Seuil : préparation avant la construction impossible (" + e.Message + ") ; la construction continue.");
                 return notes;
             }
-            if (!AssetDatabase.IsValidFolder(Generated)) AssetDatabase.CreateFolder(Root, "Generated");
             bool changed = false;
             foreach (BuildKit kit in BuildKits())
             {
-                List<string> bare = Undressed(kit.Folder);
-                if (bare.Count == 0) continue;
-                kit.Prepare(notes);
-                changed = true;
-                List<string> still = Undressed(kit.Folder);
-                notes.Add("Avant la construction : " + kit.Name + " préparé (" + bare.Count + " modèle" + (bare.Count > 1 ? "s" : "") + " sans matière : "
-                    + string.Join(", ", bare.Select(System.IO.Path.GetFileNameWithoutExtension)) + ").");
-                if (still.Count > 0)
-                    notes.Add("Avant la construction : " + kit.Name + ", toujours sans matière (textures « _couleur » absentes ?) : "
-                        + string.Join(", ", still.Select(System.IO.Path.GetFileNameWithoutExtension)) + " ; le jeu garde les formes simples.");
+                try
+                {
+                    changed |= PrepareKitForBuild(kit, notes);
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning("Éclats du Seuil : avant la construction, " + kit.Name + " n'a pas pu être préparé (" + e.Message + ") ; la construction continue.");
+                }
             }
-            changed |= AurochsForBuild(notes);
-            if (changed) AssetDatabase.SaveAssets();
+            try
+            {
+                changed |= AurochsForBuild(notes);
+                if (changed) AssetDatabase.SaveAssets();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Éclats du Seuil : avant la construction, Grand Solitaire non préparé (" + e.Message + ") ; la construction continue.");
+            }
             Report(notes);
             return notes;
+        }
+
+        /// <summary>Préfixe des marques de session : familles restées sans matière, à ne pas refaire à chaque construction.</summary>
+        private const string BareKey = "EdS.BuildPrep.Bare.";
+
+        /// <summary>
+        /// Une famille : son étape repasse si un de ses modèles serait écarté. Restée sans matière (textures absentes), elle est notée une
+        /// fois, puis laissée telle quelle aux constructions suivantes de la session tant que ses modèles sans matière et ses textures ne
+        /// changent pas (relecture indépendante de la PR #391). Vrai si l'étape a tourné.
+        /// </summary>
+        private static bool PrepareKitForBuild(BuildKit kit, List<string> notes)
+        {
+            List<string> bare = Undressed(kit.Folder);
+            if (bare.Count == 0) return false;
+            string mark = string.Join("|", bare) + "#" + (AssetDatabase.FindAssets("t:Texture2D", new[] { kit.Folder }) ?? new string[0]).Length;
+            if (SessionState.GetString(BareKey + kit.Name, "") == mark) return false;   // déjà essayé, rien n'a changé depuis
+            kit.Prepare(notes);
+            List<string> still = Undressed(kit.Folder);
+            notes.Add("Avant la construction : " + kit.Name + " préparé (" + bare.Count + " modèle" + (bare.Count > 1 ? "s" : "") + " sans matière : "
+                + string.Join(", ", bare.Select(System.IO.Path.GetFileNameWithoutExtension)) + ").");
+            if (still.Count > 0)
+            {
+                notes.Add("Avant la construction : " + kit.Name + ", toujours sans matière (textures « _couleur » absentes ?) : "
+                    + string.Join(", ", still.Select(System.IO.Path.GetFileNameWithoutExtension)) + " ; le jeu garde les formes simples.");
+                SessionState.SetString(BareKey + kit.Name, string.Join("|", still) + "#"
+                    + (AssetDatabase.FindAssets("t:Texture2D", new[] { kit.Folder }) ?? new string[0]).Length);
+            }
+            else SessionState.SetString(BareKey + kit.Name, "");
+            return true;
         }
 
         /// <summary>V3.23.19 : ce qui manquerait au jeu construit, sans rien changer (vérification faite au début de toute construction).</summary>
         internal static List<string> MissingForBuild()
         {
             var missing = new List<string>();
-            if (!AssetDatabase.IsValidFolder(Root)) return missing;
-            foreach (BuildKit kit in BuildKits())
+            try
             {
-                List<string> bare = Undressed(kit.Folder);
-                if (bare.Count > 0) missing.Add(kit.Name + " (" + string.Join(", ", bare.Select(System.IO.Path.GetFileNameWithoutExtension)) + ")");
+                if (!AssetDatabase.IsValidFolder(Root)) return missing;
+                foreach (BuildKit kit in BuildKits())
+                {
+                    List<string> bare = Undressed(kit.Folder);
+                    if (bare.Count > 0) missing.Add(kit.Name + " (" + string.Join(", ", bare.Select(System.IO.Path.GetFileNameWithoutExtension)) + ")");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Éclats du Seuil : vérification avant la construction impossible (" + e.Message + ").");
             }
             return missing;
         }

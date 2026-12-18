@@ -78,16 +78,37 @@ public sealed class V32319MenuTests
     public void Les_guides_citent_les_nouveaux_chemins()
     {
         string unity = File.ReadAllText(Root("docs", "UNITY.md"));
-        string section = unity.Substring(unity.IndexOf("## Menu « Éclats du Seuil » rangé", StringComparison.Ordinal));
+        int start = unity.IndexOf("## Menu « Éclats du Seuil » rangé", StringComparison.Ordinal);
+        string section = unity.Substring(start);
         section = section.Substring(0, section.IndexOf("\n## ", 3, StringComparison.Ordinal));
-        // Chaque entrée du menu est décrite dans la section (son dernier mot de chemin).
+        string[] lines = section.Split('\n');
+        // Chaque entrée est décrite à sa place, avec son libellé entier : essais dans la ligne de leur sous-menu, mesures dans la ligne
+        // « Mesures », les autres dans la liste de la racine.
+        string rootList = section.Substring(section.IndexOf("La racine n'a plus", StringComparison.Ordinal));
+        rootList = rootList.Substring(0, rootList.IndexOf("**Mesures**", StringComparison.Ordinal));
+        string mesures = lines.Single(l => l.Contains("**Mesures** →", StringComparison.Ordinal));
         foreach (var e in Ours())
-            Assert.Contains(e.Path.Substring(e.Path.LastIndexOf('/') + 1), section, StringComparison.Ordinal);
-        foreach (string guide in new[] { "UNITY.md", "PERFS.md", "ESSAI_V1.10.md" })
+        {
+            string[] parts = e.Path.Substring(Racine.Length).Split('/');
+            string label = parts[^1];
+            if (parts[0] == "Essais")
+            {
+                string row = lines.Single(l => l.StartsWith("| " + parts[1] + " |", StringComparison.Ordinal));
+                Assert.Contains(label, row.Substring(row.LastIndexOf('|', row.Length - 2)), StringComparison.Ordinal);
+            }
+            else if (parts[0] == "Mesures") Assert.Contains(label, mesures, StringComparison.Ordinal);
+            else Assert.Contains(label + " ;", rootList, StringComparison.Ordinal);
+        }
+        // Les guides vivants (pas les comptes rendus d'essais passés ni l'historique des plans) ne citent plus les anciens noms, sous
+        // aucune forme (« Éclats du Seuil → Essai des … », « menu « Essai des … » », « menu Essai des … », tableau d'un guide).
+        var old = new Regex("Essai (de la |des |du )(nuit|météo|journée du village|PNJ qui|chemins|boutiques|fêtes|saisons|animaux|bêtes qui|événements|Seuil qui|suites du Seuil|compagnon)"
+            + "|(menu|→)\\W{0,6}Essai automatique|Éclats du Seuil → (Rapport du catalogue|Construire le jeu de mesure|Analyser le relevé)");
+        foreach (string guide in new[] { "UNITY.md", "PERFS.md", "ESSAI_V1.10.md", "MONDE.md" })
         {
             string text = File.ReadAllText(Root("docs", guide));
-            Assert.DoesNotMatch("Éclats du Seuil → Essai (de |des |du |automatique)", text);
-            Assert.DoesNotMatch("Éclats du Seuil → (Rapport du catalogue|Construire le jeu de mesure|Analyser le relevé)", text);
+            if (guide == "UNITY.md") text = text.Remove(start, section.Length);   // la table de correspondance garde les anciens noms
+            Match found = old.Match(text);
+            Assert.False(found.Success, guide + " : « " + (found.Success ? text.Substring(Math.Max(0, found.Index - 40), Math.Min(100, text.Length - Math.Max(0, found.Index - 40))) : "") + " »");
         }
         Assert.Contains("Éclats du Seuil → Essais → Automatique → Parcours complet", File.ReadAllText(Root("docs", "PERFS.md")), StringComparison.Ordinal);
     }
@@ -158,7 +179,14 @@ public sealed class V32319MenuTests
         Assert.Contains("if (Wears(model)) return model;", cave, StringComparison.Ordinal);
         Assert.Contains("if (!AssetDatabase.IsValidFolder(Root))", prep, StringComparison.Ordinal);
         // Une famille déjà prête n'est pas refaite ; l'aurochs seulement s'il manque au catalogue.
-        Assert.Contains("if (bare.Count == 0) continue;", prep, StringComparison.Ordinal);
+        Assert.Contains("if (bare.Count == 0) return false;", prep, StringComparison.Ordinal);
+        // Relecture indépendante de la PR #391 : une étape qui échoue ne bloque pas la construction ; une famille restée sans matière
+        // n'est pas refaite à chaque construction de la session.
+        string prepare = prep.Substring(prep.IndexOf("internal static List<string> PrepareForBuild()", StringComparison.Ordinal));
+        prepare = prepare.Substring(0, prepare.IndexOf("private const string BareKey", StringComparison.Ordinal));
+        Assert.Contains("changed |= PrepareKitForBuild(kit, notes);", prepare.Substring(prepare.IndexOf("try", prepare.IndexOf("foreach (BuildKit kit", StringComparison.Ordinal), StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Equal(3, Regex.Matches(prepare, "catch \\(System.Exception e\\)").Count);
+        Assert.Contains("if (SessionState.GetString(BareKey + kit.Name, \"\") == mark) return false;", prep, StringComparison.Ordinal);
         Assert.Contains("if (catalog == null || catalog.Aurochs != null) return false;", prep, StringComparison.Ordinal);
     }
 }

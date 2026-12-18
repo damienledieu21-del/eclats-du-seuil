@@ -103,7 +103,7 @@ Quand **Pain-d'Épice, le chat de Rosalie** est dans le sac (quête du chapitre 
 | 7.2 | Marche, cours, tourne autour d'une maison | Il suit **ton chemin** à environ 1,7 m (il contourne la maison comme toi), sans à-coup ; pattes qui marchent, queue dressée au bout recourbé | [ ] | |
 | 7.3 | Arrête-toi | Il freine, s'assoit tourné vers toi, la queue autour des pattes ; puis toilette, regard qui fait le tour, étirement, miaulement ; un ronronnement (une fois) s'il est près de toi | [ ] | |
 | 7.4 | Reste 30 s sans bouger | Il se couche en boule ; il se relève dès que tu repars | [ ] | |
-| 7.5 | Passe une porte, fais un voyage, la nuit (**Essai de la nuit**) | Il reparaît derrière toi ; la nuit, ses yeux luisent un peu | [ ] | |
+| 7.5 | Passe une porte, fais un voyage, la nuit (**Essais → Nuit**) | Il reparaît derrière toi ; la nuit, ses yeux luisent un peu | [ ] | |
 | 7.6 | Combat (un loup) | Il s'écarte en trottinant jusqu'à environ 6 m, puis s'assoit ; rien ne le touche, il ne gêne ni tes coups ni la caméra | [ ] | |
 | 7.7 | Menu « ne plus forcer » (ou rends le chat à Rosalie) | Il rapetisse sur place et disparaît | [ ] | |
 | 7.8 | Ton avis : taille, couleur, vitesse, distance, sons | — | [ ] | |
@@ -169,7 +169,7 @@ Menu **Éclats du Seuil → Essais → Seuil qui grandit → …**, **hors du mo
 | 11.4 | Approcher du cœur avec l'écho debout, appuyer sur F (« F : purifier la cicatrice ») | « Des échos rôdent encore… » ; sans éclat : « Il te faut un éclat de Seuil… » | [ ] | |
 | 11.5 | Vaincre l'écho, puis F au cœur avec un éclat de Seuil | « Tu poses l'éclat de Seuil au cœur… » ; **200 points** ; la cicatrice disparaît, les couleurs reviennent ; l'écho ne revient plus | [ ] | |
 | 11.6 | « une cicatrice aux ruines (palier 3, échos rôdeurs) », puis « avancer de 6 jours » | Palier 4 sur 4 (« le Seuil respire »), 20 m, trois échos rôdeurs à 145 %, couleurs presque grises au cœur | [ ] | |
-| 11.7 | Essai des événements : « ouvrir une faille du Seuil » sur une cicatrice, la refermer | Échos de la faille plus forts ; une fois refermée, « la cicatrice recule » (un palier de moins) | [ ] | |
+| 11.7 | Essais → Événements → « Ouvrir une faille du Seuil » sur une cicatrice, la refermer | Échos de la faille plus forts ; une fois refermée, « la cicatrice recule » (un palier de moins) | [ ] | |
 | 11.8 | Laisser une faille ouverte (ne pas y aller jusqu'à la fin) | « …une cicatrice froide reste dans l'air », puis « La faille s'est éteinte…, mais elle a laissé une cicatrice » | [ ] | |
 | 11.9 | Parler à **Sauge** (après une cicatrice), à **Sœur Albe** (après des échos rôdeurs), à **Firmin** (après une purification) | Une réplique chacun, une seule fois | [ ] | |
 | 11.10 | « effacer toutes les cicatrices » | Plus rien aux ruines, au lac ni dans le pré | [ ] | |
@@ -686,7 +686,7 @@ Avant l'essai : récupérer `main` à jour, puis **Éclats du Seuil → Prépare
 | 41.4 | Rivière et lac | Saules et aulnes sur les berges, pas dans l'eau ni sur le pont | [ ] | |
 | 41.5 | Le Seuil, de jour puis la nuit | Arbres corrompus autour des pierres, hors du cercle de cailloux ; veines qui luisent la nuit | [ ] | |
 | 41.6 | S'éloigner d'un bois | Passage LOD1 → LOD2 → imposteur sans saut gênant ; l'imposteur garde la bonne face en tournant autour | [ ] | Imposteur à l'envers ou de travers ? |
-| 41.7 | Mode Jeu, menu Essai des saisons : printemps, été, automne, hiver | Le feuillage change ; feuilles au sol en automne seulement ; branches nues en hiver | [ ] | |
+| 41.7 | Mode Jeu, menu Essais → Saisons → Printemps, Été, Automne, Hiver | Le feuillage change ; feuilles au sol en automne seulement ; branches nues en hiver | [ ] | |
 | 41.8 | Sur téléphone (ou PC modeste) | Imposteurs plus tôt, pas de saccade | [ ] | |
 | 41.9 | Ton avis : tailles réelles (chênes de 16 à 20 m), densité des bois, arbres qu'on traverse | — | [ ] | |
 
