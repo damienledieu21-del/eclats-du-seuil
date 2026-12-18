@@ -40,12 +40,25 @@ namespace EdS.Game
             _styled = styled;
             if (!styled) return;
             // Les pièces du paladin « W/Prop » et ses os, reconnus par leur nom (Mixamo : « mixamorig:RightHand », « mixamorig:Spine2 »).
-            foreach (Renderer r in body.GetComponentsInChildren<Renderer>())
+            // V3.23.18 (essai du 18 décembre 2026 à 14 h 28 : bouclier dédoublé) : les pièces inactives aussi (une pièce cachée à la création,
+            // puis rallumée, n'échappe plus au masquage), et le bouclier reconnu par une règle pure (HeroKit.IsBodyShieldPart).
+            foreach (Renderer r in body.GetComponentsInChildren<Renderer>(true))
             {
                 string n = (r.name ?? "").ToLowerInvariant();
+                if (HeroKit.IsGearHolder(r.name)) continue;
                 if (n.Contains("sword")) _sword.Add(r);
-                else if (n.Contains("shield")) _shield.Add(r);
-                else continue;
+                else if (HeroKit.IsBodyShieldPart(r.name)) _shield.Add(r);
+                else
+                {
+                    // Relevé pour l'essai : un bouclier fondu dans un autre maillage (une de ses matières le nomme) ne se cache pas pièce par pièce.
+                    foreach (Material m in r.sharedMaterials ?? new Material[0])
+                        if (m != null && HeroKit.IsBodyShieldPart(m.name))
+                        {
+                            _shieldInside.Add(r.name + " / " + m.name);
+                            break;
+                        }
+                    continue;
+                }
                 // « materials » donne les copies propres à cette pièce (créées au premier appel, les mêmes ensuite) : on les teinte et on
                 // garde leur couleur d'origine.
                 Material[] materials = r.materials;
@@ -66,30 +79,119 @@ namespace EdS.Game
             KitBody();   // V3.15.3 : os du cou et pieds, pour la cape du kit du héros
         }
 
-        /// <summary>Montre <paramref name="gear"/> (rien ne se refait si rien n'a changé).</summary>
+        /// <summary>
+        /// Montre <paramref name="gear"/> (rien ne se refait si rien n'a changé). Appelé à chaque image : V3.23.18, les pièces de bouclier du
+        /// corps qui doivent être cachées le restent même si quelqu'un d'autre les a rallumées (jamais rallumées ici hors changement).
+        /// </summary>
         public void Show(VisibleGear gear)
         {
-            if (gear == null || gear.Equals(_shown)) return;
+            if (gear == null) return;
+            if (gear.Equals(_shown))
+            {
+                KeepBodyPiecesHidden();
+                return;
+            }
             _shown = gear;
             foreach (GameObject shape in _shapes) Object.Destroy(shape);
             _shapes.Clear();
+            DropStrayHolders();
             bool sword = gear.Weapon == WeaponLook.Sword;
+            // V3.23.18 : l'épée du modèle (celle du paladin) ne se montre que si aucune arme n'est posée dans la main à sa place.
+            _bodySwordShown = sword && _styled && _sword.Count > 0;
             foreach (Renderer r in _sword)
             {
-                r.enabled = sword;
+                r.enabled = _bodySwordShown;
                 Tint(r, gear.WeaponRarity);
             }
             // V3.15.3 : le bouclier du kit du héros (rondache, écu, pavois). Un corps qui a déjà son bouclier dans son modèle (le paladin :
             // un écu) le garde pour un écu ; pour une rondache ou un pavois, il est caché et celui du kit le remplace.
-            bool kit = HeroKit.UsesKitShield(gear.Shield, _styled && _shield.Count > 0) && KitShield(gear.Shield, gear.ShieldRarity);
+            // V3.23.18 : un seul bouclier : les sources sont essayées dans l'ordre de HeroKit.ShieldSources, la première posée est la seule ;
+            // celui du corps n'est montré que s'il est cette source.
+            HeroKit.ShieldSource? placed = PlaceShield(gear.Shield, gear.ShieldRarity);
+            _bodyShieldShown = HeroKit.ShowsBodyShield(placed);
             foreach (Renderer r in _shield)
             {
-                r.enabled = gear.Shield != ShieldLook.None && !kit;
+                if (r == null) continue;
+                r.enabled = _bodyShieldShown;
                 Tint(r, gear.ShieldRarity);
             }
-            if (gear.Weapon != WeaponLook.None && (!_styled || !sword || _sword.Count == 0)) Weapon(gear.Weapon, gear.WeaponRarity);
-            if (!kit && gear.Shield != ShieldLook.None && (!_styled || _shield.Count == 0) && !ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);
+            if (gear.Weapon != WeaponLook.None && !_bodySwordShown) Weapon(gear.Weapon, gear.WeaponRarity);
             if (gear.Cloak) Cloak(gear.CloakRarity);
+            Report(gear, placed);
+        }
+
+        /// <summary>V3.23.18 : la pièce de bouclier du corps est montrée (il est la source posée) ; sinon elle reste cachée.</summary>
+        private bool _bodyShieldShown;
+
+        /// <summary>V3.23.18 : l'épée du modèle du corps est montrée (aucune arme posée à sa place).</summary>
+        private bool _bodySwordShown;
+
+        /// <summary>V3.23.18 : rendus du corps dont une matière nomme un bouclier (relevé de l'essai seulement).</summary>
+        private readonly List<string> _shieldInside = new List<string>();
+
+        /// <summary>
+        /// V3.23.18 : pose le bouclier <paramref name="look"/> depuis la première source de <see cref="HeroKit.ShieldSources"/> qui se pose
+        /// (le kit, le bouclier du corps, la copie de celui du paladin, les formes simples) ; null sans bouclier. Jamais deux.
+        /// </summary>
+        private HeroKit.ShieldSource? PlaceShield(ShieldLook look, ItemRarity rarity)
+        {
+            foreach (HeroKit.ShieldSource source in HeroKit.ShieldSources(look, _styled && _shield.Count > 0))
+            {
+                switch (source)
+                {
+                    case HeroKit.ShieldSource.Kit:
+                        if (KitShield(look, rarity)) return source;
+                        break;
+                    case HeroKit.ShieldSource.Body:
+                        return source;
+                    case HeroKit.ShieldSource.PaladinCopy:
+                        if (ShieldModel(rarity)) return source;
+                        break;
+                    case HeroKit.ShieldSource.Simple:
+                        Shield(look, rarity);
+                        return source;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// V3.23.18 : à chaque image, une pièce du corps qui doit être cachée (bouclier remplacé, épée remplacée) et qu'un autre a rallumée
+        /// est éteinte à nouveau. Rien n'est rallumé ici : un corps caché exprès (le souvenir de Galeran) le reste.
+        /// </summary>
+        private void KeepBodyPiecesHidden()
+        {
+            if (!_bodyShieldShown)
+                for (int i = 0; i < _shield.Count; i++)
+                    if (_shield[i] != null && _shield[i].enabled) _shield[i].enabled = false;
+            if (!_bodySwordShown)
+                for (int i = 0; i < _sword.Count; i++)
+                    if (_sword[i] != null && _sword[i].enabled) _sword[i].enabled = false;
+        }
+
+        /// <summary>
+        /// V3.23.18 : détruit sur le corps tout support d'équipement (« Bouclier ( », « Arme ( », « Cape ( », <see cref="HeroKit.IsGearHolder"/>)
+        /// que l'équipement en cours n'a pas posé : un reste d'un habillage précédent ne double jamais le bouclier ou l'arme.
+        /// </summary>
+        private void DropStrayHolders()
+        {
+            if (_body == null) return;
+            foreach (Transform t in _body.GetComponentsInChildren<Transform>(true))
+                if (t != null && t != _body && HeroKit.IsGearHolder(t.name)) Object.Destroy(t.gameObject);
+        }
+
+        /// <summary>
+        /// V3.23.18 : une ligne dans la console à chaque changement d'équipement visible : la source du bouclier posé, les pièces de bouclier
+        /// du corps et si elles sont montrées, l'épée du corps. Pour l'essai : un bouclier encore dédoublé se lit ici.
+        /// </summary>
+        private void Report(VisibleGear gear, HeroKit.ShieldSource? placed)
+        {
+            var parts = new List<string>();
+            foreach (Renderer r in _shield) if (r != null) parts.Add(r.name);
+            Debug.Log("Équipement visible (V3.23.18) : bouclier " + gear.Shield + " par " + (placed.HasValue ? placed.Value.ToString() : "rien")
+                + " ; pièces de bouclier du corps : " + (parts.Count == 0 ? "aucune" : string.Join(", ", parts) + (_bodyShieldShown ? " (montrées)" : " (cachées)"))
+                + (_shieldInside.Count > 0 ? " ; bouclier fondu dans un maillage du corps : " + string.Join(", ", _shieldInside) : "")
+                + " ; arme " + gear.Weapon + (_bodySwordShown ? " (celle du corps)" : _sword.Count > 0 ? " (celle du corps cachée)" : ""));
         }
 
         /// <summary>Teinte de la rareté sur une pièce du modèle ; commune : ses couleurs d'origine remises (relecture de la PR #75).</summary>
@@ -238,7 +340,7 @@ namespace EdS.Game
             Quaternion rotation = Quaternion.LookRotation(dQ, oQ) * relative;
             float scale = meshScale * k;
             Vector3 center = arm.position + dQ * (along * k) + oQ * (apart * k);
-            var holder = new GameObject("Bouclier (V2.94)");
+            var holder = new GameObject(HeroKit.ShieldHolderPrefix + "V2.94)");
             holder.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
             MeshRenderer renderer = holder.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = source.sharedMaterials;
@@ -320,7 +422,7 @@ namespace EdS.Game
             if (prefab == null) return false;
             Transform parent = _styled && _hand != null ? _hand : _body;
             // Mesurée à l'origine du monde, sans rotation (la boîte du monde est alors celle du modèle), puis tenue en main.
-            var holder = new GameObject("Arme (V2.11)");
+            var holder = new GameObject(HeroKit.WeaponHolderPrefix + "V2.11)");
             GameObject model = Object.Instantiate(prefab, holder.transform, false);
             foreach (Collider c in holder.GetComponentsInChildren<Collider>()) Object.Destroy(c);
             if (!StyleLook.VisibleBounds(holder, out Bounds world) || world.size.sqrMagnitude < 1e-6f)
@@ -359,7 +461,7 @@ namespace EdS.Game
             Wave5Look cape = catalog != null ? catalog.Look(Wave5Role.HalfCape) : null;
             if (cape == null) return false;
             Transform parent = _styled && _back != null ? _back : _body;
-            var holder = new GameObject("Cape (V2.11)");
+            var holder = new GameObject(HeroKit.CloakHolderPrefix + "V2.11)");
             Object.Instantiate(cape.Model, holder.transform, false);
             foreach (Collider c in holder.GetComponentsInChildren<Collider>()) Object.Destroy(c);
             if (!StyleLook.VisibleBounds(holder, out Bounds b) || b.size.x < 0.01f)

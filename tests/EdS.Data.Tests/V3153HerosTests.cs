@@ -409,10 +409,11 @@ public sealed class V3153HerosTests
         Assert.Contains("Shape(\"Cape\"", gear, StringComparison.Ordinal);
         // Le bouclier du kit remplace celui du paladin seulement quand il est posé ; la décision est une règle pure (UsesKitShield).
         // Fragments courts, sur une ligne (relecture indépendante de la PR #354 : rien qui dépende des fins de ligne ou de l'indentation).
-        Assert.Contains("HeroKit.UsesKitShield(gear.Shield, _styled && _shield.Count > 0) && KitShield(gear.Shield, gear.ShieldRarity)", gear, StringComparison.Ordinal);
-        Assert.Contains("r.enabled = gear.Shield != ShieldLook.None && !kit;", gear, StringComparison.Ordinal);
-        Assert.Contains("if (!kit && gear.Shield != ShieldLook.None", gear, StringComparison.Ordinal);
-        Assert.Contains("!ShieldModel(gear.ShieldRarity)) Shield(gear.Shield, gear.ShieldRarity);", gear, StringComparison.Ordinal);
+        // V3.23.18 : la décision passe par HeroKit.ShieldSources (dont UsesKitShield), une seule source posée (V32318BouclierTests).
+        Assert.Contains("HeroKit.ShieldSources(look, _styled && _shield.Count > 0)", gear, StringComparison.Ordinal);
+        Assert.Contains("if (KitShield(look, rarity)) return source;", gear, StringComparison.Ordinal);
+        Assert.Contains("if (ShieldModel(rarity)) return source;", gear, StringComparison.Ordinal);
+        Assert.Contains("Shield(look, rarity);", gear, StringComparison.Ordinal);
 
         string kit = Unity("Assets", "EdS", "Game", "GearLook.Heros.cs");
         Assert.Contains("string key = HeroKit.ResourceFor(model, DeviceQuality.Tier);", kit, StringComparison.Ordinal);
