@@ -24,11 +24,15 @@ namespace EdS.Game
             for (int i = 0; i < BoardRows; i++)
             {
                 int index = i;
-                ContractRow row = MakeContractRow(page, 740f, 192f + i * 100f, 700f, 92f, () => MercenaryAction(index));
+                ContractRow row = MakeContractRow(page, 740f, 192f + i * 100f, 700f, MercenaryCardHeight, () => MercenaryAction(index));
+                FitGuildCard(row, 700f, MercenaryCardHeight);   // V3.23.21 : la description reste dans la carte
                 UiKit.Show(row.Row, false);
                 _mercRows.Add(row);
             }
         }
+
+        /// <summary>V3.23.21 : hauteur d'une carte de mercenaire ou de contrat du tableau (six cartes tous les 100).</summary>
+        private const float MercenaryCardHeight = 92f;
 
         /// <summary>V3.23.21 : combien de secondes le résultat du dernier « Engager » ou « Renvoyer » reste écrit sous les cartes.</summary>
         private const float MercenaryNoteSeconds = 8f;
@@ -46,6 +50,30 @@ namespace EdS.Game
             // résultat (accord ou motif du refus) s'écrit aussi dans le tableau, à la place de l'aide, quelques secondes.
             _mercNote = _session.MercenaryNote;
             _mercNoteAt = Time.unscaledTime;
+        }
+
+        /// <summary>
+        /// V3.23.21 (essai du 19 décembre 2026 : la description de Nahla Serein sortait de sa carte, sous le bouton) : comme les cartes de la
+        /// Fosse (V3.23.4), le texte d'une carte du tableau (mercenaires et contrats) s'arrête avant la colonne du bouton et de la note
+        /// (<see cref="BookLayout.CardTextWidth"/>), revient à la ligne (deux lignes pour la description, corps 13) et rétrécit au besoin ;
+        /// la note prend la place sous le bouton.
+        /// </summary>
+        private static void FitGuildCard(ContractRow row, float cardWidth, float cardHeight)
+        {
+            float width = (float)BookLayout.CardTextWidth(cardWidth);
+            UiKit.Place(row.Kind.Rect, new Vector2(14f, 11f), new Vector2(300f, 14f), new Vector2(0f, 0.5f));
+            UiKit.Place(row.Name.Rect, new Vector2(14f, 29f), new Vector2(width, 22f), new Vector2(0f, 0.5f));
+            UiKit.Place(row.Objective.Rect, new Vector2(14f, 55f), new Vector2(width, 30f), new Vector2(0f, 0.5f));
+            UiKit.Place(row.Reward.Rect, new Vector2(14f, 80f), new Vector2(width, 16f), new Vector2(0f, 0.5f));
+            row.Objective.ShrinksToFit = true;
+            row.Objective.Size = 13f;
+            row.Reward.ShrinksToFit = true;
+            row.Reward.Size = 13f;
+            float noteHeight = (float)BookLayout.CardNoteHeight(cardHeight);
+            UiKit.Place(row.Note.Rect, new Vector2(cardWidth - 14f, (float)BookLayout.CardNoteTop + noteHeight / 2f),
+                new Vector2((float)BookLayout.CardNoteWidth, noteHeight), new Vector2(1f, 0.5f));
+            row.Note.Size = (float)BookLayout.CardNoteFont;
+            row.Note.ShrinksToFit = true;
         }
 
         private void RefreshMercenaries(AdventureSession a)

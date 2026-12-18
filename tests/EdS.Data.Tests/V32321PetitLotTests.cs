@@ -169,4 +169,21 @@ public class V32321PetitLotTests
         Assert.Contains("_mercNote = _session.MercenaryNote;", merc, StringComparison.Ordinal);
         Assert.Contains("_boardHint.Value = noted ? _mercNote", merc, StringComparison.Ordinal);
     }
+
+    // --- 5. Le texte des cartes du tableau -----------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Les_descriptions_des_mercenaires_tiennent_dans_leur_carte()
+    {
+        AdventureSession a = Open((string?)null);
+        foreach (MercenaryOffer m in a.Mercenaries())
+            Assert.True(BookLayout.CardLines(m.Summary, 13, 700) <= 2, m.Name + " : " + BookLayout.CardLines(m.Summary, 13, 700) + " lignes");
+        Assert.True(BookLayout.CardTextLeft + BookLayout.CardTextWidth(700) + BookLayout.CardTextGap <= BookLayout.CardButtonLeft(700) + 1e-9);
+        string merc = Read("unity", "Assets", "EdS", "Game", "AdventureBook.Mercenaries.cs"), guild = Read("unity", "Assets", "EdS", "Game", "AdventureBook.Guild.cs");
+        Assert.Contains("FitGuildCard(row, 700f, MercenaryCardHeight);", merc, StringComparison.Ordinal);
+        Assert.Contains("FitGuildCard(row, 700f, 92f);", guild, StringComparison.Ordinal);
+        Assert.Contains("float width = (float)BookLayout.CardTextWidth(cardWidth);", merc, StringComparison.Ordinal);
+        Assert.Contains("row.Objective.ShrinksToFit = true;", merc, StringComparison.Ordinal);
+        Assert.Contains("bool used = !_mercShown && index < _boardData.Count;", guild, StringComparison.Ordinal);
+    }
 }
