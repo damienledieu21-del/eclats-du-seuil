@@ -93,6 +93,24 @@ namespace EdS.Runtime
         /// <summary>Largeur du texte d'une carte : il s'arrête avant la colonne du bouton (et de la note) et revient à la ligne.</summary>
         public static double CardTextWidth(double cardWidth) => cardWidth - CardButtonMargin - CardNoteWidth - CardTextGap - CardTextLeft;
 
+        /// <summary>
+        /// V3.23.14 (essai du 17 décembre 2026 : sous le bouton grisé d'une épreuve fermée, « Réussissez d'abord l'épreuve précédente. » avait sa
+        /// deuxième ligne coupée : la note tenait dans 36 de haut, en corps 14, soit moins de deux lignes de <see cref="CardNoteLeading"/> fois
+        /// le corps) : la note occupe toute la place sous le bouton (qui finit à 41), de <see cref="CardNoteTop"/> jusqu'à 4 du bas de la carte,
+        /// en corps 12 : trois lignes dans une carte de 98 (et elle rétrécit encore au besoin).
+        /// </summary>
+        public const double CardNoteTop = 42, CardNoteBottomMargin = 4, CardNoteFont = 12, CardNoteLeading = 1.4;
+
+        /// <summary>V3.23.14 : hauteur d'une ligne de texte en corps <paramref name="font"/> (interligne de la police comprise).</summary>
+        public static double CardLineHeight(double font) => font * CardNoteLeading;
+
+        /// <summary>V3.23.14 : hauteur de la note d'une carte de hauteur <paramref name="cardHeight"/>.</summary>
+        public static double CardNoteHeight(double cardHeight) => cardHeight - CardNoteTop - CardNoteBottomMargin;
+
+        /// <summary>V3.23.14 : la note <paramref name="text"/> tient entière sous le bouton d'une carte de hauteur <paramref name="cardHeight"/>.</summary>
+        public static bool CardNoteFits(string? text, double cardHeight) =>
+            JournalLayout.Lines(text, CardNoteFont, CardNoteWidth) * CardLineHeight(CardNoteFont) <= CardNoteHeight(cardHeight);
+
         /// <summary>Nombre de lignes estimé d'un texte de carte (police de <paramref name="font"/>) dans <see cref="CardTextWidth"/>.</summary>
         public static int CardLines(string? text, double font, double cardWidth) => JournalLayout.Lines(text, font, CardTextWidth(cardWidth));
     }

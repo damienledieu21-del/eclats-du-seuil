@@ -1452,6 +1452,19 @@ namespace EdS.Runtime
             }
         }
 
+        /// <summary>
+        /// V3.23.14 (relecture indépendante de la PR #386) : la porte <paramref name="door"/> n'est fermée par rien qui ne dépende pas du moment
+        /// (rang de la guilde, énigme, lieu pas reconstruit, maison pas achetée, passage noyé sans souffle) : les refus de <see cref="UseDoor"/>
+        /// avant tout passage. Les conditions du moment (combat, dialogue) n'y entrent pas.
+        /// </summary>
+        public bool DoorPassable(Door door)
+        {
+            if (door is null) throw new ArgumentNullException(nameof(door));
+            if (World.DoorNeedsRank(door.Id) != null || World.LockedDoor(door.Id) != null || World.DoorAwaitsRebuild(door.Id) || World.DoorAwaitsHome(door.Id)) return false;
+            WaterPass water = World.DoorWaterPass(door.Id);
+            return water != WaterPass.Drowned && water != WaterPass.NoBreath;
+        }
+
         public bool CanUseDoor => DoorInReach != null && Dialogue is null && !MustContinue
             && !CombatDisplay.NearbyEnemies(World.Zone.Engine, World.CombatantId, null, RestSafety).Any();
 

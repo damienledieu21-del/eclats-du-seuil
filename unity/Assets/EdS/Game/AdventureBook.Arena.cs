@@ -72,6 +72,13 @@ namespace EdS.Game
             row.Objective.Size = 13f;
             row.Reward.ShrinksToFit = true;
             row.Reward.Size = 13f;
+            // V3.23.14 (essai du 17 décembre 2026 : la 2e ligne de « Réussissez d'abord l'épreuve précédente. » était coupée) : la note prend
+            // toute la place sous le bouton (BookLayout.CardNoteTop, CardNoteHeight), corps 13, et rétrécit au besoin.
+            float noteHeight = (float)BookLayout.CardNoteHeight(ArenaCardHeight);
+            UiKit.Place(row.Note.Rect, new Vector2(cardWidth - 14f, (float)BookLayout.CardNoteTop + noteHeight / 2f),
+                new Vector2((float)BookLayout.CardNoteWidth, noteHeight), new Vector2(1f, 0.5f));
+            row.Note.Size = (float)BookLayout.CardNoteFont;
+            row.Note.ShrinksToFit = true;
         }
 
         /// <summary>Le bouton d'une épreuve : réclamer une récompense due, sinon entrer dans la Fosse.</summary>

@@ -139,6 +139,34 @@ namespace EdS.Runtime
             }
         }
 
+        /// <summary>
+        /// V3.23.14 (essai en jeu du 17 décembre 2026 : rien à l'écran pendant les signes, le héros à la place du village) : la ligne de l'état
+        /// du monde, en haut de l'écran (Unity : <c>HudView.Clock</c>), toujours montrée quand il y a quelque chose à dire. Avant, la ligne du
+        /// boss n'était qu'une indication du bas de l'écran, la dernière de la liste : à un point sûr, « F : faire halte » passait devant, et
+        /// pendant les trois minutes des signes rien ne restait affiché. <b>Décision de Damien du 17 décembre 2026</b> : le Grand Solitaire
+        /// passe en premier ; l'événement du monde en cours (« En cours : … »), sinon la cicatrice ou la corruption, suit dans la même ligne
+        /// (relecture indépendante de la PR #386 : ils ne disparaissent pas pendant la venue).
+        /// </summary>
+        public string? WorldStateLine
+        {
+            get
+            {
+                string? boss = WorldBossStatus, other = EventBanner ?? ScarLabel ?? CorruptionLabel;
+                if (boss is null || other is null) return boss ?? other;
+                if (boss != _stateLine.Boss || other != _stateLine.Other)   // refaite seulement quand l'une change (lue à chaque image)
+                    _stateLine = (boss, other, StateLine(boss, other));
+                return _stateLine.Text;
+            }
+        }
+
+        private (string? Boss, string? Other, string? Text) _stateLine;
+
+        /// <summary>V3.23.14 : séparateur de la ligne de l'état du monde (le boss, puis le reste).</summary>
+        public const string StateSeparator = " · ";
+
+        /// <summary>V3.23.14 : la ligne de l'état du monde : <paramref name="boss"/> d'abord, puis <paramref name="other"/> ; l'un ou l'autre seul s'il manque.</summary>
+        public static string? StateLine(string? boss, string? other) => boss is null ? other : other is null ? boss : boss + StateSeparator + other;
+
         /// <summary>V3.23.12 : durée (temps serveur) pendant laquelle la ligne d'état dit une victoire sur un boss du monde.</summary>
         public const long VictoryStatusMs = 600_000;
 
@@ -149,6 +177,12 @@ namespace EdS.Runtime
         public IEnumerable<MapMarker> WorldBossMarkers()
         {
             if (World.WorldBosses is null || Indoors) yield break;
+            // V3.23.14 (essai du 17 décembre 2026 : « rien sur la mini-carte » pendant les signes) : pendant les signes, un repère au point
+            // d'émergence prévu (« Signes : Le Grand Solitaire ») ; ce point peut encore changer à l'apparition si quelqu'un s'y tient.
+            foreach (WorldBossDefinition d in World.WorldBosses.Bosses)
+                if (World.WorldBossNow(d.Id) is WorldBossEvent e && e.Stage == WorldBossStage.Signs)
+                    yield return new MapMarker(MapMarkerKind.WorldBoss, Format("text.ui.worldboss.marker.signs", Text(d.Name)),
+                        e.Site.Position.X.Raw / 10000.0, e.Site.Position.Z.Raw / 10000.0);
             foreach (WorldBossShown b in WorldBossesShown())
             {
                 WorldBossDefinition? d = World.WorldBosses.Bosses.FirstOrDefault(x => x.Id == b.Boss);
@@ -254,6 +288,40 @@ namespace EdS.Runtime
                         if (b?.WeakPoints.FirstOrDefault(w => n.Items.Count > 1 && w.Id == n.Items[0]) is WorldBossWeakPoint hit)
                             Say("text.ui.worldboss.weak_hit", Text(hit.Name), n.Items[1]);
                         break;
+                }
+            }
+            GreetWorldBosses(world);
+        }
+
+        /// <summary>V3.23.14 : la venue en cours a été dite à l'ouverture de cette aventure (une fois).</summary>
+        private bool _bossesGreeted;
+
+        /// <summary>
+        /// V3.23.14 (essai du 17 décembre 2026) : une partie ouverte (ou reprise) pendant une venue du Grand Solitaire déjà commencée et gardée
+        /// dans la sauvegarde ne disait rien avant le signe suivant (l'avis des signes n'est donné qu'à la naissance de l'occurrence). Au
+        /// premier pas où le temps serveur et la place du héros sont connus, si rien n'a encore été annoncé, la venue en cours est dite une
+        /// fois, en grand : le signe du moment (avec sa direction), ou « il rôde », sa cible, l'assaut. Rien de plus aux portes et aux haltes
+        /// (la même aventure continue).
+        /// </summary>
+        private void GreetWorldBosses(WorldSession world)
+        {
+            if (_bossesGreeted || world.WorldBosses is null || !(world.ServerMs is long) || !(Me is GroundVector)) return;
+            _bossesGreeted = true;
+            if (WorldBossAnnounced > 0) return;
+            foreach (WorldBossDefinition b in world.WorldBosses.Bosses)
+            {
+                if (!(world.WorldBossNow(b.Id) is WorldBossEvent e)) continue;
+                string minutes = Math.Max(1, (e.RemainingMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture);
+                string target = e.Target is null ? "" : Text("text.worldboss.target." + e.Target.Id);
+                switch (e.Stage)
+                {
+                    case WorldBossStage.Signs:
+                        Announce("text.ui.worldboss.sign." + WorldSession.SignKey(e.Sign), Toward(e.Site.Position),
+                            Math.Max(1, (e.AppearMs - e.NowMs + 59_999) / 60_000).ToString(CultureInfo.InvariantCulture));
+                        break;
+                    case WorldBossStage.Roaming: Announce("text.ui.worldboss.resumed", Toward(e.Position), minutes); break;
+                    case WorldBossStage.Announced: Announce("text.ui.worldboss.target", target, minutes); break;
+                    case WorldBossStage.Assault: Announce("text.ui.worldboss.assault", target); break;
                 }
             }
         }

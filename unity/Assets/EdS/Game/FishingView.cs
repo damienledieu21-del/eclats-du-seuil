@@ -135,7 +135,8 @@ namespace EdS.Game
                 foreach (var spot in book.Spots)
                 {
                     if (spot.Passage == null) continue;
-                    Vector3 at = StyleWorld.OnGround(new Vector3(spot.Position.X.Raw / 10000f, 0.01f, spot.Position.Z.Raw / 10000f));
+                    // V3.23.14 (essai du 17 décembre 2026 : aucun trou visible) : posé sur la nappe de glace (WinterLook.IceHoleLift), pas dessous.
+                    Vector3 at = StyleWorld.OnGround(new Vector3(spot.Position.X.Raw / 10000f, (float)WinterLook.IceHoleLift, spot.Position.Z.Raw / 10000f));
                     Part(PrimitiveType.Cylinder, "Trou", Ice, _holes.transform, new Vector3(0.7f, 0.01f, 0.7f), at + new Vector3(0.9f, 0f, 0f));
                     Part(PrimitiveType.Cylinder, "Bord de neige", White, _holes.transform, new Vector3(0.95f, 0.008f, 0.95f), at + new Vector3(0.9f, -0.004f, 0f));
                     Part(PrimitiveType.Cube, "Seau", Wood, _holes.transform, new Vector3(0.3f, 0.35f, 0.3f), at + new Vector3(-0.6f, 0.17f, 0.5f));
@@ -161,6 +162,7 @@ namespace EdS.Game
             long day = a.World.Zone.WorldTick / 1200;   // une minute de jeu : la saison ne change pas plus vite
             if (day != _openDay || !ReferenceEquals(a.World, _openWorld))
             {
+                if (!ReferenceEquals(a.World, _openWorld)) BuildIceSheet(a);   // V3.23.14 : relief de la session du moment
                 _openDay = day;
                 _openWorld = a.World;
                 _iceOpen = false;
@@ -173,7 +175,53 @@ namespace EdS.Game
             {
                 _holes.SetActive(open);
             }
+            if (_sheet != null && _sheet.activeSelf != open) _sheet.SetActive(open);
             if (_table != null) _table.SetActive(true);
+        }
+
+        private GameObject _sheet;
+        private Mesh _sheetMesh;
+
+        /// <summary>
+        /// V3.23.14 (essai du 17 décembre 2026, sauvegarde « glace » : le héros se tenait sur une eau liquide qui ondulait) : la nappe de glace
+        /// opaque sur chaque bande praticable du lac (<see cref="AdventureSession.IceStrips"/>), mailles de 2 m qui suivent le sol affiché, à
+        /// <see cref="WinterLook.IceSheetLift"/> au-dessus de lui : là où le héros marche. Elle ne dépend pas du gel de l'eau par son matériau ;
+        /// montrée seulement quand la glace est praticable (comme les trous). Un seul maillage, refait à chaque nouvelle session.
+        /// </summary>
+        private void BuildIceSheet(AdventureSession a)
+        {
+            var strips = a.IceStrips();
+            if (strips.Count == 0) return;
+            if (_sheet == null)
+            {
+                _sheet = new GameObject("Glace du lac (V3.23.14)");
+                _sheet.transform.SetParent(_root.transform, false);
+                _sheetMesh = new Mesh { name = "Nappe de glace" };
+                _sheet.AddComponent<MeshFilter>().sharedMesh = _sheetMesh;
+                MeshRenderer r = _sheet.AddComponent<MeshRenderer>();
+                r.sharedMaterial = ArenaView.MakeMaterial(new Color((float)WinterLook.IceSheetR, (float)WinterLook.IceSheetG, (float)WinterLook.IceSheetB));
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            float lift = (float)WinterLook.IceSheetLift;
+            foreach (var strip in strips)
+                foreach (var c in WinterLook.IceSheetCells(strip))
+                {
+                    if (vertices.Count + 4 > 65000) break;   // un maillage à indices de 16 bits
+                    int k = vertices.Count;
+                    vertices.Add(StyleWorld.OnGround(new Vector3((float)c.X0, lift, (float)c.Z0)));
+                    vertices.Add(StyleWorld.OnGround(new Vector3((float)c.X0, lift, (float)c.Z1)));
+                    vertices.Add(StyleWorld.OnGround(new Vector3((float)c.X1, lift, (float)c.Z1)));
+                    vertices.Add(StyleWorld.OnGround(new Vector3((float)c.X1, lift, (float)c.Z0)));
+                    triangles.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });   // face vers le haut
+                }
+            _sheetMesh.Clear();
+            _sheetMesh.vertices = vertices.ToArray();
+            _sheetMesh.triangles = triangles.ToArray();
+            _sheetMesh.RecalculateNormals();
+            _sheetMesh.RecalculateBounds();
+            _sheet.SetActive(false);   // montrée par Decor si la glace est praticable
         }
 
         private void Build()

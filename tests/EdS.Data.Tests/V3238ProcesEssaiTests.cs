@@ -209,7 +209,7 @@ public class V3238ProcesEssaiTests
         StoryBook book = Open().World.Narrative!.Book;
         var choices = book.Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices).ToList();
         var missing = new List<string>();
-        foreach (EssaiPlace place in EssaiSave.Places)
+        foreach (EssaiPlace place in EssaiSave.Places.Where(p => !EssaiSave.IsDynamic(p.Id)))   // V3.23.14 : les lieux calculés, à part
         {
             EdS.Data.Saves.SavedStory story = (place.Id == "machefer" ? Built.Value : EssaiSave.Build(Data, Scenarios, place.Id)).Save.Character!.Story;
             var facts = new HashSet<string>(story.Facts, StringComparer.Ordinal);
