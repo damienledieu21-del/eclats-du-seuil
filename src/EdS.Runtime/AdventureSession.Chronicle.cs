@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using EdS.Data.Chronicle;
+using EdS.Data.Saves;
+using EdS.World;
+
+namespace EdS.Runtime
+{
+    /// <summary>V3.24.2 : une ligne de la chronique du Bourg, telle que le panneau et le livre la montrent (texte déjà traduit).</summary>
+    public sealed class ChronicleLine
+    {
+        /// <summary>Jour du monde de l'exploit, ou null (avant que l'on tienne la chronique, ou la ligne qui résume les plus anciennes).</summary>
+        public long? Day { get; }
+
+        /// <summary>Le texte de la ligne, avec son jour devant (« Jour 41 : … »).</summary>
+        public string Text { get; }
+
+        /// <summary>La ligne qui résume les entrées plus anciennes (« … et bien d'autres choses avant cela »).</summary>
+        public bool Summary { get; }
+
+        internal ChronicleLine(long? day, string text, bool summary)
+        {
+            Day = day;
+            Text = text;
+            Summary = summary;
+        }
+    }
+
+    /// <summary>
+    /// V3.24.2 (décision de Damien du 19 décembre 2026) : la chronique du Bourg et les traces de tes choix, pour l'affichage. Le panneau de
+    /// la place du Bourg montre les <see cref="BoardLines"/> dernières entrées ; le livre des exploits les <see cref="BookLines"/> dernières,
+    /// les plus anciennes résumées en une ligne.
+    /// </summary>
+    public sealed partial class AdventureSession
+    {
+        /// <summary>Lignes du panneau de la place ; lignes du livre (au-delà, une ligne résume les plus anciennes).</summary>
+        public const int BoardLines = 6, BookLines = 64;
+
+        private ChronicleBook? _chronicleBook;
+
+        public ChronicleBook? ChronicleBook => _chronicleBook;
+
+        /// <summary>Met le catalogue de la chronique en jeu (aussi dans la session en cours) ; null : aucun.</summary>
+        public void UseChronicleBook(ChronicleBook? book)
+        {
+            _chronicleBook = book;
+            World?.UseChronicle(book);
+        }
+
+        /// <summary>
+        /// Les <paramref name="max"/> dernières entrées de la chronique (les plus récentes en premier), chacune avec son jour ; s'il y en a
+        /// plus, une dernière ligne les résume. Une entrée que le catalogue n'a plus n'est pas montrée.
+        /// </summary>
+        public IReadOnlyList<ChronicleLine> ChronicleLines(int max)
+        {
+            if (max < 1) throw new ArgumentOutOfRangeException(nameof(max));
+            var lines = new List<ChronicleLine>();
+            if (!(_chronicleBook is ChronicleBook book) || World is null) return lines;
+            IReadOnlyList<SavedChronicleEntry> entries = World.ChronicleState.Entries;
+            int shown = 0, older = 0;
+            for (int i = entries.Count - 1; i >= 0; i--)
+            {
+                if (!(book.Entry(entries[i].Id) is ChronicleEntry e)) continue;
+                if (shown >= max) { older++; continue; }
+                string text = Text(e.Text);
+                lines.Add(new ChronicleLine(entries[i].Day, entries[i].Day is long d
+                    ? string.Format(CultureInfo.InvariantCulture, Text("text.v3242.chronique.jour"), d, text)
+                    : string.Format(CultureInfo.InvariantCulture, Text("text.v3242.chronique.avant"), text), false));
+                shown++;
+            }
+            if (older > 0) lines.Add(new ChronicleLine(null, string.Format(CultureInfo.InvariantCulture, Text("text.v3242.chronique.resume"), older), true));
+            return lines;
+        }
+
+        /// <summary>Le titre du panneau de la chronique (traduit), ou une chaîne vide sans catalogue.</summary>
+        public string ChronicleTitle => _chronicleBook is ChronicleBook b ? Text(b.Board.Name) : string.Empty;
+
+        /// <summary>Le personnage est à portée de lecture du panneau de la chronique (touche F).</summary>
+        public bool ChronicleBoardInReach => World != null && World.ChronicleBoardInReach();
+
+        /// <summary>Les traces de tes choix visibles dans la zone en jeu (décor).</summary>
+        public IReadOnlyList<ChronicleMark> ChronicleMarks => World is null ? (IReadOnlyList<ChronicleMark>)Array.Empty<ChronicleMark>() : World.ChronicleMarksHere();
+
+        /// <summary>Les entrées écrites pendant le tick, annoncées (« La chronique du Bourg retient : … »).</summary>
+        private void ChronicleMessages(WorldSession world)
+        {
+            IReadOnlyList<ChronicleEntry> written = world.DrainChronicleEntries();
+            if (written.Count == 0) return;
+            _dirty = true;
+            foreach (ChronicleEntry e in written) Say("text.v3242.chronique.annonce", Text(e.Text));
+        }
+    }
+}

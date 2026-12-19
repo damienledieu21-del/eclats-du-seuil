@@ -52,6 +52,7 @@ namespace EdS.Tools.Saves
         {
             "croc_d_argent", "grand_groin", "mere_ronce", "givre_crin", "la_couleuvre", "tranche_vigne", "dame_grise", "brise_roc", "l_affame",
             "chat_huant", "gueule_de_cendre", "heraut_sans_visage", "dent_de_fer", "braise_vive", "tisseuse",
+            "brisaille",   // V3.24.2 : le lieutenant de Mâchefer (la piste des feux de la crête)
         };
 
         /// <summary>Lieu « Le procès de Mâchefer » à une étape donnée (quête en cours, suivie ; marché accepté sauf <paramref name="withoutDeal"/>).</summary>

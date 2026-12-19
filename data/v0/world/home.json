@@ -2,7 +2,7 @@
   "$schema": "../../schemas/home.schema.json",
   "schemaVersion": 1,
   "kind": "home",
-  "contentVersion": "0.3.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "interior": "zone.maison_joueur",
     "door": "porte_maison_joueur",
@@ -1059,6 +1059,15 @@
       {
         "id": "trophee_couronne_de_la_fosse",
         "item": "item.trophee_couronne_de_la_fosse",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "trophee_brisaille",
+        "item": "item.trophee_brisaille",
         "size": {
           "width": 0.5,
           "depth": 0.5

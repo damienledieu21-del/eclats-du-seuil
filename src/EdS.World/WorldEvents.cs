@@ -601,7 +601,7 @@ namespace EdS.World
                     }
                     if (o is null) continue;
                     _tried[e.Id] = o.Day;
-                    if (world.Level < e.MinLevel)
+                    if (world.Level < e.MinLevel || !world.EventAllowed(e))   // V3.24.2 : faits du personnage (schéma 20), même règle
                     {
                         // Choix de Damien du 7 novembre 2026 : sous le niveau minimum, l'occurrence n'a pas lieu pour ce personnage : ni annonce,
                         // ni arrivée, ni issue ; elle est seulement notée au registre (sans issue), pour ne jamais compter plus tard.
@@ -650,7 +650,7 @@ namespace EdS.World
                 }
                 // Choix de Damien du 7 novembre 2026 : sous le niveau minimum, pas de pillage pendant l'absence (notée sans issue).
                 if (last != null && last.Day > world.EventEntry(e).Last)
-                    world.SettleEvent(e, last, world.Level < e.MinLevel ? EventOutcome.None : EventOutcome.Lost, WorldEventNoticeKind.Missed, notices);
+                    world.SettleEvent(e, last, world.Level < e.MinLevel || !world.EventAllowed(e) ? EventOutcome.None : EventOutcome.Lost, WorldEventNoticeKind.Missed, notices);
             }
         }
 
@@ -728,6 +728,8 @@ namespace EdS.World
         {
             // Sous-lot V2.6 : une faille qui s'ouvre sur une cicatrice crache des échos plus forts (palier de la cicatrice à cette vague).
             long strength = world.ScarStrength(run.Occurrence.Event, run.Occurrence.Group.Id);
+            // V3.24.2 (schéma 20) : plus fortes quand le personnage connaît le fait (la revanche de la bande, au verdict « parjure »).
+            if (run.Occurrence.Event.StrongerFact is string sf && world.KnowsEventFact(sf)) strength = checked(strength * run.Occurrence.Event.StrongerPercent / 100);
             foreach (WorldEventCreature c in run.Occurrence.Group.Creatures)
                 run.Slots.Add(new Slot { Creature = c, Like = world.PopulationFor(c.Like), RetryAt = -1, Strength = strength, NeedsPlace = needsPlace });
         }

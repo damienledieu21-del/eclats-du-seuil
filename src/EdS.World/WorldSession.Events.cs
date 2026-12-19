@@ -231,5 +231,21 @@ namespace EdS.World
 
         /// <summary>Sous-lot V2.5 : place de refuge du PNJ pendant une attaque, ou null.</summary>
         private GroundVector? RefugeOf(string npc) => _events?.RefugeOf(npc);
-    }
+    
+        /// <summary>
+        /// V3.24.2 (zones en schéma 20) : l'événement <paramref name="e"/> peut avoir lieu pour ce personnage : il connaît tous ses faits et
+        /// aucun de ses faits refusés (sans histoire en jeu : seulement un événement sans condition).
+        /// </summary>
+        public bool EventAllowed(WorldEventDefinition e)
+        {
+            if (e is null) throw new ArgumentNullException(nameof(e));
+            for (int i = 0; i < e.Facts.Count; i++) if (!KnowsEventFact(e.Facts[i])) return false;
+            for (int i = 0; i < e.NotFacts.Count; i++) if (KnowsEventFact(e.NotFacts[i])) return false;
+            return true;
+        }
+
+        /// <summary>V3.24.2 : le personnage connaît le fait <paramref name="fact"/> (histoire en jeu, ou faits gardés sans elle).</summary>
+        public bool KnowsEventFact(string fact) =>
+            Narrative != null ? Narrative.Knows(fact) : _character.Story.Facts.Contains(fact) || _pendingFacts.Contains(fact);
+}
 }

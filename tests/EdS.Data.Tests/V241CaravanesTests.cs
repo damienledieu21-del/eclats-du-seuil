@@ -295,13 +295,13 @@ public class V241CaravanesTests
     public void Registre_des_zones_reliees_borne_avec_les_caravanes()
     {
         int own = Zone.Events.Count(e => e.Settles);
-        Assert.Equal(2, own);
-        // Zones reliées faites d'attaques du hameau sans cicatrice : 16 au plus par zone : la zone de départ (2 + 1 attaque), 16, 16, 16 et 13
-        // font 64, tient ; 16, 16, 16 et 14 font 65, refusé.
-        IReadOnlyList<ZoneDefinition> fits = AdventureSession.WithCaravans(new[] { Zone, Raids(16), Raids(16), Raids(16), Raids(13) }, Caravans);
+        Assert.Equal(3, own);
+        // Zones reliées faites d'attaques du hameau sans cicatrice : 16 au plus par zone : la zone de départ (3 + 1 attaque ; V3.24.2 : la
+        // revanche de la bande), 16, 16, 16 et 12 font 64, tient ; 16, 16, 16 et 13 font 65, refusé.
+        IReadOnlyList<ZoneDefinition> fits = AdventureSession.WithCaravans(new[] { Zone, Raids(16), Raids(16), Raids(16), Raids(12) }, Caravans);
         Assert.Equal(SavedEvent.MaxEntries, fits.Sum(z => z.Events.Count(e => e.Settles)));
         Assert.Same(Ambre.Attack, fits[0].EventOf(Attack));
-        InvalidDataException x = Assert.Throws<InvalidDataException>(() => AdventureSession.WithCaravans(new[] { Zone, Raids(16), Raids(16), Raids(16), Raids(14) }, Caravans));
+        InvalidDataException x = Assert.Throws<InvalidDataException>(() => AdventureSession.WithCaravans(new[] { Zone, Raids(16), Raids(16), Raids(16), Raids(13) }, Caravans));
         Assert.Contains("caravanes", x.Message);
         Assert.Contains("65 événements à issue", x.Message);
     }
@@ -497,7 +497,7 @@ public class V241CaravanesTests
     [Fact]
     public void Jour_du_dernier_echec_format_version_30()
     {
-        Assert.Equal((41, 30), (SaveValidator.CurrentSchemaVersion, SaveValidator.EventLostDaySince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((42, 30), (SaveValidator.CurrentSchemaVersion, SaveValidator.EventLostDaySince));   // V3.22 : rares nommées et arène du camp
         string Line(string extra) => "{\"id\": \"zone.vallons/" + Attack + "\", \"won\": 1, \"lost\": 1, \"last\": 5, \"outcome\": \"won\"" + extra + "}";
         string json = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey },
             Hero().WithEvents(new[] { new SavedEvent("zone.vallons/" + Attack, 1, 1, 5, EventOutcome.Won, lostDay: 4) })));

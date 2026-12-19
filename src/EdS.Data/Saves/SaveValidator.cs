@@ -338,7 +338,7 @@ namespace EdS.Data.Saves
         /// <summary>Sous-lot V2.5 : même personnage avec un autre registre des événements.</summary>
         public SavedCharacter WithEvents(IEnumerable<SavedEvent> events) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, events ?? throw new ArgumentNullException(nameof(events)), Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, events ?? throw new ArgumentNullException(nameof(events)), Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot V2.6 (version 14) : cicatrices des failles restées ouvertes, rangées par identifiant.</summary>
         public IReadOnlyList<SavedScar> Scars { get; }
@@ -346,7 +346,7 @@ namespace EdS.Data.Saves
         /// <summary>Sous-lot V2.6 : même personnage avec d'autres cicatrices.</summary>
         public SavedCharacter WithScars(IEnumerable<SavedScar> scars) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, scars ?? throw new ArgumentNullException(nameof(scars)), Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, scars ?? throw new ArgumentNullException(nameof(scars)), Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot V2.10 (version 16) : stock des marchands (lignes non vides, rangées par identifiant).</summary>
         public IReadOnlyList<SavedStock> Stock { get; }
@@ -354,7 +354,7 @@ namespace EdS.Data.Saves
         /// <summary>Sous-lot V2.10 : même personnage avec un autre stock des marchands.</summary>
         public SavedCharacter WithStock(IEnumerable<SavedStock> stock) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, stock ?? throw new ArgumentNullException(nameof(stock)), Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, stock ?? throw new ArgumentNullException(nameof(stock)), Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot V2.16 (version 17) : aspect choisi pour le héros dans le créateur de personnage ; null tant que rien n'est choisi.</summary>
         public SavedLook? Look { get; }
@@ -364,7 +364,7 @@ namespace EdS.Data.Saves
 
         public SavedCharacter WithCompanions(SavedCompanions companions) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, companions ?? throw new ArgumentNullException(nameof(companions)), Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, companions ?? throw new ArgumentNullException(nameof(companions)), Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Sous-lot V2.28d (2b) (version 22) : monture du personnage (<see cref="SaveValidator.Mounts"/> : « mount.cheval », le cheval des
@@ -375,7 +375,7 @@ namespace EdS.Data.Saves
         /// <summary>Sous-lot V2.28d (2b) : même personnage avec une autre monture (null : aucune).</summary>
         public SavedCharacter WithMount(string? mount) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, Companions, Fishing, mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, Companions, Fishing, mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Pêche et carnet (version 21) : lancers et carnet des prises ; jamais null (vide tant que le personnage n'a pas pêché).</summary>
         public SavedFishing Fishing { get; }
@@ -383,7 +383,7 @@ namespace EdS.Data.Saves
         /// <summary>Pêche et carnet : même personnage avec une autre pêche.</summary>
         public SavedCharacter WithFishing(SavedFishing fishing) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, Companions, fishing ?? throw new ArgumentNullException(nameof(fishing)), Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, Companions, fishing ?? throw new ArgumentNullException(nameof(fishing)), Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Sous-lot V2.29 (2) (version 23) : cases explorées de la carte (brouillard dissipé), par zone à région : une chaîne hexadécimale
@@ -395,7 +395,7 @@ namespace EdS.Data.Saves
         /// <summary>Sous-lot V2.29 (2) : même personnage avec d'autres cases explorées.</summary>
         public SavedCharacter WithExplored(IReadOnlyDictionary<string, string> explored) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, explored ?? throw new ArgumentNullException(nameof(explored)), Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, explored ?? throw new ArgumentNullException(nameof(explored)), Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Cartes à la taverne (version 25, décisions de Damien du 16 novembre 2026) : graine secrète des donnes, victoires, jeu rare remis,
@@ -406,7 +406,7 @@ namespace EdS.Data.Saves
         /// <summary>Cartes à la taverne : même personnage avec un autre état des cartes.</summary>
         public SavedCharacter WithCards(SavedCards? cards) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Les 12 fêtes d'Orsédia (version 27, décisions de Damien du 17 novembre 2026) : portefeuille de chaque fête, activités de l'édition en
@@ -417,7 +417,7 @@ namespace EdS.Data.Saves
         /// <summary>Les 12 fêtes d'Orsédia : même personnage avec d'autres fêtes.</summary>
         public SavedCharacter WithFeasts(SavedFeasts feasts) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, feasts ?? throw new ArgumentNullException(nameof(feasts)), Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, feasts ?? throw new ArgumentNullException(nameof(feasts)), Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Lieux reconstruits (version 28, décisions de Damien du 19 novembre 2026) : chantiers du personnage, par lieu ; vide tant qu'il n'a
@@ -428,7 +428,7 @@ namespace EdS.Data.Saves
         /// <summary>Lieux reconstruits : même personnage avec d'autres chantiers.</summary>
         public SavedCharacter WithRebuilds(SavedRebuilds rebuilds) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, rebuilds ?? throw new ArgumentNullException(nameof(rebuilds)), Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, rebuilds ?? throw new ArgumentNullException(nameof(rebuilds)), Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Maison du joueur (version 29) : la maison achetée, ou null (pas encore de maison).</summary>
         public SavedHome? Home { get; }
@@ -436,7 +436,7 @@ namespace EdS.Data.Saves
         /// <summary>Maison du joueur : même personnage avec une autre maison (null : aucune).</summary>
         public SavedCharacter WithHome(SavedHome? home) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot V2.42.1 (version 32) : autels purifiés du personnage (jour de la dernière purification par terre) ; vide : aucun.</summary>
         public SavedCorruption Corruption { get; }
@@ -444,7 +444,7 @@ namespace EdS.Data.Saves
         /// <summary>Sous-lot V2.42.1 : même personnage avec d'autres autels purifiés.</summary>
         public SavedCharacter WithCorruption(SavedCorruption corruption) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, corruption ?? throw new ArgumentNullException(nameof(corruption)), Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, corruption ?? throw new ArgumentNullException(nameof(corruption)), Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>V3.17 (version 34) : bestiaire, hauts faits, bibliothèque, trophées remis et titre des collections affiché ; vide : rien.</summary>
         public SavedCollections Collections { get; }
@@ -453,7 +453,7 @@ namespace EdS.Data.Saves
         public SavedCharacter WithCollections(SavedCollections collections) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
                 Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption,
-                collections ?? throw new ArgumentNullException(nameof(collections)), Bags, Exploration, Erance, Arena, WorldBosses);
+                collections ?? throw new ArgumentNullException(nameof(collections)), Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>V3.17 (version 34) : sacs portés (objets du catalogue qui sont des sacs), dans l'ordre de leurs places ; vide : aucun.</summary>
         public IReadOnlyList<string> Bags { get; }
@@ -462,7 +462,7 @@ namespace EdS.Data.Saves
         public SavedCharacter WithBags(IEnumerable<string> bags) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
                 Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections,
-                bags ?? throw new ArgumentNullException(nameof(bags)), Exploration, Erance, Arena, WorldBosses);
+                bags ?? throw new ArgumentNullException(nameof(bags)), Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>V3.19 (version 35) : exploration récompensée du personnage (découvertes faites, chasses en cours) ; vide : rien.</summary>
         public SavedExploration Exploration { get; }
@@ -471,7 +471,7 @@ namespace EdS.Data.Saves
         public SavedCharacter WithExploration(SavedExploration exploration) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
                 Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags,
-                exploration ?? throw new ArgumentNullException(nameof(exploration)), Erance, Arena, WorldBosses);
+                exploration ?? throw new ArgumentNullException(nameof(exploration)), Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>V3.21 (version 37) : réveil renforcé de chaque donjon (réveils vaincus, réveil en cours) ; vide : rien.</summary>
         public SavedErance Erance { get; }
@@ -480,7 +480,7 @@ namespace EdS.Data.Saves
         public SavedCharacter WithErance(SavedErance erance) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
                 Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration,
-                erance ?? throw new ArgumentNullException(nameof(erance)), Arena, WorldBosses);
+                erance ?? throw new ArgumentNullException(nameof(erance)), Arena, WorldBosses, Chronicle);
 
         /// <summary>V3.22 (version 38) : arène du camp du personnage (épreuves réussies, records, victoires, récompenses dues) ; vide : rien.</summary>
         public SavedArena Arena { get; }
@@ -498,17 +498,26 @@ namespace EdS.Data.Saves
         public SavedCharacter WithWorldBosses(SavedWorldBosses worldBosses) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
                 Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance,
-                Arena, worldBosses ?? throw new ArgumentNullException(nameof(worldBosses)));
+                Arena, worldBosses ?? throw new ArgumentNullException(nameof(worldBosses)), Chronicle);
+
+        /// <summary>V3.24.2 (version 42) : chronique du Bourg du personnage (exploits écrits et leur jour) ; vide : jamais tenue.</summary>
+        public SavedChronicle Chronicle { get; }
+
+        /// <summary>V3.24.2 : même personnage avec une autre chronique.</summary>
+        public SavedCharacter WithChronicle(SavedChronicle chronicle) =>
+            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
+                Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance,
+                Arena, WorldBosses, chronicle ?? throw new ArgumentNullException(nameof(chronicle)));
 
         /// <summary>Sous-lot V2.16 : même personnage avec un autre aspect (null : l'aspect par défaut du jeu).</summary>
         public SavedCharacter WithLook(SavedLook? look) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                Boons, Events, Scars, Stock, look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Boons, Events, Scars, Stock, look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot V1.8c : même personnage avec d'autres bonus actifs.</summary>
         public SavedCharacter WithBoons(IEnumerable<SavedBoon> boons) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
-                boons ?? throw new ArgumentNullException(nameof(boons)), Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                boons ?? throw new ArgumentNullException(nameof(boons)), Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot V1.4 : fabrications gardées au plus (plafond technique du compteur).</summary>
         public const long MaxCrafts = 1_000_000_000;
@@ -526,8 +535,10 @@ namespace EdS.Data.Saves
             SavedCompanions? companions = null, SavedFishing? fishing = null, string? mount = null, IReadOnlyDictionary<string, string>? explored = null,
             SavedCards? cards = null, SavedFeasts? feasts = null, SavedRebuilds? rebuilds = null, SavedHome? home = null, SavedCorruption? corruption = null,
             SavedCollections? collections = null, IEnumerable<string>? bags = null,
-            SavedExploration? exploration = null, SavedErance? erance = null, SavedArena? arena = null, SavedWorldBosses? worldBosses = null)
+            SavedExploration? exploration = null, SavedErance? erance = null, SavedArena? arena = null, SavedWorldBosses? worldBosses = null,
+            SavedChronicle? chronicle = null)
         {
+            Chronicle = chronicle ?? SavedChronicle.Empty;   // V3.24.2 (version 42)
             Erance = erance ?? SavedErance.Empty;   // V3.21 (version 37)
             Arena = arena ?? SavedArena.Empty;   // V3.22 (version 38)
             WorldBosses = worldBosses ?? SavedWorldBosses.Empty;   // V3.23 (version 39)
@@ -601,7 +612,7 @@ namespace EdS.Data.Saves
         }
 
         /// <summary>Même personnage avec une autre expérience.</summary>
-        public SavedCharacter WithXp(long xp) => new SavedCharacter(Id, ClassId, xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+        public SavedCharacter WithXp(long xp) => new SavedCharacter(Id, ClassId, xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Sous-lot 12.3 : même personnage avec un autre inventaire et un autre équipement. Sous-lot V1.3 : avec les propriétés tirées des objets
@@ -610,7 +621,7 @@ namespace EdS.Data.Saves
         public SavedCharacter WithItems(IEnumerable<ItemStack> inventory, IReadOnlyDictionary<string, string> equipment,
             IReadOnlyDictionary<string, IReadOnlyList<RolledProperty>>? equipmentProperties = null) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, inventory, equipment, Story, Professions, Money, equipmentProperties,
-                null, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                null, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Sous-lot V1.4 : même personnage avec un autre inventaire et un autre équipement, chaque objet porté avec son instance
@@ -619,15 +630,15 @@ namespace EdS.Data.Saves
         public SavedCharacter WithItems(IEnumerable<ItemStack> inventory, IReadOnlyDictionary<string, ItemStack> worn) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, inventory,
                 (worn ?? throw new ArgumentNullException(nameof(worn))).ToDictionary(e => e.Key, e => e.Value.Item, StringComparer.Ordinal), Story, Professions, Money,
-                null, worn, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                null, worn, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot V1.4 : même personnage avec un autre compteur de fabrications.</summary>
         public SavedCharacter WithCrafts(long crafts) =>
-            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot 12.5 : même personnage avec un autre état narratif.</summary>
         public SavedCharacter WithStory(SavedStory story) =>
-            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, story, Professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, story, Professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Essai réaliste 6 : même personnage avec d'autres rangs de talent (le build est jugé contre la classe et le niveau par le
@@ -635,15 +646,15 @@ namespace EdS.Data.Saves
         /// </summary>
         public SavedCharacter WithTalents(IReadOnlyDictionary<string, int> talents) =>
             new SavedCharacter(Id, ClassId, Xp, talents ?? throw new ArgumentNullException(nameof(talents)), ActiveSkills, Ultimate, PassiveSkills, Inventory,
-                Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+                Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot 12.6 : même personnage avec d'autres expériences de métier.</summary>
         public SavedCharacter WithProfessions(IReadOnlyDictionary<string, long> professions) =>
-            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>Sous-lot 12.9b : même personnage avec d'autres compétences équipées.</summary>
         public SavedCharacter WithSkills(IEnumerable<string> activeSkills, string? ultimate, IEnumerable<string> passiveSkills) =>
-            new SavedCharacter(Id, ClassId, Xp, Talents, activeSkills, ultimate, passiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+            new SavedCharacter(Id, ClassId, Xp, Talents, activeSkills, ultimate, passiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
 
         /// <summary>
         /// Sous-lot V1.1 : même personnage avec une autre bourse (en cuivre). Hors de [0, <see cref="Coins.Max"/>] : refusée
@@ -651,7 +662,7 @@ namespace EdS.Data.Saves
         /// qui refuse un dépassement.
         /// </summary>
         public SavedCharacter WithMoney(long money) =>
-            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses);
+            new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, money, null, EquipmentInstances, Crafts, Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance, Arena, WorldBosses, Chronicle);
     }
 
     /// <summary>
@@ -949,7 +960,20 @@ namespace EdS.Data.Saves
         /// butin demande qu'ils fassent au moins 10 % de la vie perdue par le boss, et les compagnons n'attaquent qu'après le premier coup du
         /// héros. Une sauvegarde de version 40 ou antérieure est lue telle quelle et mise à jour : une occurrence en cours y a des dégâts du
         /// héros inconnus, comptés nuls (le plus sûr : un héros absent ne gagne jamais) ; avant la version 41, <c>own</c> est inconnu.</remarks>
-        public const int CurrentSchemaVersion = 41;
+        /// <remarks>Version 42 (V3.24.2, <see cref="ChronicleSince"/>, décision de Damien du 19 décembre 2026 : « les Vallons se souviennent de
+        /// toi ») : <c>chronicle</c> facultatif dans le personnage (absent tant que la chronique n'est pas tenue) : <c>{ "since": jour, "entries":
+        /// [ { "id": "…", "day": jour }, … ] }</c>, le jour du monde où la chronique du Bourg a commencé d'être tenue et ses entrées dans l'ordre
+        /// où elles ont été écrites (sans <c>day</c> : exploit déjà fait quand la chronique a commencé, « avant que l'on tienne la chronique » ;
+        /// les entrées sans jour viennent d'abord, les jours ne reculent pas, aucun n'est avant <c>since</c>, au plus
+        /// <see cref="SavedChronicle.MaxEntries"/>) ; et <c>since</c> facultatif dans un chantier de <c>rebuilds</c> : le jour d'où compte le
+        /// palier en cours d'un chantier qui avance seul (la tour du hameau, ouverte par l'exil de Mâchefer), qui peut alors être ouvert sans
+        /// apport. Une sauvegarde de version 41 ou antérieure est lue telle quelle (chronique jamais tenue : elle est rebâtie, sans jours, au
+        /// premier tick) et mise à jour ; avant la version 42, <c>chronicle</c> et <c>rebuilds.*.since</c> sont inconnus.</remarks>
+        public const int CurrentSchemaVersion = 42;
+
+        /// <summary>V3.24.2 : version où la chronique du Bourg (<c>chronicle</c>) et le jour d'un chantier qui avance seul
+        /// (<c>rebuilds.*.since</c>) entrent dans la sauvegarde.</summary>
+        public const int ChronicleSince = 42;
 
         /// <summary>V3.23.12 : version où les dégâts du joueur lui-même (<c>worldBosses.occurrences[].own</c>) entrent dans la sauvegarde.</summary>
         public const int WorldBossOwnSince = 41;
@@ -1642,7 +1666,7 @@ namespace EdS.Data.Saves
                 if (c.Present.Contains("rebuilds") || c.Rebuilds != null)
                     report.Add(path + ".rebuilds", ValidationCode.UnknownField, $"champ inconnu en version {version} (lieux reconstruits : version {RebuildsSince}).");
             }
-            else if (c.Rebuilds != null) CheckRebuilds(c.Rebuilds, path + ".rebuilds", report);
+            else if (c.Rebuilds != null) CheckRebuilds(c.Rebuilds, path + ".rebuilds", report, version);
             // Maison du joueur (version 29) : facultative ; une sauvegarde antérieure n'en a pas.
             if (version < HomeSince)
             {
@@ -1714,6 +1738,11 @@ namespace EdS.Data.Saves
                 report.Add(path + ".worldBosses", ValidationCode.UnknownField, $"champ inconnu en version {version} (boss du monde : version {WorldBossesSince}).");
             else if (c.Present.Contains("worldBosses") && c.WorldBosses != null && c.WorldBosses.IsEmpty)
                 report.Add(path + ".worldBosses", ValidationCode.InvalidValue, "boss du monde vides : le champ est absent quand il n'y a rien.");
+            // V3.24.2 (version 42) : chronique du Bourg, facultative ; déjà construite (et sa forme vérifiée) par le lecteur.
+            if (version < ChronicleSince && (c.Present.Contains("chronicle") || c.Chronicle != null))
+                report.Add(path + ".chronicle", ValidationCode.UnknownField, $"champ inconnu en version {version} (chronique du Bourg : version {ChronicleSince}).");
+            else if (c.Present.Contains("chronicle") && c.Chronicle != null && c.Chronicle.IsEmpty)
+                report.Add(path + ".chronicle", ValidationCode.InvalidValue, "chronique vide : le champ est absent quand elle n'est pas tenue.");
             if (!report.IsValid) return null;
             return new SavedCharacter(c.Id!, c.Class!, c.Xp!.Value, c.Talents!.ToDictionary(t => t.Key, t => t.Value!.Value, StringComparer.Ordinal),
                 c.ActiveSkills!.Select(s => s!), c.Ultimate, c.PassiveSkills!.Select(s => s!),
@@ -1749,7 +1778,8 @@ namespace EdS.Data.Saves
                 c.Erance is null ? null : new SavedErance(c.Erance.Select(e => new SavedEranceEntry(e.Key, e.Value!.Wins ?? 0, e.Value.Day, e.Value.Active))),
                 c.Arena is null ? null : new SavedArena(c.Arena.Cleared!.Select(k => k!), Pairs(c.Arena.Best), Pairs(c.Arena.Wins), Pairs(c.Arena.Paid),
                     c.Arena.Owed?.Select(k => k!) ?? Array.Empty<string>()),
-                version < WorldBossesSince ? null : c.WorldBosses);
+                version < WorldBossesSince ? null : c.WorldBosses,
+                version < ChronicleSince ? null : c.Chronicle);
         }
 
         private static IEnumerable<KeyValuePair<string, long>> Pairs(List<KeyValuePair<string, long?>>? list) =>
@@ -1980,14 +2010,15 @@ namespace EdS.Data.Saves
         }
 
         private static SavedRebuilds? Rebuilds(List<KeyValuePair<string, SavedRebuildData?>>? x) => x is null ? null
-            : new SavedRebuilds(x.Select(e => new SavedRebuild(e.Key, e.Value!.Stage!.Value, e.Value.Given!.Select(g => new KeyValuePair<string, long>(g.Key, g.Value!.Value)), e.Value.Done == true)));
+            : new SavedRebuilds(x.Select(e => new SavedRebuild(e.Key, e.Value!.Stage!.Value, e.Value.Given!.Select(g => new KeyValuePair<string, long>(g.Key, g.Value!.Value)), e.Value.Done == true,
+                e.Value.Since)));
 
         /// <summary>
         /// Lieux reconstruits (version 28) : au moins un chantier, au plus <see cref="SavedRebuilds.MaxEntries"/>, lieux en ordre ordinal ;
         /// paliers finis dans [0, <see cref="SavedRebuild.MaxStages"/>] ; besoins bien formés, en ordre ordinal, au plus
         /// <see cref="SavedRebuild.MaxNeeds"/>, chacun dans [1, <see cref="SavedRebuild.MaxAmount"/>] ; un chantier sans palier fini a au moins un apport.
         /// </summary>
-        private static void CheckRebuilds(List<KeyValuePair<string, SavedRebuildData?>> x, string path, ValidationReport report)
+        private static void CheckRebuilds(List<KeyValuePair<string, SavedRebuildData?>> x, string path, ValidationReport report, int version)
         {
             if (x.Count == 0) { report.Add(path, ValidationCode.InvalidValue, "chantiers vides : « rebuilds » est absent quand il n'y a rien."); return; }
             if (x.Count > SavedRebuilds.MaxEntries) { report.Add(path, ValidationCode.LimitExceeded, $"{x.Count} chantiers, au plus {SavedRebuilds.MaxEntries}."); return; }
@@ -2012,7 +2043,14 @@ namespace EdS.Data.Saves
                 }
                 if (r.Done == false) report.Add(p + ".done", ValidationCode.InvalidValue, "« done » s'écrit seulement quand il vaut true.");
                 if (r.Done == true && r.Given.Count > 0) report.Add(p + ".given", ValidationCode.InvalidValue, "lieu reconstruit : aucun apport en cours.");
-                if (r.Stage == 0 && r.Given.Count == 0 && r.Done != true) report.Add(p, ValidationCode.InvalidValue, "chantier vide : un lieu en ruine est absent.");
+                // V3.24.2 (version 42) : jour d'où compte le palier en cours d'un chantier qui avance seul ; un tel chantier peut être vide.
+                if (r.Since is long since)
+                {
+                    if (version < ChronicleSince) report.Add(p + ".since", ValidationCode.UnknownField, $"champ inconnu en version {version} (chantier qui avance seul : version {ChronicleSince}).");
+                    else if (since < 0 || since > SavedEvent.MaxDay) report.Add(p + ".since", ValidationCode.OutOfRange, $"jour hors de [0, {SavedEvent.MaxDay}].");
+                    else if (r.Done == true) report.Add(p + ".since", ValidationCode.InvalidValue, "lieu reconstruit : plus de jour de palier en cours.");
+                }
+                if (r.Stage == 0 && r.Given.Count == 0 && r.Done != true && r.Since is null) report.Add(p, ValidationCode.InvalidValue, "chantier vide : un lieu en ruine est absent.");
             }
         }
 

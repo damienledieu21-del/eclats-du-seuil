@@ -65,7 +65,7 @@ public class DecorDesChantiersTests
     public void Decor_des_cinq_lieux_dans_la_partie_selon_les_memes_regles_que_les_fetes()
     {
         AdventureSession a = Adventure(Mixed);
-        Assert.Equal("hameau:1:0;pont_effondre:2:3;moulin_a_foulon:1:1;tour_de_signal:2:2;dortoir_de_l_abbaye:1:2", a.RebuildDecorKey);
+        Assert.Equal("hameau:1:0;pont_effondre:2:3;moulin_a_foulon:1:1;tour_de_signal:2:2;dortoir_de_l_abbaye:1:2;tour_du_hameau:0:0", a.RebuildDecorKey);
         IReadOnlyList<DecorSpot> spots = a.RebuildSpots();
         // Chaque lieu a tout son décor (chantier ou reconstruit), dans son lieu.
         var states = new[] { ("hameau", 0, RebuildPhase.Building), ("pont_effondre", 3, RebuildPhase.Rebuilt), ("moulin_a_foulon", 1, RebuildPhase.Building),
@@ -134,7 +134,7 @@ public class DecorDesChantiersTests
     public void La_cle_change_au_palier_et_rien_sans_catalogue_ni_hors_de_sa_zone()
     {
         AdventureSession ruin = Adventure(SavedRebuilds.Empty);
-        Assert.Equal("hameau:0:0;pont_effondre:0:0;moulin_a_foulon:0:0;tour_de_signal:0:0;dortoir_de_l_abbaye:0:0", ruin.RebuildDecorKey);
+        Assert.Equal("hameau:0:0;pont_effondre:0:0;moulin_a_foulon:0:0;tour_de_signal:0:0;dortoir_de_l_abbaye:0:0;tour_du_hameau:0:0", ruin.RebuildDecorKey);
         // Tout en ruine : rien de plus que les ruines devant les trois portes fermées sans bâtiment (V2.96 : relais, moulin, dortoir).
         Assert.Equal(Enumerable.Repeat(RuinPieces, 3).SelectMany(p => p), ruin.RebuildSpots().Select(s => s.Piece));
         string before = Adventure(Mixed).RebuildDecorKey;

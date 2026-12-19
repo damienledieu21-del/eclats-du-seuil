@@ -125,7 +125,8 @@ public class V16RelectureTests
         JsonObject root = StoryJson();
         Quest(root, Bete)["requires"] = new JsonArray(new JsonObject { ["if"] = "questDone", ["id"] = Peaux });
         // V3.23 : l'histoire livrée a 64 quêtes, la borne du schéma 17 : les deux quêtes des rencontres des compagnons laissent la place.
-        foreach (JsonNode? q in root["data"]!["quests"]!.AsArray().Where(q => ((string?)q!["id"])!.StartsWith("quest.v323.", StringComparison.Ordinal)).ToList())
+        foreach (JsonNode? q in root["data"]!["quests"]!.AsArray().Where(q => ((string?)q!["id"])!.StartsWith("quest.v323.", StringComparison.Ordinal)
+            || ((string?)q!["id"])!.StartsWith("quest.v3242.", StringComparison.Ordinal)).ToList())   // V3.24.2 : la revanche de la bande (après le procès)
             root["data"]!["quests"]!.AsArray().Remove(q);
         int n = root["data"]!["quests"]!.AsArray().Count;   // sous-lot V1.7 : l'histoire livrée a aussi les épreuves de la guilde
         root["data"]!["quests"]!.AsArray().Add(Quest(root, Peaux).DeepClone());

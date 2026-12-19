@@ -44,6 +44,7 @@ namespace EdS.Data.Json
             {
                 ["stage"] = (v, p) => r.Stage = input.Int32(v, p),
                 ["done"] = (v, p) => r.Done = input.Boolean(v, p),   // revue Codex de la PR #221 : reconstruit pour toujours
+                ["since"] = (v, p) => r.Since = input.Int64(v, p),   // V3.24.2 (version 42) : chantier qui avance seul
                 ["given"] = (v, p) =>
                 {
                     if (!input.RequireKind(v, JsonValueKind.Object, p, "objet « besoin : quantité »")) return;
@@ -467,6 +468,11 @@ namespace EdS.Data.Json
                     c.Present.Add("worldBosses");
                     c.WorldBosses = ReadWorldBosses(input, v, p);
                 },
+                ["chronicle"] = (v, p) =>   // V3.24.2 : chronique du Bourg (version 42), facultative
+                {
+                    c.Present.Add("chronicle");
+                    c.Chronicle = ReadChronicle(input, v, p);
+                },
                 ["home"] = (v, p) =>   // maison du joueur (version 29), facultative
                 {
                     c.Present.Add("home");
@@ -859,6 +865,41 @@ namespace EdS.Data.Json
             catch (ArgumentException x) { input.Report.Add(p, ValidationCode.InvalidValue, x.Message); return null; }
         }
 
+        /// <summary>
+        /// V3.24.2 (version 42) : <c>chronicle</c> : <c>since</c> (jour du monde où la chronique a commencé d'être tenue) et <c>entries</c>
+        /// (<c>{ "id": …, "day": jour }</c>, <c>day</c> facultatif), dans l'ordre d'écriture. Une forme invalide est signalée au chemin, rien n'est gardé.
+        /// </summary>
+        private static SavedChronicle? ReadChronicle(JsonInput input, JsonElement v, string p)
+        {
+            long? since = null;
+            var entries = new List<SavedChronicleEntry>();
+            int errors = input.Report.Errors.Count;
+            bool read = input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["since"] = (e, ep) => since = input.Int64(e, ep),
+                ["entries"] = (e, ep) => input.ReadLimitedList(e, ep, SavedChronicle.MaxEntries,
+                    n => $"{n} entrées, au plus {SavedChronicle.MaxEntries}.", (o, op) =>
+                    {
+                        string? id = null;
+                        long? day = null;
+                        bool hasId = false;
+                        if (!input.ReadFields(o, op, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["id"] = (x, xp) => { hasId = true; id = input.Text(x, xp); },
+                            ["day"] = (x, xp) => day = input.Int64(x, xp),
+                        })) return "";
+                        if (!hasId) { input.Report.Add(op + ".id", ValidationCode.MissingField, "champ obligatoire absent (entrée)."); return ""; }
+                        if (id is null) return "";
+                        try { entries.Add(new SavedChronicleEntry(id, day)); }
+                        catch (ArgumentException x) { input.Report.Add(op, ValidationCode.InvalidValue, x.Message); }
+                        return id;
+                    }),
+            });
+            if (!read || input.Report.Errors.Count != errors) return null;
+            try { return new SavedChronicle(since, entries); }
+            catch (ArgumentException x) { input.Report.Add(p, ValidationCode.InvalidValue, x.Message); return null; }
+        }
+
         private static readonly string[] OccurrenceFields =
         {
             "boss", "window", "signsStartMs", "memory", "nowMs", "gridMs", "stage", "outcome", "site", "at", "path", "destroyed", "objectiveSince",
@@ -1219,7 +1260,8 @@ namespace EdS.Data.Json
                 b.Append("      \"rebuilds\": {").Append(string.Join(", ", c.Rebuilds.Entries.Select(r => "\"" + r.Site + "\": {\"stage\": "
                     + r.Stage.ToString(CultureInfo.InvariantCulture) + ", \"given\": {"
                     + string.Join(", ", r.Given.Select(g => "\"" + g.Key + "\": " + g.Value.ToString(CultureInfo.InvariantCulture))) + "}"
-                    + (r.Done ? ", \"done\": true" : "") + "}"))).Append("},\n");
+                    + (r.Done ? ", \"done\": true" : "")
+                    + (r.Since is long since ? ", \"since\": " + since.ToString(CultureInfo.InvariantCulture) : "") + "}"))).Append("},\n");
             }
             if (c.Home is SavedHome home)   // maison du joueur (version 29) : état déjà validé à la construction (identifiants au format)
             {
@@ -1279,6 +1321,14 @@ namespace EdS.Data.Json
                 b.Append("      \"arena\": {").Append(string.Join(", ", parts)).Append("},\n");
             }
             if (!c.WorldBosses.IsEmpty) WriteWorldBosses(b, c.WorldBosses);   // V3.23 (version 39)
+            if (c.Chronicle.Entries.Count > 0)   // V3.24.2 (version 42) : écrite dès sa première entrée (sans entrée, rien à garder : elle recommence au tick suivant) ; déjà validée à la construction
+            {
+                var parts = new List<string>();
+                if (c.Chronicle.Since is long since) parts.Add("\"since\": " + since.ToString(CultureInfo.InvariantCulture));
+                parts.Add("\"entries\": [" + string.Join(", ", c.Chronicle.Entries.Select(e => "{\"id\": \"" + e.Id + "\""
+                    + (e.Day is long d ? ", \"day\": " + d.ToString(CultureInfo.InvariantCulture) : "") + "}")) + "]");
+                b.Append("      \"chronicle\": {").Append(string.Join(", ", parts)).Append("},\n");
+            }
             // Sous-lot V1.4 (version 11) : fabrications tentées, un seul nombre.
             if (c.Crafts < 0 || c.Crafts > SavedCharacter.MaxCrafts) throw new ArgumentException($"Fabrications hors de [0, {SavedCharacter.MaxCrafts}].", nameof(c));
             b.Append("      \"crafts\": ").Append(c.Crafts.ToString(CultureInfo.InvariantCulture)).Append(",\n");

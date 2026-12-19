@@ -79,6 +79,8 @@ namespace EdS.Data.Json
                 ["id"] = (v, p) => x.Id = input.Text(v, p),
                 ["place"] = (v, p) => x.Place = input.Text(v, p),
                 ["margin"] = (v, p) => x.Margin = input.Decimal(v, p),
+                ["opensWith"] = (v, p) => x.OpensWith = input.Text(v, p),   // V3.24.2 (version 3)
+                ["selfDays"] = (v, p) => x.SelfDays = input.Int32(v, p),   // V3.24.2 (version 3)
                 ["stages"] = (v, p) => x.Stages = input.ReadLimitedList(v, p, RebuildValidator.MaxStages,
                     n => $"{n} paliers, au plus {RebuildValidator.MaxStages}.", (e, ip) => ReadStage(input, e, ip)),
                 ["rebuilt"] = (v, p) =>   // V2.43.2b : ce que le lieu apporte une fois reconstruit

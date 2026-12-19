@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.32.0-provisoire",
+  "contentVersion": "0.33.0-provisoire",
   "data": {
     "slots": [
       {
@@ -3651,6 +3651,14 @@
         "type": "material",
         "rarity": "epic",
         "stack": 1
+      },
+      {
+        "id": "item.trophee_brisaille",
+        "name": "Marteau de Brisaille",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
       }
     ],
     "loot": [
@@ -4596,6 +4604,26 @@
             "item": "item.v322.anneau_de_verre",
             "count": 1,
             "chancePercent": 20
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_brisaille",
+        "drops": [
+          {
+            "item": "item.remede_de_l_aube",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 2,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.ferrure",
+            "count": 2,
+            "chancePercent": 50
           }
         ]
       }

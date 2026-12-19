@@ -89,8 +89,8 @@ public sealed class V21JourNuitTests : IDisposable
     public void Vallons_livres_au_schema_8()
     {
         // Sous-lot V2.4 : schéma 9 (populations selon le temps) ; 8 et 7 encore lus.
-        Assert.Equal((19, 8, 7), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.PreviousSchemaVersion, ZoneValidator.OldestSchemaVersion));   // V3.22 : rares nommées et arène du camp
-        Assert.Equal(19, Vallons.SchemaVersion);   // V2.51a : 17 (faille de l'Envers) ; V2.26 : 14 (territoire) ; V2.25.3 : 13 (région) ; V2.6.1 : 12 (propagation) ; V2.6 : 11 (cicatrices) ; V2.5 : 10 (événements)   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((20, 8, 7), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.PreviousSchemaVersion, ZoneValidator.OldestSchemaVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(20, Vallons.SchemaVersion);   // V2.51a : 17 (faille de l'Envers) ; V2.26 : 14 (territoire) ; V2.25.3 : 13 (région) ; V2.6.1 : 12 (propagation) ; V2.6 : 11 (cicatrices) ; V2.5 : 10 (événements)   // V3.22 : rares nommées et arène du camp
         foreach (string id in NightWolves.Concat(Echoes))
         {
             Population p = Vallons.PopulationOf(id)!;
@@ -167,7 +167,7 @@ public sealed class V21JourNuitTests : IDisposable
             foreach (JsonNode? p in root["data"]!["populations"]!.AsArray()) { p!.AsObject().Remove("hours"); p.AsObject().Remove("weather"); }
         }));
         Assert.Equal(("$.data.nightSpots", ValidationCode.InvalidValue), (spots.Path, spots.Code));
-        foreach (int version in new[] { 6, 20 })   // V2.52a : 18 est la version courante ; V2.51a : 17 ; V3.22 : 19
+        foreach (int version in new[] { 6, 21 })   // V2.52a : 18 est la version courante ; V2.51a : 17 ; V3.22 : 19
         {
             ValidationError e = Error(ZoneMutated(root => root["schemaVersion"] = version));
             Assert.Equal(("$.schemaVersion", ValidationCode.UnsupportedSchemaVersion), (e.Path, e.Code));
@@ -367,7 +367,7 @@ public sealed class V21JourNuitTests : IDisposable
         Until(w, DayPhase.Night, 20);
         string text = SaveJsonReader.Write(w.Save());
         Assert.Contains($"\"schemaVersion\": {SaveValidator.CurrentSchemaVersion}", text, StringComparison.Ordinal);
-        Assert.Equal(41, SaveValidator.CurrentSchemaVersion);   // V3.23.12 : dégâts du héros lui-même (41) ; V3.23.11 : place exacte de reprise (40) ; V3.23 : boss du monde (39) ; V3.22 : arène du camp (38) ; V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   /* V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) */   // format de la sauvegarde inchangé   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(42, SaveValidator.CurrentSchemaVersion);   // V3.23.12 : dégâts du héros lui-même (41) ; V3.23.11 : place exacte de reprise (40) ; V3.23 : boss du monde (39) ; V3.22 : arène du camp (38) ; V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   /* V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements) */   // format de la sauvegarde inchangé   // V3.22 : rares nommées et arène du camp
         WorldSave back = SaveJsonReader.Read(text).Save!;
         // Session suivante, toujours la nuit : les bêtes de la nuit sont là d'emblée, les sangliers dorment.
         var next = new WorldSession(back, Vallons, ShippedData, Progression, ItemsCatalog, Book(Vallons), market: new Market(ShippedMerchants));

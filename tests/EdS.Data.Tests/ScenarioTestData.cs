@@ -219,6 +219,14 @@ internal static class ScenarioTestData
     {
         if (zone["data"]?["populations"] is JsonArray populations)
             foreach (var p in populations.Where(p => p?["rare"] != null).ToList()) populations.Remove(p);
+        WithoutEventFacts(zone);   // V3.24.2 : une zone d'avant le schéma 19 est aussi d'avant le 20
+    }
+
+    /// <summary>V3.24.2 : retire d'une zone (racine du fichier) les événements conditionnés aux faits du personnage (schéma 20 : la revanche de la bande).</summary>
+    public static void WithoutEventFacts(JsonObject zone)
+    {
+        if (zone["data"]?["events"] is JsonArray events)
+            foreach (var e in events.Where(e => e?["facts"] != null || e?["notFacts"] != null || e?["stronger"] != null).ToList()) events.Remove(e);
     }
 
     public static void ZoneBefore(JsonObject zone)

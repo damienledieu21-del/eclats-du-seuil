@@ -1,8 +1,8 @@
 {
   "$schema": "../../../schemas/zone.schema.json",
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "kind": "zone",
-  "contentVersion": "0.30.0-provisoire",
+  "contentVersion": "0.31.0-provisoire",
   "data": {
     "id": "zone.vallons",
     "name": "Vallons d'Aube",
@@ -1223,6 +1223,32 @@
           215
         ],
         "minLevel": 20
+      },
+      {
+        "id": "tour_du_hameau",
+        "name": "Tour du hameau",
+        "min": [
+          128,
+          -34
+        ],
+        "max": [
+          140,
+          -22
+        ],
+        "minLevel": 6
+      },
+      {
+        "id": "feux_de_la_crete",
+        "name": "Feux de la crête",
+        "min": [
+          150,
+          10
+        ],
+        "max": [
+          174,
+          34
+        ],
+        "minLevel": 18
       }
     ],
     "populations": [
@@ -2461,6 +2487,18 @@
         "rare": {
           "signMs": 10000,
           "sign": "text.v322.rare.chat_huant.signe"
+        }
+      },
+      {
+        "creature": "bandit_epee_rare_brisaille",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_brisaille",
+        "family": "bandit",
+        "level": 20,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v3242.rare.brisaille.signe"
         }
       }
     ],
@@ -4280,6 +4318,87 @@
             ]
           }
         ]
+      },
+      {
+        "id": "revanche_de_la_bande",
+        "kind": "raid",
+        "everyDays": 3,
+        "chancePercent": 60,
+        "minLevel": 18,
+        "firstDay": 1,
+        "start": "02:00",
+        "spreadMinutes": 60,
+        "announceMinutes": 120,
+        "durationMinutes": 180,
+        "aftermathMinutes": 1440,
+        "place": "hameau",
+        "refuge": [
+          61.5,
+          -22
+        ],
+        "villagers": [
+          "npc.doyen",
+          "npc.herboriste_hameau"
+        ],
+        "groups": [
+          {
+            "id": "bande",
+            "weight": 1,
+            "creatures": [
+              {
+                "like": "bandit_epee3",
+                "position": [
+                  97,
+                  -22
+                ]
+              },
+              {
+                "like": "bandit_epee3",
+                "position": [
+                  99,
+                  -27
+                ]
+              },
+              {
+                "like": "bandit_arc3",
+                "position": [
+                  95,
+                  -18.5
+                ]
+              },
+              {
+                "like": "bandit_arc3",
+                "position": [
+                  93,
+                  -25
+                ]
+              }
+            ]
+          }
+        ],
+        "reward": {
+          "xp": 500,
+          "money": 400,
+          "items": [
+            {
+              "item": "item.remede_de_l_aube",
+              "count": 2
+            }
+          ],
+          "fact": "fact.event.revanche_de_la_bande.repoussee"
+        },
+        "lostFact": "fact.event.revanche_de_la_bande.pillee",
+        "facts": [
+          "fact.v323.machefer.verdict"
+        ],
+        "notFacts": [
+          "fact.v323.machefer.exil",
+          "fact.rare.brisaille.vaincu"
+        ],
+        "stronger": {
+          "fact": "fact.v323.machefer.parjure",
+          "percent": 125
+        }
       }
     ]
   }

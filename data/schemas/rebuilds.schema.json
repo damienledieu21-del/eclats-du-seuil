@@ -18,7 +18,8 @@
     "schemaVersion": {
       "enum": [
         1,
-        2
+        2,
+        3
       ]
     },
     "kind": {
@@ -60,6 +61,17 @@
                 "minimum": 0,
                 "maximum": 256,
                 "description": "Marge autour du lieu, en mètres (0 par défaut)."
+              },
+              "opensWith": {
+                "type": "string",
+                "pattern": "^fact(\\.[a-z0-9_]+)+$",
+                "description": "Version 3 (V3.24.2) : fait qui ouvre le chantier (absent : toujours ouvert) ; fermé, il ne prend ni apport, ni combat, ni endroit, ni découverte."
+              },
+              "selfDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365,
+                "description": "Version 3 (V3.24.2) : une fois ouvert, le chantier finit seul son palier en cours tous les selfDays jours du monde (avec opensWith seulement)."
               },
               "stages": {
                 "type": "array",

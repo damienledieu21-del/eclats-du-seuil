@@ -84,7 +84,7 @@ namespace EdS.Runtime
             ["nef_de_l_abbaye"] = 7, ["cloitre_de_l_abbaye"] = 7, ["dortoir_de_l_abbaye"] = 7, ["jardin_de_l_abbaye"] = 7,   // V2.35
             ["lac"] = 8, ["grand_lac"] = 8, ["rives_du_lac"] = 8,
             ["cabanes_sur_pilotis"] = 8, ["ile_des_saules_dormants"] = 8,   // V2.36
-            ["carriere"] = 9, ["hameau"] = 9, ["grande_carriere"] = 9, ["feu_de_camp"] = 9,
+            ["carriere"] = 9, ["hameau"] = 9, ["tour_du_hameau"] = 9, ["feux_de_la_crete"] = 9, ["grande_carriere"] = 9, ["feu_de_camp"] = 9,
             ["village_des_mineurs"] = 9, ["carreau_de_la_mine"] = 9, ["gradins_de_la_carriere"] = 9,   // V2.37
             ["fort_des_bandits"] = 10, ["route_du_fort"] = 10,
             ["enceinte_du_fort"] = 10, ["tour_des_bandits"] = 10,   // V2.38

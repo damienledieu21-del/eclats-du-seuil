@@ -788,7 +788,14 @@ namespace EdS.Data.Zones
         /// <see cref="ZoneSecret"/>) ; la version 17 est encore lue (sans eux).</remarks>
         /// <remarks>Version 19 (V3.22, créatures rares nommées) : <c>rare</c> facultatif sur une population (<c>signMs</c>, <c>sign</c>) :
         /// voir <see cref="RareSpawn"/> ; exclusif de <c>night</c>, <c>hours</c> et <c>weather</c> ; la version 18 est encore lue (sans lui).</remarks>
-        public const int CurrentSchemaVersion = 19;
+        /// <remarks>Version 20 (V3.24.2, « les Vallons se souviennent de toi ») : sur un événement du monde, <c>facts</c> et <c>notFacts</c>
+        /// facultatifs (de 1 à <see cref="MaxEventFacts"/> faits : l'événement n'a lieu pour le personnage que s'il les connaît tous et n'en connaît
+        /// aucun des seconds) et <c>stronger</c> facultatif (<c>fact</c>, <c>percent</c> de 101 à <see cref="MaxStrongerPercent"/> : créatures plus
+        /// fortes quand le fait est connu) ; la version 19 est encore lue (sans eux).</remarks>
+        public const int CurrentSchemaVersion = 20;
+
+        /// <summary>V3.24.2 : version des rares nommées (V3.22), encore lue.</summary>
+        public const int RaresSchemaVersion = 19;
 
         /// <summary>V3.22 : version des secrets (V2.52), encore lue.</summary>
         public const int SecretsSchemaVersion = 18;
@@ -937,6 +944,7 @@ namespace EdS.Data.Zones
                 || document.SchemaVersion == WaterSchemaVersion   // V2.51 : la version 16 aussi (sans Envers)
                 || document.SchemaVersion == MirrorSchemaVersion   // V2.52 : la version 17 aussi (sans secrets)
                 || document.SchemaVersion == SecretsSchemaVersion   // V3.22 : la version 18 aussi (sans rares nommées)
+                || document.SchemaVersion == RaresSchemaVersion   // V3.24.2 : la version 19 aussi (sans conditions de faits des événements)
                 ? document.SchemaVersion!.Value : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, supported, report))
                 return new ZoneLoadResult(report, null);
@@ -951,7 +959,8 @@ namespace EdS.Data.Zones
             bool schema16 = document.SchemaVersion >= WaterSchemaVersion;   // V2.50.1 : eau des portes (marée, plongée)
             bool schema17 = document.SchemaVersion >= MirrorSchemaVersion;   // V2.51 : l'Envers (étage, reflet)
             bool schema18 = document.SchemaVersion >= SecretsSchemaVersion;   // V2.52 : secrets
-            bool schema19 = document.SchemaVersion >= CurrentSchemaVersion;   // V3.22 : créatures rares nommées
+            bool schema19 = document.SchemaVersion >= RaresSchemaVersion;   // V3.22 : créatures rares nommées
+            bool schema20 = document.SchemaVersion >= CurrentSchemaVersion;   // V3.24.2 : conditions de faits des événements
             ZoneData? d = document.Data;
             if (d is null)
             {
@@ -1146,7 +1155,7 @@ namespace EdS.Data.Zones
                     {
                         string rp = path + ".rare";
                         bool rok = true;
-                        if (!schema19) { report.Add(rp, ValidationCode.InvalidValue, $"créature rare nommée : schéma {CurrentSchemaVersion} attendu."); rok = false; }
+                        if (!schema19) { report.Add(rp, ValidationCode.InvalidValue, $"créature rare nommée : schéma {RaresSchemaVersion} attendu."); rok = false; }
                         else if (p.Night != null || p.Hours != null || p.Weather != null)
                         { report.Add(rp, ValidationCode.InvalidValue, "« rare » ne va ni avec « night », ni avec « hours », ni avec « weather » : son moment est dans le catalogue des rares."); rok = false; }
                         if (rd.SignMs is null) { Missing(report, rp + ".signMs", "délai entre le signe et l'arrivée, en ms"); rok = false; }
@@ -1370,7 +1379,8 @@ namespace EdS.Data.Zones
             {
                 if (!schema10) report.Add("$.data.events", ValidationCode.InvalidValue, $"événements du monde : schéma {EventsSchemaVersion} attendu.");
                 else CheckEvents(d.Events, space, places, populations, items, scenario?.Combat.TickMilliseconds ?? 50, report, events,
-                    scenario?.Progression.MaxLevel ?? EdS.Domain.Builds.ProgressionRules.MaxLevelLimit, schema11, SaveValidator.IsZoneId(d.Id) ? d.Id : null, schema12);
+                    scenario?.Progression.MaxLevel ?? EdS.Domain.Builds.ProgressionRules.MaxLevelLimit, schema11, SaveValidator.IsZoneId(d.Id) ? d.Id : null, schema12,
+                    schema20: schema20);
             }
             // Sous-lot V2.28b (2c), décision de Damien du 14 novembre 2026 (« AAA », 3) : dans une zone à région, chaque événement du monde est lié
             // au secteur de son lieu : toutes ses variantes (place, créatures, échos rôdeurs) y tiennent, à au moins 8 m de ses bords intérieurs.

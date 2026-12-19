@@ -328,10 +328,23 @@ namespace EdS.Data.Json
                 ["lostFact"] = (v, p) => e.LostFact = input.Text(v, p),
                 ["minLevel"] = (v, p) => e.MinLevel = input.Int32(v, p),   // choix de Damien du 7 novembre 2026
                 ["scar"] = (v, p) => e.Scar = ReadScar(input, v, p),   // sous-lot V2.6 (schéma 11)
+                ["facts"] = (v, p) => e.Facts = input.ReadLimitedList(v, p, ZoneValidator.MaxEventFacts,   // V3.24.2 (schéma 20)
+                    n => $"{n} faits, au plus {ZoneValidator.MaxEventFacts}.", (x, xp) => input.Text(x, xp)),
+                ["notFacts"] = (v, p) => e.NotFacts = input.ReadLimitedList(v, p, ZoneValidator.MaxEventFacts,   // V3.24.2 (schéma 20)
+                    n => $"{n} faits, au plus {ZoneValidator.MaxEventFacts}.", (x, xp) => input.Text(x, xp)),
+                ["stronger"] = (v, p) =>   // V3.24.2 (schéma 20)
+                {
+                    var st = new WorldEventStrongerData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["fact"] = (x, xp) => st.Fact = input.Text(x, xp),
+                        ["percent"] = (x, xp) => st.Percent = input.Int32(x, xp),
+                    })) e.Stronger = st;
+                },
             };
             if (caravan)
             {
-                foreach (string own in new[] { "kind", "everyDays", "firstDay", "start", "spreadMinutes", "refuge", "villagers", "waves", "waveMs", "scar" })
+                foreach (string own in new[] { "kind", "everyDays", "firstDay", "start", "spreadMinutes", "refuge", "villagers", "waves", "waveMs", "scar", "facts", "notFacts", "stronger" })
                     fields.Remove(own);
                 fields["guardsPercent"] = (v, p) => e.GuardsPercent = input.Int32(v, p);
                 fields["reward"] = (v, p) => e.Reward = ReadEventReward(input, v, p, true);

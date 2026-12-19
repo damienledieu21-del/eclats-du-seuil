@@ -77,9 +77,9 @@ public sealed class V228c3RegionTests : IDisposable
         // Lieux de la région : hors du cœur (le niveau de chaque lieu du cœur ne change pas), sans créature sauf celles des lieux de la grande
         // carte (décision de Damien du 16 novembre 2026, vers 23 h : peupler les lieux avec le bestiaire existant).
         var core = new[] { "village", "moulin", "riviere", "pre_nord", "ruines", "carriere", "seuil", "coeur_du_seuil", "forge", "bourg", "champs", "lac",
-            "vergers", "hameau", "plaine_est", "hautes_pierres", "tour_de_guet", "camp_des_rodeurs", "foret_des_loups", "four_de_firmin", "feu_de_camp" };   // cuisine : deux postes
+            "vergers", "hameau", "plaine_est", "hautes_pierres", "tour_de_guet", "camp_des_rodeurs", "foret_des_loups", "four_de_firmin", "feu_de_camp", "tour_du_hameau" };   // V3.24.2 : la tour du hameau, au bord du cœur   // cuisine : deux postes
         var region = zone.Places.Where(p => !core.Contains(p.Id)).ToList();
-        Assert.Equal(57, region.Count);   // V2.40 : sept lieux des passages ;   // V2.33 à V2.39 : 19 lieux ;   // V2.31 et V2.32 : cascade, moulin à foulon, cabane du pêcheur, pont suspendu, arbre millénaire, tanière, cabane du bûcheron, lisière ; V2.30 : place du marché et église de la ville ; relecture de la PR #170 : six lieux de transition
+        Assert.Equal(58, region.Count);   // V3.24.2 : les feux de la crête   // V2.40 : sept lieux des passages ;   // V2.33 à V2.39 : 19 lieux ;   // V2.31 et V2.32 : cascade, moulin à foulon, cabane du pêcheur, pont suspendu, arbre millénaire, tanière, cabane du bûcheron, lisière ; V2.30 : place du marché et église de la ville ; relecture de la PR #170 : six lieux de transition
         foreach (Place p in region)
         {
             Assert.False(p.Min.X.Raw < Fixed.FromInt(140).Raw && p.Max.X.Raw > Fixed.FromInt(-100).Raw && p.Min.Z.Raw < Fixed.FromInt(100).Raw
