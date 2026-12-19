@@ -557,8 +557,8 @@ Constat (vers 23 h 30, build de main f515c10, sauvegarde « cascade ») : à l'e
 | Rivières et reste du lac | libres l'hiver (décision du 20 novembre 2026) | libres |
 | Vignes nues, feuillage d'hiver, tenues d'hiver des villageois | oui | oui |
 | Ours qui hibernent, loups de l'hiver, Givre-Crin (rare, col, la nuit) | oui | oui (créatures du bestiaire) |
-| Coffre des bergers « sous la neige d'hiver » | oui (trésor d'hiver) | coffre ordinaire : rien ne le montre enfoui sous la neige |
-| Échos dans la brume (plus nombreux en automne) | taux seulement | **pas dans le jeu** : personne ne les fait apparaître (limite connue depuis le 15 novembre 2026) |
+| Coffre des bergers « sous la neige d'hiver » | oui (trésor d'hiver) | coffre ordinaire : rien ne le montre enfoui sous la neige ; **V3.23.26** : enfoui sous un dôme de neige l'hiver, dégagé par F |
+| Échos dans la brume (plus nombreux en automne) | taux seulement | **pas dans le jeu** : personne ne les fait apparaître (limite connue depuis le 15 novembre 2026) ; **V3.23.26** : dans le jeu (dix Échos, cinq volumes de brume) |
 | Neige qui tombe | — | **V3.23.17** (décision de Damien du 18 décembre 2026) : l'hiver, la pluie de la météo tombe en neige (affichage seulement) |
 
 **Décisions de Damien du 18 décembre 2026, 0 h 22** (questions de la PR #387) : (1) **seul le lac gèle** (ni le bassin au pied de la chute ni les rivières) ; (2) **oui à la neige qui tombe** à la place de la pluie en hiver ; (3) **oui à la dépense** pour un **modèle Tripo de cascade de glace**. La neige qui tombe et le modèle Tripo sont faits au sous-lot **V3.23.17** (ci-dessous).
@@ -566,6 +566,29 @@ Constat (vers 23 h 30, build de main f515c10, sauvegarde « cascade ») : à l'e
 ### La neige qui tombe et la cascade de glace sculptée (V3.23.17)
 
 Décisions de Damien du 18 décembre 2026 (0 h 22). **Règle « neige ou pluie »** (`EdS.Runtime/SnowfallLooks.cs`, testée) : quand la météo du monde fait tomber de la pluie, la part qui tombe en neige est la plus forte de : l'hiver (sa transition de sept jours, puis tout), la neige de plaine (rapportée à son plein), la glace du lac, et la neige du col au-dessus de sa limite (sol affiché sous la caméra, fondu de 25 m). Été, printemps et automne installés : pluie. Pendant que l'hiver vient : pluie et neige mêlées. À l'abri (pièce, dessous) : rien ne tombe, comme la pluie ; dans l'Envers, rien (saison figée sans neige). Le temps du monde (`WeatherState`), les répliques des villageois, les règles, les données, la sauvegarde et le journal ne changent pas : c'est la même pluie, montrée en neige. **Cascade de glace** : une fois la chute prise, la cascade de glace sculptée de Tripo remplace les formes simples du V3.23.15 (qui restent en repli et dans la grotte). **Seul le lac gèle** : le bassin au pied de la chute et les rivières coulent (inchangé). Détail : [UNITY.md](UNITY.md#la-neige-qui-tombe-et-la-cascade-de-glace-sculptée-v32317).
+
+### Les Vallons au max : Échos de la brume, coffre des bergers sous la neige, neige qui se pose (V3.23.26)
+
+Décision de Damien du 19 décembre 2026, 14 h 33 (« Oui » au dernier lot « Vallons au max »). Valeurs provisoires, réglables.
+
+- **Échos de la brume, dans le jeu** (règle retenue par Damien le 15 novembre 2026 : 40 % en automne, 15 % sinon, au plus deux Échos par volume de brume ; le taux était dans les données sans que rien ne le lise). Contenu saisonnier en **version 3** (`data/v0/world/seasons.json`, `mistEchoes.volumes` ; versions 1 et 2 encore lues, sans volume : aucun Écho de la brume ne vient) : **cinq volumes de brume**, chacun dans un lieu de la zone, avec **deux Échos** (populations de la famille « echo », qui ne viennent que par la brume : `weather` « mist » seul, placées dans le lieu de leur volume, chacun dans un seul volume, jamais créature de saison ; le validateur l'exige au chemin précis) :
+
+  | Volume | Lieu | Échos (place) |
+  |---|---|---|
+  | `rives_du_lac` | rives du lac (niveau 8) | `loup_echo_brume_lac1` (250 ; −822), `lac2` (262 ; −828) |
+  | `vallee_de_la_riviere` | vallée de la rivière (10) | `loup_echo_brume_vallee1` (380 ; 760), `vallee2` (370 ; 748) |
+  | `marais` | cabanes sur pilotis (8) | `loup_echo_brume_marais1` (−46 ; −866), `marais2` (−40 ; −871) |
+  | `champs_du_sud` | champs du sud (5) | `loup_echo_brume_champs1` (32 ; −128), `champs2` (40 ; −140) |
+  | `abbaye` | abbaye en ruine (20) | `loup_echo_brume_abbaye1` (1 812 ; 154), `abbaye2` (1 806 ; 166) |
+
+  Chaque Écho est une créature à part (une population, son combattant du scénario, son volume et sa place dans le volume, `Population.MistEcho`) : on pourra l'enrichir plus tard (les Échos qui racontent un morceau de la Rupture, la Nuit Rouge du plan V3.24) sans changer cette règle. Les Échos gardent les chiffres de l'écho de brume `loup_echo6` (160 PV, morsure de 12, poussière d'écho), renforcés par le niveau de leur lieu comme les autres créatures ; ils arrivent en route (`arrivalMs`, comme les rares nommées : aucune place de départ prise). **Règle** (`EdS.World/MistEchoes.cs`, `WorldSession.Wanted`) : un Écho de la brume vient (1) **par la brume** (temps du monde de la zone, comme les loups gris et les échos de brume de la V2.4 : environ de 4 h à 9 h 30, un matin sur trois), (2) **le jour où le tirage du jour le fait venir** : un `Pcg32` initialisé par l'empreinte de la clé du jour (`zone.vallons/brume/<jour>/<écho>`), tirage sur 10 000 comparé au taux de la **saison du monde** (date réelle fournie par l'hôte, sinon le calendrier du jeu) ; le même jour donne toujours le même tirage, un Écho qui vient l'hiver vient aussi l'automne ; (3) sans contenu saisonnier : jamais (option prudente). Comme une rare, il **n'est jamais là au début d'une session** : il arrive dès qu'il est voulu (le premier de chaque volume avec son signe : « La brume s'épaissit. Dedans, une silhouette pâle se répète, comme une image qui saute, et des éclats violets s'en détachent : un Écho de la brume. ») ; la brume levée, il s'en va au calme (ni mort ni butin) ; tué, il revient après son délai (2 min) s'il est encore voulu. `WorldSession.MistEchoesToday` : les Échos qui viennent aujourd'hui. Les deux échos de brume de la V2.4 (`loup_echo5`, `loup_echo6`) restent comme avant (à chaque brume).
+- **Correction** (relevée en codant) : une zone renforcée par la corruption (`ZoneDefinition.Strengthened`, terres corrompues) perdait la marque de **créature rare nommée** de ses populations (et aurait perdu celle des Échos de la brume) ; elle les garde maintenant.
+- **Formats** : contenu saisonnier en version 3 (contenu 0.5.0), bestiaire 0.6.0 (les cinq Échos de la brume rangés chez les loups-échos), zone des Vallons 0.31.0 (schéma 19 inchangé, 140 populations), scénario de zone 0.20.0 (schéma 27 inchangé), textes 0.67.0. Moteur, règles, journal, instantané, sauvegarde (v41) et journaux figés **inchangés** (aucun état nouveau à garder : le tirage se recalcule du jour du monde). Scénario de référence non concerné.
+- **Coffre des bergers sous la neige d'hiver** (trésor `coffre_des_bergers` de l'exploration, qui ne se trouve que l'hiver) : un trésor dont la seule saison est l'hiver est **sous la neige d'hiver** (`ExplorationLooks.UnderWinterSnow`) : l'hiver, dehors, tant qu'il n'est pas ouvert, il se montre **enfoui** (`TreasureSnow.Buried` : dôme de neige tassée, un coin du couvercle qui dépasse, deux mottes) ; **F** (portée de 2 m, règle de l'exploration inchangée) le **dégage et l'ouvre** d'un coup : bouffée de neige, la neige repoussée en bourrelet autour (`TreasureSnow.Dug`) ; hors de l'hiver, un coffre ordinaire (ouvert, vide). Affichage seulement : la règle du trésor (l'hiver seulement, récompenses) ne change pas.
+- **Neige qui tombe** (V3.23.17), affichage seulement : elle **ne traverse plus les toits**, elle **se pose** en fine couche, elle a **son propre son** : détail dans [UNITY.md](UNITY.md#les-vallons-au-max-à-lécran-v32326). Aucune règle, donnée, sauvegarde ni journal.
+- **Lieux d'essai** : `eds essai-sauvegarde essai/vallons.json --lieu echos` (calculé à la fabrication : un matin de brume où un Écho vient, à la saison **réelle** ; la partie rechargée est jouée jusqu'à ce qu'il soit là ; départ à 18 m de lui) ; `--lieu coffre-bergers` (au point sûr de la bergerie, à 1,5 m du coffre, à portée de F ; le coffre ne se montre que l'hiver, date réelle).
+- **Tests** : `V32326VallonsMaxTests` (catégorie World) : volumes livrés, refus au chemin précis (lieu inconnu, identifiant en double, Écho inconnu, pas de la famille « echo », écho de la nuit, hors de son lieu, dans deux volumes, trop d'Échos pour `maxPerVolume`, volumes absents en version 3 ou donnés en version 2, Écho aussi créature de saison), versions 1 et 2 encore lues, zone marquée par le contenu saisonnier (jamais au départ, gardée par la corruption), tirage déterministe aux taux de 40 % et 15 % sur 4 000 jours, venue dans le jeu selon la brume et la saison réelle, lieu d'essai « echos » (l'Écho vient dans la partie rechargée, fabrication déterministe), coffre enfoui puis dégagé par F, ordinaire hors de l'hiver, neige qui se pose et fond, toits, son de la neige, rendu des Échos de la brume.
+- **Limites** : rien n'a été vu dans Unity depuis le cloud ; sans contenu saisonnier (serveur en réseau, données d'essai réduites), les populations des Échos de la brume se comportent comme les échos de brume de la V2.4 (à chaque brume) : le serveur à deux joueurs ne charge pas encore les saisons des Vallons ; les Échos de la brume n'ont pas de quête ni de contrat à eux (l'étoile d'un objectif de famille « echo » ne les vise que s'ils sont là).
 
 ### Le procès de Mâchefer (V3.23, suite de Mâchefer livré)
 
@@ -2237,6 +2260,54 @@ Chantier 25 du [plan jusqu'à l'alpha](PLAN_ALPHA.md) (V3.5 « Exploration réco
 - **Branché sur les collections du V3.17** (PR #363, fusionnée) : catalogue des collections en **version 2** (la 1 encore lue) avec six grandeurs de l'exploration pour les hauts faits (`treasures`, `stones`, `treasureMaps`, `puzzles`, `huntsDone`, `exploration`) ; **douze hauts faits** (premier trésor, chercheur de trésors, lecteur de pierres, chasseur de cartes, esprit vif, sur la piste ; « Mémoire d'Orsédia », « Maître des énigmes », « Grand veneur », avec leur titre ; cachés : tous les trésors, toutes les cartes, et **« Enfant des Vallons »** pour les 54 découvertes, avec son titre) ; une découverte faite fait revoir les hauts faits au tick suivant. **Livres du V3.17** au fond des découvertes qui en parlent : l'ordre des Seuillards (cache des Seuillards), la nuit de la lune fendue (coffre de la lune), la chronique des Sept Couronnes (coffre des Sept Couronnes), le psautier de l'abbaye (reliquaire du cloître), les mémoires du guet (phrase de la tour), le loup blanc et la bergère (la bête blanche), la chanson de Sire Galeran (pierre de la garde). Reste pour plus tard : la bête d'une chasse au bestiaire compte déjà comme toute victoire ; les pierres lues ne sont pas des livres (elles restent au carnet de l'explorateur).
 - **Données réduites** : dans l'aventure, le catalogue est lu en laissant de côté les découvertes des zones **non reliées** aux données chargées (une porte retirée, des données copiées pour un test : `ExplorationJsonReader.ReadFile(…, skipUnlinked: true)`), et celles qui les requièrent ; la lecture stricte (outils, tests) les refuse au chemin précis. **Limite** : les hauts faits à **seuil fixe** du catalogue des collections qui demandent tout un genre (« tous les trésors » : 24, « Mémoire d'Orsédia » : 14 pierres, « toutes les cartes » : 6, « Maître des énigmes » : 6, « Grand veneur » : 4, « Enfant des Vallons » : 54) et le dernier rang d'explorateur (54) ne se comptent pas sur le catalogue chargé : avec des données réduites, ils peuvent devenir **inatteignables**. Les données livrées relient toutes les zones de l'exploration : la limite ne touche que des données modifiées.
 - **Relecture indépendante de la PR #366** (agent neuf, pas une revue Codex ; corrigé) : le carnet n'est calculé que **carnet ouvert**, au plus une fois par tick (`AdventureSession.ExplorerNotesThisTick`), et repeint seulement s'il change ; l'étape d'une chasse lue dans la sauvegarde est **ramenée dans les bornes du catalogue** (`Hunt.Bounded` : au-delà de « bête vaincue », la tanière est trouvée et la bête reste à vaincre ; sans bête, au plus la dernière trace : la tanière se fouille) ; aucune créature n'apparaît sur un lieu (1,5 m au moins entre sa place de départ et chaque place à atteindre, testé ; le reliquaire du cloître et le mot « pas » de la tour restent gardés à quelques mètres) ; une **carte vendue dont le trésor est déjà déterré** n'est plus proposée par le marchand (ni offre, ni vitrine ; le tirage du jour ne change pas) ; les quatre pièces d'équipement données par l'exploration (boussole des Seuillards, bague du pisteur, cape du cartographe, collier des Sept Couronnes) sont **nommées**, donc hors de l'équipement « typique » des tests d'équilibre, et **bornées par un test** : stat par stat, pas plus que la meilleure pièce nommée déjà au jeu, et au total pas plus que la meilleure de leur emplacement.
+
+## Les sept cloches des Sept Couronnes (V3.24.1, 19 décembre 2026)
+
+Idée 6 du [plan « Les Vallons, encore plus loin »](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#6-la-chasse-aux-sept-cloches) ; **décision 5 de
+Damien** (19 décembre 2026, 14 h 50) : les sept cloches donnent le **Cerf d'Aube** (monture légendaire du sujet 7, **même vitesse que le
+cheval**, avec un titre) et ouvrent une **salle cachée des Sept Couronnes**. Le reste (lieux, noms, notes, gardiens, énigmes, récompenses,
+textes) est une **proposition de Claude**, reposée dans la PR.
+
+- **Ce que voit le joueur** : sept cloches perdues depuis l'Âge des Sept Couronnes, une par couronne, chacune avec **son son** (une note de
+  0 à 6, du fer grave aux vents aigus). Elles se trouvent (un **indice** à moins de 15 m tant qu'elles n'ont pas sonné : « un tintement
+  étouffé… »), se **sonnent** à la touche d'action (comptées une fois, puis **resonnées** à volonté, sans rien changer) :
+  | Cloche | Couronne | Où | Ce qu'il faut |
+  |---|---|---|---|
+  | Cloche des Marées | des Marées | grottes noyées, cale de l'épave (au-delà du siphon) | le noyé de la cale (gardien) |
+  | Cloche du Soir | du Soir | l'Envers, sous le clocher renversé du Bourg | les cloches renversées (énigme du V3.19) ; aucune saison dans l'Envers |
+  | Cloche des Vents | des Vents | au-dessus de la cascade (604, 1 097), le tour par l'est | rien : la plus simple |
+  | Cloche muette | des Prières | la chapelle du village, derrière le chœur | les **cordes du clocher muet** (énigme nouvelle, l'ordre des coups) |
+  | Cloche de Fer | de Fer | mine, cœur de cristal | l'araignée de cristal (gardien) |
+  | Cloche des Neiges | des Neiges | col des Crêtes de Fer, **l'hiver seulement** | le loup d'hiver du col (gardien) |
+  | Cloche des Racines | des Racines | arbre millénaire, à 3 m dans les branches | les **clochettes des druides** (énigme nouvelle) |
+- **Gardien** : tant que la créature gardienne (une créature des populations de la zone) est là, vivante, à moins de **20 m** de la cloche,
+  elle ne sonne pas (« le loup d'hiver veille sur la cloche ») ; vaincue, ou pas encore revenue, la cloche sonne. Le gardien est dit avant
+  « en plein combat » (c'est souvent lui qui attaque).
+- **Muette** : une cloche qui requiert une énigme se voit, mais reste muette tant que l'énigme toute proche n'est pas résolue.
+- **La septième** : quand les sept ont sonné, le texte de la septième note, le fait `fact.v3241.sept_cloches` (haut fait « Les sept
+  cloches », titre **Sonneur des Couronnes**) et l'annonce : le **Cerf d'Aube** descend aux **hautes pierres**, devant la **salle des Sept
+  Couronnes** (122, 26) qui s'ouvre (un trésor qui requiert les sept cloches et rien d'autre). L'ouvrir (refus atomique si le sac est plein)
+  donne le **sifflet du Cerf d'Aube** (objet légendaire), 2 500 cuivre, 4 000 points d'expérience, le fait `fact.v3241.cerf_d_aube` (haut
+  fait « Le Cerf d'Aube », titre **Cavalier de l'Aube**) et le **Cerf d'Aube comme monture appelée** (`mount.cerf_aube`, même vitesse que
+  le cheval : `MountSetup.HorseSpeed`, aucune règle du moteur ne change). Avec le cheval aussi, le carnet de l'explorateur choisit qui
+  répond au sifflet (hors combat) ; sans le cheval, le Cerf d'Aube est la seule monture.
+- **La chanson du colporteur** : un livre (sept couplets, un par cloche) vendu par **Renart** (300 cuivre, toujours en vente), qui dit en
+  vers où chercher ; carnet : « Cloches des Couronnes : 4 / 7 ».
+- **Données** : `world/exploration.json` en **version 2** (`bells`, `crowns` ; la version 1 encore lue, sans cloche ;
+  [DONNEES.md](DONNEES.md#exploration-récompensée-v319)), contenu 0.3.0 : sept cloches, deux énigmes (cordes du clocher muet, clochettes des
+  druides), la salle ; les 82 découvertes font le dernier rang (Grand Cartographe) et le titre « Enfant des Vallons ». Objets 0.33.0 (le
+  sifflet, la chanson), collections 0.7.0 (deux hauts faits, deux titres, le livre), marchands 0.28.0 (Renart), textes 0.68.0.
+- **Cœur** : `EdS.World/WorldSession.Bells.cs` (`RingBell`, `BellsShown`, `BellInReach`, `BellClueNearby`, `GuardianOf`, `ChooseMount`) ;
+  refus `GuardianNear` et `Silent`, annonces `BellRung`, `BellRerung`, `CrownsAwakened`, `StagTamed`. Moteur de combat, journaux et
+  référence inchangés.
+- **Sauvegarde v42** (`SaveValidator.BellsSince`) : une cloche sonnée est une découverte faite de clé « bell.… », et la monture peut être
+  `mount.cerf_aube` ; une v41 est lue telle quelle, mais une v41 qui porterait l'une ou l'autre est refusée au chemin précis.
+- **Lieux d'essai** : `cloches` (devant la cloche des Vents, aucune cloche sonnée) et `cloches-six` (les six autres déjà sonnées : la
+  septième réveille le Cerf d'Aube ; la salle est aux hautes pierres, voyage vers la planque des contrebandiers).
+- **Limites** : rien n'a été vu dans Unity (session dans le nuage) ; le « sommet » de la falaise est le plateau derrière la paroi de la
+  cascade (pas d'escalade : on en fait le tour par l'est ; une corde pend du joug, en décor) ; la salle cachée est un décor sans collision
+  (sept piliers à 6 m, l'escalier au centre), pas une zone où l'on descend ; le Cerf d'Aube monté n'a pas de modèle à l'écran (le cheval
+  non plus aujourd'hui).
 
 ## Donjons au max : pièges, énigmes, fantôme de nuit, réveil renforcé, équilibrage des chefs (V3.21, 12 décembre 2026)
 

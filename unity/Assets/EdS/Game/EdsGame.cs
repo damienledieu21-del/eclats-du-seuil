@@ -1488,6 +1488,7 @@ namespace EdS.Game
         {
             AdventureSession a = _adventure;
             if (a == null || _weatherFx == null || _camera == null) return;
+            if (!a.Sheltered) _weatherFx.Shelter(a.Map);   // V3.23.26 : les toits de la carte montrée (la neige ne tombe pas dessous)
             _weatherFx.Update(_weatherLook, _weatherState, _weatherKey, _camera.Camera.transform.position, a.Sheltered,   // V2.46 : ni pluie dans un dessous
                 StyleWorld.Memory || _stage != null && _stage.Hush(a), covered, Time.deltaTime);
         }
@@ -1848,6 +1849,7 @@ namespace EdS.Game
             _caravans.Sync(a, _camera.Camera.transform.position);
             if (_exploration == null) _exploration = new ExplorationView();   // V3.19 : trésors, pierres gravées, énigmes, traces des pistes
             _exploration.Sync(a, _camera.Camera.transform.position, GameDelta);
+            if (_exploration.Uncovered is Vector3 dug) _effects?.SnowPuff(dug);   // V3.23.26 : le coffre des bergers dégagé de la neige
             if (_fishing == null) _fishing = new FishingView();   // V3.23 : canne, ligne, bouchon, trous dans la glace, table du juge
             _fishing.Sync(a, _arena.Player, GameDelta);
             if (_figures == null) _figures = new StageFiguresView();   // V3.23.10 : juge et rivaux du concours, chenil et Brisecanne
@@ -2463,7 +2465,9 @@ namespace EdS.Game
             bool owns = a != null && a.World.OwnsMount;
             // Relecture indépendante de la PR #184 : le cheval donné en cours de session est annoncé ; il rejoint le personnage à la
             // prochaine halte (ou porte), et U le dit au lieu de « pas de monture ici ».
-            if (owns && !_ownedMount && _ownedMountKnown) Say("Tu as maintenant un cheval ! Il te rejoindra à la prochaine halte (U pour l'appeler).");
+            // V3.24.1 : le Cerf d'Aube gagné a son annonce (le cœur la dit) : pas celle du cheval.
+            if (owns && !_ownedMount && _ownedMountKnown && a.World.MountId != EdS.Data.Saves.SaveValidator.StagMount)
+                Say("Tu as maintenant un cheval ! Il te rejoindra à la prochaine halte (U pour l'appeler).");
             _ownedMount = owns;
             _ownedMountKnown = a != null;
             if (Input.GetKeyDown(KeyCode.U))
@@ -2476,7 +2480,7 @@ namespace EdS.Game
                 // V2.99 (défaut 24 de l'essai du 3 décembre 2026 : « Tu n'as pas de monture. » puis « pas de monture ici ») : un seul message ;
                 // avec un cheval, le refus du combat le dit (« arrête-toi pour monter »).
                 else if (!rider.HasMount) Say("Tu n'as pas de monture.");
-                else if (rider.CallMount()) Say("Tu siffles ton cheval…");
+                else if (rider.CallMount()) Say("Tu siffles " + a.MountName + "…");   // V3.24.1 : ton cheval, ou le Cerf d'Aube
             }
             bool mounted = rider.Mounted;
             if (mounted != _wasMounted) Say(mounted ? "En selle." : "Pied à terre.");

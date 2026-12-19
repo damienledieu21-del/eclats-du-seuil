@@ -138,7 +138,7 @@ public class V32323TroupeTests
     public void Textes_0_66_0()
     {
         AdventureSession a = Open(null);
-        Assert.Equal("0.66.0-provisoire", a.Texts!.ContentVersion);
+        Assert.Equal("0.68.0-provisoire", a.Texts!.ContentVersion);
         Assert.Equal("Te suit · place {0}", a.Text("text.ui.v32323.troop.follows_slot"));
     }
 }
