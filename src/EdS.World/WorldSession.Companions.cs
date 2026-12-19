@@ -189,11 +189,14 @@ namespace EdS.World
             ("companion.cendre", "fact.v323.compagnon.cendre"),
             ("companion.brisecanne", "fact.v323.compagnon.brisecanne"),
             // V3.23.27 : Sœur Albe (après le chapitre 5 et les herbes pour la chapelle), Renart (après l'histoire de son carnet et
-            // le chapitre 5), Nyx (l'ancienne passeuse, aux hautes pierres une fois le Gardien du Seuil tombé). Virevent et Ronce n'ont pas encore
-            // de lieu logique dans les Vallons (aucun fauconnier, aucun meneur d'ours dans les données) : question posée à Damien.
+            // le chapitre 5), Nyx (l'ancienne passeuse, aux hautes pierres une fois le Gardien du Seuil tombé).
             ("companion.albe", "fact.v32327.compagnon.albe"),
             ("companion.renart", "fact.v32327.compagnon.renart"),
             ("companion.nyx", "fact.v32327.compagnon.nyx"),
+            // Réponses de Damien du 19 décembre 2026 (20 h) : Virevent chez Aymar le fauconnier, au château viticole, et Ronce chez Gontran le
+            // meneur d'ours, au village des mineurs, chacun au bout d'un court dressage (comme Brisecanne).
+            ("companion.virevent", "fact.v32327.compagnon.virevent"),
+            ("companion.ronce", "fact.v32327.compagnon.ronce"),
         };
 
         /// <summary>

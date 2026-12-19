@@ -30,8 +30,8 @@ internal static class V257TestData
         RemoveAll(data["quests"]!.AsArray(), q => ((string)q!["id"]!).StartsWith("quest.v257.", StringComparison.Ordinal)
             || ((string)q!["id"]!).StartsWith("quest.v323.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v32327.", StringComparison.Ordinal));
         // V3.23 : Mâchefer dans la geôle (PNJ présent sous conditions, histoire en schéma 18) et son dialogue.
-        RemoveAll(data["npcs"]!.AsArray(), n => (string)n!["id"]! is "npc.machefer" or "npc.nyx");   // V3.23.27 : Nyx aussi, présente sous conditions
-        RemoveAll(data["dialogues"]!.AsArray(), x => (string)x!["id"]! is "dialogue.machefer" or "dialogue.nyx");
+        RemoveAll(data["npcs"]!.AsArray(), n => (string)n!["id"]! is "npc.machefer" or "npc.nyx" or "npc.fauconnier" or "npc.meneur_d_ours");   // V3.23.27 : Nyx aussi, présente sous conditions
+        RemoveAll(data["dialogues"]!.AsArray(), x => (string)x!["id"]! is "dialogue.machefer" or "dialogue.nyx" or "dialogue.fauconnier" or "dialogue.meneur_d_ours");
         RemoveAll(data["discoveries"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("discovery.v257.", StringComparison.Ordinal)
             || ((string)x!["id"]!).StartsWith("discovery.v323.", StringComparison.Ordinal));
         foreach (JsonNode? dialogue in data["dialogues"]!.AsArray())

@@ -2256,6 +2256,26 @@
             "id": "quest.le_seuil"
           }
         ]
+      },
+      {
+        "id": "npc.fauconnier",
+        "name": "text.v32327.npc.fauconnier.name",
+        "position": [
+          -1312,
+          -716
+        ],
+        "dialogue": "dialogue.fauconnier",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.meneur_d_ours",
+        "name": "text.v32327.npc.meneur.name",
+        "position": [
+          1005,
+          128
+        ],
+        "dialogue": "dialogue.meneur_d_ours",
+        "faction": "villagers"
       }
     ],
     "dialogues": [
@@ -30399,6 +30419,292 @@
             ]
           }
         ]
+      },
+      {
+        "id": "dialogue.fauconnier",
+        "entries": [
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v32327.dressage_de_virevent",
+                "step": "retour"
+              }
+            ],
+            "node": "v32327_fauconnier_retour"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v32327.dressage_de_virevent"
+              }
+            ],
+            "node": "v32327_fauconnier_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v32327.dressage_de_virevent"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.traces_sous_le_moulin"
+              },
+              {
+                "if": "levelAtLeast",
+                "value": 13
+              }
+            ],
+            "node": "v32327_fauconnier_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questDone",
+                "id": "quest.v32327.dressage_de_virevent"
+              }
+            ],
+            "node": "v32327_fauconnier_apres"
+          },
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "v32327_fauconnier_offre",
+            "text": "text.v32327.fauconnier.offre",
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v32327.dressage_de_virevent"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v32327.dressage_de_virevent"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v32327.fauconnier.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": "accueil"
+              }
+            ]
+          },
+          {
+            "id": "v32327_fauconnier_attente",
+            "text": "text.v32327.fauconnier.attente",
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v32327_fauconnier_retour",
+            "text": "text.v32327.fauconnier.retour",
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.retour.merci",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v32327_fauconnier_apres",
+            "text": "text.v32327.fauconnier.apres",
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "accueil",
+            "text": "text.v32327.fauconnier.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.fauconnier"
+                  }
+                ],
+                "text": "text.v32327.fauconnier.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.meneur_d_ours",
+        "entries": [
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v32327.les_sacoches_de_ronce",
+                "step": "retour"
+              }
+            ],
+            "node": "v32327_meneur_retour"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v32327.les_sacoches_de_ronce"
+              }
+            ],
+            "node": "v32327_meneur_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v32327.les_sacoches_de_ronce"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.traces_sous_le_moulin"
+              },
+              {
+                "if": "levelAtLeast",
+                "value": 18
+              }
+            ],
+            "node": "v32327_meneur_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questDone",
+                "id": "quest.v32327.les_sacoches_de_ronce"
+              }
+            ],
+            "node": "v32327_meneur_apres"
+          },
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "v32327_meneur_offre",
+            "text": "text.v32327.meneur.offre",
+            "choices": [
+              {
+                "text": "text.v32327.meneur.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v32327.les_sacoches_de_ronce"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v32327.les_sacoches_de_ronce"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v32327.meneur.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": "accueil"
+              }
+            ]
+          },
+          {
+            "id": "v32327_meneur_attente",
+            "text": "text.v32327.meneur.attente",
+            "choices": [
+              {
+                "text": "text.v32327.meneur.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v32327_meneur_retour",
+            "text": "text.v32327.meneur.retour",
+            "choices": [
+              {
+                "text": "text.v32327.meneur.retour.merci",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v32327_meneur_apres",
+            "text": "text.v32327.meneur.apres",
+            "choices": [
+              {
+                "text": "text.v32327.meneur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "accueil",
+            "text": "text.v32327.meneur.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.meneur_d_ours"
+                  }
+                ],
+                "text": "text.v32327.meneur.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v32327.meneur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
       }
     ],
     "quests": [
@@ -35397,6 +35703,114 @@
           {
             "do": "setFact",
             "id": "fact.v32327.grand_solitaire.memoire"
+          }
+        ]
+      },
+      {
+        "id": "quest.v32327.dressage_de_virevent",
+        "name": "text.v32327.quest.virevent.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          },
+          {
+            "if": "levelAtLeast",
+            "value": 13
+          }
+        ],
+        "steps": [
+          {
+            "id": "envol",
+            "text": "text.v32327.quest.virevent.envol",
+            "objective": {
+              "kind": "reach",
+              "id": "vignes_du_chateau"
+            },
+            "effects": []
+          },
+          {
+            "id": "gant",
+            "text": "text.v32327.quest.virevent.gant",
+            "objective": {
+              "kind": "reach",
+              "id": "domaine_du_chateau"
+            },
+            "effects": []
+          },
+          {
+            "id": "retour",
+            "text": "text.v32327.quest.virevent.retour",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.fauconnier"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 120
+          },
+          {
+            "do": "setFact",
+            "id": "fact.v32327.compagnon.virevent"
+          }
+        ]
+      },
+      {
+        "id": "quest.v32327.les_sacoches_de_ronce",
+        "name": "text.v32327.quest.ronce.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          },
+          {
+            "if": "levelAtLeast",
+            "value": 18
+          }
+        ],
+        "steps": [
+          {
+            "id": "carreau",
+            "text": "text.v32327.quest.ronce.carreau",
+            "objective": {
+              "kind": "reach",
+              "id": "carreau_de_la_mine"
+            },
+            "effects": []
+          },
+          {
+            "id": "gradins",
+            "text": "text.v32327.quest.ronce.gradins",
+            "objective": {
+              "kind": "reach",
+              "id": "gradins_de_la_carriere"
+            },
+            "effects": []
+          },
+          {
+            "id": "retour",
+            "text": "text.v32327.quest.ronce.retour",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.meneur_d_ours"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 150
+          },
+          {
+            "do": "setFact",
+            "id": "fact.v32327.compagnon.ronce"
           }
         ]
       }

@@ -11,7 +11,9 @@ namespace EdS.Data.Tests;
 /// <summary>
 /// V3.23.27 (5) : les héros de l'histoire qui attendaient leur lieu, rencontrés et recrutés dans les Vallons sur le modèle de Gaspard :
 /// Sœur Albe (après le chapitre 5 et les herbes pour la chapelle), Renart (après l'histoire de son carnet et le chapitre 5) et Nyx
-/// (l'ancienne passeuse, aux hautes pierres une fois le Gardien du Seuil tombé). Les règles des places ne changent pas.
+/// (l'ancienne passeuse, aux hautes pierres une fois le Gardien du Seuil tombé) ; puis (réponses de Damien du 19 décembre 2026, 20 h) Virevent,
+/// dressé chez Aymar le fauconnier au château viticole, et Ronce, mené chez Gontran le meneur d'ours au village des mineurs. Les règles
+/// des places ne changent pas.
 /// </summary>
 public partial class V257QuetesTests
 {
@@ -86,16 +88,41 @@ public partial class V257QuetesTests
         Assert.True(stones.Contains(nyx.Position));
     }
 
+    [Theory]
+    [InlineData("npc.fauconnier", "fauconnier", "quest.v32327.dressage_de_virevent", 13, "vignes_du_chateau", "domaine_du_chateau", "companion.virevent", "domaine_du_chateau")]
+    [InlineData("npc.meneur_d_ours", "meneur", "quest.v32327.les_sacoches_de_ronce", 18, "carreau_de_la_mine", "gradins_de_la_carriere", "companion.ronce", "village_des_mineurs")]
+    public void Virevent_et_Ronce_dresses_puis_dans_la_troupe(string npc, string key, string quest, int level, string first, string second, string companion, string home)
+    {
+        Npc keeper = Story.Value.Npc(npc);
+        Assert.True(Zone().Places.Single(x => x.Id == home).Contains(keeper.Position));   // au château viticole, au village des mineurs
+        // Sous son niveau : pas d'offre.
+        Assert.Equal("accueil", new Partie(HeroAt(level - 1, null, new[] { "quest.traces_sous_le_moulin" })).NodeOf(npc));
+        var p = new Partie(HeroAt(level, null, new[] { "quest.traces_sous_le_moulin" }));
+        p.Talk(npc, $"v32327_{key}_offre", $"text.v32327.{key}.offre.plus_tard");
+        Assert.Contains("QuestStarted " + quest, string.Join("\n", p.Talk(npc, $"v32327_{key}_offre", $"text.v32327.{key}.offre.accepter")));
+        Assert.Equal($"v32327_{key}_attente", p.NodeOf(npc));
+        // Entre les rangs des vignes (la grille de Partie.Reach tombe sur les rangs) : au nœud de vendange de l'ouest.
+        if (first == "vignes_du_chateau") { p.Open(Vallons, (-1435, -698.25)); p.Ticks(); }
+        else p.Reach(Vallons, first);
+        Assert.NotEqual("envol", p.Step(quest));
+        p.Reach(Vallons, second);
+        Assert.Equal("retour", p.Step(quest));
+        p.Talk(npc, $"v32327_{key}_retour", $"text.v32327.{key}.retour.merci");
+        Assert.True(p.Done(quest));
+        Assert.Equal($"v32327_{key}_apres", p.NodeOf(npc));
+        WorldSession w = AvecLaTroupe(p);
+        Assert.Equal(companion, Assert.Single(w.Character.Companions.Recruited).Id);
+    }
+
     [Fact]
     public void Rencontres_des_heros_de_l_histoire_et_suite_de_la_troupe()
     {
-        Assert.Equal(new[] { "companion.albe", "companion.brisecanne", "companion.cendre", "companion.gaspard", "companion.nyx", "companion.renart" },
+        Assert.Equal(new[] { "companion.albe", "companion.brisecanne", "companion.cendre", "companion.gaspard", "companion.nyx", "companion.renart",
+            "companion.ronce", "companion.virevent" },
             WorldSession.Meetings.Select(m => m.Companion).OrderBy(c => c, StringComparer.Ordinal));
         // Chacun de ceux qui sont aussi un PNJ suit la troupe quand il y est actif (un seul corps, comme Gaspard).
         Assert.Equal(new[] { ("companion.albe", "npc.albe"), ("companion.gaspard", "npc.gaspard"), ("companion.nyx", "npc.nyx"), ("companion.renart", "npc.renart") },
             WorldSession.CompanionNpcs.OrderBy(c => c.Companion, StringComparer.Ordinal));
-        // Virevent et Ronce attendent encore leur lieu (aucun fauconnier, aucun meneur d'ours dans les Vallons) : question à Damien.
-        Assert.DoesNotContain(WorldSession.Meetings, m => m.Companion is "companion.virevent" or "companion.ronce");
         foreach ((string companion, string fact) in WorldSession.Meetings)
             Assert.True(Troupe.Value.TryGet(companion, out _), companion);
     }
