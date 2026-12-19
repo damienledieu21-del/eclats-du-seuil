@@ -307,7 +307,7 @@ public sealed class V32312SolitaireTests : IDisposable
     [Fact]
     public void Sauvegarde_v41_garde_les_degats_du_heros()
     {
-        Assert.Equal((41, 41), (SaveValidator.CurrentSchemaVersion, SaveValidator.WorldBossOwnSince));
+        Assert.Equal((42, 41), (SaveValidator.CurrentSchemaVersion, SaveValidator.WorldBossOwnSince));
         AdventureSession a = Load("vallons-village.json");
         Seen seen = Replay(a, Hero.OneHit, SignsMs / 1000 + 7 * 60);   // en plein combat, après le premier coup
         WorldBossEvent e = a.World.WorldBossEvents[0]!;
@@ -316,7 +316,7 @@ public sealed class V32312SolitaireTests : IDisposable
         a.Save();
         string path = Path.Combine(_folder, "partie.json");
         JsonNode root = JsonNode.Parse(File.ReadAllText(path))!;
-        Assert.Equal(41, root["schemaVersion"]!.GetValue<int>());
+        Assert.Equal(42, root["schemaVersion"]!.GetValue<int>());
         JsonNode occ = root["data"]!["character"]!["worldBosses"]!["occurrences"]![0]!;
         Assert.Equal(own, occ["own"]!["bastion"]!.GetValue<long>());
         AdventureSession again = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), path);

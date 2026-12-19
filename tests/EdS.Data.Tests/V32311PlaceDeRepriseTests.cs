@@ -49,7 +49,7 @@ public class V32311PlaceDeRepriseTests : IDisposable
     [Fact]
     public void Version_40_place_exacte_ecrite_relue_canonique_et_schema()
     {
-        Assert.Equal((41, 40, 19), (SaveValidator.CurrentSchemaVersion, SaveValidator.ResumePositionSince, SaveValidator.ResumeSince));   // V3.23.12 : 41
+        Assert.Equal((42, 40, 19), (SaveValidator.CurrentSchemaVersion, SaveValidator.ResumePositionSince, SaveValidator.ResumeSince));   // V3.23.12 : 41
         var spot = new SavedResumePosition(At(-7.5, -11.25), At(1, -0.4142));
         var save = new WorldSave("zone.vallons", 1200, 3, Array.Empty<string>(), null, false, null, new SavedResume("place_du_village", "s07_06", spot));
         string written = SaveJsonReader.Write(save);
@@ -379,7 +379,7 @@ public class V32311PlaceDeRepriseTests : IDisposable
         Assert.Equal(safePoint, read.Save.Resume!.SafePoint);
         Assert.NotNull(read.Save.Resume.Position);
         string rewritten = SaveJsonReader.Write(read.Save);
-        Assert.Equal(text.Replace("\"schemaVersion\": 40", "\"schemaVersion\": 41"), rewritten);
+        Assert.Equal(text.Replace("\"schemaVersion\": 40", "\"schemaVersion\": 42"), rewritten);
         MiniJsonSchema schema = MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json"));
         Assert.True(schema.IsValid(System.Text.Json.JsonDocument.Parse(rewritten).RootElement));
         // Chargée par le vrai jeu : à la place sauvegardée.

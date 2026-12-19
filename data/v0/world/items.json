@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.33.0-provisoire",
+  "contentVersion": "0.34.0-provisoire",
   "data": {
     "slots": [
       {
@@ -3650,6 +3650,22 @@
         "icon": "quete",
         "type": "material",
         "rarity": "epic",
+        "stack": 1
+      },
+      {
+        "id": "item.sifflet_du_cerf_d_aube",
+        "name": "Sifflet du Cerf d'Aube",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "legendary",
+        "stack": 1
+      },
+      {
+        "id": "item.livre_chanson_du_colporteur",
+        "name": "La chanson du colporteur",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
         "stack": 1
       },
       {

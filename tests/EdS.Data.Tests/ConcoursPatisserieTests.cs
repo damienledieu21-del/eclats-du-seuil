@@ -35,7 +35,7 @@ public class ConcoursPatisserieTests
     public void Catalogue_v8_deux_patisseries_de_concours_seulement()
     {
         ItemCatalog c = ItemsCatalog;
-        Assert.Equal((10, 10, "0.33.0-provisoire"), (c.SchemaVersion, ItemValidator.CurrentSchemaVersion, c.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((10, 10, "0.34.0-provisoire"), (c.SchemaVersion, ItemValidator.CurrentSchemaVersion, c.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { Tarte, Couronne, "item.fouace_des_semailles" }, c.Items.Where(i => i.CraftQuality).Select(i => i.Id));
         Assert.All(new[] { Couronne, Tarte }, id => Assert.True(c.TakesQuality(c.Item(id)) && c.SignsAlways(c.Item(id))));
         // Un autre objet de soin ne prend pas de qualité ; un équipement prend une qualité mais n'est signé que chef-d'œuvre.
@@ -135,7 +135,7 @@ public class ConcoursPatisserieTests
     [Fact]
     public void Sauvegarde_v24_marque_du_patissier_relue_et_refusee_avant()
     {
-        Assert.Equal((41, 24), (SaveValidator.CurrentSchemaVersion, SaveValidator.BakerMarkSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((42, 24), (SaveValidator.CurrentSchemaVersion, SaveValidator.BakerMarkSince));   // V3.22 : rares nommées et arène du camp
         WorldSession w = Oven(Signed(Tarte, ItemQuality.Normal), Signed(Couronne, ItemQuality.Superior), Signed(Couronne, ItemQuality.Masterwork),
             new ItemStack(Couronne, 2));
         string json = SaveJsonReader.Write(w.Save());

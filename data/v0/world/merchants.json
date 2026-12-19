@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.28.0-provisoire",
+  "contentVersion": "0.29.0-provisoire",
   "data": {
     "values": [
       {
@@ -728,6 +728,10 @@
       {
         "item": "item.livre_chronique_des_sept_couronnes",
         "value": 350
+      },
+      {
+        "item": "item.livre_chanson_du_colporteur",
+        "value": 120
       },
       {
         "item": "item.livre_nuit_de_la_lune_fendue",
@@ -1578,6 +1582,12 @@
           {
             "item": "item.carte_des_contrebandiers",
             "price": 450,
+            "always": true,
+            "stock": 1
+          },
+          {
+            "item": "item.livre_chanson_du_colporteur",
+            "price": 300,
             "always": true,
             "stock": 1
           }

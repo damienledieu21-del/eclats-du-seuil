@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/exploration.schema.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "exploration",
-  "contentVersion": "0.3.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "ranks": [
       {
@@ -30,7 +30,7 @@
         "name": "text.v319.rank.cartographe"
       },
       {
-        "at": 74,
+        "at": 84,
         "name": "text.v319.rank.grand_cartographe"
       }
     ],
@@ -868,6 +868,38 @@
           ],
           "money": 1500,
           "xp": 800
+        }
+      },
+      {
+        "id": "salle_des_sept_couronnes",
+        "zone": "zone.vallons",
+        "name": "text.v3241.treasure.salle_des_sept_couronnes.name",
+        "look": "reliquaire",
+        "position": [
+          122,
+          26
+        ],
+        "text": "text.v3241.treasure.salle_des_sept_couronnes.text",
+        "hidden": {
+          "requires": [
+            "bell.cloche_des_marees",
+            "bell.cloche_du_soir",
+            "bell.cloche_des_vents",
+            "bell.cloche_muette",
+            "bell.cloche_de_fer",
+            "bell.cloche_des_neiges",
+            "bell.cloche_des_racines"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.sifflet_du_cerf_d_aube",
+              "count": 1
+            }
+          ],
+          "money": 2500,
+          "xp": 4000
         }
       },
       {
@@ -2263,6 +2295,102 @@
         "rewards": {
           "xp": 250
         }
+      },
+      {
+        "id": "cordes_du_clocher_muet",
+        "zone": "zone.chapelle",
+        "name": "text.v3241.puzzle.cordes_du_clocher_muet.name",
+        "kind": "sequence",
+        "look": "cloches",
+        "position": [
+          0,
+          3.2
+        ],
+        "text": "text.v3241.puzzle.cordes_du_clocher_muet.text",
+        "solved": "text.v3241.puzzle.cordes_du_clocher_muet.solved",
+        "elements": [
+          {
+            "id": "grave",
+            "name": "text.v3241.puzzle.cordes_du_clocher_muet.grave",
+            "position": [
+              -3.4,
+              3.0
+            ]
+          },
+          {
+            "id": "milieu",
+            "name": "text.v3241.puzzle.cordes_du_clocher_muet.milieu",
+            "position": [
+              -3.4,
+              7.0
+            ]
+          },
+          {
+            "id": "aigue",
+            "name": "text.v3241.puzzle.cordes_du_clocher_muet.aigue",
+            "position": [
+              -3.4,
+              4.6
+            ]
+          }
+        ],
+        "solution": [
+          "milieu",
+          "grave",
+          "aigue",
+          "grave"
+        ],
+        "rewards": {
+          "xp": 300
+        }
+      },
+      {
+        "id": "clochettes_des_druides",
+        "zone": "zone.vallons",
+        "name": "text.v3241.puzzle.clochettes_des_druides.name",
+        "kind": "sequence",
+        "look": "cloches",
+        "position": [
+          -850,
+          772.5
+        ],
+        "text": "text.v3241.puzzle.clochettes_des_druides.text",
+        "solved": "text.v3241.puzzle.clochettes_des_druides.solved",
+        "elements": [
+          {
+            "id": "est",
+            "name": "text.v3241.puzzle.clochettes_des_druides.est",
+            "position": [
+              -844,
+              780
+            ]
+          },
+          {
+            "id": "ouest",
+            "name": "text.v3241.puzzle.clochettes_des_druides.ouest",
+            "position": [
+              -856,
+              780
+            ]
+          },
+          {
+            "id": "sud",
+            "name": "text.v3241.puzzle.clochettes_des_druides.sud",
+            "position": [
+              -850,
+              774.5
+            ]
+          }
+        ],
+        "solution": [
+          "est",
+          "ouest",
+          "sud",
+          "est"
+        ],
+        "rewards": {
+          "xp": 300
+        }
       }
     ],
     "hunts": [
@@ -2586,6 +2714,160 @@
           "xp": 700
         }
       }
-    ]
+    ],
+    "bells": [
+      {
+        "id": "cloche_des_marees",
+        "zone": "zone.grottes_noyees_epaves",
+        "name": "text.v3241.bell.cloche_des_marees.name",
+        "crown": "text.v3241.bell.cloche_des_marees.crown",
+        "position": [
+          -14,
+          41
+        ],
+        "tone": 1,
+        "text": "text.v3241.bell.cloche_des_marees.text",
+        "clue": "text.v3241.bell.cloche_des_marees.clue",
+        "guardian": "noye_echo_noyees2",
+        "rewards": {
+          "money": 250,
+          "xp": 500
+        }
+      },
+      {
+        "id": "cloche_du_soir",
+        "zone": "zone.envers_vallons",
+        "name": "text.v3241.bell.cloche_du_soir.name",
+        "crown": "text.v3241.bell.cloche_du_soir.crown",
+        "position": [
+          -998,
+          -64
+        ],
+        "tone": 4,
+        "perch": 0.5,
+        "text": "text.v3241.bell.cloche_du_soir.text",
+        "clue": "text.v3241.bell.cloche_du_soir.clue",
+        "when": {
+          "requires": [
+            "puzzle.cloches_renversees"
+          ]
+        },
+        "rewards": {
+          "money": 250,
+          "xp": 500
+        }
+      },
+      {
+        "id": "cloche_des_vents",
+        "zone": "zone.vallons",
+        "name": "text.v3241.bell.cloche_des_vents.name",
+        "crown": "text.v3241.bell.cloche_des_vents.crown",
+        "position": [
+          604,
+          1097
+        ],
+        "tone": 6,
+        "text": "text.v3241.bell.cloche_des_vents.text",
+        "clue": "text.v3241.bell.cloche_des_vents.clue",
+        "rewards": {
+          "money": 250,
+          "xp": 500
+        }
+      },
+      {
+        "id": "cloche_muette",
+        "zone": "zone.chapelle",
+        "name": "text.v3241.bell.cloche_muette.name",
+        "crown": "text.v3241.bell.cloche_muette.crown",
+        "position": [
+          3.4,
+          7.0
+        ],
+        "tone": 3,
+        "text": "text.v3241.bell.cloche_muette.text",
+        "clue": "text.v3241.bell.cloche_muette.clue",
+        "when": {
+          "requires": [
+            "puzzle.cordes_du_clocher_muet"
+          ]
+        },
+        "rewards": {
+          "money": 250,
+          "xp": 500
+        }
+      },
+      {
+        "id": "cloche_de_fer",
+        "zone": "zone.mine_cristaux",
+        "name": "text.v3241.bell.cloche_de_fer.name",
+        "crown": "text.v3241.bell.cloche_de_fer.crown",
+        "position": [
+          19,
+          27
+        ],
+        "tone": 0,
+        "text": "text.v3241.bell.cloche_de_fer.text",
+        "clue": "text.v3241.bell.cloche_de_fer.clue",
+        "guardian": "araignee_cristal_mine1",
+        "rewards": {
+          "money": 250,
+          "xp": 500
+        }
+      },
+      {
+        "id": "cloche_des_neiges",
+        "zone": "zone.vallons",
+        "name": "text.v3241.bell.cloche_des_neiges.name",
+        "crown": "text.v3241.bell.cloche_des_neiges.crown",
+        "position": [
+          2092,
+          1196
+        ],
+        "tone": 5,
+        "text": "text.v3241.bell.cloche_des_neiges.text",
+        "clue": "text.v3241.bell.cloche_des_neiges.clue",
+        "guardian": "loup_hiver_col_passage1",
+        "when": {
+          "seasons": [
+            "winter"
+          ]
+        },
+        "rewards": {
+          "money": 250,
+          "xp": 500
+        }
+      },
+      {
+        "id": "cloche_des_racines",
+        "zone": "zone.vallons",
+        "name": "text.v3241.bell.cloche_des_racines.name",
+        "crown": "text.v3241.bell.cloche_des_racines.crown",
+        "position": [
+          -850,
+          787
+        ],
+        "tone": 2,
+        "perch": 3,
+        "text": "text.v3241.bell.cloche_des_racines.text",
+        "clue": "text.v3241.bell.cloche_des_racines.clue",
+        "when": {
+          "requires": [
+            "puzzle.clochettes_des_druides"
+          ]
+        },
+        "rewards": {
+          "money": 250,
+          "xp": 500
+        }
+      }
+    ],
+    "crowns": {
+      "hall": "salle_des_sept_couronnes",
+      "stag": [
+        116,
+        22
+      ],
+      "text": "text.v3241.crowns.text"
+    }
   }
 }

@@ -149,7 +149,7 @@ namespace EdS.Tools.Saves
             new EssaiPlace(ShepherdsChestPlace, AdventureSession.ZoneId, "bergerie", "devant le coffre des bergers, près de la bergerie des collines : l'hiver, enfoui sous un dôme de neige ; F le dégage et l'ouvre",
                 new EssaiTarget("coffre des bergers", -165, 1070, 3),
                 Condition: "le coffre ne se montre et ne s'ouvre que l'HIVER, d'après la DATE RÉELLE (heure de Paris : 1er décembre à fin février) ; hors de l'hiver, rien n'est là (une fois ouvert, c'est un coffre ordinaire, vide)"),
-        }.Concat(ProcesPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -500,6 +500,7 @@ namespace EdS.Tools.Saves
                             hero.WithCompanions(new SavedCompanions(troop.Slots, troop.Recruited, troop.Active.Take(troop.Slots - 1), troop.Former)),
                             saved.Migrated, saved.Sectors, saved.Resume);
                 }
+                if (where.Id == BellsSixPlace) saved = WithSixBells(saved, world);   // V3.24.1 : six cloches sonnées, la septième devant soi
                 if (where.Zone != AdventureSession.ZoneId)
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
                         new SavedResume(where.SafePoint));

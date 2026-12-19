@@ -418,6 +418,13 @@ Fichier `world/exploration.json`, `kind: "exploration"`, version **1** (`Explora
 - **Refus au chemin précis**, par exemple `$.data.puzzles[1].elements[0].faces`, `$.data.hunts[0].steps[1].position`, `$.data.treasures[1].hidden.requires[0]`.
 - **Moteur** (`EdS.Data/Exploration/PuzzleRules.cs`, `EdS.World/WorldSession.Discoveries.cs`) : pur, déterministe, sans horloge ni hasard ; état immuable ; un coup refusé rend l'état tel quel. Le moment, le temps et la saison viennent du temps du monde (`WorldClock`, `WorldWeather`, `SeasonIndex`).
 
+- **Version 2 (V3.24.1, les sept cloches ; la version 1 encore lue, sans cloche)** : `bells` (au plus 7, genre « bell », clé `bell.<id>`) :
+  `name`, `crown` (texte de la couronne), `position`, `tone` (0 à 6, une note par cloche), `perch` facultatif (0 à 12 m, hauteur
+  d'affichage), `text` (première sonnée), `clue` facultatif, `guardian` facultatif (créature des populations de la zone, placée à moins de
+  40 m ; elle garde à 20 m), `when` (conditions, dont `requires`), `rewards` (au moins une) ; `crowns` (obligatoire avec des cloches) :
+  `hall` (un trésor qui requiert toutes les cloches et rien d'autre), `stag` (place du Cerf d'Aube, à moins de 30 m de la salle), `text`.
+  Refus au chemin précis, par exemple `$.data.bells[2].tone` (note en double), `$.data.crowns.hall`.
+
 ### Secrets d'une zone (V2.52a)
 
 Schéma de zone **18** : `secrets` facultatif, au plus 64 (`ZoneValidator.MaxSecrets`). Chaque secret : `id` (unique, `[a-z][a-z0-9_]*`), `name` (montré à portée), `kind` (« coffre » ou « lore »), `position` (place de l'aire, dégagée des obstacles à 1 m, `SecretClearance`), `text` (clé « text.… » montrée à la fouille) et `rewards` (au plus 8 objets connus, quantités dans leur pile, sans doublon ; **au moins une** pour un coffre, facultatives pour une stèle). Refus au chemin précis (`$.data.secrets[i].kind`, `.rewards`, `.rewards[j].item`, `.rewards[j].count`, `.text`, `.id`, `.position`) ; en schéma 17 ou avant, `$.data.secrets` est refusé ; un document de schéma 17 sans secrets reste lu. **À la fouille** (`WorldSession.OpenSecret`, à 2 m : `SecretReach`) : refus atomiques (`SecretRefusal` : inconnu, déjà fouillé, personnage absent, hors de portée, en combat, sac plein, registre plein) ; sinon les récompenses entrent dans l'inventaire en entier et la clé `<zone>/secret/<id>` entre au registre du monde : **la sauvegarde ne change pas de format**. Une stèle déjà lue se relit (`AdventureSession.OpenSecret`), un coffre vidé le dit. Livré : 23 secrets dans `zone.envers_vallons` (V2.52a), seule zone en schéma 18 ; les Vallons restent au schéma 17 (sans secrets).
