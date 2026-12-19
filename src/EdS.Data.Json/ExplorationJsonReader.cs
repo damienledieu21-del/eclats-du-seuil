@@ -48,6 +48,8 @@ namespace EdS.Data.Json
                     ["maps"] = (v, p) => d.Maps = Limited(v, p, ExplorationValidator.MaxMaps, "cartes au trésor", (e, ip) => ReadMap(input, e, ip)),
                     ["puzzles"] = (v, p) => d.Puzzles = Limited(v, p, ExplorationValidator.MaxPuzzles, "énigmes", (e, ip) => ReadPuzzle(input, e, ip)),
                     ["hunts"] = (v, p) => d.Hunts = Limited(v, p, ExplorationValidator.MaxHunts, "chasses", (e, ip) => ReadHunt(input, e, ip)),
+                    ["bells"] = (v, p) => d.Bells = Limited(v, p, ExplorationValidator.MaxBells, "cloches", (e, ip) => ReadBell(input, e, ip)),   // V3.24.1 (version 2)
+                    ["crowns"] = (v, p) => d.Crowns = ReadCrowns(input, v, p),
                 });
                 document.Data = ok ? d : null;
             });
@@ -205,6 +207,39 @@ namespace EdS.Data.Json
                 ["den"] = (v, p) => x.Den = ReadStep(input, v, p),
                 ["when"] = (v, p) => x.When = ReadConditions(input, v, p),
                 ["rewards"] = (v, p) => x.Rewards = ReadRewards(input, v, p),
+            }) ? x : null;
+        }
+
+        /// <summary>V3.24.1 (version 2) : une cloche des Sept Couronnes.</summary>
+        private static BellData? ReadBell(JsonInput input, JsonElement element, string path)
+        {
+            var x = new BellData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["id"] = (v, p) => x.Id = input.Text(v, p),
+                ["zone"] = (v, p) => x.Zone = input.Text(v, p),
+                ["name"] = (v, p) => x.Name = input.Text(v, p),
+                ["crown"] = (v, p) => x.Crown = input.Text(v, p),
+                ["position"] = (v, p) => x.Position = ScenarioJsonReader.ReadPoint(input, v, p),
+                ["tone"] = (v, p) => x.Tone = input.Int32(v, p),
+                ["perch"] = (v, p) => x.Perch = input.Decimal(v, p),
+                ["text"] = (v, p) => x.Text = input.Text(v, p),
+                ["clue"] = (v, p) => x.Clue = input.Text(v, p),
+                ["guardian"] = (v, p) => x.Guardian = input.Text(v, p),
+                ["when"] = (v, p) => x.When = ReadConditions(input, v, p),
+                ["rewards"] = (v, p) => x.Rewards = ReadRewards(input, v, p),
+            }) ? x : null;
+        }
+
+        /// <summary>V3.24.1 (version 2) : la salle cachée des Sept Couronnes et la place du Cerf d'Aube.</summary>
+        private static CrownsData? ReadCrowns(JsonInput input, JsonElement element, string path)
+        {
+            var x = new CrownsData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["hall"] = (v, p) => x.Hall = input.Text(v, p),
+                ["stag"] = (v, p) => x.Stag = ScenarioJsonReader.ReadPoint(input, v, p),
+                ["text"] = (v, p) => x.Text = input.Text(v, p),
             }) ? x : null;
         }
 
