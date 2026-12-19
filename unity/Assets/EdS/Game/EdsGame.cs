@@ -1991,8 +1991,8 @@ namespace EdS.Game
             if (a.DungeonHint is string dungeon) return dungeon;   // V3.21 : désarmer, tirer un levier, éveiller ou apaiser l'Érance (comme Interact)
             if (a.WorldBossRepairHint is string repair) return repair;   // V3.23 : réparer ce que le Grand Solitaire a brisé (comme Interact)
             // Revue Codex de la PR #209 : dans un intérieur, la porte plus proche que le PNJ passe avant lui (comme Interact).
-            if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;
-            if (a.NpcInReach == null && !a.ChronicleOpen && a.ChronicleBoardInReach) return a.Text("text.v3242.chronique.lire");   // V3.24.2 : comme Interact   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
+            if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
+            if (a.NpcInReach == null && !a.ChronicleOpen && a.ChronicleBoardInReach) return a.Text("text.v3242.chronique.lire");   // V3.24.2 : comme Interact
             if (a.NpcInReach is EdS.Data.Story.Npc npc)
             {
                 // V2.99 (défaut 11) : « F : parler au capitaine Bérenger » (la préposition contractée avec l'article du nom).
