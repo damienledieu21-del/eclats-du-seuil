@@ -1314,6 +1314,8 @@ namespace EdS.Game
 
         /// <summary>Sous-lot V2.6 : cicatrices du Seuil (couleurs fanées, brume froide, pointes sombres).</summary>
         private ScarsView _scars;
+        private ChronicleView _chronicle;   // V3.24.2 : panneau de la chronique, traces de tes choix, tour du hameau
+        private int _chronicleClosedAt = -1;   // V3.24.2 : image où elle s'est fermée (la touche F qui la ferme ne la rouvre pas)
         private CaravansView _caravans;   // sous-lot V2.41.2
         private ExplorationView _exploration;   // V3.19 : exploration récompensée (trésors, pierres, énigmes, traces)
         private FishingView _fishing;   // V3.23 : la pêche à l'écran
@@ -1344,7 +1346,7 @@ namespace EdS.Game
 
         /// <summary>Un écran (sac, journal, atelier) ou un dialogue de l'aventure couvre les commandes tactiles (revue Codex de la PR #49).</summary>
         private bool AdventureCovered => _adventure != null && (_screens.Open != AdventureScreens.Panel.None || _adventure.Dialogue != null || TalentsOpen
-            || _adventure.CardTable != null);   // sous-lot V2.32 : la table des Trois Feux
+            || _adventure.CardTable != null || _adventure.ChronicleOpen);   // sous-lot V2.32 : la table des Trois Feux ; V3.24.2 : la chronique du Bourg
 
         /// <summary>Essai réaliste 6, étape 2 : l'arbre des Éclats est ouvert.</summary>
         private bool TalentsOpen => _talentView != null && _talentView.IsOpen;
@@ -1405,6 +1407,8 @@ namespace EdS.Game
             _companionFallback = null;
             _scars?.Destroy();   // sous-lot V2.6
             _scars = null;
+            _chronicle?.Destroy();   // V3.24.2
+            _chronicle = null;
             _caravans?.Destroy();   // sous-lot V2.41.2
             _caravans = null;
             _exploration?.Destroy();   // V3.19
@@ -1560,6 +1564,15 @@ namespace EdS.Game
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) _screens.Close();
             }
+            // V3.24.2 : la fenêtre de la chronique du Bourg se ferme avec Échap ou F (comme on l'a ouverte).
+            else if (a.ChronicleOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F) || _touch.ActPressed)
+                {
+                    a.CloseChronicle();
+                    _chronicleClosedAt = Time.frameCount;   // la touche qui la ferme ne la rouvre pas à cette image
+                }
+            }
             else if (_homeCarry != null && Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _homeCarry = null;   // V2.53.3 : Échap annule la pose (le bouton Pause reste la pause)
             // V3.23.21 (essai de Damien du 18 décembre 2026) : Échap ferme d'abord la légende longue du souvenir (texte de repli), sans mettre en pause.
             else if (_stage != null && !_paused && _stage.CaptionShown && Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _stage.DismissCaption();   // en pause, Échap reprend le jeu
@@ -1677,7 +1690,7 @@ namespace EdS.Game
             if (_book != null && _book.TakeForgePanelRequest()) _screens.Show(AdventureScreens.Panel.Forge);   // V3.20 : bouton « Forge poussée » de l'atelier
             if (_screens.Open == AdventureScreens.Panel.Feast && !a.FeastStallOpen) _screens.Close();
             else if (_screens.Open != AdventureScreens.Panel.Feast && a.FeastStallOpen) a.CloseFeastStall();
-            bool frozen = _paused || _loading.Active || talking || a.Dialogue != null || _screens.Open != AdventureScreens.Panel.None || a.MustContinue || TalentsOpen;
+            bool frozen = _paused || _loading.Active || talking || a.Dialogue != null || a.ChronicleOpen || _chronicleClosedAt == Time.frameCount || _screens.Open != AdventureScreens.Panel.None || a.MustContinue || TalentsOpen;
             frozen = frozen || _stage != null && _stage.Blocking || creating || _logo.Active || _title.Pending;   // sous-lot V1.9.8 : le réveil ; V2.16 : le créateur de personnage
             if (!frozen && (Input.GetKeyDown(KeyCode.F) || _touch.ActPressed)) a.Interact();
             if (a.Shop != null) _screens.Show(AdventureScreens.Panel.Merchant);   // sous-lot V1.1 : F près d'un marchand ouvre sa boutique
@@ -1844,6 +1857,8 @@ namespace EdS.Game
             // Sous-lot V2.6 : cicatrices du Seuil, couleurs fanées autour de la caméra.
             if (_scars == null) _scars = new ScarsView();
             _scars.Sync(a, _camera.Camera.transform.position, GameDelta);
+            if (_chronicle == null) _chronicle = new ChronicleView();   // V3.24.2 : chronique du Bourg et traces de tes choix
+            _chronicle.Sync(a, GameDelta);
             if (_caravans == null) _caravans = new CaravansView();   // sous-lot V2.41.2 : caravanes sur les routes
             _caravans.Sync(a, _camera.Camera.transform.position);
             if (_exploration == null) _exploration = new ExplorationView();   // V3.19 : trésors, pierres gravées, énigmes, traces des pistes
@@ -1974,7 +1989,8 @@ namespace EdS.Game
             if (a.DungeonHint is string dungeon) return dungeon;   // V3.21 : désarmer, tirer un levier, éveiller ou apaiser l'Érance (comme Interact)
             if (a.WorldBossRepairHint is string repair) return repair;   // V3.23 : réparer ce que le Grand Solitaire a brisé (comme Interact)
             // Revue Codex de la PR #209 : dans un intérieur, la porte plus proche que le PNJ passe avant lui (comme Interact).
-            if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
+            if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;
+            if (a.NpcInReach == null && !a.ChronicleOpen && a.ChronicleBoardInReach) return a.Text("text.v3242.chronique.lire");   // V3.24.2 : comme Interact   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
             if (a.NpcInReach is EdS.Data.Story.Npc npc)
             {
                 // V2.99 (défaut 11) : « F : parler au capitaine Bérenger » (la préposition contractée avec l'article du nom).
@@ -3409,6 +3425,7 @@ namespace EdS.Game
                 bool wasEnabled = GUI.enabled;
                 if (_loading.Active) GUI.enabled = false;   // V2.53 : aucun clic ne traverse l'écran de chargement (boutons de l'interface)
                 DrawAdventure();
+                _chronicle?.DrawPanel(_adventure);   // V3.24.2 : la fenêtre de la chronique du Bourg (F au panneau de la place)
                 GUI.enabled = wasEnabled;
                 // Intérieurs : fondu au noir après une porte.
                 if (_fade > 0f) Hud.Fill(new Rect(0f, 0f, Hud.Width, Hud.VirtualHeight), new Color(0f, 0f, 0f, _fade));

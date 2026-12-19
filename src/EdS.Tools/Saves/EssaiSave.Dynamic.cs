@@ -75,6 +75,31 @@ namespace EdS.Tools.Saves
                 new EssaiTarget("capitaine Bérenger", -2, -8, 3), "verdict", withoutDeal: true),
         };
 
+        /// <summary>V3.24.2 : le procès de Mâchefer fini, au verdict donné (marché accepté sauf la carrière sans marché).</summary>
+        private static IReadOnlyList<string> Verdict(string verdict) => verdict == "carriere"
+            ? new[] { "fact.v323.machefer.parle", "fact.v323.machefer.sans_marche", "fact.v323.machefer.carriere", "fact.v323.machefer.verdict" }
+            : new[] { "fact.v323.machefer.parle", "fact.v323.machefer.marche", "fact.v323.machefer." + verdict, "fact.v323.machefer.verdict" };
+
+        /// <summary>
+        /// V3.24.2 (« les Vallons se souviennent de toi ») : le panneau de la chronique sur la place du Bourg, et un lieu après chaque verdict du
+        /// procès : l'exil (la tour du hameau debout, son guetteur), le parjure et la carrière (maître Josse offre « La revanche de la bande »).
+        /// </summary>
+        internal static IEnumerable<EssaiPlace> SouvenirsPlaces() => new[]
+        {
+            new EssaiPlace("chronique", AdventureSession.ZoneId, "place_du_bourg",
+                "place du Bourg, devant le panneau de la chronique (F : la lire) ; procès fini à l'exil, les exploits des chapitres 1 à 4 déjà dans la chronique (sans jour : « avant que l'on tienne la chronique »)",
+                new EssaiTarget("panneau de la chronique", -1099.5, -36.5, 3), AlsoDone: new[] { ProcesQuest }, AlsoFacts: Verdict("exil")),
+            new EssaiPlace("tour-du-hameau", AdventureSession.ZoneId, "hameau_de_la_carriere",
+                "au bord de la route d'Ambre, devant Gilles le guetteur et la tour du hameau, debout (procès fini à l'exil)",
+                new EssaiTarget("Gilles, le guetteur du hameau", 131, -25, 3), AlsoDone: new[] { ProcesQuest }, AlsoFacts: Verdict("exil"), Rebuilt: new[] { "tour_du_hameau" }),
+            new EssaiPlace("revanche-parjure", AdventureSession.ZoneId, "hameau_de_la_carriere",
+                "au hameau, devant maître Josse : procès fini au verdict « parjure » (marché puis jugé) : il offre « La revanche de la bande » ; feux de la bande sur la crête au nord-est",
+                new EssaiTarget("maître Josse (le doyen)", 84, -36, 3), Minute: 6 * 60 + 10, AlsoDone: new[] { ProcesQuest }, AlsoFacts: Verdict("parjure")),
+            new EssaiPlace("revanche-carriere", AdventureSession.ZoneId, "hameau_de_la_carriere",
+                "au hameau, devant maître Josse : procès fini au verdict « carrière » (sans marché) : il offre « La revanche de la bande »",
+                new EssaiTarget("maître Josse (le doyen)", 84, -36, 3), Minute: 6 * 60 + 10, AlsoDone: new[] { ProcesQuest }, AlsoFacts: Verdict("carriere")),
+        };
+
         /// <summary>V3.23.14 : le Grand Solitaire et les rares nommées (cible, point sûr et heure du monde calculés à la fabrication).</summary>
         internal static IEnumerable<EssaiPlace> DynamicPlaces() =>
             new[] { new EssaiPlace(SolitairePlace, AdventureSession.ZoneId, "place_du_village",

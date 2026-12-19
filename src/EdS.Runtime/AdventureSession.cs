@@ -1219,6 +1219,8 @@ namespace EdS.Runtime
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
             // salle du moulin est à portée de ses deux portes) : on sort toujours d'une pièce, on parle en s'approchant du PNJ.
             if (DoorFirst) return UseDoor();
+            // V3.24.2 : le panneau de la chronique du Bourg, sur la place (aucun PNJ plus près : on parle d'abord).
+            if (NpcInReach is null && ChronicleBoardInReach) return ReadChronicle();
             if (NpcInReach is Npc npc)
             {
                 // Sous-lot V1.1 : parler à un marchand ouvre sa boutique (même touche que les autres PNJ). Relecture de la PR #72 : boutique
