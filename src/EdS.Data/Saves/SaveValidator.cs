@@ -500,7 +500,7 @@ namespace EdS.Data.Saves
                 Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance,
                 Arena, worldBosses ?? throw new ArgumentNullException(nameof(worldBosses)), Chronicle);
 
-        /// <summary>V3.24.2 (version 42) : chronique du Bourg du personnage (exploits écrits et leur jour) ; vide : jamais tenue.</summary>
+        /// <summary>V3.24.2 (version 43) : chronique du Bourg du personnage (exploits écrits et leur jour) ; vide : jamais tenue.</summary>
         public SavedChronicle Chronicle { get; }
 
         /// <summary>V3.24.2 : même personnage avec une autre chronique.</summary>
@@ -538,7 +538,7 @@ namespace EdS.Data.Saves
             SavedExploration? exploration = null, SavedErance? erance = null, SavedArena? arena = null, SavedWorldBosses? worldBosses = null,
             SavedChronicle? chronicle = null)
         {
-            Chronicle = chronicle ?? SavedChronicle.Empty;   // V3.24.2 (version 42)
+            Chronicle = chronicle ?? SavedChronicle.Empty;   // V3.24.2 (version 43)
             Erance = erance ?? SavedErance.Empty;   // V3.21 (version 37)
             Arena = arena ?? SavedArena.Empty;   // V3.22 (version 38)
             WorldBosses = worldBosses ?? SavedWorldBosses.Empty;   // V3.23 (version 39)
@@ -853,7 +853,7 @@ namespace EdS.Data.Saves
         public const int MountSince = 22;
 
         /// <summary>Sous-lot V2.28d (2b) : montures connues (une seule pour l'instant : le cheval des Vallons, 13 m/s).</summary>
-        public static readonly IReadOnlyList<string> Mounts = Array.AsReadOnly(new[] { "mount.cheval" });
+        public static readonly IReadOnlyList<string> Mounts = Array.AsReadOnly(new[] { "mount.cheval", StagMount });   // V3.24.1 : le Cerf d'Aube (version 42)
         /// <remarks>Version 24 (concours de pâtisserie ; la version 23 est celle du brouillard de carte, PR #185, <see cref="BakerMarkSince"/>, décision de Damien du 15 novembre 2026) : la signature
         /// <c>signedBy</c> d'une instance n'est plus réservée au chef-d'œuvre : une pâtisserie de concours (objet du catalogue marqué
         /// <c>craftQuality</c>) porte la marque du personnage qui l'a cuite à toute qualité (normale : <c>{ "item", "signedBy" }</c> ;
@@ -960,20 +960,29 @@ namespace EdS.Data.Saves
         /// butin demande qu'ils fassent au moins 10 % de la vie perdue par le boss, et les compagnons n'attaquent qu'après le premier coup du
         /// héros. Une sauvegarde de version 40 ou antérieure est lue telle quelle et mise à jour : une occurrence en cours y a des dégâts du
         /// héros inconnus, comptés nuls (le plus sûr : un héros absent ne gagne jamais) ; avant la version 41, <c>own</c> est inconnu.</remarks>
-        /// <remarks>Version 42 (V3.24.2, <see cref="ChronicleSince"/>, décision de Damien du 19 décembre 2026 : « les Vallons se souviennent de
+        /// <remarks>Version 42 (V3.24.1, <see cref="BellsSince"/>, décision de Damien du 19 décembre 2026 : les sept cloches et le Cerf
+        /// d'Aube) : une cloche sonnée est une découverte faite de clé « bell.… » dans <c>exploration.done</c>, et la monture peut être
+        /// « mount.cerf_aube » (<see cref="StagMount"/>, le Cerf d'Aube, même vitesse que le cheval). Une sauvegarde de version 41 ou antérieure
+        /// est lue telle quelle et mise à jour ; avant la version 42, ni l'une ni l'autre ne sont connues.</remarks>
+        /// <summary>V3.24.1 : version où les cloches sonnées (« bell.… ») et le Cerf d'Aube (<see cref="StagMount"/>) entrent dans la sauvegarde.</summary>
+        public const int BellsSince = 42;
+
+        /// <summary>V3.24.1 : le Cerf d'Aube, monture légendaire des sept cloches (décision de Damien du 19 décembre 2026).</summary>
+        public const string StagMount = "mount.cerf_aube";
+        /// <remarks>Version 43 (V3.24.2, <see cref="ChronicleSince"/>, décision de Damien du 19 décembre 2026 : « les Vallons se souviennent de
         /// toi ») : <c>chronicle</c> facultatif dans le personnage (absent tant que la chronique n'est pas tenue) : <c>{ "since": jour, "entries":
         /// [ { "id": "…", "day": jour }, … ] }</c>, le jour du monde où la chronique du Bourg a commencé d'être tenue et ses entrées dans l'ordre
         /// où elles ont été écrites (sans <c>day</c> : exploit déjà fait quand la chronique a commencé, « avant que l'on tienne la chronique » ;
         /// les entrées sans jour viennent d'abord, les jours ne reculent pas, aucun n'est avant <c>since</c>, au plus
         /// <see cref="SavedChronicle.MaxEntries"/>) ; et <c>since</c> facultatif dans un chantier de <c>rebuilds</c> : le jour d'où compte le
         /// palier en cours d'un chantier qui avance seul (la tour du hameau, ouverte par l'exil de Mâchefer), qui peut alors être ouvert sans
-        /// apport. Une sauvegarde de version 41 ou antérieure est lue telle quelle (chronique jamais tenue : elle est rebâtie, sans jours, au
-        /// premier tick) et mise à jour ; avant la version 42, <c>chronicle</c> et <c>rebuilds.*.since</c> sont inconnus.</remarks>
-        public const int CurrentSchemaVersion = 42;
+        /// apport. Chaînée après la 42 des cloches (V3.24.1, PR #401). Une sauvegarde de version 42 ou antérieure est lue telle quelle (chronique jamais tenue : elle est rebâtie, sans jours, au
+        /// premier tick) et mise à jour ; avant la version 43, <c>chronicle</c> et <c>rebuilds.*.since</c> sont inconnus.</remarks>
+        public const int CurrentSchemaVersion = 43;
 
         /// <summary>V3.24.2 : version où la chronique du Bourg (<c>chronicle</c>) et le jour d'un chantier qui avance seul
         /// (<c>rebuilds.*.since</c>) entrent dans la sauvegarde.</summary>
-        public const int ChronicleSince = 42;
+        public const int ChronicleSince = 43;
 
         /// <summary>V3.23.12 : version où les dégâts du joueur lui-même (<c>worldBosses.occurrences[].own</c>) entrent dans la sauvegarde.</summary>
         public const int WorldBossOwnSince = 41;
@@ -1610,6 +1619,9 @@ namespace EdS.Data.Saves
             }
             else if (c.Mount != null && !Mounts.Contains(c.Mount))
                 report.Add(path + ".mount", ValidationCode.UnknownReference, $"monture inconnue (connues : {string.Join(", ", Mounts)}).");
+            // V3.24.1 (version 42) : le Cerf d'Aube, inconnu avant.
+            else if (c.Mount == StagMount && version < BellsSince)
+                report.Add(path + ".mount", ValidationCode.UnknownReference, $"monture « {StagMount} » inconnue en version {version} (Cerf d'Aube : version {BellsSince}).");
             // Relecture de la PR #184 : « mount » présent mais pas une chaîne (null, nombre) : une seule erreur à ce chemin.
             else if (c.Present.Contains("mount") && c.Mount is null && !report.Errors.Any(e => e.Path == path + ".mount"))
                 report.Add(path + ".mount", ValidationCode.WrongType, "monture : une chaîne attendue (absente sans monture).");
@@ -1709,7 +1721,7 @@ namespace EdS.Data.Saves
                 if (c.Present.Contains("exploration") || c.Exploration != null)
                     report.Add(path + ".exploration", ValidationCode.UnknownField, $"champ inconnu en version {version} (exploration : version {ExplorationSince}).");
             }
-            else if (c.Exploration != null) CheckExploration(c.Exploration, path + ".exploration", report);
+            else if (c.Exploration != null) CheckExploration(c.Exploration, path + ".exploration", report, version);
             else if (c.Present.Contains("exploration")) Missing(report, path + ".exploration", "exploration");
             // V3.21 (version 37) : réveil renforcé des donjons, facultatif ; une sauvegarde antérieure n'en a pas.
             if (version < EranceSince)
@@ -1738,7 +1750,7 @@ namespace EdS.Data.Saves
                 report.Add(path + ".worldBosses", ValidationCode.UnknownField, $"champ inconnu en version {version} (boss du monde : version {WorldBossesSince}).");
             else if (c.Present.Contains("worldBosses") && c.WorldBosses != null && c.WorldBosses.IsEmpty)
                 report.Add(path + ".worldBosses", ValidationCode.InvalidValue, "boss du monde vides : le champ est absent quand il n'y a rien.");
-            // V3.24.2 (version 42) : chronique du Bourg, facultative ; déjà construite (et sa forme vérifiée) par le lecteur.
+            // V3.24.2 (version 43) : chronique du Bourg, facultative ; déjà construite (et sa forme vérifiée) par le lecteur.
             if (version < ChronicleSince && (c.Present.Contains("chronicle") || c.Chronicle != null))
                 report.Add(path + ".chronicle", ValidationCode.UnknownField, $"champ inconnu en version {version} (chronique du Bourg : version {ChronicleSince}).");
             else if (c.Present.Contains("chronicle") && c.Chronicle != null && c.Chronicle.IsEmpty)
@@ -1955,7 +1967,7 @@ namespace EdS.Data.Saves
         /// plus <see cref="SavedExploration.MaxHunts"/> chasses bien formées, en ordre ordinal, étape dans [1, <see cref="SavedExploration.MaxStage"/>],
         /// jamais une chasse déjà finie.
         /// </summary>
-        private static void CheckExploration(SavedExplorationData x, string path, ValidationReport report)
+        private static void CheckExploration(SavedExplorationData x, string path, ValidationReport report, int version)
         {
             if ((x.Done is null || x.Done.Count == 0) && (x.Hunts is null || x.Hunts.Count == 0))
             { report.Add(path, ValidationCode.InvalidValue, "exploration vide : « exploration » est absent quand il n'y a rien."); return; }
@@ -1967,6 +1979,9 @@ namespace EdS.Data.Saves
                     {
                         string p = $"{path}.done[{i}]";
                         if (!EdS.Data.Exploration.ExplorationValidator.IsKey(x.Done[i])) report.Add(p, ValidationCode.InvalidValue, "découverte mal formée (« stone.… », « treasure.… »…).");
+                        // V3.24.1 (version 42) : une cloche sonnée, inconnue avant.
+                        else if (version < BellsSince && x.Done[i]!.StartsWith("bell.", StringComparison.Ordinal))
+                            report.Add(p, ValidationCode.InvalidValue, $"découverte « {x.Done[i]} » inconnue en version {version} (cloches : version {BellsSince}).");
                         else if (i > 0 && x.Done[i - 1] != null && string.CompareOrdinal(x.Done[i - 1], x.Done[i]) >= 0)
                             report.Add(p, ValidationCode.InvalidValue, "découvertes en ordre ordinal, sans doublon.");
                     }
@@ -2043,7 +2058,7 @@ namespace EdS.Data.Saves
                 }
                 if (r.Done == false) report.Add(p + ".done", ValidationCode.InvalidValue, "« done » s'écrit seulement quand il vaut true.");
                 if (r.Done == true && r.Given.Count > 0) report.Add(p + ".given", ValidationCode.InvalidValue, "lieu reconstruit : aucun apport en cours.");
-                // V3.24.2 (version 42) : jour d'où compte le palier en cours d'un chantier qui avance seul ; un tel chantier peut être vide.
+                // V3.24.2 (version 43) : jour d'où compte le palier en cours d'un chantier qui avance seul ; un tel chantier peut être vide.
                 if (r.Since is long since)
                 {
                     if (version < ChronicleSince) report.Add(p + ".since", ValidationCode.UnknownField, $"champ inconnu en version {version} (chantier qui avance seul : version {ChronicleSince}).");

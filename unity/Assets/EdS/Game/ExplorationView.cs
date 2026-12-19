@@ -32,6 +32,12 @@ namespace EdS.Game
 
         private readonly GameObject _root;
         private readonly Dictionary<string, Shown> _shown = new Dictionary<string, Shown>();
+        private static readonly Dictionary<int, AudioClip> BellClips = new Dictionary<int, AudioClip>();   // V3.24.1 : un coup par note, synthétisé une fois
+        private static readonly Dictionary<Material, Material> StagTints = new Dictionary<Material, Material>();
+        private static readonly List<Material> StagOwned = new List<Material>();
+        private AudioSource _bellVoice;
+        private int _heardStrikes = -1;
+        private AdventureSession _heardSession;
         private readonly HashSet<string> _seen = new HashSet<string>();
         private readonly List<string> _gone = new List<string>();
         private float _sinceSync;
@@ -46,6 +52,63 @@ namespace EdS.Game
             foreach (Shown s in _shown.Values) if (s.Root != null) Object.Destroy(s.Root);
             _shown.Clear();
             if (_root != null) Object.Destroy(_root);
+            foreach (Material m in StagOwned) if (m != null) Object.Destroy(m);
+            StagOwned.Clear();
+            StagTints.Clear();
+        }
+
+        /// <summary>
+        /// V3.24.1 : le coup de la cloche qu'on vient de sonner, à sa place (son en 3D : on l'entend de loin, plus fort tout près). Chaque cloche
+        /// a sa note (<see cref="ExplorationLooks.BellStrike"/>, synthèse pure, aucun son acheté). Une nouvelle session repart de son compte.
+        /// </summary>
+        private void SoundBells(AdventureSession a)
+        {
+            if (!ReferenceEquals(_heardSession, a) || _heardStrikes > a.BellStrikes) { _heardSession = a; _heardStrikes = a.BellStrikes; return; }
+            if (a.BellStrikes == _heardStrikes) return;
+            _heardStrikes = a.BellStrikes;
+            if (_bellVoice == null)
+            {
+                var voice = new GameObject("Voix des cloches (V3.24.1)");
+                voice.transform.SetParent(_root.transform, false);
+                _bellVoice = voice.AddComponent<AudioSource>();
+                _bellVoice.playOnAwake = false;
+                _bellVoice.spatialBlend = 0.85f;
+                _bellVoice.rolloffMode = AudioRolloffMode.Linear;
+                _bellVoice.minDistance = 6f;
+                _bellVoice.maxDistance = 160f;
+            }
+            _bellVoice.transform.position = StyleWorld.OnGround(new Vector3((float)a.LastBellX, 0f, (float)a.LastBellZ)) + Vector3.up * 2f;
+            _bellVoice.PlayOneShot(BellClip(a.LastBellTone), 1f);
+        }
+
+        /// <summary>
+        /// V3.24.1 (relecture indépendante de la PR #401) : un coup de cloche, c'est 88 200 échantillons à six partiels ; synthétisé au premier
+        /// coup, il pouvait donner un à-coup. Avec des cloches au catalogue, les sept notes sont faites dès l'ouverture de l'aventure, une par
+        /// image (jamais toutes la même image) ; le son ne change pas (même <see cref="ExplorationLooks.BellStrike"/>).
+        /// </summary>
+        private static void PrewarmBells(AdventureSession a)
+        {
+            if (BellClips.Count > ExplorationValidatorMaxTone || a.Exploration == null || a.Exploration.Bells.Count == 0) return;
+            for (int tone = 0; tone <= ExplorationValidatorMaxTone; tone++)
+            {
+                AudioClip clip;
+                if (BellClips.TryGetValue(tone, out clip) && clip != null) continue;
+                BellClip(tone);
+                return;
+            }
+        }
+
+        private const int ExplorationValidatorMaxTone = EdS.Data.Exploration.ExplorationValidator.MaxTone;
+
+        private static AudioClip BellClip(int tone)
+        {
+            AudioClip clip;
+            if (BellClips.TryGetValue(tone, out clip) && clip != null) return clip;
+            float[] data = ExplorationLooks.BellStrike(tone, 22050);
+            clip = AudioClip.Create("cloche_des_couronnes_" + tone, data.Length, 1, 22050, false);
+            clip.SetData(data, 0);
+            BellClips[tone] = clip;
+            return clip;
         }
 
         /// <summary>À chaque image de l'aventure (les marques sont relues quatre fois par seconde au plus) : construit, change, défait.</summary>
@@ -53,6 +116,8 @@ namespace EdS.Game
         {
             Uncovered = null;
             if (a == null) return;
+            PrewarmBells(a);   // V3.24.1 (relecture de la PR #401) : les sept notes synthétisées d'avance, une par image
+            SoundBells(a);   // V3.24.1 : chaque image, pour que le coup parte avec la touche
             _sinceSync += deltaTime;
             if (_sinceSync < 0.25f && _shown.Count > 0) return;
             _sinceSync = 0f;
@@ -109,6 +174,16 @@ namespace EdS.Game
                 case ExplorationMarkKind.Den:
                     Box(PrimitiveType.Sphere, "taniere", color, t, new Vector3(l, h * 2f, w), Vector3.zero);
                     Box(PrimitiveType.Sphere, "entree", new Color(0.05f, 0.04f, 0.03f), t, new Vector3(l * 0.45f, h * 0.9f, 0.4f), new Vector3(0f, h * 0.35f, w / 2f - 0.1f));
+                    break;
+                case ExplorationMarkKind.Bell:
+                case ExplorationMarkKind.BellRung:
+                    BellFrame(t, m, l, h, color);
+                    break;
+                case ExplorationMarkKind.Hall:
+                    Hall(t, m, l, h, color);
+                    break;
+                case ExplorationMarkKind.Stag:
+                    Stag(t, h, color);
                     break;
                 default:
                     Trace(t, m, l, w, h, color);
@@ -209,6 +284,90 @@ namespace EdS.Game
                     Box(PrimitiveType.Cube, "signe", color, t, new Vector3(l * 0.6f, h * 0.4f, 0.03f), new Vector3(0f, h * 0.6f, w / 2f + 0.02f));
                     break;
             }
+        }
+
+        /// <summary>
+        /// V3.24.1 : une cloche des Sept Couronnes sous son joug de bois (deux poteaux, une traverse) ; perchée (clocher, branche), une corde
+        /// pend jusqu'à hauteur de main ; sonnée, elle est dorée et une couronne d'or la coiffe. Formes simples (aucun modèle acheté).
+        /// </summary>
+        private static void BellFrame(Transform t, ExplorationMark m, float l, float h, Color color)
+        {
+            float lift = (float)m.Height;
+            Color wood = new Color(0.3f, 0.21f, 0.13f);
+            float top = lift + h + 0.35f;
+            Box(PrimitiveType.Cube, "poteau_gauche", wood, t, new Vector3(0.16f, top, 0.16f), new Vector3(-l * 0.75f, top / 2f, 0f));
+            Box(PrimitiveType.Cube, "poteau_droit", wood, t, new Vector3(0.16f, top, 0.16f), new Vector3(l * 0.75f, top / 2f, 0f));
+            Box(PrimitiveType.Cube, "joug", wood, t, new Vector3(l * 1.7f, 0.2f, 0.22f), new Vector3(0f, top, 0f));
+            // La cloche : une coupe (cylindre évasé simulé par deux pièces) et sa lèvre, le battant dessous.
+            Box(PrimitiveType.Sphere, "epaule", color, t, new Vector3(l * 0.7f, h * 0.55f, l * 0.7f), new Vector3(0f, lift + h * 0.72f, 0f));
+            Box(PrimitiveType.Cylinder, "robe", color, t, new Vector3(l * 0.85f, h * 0.3f, l * 0.85f), new Vector3(0f, lift + h * 0.38f, 0f));
+            Box(PrimitiveType.Cylinder, "levre", color * 0.85f, t, new Vector3(l, 0.06f, l), new Vector3(0f, lift + h * 0.08f, 0f));
+            Box(PrimitiveType.Sphere, "battant", Iron, t, new Vector3(0.16f, 0.16f, 0.16f), new Vector3(0f, lift + h * 0.05f, 0f));
+            if (lift > 0.6f) Box(PrimitiveType.Cylinder, "corde", new Color(0.55f, 0.45f, 0.3f), t, new Vector3(0.04f, (lift - 0.4f) / 2f, 0.04f), new Vector3(l * 0.3f, 0.4f + (lift - 0.4f) / 2f, 0f));
+            if (m.Kind == ExplorationMarkKind.BellRung)
+                for (int i = 0; i < 7; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 7f;
+                    Box(PrimitiveType.Cube, "fleuron" + i, Gold, t, new Vector3(0.07f, 0.16f, 0.07f), new Vector3(Mathf.Cos(a) * l * 0.22f, lift + h * 1.02f, Mathf.Sin(a) * l * 0.22f));
+                }
+        }
+
+        /// <summary>
+        /// V3.24.1 : la salle cachée des Sept Couronnes : sept piliers de pierre blanche en cercle, chacun coiffé d'une couronne d'or, une dalle
+        /// glissée sur le côté et l'escalier qui descend au centre (un puits sombre et ses marches) ; fouillée, la lueur du reliquaire s'éteint.
+        /// Décor sans collision (les piliers sont à 6 m du centre, hors du passage).
+        /// </summary>
+        private static void Hall(Transform t, ExplorationMark m, float l, float h, Color stone)
+        {
+            float r = l / 2f;
+            for (int i = 0; i < 7; i++)
+            {
+                float a = i * Mathf.PI * 2f / 7f;
+                var at = new Vector3(Mathf.Sin(a) * r, 0f, Mathf.Cos(a) * r);
+                Box(PrimitiveType.Cylinder, "pilier" + i, stone, t, new Vector3(0.7f, h / 2f, 0.7f), at + Vector3.up * h / 2f);
+                Box(PrimitiveType.Cube, "chapiteau" + i, stone * 0.9f, t, new Vector3(0.95f, 0.22f, 0.95f), at + Vector3.up * (h + 0.11f));
+                Box(PrimitiveType.Cylinder, "couronne" + i, Gold, t, new Vector3(0.6f, 0.12f, 0.6f), at + Vector3.up * (h + 0.32f));
+            }
+            // Le reliquaire (le trésor de la salle) est au centre ; l'escalier descend à 3 m de lui, la dalle glissée à côté.
+            Box(PrimitiveType.Cube, "dalle_glissee", stone * 0.8f, t, new Vector3(2.4f, 0.25f, 1.6f), new Vector3(2.2f, 0.12f, -3f)).localRotation = Quaternion.Euler(0f, 18f, 0f);
+            Box(PrimitiveType.Cube, "puits", new Color(0.05f, 0.04f, 0.04f), t, new Vector3(2f, 0.02f, 1.4f), new Vector3(0f, 0.02f, -3f));
+            for (int k = 0; k < 4; k++)
+                Box(PrimitiveType.Cube, "marche" + k, stone * (0.75f - 0.1f * k), t, new Vector3(1.8f, 0.03f, 0.3f), new Vector3(0f, 0.035f + 0.005f * k, -3.5f + 0.32f * k));
+            if (m.Value == 0) Box(PrimitiveType.Sphere, "lueur_du_reliquaire", new Color(1f, 0.85f, 0.45f), t, new Vector3(0.9f, 0.9f, 0.9f), new Vector3(0f, 1.1f, 0f));
+        }
+
+        /// <summary>
+        /// V3.24.1 : le Cerf d'Aube : le modèle du cerf des Vallons (StyleSlot.Stag), teint de pâleur dorée par des matières partagées ; sans
+        /// modèle, sa silhouette en formes simples. Il regarde la salle.
+        /// </summary>
+        private static void Stag(Transform t, float h, Color pale)
+        {
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            GameObject prefab = catalog != null ? catalog.Model(StyleSlot.Stag, null) : null;
+            if (prefab != null)
+            {
+                GameObject look = StyleLook.Fit(prefab, h * 0.75f, 0f, null, false, out float bottom, out GameObject _, true);
+                look.name = "Cerf d'Aube (V3.24.1)";
+                float s = look.transform.localScale.y;
+                look.transform.SetParent(t, false);
+                look.transform.localPosition = Vector3.up * (-bottom * s);
+                StyleLook.Retint(look, pale, StagTints, StagOwned, "Cerf d'Aube, V3.24.1");
+                Animation anim = look.GetComponentInChildren<Animation>();
+                if (anim != null)
+                    foreach (AnimationState state in anim)
+                        if (StyleRules.Key(state.name).EndsWith("idle", System.StringComparison.Ordinal)) { state.wrapMode = WrapMode.Loop; anim.Play(state.name); break; }
+                return;
+            }
+            Box(PrimitiveType.Capsule, "corps", pale, t, new Vector3(0.7f, 0.75f, 1.5f), new Vector3(0f, 1.25f, 0f)).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Box(PrimitiveType.Cylinder, "cou", pale, t, new Vector3(0.28f, 0.45f, 0.28f), new Vector3(0f, 1.75f, 0.75f)).localRotation = Quaternion.Euler(35f, 0f, 0f);
+            Box(PrimitiveType.Sphere, "tete", pale, t, new Vector3(0.32f, 0.3f, 0.5f), new Vector3(0f, 2.15f, 1.05f));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Box(PrimitiveType.Cylinder, "bois" + side, Gold, t, new Vector3(0.06f, 0.4f, 0.06f), new Vector3(0.18f * side, 2.55f, 0.95f)).localRotation = Quaternion.Euler(0f, 0f, -25f * side);
+                Box(PrimitiveType.Cylinder, "andouiller" + side, Gold, t, new Vector3(0.05f, 0.22f, 0.05f), new Vector3(0.38f * side, 2.75f, 1.0f)).localRotation = Quaternion.Euler(20f, 0f, -60f * side);
+            }
+            for (int k = 0; k < 4; k++)
+                Box(PrimitiveType.Cylinder, "patte" + k, pale * 0.9f, t, new Vector3(0.1f, 0.45f, 0.1f), new Vector3(k < 2 ? -0.22f : 0.22f, 0.45f, k % 2 == 0 ? 0.55f : -0.55f));
         }
 
         private static void Trace(Transform t, ExplorationMark m, float l, float w, float h, Color color)

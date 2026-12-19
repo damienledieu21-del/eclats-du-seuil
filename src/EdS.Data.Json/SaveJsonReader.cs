@@ -44,7 +44,7 @@ namespace EdS.Data.Json
             {
                 ["stage"] = (v, p) => r.Stage = input.Int32(v, p),
                 ["done"] = (v, p) => r.Done = input.Boolean(v, p),   // revue Codex de la PR #221 : reconstruit pour toujours
-                ["since"] = (v, p) => r.Since = input.Int64(v, p),   // V3.24.2 (version 42) : chantier qui avance seul
+                ["since"] = (v, p) => r.Since = input.Int64(v, p),   // V3.24.2 (version 43) : chantier qui avance seul
                 ["given"] = (v, p) =>
                 {
                     if (!input.RequireKind(v, JsonValueKind.Object, p, "objet « besoin : quantité »")) return;
@@ -468,7 +468,7 @@ namespace EdS.Data.Json
                     c.Present.Add("worldBosses");
                     c.WorldBosses = ReadWorldBosses(input, v, p);
                 },
-                ["chronicle"] = (v, p) =>   // V3.24.2 : chronique du Bourg (version 42), facultative
+                ["chronicle"] = (v, p) =>   // V3.24.2 : chronique du Bourg (version 43), facultative
                 {
                     c.Present.Add("chronicle");
                     c.Chronicle = ReadChronicle(input, v, p);
@@ -866,7 +866,7 @@ namespace EdS.Data.Json
         }
 
         /// <summary>
-        /// V3.24.2 (version 42) : <c>chronicle</c> : <c>since</c> (jour du monde où la chronique a commencé d'être tenue) et <c>entries</c>
+        /// V3.24.2 (version 43) : <c>chronicle</c> : <c>since</c> (jour du monde où la chronique a commencé d'être tenue) et <c>entries</c>
         /// (<c>{ "id": …, "day": jour }</c>, <c>day</c> facultatif), dans l'ordre d'écriture. Une forme invalide est signalée au chemin, rien n'est gardé.
         /// </summary>
         private static SavedChronicle? ReadChronicle(JsonInput input, JsonElement v, string p)
@@ -1321,7 +1321,7 @@ namespace EdS.Data.Json
                 b.Append("      \"arena\": {").Append(string.Join(", ", parts)).Append("},\n");
             }
             if (!c.WorldBosses.IsEmpty) WriteWorldBosses(b, c.WorldBosses);   // V3.23 (version 39)
-            // V3.24.2 (version 42) : écrite dès sa première entrée, déjà validée à la construction. Écart voulu avec SavedChronicle.IsEmpty
+            // V3.24.2 (version 43) : écrite dès sa première entrée, déjà validée à la construction. Écart voulu avec SavedChronicle.IsEmpty
             // (relecture indépendante de la PR #403) : une chronique commencée mais encore sans entrée (seulement « since ») n'est pas écrite :
             // rien à garder, elle recommence au premier tick de la reprise, et les sauvegardes d'une partie sans exploit restent celles d'avant.
             if (c.Chronicle.Entries.Count > 0)

@@ -39,7 +39,7 @@ namespace EdS.Data.Saves
         public IReadOnlyDictionary<string, long> Given { get; }
 
         /// <summary>
-        /// V3.24.2 (sauvegarde v42) : chantier qui avance seul (<c>selfDays</c> du catalogue) : jour du monde d'où compte le palier en cours,
+        /// V3.24.2 (sauvegarde v43) : chantier qui avance seul (<c>selfDays</c> du catalogue) : jour du monde d'où compte le palier en cours,
         /// ou null (chantier ordinaire). Un tel chantier peut être ouvert sans aucun apport (le hameau s'y met de lui-même).
         /// </summary>
         public long? Since { get; }

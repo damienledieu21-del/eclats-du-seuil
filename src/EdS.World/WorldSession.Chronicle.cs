@@ -8,7 +8,7 @@ using EdS.Simulation.Engine;
 namespace EdS.World
 {
     /// <summary>
-    /// V3.24.2 (sauvegarde v42, décision de Damien du 19 décembre 2026) : la chronique du Bourg en jeu. À chaque tick où l'histoire a changé
+    /// V3.24.2 (sauvegarde v43, décision de Damien du 19 décembre 2026) : la chronique du Bourg en jeu. À chaque tick où l'histoire a changé
     /// (après les quêtes et les collections), les exploits réglés sont écrits avec le jour du monde (<see cref="ChronicleRules.Write"/>) ; au
     /// premier tick d'une partie dont la chronique n'est pas tenue (partie d'avant la V3.24.2), elle est rebâtie, sans jours. Rien ne bloque :
     /// la chronique ne fait que lire les faits et les quêtes.

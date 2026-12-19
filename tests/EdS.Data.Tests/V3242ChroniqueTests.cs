@@ -13,7 +13,7 @@ namespace EdS.Data.Tests;
 
 /// <summary>
 /// V3.24.2 (« Les Vallons se souviennent de toi », décision de Damien du 19 décembre 2026) : formats et règles pures. Catalogue de la
-/// chronique (<c>chronicle.json</c>, version 1, validateur unique au chemin précis), sauvegarde v42 (<c>character.chronicle</c>,
+/// chronique (<c>chronicle.json</c>, version 1, validateur unique au chemin précis), sauvegarde v43 (chaînée après la 42 des cloches ; <c>character.chronicle</c>,
 /// <c>rebuilds.*.since</c>, ancienne sauvegarde lue), chantiers en version 3 (<c>opensWith</c>, <c>selfDays</c>), zones en schéma 20
 /// (<c>facts</c>, <c>notFacts</c>, <c>stronger</c> d'un événement), règles d'écriture de la chronique et de l'avance seule d'un chantier.
 /// </summary>
@@ -40,7 +40,7 @@ public class V3242ChroniqueTests
     [Fact]
     public void Versions_des_formats()
     {
-        Assert.Equal((42, 42), (SaveValidator.CurrentSchemaVersion, SaveValidator.ChronicleSince));
+        Assert.Equal((43, 43, 42), (SaveValidator.CurrentSchemaVersion, SaveValidator.ChronicleSince, SaveValidator.BellsSince));   // chaînée après la 42 des cloches (PR #401)
         Assert.Equal((1, 256, 64), (ChronicleValidator.CurrentSchemaVersion, ChronicleValidator.MaxEntries, ChronicleValidator.MaxMarks));
         Assert.Equal((3, 2, 1), (RebuildValidator.CurrentSchemaVersion, RebuildValidator.Schema2, RebuildValidator.Schema1));
         Assert.Equal((20, 19), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.RaresSchemaVersion));
@@ -165,14 +165,14 @@ public class V3242ChroniqueTests
         Assert.Empty(ChronicleRules.MarksShown(book, "zone.boulangerie", _ => true, _ => true));   // aucune trace hors de sa zone
     }
 
-    // --- Sauvegarde v42 --------------------------------------------------------------------------------------------------------
+    // --- Sauvegarde v43 --------------------------------------------------------------------------------------------------------
 
     private static string SaveText(SavedCharacter c) => SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, c));
 
     private static SavedCharacter Hero => V11TestData.Hero(0);
 
     [Fact]
-    public void Sauvegarde_v42_aller_retour()
+    public void Sauvegarde_v43_aller_retour()
     {
         var chronicle = new SavedChronicle(3, new[] { new SavedChronicleEntry("ch1_moulin", null), new SavedChronicleEntry("machefer_exil", 41) });
         var rebuilds = new SavedRebuilds(new[] { new SavedRebuild("tour_du_hameau", 1, null, false, 42), new SavedRebuild("hameau", 0, new[] { new KeyValuePair<string, long>("or", 5) }) });
@@ -239,19 +239,20 @@ public class V3242ChroniqueTests
     }
 
     [Fact]
-    public void Ancienne_sauvegarde_lue_et_champs_nouveaux_refuses_avant_42()
+    public void Ancienne_sauvegarde_lue_et_champs_nouveaux_refuses_avant_43()
     {
         string plain = SaveText(Hero);
-        SaveLoadResult v41 = SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": 41"));
-        Assert.True(v41.IsValid, v41.Report.ToString());
-        Assert.True(v41.Save!.Character!.Chronicle.IsEmpty);   // jamais tenue : elle sera rebâtie au premier tick
+        SaveLoadResult v42 = SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": 42"));   // la 42 des cloches
+        Assert.True(v42.IsValid, v42.Report.ToString());
+        Assert.True(v42.Save!.Character!.Chronicle.IsEmpty);   // jamais tenue : elle sera rebâtie au premier tick
         string with = SaveText(Hero.WithChronicle(new SavedChronicle(3, new[] { new SavedChronicleEntry("ch1_moulin", null) }))
             .WithRebuilds(new SavedRebuilds(new[] { new SavedRebuild("tour_du_hameau", 0, null, false, 4) })));
-        SaveLoadResult refused = SaveJsonReader.Read(with.Replace(SaveVersion.Current, "\"schemaVersion\": 41"));
+        SaveLoadResult refused = SaveJsonReader.Read(with.Replace(SaveVersion.Current, "\"schemaVersion\": 42"));
         Assert.Contains(refused.Report.Errors, e => e.Path == "$.data.character.chronicle" && e.Code == ValidationCode.UnknownField);
         Assert.Contains(refused.Report.Errors, e => e.Path == "$.data.character.rebuilds.tour_du_hameau.since" && e.Code == ValidationCode.UnknownField);
         Assert.Null(refused.Save);
-        // Version 33 (la plus ancienne des migrations suivies) : lue, mise à jour.
+        // Version 41 et 33 (la plus ancienne des migrations suivies) : lues, mises à jour.
+        Assert.True(SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": 41")).IsValid);
         SaveLoadResult v33 = SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": 33"));
         Assert.True(v33.IsValid, v33.Report.ToString());
     }

@@ -602,7 +602,7 @@ namespace EdS.Runtime
             world.UseHome(_home);   // maison du joueur (sauvegarde v29)
             world.UseFishing(_fishingBook);   // pêche et carnet (une ligne à l'eau ne passe pas d'une session à l'autre)
             world.UseCollections(_collectionsBook);   // V3.17 : collections (sauvegarde v34)
-            world.UseChronicle(_chronicleBook);   // V3.24.2 : chronique du Bourg (sauvegarde v42)
+            world.UseChronicle(_chronicleBook);   // V3.24.2 : chronique du Bourg (sauvegarde v43)
         }
 
         /// <summary>
