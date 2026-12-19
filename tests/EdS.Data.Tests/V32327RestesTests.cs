@@ -85,9 +85,9 @@ public sealed class V32327RestesTests
             Assert.All(z.Doors, d => Assert.True(Distance(d.Position, n.Position) > 4, n.Id + " / " + d.Id));
         }
         // Les nœuds de la zone de l'histoire ne nomment pas de zone (inchangés).
-        Assert.Equal(30, r.Book.Nodes.Count(n => n.Zone is null));
+        Assert.Equal(31, r.Book.Nodes.Count(n => n.Zone is null));   // 30, et le cresson des sources (printemps)
         // Chaque objet récolté dans les dessous sert à une recette.
-        Assert.All(placed.Select(n => n.Item).Distinct().Where(i => i != "item.champignon_souterrain"), item => Assert.Contains(r.Book.Recipes, x => x.Inputs.Any(i => i.Item == item)));
+        Assert.All(placed.Select(n => n.Item).Distinct(), item => Assert.Contains(r.Book.Recipes, x => x.Inputs.Any(i => i.Item == item)));   // le champignon : la marmite du pêcheur
     }
 
     private static double D(EdS.Domain.Numerics.Fixed f) => f.Raw / 10_000.0;
@@ -251,5 +251,74 @@ public sealed class V32327RestesTests
         Assert.Null(LotCModels.ForCrypt("crypte_de_l_abbaye", "coffre_crypte_2"));   // le reliquaire de l'abbaye garde le coffre du kit
         Assert.Equal(1.0, LotCModels.NodeScale("C_RE_O12_A"));   // les lamelles à l'échelle réelle, comme les filons
         Assert.Equal(2.0, LotCModels.NodeScale("C_RE_O11"));   // le cresson grossi comme les autres plantes
+    }
+
+    // --- (2) Plats des quatre saisons ---------------------------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData("recipe.cuisine.bouillon_des_sources", "spring", "item.bouillon_des_sources", "C_RE_C01")]
+    [InlineData("recipe.cuisine.galette_des_moissons", "summer", "item.galette_des_moissons", "C_RE_C02")]
+    [InlineData("recipe.cuisine.poelee_du_sous_bois", "autumn", "item.poelee_du_sous_bois", "C_RE_C03")]
+    [InlineData("recipe.cuisine.marmite_du_pecheur", "winter", "item.marmite_du_pecheur", "C_RE_C04")]
+    public void Plats_de_saison_une_saison_chacun(string recipe, string season, string dish, string model)
+    {
+        Recipe r = Crafting.Recipes.Single(x => x.Id == recipe);
+        Assert.Equal(new[] { EdS.Domain.Time.SeasonCalendar.Parse(season)!.Value }, r.Seasons);
+        Assert.Equal((dish, 1), r.Output);
+        Assert.Equal("cuisine", r.Profession);
+        ItemDefinition meal = ItemsCatalog.Item(dish);
+        Assert.Equal((ItemType.Boon, BoonKind.Meal), (meal.Type, meal.Boon));
+        Assert.Equal(model, LotCModels.ForItem(dish));
+        Assert.False(string.IsNullOrWhiteSpace(Texts.Get(r.Name)));
+        Assert.NotEqual(r.Name, Texts.Get(r.Name));
+    }
+
+    [Fact]
+    public void Saisons_d_une_recette_refusees_avec_leur_chemin()
+    {
+        JsonObject RecipeOf(JsonObject root) => root["data"]!["recipes"]!.AsArray().Select(x => x!.AsObject()).Single(x => (string)x["id"]! == "recipe.cuisine.poelee_du_sous_bois");
+        int i = Crafting.Recipes.ToList().FindIndex(x => x.Id == "recipe.cuisine.poelee_du_sous_bois");
+        Assert.Equal($"$.data.recipes[{i}].seasons InvalidValue", FirstError(CraftingRead(r => RecipeOf(r)["seasons"] = new JsonArray())));
+        Assert.Equal($"$.data.recipes[{i}].seasons[0] UnknownReference", FirstError(CraftingRead(r => RecipeOf(r)["seasons"] = new JsonArray("automne"))));
+        Assert.Equal($"$.data.recipes[{i}].seasons[1] DuplicateId", FirstError(CraftingRead(r => RecipeOf(r)["seasons"] = new JsonArray("autumn", "autumn"))));
+    }
+
+    private static long Utc(int y, int mo, int d) => new DateTimeOffset(y, mo, d, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+
+    [Fact]
+    public void Poelee_du_sous_bois_seulement_en_automne_et_refus_sans_rien_changer()
+    {
+        SavedCharacter hero = PlayerCharacters.Create("bastion", "class.bastion", Progression)
+            .WithItems(new[] { new ItemStack("item.cepe", 4), new ItemStack("item.trompette_du_sous_bois", 4), new ItemStack("item.beurre_de_baratte", 2) },
+                new Dictionary<string, string>())
+            .WithProfessions(new Dictionary<string, long> { ["cuisine"] = 400 });   // niveau 6 : jamais raté
+        WorldSession Cook()
+        {
+            var w = new WorldSession(new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(), hero), Vallons, ShippedData, Progression, ItemsCatalog,
+                crafting: Crafting, place: GroundVector.FromRaw(262_000, -135_000), exactPlace: true);   // au feu de camp de Gaspard
+            w.Step();
+            return w;
+        }
+        // Sans date fournie : la saison réelle est inconnue, la recette de saison est refusée (comme les nœuds de saison).
+        WorldSession unknown = Cook();
+        Assert.Equal(CraftRefusal.RecipeOutOfSeason, unknown.CanCraft("recipe.cuisine.poelee_du_sous_bois"));
+        WorldSession spring = Cook();
+        spring.SetCivilTime(Utc(2027, 4, 10));
+        var before = spring.Inventory.Stacks.Select(x => (x.Item, x.Count)).ToList();
+        Assert.Equal(CraftRefusal.RecipeOutOfSeason, spring.Craft("recipe.cuisine.poelee_du_sous_bois", out CraftEvent? none));
+        Assert.Null(none);
+        Assert.Equal(before, spring.Inventory.Stacks.Select(x => (x.Item, x.Count)).ToList());   // refus atomique
+        // En automne : la poêlée se fait ; une recette de toute l'année reste possible en toute saison.
+        WorldSession autumn = Cook();
+        autumn.SetCivilTime(Utc(2026, 10, 20));
+        Assert.Equal(CraftRefusal.None, autumn.Craft("recipe.cuisine.poelee_du_sous_bois", out CraftEvent? made));
+        Assert.Equal(("item.poelee_du_sous_bois", 1), (made!.Item, made.Count));
+        Assert.Equal(2, autumn.Inventory.Available("item.cepe"));
+        Assert.NotEqual(CraftRefusal.RecipeOutOfSeason, spring.CanCraft("recipe.cuisine.friture_du_lac"));
+        // Le cresson des sources ne pousse qu'au printemps, près du ruisseau.
+        GatheringNode cresson = Crafting.Nodes.Single(n => n.Id == "cresson_sources");
+        Assert.Equal((null, "item.cresson_des_sources"), (cresson.Zone, cresson.Item));
+        Assert.Equal(new[] { EdS.Domain.Time.Season.Spring }, cresson.Seasons);
+        Assert.Equal("C_RE_S02", LotCModels.ForNode("cresson_sources"));
     }
 }

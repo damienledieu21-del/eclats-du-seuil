@@ -4021,6 +4021,66 @@
         "type": "material",
         "rarity": "epic",
         "stack": 1
+      },
+      {
+        "id": "item.cresson_des_sources",
+        "name": "Cresson des sources",
+        "icon": "herbe_de_l_aube",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.bouillon_des_sources",
+        "name": "Bouillon des sources",
+        "type": "boon",
+        "rarity": "rare",
+        "stack": 5,
+        "boon": "meal",
+        "quality": "superior",
+        "bonus": {
+          "maxHealth": 40,
+          "statusResistance": 10
+        }
+      },
+      {
+        "id": "item.galette_des_moissons",
+        "name": "Galette des moissons",
+        "type": "boon",
+        "rarity": "rare",
+        "stack": 5,
+        "boon": "meal",
+        "quality": "superior",
+        "bonus": {
+          "maxHealth": 35,
+          "maxEndurance": 8
+        }
+      },
+      {
+        "id": "item.poelee_du_sous_bois",
+        "name": "Poêlée du sous-bois",
+        "type": "boon",
+        "rarity": "rare",
+        "stack": 5,
+        "boon": "meal",
+        "quality": "superior",
+        "bonus": {
+          "maxHealth": 40,
+          "armor": 12
+        }
+      },
+      {
+        "id": "item.marmite_du_pecheur",
+        "name": "Marmite du pêcheur",
+        "type": "boon",
+        "rarity": "rare",
+        "stack": 5,
+        "boon": "meal",
+        "quality": "superior",
+        "bonus": {
+          "maxHealth": 45,
+          "magicResistance": 12
+        }
       }
     ],
     "loot": [

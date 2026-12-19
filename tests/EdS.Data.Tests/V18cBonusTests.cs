@@ -115,7 +115,7 @@ public class V18cBonusTests : IDisposable
         Assert.Equal(new BoonKind?[] { BoonKind.Weapon, BoonKind.Weapon, BoonKind.Elixir, BoonKind.Elixir, BoonKind.Elixir }, boons.Select(i => i.Boon));
         Assert.Equal(new[] { ItemQuality.Normal, ItemQuality.Superior, ItemQuality.Normal, ItemQuality.Superior, ItemQuality.Masterwork }, boons.Select(i => i.BoonQuality));
         // Plats : livrés avec la cuisine et la boulangerie (vague 4, 2e partie) : quatre (CuisineBoulangerieTests).
-        Assert.Equal(4, items.Items.Count(i => i.Boon == BoonKind.Meal));
+        Assert.Equal(8, items.Items.Count(i => i.Boon == BoonKind.Meal));   // V3.23.27 : et les quatre plats de saison
         // Effets modestes, accordés aux statistiques de l'équipement des premiers niveaux.
         Assert.Equal(new GearBonus(physicalPower: 4), items.Item(Pierre).Bonus);
         Assert.Equal(new GearBonus(physicalPower: 7), items.Item(Huile).Bonus);

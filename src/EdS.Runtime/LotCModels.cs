@@ -502,11 +502,11 @@ namespace EdS.Runtime
         private static IEnumerable<LotCModel> Harvest()
         {
             const string c = "08_Recoltes";
-            const string dishes = "plats des quatre saisons absents du catalogue des objets et des recettes";
-            yield return Waiting("C_RE_C01", c, "Bouillon des sources", dishes);
-            yield return Waiting("C_RE_C02", c, "Galette des moissons", dishes);
-            yield return Waiting("C_RE_C03", c, "Poêlée du sous-bois", dishes);
-            yield return Waiting("C_RE_C04", c, "Marmite du pêcheur", dishes);
+            // V3.23.27 : les plats des quatre saisons (dossier « Quatre saisons »), recettes de saison de la cuisine (métiers, version 5).
+            yield return Linked("C_RE_C01", c, "Bouillon des sources", "item:item.bouillon_des_sources");
+            yield return Linked("C_RE_C02", c, "Galette des moissons", "item:item.galette_des_moissons");
+            yield return Linked("C_RE_C03", c, "Poêlée du sous-bois", "item:item.poelee_du_sous_bois");
+            yield return Linked("C_RE_C04", c, "Marmite du pêcheur", "item:item.marmite_du_pecheur");
             yield return Linked("C_RE_F01", c, "Herbe de l'Aube", "item:item.herbe_de_l_aube", "node:herbes_village", "node:herbes_riviere",
                 "node:herbes_pre", "node:herbes_foret", "node:herbes_lac", "node:herbes_verger");
             // V3.23.27 : les récoltes de la mine (métiers, version 5 : nœuds posés dans les zones de la mine).
@@ -527,7 +527,7 @@ namespace EdS.Runtime
             yield return Linked("C_RE_O12_A", c, "Amas de lamelles d'Éclat", "node:lamelles_d_eclat_ouest", "node:lamelles_d_eclat_est");
             yield return Linked("C_RE_O12_B", c, "Lamelle d'Éclat", "item:item.lamelle_d_eclat");
             yield return Linked("C_RE_S01", c, "Primevère argentée", "item:item.primevere_argentee", "node:primevere_ruisseau");
-            yield return Waiting("C_RE_S02", c, "Cresson des sources", "aucun cresson dans le catalogue ni parmi les nœuds de saison");
+            yield return Linked("C_RE_S02", c, "Cresson des sources", "item:item.cresson_des_sources", "node:cresson_sources");   // V3.23.27 : printemps, près du ruisseau
             yield return Linked("C_RE_S03", c, "Sauge de pluie", "item:item.sauge_de_pluie", "node:sauge_verger");
             yield return Linked("C_RE_S04", c, "Cèpes", "item:item.cepe", "node:cepes_foret");
             yield return Linked("C_RE_S05", c, "Trompettes du sous-bois", "item:item.trompette_du_sous_bois", "node:trompettes_foret");

@@ -90,7 +90,7 @@ public class SaisonsContenuTests
         // Nœuds de saison : dans les métiers (version 4).
         CraftingBook c = Crafting(Zone());
         Assert.Equal(CraftingValidator.CurrentSchemaVersion, c.SchemaVersion);
-        Assert.Equal(new[] { "cepes_foret", "primevere_ruisseau", "raisin_vignes_est", "raisin_vignes_ouest", "sauge_verger", "trompettes_foret" },   // V2.44.2 : vendanges
+        Assert.Equal(new[] { "cepes_foret", "cresson_sources", "primevere_ruisseau", "raisin_vignes_est", "raisin_vignes_ouest", "sauge_verger", "trompettes_foret" },   // V2.44.2 : vendanges
             c.Nodes.Where(n => n.IsSeasonal).Select(n => n.Id).OrderBy(id => id, StringComparer.Ordinal));
         Assert.True(c.Node("primevere_ruisseau").InSeason(Season.Spring));
         Assert.False(c.Node("primevere_ruisseau").InSeason(Season.Summer));
@@ -399,7 +399,7 @@ public class SaisonsContenuTests
             Assert.True(a.Nodes().Single(n => n.Id == "primevere_ruisseau").Ready);
             Assert.False(a.Nodes().Single(n => n.Id == "cepes_foret").Present);
             Assert.Equal(order, a.Nodes().Select(n => n.Id));
-            Assert.Equal(winterMap + 2, Mapped());   // au printemps : la primevère et la sauge apparaissent sur la carte
+            Assert.Equal(winterMap + 3, Mapped());   // au printemps : la primevère, la sauge et le cresson des sources (V3.23.27) apparaissent sur la carte
             // L'affichage crée les repères une fois, puis montre ceux qui sont prêts : un nœud qui entre dans sa saison apparaît.
             string markers = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "WorldMarkers.cs"));
             Assert.Contains("m.Body.SetActive(node.Ready);   // saisons", markers, StringComparison.Ordinal);

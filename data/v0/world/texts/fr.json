@@ -4746,7 +4746,11 @@
       "text.v32327.recipe.anneau_d_argent": "Anneau d'argent",
       "text.v32327.recipe.eclat_de_seuil_raffine": "Éclat de Seuil (raffiné des éclats bruts)",
       "text.v32327.recipe.eclat_brut_des_lamelles": "Éclat brut du Seuil (des lamelles d'Éclat)",
-      "text.v32327.recipe.potion_des_suintements": "Potions de soin (au cresson des suintements)"
+      "text.v32327.recipe.potion_des_suintements": "Potions de soin (au cresson des suintements)",
+      "text.v32327.recipe.bouillon_des_sources": "Bouillon des sources (printemps)",
+      "text.v32327.recipe.galette_des_moissons": "Galette des moissons (été)",
+      "text.v32327.recipe.poelee_du_sous_bois": "Poêlée du sous-bois (automne)",
+      "text.v32327.recipe.marmite_du_pecheur": "Marmite du pêcheur (hiver)"
     }
   }
 }

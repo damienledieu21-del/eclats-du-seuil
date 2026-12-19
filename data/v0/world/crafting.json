@@ -1353,6 +1353,126 @@
           "count": 2
         },
         "xp": 25
+      },
+      {
+        "id": "recipe.cuisine.bouillon_des_sources",
+        "name": "text.v32327.recipe.bouillon_des_sources",
+        "profession": "cuisine",
+        "requiredLevel": 3,
+        "place": "feu_de_camp",
+        "inputs": [
+          {
+            "item": "item.cresson_des_sources",
+            "count": 2
+          },
+          {
+            "item": "item.primevere_argentee",
+            "count": 1
+          },
+          {
+            "item": "item.sauge_de_pluie",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.bouillon_des_sources",
+          "count": 1
+        },
+        "xp": 35,
+        "seasons": [
+          "spring"
+        ]
+      },
+      {
+        "id": "recipe.cuisine.galette_des_moissons",
+        "name": "text.v32327.recipe.galette_des_moissons",
+        "profession": "cuisine",
+        "requiredLevel": 3,
+        "place": "four_de_firmin",
+        "inputs": [
+          {
+            "item": "item.farine_de_ble",
+            "count": 2
+          },
+          {
+            "item": "item.oeufs_frais",
+            "count": 1
+          },
+          {
+            "item": "item.beurre_de_baratte",
+            "count": 1
+          },
+          {
+            "item": "item.miel_de_bruyere",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.galette_des_moissons",
+          "count": 1
+        },
+        "xp": 35,
+        "seasons": [
+          "summer"
+        ]
+      },
+      {
+        "id": "recipe.cuisine.poelee_du_sous_bois",
+        "name": "text.v32327.recipe.poelee_du_sous_bois",
+        "profession": "cuisine",
+        "requiredLevel": 4,
+        "place": "feu_de_camp",
+        "inputs": [
+          {
+            "item": "item.cepe",
+            "count": 2
+          },
+          {
+            "item": "item.trompette_du_sous_bois",
+            "count": 2
+          },
+          {
+            "item": "item.beurre_de_baratte",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.poelee_du_sous_bois",
+          "count": 1
+        },
+        "xp": 40,
+        "seasons": [
+          "autumn"
+        ]
+      },
+      {
+        "id": "recipe.cuisine.marmite_du_pecheur",
+        "name": "text.v32327.recipe.marmite_du_pecheur",
+        "profession": "cuisine",
+        "requiredLevel": 5,
+        "place": "feu_de_camp",
+        "inputs": [
+          {
+            "item": "item.lotte",
+            "count": 1
+          },
+          {
+            "item": "item.champignon_souterrain",
+            "count": 2
+          },
+          {
+            "item": "item.lait_cru",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.marmite_du_pecheur",
+          "count": 1
+        },
+        "xp": 45,
+        "seasons": [
+          "winter"
+        ]
       }
     ],
     "nodes": [
@@ -1951,6 +2071,21 @@
         "respawnMs": 180000,
         "xp": 16,
         "zone": "zone.grottes_noyees_epaves"
+      },
+      {
+        "id": "cresson_sources",
+        "profession": "herboristerie",
+        "item": "item.cresson_des_sources",
+        "count": 1,
+        "position": [
+          -6,
+          -18
+        ],
+        "respawnMs": 600000,
+        "xp": 20,
+        "seasons": [
+          "spring"
+        ]
       }
     ],
     "forge": {
