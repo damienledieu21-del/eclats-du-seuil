@@ -44,7 +44,10 @@ namespace EdS.Data.Saves
 
         public IReadOnlyList<SavedChronicleEntry> Entries { get; }
 
-        /// <summary>Rien à écrire : ni début, ni entrée (le champ est alors absent de la sauvegarde).</summary>
+        /// <summary>
+        /// Ni début, ni entrée : chronique jamais tenue (un champ <c>chronicle</c> lu ainsi est refusé). L'écriture va plus loin : sans entrée,
+        /// même commencée, la chronique n'est pas écrite (rien à garder ; elle recommence au premier tick de la reprise).
+        /// </summary>
         public bool IsEmpty => Since is null && Entries.Count == 0;
 
         /// <exception cref="ArgumentException">Entrée en double, plus de <see cref="MaxEntries"/> entrées, entrée sans jour après une entrée

@@ -79,6 +79,36 @@ public partial class V257QuetesTests
         Assert.Contains(later.ChronicleState.Entries, e => e.Id == "tour_du_hameau" && e.Day == 14);
     }
 
+    /// <summary>
+    /// Relecture indépendante de la PR #403 : un chantier qui avance seul, ouvert par le dernier palier d'un autre placé plus bas dans le
+    /// catalogue, s'ouvre au même tick (sans attendre le lendemain).
+    /// </summary>
+    [Fact]
+    public void Chantier_ouvert_par_un_autre_au_meme_tick()
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(RebuildJsonReader.PathIn(DataDirectory)))!.AsObject();
+        root["data"]!["sites"]!.AsArray().Insert(0, System.Text.Json.Nodes.JsonNode.Parse("""
+            {"id": "carriere_bis", "place": "carriere", "margin": 5, "opensWith": "fact.rebuild.tour_du_hameau.done", "selfDays": 2,
+             "stages": [{"id": "deblaiement", "needs": [{"id": "or", "coins": 100}]}]}
+            """));
+        RebuildLoadResult read = RebuildJsonReader.Read(root.ToJsonString(), Zone(), ItemsCatalog, Story.Value);
+        Assert.True(read.IsValid, read.Report.ToString());
+        WorldSession Open(SavedCharacter hero, long day)
+        {
+            var p = new Partie(hero, NoonOf(day));
+            WorldSession w = p.Open(Vallons);
+            w.UseRebuilds(read.Book);
+            w.Step();
+            return w;
+        }
+        WorldSession first = Open(HeroAt(20, Exile, ApresProces), 10);
+        Assert.Null(first.RebuildState.Of("carriere_bis"));
+        WorldSession later = Open(Reprise(first), 14);   // la tour finit ce jour-là : le chantier qu'elle ouvre aussi, au même tick
+        Assert.True(later.Narrative!.Knows("fact.rebuild.tour_du_hameau.done"));
+        Assert.Equal(14L, later.RebuildState.Of("carriere_bis")!.Since!.Value);
+        Assert.True(later.Narrative.Knows("fact.rebuild.carriere_bis.started"));
+    }
+
     [Fact]
     public void Juge_la_revanche_de_la_bande_n_a_lieu_qu_apres_le_verdict_et_jusqu_a_Brisaille()
     {
