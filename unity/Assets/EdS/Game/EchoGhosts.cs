@@ -36,6 +36,7 @@ namespace EdS.Game
         {
             public EchoKind Kind;
             public Renderer[] Renderers;
+            public Material[][] Materials;   // V3.23.26 (relecture de la PR #399) : matériaux d'écho de chaque rendu, gardés (aucun tableau par image)
             public MaterialPropertyBlock Block;
             public float Seed;
             public float Height;
@@ -128,6 +129,7 @@ namespace EdS.Game
             if (template == null || kind == EchoKind.None || body == null) return false;
             EchoStyle style = EchoLooks.Style(kind);
             var renderers = new List<Renderer>();
+            var kept = new List<Material[]>();
             foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
             {
                 if (renderer is ParticleSystemRenderer) continue;
@@ -138,11 +140,13 @@ namespace EdS.Game
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // un écho n'a pas d'ombre
                 renderer.receiveShadows = false;
                 renderers.Add(renderer);
+                kept.Add(materials);
             }
             var ghost = new Ghost
             {
                 Kind = kind,
                 Renderers = renderers.ToArray(),
+                Materials = kept.ToArray(),
                 Block = new MaterialPropertyBlock(),
                 Seed = StyleRules.Variant(id, 1000) / 37f,
                 Height = Mathf.Max(0.4f, height),
@@ -323,9 +327,10 @@ namespace EdS.Game
                     if (r.Meshes[i] == null) r.Meshes[i] = new Mesh { name = "Écho de la brume (silhouette)" };
                     skinned.BakeMesh(r.Meshes[i]);
                     mesh = r.Meshes[i];
-                    // Le maillage cuit est dans le repère du rendu, sans son échelle.
+                    // Le maillage cuit est dans le repère du rendu, sans son échelle : la pose la remet (relecture de la PR #399 : StyleLook
+                    // met l'écho à sa taille par l'échelle de ses parents ; sans elle, la silhouette aurait la taille native du modèle).
                     Transform t = renderer.transform;
-                    r.Poses[i] = Matrix4x4.TRS(t.position + offset, t.rotation, Vector3.one);
+                    r.Poses[i] = Matrix4x4.TRS(t.position + offset, t.rotation, t.lossyScale);
                 }
                 else if (renderer.GetComponent<MeshFilter>() is MeshFilter filter && filter.sharedMesh != null)
                 {
@@ -347,7 +352,7 @@ namespace EdS.Game
                 Renderer renderer = g.Renderers[i];
                 Mesh mesh = r.Meshes[i] != null ? r.Meshes[i] : r.Shared != null ? r.Shared[i] : null;
                 if (renderer == null || mesh == null) continue;
-                Material[] materials = renderer.sharedMaterials;
+                Material[] materials = g.Materials[i];
                 int layer = renderer.gameObject.layer;
                 for (int sub = 0; sub < mesh.subMeshCount && sub < materials.Length; sub++)
                     if (materials[sub] != null) Graphics.DrawMesh(mesh, r.Poses[i], materials[sub], layer, null, sub, r.Block);

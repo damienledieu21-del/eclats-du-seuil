@@ -102,7 +102,9 @@ namespace EdS.Game
             }
             // V3.23.17 : les flocons, face à la caméra, lents, qui dérivent (bruit), en nombre selon la machine.
             _snow = SnowfallLooks.Profile(DeviceQuality.Tier);
-            _shelter = new SnowShelter(_snow.Area + 8);   // V3.23.26 : la boîte d'émission et une marge
+            // V3.23.26 (relecture de la PR #399) : la boîte d'émission et 6 m de marge de chaque côté, refaite tous les huitièmes de côté :
+            // aucun flocon ne sort de la grille entre deux constructions.
+            _shelter = new SnowShelter(_snow.Area + 12);
             if (template != null && drop != null)
             {
                 _flakes = Particles("Flocons de neige (V3.23.17)", template, drop, ParticleSystemRenderMode.Billboard, _snow.MaxFlakes);
@@ -191,12 +193,13 @@ namespace EdS.Game
 
         /// <summary>
         /// V3.23.26 : retire les flocons entrés sous un toit (ils y disparaissent : rien ne tombe dans une maison). La grille des toits est
-        /// refaite quand la caméra s'éloigne de son centre ou que la carte change ; sur téléphone, une image sur deux.
+        /// refaite quand la caméra s'éloigne de son centre ou que la carte change ; une image sur deux (une sur trois sur téléphone).
         /// </summary>
         private void Shelter(Vector3 camera)
         {
             if (_flakes == null || _flakes.particleCount == 0) return;
-            if (_phone && (++_frame & 1) == 1) return;
+            // Relecture de la PR #399 : une image sur deux sur PC, une sur trois sur téléphone (les flocons tombent de quelques centimètres).
+            if (++_frame % (_phone ? 3 : 2) != 0) return;
             if (_roofsChanged || _shelter.Stale(camera.x, camera.z))
             {
                 _roofsChanged = false;

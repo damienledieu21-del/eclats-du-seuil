@@ -248,8 +248,11 @@ namespace EdS.Runtime
         public double Side { get; }
         public const double Cell = 1;
 
-        /// <summary>La caméra doit s'éloigner de plus de ce quart du côté du centre pour que la grille se refasse.</summary>
-        public double RebuildDistance => Side / 4;
+        /// <summary>
+        /// La caméra doit s'éloigner de plus de ce huitième du côté du centre pour que la grille se refasse (relecture de la PR #399 : au
+        /// quart, les flocons les plus loin dans le sens de la marche sortaient de la grille).
+        /// </summary>
+        public double RebuildDistance => Side / 8;
 
         public double CenterX => _minX + Side / 2;
         public double CenterZ => _minZ + Side / 2;

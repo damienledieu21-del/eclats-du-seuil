@@ -118,6 +118,8 @@ namespace EdS.Game
             HasLook = false;
             OutsideIce = 0f;   // V3.23.15
             _fresh = 0f;   // V3.23.26 : la neige fraîche ne suit pas d'une aventure à l'autre
+            _share = 0f;   // relecture de la PR #399
+            _outside = false;
             _sentGround = 0f;
             Shader.SetGlobalColor(TintId, new Color(0.5f, 0.5f, 0.5f, 0f));
             Shader.SetGlobalFloat(SnowId, 0f);

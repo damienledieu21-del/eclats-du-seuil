@@ -323,8 +323,11 @@ public sealed class V32326VallonsMaxTests : IDisposable
         Assert.Equal(1 + 7.2, shelter.RoofAt(5, 4.5)!.Value, 5);
         Assert.False(shelter.Covered(12, 1, 4.5));   // à ciel ouvert
         Assert.False(shelter.Covered(-4, 0, -5.5));   // la haie ne couvre rien
-        Assert.False(shelter.Stale(5, -5));
-        Assert.True(shelter.Stale(20, 0));   // la caméra s'éloigne : à refaire
+        Assert.False(shelter.Stale(4, -4));
+        Assert.True(shelter.Stale(5, 0));   // la caméra s'éloigne d'un huitième du côté : à refaire
+        // Relecture de la PR #399 : entre deux constructions, la boîte des flocons (PC : 30 m de côté) reste dans la grille (côté + 12 m).
+        var pc = new SnowShelter(SnowfallLooks.Profile(DeviceTier.Full).Area + 12);
+        Assert.True(pc.Side / 2 >= pc.RebuildDistance + SnowfallLooks.Profile(DeviceTier.Full).Area / 2);
         Assert.Throws<ArgumentOutOfRangeException>(() => new SnowShelter(1));
         // Tous les obstacles à toit du village des Vallons couvrent leur propre centre (grille centrée sur eux).
         foreach (var o in Vallons.Value.Setup.Space!.Obstacles.Where(o => SnowfallLooks.Roofed(o.Id) && o.Points.Count >= 3).Take(40))
