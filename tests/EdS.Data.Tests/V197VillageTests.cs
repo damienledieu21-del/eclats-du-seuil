@@ -360,14 +360,14 @@ public class V197VillageTests
     public void Cinq_quetes_du_village_livrees()
     {
         StoryBook book = Story.Value;
-        Assert.Equal(new[] { Opening, Chat, Puits, Garde, Champignons, Contrat }, book.Quests.TakeLast(35).SkipLast(29).Select(q => q.Id));   // V3.23 : le procès de Mâchefer ensuite, puis le dressage et le louveteau ; V3.20 : la quête du Serment de Galeran à la fin ; V2.7 : puis les six quêtes de faction   // ajoutées à la fin (V2.6.1 : la quête des cicatrices après elles) ; V2.28d (3) : la quête du cheval
+        Assert.Equal(new[] { Opening, Chat, Puits, Garde, Champignons, Contrat }, book.Quests.TakeLast(36).SkipLast(30).Select(q => q.Id));   // V3.23.27 : la mémoire du Grand Solitaire à la fin ; V3.23 : le procès de Mâchefer ensuite, puis le dressage et le louveteau ; V3.20 : la quête du Serment de Galeran à la fin ; V2.7 : puis les six quêtes de faction   // ajoutées à la fin (V2.6.1 : la quête des cicatrices après elles) ; V2.28d (3) : la quête du cheval
         Assert.All(new[] { Chat, Puits, Garde, Champignons, Contrat }, q => Assert.Equal(QuestCategory.Side, book.Quest(q).Category));
         Assert.Equal(new long?[] { null, 2, 3, 4, 5 }, new[] { Chat, Puits, Garde, Champignons, Contrat }
             .Select(q => book.Quest(q).Requires.FirstOrDefault(c => c.Kind == ConditionKind.LevelAtLeast)?.Value));
         // Aucun PNJ nouveau ; seize entrées au plus par dialogue (32 depuis V2.6.1, histoire en schéma 11) ; Sœur Albe en garde 19, Odile 22.
-        Assert.Equal(58, book.Npcs.Count);   // V3.22 : Edwige la Balafrée ; V3.23 : Mâchefer dans la cage ; V2.53.2 : Maître Bertin ;   // V2.43.2b : les cinq PNJ des lieux reconstruits ; fêtes d'Orsédia (F3) : le forain des fêtes ; lot C (17 novembre 2026) : Baudouin, Aveline, Perrine et Huguet ; V2.30.5 : six marchands du Bourg et la famille Vaudry ;   // V2.14 : Bastien, Margot, Gisèle et Ilario, puis Lucie, Tiphaine et Jeannot (employés) ; V2.10 : le colporteur ; V2.7 : Gaut le receleur   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(59, book.Npcs.Count);   // V3.23.27 : Nyx ; V3.22 : Edwige la Balafrée ; V3.23 : Mâchefer dans la cage ; V2.53.2 : Maître Bertin ;   // V2.43.2b : les cinq PNJ des lieux reconstruits ; fêtes d'Orsédia (F3) : le forain des fêtes ; lot C (17 novembre 2026) : Baudouin, Aveline, Perrine et Huguet ; V2.30.5 : six marchands du Bourg et la famille Vaudry ;   // V2.14 : Bastien, Margot, Gisèle et Ilario, puis Lucie, Tiphaine et Jeannot (employés) ; V2.10 : le colporteur ; V2.7 : Gaut le receleur   // V3.22 : rares nommées et arène du camp
         Assert.All(book.Dialogues, d => Assert.True(d.Entries.Count <= 32, d.Id));
-        Assert.Equal((23, 23), (book.Dialogue("dialogue.albe").Entries.Count, book.Dialogue("dialogue.odile").Entries.Count));   // V2.57 : la voix du moulin (quatre chez Albe, une chez Odile)
+        Assert.Equal((24, 23), (book.Dialogue("dialogue.albe").Entries.Count, book.Dialogue("dialogue.odile").Entries.Count));   // V2.57 : la voix du moulin (quatre chez Albe, une chez Odile)   // V3.23.27 : sa rencontre de compagne chez Albe
     }
 
     [Fact]

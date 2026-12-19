@@ -4756,7 +4756,7 @@
       "text.v32327.stone.stele_des_saules_dormants.name": "Stèle des saules dormants",
       "text.v32327.stone.stele_des_saules_dormants.text": "« Ici les saules veillaient les morts. » Au temps des Sept Couronnes, on menait les défunts jusqu'à l'île, et les saules se penchaient sur l'eau pour leur montrer le chemin du Seuil. Depuis la Rupture, plus personne ne passe : les saules se sont endormis. Le lac ne gèle qu'une fois l'an, dit la gravure, « pour qu'on vienne encore leur dire bonsoir ».",
       "text.fishing.spot.saules_dormants": "Rive des saules dormants",
-      "text.v32327.albe.compagnon": "Les cicatrices du Seuil s'ouvrent plus vite que je ne les compte, et mes livres n'apprennent plus rien. L'Ordre m'a envoyée garder les Éclats ; le plus grand d'entre eux marche à côté de vous. Laissez-moi porter la lampe : vous porterez l'épée.",
+      "text.v32327.albe.compagnon": "J'ai écrit à ceux qui m'ont envoyée ; ils ne répondent pas. Les cicatrices du Seuil s'ouvrent plus vite que je ne les compte, et mes livres n'apprennent plus rien. L'Ordre m'a envoyée garder les Éclats ; le plus grand d'entre eux marche à côté de vous. Laissez-moi porter la lampe : vous porterez l'épée.",
       "text.v32327.albe.compagnon.viens": "Venez avec moi, ma sœur.",
       "text.v32327.albe.compagnon.pas_encore": "Pas encore, ma sœur : la chapelle a besoin de vous.",
       "text.v32327.renart.compagnon": "Vous savez ce que je fais de mieux ? Sortir des endroits où l'on m'attend avec une corde. Depuis l'histoire du carnet, l'Ambre me cherche, et vous êtes le seul que les bandits craignent plus que moi. Un marchand reconnaît une bonne affaire : je marche avec vous, je garde vos arrières, et je vous dis quand on vous vole.",
@@ -4781,7 +4781,8 @@
       "text.v32327.doyen.memoire.attente.partir": "J'y retourne.",
       "text.v32327.doyen.memoire.retour": "La terre retournée, les pierres griffées, l'herbe couchée en rond… Tu as bien vu. Tiens : le mantelet des Trois Bornes. Le cuir vient de mon grand-père, la couture vient de moi. Porte-le, et qu'on sache qui a marché après lui.",
       "text.v32327.doyen.memoire.retour.merci": "Merci, maître Josse. Je le porterai.",
-      "text.v3238.doyen.v32327_memoire": "Le Grand Solitaire, maître Josse : vous savez d'où il vient ?"
+      "text.v3238.doyen.v32327_memoire": "Le Grand Solitaire, maître Josse : vous savez d'où il vient ?",
+      "text.v32327.nyx.retrouvailles": "Nyx lève les yeux sans se retourner. « Je vous ai entendu venir de loin. Les pierres aussi, je crois. »"
     }
   }
 }

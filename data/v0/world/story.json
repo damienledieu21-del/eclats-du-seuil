@@ -18640,8 +18640,8 @@
                 "id": "quest.herbes_pour_la_chapelle"
               },
               {
-                "if": "questDone",
-                "id": "quest.bourg_d_aube"
+                "if": "fact",
+                "id": "fact.ch5.vers_la_suite"
               },
               {
                 "if": "notFact",
@@ -20268,6 +20268,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": "ch2_apres"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           }
@@ -20382,6 +20388,10 @@
               {
                 "if": "questDone",
                 "id": "quest.marchand_qui_en_savait_trop"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch5.vers_la_suite"
               },
               {
                 "if": "notFact",
@@ -30368,6 +30378,17 @@
           {
             "id": "accueil",
             "text": "text.v32327.nyx.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.nyx"
+                  }
+                ],
+                "text": "text.v32327.nyx.retrouvailles"
+              }
+            ],
             "choices": [
               {
                 "text": "text.v32327.nyx.rencontre.partir",

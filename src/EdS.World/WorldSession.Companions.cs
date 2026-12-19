@@ -188,8 +188,8 @@ namespace EdS.World
             ("companion.gaspard", "fact.v323.compagnon.gaspard"),
             ("companion.cendre", "fact.v323.compagnon.cendre"),
             ("companion.brisecanne", "fact.v323.compagnon.brisecanne"),
-            // V3.23.27 : Sœur Albe (après les herbes pour la chapelle, à la fin du chapitre 2), Renart (après l'histoire de son carnet,
-            // chapitre 4), Nyx (l'ancienne passeuse, aux hautes pierres une fois le Gardien du Seuil tombé). Virevent et Ronce n'ont pas encore
+            // V3.23.27 : Sœur Albe (après le chapitre 5 et les herbes pour la chapelle), Renart (après l'histoire de son carnet et
+            // le chapitre 5), Nyx (l'ancienne passeuse, aux hautes pierres une fois le Gardien du Seuil tombé). Virevent et Ronce n'ont pas encore
             // de lieu logique dans les Vallons (aucun fauconnier, aucun meneur d'ours dans les données) : question posée à Damien.
             ("companion.albe", "fact.v32327.compagnon.albe"),
             ("companion.renart", "fact.v32327.compagnon.renart"),

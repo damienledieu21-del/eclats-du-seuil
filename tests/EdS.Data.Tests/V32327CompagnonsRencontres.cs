@@ -10,7 +10,7 @@ namespace EdS.Data.Tests;
 
 /// <summary>
 /// V3.23.27 (5) : les héros de l'histoire qui attendaient leur lieu, rencontrés et recrutés dans les Vallons sur le modèle de Gaspard :
-/// Sœur Albe (à la fin du chapitre 2, après les herbes pour la chapelle), Renart (après l'histoire de son carnet, chapitre 4) et Nyx
+/// Sœur Albe (après le chapitre 5 et les herbes pour la chapelle), Renart (après l'histoire de son carnet et le chapitre 5) et Nyx
 /// (l'ancienne passeuse, aux hautes pierres une fois le Gardien du Seuil tombé). Les règles des places ne changent pas.
 /// </summary>
 public partial class V257QuetesTests
@@ -18,8 +18,8 @@ public partial class V257QuetesTests
     [Fact]
     public void Soeur_Albe_propose_de_porter_la_lampe_et_rejoint_la_troupe()
     {
-        var p = new Partie(HeroAt(8, new[] { "fact.met.albe", "fact.ch2.albe.rencontree" },
-            new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.herbes_pour_la_chapelle" }));
+        var p = new Partie(HeroAt(23, new[] { "fact.met.albe", "fact.ch2.albe.rencontree", "fact.ch5.vers_la_suite" }, new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube",
+            "quest.herbes_pour_la_chapelle", "quest.champs_et_hameau", "quest.tour_et_camp", "quest.le_seuil" }));
         // « Pas encore » mène à son mot d'après le chapitre 2 (toutes ses réponses y restent) ; l'offre revient ensuite.
         p.Talk("npc.albe", "v32327_compagnon", "text.v32327.albe.compagnon.pas_encore");
         Assert.False(p.W.Narrative!.Knows("fact.v32327.compagnon.albe"));
@@ -34,10 +34,14 @@ public partial class V257QuetesTests
     }
 
     [Fact]
-    public void Albe_n_offre_rien_avant_la_fin_du_chapitre_2()
+    public void Albe_n_offre_rien_avant_la_fin_du_chapitre_5()
     {
         var p = new Partie(HeroAt(6, new[] { "fact.met.albe", "fact.ch2.albe.rencontree" }, new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube" }));
         Assert.Equal("ch2_herbes", p.NodeOf("npc.albe"));   // l'offre des herbes passe avant tout
+        // Chapitre 2 fini et herbes livrées : son mot d'après le chapitre 2 (et ses reprises des chapitres suivants) reste devant.
+        var later = new Partie(HeroAt(8, new[] { "fact.met.albe", "fact.ch2.albe.rencontree" },
+            new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.herbes_pour_la_chapelle" }));
+        Assert.Equal("ch2_apres", later.NodeOf("npc.albe"));
     }
 
     [Fact]
@@ -45,8 +49,15 @@ public partial class V257QuetesTests
     {
         foreach ((string fact, string after) in new[] { ("fact.ch4.carnet.cache", "ch4_apres_cache"), ("fact.ch4.carnet.lu", "ch4_apres_lu") })
         {
-            var p = new Partie(HeroAt(16, new[] { "fact.met.renart", "fact.ch2.renart.aveu", fact },
-                new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.champs_et_hameau", "quest.marchand_qui_en_savait_trop" }));
+            var p = new Partie(HeroAt(23, new[] { "fact.met.renart", "fact.ch2.renart.aveu", fact, "fact.ch5.vers_la_suite" }, new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube",
+                "quest.champs_et_hameau", "quest.tour_et_camp", "quest.marchand_qui_en_savait_trop", "quest.le_seuil" }));
+            if (fact == "fact.ch4.carnet.cache")
+            {
+                // Avant la fin du chapitre 5 : son mot d'après le carnet, comme avant.
+                var before = new Partie(HeroAt(16, new[] { "fact.met.renart", "fact.ch2.renart.aveu", fact },
+                    new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.champs_et_hameau", "quest.marchand_qui_en_savait_trop" }));
+                Assert.Equal(after, before.NodeOf("npc.renart"));
+            }
             p.Talk("npc.renart", "v32327_compagnon", "text.v32327.renart.compagnon.pas_encore");
             Assert.Equal("v32327_compagnon", p.NodeOf("npc.renart"));
             p.Talk("npc.renart", "v32327_compagnon", "text.v32327.renart.compagnon.viens");
