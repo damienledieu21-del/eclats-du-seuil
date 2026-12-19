@@ -69,6 +69,11 @@ une **réputation de métier**, des **commandes spéciales**. La boulangerie est
 créer). Il fabrique ou récolte, pose ses pièces sur l'étal, et les **villageois viennent acheter** aux heures du marché ; sa **réputation
 de métier** monte (pour la cuisine : « mitron », « fournier », « maître boulanger des Vallons ») ; des **commandes spéciales** arrivent.
 
+**Étals d'artisan, pas boutiques de marchands** : le nouveau moteur (`WorldSession.Stalls`, `stalls.json`, `character.stalls`) est
+**distinct des boutiques des marchands** (`WorldSession.Shops`, `ShopRules`, [MONDE.md](MONDE.md)). L'échoppe du joueur est un **étal du
+marché du Bourg**, pas la boutique de Firmin : celle-ci garde son commis **Bastien** ; en l'absence du joueur, c'est **Firmin** qui vend
+un peu à l'étal (décision 3 de Damien, inchangée).
+
 **Les sept échoppes (noms et clients proposés par Claude)**
 
 | Métier | Échoppe | Ce qui s'y vend | Clients et commandes (lieux et PNJ du monde) |
@@ -78,13 +83,13 @@ de métier** monte (pour la cuisine : « mitron », « fournier », « maître b
 | Herboristerie | **Officine** | potions, onguents, tisanes | **abbaye** (malades à soigner) et villageois ; la commande change **selon la saison** (rhumes d'hiver, fièvres d'été) |
 | Bûcheronnage | **Menuiserie** | planches, **meubles** | **maisons reconstruites** (V3.24.2) ; meubles pour un **mariage** ; charrettes et caisses pour le marché |
 | Taille de pierre | **Atelier de lapidaire** | **gemmes**, **runes**, **meubles de pierre** | **château viticole** (pressoir, chai : dalles, bassins, bijoux) ; collectionneurs de passage |
-| Pêche | **Poissonnerie** | poissons (la **fraîcheur** compte : un poisson pêché ce jour vaut plus) | **criée du ponton** (pontons du lac, cabane du pêcheur) ; la table de l'auberge |
+| Pêche | **Poissonnerie** | poissons (la **fraîcheur** compte : un poisson pêché ce jour vaut plus) | **criée du ponton** (**à créer** : pontons et cabanes sur pilotis du lac) ; la table de l'auberge |
 | Minage | **Comptoir de minerai** | minerai, lingots | **guilde** et **forgerons PNJ** ; le hameau des mineurs |
 
 Les PNJ nouveaux (le prévôt du marché, les commis, les chefs de commande qui n'existent pas encore : un **intendant du château**, une
 **sœur de l'abbaye**, un **chef des mineurs**, un **criéur du ponton**) sont **à créer** ; chaque PR vérifie les lieux et PNJ dans
-[MONDE.md](MONDE.md) avant de les citer. La liste ci-dessus ne s'appuie que sur des lieux déjà dans la zone (forge de Maëlle, four de
-Firmin, Garin, abbaye en ruine, hameau des mineurs, pontons du lac, cabane du pêcheur, château et son pressoir).
+[MONDE.md](MONDE.md) avant de les citer. La liste s'appuie sur des lieux déjà dans la zone (forge de Maëlle, four de Firmin, Garin, abbaye en
+ruine, hameau des mineurs, pontons et cabanes sur pilotis du lac, château et son pressoir) ; la **criée du ponton** est **à créer**.
 
 **Règles proposées** (les mêmes pour les sept échoppes : **un seul moteur commun, paramétré par des données**)
 
@@ -103,7 +108,7 @@ Firmin, Garin, abbaye en ruine, hameau des mineurs, pontons du lac, cabane du p�
   commandes et les concours ; elle donne des titres, des cases, des recettes, des meubles pour la maison, **jamais de puissance**. Les
   villageois gagnent un peu aussi (+1 par jour de marché tenu).
 - **En ton absence** (**décision de Damien**) : **un PNJ commis par métier** tient l'échoppe et vend un peu, comme Firmin : **trois pièces
-  par jour au plus, sans réputation** (le commis de la boulangerie est Firmin ; les six autres sont **à créer**).
+  par jour au plus, sans réputation** (le commis de la boulangerie est Firmin, décision 3 ; Bastien reste le commis de sa boutique ; les six autres commis sont **à créer**).
 - **Commandes spéciales** : une commande a un PNJ, un produit, une qualité minimale et un délai en jours du monde ; réussie, cuivre,
   réputation de métier et, pendant une fête, **monnaie de la fête** (une activité de fête de plus, règles du 17 novembre 2026) ; ratée,
   rien n'est perdu sinon la commande. Fêtes : une commande par fête et par échoppe qui s'y prête. **Mariages** : un événement de village
@@ -116,13 +121,13 @@ Firmin, Garin, abbaye en ruine, hameau des mineurs, pontons du lac, cabane du p�
   le joueur reçoit le **titre** et un **meuble trophée** pour sa maison. **Jamais de puissance.**
 
 **Données** : `crafting.json` (recettes nouvelles : galette, pièce montée, pain bénit, meubles, gemmes et runes à tailler ; marque sur
-les recettes et récoltes vendables), **`shops.json`** (au lieu de `bakery.json` : un bloc par échoppe, avec cases, demande, prix, paliers,
+les recettes et récoltes vendables), **`stalls.json`** (au lieu de `bakery.json` : un bloc par échoppe, avec cases, demande, prix, paliers,
 plafond du jour, commis, commandes ; le moteur est le même pour les sept), `merchants.json` (le prévôt loueur), histoire (commandes,
 mariages, commandes croisées), textes.
 
-**Cœur / Unity / sauvegarde** : cœur, `WorldSession.Shops` (poser, retirer, servir, régler une commande, vente du commis ; refus
+**Cœur / Unity / sauvegarde** : cœur, `WorldSession.Stalls` (poser, retirer, servir, régler une commande, vente du commis ; refus
 atomiques ; tirages `Pcg32`) ; Unity, l'étal garni (formes déjà là, LUMI), clients qui s'arrêtent, panneau de l'échoppe ; **sauvegarde**,
-`character.shops` (une entrée par métier : étal, cases, réputation, commandes en cours, ventes du jour, gains du jour).
+`character.stalls` (une entrée par métier : étal, cases, réputation, commandes en cours, ventes du jour, gains du jour).
 
 **Risques** : la marque `signedBy` empêche d'empiler (règle de la V2.x) : il faut l'empilement **par fabricant** pour les pièces vendables,
 sinon le sac déborde ; l'équilibre de l'or (plafond du jour de chaque échoppe, marge sur les ingrédients et les matériaux des marchands) ;
@@ -339,10 +344,10 @@ puis Unity, comme V2.50a et V2.50b).
 |---|---|---|---|---|
 | V3.24.4 | Donjons héroïques | Érance, `ZoneScaling`, sceaux, collections | donjons schéma 2, sauvegarde | L |
 | V3.24.5 | Météo qui compte : foudre, crue, incendie | `WorldWeather`, rares, événements, passages de saison | saisons schéma 3, zones (événement `fire`) | L |
-| V3.24.6 | **Moteur d'échoppe commun** + boulangerie : étal, clients, réputation de métier, commis, plafond, commandes | cuisine, marque du pâtissier, marchands, fêtes, réputation | `shops.json`, cuisine, sauvegarde (`character.shops`) | L |
-| V3.24.6b | Forge-armurerie et officine | métiers forge et herboristerie, saisons, gardes, abbaye | `shops.json` (données), crafting, textes | M |
-| V3.24.6c | Menuiserie et atelier de lapidaire | bûcheronnage et taille de pierre, lieux reconstruits (V3.24.2), château viticole | `shops.json` (données), crafting (meubles, gemmes, runes), textes | M |
-| V3.24.6d | Poissonnerie, comptoir de minerai, **commandes croisées** et **titre de Maître artisan** | pêche (fraîcheur), minage, titres, meubles trophées | `shops.json` (commandes croisées), sauvegarde (titre) | L |
+| V3.24.6 | **Moteur d'échoppe commun** + boulangerie : étal, clients, réputation de métier, commis, plafond, commandes | cuisine, marque du pâtissier, marchands, fêtes, réputation | `stalls.json`, cuisine, sauvegarde (`character.stalls`) | L |
+| V3.24.6b | Forge-armurerie et officine | métiers forge et herboristerie, saisons, gardes, abbaye | `stalls.json` (données), crafting, textes | M |
+| V3.24.6c | Menuiserie et atelier de lapidaire | bûcheronnage et taille de pierre, lieux reconstruits (V3.24.2), château viticole | `stalls.json` (données), crafting (meubles, gemmes, runes), textes | M |
+| V3.24.6d | Poissonnerie, comptoir de minerai, **commandes croisées** et **titre de Maître artisan** | pêche (fraîcheur), minage, titres, meubles trophées | `stalls.json` (commandes croisées), sauvegarde (titre) | L |
 
 ### Vague 3
 
@@ -395,7 +400,7 @@ recommandation de Claude.
 11. **Titre « Maître artisan des Vallons »** quand toutes les échoppes sont au palier maximal : titre et meuble trophée, jamais de puissance.
 
 Restent : seules les pièces fabriquées ou récoltées par le joueur se vendent, jamais de puissance par la réputation de métier, tirages
-`Pcg32`, refus atomiques. **Un seul moteur commun** (`shops.json`, `character.shops`). Les décisions 3 et 7 à 9 se complètent : le plafond
+`Pcg32`, refus atomiques. **Un seul moteur commun** (`stalls.json`, `character.stalls`). Les décisions 3 et 7 à 9 se complètent : le plafond
 du jour est par échoppe, la vente en l'absence est faite par le commis du métier.
 
 Les autres règles, valeurs, noms et textes du plan restent des propositions de Claude, à reposer dans la PR de chaque sous-lot.
