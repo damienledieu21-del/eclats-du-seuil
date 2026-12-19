@@ -53,7 +53,7 @@ public class V317CollectionsTests
     {
         Assert.True(Shipped.Value.Report.IsValid, Shipped.Value.Report.ToString());
         CollectionsBook book = Catalog;
-        Assert.Equal((3, "0.5.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.21 : 0.4.0 (hauts faits de l'Érance et du frère Gaucelin, seuils de l'exploration) ; V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((3, "0.6.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.24.1 : 0.6.0 (cloches : deux hauts faits, deux titres, la chanson du colporteur)   // V3.21 : 0.4.0 (hauts faits de l'Érance et du frère Gaucelin, seuils de l'exploration) ; V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { 10, 100, 1000 }, book.Thresholds);   // sujet 4 : 10, 100 puis 1 000 bêtes
         Assert.All(book.BonusPermille, b => Assert.InRange(b, 0, CollectionsValidator.MaxBonusPermille));
         Assert.True(book.Species.Count >= 15, book.Species.Count.ToString());
@@ -140,6 +140,9 @@ public class V317CollectionsTests
         var erance = new HashSet<string>(facts, StringComparer.Ordinal);
         foreach (JsonNode? d in JsonNode.Parse(File.ReadAllText(Path.Combine(DataDirectory, "world", "dungeons.json")))!["data"]!["dungeons"]!.AsArray())
             erance.Add("fact.erance." + d!["id"]!.GetValue<string>() + ".vaincue");
+        // V3.24.1 : les sept cloches sonnées et la salle cachée ouverte (faits posés par le cœur, sans trophée).
+        erance.Add(EdS.World.WorldSession.BellsFact);
+        erance.Add(EdS.World.WorldSession.StagFact);
         Assert.All(book.Exploits.SelectMany(e => e.When.Facts), f => Assert.Contains(f, erance));
         // Chaque chef des Vallons et des dessous (hors souvenir de la Rupture) a son trophée, à exposer dans la maison.
         // V3.22 : chaque rare nommée aussi ; les épreuves de l'arène, elles, donnent leur trophée par objet (la couronne de la Fosse).
@@ -184,7 +187,7 @@ public class V317CollectionsTests
     [InlineData("deux_sujets", "$.data.exploits[0].when", ValidationCode.InvalidValue)]
     [InlineData("espece_inconnue", "$.data.exploits[0].when.species", ValidationCode.UnknownReference)]
     [InlineData("creature_en_double", "$.data.bestiary.species[1].creatures[0]", ValidationCode.DuplicateId)]
-    [InlineData("titre_orphelin", "$.data.titles[37]", ValidationCode.InvalidValue)]   // V3.19 : quatre titres de l'exploration avant lui ; V3.22 : et six de l'arène et des rares
+    [InlineData("titre_orphelin", "$.data.titles[39]", ValidationCode.InvalidValue)]   // V3.19 : quatre titres de l'exploration avant lui ; V3.22 : et six de l'arène et des rares ; V3.24.1 : et deux des cloches
     [InlineData("pourcentage", "$.data.exploits[0].when.atLeast", ValidationCode.OutOfRange)]
     [InlineData("quete_inconnue", "$.data.exploits[0].when.quest", ValidationCode.UnknownReference)]
     [InlineData("trophee_deux_sources", "$.data.trophies[0]", ValidationCode.InvalidValue)]

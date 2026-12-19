@@ -1865,6 +1865,26 @@ Ce que le cœur décide ([MONDE.md](MONDE.md#exploration-récompensée-v319-12-d
 - **Carnet de l'explorateur** (`AdventureBook.Explorer.cs`) : bouton « Carnet » sur la page de la carte (L) ; par-dessus la carte peinte : rang et découvertes faites par genre, prochain rang, pistes en cours ; les **cartes au trésor** du sac, une par page : leur énigme et, pour une carte à dessin de la région où l'on est, **un morceau de la carte peinte** (`PaintedMap.Window`, 90 m autour du lieu, sans brouillard ni nom) avec une croix ; le **savoir des pierres**, une pierre lue par page.
 - **Modèles 3D utiles** (à faire plus tard, sans crédits Tripo dépensés ici) : coffre de trésor (fermé, ouvert), cache sous dalle, urne, sac et bourse, reliquaire ; stèle gravée (une par époque si possible) ; levier de bronze ; dalle de bronze ; pierre levée tournante à couronne ; cloche suspendue, brasero ; empreintes (loup, ours, cerf, sanglier), branches cassées, griffures sur un tronc ; tanière et bauge. Les formes simples ont déjà leur taille (`ExplorationLooks.Size`).
 
+## Les sept cloches à l'écran (V3.24.1)
+
+Ce que le cœur décide ([MONDE.md](MONDE.md#les-sept-cloches-des-sept-couronnes-v3241-19-décembre-2026)) ; **rien n'a été vu dans l'éditeur
+Unity** (session dans le nuage) : compilation contre `tests/EdS.Unity.CompileCheck` seulement, à essayer par Damien. Aucun modèle acheté.
+
+- **`ExplorationView.cs`** : chaque cloche sous son **joug de bois** (deux poteaux, une traverse), en formes simples : épaule, robe, lèvre et
+  battant ; perchée (clocher, branche), une corde pend jusqu'à la main ; endormie en **bronze vert-de-gris**, sonnée **dorée** et coiffée de
+  sept fleurons d'or. Les sept sonnées, aux hautes pierres : la **salle des Sept Couronnes** (sept piliers de pierre blanche à 6 m du
+  centre, chacun couronné d'or, une dalle glissée, l'escalier qui descend, la lueur du reliquaire jusqu'à ce qu'on l'ouvre ; décor sans
+  collision) et le **Cerf d'Aube** : le modèle du cerf des Vallons (`StyleSlot.Stag`) teint d'une pâleur dorée par des matières partagées
+  (`StyleLook.Retint`), tourné vers la salle (`ExplorationLooks.FacingYaw`), en attente ; sans modèle, sa silhouette en formes simples.
+- **Son** : chaque coup part de la cloche (son en 3D, audible à 160 m) ; une note par cloche, **synthétisée** (`ExplorationLooks.BellStrike` :
+  fondamentale de 196 à 440 Hz et partiels de cloche, pure et testée) ; resonner rejoue la note.
+- **Indications** : « F : sonner la cloche (Cloche des Vents) », « F : sonner encore (…) » ; motif d'un refus (muette, gardée, hors saison) ;
+  l'indice de la cloche dans la ligne d'état.
+- **Carnet de l'explorateur** : une ligne de plus, « Cloches des Couronnes : n / 7 » ; avec le cheval **et** le Cerf d'Aube, un bouton
+  « Appeler le Cerf d'Aube » / « Appeler ton cheval ». U dit « Tu siffles le Cerf d'Aube… » quand c'est lui.
+- **Modèles 3D utiles** (plus tard, sans crédits Tripo dépensés ici) : cloche de bronze sur son joug (endormie, sonnée), salle ronde aux
+  sept piliers couronnés, cerf blanc aux bois dorés (monté et en attente).
+
 ## Grand Solitaire et compagnons à l'écran (V3.23)
 
 Rien n'a été vu dans l'éditeur Unity (session dans le nuage) : compilation contre `tests/EdS.Unity.CompileCheck` seulement ; à essayer par Damien.
