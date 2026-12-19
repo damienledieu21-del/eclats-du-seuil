@@ -145,6 +145,10 @@ namespace EdS.Tools.Saves
                 new EssaiTarget("levier du piège « cristaux tranchants »", -3.5, 2.5, 3)),
             new EssaiPlace("enigme", AdventureSession.ZoneId, "camp_de_la_carriere", "aux ruines près du camp de la carrière, devant le premier levier de l'énigme des leviers (« lune »)",
                 new EssaiTarget("premier levier de l'énigme (lune)", 20.5, -9, 3)),
+            // V3.24.3 (décision de Damien du 19 décembre 2026, mode photo et cartes postales) : sur le point de vue « L'arbre millénaire »,
+            // sans condition de moment, de saison ni de temps, à 18 m d'un point sûr.
+            new EssaiPlace("photo", AdventureSession.ZoneId, "arbre_millenaire", "au pied de l'arbre millénaire (forêt des loups profonde), sur son point de vue : F12 (ou l'album, L) ouvre le mode photo ; cadrer l'arbre (au nord) et prendre la photo (Espace) : carte postale à l'album",
+                new EssaiTarget("point de vue « L'arbre millénaire »", -843, 770, 3)),
         }.Concat(ProcesPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées
 
         /// <summary>
