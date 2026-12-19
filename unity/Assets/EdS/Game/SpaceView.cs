@@ -74,6 +74,9 @@ namespace EdS.Game
             public float AppliedPlant = -1f, AppliedFoliage = -1f, AppliedSolid = -1f;
             public bool[] ShownEach;
 
+            /// <summary>V3.23.25 (revue Codex) : avancée (0 à 1) du fondu entre « effacé pour de bon » (toit, poutre : 1) et transparent ; lisse caché ↔ transparent.</summary>
+            public float HideMix;
+
             /// <summary>
             /// V3.23.25 (relecture indépendante de la PR #397) : matière au shader « EdS/Feuillage » (sa copie se fond par « _Fade », la
             /// découpe garde la forme des feuilles), et ombre d'origine de chaque renderer (un renderer effacé garde son ombre au sol).
@@ -2802,7 +2805,7 @@ namespace EdS.Game
                     // selon la distance de la caméra au décor ; le retour au plein est plus doux que l'effacement.
                     o.Cut = (float)OccluderRules.Advance(o.Cut, masks, deltaTime);
                     float distance = (float)OccluderRules.DistanceToBox((camera.x, camera.y, camera.z), (o.Min.x, o.Min.y, o.Min.z), (o.Max.x, o.Max.y, o.Max.z));
-                    ApplyFade(o, hidden, distance);
+                    ApplyFade(o, hidden, distance, deltaTime);
                     // V3.23.25 (revue Codex de la PR #397) : au passage en transparence, et à chaque changement de saison ou de lueur pendant
                     // que l'arbre reste effacé, ses copies reprennent la matière d'origine (sans allocation ; rien sinon).
                     if (o.HasLeaf && o.Clearing && o.LeafVersion != _leafVersion) SyncLeaves(o, _leafVersion);
@@ -2985,12 +2988,18 @@ namespace EdS.Game
         /// dessiné (feuillage tout près de la caméra) mais garde son ombre au sol (relecture indépendante de la PR #397 : « ombres
         /// seulement », sans saut d'ombre ; un décor au-dessus ou un toit s'éteint comme avant). Sans allocation.
         /// </summary>
-        private static void ApplyFade(Occluder o, bool hidden, float distance)
+        private static void ApplyFade(Occluder o, bool hidden, float distance, float deltaTime)
         {
-            float solidFloor = hidden ? 0f : (float)OccluderRules.FadeAlphaFor(FadeKind.Solid, distance);
-            float plantFloor = hidden ? 0f : (float)OccluderRules.FadeAlphaFor(FadeKind.Plant, distance);
-            float foliageFloor = hidden ? 0f : (float)OccluderRules.FadeAlphaFor(FadeKind.Foliage, distance);
             bool clear = OccluderRules.Clear(o.Cut);
+            // V3.23.25 (revue Codex de la PR #397) : le passage caché (toit, poutre effacés : 0) ↔ transparent (opacité de son genre) est lissé
+            // comme l'avancée Cut (4 par seconde, 0,25 s), au lieu de sauter d'un coup quand « hidden » change pendant le maintien. Tant que
+            // le décor est plein (rien de visible à lisser), l'état est pris tel quel. Sans allocation.
+            float hideTarget = hidden ? 1f : 0f;
+            o.HideMix = clear ? Mathf.MoveTowards(o.HideMix, hideTarget, deltaTime * 4f) : hideTarget;
+            float keep = 1f - o.HideMix;
+            float solidFloor = (float)OccluderRules.FadeAlphaFor(FadeKind.Solid, distance) * keep;
+            float plantFloor = (float)OccluderRules.FadeAlphaFor(FadeKind.Plant, distance) * keep;
+            float foliageFloor = (float)OccluderRules.FadeAlphaFor(FadeKind.Foliage, distance) * keep;
             // Plein et déjà plein : rien à faire ; sinon, rien de changé (avancée et opacités à 1/1000 près) : rien non plus.
             if (Mathf.Abs(o.Cut - o.Applied) < 1e-4f && (!clear || Mathf.Abs(solidFloor - o.AppliedSolid) < 1e-3f
                 && Mathf.Abs(plantFloor - o.AppliedPlant) < 1e-3f && Mathf.Abs(foliageFloor - o.AppliedFoliage) < 1e-3f)) return;
@@ -3171,7 +3180,8 @@ namespace EdS.Game
                 o.Held = 0f;   // V3.23.25 : plus de maintien
                 if (o.Faded != null)
                 {
-                    ApplyFade(o, false, 0f);   // V1.10 : matériaux d'origine, décor plein
+                    o.HideMix = 0f;
+                    ApplyFade(o, false, 0f, 0f);   // V1.10 : matériaux d'origine, décor plein
                     continue;
                 }
                 if (o.Lower)

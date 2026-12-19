@@ -191,6 +191,18 @@ public class V32325FeuillageTests
     }
 
     [Fact]
+    public void Passage_cache_transparent_lisse()
+    {
+        // Revue Codex de la PR #397 : « hidden » qui change (sortie de dessous un toit, caméra sous une poutre) ne fait plus sauter l'opacité.
+        string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "SpaceView.cs"));
+        Assert.Contains("public float HideMix;", view);
+        Assert.Contains("ApplyFade(o, hidden, distance, deltaTime);", view);
+        Assert.Contains("o.HideMix = clear ? Mathf.MoveTowards(o.HideMix, hideTarget, deltaTime * 4f) : hideTarget;", view);
+        Assert.Contains("float solidFloor = (float)OccluderRules.FadeAlphaFor(FadeKind.Solid, distance) * keep;", view);
+        Assert.DoesNotContain("hidden ? 0f : (float)OccluderRules.FadeAlphaFor", view);
+    }
+
+    [Fact]
     public void Distance_a_une_boite()
     {
         Assert.Equal(0, OccluderRules.DistanceToBox((0, 0, 0), (-1, -1, -1), (1, 1, 1)));
