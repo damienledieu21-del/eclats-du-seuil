@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/zone.schema.json",
   "schemaVersion": 19,
   "kind": "zone",
-  "contentVersion": "0.30.0-provisoire",
+  "contentVersion": "0.31.0-provisoire",
   "data": {
     "id": "zone.vallons",
     "name": "Vallons d'Aube",
@@ -1687,6 +1687,131 @@
       },
       {
         "creature": "loup_echo6",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ]
+        }
+      },
+      {
+        "creature": "loup_echo_brume_lac1",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ],
+          "sign": "text.zone.v32326.echos_brume.signe"
+        }
+      },
+      {
+        "creature": "loup_echo_brume_lac2",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ]
+        }
+      },
+      {
+        "creature": "loup_echo_brume_vallee1",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ],
+          "sign": "text.zone.v32326.echos_brume.signe"
+        }
+      },
+      {
+        "creature": "loup_echo_brume_vallee2",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ]
+        }
+      },
+      {
+        "creature": "loup_echo_brume_marais1",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ],
+          "sign": "text.zone.v32326.echos_brume.signe"
+        }
+      },
+      {
+        "creature": "loup_echo_brume_marais2",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ]
+        }
+      },
+      {
+        "creature": "loup_echo_brume_champs1",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ],
+          "sign": "text.zone.v32326.echos_brume.signe"
+        }
+      },
+      {
+        "creature": "loup_echo_brume_champs2",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ]
+        }
+      },
+      {
+        "creature": "loup_echo_brume_abbaye1",
+        "respawnMs": 120000,
+        "leashRange": 20,
+        "loot": "loot.echo",
+        "family": "echo",
+        "weather": {
+          "kinds": [
+            "mist"
+          ],
+          "sign": "text.zone.v32326.echos_brume.signe"
+        }
+      },
+      {
+        "creature": "loup_echo_brume_abbaye2",
         "respawnMs": 120000,
         "leashRange": 20,
         "loot": "loot.echo",

@@ -371,8 +371,8 @@ public sealed class V3243PhotoTests
         Assert.Throws<ArgumentException>(() => PhotoRules.PostcardFile("../sauvegarde"));
         Assert.Equal("EdsInterface/Titre/1280/titre_11_hiver_jour", PhotoRules.PaintingPath("titre_11_hiver_jour", DeviceTier.Phone));
         Assert.Equal("EdsInterface/Chargements/1920/ch_02_village", PhotoRules.PaintingPath("ch_02_village", DeviceTier.Full));
-        // Tous les textes cités par le mode photo, l'album et les messages existent (version des textes 0.67.0).
-        Assert.Equal("0.67.0-provisoire", Texts.ContentVersion);
+        // Tous les textes cités par le mode photo, l'album et les messages existent (version des textes 0.68.0).
+        Assert.Equal("0.68.0-provisoire", Texts.ContentVersion);
         string unity = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
         string sources = File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")) + File.ReadAllText(Path.Combine(unity, "EdsGame.Photo.cs"))
             + File.ReadAllText(Path.Combine(unity, "AdventureBook.Album.cs"))

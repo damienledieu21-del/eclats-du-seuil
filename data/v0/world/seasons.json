@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "kind": "seasons",
-  "contentVersion": "0.4.0-provisoire",
+  "contentVersion": "0.5.0-provisoire",
   "data": {
     "mistEchoes": {
       "presence": {
@@ -10,7 +10,49 @@
         "autumn": 0.4,
         "winter": 0.15
       },
-      "maxPerVolume": 2
+      "maxPerVolume": 2,
+      "volumes": [
+        {
+          "id": "rives_du_lac",
+          "place": "rives_du_lac",
+          "creatures": [
+            "loup_echo_brume_lac1",
+            "loup_echo_brume_lac2"
+          ]
+        },
+        {
+          "id": "vallee_de_la_riviere",
+          "place": "vallee_de_la_riviere",
+          "creatures": [
+            "loup_echo_brume_vallee1",
+            "loup_echo_brume_vallee2"
+          ]
+        },
+        {
+          "id": "marais",
+          "place": "cabanes_sur_pilotis",
+          "creatures": [
+            "loup_echo_brume_marais1",
+            "loup_echo_brume_marais2"
+          ]
+        },
+        {
+          "id": "champs_du_sud",
+          "place": "champs_du_sud",
+          "creatures": [
+            "loup_echo_brume_champs1",
+            "loup_echo_brume_champs2"
+          ]
+        },
+        {
+          "id": "abbaye",
+          "place": "abbaye_en_ruine",
+          "creatures": [
+            "loup_echo_brume_abbaye1",
+            "loup_echo_brume_abbaye2"
+          ]
+        }
+      ]
     },
     "passages": [
       {
