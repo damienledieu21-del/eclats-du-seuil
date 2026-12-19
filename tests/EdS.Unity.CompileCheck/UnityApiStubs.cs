@@ -28,7 +28,7 @@ namespace UnityEngine
     public enum FindObjectsSortMode { None, InstanceID }
     public sealed class ReflectionProbe : Behaviour { public UnityEngine.Rendering.ReflectionProbeMode mode { get; set; } public UnityEngine.Rendering.ReflectionProbeRefreshMode refreshMode { get; set; } public UnityEngine.Rendering.ReflectionProbeTimeSlicingMode timeSlicingMode { get; set; } public int resolution { get; set; } public Vector3 size { get; set; } public bool hdr { get; set; } public int cullingMask { get; set; } public UnityEngine.Rendering.ReflectionProbeClearFlags clearFlags { get; set; } public int RenderProbe() => 0; public Texture realtimeTexture => null; }
     public struct RenderParams { public RenderParams(Material mat) { worldBounds = default; shadowCastingMode = default; receiveShadows = false; } public Bounds worldBounds { get; set; } public UnityEngine.Rendering.ShadowCastingMode shadowCastingMode { get; set; } public bool receiveShadows { get; set; } }
-    public static class Graphics { public static void RenderMeshInstanced<T>(in RenderParams rparams, Mesh mesh, int submeshIndex, T[] instanceData, int instanceCount = -1, int startInstance = 0) where T : struct { } }
+    public static class Graphics { public static void RenderMeshInstanced<T>(in RenderParams rparams, Mesh mesh, int submeshIndex, T[] instanceData, int instanceCount = -1, int startInstance = 0) where T : struct { } public static void DrawMesh(Mesh mesh, Matrix4x4 matrix, Material material, int layer, Camera camera, int submeshIndex, MaterialPropertyBlock properties) { } }   // V3.23.26 : DrawMesh
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public class Transform : Component { public int childCount => 0; public Transform root => null; public Transform parent { get; set; } public bool IsChildOf(Transform parent) => false; public Vector3 TransformPoint(Vector3 p) => p; public Vector3 InverseTransformPoint(Vector3 p) => p; public Vector3 TransformVector(Vector3 v) => v; public Vector3 forward => default; public Vector3 right => default; public Vector3 position { get; set; } public Quaternion rotation { get; set; } public Vector3 localPosition { get; set; } public Quaternion localRotation { get; set; } public Vector3 localScale { get; set; } public Vector3 lossyScale => default; public Matrix4x4 localToWorldMatrix => default; public Matrix4x4 worldToLocalMatrix => default; public Vector3 eulerAngles { get; set; } public void SetParent(Transform p, bool w) { } public Transform GetChild(int index) => null; public void LookAt(Vector3 v) { } public void SetAsLastSibling() { } public void SetAsFirstSibling() { } public int GetSiblingIndex() => 0; public void SetSiblingIndex(int i) { } }
     public sealed class RectTransform : Transform { public Rect rect => default; public Vector2 anchorMin { get; set; } public Vector2 anchorMax { get; set; } public Vector2 pivot { get; set; } public Vector2 sizeDelta { get; set; } public Vector2 anchoredPosition { get; set; } public Vector2 offsetMin { get; set; } public Vector2 offsetMax { get; set; } }
@@ -129,6 +129,10 @@ namespace UnityEngine
         public SizeOverLifetimeModule sizeOverLifetime => default;
         public NoiseModule noise => default;
         public void Emit(EmitParams emitParams, int count) { }
+        public struct Particle { public Vector3 position { get; set; } public float remainingLifetime { get; set; } }   // V3.23.26
+        public int particleCount => 0;
+        public int GetParticles(Particle[] particles) => 0;
+        public void SetParticles(Particle[] particles, int size) { }
         public void Play() { }
         public void Play(bool withChildren) { }
         public void Pause(bool withChildren) { }

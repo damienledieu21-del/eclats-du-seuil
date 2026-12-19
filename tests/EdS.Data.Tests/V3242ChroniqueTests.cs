@@ -192,6 +192,52 @@ public class V3242ChroniqueTests
         Assert.DoesNotContain("\"chronicle\"", SaveText(Hero.WithChronicle(new SavedChronicle(5, Array.Empty<SavedChronicleEntry>()))));
     }
 
+    /// <summary>
+    /// Relecture indépendante de la PR #403 : chaque « With… » du personnage garde sa chronique (WithArena l'oubliait : la chronique
+    /// repartait vide à la première épreuve de l'arène). Par réflexion, pour attraper aussi les « With… » à venir : chaque paramètre reçoit la
+    /// valeur actuelle de la propriété du même nom (ou sa valeur par défaut).
+    /// </summary>
+    [Fact]
+    public void Chaque_With_du_personnage_garde_sa_chronique()
+    {
+        var chronicle = new SavedChronicle(3, new[] { new SavedChronicleEntry("ch1_moulin", null), new SavedChronicleEntry("machefer_exil", 41) });
+        SavedCharacter c = Hero.WithChronicle(chronicle);
+        var properties = typeof(SavedCharacter).GetProperties().ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        var aliases = new Dictionary<string, string>(StringComparer.Ordinal) { ["worn"] = nameof(SavedCharacter.EquipmentInstances) };
+        var methods = typeof(SavedCharacter).GetMethods().Where(m => m.Name.StartsWith("With", StringComparison.Ordinal) && m.ReturnType == typeof(SavedCharacter)
+            && m.Name != nameof(SavedCharacter.WithChronicle)).ToList();
+        Assert.True(methods.Count >= 29, $"{methods.Count} méthodes With… trouvées");
+        foreach (System.Reflection.MethodInfo m in methods)
+        {
+            object?[] args = m.GetParameters().Select(p =>
+            {
+                string name = aliases.TryGetValue(p.Name!, out string? alias) ? alias : p.Name!;
+                if (properties.TryGetValue(name, out System.Reflection.PropertyInfo? prop) && p.ParameterType.IsAssignableFrom(prop.PropertyType)) return prop.GetValue(c);
+                if (p.HasDefaultValue) return p.DefaultValue;
+                return p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null;
+            }).ToArray();
+            var after = (SavedCharacter)m.Invoke(c, args)!;
+            Assert.True(ReferenceEquals(chronicle, after.Chronicle), $"{m.Name}({string.Join(", ", m.GetParameters().Select(p => p.ParameterType.Name))}) perd la chronique");
+        }
+    }
+
+    [Fact]
+    public void Chronique_commencee_sans_entree_non_ecrite_et_relue_jamais_tenue()
+    {
+        // Écart voulu avec IsEmpty (documenté) : « since » seul n'est pas écrit ; relue, la chronique n'est pas tenue et se rebâtit au tick.
+        SavedCharacter c = Hero.WithChronicle(new SavedChronicle(5, Array.Empty<SavedChronicleEntry>()));
+        Assert.False(c.Chronicle.IsEmpty);
+        SaveLoadResult back = SaveJsonReader.Read(SaveText(c));
+        Assert.True(back.IsValid, back.Report.ToString());
+        Assert.True(back.Save!.Character!.Chronicle.IsEmpty);
+        // Un champ « since » seul, écrit à la main, est lu tel quel (forme valide).
+        string text = SaveText(Hero.WithChronicle(new SavedChronicle(3, new[] { new SavedChronicleEntry("ch1_moulin", null) })))
+            .Replace("\"chronicle\": {\"since\": 3, \"entries\": [{\"id\": \"ch1_moulin\"}]}", "\"chronicle\": {\"since\": 3}");
+        SaveLoadResult since = SaveJsonReader.Read(text);
+        Assert.True(since.IsValid, since.Report.ToString());
+        Assert.Equal((3L, 0), (since.Save!.Character!.Chronicle.Since!.Value, since.Save.Character.Chronicle.Entries.Count));
+    }
+
     [Fact]
     public void Ancienne_sauvegarde_lue_et_champs_nouveaux_refuses_avant_42()
     {

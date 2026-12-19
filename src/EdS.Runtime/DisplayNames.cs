@@ -118,6 +118,12 @@ namespace EdS.Runtime
             ["loup_echo_noyees"] = "Loup-écho noyé",
             ["loup_echo_epave"] = "Écho de l'épave",
             ["loup_echo_epave_dechaine"] = "Écho de l'épave déchaîné",
+            // V3.23.26 (décision de Damien du 19 décembre 2026) : les Échos de la brume, un par volume de brume.
+            ["loup_echo_brume_lac"] = "Écho de la brume",
+            ["loup_echo_brume_vallee"] = "Écho de la brume",
+            ["loup_echo_brume_marais"] = "Écho de la brume",
+            ["loup_echo_brume_champs"] = "Écho de la brume",
+            ["loup_echo_brume_abbaye"] = "Écho de la brume",
             // V3.18 (décision de Damien du 11 décembre 2026) : créatures nouvelles des donjons. Les espèces ont leur nom dans DungeonCreatures ;
             // ici, les noms propres à un lieu et les espèces d'avant posées dans un nouveau lieu.
             ["bandit_brute_mine"] = "Brute des pilleurs",

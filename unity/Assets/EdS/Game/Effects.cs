@@ -378,6 +378,13 @@ namespace EdS.Game
             Burst(Kind.Dust, ground, 10, 1f, 3f, 0.4f, 0.9f, 0.6f, 1f, new Color(0.55f, 0.48f, 0.38f, 0.7f), 0f);
         }
 
+        /// <summary>V3.23.26 : un trésor dégagé de la neige (le coffre des bergers, l'hiver) : une bouffée de neige poudreuse.</summary>
+        public void SnowPuff(Vector3 feet)
+        {
+            Vector3 ground = Floor(feet);
+            Burst(Kind.Dust, ground, 16, 0.8f, 2.2f, 0.3f, 0.7f, 0.7f, 1.2f, new Color(0.94f, 0.96f, 1f, 0.85f), 0f);
+        }
+
         // --- Particules -----------------------------------------------------------------------------------------------------------
 
         private void Make(Transform root, Material template, Kind kind, string texture, bool additive, ParticleSystemRenderMode mode,

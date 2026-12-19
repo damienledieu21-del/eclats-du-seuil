@@ -1492,6 +1492,7 @@ namespace EdS.Game
         {
             AdventureSession a = _adventure;
             if (a == null || _weatherFx == null || _camera == null) return;
+            if (!a.Sheltered) _weatherFx.Shelter(a.Map);   // V3.23.26 : les toits de la carte montrée (la neige ne tombe pas dessous)
             _weatherFx.Update(_weatherLook, _weatherState, _weatherKey, _camera.Camera.transform.position, a.Sheltered,   // V2.46 : ni pluie dans un dessous
                 StyleWorld.Memory || _stage != null && _stage.Hush(a), covered, Time.deltaTime);
         }
@@ -1863,6 +1864,7 @@ namespace EdS.Game
             _caravans.Sync(a, _camera.Camera.transform.position);
             if (_exploration == null) _exploration = new ExplorationView();   // V3.19 : trésors, pierres gravées, énigmes, traces des pistes
             _exploration.Sync(a, _camera.Camera.transform.position, GameDelta);
+            if (_exploration.Uncovered is Vector3 dug) _effects?.SnowPuff(dug);   // V3.23.26 : le coffre des bergers dégagé de la neige
             if (_fishing == null) _fishing = new FishingView();   // V3.23 : canne, ligne, bouchon, trous dans la glace, table du juge
             _fishing.Sync(a, _arena.Player, GameDelta);
             if (_figures == null) _figures = new StageFiguresView();   // V3.23.10 : juge et rivaux du concours, chenil et Brisecanne

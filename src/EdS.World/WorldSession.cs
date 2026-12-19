@@ -1697,6 +1697,9 @@ namespace EdS.World
                 if (HuntWants(population.Creature)) return true;   // V3.19 : chasse à la tanière
                 // Sous-lot V2.44.2 (décision de Damien du 20 novembre 2026) : une créature de saison n'est là qu'en sa saison (les ours hibernent).
                 if (population.Seasons is PopulationSeasons seasons && !seasons.IsActive((Season)SeasonIndex)) return false;
+                // V3.23.26 (décision de Damien du 19 décembre 2026) : un Écho de la brume ne vient que les jours où le tirage du jour, au
+                // taux de la saison, le fait venir (et par la brume, comme les autres créatures à temps).
+                if (population.MistEcho != null && !MistEchoComes(population, time)) return false;
                 return population.Weather is not PopulationWeather weather || WeatherFits(weather, time);
             }
             return NightWanted(population, tick);

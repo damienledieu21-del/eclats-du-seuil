@@ -324,7 +324,7 @@ public class V24AnimauxMondeTests
     [Fact]
     public void Populations_livrees_et_leurs_temps()
     {
-        Assert.Equal((20, "0.31.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : schéma 13 ; V2.6.1 : schéma 12, contenu 0.15.0 ; V2.6 : schéma 11, contenu 0.14.0 ; V2.5 : schéma 10, contenu 0.13.0   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((20, "0.32.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : schéma 13 ; V2.6.1 : schéma 12, contenu 0.15.0 ; V2.6 : schéma 11, contenu 0.14.0 ; V2.5 : schéma 10, contenu 0.13.0   // V3.22 : rares nommées et arène du camp
         Assert.All(Mist, id => Assert.Equal(new[] { "mist" }, Vallons.PopulationOf(id)!.Weather!.Kinds));
         Assert.All(Mist.Take(3), id => Assert.Equal(("loup", "loot.loup"), (Vallons.PopulationOf(id)!.Family, Vallons.PopulationOf(id)!.Loot)));
         Assert.All(Mist.Skip(3), id => Assert.Equal(("echo", "loot.echo"), (Vallons.PopulationOf(id)!.Family, Vallons.PopulationOf(id)!.Loot)));
@@ -381,7 +381,11 @@ public class V24AnimauxMondeTests
         // Sans brume, l'étoile d'un objectif de famille « loup » vise toujours un loup qu'on peut trouver (pas un loup gris absent).
         Assert.All(Vallons.Populations.Where(p => p.Family == "loup" && c.IsAvailable(p)), p => Assert.False(Mist.Contains(p.Creature)));
         Assert.Equal(ZoneSetups.For(Vallons, Array.Empty<string>(), DayPhase.Dawn, WeatherKind.Mist).Combatants.Count,
-            ZoneSetups.For(Vallons, Array.Empty<string>(), DayPhase.Dawn, WeatherKind.Clear).Combatants.Count + 5);
+            ZoneSetups.For(Vallons, Array.Empty<string>(), DayPhase.Dawn, WeatherKind.Clear).Combatants.Count + 5
+            // V3.23.26 : la zone lue seule (sans le contenu saisonnier qui les marque Échos de la brume, appelés par le tirage du jour) :
+            // ses dix Échos de la brume sont des créatures de la brume comme les autres (V32326VallonsMaxTests : jamais là au départ une fois
+            // la zone marquée).
+            + Vallons.Populations.Count(p => p.Creature.StartsWith("loup_echo_brume_", StringComparison.Ordinal)));
     }
 
     [Fact]

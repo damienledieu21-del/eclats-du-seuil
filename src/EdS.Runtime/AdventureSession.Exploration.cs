@@ -301,9 +301,15 @@ namespace EdS.Runtime
             bool Near(GroundVector p) { double dx = p.X.Raw / 10000.0 - x, dz = p.Z.Raw / 10000.0 - z; return dx * dx + dz * dz <= ExplorationLooks.ShowRange * ExplorationLooks.ShowRange; }
             double X(GroundVector p) => p.X.Raw / 10000.0;
             double Z(GroundVector p) => p.Z.Raw / 10000.0;
+            // V3.23.26 : un trésor d'hiver (le coffre des bergers) se montre enfoui sous la neige l'hiver, dehors ; dégagé une fois ouvert.
+            bool outside = !(World.Definition?.Sheltered ?? false);
             foreach (Treasure t in World.TreasuresShown)
                 if (Near(t.Position))
-                    marks.Add(new ExplorationMark("treasure/" + t.Id, World.Discovered(t.Key) ? ExplorationMarkKind.TreasureOpened : ExplorationMarkKind.Treasure, X(t.Position), Z(t.Position), t.Look));
+                {
+                    bool opened = World.Discovered(t.Key);
+                    marks.Add(new ExplorationMark("treasure/" + t.Id, opened ? ExplorationMarkKind.TreasureOpened : ExplorationMarkKind.Treasure, X(t.Position), Z(t.Position), t.Look,
+                        snow: ExplorationLooks.SnowOf(t.Conditions, opened, World.SeasonIndex, outside)));
+                }
             foreach (EngravedStone s in World.StonesHere)
                 if (Near(s.Position))
                     marks.Add(new ExplorationMark("stone/" + s.Id, World.Discovered(s.Key) ? ExplorationMarkKind.StoneRead : ExplorationMarkKind.Stone, X(s.Position), Z(s.Position), s.Era));

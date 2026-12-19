@@ -1321,7 +1321,10 @@ namespace EdS.Data.Json
                 b.Append("      \"arena\": {").Append(string.Join(", ", parts)).Append("},\n");
             }
             if (!c.WorldBosses.IsEmpty) WriteWorldBosses(b, c.WorldBosses);   // V3.23 (version 39)
-            if (c.Chronicle.Entries.Count > 0)   // V3.24.2 (version 42) : écrite dès sa première entrée (sans entrée, rien à garder : elle recommence au tick suivant) ; déjà validée à la construction
+            // V3.24.2 (version 42) : écrite dès sa première entrée, déjà validée à la construction. Écart voulu avec SavedChronicle.IsEmpty
+            // (relecture indépendante de la PR #403) : une chronique commencée mais encore sans entrée (seulement « since ») n'est pas écrite :
+            // rien à garder, elle recommence au premier tick de la reprise, et les sauvegardes d'une partie sans exploit restent celles d'avant.
+            if (c.Chronicle.Entries.Count > 0)
             {
                 var parts = new List<string>();
                 if (c.Chronicle.Since is long since) parts.Add("\"since\": " + since.ToString(CultureInfo.InvariantCulture));

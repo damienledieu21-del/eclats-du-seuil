@@ -194,15 +194,23 @@ namespace EdS.World
             long day = WorldDay;
             if (day == _selfRebuildDay && Narrative.Revision == _selfRebuildRevision) return;
             _selfRebuildDay = day;
-            for (int i = 0; i < book.Sites.Count; i++)
+            // Relecture indépendante de la PR #403 : un palier fini peut ouvrir un chantier placé plus haut dans le catalogue (son fait
+            // d'ouverture vient d'être appris) : on repasse tant que l'histoire change, au plus une fois par chantier (chaque tour qui change
+            // l'histoire finit ou ouvre au moins un chantier).
+            for (int round = 0; round <= book.Sites.Count; round++)
             {
-                RebuildSite s = book.Sites[i];
-                if (s.SelfDays < 1) continue;
-                SavedRebuild? saved = _character.Rebuilds.Of(s.Id);
-                SavedRebuild? next = RebuildRules.Advance(saved, s, day, KnowsFact, out bool opened, out IReadOnlyList<RebuildStage> finished);
-                if (next is null || ReferenceEquals(next, saved)) continue;
-                _character = _character.WithRebuilds(_character.Rebuilds.With(next));
-                RebuildFacts(s, opened, finished, f => Narrative.Learn(f, story));
+                long before = Narrative.Revision;
+                for (int i = 0; i < book.Sites.Count; i++)
+                {
+                    RebuildSite s = book.Sites[i];
+                    if (s.SelfDays < 1) continue;
+                    SavedRebuild? saved = _character.Rebuilds.Of(s.Id);
+                    SavedRebuild? next = RebuildRules.Advance(saved, s, day, KnowsFact, out bool opened, out IReadOnlyList<RebuildStage> finished);
+                    if (next is null || ReferenceEquals(next, saved)) continue;
+                    _character = _character.WithRebuilds(_character.Rebuilds.With(next));
+                    RebuildFacts(s, opened, finished, f => Narrative.Learn(f, story));
+                }
+                if (Narrative.Revision == before) break;
             }
             _selfRebuildRevision = Narrative.Revision;
         }

@@ -489,7 +489,7 @@ namespace EdS.Data.Saves
         public SavedCharacter WithArena(SavedArena arena) =>
             new SavedCharacter(Id, ClassId, Xp, Talents, ActiveSkills, Ultimate, PassiveSkills, Inventory, Equipment, Story, Professions, Money, null, EquipmentInstances, Crafts,
                 Boons, Events, Scars, Stock, Look, Companions, Fishing, Mount, Explored, Cards, Feasts, Rebuilds, Home, Corruption, Collections, Bags, Exploration, Erance,
-                arena ?? throw new ArgumentNullException(nameof(arena)), WorldBosses);
+                arena ?? throw new ArgumentNullException(nameof(arena)), WorldBosses, Chronicle);
 
         /// <summary>V3.23 (version 39) : boss du monde du personnage (occurrences en cours, dégâts laissés au village) ; vide : rien.</summary>
         public SavedWorldBosses WorldBosses { get; }
