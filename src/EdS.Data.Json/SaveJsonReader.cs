@@ -415,6 +415,9 @@ namespace EdS.Data.Json
                             }
                             x.Hunts = list;
                         },
+                        // V3.24.3 (version 42) : cartes postales de l'album, facultatives (la version est vérifiée par le validateur).
+                        ["postcards"] = (e, ep) => x.Postcards = input.ReadLimitedList(e, ep, SavedExploration.MaxPostcards,
+                            n => $"{n} cartes postales, au plus {SavedExploration.MaxPostcards}.", (de, dp) => input.Text(de, dp)),
                     })) c.Exploration = x;
                 },
                 ["erance"] = (v, p) =>   // V3.21 : réveil renforcé des donjons (version 37), facultatif
@@ -1254,6 +1257,8 @@ namespace EdS.Data.Json
                 if (c.Exploration.Done.Count > 0) parts.Add("\"done\": [" + string.Join(", ", c.Exploration.Done.Select(k => "\"" + k + "\"")) + "]");
                 if (c.Exploration.Hunts.Count > 0)
                     parts.Add("\"hunts\": {" + string.Join(", ", c.Exploration.Hunts.Select(h => "\"" + h.Key + "\": " + h.Value.ToString(CultureInfo.InvariantCulture))) + "}");
+                if (c.Exploration.Postcards.Count > 0)   // V3.24.3 (version 42) : cartes postales de l'album
+                    parts.Add("\"postcards\": [" + string.Join(", ", c.Exploration.Postcards.Select(k => "\"" + k + "\"")) + "]");
                 b.Append("      \"exploration\": {").Append(string.Join(", ", parts)).Append("},\n");
             }
             if (!c.Erance.IsEmpty)   // V3.21 (version 37) : état déjà validé à la construction

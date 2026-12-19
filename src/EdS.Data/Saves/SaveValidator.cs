@@ -949,7 +949,14 @@ namespace EdS.Data.Saves
         /// butin demande qu'ils fassent au moins 10 % de la vie perdue par le boss, et les compagnons n'attaquent qu'après le premier coup du
         /// héros. Une sauvegarde de version 40 ou antérieure est lue telle quelle et mise à jour : une occurrence en cours y a des dégâts du
         /// héros inconnus, comptés nuls (le plus sûr : un héros absent ne gagne jamais) ; avant la version 41, <c>own</c> est inconnu.</remarks>
-        public const int CurrentSchemaVersion = 41;
+        /// <remarks>Version 42 (V3.24.3, <see cref="PostcardsSince"/>, décision de Damien du 19 décembre 2026 : mode photo et cartes postales) :
+        /// <c>postcards</c> facultatif dans <c>exploration</c> : les points de vue dont la carte postale est à l'album (identifiants locaux, au
+        /// plus <see cref="SavedExploration.MaxPostcards"/>, en ordre ordinal, sans doublon), écrit seulement s'il y en a. Une sauvegarde de
+        /// version 41 ou antérieure est lue telle quelle (album vide) et mise à jour ; avant la version 42, <c>postcards</c> est inconnu.</remarks>
+        public const int CurrentSchemaVersion = 42;
+
+        /// <summary>V3.24.3 : version où les cartes postales de l'album (<c>exploration.postcards</c>) entrent dans la sauvegarde.</summary>
+        public const int PostcardsSince = 42;
 
         /// <summary>V3.23.12 : version où les dégâts du joueur lui-même (<c>worldBosses.occurrences[].own</c>) entrent dans la sauvegarde.</summary>
         public const int WorldBossOwnSince = 41;
@@ -1685,7 +1692,13 @@ namespace EdS.Data.Saves
                 if (c.Present.Contains("exploration") || c.Exploration != null)
                     report.Add(path + ".exploration", ValidationCode.UnknownField, $"champ inconnu en version {version} (exploration : version {ExplorationSince}).");
             }
-            else if (c.Exploration != null) CheckExploration(c.Exploration, path + ".exploration", report);
+            else if (c.Exploration != null)
+            {
+                // V3.24.3 (version 42) : cartes postales de l'album, inconnues avant.
+                if (version < PostcardsSince && c.Exploration.Postcards != null)
+                    report.Add(path + ".exploration.postcards", ValidationCode.UnknownField, $"champ inconnu en version {version} (cartes postales : version {PostcardsSince}).");
+                else CheckExploration(c.Exploration, path + ".exploration", report);
+            }
             else if (c.Present.Contains("exploration")) Missing(report, path + ".exploration", "exploration");
             // V3.21 (version 37) : réveil renforcé des donjons, facultatif ; une sauvegarde antérieure n'en a pas.
             if (version < EranceSince)
@@ -1745,7 +1758,8 @@ namespace EdS.Data.Saves
                     c.Collections.Exploits?.Select(x => x!), c.Collections.Books?.Select(x => x!), c.Collections.Trophies?.Select(x => x!), c.Collections.Shown),
                 c.Bags?.Select(b => b!),
                 c.Exploration is null ? null : new SavedExploration(c.Exploration.Done?.Select(k => k!) ?? Array.Empty<string>(),
-                    c.Exploration.Hunts?.Select(h => new KeyValuePair<string, int>(h.Key, h.Value!.Value)) ?? Array.Empty<KeyValuePair<string, int>>()),
+                    c.Exploration.Hunts?.Select(h => new KeyValuePair<string, int>(h.Key, h.Value!.Value)) ?? Array.Empty<KeyValuePair<string, int>>(),
+                    c.Exploration.Postcards?.Select(k => k!)),
                 c.Erance is null ? null : new SavedErance(c.Erance.Select(e => new SavedEranceEntry(e.Key, e.Value!.Wins ?? 0, e.Value.Day, e.Value.Active))),
                 c.Arena is null ? null : new SavedArena(c.Arena.Cleared!.Select(k => k!), Pairs(c.Arena.Best), Pairs(c.Arena.Wins), Pairs(c.Arena.Paid),
                     c.Arena.Owed?.Select(k => k!) ?? Array.Empty<string>()),
@@ -1927,8 +1941,23 @@ namespace EdS.Data.Saves
         /// </summary>
         private static void CheckExploration(SavedExplorationData x, string path, ValidationReport report)
         {
-            if ((x.Done is null || x.Done.Count == 0) && (x.Hunts is null || x.Hunts.Count == 0))
+            if ((x.Done is null || x.Done.Count == 0) && (x.Hunts is null || x.Hunts.Count == 0) && x.Postcards is null)
             { report.Add(path, ValidationCode.InvalidValue, "exploration vide : « exploration » est absent quand il n'y a rien."); return; }
+            // V3.24.3 (version 42) : cartes postales : présentes, de 1 à MaxPostcards points de vue bien formés, en ordre ordinal, sans doublon.
+            if (x.Postcards != null)
+            {
+                if (x.Postcards.Count == 0) report.Add(path + ".postcards", ValidationCode.InvalidValue, "aucune carte postale : « postcards » est absent quand l'album est vide.");
+                else if (x.Postcards.Count > SavedExploration.MaxPostcards)
+                    report.Add(path + ".postcards", ValidationCode.LimitExceeded, $"{x.Postcards.Count} cartes postales, au plus {SavedExploration.MaxPostcards}.");
+                else
+                    for (int i = 0; i < x.Postcards.Count; i++)
+                    {
+                        string p = $"{path}.postcards[{i}]";
+                        if (!SavedExploration.IsPostcardId(x.Postcards[i])) report.Add(p, ValidationCode.InvalidValue, "point de vue mal formé (« col_au_lever »…).");
+                        else if (i > 0 && x.Postcards[i - 1] != null && string.CompareOrdinal(x.Postcards[i - 1], x.Postcards[i]) >= 0)
+                            report.Add(p, ValidationCode.InvalidValue, "cartes postales en ordre ordinal, sans doublon.");
+                    }
+            }
             if (x.Done != null)
             {
                 if (x.Done.Count > SavedExploration.MaxDone) report.Add(path + ".done", ValidationCode.LimitExceeded, $"{x.Done.Count} découvertes, au plus {SavedExploration.MaxDone}.");

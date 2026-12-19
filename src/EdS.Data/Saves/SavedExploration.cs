@@ -10,11 +10,17 @@ namespace EdS.Data.Saves
     /// déterrées, énigmes résolues, chasses finies), par clé (« treasure.cache_du_saule »), et l'étape de chaque chasse en cours. Rien d'autre :
     /// l'avancée d'une énigme dans une session (leviers déjà tirés) ne se garde pas. Une clé que le catalogue n'a plus est gardée telle quelle,
     /// sans effet ; l'accord avec le catalogue n'est pas exigé (comme la corruption).
+    /// V3.24.3 (sauvegarde v42, décision de Damien du 19 décembre 2026) : les cartes postales de l'album (<see cref="Postcards"/>), une par
+    /// point de vue photographié au bon endroit, dans le bon sens et aux bonnes conditions ; un point de vue que la liste n'a plus est gardé
+    /// tel quel, sans effet.
     /// </summary>
     public sealed class SavedExploration
     {
         /// <summary>Découvertes faites au plus (au-dessus de toutes celles que le catalogue peut tenir) ; chasses en cours au plus ; étape au plus.</summary>
         public const int MaxDone = 1024, MaxHunts = 32, MaxStage = 64;
+
+        /// <summary>V3.24.3 : cartes postales au plus (au-dessus des points de vue de la liste) ; longueur au plus d'un identifiant.</summary>
+        public const int MaxPostcards = 64, MaxPostcardId = 48;
 
         public static readonly SavedExploration Empty = new SavedExploration(Array.Empty<string>(), Array.Empty<KeyValuePair<string, int>>());
 
@@ -26,9 +32,15 @@ namespace EdS.Data.Saves
 
         private readonly HashSet<string> _done;
 
-        public bool IsEmpty => Done.Count == 0 && Hunts.Count == 0;
+        /// <summary>V3.24.3 (version 42) : points de vue dont la carte postale est à l'album, en ordre ordinal, sans doublon.</summary>
+        public IReadOnlyList<string> Postcards { get; }
 
-        public SavedExploration(IEnumerable<string> done, IEnumerable<KeyValuePair<string, int>> hunts)
+        public bool IsEmpty => Done.Count == 0 && Hunts.Count == 0 && Postcards.Count == 0;
+
+        /// <summary>Un identifiant de point de vue au format des sauvegardes (« col_au_lever »).</summary>
+        public static bool IsPostcardId(string? id) => id != null && id.Length <= MaxPostcardId && SavedRebuild.IsLocalId(id);
+
+        public SavedExploration(IEnumerable<string> done, IEnumerable<KeyValuePair<string, int>> hunts, IEnumerable<string>? postcards = null)
         {
             if (done is null) throw new ArgumentNullException(nameof(done));
             if (hunts is null) throw new ArgumentNullException(nameof(hunts));
@@ -48,8 +60,16 @@ namespace EdS.Data.Saves
                 if (stages[i].Value < 1 || stages[i].Value > MaxStage) throw new ArgumentOutOfRangeException(nameof(hunts), $"Étape hors de [1, {MaxStage}].");
                 if (keys.Contains("hunt." + stages[i].Key)) throw new ArgumentException($"Chasse « {stages[i].Key} » à la fois finie et en cours.", nameof(hunts));
             }
+            var cards = (postcards ?? Array.Empty<string>()).OrderBy(k => k, StringComparer.Ordinal).ToList();
+            if (cards.Count > MaxPostcards) throw new ArgumentException($"{cards.Count} cartes postales, au plus {MaxPostcards}.", nameof(postcards));
+            for (int i = 0; i < cards.Count; i++)
+            {
+                if (!IsPostcardId(cards[i])) throw new ArgumentException($"Carte postale « {cards[i]} » hors du format des sauvegardes.", nameof(postcards));
+                if (i > 0 && cards[i - 1] == cards[i]) throw new ArgumentException($"Carte postale « {cards[i]} » en double.", nameof(postcards));
+            }
             Done = keys.AsReadOnly();
             Hunts = stages.AsReadOnly();
+            Postcards = cards.AsReadOnly();
             _done = new HashSet<string>(keys, StringComparer.Ordinal);
         }
 
@@ -84,11 +104,22 @@ namespace EdS.Data.Saves
         {
             if (Has(key)) return this;
             string? hunt = key != null && key.StartsWith("hunt.", StringComparison.Ordinal) ? key.Substring(5) : null;
-            return new SavedExploration(Done.Append(key!), Hunts.Where(h => h.Key != hunt));
+            return new SavedExploration(Done.Append(key!), Hunts.Where(h => h.Key != hunt), Postcards);
         }
 
         /// <summary>Même état, la chasse <paramref name="hunt"/> à l'étape <paramref name="stage"/> (0 : retirée des chasses en cours).</summary>
         public SavedExploration WithStage(string hunt, int stage) =>
-            new SavedExploration(Done, Hunts.Where(h => h.Key != hunt).Concat(stage > 0 ? new[] { new KeyValuePair<string, int>(hunt, stage) } : Array.Empty<KeyValuePair<string, int>>()));
+            new SavedExploration(Done, Hunts.Where(h => h.Key != hunt).Concat(stage > 0 ? new[] { new KeyValuePair<string, int>(hunt, stage) } : Array.Empty<KeyValuePair<string, int>>()),
+                Postcards);
+
+        /// <summary>V3.24.3 : la carte postale du point de vue <paramref name="viewpoint"/> est à l'album.</summary>
+        public bool HasPostcard(string viewpoint) => viewpoint != null && Postcards.Contains(viewpoint);
+
+        /// <summary>V3.24.3 : la carte postale peut entrer à l'album sans dépasser <see cref="MaxPostcards"/> (déjà là : rien à ajouter).</summary>
+        public bool RoomForPostcard(string viewpoint) => HasPostcard(viewpoint) || Postcards.Count < MaxPostcards;
+
+        /// <summary>V3.24.3 : même état, la carte postale du point de vue <paramref name="viewpoint"/> à l'album.</summary>
+        public SavedExploration WithPostcard(string viewpoint) =>
+            HasPostcard(viewpoint) ? this : new SavedExploration(Done, Hunts, Postcards.Append(viewpoint));
     }
 }
