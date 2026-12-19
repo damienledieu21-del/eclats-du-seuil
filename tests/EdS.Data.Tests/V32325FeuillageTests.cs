@@ -179,15 +179,19 @@ public class V32325FeuillageTests
         Assert.True(season > 0 && glow > season);
         Assert.Contains("_leafVersion++;", trees.Substring(season, glow - season));
         int glowEnd = trees.IndexOf("\n        }", glow, System.StringComparison.Ordinal);
+        Assert.True(glowEnd > glow);
         string glowBody = trees.Substring(glow, glowEnd - glow);
         Assert.Contains("_leafVersion++;", glowBody);
-        Assert.True(glowBody.IndexOf("_shownTreeGlow = lamps;", System.StringComparison.Ordinal) < glowBody.IndexOf("_leafVersion++;", System.StringComparison.Ordinal));
+        int shownAt = glowBody.IndexOf("_shownTreeGlow = lamps;", System.StringComparison.Ordinal);
+        int bumpAt = glowBody.IndexOf("_leafVersion++;", System.StringComparison.Ordinal);
+        Assert.True(shownAt >= 0 && bumpAt >= 0 && shownAt < bumpAt);
         Assert.Contains("if (o.HasLeaf && o.Clearing && o.LeafVersion != _leafVersion) SyncLeaves(o, _leafVersion);", view);
         Assert.Contains("if (!clear) o.LeafVersion = -1;", view);
         Assert.Contains("o.HasLeaf |= leaf;", view);
         // La resynchronisation se fait après la mise en transparence de l'image (les copies sont en place avant le rendu).
-        Assert.True(view.IndexOf("ApplyFade(o, hidden, distance);", System.StringComparison.Ordinal)
-            < view.IndexOf("SyncLeaves(o, _leafVersion);", System.StringComparison.Ordinal));
+        int applyAt = view.IndexOf("ApplyFade(o, hidden, distance, deltaTime);", System.StringComparison.Ordinal);
+        int syncAt = view.IndexOf("SyncLeaves(o, _leafVersion);", System.StringComparison.Ordinal);
+        Assert.True(applyAt >= 0 && syncAt >= 0 && applyAt < syncAt);
     }
 
     [Fact]
