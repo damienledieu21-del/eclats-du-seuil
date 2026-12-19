@@ -8,7 +8,8 @@ namespace EdS.Game
     /// V3.22 : l'arène du camp (la Fosse) dans le grand panneau de l'aventure. Il s'ouvre en parlant à son maître (F) : à gauche, le nom de
     /// l'arène, le bilan (épreuves réussies, victoires), la manche en cours (Abandonner), le tableau de chasse des rares nommées ; à droite, les
     /// épreuves (Entrer, Réclamer une récompense due, grisé avec la raison) ; en bas, le bouton Parler (son dialogue). Tout passe par
-    /// <see cref="AdventureSession"/> : un refus ne change rien et sa raison s'affiche dans les messages du jeu.
+    /// <see cref="AdventureSession"/> : un refus ne change rien et sa raison s'affiche dans les messages du jeu et, depuis la V3.23.24, dans
+    /// le panneau lui-même (sous le nom de l'arène, 8 s).
     /// </summary>
     public sealed partial class AdventureBook
     {
@@ -28,7 +29,7 @@ namespace EdS.Game
             _arenaSummary = Text(page, UiFace.Bold, 17f, UiKit.Ink, TextAnchor.MiddleLeft, 60f, 244f, 640f, 24f, 0f, 0.5f);
             _arenaRun = Text(page, UiFace.Body, 17f, UiKit.Dawn, TextAnchor.UpperLeft, 60f, 276f, 620f, 48f, 0f, 0f);
             _arenaRun.Wrap();
-            _arenaAbandon = UiKit.Button(page, "Abandonner", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, () => _session?.AbandonArena());
+            _arenaAbandon = UiKit.Button(page, "Abandonner", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, AbandonArena);
             UiKit.Place(_arenaAbandon.Rect, new Vector2(60f, 330f), new Vector2(260f, 40f), new Vector2(0f, 0f));
 
             _arenaRaresTitle = Text(page, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 60f, 400f, 620f, 20f, 0f, 0.5f, 14f, true);
@@ -87,8 +88,30 @@ namespace EdS.Game
             int index = _arenaPager.First + row;
             if (_session == null || index >= _arenaData.Count) return;
             ArenaEntry e = _arenaData[index];
-            if (e.Owed) _session.ClaimArena(e.Id);
-            else _session.StartArena(e.Id);
+            bool done = e.Owed ? _session.ClaimArena(e.Id) : _session.StartArena(e.Id);
+            // V3.23.24 (essai du 19 décembre 2026, 14 h 30 : trois clics sur « Entrer dans la Fosse », rien) : le clic arrivé ici est écrit
+            // dans Player.log avec son résultat, et un refus s'écrit dans le panneau (les annonces du HUD passent sous le livre ouvert).
+            Debug.Log("Fosse : « " + _session.Text(e.Owed ? "text.ui.v322.arena.claim" : "text.ui.v322.arena.start") + " » sur « " + e.Name + " » → "
+                + (done ? (e.Owed ? "récompense réclamée" : "épreuve commencée") : "refusé : " + (_session.ArenaNote ?? "sans motif")));
+            _arenaNote = done ? null : _session.ArenaNote ?? "";
+            _arenaNoteAt = Time.unscaledTime;
+        }
+
+        /// <summary>V3.23.24 : combien de secondes le motif du dernier refus de la Fosse reste écrit dans le panneau.</summary>
+        private const float ArenaNoteSeconds = 8f;
+
+        private string _arenaNote;
+        private float _arenaNoteAt = -99f;
+
+        /// <summary>V3.23.24 (relecture indépendante de la PR #396) : le motif d'un refus ne survit pas au panneau fermé.</summary>
+        private void ForgetArenaNote() => _arenaNote = null;
+
+        /// <summary>V3.23.24 : « Abandonner » ; un refus s'écrit dans le panneau, comme pour les épreuves.</summary>
+        private void AbandonArena()
+        {
+            if (_session == null || _session.AbandonArena()) return;
+            _arenaNote = _session.ArenaNote ?? "";
+            _arenaNoteAt = Time.unscaledTime;
         }
 
         /// <summary>Une image du panneau de l'arène ouvert.</summary>
@@ -100,7 +123,10 @@ namespace EdS.Game
             _arenaName.Value = a.ArenaTitle;
             _arenaSummary.Value = a.ArenaSummary;
             string run = a.ArenaHud;
-            _arenaRun.Value = run ?? "";
+            // V3.23.24 : le motif du dernier refus (entrer, réclamer, abandonner) se lit ici 8 s, à la place de la manche en cours.
+            bool noted = _arenaNote != null && Time.unscaledTime - _arenaNoteAt < ArenaNoteSeconds;
+            _arenaRun.Value = noted ? _arenaNote : run ?? "";
+            _arenaRun.Color = noted ? UiKit.Rose : UiKit.Dawn;
             UiKit.Show(_arenaAbandon.Rect, run != null);
             _arenaAbandon.Text.Value = a.Text("text.ui.v322.arena.abandon");
 
