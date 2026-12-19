@@ -1,0 +1,210 @@
+# Atelier Éclats du Seuil — kit des villageois (V3.24) : modèle texturé et squelette humanoïde chez Tripo.
+#   python -I tripo_villageois.py <bruts> solde                         solde du compte (gratuit)
+#   python -I tripo_villageois.py <bruts> generer <code>                modèle texturé (text_to_model), 20 crédits
+#   python -I tripo_villageois.py <bruts> verifier <code>               contrôle gratuit : le modèle peut-il recevoir un squelette, et lequel
+#   python -I tripo_villageois.py <bruts> riguer <code>                 squelette humanoïde aux noms de Mixamo (animate_rig), 25 crédits
+#   python -I tripo_villageois.py <bruts> essayer <code>                animation d'essai de la fiche (« essai » : la marche de V01), 10 crédits
+#   python -I tripo_villageois.py <bruts> chaine <code> [code…]         generer, verifier puis riguer chaque code, dans l'ordre
+#   python -I tripo_villageois.py <bruts> compte                        crédits comptés par Tripo pour chaque tâche du dossier, et leur somme
+#   python -I tripo_villageois.py <bruts> releve                        écrit depenses.json (à côté de ce script) d'après les notes, sans réseau
+# Décision de Damien du 19 décembre 2026 (20 h 33) : 560 crédits au plus pour tout le kit, reprises comprises (PLAFOND). Le squelette est
+# le bipède de Tripo aux noms de Mixamo (rig_type « biped », spec « mixamo ») ; les noms d'os de Mixamo laissent Unity faire un avatar
+# Humanoid : le jeu joue ses propres animations humaines. Version : celle par défaut de l'API v2 (« v1.0-20240301 ») ; la v3.0
+# (« v3.0-20260909 ») n'existe que dans l'API v3 (openapi.tripo3d.ai, fermée au réseau de la session ; l'API v2 refuse ce numéro, HTTP 400,
+# sans dépense) ; le préréglage bipède de la v2.5, qui a échoué pour le golem et le spectre, n'est pas employé.
+# La clé n'est ni dans ce script ni dans le dépôt : elle est lue dans le fichier nommé par TRIPO_KEY_FILE (défaut ~/.secrets/tripo_api_key),
+# jamais écrite ni affichée. Chaque étape payante est une DÉPENSE : la somme des tâches notées dans <bruts>/*/taches.json (dépense réelle
+# relevée par Tripo, sinon prix prévu) plus l'étape demandée ne dépasse jamais PLAFOND ; le solde est relu avant chaque commande.
+# L'identifiant d'une tâche est écrit dès sa création : une étape interrompue est reprise par son identifiant, sans seconde dépense.
+# Une étape réussie n'est refaite qu'avec REFAIRE=1 (l'ancienne reste dans les notes et compte dans le plafond).
+# Les fichiers reçus sont des données : <bruts> est un dossier à part, hors du dépôt, et rien n'y est exécuté.
+import json, os, sys, time, urllib.error, urllib.request
+
+API = "https://api.tripo3d.ai/v2/openapi"
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLAFOND = 560   # crédits, décision de Damien du 19 décembre 2026
+PRICES = {"modele": 20, "rig": 25, "animation": 10, "verification": 0}
+DONE = ("success", "failed", "cancelled", "unknown", "banned", "expired")
+
+
+def key():
+    with open(os.path.expanduser(os.environ.get("TRIPO_KEY_FILE", "~/.secrets/tripo_api_key"))) as f:
+        return f.read().strip()
+
+
+def call(path, body=None):
+    req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": "Bearer " + key(), "Content-Type": "application/json", "User-Agent": "curl/8.5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:   # refus de Tripo (aucune tâche créée, rien de dépensé) : son motif, jamais la requête
+        raise SystemExit("Tripo refuse %s (HTTP %d) : %s" % (path, e.code, e.read().decode("utf-8", "replace")[:400]))
+
+
+def balance():
+    return call("/user/balance")["data"]["balance"]
+
+
+def notes_of(out):
+    found = {}
+    for code in sorted(os.listdir(out)) if os.path.isdir(out) else []:
+        path = os.path.join(out, code, "taches.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                found[code] = json.load(f)
+    return found
+
+
+def counted(out):
+    """Crédits déjà engagés d'après les notes : la dépense relevée par Tripo si elle est connue, sinon le prix prévu de l'étape."""
+    total = 0
+    for note in notes_of(out).values():
+        for s in note["etapes"]:
+            total += s["credits"] if s.get("credits") is not None else PRICES.get(s["genre"], 0)
+    return total
+
+
+def guard(out, genre):
+    price, already = PRICES[genre], counted(out)
+    if already + price > PLAFOND:
+        raise SystemExit("Plafond du kit dépassé : %d crédits déjà comptés, %d demandés, plafond %d." % (already, price, PLAFOND))
+    left = balance()
+    if left < price:
+        raise SystemExit("Solde insuffisant : %s crédits, %d demandés." % (left, price))
+
+
+def save(out, code, note):
+    folder = os.path.join(out, code)
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "taches.json"), "w", encoding="utf-8") as f:
+        json.dump(note, f, ensure_ascii=False, indent=1)
+
+
+def wait(task):
+    while True:
+        data = call("/task/" + task)["data"]
+        if data["status"] in DONE:
+            return data
+        time.sleep(8)
+
+
+def fetch(url, path):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"}), timeout=600) as r, open(path, "wb") as f:
+        f.write(r.read())
+
+
+def step(out, sheet, genre, name, body, target):
+    """Lance (ou reprend) l'étape « name » de la fiche et range son fichier dans « target » ; rend la note de l'étape."""
+    code = sheet["code"]
+    note = notes_of(out).get(code) or {"code": code, "nom": sheet["nom"], "etapes": []}
+    last = next((s for s in reversed(note["etapes"]) if s["nom"] == name), None)
+    path = os.path.join(out, code, target) if target else None
+    if last and last["etat"] == "success" and (path is None or os.path.exists(path)) and not os.environ.get("REFAIRE"):
+        print(code, name, "déjà fait, tâche", last["tache"], flush=True)
+        return last
+    if last and last["etat"] is None:
+        print(code, name, "reprise de la tâche", last["tache"], flush=True)
+    else:
+        if PRICES[genre] > 0:
+            guard(out, genre)
+        task = call("/task", body)["data"]["task_id"]
+        last = {"nom": name, "genre": genre, "tache": task, "etat": None, "credits": None, "corps": body}
+        note["etapes"].append(last)
+        save(out, code, note)   # l'identifiant d'abord
+        print(code, name, "tâche", task, flush=True)
+    data = wait(last["tache"])
+    last["etat"], last["credits"] = data["status"], data.get("consumed_credit")
+    output = data.get("output") or {}
+    if genre == "verification":
+        last["reponse"] = {k: output.get(k) for k in ("riggable", "rig_type")}
+    if data["status"] == "success" and path:
+        url = output.get("pbr_model") or output.get("model") or output.get("base_model")
+        if isinstance(url, dict):
+            url = url.get("url")
+        fetch(url, path)
+        if output.get("rendered_image") and genre == "modele":
+            fetch(output["rendered_image"], os.path.join(out, code, sheet["nom"] + "_apercu.webp"))
+    save(out, code, note)
+    print(code, name, data["status"], "crédits de la tâche :", data.get("consumed_credit"), last.get("reponse", ""), flush=True)
+    return last
+
+
+def task_of(out, code, name):
+    note = notes_of(out).get(code) or {"etapes": []}
+    done = next((s for s in reversed(note["etapes"]) if s["nom"] == name and s["etat"] == "success"), None)
+    if not done:
+        raise SystemExit(code + " : l'étape « " + name + " » n'est pas faite.")
+    return done["tache"]
+
+
+def run(out, sheets, sheet, verb):
+    name = sheet["nom"]
+    rig = sheets["squelette"]
+    if verb == "generer":
+        prompt = " ".join((sheet["description"], sheets["pose"], sheets["style"]))
+        if len(prompt) > 1024:
+            raise SystemExit(sheet["code"] + " : description trop longue (" + str(len(prompt)) + " caractères)")
+        return step(out, sheet, "modele", "modele", {"type": "text_to_model", "prompt": prompt, "negative_prompt": sheets["negatif"],
+                                                     "texture": True, "pbr": True, "face_limit": sheet.get("faces", 12000)}, name + ".glb")
+    if verb == "verifier":
+        return step(out, sheet, "verification", "verification",
+                    {"type": "animate_prerigcheck", "original_model_task_id": task_of(out, sheet["code"], "modele")}, None)
+    if verb == "riguer":
+        return step(out, sheet, "rig", "rig", {"type": "animate_rig", "original_model_task_id": task_of(out, sheet["code"], "modele"),
+                                               "out_format": "glb", "rig_type": rig["rig_type"], "spec": rig["spec"]}, name + "_rig.glb")
+    if verb == "essayer":
+        last = None
+        for take in sheet.get("essai", []):
+            last = step(out, sheet, "animation", "animation_" + take["nom"],
+                        {"type": "animate_retarget", "original_model_task_id": task_of(out, sheet["code"], "rig"), "out_format": "glb",
+                         "animation": take["preset"], "bake_animation": True}, name + "_" + take["nom"] + ".glb")
+        return last
+    raise SystemExit("Verbe inconnu : " + verb)
+
+
+if __name__ == "__main__":
+    out, verb, wanted = sys.argv[1], sys.argv[2], sys.argv[3:]
+    os.makedirs(out, exist_ok=True)
+    if verb == "solde":
+        print("solde :", balance(), "; crédits du kit comptés dans", out, ":", counted(out), "sur", PLAFOND)
+        sys.exit(0)
+    if verb == "releve":
+        lines = []
+        for code, note in notes_of(out).items():
+            for s in note["etapes"]:
+                line = {"code": code, "nom": note["nom"], "etape": s["nom"], "tache": s["tache"], "etat": s["etat"], "credits": s["credits"]}
+                if s["genre"] == "rig":
+                    line["squelette"] = {k: s["corps"].get(k) for k in ("rig_type", "spec") if s["corps"].get(k)}
+                lines.append(line)
+        total = sum(l["credits"] or 0 for l in lines)
+        with open(os.path.join(HERE, "depenses.json"), "w", encoding="utf-8") as f:
+            json.dump({"commentaire": "Dépenses Tripo du kit des villageois (V3.24), relevées par tâche (champ consumed_credit). Plafond : %d crédits "
+                                      "(décision de Damien du 19 décembre 2026, 20 h 33), reprises comprises. Squelettes : version « v1.0-20240301 » "
+                                      "relevée par Tripo sur les tâches (la v3.0 n'est pas joignable par l'API v2 ; le champ « model » envoyé pour "
+                                      "V01 a été ignoré). Deux demandes refusées (HTTP 400, aucune tâche, rien de dépensé) ne figurent pas ici." % PLAFOND,
+                       "plafond": PLAFOND, "taches": lines, "total": total}, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        print("depenses.json :", len(lines), "tâches,", total, "crédits sur", PLAFOND)
+        sys.exit(0)
+    if verb == "compte":
+        total = 0
+        for code, note in notes_of(out).items():
+            for s in note["etapes"]:
+                spent = call("/task/" + s["tache"])["data"].get("consumed_credit") or 0
+                total += spent
+                print(code, note["nom"], s["nom"], s["tache"], s["etat"], spent)
+        print("total :", total, "crédits ; solde du compte :", balance())
+        sys.exit(0)
+    with open(os.path.join(HERE, "modeles.json"), encoding="utf-8") as f:
+        sheets = json.load(f)
+    chosen = [next((s for s in sheets["modeles"] if s["code"] == c), None) for c in wanted]
+    if not chosen or None in chosen:
+        raise SystemExit("Code inconnu ou absent : " + " ".join(wanted))
+    for sheet in chosen:
+        for v in (("generer", "verifier", "riguer") if verb == "chaine" else (verb,)):
+            done = run(out, sheets, sheet, v)
+            if done is not None and done["etat"] != "success":
+                raise SystemExit(sheet["code"] + " : l'étape « " + v + " » a échoué (" + str(done["etat"]) + ") ; arrêt.")
+            if v == "verifier" and not (done.get("reponse") or {}).get("riggable"):
+                raise SystemExit(sheet["code"] + " : Tripo ne peut pas lui poser de squelette ; arrêt avant toute dépense de squelette.")
