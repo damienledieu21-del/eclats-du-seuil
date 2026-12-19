@@ -171,5 +171,29 @@ namespace EdS.World
         /// les Échos de la brume.
         /// </summary>
         public Fixed? MistEchoPresence => _seasons != null && _civilSeason is SeasonState s ? _seasons.MistEchoPresence(s.Season) : (Fixed?)null;
+
+        /// <summary>
+        /// V3.23.26 : l'Écho de la brume <paramref name="population"/> vient le jour de <paramref name="time"/> : tirage du jour
+        /// (<see cref="MistEchoes.Comes"/>) au taux de la saison du monde (<see cref="SeasonIndex"/> : la date fournie, sinon le calendrier du
+        /// jeu). Sans contenu saisonnier : jamais (option prudente). Le temps (la brume) est vérifié à part, comme pour les autres créatures.
+        /// </summary>
+        private bool MistEchoComes(Population population, WorldTime time) =>
+            _seasons is SeasonBook book && MistEchoes.Comes(Zone.Id, time.Day, population.Creature, book.MistEchoPresence((Season)SeasonIndex));
+
+        /// <summary>V3.23.26 : les Échos de la brume de cette zone qui viennent aujourd'hui (tirage du jour), dans l'ordre des volumes.</summary>
+        public IReadOnlyList<string> MistEchoesToday
+        {
+            get
+            {
+                if (!(_seasons is SeasonBook book) || Definition is null || Definition.Id != book.ZoneId) return Array.Empty<string>();
+                var list = new List<string>();
+                long day = Zone.Time.Day;
+                Fixed presence = book.MistEchoPresence((Season)SeasonIndex);
+                foreach (MistVolume v in book.MistVolumes)
+                    foreach (string c in v.Creatures)
+                        if (MistEchoes.Comes(Zone.Id, day, c, presence)) list.Add(c);
+                return list;
+            }
+        }
     }
 }

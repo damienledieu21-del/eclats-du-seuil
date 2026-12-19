@@ -72,6 +72,18 @@ namespace EdS.Data.Json
             {
                 ["presence"] = (v, p) => x.Presence = ReadPresence(input, v, p),
                 ["maxPerVolume"] = (v, p) => x.MaxPerVolume = input.Int32(v, p),
+                // V3.23.26 (schéma 3) : volumes de brume et leurs Échos.
+                ["volumes"] = (v, p) => x.Volumes = input.ReadLimitedList(v, p, SeasonValidator.MaxVolumes,
+                    n => $"{n} volumes de brume, au plus {SeasonValidator.MaxVolumes}.", (e, ip) =>
+                    {
+                        var m = new MistVolumeData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["id"] = (w, q) => m.Id = input.Text(w, q),
+                            ["place"] = (w, q) => m.Place = input.Text(w, q),
+                            ["creatures"] = (w, q) => m.Creatures = ReadTexts(input, w, q, SeasonValidator.MaxPerVolume),
+                        }) ? m : null;
+                    }),
             }) ? x : null;
         }
 

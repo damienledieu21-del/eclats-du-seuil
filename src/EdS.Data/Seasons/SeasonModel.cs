@@ -88,6 +88,21 @@ namespace EdS.Data.Seasons
         public Dictionary<string, Fixed?>? Presence { get; set; }
 
         public int? MaxPerVolume { get; set; }
+
+        /// <summary>
+        /// Schéma 3 (V3.23.26, décision de Damien du 19 décembre 2026 : « Vallons au max », les Échos de la brume dans le jeu) : volumes de
+        /// brume, chacun dans un lieu de la zone, avec ses Échos (populations de la zone, au plus <see cref="MaxPerVolume"/>) ; obligatoire
+        /// en version 3, refusé avant.
+        /// </summary>
+        public List<MistVolumeData?>? Volumes { get; set; }
+    }
+
+    /// <summary>V3.23.26 (schéma 3) : un volume de brume tel que lu.</summary>
+    public sealed class MistVolumeData
+    {
+        public string? Id { get; set; }
+        public string? Place { get; set; }
+        public List<string?>? Creatures { get; set; }
     }
 
     public sealed class SeasonPassageData
@@ -112,6 +127,24 @@ namespace EdS.Data.Seasons
     {
         /// <summary>Ouvert seulement quand la glace du lac est praticable (<see cref="IcePhase.Walkable"/>).</summary>
         Ice = 0,
+    }
+
+    /// <summary>
+    /// V3.23.26 (schéma 3) : un volume de brume validé : son lieu de la zone et ses Échos (populations de la famille « echo », par la brume
+    /// seulement, placées dans le lieu ; au plus <see cref="SeasonBook.MaxEchoesPerVolume"/>).
+    /// </summary>
+    public sealed class MistVolume
+    {
+        public string Id { get; }
+        public string Place { get; }
+        public IReadOnlyList<string> Creatures { get; }
+
+        internal MistVolume(string id, string place, IEnumerable<string> creatures)
+        {
+            Id = id;
+            Place = place;
+            Creatures = Frozen.List(creatures, nameof(creatures));
+        }
     }
 
     /// <summary>Saisons : passage saisonnier (le passage du lac gelé).</summary>
@@ -348,6 +381,15 @@ namespace EdS.Data.Seasons
         public IReadOnlyDictionary<string, PopulationSeasons> CreatureSeasons { get; }
 
         /// <summary>
+        /// Schéma 3 (V3.23.26) : volumes de brume et leurs Échos (vide avant la version 3). <see cref="ApplyTo"/> marque leurs populations
+        /// (<see cref="Population.MistEcho"/>) : elles ne viennent que par la brume, quand le tirage du jour les fait venir.
+        /// </summary>
+        public IReadOnlyList<MistVolume> MistVolumes { get; }
+
+        /// <summary>V3.23.26 : <see cref="ApplyTo"/> change la zone (créatures de saison ou Échos de la brume).</summary>
+        public bool ChangesZone => CreatureSeasons.Count > 0 || MistVolumes.Count > 0;
+
+        /// <summary>
         /// Schéma 2 (V2.44.2, décision de Damien du 20 novembre 2026 : les ours hibernent, plus de loups l'hiver) : la zone
         /// <paramref name="zone"/> (celle contre laquelle ce contenu a été validé) dont les créatures de saison ne sont là qu'en leurs saisons.
         /// </summary>
@@ -356,17 +398,27 @@ namespace EdS.Data.Seasons
         {
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (zone.Id != ZoneId) throw new ArgumentException($"Contenu saisonnier validé pour la zone {ZoneId}, pas pour {zone.Id}.", nameof(zone));
-            if (CreatureSeasons.Count == 0) return zone;
+            if (!ChangesZone) return zone;
             foreach (string creature in CreatureSeasons.Keys)
                 if (!zone.Populations.Any(p => p.Creature == creature))
                     throw new ArgumentException($"Créature de saison « {creature} » absente des populations de la zone {zone.Id}.", nameof(zone));
-            return zone.WithSeasons(CreatureSeasons);
+            var echoes = new Dictionary<string, MistEchoSpawn>(StringComparer.Ordinal);
+            foreach (MistVolume v in MistVolumes)
+                for (int i = 0; i < v.Creatures.Count; i++)
+                {
+                    if (!zone.Populations.Any(p => p.Creature == v.Creatures[i]))
+                        throw new ArgumentException($"Écho de la brume « {v.Creatures[i]} » absent des populations de la zone {zone.Id}.", nameof(zone));
+                    echoes[v.Creatures[i]] = new MistEchoSpawn(v.Id, i);
+                }
+            ZoneDefinition seasonal = CreatureSeasons.Count > 0 ? zone.WithSeasons(CreatureSeasons) : zone;
+            return echoes.Count > 0 ? seasonal.WithMistEchoes(echoes) : seasonal;
         }
         internal SeasonBook(int schemaVersion, string contentVersion, Fixed[] presence, int maxPerVolume, IEnumerable<SeasonalPassage> passages,
             IEnumerable<SeasonalLock> locks, SeasonVine? vine = null, SeasonSnow? snow = null, IReadOnlyDictionary<string, PopulationSeasons>? creatures = null,
-            string zoneId = "")
+            string zoneId = "", IEnumerable<MistVolume>? volumes = null)
         {
             ZoneId = zoneId;
+            MistVolumes = Frozen.List(volumes ?? Array.Empty<MistVolume>(), nameof(volumes));
             CreatureSeasons = Frozen.Dictionary(creatures ?? new Dictionary<string, PopulationSeasons>(), nameof(creatures));
             Vine = vine;
             Snow = snow;
@@ -427,11 +479,16 @@ namespace EdS.Data.Seasons
         /// <summary>
         /// Version 1 (saisons, 15 novembre 2026) : <c>mistEchoes</c>, <c>passages</c>, <c>locks</c> (les nœuds de saison sont dans les métiers,
         /// version 4). Version 2 (V2.44.2, décisions de Damien du 20 novembre 2026) : <c>vine</c> (états de la vigne, rangs, nœuds des
-        /// vendanges) et <c>snow</c> (neige en plaine et au col : dates, lieux, altitude) obligatoires. La version 1 est encore lue.
+        /// vendanges) et <c>snow</c> (neige en plaine et au col : dates, lieux, altitude) obligatoires. Version 3 (V3.23.26, décision de
+        /// Damien du 19 décembre 2026 : les Échos de la brume dans le jeu) : <c>mistEchoes.volumes</c> obligatoire (volumes de brume et leurs
+        /// Échos). Les versions 1 et 2 sont encore lues (sans volume : aucun Écho de la brume ne vient).
         /// </summary>
-        public const int CurrentSchemaVersion = 2;
-        public const int Schema1 = 1;
+        public const int CurrentSchemaVersion = 3;
+        public const int Schema1 = 1, Schema2 = 2;
         public const int MaxPassages = 16, MaxLocks = 16, MinPerVolume = 1, MaxPerVolume = 8, MaxVineNodes = 16, MaxPassPlaces = 8, MaxCreatures = 64;
+
+        /// <summary>V3.23.26 : volumes de brume au plus.</summary>
+        public const int MaxVolumes = 16;
 
         /// <summary>Altitude de la limite de la neige au col, au plus (mètres).</summary>
         public static readonly Fixed MaxPassAltitude = Fixed.FromInt(500);
@@ -454,7 +511,8 @@ namespace EdS.Data.Seasons
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             ValidationReport r = report ?? new ValidationReport();
-            int expected = document.SchemaVersion == Schema1 ? Schema1 : CurrentSchemaVersion;   // la version 1 est encore lue
+            // Les versions 1 et 2 sont encore lues (V3.23.26).
+            int expected = document.SchemaVersion == Schema1 || document.SchemaVersion == Schema2 ? document.SchemaVersion.Value : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, expected, r))
                 return new SeasonLoadResult(r, null);
             SeasonData? d = document.Data;
@@ -496,6 +554,12 @@ namespace EdS.Data.Seasons
                     r.Add(mp + ".maxPerVolume", ValidationCode.OutOfRange, $"Échos par volume hors de [{MinPerVolume}, {MaxPerVolume}].");
                 else perVolume = m.MaxPerVolume.Value;
             }
+            List<MistVolume>? volumes = null;
+            if (expected < CurrentSchemaVersion)
+            {
+                if (d.MistEchoes?.Volumes != null) r.Add(mp + ".volumes", ValidationCode.InvalidValue, "les volumes de brume viennent avec la version 3.");
+            }
+            else if (d.MistEchoes != null) volumes = ValidateVolumes(d.MistEchoes.Volumes, perVolume, zone, r);
 
             var passages = new List<SeasonalPassage>();
             var passageIds = new HashSet<string>(StringComparer.Ordinal);
@@ -559,8 +623,62 @@ namespace EdS.Data.Seasons
                 snow = ValidateSnow(d.Snow, zone, r);
                 creatures = ValidateCreatures(d.Creatures, zone, r);
             }
+            if (creatures != null && volumes != null)
+                foreach (MistVolume v in volumes)
+                    foreach (string c in v.Creatures)
+                        if (creatures.ContainsKey(c))
+                            r.Add(mp + ".volumes", ValidationCode.InvalidValue, $"« {c} » est déjà une créature de saison : un Écho de la brume a sa saison par le taux de présence.");
             if (!r.IsValid || document.ContentVersion is null) return new SeasonLoadResult(r, null);
-            return new SeasonLoadResult(r, new SeasonBook(document.SchemaVersion!.Value, document.ContentVersion, presence, perVolume, passages, locks, vine, snow, creatures, zone.Id));
+            return new SeasonLoadResult(r, new SeasonBook(document.SchemaVersion!.Value, document.ContentVersion, presence, perVolume, passages, locks, vine, snow, creatures,
+                zone.Id, volumes));
+        }
+
+        /// <summary>
+        /// V3.23.26 (schéma 3) : volumes de brume. Chacun : identifiant unique, lieu de la zone, de 1 à <paramref name="perVolume"/> Échos ;
+        /// chaque Écho est une population de la zone de la famille « echo », qui ne vient que par la brume (<c>weather</c> : « mist » seul), ni
+        /// rare de la nuit, ni rare nommée, à heures ou non, placée dans le lieu de son volume, dans un seul volume.
+        /// </summary>
+        private static List<MistVolume>? ValidateVolumes(List<MistVolumeData?>? list, int perVolume, ZoneDefinition zone, ValidationReport r)
+        {
+            const string p = "$.data.mistEchoes.volumes";
+            if (list is null) { Missing(r, p, "volumes de brume (version 3)"); return null; }
+            if (list.Count < 1 || list.Count > MaxVolumes) { r.Add(p, ValidationCode.OutOfRange, $"{list.Count} volumes, de 1 à {MaxVolumes} attendus."); return null; }
+            var result = new List<MistVolume>();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            var taken = new HashSet<string>(StringComparer.Ordinal);
+            bool all = true;
+            for (int i = 0; i < list.Count; i++)
+            {
+                string vp = $"{p}[{i}]";
+                if (list[i] is not MistVolumeData x) { Missing(r, vp, "volume de brume"); all = false; continue; }
+                bool ok = true;
+                if (!IsLocalId(x.Id)) { r.Add(vp + ".id", ValidationCode.InvalidValue, $"identifiant « {x.Id} » mal formé."); ok = false; }
+                else if (!ids.Add(x.Id!)) { r.Add(vp + ".id", ValidationCode.DuplicateId, $"volume « {x.Id} » déjà décrit."); ok = false; }
+                Place? place = x.Place is null ? null : zone.Places.FirstOrDefault(pl => pl.Id == x.Place);
+                if (x.Place is null) { Missing(r, vp + ".place", "lieu de la zone"); ok = false; }
+                else if (place is null) { r.Add(vp + ".place", ValidationCode.UnknownReference, $"lieu « {x.Place} » absent de la zone."); ok = false; }
+                if (x.Creatures is null) { Missing(r, vp + ".creatures", "Échos du volume"); all = false; continue; }
+                if (x.Creatures.Count < 1 || x.Creatures.Count > perVolume)
+                { r.Add(vp + ".creatures", ValidationCode.OutOfRange, $"{x.Creatures.Count} Échos, de 1 à {perVolume} (maxPerVolume) attendus."); all = false; continue; }
+                for (int j = 0; j < x.Creatures.Count; j++)
+                {
+                    string cp = $"{vp}.creatures[{j}]";
+                    string? id = x.Creatures[j];
+                    Population? population = id is null ? null : zone.Populations.FirstOrDefault(pop => pop.Creature == id);
+                    if (id is null) { Missing(r, cp, "population de la zone"); ok = false; }
+                    else if (population is null) { r.Add(cp, ValidationCode.UnknownReference, $"population « {id} » absente de la zone."); ok = false; }
+                    else if (!taken.Add(id)) { r.Add(cp, ValidationCode.DuplicateId, $"Écho « {id} » déjà dans un volume."); ok = false; }
+                    else if (population.Family != "echo") { r.Add(cp, ValidationCode.InvalidValue, $"« {id} » n'est pas de la famille « echo » ({population.Family})."); ok = false; }
+                    else if (population.Night != null || population.Rare != null) { r.Add(cp, ValidationCode.InvalidValue, $"« {id} » est une créature rare : pas un Écho de la brume."); ok = false; }
+                    else if (population.Weather is not PopulationWeather w || w.Kinds.Count != 1 || w.Kinds[0] != "mist")
+                    { r.Add(cp, ValidationCode.InvalidValue, $"« {id} » doit ne venir que par la brume (weather : « mist » seul)."); ok = false; }
+                    else if (place != null && (!(population.Template.Placement is CombatantPlacement at) || !place.Contains(at.Position)))
+                    { r.Add(cp, ValidationCode.OutOfRange, $"« {id} » n'est pas placé dans le lieu « {place.Id} » de son volume."); ok = false; }
+                }
+                if (ok) result.Add(new MistVolume(x.Id!, x.Place!, x.Creatures.Select(c => c!)));
+                else all = false;
+            }
+            return all ? result : null;
         }
 
         private static AnnualDate? Date(AnnualDateData? x, string path, string what, ValidationReport r)
