@@ -726,6 +726,21 @@ namespace EdS.Game
         public void Hide() => UiKit.Show(_canvas, false);
 
         /// <summary>
+        /// V3.23.24 (essai en jeu du 19 décembre 2026 : « Entrer dans la Fosse » et « Engager », en haut de la colonne de droite du livre, sans
+        /// effet) : quand <paramref name="clickable"/> est faux (livre ou arbre des Éclats ouvert), la toile du HUD ne reçoit plus aucun clic,
+        /// quoi qu'elle montre (quête suivie, petite carte, ligne de l'état du monde, cadre de cible) : rien du HUD ne peut prendre un clic
+        /// destiné à un écran posé dessus, même si l'ordre des toiles changeait un jour. Le HUD reste dessiné ; ses réglages (pause) restent
+        /// cliquables hors du livre.
+        /// </summary>
+        public void Clickable(bool clickable)
+        {
+            if (_raycaster == null) _raycaster = _canvas.GetComponent<GraphicRaycaster>();
+            if (_raycaster != null && _raycaster.enabled != clickable) _raycaster.enabled = clickable;
+        }
+
+        private GraphicRaycaster _raycaster;
+
+        /// <summary>
         /// V2.99 (défaut 5 de l'essai du 3 décembre 2026 : sous le créateur, la vie, la quête et la petite carte restaient affichées) : cache
         /// l'interface du jeu (vie, compétences, cible, carte, quête, étiquettes, textes flottants) ; seul le centre (créateur, annonces) reste.
         /// </summary>

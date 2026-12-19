@@ -127,6 +127,7 @@ namespace EdS.Runtime
             _arenaStamp++;
             ArenaRefusal refusal = World.StartArena(challenge);
             if (refusal != ArenaRefusal.None) return ArenaRefused(refusal) == ArenaRefusal.None;
+            ArenaNote = null;
             ArenaOpen = false;
             _dirty = true;
             return true;
@@ -150,9 +151,23 @@ namespace EdS.Runtime
 
         private ArenaRefusal ArenaRefused(ArenaRefusal refusal)
         {
-            if (refusal != ArenaRefusal.None) Say("text.ui.v322.arena.refusal." + refusal.ToString().ToLowerInvariant());
+            if (refusal == ArenaRefusal.None)
+            {
+                ArenaNote = null;
+                return refusal;
+            }
+            string key = "text.ui.v322.arena.refusal." + refusal.ToString().ToLowerInvariant();
+            ArenaNote = Text(key);
+            Say(key);
             return refusal;
         }
+
+        /// <summary>
+        /// V3.23.24 (essai en jeu du 19 décembre 2026, 14 h 30 : « Entrer dans la Fosse » sans effet ni message) : le motif du dernier refus
+        /// d'une action de la Fosse (entrer, réclamer, abandonner), déjà traduit, ou null si la dernière a réussi. Les annonces du HUD passent
+        /// sous le livre ouvert : le panneau de l'arène l'écrit lui-même, quelques secondes.
+        /// </summary>
+        public string? ArenaNote { get; private set; }
 
         /// <summary>V3.22 : titre du panneau et ligne du carnet (épreuves réussies, victoires).</summary>
         public string ArenaTitle => _arena is null ? "" : Text(_arena.Name);
