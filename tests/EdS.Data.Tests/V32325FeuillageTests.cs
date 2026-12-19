@@ -12,7 +12,14 @@ public class V32325FeuillageTests
 {
     [Theory]
     [InlineData("saule_Feuillage", null, false, true, FadeKind.Foliage)]
-    [InlineData("Leaves_Mat", null, false, false, FadeKind.Foliage)]          // un nom de feuillage compte partout (lierre d'un mur)
+    [InlineData("Leaves_Mat", null, false, true, FadeKind.Foliage)]
+    [InlineData("Ivy_Leaves", null, false, false, FadeKind.Solid)]           // relecture de la PR #397 : lierre d'un mur, hors plante : solide
+    [InlineData("rock_leaf_moss", "rock_leaf_moss_diff", false, false, FadeKind.Solid)]   // mousse sur un rocher : solide
+    [InlineData("Wood_atlas", "tree_wood", false, true, FadeKind.Plant)]     // arbre d'un seul atlas « Wood » : plante, pas solide
+    [InlineData("bois", null, false, true, FadeKind.Plant)]
+    [InlineData("system_atlas", null, false, true, FadeKind.Plant)]          // « stem » dans « system » ne fait pas une écorce
+    [InlineData("chene_Ecorce (arbres)", null, false, true, FadeKind.Solid)]
+    [InlineData("chene_Feuillage (arbres)", null, false, true, FadeKind.Foliage)]
     [InlineData("Material_0", "willow_leaf_diffuse", false, true, FadeKind.Foliage)]
     [InlineData("Pine_Needles", null, false, true, FadeKind.Foliage)]
     [InlineData("twigs", null, false, true, FadeKind.Foliage)]
@@ -134,6 +141,29 @@ public class V32325FeuillageTests
         Assert.Equal(OccluderRules.MaskHold, OccluderRules.Hold(true, 0, 0.05));
         Assert.Equal(0, OccluderRules.Hold(false, double.NaN, 0.05));
         Assert.False(OccluderRules.Held(false, 0));
+    }
+
+    [Fact]
+    public void Les_arbres_de_l_atelier_ont_un_vrai_fondu_et_gardent_leur_ombre()
+    {
+        // Relecture indépendante de la PR #397 : le shader « EdS/Feuillage » (sans « _Surface ») sait se fondre, par défaut plein comme avant.
+        string game = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
+        string shader = File.ReadAllText(Path.Combine(game, "Feuillage.shader"));
+        Assert.Contains("[HideInInspector] _Fade (\"Fondu devant le héros\", Range(0, 1)) = 1", shader);
+        Assert.Contains("[HideInInspector] _FadeSrc (\"__fadesrc\", Float) = 1", shader);
+        Assert.Contains("[HideInInspector] _FadeDst (\"__fadedst\", Float) = 0", shader);
+        Assert.Contains("[HideInInspector] _FadeZWrite (\"__fadezwrite\", Float) = 1", shader);
+        Assert.Contains("half _Fade;", shader);
+        Assert.Contains("Blend [_FadeSrc] [_FadeDst]", shader);
+        Assert.Contains("ZWrite [_FadeZWrite]", shader);
+        Assert.Contains("return half4(color.rgb, saturate(_Fade));", shader);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(shader, "Blend \\[_FadeSrc\\]"));   // la passe éclairée seule
+        string view = File.ReadAllText(Path.Combine(game, "SpaceView.cs"));
+        Assert.Contains("copies[m] = copy = leaf ? LeafFade(m) : Transparent(m);", view);
+        Assert.Contains("m.SetFloat(FadeId, mix);", view);
+        Assert.Contains("UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly", view);
+        Assert.Contains("Show(o, i, shown, !hidden);", view);
+        Assert.DoesNotContain("r.enabled = shown && o.WasEnabled[i]", view);
     }
 
     [Fact]

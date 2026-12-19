@@ -165,20 +165,23 @@ namespace EdS.Runtime
         public const double ReturnSpeed = 2.0;
 
         private static readonly string[] FoliageWords = { "leaf", "leaves", "foliage", "feuill", "needle", "aiguille", "twig", "brindille", "branch", "rameau" };
-        private static readonly string[] BarkWords = { "bark", "ecorce", "trunk", "tronc", "wood", "bois", "stem" };
+        // Relecture indépendante de la PR #397 : seulement des mots sûrs (« wood », « bois » nomment souvent l'atlas entier d'un arbre d'une
+        // pièce, « stem » se trouve dans « system »).
+        private static readonly string[] BarkWords = { "bark", "ecorce", "écorce", "trunk", "tronc" };
 
         /// <summary>
-        /// V3.23.25 : genre d'une matière d'un décor qui peut cacher le héros. Un nom de feuillage (matière ou texture : « leaf », « feuill »,
-        /// « needle », « twig », « branch »…, ou « …_Feuillage » de l'atelier) fait un <see cref="FadeKind.Foliage"/>, quel que soit le modèle.
-        /// Dans un arbre ou une plante (<paramref name="plant"/>) : une matière découpée par la transparence (<paramref name="alphaClip"/>)
-        /// est aussi du feuillage, une écorce (« bark », « ecorce », « trunk », « wood »…) reste <see cref="FadeKind.Solid"/> (on devine le
-        /// tronc), le reste (feuilles et tronc dans une seule matière) est <see cref="FadeKind.Plant"/>. Hors des plantes : solide.
+        /// V3.23.25 : genre d'une matière d'un décor qui peut cacher le héros. Hors d'un arbre ou d'une plante déclaré
+        /// (<paramref name="plant"/>) : toujours <see cref="FadeKind.Solid"/> (relecture indépendante de la PR #397 : mousse ou lierre sur un
+        /// rocher ou un mur, « rock_leaf_moss », restent à 25 %). Dans une plante : un nom de feuillage (matière ou texture : « leaf »,
+        /// « feuill », « needle », « twig », « branch »…, ou « …_Feuillage » de l'atelier) ou une matière découpée par la transparence
+        /// (<paramref name="alphaClip"/>) fait un <see cref="FadeKind.Foliage"/> ; une écorce (« bark », « ecorce », « trunk », « tronc »)
+        /// reste <see cref="FadeKind.Solid"/> (on devine le tronc) ; le reste (feuilles et tronc dans une seule matière, atlas « Wood »
+        /// compris) est <see cref="FadeKind.Plant"/>.
         /// </summary>
         public static FadeKind KindOf(string? material, string? texture, bool alphaClip, bool plant)
         {
-            if (Has(material, FoliageWords) || Has(texture, FoliageWords)) return FadeKind.Foliage;
             if (!plant) return FadeKind.Solid;
-            if (alphaClip) return FadeKind.Foliage;
+            if (alphaClip || Has(material, FoliageWords) || Has(texture, FoliageWords)) return FadeKind.Foliage;
             if (Has(material, BarkWords) || Has(texture, BarkWords)) return FadeKind.Solid;
             return FadeKind.Plant;
         }

@@ -73,6 +73,13 @@ namespace EdS.Game
             /// <summary>V3.23.25 : opacités effacées appliquées (plante, feuillage ; solide : 0,25 ou 0) et état dessiné de chaque renderer.</summary>
             public float AppliedPlant = -1f, AppliedFoliage = -1f, AppliedSolid = -1f;
             public bool[] ShownEach;
+
+            /// <summary>
+            /// V3.23.25 (relecture indépendante de la PR #397) : matière au shader « EdS/Feuillage » (sa copie se fond par « _Fade », la
+            /// découpe garde la forme des feuilles), et ombre d'origine de chaque renderer (un renderer effacé garde son ombre au sol).
+            /// </summary>
+            public bool[][] Leafy;
+            public UnityEngine.Rendering.ShadowCastingMode[] Shadow;
         }
 
         /// <summary>
@@ -2812,8 +2819,9 @@ namespace EdS.Game
         /// <summary>
         /// V1.10 : prépare le fondu d'un décor, la première fois qu'il cache le joueur : ses renderers (ceux de ses enfants pour un mur
         /// d'intérieur, qui porte aussi ses meubles accrochés), leurs matériaux et une copie transparente de chacun. Un seul matériau qui
-        /// ne sait pas devenir transparent (shader sans « _Surface » ni « _BaseColor », comme les feuillages) : pas de fondu, la coupe
-        /// d'avant reste. Les particules (feu de la cheminée) ne s'effacent pas.
+        /// ne sait pas devenir transparent (shader sans « _Surface » ni « _BaseColor », et pas « EdS/Feuillage ») : pas de fondu, la coupe
+        /// d'avant reste. Les particules (feu de la cheminée) ne s'effacent pas. V3.23.25 (relecture indépendante de la PR #397) : les
+        /// matières « EdS/Feuillage » (arbres de l'atelier) ont leur copie transparente (<see cref="LeafFade"/>).
         /// </summary>
         private static void PrepareFade(Occluder o)
         {
@@ -2828,6 +2836,7 @@ namespace EdS.Game
             var clear = new Material[renderers.Count][];
             var alpha = new float[renderers.Count][];
             var kind = new FadeKind[renderers.Count][];
+            var leafy = new bool[renderers.Count][];
             for (int i = 0; i < renderers.Count; i++)
             {
                 Material[] materials = renderers[i].sharedMaterials ?? new Material[0];
@@ -2835,22 +2844,27 @@ namespace EdS.Game
                 clear[i] = new Material[materials.Length];
                 alpha[i] = new float[materials.Length];
                 kind[i] = new FadeKind[materials.Length];
+                leafy[i] = new bool[materials.Length];
                 for (int k = 0; k < materials.Length; k++)
                 {
                     Material m = materials[k];
-                    if (m == null || !m.HasProperty("_Surface") || !m.HasProperty("_BaseColor"))
+                    bool leaf = m != null && m.HasProperty(FadeId);
+                    if (m == null || !leaf && (!m.HasProperty("_Surface") || !m.HasProperty(BaseColorId)))
                     {
                         foreach (Material made in copies.Values) Object.Destroy(made);
                         return;
                     }
-                    if (!copies.TryGetValue(m, out Material copy)) copies[m] = copy = Transparent(m);
+                    if (!copies.TryGetValue(m, out Material copy)) copies[m] = copy = leaf ? LeafFade(m) : Transparent(m);
                     clear[i][k] = copy;
-                    alpha[i][k] = m.GetColor("_BaseColor").a;
+                    alpha[i][k] = leaf ? 1f : m.GetColor(BaseColorId).a;
                     kind[i][k] = KindOf(m, o.Plant);
+                    leafy[i][k] = leaf;
                 }
             }
             o.Faded = renderers.ToArray();
             o.WasEnabled = renderers.Select(r => r.enabled).ToArray();
+            o.Shadow = renderers.Select(r => r.shadowCastingMode).ToArray();
+            o.Leafy = leafy;
             o.Applied = 1f;
             o.AppliedShown = true;
             o.AppliedPlant = o.AppliedFoliage = o.AppliedSolid = -1f;
@@ -2871,6 +2885,42 @@ namespace EdS.Game
             Texture texture = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
             bool clip = m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f || m.IsKeywordEnabled("_ALPHATEST_ON");
             return OccluderRules.KindOf(m.name, texture != null ? texture.name : null, clip, plant);
+        }
+
+        private const string FadeId = "_Fade", BaseColorId = "_BaseColor", BaseMapName = "_BaseMap", BumpMapId = "_BumpMap", PrevMapId = "_PrevMap",
+            HasPrevId = "_HasPrev", GlowColorId = "_GlowColor";
+
+        /// <summary>
+        /// V3.23.25 (relecture indépendante de la PR #397 : les arbres de l'atelier, au shader découpé « EdS/Feuillage » sans « _Surface »,
+        /// s'éteignaient en entier, tronc compris) : copie transparente d'une matière « EdS/Feuillage » : passe éclairée en mélange alpha
+        /// (« _FadeSrc », « _FadeDst »), sans écriture de profondeur, file des transparents ; son opacité est « _Fade » (la découpe par
+        /// l'alpha de la texture et de « _BaseColor » garde la forme des feuilles et l'ombre portée inchangée).
+        /// </summary>
+        private static Material LeafFade(Material source)
+        {
+            var copy = new Material(source);
+            ParticleBlend blend = ParticleRules.Transparent(0);   // le mélange alpha des copies d'URP (SrcAlpha, OneMinusSrcAlpha, file 3000)
+            copy.SetFloat("_FadeSrc", blend.Src);
+            copy.SetFloat("_FadeDst", blend.Dst);
+            copy.SetFloat("_FadeZWrite", 0f);
+            copy.SetFloat(FadeId, 1f);
+            copy.SetOverrideTag("RenderType", "Transparent");
+            copy.renderQueue = blend.Queue;
+            return copy;
+        }
+
+        /// <summary>
+        /// V3.23.25 : au passage en transparence, la copie d'une matière « EdS/Feuillage » reprend ce que la saison et l'heure ont changé
+        /// depuis (feuillage de la saison, saison d'avant en fondu, lueur des veines). Seulement au passage, sans allocation.
+        /// </summary>
+        private static void LeafSync(Material solid, Material copy)
+        {
+            if (solid == null || copy == null) return;
+            if (solid.HasProperty(BaseMapName)) copy.SetTexture(BaseMapName, solid.GetTexture(BaseMapName));
+            if (solid.HasProperty(BumpMapId)) copy.SetTexture(BumpMapId, solid.GetTexture(BumpMapId));
+            if (solid.HasProperty(PrevMapId)) copy.SetTexture(PrevMapId, solid.GetTexture(PrevMapId));
+            if (solid.HasProperty(HasPrevId)) copy.SetFloat(HasPrevId, solid.GetFloat(HasPrevId));
+            if (solid.HasProperty(GlowColorId)) copy.SetColor(GlowColorId, solid.GetColor(GlowColorId));
         }
 
         /// <summary>
@@ -2901,7 +2951,8 @@ namespace EdS.Game
         /// et un renderer éteint avant le fondu (ailleurs dans le jeu) n'est jamais rallumé. V3.23.25 : chaque matière va de son opacité
         /// pleine à celle de son genre (<see cref="OccluderRules.FadeAlphaFor"/> à <paramref name="distance"/> m de la caméra ; 0 pour un décor
         /// au-dessus, <paramref name="hidden"/>) selon l'avancée <c>o.Cut</c> ; un renderer dont toutes les matières sont effacées n'est plus
-        /// dessiné (feuillage tout près de la caméra). Sans allocation.
+        /// dessiné (feuillage tout près de la caméra) mais garde son ombre au sol (relecture indépendante de la PR #397 : « ombres
+        /// seulement », sans saut d'ombre ; un décor au-dessus ou un toit s'éteint comme avant). Sans allocation.
         /// </summary>
         private static void ApplyFade(Occluder o, bool hidden, float distance)
         {
@@ -2917,7 +2968,13 @@ namespace EdS.Game
             {
                 Renderer r = o.Faded[i];
                 if (r == null) continue;
-                if (clear != o.Clearing) r.sharedMaterials = clear ? o.Clear[i] : o.Solid[i];
+                if (clear != o.Clearing)
+                {
+                    if (clear)
+                        for (int k = 0; k < o.Clear[i].Length; k++)
+                            if (o.Leafy[i][k]) LeafSync(o.Solid[i][k], o.Clear[i][k]);   // saison et lueur à jour
+                    r.sharedMaterials = clear ? o.Clear[i] : o.Solid[i];
+                }
                 bool shown = true;
                 if (clear)
                 {
@@ -2929,12 +2986,17 @@ namespace EdS.Game
                         float mix = (float)OccluderRules.Mix(o.Cut, floor);
                         if (OccluderRules.Shown(mix)) shown = true;
                         Material m = o.Clear[i][k];
-                        Color c = m.GetColor("_BaseColor");
+                        if (o.Leafy[i][k])
+                        {
+                            m.SetFloat(FadeId, mix);   // la découpe (_BaseColor) ne bouge pas : forme des feuilles et ombre gardées
+                            continue;
+                        }
+                        Color c = m.GetColor(BaseColorId);
                         c.a = o.Alpha[i][k] * mix;
-                        m.SetColor("_BaseColor", c);
+                        m.SetColor(BaseColorId, c);
                     }
                 }
-                if (shown != o.ShownEach[i]) r.enabled = shown && o.WasEnabled[i];
+                Show(o, i, shown, !hidden);
                 o.ShownEach[i] = shown;
                 anyShown |= shown;
             }
@@ -2944,6 +3006,23 @@ namespace EdS.Game
             o.AppliedSolid = solidFloor;
             o.AppliedPlant = plantFloor;
             o.AppliedFoliage = foliageFloor;
+        }
+
+        /// <summary>
+        /// V3.23.25 (relecture indépendante de la PR #397) : renderer <paramref name="i"/> dessiné ou effacé. Effacé avec
+        /// <paramref name="keepShadow"/> (feuillage tout près) : « ombres seulement », son ombre au sol reste ; sans (décor au-dessus, toit) ou
+        /// sans ombre d'origine : éteint, comme avant. Dessiné : son état d'origine. Un renderer éteint avant le fondu n'est jamais rallumé.
+        /// Rien n'est réécrit sans changement.
+        /// </summary>
+        private static void Show(Occluder o, int i, bool shown, bool keepShadow)
+        {
+            Renderer r = o.Faded[i];
+            UnityEngine.Rendering.ShadowCastingMode origin = o.Shadow[i];
+            bool shadowOnly = !shown && keepShadow && origin != UnityEngine.Rendering.ShadowCastingMode.Off;
+            bool enabled = o.WasEnabled[i] && (shown || shadowOnly);
+            UnityEngine.Rendering.ShadowCastingMode mode = shadowOnly ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : origin;
+            if (r.enabled != enabled) r.enabled = enabled;
+            if (r.shadowCastingMode != mode) r.shadowCastingMode = mode;
         }
 
         /// <summary>V1.10 : rend au décor ses matériaux d'origine et libère les copies transparentes.</summary>
@@ -2956,7 +3035,12 @@ namespace EdS.Game
                 if (o.Faded[i] != null)
                 {
                     o.Faded[i].sharedMaterials = o.Solid[i];
-                    if (o.ShownEach != null && !o.ShownEach[i]) o.Faded[i].enabled = o.WasEnabled[i];   // rendu à son état d'origine (V3.23.25 : renderer par renderer)
+                    // Rendu à son état d'origine (V3.23.25 : renderer par renderer, ombre comprise).
+                    if (o.ShownEach != null && !o.ShownEach[i])
+                    {
+                        o.Faded[i].enabled = o.WasEnabled[i];
+                        o.Faded[i].shadowCastingMode = o.Shadow[i];
+                    }
                 }
                 foreach (Material m in o.Clear[i]) made.Add(m);
             }
