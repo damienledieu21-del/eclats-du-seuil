@@ -145,7 +145,7 @@ public partial class V257QuetesTests
                 && key != "text.v3238.autre.fin")
                 Assert.EndsWith(" ?", text, StringComparison.Ordinal);   // réplique du héros : une question
         }
-        Assert.Equal("0.68.0-provisoire", Texts.ContentVersion);   // V3.24.3 : 0.68.0 (mode photo et cartes postales) ; V3.23.26 : 0.67.0 (signe des Échos de la brume)   // V3.23.12 : 0.62.0 (Grand Solitaire vaincu dans la ligne d'état) ; V3.23.8 : 0.61.0 (0.60.0 est pris par la PR #381, V3.23.10)
+        Assert.Equal("0.69.0-provisoire", Texts.ContentVersion);   // V3.24.3 : 0.69.0 (mode photo et cartes postales) ; V3.24.1 : 0.68.0 (cloches) ; V3.23.26 : 0.67.0 (signe des Échos de la brume)   // V3.23.12 : 0.62.0 (Grand Solitaire vaincu dans la ligne d'état) ; V3.23.8 : 0.61.0 (0.60.0 est pris par la PR #381, V3.23.10)
     }
 
     /// <summary>Se tient à côté du PNJ sans ouvrir de dialogue (la partie rouvre la zone).</summary>

@@ -383,6 +383,7 @@ namespace EdS.World
             {
                 case null: return null;
                 case Horse: return new MountSetup(MountSetup.HorseSpeed);
+                case SaveValidator.StagMount: return new MountSetup(MountSetup.HorseSpeed);   // V3.24.1 : le Cerf d'Aube, même vitesse que le cheval (décision de Damien)
                 default: throw new ArgumentException($"Monture « {character.Mount} » inconnue.", nameof(character));
             }
         }
@@ -398,7 +399,8 @@ namespace EdS.World
             SavedCharacter c = character.Mount is null && story.Quests.TryGetValue(HorseQuest, out QuestProgress q) && q.IsDone ? character.WithMount(Horse) : character;
             // Relecture indépendante de la PR #192 : un personnage qui a une monture le dit à l'histoire (fait MountFact), pour qu'Achille ne
             // lui propose pas d'aller chercher Brume (un cheval donné par la fin de la mission, V2.28d (2b), avant la quête du cheval).
-            if (c.Mount is null || story.Facts.Contains(MountFact)) return c;
+            // V3.24.1 : le cheval seulement : le Cerf d'Aube ne dit pas à Achille qu'on a déjà Brume (sa quête reste proposée).
+            if (c.Mount != Horse || story.Facts.Contains(MountFact)) return c;
             return c.WithStory(new SavedStory(story.Facts.Append(MountFact), story.Quests, story.Trust, story.Discoveries, story.Tracked, story.Guild,
                 story.Hunted, story.Reputation, story.Festivals));
         }

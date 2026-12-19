@@ -162,9 +162,9 @@ public sealed class V3243PhotoTests
     private static string Written(SavedCharacter c) => SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, c));
 
     [Fact]
-    public void Sauvegarde_v42_aller_retour_et_ancienne_sauvegarde()
+    public void Sauvegarde_v43_aller_retour_et_anciennes_sauvegardes()
     {
-        Assert.Equal((42, 42, 35), (SaveValidator.CurrentSchemaVersion, SaveValidator.PostcardsSince, SaveValidator.ExplorationSince));
+        Assert.Equal((43, 43, 35), (SaveValidator.CurrentSchemaVersion, SaveValidator.PostcardsSince, SaveValidator.ExplorationSince));
         SavedCharacter hero = WithCards(Hero(), "relais_du_pont", "col_au_lever", "relais_du_pont");
         Assert.Equal(new[] { "col_au_lever", "relais_du_pont" }, hero.Exploration.Postcards);   // ordre ordinal, sans doublon
         Assert.Same(hero.Exploration, hero.Exploration.WithPostcard("col_au_lever"));
@@ -181,7 +181,15 @@ public sealed class V3243PhotoTests
         Assert.Equal(hero.Exploration.Postcards, both.Postcards);
         Assert.Equal(hero.Exploration.Postcards, both.WithDone("hunt.traque").Postcards);
 
-        // Une sauvegarde de version 41 (sans cartes) se lit telle quelle, album vide, et se réécrit en version 42.
+        // Une sauvegarde de version 42 (V3.24.1 : une cloche sonnée, sans cartes) se lit telle quelle, album vide, cloche gardée, et se
+        // réécrit en version 43 ; une version 41 (sans cloche ni carte) de même.
+        string bells = Written(Hero().WithExploration(SavedExploration.Empty.WithDone("bell.cloche_de_fer")));
+        SaveLoadResult v42 = SaveJsonReader.Read(bells.Replace(SaveVersion.Current, "\"schemaVersion\": 42"));
+        Assert.True(v42.IsValid, v42.Report.ToString());
+        Assert.True(v42.Save!.Migrated);
+        Assert.Empty(v42.Save.Character!.Exploration.Postcards);
+        Assert.Equal(new[] { "bell.cloche_de_fer" }, v42.Save.Character.Exploration.Done);
+        Assert.Equal(bells, SaveJsonReader.Write(v42.Save));
         string empty = Written(Hero());
         string old = empty.Replace(SaveVersion.Current, "\"schemaVersion\": 41");
         SaveLoadResult migrated = SaveJsonReader.Read(old);
@@ -194,10 +202,13 @@ public sealed class V3243PhotoTests
         Assert.True(older.IsValid, older.Report.ToString());
         Assert.Equal(new[] { "stone.pierre_du_gue" }, older.Save!.Character!.Exploration.Done);
         Assert.Empty(older.Save.Character.Exploration.Postcards);
-        // Avant la version 42, des cartes postales sont un champ inconnu.
-        SaveLoadResult refused = SaveJsonReader.Read(text.Replace(SaveVersion.Current, "\"schemaVersion\": 41"));
-        Assert.False(refused.IsValid);
-        Assert.Contains(refused.Report.Errors, e => e.Code == ValidationCode.UnknownField && e.Path.EndsWith("exploration.postcards", StringComparison.Ordinal));
+        // Avant la version 43 (en 42 comme en 41), des cartes postales sont un champ inconnu.
+        foreach (int before in new[] { 42, 41 })
+        {
+            SaveLoadResult refused = SaveJsonReader.Read(text.Replace(SaveVersion.Current, "\"schemaVersion\": " + before));
+            Assert.False(refused.IsValid);
+            Assert.Contains(refused.Report.Errors, e => e.Code == ValidationCode.UnknownField && e.Path.EndsWith("exploration.postcards", StringComparison.Ordinal));
+        }
         Assert.False(SaveJsonReader.Read(text.Replace(SaveVersion.Current, SaveVersion.Future)).IsValid);
     }
 
@@ -371,8 +382,8 @@ public sealed class V3243PhotoTests
         Assert.Throws<ArgumentException>(() => PhotoRules.PostcardFile("../sauvegarde"));
         Assert.Equal("EdsInterface/Titre/1280/titre_11_hiver_jour", PhotoRules.PaintingPath("titre_11_hiver_jour", DeviceTier.Phone));
         Assert.Equal("EdsInterface/Chargements/1920/ch_02_village", PhotoRules.PaintingPath("ch_02_village", DeviceTier.Full));
-        // Tous les textes cités par le mode photo, l'album et les messages existent (version des textes 0.68.0).
-        Assert.Equal("0.68.0-provisoire", Texts.ContentVersion);
+        // Tous les textes cités par le mode photo, l'album et les messages existent (version des textes 0.69.0).
+        Assert.Equal("0.69.0-provisoire", Texts.ContentVersion);
         string unity = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
         string sources = File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")) + File.ReadAllText(Path.Combine(unity, "EdsGame.Photo.cs"))
             + File.ReadAllText(Path.Combine(unity, "AdventureBook.Album.cs"))

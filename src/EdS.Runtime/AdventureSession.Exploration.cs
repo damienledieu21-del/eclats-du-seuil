@@ -85,7 +85,16 @@ namespace EdS.Runtime
 
         /// <summary>V3.19 : quelque chose de l'exploration à portée de la touche d'action (trésor, pierre, élément d'énigme, trace).</summary>
         public bool DiscoveryInReach => !World.IsDefeated && (World.TreasureInReach != null || World.StoneInReach != null || World.PuzzleElementInReach != null
-            || World.TraceInReach != null);
+            || World.TraceInReach != null || World.BellInReach != null);
+
+        /// <summary>V3.24.1 : coups de cloche sonnés dans la session (le son : l'affichage joue <see cref="LastBellTone"/> quand il change).</summary>
+        public int BellStrikes { get; private set; }
+
+        /// <summary>V3.24.1 : note de la dernière cloche sonnée (0 à 6), et sa place.</summary>
+        public int LastBellTone { get; private set; }
+
+        public double LastBellX { get; private set; }
+        public double LastBellZ { get; private set; }
 
         /// <summary>V3.19 : indication et ligne d'état gardées pour un tick de la session (l'affichage les lit à chaque image).</summary>
         private (WorldSession? World, long Tick, string? Hint, string? Status) _explorationLines;
@@ -116,6 +125,8 @@ namespace EdS.Runtime
                 return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.puzzle.verb." + z.Look), Text(e.Name));
             if (World.TraceInReach is (Hunt h, int stage, HuntStep _))
                 return Text(stage < h.Traces ? "text.ui.v319.hunt.examine_hint" : stage == h.BeastSlain || h.Beast is null && stage == h.Traces ? "text.ui.v319.hunt.den_search_hint" : "text.ui.v319.hunt.den_hint");
+            if (World.BellInReach is Bell b)   // V3.24.1
+                return string.Format(CultureInfo.InvariantCulture, Text(World.Discovered(b.Key) ? "text.ui.v3241.bell.again_hint" : "text.ui.v3241.bell.ring_hint"), Text(b.Name));
             return null;
         }
 
@@ -127,7 +138,8 @@ namespace EdS.Runtime
                 if (z.Elements.Any(e => !ExplorationValidator.Beyond(p, e.Position, 8)) && World.PuzzleStateOf(z.Id) is PuzzleState s
                     && (s.Moves > 0 || _puzzleIntros.Contains(z.Id)))
                     return ExplorationLooks.Status(z, s, Text, e => Text(e.Name));
-            return World.ClueNearby is string clue ? Text(clue) : null;
+            if (World.ClueNearby is string clue) return Text(clue);
+            return World.BellClueNearby is string bellClue ? Text(bellClue) : null;   // V3.24.1 : le tintement d'une cloche pas encore sonnée
         }
 
         /// <summary>V3.19 : la touche d'action sur l'exploration à portée : ouvrir, lire, actionner, examiner. Faux si refusé (avec un message).</summary>
@@ -139,7 +151,51 @@ namespace EdS.Runtime
             if (World.StoneInReach is EngravedStone s) return ReadStone(s);
             if (World.PuzzleElementInReach is (Puzzle z, PuzzleElement e)) return UsePuzzle(z, e);
             if (World.TraceInReach is (Hunt h, int _, HuntStep _)) return ExamineTrace(h);
+            if (World.BellInReach is Bell b) return RingBell(b);   // V3.24.1
             return false;
+        }
+
+        /// <summary>V3.24.1 : sonne la cloche à portée : son texte la première fois, sa couronne et le compte ; muette ou gardée, le motif.</summary>
+        private bool RingBell(Bell b)
+        {
+            int level = World.Level;
+            DiscoveryRefusal r = World.RingBell(b.Id, out DiscoveryNotice? n);
+            if (r == DiscoveryRefusal.Silent) { Say("text.ui.v3241.bell.silent", Text(b.Name)); return false; }
+            if (r == DiscoveryRefusal.GuardianNear) { Say("text.ui.v3241.bell.guarded", Text(b.Name), DisplayNames.Of(b.Guardian!)); return false; }
+            if (r == DiscoveryRefusal.Hidden) { Say("text.ui.v3241.bell.hidden", WhenHint(b.Conditions)); return false; }
+            if (r != DiscoveryRefusal.None) return Refused(r);
+            BellStrikes++;
+            LastBellTone = b.Tone;
+            LastBellX = b.Position.X.Raw / 10000.0;
+            LastBellZ = b.Position.Z.Raw / 10000.0;
+            if (n!.Kind == DiscoveryNoticeKind.BellRerung) { Say("text.ui.v3241.bell.again", Text(b.Name)); return true; }
+            Say(n.Text!);
+            int total = _exploration?.Bells.Count ?? 0;
+            Say("text.ui.v3241.bell.rung", Text(b.Crown), World.BellsRung, total);
+            SayRewards(n, level);
+            return true;
+        }
+
+        /// <summary>V3.24.1 : le nom de la monture appelée (le cheval, le Cerf d'Aube), pour les annonces ; « ton cheval » sans monture choisie.</summary>
+        public string MountName => Text(World.MountId == EdS.Data.Saves.SaveValidator.StagMount ? "text.ui.v3241.mount.stag" : "text.ui.v3241.mount.horse");
+
+        /// <summary>
+        /// V3.24.1 : appelle désormais l'autre monture (le cheval ou le Cerf d'Aube), hors combat ; faux (avec un message) si refusé. Les deux
+        /// vont au même pas : seule celle qui répond au sifflet change.
+        /// </summary>
+        public bool SwitchMount()
+        {
+            string other = World.MountId == EdS.Data.Saves.SaveValidator.StagMount ? PlayerCharacters.Horse : EdS.Data.Saves.SaveValidator.StagMount;
+            MountChoice c = World.ChooseMount(other);
+            switch (c)
+            {
+                case MountChoice.None:
+                    Say("text.ui.v3241.mount.chosen", MountName);
+                    _dirty = true;
+                    return true;
+                case MountChoice.InCombat: Say("text.ui.secret.in_combat"); return false;
+                default: Say("text.ui.v3241.mount.not_owned"); return false;
+            }
         }
 
         private void SayRewards(DiscoveryNotice n, int levelBefore)
@@ -288,6 +344,12 @@ namespace EdS.Runtime
             _dirty = true;
             if (n.Kind == DiscoveryNoticeKind.BeastSlain && _exploration?.Of(n.Key) is Hunt h) Say("text.ui.v319.hunt.slain", Text(h.Name));
             else if (n.Kind == DiscoveryNoticeKind.RankReached) Say("text.ui.v319.rank", Text(n.Key));
+            else if (n.Kind == DiscoveryNoticeKind.CrownsAwakened)   // V3.24.1 : la septième cloche
+            {
+                if (n.Text != null) Say(n.Text);
+                Say("text.ui.v3241.crowns.awake");
+            }
+            else if (n.Kind == DiscoveryNoticeKind.StagTamed) Say("text.ui.v3241.stag.tamed");
         }
 
         /// <summary>
@@ -329,6 +391,20 @@ namespace EdS.Runtime
             foreach ((Hunt h, int stage, HuntStep step) in World.TracesInSight)
                 marks.Add(new ExplorationMark($"hunt/{h.Id}/{stage}", stage < h.Traces ? ExplorationMarkKind.Trace : ExplorationMarkKind.Den, X(step.Position), Z(step.Position),
                     step.Kind, stage, 0, true));
+            // V3.24.1 : cloches visibles (sonnées : dorées), puis, les sept sonnées, la salle cachée et le Cerf d'Aube qui attend.
+            foreach (Bell b in World.BellsShown)
+                if (Near(b.Position))
+                    marks.Add(new ExplorationMark("bell/" + b.Id, World.Discovered(b.Key) ? ExplorationMarkKind.BellRung : ExplorationMarkKind.Bell, X(b.Position), Z(b.Position),
+                        "cloche", b.Tone, height: b.Perch.Raw / 10000.0));
+            if (_exploration.Crowns is CrownsHall crowns && crowns.Hall.Zone == World.Definition?.Id && World.CrownsAwake)
+            {
+                bool opened = World.HallOpened;
+                if (Near(crowns.Hall.Position))
+                    marks.Add(new ExplorationMark("crowns/hall", ExplorationMarkKind.Hall, X(crowns.Hall.Position), Z(crowns.Hall.Position), "salle", opened ? 1 : 0, yaw: 0));
+                if (!opened && Near(crowns.Stag))
+                    marks.Add(new ExplorationMark("crowns/stag", ExplorationMarkKind.Stag, X(crowns.Stag), Z(crowns.Stag), "cerf",
+                        yaw: ExplorationLooks.FacingYaw(X(crowns.Stag), Z(crowns.Stag), X(crowns.Hall.Position), Z(crowns.Hall.Position))));
+            }
             return marks;
         }
 
@@ -366,6 +442,7 @@ namespace EdS.Runtime
                 (Text("text.ui.v319.journal.puzzles"), Count(book.Puzzles), book.Puzzles.Count),
                 (Text("text.ui.v319.journal.hunts"), Count(book.Hunts), book.Hunts.Count),
             };
+            if (book.Bells.Count > 0) kinds.Add((Text("text.ui.v3241.journal.bells"), Count(book.Bells), book.Bells.Count));   // V3.24.1 : « Cloches des Couronnes : 4 / 7 »
             var maps = World.MapsHeld.Select(m => new MapNote(m.Id, ItemName(m.Item), Text(m.Riddle), m.Drawing, m.Position.X.Raw / 10000.0, m.Position.Z.Raw / 10000.0,
                 m.Zone == World.Definition?.Id)).ToList();
             var lore = book.Stones.Where(s => World.Discovered(s.Key)).Select(s => (Text(s.Name), Text(s.Text))).ToList();

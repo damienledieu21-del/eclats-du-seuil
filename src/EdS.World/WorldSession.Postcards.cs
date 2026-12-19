@@ -7,7 +7,7 @@ namespace EdS.World
     /// <summary>
     /// V3.24.3 (décision de Damien du 19 décembre 2026, mode photo et cartes postales) : dans une session, le mode photo s'ouvre hors combat
     /// seulement, et une photo prise à un point de vue caché (<see cref="Postcards"/>), dans le bon sens et aux bonnes conditions, met sa
-    /// carte postale à l'album (<see cref="SavedExploration.Postcards"/>, sauvegarde v42). Refus atomiques : refusée, une photo ne change rien.
+    /// carte postale à l'album (<see cref="SavedExploration.Postcards"/>, sauvegarde v43). Refus atomiques : refusée, une photo ne change rien.
     /// La photo elle-même (l'image) est affaire de l'affichage : le cœur ne la lit pas.
     /// </summary>
     public sealed partial class WorldSession

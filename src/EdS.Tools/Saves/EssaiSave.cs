@@ -153,7 +153,7 @@ namespace EdS.Tools.Saves
             // sans condition de moment, de saison ni de temps, à 18 m d'un point sûr.
             new EssaiPlace("photo", AdventureSession.ZoneId, "arbre_millenaire", "au pied de l'arbre millénaire (forêt des loups profonde), sur son point de vue : F12 (ou l'album, L) ouvre le mode photo ; cadrer l'arbre (au nord) et prendre la photo (Espace) : carte postale à l'album",
                 new EssaiTarget("point de vue « L'arbre millénaire »", -843, 770, 3)),
-        }.Concat(ProcesPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -501,6 +501,7 @@ namespace EdS.Tools.Saves
                             hero.WithCompanions(new SavedCompanions(troop.Slots, troop.Recruited, troop.Active.Take(troop.Slots - 1), troop.Former)),
                             saved.Migrated, saved.Sectors, saved.Resume);
                 }
+                if (where.Id == BellsSixPlace) saved = WithSixBells(saved, world);   // V3.24.1 : six cloches sonnées, la septième devant soi
                 if (where.Zone != AdventureSession.ZoneId)
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
                         new SavedResume(where.SafePoint));

@@ -23,6 +23,37 @@ namespace EdS.Data.Exploration
         public List<TreasureMapData?>? Maps { get; set; }
         public List<PuzzleData?>? Puzzles { get; set; }
         public List<HuntData?>? Hunts { get; set; }
+
+        /// <summary>V3.24.1 (version 2) : les cloches des Sept Couronnes.</summary>
+        public List<BellData?>? Bells { get; set; }
+
+        /// <summary>V3.24.1 (version 2) : la salle cachée et le Cerf d'Aube, réveillés par toutes les cloches.</summary>
+        public CrownsData? Crowns { get; set; }
+    }
+
+    /// <summary>V3.24.1 : une cloche perdue des Sept Couronnes.</summary>
+    public sealed class BellData
+    {
+        public string? Id { get; set; }
+        public string? Zone { get; set; }
+        public string? Name { get; set; }
+        public string? Crown { get; set; }
+        public PointData? Position { get; set; }
+        public int? Tone { get; set; }
+        public Domain.Numerics.Fixed? Perch { get; set; }
+        public string? Text { get; set; }
+        public string? Clue { get; set; }
+        public string? Guardian { get; set; }
+        public ConditionsData? When { get; set; }
+        public ExplorationRewardsData? Rewards { get; set; }
+    }
+
+    /// <summary>V3.24.1 : la salle cachée des Sept Couronnes (un trésor du catalogue) et la place du Cerf d'Aube.</summary>
+    public sealed class CrownsData
+    {
+        public string? Hall { get; set; }
+        public PointData? Stag { get; set; }
+        public string? Text { get; set; }
     }
 
     /// <summary>Rang d'explorateur : atteint à <see cref="At"/> découvertes faites.</summary>

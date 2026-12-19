@@ -188,7 +188,7 @@ namespace EdS.Data.Saves
         public List<string?>? Done { get; set; }
         public List<KeyValuePair<string, int?>>? Hunts { get; set; }
 
-        /// <summary>V3.24.3 (version 42) : points de vue dont la carte postale est à l'album, facultatif.</summary>
+        /// <summary>V3.24.3 (version 43) : points de vue dont la carte postale est à l'album, facultatif.</summary>
         public List<string?>? Postcards { get; set; }
     }
 

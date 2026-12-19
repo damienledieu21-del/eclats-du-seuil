@@ -39,7 +39,7 @@ public class V3231CompagnonRepliTests
     public void Textes_la_ligne_du_repli_et_la_version_du_contenu()
     {
         Assert.Equal("{0} — attend au point de repli", Texts.Get("text.ui.v323.companion.waiting"));
-        Assert.Equal("0.68.0-provisoire", Texts.ContentVersion);   // V3.24.3 : 0.68.0 (mode photo et cartes postales) ; V3.23.26 : 0.67.0 (signe des Échos de la brume)   // V3.23.23 : 0.66.0 (place de ceux qui suivent) ; V3.23.22 : 0.65.0 (écran Troupe) ; V3.23.21 : 0.64.0 (mercenaire refusé, places prises) ; V3.23.5 : 0.59.0 (signes et ligne du Grand Solitaire, poisson qui a filé) ; V3.23.3 : 0.58.0 (compagnon qui ne trouve pas de place)
+        Assert.Equal("0.69.0-provisoire", Texts.ContentVersion);   // V3.24.3 : 0.69.0 (mode photo et cartes postales) ; V3.24.1 : 0.68.0 (cloches) ; V3.23.26 : 0.67.0 (signe des Échos de la brume)   // V3.23.23 : 0.66.0 (place de ceux qui suivent) ; V3.23.22 : 0.65.0 (écran Troupe) ; V3.23.21 : 0.64.0 (mercenaire refusé, places prises) ; V3.23.5 : 0.59.0 (signes et ligne du Grand Solitaire, poisson qui a filé) ; V3.23.3 : 0.58.0 (compagnon qui ne trouve pas de place)
     }
 
     [Fact]

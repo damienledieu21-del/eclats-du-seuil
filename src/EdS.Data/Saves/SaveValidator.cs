@@ -842,7 +842,7 @@ namespace EdS.Data.Saves
         public const int MountSince = 22;
 
         /// <summary>Sous-lot V2.28d (2b) : montures connues (une seule pour l'instant : le cheval des Vallons, 13 m/s).</summary>
-        public static readonly IReadOnlyList<string> Mounts = Array.AsReadOnly(new[] { "mount.cheval" });
+        public static readonly IReadOnlyList<string> Mounts = Array.AsReadOnly(new[] { "mount.cheval", StagMount });   // V3.24.1 : le Cerf d'Aube (version 42)
         /// <remarks>Version 24 (concours de pâtisserie ; la version 23 est celle du brouillard de carte, PR #185, <see cref="BakerMarkSince"/>, décision de Damien du 15 novembre 2026) : la signature
         /// <c>signedBy</c> d'une instance n'est plus réservée au chef-d'œuvre : une pâtisserie de concours (objet du catalogue marqué
         /// <c>craftQuality</c>) porte la marque du personnage qui l'a cuite à toute qualité (normale : <c>{ "item", "signedBy" }</c> ;
@@ -949,14 +949,25 @@ namespace EdS.Data.Saves
         /// butin demande qu'ils fassent au moins 10 % de la vie perdue par le boss, et les compagnons n'attaquent qu'après le premier coup du
         /// héros. Une sauvegarde de version 40 ou antérieure est lue telle quelle et mise à jour : une occurrence en cours y a des dégâts du
         /// héros inconnus, comptés nuls (le plus sûr : un héros absent ne gagne jamais) ; avant la version 41, <c>own</c> est inconnu.</remarks>
-        /// <remarks>Version 42 (V3.24.3, <see cref="PostcardsSince"/>, décision de Damien du 19 décembre 2026 : mode photo et cartes postales) :
-        /// <c>postcards</c> facultatif dans <c>exploration</c> : les points de vue dont la carte postale est à l'album (identifiants locaux, au
-        /// plus <see cref="SavedExploration.MaxPostcards"/>, en ordre ordinal, sans doublon), écrit seulement s'il y en a. Une sauvegarde de
-        /// version 41 ou antérieure est lue telle quelle (album vide) et mise à jour ; avant la version 42, <c>postcards</c> est inconnu.</remarks>
-        public const int CurrentSchemaVersion = 42;
+        /// <remarks>Version 42 (V3.24.1, <see cref="BellsSince"/>, décision de Damien du 19 décembre 2026 : les sept cloches et le Cerf
+        /// d'Aube) : une cloche sonnée est une découverte faite de clé « bell.… » dans <c>exploration.done</c>, et la monture peut être
+        /// « mount.cerf_aube » (<see cref="StagMount"/>, le Cerf d'Aube, même vitesse que le cheval). Une sauvegarde de version 41 ou antérieure
+        /// est lue telle quelle et mise à jour ; avant la version 42, ni l'une ni l'autre ne sont connues.</remarks>
+        /// <remarks>Version 43 (V3.24.3, <see cref="PostcardsSince"/>, décision de Damien du 19 décembre 2026 : mode photo et cartes postales ;
+        /// chaînée après la 42 des cloches) : <c>postcards</c> facultatif dans <c>exploration</c> : les points de vue dont la carte postale est
+        /// à l'album (identifiants locaux, au plus <see cref="SavedExploration.MaxPostcards"/>, en ordre ordinal, sans doublon), écrit seulement
+        /// s'il y en a. Une sauvegarde de version 42 ou antérieure est lue telle quelle (album vide) et mise à jour ; avant la version 43,
+        /// <c>postcards</c> est inconnu.</remarks>
+        public const int CurrentSchemaVersion = 43;
 
         /// <summary>V3.24.3 : version où les cartes postales de l'album (<c>exploration.postcards</c>) entrent dans la sauvegarde.</summary>
-        public const int PostcardsSince = 42;
+        public const int PostcardsSince = 43;
+
+        /// <summary>V3.24.1 : version où les cloches sonnées (« bell.… ») et le Cerf d'Aube (<see cref="StagMount"/>) entrent dans la sauvegarde.</summary>
+        public const int BellsSince = 42;
+
+        /// <summary>V3.24.1 : le Cerf d'Aube, monture légendaire des sept cloches (décision de Damien du 19 décembre 2026).</summary>
+        public const string StagMount = "mount.cerf_aube";
 
         /// <summary>V3.23.12 : version où les dégâts du joueur lui-même (<c>worldBosses.occurrences[].own</c>) entrent dans la sauvegarde.</summary>
         public const int WorldBossOwnSince = 41;
@@ -1593,6 +1604,9 @@ namespace EdS.Data.Saves
             }
             else if (c.Mount != null && !Mounts.Contains(c.Mount))
                 report.Add(path + ".mount", ValidationCode.UnknownReference, $"monture inconnue (connues : {string.Join(", ", Mounts)}).");
+            // V3.24.1 (version 42) : le Cerf d'Aube, inconnu avant.
+            else if (c.Mount == StagMount && version < BellsSince)
+                report.Add(path + ".mount", ValidationCode.UnknownReference, $"monture « {StagMount} » inconnue en version {version} (Cerf d'Aube : version {BellsSince}).");
             // Relecture de la PR #184 : « mount » présent mais pas une chaîne (null, nombre) : une seule erreur à ce chemin.
             else if (c.Present.Contains("mount") && c.Mount is null && !report.Errors.Any(e => e.Path == path + ".mount"))
                 report.Add(path + ".mount", ValidationCode.WrongType, "monture : une chaîne attendue (absente sans monture).");
@@ -1694,10 +1708,10 @@ namespace EdS.Data.Saves
             }
             else if (c.Exploration != null)
             {
-                // V3.24.3 (version 42) : cartes postales de l'album, inconnues avant.
+                // V3.24.3 (version 43) : cartes postales de l'album, inconnues avant.
                 if (version < PostcardsSince && c.Exploration.Postcards != null)
                     report.Add(path + ".exploration.postcards", ValidationCode.UnknownField, $"champ inconnu en version {version} (cartes postales : version {PostcardsSince}).");
-                else CheckExploration(c.Exploration, path + ".exploration", report);
+                else CheckExploration(c.Exploration, path + ".exploration", report, version);
             }
             else if (c.Present.Contains("exploration")) Missing(report, path + ".exploration", "exploration");
             // V3.21 (version 37) : réveil renforcé des donjons, facultatif ; une sauvegarde antérieure n'en a pas.
@@ -1939,11 +1953,11 @@ namespace EdS.Data.Saves
         /// plus <see cref="SavedExploration.MaxHunts"/> chasses bien formées, en ordre ordinal, étape dans [1, <see cref="SavedExploration.MaxStage"/>],
         /// jamais une chasse déjà finie.
         /// </summary>
-        private static void CheckExploration(SavedExplorationData x, string path, ValidationReport report)
+        private static void CheckExploration(SavedExplorationData x, string path, ValidationReport report, int version)
         {
             if ((x.Done is null || x.Done.Count == 0) && (x.Hunts is null || x.Hunts.Count == 0) && x.Postcards is null)
             { report.Add(path, ValidationCode.InvalidValue, "exploration vide : « exploration » est absent quand il n'y a rien."); return; }
-            // V3.24.3 (version 42) : cartes postales : présentes, de 1 à MaxPostcards points de vue bien formés, en ordre ordinal, sans doublon.
+            // V3.24.3 (version 43) : cartes postales : présentes, de 1 à MaxPostcards points de vue bien formés, en ordre ordinal, sans doublon.
             if (x.Postcards != null)
             {
                 if (x.Postcards.Count == 0) report.Add(path + ".postcards", ValidationCode.InvalidValue, "aucune carte postale : « postcards » est absent quand l'album est vide.");
@@ -1966,6 +1980,9 @@ namespace EdS.Data.Saves
                     {
                         string p = $"{path}.done[{i}]";
                         if (!EdS.Data.Exploration.ExplorationValidator.IsKey(x.Done[i])) report.Add(p, ValidationCode.InvalidValue, "découverte mal formée (« stone.… », « treasure.… »…).");
+                        // V3.24.1 (version 42) : une cloche sonnée, inconnue avant.
+                        else if (version < BellsSince && x.Done[i]!.StartsWith("bell.", StringComparison.Ordinal))
+                            report.Add(p, ValidationCode.InvalidValue, $"découverte « {x.Done[i]} » inconnue en version {version} (cloches : version {BellsSince}).");
                         else if (i > 0 && x.Done[i - 1] != null && string.CompareOrdinal(x.Done[i - 1], x.Done[i]) >= 0)
                             report.Add(p, ValidationCode.InvalidValue, "découvertes en ordre ordinal, sans doublon.");
                     }

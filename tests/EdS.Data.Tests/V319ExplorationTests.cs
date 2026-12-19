@@ -61,8 +61,8 @@ public sealed class V319ExplorationTests : IDisposable
     {
         ExplorationLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((1, 42, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36   // V3.22 : rares nommées et arène du camp
-        Assert.Equal((32, 15, 6, 14, 5), (Book.Treasures.Count, Book.Stones.Count, Book.Maps.Count, Book.Puzzles.Count, Book.Hunts.Count));
+        Assert.Equal((2, 43, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((33, 15, 6, 16, 5, 7), (Book.Treasures.Count, Book.Stones.Count, Book.Maps.Count, Book.Puzzles.Count, Book.Hunts.Count, Book.Bells.Count));   // V3.24.1 : sept cloches, deux énigmes et la salle cachée
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "exploration.schema.json")).IsValid(JsonDocument.Parse(Shipped).RootElement));
         // Rangs : du premier à 0 au dernier, atteint avec tout le catalogue (« Grand Cartographe des Vallons »).
         Assert.Equal(0, Book.Ranks[0].At);
@@ -82,7 +82,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(322, ItemsCatalog.Items.Count);   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(324, ItemsCatalog.Items.Count);   // V3.24.1 : le sifflet du Cerf d'Aube et la chanson du colporteur   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)   // V3.22 : rares nommées et arène du camp
     }
 
     public static IEnumerable<object[]> Refus() => new[]
@@ -142,7 +142,9 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.True(lenient.IsValid, lenient.Report.ToString());
         Assert.DoesNotContain(lenient.Book!.All, d => d.Zone == "zone.envers_vallons");
         Assert.Null(lenient.Book.TreasureOf("urne_des_ames"));
-        Assert.Equal(Book.All.Count - Book.All.Count(d => d.Zone == "zone.envers_vallons"), lenient.Book.All.Count);
+        // V3.24.1 : la salle des Sept Couronnes (dans les Vallons) requiert la cloche de l'Envers : laissée de côté aussi, et le Cerf d'Aube avec.
+        Assert.Equal(Book.All.Count - Book.All.Count(d => d.Zone == "zone.envers_vallons") - 1, lenient.Book.All.Count);
+        Assert.Null(lenient.Book.Crowns);
     }
 
     [Fact]
@@ -823,10 +825,10 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.False(a.Interact());
         Assert.Contains(a.DrainMessages(), m => m.StartsWith("Tu creuses… rien. Ce n'est pas ici : Carte du vieux saule", StringComparison.Ordinal));
         ExplorerJournal j = a.ExplorerNotes()!;
-        Assert.Equal(("Promeneur des Vallons", "Curieux des Vallons", 3, 0, 72), (j.Rank, j.NextRank, j.NextRankAt, j.Done, j.Total));
+        Assert.Equal(("Promeneur des Vallons", "Curieux des Vallons", 3, 0, 82), (j.Rank, j.NextRank, j.NextRankAt, j.Done, j.Total));   // V3.24.1 : 82 (cloches, énigmes, salle)
         Assert.Equal(new[] { "carte_du_vieux_saule", "carte_renversee" }, j.Maps.Select(m => m.Id));
         Assert.Equal(new[] { true, false }, j.Maps.Select(m => m.Here));
-        Assert.Equal(5, j.Kinds.Count);
+        Assert.Equal(6, j.Kinds.Count);   // V3.24.1 : et les cloches des Couronnes
         // Pour l'affichage : le même carnet tant que le tick ne change pas, un nouveau ensuite.
         ExplorerJournal shown = a.ExplorerNotesThisTick!;
         Assert.Same(shown, a.ExplorerNotesThisTick);
