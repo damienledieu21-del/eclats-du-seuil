@@ -481,8 +481,8 @@ namespace EdS.World
 
         /// <summary>
         /// V3.23.21 : toutes les places de la troupe (<see cref="SavedCompanions.Slots"/>, un compagnon puis deux : décision de Damien du
-        /// 14 novembre 2026) sont prises par des compagnons actifs. Un mercenaire engagé n'aurait pas de place : il ne suivrait pas (le jeu
-        /// n'a pas encore d'écran pour choisir qui suit), alors que sa paie serait retirée.
+        /// 14 novembre 2026) sont prises par des compagnons actifs. Un mercenaire engagé n'aurait pas de place : il ne suivrait pas, alors que
+        /// sa paie serait retirée. V3.23.22 : l'écran « Troupe » (<see cref="WaitCompanion"/>) libère une place ; le motif y renvoie.
         /// </summary>
         public bool NoFreeCompanionPlace => _character.Companions.Active.Count >= _character.Companions.Slots;
 
@@ -508,15 +508,56 @@ namespace EdS.World
             if (!result.Accepted) return result.Reason;
             _character = _character.WithCompanions(result.Roster);
             ForgetCompanionMisses(companionId);   // V3.23.3 : renvoyé, il repart de zéro s'il est réengagé
+            LeaveSession(companionId);
+            return null;
+        }
+
+        /// <summary>Le compagnon <paramref name="companionId"/> quitte la session du personnage s'il y est (renvoyé, ou en attente).</summary>
+        private void LeaveSession(string companionId)
+        {
             int here = _companionOf.IndexOf(companionId);
-            if (here >= 0)
-            {
-                string combatant = _companionsHere[here];
-                _companionsHere.RemoveAt(here);
-                _companionOf.RemoveAt(here);
-                // Revue Codex de la PR #370 : renvoyé avant son tick d'arrivée, il part dès qu'il arrive (départ différé, DismissDoomed).
-                Dismiss(Zone, combatant);
-            }
+            if (here < 0) return;
+            string combatant = _companionsHere[here];
+            _companionsHere.RemoveAt(here);
+            _companionOf.RemoveAt(here);
+            // Revue Codex de la PR #370 : renvoyé avant son tick d'arrivée, il part dès qu'il arrive (départ différé, DismissDoomed).
+            Dismiss(Zone, combatant);
+        }
+
+        /// <summary>V3.23.22 : motif du refus de la Troupe pendant un combat (on ne change pas qui suit au milieu d'un combat).</summary>
+        public const string TroopInCombat = "inCombat";
+
+        /// <summary>
+        /// V3.23.22 (décision de Damien du 19 décembre 2026, 0 h 45 : écran « Troupe ») : le compagnon recruté <paramref name="companionId"/>
+        /// (héros, bête ou mercenaire engagé) suit le héros, dans la limite des places (<see cref="CompanionRules.Follow"/>) ; il entre dans
+        /// la session au pas suivant, derrière le personnage. Refusé sans rien changer pendant un combat (<see cref="TroopInCombat"/>) ;
+        /// null, ou le motif du refus.
+        /// </summary>
+        public string? FollowCompanion(string companionId)
+        {
+            if (_companionCatalog is null || !_companionCatalog.TryGet(companionId, out _)) return "unknownCompanion";
+            if (InCombat) return TroopInCombat;
+            RosterResult result = CompanionRules.Follow(_character.Companions, companionId);
+            if (!result.Accepted) return result.Reason;
+            _character = _character.WithCompanions(result.Roster);
+            ForgetCompanionMisses(companionId);   // il repart de zéro : premier essai d'entrée tout de suite
+            return null;
+        }
+
+        /// <summary>
+        /// V3.23.22 : le compagnon recruté <paramref name="companionId"/> attend : il reste dans la troupe (lien, estime, trait gardés), sa
+        /// place se libère et il quitte la session du personnage (comme un renvoi, sans quitter la troupe) ; un PNJ de l'histoire (Gaspard)
+        /// retourne à son poste. Refusé sans rien changer pendant un combat ; null, ou le motif du refus.
+        /// </summary>
+        public string? WaitCompanion(string companionId)
+        {
+            if (_companionCatalog is null || !_companionCatalog.TryGet(companionId, out _)) return "unknownCompanion";
+            if (InCombat) return TroopInCombat;
+            RosterResult result = CompanionRules.Wait(_character.Companions, companionId);
+            if (!result.Accepted) return result.Reason;
+            _character = _character.WithCompanions(result.Roster);
+            ForgetCompanionMisses(companionId);
+            LeaveSession(companionId);
             return null;
         }
     }
