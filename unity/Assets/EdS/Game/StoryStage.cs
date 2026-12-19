@@ -264,7 +264,23 @@ namespace EdS.Game
             {
                 if (Input.GetKeyDown(KeyCode.V)) Relive(a);
                 else if (Input.GetKeyDown(KeyCode.X)) Skip(a);
+                return;
             }
+            // V3.23.21 (essai de Damien du 18 décembre 2026 : à la reprise, le texte du souvenir passé restait au milieu bas de l'écran et X ne
+            // le fermait pas) : X ferme tout de suite la légende longue (texte de repli, retour, silhouette) ; Échap aussi (EdsGame,
+            // DismissCaption, avant la pause). Le titre d'entrée du souvenir n'est pas une légende longue : X y passe le souvenir (plus haut).
+            if (CaptionShown && Input.GetKeyDown(KeyCode.X)) DismissCaption();
+        }
+
+        /// <summary>V3.23.21 : une légende longue (panneau du milieu bas : texte de repli du souvenir passé, retour au pré, silhouette) est à l'écran.</summary>
+        public bool CaptionShown => _captionText != null && _captionTitle == null && Time.unscaledTime - _captionBorn <= _captionFor;
+
+        /// <summary>V3.23.21 : ferme la légende longue tout de suite (X, Échap, bouton « Fermer » au doigt) ; le texte reste dans les découvertes du journal.</summary>
+        public void DismissCaption()
+        {
+            if (!CaptionShown) return;
+            _captionText = _captionTitle = null;
+            UiSounds.Play(UiCue.Close);
         }
 
         private bool Prompting(AdventureSession a, bool free) =>
@@ -1066,7 +1082,7 @@ namespace EdS.Game
                 return;
             }
             DrawBanner(w, now);
-            DrawCaption(w, h, now);
+            DrawCaption(w, h, now, touch);
         }
 
         private void DrawWake(float w, float h)
@@ -1207,7 +1223,7 @@ namespace EdS.Game
             Label(new Rect(band.x, band.y + 62f, band.width, 36f), _bannerDetail, _line, alpha);
         }
 
-        private void DrawCaption(float w, float h, float now)
+        private void DrawCaption(float w, float h, float now, bool touch)
         {
             if (_captionText == null && _captionTitle == null) return;
             float age = now - _captionBorn;
@@ -1227,6 +1243,12 @@ namespace EdS.Game
             var panel = new Rect(w / 2f - 520f, h * 0.58f, 1040f, 190f);
             Hud.Panel(panel, new Color(0.04f, 0.04f, 0.07f, 0.82f * alpha));
             Label(new Rect(panel.x + 30f, panel.y + 16f, panel.width - 60f, panel.height - 32f), _captionText, _line, alpha);
+            // V3.23.21 : la légende se ferme tout de suite (X ou Échap ; au doigt, un bouton « Fermer »).
+            if (touch)
+            {
+                if (Hud.Button(new Rect(panel.x + panel.width - 150f, panel.y + panel.height + 8f, 150f, 48f), "Fermer", true)) DismissCaption();
+            }
+            else Hud.Centered(new Rect(panel.x, panel.y + panel.height + 4f, panel.width, 26f), "X ou Échap : fermer", new Color(0.85f, 0.9f, 1f, 0.7f * alpha));
         }
 
         private void Caption(string title, string text, float seconds)

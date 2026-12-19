@@ -54,6 +54,19 @@ namespace EdS.Runtime
         /// </summary>
         public static readonly (double Long, double Short, double Height) ModelSize = (6.47, 6.07, 11.02);
 
+        /// <summary>
+        /// V3.23.21 (essai de Damien du 18 décembre 2026 : la cascade paraissait un peu étroite) : part de la largeur du modèle (ses bornes
+        /// sur X) que prend le rideau de glace lui-même à mi-hauteur, mesurée sur la planche de contrôle (<c>docs/cartes/kit_cascade_glace.jpg</c>,
+        /// vue de face : environ 0,58) ; le reste, ce sont les blocs de glace du pied et le pan de roche du dos, plus larges que le rideau.
+        /// </summary>
+        public const double CurtainShare = 0.6;
+
+        /// <summary>
+        /// V3.23.21 : teinte posée sur la matière de la cascade (multipliée par sa texture, qui rend blanc-gris en jeu) : un bleu glacé pâle,
+        /// rouge 0,78, vert 0,89, bleu 1. Affichage seulement.
+        /// </summary>
+        public static readonly (double R, double G, double B) Tint = (0.78, 0.89, 1.0);
+
         /// <summary>Le pied du modèle s'enfonce de tant (m) sous la surface de l'eau (aucun jour sous la glace).</summary>
         public const double Sink = 0.25;
 
@@ -64,8 +77,16 @@ namespace EdS.Runtime
         public static bool Shown(double freeze, bool hasModel) => hasModel && FrozenFallLooks.CurtainShown(freeze);
 
         /// <summary>
-        /// Place de la cascade de glace devant la chute <paramref name="fall"/> : tournée vers le large, sa largeur celle de la nappe à
-        /// mi-hauteur, sa hauteur de la lèvre jusqu'à <see cref="Sink"/> m sous l'eau ; son épaisseur suit le modèle
+        /// V3.23.21 : largeur (m) de la nappe d'eau d'été de <paramref name="fall"/> à mi-hauteur de la chute : la nappe tombe en parabole
+        /// (hauteur <c>Lip × (1 − t²)</c>, <see cref="WaterfallLooks.Sheet"/>), la mi-hauteur est à t = √½, où elle s'est élargie de
+        /// <see cref="WaterfallLooks.Widen"/> × √½ (le V3.23.17 prenait t = ½, aux trois quarts de la hauteur).
+        /// </summary>
+        public static double SheetWidthAtMidHeight(Waterfall fall) => fall.Width * (1 + WaterfallLooks.Widen * Math.Sqrt(0.5));
+
+        /// <summary>
+        /// Place de la cascade de glace devant la chute <paramref name="fall"/> : tournée vers le large ; V3.23.21 : son rideau de glace
+        /// (<see cref="CurtainShare"/> de la largeur du modèle) a la largeur de la nappe à mi-hauteur (<see cref="SheetWidthAtMidHeight"/> ;
+        /// au V3.23.17, c'était tout le modèle, pied et roche compris : le rideau n'en faisait qu'environ 0,6) ; sa hauteur de la lèvre jusqu'à <see cref="Sink"/> m sous l'eau ; son épaisseur suit le modèle
         /// (<paramref name="model"/>) à la plus petite des deux échelles (jamais plus épaisse que le modèle étiré), et l'avant de son pied
         /// arrive au pied de la nappe (le reste, le pan de roche du dos, rentre dans la falaise).
         /// </summary>
@@ -73,7 +94,7 @@ namespace EdS.Runtime
         {
             if (!(model.Long > 0) || !(model.Short > 0) || !(model.Height > 0)) throw new ArgumentOutOfRangeException(nameof(model));
             if (!(fall.Width > 0) || !(fall.Lip > 0)) throw new ArgumentOutOfRangeException(nameof(fall));
-            double width = fall.Width * (1 + WaterfallLooks.Widen / 2), height = fall.Lip + Sink;
+            double width = SheetWidthAtMidHeight(fall) / CurtainShare, height = fall.Lip + Sink;
             double depth = model.Short * Math.Min(width / model.Long, height / model.Height);
             double away = fall.Reach - depth / 2;
             double yaw = Math.Atan2(fall.OutX, fall.OutZ) * 180 / Math.PI;

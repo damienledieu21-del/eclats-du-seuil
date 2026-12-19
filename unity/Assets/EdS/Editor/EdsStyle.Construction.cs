@@ -99,6 +99,14 @@ namespace EdS.Game.Editor
             }
             try
             {
+                changed |= IceFallTintForBuild(notes);   // V3.23.21 : la teinte bleu glacé, même sur une matière déjà faite
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Éclats du Seuil : avant la construction, cascade de glace non teintée (" + e.Message + ") ; la construction continue.");
+            }
+            try
+            {
                 changed |= AurochsForBuild(notes);
                 if (changed) AssetDatabase.SaveAssets();
             }

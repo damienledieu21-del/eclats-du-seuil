@@ -152,42 +152,75 @@ namespace EdS.Runtime
             long tick = World.Zone.Engine.CurrentTick;
             if (!ReferenceEquals(_mercenaries.World, World) || _mercenaries.Tick != tick || _mercenaries.Money != World.Money || _mercenaries.Troop != World.Companions)
                 _mercenaries = (World, tick, World.Money, World.Companions,
-                    World.GuildMercenaries().Select(m => new MercenaryOffer(m.Sheet, m.Refusal, m.Refusal is null ? null : Text(RefusalKey(m.Refusal)))).ToList());
+                    World.GuildMercenaries().Select(m => new MercenaryOffer(m.Sheet, m.Refusal, m.Refusal is null ? null : RefusalText(m.Refusal))).ToList());
             return _mercenaries.Offers;
         }
 
         private (WorldSession? World, long Tick, long Money, EdS.Data.Saves.SavedCompanions? Troop, IReadOnlyList<MercenaryOffer> Offers) _mercenaries =
             (null, -1, 0, null, Array.Empty<MercenaryOffer>());
 
-        /// <summary>V3.23 : engager le mercenaire <paramref name="id"/> (sa paie est retirée) ; faux, avec un message, s'il est refusé.</summary>
+        /// <summary>
+        /// V3.23 : engager le mercenaire <paramref name="id"/> (sa paie est retirée) ; faux, avec un message, s'il est refusé. V3.23.21 : le
+        /// message (accord ou refus) est aussi gardé dans <see cref="MercenaryNote"/>, que le tableau de la Guilde montre (les annonces du
+        /// HUD passent sous les écrans ouverts).
+        /// </summary>
         public bool HireMercenary(string id)
         {
             string? refusal = World.HireMercenary(id);
             CompanionSheet? sheet = _companionCatalog?.Companions.FirstOrDefault(c => c.Id == id);
             if (refusal != null)
             {
-                Say(RefusalKey(refusal));
+                MercenaryNote = RefusalText(refusal);
+                SayText(MercenaryNote);
                 return false;
             }
             _dirty = true;
-            Say("text.ui.v323.companion.hired", sheet?.Name ?? id, (sheet?.Recruit.Price ?? 0).ToString(CultureInfo.InvariantCulture));
+            MercenaryNote = string.Format(CultureInfo.InvariantCulture, Text("text.ui.v323.companion.hired"), sheet?.Name ?? id,
+                (sheet?.Recruit.Price ?? 0).ToString(CultureInfo.InvariantCulture));
+            SayText(MercenaryNote);
             return true;
         }
 
-        /// <summary>V3.23 : renvoyer le mercenaire <paramref name="id"/> ; faux, avec un message, s'il est refusé.</summary>
+        /// <summary>V3.23 : renvoyer le mercenaire <paramref name="id"/> ; faux, avec un message, s'il est refusé (V3.23.21 : gardé dans <see cref="MercenaryNote"/>).</summary>
         public bool DismissMercenary(string id)
         {
             string? refusal = World.DismissMercenary(id);
             CompanionSheet? sheet = _companionCatalog?.Companions.FirstOrDefault(c => c.Id == id);
             if (refusal != null)
             {
-                Say(RefusalKey(refusal));
+                MercenaryNote = RefusalText(refusal);
+                SayText(MercenaryNote);
                 return false;
             }
             _dirty = true;
-            Say("text.ui.v323.companion.dismissed", sheet?.Name ?? id);
+            MercenaryNote = string.Format(CultureInfo.InvariantCulture, Text("text.ui.v323.companion.dismissed"), sheet?.Name ?? id);
+            SayText(MercenaryNote);
             return true;
         }
+
+        /// <summary>V3.23.21 : ce qu'a donné le dernier « Engager » ou « Renvoyer » (accord ou motif du refus), ou null.</summary>
+        public string? MercenaryNote { get; private set; }
+
+        /// <summary>
+        /// V3.23.21 : texte d'un refus des compagnons ; « places prises » nomme les compagnons qui les tiennent (« Tes places de compagnon
+        /// sont prises (Gaspard, Cendre) : … »).
+        /// </summary>
+        public string RefusalText(string reason)
+        {
+            if (reason != WorldSession.NoFreeSlot) return Text(RefusalKey(reason));
+            IReadOnlyList<CompanionSheet?> active = World.Companions.Active.Select(a => _companionCatalog?.Companions.FirstOrDefault(c => c.Id == a)).ToList();
+            IEnumerable<string> names = World.Companions.Active.Select((a, i) => active[i]?.Name ?? a);
+            // Relecture indépendante de la PR #393 : « renvoie d'abord un mercenaire » seulement si un mercenaire actif peut l'être.
+            string text = Text(NoFreeSlotKey(active.Any(c => c?.Kind == CompanionKind.Mercenary)));
+            return string.Format(CultureInfo.InvariantCulture, text, string.Join(", ", names));
+        }
+
+        /// <summary>
+        /// V3.23.21 (relecture indépendante de la PR #393) : texte du refus « places prises » : avec un mercenaire actif (qu'on peut renvoyer),
+        /// il propose de le renvoyer ; sans (héros et bêtes ne se renvoient pas), il dit seulement qu'aucune place n'est libre.
+        /// </summary>
+        public static string NoFreeSlotKey(bool mercenaryActive) =>
+            mercenaryActive ? "text.ui.v323.companion.refused.no_free_slot" : "text.ui.v323.companion.refused.no_free_slot_no_mercenary";
 
         /// <summary>V3.23 : clé du texte d'un refus des règles des compagnons (« guildRankTooLow » → « …refused.guild_rank_too_low »).</summary>
         public static string RefusalKey(string reason)

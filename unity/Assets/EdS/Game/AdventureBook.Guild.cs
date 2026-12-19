@@ -87,6 +87,7 @@ namespace EdS.Game
             {
                 int index = i;
                 ContractRow row = MakeContractRow(page, 740f, 192f + i * 100f, 700f, 92f, () => TakeRow(index));
+                FitGuildCard(row, 700f, 92f);   // V3.23.21 : texte dans la carte, comme les mercenaires
                 _boardRows.Add(row);
             }
             _boardHint = Text(page, UiFace.Body, 15f, UiKit.Muted, TextAnchor.UpperLeft, 740f, 796f, 560f, 40f, 0f, 0f);
@@ -159,7 +160,7 @@ namespace EdS.Game
             {
                 ContractRow row = _boardRows[i];
                 int index = _boardPager.First + i;
-                bool used = index < _boardData.Count;
+                bool used = !_mercShown && index < _boardData.Count;   // V3.23.21 : plus montrées puis cachées à chaque image sous les mercenaires
                 UiKit.Show(row.Row, used);
                 if (!used) continue;
                 ContractEntry c = _boardData[index];

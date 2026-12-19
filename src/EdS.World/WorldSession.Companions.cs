@@ -464,6 +464,7 @@ namespace EdS.World
                 string? refusal = null;
                 if (_character.Companions.Find(sheet.Id) != null) refusal = "alreadyRecruited";
                 else if (_character.Companions.Recruited.Count >= SavedCompanions.MaxRecruited) refusal = "rosterFull";
+                else if (NoFreeCompanionPlace) refusal = NoFreeSlot;
                 else if (EdS.Data.Guild.GuildRanks.IndexOf(Narrative?.GuildRankId) < 0
                     || EdS.Data.Guild.GuildRanks.IndexOf(Narrative?.GuildRankId) < EdS.Data.Guild.GuildRanks.IndexOf(sheet.Recruit.GuildRank)) refusal = "guildRankTooLow";
                 else if (_character.Money < sheet.Recruit.Price) refusal = "notEnoughMoney";
@@ -472,11 +473,30 @@ namespace EdS.World
             return list;
         }
 
-        /// <summary>V3.23 : engage le mercenaire <paramref name="companionId"/> à la Guilde (paie retirée) ; null, ou le motif du refus.</summary>
+        /// <summary>
+        /// V3.23.21 (essai en jeu du 19 décembre 2026, sauvegarde d'essai « guilde » : « Engager » ne faisait rien de visible, Gaspard et
+        /// Cendre occupaient les deux places) : motif du refus d'engager un mercenaire quand toutes les places de la troupe sont prises.
+        /// </summary>
+        public const string NoFreeSlot = "noFreeSlot";
+
+        /// <summary>
+        /// V3.23.21 : toutes les places de la troupe (<see cref="SavedCompanions.Slots"/>, un compagnon puis deux : décision de Damien du
+        /// 14 novembre 2026) sont prises par des compagnons actifs. Un mercenaire engagé n'aurait pas de place : il ne suivrait pas (le jeu
+        /// n'a pas encore d'écran pour choisir qui suit), alors que sa paie serait retirée.
+        /// </summary>
+        public bool NoFreeCompanionPlace => _character.Companions.Active.Count >= _character.Companions.Slots;
+
+        /// <summary>
+        /// V3.23 : engage le mercenaire <paramref name="companionId"/> à la Guilde (paie retirée) ; null, ou le motif du refus. V3.23.21 :
+        /// refusé sans rien changer (<see cref="NoFreeSlot"/>) si toutes les places de la troupe sont prises (il suit dès l'engagement,
+        /// comme la Guilde le promet, ou il n'est pas engagé).
+        /// </summary>
         public string? HireMercenary(string companionId)
         {
             if (_companionCatalog is null) return "unknownCompanion";
             if (!_companionCatalog.TryGet(companionId, out CompanionSheet sheet) || sheet.Kind != CompanionKind.Mercenary) return "unknownCompanion";
+            if (_character.Companions.Find(companionId) is null && _character.Companions.Recruited.Count < SavedCompanions.MaxRecruited && NoFreeCompanionPlace)
+                return NoFreeSlot;
             return RecruitCompanion(_companionCatalog, companionId, available: false);
         }
 

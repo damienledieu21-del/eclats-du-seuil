@@ -164,9 +164,10 @@ public sealed class V32317NeigeTests : IDisposable
     public void Cascade_de_glace_sculptee_devant_la_falaise()
     {
         IceFallPose pose = IceFallLooks.Pose(Fall, IceFallLooks.ModelSize);
-        // Face de glace vers le large (−z) ; largeur de la nappe à mi-hauteur ; de la lèvre à Sink sous l'eau.
+        // Face de glace vers le large (−z) ; le rideau de glace a la largeur de la nappe à mi-hauteur (V3.23.21 : t = √½, rideau = 0,6 du
+        // modèle) ; de la lèvre à Sink sous l'eau.
         Assert.Equal(180, Math.Abs(pose.Yaw), 6);
-        Assert.Equal(4.2 * (1 + WaterfallLooks.Widen / 2), pose.Width, 9);
+        Assert.Equal(4.2 * (1 + WaterfallLooks.Widen * Math.Sqrt(0.5)) / IceFallLooks.CurtainShare, pose.Width, 9);
         Assert.Equal(15.5 + IceFallLooks.Sink, pose.Height, 9);
         // Épaisseur à la plus petite des deux échelles ; l'avant du pied au pied de la nappe, le dos dans la roche.
         double k = Math.Min(pose.Width / IceFallLooks.ModelSize.Long, pose.Height / IceFallLooks.ModelSize.Height);

@@ -1561,6 +1561,8 @@ namespace EdS.Game
                 if (Input.GetKeyDown(KeyCode.Escape)) _screens.Close();
             }
             else if (_homeCarry != null && Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _homeCarry = null;   // V2.53.3 : Échap annule la pose (le bouton Pause reste la pause)
+            // V3.23.21 (essai de Damien du 18 décembre 2026) : Échap ferme d'abord la légende longue du souvenir (texte de repli), sans mettre en pause.
+            else if (_stage != null && !_paused && _stage.CaptionShown && Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _stage.DismissCaption();   // en pause, Échap reprend le jeu
             else if (Input.GetKeyDown(KeyCode.Escape) || _touch.PausePressed) _paused = !_paused;
             // Sous-lot V1.9.8 : passer le réveil, revivre (V) ou passer (X) le souvenir.
             bool calm = !TalentsOpen && !_paused && _screens.Open == AdventureScreens.Panel.None;   // un dialogue reste possible

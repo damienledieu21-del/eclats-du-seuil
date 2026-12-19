@@ -190,6 +190,9 @@ public sealed class V3233CendreTests : IDisposable
         AdventureSession a = Village();
         WorldSession w = a.World;
         Idle(a, 3);
+        // V3.23.21 : une place libre (sinon l'engagement est refusé, places prises).
+        SavedCompanions troop = w.Companions;
+        if (w.NoFreeCompanionPlace) w.SetCompanionsForTest(new SavedCompanions(troop.Slots, troop.Recruited, troop.Active.Take(troop.Slots - 1), troop.Former));
         (CompanionSheet Sheet, string? Refusal) offer = w.GuildMercenaries().First(m => m.Refusal is null);
         string id = offer.Sheet.Id;
         Assert.Null(w.HireMercenary(id));
