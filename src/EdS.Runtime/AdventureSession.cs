@@ -472,7 +472,7 @@ namespace EdS.Runtime
             HomeLoadResult? home = File.Exists(homePath) ? HomeJsonReader.ReadFile(homePath, zones.Zones, catalog, feasts?.Book) : null;
             // Sous-lot V2.44.2 : les créatures de saison (ours qui hibernent, loups de l'hiver) ne sont là qu'en leurs saisons.
             IReadOnlyList<ZoneDefinition> played = zones.Zones;
-            if (seasons?.Book is SeasonBook seasonBook && seasonBook.CreatureSeasons.Count > 0)
+            if (seasons?.Book is SeasonBook seasonBook && seasonBook.ChangesZone)   // V3.23.26 : et les Échos de la brume
             {
                 var list = played.ToList();
                 list[0] = seasonBook.ApplyTo(list[0]);

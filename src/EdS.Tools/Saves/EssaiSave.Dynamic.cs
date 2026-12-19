@@ -79,10 +79,14 @@ namespace EdS.Tools.Saves
             new[] { new EssaiPlace(SolitairePlace, AdventureSession.ZoneId, "place_du_village",
                 "à environ 25 m du Grand Solitaire, face à lui, d'après l'heure réelle de la fabrication (pendant les signes : à 32 m de son point d'émergence)") }
             .Concat(RareIds.Select(r => new EssaiPlace(RarePrefix + r, AdventureSession.ZoneId, "place_du_village",
-                $"devant la rare nommée « {r} » (à 18 m), à une heure, un jour et une météo du monde où elle vient")));
+                $"devant la rare nommée « {r} » (à 18 m), à une heure, un jour et une météo du monde où elle vient")))
+            // V3.23.26 : un Écho de la brume, un matin de brume où il vient (saison réelle).
+            .Concat(new[] { new EssaiPlace(EchoPlace, AdventureSession.ZoneId, "place_du_village",
+                "à 18 m d'un Écho de la brume, un matin de brume où le tirage du jour le fait venir, à la saison réelle de la fabrication",
+                Condition: "le taux suit la saison de la DATE RÉELLE (40 % en automne, 15 % sinon) : rejouer la partie la même saison ; la brume se lève vers 9 h 30 du monde (l'Écho s'en va au calme)") });
 
         /// <summary>Lieu calculé à la fabrication (sa cible et son point sûr ne sont pas connus d'avance).</summary>
-        public static bool IsDynamic(string place) => place == SolitairePlace || place.StartsWith(RarePrefix, StringComparison.Ordinal);
+        public static bool IsDynamic(string place) => place == SolitairePlace || place == EchoPlace || place.StartsWith(RarePrefix, StringComparison.Ordinal);
 
         // --- Grand Solitaire -----------------------------------------------------------------------------------------------------
 

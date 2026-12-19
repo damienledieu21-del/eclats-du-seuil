@@ -145,6 +145,10 @@ namespace EdS.Tools.Saves
                 new EssaiTarget("levier du piège « cristaux tranchants »", -3.5, 2.5, 3)),
             new EssaiPlace("enigme", AdventureSession.ZoneId, "camp_de_la_carriere", "aux ruines près du camp de la carrière, devant le premier levier de l'énigme des leviers (« lune »)",
                 new EssaiTarget("premier levier de l'énigme (lune)", 20.5, -9, 3)),
+            // V3.23.26 (décision de Damien du 19 décembre 2026) : le coffre des bergers, sous la neige d'hiver.
+            new EssaiPlace(ShepherdsChestPlace, AdventureSession.ZoneId, "bergerie", "devant le coffre des bergers, près de la bergerie des collines : l'hiver, enfoui sous un dôme de neige ; F le dégage et l'ouvre",
+                new EssaiTarget("coffre des bergers", -165, 1070, 3),
+                Condition: "le coffre ne se montre et ne s'ouvre que l'HIVER, d'après la DATE RÉELLE (heure de Paris : 1er décembre à fin février) ; hors de l'hiver, rien n'est là (une fois ouvert, c'est un coffre ordinaire, vide)"),
         }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches
 
         /// <summary>
@@ -154,6 +158,8 @@ namespace EdS.Tools.Saves
         public static IReadOnlyList<double> ApproachMeters(EssaiPlace place) => place.Id switch
         {
             _ when place.Id.StartsWith(RarePrefix, StringComparison.Ordinal) => RareMeters,   // V3.23.14 : à 18 m de la rare
+            EchoPlace => RareMeters,   // V3.23.26 : à 18 m de l'Écho de la brume
+            ShepherdsChestPlace => new[] { 1.5, 1.25, 1.75 },   // V3.23.26 : à portée de F (2 m) du coffre des bergers
             "ponton" => new[] { 1.5, 1.25, 1.75 },
             "concours" => new[] { 2.0, 1.75, 2.25 },
             _ => new[] { 2.5, 2.25, 2.75, 2.0, 3.0 },
@@ -431,6 +437,7 @@ namespace EdS.Tools.Saves
                 // V3.23.14 : lieux calculés à la fabrication : le Grand Solitaire (heure réelle) et les rares nommées.
                 SolitairePlan? solitaire = null;
                 RarePlan? rarePlan = null;
+                EchoPlan? echoPlan = null;   // V3.23.26
                 if (IsDynamic(where.Id))
                 {
                     long realNow = nowUtcSeconds ?? throw new ArgumentException($"Le lieu « {where.Id} » demande l'heure réelle de la fabrication.", nameof(nowUtcSeconds));
@@ -445,6 +452,16 @@ namespace EdS.Tools.Saves
                             SafePoint = NearestSafePoint(vallons, seed, solitaire.Target),
                             Target = new EssaiTarget(solitaire.Signs ? "point d'émergence du Grand Solitaire (" + solitaire.Site + ")" : "le Grand Solitaire",
                                 solitaire.Target.X.Raw / 1e4, solitaire.Target.Z.Raw / 1e4, 30),
+                        };
+                    }
+                    else if (where.Id == EchoPlace)
+                    {
+                        // V3.23.26 : un matin de brume où un Écho de la brume vient, à la saison réelle de la fabrication.
+                        echoPlan = PlanEcho(world.Seasons, vallons, realNow);
+                        where = where with
+                        {
+                            SafePoint = NearestSafePoint(vallons, seed, echoPlan.Target),
+                            Target = new EssaiTarget("Écho de la brume (" + echoPlan.Creature + ")", echoPlan.Target.X.Raw / 1e4, echoPlan.Target.Z.Raw / 1e4, 30),
                         };
                     }
                     else
@@ -485,6 +502,7 @@ namespace EdS.Tools.Saves
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
                         new SavedResume(where.SafePoint));
                 if (rarePlan != null) saved = WithTick(saved, rarePlan.Tick);   // V3.23.14 : le moment du monde où la rare vient
+                if (echoPlan != null) saved = WithTick(saved, echoPlan.Tick);   // V3.23.26 : le matin de brume où l'Écho vient
                 File.WriteAllText(savePath, SaveJsonReader.Write(saved), new UTF8Encoding(false));
 
                 // 3. Rechargée et réécrite par une aventure neuve (vrai lecteur, vrai chargement, point sûr pris).
@@ -529,6 +547,7 @@ namespace EdS.Tools.Saves
                 var summary = Summarize(final, again, loaded, where, zone).ToList();
                 if (solitaire != null) summary.InsertRange(3, SolitaireCheck(check, solitaire, nowUtcSeconds!.Value));
                 if (rarePlan != null) summary.InsertRange(3, RareCheck(check, rarePlan));
+                if (echoPlan != null) summary.InsertRange(3, EchoCheck(check, echoPlan));
                 if (where.Id == "glace" && nowUtcSeconds is long now)
                     summary.Insert(where.Target is null ? 2 : 3, WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, now).Count > 0
                         ? $"Glace à la date réelle ({ParisText(now * 1000)}) : PRATICABLE, le héros reprend sur la glace, au trou."
@@ -940,7 +959,7 @@ namespace EdS.Tools.Saves
 
         public static readonly string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu " + string.Join("|", Places.Select(p => p.Id)) + "] [--ecraser] [--data D] [--scenarios S]\n"
             + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]\n"
-            + "  --heure AAAA-MM-JJTHH:MM[:SS] : instant réel (heure de Paris) pris pour la fabrication (par défaut : maintenant) : lieux « solitaire » et « rare-… »\n"
+            + "  --heure AAAA-MM-JJTHH:MM[:SS] : instant réel (heure de Paris) pris pour la fabrication (par défaut : maintenant) : lieux « solitaire », « rare-… » et « echos »\n"
             + "Lieux (sauvegarde v40 : un lieu qui a une cible part d'une place exacte, face à elle, à 2,5 m ; 1,5 m du poste du ponton, 2 m du juge et de l'enclume ;\n"
             + "  bourg, village, lac, arene, crypte : au point sûr ; heure du monde : jour 13, 5 h 50, sauf concours) :\n"
             + string.Join("\n", Places.Select(p => $"  {p.Id,-9} {p.Label}"));

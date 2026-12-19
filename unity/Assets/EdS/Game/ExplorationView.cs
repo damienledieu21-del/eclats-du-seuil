@@ -10,11 +10,19 @@ namespace EdS.Game
     /// plaques allumées, pierres tournées, mots, symboles choisis ou associés, cloches, braseros), traces des pistes (empreintes, branches,
     /// sang, poils, griffures, terre) et tanières. Formes simples en attendant des modèles (liste dans la PR du V3.19) ; tailles et couleurs
     /// par des règles pures testées (<see cref="ExplorationLooks"/>). Une marque n'est reconstruite que si son état change.
+    /// V3.23.26 (décision de Damien du 19 décembre 2026) : un trésor « sous la neige d'hiver » (le coffre des bergers) se montre l'hiver sous
+    /// un dôme de neige tassée d'où dépasse un coin de son couvercle (<see cref="TreasureSnow.Buried"/>) ; F le dégage et l'ouvre : la neige
+    /// repoussée en bourrelet autour, une bouffée de neige au moment où il s'ouvre (<see cref="TreasureSnow.Dug"/>). Hors de l'hiver, un coffre
+    /// ordinaire.
     /// </summary>
     public sealed class ExplorationView
     {
         private static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
         private static readonly Color Iron = new Color(0.25f, 0.25f, 0.27f), Gold = new Color(0.86f, 0.68f, 0.3f), Flame = new Color(1f, 0.55f, 0.15f);
+        private static readonly Color Snow = new Color(0.9f, 0.93f, 0.98f), SnowShade = new Color(0.8f, 0.85f, 0.94f);   // V3.23.26
+
+        /// <summary>V3.23.26 : un trésor enfoui vient d'être dégagé à cette place (la bouffée de neige est à jouer par l'aventure).</summary>
+        public Vector3? Uncovered { get; private set; }
 
         private sealed class Shown
         {
@@ -106,6 +114,7 @@ namespace EdS.Game
         /// <summary>À chaque image de l'aventure (les marques sont relues quatre fois par seconde au plus) : construit, change, défait.</summary>
         public void Sync(AdventureSession a, Vector3 camera, float deltaTime)
         {
+            Uncovered = null;
             if (a == null) return;
             PrewarmBells(a);   // V3.24.1 (relecture de la PR #401) : les sept notes synthétisées d'avance, une par image
             SoundBells(a);   // V3.24.1 : chaque image, pour que le coup parte avec la touche
@@ -120,6 +129,9 @@ namespace EdS.Game
                 _seen.Add(m.Key);
                 Shown s;
                 if (_shown.TryGetValue(m.Key, out s) && s.State == m.State && s.Root != null) continue;
+                // V3.23.26 : de enfoui à dégagé : une bouffée de neige.
+                if (s != null && s.State != null && s.State.EndsWith("/" + TreasureSnow.Buried) && m.Snow == TreasureSnow.Dug)
+                    Uncovered = StyleWorld.OnGround(new Vector3((float)m.X, 0f, (float)m.Z));
                 if (s != null && s.Root != null) Object.Destroy(s.Root);
                 _shown[m.Key] = new Shown { Root = Build(m), State = m.State };
             }
@@ -148,6 +160,7 @@ namespace EdS.Game
                 case ExplorationMarkKind.Treasure:
                 case ExplorationMarkKind.TreasureOpened:
                     Treasure(t, m, l, w, h, color);
+                    SnowOn(t, m, l, w, h);   // V3.23.26 : sous la neige d'hiver
                     break;
                 case ExplorationMarkKind.Stone:
                 case ExplorationMarkKind.StoneRead:
@@ -207,6 +220,32 @@ namespace EdS.Game
                     }
                     else Box(PrimitiveType.Cube, "serrure", Gold, t, new Vector3(0.12f, 0.14f, 0.04f), new Vector3(0f, h * 0.55f, w / 2f + 0.02f));
                     break;
+            }
+        }
+
+        /// <summary>
+        /// V3.23.26 : la neige d'un trésor d'hiver : enfoui, un dôme de neige tassée (<see cref="ExplorationLooks.Dome"/>) d'où dépasse un coin
+        /// du couvercle, et deux mottes au pied ; dégagé, six mottes en bourrelet autour (la neige repoussée).
+        /// </summary>
+        private static void SnowOn(Transform t, ExplorationMark m, float l, float w, float h)
+        {
+            if (m.Snow == TreasureSnow.None) return;
+            var dome = ExplorationLooks.Dome(l, w, h);
+            float r = (float)dome.Radius, dh = (float)dome.Height;
+            if (m.Snow == TreasureSnow.Buried)
+            {
+                Box(PrimitiveType.Sphere, "dome_de_neige", Snow, t, new Vector3(r * 2f, dh * 2f, r * 1.8f), Vector3.zero);
+                Transform corner = Box(PrimitiveType.Cube, "coin_du_couvercle", new Color(0.42f, 0.3f, 0.18f), t, new Vector3(0.22f, 0.1f, 0.18f), new Vector3(l * 0.3f, dh - 0.02f, w * 0.25f));
+                corner.localRotation = Quaternion.Euler(8f, 25f, 4f);
+                Box(PrimitiveType.Sphere, "motte_1", SnowShade, t, new Vector3(0.6f, 0.25f, 0.5f), new Vector3(-r * 0.8f, 0.02f, r * 0.5f));
+                Box(PrimitiveType.Sphere, "motte_2", SnowShade, t, new Vector3(0.5f, 0.2f, 0.45f), new Vector3(r * 0.7f, 0.02f, -r * 0.6f));
+                return;
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f + 0.3f;
+                Box(PrimitiveType.Sphere, "bourrelet_" + i, i % 2 == 0 ? Snow : SnowShade, t, new Vector3(0.7f, 0.28f, 0.45f),
+                    new Vector3(Mathf.Cos(a) * (r + 0.15f), 0.04f, Mathf.Sin(a) * (r + 0.15f))).localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
             }
         }
 
