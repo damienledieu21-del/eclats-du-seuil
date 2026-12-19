@@ -133,5 +133,130 @@ namespace EdS.Runtime
 
         /// <summary>Le décor est-il en train de passer en transparence (matériaux transparents à mettre) ?</summary>
         public static bool Clear(double alpha) => alpha < 0.999;
+
+        // --- V3.23.25 : feuillage et grands arbres plus effacés -------------------------------------------------------------------------
+
+        /// <summary>
+        /// V3.23.25 (essai automatique du 19 décembre 2026, « Marais — roselières » : un saule entre la caméra et le héros, passé à 25 %,
+        /// couvrait encore près de la moitié de l'écran ; ses feuilles en couches, sans écriture de profondeur, s'additionnent presque jusqu'au
+        /// plein) : distance (m) de la caméra au décor sous laquelle il est « tout près » (il remplit l'écran) : opacité la plus basse.
+        /// </summary>
+        public const double NearDistance = 3.0;
+
+        /// <summary>V3.23.25 : distance (m) au-delà de laquelle un feuillage ou un arbre garde son opacité de loin.</summary>
+        public const double FarDistance = 10.0;
+
+        /// <summary>V3.23.25 : opacité d'un feuillage (feuilles, aiguilles, branches fines) loin de la caméra ; tout près, il disparaît (0).</summary>
+        public const double FoliageFarAlpha = 0.06;
+
+        /// <summary>V3.23.25 : opacité d'un arbre dont feuilles et tronc partagent une matière (modèle d'une pièce), tout près de la caméra.</summary>
+        public const double PlantNearAlpha = 0.08;
+
+        /// <summary>V3.23.25 : même arbre, loin de la caméra (on devine encore sa silhouette et son tronc).</summary>
+        public const double PlantFarAlpha = 0.15;
+
+        /// <summary>
+        /// V3.23.25 : temps (s) pendant lequel un décor qui vient de cacher le héros reste effacé (un décor au bord de la ligne de vue ne
+        /// clignote plus d'une image à l'autre).
+        /// </summary>
+        public const double MaskHold = 0.3;
+
+        /// <summary>V3.23.25 : vitesse du retour au plein (par seconde : une demi-seconde), plus douce que l'effacement (<see cref="FadeSpeed"/>).</summary>
+        public const double ReturnSpeed = 2.0;
+
+        private static readonly string[] FoliageWords = { "leaf", "leaves", "foliage", "feuill", "needle", "aiguille", "twig", "brindille", "branch", "rameau" };
+        private static readonly string[] BarkWords = { "bark", "ecorce", "trunk", "tronc", "wood", "bois", "stem" };
+
+        /// <summary>
+        /// V3.23.25 : genre d'une matière d'un décor qui peut cacher le héros. Un nom de feuillage (matière ou texture : « leaf », « feuill »,
+        /// « needle », « twig », « branch »…, ou « …_Feuillage » de l'atelier) fait un <see cref="FadeKind.Foliage"/>, quel que soit le modèle.
+        /// Dans un arbre ou une plante (<paramref name="plant"/>) : une matière découpée par la transparence (<paramref name="alphaClip"/>)
+        /// est aussi du feuillage, une écorce (« bark », « ecorce », « trunk », « wood »…) reste <see cref="FadeKind.Solid"/> (on devine le
+        /// tronc), le reste (feuilles et tronc dans une seule matière) est <see cref="FadeKind.Plant"/>. Hors des plantes : solide.
+        /// </summary>
+        public static FadeKind KindOf(string? material, string? texture, bool alphaClip, bool plant)
+        {
+            if (Has(material, FoliageWords) || Has(texture, FoliageWords)) return FadeKind.Foliage;
+            if (!plant) return FadeKind.Solid;
+            if (alphaClip) return FadeKind.Foliage;
+            if (Has(material, BarkWords) || Has(texture, BarkWords)) return FadeKind.Solid;
+            return FadeKind.Plant;
+        }
+
+        private static bool Has(string? name, string[] words)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            for (int i = 0; i < words.Length; i++)
+                if (name!.IndexOf(words[i], StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// V3.23.25 : opacité d'une matière du genre <paramref name="kind"/> quand son décor cache le héros, la caméra à
+        /// <paramref name="distance"/> m du décor. Solide (murs, rochers, troncs) : <see cref="FadeAlpha"/>, inchangé (25 %, retenu par
+        /// Damien). Feuillage : de 0 (tout près : il disparaît) à <see cref="FoliageFarAlpha"/> (loin). Arbre d'une seule matière : de
+        /// <see cref="PlantNearAlpha"/> à <see cref="PlantFarAlpha"/>. Entre <see cref="NearDistance"/> et <see cref="FarDistance"/>, linéaire.
+        /// </summary>
+        public static double FadeAlphaFor(FadeKind kind, double distance)
+        {
+            if (kind == FadeKind.Solid) return FadeAlpha;
+            double s = double.IsNaN(distance) ? 0 : Math.Max(0, Math.Min(1, (distance - NearDistance) / (FarDistance - NearDistance)));
+            return kind == FadeKind.Foliage ? FoliageFarAlpha * s : PlantNearAlpha + (PlantFarAlpha - PlantNearAlpha) * s;
+        }
+
+        /// <summary>
+        /// V3.23.25 : opacité affichée d'une matière : <paramref name="floor"/> (son opacité effacée, <see cref="FadeAlphaFor"/>, ou 0 pour
+        /// un décor au-dessus) mélangée au plein selon l'avancée <paramref name="progress"/> (1 : plein, 0 : tout effacé).
+        /// </summary>
+        public static double Mix(double progress, double floor)
+        {
+            double p = double.IsNaN(progress) ? 1 : Math.Max(0, Math.Min(1, progress));
+            double f = double.IsNaN(floor) ? FadeAlpha : Math.Max(0, Math.Min(1, floor));
+            return f + (1 - f) * p;
+        }
+
+        /// <summary>
+        /// V3.23.25 : avancée du fondu (1 : plein, 0 : effacé) après <paramref name="deltaTime"/> s : vers 0 à <see cref="FadeSpeed"/> tant
+        /// que le décor cache le héros (<paramref name="masked"/>), vers 1 à <see cref="ReturnSpeed"/> sinon (retour progressif).
+        /// </summary>
+        public static double Advance(double progress, bool masked, double deltaTime)
+        {
+            double p = double.IsNaN(progress) ? 1 : Math.Max(0, Math.Min(1, progress));
+            double dt = Math.Max(0, deltaTime);
+            return masked ? Math.Max(0, p - dt * FadeSpeed) : Math.Min(1, p + dt * ReturnSpeed);
+        }
+
+        /// <summary>
+        /// V3.23.25 : temps de maintien restant (s) après <paramref name="deltaTime"/> : <see cref="MaskHold"/> quand le décor cache le héros
+        /// cette image, sinon le temps d'avant moins <paramref name="deltaTime"/> (jamais sous 0). Le décor reste effacé tant qu'il en reste
+        /// (<see cref="Held"/>).
+        /// </summary>
+        public static double Hold(bool masksNow, double held, double deltaTime) =>
+            masksNow ? MaskHold : Math.Max(0, (double.IsNaN(held) ? 0 : held) - Math.Max(0, deltaTime));
+
+        /// <summary>V3.23.25 : le décor compte-t-il encore comme cachant le héros (il le cache, ou son maintien n'est pas fini) ?</summary>
+        public static bool Held(bool masksNow, double held) => masksNow || held > 0;
+
+        /// <summary>V3.23.25 : distance (m) d'un point à une boîte alignée (0 dedans).</summary>
+        public static double DistanceToBox((double X, double Y, double Z) point, (double X, double Y, double Z) min, (double X, double Y, double Z) max)
+        {
+            double dx = Math.Max(0, Math.Max(min.X - point.X, point.X - max.X));
+            double dy = Math.Max(0, Math.Max(min.Y - point.Y, point.Y - max.Y));
+            double dz = Math.Max(0, Math.Max(min.Z - point.Z, point.Z - max.Z));
+            return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        }
+    }
+
+    /// <summary>V3.23.25 : genre d'une matière d'un décor qui passe en fondu (<see cref="OccluderRules.KindOf"/>).</summary>
+    public enum FadeKind
+    {
+        /// <summary>Mur, rocher, tronc, écorce : 25 % (on le devine).</summary>
+        Solid = 0,
+
+        /// <summary>Arbre ou plante dont feuilles et tronc partagent une matière : plus effacé qu'un mur.</summary>
+        Plant = 1,
+
+        /// <summary>Feuilles, aiguilles, branches fines : presque effacées, absentes tout près de la caméra.</summary>
+        Foliage = 2,
     }
 }
