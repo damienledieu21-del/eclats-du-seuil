@@ -123,6 +123,33 @@ public partial class V257QuetesTests
         Assert.True(juge.EventAllowed(Zone().Events.Single(e => e.Id == "attaque_hameau")));
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #403 : Brisaille vaincu entre l'annonce de la revanche et son départ : l'attaque n'a pas lieu (réglée sans
+    /// issue : ni assaillant, ni pillage) ; sans cela, elle part à son heure.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Brisaille_vaincu_entre_l_annonce_et_le_depart_aucune_attaque(bool vaincu)
+    {
+        ZoneDefinition zone = Zone();
+        WorldEventDefinition revanche = zone.EventOf("revanche_de_la_bande")!;
+        EventOccurrence o = WorldEventSchedule.Next(zone.Id, zone.Id, revanche, 1440)!;
+        var clock = new WorldClock(50);
+        WorldSession w = V25EvenementsTests.Session(zone, WorldEventSchedule.TickAt(clock, o.StartAt) - 6, HeroAt(20, Juge, ApresProces));
+        var notices = new List<WorldEventNotice>();
+        notices.AddRange(w.Step().Events);
+        Assert.Contains(notices, n => n.Kind == WorldEventNoticeKind.Announced && n.Event == revanche.Id);
+        if (vaincu) Assert.True(w.Narrative!.Learn("fact.rare.brisaille.vaincu", new List<StoryEvent>()));
+        for (int i = 0; i < 20; i++) notices.AddRange(w.Step().Events);
+        Assert.Equal(!vaincu, notices.Any(n => n.Kind == WorldEventNoticeKind.Started && n.Event == revanche.Id));
+        if (!vaincu) return;
+        Assert.DoesNotContain(w.WorldEvents, v => v.Event.Id == revanche.Id);
+        SavedEvent entry = w.EventRegistry.Single(e => e.Id == "zone.vallons/revanche_de_la_bande");
+        Assert.Equal((0L, 0L, o.Day, EventOutcome.None), (entry.Won, entry.Lost, entry.Last, entry.Outcome));
+        Assert.False(w.Narrative!.Knows("fact.event.revanche_de_la_bande.pillee"));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

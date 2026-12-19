@@ -2584,7 +2584,9 @@ et instantané inchangés** (aucun journal figé nouveau).
   zones en schéma 20 : `facts` [verdict], `notFacts` [exil, Brisaille vaincu]) : une fenêtre de 3 jours, 60 %, départ de 2 h à 3 h (jamais en
   même temps que l'attaque du hameau), annonce 2 h avant, durée 3 h, niveau 18 ; deux bretteurs et deux archers ; **125 %** de PV et de dégâts
   au verdict « parjure » (`stronger`) ; 500 points, 400 cuivre, deux remèdes à la première défense. Hors de ses faits, une occurrence est
-  seulement notée au registre, sans issue (comme sous le niveau minimum).
+  seulement notée au registre, sans issue (comme sous le niveau minimum). Les conditions sont revues au départ (revue Codex de la PR #403) : une occurrence
+  annoncée qui n'est plus permise (Brisaille vaincu entre l'annonce et le départ) n'a pas lieu, réglée sans issue ; rien ne change pour les
+  événements sans condition de faits.
 - **« La revanche de la bande »** (`quest.v3242.revanche_de_la_bande`, maître Josse, niveau 18, après le procès, jugé) : monter aux **feux de la
   crête** (lieu nouveau, (150 ; 10) à (174 ; 34), découverte, fait `fact.v3242.revanche.piste`), vaincre **Brisaille, le lieutenant de
   Mâchefer** (rare nommée de niveau 20, `rares.json`, condition : la piste ; espèce du bestiaire, trophée « le marteau de Brisaille », avis de chasse de

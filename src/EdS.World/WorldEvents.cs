@@ -666,6 +666,21 @@ namespace EdS.World
                 run.Announced = true;
                 if (e.AnnounceMinutes > 0) notices.Add(new WorldEventNotice(WorldEventNoticeKind.Announced, e.Id, o.Group.Id, o.Day));
             }
+            // Revue Codex de la PR #403 : les conditions du personnage sont revues au départ. Une occurrence annoncée qui ne lui est plus
+            // permise (la revanche de la bande, son lieutenant vaincu entre l'annonce et le départ) n'a pas lieu : réglée sans issue (ni
+            // attaque, ni pillage, ni récompense), comme sous le niveau minimum. Un événement sans condition de faits reste permis (le niveau
+            // ne baisse jamais) : rien ne change pour lui.
+            if (!run.Started && now >= o.StartAt && (world.Level < e.MinLevel || !world.EventAllowed(e)))
+            {
+                run.Started = true;
+                run.Announced = true;
+                run.Ending = true;
+                run.Refused = true;
+                Changed();
+                if (e.Settles) world.SettleEvent(e, o, EventOutcome.None, null, notices);
+                run.Closed = true;
+                return;
+            }
             if (!run.Started && now >= o.StartAt)
             {
                 run.Started = true;
