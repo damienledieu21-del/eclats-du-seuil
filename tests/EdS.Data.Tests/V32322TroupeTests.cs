@@ -133,6 +133,23 @@ public class V32322TroupeTests
         foreach (string key in new[] { "text.ui.v32322.troop.follows", "text.ui.v32322.troop.waits", "text.ui.v32322.troop.down" })
             Assert.True(BookLayout.CardLines(a.Text(key), 13, 700) == 1, key);
         Assert.True(BookLayout.CardTextLeft + BookLayout.CardTextWidth(700) + BookLayout.CardTextGap <= BookLayout.CardButtonLeft(700) + 1e-9);
+        // Relecture indépendante de la PR #394 : l'aide ne rétrécit pas ; deux lignes au plus en corps 16 dans 1 376.
+        Assert.True(JournalLayout.Lines(a.Text("text.ui.v32322.troop.hint"), 16, 1376) <= 2);
+        string troop = Read("unity", "Assets", "EdS", "Game", "AdventureBook.Troop.cs");
+        Assert.Contains("TroopHintFont = 16f, TroopHintWidth = 1376f", troop, StringComparison.Ordinal);
+        Assert.DoesNotContain("_troopHint.ShrinksToFit", troop, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Decision_du_19_decembre_a_la_halte_seuls_ceux_qui_suivent_gagnent_du_lien()
+    {
+        (AdventureSession a, _) = Open(null);
+        CompanionCatalog catalog = a.Companions!;
+        SavedCompanions camped = CompanionRules.Camp(catalog, Full());
+        Assert.Equal(7 + catalog.Bond.CampGain, camped.Find(Gaspard)!.Bond);
+        Assert.Equal(7 + catalog.Bond.CampGain, camped.Find(Cendre)!.Bond);
+        Assert.Equal(7, camped.Find(Brisecanne)!.Bond);   // il attend : pas de lien
+        Assert.Contains("seuls ceux qui te suivent gagnent du lien", a.Text("text.ui.v32322.troop.hint"), StringComparison.Ordinal);
     }
 
     // --- 3. Session du monde et sauvegarde -----------------------------------------------------------------------------------------

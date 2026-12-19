@@ -110,19 +110,22 @@ namespace EdS.Runtime
 
     public sealed partial class AdventureSession
     {
-        private (WorldSession? World, SavedCompanions? Troop, bool InCombat, IReadOnlyList<TroopMember> List) _troop =
-            (null, null, false, Array.Empty<TroopMember>());
+        private (WorldSession? World, SavedCompanions? Troop, bool InCombat, CompanionCatalog? Catalog, EdS.Data.Story.TextCatalog? Texts, IReadOnlyList<TroopMember> List) _troop =
+            (null, null, false, null, null, Array.Empty<TroopMember>());
 
         /// <summary>
         /// V3.23.22 : les lignes de l'écran « Troupe » (compagnons recrutés et mercenaires engagés, état, bouton). Lue à chaque image de
-        /// l'écran : refaite seulement quand la troupe ou le combat changent (aucune liste neuve par image). Vide sans catalogue.
+        /// l'écran : refaite seulement quand la troupe, le combat, le catalogue ou les textes changent (aucune liste neuve par image). Vide
+        /// sans catalogue.
         /// </summary>
         public IReadOnlyList<TroopMember> Troop()
         {
             if (_companionCatalog is null) return Array.Empty<TroopMember>();
             bool fight = World.InCombat;
-            if (!ReferenceEquals(_troop.World, World) || !ReferenceEquals(_troop.Troop, World.Companions) || _troop.InCombat != fight)
-                _troop = (World, World.Companions, fight, TroopRoster.Build(_companionCatalog, World.Companions, fight, Text));
+            // Relecture indépendante de la PR #394 : refaite aussi quand le catalogue des compagnons ou celui des textes (langue) change.
+            if (!ReferenceEquals(_troop.World, World) || !ReferenceEquals(_troop.Troop, World.Companions) || _troop.InCombat != fight
+                || !ReferenceEquals(_troop.Catalog, _companionCatalog) || !ReferenceEquals(_troop.Texts, Texts))
+                _troop = (World, World.Companions, fight, _companionCatalog, Texts, TroopRoster.Build(_companionCatalog, World.Companions, fight, Text));
             return _troop.List;
         }
 

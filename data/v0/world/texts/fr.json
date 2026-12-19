@@ -453,7 +453,7 @@
       "text.ui.v32322.troop.waited": "{0} attend : sa place est libre.",
       "text.ui.v32322.troop.no_free_slot": "Places prises : fais d'abord attendre un compagnon.",
       "text.ui.v32322.troop.empty": "Personne dans ta troupe pour l'instant. Les compagnons te rejoignent par l'histoire ; les mercenaires s'engagent à la Guilde.",
-      "text.ui.v32322.troop.hint": "Suivre : il prend une place libre. Attendre : il reste dans ta troupe et libère sa place. À terre : il se relève à la halte.",
+      "text.ui.v32322.troop.hint": "Suivre : il prend une place libre. Attendre : il reste dans ta troupe et libère sa place. À terre : il se relève à la halte. À la halte, seuls ceux qui te suivent gagnent du lien.",
       "text.ui.v323.companion.refused.already_following": "Il te suit déjà.",
       "text.ui.v323.companion.refused.already_waiting": "Il attend déjà.",
       "text.ui.v323.companion.refused.companion_down": "À terre : il se relèvera à la prochaine halte.",

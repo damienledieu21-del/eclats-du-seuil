@@ -315,6 +315,8 @@ Décidé par Damien le 25 octobre 2026 : voir les Vallons avec des modèles et d
 
 ## Décisions validées
 
+**Décision de Damien du 19 décembre 2026, 1 h 16** (question de la relecture indépendante de la PR #394, V3.23.22 ; « On garde ») : **à la halte au feu de camp, seuls les compagnons qui suivent gagnent du lien** ; ceux qui attendent (écran Troupe) n'en gagnent pas (`CompanionRules.Camp`, règle déjà en place, gardée telle quelle). L'aide de l'écran Troupe le dit.
+
 **Décision de Damien du 19 décembre 2026, 0 h 45** (réponse à la question de la PR #393, V3.23.21 : avec Gaspard et Cendre sur les deux places, on ne pouvait ni engager un mercenaire ni prendre Brisecanne, et aucun écran ne choisissait qui suit) : **un écran « Troupe » pour choisir qui suit le héros**, plutôt qu'un bouton « Engager à la place de… » à la Guilde. Chaque compagnon recruté (héros, bête) ou mercenaire engagé y **suit** (il tient une place) ou **attend** (il reste dans la troupe, lien, estime et trait gardés). Le nombre de places ne change pas (**un compagnon, puis deux**, décision du 14 novembre 2026) ; un compagnon à terre ne suit pas avant la halte ; rien ne change pendant un combat. Fait dans la V3.23.22 ([MONDE.md](MONDE.md#écran-troupe--qui-suit-le-héros-v32322)).
 
 **Décision de Damien du 18 décembre 2026, 20 h 51** (réponse à la question de la PR #392, V3.23.20, recommandation de Claude retenue ; PR #392 fusionnée) : **caméra rapprochée, le titre de guilde du héros est caché** quand il tomberait sur la ligne de l'état du monde (ou sur celle du coup annoncé), au lieu d'être descendu sous la ligne ; il revient en reculant la caméra ou quand la ligne est vide ([UNITY.md](UNITY.md#les-noms-au-dessus-des-têtes-laissent-libre-le-haut-de-lécran-v32320)).

@@ -286,7 +286,10 @@ namespace EdS.Data.Allies
             return new SavedCompanions(roster.Slots, recruited, roster.Active, roster.Former);
         }
 
-        /// <summary>Halte au feu de camp : chaque compagnon hors combat se relève ; chaque compagnon actif gagne le lien d'une halte (borné).</summary>
+        /// <summary>
+        /// Halte au feu de camp : chaque compagnon hors combat se relève ; chaque compagnon actif gagne le lien d'une halte (borné). Décision
+        /// de Damien du 19 décembre 2026 (1 h 16, « On garde ») : ceux qui attendent (écran Troupe) n'en gagnent pas.
+        /// </summary>
         public static SavedCompanions Camp(CompanionCatalog catalog, SavedCompanions roster)
         {
             if (catalog is null) throw new ArgumentNullException(nameof(catalog));

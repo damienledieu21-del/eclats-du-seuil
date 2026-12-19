@@ -18,6 +18,9 @@ namespace EdS.Game
         private const int TroopRows = 5, TroopColumns = 2;
 
         /// <summary>Largeur et hauteur d'une carte de la troupe (celles du tableau de la Guilde, un peu plus hautes).</summary>
+        /// <summary>Corps et largeur de l'aide (deux lignes au plus, sans rétrécir).</summary>
+        internal const float TroopHintFont = 16f, TroopHintWidth = 1376f;
+
         private const float TroopCardWidth = 700f, TroopCardHeight = 98f, TroopCardStep = 108f, TroopTop = 236f;
 
         private UiText _troopSlots, _troopHint, _troopEmpty;
@@ -31,9 +34,10 @@ namespace EdS.Game
         {
             _troopSlots = Text(page, UiFace.Title, 30f, Color.white, TextAnchor.MiddleLeft, 62f, 170f, 600f, 36f, 0f, 0.5f, 3f);
             _troopSlots.Gold();
-            _troopHint = Text(page, UiFace.Body, 17f, UiKit.Muted, TextAnchor.UpperLeft, 62f, 194f, 1376f, 40f, 0f, 0f);
+            // Relecture indépendante de la PR #394 : l'aide ne rétrécit pas (au téléphone, le plancher de 55 % la rendait minuscule) ; corps
+            // 16, deux lignes au plus dans 1 376 (TroopHintFont, TroopHintWidth : testé), retour à la ligne.
+            _troopHint = Text(page, UiFace.Body, TroopHintFont, UiKit.Muted, TextAnchor.UpperLeft, 62f, 194f, TroopHintWidth, 40f, 0f, 0f);
             _troopHint.Wrap();
-            _troopHint.ShrinksToFit = true;
             _troopEmpty = Text(page, UiFace.Body, 20f, UiKit.Muted, TextAnchor.MiddleCenter, 750f, 460f, 1100f, 80f, 0.5f, 0.5f);
             _troopEmpty.Wrap();
             for (int i = 0; i < TroopRows * TroopColumns; i++)
