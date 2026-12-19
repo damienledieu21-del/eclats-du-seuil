@@ -71,21 +71,54 @@ namespace EdS.Game
             Shown = look;
             HasLook = true;
             Shader.SetGlobalColor(TintId, new Color(look.R, look.G, look.B, look.Strength));
-            Shader.SetGlobalFloat(SnowId, look.Snow);
+            float ground = Ground(look);   // V3.23.26 : la neige fraîche posée par la chute, jamais moins que celle de la saison
+            _sentGround = ground;
+            Shader.SetGlobalFloat(SnowId, ground);
             Shader.SetGlobalFloat(IceId, look.Ice);
-            Shader.SetGlobalVector(SeasonId, new Vector4(look.Season, look.Blend, look.Snow, look.Ice));
+            Shader.SetGlobalVector(SeasonId, new Vector4(look.Season, look.Blend, ground, look.Ice));
             // V2.44.3 : neige du col au-dessus de sa limite (quantité, limite, fondu), lue par l'herbe, le feuillage et la neige posée.
             Shader.SetGlobalVector(PassId, new Vector4(look.PassSnow, look.SnowLine, SeasonLook.SnowBand, 0f));
         }
 
-        /// <summary>V2.44.3 : neige la plus forte montrée (plaine ou col) ; 0 : rien à couvrir.</summary>
-        public static float SnowShown => HasLook ? Mathf.Max(Shown.Snow, Shown.PassSnow) : 0f;
+        /// <summary>V2.44.3 : neige la plus forte montrée (plaine ou col) ; 0 : rien à couvrir. V3.23.26 : la neige fraîche posée comprise.</summary>
+        public static float SnowShown => HasLook ? Mathf.Max(Ground(Shown), Shown.PassSnow) : 0f;
+
+        // --- V3.23.26 (décision de Damien du 19 décembre 2026 : la neige qui tombe se pose) ------------------------------------------------
+
+        private static float _fresh, _share, _sentGround;
+        private static bool _outside;
+
+        /// <summary>V3.23.26 : neige fraîche posée par la chute (0 à <see cref="SnowfallLooks.FreshCap"/>), affichage seulement.</summary>
+        public static float FreshSnow => _fresh;
+
+        private static float Ground(SeasonLook look) => (float)SnowfallLooks.GroundSnow(look.Snow, _fresh, _share, _outside);
+
+        /// <summary>
+        /// V3.23.26 : chaque image, la neige qui tombe (<paramref name="falling"/>, 0 à 1, déjà nulle à l'abri) se pose en fine couche
+        /// (<see cref="SnowfallLooks.Settle"/>) ; le sol la montre dehors, là où il neige (<paramref name="share"/>), jamais moins que la neige
+        /// de la saison. Les globales ne sont renvoyées que si la neige montrée bouge.
+        /// </summary>
+        public static void Settle(float falling, float share, bool outside, float deltaTime)
+        {
+            _fresh = (float)SnowfallLooks.Settle(_fresh, falling, deltaTime);
+            _share = share;
+            _outside = outside;
+            if (!HasLook) return;
+            float ground = Ground(Shown);
+            if (Mathf.Abs(ground - _sentGround) < 0.004f && !(ground == 0f && _sentGround != 0f)) return;
+            _sentGround = ground;
+            SeasonLook look = Shown;
+            Shader.SetGlobalFloat(SnowId, ground);
+            Shader.SetGlobalVector(SeasonId, new Vector4(look.Season, look.Blend, ground, look.Ice));
+        }
 
         /// <summary>Remet les globales à zéro (le décor sans effet de saison).</summary>
         public static void Clear()
         {
             HasLook = false;
             OutsideIce = 0f;   // V3.23.15
+            _fresh = 0f;   // V3.23.26 : la neige fraîche ne suit pas d'une aventure à l'autre
+            _sentGround = 0f;
             Shader.SetGlobalColor(TintId, new Color(0.5f, 0.5f, 0.5f, 0f));
             Shader.SetGlobalFloat(SnowId, 0f);
             Shader.SetGlobalFloat(IceId, 0f);

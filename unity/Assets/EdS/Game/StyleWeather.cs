@@ -17,6 +17,10 @@ namespace EdS.Game
     /// blancs, qui dérivent (particules « lueur » face à la caméra, bruit de dérive), en nombre selon la machine
     /// (<see cref="SnowfallLooks.Profile"/>) ; la pluie, ses éclaboussures et sa nappe de son baissent d'autant. Comme la pluie : rien dans
     /// une pièce ni dans un dessous ; rien dans l'Envers (sa saison figée n'a pas de neige). Affichage seulement.
+    /// V3.23.26 (décision de Damien du 19 décembre 2026, « Vallons au max ») : les flocons ne traversent plus les toits (un flocon qui entre
+    /// sous un toit du décor disparaît : grille des toits autour de la caméra, <see cref="SnowShelter"/>, d'après les obstacles à toit de la
+    /// carte, <see cref="Shelter"/>) ; la neige qui tombe se pose en fine couche (<see cref="SeasonView.Settle"/>) ; elle a son propre son,
+    /// un souffle doux et étouffé fait par le code (<see cref="SnowfallLooks.Hush"/>), à la place du son de pluie (qui baisse d'autant).
     /// </summary>
     public sealed class StyleWeather
     {
@@ -48,6 +52,16 @@ namespace EdS.Game
         private long _flashMinute = long.MinValue;
         private float _shownRain = -1f, _column = -1f, _rateFactor = 1f;
         private float _shownSnow = -1f, _snowColumn = -1f, _snowFactor = 1f;
+
+        // V3.23.26 : toits, flocons abrités, son de la neige.
+        private readonly SnowShelter _shelter;
+        private readonly System.Collections.Generic.List<(string Id, System.Collections.Generic.IReadOnlyList<(double X, double Z)> Points)> _roofs =
+            new System.Collections.Generic.List<(string, System.Collections.Generic.IReadOnlyList<(double, double)>)>();
+        private object _roofSource;
+        private bool _roofsChanged;
+        private ParticleSystem.Particle[] _flakeBuffer;
+        private int _frame;
+        private readonly AudioSource _snowSource;
 
         /// <summary>
         /// V3.23.17 : la part de la chute montrée qui tombe en neige (0 à 1), pour la nappe de pluie du catalogue (<see cref="StyleAudio"/>) ;
@@ -88,6 +102,7 @@ namespace EdS.Game
             }
             // V3.23.17 : les flocons, face à la caméra, lents, qui dérivent (bruit), en nombre selon la machine.
             _snow = SnowfallLooks.Profile(DeviceQuality.Tier);
+            _shelter = new SnowShelter(_snow.Area + 8);   // V3.23.26 : la boîte d'émission et une marge
             if (template != null && drop != null)
             {
                 _flakes = Particles("Flocons de neige (V3.23.17)", template, drop, ParticleSystemRenderMode.Billboard, _snow.MaxFlakes);
@@ -142,12 +157,65 @@ namespace EdS.Game
             _thunderClip = catalog != null ? catalog.AmbienceClip(StyleAmbience.Thunder) : null;
             if (_thunderClip == null) _thunderClip = Clip("Tonnerre (synthèse)", WeatherCycle.Thunder(22050, 4.5, 2026), 22050);
             _thunderSource = Source("Tonnerre", false);
+            // V3.23.26 : le son de la neige, un souffle doux et étouffé (aucun fichier).
+            _snowSource = Source("Neige (synthèse)", true);
+            _snowSource.clip = Clip("Neige (synthèse)", SnowfallLooks.Hush(22050, 6, 2612), 22050);
+            _snowSource.volume = 0f;
             if (catalog == null || catalog.AmbienceClip(StyleAmbience.Rain) == null)
             {
                 _rainSource = Source("Pluie (synthèse)", true);
                 _rainSource.clip = Clip("Pluie (synthèse)", WeatherCycle.Rain(22050, 6, 1106), 22050);
                 _rainSource.volume = 0f;
             }
+        }
+
+        /// <summary>
+        /// V3.23.26 : les toits de la carte montrée (<paramref name="map"/>, sa fenêtre autour du secteur) : la neige ne tombe pas dessous. Relus
+        /// seulement quand la carte change.
+        /// </summary>
+        public void Shelter(AdventureMap map)
+        {
+            if (ReferenceEquals(map, _roofSource)) return;
+            _roofSource = map;
+            _roofs.Clear();
+            if (map != null)
+                foreach (EdS.Domain.Space.SpaceObstacle o in map.Obstacles)
+                {
+                    if (o.Points.Count < 3 || !SnowfallLooks.Roofed(o.Id)) continue;
+                    var points = new (double X, double Z)[o.Points.Count];
+                    for (int i = 0; i < points.Length; i++) points[i] = (o.Points[i].X.Raw / 10000.0, o.Points[i].Z.Raw / 10000.0);
+                    _roofs.Add((o.Id, points));
+                }
+            _roofsChanged = true;
+        }
+
+        /// <summary>
+        /// V3.23.26 : retire les flocons entrés sous un toit (ils y disparaissent : rien ne tombe dans une maison). La grille des toits est
+        /// refaite quand la caméra s'éloigne de son centre ou que la carte change ; sur téléphone, une image sur deux.
+        /// </summary>
+        private void Shelter(Vector3 camera)
+        {
+            if (_flakes == null || _flakes.particleCount == 0) return;
+            if (_phone && (++_frame & 1) == 1) return;
+            if (_roofsChanged || _shelter.Stale(camera.x, camera.z))
+            {
+                _roofsChanged = false;
+                _shelter.Build(camera.x, camera.z, _roofs, (x, z) => StyleWorld.OnGround(new Vector3((float)x, 0f, (float)z)).y);
+            }
+            if (_shelter.Roofs == 0) return;
+            if (_flakeBuffer == null || _flakeBuffer.Length < _snow.MaxFlakes) _flakeBuffer = new ParticleSystem.Particle[_snow.MaxFlakes];
+            int count = _flakes.GetParticles(_flakeBuffer);
+            bool changed = false;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 p = _flakeBuffer[i].position;
+                if (_flakeBuffer[i].remainingLifetime > 0f && _shelter.Covered(p.x, p.y, p.z))
+                {
+                    _flakeBuffer[i].remainingLifetime = 0f;
+                    changed = true;
+                }
+            }
+            if (changed) _flakes.SetParticles(_flakeBuffer, count);
         }
 
         /// <summary>La météo de l'aventure (les gouttes suivent la caméra donnée à <see cref="Update"/>).</summary>
@@ -265,6 +333,19 @@ namespace EdS.Game
                     e.rateOverTime = snowShown * _snowFactor * (float)_snow.Rate;
                 }
                 _flakes.transform.position = StyleWorld.OnGround(new Vector3(camera.x, _snowColumn, camera.z));
+                Shelter(camera);   // V3.23.26 : pas de flocon sous un toit
+            }
+            // V3.23.26 : la neige se pose en fine couche pendant la chute (dehors), et fond doucement après.
+            SeasonView.Settle(snowShown, share, outside, deltaTime);
+            // V3.23.26 : le son de la neige (souffle doux, étouffé), dehors seulement ; la pluie, elle, baisse de la part de neige.
+            if (_snowSource != null)
+            {
+                StyleCatalog snowCatalog = StyleCatalog.Loaded;
+                float target = (float)SnowfallLooks.HushVolume(snowShown, !outside || SoundMixer.Underwater)
+                    * (snowCatalog != null ? snowCatalog.AmbienceVolume : 0.6f) * (paused ? 0.5f : 1f) * SoundMixer.Gain(SoundBus.Ambience);
+                _snowSource.volume = Mathf.MoveTowards(_snowSource.volume, target, deltaTime * 0.3f);
+                if (_snowSource.volume > 0.001f && !_snowSource.isPlaying) _snowSource.Play();
+                else if (_snowSource.volume <= 0.001f && target <= 0f && _snowSource.isPlaying) _snowSource.Pause();
             }
             // V2.24 : au-dessus du sol affiché sous la caméra (relief).
             if (_drops != null) _drops.transform.position = StyleWorld.OnGround(new Vector3(camera.x - 2f, _column, camera.z - 2f));
@@ -332,6 +413,7 @@ namespace EdS.Game
         {
             SnowShare = 0f;   // V3.23.17
             if (_rainSource != null) _rainSource.Stop();
+            if (_snowSource != null) _snowSource.Stop();   // V3.23.26
             _thunderSource.Stop();
             foreach (AudioClip clip in _ownedClips)
                 if (clip != null) Object.Destroy(clip);
