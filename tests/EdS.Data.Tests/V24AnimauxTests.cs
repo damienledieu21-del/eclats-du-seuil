@@ -381,7 +381,11 @@ public class V24AnimauxMondeTests
         // Sans brume, l'étoile d'un objectif de famille « loup » vise toujours un loup qu'on peut trouver (pas un loup gris absent).
         Assert.All(Vallons.Populations.Where(p => p.Family == "loup" && c.IsAvailable(p)), p => Assert.False(Mist.Contains(p.Creature)));
         Assert.Equal(ZoneSetups.For(Vallons, Array.Empty<string>(), DayPhase.Dawn, WeatherKind.Mist).Combatants.Count,
-            ZoneSetups.For(Vallons, Array.Empty<string>(), DayPhase.Dawn, WeatherKind.Clear).Combatants.Count + 5);
+            ZoneSetups.For(Vallons, Array.Empty<string>(), DayPhase.Dawn, WeatherKind.Clear).Combatants.Count + 5
+            // V3.23.26 : la zone lue seule (sans le contenu saisonnier qui les marque Échos de la brume, appelés par le tirage du jour) :
+            // ses dix Échos de la brume sont des créatures de la brume comme les autres (V32326VallonsMaxTests : jamais là au départ une fois
+            // la zone marquée).
+            + Vallons.Populations.Count(p => p.Creature.StartsWith("loup_echo_brume_", StringComparison.Ordinal)));
     }
 
     [Fact]

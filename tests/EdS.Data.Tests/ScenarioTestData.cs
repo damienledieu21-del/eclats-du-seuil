@@ -289,6 +289,7 @@ internal static class ScenarioTestData
         // Sous-lot V2.44.2 : l'aire d'avant n'a ni vigne ni col ni créatures de saison : le contenu saisonnier y reste en version 1.
         seasons["schemaVersion"] = 1;
         foreach (string key in new[] { "vine", "snow", "creatures" }) seasons["data"]!.AsObject().Remove(key);
+        seasons["data"]!["mistEchoes"]!.AsObject().Remove("volumes");   // V3.23.26 : les volumes de brume viennent avec la version 3
         File.WriteAllText(path, seasons.ToJsonString());
     }
 
