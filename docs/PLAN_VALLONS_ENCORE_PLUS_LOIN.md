@@ -5,8 +5,8 @@ d'Aube ([décisions validées](FEUILLE_DE_ROUTE.md#décisions-validées)). Ce pl
 (V3.16 à V3.23, fait ou en cours). Les numéros sont **V3.24.x**.
 
 Ce qui est écrit ici est une **proposition de Claude** : les huit idées sont décidées, mais les règles, valeurs, noms et textes proposés
-ci-dessous ne le sont pas tant que Damien ne les a pas validés (chaque PR repose ses vraies questions). Les questions ouvertes sont
-[en fin de plan](#questions-pour-damien), chacune avec la recommandation de Claude.
+ci-dessous ne le sont pas tant que Damien ne les a pas validés (chaque PR repose ses vraies questions). Les six questions du plan sont
+**fermées** : Damien a retenu les six recommandations de Claude le 19 décembre 2026, vers 14 h 50 ([en fin de plan](#réponses-de-damien)).
 
 ## Principes communs
 
@@ -91,8 +91,9 @@ garni (formes des pains déjà là, LUMI), clients qui s'arrêtent, panneau de l
 réputation, commandes en cours, ventes du jour).
 
 **Risques** : la marque `signedBy` empêche d'empiler (règle de la V2.x) : il faut l'empilement **par pâtissier** pour les pains, sinon le
-sac déborde ; l'équilibre de l'or (plafond du jour, marge sur les ingrédients de l'épicerie et de la fromagère) ; la vente en l'absence du
-joueur ([question 3](#questions-pour-damien)).
+sac déborde ; l'équilibre de l'or (plafond du jour, marge sur les ingrédients de l'épicerie et de la fromagère). Vente en l'absence du
+joueur, **décision de Damien** : Firmin vend un peu (trois pièces par jour au plus, sans réputation), plafond de cuivre par jour
+([décision 3](#réponses-de-damien)).
 
 ## 3. Une météo qui compte
 
@@ -140,7 +141,8 @@ apparence de la nuit). L'annonce vient la veille (la lune qui se teinte, les chi
 - **Calendrier lunaire** : une fonction pure `LunarCalendar` (`EdS.Domain/Time`, à côté de `SeasonCalendar`) qui suit la décision du
   31 octobre 2026 : **cycle de la lune fendue de 25 h en vrai** (pleine lune qui avance d'une heure chaque jour). Une fois par mois réel, le
   cycle choisi par la règle (le premier dont la pleine lune tombe dans le mois, sur la date fournie) devient la **nuit de lune fendue** :
-  toutes les nuits du monde pendant ces heures-là ([question 1](#questions-pour-damien)).
+  toutes les nuits du monde pendant ces heures-là. **Décision de Damien** : c'est la Nuit Rouge du sujet 32, une seule chose, une fois
+  par mois réel, annoncée la veille et au calendrier ([décision 1](#réponses-de-damien)).
 - **Débordement** : ce n'est pas un moteur neuf : des **failles** du V2.5 (`rift`) ouvertes en plusieurs lieux (vagues, refermer), des
   **populations à condition de lune** (comme `weather` sur une population, zones schéma suivant), les échos rôdeurs du Seuil qui grandit,
   un butin de nuit (`loot.lune_fendue`) ; les **villageois barricadés** par une condition de lune sur leurs places de nuit (histoire,
@@ -185,14 +187,16 @@ carrière, le dernier mineur, la lune qui se fend vue du lac). On les approche, 
 d'écho (`EchoLooks`), mises en scène courtes ; **sauvegarde** : la version d'exploration suffit si le genre y entre.
 
 **Risques** : la **vérité de la Rupture** est du canon (sujet 2 : l'Ordre des Seuillards, Galeran, la lune fendue, Celui-qui-Attend) :
-rien ne doit contredire le chapitre 5 ([question 6](#questions-pour-damien)) ; volume de textes.
+rien ne doit contredire le chapitre 5 : **décision de Damien**, la quête secrète ne change pas la fin, elle ajoute
+([décision 6](#réponses-de-damien)) ; volume de textes.
 
 ## 6. La chasse aux sept cloches
 
 **Ce que voit le joueur** : **sept cloches perdues** depuis l'Âge des Sept Couronnes, une par couronne : **sous l'eau** (grottes noyées,
 au-delà du siphon), **dans l'Envers** (le clocher renversé du Bourg), **au sommet d'une falaise** (au-dessus de la cascade), dans le
 clocher muet de la chapelle, au fond de la mine, sous la neige du col en hiver, dans l'arbre millénaire. Chacune se trouve, se **sonne**
-(touche d'action, un son propre) ; quand les sept ont sonné, **quelque chose apparaît** ([question 5](#questions-pour-damien)).
+(touche d'action, un son propre) ; quand les sept ont sonné, **le Cerf d'Aube** descend des hautes pierres et une **salle cachée des
+Sept Couronnes** s'ouvre (**décision de Damien**, [décision 5](#réponses-de-damien)).
 
 **Règles proposées**
 
@@ -220,8 +224,8 @@ d'**apparences** propres à chaque donjon (armure, cape, arme aux couleurs du li
 **Règles proposées** (décisions de la feuille de route : niveaux **Normal, Héroïque, Mythique, puis paliers sans fin, avec chrono et
 classement**, sujets 10 et 27 ; l'Érance, V3.21, reste telle quelle)
 
-- **Ouverture** : au sceau du donjon, une fois le dernier chef vaincu en Normal ; Héroïque et Érance **ne se cumulent pas**
-  ([question 2](#questions-pour-damien)).
+- **Ouverture** : au sceau du donjon, une fois le dernier chef vaincu en Normal ; Héroïque et Érance sont **deux modes séparés, non
+  cumulables**, et l'Érance ne change pas (**décision de Damien**, [décision 2](#réponses-de-damien)).
 - **Plus dur** : le renforcement de l'Érance (`ZoneScaling.Strengthen`, mêmes arrondis), à un taux à lui (proposé 160 %).
 - **La règle en plus** : une **règle propre** à chaque donjon (son identité) et une **règle de la semaine** tirée par `Pcg32` sur la
   semaine du monde. Les règles sont des données (`dungeons.json`, schéma 2) qui touchent ce qui existe : interdire potions, plats et repos
@@ -270,13 +274,13 @@ dans le sous-lot) ; caméra libre qui passe sous le terrain ou dans les murs (bo
 
 | Décision existante | Idée | Ce que propose le plan |
 |---|---|---|
-| Cycle de la lune fendue de **25 h en vrai** (31 octobre 2026) ; **Nuit Rouge** « quelques fois par saison » (sujet 32) | 4 | « Une nuit par mois » = la Nuit Rouge, choisie dans le cycle de 25 h : à confirmer ([question 1](#questions-pour-damien)). |
-| L'**Érance** (V3.21, 12 décembre 2026) ; Normal, Héroïque, Mythique, chrono (sujets 10 et 27) | 7 | L'Érance ne change pas ; l'Héroïque est un mode à côté ([question 2](#questions-pour-damien)). |
-| L'histoire n'est **jamais bloquée** (8 novembre 2026) ; gués ouverts par la quête des passages (15 novembre 2026) | 3 | La crue coupe le gué, jamais le chemin : le pont reste ouvert ([question 4](#questions-pour-damien)). |
+| Cycle de la lune fendue de **25 h en vrai** (31 octobre 2026) ; **Nuit Rouge** « quelques fois par saison » (sujet 32) | 4 | **Levé** (décision 1) : la nuit de lune fendue est la Nuit Rouge, une fois par mois réel, dans le cycle de 25 h. |
+| L'**Érance** (V3.21, 12 décembre 2026) ; Normal, Héroïque, Mythique, chrono (sujets 10 et 27) | 7 | **Levé** (décision 2) : deux modes séparés, non cumulables ; l'Érance ne change pas. |
+| L'histoire n'est **jamais bloquée** (8 novembre 2026) ; gués ouverts par la quête des passages (15 novembre 2026) | 3 | **Levé** (décision 4) : la crue coupe le gué, jamais le chemin ; pont et voyage rapide ouverts, aucune quête bloquée. |
 | **Acheter puis revendre ne rapporte rien** ; marque du pâtissier ; un concours par fête et par an | 2 | Seuls les produits cuits par le joueur se vendent ; le concours ne change pas. |
 | Récompenses des fêtes **cosmétiques**, monnaie gagnée aux activités de la fête (17 novembre 2026) | 2 | Une commande de fête est une activité de fête ; aucune statistique. |
 | **Constellation du Seuil** : la seule progression sans fin (sujet 4) | toutes | Aucune puissance permanente nouvelle. |
-| **Montures légendaires** par de longues quêtes (Cerf d'Aube, destrier de Galeran, bête de l'Envers ; sujet 7) | 6 | Le Cerf d'Aube comme récompense des sept cloches ([question 5](#questions-pour-damien)). |
+| **Montures légendaires** par de longues quêtes (Cerf d'Aube, destrier de Galeran, bête de l'Envers ; sujet 7) | 6 | **Levé** (décision 5) : le Cerf d'Aube est la récompense des sept cloches. |
 | **Écho** = ce qui revient après sa mort ou sort du Seuil (7 novembre 2026) | 5 | Les Échos-souvenirs sortent du Seuil : compatible. |
 | Mode photo rangé au **lancement** ([PERIMETRE.md](PERIMETRE.md)) | 8 | Avancé pour les Vallons par la décision du 19 décembre 2026. |
 | Pas de saisons dans l'Envers (26 novembre 2026) | 3, 6 | Ni crue ni incendie dans l'Envers ; la cloche de l'Envers ne dépend d'aucune saison. |
@@ -323,26 +327,22 @@ les autres s'y ajoutent).
 - Chaque PR repose ses vraies questions de gameplay avec la recommandation de Claude, et avance sur la recommandation.
 - Rien n'est vu dans Unity depuis le cloud : chaque PR le dit, et l'essai en jeu de Damien juge.
 
-## Questions pour Damien
+## Réponses de Damien
 
-Vrais arbitrages de gameplay, chacun avec la recommandation de Claude (une recommandation n'est pas une décision).
+**Décisions de Damien du 19 décembre 2026, vers 14 h 50** : les six questions du plan (PR #398) sont fermées, toutes selon la
+recommandation de Claude.
 
-1. **Nuit de lune fendue et cycle de 25 h** : tu as choisi le 31 octobre un cycle de la lune fendue de 25 h en vrai, et la « Nuit Rouge »
-   quelques fois par saison. La « nuit de lune fendue une fois par mois » est-elle cette Nuit Rouge ? *Recommandation* : oui, une seule
-   chose, appelée **nuit de lune fendue** ; une fois par mois réel, sur la date réelle (celle du serveur en réseau) ; elle dure le temps
-   d'une pleine lune du cycle de 25 h (plusieurs nuits du monde d'affilée), annoncée la veille et au calendrier.
-2. **Héroïque et Érance** : deux modes à côté, ou l'Héroïque comme rang de l'Érance ? *Recommandation* : à côté et **non cumulables** :
-   l'Érance (un réveil par jour, matériaux, Éclat d'Érance) ne change pas ; l'Héroïque a sa règle en plus, son chrono et ses apparences ;
-   une règle propre à chaque donjon **plus** une règle de la semaine.
-3. **L'étal quand tu n'es pas là** : la boulangerie vend-elle seulement quand tu tiens l'étal, ou aussi en ton absence ?
-   *Recommandation* : surtout quand tu le tiens (service court aux heures du marché, plus de clients et de pourboires) ; en ton absence,
-   Firmin vend **un peu** de ce que tu lui laisses (au plus trois pièces par jour, sans réputation) ; un plafond de cuivre par jour dans
-   les deux cas.
-4. **Le gué en crue** : coupe-t-il vraiment la route ? *Recommandation* : il coupe **le gué** (passage fermé quelques jours de printemps,
-   lisible avant d'y entrer), jamais **le chemin** : le pont reste ouvert, le voyage rapide aussi, aucune quête n'est bloquée.
-5. **Ce qui apparaît quand les sept cloches sonnent** : *Recommandation* : le **Cerf d'Aube**, monture légendaire déjà prévue au sujet 7,
-   qui descend des hautes pierres et se laisse approcher (même vitesse que le cheval, apparence unique, un titre), avec une salle cachée
-   des Sept Couronnes qui s'ouvre au même moment.
-6. **La quête secrète des Échos** : peut-elle changer la fin des Vallons ? *Recommandation* : non : elle **ajoute** une vérité cachée (ce
-   que les Seuillards ont vraiment ouvert), un épilogue, un titre et une apparence, sans contredire le chapitre 5 ; les textes te sont
-   soumis avant d'être figés.
+1. **Nuit de lune fendue** : c'est la **Nuit Rouge** du sujet 32, une seule chose, **une fois par mois réel** (date du serveur en
+   réseau), le temps d'une pleine lune du cycle de 25 h, **annoncée la veille et au calendrier**.
+2. **Héroïque et Érance** : **deux modes séparés, non cumulables** ; l'Héroïque a une **règle propre au donjon plus une règle de la
+   semaine**, un chrono et des apparences ; **l'Érance ne change pas**.
+3. **L'étal en ton absence** : on vend surtout quand le joueur tient l'étal ; en son absence, **Firmin vend un peu** (trois pièces par
+   jour au plus, sans réputation), avec un **plafond de cuivre par jour**.
+4. **Le gué en crue** : il **coupe le gué** quelques jours au printemps, **jamais le chemin** ; le pont et le voyage rapide restent
+   ouverts ; aucune quête n'est bloquée.
+5. **Les sept cloches** : le **Cerf d'Aube** (monture légendaire du sujet 7, même vitesse que le cheval, avec un titre) et une **salle
+   cachée des Sept Couronnes**.
+6. **La quête secrète des Échos** : elle **ne change pas la fin** des Vallons ; elle ajoute une vérité cachée, un épilogue, un titre et
+   une apparence ; les textes sont soumis à Damien.
+
+Les autres règles, valeurs, noms et textes du plan restent des propositions de Claude, à reposer dans la PR de chaque sous-lot.
