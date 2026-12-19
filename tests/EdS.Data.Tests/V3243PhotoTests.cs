@@ -403,6 +403,32 @@ public sealed class V3243PhotoTests
         Assert.Contains("Application.persistentDataPath, PhotoRules.Folder", File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Revue_Codex_l_album_et_ses_images_ne_survivent_ni_a_la_carte_ni_au_livre_cache()
+    {
+        // Revue Codex de la PR #402 : ouvrir l'album puis fermer le livre (L, Échap) ou changer d'onglet laissait ses images en mémoire.
+        string unity = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
+        string book = File.ReadAllText(Path.Combine(unity, "AdventureBook.cs")), album = File.ReadAllText(Path.Combine(unity, "AdventureBook.Album.cs"));
+        // Hors de la page de la carte (autre onglet, livre fermé), l'album se ferme et rend ses images.
+        Assert.Contains("if (!book || screens.Open != AdventureScreens.Panel.Map) CloseAlbum();", book, StringComparison.Ordinal);
+        // Livre caché (Hide) : de même.
+        int hide = book.IndexOf("public void Hide()", StringComparison.Ordinal);
+        Assert.True(hide > 0);
+        string hideBody = book.Substring(hide, book.IndexOf('}', hide) - hide);
+        Assert.Contains("CloseAlbum();", hideBody, StringComparison.Ordinal);
+        // CloseAlbum : fermé, état d'affichage oublié (prochaine ouverture repeinte en entier), peintures et photos rendues.
+        int close = album.IndexOf("private void CloseAlbum()", StringComparison.Ordinal);
+        Assert.True(close > 0);
+        string closeBody = album.Substring(close, album.IndexOf("\n        }", close, StringComparison.Ordinal) - close);
+        foreach (string part in new[] { "_albumShown = false;", "_albumPage = -1;", "_albumState = null;", "ReleaseAlbum();" })
+            Assert.Contains(part, closeBody, StringComparison.Ordinal);
+        int release = album.IndexOf("private void ReleaseAlbum()", StringComparison.Ordinal);
+        string releaseBody = album.Substring(release, album.IndexOf("\n        }", release, StringComparison.Ordinal) - release);
+        Assert.Contains("UiKit.Forget(path);", releaseBody, StringComparison.Ordinal);
+        Assert.Contains("PostcardPhotos.Clear();", releaseBody, StringComparison.Ordinal);
+        Assert.Contains("UnityEngine.Object.Destroy(tex);", File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")), StringComparison.Ordinal);
+    }
+
     // --- Aventure et lieu d'essai « photo » ------------------------------------------------------------------------------------
 
     private static readonly ConcurrentDictionary<string, Lazy<EssaiSaveResult>> Built = new();

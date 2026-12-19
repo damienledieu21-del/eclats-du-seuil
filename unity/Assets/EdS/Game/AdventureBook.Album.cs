@@ -131,6 +131,21 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>
+        /// Revue Codex de la PR #402 : ferme l'album et rend ses images quand on quitte la page de la carte (autre onglet, livre fermé par L
+        /// ou Échap) ou que le livre est caché (<see cref="Hide"/>) ; la prochaine ouverture repart d'un état neuf (l'album fermé, repeint en
+        /// entier). Sans effet (et sans rien allouer) quand il est déjà fermé et rendu : appelé à chaque image hors de la carte.
+        /// </summary>
+        private void CloseAlbum()
+        {
+            if (!_albumShown && _albumState == null && _albumTextures.Count == 0) return;
+            _albumShown = false;
+            _albumPage = -1;
+            _albumState = null;
+            if (_album != null) UiKit.Show(_album, false);
+            ReleaseAlbum();
+        }
+
         /// <summary>Rend la mémoire des peintures de l'album (elles se relisent à la prochaine ouverture).</summary>
         private void ReleaseAlbum()
         {
