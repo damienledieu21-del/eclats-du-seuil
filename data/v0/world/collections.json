@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 3,
   "kind": "collections",
-  "contentVersion": "0.5.0-provisoire",
+  "contentVersion": "0.6.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -205,7 +205,19 @@
           "weakness": "text.v317.espece.bandit.faible",
           "loot": [
             "item.potion_de_soin",
-            "item.cotte_de_mailles"
+            "item.cotte_de_mailles",
+            "item.brigandine_legere",
+            "item.cape_courte_de_toile",
+            "item.cape_de_passeur",
+            "item.couteau_de_corde",
+            "item.couteau_des_passeurs",
+            "item.cuirasse_des_ecluses",
+            "item.dague_de_rive",
+            "item.epieu_de_batelier",
+            "item.epieu_des_passeurs",
+            "item.gilet_de_rive",
+            "item.lance_ecluse",
+            "item.manteau_de_jauge"
           ],
           "title": "title.v317.fleau_des_bandits"
         },
@@ -231,7 +243,19 @@
             "item.potion_de_soin",
             "item.cotte_de_mailles",
             "item.amulette_de_l_aube",
-            "item.eclat_de_seuil"
+            "item.eclat_de_seuil",
+            "item.brigandine_legere",
+            "item.cape_courte_de_toile",
+            "item.cape_de_passeur",
+            "item.couteau_de_corde",
+            "item.couteau_des_passeurs",
+            "item.cuirasse_des_ecluses",
+            "item.dague_de_rive",
+            "item.epieu_de_batelier",
+            "item.epieu_des_passeurs",
+            "item.gilet_de_rive",
+            "item.lance_ecluse",
+            "item.manteau_de_jauge"
           ]
         },
         {
@@ -289,7 +313,19 @@
           "lore": "text.v317.espece.loup_echo.lore",
           "weakness": "text.v317.espece.loup_echo.faible",
           "loot": [
-            "item.poussiere_d_echo"
+            "item.poussiere_d_echo",
+            "item.brigandine_legere",
+            "item.cape_courte_de_toile",
+            "item.cape_de_passeur",
+            "item.couteau_de_corde",
+            "item.couteau_des_passeurs",
+            "item.cuirasse_des_ecluses",
+            "item.dague_de_rive",
+            "item.epieu_de_batelier",
+            "item.epieu_des_passeurs",
+            "item.gilet_de_rive",
+            "item.lance_ecluse",
+            "item.manteau_de_jauge"
           ],
           "title": "title.v317.chasseur_de_loups_echos"
         },
@@ -400,7 +436,9 @@
           "weakness": "text.v317.espece.crabe.faible",
           "loot": [
             "item.pince_de_crabe",
-            "item.perle_de_brume"
+            "item.perle_de_brume",
+            "item.moulage_de_la_pince_de_broie_ecluse",
+            "item.nasse_miniature"
           ]
         },
         {
@@ -448,7 +486,15 @@
           "weakness": "text.v317.espece.bandit_brute.faible",
           "loot": [
             "item.cotte_de_mailles",
-            "item.potion_de_soin"
+            "item.potion_de_soin",
+            "item.brigandine_legere",
+            "item.cape_courte_de_toile",
+            "item.cape_de_passeur",
+            "item.couteau_de_corde",
+            "item.couteau_des_passeurs",
+            "item.epieu_de_batelier",
+            "item.epieu_des_passeurs",
+            "item.gilet_de_rive"
           ]
         },
         {
@@ -478,7 +524,15 @@
           "lore": "text.v317.espece.noye_echo.lore",
           "weakness": "text.v317.espece.noye_echo.faible",
           "loot": [
-            "item.poussiere_d_echo"
+            "item.poussiere_d_echo",
+            "item.brigandine_legere",
+            "item.cape_de_passeur",
+            "item.couteau_des_passeurs",
+            "item.cuirasse_des_ecluses",
+            "item.dague_de_rive",
+            "item.epieu_des_passeurs",
+            "item.lance_ecluse",
+            "item.manteau_de_jauge"
           ]
         },
         {
@@ -2419,7 +2473,7 @@
         "hint": "text.v319.exploit.tous_les_tresors.hint",
         "when": {
           "metric": "treasures",
-          "atLeast": 32
+          "atLeast": 33
         }
       },
       {
@@ -2441,7 +2495,7 @@
         "text": "text.v319.exploit.memoire_d_orsedia.text",
         "when": {
           "metric": "stones",
-          "atLeast": 15
+          "atLeast": 16
         },
         "reward": {
           "title": "title.v319.memoire_d_orsedia"
@@ -2531,7 +2585,7 @@
         "hint": "text.v319.exploit.enfant_des_vallons.hint",
         "when": {
           "metric": "exploration",
-          "atLeast": 72
+          "atLeast": 74
         },
         "reward": {
           "title": "title.v319.enfant_des_vallons"

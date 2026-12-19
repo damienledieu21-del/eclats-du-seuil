@@ -2,7 +2,7 @@
   "$schema": "../../schemas/exploration.schema.json",
   "schemaVersion": 1,
   "kind": "exploration",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "ranks": [
       {
@@ -30,7 +30,7 @@
         "name": "text.v319.rank.cartographe"
       },
       {
-        "at": 72,
+        "at": 74,
         "name": "text.v319.rank.grand_cartographe"
       }
     ],
@@ -869,6 +869,35 @@
           "money": 1500,
           "xp": 800
         }
+      },
+      {
+        "id": "coffret_des_saules_dormants",
+        "zone": "zone.vallons",
+        "name": "text.v32327.treasure.coffret_des_saules_dormants.name",
+        "look": "coffre",
+        "position": [
+          176,
+          -1229.5
+        ],
+        "text": "text.v32327.treasure.coffret_des_saules_dormants.text",
+        "rewards": {
+          "items": [
+            {
+              "item": "item.perle_de_brume",
+              "count": 2
+            },
+            {
+              "item": "item.saphir_du_lac_brut",
+              "count": 1
+            },
+            {
+              "item": "item.potion_de_soin",
+              "count": 2
+            }
+          ],
+          "money": 180,
+          "xp": 60
+        }
       }
     ],
     "stones": [
@@ -1096,6 +1125,20 @@
         "text": "text.v321.stone.pierre_des_abbes.text",
         "rewards": {
           "xp": 120
+        }
+      },
+      {
+        "id": "stele_des_saules_dormants",
+        "zone": "zone.vallons",
+        "name": "text.v32327.stone.stele_des_saules_dormants.name",
+        "era": "couronnes",
+        "position": [
+          186,
+          -1229
+        ],
+        "text": "text.v32327.stone.stele_des_saules_dormants.text",
+        "rewards": {
+          "xp": 80
         }
       }
     ],

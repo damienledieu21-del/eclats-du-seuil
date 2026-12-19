@@ -8,7 +8,10 @@ using EdS.Data.Zones;
 using EdS.Domain.Space;
 using EdS.Runtime;
 using EdS.World;
+using EdS.Data.Exploration;
+using EdS.Data.Fishing;
 using EdS.Data.Validation;
+using EdS.Domain.Numerics;
 using static EdS.Data.Tests.ScenarioTestData;
 using static EdS.Data.Tests.V11TestData;
 
@@ -350,5 +353,42 @@ public sealed class V32327RestesTests
         string game = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
         Assert.Contains("TitleScreen.Pick(_adventure.SeasonShown.Season, (int)_adventure.World.Zone.Time.Minute, _adventure.InEnvers);", game, StringComparison.Ordinal);
         Assert.DoesNotContain("pas encore d'état Envers", game, StringComparison.Ordinal);
+    }
+
+    // --- (4) Île des saules dormants -----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Secret_d_hiver_de_l_ile_des_saules_dormants()
+    {
+        ExplorationLoadResult r = ExplorationJsonReader.ReadFile(ExplorationJsonReader.PathIn(DataDirectory), LinkedZones.Value, ItemsCatalog, Texts);
+        Assert.True(r.IsValid, r.Report.ToString());
+        ExplorationBook book = r.Book!;
+        Place island = Vallons.Places.Single(p => p.Id == "ile_des_saules_dormants");
+        bool OnIsland(GroundVector at) => at.X >= island.Min.X && at.X <= island.Max.X && at.Z >= island.Min.Z && at.Z <= island.Max.Z;
+        Treasure chest = book.Treasures.Single(t => t.Id == "coffret_des_saules_dormants");
+        EngravedStone stele = book.Stones.Single(t => t.Id == "stele_des_saules_dormants");
+        Assert.True(OnIsland(chest.Position) && OnIsland(stele.Position));
+        Assert.Equal("couronnes", stele.Era);
+        Assert.Contains("saules", Texts.Get(stele.Text), StringComparison.Ordinal);
+        // On n'y va qu'à pied sur la glace : l'île est entourée du lac, la bande de glace (passage d'hiver) y mène.
+        Passage ice = Vallons.Passages.Single(p => p.Id == "glace_du_lac");
+        SpaceObstacle band = Vallons.Setup.Space!.Obstacles.Single(o => o.Id == ice.Obstacle);
+        Assert.True(band.Points.Max(p => p.Z) >= island.Max.Z - Fixed.FromInt(5) && band.Points.Min(p => p.X) <= island.Min.X + Fixed.FromInt(20));
+        // Les hauts faits de l'exploration suivent : tous les trésors, toutes les pierres, toutes les découvertes, et le plus haut rang.
+        string collections = File.ReadAllText(Path.Combine(DataDirectory, "world", "collections.json"));
+        JsonArray exploits = JsonNode.Parse(collections)!["data"]!["exploits"]!.AsArray();
+        int At(string id) => (int)exploits.Single(e => (string)e!["id"]! == id)!["when"]!["atLeast"]!;
+        Assert.Equal(book.Treasures.Count, At("exploit.tous_les_tresors"));
+        Assert.Equal(book.Stones.Count, At("exploit.memoire_d_orsedia"));
+        int all = book.Treasures.Count + book.Stones.Count + book.Maps.Count + book.Puzzles.Count + book.Hunts.Count;
+        Assert.Equal(74, all);
+        Assert.Equal(all, At("exploit.enfant_des_vallons"));
+        Assert.Equal(all, book.Ranks[^1].At);
+        // Le poste de pêche de la rive des saules dormants.
+        FishingLoadResult fishing = FishingJsonReader.ReadFile(FishingJsonReader.PathIn(DataDirectory), Texts, Vallons, ItemsCatalog);
+        Assert.True(fishing.IsValid, fishing.Report.ToString());
+        FishingSpot spot = fishing.Book!.Spots.Single(x => x.Id == "saules_dormants");
+        Assert.True(OnIsland(spot.Position));
+        Assert.Contains("item.lotte", spot.Fish);
     }
 }

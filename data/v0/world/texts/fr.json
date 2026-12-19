@@ -4168,12 +4168,12 @@
       "text.v319.exploit.chercheur_de_tresors.name": "Chercheur de trésors",
       "text.v319.exploit.chercheur_de_tresors.text": "Ouvrir 10 trésors cachés.",
       "text.v319.exploit.tous_les_tresors.name": "Rien ne m'échappe",
-      "text.v319.exploit.tous_les_tresors.text": "Ouvrir les 24 trésors des Vallons, de l'Envers et des dessous.",
+      "text.v319.exploit.tous_les_tresors.text": "Ouvrir les 33 trésors des Vallons, de l'Envers et des dessous.",
       "text.v319.exploit.tous_les_tresors.hint": "Certains coffres n'apparaissent qu'à l'aube, sous la brume ou sous la neige.",
       "text.v319.exploit.lecteur_de_pierres.name": "Lecteur de pierres",
       "text.v319.exploit.lecteur_de_pierres.text": "Lire 5 pierres gravées.",
       "text.v319.exploit.memoire_d_orsedia.name": "Mémoire d'Orsédia",
-      "text.v319.exploit.memoire_d_orsedia.text": "Lire les 14 pierres gravées, des Sept Couronnes à Celui-qui-Attend.",
+      "text.v319.exploit.memoire_d_orsedia.text": "Lire les 16 pierres gravées, des Sept Couronnes à Celui-qui-Attend.",
       "text.v319.exploit.chasseur_de_cartes.name": "Chasseur de cartes",
       "text.v319.exploit.chasseur_de_cartes.text": "Déterrer 3 trésors avec une carte au trésor.",
       "text.v319.exploit.toutes_les_cartes.name": "Le dessous des cartes",
@@ -4750,7 +4750,12 @@
       "text.v32327.recipe.bouillon_des_sources": "Bouillon des sources (printemps)",
       "text.v32327.recipe.galette_des_moissons": "Galette des moissons (été)",
       "text.v32327.recipe.poelee_du_sous_bois": "Poêlée du sous-bois (automne)",
-      "text.v32327.recipe.marmite_du_pecheur": "Marmite du pêcheur (hiver)"
+      "text.v32327.recipe.marmite_du_pecheur": "Marmite du pêcheur (hiver)",
+      "text.v32327.treasure.coffret_des_saules_dormants.name": "Coffret des saules dormants",
+      "text.v32327.treasure.coffret_des_saules_dormants.text": "Sous les racines du grand saule, un coffret de pêcheur pris dans la glace. Quelqu'un l'a laissé là pour celui qui oserait traverser l'hiver : deux perles de brume, une pierre bleue du lac, et de quoi se réchauffer.",
+      "text.v32327.stone.stele_des_saules_dormants.name": "Stèle des saules dormants",
+      "text.v32327.stone.stele_des_saules_dormants.text": "« Ici les saules veillaient les morts. » Au temps des Sept Couronnes, on menait les défunts jusqu'à l'île, et les saules se penchaient sur l'eau pour leur montrer le chemin du Seuil. Depuis la Rupture, plus personne ne passe : les saules se sont endormis. Le lac ne gèle qu'une fois l'an, dit la gravure, « pour qu'on vienne encore leur dire bonsoir ».",
+      "text.fishing.spot.saules_dormants": "Rive des saules dormants"
     }
   }
 }
