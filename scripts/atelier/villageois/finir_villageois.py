@@ -96,8 +96,10 @@ def settle(arm, skins, height):
 
 def tpose(arm, skins):
     """
-    Pose en T exacte prise pour pose de repos : le squelette de Tripo a les bras tendus un peu vers l'avant (environ 20°) ; Unity fait
-    l'avatar Humanoid d'après la pose de repos, qui doit être un T (bras à l'horizontale, droit sur le côté, jambes tendues). Bras,
+    Pose en T exacte prise pour pose de repos : le squelette reçu de Tripo a les bras de 5 à 56° hors de l'horizontale (vers l'avant ou
+    vers le bas ; 55,7° pour le boulanger) et les genoux pliés jusqu'à 34° (le fermier) : mesures « bras_avant_reprise » et
+    « genoux_avant_reprise » de mesures.json. Unity fait l'avatar Humanoid d'après la pose de repos, qui doit être un T (bras à
+    l'horizontale, droit sur le côté, jambes tendues). Bras,
     avant-bras et mains sont alignés sur ±X, les genoux tendus, la peau suit (modificateur appliqué), puis la pose devient la pose de
     repos et le modificateur est remis.
     """

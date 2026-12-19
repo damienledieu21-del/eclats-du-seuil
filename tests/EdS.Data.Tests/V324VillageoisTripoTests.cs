@@ -122,6 +122,10 @@ public sealed class V324VillageoisTripoTests
         Assert.Equal(3 * VillagerKit.All.Count, Directory.GetFiles(folder).Count(f => !f.EndsWith(".meta", StringComparison.Ordinal)));
     }
 
+    /// <summary>
+    /// Test de source : Unity n'est pas disponible hors de l'éditeur (les scripts de <c>unity/Assets</c> ne sont que compilés contre les
+    /// bouchons de <c>EdS.Unity.CompileCheck</c>) ; le branchement, le repli et la préparation sont donc vérifiés sur le texte des scripts.
+    /// </summary>
     [Fact]
     public void Les_habitants_prennent_le_modele_du_kit_et_gardent_leur_repli()
     {
