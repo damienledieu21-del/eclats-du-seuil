@@ -66,6 +66,32 @@ public class V3242LieuxEssaiTests
         Assert.DoesNotContain("feux_de_la_bande", a.ChronicleDecorKey, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #404 : pendant la lecture de la chronique, aucun raccourci (I, J, K, L, B, G, N, T, Entrée) n'ouvre d'écran
+    /// par-dessus ; Échap et F la ferment d'abord ; la touche qui la ferme ne la rouvre pas ; elle fige le jeu et couvre les boutons.
+    /// </summary>
+    [Fact]
+    public void Lecture_de_la_chronique_bloque_les_raccourcis_et_les_autres_ecrans()
+    {
+        string game = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
+        Assert.Contains("bool reading = a.ChronicleOpen;", game);
+        Assert.Contains("else if (reading)", game);
+        Assert.Contains("if (!TalentsOpen && !creating && !reading)", game);
+        Assert.Contains("bool calm = !TalentsOpen && !_paused && _screens.Open == AdventureScreens.Panel.None && !reading;", game);
+        Assert.Contains("if (!creating && !reading && (Input.GetKeyDown(KeyCode.Return)", game);
+        Assert.Contains("|| a.ChronicleOpen || _chronicleClosedAt == Time.frameCount", game);
+        Assert.Contains("|| _adventure.ChronicleOpen);", game);
+        // Les raccourcis des écrans ne sont lus que dans ce bloc gardé.
+        int guard = game.IndexOf("if (!TalentsOpen && !creating && !reading)", StringComparison.Ordinal);
+        foreach (string key in new[] { "_screens.Toggle(AdventureScreens.Panel.Inventory)", "_screens.Toggle(AdventureScreens.Panel.Journal)",
+                     "_screens.Toggle(AdventureScreens.Panel.Crafting)", "_screens.Toggle(AdventureScreens.Panel.Map)", "_screens.Toggle(AdventureScreens.Panel.Skills)",
+                     "_screens.Toggle(AdventureScreens.Panel.Troop)", "_screens.Toggle(AdventureScreens.Panel.Home)" })
+        {
+            Assert.Equal(game.IndexOf(key, StringComparison.Ordinal), game.LastIndexOf(key, StringComparison.Ordinal));
+            Assert.InRange(game.IndexOf(key, StringComparison.Ordinal), guard, guard + 3000);
+        }
+    }
+
     [Theory]
     [InlineData("revanche-parjure")]
     [InlineData("revanche-carriere")]

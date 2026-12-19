@@ -1536,6 +1536,7 @@ namespace EdS.Game
             // l'a fermé (la touche 1 à 4 de la réponse ne lance pas aussi une compétence).
             bool talking = a.Dialogue != null;
             bool atCards = a.CardTable != null;   // sous-lot V2.32 : à la table des Trois Feux, 1 à 5 posent une carte
+            bool reading = a.ChronicleOpen;   // V3.24.2 : la fenêtre de la chronique du Bourg, ouverte au début de l'image
             if (atCards)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) a.LeaveCardTable();   // relecture de la PR #193 : Échap, avec confirmation en pleine partie
@@ -1566,7 +1567,7 @@ namespace EdS.Game
                 if (Input.GetKeyDown(KeyCode.Escape)) _screens.Close();
             }
             // V3.24.2 : la fenêtre de la chronique du Bourg se ferme avec Échap ou F (comme on l'a ouverte).
-            else if (a.ChronicleOpen)
+            else if (reading)
             {
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F) || _touch.ActPressed)
                 {
@@ -1579,9 +1580,11 @@ namespace EdS.Game
             else if (_stage != null && !_paused && _stage.CaptionShown && Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _stage.DismissCaption();   // en pause, Échap reprend le jeu
             else if (Input.GetKeyDown(KeyCode.Escape) || _touch.PausePressed) _paused = !_paused;
             // Sous-lot V1.9.8 : passer le réveil, revivre (V) ou passer (X) le souvenir.
-            bool calm = !TalentsOpen && !_paused && _screens.Open == AdventureScreens.Panel.None;   // un dialogue reste possible
+            bool calm = !TalentsOpen && !_paused && _screens.Open == AdventureScreens.Panel.None && !reading;   // un dialogue reste possible
             _stage?.ReadInput(a, calm && !talking, calm);
-            if (!TalentsOpen && !creating)
+            // Revue Codex de la PR #404 : pendant la lecture de la chronique (et à l'image où elle se ferme), aucun raccourci n'ouvre un écran
+            // par-dessus (livre, carte, atelier, compétences, troupe, maison, talents) : Échap ferme toujours la chronique d'abord.
+            if (!TalentsOpen && !creating && !reading)
             {
                 if (Input.GetKeyDown(KeyCode.I) || _touch.BagPressed) _screens.Toggle(AdventureScreens.Panel.Inventory);
                 if (Input.GetKeyDown(KeyCode.J) || _touch.JournalPressed) _screens.Toggle(AdventureScreens.Panel.Journal);
@@ -1606,7 +1609,7 @@ namespace EdS.Game
                 if (!talking && !a.MustContinue && (Input.GetKeyDown(KeyCode.T) || _touch.TalentsPressed)) OpenAdventureTalents(a);
             }
             if (!creating && Input.GetKeyDown(KeyCode.F6)) SaveAdventure(true);
-            if (!creating && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || _touch.RestartPressed))
+            if (!creating && !reading && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || _touch.RestartPressed))
             {
                 // La halte et la reprise sauvegardent : un disque plein ou inaccessible s'affiche, la partie reste où elle en est.
                 try

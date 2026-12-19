@@ -2177,7 +2177,8 @@ Affichage en **formes simples**, sans modèle acheté ni obstacle (`unity/Assets
   les exploits du plus récent au plus ancien (« Jour 41 : … », ou « Avant que l'on tienne la chronique : … »), dix par page (◀ ▶), la ligne
   qui résume les plus anciennes au-delà de 64 ; **F**, **Échap** ou « Fermer » la referment (la touche qui la ferme ne la rouvre pas). La
   fenêtre fige le jeu comme un dialogue (`AdventureSession.ReadChronicle`, `ChronicleOpen`, `ChronicleShownLines`, `CloseChronicle`). Un
-  PNJ à portée passe avant le panneau (comme `Interact`).
+  PNJ à portée passe avant le panneau (comme `Interact`). Pendant la lecture, aucun raccourci (I, J, K, L, B, G, N, T, Entrée) n'ouvre d'écran par-dessus
+  (revue Codex de la PR #404) : Échap ferme toujours la chronique d'abord.
 - **Les traces de tes choix** : les **feux de la bande** sur la crête (trois feux de camp qui vacillent, lueurs orangées, couvertures, un
   piquet) tant que la bande se venge ; un **cairn** et des cendres une fois Brisaille vaincu ; la **peau du loup blanc** tendue sur son cadre
   chez Gaspard ; l'allure « cachette vide » est prête mais aucune trace ne l'emploie (question de la PR #403).
