@@ -76,13 +76,16 @@ namespace EdS.Runtime
         public static float EstimateWidth(string text, float size, float spacing = 0f) =>
             string.IsNullOrEmpty(text) ? 0f : text.Length * (0.5f + spacing / 100f) * size;
 
-        /// <summary>Onglets du livre : taille du texte, espacement, marge de chaque onglet, abscisse du premier, bord droit disponible.</summary>
-        public const float TabFont = 21f, TabSpacing = 12f, TabPadding = 18f, TabStart = 540f, TabEnd = 1460f;
+        /// <summary>
+        /// Onglets du livre : taille du texte, espacement, marge de chaque onglet, abscisse du premier, bord droit disponible. V3.23.22 : un
+        /// septième onglet (« Troupe ») : corps 19 au lieu de 21 et marge de 16 au lieu de 18 pour que les sept tiennent.
+        /// </summary>
+        public const float TabFont = 19f, TabSpacing = 12f, TabPadding = 16f, TabStart = 540f, TabEnd = 1460f;
 
         /// <summary>Clés des onglets du livre, dans l'ordre (AdventureBook).</summary>
         public static readonly string[] BookTabs =
         {
-            "text.ui.tab.character", "text.ui.tab.skills", "text.ui.tab.talents", "text.ui.tab.journal", "text.ui.tab.crafting", "text.ui.tab.map",
+            "text.ui.tab.character", "text.ui.tab.skills", "text.ui.tab.troop", "text.ui.tab.talents", "text.ui.tab.journal", "text.ui.tab.crafting", "text.ui.tab.map",
         };
 
         /// <summary>Toutes les clés du HUD V2.1 (pour les tests et le contrôle au lancement).</summary>
