@@ -183,6 +183,7 @@ namespace EdS.World
             if (granted != DiscoveryRefusal.None) return granted;
             _revealed.Remove(t.Id);
             notice = new DiscoveryNotice(DiscoveryNoticeKind.TreasureOpened, t.Key, t.Text, t.Rewards.Items, t.Rewards.Money, xp);
+            AfterTreasureOpened(t);   // V3.24.1 : la salle cachée des Sept Couronnes donne le Cerf d'Aube
             return DiscoveryRefusal.None;
         }
 
