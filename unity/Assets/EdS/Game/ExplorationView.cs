@@ -73,6 +73,25 @@ namespace EdS.Game
             _bellVoice.PlayOneShot(BellClip(a.LastBellTone), 1f);
         }
 
+        /// <summary>
+        /// V3.24.1 (relecture indépendante de la PR #401) : un coup de cloche, c'est 88 200 échantillons à six partiels ; synthétisé au premier
+        /// coup, il pouvait donner un à-coup. Avec des cloches au catalogue, les sept notes sont faites dès l'ouverture de l'aventure, une par
+        /// image (jamais toutes la même image) ; le son ne change pas (même <see cref="ExplorationLooks.BellStrike"/>).
+        /// </summary>
+        private static void PrewarmBells(AdventureSession a)
+        {
+            if (BellClips.Count > ExplorationValidatorMaxTone || a.Exploration == null || a.Exploration.Bells.Count == 0) return;
+            for (int tone = 0; tone <= ExplorationValidatorMaxTone; tone++)
+            {
+                AudioClip clip;
+                if (BellClips.TryGetValue(tone, out clip) && clip != null) continue;
+                BellClip(tone);
+                return;
+            }
+        }
+
+        private const int ExplorationValidatorMaxTone = EdS.Data.Exploration.ExplorationValidator.MaxTone;
+
         private static AudioClip BellClip(int tone)
         {
             AudioClip clip;
@@ -88,6 +107,7 @@ namespace EdS.Game
         public void Sync(AdventureSession a, Vector3 camera, float deltaTime)
         {
             if (a == null) return;
+            PrewarmBells(a);   // V3.24.1 (relecture de la PR #401) : les sept notes synthétisées d'avance, une par image
             SoundBells(a);   // V3.24.1 : chaque image, pour que le coup parte avec la touche
             _sinceSync += deltaTime;
             if (_sinceSync < 0.25f && _shown.Count > 0) return;

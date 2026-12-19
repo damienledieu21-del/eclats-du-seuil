@@ -293,6 +293,40 @@ public sealed class V3241ClochesTests
         Assert.True(free.Discovered(b.Key));
     }
 
+    /// <summary>Le loup d'hiver du col posé à <paramref name="meters"/> m au sud de la cloche des Neiges (les autres créatures emmenées).</summary>
+    private static WorldSession GuardianAt(double meters)
+    {
+        Bell b = Neiges;
+        return At(X(b.Position) + 1.2, Z(b.Position), Hero(), WinterDay, scenario: root =>
+        {
+            foreach (JsonNode? c in root["data"]!["combatants"]!.AsArray())
+                if ((string?)c?["id"] == b.Guardian) c!["position"] = new JsonArray(X(b.Position), Z(b.Position) - meters);   // au sud : la cloche est à 6 m du bord de son secteur au nord
+        });
+    }
+
+    [Fact]
+    public void Gardien_seulement_a_moins_de_20_m_de_sa_cloche()
+    {
+        // Relecture indépendante de la PR #401 : la règle documentée (là, vivant, à moins de 20 m de la cloche), de part et d'autre de la borne.
+        Bell b = Neiges;
+        Assert.Equal(20, ExplorationValidator.GuardianRadius);
+        WorldSession near = GuardianAt(18);
+        Assert.Equal(b.Guardian, near.GuardianOf(b));
+        SavedCharacter before = near.Character;
+        Assert.Equal(DiscoveryRefusal.GuardianNear, near.RingBell(b.Id, out DiscoveryNotice? none));
+        Assert.Null(none);
+        Assert.Same(before, near.Character);
+        // À 25 m (hors des 20 m), le gardien ne garde plus : la cloche sonne, le loup est pourtant là, vivant.
+        WorldSession far = GuardianAt(25);
+        CombatantView wolf = far.Zone.Engine.View(b.Guardian!);
+        Assert.True(wolf.IsPresent && !wolf.IsDead);
+        Assert.Null(far.GuardianOf(b));
+        Assert.Equal(DiscoveryRefusal.None, far.RingBell(b.Id, out _));
+        Assert.True(far.Discovered(b.Key));
+        // Absent (une cloche sans gardien) : jamais gardée.
+        Assert.Null(far.GuardianOf(Vents));
+    }
+
     [Fact]
     public void Cloche_des_racines_muette_tant_que_les_clochettes_n_ont_pas_sonne()
     {

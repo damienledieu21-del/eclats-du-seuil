@@ -1877,7 +1877,7 @@ Unity** (session dans le nuage) : compilation contre `tests/EdS.Unity.CompileChe
   collision) et le **Cerf d'Aube** : le modèle du cerf des Vallons (`StyleSlot.Stag`) teint d'une pâleur dorée par des matières partagées
   (`StyleLook.Retint`), tourné vers la salle (`ExplorationLooks.FacingYaw`), en attente ; sans modèle, sa silhouette en formes simples.
 - **Son** : chaque coup part de la cloche (son en 3D, audible à 160 m) ; une note par cloche, **synthétisée** (`ExplorationLooks.BellStrike` :
-  fondamentale de 196 à 440 Hz et partiels de cloche, pure et testée) ; resonner rejoue la note.
+  fondamentale de 196 à 440 Hz et partiels de cloche, pure et testée) ; resonner rejoue la note. Les sept notes sont synthétisées dès l'ouverture de l'aventure, une par image (relecture de la PR #401 : plus d'à-coup au premier coup).
 - **Indications** : « F : sonner la cloche (Cloche des Vents) », « F : sonner encore (…) » ; motif d'un refus (muette, gardée, hors saison) ;
   l'indice de la cloche dans la ligne d'état.
 - **Carnet de l'explorateur** : une ligne de plus, « Cloches des Couronnes : n / 7 » ; avec le cheval **et** le Cerf d'Aube, un bouton
