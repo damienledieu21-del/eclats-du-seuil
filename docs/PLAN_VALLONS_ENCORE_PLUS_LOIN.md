@@ -92,7 +92,7 @@ réputation, commandes en cours, ventes du jour).
 
 **Risques** : la marque `signedBy` empêche d'empiler (règle de la V2.x) : il faut l'empilement **par pâtissier** pour les pains, sinon le
 sac déborde ; l'équilibre de l'or (plafond du jour, marge sur les ingrédients de l'épicerie et de la fromagère). Vente en l'absence du
-joueur, **décision de Damien** : Firmin vend un peu (trois pièces par jour au plus, sans réputation), plafond de cuivre par jour
+joueur, **décision de Damien** : Firmin vend un peu (trois pièces par jour au plus, sans réputation) ; le plafond de cuivre par jour reste une proposition de Claude
 ([décision 3](#réponses-de-damien)).
 
 ## 3. Une météo qui compte
@@ -283,6 +283,7 @@ dans le sous-lot) ; caméra libre qui passe sous le terrain ou dans les murs (bo
 | **Montures légendaires** par de longues quêtes (Cerf d'Aube, destrier de Galeran, bête de l'Envers ; sujet 7) | 6 | **Levé** (décision 5) : le Cerf d'Aube est la récompense des sept cloches. |
 | **Écho** = ce qui revient après sa mort ou sort du Seuil (7 novembre 2026) | 5 | Les Échos-souvenirs sortent du Seuil : compatible. |
 | Mode photo rangé au **lancement** ([PERIMETRE.md](PERIMETRE.md)) | 8 | Avancé pour les Vallons par la décision du 19 décembre 2026. |
+| « Nuit Rouge, éclipse, comète » rangées **plus tard** ([PERIMETRE.md](PERIMETRE.md)) | 4 | La décision de Damien du 19 décembre 2026 avance la Nuit Rouge (nuit de lune fendue) aux Vallons ; éclipse et comète restent plus tard. |
 | Pas de saisons dans l'Envers (26 novembre 2026) | 3, 6 | Ni crue ni incendie dans l'Envers ; la cloche de l'Envers ne dépend d'aucune saison. |
 
 ## Découpage en sous-lots
@@ -337,7 +338,8 @@ recommandation de Claude.
 2. **Héroïque et Érance** : **deux modes séparés, non cumulables** ; l'Héroïque a une **règle propre au donjon plus une règle de la
    semaine**, un chrono et des apparences ; **l'Érance ne change pas**.
 3. **L'étal en ton absence** : on vend surtout quand le joueur tient l'étal ; en son absence, **Firmin vend un peu** (trois pièces par
-   jour au plus, sans réputation), avec un **plafond de cuivre par jour**.
+   jour au plus, sans réputation). Le **plafond de cuivre par jour** (à l'étal tenu comme en l'absence) reste une **proposition de
+   Claude**, pas un choix de Damien.
 4. **Le gué en crue** : il **coupe le gué** quelques jours au printemps, **jamais le chemin** ; le pont et le voyage rapide restent
    ouverts ; aucune quête n'est bloquée.
 5. **Les sept cloches** : le **Cerf d'Aube** (monture légendaire du sujet 7, même vitesse que le cheval, avec un titre) et une **salle
