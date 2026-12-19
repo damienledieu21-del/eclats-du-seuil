@@ -46,7 +46,7 @@ namespace EdS.Game
                 float x = 40f + (i / TroopRows) * (TroopCardWidth + 20f), y = TroopTop + (i % TroopRows) * TroopCardStep;
                 ContractRow row = MakeContractRow(page, x, y, TroopCardWidth, TroopCardHeight, () => TroopAction(index));
                 FitGuildCard(row, TroopCardWidth, TroopCardHeight);   // texte arrêté avant la colonne du bouton, note sous le bouton
-                UiKit.Show(row.Bar, false);
+                ShowBar(row, false);
                 UiKit.Show(row.Row, false);
                 _troopRows.Add(row);
             }
@@ -90,7 +90,7 @@ namespace EdS.Game
                 row.Objective.Value = m.Summary;
                 row.Reward.Value = m.StateText;
                 row.Reward.Color = m.State == TroopState.Down ? UiKit.Danger : m.State == TroopState.Follows ? UiKit.Teal : UiKit.Muted;
-                UiKit.Show(row.Bar, false);
+                ShowBar(row, false);
                 row.Button.Text.Value = m.Action;
                 row.Button.Enable(m.CanAct);
                 row.Note.Value = m.Refusal ?? "";

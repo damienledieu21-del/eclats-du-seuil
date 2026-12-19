@@ -105,7 +105,7 @@ public sealed class V3235SolitaireEcranTests : IDisposable
         }
         Assert.Equal(new[] { "ground", "sky", "animals", "" },
             new[] { WorldBossSign.Ground, WorldBossSign.Sky, WorldBossSign.Animals, WorldBossSign.None }.Select(WorldSession.SignKey));
-        Assert.Equal("0.65.0-provisoire", t.ContentVersion);   // textes de la V3.23.5
+        Assert.Equal("0.66.0-provisoire", t.ContentVersion);   // textes de la V3.23.5
         Assert.True(t.Has("text.ui.worldboss.toward.far"));
     }
 

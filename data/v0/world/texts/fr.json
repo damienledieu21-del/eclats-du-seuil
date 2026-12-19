@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.65.0-provisoire",
+  "contentVersion": "0.66.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -445,6 +445,7 @@
       "text.ui.v32322.troop.mercenary": "Mercenaire",
       "text.ui.v32322.troop.beast": "Bête",
       "text.ui.v32322.troop.follows": "Te suit",
+      "text.ui.v32323.troop.follows_slot": "Te suit · place {0}",
       "text.ui.v32322.troop.waits": "Attend",
       "text.ui.v32322.troop.down": "À terre jusqu'à la halte",
       "text.ui.v32322.troop.follow": "Suivre",

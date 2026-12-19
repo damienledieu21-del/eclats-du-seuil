@@ -134,7 +134,7 @@ namespace EdS.Game
                 row.Name.Value = e.Name;
                 row.Objective.Value = e.Terms;
                 row.Reward.Value = e.Reward;
-                UiKit.Show(row.Bar, false);
+                ShowBar(row, false);
                 row.Button.Text.Value = a.Text(e.Owed ? "text.ui.v322.arena.claim" : "text.ui.v322.arena.start");
                 row.Button.Enable(e.Owed || e.CanStart);
                 row.Note.Value = e.Note;   // V3.23.3 : le motif d'un refus se lit même sur une épreuve déjà réussie

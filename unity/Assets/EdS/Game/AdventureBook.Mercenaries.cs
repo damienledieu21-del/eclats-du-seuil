@@ -102,7 +102,7 @@ namespace EdS.Game
                 row.Name.Value = m.Name;
                 row.Objective.Value = m.Summary;
                 row.Reward.Value = string.Format(a.Text("text.ui.v323.companion.price"), m.Price);
-                UiKit.Show(row.Bar, false);
+                ShowBar(row, false);
                 row.Button.Text.Value = a.Text(m.Hired ? "text.ui.v323.companion.dismiss" : "text.ui.v323.companion.hire");
                 row.Button.Enable(m.Hired || m.Refusal == null);
                 row.Note.Value = m.Hired ? "" : m.Refusal ?? "";

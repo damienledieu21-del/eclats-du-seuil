@@ -103,19 +103,20 @@ public class V32322TroupeTests
         CompanionCatalog catalog = a.Companions!;
         var troop = new SavedCompanions(2, new[] { C(Brisecanne), C(Gaspard), C(Cendre, down: true) }, new[] { Gaspard, Cendre });
         IReadOnlyList<TroopMember> rows = TroopRoster.Build(catalog, troop, inCombat: false, a.Text);
-        Assert.Equal(new[] { Gaspard, Cendre, Brisecanne }, rows.Select(r => r.Id));   // ceux qui suivent d'abord, dans l'ordre des places
-        Assert.Equal(new[] { TroopState.Follows, TroopState.Down, TroopState.Waits }, rows.Select(r => r.State));
-        Assert.Equal(new[] { "Attendre", "Attendre", "Suivre" }, rows.Select(r => r.Action));
-        Assert.Equal(new[] { "Te suit", "À terre jusqu'à la halte", "Attend" }, rows.Select(r => r.StateText));
-        Assert.Equal("Héros · contrôle de passage", rows[0].Kind);
-        Assert.Equal("Bête · chien de chasse", rows[2].Kind);
-        Assert.True(rows[0].CanAct);
+        // V3.23.23 : ordre stable de la troupe sauvegardée (par identifiant), plus « ceux qui suivent d'abord ».
+        Assert.Equal(new[] { Brisecanne, Cendre, Gaspard }, rows.Select(r => r.Id));
+        Assert.Equal(new[] { TroopState.Waits, TroopState.Down, TroopState.Follows }, rows.Select(r => r.State));
+        Assert.Equal(new[] { "Suivre", "Attendre", "Attendre" }, rows.Select(r => r.Action));
+        Assert.Equal(new[] { "Attend", "À terre jusqu'à la halte", "Te suit · place 1" }, rows.Select(r => r.StateText));
+        Assert.Equal("Héros · contrôle de passage", rows[2].Kind);
+        Assert.Equal("Bête · chien de chasse", rows[0].Kind);
+        Assert.True(rows[2].CanAct);
         Assert.True(rows[1].CanAct);   // à terre, il peut attendre (sa place se libère)
-        Assert.Equal("Places prises : fais d'abord attendre un compagnon.", rows[2].Refusal);
+        Assert.Equal("Places prises : fais d'abord attendre un compagnon.", rows[0].Refusal);
         IReadOnlyList<TroopMember> fight = TroopRoster.Build(catalog, troop, inCombat: true, a.Text);
         Assert.All(fight, r => Assert.Equal("Pas pendant un combat : éloigne-toi des ennemis.", r.Refusal));
         var free = new SavedCompanions(2, new[] { C(Gaspard), C(Brisecanne, down: true) }, new[] { Gaspard });
-        Assert.Equal("À terre : il se relèvera à la prochaine halte.", TroopRoster.Build(catalog, free, false, a.Text)[1].Refusal);
+        Assert.Equal("À terre : il se relèvera à la prochaine halte.", TroopRoster.Build(catalog, free, false, a.Text).Single(r => r.Id == Brisecanne).Refusal);
     }
 
     [Fact]
@@ -132,6 +133,7 @@ public class V32322TroupeTests
         }
         foreach (string key in new[] { "text.ui.v32322.troop.follows", "text.ui.v32322.troop.waits", "text.ui.v32322.troop.down" })
             Assert.True(BookLayout.CardLines(a.Text(key), 13, 700) == 1, key);
+        Assert.True(BookLayout.CardLines(string.Format(a.Text("text.ui.v32323.troop.follows_slot"), 2), 13, 700) == 1);   // V3.23.23
         Assert.True(BookLayout.CardTextLeft + BookLayout.CardTextWidth(700) + BookLayout.CardTextGap <= BookLayout.CardButtonLeft(700) + 1e-9);
         // Relecture indépendante de la PR #394 : l'aide ne rétrécit pas ; deux lignes au plus en corps 16 dans 1 376.
         Assert.True(JournalLayout.Lines(a.Text("text.ui.v32322.troop.hint"), 16, 1376) <= 2);
@@ -166,10 +168,10 @@ public class V32322TroupeTests
         Assert.False(a.World.InCombat);
         Assert.Equal("Places : 2/2", a.TroopSlotsText);
         IReadOnlyList<TroopMember> rows = a.Troop();
-        Assert.Equal(new[] { Gaspard, Cendre }, rows.Take(2).Select(r => r.Id));   // ceux qui suivent, puis ceux qui attendent (ordre du recrutement)
-        Assert.Equal(start.Recruited.Select(c => c.Id).Where(id => id == Brisecanne || id == Aveline), rows.Skip(2).Select(r => r.Id));
+        Assert.Equal(new[] { Aveline, Brisecanne, Cendre, Gaspard }, rows.Select(r => r.Id));   // V3.23.23 : ordre stable de la troupe sauvegardée
+        Assert.Equal(start.Recruited.Select(c => c.Id), rows.Select(r => r.Id));
         Assert.Equal("Mercenaire · lame", rows.First(r => r.Id == Aveline).Kind);
-        Assert.All(rows.Skip(2), r => Assert.False(r.CanAct));
+        Assert.All(rows.Where(r => !r.Following), r => Assert.False(r.CanAct));
         Assert.Same(rows, a.Troop());   // gardée tant que la troupe ne change pas
 
         // Places prises : Suivre est refusé sans rien changer, avec le motif.

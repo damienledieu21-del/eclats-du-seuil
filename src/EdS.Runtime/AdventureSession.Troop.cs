@@ -68,9 +68,13 @@ namespace EdS.Runtime
 
     /// <summary>
     /// V3.23.22 (décision de Damien du 19 décembre 2026, 0 h 45) : les lignes de l'écran « Troupe », règle pure sans état : un
-    /// <see cref="TroopMember"/> par compagnon recruté, dans l'ordre de la troupe (ceux qui suivent d'abord, dans l'ordre des places, puis
-    /// ceux qui attendent, dans l'ordre du recrutement). Les refus prévus sont ceux de <see cref="CompanionRules.Follow"/> et
+    /// <see cref="TroopMember"/> par compagnon recruté. Les refus prévus sont ceux de <see cref="CompanionRules.Follow"/> et
     /// <see cref="CompanionRules.Wait"/>, plus le combat en cours (<see cref="WorldSession.TroopInCombat"/>).
+    /// <para>V3.23.23 (essai en jeu du 19 décembre 2026, 11 h 10 : « Attendre » sur Gaspard retriait la liste, ceux qui suivent d'abord, et le
+    /// « Suivre » visé sur Aveline Dorne, deux secondes plus tard, touchait Brisecanne passée à sa ligne) : l'ordre des lignes ne dépend plus
+    /// de qui suit, attend ou est à terre, ni du combat : c'est celui de la troupe sauvegardée (<see cref="SavedCompanions.Recruited"/>,
+    /// rangée par identifiant), qui ne change qu'en recrutant ou en renvoyant quelqu'un. Un clic touche toujours la ligne visée. La place
+    /// de ceux qui suivent (qui combat seul le Grand Solitaire) se lit dans leur état : « Te suit · place 1 ».</para>
     /// </summary>
     public static class TroopRoster
     {
@@ -80,10 +84,8 @@ namespace EdS.Runtime
             if (roster is null) throw new ArgumentNullException(nameof(roster));
             if (text is null) throw new ArgumentNullException(nameof(text));
             var list = new List<TroopMember>(roster.Recruited.Count);
-            IEnumerable<SavedCompanion> ordered = roster.Active.Select(a => roster.Find(a)).Where(c => c != null).Select(c => c!)
-                .Concat(roster.Recruited.Where(c => !roster.Active.Contains(c.Id)));
             bool full = roster.Active.Count >= roster.Slots;
-            foreach (SavedCompanion c in ordered)
+            foreach (SavedCompanion c in roster.Recruited)   // V3.23.23 : ordre stable, quoi qu'il arrive à l'écran
             {
                 CompanionSheet? sheet = catalog.Companions.FirstOrDefault(s => s.Id == c.Id);
                 string name = sheet?.Name ?? c.Id;
@@ -91,7 +93,9 @@ namespace EdS.Runtime
                     text(KindKey(sheet.Kind)), sheet.Role);
                 bool following = roster.Active.Contains(c.Id);
                 TroopState state = c.Down ? TroopState.Down : following ? TroopState.Follows : TroopState.Waits;
-                string stateText = text(state == TroopState.Down ? "text.ui.v32322.troop.down" : following ? "text.ui.v32322.troop.follows" : "text.ui.v32322.troop.waits");
+                string stateText = state == TroopState.Follows && roster.Slots > 1
+                    ? string.Format(CultureInfo.InvariantCulture, text("text.ui.v32323.troop.follows_slot"), SlotOf(roster, c.Id))
+                    : text(state == TroopState.Down ? "text.ui.v32322.troop.down" : following ? "text.ui.v32322.troop.follows" : "text.ui.v32322.troop.waits");
                 string? refusal = inCombat ? text(AdventureSession.RefusalKey(WorldSession.TroopInCombat))
                     : following ? null
                     : c.Down ? text(AdventureSession.RefusalKey(CompanionRules.CompanionDown))
@@ -101,6 +105,15 @@ namespace EdS.Runtime
                     text(following ? "text.ui.v32322.troop.wait" : "text.ui.v32322.troop.follow"), refusal));
             }
             return list;
+        }
+
+        /// <summary>V3.23.23 : place (1, 2) de <paramref name="id"/> parmi ceux qui suivent, ou 0 s'il attend.</summary>
+        public static int SlotOf(SavedCompanions roster, string id)
+        {
+            if (roster is null) throw new ArgumentNullException(nameof(roster));
+            for (int i = 0; i < roster.Active.Count; i++)
+                if (roster.Active[i] == id) return i + 1;
+            return 0;
         }
 
         /// <summary>Clé du genre d'un compagnon : héros, mercenaire, bête.</summary>
