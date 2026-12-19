@@ -23,8 +23,23 @@ namespace EdS.Game
             public RectTransform Row;
             public UiText Kind, Name, Objective, Reward, Note;
             public Image Bar;
+
+            /// <summary>
+            /// V3.23.23 (essai du 19 décembre 2026, 11 h 10 : sous le bouton grisé d'une carte de la Troupe, « Places prises : fais d'abord
+            /// attendre un… » était coupé) : le fond sombre et opaque de la barre d'avancée (160 × 8, à 74 du haut) restait affiché quand la
+            /// barre était cachée, en travers de la note sous le bouton (de 42 à 94). Il se montre et se cache avec elle (<see cref="ShowBar"/>).
+            /// </summary>
+            public Image Track;
+
             public UiButton Button;
             public string Contract;
+        }
+
+        /// <summary>V3.23.23 : montre ou cache la barre d'avancée d'une carte avec son fond (jamais le fond seul, sur la note).</summary>
+        private static void ShowBar(ContractRow row, bool shown)
+        {
+            UiKit.Show(row.Bar, shown);
+            UiKit.Show(row.Track, shown);
         }
 
         // Tableau (chez la maîtresse).
@@ -110,8 +125,8 @@ namespace EdS.Game
             row.Reward = Text(row.Row, UiFace.Bold, 15f, UiKit.Dawn, TextAnchor.MiddleLeft, 14f, 78f, w - 200f, 20f, 0f, 0.5f);
             row.Note = Text(row.Row, UiFace.Body, 14f, UiKit.Muted, TextAnchor.MiddleRight, w - 14f, 66f, 180f, 36f, 1f, 0.5f);
             row.Note.Wrap();
-            Image track = UiKit.Image(row.Row, "Fond", UiKit.Sprite("cible_remplissage"), new Color(0.06f, 0.08f, 0.11f, 1f));
-            UiKit.Place(track.rectTransform, new Vector2(w - 174f, 74f), new Vector2(160f, 8f), Vector2.zero);
+            row.Track = UiKit.Image(row.Row, "Fond", UiKit.Sprite("cible_remplissage"), new Color(0.06f, 0.08f, 0.11f, 1f));
+            UiKit.Place(row.Track.rectTransform, new Vector2(w - 174f, 74f), new Vector2(160f, 8f), Vector2.zero);
             row.Bar = UiKit.Image(row.Row, "Avancée", UiKit.Sprite("cible_remplissage"), UiKit.Teal, Image.Type.Filled);
             UiKit.Place(row.Bar.rectTransform, new Vector2(w - 174f, 74f), new Vector2(160f, 8f), Vector2.zero);
             row.Bar.fillMethod = Image.FillMethod.Horizontal;
@@ -166,7 +181,7 @@ namespace EdS.Game
                 ContractEntry c = _boardData[index];
                 row.Contract = c.Id;
                 Fill(row, c);
-                UiKit.Show(row.Bar, false);
+                ShowBar(row, false);
                 row.Button.Text.Value = a.Text("text.ui.guild.take");
                 row.Button.Enable(c.Refusal == GuildRefusal.None);
                 row.Note.Value = c.Refusal == GuildRefusal.None ? "" : c.Refusal == GuildRefusal.AlreadyTaken ? a.Text("text.ui.guild.taken")
@@ -199,7 +214,7 @@ namespace EdS.Game
                 if (!used) continue;
                 ContractEntry c = active[index];
                 Fill(row, c);
-                UiKit.Show(row.Bar, true);
+                ShowBar(row, true);
                 row.Bar.fillAmount = (float)c.Fraction;
                 row.Note.Value = c.Progress ?? "";
                 row.Button.Text.Value = a.Text("text.ui.guild.abandon");
