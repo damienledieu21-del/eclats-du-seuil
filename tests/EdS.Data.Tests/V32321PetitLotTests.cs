@@ -130,7 +130,7 @@ public class V32321PetitLotTests
         long money = a.World.Money;
         Assert.True(a.World.NoFreeCompanionPlace);
         // Relecture indépendante de la PR #393 : aucun mercenaire actif (Gaspard, Cendre) : le motif ne promet pas un renvoi impossible.
-        string expected = "Tes places de compagnon sont prises (Gaspard, Cendre) : aucune place libre pour un mercenaire.";
+        string expected = "Tes places sont prises (Gaspard, Cendre) : ouvre la Troupe (G) pour libérer une place.";   // V3.23.22 : renvoie à l'écran Troupe
         Assert.All(a.Mercenaries(), m => Assert.Equal(expected, m.Refusal));   // boutons grisés, motif sur chaque carte (noms, pas « {0} »)
         a.DrainMessages();
         Assert.False(a.HireMercenary("companion.aveline"));
@@ -156,7 +156,7 @@ public class V32321PetitLotTests
         Assert.True(a.Mercenaries().First(m => m.Id == "companion.aveline").Hired);
         // Les deux places prises : le suivant est refusé, avec les noms.
         Assert.False(a.HireMercenary("companion.hadrien"));
-        Assert.Equal("Tes places de compagnon sont prises (Gaspard, Aveline Dorne) : un mercenaire engagé ne pourrait pas te suivre. Renvoie d'abord un mercenaire.",
+        Assert.Equal("Tes places sont prises (Gaspard, Aveline Dorne) : ouvre la Troupe (G) pour libérer une place, ou renvoie un mercenaire.",
             a.MercenaryNote);   // un mercenaire actif peut être renvoyé : le motif le propose
         // Renvoyée : sa place se libère, le message le dit aussi.
         Assert.True(a.DismissMercenary("companion.aveline"));
