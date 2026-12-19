@@ -14,7 +14,7 @@ namespace EdS.Game
     public sealed partial class AdventureBook
     {
         private const float ExplorerDrawing = 300f;
-        private const int ExplorerKinds = 5, ExplorerHunts = 4;
+        private const int ExplorerKinds = 6, ExplorerHunts = 4;   // V3.24.1 : six genres (les cloches des Couronnes)
 
         private RectTransform _explorer;
         private UiButton _explorerToggle;
@@ -26,6 +26,8 @@ namespace EdS.Game
         private RectTransform _explorerFrame;
         private Image _explorerCross;
         private Pager _explorerMapPager, _explorerLorePager;
+        private UiButton _explorerMount;   // V3.24.1 : appeler le cheval ou le Cerf d'Aube
+        private AdventureSession _explorerSession;
 
         /// <summary>Le bouton du carnet et son panneau, cachés tant qu'on ne l'ouvre pas (appelé par <see cref="BuildMap"/>).</summary>
         private void BuildExplorer(RectTransform page)
@@ -70,6 +72,13 @@ namespace EdS.Game
             _explorerLore = Text(_explorer, UiFace.Body, 16f, UiKit.Ink, TextAnchor.UpperLeft, 480f, 418f, 640f, 140f, 0f, 0f);
             _explorerLore.Wrap();
             _explorerLorePager = new Pager(_explorer, 1, 800f, 580f, 32f);
+            // V3.24.1 : avec le Cerf d'Aube (et le cheval), le choix de la monture qui répond au sifflet.
+            _explorerMount = UiKit.Button(_explorer, "Monture", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, () =>
+            {
+                if (_explorerSession != null && _explorerSession.SwitchMount()) _explorerPainted = null;
+            });
+            UiKit.Place(_explorerMount.Rect, new Vector2(30f, 562f), new Vector2(280f, 34f), Vector2.zero);
+            UiKit.Show(_explorerMount.Rect, false);
             UiKit.Show(_explorer, false);
         }
 
@@ -94,6 +103,12 @@ namespace EdS.Game
                 return;
             }
             _explorer.SetAsLastSibling();
+            _explorerSession = a;
+            // V3.24.1 : le bouton de la monture, seulement avec les deux (le cheval et le Cerf d'Aube).
+            bool both = a.World.OwnsStag && a.World.OwnsHorse;
+            UiKit.Show(_explorerMount.Rect, both);
+            if (both)
+                _explorerMount.Text.Value = a.Text(a.World.MountId == EdS.Data.Saves.SaveValidator.StagMount ? "text.ui.v3241.mount.to_horse" : "text.ui.v3241.mount.to_stag");
             ExplorerJournal j = a.ExplorerNotesThisTick;
             if (j == null || ReferenceEquals(j, _explorerPainted) && _explorerMapPager.Page == _explorerMapPage && _explorerLorePager.Page == _explorerLorePage)
                 return;
