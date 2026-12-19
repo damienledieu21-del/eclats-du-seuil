@@ -54,6 +54,15 @@ public class V262TexturesTests
         {
             if (file.Contains(Path.DirectorySeparatorChar + "Editor" + Path.DirectorySeparatorChar, StringComparison.Ordinal)) continue;
             string code = File.ReadAllText(file);
+            // V3.24.3 : le mode photo encode en PNG la capture de l'écran (texture faite à l'exécution par
+            // ScreenCapture.CaptureScreenshotAsTexture, toujours lisible), jamais une texture importée : seul cet appel est permis, et seulement là.
+            if (Path.GetFileName(file) == "PhotoMode.cs")
+            {
+                Assert.Contains("shot = ScreenCapture.CaptureScreenshotAsTexture();", code, StringComparison.Ordinal);
+                Assert.Single(System.Text.RegularExpressions.Regex.Matches(code, "EncodeToPNG"));
+                Assert.Contains("shot.EncodeToPNG()", code, StringComparison.Ordinal);
+                code = code.Replace("shot.EncodeToPNG()", "", StringComparison.Ordinal);
+            }
             foreach (string read in new[] { "GetPixels32(", "GetPixels(", "GetPixel(", "GetPixelData", "GetRawTextureData", "EncodeToPNG", "EncodeToJPG" })
                 Assert.False(code.Contains(read, StringComparison.Ordinal), $"{Path.GetFileName(file)} lit des pixels ({read})");
         }
