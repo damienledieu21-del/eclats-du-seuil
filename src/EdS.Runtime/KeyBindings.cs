@@ -31,6 +31,12 @@ namespace EdS.Runtime
         /// <summary>Touche de la maison (panneau « Chez soi », rentrer chez soi), lue par le jeu.</summary>
         public const string HomeKey = "N";
 
+        /// <summary>
+        /// V3.23.22 (décision de Damien du 19 décembre 2026, écran « Troupe ») : touche de l'écran Troupe (qui suit le héros), lue par le jeu.
+        /// G comme « groupe » : libre dans l'aventure (elle ne sert qu'au combat en réseau à deux, pour changer d'allié suivi).
+        /// </summary>
+        public const string TroopKey = "G";
+
         /// <summary>Touche qui tourne le meuble en mode décoration (l'ultime en combat), lue par le jeu.</summary>
         public const string RotateKey = "R";
 
@@ -57,7 +63,7 @@ namespace EdS.Runtime
             (KeyContext.Exploration, "O", "ordres au compagnon"), (KeyContext.Exploration, "Y", "attaque à deux"),
             (KeyContext.Exploration, "F", "agir"), (KeyContext.Exploration, "P", "potion"), (KeyContext.Exploration, "C", "vue derrière soi"),
             (KeyContext.Exploration, "U", "monture"), (KeyContext.Exploration, "I", "personnage"), (KeyContext.Exploration, "J", "journal"),
-            (KeyContext.Exploration, "K", "atelier"), (KeyContext.Exploration, "L", "carte"), (KeyContext.Exploration, "B", "compétences"),
+            (KeyContext.Exploration, "K", "atelier"), (KeyContext.Exploration, "L", "carte"), (KeyContext.Exploration, "B", "compétences"), (KeyContext.Exploration, TroopKey, "troupe"),
             (KeyContext.Exploration, "T", "talents"), (KeyContext.Exploration, HomeKey, "maison"), (KeyContext.Exploration, "H", "aide"),
             (KeyContext.Exploration, "M", "carte"), (KeyContext.Exploration, "F10", "jeu en réseau"), (KeyContext.Exploration, "Return", "halte"), (KeyContext.Exploration, "F6", "sauvegarder"),
             (KeyContext.Exploration, "F8", "commandes tactiles"), (KeyContext.Exploration, "Escape", "pause et réglages"),
@@ -66,7 +72,7 @@ namespace EdS.Runtime
             (KeyContext.Decoration, HomeKey, "maison"), (KeyContext.Decoration, "H", "aide"),
             // Panneau ouvert.
             (KeyContext.Panel, "Escape", "fermer"), (KeyContext.Panel, "I", "personnage"), (KeyContext.Panel, "J", "journal"),
-            (KeyContext.Panel, "K", "atelier"), (KeyContext.Panel, "L", "carte"), (KeyContext.Panel, "M", "carte"), (KeyContext.Panel, "B", "compétences"), (KeyContext.Panel, HomeKey, "maison"),
+            (KeyContext.Panel, "K", "atelier"), (KeyContext.Panel, "L", "carte"), (KeyContext.Panel, "M", "carte"), (KeyContext.Panel, "B", "compétences"), (KeyContext.Panel, TroopKey, "troupe"), (KeyContext.Panel, HomeKey, "maison"),
             // Dialogue ouvert.
             (KeyContext.Dialogue, "Escape", "fermer le dialogue"),
         };

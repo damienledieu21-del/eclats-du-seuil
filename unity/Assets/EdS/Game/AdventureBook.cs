@@ -36,6 +36,7 @@ namespace EdS.Game
         internal static readonly (AdventureScreens.Panel Panel, string Key, float Width)[] Tabs =
         {
             (AdventureScreens.Panel.Inventory, "text.ui.tab.character", 150f), (AdventureScreens.Panel.Skills, "text.ui.tab.skills", 165f),
+            (AdventureScreens.Panel.Troop, "text.ui.tab.troop", 110f),   // V3.23.22 : la troupe, qui suit le héros (AdventureBook.Troop.cs)
             (AdventureScreens.Panel.None, "text.ui.tab.talents", 210f), (AdventureScreens.Panel.Journal, "text.ui.tab.journal", 130f),
             (AdventureScreens.Panel.Crafting, "text.ui.tab.crafting", 130f), (AdventureScreens.Panel.Map, "text.ui.tab.map", 120f),
         };
@@ -192,6 +193,7 @@ namespace EdS.Game
             BuildCrafting(Page(AdventureScreens.Panel.Crafting));
             BuildMap(Page(AdventureScreens.Panel.Map));
             BuildSkills(Page(AdventureScreens.Panel.Skills));   // sous-lot V1.5
+            BuildTroop(Page(AdventureScreens.Panel.Troop));   // V3.23.22 : la troupe (AdventureBook.Troop.cs)
             BuildTip();
 
             // Dialogue : en bas de l'écran, hors du panneau.
@@ -1153,6 +1155,7 @@ namespace EdS.Game
                         break;
                     case AdventureScreens.Panel.Map: RefreshMap(a, enemies); break;
                     case AdventureScreens.Panel.Skills: RefreshSkills(a); break;
+                    case AdventureScreens.Panel.Troop: RefreshTroop(a); break;   // V3.23.22
                 }
             }
             if (_pendingTab >= 0)
@@ -1180,6 +1183,7 @@ namespace EdS.Game
                 case AdventureScreens.Panel.Crafting: return "K";
                 case AdventureScreens.Panel.Map: return "L";
                 case AdventureScreens.Panel.Skills: return "B";
+                case AdventureScreens.Panel.Troop: return KeyBindings.TroopKey;   // V3.23.22
                 default: return "Échap";
             }
         }

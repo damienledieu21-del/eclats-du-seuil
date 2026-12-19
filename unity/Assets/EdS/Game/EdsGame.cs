@@ -1576,6 +1576,9 @@ namespace EdS.Game
                 if (Input.GetKeyDown(KeyCode.L) || Keys.MenuPressed || _touch.MapPressed) _screens.Toggle(AdventureScreens.Panel.Map);
                 // Sous-lot V1.5 : B ouvre l'écran des compétences (K est l'atelier) ; elles se changent hors combat, effet à la halte.
                 if (Input.GetKeyDown(KeyCode.B)) _screens.Toggle(AdventureScreens.Panel.Skills);
+                // V3.23.22 (décision de Damien du 19 décembre 2026, 0 h 45) : G ouvre l'écran « Troupe » (qui suit le héros) ; au téléphone,
+                // c'est l'onglet « Troupe » du livre.
+                if (Input.GetKeyDown(TroopKeyCode)) _screens.Toggle(AdventureScreens.Panel.Troop);
                 // V2.53.3 (décision de Damien du 20 novembre 2026) : N (ou le bouton « Maison ») ouvre le panneau de la maison (chez soi),
                 // ou ramène chez soi depuis un point sûr (le point sûr à soi). H reste l'aide.
                 if ((Input.GetKeyDown(HomeKeyCode) || _touch.HomePressed) && !talking)
@@ -2110,7 +2113,8 @@ namespace EdS.Game
 
         /// <summary>V2.53.3 : touches de la maison, lues dans la table des touches (une touche, un seul usage par contexte).</summary>
         private static readonly KeyCode HomeKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.HomeKey),
-            RotateKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.RotateKey);
+            RotateKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.RotateKey),
+            TroopKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.TroopKey);   // V3.23.22 : l'écran Troupe
         private int _homeTurn;
 
         /// <summary>

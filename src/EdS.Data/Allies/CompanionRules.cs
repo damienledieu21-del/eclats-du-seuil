@@ -188,6 +188,38 @@ namespace EdS.Data.Allies
             return RosterResult.Ok(new SavedCompanions(roster.Slots, roster.Recruited, active, roster.Former));
         }
 
+        /// <summary>Motifs des refus de la Troupe (V3.23.22) : déjà en route, déjà en attente, à terre jusqu'à la halte.</summary>
+        public const string AlreadyFollowing = "alreadyFollowing", AlreadyWaiting = "alreadyWaiting", CompanionDown = "companionDown";
+
+        /// <summary>
+        /// V3.23.22 (décision de Damien du 19 décembre 2026, 0 h 45 : un écran « Troupe » pour choisir qui suit le héros) : le compagnon
+        /// recruté <paramref name="companionId"/> (héros, bête ou mercenaire engagé) suit le héros : il prend la dernière place libre. Refus
+        /// atomiques : pas dans la troupe, déjà en route, à terre (hors combat jusqu'à la halte au feu de camp), aucune place libre (le nombre
+        /// de places ne change jamais ici : un compagnon, puis deux).
+        /// </summary>
+        public static RosterResult Follow(SavedCompanions roster, string companionId)
+        {
+            if (roster is null) throw new ArgumentNullException(nameof(roster));
+            if (!(roster.Find(companionId) is SavedCompanion c)) return RosterResult.Refused("notRecruited", roster);
+            if (roster.Active.Contains(companionId)) return RosterResult.Refused(AlreadyFollowing, roster);
+            if (c.Down) return RosterResult.Refused(CompanionDown, roster);
+            if (roster.Active.Count >= roster.Slots) return RosterResult.Refused("noFreeSlot", roster);
+            return SetActive(roster, roster.Active.Append(companionId).ToList());
+        }
+
+        /// <summary>
+        /// V3.23.22 : le compagnon recruté <paramref name="companionId"/> attend (il reste dans la troupe, avec son lien, son estime et son
+        /// trait) : sa place se libère ; l'ordre des autres ne change pas. Un compagnon à terre peut attendre (il libère sa place). Refus
+        /// atomiques : pas dans la troupe, déjà en attente.
+        /// </summary>
+        public static RosterResult Wait(SavedCompanions roster, string companionId)
+        {
+            if (roster is null) throw new ArgumentNullException(nameof(roster));
+            if (roster.Find(companionId) is null) return RosterResult.Refused("notRecruited", roster);
+            if (!roster.Active.Contains(companionId)) return RosterResult.Refused(AlreadyWaiting, roster);
+            return SetActive(roster, roster.Active.Where(a => a != companionId).ToList());
+        }
+
         /// <summary>
         /// Ouvrir la deuxième place (décision de Damien du 14 novembre 2026, 23 h 43) : la quête de lien au feu de camp est finie dans l'histoire
         /// sauvegardée (relecture indépendante de la PR #172 : lue, pas affirmée par l'appelant) et le personnage a au moins le niveau minimum
@@ -254,7 +286,10 @@ namespace EdS.Data.Allies
             return new SavedCompanions(roster.Slots, recruited, roster.Active, roster.Former);
         }
 
-        /// <summary>Halte au feu de camp : chaque compagnon hors combat se relève ; chaque compagnon actif gagne le lien d'une halte (borné).</summary>
+        /// <summary>
+        /// Halte au feu de camp : chaque compagnon hors combat se relève ; chaque compagnon actif gagne le lien d'une halte (borné). Décision
+        /// de Damien du 19 décembre 2026 (1 h 16, « On garde ») : ceux qui attendent (écran Troupe) n'en gagnent pas.
+        /// </summary>
         public static SavedCompanions Camp(CompanionCatalog catalog, SavedCompanions roster)
         {
             if (catalog is null) throw new ArgumentNullException(nameof(catalog));

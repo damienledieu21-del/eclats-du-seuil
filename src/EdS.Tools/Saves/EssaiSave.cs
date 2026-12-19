@@ -88,6 +88,12 @@ namespace EdS.Tools.Saves
         /// <summary>V3.23.21 : le lieu du tableau des mercenaires, où une place de la troupe reste libre pour en engager un.</summary>
         public const string MercenaryPlace = "guilde";
 
+        /// <summary>
+        /// V3.23.22 (décision de Damien du 19 décembre 2026, écran « Troupe ») : le lieu de l'écran Troupe : troupe pleine (Gaspard et Cendre
+        /// suivent), Brisecanne recruté attend, et le mercenaire <see cref="TroopMercenary"/>, engagé, attend aussi (paie retirée).
+        /// </summary>
+        public const string TroopPlace = "troupe", TroopMercenary = "companion.aveline";
+
         public static readonly IReadOnlyList<EssaiPlace> Places = new[]
         {
             new EssaiPlace("bourg", AdventureSession.ZoneId, "place_du_bourg", "place du Bourg d'Aube (Guilde et mercenaires, chapelle et sa crypte, forgeron de la ville)"),
@@ -101,6 +107,7 @@ namespace EdS.Tools.Saves
             // reprend si la place ne va pas ; le jeu réécrit ensuite la place du héros à chaque sauvegarde (décision « Oui, place exacte »).
             new EssaiPlace("guilde", "zone.guilde", "salle_commune", "salle commune de la Maison de la Guilde (Bourg), devant la maîtresse de guilde : tableau des mercenaires",
                 new EssaiTarget("maîtresse de guilde", 0, 3.1, 3)),
+            new EssaiPlace("troupe", AdventureSession.ZoneId, "place_du_bourg", "place du Bourg d'Aube : troupe pleine (Gaspard et Cendre suivent, 2/2), Brisecanne et Aveline Dorne (mercenaire engagée) attendent : G ouvre la Troupe"),
             // V3.23.8 (essai du 15 décembre 2026) : le procès est déjà accepté auprès du capitaine, à l'étape « geole » : on arrive devant la cage
             // et l'on peut choisir le marché.
             new EssaiPlace("chenil", AdventureSession.ZoneId, "ferme_des_champs", "aux champs, devant le fermier : Brisecanne n'est PAS encore recruté (dressage à son dernier pas : lui parler)",
@@ -412,6 +419,12 @@ namespace EdS.Tools.Saves
                         continue;
                     }
                     if (world.Companions.Find(companion) is null) throw new InvalidOperationException($"Le compagnon {companion} n'a pas rejoint la troupe.");
+                }
+                if (where.Id == TroopPlace)
+                {
+                    // V3.23.22 : un mercenaire engagé par les règles (rang de Guilde, paie retirée) ; les places sont prises : il attend.
+                    Need(world.RecruitCompanion(companions, TroopMercenary, available: false), "mercenaire " + TroopMercenary);
+                    if (world.Companions.Active.Contains(TroopMercenary)) throw new InvalidOperationException("Le mercenaire du lieu « troupe » tient une place.");
                 }
                 adventure.Save();
 
