@@ -31,7 +31,7 @@ internal static class ScenarioTestData
     /// </summary>
     /// <remarks>V3.22 : et les créatures rares nommées (« loup_rare_croc_d_argent »), ajoutées après l'aire d'avant. V3.23.13 : et les
     /// quatre côtés de la cage de la garde (« cage_garde_nord »…), ajoutés après l'aire d'avant (qui a 253 obstacles : 256 au plus d'un bloc).</remarks>
-    public static readonly string[] LieuTags = { "_chute", "_foret", "_vignes", "_bergers", "_abbaye", "_marais", "_mine", "_fort", "_corrompu", "_passage", "_rare_", "cage_garde_" };
+    public static readonly string[] LieuTags = { "_chute", "_foret", "_vignes", "_bergers", "_abbaye", "_marais", "_mine", "_fort", "_corrompu", "_passage", "_rare_", "cage_garde_", "_brume_" };   // V3.23.26 : les Échos de la brume (volumes du contenu saisonnier)
 
     /// <summary>
     /// Sous-lots V2.31 et suivants : l'aire des Vallons dépasse 256 obstacles avec les lieux de la grande carte ; elle ne se simule plus d'un
@@ -290,6 +290,7 @@ internal static class ScenarioTestData
         // Sous-lot V2.44.2 : l'aire d'avant n'a ni vigne ni col ni créatures de saison : le contenu saisonnier y reste en version 1.
         seasons["schemaVersion"] = 1;
         foreach (string key in new[] { "vine", "snow", "creatures" }) seasons["data"]!.AsObject().Remove(key);
+        seasons["data"]!["mistEchoes"]!.AsObject().Remove("volumes");   // V3.23.26 : les volumes de brume viennent avec la version 3
         File.WriteAllText(path, seasons.ToJsonString());
     }
 

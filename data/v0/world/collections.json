@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 3,
   "kind": "collections",
-  "contentVersion": "0.6.0-provisoire",
+  "contentVersion": "0.7.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -307,7 +307,12 @@
             "loup_echo_grotte",
             "loup_echo_mine",
             "loup_echo_mine_cristaux",
-            "loup_echo_noyees"
+            "loup_echo_noyees",
+            "loup_echo_brume_abbaye",
+            "loup_echo_brume_champs",
+            "loup_echo_brume_lac",
+            "loup_echo_brume_marais",
+            "loup_echo_brume_vallee"
           ],
           "habitat": "text.v317.espece.loup_echo.habitat",
           "lore": "text.v317.espece.loup_echo.lore",

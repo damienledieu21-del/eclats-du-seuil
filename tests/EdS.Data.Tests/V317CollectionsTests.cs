@@ -53,7 +53,7 @@ public class V317CollectionsTests
     {
         Assert.True(Shipped.Value.Report.IsValid, Shipped.Value.Report.ToString());
         CollectionsBook book = Catalog;
-        Assert.Equal((3, "0.6.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.21 : 0.4.0 (hauts faits de l'Érance et du frère Gaucelin, seuils de l'exploration) ; V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration   // V3.22 : rares nommées et arène du camp   // V3.23.27 : 0.6.0 (île des saules dormants, butins des grottes noyées)
+        Assert.Equal((3, "0.7.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.23.27 : 0.7.0 (île des saules dormants, butins des grottes noyées) ; V3.23.26 : 0.6.0 (Échos de la brume au bestiaire, loups-échos) ; V3.21 : 0.4.0 (hauts faits de l'Érance et du frère Gaucelin, seuils de l'exploration) ; V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { 10, 100, 1000 }, book.Thresholds);   // sujet 4 : 10, 100 puis 1 000 bêtes
         Assert.All(book.BonusPermille, b => Assert.InRange(b, 0, CollectionsValidator.MaxBonusPermille));
         Assert.True(book.Species.Count >= 15, book.Species.Count.ToString());

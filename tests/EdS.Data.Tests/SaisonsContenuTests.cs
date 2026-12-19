@@ -143,13 +143,15 @@ public class SaisonsContenuTests
         Assert.Equal("$.data.mistEchoes.presence.hiver", First(Mutated(r => Data(r)["mistEchoes"]!["presence"]!["hiver"] = 0.1)));   // champ inconnu, refusé à la lecture
         Assert.Equal("$.data.mistEchoes.maxPerVolume", First(Mutated(r => Data(r)["mistEchoes"]!["maxPerVolume"] = 0)));
         Assert.Equal("$.data.mistEchoes.maxPerVolume", First(Mutated(r => Data(r)["mistEchoes"]!["maxPerVolume"] = 9)));
+        // V3.23.26 : un volume de trop d'Échos pour maxPerVolume (2 par volume livrés, 1 permis ici).
+        Assert.Equal("$.data.mistEchoes.volumes[0].creatures", First(Mutated(r => Data(r)["mistEchoes"]!["maxPerVolume"] = 1)));
         Assert.Equal("$.data.passages[0].requires", First(Mutated(r => Data(r)["passages"]![0]!["requires"] = "fire")));
         Assert.Equal("$.data.passages[0].id", First(Mutated(r => Data(r)["passages"]![0]!["id"] = "Glace")));
         Assert.Equal("$.data.locks[0].passage", First(Mutated(r => Data(r)["locks"]![0]!["passage"] = "pont")));
         Assert.Equal("$.data.locks[0].anchor", First(Mutated(r => Data(r)["locks"]![0]!["anchor"] = new JsonArray(99999, 0))));
         Assert.Equal("$.data.locks[1].id", First(Mutated(r => Data(r)["locks"]!.AsArray().Add(JsonNode.Parse("{\"id\":\"ile_des_saules_dormants\",\"passage\":\"glace_du_lac\"}")))));
         Assert.Equal("$.data.locks", First(Mutated(r => Data(r).Remove("locks"))));
-        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 3)));   // V2.44.2 : version 2 courante, 1 encore lue
+        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 4)));   // V3.23.26 : version 3 courante, 1 et 2 encore lues ; V2.44.2
         Assert.Equal("$.kind", First(Mutated(r => r["kind"] = "crafting")));
         // Un point d'accroche dans l'aire est accepté (le jour où l'île sera sur la carte).
         SeasonLoadResult anchored = Mutated(r => Data(r)["locks"]![0]!["anchor"] = new JsonArray(-14, -62));

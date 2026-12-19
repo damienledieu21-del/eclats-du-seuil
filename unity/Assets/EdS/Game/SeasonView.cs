@@ -71,21 +71,83 @@ namespace EdS.Game
             Shown = look;
             HasLook = true;
             Shader.SetGlobalColor(TintId, new Color(look.R, look.G, look.B, look.Strength));
-            Shader.SetGlobalFloat(SnowId, look.Snow);
+            // V3.23.26 : la neige fraîche posée par la chute, jamais moins que celle de la saison (plaine et col séparés).
+            (float ground, float pass) = Ground(look);
+            _sentGround = ground;
+            _sentPass = pass;
+            Shader.SetGlobalFloat(SnowId, ground);
             Shader.SetGlobalFloat(IceId, look.Ice);
-            Shader.SetGlobalVector(SeasonId, new Vector4(look.Season, look.Blend, look.Snow, look.Ice));
+            Shader.SetGlobalVector(SeasonId, new Vector4(look.Season, look.Blend, ground, look.Ice));
             // V2.44.3 : neige du col au-dessus de sa limite (quantité, limite, fondu), lue par l'herbe, le feuillage et la neige posée.
-            Shader.SetGlobalVector(PassId, new Vector4(look.PassSnow, look.SnowLine, SeasonLook.SnowBand, 0f));
+            Shader.SetGlobalVector(PassId, new Vector4(pass, look.SnowLine, SeasonLook.SnowBand, 0f));
         }
 
-        /// <summary>V2.44.3 : neige la plus forte montrée (plaine ou col) ; 0 : rien à couvrir.</summary>
-        public static float SnowShown => HasLook ? Mathf.Max(Shown.Snow, Shown.PassSnow) : 0f;
+        /// <summary>V2.44.3 : neige la plus forte montrée (plaine ou col) ; 0 : rien à couvrir. V3.23.26 : la neige fraîche posée comprise.</summary>
+        public static float SnowShown
+        {
+            get
+            {
+                if (!HasLook) return 0f;
+                (float ground, float pass) = Ground(Shown);
+                return Mathf.Max(ground, pass);
+            }
+        }
+
+        // --- V3.23.26 (décision de Damien du 19 décembre 2026 : la neige qui tombe se pose) ------------------------------------------------
+
+        private static float _fresh, _sentGround, _sentPass;
+        private static bool _outside;
+
+        /// <summary>V3.23.26 : neige fraîche posée par la chute (0 à <see cref="SnowfallLooks.FreshCap"/>), affichage seulement.</summary>
+        public static float FreshSnow => _fresh;
+
+        /// <summary>
+        /// Revue Codex de la PR #399 : neige montrée de la plaine (<c>_EdsSnow</c>, sans limite d'altitude) et du col (<c>_EdsSnowPass</c>, masquée
+        /// sous sa limite par les shaders), chacune avec sa part de la neige fraîche (<see cref="SnowfallLooks.Ground"/>) : une chute au col
+        /// ne blanchit jamais la plaine.
+        /// </summary>
+        private static (float Lowland, float Pass) Ground(SeasonLook look)
+        {
+            (double lowland, double pass) = SnowfallLooks.Ground(look, _fresh, _outside);
+            return ((float)lowland, (float)pass);
+        }
+
+        /// <summary>
+        /// V3.23.26 : chaque image, la neige qui tombe (<paramref name="falling"/>, 0 à 1, déjà nulle à l'abri) se pose en fine couche
+        /// (<see cref="SnowfallLooks.Settle"/>) ; le sol la montre dehors, la plaine selon sa part de neige, le col dans sa globale (masque
+        /// d'altitude des shaders), jamais moins que la neige de la saison. Les globales ne sont renvoyées que si la neige montrée bouge.
+        /// </summary>
+        public static void Settle(float falling, bool outside, float deltaTime)
+        {
+            _fresh = (float)SnowfallLooks.Settle(_fresh, falling, deltaTime);
+            _outside = outside;
+            if (!HasLook) return;
+            (float ground, float pass) = Ground(Shown);
+            SeasonLook look = Shown;
+            if (Changed(ground, _sentGround))
+            {
+                _sentGround = ground;
+                Shader.SetGlobalFloat(SnowId, ground);
+                Shader.SetGlobalVector(SeasonId, new Vector4(look.Season, look.Blend, ground, look.Ice));
+            }
+            if (Changed(pass, _sentPass))
+            {
+                _sentPass = pass;
+                Shader.SetGlobalVector(PassId, new Vector4(pass, look.SnowLine, SeasonLook.SnowBand, 0f));
+            }
+        }
+
+        private static bool Changed(float now, float sent) => Mathf.Abs(now - sent) >= 0.004f || (now == 0f && sent != 0f);
 
         /// <summary>Remet les globales à zéro (le décor sans effet de saison).</summary>
         public static void Clear()
         {
             HasLook = false;
             OutsideIce = 0f;   // V3.23.15
+            _fresh = 0f;   // V3.23.26 : la neige fraîche ne suit pas d'une aventure à l'autre
+            _outside = false;   // relecture de la PR #399
+            _sentGround = 0f;
+            _sentPass = 0f;
             Shader.SetGlobalColor(TintId, new Color(0.5f, 0.5f, 0.5f, 0f));
             Shader.SetGlobalFloat(SnowId, 0f);
             Shader.SetGlobalFloat(IceId, 0f);

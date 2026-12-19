@@ -109,7 +109,7 @@ public class SaisonsV2442Tests
         Assert.Equal(("0.40.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal(Fixed.FromRatio(9, 10), ShippedData.Rules.Combat.SnowSpeedFactor);
         Assert.Equal(("snow", "snowEnd"), (CombatActionIds.Of(CombatAction.Snow), CombatActionIds.Of(CombatAction.SnowEnd)));
-        Assert.Equal((2, 1), (SeasonValidator.CurrentSchemaVersion, SeasonValidator.Schema1));
+        Assert.Equal((3, 2, 1), (SeasonValidator.CurrentSchemaVersion, SeasonValidator.Schema2, SeasonValidator.Schema1));   // V3.23.26 : volumes de brume
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class SaisonsV2442Tests
     public void Contenu_livre_vigne_neige_creatures()
     {
         SeasonBook b = Book(Zone());
-        Assert.Equal(2, b.SchemaVersion);
+        Assert.Equal(3, b.SchemaVersion);   // V3.23.26 : volumes de brume
         Assert.Equal(new[] { "raisin_vignes_ouest", "raisin_vignes_est" }, b.Vine!.Nodes);
         Assert.Equal(VineState.Harvested, b.VineOn(new CivilDate(2026, 3, 31)));
         Assert.Equal(VineState.Green, b.VineOn(new CivilDate(2026, 4, 1)));
@@ -274,12 +274,13 @@ public class SaisonsV2442Tests
         {
             r["schemaVersion"] = 1;
             foreach (string key in new[] { "vine", "snow", "creatures" }) r["data"]!.AsObject().Remove(key);
+            r["data"]!["mistEchoes"]!.AsObject().Remove("volumes");   // V3.23.26 : les volumes viennent avec la version 3
         });
         Assert.True(v1.IsValid, v1.Report.ToString());
         Assert.Null(v1.Book!.Vine);
         Assert.False(v1.Book.SnowAt(new CivilDate(2027, 1, 10), new GroundVector(Fixed.Zero, Fixed.Zero)));
         Assert.Empty(v1.Book.CreatureSeasons);
-        Assert.Equal("$.data.vine", FirstError(Mutated(r => { r["schemaVersion"] = 1; r["data"]!.AsObject().Remove("snow"); r["data"]!.AsObject().Remove("creatures"); })));
+        Assert.Equal("$.data.vine", FirstError(Mutated(r => { r["schemaVersion"] = 1; r["data"]!.AsObject().Remove("snow"); r["data"]!.AsObject().Remove("creatures"); r["data"]!["mistEchoes"]!.AsObject().Remove("volumes"); })));
         Assert.Equal("$.data.snow", FirstError(Mutated(r => r["data"]!.AsObject().Remove("snow"))));
     }
 
