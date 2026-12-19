@@ -50,6 +50,8 @@ namespace EdS.Game
             // résultat (accord ou motif du refus) s'écrit aussi dans le tableau, à la place de l'aide, quelques secondes.
             _mercNote = _session.MercenaryNote;
             _mercNoteAt = Time.unscaledTime;
+            // V3.23.24 (essai du 19 décembre 2026 : « Engager » sans effet visible) : le clic arrivé ici est écrit dans Player.log, avec son résultat.
+            Debug.Log("Guilde : « " + (m.Hired ? "Renvoyer" : "Engager") + " » sur « " + m.Name + " » → " + (_mercNote ?? "sans réponse"));
         }
 
         /// <summary>
