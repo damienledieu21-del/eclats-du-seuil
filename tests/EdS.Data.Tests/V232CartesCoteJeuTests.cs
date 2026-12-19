@@ -158,7 +158,7 @@ public class V232CartesCoteJeuTests
     [Fact]
     public void Sauvegarde_v26_titre_actif_et_migration_depuis_v25()
     {
-        Assert.Equal((25, 26, 41), (SaveValidator.CardsSince, SaveValidator.CardTitleSince, SaveValidator.CurrentSchemaVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((25, 26, 42), (SaveValidator.CardsSince, SaveValidator.CardTitleSince, SaveValidator.CurrentSchemaVersion));   // V3.22 : rares nommées et arène du camp
         string v25 = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "sauvegardes", "v25-avec-cartes.json"));
         Assert.Contains("\"schemaVersion\": 25", v25);
         Assert.DoesNotContain("\"shown\"", v25);
