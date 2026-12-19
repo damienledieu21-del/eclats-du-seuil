@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.66.0-provisoire",
+  "contentVersion": "0.67.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -4740,7 +4740,13 @@
       "text.v32310.contest.judge_nothing": "Maître Eudes : « Rien dans ta bourriche aujourd'hui ? Pas de place sans poisson. »",
       "text.v32310.kennel.dog_name": "Brisecanne",
       "text.fishing.contest.rival.aubry": "Aubry, le coupeur de joncs",
-      "text.fishing.contest.rival.isaure": "Isaure, la ravaudeuse de filets"
+      "text.fishing.contest.rival.isaure": "Isaure, la ravaudeuse de filets",
+      "text.ui.craft.recipeoutofseason": "Ce plat est de saison : il ne se prépare qu'à sa saison.",
+      "text.v32327.recipe.anneau_de_cuivre": "Anneau de cuivre",
+      "text.v32327.recipe.anneau_d_argent": "Anneau d'argent",
+      "text.v32327.recipe.eclat_de_seuil_raffine": "Éclat de Seuil (raffiné des éclats bruts)",
+      "text.v32327.recipe.eclat_brut_des_lamelles": "Éclat brut du Seuil (des lamelles d'Éclat)",
+      "text.v32327.recipe.potion_des_suintements": "Potions de soin (au cresson des suintements)"
     }
   }
 }
