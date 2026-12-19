@@ -321,4 +321,34 @@ public sealed class V32327RestesTests
         Assert.Equal(new[] { EdS.Domain.Time.Season.Spring }, cresson.Seasons);
         Assert.Equal("C_RE_S02", LotCModels.ForNode("cresson_sources"));
     }
+
+    // --- (3) Écran titre dans l'Envers ------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Ecran_titre_de_l_Envers_quand_la_derniere_partie_y_est()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v32327_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            foreach ((string zone, bool envers) in new[] { ("zone.envers_vallons", true), ("zone.vallons", false) })
+            {
+                string save = Path.Combine(folder, zone, "sauvegarde.json");
+                Directory.CreateDirectory(Path.GetDirectoryName(save)!);
+                SaveStore.Write(save, new WorldSave(zone, 0, 0, Array.Empty<string>(), Hero()));
+                AdventureSession a = Adventure(save);
+                Assert.Equal(envers, a.InEnvers);
+                TitleMix mix = TitleScreen.Pick(a.SeasonShown.Season, 780, a.InEnvers);
+                Assert.Equal(envers, mix.Primary.IsEnvers);
+                if (envers) Assert.Equal("EdsInterface/Titre/1920/titre_13_envers", TitleScreen.ResourcePath(mix.Primary, DeviceTier.Full));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+        // L'écran titre reçoit l'état de la partie chargée (plus de « false » en attendant).
+        string game = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
+        Assert.Contains("TitleScreen.Pick(_adventure.SeasonShown.Season, (int)_adventure.World.Zone.Time.Minute, _adventure.InEnvers);", game, StringComparison.Ordinal);
+        Assert.DoesNotContain("pas encore d'état Envers", game, StringComparison.Ordinal);
+    }
 }
