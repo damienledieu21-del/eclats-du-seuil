@@ -136,14 +136,30 @@ public partial class V257QuetesTests
     }
 
     [Theory]
-    [InlineData(false, true)]   // victoire payée avant la V3.23.27 : l'apparence a été reçue, elle est gardée, la quête reste fermée
-    [InlineData(true, false)]   // butin encore dû : il sera payé selon la nouvelle règle (trophée, puis la quête)
-    public void Parties_d_avant_gardent_leur_apparence(bool owed, bool kept)
+    [InlineData(false, 1, true)]   // victoire payée avant la V3.23.27 : l'apparence a été reçue, elle est gardée, la quête reste fermée
+    [InlineData(true, 1, false)]   // butin de la première victoire encore dû : il sera payé selon la nouvelle règle (trophée, puis la quête)
+    [InlineData(true, 2, true)]   // butin dû d'une deuxième victoire : la première, payée avant, a donné l'apparence
+    public void Parties_d_avant_gardent_leur_apparence(bool owed, long won, bool kept)
     {
-        SavedCharacter hero = HeroAt(12).WithEvents(new[] { new SavedEvent("zone.vallons/worldboss.grand_solitaire", 1, 0, 3, EventOutcome.Won, owed: owed) });
+        SavedCharacter hero = HeroAt(12).WithEvents(new[] { new SavedEvent("zone.vallons/worldboss.grand_solitaire", won, 0, 3, EventOutcome.Won, owed: owed) });
         WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave(Vallons, 0, 0, new[] { PlayerCharacters.PlacesKey }, hero));
         Assert.Equal(kept, w.Narrative!.Knows(StoryValidator.GrandSolitaireAppearanceKeptFact));
         Assert.Equal(kept, w.Narrative.Knows(StoryValidator.GrandSolitaireWonFact));
         Assert.Equal(hero.Inventory.Count, w.Save().Character!.Inventory.Count);   // rien n'est retiré
+    }
+
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(2L)]   // relecture indépendante de la PR #400 : un butin dû payé avec Won >= 2 garde le fait appris (une seule fois)
+    public void Butin_du_paye_ouvre_la_quete_de_memoire(long won)
+    {
+        SavedCharacter hero = HeroAt(12).WithEvents(new[] { new SavedEvent("zone.vallons/worldboss.grand_solitaire", won, 0, 3, EventOutcome.Won, owed: true) });
+        WorldSession w = GrandSolitaireMondeTests.Open(new WorldSave(Vallons, 0, 0, new[] { PlayerCharacters.PlacesKey }, hero));
+        // Won = 1 : la quête n'est pas encore ouverte (le butin de la première victoire attend) ; Won = 2 : la première, payée avant, l'a ouverte.
+        Assert.Equal(won == 2, w.Narrative!.Knows(StoryValidator.GrandSolitaireWonFact));
+        GrandSolitaireMondeTests.At(w, new DateTimeOffset(2027, 9, 1, 12, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds());
+        Assert.False(w.EventRegistry.Single(e => e.Id == "zone.vallons/worldboss.grand_solitaire").Owed);   // payé
+        Assert.True(w.Narrative!.Knows(StoryValidator.GrandSolitaireWonFact));
+        Assert.Equal(0, w.Inventory.Count("item.mantelet_des_trois_bornes"));   // l'apparence vient de la quête
     }
 }
