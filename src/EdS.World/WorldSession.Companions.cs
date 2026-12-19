@@ -188,6 +188,12 @@ namespace EdS.World
             ("companion.gaspard", "fact.v323.compagnon.gaspard"),
             ("companion.cendre", "fact.v323.compagnon.cendre"),
             ("companion.brisecanne", "fact.v323.compagnon.brisecanne"),
+            // V3.23.27 : Sœur Albe (après les herbes pour la chapelle, à la fin du chapitre 2), Renart (après l'histoire de son carnet,
+            // chapitre 4), Nyx (l'ancienne passeuse, aux hautes pierres une fois le Gardien du Seuil tombé). Virevent et Ronce n'ont pas encore
+            // de lieu logique dans les Vallons (aucun fauconnier, aucun meneur d'ours dans les données) : question posée à Damien.
+            ("companion.albe", "fact.v32327.compagnon.albe"),
+            ("companion.renart", "fact.v32327.compagnon.renart"),
+            ("companion.nyx", "fact.v32327.compagnon.nyx"),
         };
 
         /// <summary>
@@ -199,6 +205,9 @@ namespace EdS.World
         public static readonly IReadOnlyList<(string Companion, string Npc)> CompanionNpcs = new[]
         {
             ("companion.gaspard", "npc.gaspard"),
+            ("companion.albe", "npc.albe"),   // V3.23.27 : chacun suit la troupe quand il y est actif (un seul corps)
+            ("companion.renart", "npc.renart"),
+            ("companion.nyx", "npc.nyx"),
         };
 
         /// <summary>V3.23.10 : compagnon de la troupe que le PNJ <paramref name="npc"/> suit en ce moment (actif et debout), ou null.</summary>

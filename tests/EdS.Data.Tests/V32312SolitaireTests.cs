@@ -204,7 +204,7 @@ public sealed class V32312SolitaireTests : IDisposable
         Assert.Equal((WorldBossOutcome.PlayersWon, 0L), (done.Outcome, done.Health));
         Assert.True(done.OwnDamage(hero) * 100 >= done.DamageTaken * 10, $"{done.OwnDamage(hero)} sur {done.DamageTaken}");
         Assert.True(WorldBossSpoils.Eligible(done, hero));
-        Assert.Contains(seen.Said, s => s.Text == "Butin du Grand Solitaire : Trophée des Trois Bornes, Mantelet des Trois Bornes.");
+        Assert.Contains(seen.Said, s => s.Text == "Butin du Grand Solitaire : Trophée des Trois Bornes.");   // V3.23.27 : le mantelet vient de la quête de mémoire
         Assert.Equal(1, Trophies(a));
         Assert.Contains(a.World.Save().Character!.Events, x => x.Id.EndsWith("worldboss.grand_solitaire", StringComparison.Ordinal) && x.Won == 1);
         // Le « taureau » : la forme enragée, morte, toujours présente dans le moteur à sa dernière place.

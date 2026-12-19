@@ -766,7 +766,7 @@ public partial class V257QuetesTests
     public void La_corruption_se_lit_aussi_dans_un_interieur()
     {
         // Sœur Albe, dans la chapelle (un intérieur) : la corruption de la surface compte pour ses répliques.
-        var p = new Partie(HeroAt(16, new[] { "fact.met.albe" }, new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.herbes_pour_la_chapelle" }),
+        var p = new Partie(HeroAt(16, new[] { "fact.met.albe", "fact.v32327.compagnon.albe" }, new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.herbes_pour_la_chapelle" }),
             NoonOf(18)) { Corrupt = true };
         DialogueView view = p.View("npc.albe");
         Assert.Equal("zone.chapelle", p.W.Definition!.Id);
@@ -774,7 +774,7 @@ public partial class V257QuetesTests
         Assert.True(p.W.CorruptedLands >= 4, p.W.CorruptedLands.ToString());
         Assert.Equal("ch2_apres", view.Node);
         Assert.True(Says(view, "text.v257.albe.corruption"), view.Text);
-        var calm = new Partie(HeroAt(16, new[] { "fact.met.albe" }, new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.herbes_pour_la_chapelle" }),
+        var calm = new Partie(HeroAt(16, new[] { "fact.met.albe", "fact.v32327.compagnon.albe" }, new[] { "quest.traces_sous_le_moulin", "quest.bourg_d_aube", "quest.herbes_pour_la_chapelle" }),
             NoonOf(18));
         Assert.False(Says(calm.View("npc.albe"), "text.v257.albe.corruption"));
         Assert.Equal(0, calm.W.CorruptedLands);

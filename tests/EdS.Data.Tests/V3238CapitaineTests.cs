@@ -130,7 +130,7 @@ public partial class V257QuetesTests
         string[] forbidden = { "ok", "super", "cool", "stress", "timing", "bug", "mec", "en fait", "kilomètre", "minute", "seconde" };
         var keys = DialoguesAvecAutreChose.SelectMany(id => book.Dialogue(id).Node(Autre) is DialogueNode n
             ? n.Choices.Select(c => c.Text).Concat(n.Lines.Select(l => l.Text)).Append(n.Text) : Enumerable.Empty<string>()).Append(AutreChoix).Distinct().ToList();
-        Assert.Equal(26 + 35, keys.Count);   // 2 communes, 2 par PNJ, 35 répliques du héros (une par offre)
+        Assert.Equal(26 + 36, keys.Count);   // 2 communes, 2 par PNJ, 36 répliques du héros (une par offre ; V3.23.27 : la mémoire du Grand Solitaire)
         foreach (string key in keys)
         {
             Assert.StartsWith("text.v3238.", key, StringComparison.Ordinal);

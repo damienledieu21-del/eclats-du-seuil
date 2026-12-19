@@ -366,6 +366,13 @@ namespace EdS.Data.Story
         /// </summary>
         public const string CompanionRecruitedFact = "fact.compagnons.recrute";
 
+        /// <summary>
+        /// V3.23.27 (quête de mémoire du Grand Solitaire) : faits appris par le monde, jamais par un effet : la première victoire du personnage
+        /// sur le Grand Solitaire payée (butin reçu), et l'apparence déjà reçue à la première victoire avant la V3.23.27 (la partie la garde :
+        /// sa quête ne s'ouvre pas pour elle).
+        /// </summary>
+        public const string GrandSolitaireWonFact = "fact.v32327.grand_solitaire.vaincu", GrandSolitaireAppearanceKeptFact = "fact.v32327.grand_solitaire.apparence_gardee";
+
         public static bool IsFactId(string? id) => id != null && id.Length <= 200 && FactId.IsMatch(id);
 
         /// <param name="interiors">Sous-lot V1.6 : autres zones du monde (intérieurs), où un PNJ peut vivre (<c>zone</c>) ; null : aucune.</param>
@@ -621,6 +628,8 @@ namespace EdS.Data.Story
                 // Sous-lot V1.9.10 : le premier dialogue avec chaque PNJ apprend son fait « déjà rencontré ».
                 foreach (string npcId in _npcs) _factsSet.Add(MetFact(npcId));
                 _factsSet.Add(CompanionRecruitedFact);   // compagnons : appris au recrutement
+                _factsSet.Add(GrandSolitaireWonFact);   // V3.23.27 : appris par le monde (boss du monde)
+                _factsSet.Add(GrandSolitaireAppearanceKeptFact);
                 // Sous-lot V2.5 : la première réussite d'un événement du monde apprend son fait, le premier échec le sien.
                 foreach (WorldEventDefinition e in _zone.Events)
                 {
