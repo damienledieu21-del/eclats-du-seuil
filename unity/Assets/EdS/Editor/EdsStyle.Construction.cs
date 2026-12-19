@@ -37,6 +37,7 @@ namespace EdS.Game.Editor
             new BuildKit("Mine", MineLooks.AssetFolder, MinePieces),
             new BuildKit("Crypte", CryptLooks.AssetFolder, CryptPieces),
             new BuildKit("Créatures des donjons", DungeonCreatures.AssetFolder, DungeonCreaturePieces),
+            new BuildKit("Villageois", VillagerKit.AssetFolder, VillagerPieces),
             new BuildKit("Galeries", GalleryLooks.AssetFolder, GalleryPieces),
             new BuildKit("Égouts", SewerLooks.AssetFolder, SewerPieces),
             new BuildKit("Grottes noyées", DrownedLooks.AssetFolder, DrownedPieces),
