@@ -63,6 +63,7 @@ namespace EdS.Game
             // Comme au tableau de la Guilde (V3.23.21) : les annonces du HUD passent sous le livre ouvert ; le résultat s'écrit ici aussi.
             _troopNote = _session.TroopNote;
             _troopNoteAt = Time.unscaledTime;
+            Debug.Log("Troupe : « " + (m.Following ? "Attendre" : "Suivre") + " » sur « " + m.Name + " » → " + (_troopNote ?? "sans réponse"));   // V3.23.24
         }
 
         /// <summary>Une image de l'écran Troupe.</summary>
