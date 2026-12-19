@@ -25,7 +25,7 @@ namespace EdS.Game
             new List<(RectTransform, RawImage, RawImage, UiText, UiText)>();
         private Pager _albumPager;
         private int _albumPage = -1;
-        private int _albumFound = -1;
+        private EdS.Data.Saves.SavedExploration _albumState;   // état peint en dernier : l'album n'est recalculé qu'au changement
 
         // Peintures lues pour l'album : rendues à la fermeture (six à la fois au plus, même sur un téléphone).
         private readonly HashSet<string> _albumTextures = new HashSet<string>();
@@ -91,14 +91,17 @@ namespace EdS.Game
             UiKit.Show(_album, _albumShown);
             if (!_albumShown)
             {
-                _albumPage = _albumFound = -1;
+                _albumPage = -1;
+                _albumState = null;
                 ReleaseAlbum();
                 return;
             }
             _album.SetAsLastSibling();
+            // Relecture indépendante de la PR #402 : rien n'est alloué tant que ni les cartes trouvées (état immuable de la sauvegarde) ni la page
+            // ne changent ; l'album n'est recalculé qu'au changement.
+            if (ReferenceEquals(a.World.ExplorationState, _albumState) && _albumPager.Page == _albumPage) return;
+            _albumState = a.World.ExplorationState;
             PostcardAlbum album = a.Album();
-            if (album.Found == _albumFound && _albumPager.Page == _albumPage) return;
-            _albumFound = album.Found;
             _albumPage = _albumPager.Page;
             _albumTitle.Value = a.Text("text.ui.v3243.album.title");
             _albumCount.Value = string.Format(a.Text("text.ui.v3243.album.count"), album.Found, album.Total);
@@ -139,6 +142,7 @@ namespace EdS.Game
             }
             foreach (string path in _albumTextures) UiKit.Forget(path);
             _albumTextures.Clear();
+            PostcardPhotos.Clear();   // relecture indépendante de la PR #402 : les photos lues sont détruites à la fermeture
         }
     }
 }

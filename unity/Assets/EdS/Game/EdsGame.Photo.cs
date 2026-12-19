@@ -54,8 +54,9 @@ namespace EdS.Game
                     _photo.Notice(message);
                     Say(message);
                 }
-                _photo.Capture(this, spot?.Id, (what, saved) =>
-                    _photo.Notice(string.Format(a.Text(saved ? "text.ui.v3243.saved" : "text.ui.v3243.save_failed"), what)));
+                _photo.Capture(this, spot?.Id, (what, saved, copyError) => _photo.Notice(copyError != null
+                    ? string.Format(a.Text("text.ui.v3243.saved_without_album"), what, copyError)   // la photo est là, seule la copie de l'album manque
+                    : string.Format(a.Text(saved ? "text.ui.v3243.saved" : "text.ui.v3243.save_failed"), what)));
             }
             return true;
         }

@@ -1831,7 +1831,9 @@ namespace EdS.Game
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
             if (_photo.Active) _photo.Drive(_camera.Camera, _arena.Player, Time.unscaledDeltaTime);   // V3.24.3 : caméra libre du mode photo
             else if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
-            _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
+            // V3.24.3 (relecture indépendante de la PR #402) : en mode photo, le héros n'est jamais caché (la distance de la caméra du jeu y est figée).
+            if (!_photo.Active) _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
+            else _nearHide.Update(_arena.Player, true, Time.time);
             // Sous-lot V2.2.1 : le compagnon d'affichage (Pain-d'Épice suit tant qu'il est dans le sac ; ni combat, ni sauvegarde).
             if (_companions == null) _companions = new CompanionsView();
             Companions.Shown(a.World.Inventory, CompanionTrial.Forced, _companionList);   // relecture de la PR #102 : sans allocation

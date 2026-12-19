@@ -138,26 +138,65 @@ namespace EdS.Runtime
         /// héros (pieds en <paramref name="heroX"/>, <paramref name="heroY"/>, <paramref name="heroZ"/>) : au plus <see cref="MaxDistance"/> m
         /// du milieu du corps, au plus <see cref="MaxAboveHero"/> m au-dessus de ses pieds, au moins <see cref="MinAboveGround"/> m au-dessus du
         /// sol sous elle (<paramref name="groundAt"/> ; null : sans relief, le sol est à la hauteur des pieds).
+        /// <para>Relecture indépendante de la PR #402 : relever la caméra au-dessus du sol peut la remettre trop loin ou trop haut ; les bornes
+        /// sont reprises (au plus <see cref="ClampRounds"/> fois) jusqu'à ce que distance et sol tiennent ensemble. Quand ce n'est pas possible
+        /// (un relief qui monte de plus de 12 m tout près du héros, ou plus haut que 8 m au-dessus de lui), <b>« jamais sous le sol » prime</b> :
+        /// la caméra reste au-dessus du sol, au plus près des autres bornes.</para>
         /// </summary>
         public static (double X, double Y, double Z) Clamp(double x, double y, double z, double heroX, double heroY, double heroZ,
             Func<double, double, double>? groundAt)
         {
             double cy = heroY + 1.0;   // milieu du corps
-            double dx = x - heroX, dy = y - cy, dz = z - heroZ;
-            double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            if (double.IsNaN(d)) return (heroX, cy, heroZ);
-            if (d > MaxDistance)
+            if (double.IsNaN(x) || double.IsNaN(y) || double.IsNaN(z) || double.IsInfinity(x) || double.IsInfinity(y) || double.IsInfinity(z))
+                return (heroX, cy, heroZ);
+            for (int round = 0; round < ClampRounds; round++)
             {
-                double k = MaxDistance / d;
-                x = heroX + dx * k;
-                y = cy + dy * k;
-                z = heroZ + dz * k;
+                double dx = x - heroX, dy = y - cy, dz = z - heroZ;
+                double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                if (d > MaxDistance)
+                {
+                    double k = MaxDistance / d;
+                    x = heroX + dx * k;
+                    y = cy + dy * k;
+                    z = heroZ + dz * k;
+                }
+                y = Math.Min(y, heroY + MaxAboveHero);
+                double floor = Ground(groundAt, x, z, heroY) + MinAboveGround;
+                if (y >= floor) return (x, y, z);   // toutes les bornes tiennent
+                y = floor;
+                dx = x - heroX;
+                dy = y - cy;
+                dz = z - heroZ;
+                if (dx * dx + dy * dy + dz * dz <= MaxDistance * MaxDistance + 1e-9 && y <= heroY + MaxAboveHero + 1e-9) return (x, y, z);
+                // Relevée trop loin ou trop haut : on se rapproche du héros à l'horizontale, puis on reprend.
+                double h = Math.Sqrt(dx * dx + dz * dz);
+                double room = MaxDistance * MaxDistance - dy * dy;
+                if (room <= 0 || h <= 1e-9) break;   // le sol est trop haut pour tenir à 12 m : le sol prime
+                double k2 = Math.Min(1.0, Math.Sqrt(room) / h);
+                x = heroX + dx * k2;
+                z = heroZ + dz * k2;
             }
-            y = Math.Min(y, heroY + MaxAboveHero);
-            double ground = groundAt?.Invoke(x, z) ?? heroY;
-            if (double.IsNaN(ground) || double.IsInfinity(ground)) ground = heroY;
-            y = Math.Max(y, ground + MinAboveGround);
-            return (x, y, z);
+            return (x, Math.Max(y, Ground(groundAt, x, z, heroY) + MinAboveGround), z);   // jamais sous le sol
+        }
+
+        /// <summary>Reprises au plus des bornes de la caméra (<see cref="Clamp"/>).</summary>
+        public const int ClampRounds = 8;
+
+        private static double Ground(Func<double, double, double>? groundAt, double x, double z, double heroY)
+        {
+            double g = groundAt?.Invoke(x, z) ?? heroY;
+            return double.IsNaN(g) || double.IsInfinity(g) ? heroY : g;
+        }
+
+        /// <summary>Largeur au plus de la copie d'une photo gardée pour l'album (px) : l'album la garde en mémoire tant qu'il est ouvert.</summary>
+        public const int PostcardWidth = 640;
+
+        /// <summary>Taille de la copie de l'album pour une capture de <paramref name="width"/> × <paramref name="height"/> : même proportion, au plus 640 de large et de haut.</summary>
+        public static (int Width, int Height) PostcardSize(int width, int height)
+        {
+            if (width <= 0 || height <= 0) return (PostcardWidth, PostcardWidth * 9 / 16);
+            double k = Math.Min(1.0, (double)PostcardWidth / Math.Max(width, height));
+            return (Math.Max(1, (int)Math.Round(width * k)), Math.Max(1, (int)Math.Round(height * k)));
         }
 
         /// <summary>Mise au point de la profondeur de champ : la distance au héros (m), au moins 0,5 m ; flou de 1,5 fois cette distance à 4 fois.</summary>

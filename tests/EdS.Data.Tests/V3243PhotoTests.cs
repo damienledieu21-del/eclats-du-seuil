@@ -324,6 +324,20 @@ public sealed class V3243PhotoTests
         // Dans les bornes : inchangée ; valeurs absurdes : ramenée sur le héros.
         Assert.Equal((1.0, 2.0, 3.0), PhotoRules.Clamp(1, 2, 3, 0, 0, 0, null));
         Assert.Equal((5.0, 6.0, 7.0), PhotoRules.Clamp(double.NaN, 0, 0, 5, 5, 7, null));
+        // Relecture indépendante de la PR #402 : un relief haut (pente de 45° qui monte en s'éloignant du héros) : relevée au-dessus du sol,
+        // la caméra est ramenée vers le héros et reste à 12 m au plus, et au-dessus du sol.
+        Func<double, double, double> slope = (gx, _) => gx;
+        (double sx, double sy, double sz) = PhotoRules.Clamp(11.9, 1, 0, 0, 0, 0, slope);
+        Assert.True(sy >= slope(sx, sz) + PhotoRules.MinAboveGround - 1e-9, $"sous le sol : ({sx} ; {sy})");
+        Assert.True(Math.Sqrt(sx * sx + (sy - 1) * (sy - 1) + sz * sz) <= PhotoRules.MaxDistance + 1e-6, $"trop loin : ({sx} ; {sy})");
+        Assert.True(sy <= PhotoRules.MaxAboveHero + 1e-6, $"trop haut : ({sx} ; {sy})");
+        // Impossible de tenir à 12 m (falaise de 30 m tout autour) : « jamais sous le sol » prime.
+        (double fx, double fy, double fz) = PhotoRules.Clamp(3, 1, 3, 0, 0, 0, (_, _) => 30);
+        Assert.True(fy >= 30 + PhotoRules.MinAboveGround - 1e-9);
+        Assert.Equal((1920 / 3, 1080 / 3), PhotoRules.PostcardSize(1920, 1080));
+        Assert.Equal((640, 300), PhotoRules.PostcardSize(2560, 1200));
+        Assert.Equal((300, 640), PhotoRules.PostcardSize(1080, 2304));
+        Assert.Equal((400, 300), PhotoRules.PostcardSize(400, 300));   // jamais agrandie
         Assert.Equal(PhotoRules.MinFov, PhotoRules.Fov(1));
         Assert.Equal(PhotoRules.MaxFov, PhotoRules.Fov(170));
         Assert.Equal(PhotoRules.MaxPitch, PhotoRules.Pitch(120));
@@ -378,6 +392,10 @@ public sealed class V3243PhotoTests
         Assert.Contains(KeyBindings.In(KeyContext.Exploration), k => k.Key == "F12" && k.Use == "mode photo");
         Assert.Contains(KeyBindings.In(KeyContext.Photo), k => k.Key == "Space" && k.Use == "prendre la photo");
         Assert.Contains(KeyBindings.In(KeyContext.Photo), k => k.Key == "Escape" && k.Use == "quitter le mode photo");
+        // Relecture indépendante de la PR #402 : descendre est la touche physique Q (A en AZERTY), partout la même chose.
+        Assert.Contains(KeyBindings.In(KeyContext.Photo), k => k.Key == "Q" && k.Use == "descendre la caméra (A en AZERTY)");
+        Assert.Contains("A / E (Q / E en QWERTY) : descendre, monter", Texts.Get("text.ui.v3243.help"), StringComparison.Ordinal);
+        Assert.Contains("if (Input.GetKey(Keys.TurnLeft)) move += Vector3.down;", File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")), StringComparison.Ordinal);
         string game = File.ReadAllText(Path.Combine(unity, "EdsGame.cs"));
         Assert.Contains("bool photo = UpdatePhoto(a, creating);", game, StringComparison.Ordinal);
         Assert.Contains("shown = shown && !_photo.Active;   // V3.24.3 : le mode photo cache l'interface", game, StringComparison.Ordinal);

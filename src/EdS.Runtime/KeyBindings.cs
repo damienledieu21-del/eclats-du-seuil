@@ -88,9 +88,10 @@ namespace EdS.Runtime
             (KeyContext.Panel, "K", "atelier"), (KeyContext.Panel, "L", "carte"), (KeyContext.Panel, "M", "carte"), (KeyContext.Panel, "B", "compétences"), (KeyContext.Panel, TroopKey, "troupe"), (KeyContext.Panel, HomeKey, "maison"),
             // Dialogue ouvert.
             (KeyContext.Dialogue, "Escape", "fermer le dialogue"),
-            // V3.24.3 : mode photo (la souris tourne la vue, la molette règle le champ ; au toucher : glisser, pincer, boutons à l'écran).
+            // V3.24.3 : mode photo (la souris tourne la vue, la molette règle le champ ; au toucher : glisser, pincer, boutons à l'écran). Noms de
+            // KeyCode, donc places du QWERTY comme toute la table (le jeu lit les touches par leur place : Z Q S D et A / E en AZERTY).
             (KeyContext.Photo, "W", "avancer la caméra"), (KeyContext.Photo, "A", "caméra à gauche"), (KeyContext.Photo, "S", "reculer la caméra"),
-            (KeyContext.Photo, "D", "caméra à droite"), (KeyContext.Photo, "Q", "descendre la caméra"), (KeyContext.Photo, "E", "monter la caméra"),
+            (KeyContext.Photo, "D", "caméra à droite"), (KeyContext.Photo, "Q", "descendre la caméra (A en AZERTY)"), (KeyContext.Photo, "E", "monter la caméra"),
             (KeyContext.Photo, "Space", "prendre la photo"), (KeyContext.Photo, "X", "filtre suivant"), (KeyContext.Photo, "F", "profondeur de champ"),
             (KeyContext.Photo, "R", "pose du héros"), (KeyContext.Photo, "C", "revenir derrière le héros"), (KeyContext.Photo, "H", "cacher l'aide"),
             (KeyContext.Photo, PhotoKey, "quitter le mode photo"), (KeyContext.Photo, "Escape", "quitter le mode photo"),

@@ -66,6 +66,10 @@ namespace EdS.Game
             _touchesBefore = 0;
             EnsureVolume();
             EnsureCanvas();
+            _drawnFilter = (PhotoFilter)(-1);   // les lignes d'état se refont à l'ouverture
+            _drawnSpot = null;
+            _drawnKnown = false;
+            _spot.Value = "";
             Active = true;
             Grade();
             UiKit.Show(_canvas, true);
@@ -141,8 +145,9 @@ namespace EdS.Game
             if (Input.GetKey(Keys.Back)) move += flat * (Vector3.forward * -1f);
             if (Input.GetKey(Keys.Left)) move += flat * (Vector3.right * -1f);
             if (Input.GetKey(Keys.Right)) move += flat * Vector3.right;
-            if (Input.GetKey(Keys.TurnLeft)) move += Vector3.down;   // A en AZERTY, Q en QWERTY : descendre
-            if (Input.GetKey(Keys.TurnRight)) move += Vector3.up;    // E : monter
+            // Touches physiques (Keys) : KeyCode.Q est la touche A d'un clavier AZERTY (Q en QWERTY) : descendre ; E (même place) : monter.
+            if (Input.GetKey(Keys.TurnLeft)) move += Vector3.down;
+            if (Input.GetKey(Keys.TurnRight)) move += Vector3.up;
             _position += move * (float)PhotoRules.MoveSpeed * dt;
 
             // Souris : un bouton tenu, commencé hors de l'interface, tourne la vue ; la molette règle le champ.
@@ -187,7 +192,7 @@ namespace EdS.Game
             if (n == _touchesBefore && n > 0)
             {
                 float k = 1080f / Mathf.Max(1, Screen.height);
-                if (n == 1 && !OverInterface())
+                if (n == 1 && !OverInterface(Input.GetTouch(0).fingerId))
                 {
                     Vector2 d = (now[0] - _touchBefore[0]) * k;
                     Look(d.x * 0.15f, -d.y * 0.15f);
@@ -208,6 +213,10 @@ namespace EdS.Game
 
         private static bool OverInterface() =>
             UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+
+        /// <summary>Relecture indépendante de la PR #402 : au toucher, le doigt lui-même (sans identifiant, uGUI ne regarde que la souris).</summary>
+        private static bool OverInterface(int finger) =>
+            UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject(finger);
 
         /// <summary>La pose demandée, appliquée au héros après le jeu (son orientation à l'image seulement).</summary>
         public void ApplyPose(Transform hero, Camera camera)
@@ -312,17 +321,36 @@ namespace EdS.Game
         }
 
         /// <summary>Textes du mode, à chaque image (rien de coûteux : quelques lignes).</summary>
+        private PhotoFilter _drawnFilter = (PhotoFilter)(-1);
+        private HeroPose _drawnPose;
+        private bool _drawnFocus, _drawnKnown;
+        private int _drawnFov = -1;
+        private EdS.World.PostcardSpot _drawnSpot;
+
         public void Draw(AdventureSession a, bool touch)
         {
             if (!Active || _canvas == null || a == null) return;
             float width = UiKit.Width;
             _title.Value = a.Text("text.ui.v3243.title");
-            _state.Value = string.Format(a.Text("text.ui.v3243.state"), a.Text(PhotoRules.FilterKey(Filter)), a.Text(PhotoRules.PoseKey(Pose)),
-                a.Text(Focus ? "text.ui.v3243.on" : "text.ui.v3243.off"), Mathf.RoundToInt(_fov));
+            // Relecture indépendante de la PR #402 : les lignes ne se refont qu'au changement (aucune chaîne neuve à chaque image).
+            int fov = Mathf.RoundToInt(_fov);
+            if (Filter != _drawnFilter || Pose != _drawnPose || Focus != _drawnFocus || fov != _drawnFov)
+            {
+                _drawnFilter = Filter;
+                _drawnPose = Pose;
+                _drawnFocus = Focus;
+                _drawnFov = fov;
+                _state.Value = string.Format(a.Text("text.ui.v3243.state"), a.Text(PhotoRules.FilterKey(Filter)), a.Text(PhotoRules.PoseKey(Pose)),
+                    a.Text(Focus ? "text.ui.v3243.on" : "text.ui.v3243.off"), fov);
+            }
             EdS.World.PostcardSpot spot = a.World.PostcardSpotHere;
-            _spot.Value = spot == null ? "" : a.World.HasPostcard(spot.Id)
-                ? string.Format(a.Text("text.ui.v3243.viewpoint"), a.Text(spot.NameKey))
-                : a.Text("text.ui.v3243.viewpoint_unknown");
+            bool known = spot != null && a.World.HasPostcard(spot.Id);
+            if (!ReferenceEquals(spot, _drawnSpot) || known != _drawnKnown)
+            {
+                _drawnSpot = spot;
+                _drawnKnown = known;
+                _spot.Value = spot == null ? "" : known ? string.Format(a.Text("text.ui.v3243.viewpoint"), a.Text(spot.NameKey)) : a.Text("text.ui.v3243.viewpoint_unknown");
+            }
             UiKit.Place(_notice.Rect, new Vector2(0f, 160f), new Vector2(width, 60f), Vector2.zero);
             if (Time.unscaledTime > _noticeUntil) _notice.Value = "";
             _help1.Value = _help ? a.Text(touch ? "text.ui.v3243.help_touch" : "text.ui.v3243.help") : "";
@@ -342,21 +370,23 @@ namespace EdS.Game
 
         /// <summary>
         /// Prend la photo à la fin de l'image (l'interface du mode cachée pour cette image), l'enregistre dans <see cref="Folder"/> et, si
-        /// <paramref name="postcard"/> n'est pas null, en garde une copie pour l'album (<see cref="PhotoRules.PostcardFile"/>). Le message dit
-        /// où, ou l'échec (disque plein, dossier interdit).
+        /// <paramref name="postcard"/> n'est pas null, en garde une copie réduite pour l'album (<see cref="PhotoRules.PostcardFile"/>, au plus
+        /// <see cref="PhotoRules.PostcardWidth"/> de large). <paramref name="done"/> : (fichier ou motif de l'échec, photo enregistrée, motif de
+        /// l'échec de la seule copie de l'album ou null) ; si seule la copie échoue, la photo est bien enregistrée et le message le dit.
         /// </summary>
-        public void Capture(MonoBehaviour host, string postcard, Action<string, bool> done)
+        public void Capture(MonoBehaviour host, string postcard, Action<string, bool, string> done)
         {
             if (_capturing || host == null) return;
             _capturing = true;
             host.StartCoroutine(CaptureAtEndOfFrame(postcard, done));
         }
 
-        private IEnumerator CaptureAtEndOfFrame(string postcard, Action<string, bool> done)
+        private IEnumerator CaptureAtEndOfFrame(string postcard, Action<string, bool, string> done)
         {
             if (_canvas != null) _canvas.enabled = false;
             yield return new WaitForEndOfFrame();
             Texture2D shot = null;
+            string file = null;
             try
             {
                 shot = ScreenCapture.CaptureScreenshotAsTexture();
@@ -367,23 +397,60 @@ namespace EdS.Game
                 string path = Path.Combine(Folder, PhotoRules.PhotoFile(now, 0));
                 for (int i = 1; File.Exists(path) && i < 100; i++) path = Path.Combine(Folder, PhotoRules.PhotoFile(now, i));
                 File.WriteAllBytes(path, png);
-                if (postcard != null)
-                {
-                    File.WriteAllBytes(Path.Combine(Folder, PhotoRules.PostcardFile(postcard)), png);
-                    PostcardPhotos.Forget(postcard);
-                }
-                done?.Invoke(Path.GetFileName(path), true);
+                file = Path.GetFileName(path);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException || e is ArgumentException)
             {
                 Debug.LogException(e);
-                done?.Invoke(e.Message, false);
+                done?.Invoke(e.Message, false, null);
+            }
+            // Relecture indépendante de la PR #402 : la copie de l'album est réduite (l'album la garde en mémoire), et son échec seul ne dit pas
+            // que la photo est perdue.
+            if (file != null)
+            {
+                string copyError = null;
+                if (postcard != null)
+                {
+                    try
+                    {
+                        File.WriteAllBytes(Path.Combine(Folder, PhotoRules.PostcardFile(postcard)), Reduced(shot));
+                        PostcardPhotos.Forget(postcard);
+                    }
+                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException || e is ArgumentException)
+                    {
+                        Debug.LogException(e);
+                        copyError = e.Message;
+                    }
+                }
+                done?.Invoke(file, true, copyError);
+            }
+            if (shot != null) UnityEngine.Object.Destroy(shot);
+            if (_canvas != null) _canvas.enabled = true;
+            _capturing = false;
+        }
+
+        /// <summary>La capture réduite pour l'album (PNG, <see cref="PhotoRules.PostcardSize"/>), par le processeur graphique.</summary>
+        private static byte[] Reduced(Texture2D shot)
+        {
+            (int w, int h) = PhotoRules.PostcardSize(shot.width, shot.height);
+            RenderTexture rt = RenderTexture.GetTemporary(w, h, 0);
+            RenderTexture before = RenderTexture.active;
+            Texture2D small = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            try
+            {
+                Graphics.Blit(shot, rt);
+                RenderTexture.active = rt;
+                small.ReadPixels(new Rect(0f, 0f, w, h), 0, 0);
+                small.Apply();
+                byte[] png = small.EncodeToPNG();
+                if (png == null) throw new IOException("image réduite vide");
+                return png;
             }
             finally
             {
-                if (shot != null) UnityEngine.Object.Destroy(shot);
-                if (_canvas != null) _canvas.enabled = true;
-                _capturing = false;
+                RenderTexture.active = before;
+                RenderTexture.ReleaseTemporary(rt);
+                UnityEngine.Object.Destroy(small);
             }
         }
     }
@@ -404,7 +471,7 @@ namespace EdS.Game
                 if (File.Exists(path))
                 {
                     tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                    if (!ImageConversion.LoadImage(tex, File.ReadAllBytes(path)))
+                    if (!ImageConversion.LoadImage(tex, File.ReadAllBytes(path), true))   // sans copie gardée côté processeur
                     {
                         UnityEngine.Object.Destroy(tex);
                         tex = null;
@@ -418,6 +485,15 @@ namespace EdS.Game
             }
             Read[viewpoint] = tex;
             return tex;
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #402 : détruit toutes les photos lues (l'album se ferme) ; elles se relisent à la prochaine ouverture.
+        /// </summary>
+        public static void Clear()
+        {
+            foreach (Texture2D tex in Read.Values) if (tex != null) UnityEngine.Object.Destroy(tex);
+            Read.Clear();
         }
 
         /// <summary>Oublie la photo lue (une nouvelle vient d'être prise).</summary>
