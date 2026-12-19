@@ -97,8 +97,14 @@ namespace EdS.Game
             _arenaNoteAt = Time.unscaledTime;
         }
 
+        /// <summary>V3.23.24 : combien de secondes le motif du dernier refus de la Fosse reste écrit dans le panneau.</summary>
+        private const float ArenaNoteSeconds = 8f;
+
         private string _arenaNote;
         private float _arenaNoteAt = -99f;
+
+        /// <summary>V3.23.24 (relecture indépendante de la PR #396) : le motif d'un refus ne survit pas au panneau fermé.</summary>
+        private void ForgetArenaNote() => _arenaNote = null;
 
         /// <summary>V3.23.24 : « Abandonner » ; un refus s'écrit dans le panneau, comme pour les épreuves.</summary>
         private void AbandonArena()
@@ -118,7 +124,7 @@ namespace EdS.Game
             _arenaSummary.Value = a.ArenaSummary;
             string run = a.ArenaHud;
             // V3.23.24 : le motif du dernier refus (entrer, réclamer, abandonner) se lit ici 8 s, à la place de la manche en cours.
-            bool noted = _arenaNote != null && Time.unscaledTime - _arenaNoteAt < MercenaryNoteSeconds;
+            bool noted = _arenaNote != null && Time.unscaledTime - _arenaNoteAt < ArenaNoteSeconds;
             _arenaRun.Value = noted ? _arenaNote : run ?? "";
             _arenaRun.Color = noted ? UiKit.Rose : UiKit.Dawn;
             UiKit.Show(_arenaAbandon.Rect, run != null);

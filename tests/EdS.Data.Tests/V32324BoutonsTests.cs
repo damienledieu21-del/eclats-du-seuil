@@ -139,7 +139,7 @@ public class V32324BoutonsTests
         string hud = Unity("HudView.cs");
         Assert.Matches(@"public void Clickable\(bool clickable\)[\s\S]{0,200}GetComponent<GraphicRaycaster>\(\)[\s\S]{0,200}_raycaster\.enabled = clickable", hud);
         string game = Unity("EdsGame.cs");
-        int clickable = game.IndexOf("_hud.Clickable(!bookOver || _paused);", StringComparison.Ordinal);
+        int clickable = game.IndexOf("_hud.Clickable(!bookOver);", StringComparison.Ordinal);   // en pause aussi
         Assert.True(clickable > 0);
         Assert.Contains("bool bookOver = _adventure != null && _screens.Open != AdventureScreens.Panel.None || TalentsOpen;", game);
         Assert.True(clickable < game.IndexOf("UpdateBook(Time.unscaledDeltaTime, screens);", StringComparison.Ordinal));
@@ -184,6 +184,8 @@ public class V32324BoutonsTests
         Assert.Contains("bool done = e.Owed ? _session.ClaimArena(e.Id) : _session.StartArena(e.Id);", arena);
         Assert.Contains("_arenaNote = done ? null : _session.ArenaNote", arena);
         Assert.Contains("_arenaRun.Value = noted ? _arenaNote : run ?? \"\";", arena);
+        Assert.Contains("Time.unscaledTime - _arenaNoteAt < ArenaNoteSeconds;", arena);
+        Assert.Contains("if (!book || screens.Open != AdventureScreens.Panel.Arena) ForgetArenaNote();", Unity("AdventureBook.cs"));   // ne survit pas au panneau
         Assert.Contains("Debug.Log(\"Fosse : « \"", arena);
         Assert.Contains("Debug.Log(\"Guilde : « \"", Unity("AdventureBook.Mercenaries.cs"));
         Assert.Contains("Debug.Log(\"Troupe : « \"", Unity("AdventureBook.Troop.cs"));
@@ -194,28 +196,35 @@ public class V32324BoutonsTests
     [Fact]
     public void Un_clic_parti_vers_une_autre_fenetre_posee_sur_le_jeu_est_reconnu()
     {
-        // Fenêtre du jeu : 0..1920 × 0..1040 ; programme du jeu 100.
-        Assert.True(ClickDiagnosis.LostToOtherWindow(100, 200, 0, 0, 1920, 1040, 1600, 280));   // en haut à droite, sur une autre fenêtre
-        Assert.False(ClickDiagnosis.LostToOtherWindow(100, 100, 0, 0, 1920, 1040, 1600, 280));   // la fenêtre du jeu elle-même
-        Assert.False(ClickDiagnosis.LostToOtherWindow(100, 200, 0, 0, 1920, 1040, 1920, 280));   // hors de la fenêtre du jeu (bord exclu)
-        Assert.False(ClickDiagnosis.LostToOtherWindow(100, 200, 0, 0, 1920, 1040, 500, 1050));   // barre des tâches
-        Assert.False(ClickDiagnosis.LostToOtherWindow(100, 0, 0, 0, 1920, 1040, 1600, 280));   // programme inconnu
-        Assert.False(ClickDiagnosis.LostToOtherWindow(100, 200, 0, 0, 0, 0, 0, 0));   // fenêtre du jeu sans taille
-        Assert.True(ClickDiagnosis.LostToOtherWindow(100, 200, -1920, 0, 0, 1080, -10, 10));   // jeu sur l'écran de gauche
+        // Fenêtre du jeu : 0..1920 × 0..1040 ; programme du jeu 100, au premier plan.
+        Assert.True(ClickDiagnosis.LostToOtherWindow(true, 100, 200, 0, 0, 1920, 1040, 1600, 280));   // en haut à droite, sur une autre fenêtre
+        Assert.False(ClickDiagnosis.LostToOtherWindow(false, 100, 200, 0, 0, 1920, 1040, 1600, 280));   // le jeu pas au premier plan : clic voulu ailleurs
+        Assert.False(ClickDiagnosis.LostToOtherWindow(true, 100, 100, 0, 0, 1920, 1040, 1600, 280));   // la fenêtre du jeu elle-même
+        Assert.False(ClickDiagnosis.LostToOtherWindow(true, 100, 200, 0, 0, 1920, 1040, 1920, 280));   // hors de la fenêtre du jeu (bord exclu)
+        Assert.False(ClickDiagnosis.LostToOtherWindow(true, 100, 200, 0, 0, 1920, 1040, 500, 1050));   // barre des tâches
+        Assert.False(ClickDiagnosis.LostToOtherWindow(true, 100, 0, 0, 0, 1920, 1040, 1600, 280));   // programme inconnu
+        Assert.False(ClickDiagnosis.LostToOtherWindow(true, 100, 200, 0, 0, 0, 0, 0, 0));   // fenêtre du jeu sans taille
+        Assert.True(ClickDiagnosis.LostToOtherWindow(true, 100, 200, -1920, 0, 0, 1080, -10, 10));   // jeu sur l'écran de gauche
     }
 
     [Fact]
-    public void La_ligne_du_journal_et_la_phrase_du_livre_nomment_la_fenetre()
+    public void La_ligne_du_journal_et_la_phrase_du_livre_nomment_le_programme_jamais_le_titre()
     {
-        string line = ClickDiagnosis.LogLine(1600, 280, "Superposition", "TkTopLevel", "python.exe", 4242);
-        Assert.Equal("Clic hors du jeu à 1600, 280 (pixels de l'écran) : la fenêtre « Superposition » (classe « TkTopLevel », programme « python.exe », n° 4242) "
+        string line = ClickDiagnosis.LogLine(1600, 280, "TkTopLevel", "python.exe", 4242);
+        Assert.Equal("Clic hors du jeu à 1600, 280 (pixels de l'écran) : une fenêtre du programme « python.exe » (n° 4242, classe « TkTopLevel ») "
             + "est posée sur celle du jeu et prend ce clic ; le jeu ne le reçoit pas.", line);
-        Assert.Contains("« sans nom » (classe « sans nom », programme « sans nom »", ClickDiagnosis.LogLine(1, 2, "", null, null, 7));
-        Assert.Equal("Clic pris par une autre fenêtre, posée sur le jeu : « Superposition »", ClickDiagnosis.BookNote("Superposition", "python.exe"));
-        Assert.EndsWith("« python.exe »", ClickDiagnosis.BookNote("  ", "python.exe"));
-        Assert.EndsWith("« sans nom »", ClickDiagnosis.BookNote(null, ""));
-        string longName = ClickDiagnosis.BookNote(new string('a', 100), null);
-        Assert.EndsWith("« " + new string('a', ClickDiagnosis.BookNameLength - 1) + "… »", longName);
+        Assert.Contains("programme « sans nom » (n° 7, classe « sans nom »)", ClickDiagnosis.LogLine(1, 2, null, "", 7));
+        Assert.Equal("Clic pris par une autre fenêtre, posée sur le jeu : « python.exe »", ClickDiagnosis.BookNote("python.exe"));
+        Assert.EndsWith("« programme inconnu »", ClickDiagnosis.BookNote("  "));
+        Assert.EndsWith("« " + new string('a', ClickDiagnosis.BookNameLength - 1) + "… »", ClickDiagnosis.BookNote(new string('a', 100)));
+        // Vie privée (relecture indépendante de la PR #396) : aucun moyen de passer le titre d'une fenêtre d'un autre programme.
+        foreach (System.Reflection.MethodInfo m in typeof(ClickDiagnosis).GetMethods())
+            Assert.DoesNotContain(m.GetParameters(), p => p.Name == "title");
+        string clicks = Unity("WindowsClicks.cs");
+        Assert.DoesNotContain("GetWindowText", clicks);
+        Assert.Contains("FindWindowExW(System.IntPtr.Zero, window, UnityWindowClass, null)", clicks);   // la vraie fenêtre du jeu
+        Assert.Contains("private const string UnityWindowClass = \"UnityWndClass\";", clicks);
+        Assert.Contains("bool front = GetForegroundWindow() == _ourWindow", clicks);
     }
 
     [Fact]
@@ -223,11 +232,13 @@ public class V32324BoutonsTests
     {
         string game = Unity("EdsGame.cs");
         int trace = game.IndexOf("ClickWatch.TraceClicks(_screens.Open != AdventureScreens.Panel.None);", StringComparison.Ordinal);
-        int poll = game.IndexOf("if (_screens.Open != AdventureScreens.Panel.None && WindowsClicks.Poll() is string lost)", StringComparison.Ordinal);
+        int poll = game.IndexOf("else if (WindowsClicks.Poll() is string lost)", StringComparison.Ordinal);
         Assert.True(trace > 0 && poll > trace);
         Assert.Matches(@"WindowsClicks\.Poll\(\) is string lost\)\s*\{\s*Debug\.Log\(lost\);\s*_book\?\.ClickLost\(WindowsClicks\.BookNote\);", game);
+        Assert.Contains("if (_screens.Open == AdventureScreens.Panel.None) WindowsClicks.Reset();", game);   // rien de tenu ne passe au livre suivant
         string clicks = Unity("WindowsClicks.cs");
-        Assert.Contains("#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN", clicks);
+        Assert.Contains("#if UNITY_STANDALONE_WIN && !UNITY_EDITOR", clicks);   // jeu construit seulement : dans l'éditeur, rien
+        Assert.Contains("public static void Reset() { }", clicks);
         Assert.Contains("ClickDiagnosis.LostToOtherWindow(", clicks);
         Assert.Contains("public static string Poll() => null;", clicks);   // hors de Windows : rien
         string book = Unity("AdventureBook.cs");

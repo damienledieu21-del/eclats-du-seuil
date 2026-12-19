@@ -1137,7 +1137,8 @@ namespace EdS.Game
             if (!book || screens.Open != AdventureScreens.Panel.Crafting) CloseForge();   // sous-lot V1.4 : le petit jeu ne survit pas à l'atelier
             if (!book || screens.Open != AdventureScreens.Panel.Skills) LeaveSkills();   // sous-lot V1.5 : glissé, choix et message ne survivent pas à l'écran
             if (!book || screens.Open != AdventureScreens.Panel.Map) _travelNotice = null;   // revue Codex #284 : un refus de voyage ne survit pas à la carte
-            if (!book || screens.Open != AdventureScreens.Panel.Map) _mapZoomFitted = false;   // V2.99 : la carte rouverte entoure de nouveau la zone découverte
+            if (!book || screens.Open != AdventureScreens.Panel.Map) _mapZoomFitted = false;
+            if (!book || screens.Open != AdventureScreens.Panel.Arena) ForgetArenaNote();   // V3.23.24 : un refus de la Fosse ne survit pas au panneau   // V2.99 : la carte rouverte entoure de nouveau la zone découverte
             if (book)
             {
                 _title.Value = "Le Bastion";
