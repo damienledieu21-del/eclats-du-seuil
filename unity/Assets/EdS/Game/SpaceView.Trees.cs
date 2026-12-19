@@ -221,6 +221,7 @@ namespace EdS.Game
 
         private void TreeSeason(int season)
         {
+            _leafVersion++;   // V3.23.25 (revue Codex de la PR #397) : les copies de fondu en usage reprennent la saison (SpaceView.Cut)
             _treeSeason = season;
             _treeFrom = FadingFrom(season);
             for (int i = 0; i < _foliage.Count; i++)
@@ -234,6 +235,7 @@ namespace EdS.Game
         {
             if (_treeGlow.Count == 0 || Mathf.Abs(lamps - _shownTreeGlow) <= 0.002f) return;
             _shownTreeGlow = lamps;
+            _leafVersion++;   // V3.23.25 (revue Codex de la PR #397) : et la lueur des veines
             Color emission = Color.white * (float)AtelierTrees.CorruptGlow(lamps);
             for (int i = 0; i < _treeGlow.Count; i++)
                 if (_treeGlow[i] != null) _treeGlow[i].SetColor("_GlowColor", emission);

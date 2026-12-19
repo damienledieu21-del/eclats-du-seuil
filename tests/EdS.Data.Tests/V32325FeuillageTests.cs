@@ -167,6 +167,30 @@ public class V32325FeuillageTests
     }
 
     [Fact]
+    public void Les_copies_en_usage_suivent_la_saison_et_la_lueur()
+    {
+        // Revue Codex de la PR #397 : un arbre qui reste effacé pendant un changement de saison ou de lueur ne garde pas l'ancienne
+        // texture (ni l'ancienne ombre découpée) : TreeSeason et TreeGlow avancent la version, la coupe resynchronise les copies en usage.
+        string game = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
+        string trees = File.ReadAllText(Path.Combine(game, "SpaceView.Trees.cs"));
+        string view = File.ReadAllText(Path.Combine(game, "SpaceView.cs"));
+        int season = trees.IndexOf("private void TreeSeason(int season)", System.StringComparison.Ordinal);
+        int glow = trees.IndexOf("private void TreeGlow(float lamps)", System.StringComparison.Ordinal);
+        Assert.True(season > 0 && glow > season);
+        Assert.Contains("_leafVersion++;", trees.Substring(season, glow - season));
+        int glowEnd = trees.IndexOf("\n        }", glow, System.StringComparison.Ordinal);
+        string glowBody = trees.Substring(glow, glowEnd - glow);
+        Assert.Contains("_leafVersion++;", glowBody);
+        Assert.True(glowBody.IndexOf("_shownTreeGlow = lamps;", System.StringComparison.Ordinal) < glowBody.IndexOf("_leafVersion++;", System.StringComparison.Ordinal));
+        Assert.Contains("if (o.HasLeaf && o.Clearing && o.LeafVersion != _leafVersion) SyncLeaves(o, _leafVersion);", view);
+        Assert.Contains("if (!clear) o.LeafVersion = -1;", view);
+        Assert.Contains("o.HasLeaf |= leaf;", view);
+        // La resynchronisation se fait après la mise en transparence de l'image (les copies sont en place avant le rendu).
+        Assert.True(view.IndexOf("ApplyFade(o, hidden, distance);", System.StringComparison.Ordinal)
+            < view.IndexOf("SyncLeaves(o, _leafVersion);", System.StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Distance_a_une_boite()
     {
         Assert.Equal(0, OccluderRules.DistanceToBox((0, 0, 0), (-1, -1, -1), (1, 1, 1)));

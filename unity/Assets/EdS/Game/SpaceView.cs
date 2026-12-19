@@ -80,7 +80,21 @@ namespace EdS.Game
             /// </summary>
             public bool[][] Leafy;
             public UnityEngine.Rendering.ShadowCastingMode[] Shadow;
+
+            /// <summary>
+            /// V3.23.25 (revue Codex de la PR #397) : le décor a-t-il des matières « EdS/Feuillage », et la version de la saison et de la
+            /// lueur (<see cref="_leafVersion"/>) que ses copies en usage ont reprise (-1 : à reprendre au passage en transparence).
+            /// </summary>
+            public bool HasLeaf;
+            public int LeafVersion = -1;
         }
+
+        /// <summary>
+        /// V3.23.25 (revue Codex de la PR #397) : version de la saison des arbres et de la lueur de leurs veines, avancée par
+        /// <c>TreeSeason</c> et <c>TreeGlow</c> (seulement quand elles changent) : une copie de fondu en usage dont la version est autre
+        /// reprend les textures et la lueur de sa matière d'origine (<see cref="LeafSync"/>), ombre découpée comprise.
+        /// </summary>
+        private int _leafVersion;
 
         /// <summary>
         /// Hauteur gardée par un prisme coupé, en mètres (sous les annonces au sol, dessinées à 0,16 m). Revue Codex de la PR #34 : le prisme
@@ -2789,6 +2803,9 @@ namespace EdS.Game
                     o.Cut = (float)OccluderRules.Advance(o.Cut, masks, deltaTime);
                     float distance = (float)OccluderRules.DistanceToBox((camera.x, camera.y, camera.z), (o.Min.x, o.Min.y, o.Min.z), (o.Max.x, o.Max.y, o.Max.z));
                     ApplyFade(o, hidden, distance);
+                    // V3.23.25 (revue Codex de la PR #397) : au passage en transparence, et à chaque changement de saison ou de lueur pendant
+                    // que l'arbre reste effacé, ses copies reprennent la matière d'origine (sans allocation ; rien sinon).
+                    if (o.HasLeaf && o.Clearing && o.LeafVersion != _leafVersion) SyncLeaves(o, _leafVersion);
                     continue;
                 }
                 // Décor sans matériau qui sache devenir transparent (shader d'un pack) : coupe d'avant, abaissé ou retiré.
@@ -2859,6 +2876,7 @@ namespace EdS.Game
                     alpha[i][k] = leaf ? 1f : m.GetColor(BaseColorId).a;
                     kind[i][k] = KindOf(m, o.Plant);
                     leafy[i][k] = leaf;
+                    o.HasLeaf |= leaf;
                 }
             }
             o.Faded = renderers.ToArray();
@@ -2910,8 +2928,9 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// V3.23.25 : au passage en transparence, la copie d'une matière « EdS/Feuillage » reprend ce que la saison et l'heure ont changé
-        /// depuis (feuillage de la saison, saison d'avant en fondu, lueur des veines). Seulement au passage, sans allocation.
+        /// V3.23.25 : la copie d'une matière « EdS/Feuillage » reprend ce que la saison et l'heure ont changé depuis (feuillage de la saison,
+        /// saison d'avant en fondu, lueur des veines) : au passage en transparence, puis à chaque changement de saison ou de lueur tant
+        /// qu'elle est en usage (revue Codex de la PR #397, <see cref="SyncLeaves"/>). Sans allocation.
         /// </summary>
         private static void LeafSync(Material solid, Material copy)
         {
@@ -2921,6 +2940,18 @@ namespace EdS.Game
             if (solid.HasProperty(PrevMapId)) copy.SetTexture(PrevMapId, solid.GetTexture(PrevMapId));
             if (solid.HasProperty(HasPrevId)) copy.SetFloat(HasPrevId, solid.GetFloat(HasPrevId));
             if (solid.HasProperty(GlowColorId)) copy.SetColor(GlowColorId, solid.GetColor(GlowColorId));
+        }
+
+        /// <summary>
+        /// V3.23.25 (revue Codex de la PR #397) : les copies « EdS/Feuillage » du décor reprennent leur matière d'origine (saison, lueur), et
+        /// la version reprise devient <paramref name="version"/>. Sans allocation.
+        /// </summary>
+        private static void SyncLeaves(Occluder o, int version)
+        {
+            for (int i = 0; i < o.Clear.Length; i++)
+                for (int k = 0; k < o.Clear[i].Length; k++)
+                    if (o.Leafy[i][k]) LeafSync(o.Solid[i][k], o.Clear[i][k]);
+            o.LeafVersion = version;
         }
 
         /// <summary>
@@ -2968,13 +2999,7 @@ namespace EdS.Game
             {
                 Renderer r = o.Faded[i];
                 if (r == null) continue;
-                if (clear != o.Clearing)
-                {
-                    if (clear)
-                        for (int k = 0; k < o.Clear[i].Length; k++)
-                            if (o.Leafy[i][k]) LeafSync(o.Solid[i][k], o.Clear[i][k]);   // saison et lueur à jour
-                    r.sharedMaterials = clear ? o.Clear[i] : o.Solid[i];
-                }
+                if (clear != o.Clearing) r.sharedMaterials = clear ? o.Clear[i] : o.Solid[i];
                 bool shown = true;
                 if (clear)
                 {
@@ -3000,6 +3025,7 @@ namespace EdS.Game
                 o.ShownEach[i] = shown;
                 anyShown |= shown;
             }
+            if (!clear) o.LeafVersion = -1;   // V3.23.25 : copies à reprendre au prochain passage en transparence (SyncLeaves)
             o.Clearing = clear;
             o.AppliedShown = anyShown;
             o.Applied = o.Cut;
@@ -3048,6 +3074,7 @@ namespace EdS.Game
             o.Faded = null;
             o.FadeChecked = false;
             o.Clearing = false;
+            o.LeafVersion = -1;
         }
 
         private static bool Overlaps(Occluder o, Vector3 min, Vector3 max) =>
