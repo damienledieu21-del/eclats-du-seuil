@@ -19,7 +19,8 @@ public class MaisonTouchesTests
     [Fact]
     public void Une_touche_un_seul_usage_par_contexte()
     {
-        string game = Source("EdsGame.cs");
+        // V3.24.3 : le mode photo lit ses touches dans EdsGame.Photo.cs et PhotoMode.cs.
+        string game = Source("EdsGame.cs") + Source("EdsGame.Photo.cs") + Source("PhotoMode.cs");
         foreach (KeyContext context in Enum.GetValues(typeof(KeyContext)))
         {
             var keys = KeyBindings.In(context);

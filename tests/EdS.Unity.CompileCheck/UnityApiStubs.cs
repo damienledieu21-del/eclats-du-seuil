@@ -138,7 +138,7 @@ namespace UnityEngine
     public enum RuntimePlatform { WindowsEditor, WindowsPlayer, Android, IPhonePlayer }
     public static class Application { public static bool isBatchMode => false; public static string buildGUID => ""; public static void Quit() { } public static string unityVersion => ""; public static bool isEditor => false; public static bool isFocused => false; public static string dataPath => ""; public static string streamingAssetsPath => ""; public static string persistentDataPath => ""; public static bool isMobilePlatform => false; public static RuntimePlatform platform => default; public static int targetFrameRate { get; set; } public static ThreadPriority backgroundLoadingPriority { get; set; } public static event System.Action quitting { add { } remove { } } public delegate void LogCallback(string condition, string stackTrace, LogType type); public static event LogCallback logMessageReceived { add { } remove { } } public static event System.Action onBeforeRender { add { } remove { } } }
     public enum LogType { Error, Assert, Warning, Log, Exception }
-    public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
+    public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } public static Texture2D CaptureScreenshotAsTexture() => null; }   // V3.24.3 : mode photo
     public class AsyncOperation { public bool isDone => true; public float progress => 1f; }
     public class ResourceRequest : AsyncOperation { public Object asset => null; }
     public enum ThreadPriority { Low = 0, BelowNormal = 1, Normal = 2, High = 4 }
@@ -269,7 +269,7 @@ namespace UnityEngine.Rendering
     public sealed class MinFloatParameter : FloatParameter { }
     public class ColorParameter : VolumeParameter<UnityEngine.Color> { }
     public sealed class VolumeProfile : ScriptableObject { public T Add<T>(bool overrides = false) where T : VolumeComponent => default; }
-    public sealed class Volume : MonoBehaviour { public bool isGlobal { get; set; } public float priority { get; set; } public VolumeProfile sharedProfile { get; set; } }
+    public sealed class Volume : MonoBehaviour { public bool isGlobal { get; set; } public float priority { get; set; } public float weight { get; set; } public VolumeProfile sharedProfile { get; set; } }
     public abstract class RenderPipelineAsset : ScriptableObject { }
     public enum ReflectionProbeMode { Baked, Realtime, Custom }
     public enum ReflectionProbeRefreshMode { OnAwake, EveryFrame, ViaScripting }
@@ -293,6 +293,10 @@ namespace UnityEngine.Rendering.Universal
     public sealed class ColorAdjustments : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.FloatParameter postExposure; public UnityEngine.Rendering.ClampedFloatParameter contrast; public UnityEngine.Rendering.ClampedFloatParameter saturation; public UnityEngine.Rendering.ColorParameter colorFilter; }
     public sealed class Bloom : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.MinFloatParameter threshold; public UnityEngine.Rendering.MinFloatParameter intensity; }
     public sealed class Vignette : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.ClampedFloatParameter intensity; }
+    // V3.24.3 : profondeur de champ du mode photo (flou gaussien).
+    public enum DepthOfFieldMode { Off, Gaussian, Bokeh }
+    public sealed class DepthOfFieldModeParameter : UnityEngine.Rendering.VolumeParameter<DepthOfFieldMode> { }
+    public sealed class DepthOfField : UnityEngine.Rendering.VolumeComponent { public DepthOfFieldModeParameter mode; public UnityEngine.Rendering.MinFloatParameter gaussianStart; public UnityEngine.Rendering.MinFloatParameter gaussianEnd; }
     public sealed class UniversalAdditionalCameraData : MonoBehaviour { public bool renderPostProcessing { get; set; } }
     public static class CameraExtensions { public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this Camera camera) => null; }
     public sealed class UniversalRenderPipelineAsset : RenderPipelineAsset { public static UniversalRenderPipelineAsset Create(ScriptableRendererData d = null) => null; public bool supportsCameraOpaqueTexture { get; set; } }
