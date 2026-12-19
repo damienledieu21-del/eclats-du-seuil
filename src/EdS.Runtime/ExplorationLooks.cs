@@ -15,6 +15,18 @@ namespace EdS.Runtime
         PuzzleElement,
         Trace,
         Den,
+
+        /// <summary>V3.24.1 : cloche des Sept Couronnes pas encore sonnée (<see cref="ExplorationMark.Value"/> : sa note).</summary>
+        Bell,
+
+        /// <summary>V3.24.1 : cloche sonnée (dorée).</summary>
+        BellRung,
+
+        /// <summary>V3.24.1 : la salle cachée des Sept Couronnes, ouverte par les sept cloches (<see cref="ExplorationMark.Value"/> : 1 une fois fouillée).</summary>
+        Hall,
+
+        /// <summary>V3.24.1 : le Cerf d'Aube, descendu des hautes pierres, qui attend qu'on ouvre la salle.</summary>
+        Stag,
     }
 
     /// <summary>V3.23.26 : neige d'un trésor « sous la neige d'hiver » (le coffre des bergers).</summary>
@@ -58,12 +70,16 @@ namespace EdS.Runtime
         /// <summary>Lacet (degrés), tiré de la clé : chaque coffre, chaque pierre a son angle, toujours le même.</summary>
         public double Yaw { get; }
 
+        /// <summary>V3.24.1 : hauteur au-dessus du sol (m) : une cloche pendue dans un clocher, à une branche ; 0 sinon.</summary>
+        public double Height { get; }
+
         /// <summary>V3.23.26 : neige d'un trésor « sous la neige d'hiver » (<see cref="ExplorationLooks.SnowOf"/>).</summary>
         public TreasureSnow Snow { get; }
 
         public ExplorationMark(string key, ExplorationMarkKind kind, double x, double z, string look, int value = 0, int faces = 0, bool active = false, double? yaw = null,
-            TreasureSnow snow = TreasureSnow.None)
+            double height = 0, TreasureSnow snow = TreasureSnow.None)
         {
+            Height = height;
             Snow = snow;
             Key = key ?? throw new ArgumentNullException(nameof(key));
             Kind = kind;
@@ -155,6 +171,13 @@ namespace EdS.Runtime
                     };
                 case ExplorationMarkKind.Den:
                     return (2.4, 1.8, 1.2);
+                case ExplorationMarkKind.Bell:
+                case ExplorationMarkKind.BellRung:
+                    return (1.1, 1.1, 1.3);   // V3.24.1 : la cloche (diamètre à la lèvre, hauteur), sous son joug
+                case ExplorationMarkKind.Hall:
+                    return (12.0, 12.0, 3.2);   // V3.24.1 : le cercle des sept piliers couronnés, l'escalier au centre
+                case ExplorationMarkKind.Stag:
+                    return (2.2, 0.7, 2.4);   // V3.24.1 : le Cerf d'Aube, bois compris
                 default:   // traces
                     return look switch
                     {
@@ -178,12 +201,59 @@ namespace EdS.Runtime
                 case ExplorationMarkKind.Stone: return (0.52, 0.5, 0.46);
                 case ExplorationMarkKind.StoneRead: return (0.6, 0.58, 0.5);
                 case ExplorationMarkKind.Den: return (0.22, 0.18, 0.14);
+                case ExplorationMarkKind.Bell: return (0.36, 0.42, 0.34);   // V3.24.1 : bronze vert-de-gris, endormie
+                case ExplorationMarkKind.BellRung: return (0.86, 0.68, 0.3);   // sonnée : bronze doré
+                case ExplorationMarkKind.Hall: return (0.82, 0.8, 0.74);   // pierre blanche des Sept Couronnes
+                case ExplorationMarkKind.Stag: return (0.97, 0.9, 0.72);   // pelage pâle de l'aube
                 case ExplorationMarkKind.Trace:
                     return look == "sang" ? (0.45, 0.05, 0.04) : look == "branches" ? (0.42, 0.3, 0.18) : look == "poils" ? (0.85, 0.85, 0.82) : (0.25, 0.2, 0.15);
                 default:
                     if (active) return (0.95, 0.8, 0.35);   // symbole choisi
                     return value > 0 ? (0.55, 0.75, 0.95) : (0.4, 0.4, 0.45);   // allumé, abaissé, tourné, associé
             }
+        }
+
+        /// <summary>V3.24.1 : lacet (degrés, sens du jeu : 0 vers +z, 90 vers +x) pour regarder de (x, z) vers (tx, tz).</summary>
+        public static double FacingYaw(double x, double z, double tx, double tz)
+        {
+            double yaw = Math.Atan2(tx - x, tz - z) * 180 / Math.PI;
+            return Math.Round(yaw < 0 ? yaw + 360 : yaw, 1);
+        }
+
+        /// <summary>V3.24.1 : fréquence (Hz) de la fondamentale de la note <paramref name="tone"/> d'une cloche (0, la plus grave, à 6).</summary>
+        public static double BellHertz(int tone) => tone switch
+        {
+            0 => 196.0, 1 => 220.0, 2 => 261.63, 3 => 293.66, 4 => 329.63, 5 => 392.0, 6 => 440.0,
+            _ => throw new ArgumentOutOfRangeException(nameof(tone)),
+        };
+
+        /// <summary>V3.24.1 : durée (s) d'un coup de cloche.</summary>
+        public const double BellSeconds = 4.0;
+
+        /// <summary>
+        /// V3.24.1 : un coup de la cloche de note <paramref name="tone"/>, en échantillons mono de -1 à 1 à <paramref name="rate"/> Hz : la
+        /// fondamentale (<see cref="BellHertz"/>) et ses partiels inharmoniques de cloche (×0,5 le bourdon, ×1,2 la tierce mineure, ×1,5, ×2,
+        /// ×2,7), chacun s'éteignant à son rythme, attaque nette sans clic. Pur et déterministe (synthèse, aucun son acheté).
+        /// </summary>
+        public static float[] BellStrike(int tone, int rate = 22050)
+        {
+            if (rate < 8000 || rate > 96000) throw new ArgumentOutOfRangeException(nameof(rate));
+            double f = BellHertz(tone);
+            int n = (int)(BellSeconds * rate);
+            var data = new float[n];
+            double[] ratio = { 0.5, 1.0, 1.2, 1.5, 2.0, 2.7 }, gain = { 0.35, 0.5, 0.25, 0.18, 0.12, 0.07 }, decay = { 0.7, 1.1, 1.7, 2.2, 3.0, 4.5 };
+            double peak = 0;
+            var raw = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                double t = i / (double)rate, v = 0;
+                for (int k = 0; k < ratio.Length; k++) v += gain[k] * Math.Exp(-decay[k] * t) * Math.Sin(2 * Math.PI * f * ratio[k] * t);
+                v *= Math.Min(1, t * 400);
+                raw[i] = v;
+                peak = Math.Max(peak, Math.Abs(v));
+            }
+            for (int i = 0; i < n; i++) data[i] = peak > 0 ? (float)(raw[i] / peak * 0.85) : 0f;
+            return data;
         }
 
         /// <summary>

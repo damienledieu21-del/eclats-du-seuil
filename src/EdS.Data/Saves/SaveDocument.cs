@@ -155,7 +155,7 @@ namespace EdS.Data.Saves
         /// <summary>V3.23 (version 39) : boss du monde (occurrences en cours, dégâts au village), facultatif ; déjà construit par le lecteur.</summary>
         public SavedWorldBosses? WorldBosses { get; set; }
 
-        /// <summary>V3.24.2 (version 42) : chronique du Bourg, construite par le lecteur (forme vérifiée), facultative.</summary>
+        /// <summary>V3.24.2 (version 43) : chronique du Bourg, construite par le lecteur (forme vérifiée), facultative.</summary>
         public SavedChronicle? Chronicle { get; set; }
 
         /// <summary>Champs effectivement présents (selon la version).</summary>
@@ -367,7 +367,7 @@ namespace EdS.Data.Saves
         public bool? Done { get; set; }
         public List<KeyValuePair<string, long?>>? Given { get; set; }
 
-        /// <summary>V3.24.2 (version 42) : jour d'où compte le palier en cours d'un chantier qui avance seul, facultatif.</summary>
+        /// <summary>V3.24.2 (version 43) : jour d'où compte le palier en cours d'un chantier qui avance seul, facultatif.</summary>
         public long? Since { get; set; }
     }
 

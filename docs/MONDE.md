@@ -2261,6 +2261,54 @@ Chantier 25 du [plan jusqu'à l'alpha](PLAN_ALPHA.md) (V3.5 « Exploration réco
 - **Données réduites** : dans l'aventure, le catalogue est lu en laissant de côté les découvertes des zones **non reliées** aux données chargées (une porte retirée, des données copiées pour un test : `ExplorationJsonReader.ReadFile(…, skipUnlinked: true)`), et celles qui les requièrent ; la lecture stricte (outils, tests) les refuse au chemin précis. **Limite** : les hauts faits à **seuil fixe** du catalogue des collections qui demandent tout un genre (« tous les trésors » : 24, « Mémoire d'Orsédia » : 14 pierres, « toutes les cartes » : 6, « Maître des énigmes » : 6, « Grand veneur » : 4, « Enfant des Vallons » : 54) et le dernier rang d'explorateur (54) ne se comptent pas sur le catalogue chargé : avec des données réduites, ils peuvent devenir **inatteignables**. Les données livrées relient toutes les zones de l'exploration : la limite ne touche que des données modifiées.
 - **Relecture indépendante de la PR #366** (agent neuf, pas une revue Codex ; corrigé) : le carnet n'est calculé que **carnet ouvert**, au plus une fois par tick (`AdventureSession.ExplorerNotesThisTick`), et repeint seulement s'il change ; l'étape d'une chasse lue dans la sauvegarde est **ramenée dans les bornes du catalogue** (`Hunt.Bounded` : au-delà de « bête vaincue », la tanière est trouvée et la bête reste à vaincre ; sans bête, au plus la dernière trace : la tanière se fouille) ; aucune créature n'apparaît sur un lieu (1,5 m au moins entre sa place de départ et chaque place à atteindre, testé ; le reliquaire du cloître et le mot « pas » de la tour restent gardés à quelques mètres) ; une **carte vendue dont le trésor est déjà déterré** n'est plus proposée par le marchand (ni offre, ni vitrine ; le tirage du jour ne change pas) ; les quatre pièces d'équipement données par l'exploration (boussole des Seuillards, bague du pisteur, cape du cartographe, collier des Sept Couronnes) sont **nommées**, donc hors de l'équipement « typique » des tests d'équilibre, et **bornées par un test** : stat par stat, pas plus que la meilleure pièce nommée déjà au jeu, et au total pas plus que la meilleure de leur emplacement.
 
+## Les sept cloches des Sept Couronnes (V3.24.1, 19 décembre 2026)
+
+Idée 6 du [plan « Les Vallons, encore plus loin »](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#6-la-chasse-aux-sept-cloches) ; **décision 5 de
+Damien** (19 décembre 2026, 14 h 50) : les sept cloches donnent le **Cerf d'Aube** (monture légendaire du sujet 7, **même vitesse que le
+cheval**, avec un titre) et ouvrent une **salle cachée des Sept Couronnes**. Le reste (lieux, noms, notes, gardiens, énigmes, récompenses,
+textes) est une **proposition de Claude**, reposée dans la PR.
+
+- **Ce que voit le joueur** : sept cloches perdues depuis l'Âge des Sept Couronnes, une par couronne, chacune avec **son son** (une note de
+  0 à 6, du fer grave aux vents aigus). Elles se trouvent (un **indice** à moins de 15 m tant qu'elles n'ont pas sonné : « un tintement
+  étouffé… »), se **sonnent** à la touche d'action (comptées une fois, puis **resonnées** à volonté, sans rien changer) :
+  | Cloche | Couronne | Où | Ce qu'il faut |
+  |---|---|---|---|
+  | Cloche des Marées | des Marées | grottes noyées, cale de l'épave (au-delà du siphon) | le noyé de la cale (gardien) |
+  | Cloche du Soir | du Soir | l'Envers, sous le clocher renversé du Bourg | les cloches renversées (énigme du V3.19) ; aucune saison dans l'Envers |
+  | Cloche des Vents | des Vents | au-dessus de la cascade (604, 1 097), le tour par l'est | rien : la plus simple |
+  | Cloche muette | des Prières | la chapelle du village, derrière le chœur | les **cordes du clocher muet** (énigme nouvelle, l'ordre des coups) |
+  | Cloche de Fer | de Fer | mine, cœur de cristal | l'araignée de cristal (gardien) |
+  | Cloche des Neiges | des Neiges | col des Crêtes de Fer, **l'hiver seulement** | le loup d'hiver du col (gardien) |
+  | Cloche des Racines | des Racines | arbre millénaire, à 3 m dans les branches | les **clochettes des druides** (énigme nouvelle) |
+- **Gardien** : tant que la créature gardienne (une créature des populations de la zone) est là, vivante, à moins de **20 m** de la cloche,
+  elle ne sonne pas (« le loup d'hiver veille sur la cloche ») ; vaincue, ou pas encore revenue, la cloche sonne. Le gardien est dit avant
+  « en plein combat » (c'est souvent lui qui attaque).
+- **Muette** : une cloche qui requiert une énigme se voit, mais reste muette tant que l'énigme toute proche n'est pas résolue.
+- **La septième** : quand les sept ont sonné, le texte de la septième note, le fait `fact.v3241.sept_cloches` (haut fait « Les sept
+  cloches », titre **Sonneur des Couronnes**) et l'annonce : le **Cerf d'Aube** descend aux **hautes pierres**, devant la **salle des Sept
+  Couronnes** (122, 26) qui s'ouvre (un trésor qui requiert les sept cloches et rien d'autre). L'ouvrir (refus atomique si le sac est plein)
+  donne le **sifflet du Cerf d'Aube** (objet légendaire), 2 500 cuivre, 4 000 points d'expérience, le fait `fact.v3241.cerf_d_aube` (haut
+  fait « Le Cerf d'Aube », titre **Cavalier de l'Aube**) et le **Cerf d'Aube comme monture appelée** (`mount.cerf_aube`, même vitesse que
+  le cheval : `MountSetup.HorseSpeed`, aucune règle du moteur ne change). Avec le cheval aussi, le carnet de l'explorateur choisit qui
+  répond au sifflet (hors combat) ; sans le cheval, le Cerf d'Aube est la seule monture.
+- **La chanson du colporteur** : un livre (sept couplets, un par cloche) vendu par **Renart** (300 cuivre, toujours en vente), qui dit en
+  vers où chercher ; carnet : « Cloches des Couronnes : 4 / 7 ».
+- **Données** : `world/exploration.json` en **version 2** (`bells`, `crowns` ; la version 1 encore lue, sans cloche ;
+  [DONNEES.md](DONNEES.md#exploration-récompensée-v319)), contenu 0.3.0 : sept cloches, deux énigmes (cordes du clocher muet, clochettes des
+  druides), la salle ; les 82 découvertes font le dernier rang (Grand Cartographe) et le titre « Enfant des Vallons ». Objets 0.33.0 (le
+  sifflet, la chanson), collections 0.7.0 (deux hauts faits, deux titres, le livre), marchands 0.28.0 (Renart), textes 0.68.0.
+- **Cœur** : `EdS.World/WorldSession.Bells.cs` (`RingBell`, `BellsShown`, `BellInReach`, `BellClueNearby`, `GuardianOf`, `ChooseMount`) ;
+  refus `GuardianNear` et `Silent`, annonces `BellRung`, `BellRerung`, `CrownsAwakened`, `StagTamed`. Moteur de combat, journaux et
+  référence inchangés.
+- **Sauvegarde v42** (`SaveValidator.BellsSince`) : une cloche sonnée est une découverte faite de clé « bell.… », et la monture peut être
+  `mount.cerf_aube` ; une v41 est lue telle quelle, mais une v41 qui porterait l'une ou l'autre est refusée au chemin précis.
+- **Lieux d'essai** : `cloches` (devant la cloche des Vents, aucune cloche sonnée) et `cloches-six` (les six autres déjà sonnées : la
+  septième réveille le Cerf d'Aube ; la salle est aux hautes pierres, voyage vers la planque des contrebandiers).
+- **Limites** : rien n'a été vu dans Unity (session dans le nuage) ; le « sommet » de la falaise est le plateau derrière la paroi de la
+  cascade (pas d'escalade : on en fait le tour par l'est ; une corde pend du joug, en décor) ; la salle cachée est un décor sans collision
+  (sept piliers à 6 m, l'escalier au centre), pas une zone où l'on descend ; le Cerf d'Aube monté n'a pas de modèle à l'écran (le cheval
+  non plus aujourd'hui).
+
 ## Donjons au max : pièges, énigmes, fantôme de nuit, réveil renforcé, équilibrage des chefs (V3.21, 12 décembre 2026)
 
 Chantier 21 du [plan jusqu'à l'alpha](PLAN_ALPHA.md), vague 2 du [plan des Vallons au max](PLAN_VALLONS_AU_MAX.md). Décisions suivies : sujet 27 de la [feuille de route](FEUILLE_DE_ROUTE.md) (pièges à éviter, énigmes, salles cachées, raccourcis, fantôme de nuit de la crypte, réveil renforcé), H4 du [cadrage](CADRAGE.md) (réveil renforcé, l'Érance : nom confirmé par Damien le 12 décembre 2026). Catalogue `world/dungeons.json` (format `dungeons` 1, [DONNEES.md](DONNEES.md#donjons-au-max-v321)), sauvegarde **v37**. Textes **proposés par Claude, à relire par Damien** (`text.v321.*`, `text.ui.v321.*`). **Rien de nouveau dans le moteur** (0.37.0, journal 31, règles 0.19.0) : aucune référence figée ne change.
@@ -2548,11 +2596,11 @@ hameau relève une tour ; s'il est **jugé**, sa bande se venge) et une **chroni
 exploits du joueur ([plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#1-les-vallons-se-souviennent-de-toi)). Règles, valeurs, noms et textes
 **proposés par Claude, à relire par Damien**. Rien ne bloque une quête : tout se lit des faits et des quêtes déjà là.
 
-**Formats** : sauvegarde **v42** (`character.chronicle`, `rebuilds.*.since` ; v41 et antérieures lues, chronique rebâtie au premier tick) ;
+**Formats** : sauvegarde **v43** (`character.chronicle`, `rebuilds.*.since`, chaînée après la 42 des cloches, PR #401 ; v42 et antérieures lues, chronique rebâtie au premier tick) ;
 catalogue nouveau `data/v0/world/chronicle.json` (`kind: "chronicle"`, version 1, `ChronicleValidator`, schéma `chronicle.schema.json`) ;
 chantiers en **version 3** (`opensWith`, `selfDays` ; 1 et 2 encore lues) ; zones en **schéma 20** (`facts`, `notFacts`, `stronger` sur un
 événement ; 19 encore lu) ; contenus : Vallons 0.32.0 (deux lieux, un événement, une population rare), scénario des Vallons 0.21.0 (Brisaille),
-histoire 0.47.0, textes **0.68.0**, chantiers 0.3.0, rares 0.2.0, guilde 0.5.0, objets 0.33.0, collections 0.7.0, maison 0.4.0. **Moteur, règles, journal, scénarios de combat
+histoire 0.47.0, textes **0.69.0**, chantiers 0.3.0, rares 0.2.0, guilde 0.5.0, objets 0.34.0, collections 0.8.0, maison 0.4.0. **Moteur, règles, journal, scénarios de combat
 et instantané inchangés** (aucun journal figé nouveau).
 
 ### La chronique du Bourg

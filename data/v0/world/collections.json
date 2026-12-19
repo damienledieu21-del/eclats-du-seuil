@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 3,
   "kind": "collections",
-  "contentVersion": "0.7.0-provisoire",
+  "contentVersion": "0.8.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -2445,7 +2445,7 @@
         "hint": "text.v319.exploit.tous_les_tresors.hint",
         "when": {
           "metric": "treasures",
-          "atLeast": 32
+          "atLeast": 33
         }
       },
       {
@@ -2557,7 +2557,7 @@
         "hint": "text.v319.exploit.enfant_des_vallons.hint",
         "when": {
           "metric": "exploration",
-          "atLeast": 72
+          "atLeast": 82
         },
         "reward": {
           "title": "title.v319.enfant_des_vallons"
@@ -2836,6 +2836,32 @@
           "metric": "arenaChallenges",
           "atLeast": 10
         }
+      },
+      {
+        "id": "exploit.v3241_sept_cloches",
+        "category": "exploration",
+        "points": 50,
+        "name": "text.v3241.exploit.sept_cloches.name",
+        "text": "text.v3241.exploit.sept_cloches.text",
+        "when": {
+          "fact": "fact.v3241.sept_cloches"
+        },
+        "reward": {
+          "title": "title.v3241.sonneur_des_couronnes"
+        }
+      },
+      {
+        "id": "exploit.v3241_cerf_d_aube",
+        "category": "exploration",
+        "points": 50,
+        "name": "text.v3241.exploit.cerf_d_aube.name",
+        "text": "text.v3241.exploit.cerf_d_aube.text",
+        "when": {
+          "fact": "fact.v3241.cerf_d_aube"
+        },
+        "reward": {
+          "title": "title.v3241.cavalier_de_l_aube"
+        }
       }
     ],
     "tiers": [
@@ -3008,6 +3034,14 @@
       {
         "id": "title.v322.tombeur_de_champions",
         "name": "text.v322.titre.tombeur_de_champions"
+      },
+      {
+        "id": "title.v3241.sonneur_des_couronnes",
+        "name": "text.v3241.titre.sonneur_des_couronnes"
+      },
+      {
+        "id": "title.v3241.cavalier_de_l_aube",
+        "name": "text.v3241.titre.cavalier_de_l_aube"
       }
     ],
     "looks": [
@@ -3217,6 +3251,22 @@
           "text.v321.livre.heures_du_frere_gaucelin.p1",
           "text.v321.livre.heures_du_frere_gaucelin.p2",
           "text.v321.livre.heures_du_frere_gaucelin.p3"
+        ]
+      },
+      {
+        "id": "book.chanson_du_colporteur",
+        "item": "item.livre_chanson_du_colporteur",
+        "title": "text.v3241.livre.chanson_du_colporteur.titre",
+        "author": "text.v3241.livre.chanson_du_colporteur.auteur",
+        "category": "conte",
+        "pages": [
+          "text.v3241.livre.chanson_du_colporteur.p1",
+          "text.v3241.livre.chanson_du_colporteur.p2",
+          "text.v3241.livre.chanson_du_colporteur.p3",
+          "text.v3241.livre.chanson_du_colporteur.p4",
+          "text.v3241.livre.chanson_du_colporteur.p5",
+          "text.v3241.livre.chanson_du_colporteur.p6",
+          "text.v3241.livre.chanson_du_colporteur.p7"
         ]
       }
     ],

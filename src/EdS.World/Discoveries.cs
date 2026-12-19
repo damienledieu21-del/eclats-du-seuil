@@ -50,6 +50,12 @@ namespace EdS.World
         /// telles quelles (revue Codex de la PR #366).
         /// </summary>
         RegistryFull,
+
+        /// <summary>V3.24.1 : une cloche gardée : son gardien est là, vivant, tout près (<see cref="EdS.Data.Exploration.ExplorationValidator.GuardianRadius"/> m).</summary>
+        GuardianNear,
+
+        /// <summary>V3.24.1 : une cloche encore muette : une découverte qu'elle requiert (une énigme tout près) n'est pas faite.</summary>
+        Silent,
     }
 
     /// <summary>V3.19 : ce qui vient de se passer dans l'exploration (annonces, crochets des hauts faits du V3.17).</summary>
@@ -67,6 +73,18 @@ namespace EdS.World
         BeastSlain,
         HuntDone,
         RankReached,
+
+        /// <summary>V3.24.1 : une cloche sonne pour la première fois (découverte faite).</summary>
+        BellRung,
+
+        /// <summary>V3.24.1 : une cloche déjà sonnée sonne encore (rien ne change).</summary>
+        BellRerung,
+
+        /// <summary>V3.24.1 : la dernière des cloches a sonné : le Cerf d'Aube descend, la salle cachée s'ouvre (clé : celle de la salle).</summary>
+        CrownsAwakened,
+
+        /// <summary>V3.24.1 : la salle cachée ouverte : le Cerf d'Aube devient la monture du personnage (clé : celle de la salle).</summary>
+        StagTamed,
     }
 
     /// <summary>V3.19 : une annonce de l'exploration (texte à montrer, récompenses données).</summary>
@@ -141,7 +159,8 @@ namespace EdS.World
         /// Les conditions de moment, de temps, de saison et de découvertes requises tiennent (la fouille est à part). Sous terre ou à
         /// l'intérieur (<paramref name="sheltered"/>), le temps ne compte pas (il n'y en a pas).
         /// </summary>
-        public static bool Hold(DiscoveryConditions c, DayPhase phase, WeatherKind weather, int season, bool sheltered, SavedExploration done)
+        /// <param name="requires">V3.24.1 : faux, les découvertes requises ne comptent pas (une cloche se voit avant que son énigme soit résolue).</param>
+        public static bool Hold(DiscoveryConditions c, DayPhase phase, WeatherKind weather, int season, bool sheltered, SavedExploration done, bool requires = true)
         {
             if (c is null) throw new ArgumentNullException(nameof(c));
             if (done is null) throw new ArgumentNullException(nameof(done));
@@ -153,7 +172,7 @@ namespace EdS.World
                 if (!any) return false;
             }
             if (c.Seasons.Count > 0 && !Contains(c.Seasons, SeasonCalendar.Id((Season)season))) return false;
-            foreach (string k in c.Requires) if (!done.Has(k)) return false;
+            if (requires) foreach (string k in c.Requires) if (!done.Has(k)) return false;
             return true;
         }
 

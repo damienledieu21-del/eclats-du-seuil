@@ -5,7 +5,7 @@ using System.Linq;
 namespace EdS.Data.Saves
 {
     /// <summary>
-    /// V3.24.2 (sauvegarde v42) : une entrée de la chronique du Bourg, écrite une fois pour toutes quand l'exploit est réglé. <see cref="Day"/>
+    /// V3.24.2 (sauvegarde v43) : une entrée de la chronique du Bourg, écrite une fois pour toutes quand l'exploit est réglé. <see cref="Day"/>
     /// est le jour du monde où elle a été écrite, ou null : l'exploit était déjà fait quand la chronique a commencé d'être tenue pour ce
     /// personnage (partie d'avant la V3.24.2 : « avant que l'on tienne la chronique »).
     /// </summary>
@@ -26,7 +26,7 @@ namespace EdS.Data.Saves
     }
 
     /// <summary>
-    /// V3.24.2 (sauvegarde v42, décision de Damien du 19 décembre 2026 : « une chronique du Bourg sur un panneau de la place qui raconte les
+    /// V3.24.2 (sauvegarde v43, décision de Damien du 19 décembre 2026 : « une chronique du Bourg sur un panneau de la place qui raconte les
     /// exploits du joueur ») : la chronique du personnage. <see cref="Since"/> est le jour du monde où elle a commencé d'être tenue (null :
     /// jamais, partie d'avant la V3.24.2 ou personnage tout neuf) ; <see cref="Entries"/> les entrées dans l'ordre où elles ont été écrites :
     /// d'abord celles sans jour (rebâties au premier tick, dans l'ordre du catalogue), puis les autres, jours croissants. Une entrée n'est

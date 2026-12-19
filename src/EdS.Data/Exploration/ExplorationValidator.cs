@@ -27,8 +27,23 @@ namespace EdS.Data.Exploration
     {
         public const string Kind = "exploration";
 
-        /// <summary>Version 1 (V3.19).</summary>
-        public const int CurrentSchemaVersion = 1;
+        /// <summary>
+        /// Version 2 (V3.24.1) : cloches des Sept Couronnes (<c>bells</c>, genre « bell ») et salle cachée (<c>crowns</c>) ; la version 1
+        /// (V3.19) est encore lue (sans cloche).
+        /// </summary>
+        public const int CurrentSchemaVersion = 2;
+
+        /// <summary>V3.24.1 : version où entrent les cloches et la salle cachée.</summary>
+        public const int BellsSince = 2;
+
+        /// <summary>
+        /// V3.24.1 : au plus <see cref="MaxBells"/> cloches (sept couronnes) ; notes de 0 à <see cref="MaxTone"/>, une par cloche ; hauteur
+        /// d'affichage au plus <see cref="MaxPerch"/> m ; gardien à moins de <see cref="MaxGuardianSpread"/> m de sa cloche (sa place dans le
+        /// scénario), et qui garde à <see cref="GuardianRadius"/> m.
+        /// </summary>
+        public const int MaxBells = 7, MaxTone = 6, MaxGuardianSpread = 40, GuardianRadius = 20;
+
+        public static readonly Fixed MaxPerch = Fixed.FromInt(12);
 
         public const int MaxRanks = 12, MaxTreasures = 128, MaxStones = 64, MaxMaps = 32, MaxPuzzles = 32, MaxHunts = 16, MaxSteps = 12,
             MaxRequires = 8, MaxRewardItems = 8;
@@ -56,7 +71,7 @@ namespace EdS.Data.Exploration
 
         private static readonly Regex LocalId = new Regex(@"^[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
         private static readonly Regex TextKey = new Regex(@"^text(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
-        private static readonly Regex KeyPattern = new Regex(@"^(treasure|stone|map|puzzle|hunt)\.[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
+        private static readonly Regex KeyPattern = new Regex(@"^(treasure|stone|map|puzzle|hunt|bell)\.[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
 
         /// <summary>Clé d'une découverte bien formée (« stone.pierre_du_gue ») : genre connu, identifiant local, 80 caractères au plus.</summary>
         public static bool IsKey(string? key) => key != null && key.Length <= 80 && KeyPattern.IsMatch(key);
@@ -74,19 +89,28 @@ namespace EdS.Data.Exploration
             if (zones is null) throw new ArgumentNullException(nameof(zones));
             if (items is null) throw new ArgumentNullException(nameof(items));
             ValidationReport r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            int version = document.SchemaVersion == 1 ? 1 : CurrentSchemaVersion;   // V3.24.1 : la version 1 est encore lue
+            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new ExplorationLoadResult(r, null);
             if (!(document.Data is ExplorationData d)) { Missing(r, "$.data", "données"); return new ExplorationLoadResult(r, null); }
-            var c = new Checker(r, zones, items, texts, skipUnlinked ? Unlinked(d, zones) : new HashSet<string>(StringComparer.Ordinal));
+            HashSet<string> skipped = skipUnlinked ? Unlinked(d, zones) : new HashSet<string>(StringComparer.Ordinal);
+            var c = new Checker(r, zones, items, texts, skipped);
             List<ExplorerRank> ranks = c.Ranks(d.Ranks);
             var treasures = c.Each(d.Treasures, "$.data.treasures", MaxTreasures, "trésors", c.Treasure);
             var stones = c.Each(d.Stones, "$.data.stones", MaxStones, "pierres gravées", c.Stone);
             var maps = c.Each(d.Maps, "$.data.maps", MaxMaps, "cartes au trésor", c.Map);
             var puzzles = c.Each(d.Puzzles, "$.data.puzzles", MaxPuzzles, "énigmes", c.Puzzle);
             var hunts = c.Each(d.Hunts, "$.data.hunts", MaxHunts, "chasses", c.Hunt);
+            // V3.24.1 (version 2) : cloches des Sept Couronnes et salle cachée ; inconnues en version 1.
+            if (version < BellsSince && d.Bells != null) r.Add("$.data.bells", ValidationCode.UnknownField, $"champ inconnu en version {version} (cloches : version {BellsSince}).");
+            if (version < BellsSince && d.Crowns != null) r.Add("$.data.crowns", ValidationCode.UnknownField, $"champ inconnu en version {version} (salle cachée : version {BellsSince}).");
+            var bells = version < BellsSince ? new List<Bell>() : c.Each(d.Bells, "$.data.bells", MaxBells, "cloches", c.Bell);
             c.CheckRequires();
+            // Données d'essai réduites : une cloche laissée de côté laisse aussi la salle (elle les requiert toutes), donc le Cerf d'Aube.
+            bool hallSkipped = d.Crowns?.Hall is string hallId && skipped.Contains(ExplorationBook.KeyOf(DiscoveryKind.Treasure, hallId));
+            CrownsHall? crowns = version < BellsSince || !c.Ok || hallSkipped ? null : c.Crowns(d.Crowns, bells, treasures);
             if (!r.IsValid || !c.Ok) return new ExplorationLoadResult(r, null);
-            var book = new ExplorationBook(CurrentSchemaVersion, document.ContentVersion!, ranks, treasures, stones, maps, puzzles, hunts);
+            var book = new ExplorationBook(version, document.ContentVersion!, ranks, treasures, stones, maps, puzzles, hunts, bells, crowns);
             return new ExplorationLoadResult(r, book);
         }
 
@@ -110,6 +134,7 @@ namespace EdS.Data.Exploration
             Add(d.Maps, DiscoveryKind.Map, x => x.Id, x => x.Zone, x => x.When);
             Add(d.Puzzles, DiscoveryKind.Puzzle, x => x.Id, x => x.Zone, x => x.When);
             Add(d.Hunts, DiscoveryKind.Hunt, x => x.Id, x => x.Zone, x => x.When);
+            Add(d.Bells, DiscoveryKind.Bell, x => x.Id, x => x.Zone, x => x.When);
             var skipped = new HashSet<string>(entries.Where(e => e.Zone != null && !known.Contains(e.Zone)).Select(e => e.Key), StringComparer.Ordinal);
             for (bool more = true; more;)
             {
@@ -179,6 +204,7 @@ namespace EdS.Data.Exploration
                 TreasureMapData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Map, t.Id),
                 PuzzleData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Puzzle, t.Id),
                 HuntData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Hunt, t.Id),
+                BellData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Bell, t.Id),
                 _ => null,
             };
 
@@ -195,7 +221,7 @@ namespace EdS.Data.Exploration
                     if (x is null) { Need(p, "rang"); continue; }
                     string? name = Text(x.Name, p + ".name", "nom du rang", true);
                     if (x.At is null) { Need(p + ".at", "découvertes à faire"); continue; }
-                    if (x.At < 0 || x.At > MaxTreasures + MaxStones + MaxMaps + MaxPuzzles + MaxHunts)
+                    if (x.At < 0 || x.At > MaxTreasures + MaxStones + MaxMaps + MaxPuzzles + MaxHunts + MaxBells)
                     { Error(p + ".at", ValidationCode.OutOfRange, "découvertes hors des bornes du catalogue."); continue; }
                     if (i == 0 && x.At != 0) { Error(p + ".at", ValidationCode.InvalidValue, "le premier rang est atteint à 0 découverte."); continue; }
                     if (ranks.Count > 0 && x.At <= ranks[ranks.Count - 1].At) { Error(p + ".at", ValidationCode.InvalidValue, "rangs dans l'ordre, chacun plus haut que le précédent."); continue; }
@@ -281,7 +307,7 @@ namespace EdS.Data.Exploration
                         {
                             string p = $"{path}.requires[{i}]";
                             if (x.Requires[i] is not string k) { Need(p, "découverte requise"); good = false; }
-                            else if (!IsKey(k)) { Error(p, ValidationCode.InvalidValue, $"clé « {k} » mal formée : « stone.… », « puzzle.… », « treasure.… », « map.… » ou « hunt.… »."); good = false; }
+                            else if (!IsKey(k)) { Error(p, ValidationCode.InvalidValue, $"clé « {k} » mal formée : « stone.… », « puzzle.… », « treasure.… », « map.… », « hunt.… » ou « bell.… »."); good = false; }
                             else if (requires.Contains(k)) { Error(p, ValidationCode.DuplicateId, $"« {k} » déjà requise."); good = false; }
                             else requires.Add(k);
                         }
@@ -577,6 +603,70 @@ namespace EdS.Data.Exploration
                 return new Hunt(id, zone.Id, name, x.Beast, steps, den, when, rewards);
             }
 
+            /// <summary>V3.24.1 : une cloche des Sept Couronnes (version 2).</summary>
+            public Bell? Bell(BellData? x, string path)
+            {
+                if (x is null) { Need(path, "cloche"); return null; }
+                DiscoveryConditions? when = Conditions(x.When, path + ".when", false);
+                string? id = Id(x.Id, path + ".id", DiscoveryKind.Bell, when?.Requires ?? Array.Empty<string>());
+                ZoneDefinition? zone = Zone(x.Zone, path + ".zone");
+                string? name = Text(x.Name, path + ".name", "nom de la cloche", true);
+                string? crown = Text(x.Crown, path + ".crown", "couronne de la cloche", true);
+                GroundVector? at = Place(x.Position, path + ".position", zone, "de la cloche");
+                string? text = Text(x.Text, path + ".text", "texte de la première sonnée", true);
+                string? clue = Text(x.Clue, path + ".clue", "indice", false);
+                bool good = x.Clue is null || clue != null;
+                int tone = -1;
+                if (x.Tone is null) Need(path + ".tone", "note de la cloche");
+                else if (x.Tone < 0 || x.Tone > MaxTone) Error(path + ".tone", ValidationCode.OutOfRange, $"note hors de [0, {MaxTone}].");
+                else if (!_tones.Add(x.Tone.Value)) Error(path + ".tone", ValidationCode.DuplicateId, $"note {x.Tone} déjà celle d'une autre cloche : chaque cloche a son son.");
+                else tone = x.Tone.Value;
+                Fixed perch = Fixed.Zero;
+                if (x.Perch is Fixed h)
+                {
+                    if (h < Fixed.Zero || h > MaxPerch) { Error(path + ".perch", ValidationCode.OutOfRange, $"hauteur hors de [0, {MaxPerch}] m."); good = false; }
+                    else perch = h;
+                }
+                if (x.Guardian != null && zone != null)
+                {
+                    if (zone.PopulationOf(x.Guardian) is null) { Error(path + ".guardian", ValidationCode.UnknownReference, $"gardien « {x.Guardian} » absent des populations de « {zone.Id} »."); good = false; }
+                    else if (zone.Setup.Combatants.FirstOrDefault(c => c.Id == x.Guardian)?.Placement?.Position is GroundVector g && at is GroundVector b && Beyond(g, b, MaxGuardianSpread))
+                    { Error(path + ".guardian", ValidationCode.OutOfRange, $"gardien « {x.Guardian} » à plus de {MaxGuardianSpread} m de sa cloche."); good = false; }
+                }
+                DiscoveryRewards? rewards = Rewards(x.Rewards, path + ".rewards", true);
+                if (!good || id is null || zone is null || name is null || crown is null || at is null || text is null || tone < 0 || when is null || rewards is null) return null;
+                return new Bell(id, zone.Id, name, crown, at.Value, tone, perch, text, clue, x.Guardian, when, rewards);
+            }
+
+            private readonly HashSet<int> _tones = new HashSet<int>();
+
+            /// <summary>
+            /// V3.24.1 : la salle cachée des Sept Couronnes : avec des cloches, obligatoire ; un trésor du catalogue qui requiert toutes les
+            /// cloches et rien d'autre ; le Cerf d'Aube à sa place, dans la zone de la salle, à moins de 30 m d'elle. Sans cloche, absente.
+            /// </summary>
+            public CrownsHall? Crowns(CrownsData? x, List<Bell> bells, List<Treasure> treasures)
+            {
+                const string path = "$.data.crowns";
+                if (bells.Count == 0)
+                {
+                    if (x != null) Error(path, ValidationCode.InvalidValue, "une salle cachée sans cloche à sonner.");
+                    return null;
+                }
+                if (x is null) { Need(path, "salle cachée des Sept Couronnes"); return null; }
+                string? text = Text(x.Text, path + ".text", "texte de la dernière sonnée", true);
+                Treasure? hall = null;
+                if (x.Hall is null) Need(path + ".hall", "trésor de la salle cachée");
+                else if (!(treasures.FirstOrDefault(t => t.Id == x.Hall) is Treasure t)) Error(path + ".hall", ValidationCode.UnknownReference, $"trésor « {x.Hall} » absent du catalogue.");
+                else if (t.Conditions.Requires.Count != bells.Count || bells.Any(b => !t.Conditions.Requires.Contains(b.Key)) || t.Conditions.Search || !t.Conditions.Always)
+                    Error(path + ".hall", ValidationCode.InvalidValue, $"la salle « {x.Hall} » requiert toutes les cloches, et rien d'autre (ni fouille, ni moment, ni temps, ni saison).");
+                else hall = t;
+                ZoneDefinition? zone = hall is null ? null : _zones.FirstOrDefault(z => z.Id == hall.Zone);
+                GroundVector? stag = Place(x.Stag, path + ".stag", zone, "du Cerf d'Aube");
+                if (stag is GroundVector s && hall != null && Beyond(s, hall.Position, 30)) { Error(path + ".stag", ValidationCode.OutOfRange, "le Cerf d'Aube à plus de 30 m de la salle."); stag = null; }
+                if (hall is null || stag is null || text is null) return null;
+                return new CrownsHall(hall, stag.Value, text);
+            }
+
             /// <summary>Écart entre deux étapes de piste dans [<see cref="MinStepGap"/>, <see cref="MaxStepGap"/>] m ; sinon une erreur, et faux.</summary>
             private bool Gap(GroundVector a, GroundVector b, string path)
             {
@@ -592,7 +682,7 @@ namespace EdS.Data.Exploration
                     for (int i = 0; i < entry.Value.Requires.Count; i++)
                     {
                         string k = entry.Value.Requires[i];
-                        string field = entry.Key.StartsWith("treasure.", StringComparison.Ordinal) ? "hidden" : entry.Key.StartsWith("stone.", StringComparison.Ordinal) ? "legible" : "when";
+                        string field = entry.Key.StartsWith("treasure.", StringComparison.Ordinal) ? "hidden" : entry.Key.StartsWith("stone.", StringComparison.Ordinal) ? "legible" : "when";   // une cloche : « when »
                         string p = $"{entry.Value.Path}.{field}.requires[{i}]";
                         if (k == entry.Key) Error(p, ValidationCode.InvalidValue, "une découverte ne se requiert pas elle-même.");
                         else if (!_keys.ContainsKey(k)) Error(p, ValidationCode.UnknownReference, $"découverte « {k} » absente du catalogue.");

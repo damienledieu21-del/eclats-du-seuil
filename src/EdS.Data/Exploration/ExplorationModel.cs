@@ -24,6 +24,9 @@ namespace EdS.Data.Exploration
 
         /// <summary>Chasse avec pistage, finie à la tanière.</summary>
         Hunt = 4,
+
+        /// <summary>V3.24.1 (catalogue v2) : cloche perdue des Sept Couronnes, sonnée une fois par personnage (resonnée à volonté).</summary>
+        Bell = 5,
     }
 
     /// <summary>
@@ -303,6 +306,57 @@ namespace EdS.Data.Exploration
         }
     }
 
+    /// <summary>
+    /// V3.24.1 (catalogue v2) : une cloche perdue des Sept Couronnes : sa couronne (<see cref="Crown"/>), sa note (<see cref="Tone"/>, de 0 à
+    /// <see cref="ExplorationValidator.MaxTone"/> : chaque cloche a son propre son), sa hauteur d'affichage (<see cref="Perch"/>, en mètres :
+    /// une cloche pendue dans un clocher, à une branche), le texte de la première sonnée, un indice montré tout près tant qu'elle n'a pas
+    /// sonné, et peut-être un gardien (<see cref="Guardian"/>, une créature des populations de sa zone) : tant qu'il est là, vivant, à moins de
+    /// <see cref="ExplorationValidator.GuardianRadius"/> m de la cloche, elle ne sonne pas. Les conditions (saison, découvertes requises : une
+    /// énigme à résoudre d'abord) sont celles des autres découvertes.
+    /// </summary>
+    public sealed class Bell : Discovery
+    {
+        public string Name { get; }
+        public string Crown { get; }
+        public int Tone { get; }
+        public Fixed Perch { get; }
+        public string Text { get; }
+        public string? Clue { get; }
+        public string? Guardian { get; }
+
+        internal Bell(string id, string zone, string name, string crown, GroundVector position, int tone, Fixed perch, string text, string? clue,
+            string? guardian, DiscoveryConditions conditions, DiscoveryRewards rewards) : base(id, DiscoveryKind.Bell, zone, position, conditions, rewards)
+        {
+            Name = name;
+            Crown = crown;
+            Tone = tone;
+            Perch = perch;
+            Text = text;
+            Clue = clue;
+            Guardian = guardian;
+        }
+    }
+
+    /// <summary>
+    /// V3.24.1 (catalogue v2, décision de Damien du 19 décembre 2026) : ce que réveillent les sept cloches sonnées : la salle cachée des Sept
+    /// Couronnes (<see cref="Hall"/>, un trésor qui requiert toutes les cloches : son ouverture donne le Cerf d'Aube) et la place où le Cerf
+    /// d'Aube attend, descendu des hautes pierres (<see cref="Stag"/>), dans la zone de la salle. <see cref="Text"/> : ce qui se passe à la
+    /// dernière sonnée.
+    /// </summary>
+    public sealed class CrownsHall
+    {
+        public Treasure Hall { get; }
+        public GroundVector Stag { get; }
+        public string Text { get; }
+
+        internal CrownsHall(Treasure hall, GroundVector stag, string text)
+        {
+            Hall = hall;
+            Stag = stag;
+            Text = text;
+        }
+    }
+
     /// <summary>V3.19 : rang d'explorateur, atteint à <see cref="At"/> découvertes faites.</summary>
     public sealed class ExplorerRank
     {
@@ -331,13 +385,20 @@ namespace EdS.Data.Exploration
         public IReadOnlyList<Puzzle> Puzzles { get; }
         public IReadOnlyList<Hunt> Hunts { get; }
 
+        /// <summary>V3.24.1 (catalogue v2) : les cloches des Sept Couronnes (vide en v1).</summary>
+        public IReadOnlyList<Bell> Bells { get; }
+
+        /// <summary>V3.24.1 (catalogue v2) : la salle cachée et le Cerf d'Aube, réveillés par toutes les cloches ; null sans cloche.</summary>
+        public CrownsHall? Crowns { get; }
+
         /// <summary>Toutes les découvertes, par genre puis dans l'ordre du fichier.</summary>
         public IReadOnlyList<Discovery> All { get; }
 
         private readonly Dictionary<string, Discovery> _byKey;
 
         internal ExplorationBook(int schemaVersion, string contentVersion, IEnumerable<ExplorerRank> ranks, IEnumerable<Treasure> treasures,
-            IEnumerable<EngravedStone> stones, IEnumerable<TreasureMap> maps, IEnumerable<Puzzle> puzzles, IEnumerable<Hunt> hunts)
+            IEnumerable<EngravedStone> stones, IEnumerable<TreasureMap> maps, IEnumerable<Puzzle> puzzles, IEnumerable<Hunt> hunts,
+            IEnumerable<Bell>? bells = null, CrownsHall? crowns = null)
         {
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
@@ -347,7 +408,9 @@ namespace EdS.Data.Exploration
             Maps = Frozen.List(maps, nameof(maps));
             Puzzles = Frozen.List(puzzles, nameof(puzzles));
             Hunts = Frozen.List(hunts, nameof(hunts));
-            All = Frozen.List(Treasures.Cast<Discovery>().Concat(Stones).Concat(Maps).Concat(Puzzles).Concat(Hunts), "all");
+            Bells = Frozen.List(bells ?? Array.Empty<Bell>(), nameof(bells));
+            Crowns = crowns;
+            All = Frozen.List(Treasures.Cast<Discovery>().Concat(Stones).Concat(Maps).Concat(Puzzles).Concat(Hunts).Concat(Bells), "all");
             _byKey = All.ToDictionary(d => d.Key, StringComparer.Ordinal);
         }
 
@@ -359,6 +422,7 @@ namespace EdS.Data.Exploration
             DiscoveryKind.Map => "map",
             DiscoveryKind.Puzzle => "puzzle",
             DiscoveryKind.Hunt => "hunt",
+            DiscoveryKind.Bell => "bell",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
@@ -372,6 +436,7 @@ namespace EdS.Data.Exploration
         public TreasureMap? MapOf(string id) => Of(KeyOf(DiscoveryKind.Map, id)) as TreasureMap;
         public Puzzle? PuzzleOf(string id) => Of(KeyOf(DiscoveryKind.Puzzle, id)) as Puzzle;
         public Hunt? HuntOf(string id) => Of(KeyOf(DiscoveryKind.Hunt, id)) as Hunt;
+        public Bell? BellOf(string id) => Of(KeyOf(DiscoveryKind.Bell, id)) as Bell;
 
         /// <summary>La carte au trésor faite de l'objet <paramref name="item"/>, ou null.</summary>
         public TreasureMap? MapOfItem(string item) => Maps.FirstOrDefault(m => m.Item == item);
