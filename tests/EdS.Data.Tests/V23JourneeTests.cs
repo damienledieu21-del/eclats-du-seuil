@@ -135,6 +135,8 @@ public sealed class V23JourneeTests : IDisposable
             || l.Text == "text.home.maitre_oeuvre.retrouvailles"
             // V3.22 : les retrouvailles d'Edwige la Balafrée, maîtresse de la fosse (PNJ nouveau, sans quête).
             || l.Text == "text.v322.edwige.retrouvailles"
+            // V3.23.27 : les retrouvailles de Nyx, aux hautes pierres (PNJ nouvelle, sans emploi du temps).
+            || l.Text == "text.v32327.nyx.retrouvailles"
             // 17 novembre 2026 : les retrouvailles des voyageurs de passage (PNJ nouveaux, sans quête).
             || l.Text.StartsWith("text.lotc.", StringComparison.Ordinal)
             // V2.43.2b : les retrouvailles des PNJ des lieux reconstruits (PNJ nouveaux, sans quête).
