@@ -58,9 +58,7 @@ namespace EdS.Runtime
         /// </summary>
         public static double SnowShare(SeasonLook season, double groundHeight)
         {
-            double share = season.Season == 3 ? Unit(season.Blend) : 0;
-            share = Math.Max(share, Unit(season.Snow / SeasonLook.WinterSnow));
-            share = Math.Max(share, Unit(season.Ice));
+            double share = LowlandShare(season);
             if (season.PassSnow > 0 && !double.IsNaN(groundHeight) && !double.IsInfinity(groundHeight))
             {
                 double above = Unit((groundHeight - (season.SnowLine - SeasonLook.SnowBand)) / SeasonLook.SnowBand);
@@ -147,6 +145,37 @@ namespace EdS.Runtime
             if (!outside || !(Unit(share) > 0)) return season;
             double f = double.IsNaN(fresh) ? 0 : Math.Max(0, Math.Min(FreshCap, fresh));
             return Math.Max(season, f * Unit(share));
+        }
+
+        /// <summary>
+        /// V3.23.26 (revue Codex de la PR #399) : part de neige de la <b>plaine</b>, sans la neige du col : l'hiver (sa transition, puis 1), la
+        /// neige de plaine rapportée à son plein, la glace du lac. Elle seule laisse la neige fraîche se poser sur la plaine (<c>_EdsSnow</c>,
+        /// sans limite d'altitude).
+        /// </summary>
+        public static double LowlandShare(SeasonLook season)
+        {
+            double share = season.Season == 3 ? Unit(season.Blend) : 0;
+            share = Math.Max(share, Unit(season.Snow / SeasonLook.WinterSnow));
+            return Math.Max(share, Unit(season.Ice));
+        }
+
+        /// <summary>
+        /// V3.23.26 (revue Codex de la PR #399) : part de neige du <b>col</b> (sa neige rapportée à son plein), sans l'altitude de la caméra : la
+        /// neige fraîche du col va dans sa globale (<c>_EdsSnowPass</c>), que les shaders ne posent qu'au-dessus de sa limite.
+        /// </summary>
+        public static double PassShare(SeasonLook season) => Unit(season.PassSnow / SeasonLook.WinterSnow);
+
+        /// <summary>
+        /// V3.23.26 (revue Codex de la PR #399) : neige montrée au sol, plaine et col séparés : la plaine prend la neige fraîche selon
+        /// <see cref="LowlandShare"/> (jamais là où seul le col est enneigé), le col selon <see cref="PassShare"/> (sa globale garde le masque
+        /// d'altitude) ; aucune ne dépend de la hauteur de la caméra : la couche fond, elle ne disparaît jamais d'un coup. Jamais moins que la
+        /// neige de la saison ; rien de frais à l'abri.
+        /// </summary>
+        public static (double Lowland, double Pass) Ground(SeasonLook season, double fresh, bool outside)
+        {
+            double lowland = GroundSnow(season.Snow, fresh, LowlandShare(season), outside);
+            double pass = GroundSnow(season.PassSnow, fresh, PassShare(season), outside);
+            return (lowland, pass);
         }
 
         /// <summary>

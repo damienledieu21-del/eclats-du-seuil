@@ -339,7 +339,7 @@ namespace EdS.Game
                 Shelter(camera);   // V3.23.26 : pas de flocon sous un toit
             }
             // V3.23.26 : la neige se pose en fine couche pendant la chute (dehors), et fond doucement après.
-            SeasonView.Settle(snowShown, share, outside, deltaTime);
+            SeasonView.Settle(snowShown, outside, deltaTime);   // revue Codex de la PR #399 : plaine et col séparés, sans l'altitude de la caméra
             // V3.23.26 : le son de la neige (souffle doux, étouffé), dehors seulement ; la pluie, elle, baisse de la part de neige.
             if (_snowSource != null)
             {

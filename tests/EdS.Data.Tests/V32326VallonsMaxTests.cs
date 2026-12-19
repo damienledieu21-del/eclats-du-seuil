@@ -299,6 +299,27 @@ public sealed class V32326VallonsMaxTests : IDisposable
     }
 
     [Fact]
+    public void Neige_fraiche_du_col_jamais_sur_la_plaine_et_sans_dependre_de_la_camera()
+    {
+        // Revue Codex de la PR #399 : au printemps, seule la neige du col est là ; une chute au col pose sa neige fraîche dans la globale du
+        // col (masquée sous sa limite par les shaders), jamais dans celle de la plaine ; et rien ne dépend de la hauteur de la caméra.
+        var passOnly = new SeasonLook(0.5f, 0.5f, 0.5f, 0.6f, 0f, 0f, 0, 1f, SeasonLook.WinterSnow / 2, 220f);
+        Assert.Equal(0, SnowfallLooks.LowlandShare(passOnly));
+        Assert.Equal(0.5, SnowfallLooks.PassShare(passOnly), 6);
+        Assert.True(SnowfallLooks.SnowShare(passOnly, 400) > 0 && SnowfallLooks.SnowShare(passOnly, 0) == 0);   // il neige au col, pas en bas
+        (double lowland, double pass) = SnowfallLooks.Ground(passOnly, SnowfallLooks.FreshCap, true);
+        Assert.Equal(0, lowland);   // la plaine ne blanchit pas
+        Assert.Equal(Math.Max(SeasonLook.WinterSnow / 2, SnowfallLooks.FreshCap * 0.5), pass, 5);
+        // L'hiver installé : la plaine prend la neige fraîche (et le col aussi, s'il est enneigé).
+        var winter = new SeasonLook(0.5f, 0.5f, 0.5f, 0.6f, 0.1f, 0f, 3, 1f, SeasonLook.WinterSnow, 220f);
+        Assert.Equal(SnowfallLooks.FreshCap, SnowfallLooks.Ground(winter, SnowfallLooks.FreshCap, true).Lowland, 5);
+        Assert.Equal(SeasonLook.WinterSnow, SnowfallLooks.Ground(winter, SnowfallLooks.FreshCap, true).Pass, 5);
+        // À l'abri : la neige de la saison seulement.
+        Assert.Equal(0.1, SnowfallLooks.Ground(winter, SnowfallLooks.FreshCap, false).Lowland, 5);
+        Assert.Equal(SeasonLook.WinterSnow, SnowfallLooks.Ground(winter, SnowfallLooks.FreshCap, false).Pass, 5);
+    }
+
+    [Fact]
     public void Les_flocons_ne_traversent_pas_les_toits()
     {
         Assert.True(SnowfallLooks.Roofed("maison_berger_bergers"));
