@@ -120,7 +120,8 @@ public sealed class V32327RestesTests
         string at = $"$.data.nodes[{i}]";
         Assert.Equal(at + ".zone InvalidValue", FirstError(CraftingRead(r => NodeOf(r, "filon_argent_filons_est")["zone"] = "mine_filons")));
         Assert.Equal(at + ".zone InvalidValue", FirstError(CraftingRead(r => NodeOf(r, "filon_argent_filons_est")["zone"] = "zone.vallons")));   // la zone de l'histoire ne se nomme pas
-        Assert.Equal(at + ".zone UnknownReference", FirstError(CraftingRead(r => NodeOf(r, "filon_argent_filons_est")["zone"] = "zone.mine_inconnue")));
+        // Une zone que la partie n'a pas chargée : forme seulement (le nœud ne se récolte que dans sa zone).
+        Assert.True(CraftingRead(r => { NodeOf(r, "filon_argent_filons_est")["zone"] = "zone.mine_inconnue"; NodeOf(r, "filon_argent_filons_est")["position"] = new JsonArray(28, 400); }).IsValid);
         Assert.Equal(at + ".position OutOfRange", FirstError(CraftingRead(r => NodeOf(r, "filon_argent_filons_est")["position"] = new JsonArray(28, 400))));
         // Sans les zones reliées, la zone n'est contrôlée que dans sa forme (le lecteur de la partie les fournit toujours).
         Assert.True(CraftingRead(r => NodeOf(r, "filon_argent_filons_est")["position"] = new JsonArray(28, 400), linked: false).IsValid);

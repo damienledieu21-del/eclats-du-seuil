@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.27.1-provisoire",
+  "contentVersion": "0.28.0-provisoire",
   "data": {
     "values": [
       {
@@ -1020,6 +1020,138 @@
       {
         "item": "item.v322.heaume_de_la_fosse",
         "value": 4940
+      },
+      {
+        "item": "item.epieu_de_batelier",
+        "value": 900
+      },
+      {
+        "item": "item.couteau_de_corde",
+        "value": 900
+      },
+      {
+        "item": "item.gilet_de_rive",
+        "value": 900
+      },
+      {
+        "item": "item.cape_courte_de_toile",
+        "value": 900
+      },
+      {
+        "item": "item.epieu_des_passeurs",
+        "value": 2600
+      },
+      {
+        "item": "item.couteau_des_passeurs",
+        "value": 2600
+      },
+      {
+        "item": "item.brigandine_legere",
+        "value": 2600
+      },
+      {
+        "item": "item.cape_de_passeur",
+        "value": 2600
+      },
+      {
+        "item": "item.lance_ecluse",
+        "value": 3200
+      },
+      {
+        "item": "item.dague_de_rive",
+        "value": 3200
+      },
+      {
+        "item": "item.cuirasse_des_ecluses",
+        "value": 3200
+      },
+      {
+        "item": "item.manteau_de_jauge",
+        "value": 3200
+      },
+      {
+        "item": "item.lance_contre_courant",
+        "value": 5200
+      },
+      {
+        "item": "item.dague_contre_courant",
+        "value": 5200
+      },
+      {
+        "item": "item.harnois_de_reflux",
+        "value": 5200
+      },
+      {
+        "item": "item.manteau_du_coeur_lac",
+        "value": 5200
+      },
+      {
+        "item": "item.lance_de_la_rive_retrouvee",
+        "value": 7800
+      },
+      {
+        "item": "item.dague_de_la_rive_retrouvee",
+        "value": 7800
+      },
+      {
+        "item": "item.armure_de_la_rive_retrouvee",
+        "value": 7800
+      },
+      {
+        "item": "item.manteau_du_gardien_aux_trois_souffles",
+        "value": 7800
+      },
+      {
+        "item": "item.anneau_d_argent",
+        "value": 3800
+      },
+      {
+        "item": "item.minerai_de_cuivre",
+        "value": 25
+      },
+      {
+        "item": "item.minerai_d_argent",
+        "value": 60
+      },
+      {
+        "item": "item.eclat_brut_du_seuil",
+        "value": 60
+      },
+      {
+        "item": "item.champignon_souterrain",
+        "value": 15
+      },
+      {
+        "item": "item.cristal_de_roche",
+        "value": 40
+      },
+      {
+        "item": "item.cresson_des_suintements",
+        "value": 20
+      },
+      {
+        "item": "item.lamelle_d_eclat",
+        "value": 30
+      },
+      {
+        "item": "item.cresson_des_sources",
+        "value": 20
+      },
+      {
+        "item": "item.bouillon_des_sources",
+        "value": 110
+      },
+      {
+        "item": "item.galette_des_moissons",
+        "value": 110
+      },
+      {
+        "item": "item.poelee_du_sous_bois",
+        "value": 110
+      },
+      {
+        "item": "item.marmite_du_pecheur",
+        "value": 110
       }
     ],
     "merchants": [

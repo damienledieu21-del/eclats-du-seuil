@@ -454,7 +454,7 @@ namespace EdS.Data.Crafting
         /// Version 3 (sous-lot V1.8) : <c>failure.xpPercent</c> (part de l'expérience gagnée par une recette ratée). Version 4 (saisons, 15
         /// novembre 2026) : <c>seasons</c> facultatif sur un nœud (une à trois saisons distinctes ; absent : toute l'année). Version 5
         /// (V3.23.27) : <c>zone</c> facultatif sur un nœud (nœud posé dans une zone reliée, un donjon : sa place est vérifiée dans l'aire de
-        /// cette zone quand les zones reliées sont fournies) et <c>seasons</c> facultatif sur une recette (recette de saison). La version 4
+        /// cette zone quand elle est fournie) et <c>seasons</c> facultatif sur une recette (recette de saison). La version 4
         /// est encore lue (sans ces deux champs) ; une version antérieure est refusée : le fichier se met à jour à la main.
         /// </summary>
         public const int CurrentSchemaVersion = 5;
@@ -483,8 +483,9 @@ namespace EdS.Data.Crafting
             Validate(document, texts, zone, items, null, report);
 
         /// <summary>
-        /// V3.23.27 : avec les zones reliées <paramref name="linked"/> (donjons) : la zone d'un nœud (version 5) doit en être une, et sa
-        /// place dans l'aire de cette zone. Sans elles (null), la zone d'un nœud n'est contrôlée que dans sa forme.
+        /// V3.23.27 : avec les zones reliées <paramref name="linked"/> (donjons) : la place d'un nœud d'une de ces zones (version 5) est
+        /// vérifiée dans l'aire de cette zone. Sans elles (null), ou pour une zone que la partie n'a pas chargée, la zone d'un nœud n'est
+        /// contrôlée que dans sa forme (le nœud ne se récolte que dans sa zone, <c>WorldSession.NodeHere</c>).
         /// </summary>
         public static CraftingLoadResult Validate(CraftingDocument document, TextCatalog texts, ZoneDefinition zone, ItemCatalog items,
             IReadOnlyList<ZoneDefinition>? linked, ValidationReport? report = null)
@@ -646,9 +647,9 @@ namespace EdS.Data.Crafting
                         if (v4) { r.Add(p + ".zone", ValidationCode.InvalidValue, $"zone d'un nœud : version {CurrentSchemaVersion} attendue."); ok = false; where = null; }
                         else if (x.Zone.Length > 64 || !ZoneId.IsMatch(x.Zone)) { r.Add(p + ".zone", ValidationCode.InvalidValue, $"zone « {x.Zone} » mal formée : « zone.… »."); ok = false; where = null; }
                         else if (x.Zone == zone.Id) { r.Add(p + ".zone", ValidationCode.InvalidValue, "la zone de l'histoire ne se nomme pas (champ absent)."); ok = false; where = null; }
-                        else if (linked is null) where = null;   // zones reliées non fournies : forme seulement
-                        else if (linked.FirstOrDefault(z => z.Id == x.Zone) is ZoneDefinition other) where = other.Setup.Space;
-                        else { r.Add(p + ".zone", ValidationCode.UnknownReference, $"zone « {x.Zone} » inconnue (pas une zone reliée)."); ok = false; where = null; }
+                        // Zone reliée fournie : la place du nœud est vérifiée dans son aire ; sinon (zones non fournies, ou zone que la partie n'a
+                        // pas chargée : jamais la zone en cours, le nœud n'y est donc jamais récolté) : forme seulement.
+                        else where = linked?.FirstOrDefault(z => z.Id == x.Zone)?.Setup.Space;
                     }
                     if (x.Position is null || x.Position.X is null || x.Position.Z is null) { Missing(r, p + ".position", "[x, z]"); ok = false; }
                     else if (where != null)

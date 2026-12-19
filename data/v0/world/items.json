@@ -3697,9 +3697,9 @@
         "name": "Anneau d'argent",
         "icon": "talisman_du_seuil",
         "type": "equipment",
-        "rarity": "rare",
+        "rarity": "very_rare",
         "slot": "ring",
-        "requiredLevel": 18,
+        "requiredLevel": 15,
         "bonus": {
           "maxHealth": 60,
           "magicResistance": 20
@@ -3731,7 +3731,8 @@
         "requiredLevel": 11,
         "bonus": {
           "physicalPower": 30
-        }
+        },
+        "named": true
       },
       {
         "id": "item.couteau_de_corde",
@@ -3744,7 +3745,8 @@
         "bonus": {
           "physicalPower": 26,
           "maxEndurance": 5
-        }
+        },
+        "named": true
       },
       {
         "id": "item.gilet_de_rive",
@@ -3757,7 +3759,8 @@
         "bonus": {
           "armor": 110,
           "maxHealth": 60
-        }
+        },
+        "named": true
       },
       {
         "id": "item.cape_courte_de_toile",
@@ -3770,7 +3773,8 @@
         "bonus": {
           "magicResistance": 30,
           "statusResistance": 8
-        }
+        },
+        "named": true
       },
       {
         "id": "item.nasse_miniature",
@@ -3790,7 +3794,8 @@
         "requiredLevel": 12,
         "bonus": {
           "physicalPower": 38
-        }
+        },
+        "named": true
       },
       {
         "id": "item.couteau_des_passeurs",
@@ -3803,7 +3808,8 @@
         "bonus": {
           "physicalPower": 34,
           "statusResistance": 8
-        }
+        },
+        "named": true
       },
       {
         "id": "item.brigandine_legere",
@@ -3816,7 +3822,8 @@
         "bonus": {
           "armor": 130,
           "maxHealth": 70
-        }
+        },
+        "named": true
       },
       {
         "id": "item.cape_de_passeur",
@@ -3829,7 +3836,8 @@
         "bonus": {
           "magicResistance": 40,
           "statusResistance": 12
-        }
+        },
+        "named": true
       },
       {
         "id": "item.roue_de_jauge",
@@ -3849,7 +3857,8 @@
         "requiredLevel": 13,
         "bonus": {
           "physicalPower": 46
-        }
+        },
+        "named": true
       },
       {
         "id": "item.dague_de_rive",
@@ -3862,7 +3871,8 @@
         "bonus": {
           "physicalPower": 41,
           "maxEndurance": 8
-        }
+        },
+        "named": true
       },
       {
         "id": "item.cuirasse_des_ecluses",
@@ -3875,7 +3885,8 @@
         "bonus": {
           "armor": 150,
           "maxHealth": 90
-        }
+        },
+        "named": true
       },
       {
         "id": "item.manteau_de_jauge",
@@ -3888,7 +3899,8 @@
         "bonus": {
           "magicResistance": 45,
           "maxHealth": 40
-        }
+        },
+        "named": true
       },
       {
         "id": "item.moulage_de_la_pince_de_broie_ecluse",
@@ -3908,7 +3920,8 @@
         "requiredLevel": 14,
         "bonus": {
           "physicalPower": 54
-        }
+        },
+        "named": true
       },
       {
         "id": "item.dague_contre_courant",
@@ -3921,7 +3934,8 @@
         "bonus": {
           "physicalPower": 49,
           "statusResistance": 10
-        }
+        },
+        "named": true
       },
       {
         "id": "item.harnois_de_reflux",
@@ -3934,7 +3948,8 @@
         "bonus": {
           "armor": 170,
           "maxHealth": 100
-        }
+        },
+        "named": true
       },
       {
         "id": "item.manteau_du_coeur_lac",
@@ -3947,7 +3962,8 @@
         "bonus": {
           "magicResistance": 55,
           "maxHealth": 50
-        }
+        },
+        "named": true
       },
       {
         "id": "item.avale_maree_sculpte",
@@ -4033,6 +4049,7 @@
       {
         "id": "item.bouillon_des_sources",
         "name": "Bouillon des sources",
+        "icon": "remede_de_l_aube",
         "type": "boon",
         "rarity": "rare",
         "stack": 5,
@@ -4046,6 +4063,7 @@
       {
         "id": "item.galette_des_moissons",
         "name": "Galette des moissons",
+        "icon": "pain_de_campagne",
         "type": "boon",
         "rarity": "rare",
         "stack": 5,
@@ -4059,6 +4077,7 @@
       {
         "id": "item.poelee_du_sous_bois",
         "name": "Poêlée du sous-bois",
+        "icon": "friture_du_lac",
         "type": "boon",
         "rarity": "rare",
         "stack": 5,
@@ -4072,6 +4091,7 @@
       {
         "id": "item.marmite_du_pecheur",
         "name": "Marmite du pêcheur",
+        "icon": "matelote_de_carpe_doree",
         "type": "boon",
         "rarity": "rare",
         "stack": 5,
