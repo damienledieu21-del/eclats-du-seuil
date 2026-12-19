@@ -324,7 +324,7 @@ public class V24AnimauxMondeTests
     [Fact]
     public void Populations_livrees_et_leurs_temps()
     {
-        Assert.Equal((19, "0.30.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : schéma 13 ; V2.6.1 : schéma 12, contenu 0.15.0 ; V2.6 : schéma 11, contenu 0.14.0 ; V2.5 : schéma 10, contenu 0.13.0   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((19, "0.31.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : schéma 13 ; V2.6.1 : schéma 12, contenu 0.15.0 ; V2.6 : schéma 11, contenu 0.14.0 ;   // V3.23.26 : Échos de la brume ; V2.5 : schéma 10, contenu 0.13.0   // V3.22 : rares nommées et arène du camp
         Assert.All(Mist, id => Assert.Equal(new[] { "mist" }, Vallons.PopulationOf(id)!.Weather!.Kinds));
         Assert.All(Mist.Take(3), id => Assert.Equal(("loup", "loot.loup"), (Vallons.PopulationOf(id)!.Family, Vallons.PopulationOf(id)!.Loot)));
         Assert.All(Mist.Skip(3), id => Assert.Equal(("echo", "loot.echo"), (Vallons.PopulationOf(id)!.Family, Vallons.PopulationOf(id)!.Loot)));
