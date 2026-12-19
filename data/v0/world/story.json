@@ -2265,7 +2265,13 @@
           -716
         ],
         "dialogue": "dialogue.fauconnier",
-        "faction": "villagers"
+        "faction": "villagers",
+        "present": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          }
+        ]
       },
       {
         "id": "npc.meneur_d_ours",
@@ -2275,7 +2281,13 @@
           128
         ],
         "dialogue": "dialogue.meneur_d_ours",
-        "faction": "villagers"
+        "faction": "villagers",
+        "present": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          }
+        ]
       }
     ],
     "dialogues": [
