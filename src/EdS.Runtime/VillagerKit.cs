@@ -59,6 +59,12 @@ namespace EdS.Runtime
         /// <summary>Préfixe des fichiers du kit.</summary>
         public const string FilePrefix = "villageois_";
 
+        /// <summary>
+        /// Rotation ajoutée au modèle dans son corps (degrés) : aucune. L'atelier tourne l'avant vers −Y dans Blender, soit +Z dans Unity,
+        /// comme les créatures des donjons ; les corps humains de Quaternius, eux, demandent un demi-tour (<see cref="HumanLooks.BodyYaw"/>).
+        /// </summary>
+        public const double Yaw = 0.0;
+
         /// <summary>Les dix modèles, dans l'ordre des fiches (tailles finies de <c>scripts/atelier/villageois/modeles.json</c>).</summary>
         public static IReadOnlyList<VillagerModel> All { get; } = new[]
         {

@@ -140,8 +140,10 @@ public sealed class V324VillageoisTripoTests
         villager = villager.Substring(0, villager.IndexOf("\n        }\n", StringComparison.Ordinal));
         Assert.Contains("HumanMotion.Create(model.GetComponentInChildren<Animator>(), catalog.Humans.Clips)", villager, StringComparison.Ordinal);
         Assert.Contains("Object.Destroy(look);", villager, StringComparison.Ordinal);
-        // Échelle avant rotation : le modèle est mis à sa taille (Fit), puis seulement tourné (aucune rotation ajoutée : il regarde vers +Z).
+        // Échelle avant rotation : le modèle est mis à sa taille (Fit), puis seulement tourné (aucun demi-tour : il regarde vers +Z).
         Assert.True(villager.IndexOf("Fit(prefab, height", StringComparison.Ordinal) < villager.IndexOf("localRotation", StringComparison.Ordinal));
+        Assert.Contains("look.transform.localRotation = Quaternion.Euler(0f, (float)VillagerKit.Yaw, 0f);", villager, StringComparison.Ordinal);
+        Assert.Equal(0.0, VillagerKit.Yaw);
         // Préparation de l'éditeur : import Humanoid sans animation, puis matière ; famille préparée avant la construction.
         string editor = File.ReadAllText(Repo("unity", "Assets", "EdS", "Editor", "EdsStyle.cs"));
         string pieces = editor.Substring(editor.IndexOf("private static void VillagerPieces(List<string> notes)", StringComparison.Ordinal));

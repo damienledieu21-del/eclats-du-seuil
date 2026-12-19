@@ -652,7 +652,7 @@ namespace EdS.Game
             float hk = look.transform.localScale.y;
             look.transform.localScale = new Vector3(hk / hs.x, hk / hs.y, hk / hs.z);
             look.transform.localPosition = new Vector3(0f, -1f - bottom * hk / hs.y, 0f);
-            look.transform.localRotation = Quaternion.identity;   // le modèle regarde déjà vers +Z (atelier : avant vers −Y dans Blender)
+            look.transform.localRotation = Quaternion.Euler(0f, (float)VillagerKit.Yaw, 0f);   // pas de demi-tour : le modèle regarde déjà vers +Z
             Renderer capsule = body.GetComponent<Renderer>();
             if (capsule != null) capsule.enabled = false;
             var dressed = new StyleBody(look.transform, player, height, HumanOutfit.Peasant);
