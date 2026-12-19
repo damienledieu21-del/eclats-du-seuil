@@ -17,6 +17,19 @@ namespace EdS.Runtime
         Den,
     }
 
+    /// <summary>V3.23.26 : neige d'un trésor « sous la neige d'hiver » (le coffre des bergers).</summary>
+    public enum TreasureSnow
+    {
+        /// <summary>Pas de neige : un trésor ordinaire (hors de l'hiver, le coffre des bergers ouvert est un coffre comme les autres).</summary>
+        None = 0,
+
+        /// <summary>Enfoui : un dôme de neige tassée, un coin du couvercle qui dépasse ; F le dégage et l'ouvre.</summary>
+        Buried = 1,
+
+        /// <summary>Dégagé : ouvert l'hiver, la neige repoussée en bourrelet autour.</summary>
+        Dug = 2,
+    }
+
     /// <summary>
     /// V3.19 : une marque de l'exploration à dessiner (trésor, pierre, élément d'énigme, trace, tanière) : sa place, son allure et son état
     /// (élément : face, plaque allumée, appuis ; symbole choisi ou associé). Affichage seulement.
@@ -45,8 +58,13 @@ namespace EdS.Runtime
         /// <summary>Lacet (degrés), tiré de la clé : chaque coffre, chaque pierre a son angle, toujours le même.</summary>
         public double Yaw { get; }
 
-        public ExplorationMark(string key, ExplorationMarkKind kind, double x, double z, string look, int value = 0, int faces = 0, bool active = false, double? yaw = null)
+        /// <summary>V3.23.26 : neige d'un trésor « sous la neige d'hiver » (<see cref="ExplorationLooks.SnowOf"/>).</summary>
+        public TreasureSnow Snow { get; }
+
+        public ExplorationMark(string key, ExplorationMarkKind kind, double x, double z, string look, int value = 0, int faces = 0, bool active = false, double? yaw = null,
+            TreasureSnow snow = TreasureSnow.None)
         {
+            Snow = snow;
             Key = key ?? throw new ArgumentNullException(nameof(key));
             Kind = kind;
             X = x;
@@ -59,7 +77,7 @@ namespace EdS.Runtime
         }
 
         /// <summary>Signature de l'état dessiné : une marque dont la signature change est reconstruite.</summary>
-        public string State => $"{Kind}/{Look}/{Value}/{Active}";
+        public string State => $"{Kind}/{Look}/{Value}/{Active}/{Snow}";
     }
 
     /// <summary>
@@ -69,6 +87,31 @@ namespace EdS.Runtime
     /// </summary>
     public static class ExplorationLooks
     {
+        /// <summary>
+        /// V3.23.26 (décision de Damien du 19 décembre 2026) : un trésor qui ne se trouve qu'en hiver (sa seule saison : « winter », le coffre
+        /// des bergers) est sous la neige d'hiver.
+        /// </summary>
+        public static bool UnderWinterSnow(DiscoveryConditions conditions) =>
+            conditions != null && conditions.Seasons.Count == 1 && conditions.Seasons[0] == "winter";
+
+        /// <summary>
+        /// V3.23.26 : neige montrée sur un trésor : un trésor d'hiver (<see cref="UnderWinterSnow"/>) l'hiver (<paramref name="season"/> : 3)
+        /// et dehors (<paramref name="outside"/>) est enfoui tant qu'il n'est pas ouvert, dégagé une fois ouvert ; hors de l'hiver (ou à
+        /// l'abri), un trésor ordinaire.
+        /// </summary>
+        public static TreasureSnow SnowOf(DiscoveryConditions conditions, bool opened, int season, bool outside) =>
+            !outside || season != 3 || !UnderWinterSnow(conditions) ? TreasureSnow.None : opened ? TreasureSnow.Dug : TreasureSnow.Buried;
+
+        /// <summary>
+        /// V3.23.26 : le dôme de neige d'un trésor enfoui : rayon (m) et hauteur (m) d'après la taille du trésor (<paramref name="length"/>,
+        /// <paramref name="width"/>, <paramref name="height"/>) : il le couvre en entier, un coin du couvercle dépassant de 0,08 m.
+        /// </summary>
+        public static (double Radius, double Height) Dome(double length, double width, double height)
+        {
+            double l = Math.Max(0.1, length), w = Math.Max(0.1, width), h = Math.Max(0.1, height);
+            return (0.5 * Math.Sqrt(l * l + w * w) + 0.25, h + 0.12);
+        }
+
         /// <summary>Marques dessinées à moins de <see cref="ShowRange"/> m de la caméra.</summary>
         public const double ShowRange = 70;
 
