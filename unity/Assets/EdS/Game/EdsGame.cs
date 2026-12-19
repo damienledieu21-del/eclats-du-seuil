@@ -1654,6 +1654,15 @@ namespace EdS.Game
             _loading.Tick(Time.unscaledDeltaTime);
             ClickWatch.Tick();   // V2.70 : un appui sans clic est écrit dans le journal
             ClickWatch.TraceClicks(_screens.Open != AdventureScreens.Panel.None);   // V3.14.1 : ce qui prend les clics d'un écran ouvert
+            // V3.23.24 (essai du 19 décembre 2026, 14 h 30 : « Entrer dans la Fosse » cliqué trois fois, aucune ligne « Clic » au journal) :
+            // sous Windows, un appui parti vers la fenêtre d'un autre programme posée sur le jeu est écrit dans Player.log (titre, classe,
+            // programme), et le livre le dit quelques secondes.
+            if (_screens.Open == AdventureScreens.Panel.None) WindowsClicks.Reset();   // relecture de la PR #396 : rien de tenu ne passe au livre suivant
+            else if (WindowsClicks.Poll() is string lost)
+            {
+                Debug.Log(lost);
+                _book?.ClickLost(WindowsClicks.BookNote);
+            }
             // Sous-lot V1.1 : la boutique suit l'écran (Échap, I, J, K, L la ferment) ; le bouton Parler la ferme pour le dialogue.
             if (_screens.Open == AdventureScreens.Panel.Merchant && a.Shop == null) _screens.Close();
             else if (_screens.Open != AdventureScreens.Panel.Merchant && a.Shop != null) a.CloseShop();
@@ -3190,6 +3199,11 @@ namespace EdS.Game
             // V2.96 (défaut 30) : un onglet du livre cliqué sur l'arbre des Éclats ouvre son écran.
             if (_talentView != null && _talentView.Update(Time.unscaledDeltaTime) == TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);
             bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null && _changing == null;
+            // V3.23.24 (essai du 19 décembre 2026 : boutons du haut de la colonne de droite du livre sans effet) : livre ou arbre des Éclats
+            // ouvert, le HUD dessous ne reçoit aucun clic, en pause aussi (relecture indépendante de la PR #396) ; livre fermé, il reste
+            // cliquable comme avant (fond des éclats de compétence, réglages de la pause).
+            bool bookOver = _adventure != null && _screens.Open != AdventureScreens.Panel.None || TalentsOpen;
+            _hud.Clickable(!bookOver);
             UpdateBook(Time.unscaledDeltaTime, screens);
             FrameProbe.Lap("livre et écrans");
             if (!shown)
