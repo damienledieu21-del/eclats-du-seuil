@@ -1475,6 +1475,17 @@ Chantier 29 du [plan alpha](PLAN_ALPHA.md#29-v43--compagnon-m) (« un compagnon 
 - **Pas encore** : pas de point de repli pendant le Grand Solitaire (un seul compagnon au combat : règle déjà dans `CompanionRules.Fighters`, pas encore appliquée par la session) ; les dégâts d'un compagnon sur la forme du Grand Solitaire comptent dans la participation du personnage.
 - **Relecture indépendante de la PR #370** : un compagnon qui revient dans une session où il a déjà été (secteur revisité resté ouvert, mercenaire renvoyé puis réengagé) prend une identité nouvelle (« aveline_v2 ») : le moteur ne réutilise jamais une identité ; la troupe est vérifiée contre le catalogue à `UseCompanions` (motif dans `CompanionsProblem`) ; dans un donjon à pièges, un compagnon ne vise jamais un piège (appliqué au moteur seulement depuis la V3.23.9, [plus bas](#compagnons-tombés-sur-un-piège-de-la-mine-v3239-essai-en-jeu-du-15-décembre-2026)) et ne déclenche pas ceux qu'il ne foule pas.
 
+### Écran Troupe : qui suit le héros (V3.23.22)
+
+**Décision de Damien du 19 décembre 2026, 0 h 45** (essai de la PR #393 : Gaspard et Cendre sur les deux places, on ne pouvait ni engager un mercenaire ni prendre Brisecanne) : un écran « Troupe » choisit qui suit le héros, plutôt qu'un bouton « Engager à la place de… » à la Guilde.
+
+- **Règles pures** (`CompanionRules.Follow`, `CompanionRules.Wait`, sur `SetActive`) : un compagnon recruté (héros, bête) ou un mercenaire engagé **suit** (il prend la dernière place libre) ou **attend** (il reste dans la troupe avec son lien, son estime et son trait ; l'ordre des autres ne change pas). Refus atomiques (troupe inchangée) : `notRecruited`, `alreadyFollowing`, `alreadyWaiting`, `companionDown` (à terre, hors combat jusqu'à la halte : il ne suit pas ; il peut attendre, ce qui libère sa place sans le relever), `noFreeSlot`. Le **nombre de places ne change jamais** ici (un compagnon, puis deux).
+- **Session** (`WorldSession.FollowCompanion`, `WaitCompanion`) : refusées sans rien changer **pendant un combat** (`InCombat`, motif `inCombat`) ou pour un compagnon hors du catalogue. Qui attend quitte la session du personnage (départ différé comme un renvoi, `LeaveSession`) ; un PNJ de l'histoire (Gaspard) retourne à son poste. Qui suit entre au pas suivant, derrière le héros (ses essais manqués sont oubliés). Pendant le Grand Solitaire, l'ordre des places décide toujours qui combat.
+- **Guilde** : engager reste refusé quand les places sont prises ; le motif renvoie vers la Troupe : « Tes places sont prises (Gaspard, Cendre) : ouvre la Troupe (G) pour libérer une place. » (« …, ou renvoie un mercenaire. » si un mercenaire suit).
+- **Sauvegarde** : aucun changement (la troupe active est sauvegardée depuis la version 20, `companions.active` ; test d'aller-retour).
+- **Lieu d'essai `troupe`** (`EssaiSave.TroopPlace`) : place du Bourg, troupe pleine (Gaspard et Cendre suivent), Brisecanne recruté attend, Aveline Dorne engagée par les règles (rang, paie) attend.
+- **Tests** : `V32322TroupeTests` (catégorie `World`).
+
 ### Cendre qui n'arrivait jamais (V3.23.3, essai en jeu du 14 décembre 2026)
 
 Essai sur le PC de Damien (build de main `ddc810c`, sauvegarde d'essai « vallons-village » : Bastion niveau 25, Gaspard et Cendre actifs, reprise place du village) : le panneau des compagnons montrait « gaspard », puis « cendre_v38 1/2 », le numéro montait sans cesse (v67 une minute plus tard), et Cendre ne se voyait pas.
