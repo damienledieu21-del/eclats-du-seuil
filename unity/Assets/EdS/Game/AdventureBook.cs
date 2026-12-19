@@ -164,6 +164,7 @@ namespace EdS.Game
             _title.ShrinksToFit = true;
             _title.Gold();
             _subtitle = Text(_panel, UiFace.Bold, 20f, UiKit.Muted, TextAnchor.MiddleLeft, 62f, 104f, 900f, 22f, 0f, 0.5f, 12f, true);
+            _subtitle.ShrinksToFit = true;   // V3.23.24 : la phrase d'un clic perdu tient sur la ligne
             float tx = 540f;
             for (int i = 0; i < Tabs.Length; i++)
             {
@@ -215,6 +216,23 @@ namespace EdS.Game
         }
 
         public static AdventureBook Create() => new AdventureBook();
+
+        /// <summary>V3.23.24 : combien de secondes la phrase d'un clic perdu (autre fenêtre posée sur le jeu) reste écrite.</summary>
+        private const float LostNoteSeconds = 8f;
+
+        private string _lostNote;
+        private float _lostAt = -99f;
+
+        /// <summary>
+        /// V3.23.24 (essai du 19 décembre 2026, 14 h 30 : « Entrer dans la Fosse » cliqué trois fois sans rien) : un appui est parti vers la
+        /// fenêtre d'un autre programme, posée sur le jeu (<see cref="WindowsClicks"/>) ; le livre le dit à la place du sous-titre, 8 s.
+        /// </summary>
+        public void ClickLost(string note)
+        {
+            if (string.IsNullOrEmpty(note)) return;
+            _lostNote = note;
+            _lostAt = Time.unscaledTime;
+        }
 
         private static UiText Text(Transform parent, UiFace face, float size, Color color, TextAnchor anchor, float x, float y, float w, float h, float px, float py,
             float spacing = 0f, bool upper = false)
@@ -1119,7 +1137,8 @@ namespace EdS.Game
             if (!book || screens.Open != AdventureScreens.Panel.Crafting) CloseForge();   // sous-lot V1.4 : le petit jeu ne survit pas à l'atelier
             if (!book || screens.Open != AdventureScreens.Panel.Skills) LeaveSkills();   // sous-lot V1.5 : glissé, choix et message ne survivent pas à l'écran
             if (!book || screens.Open != AdventureScreens.Panel.Map) _travelNotice = null;   // revue Codex #284 : un refus de voyage ne survit pas à la carte
-            if (!book || screens.Open != AdventureScreens.Panel.Map) _mapZoomFitted = false;   // V2.99 : la carte rouverte entoure de nouveau la zone découverte
+            if (!book || screens.Open != AdventureScreens.Panel.Map) _mapZoomFitted = false;
+            if (!book || screens.Open != AdventureScreens.Panel.Arena) ForgetArenaNote();   // V3.23.24 : un refus de la Fosse ne survit pas au panneau   // V2.99 : la carte rouverte entoure de nouveau la zone découverte
             if (book)
             {
                 _title.Value = "Le Bastion";
@@ -1157,6 +1176,10 @@ namespace EdS.Game
                     case AdventureScreens.Panel.Skills: RefreshSkills(a); break;
                     case AdventureScreens.Panel.Troop: RefreshTroop(a); break;   // V3.23.22
                 }
+                // V3.23.24 : un clic parti vers une autre fenêtre posée sur le jeu se dit à la place du sous-titre, quelques secondes.
+                bool lost = _lostNote != null && Time.unscaledTime - _lostAt < LostNoteSeconds;
+                if (lost) _subtitle.Value = _lostNote;
+                _subtitle.Color = lost ? UiKit.Rose : UiKit.Muted;
             }
             if (_pendingTab >= 0)
             {
