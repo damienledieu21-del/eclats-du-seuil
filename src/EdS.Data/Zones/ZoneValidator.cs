@@ -119,13 +119,22 @@ namespace EdS.Data.Zones
         /// </summary>
         public RareSpawn? Rare { get; }
 
-        /// <summary>V3.22 : la créature ne vient qu'après un signe, quand on la veut (rare de la nuit ou rare nommée).</summary>
-        public bool Summoned => Night != null || Rare != null;
+        /// <summary>
+        /// V3.23.26 (décision de Damien du 19 décembre 2026) : Écho de la brume, ou null. Il vient du contenu saisonnier
+        /// (<c>seasons.json</c> en version 3, <c>SeasonBook.ApplyTo</c>), pas du fichier de zone : par la brume seulement (<see cref="Weather"/>),
+        /// et seulement les jours où le tirage du jour, au taux de présence de la saison, le fait venir. Comme une rare, il n'est pas là au
+        /// début d'une session : il arrive (son signe s'il en a un) dès qu'il est voulu.
+        /// </summary>
+        public MistEchoSpawn? MistEcho { get; }
+
+        /// <summary>V3.22 : la créature ne vient qu'après un signe, quand on la veut (rare de la nuit ou rare nommée ; V3.23.26 : Écho de la brume).</summary>
+        public bool Summoned => Night != null || Rare != null || MistEcho != null;
 
         internal Population(string creature, AssailantSetup template, long respawnMs, Fixed leashRange, string? loot, string? family = null, NightSpawn? night = null,
             int? level = null, PopulationHours? hours = null, PopulationWeather? weather = null, Fixed? territory = null, PopulationSeasons? seasons = null,
-            RareSpawn? rare = null)
+            RareSpawn? rare = null, MistEchoSpawn? mistEcho = null)
         {
+            MistEcho = mistEcho;
             Rare = rare;
             Seasons = seasons;
             Territory = territory;
@@ -146,6 +155,20 @@ namespace EdS.Data.Zones
     /// Sous-lot V2.1 (schéma 8, jour et nuit qui changent le monde) : heures d'une population. Les moments sont ceux du temps du monde, dans
     /// l'ordre de <c>EdS.World.DayPhase</c> : nuit (22 h à 5 h), aube (5 h à 7 h), jour (7 h à 19 h), crépuscule (19 h à 22 h).
     /// </summary>
+    /// <summary>V3.23.26 : un Écho de la brume : son volume de brume (contenu saisonnier) et sa place dans ce volume (0 au premier).</summary>
+    public sealed class MistEchoSpawn
+    {
+        public string Volume { get; }
+        public int Slot { get; }
+
+        internal MistEchoSpawn(string volume, int slot)
+        {
+            Volume = volume ?? throw new ArgumentNullException(nameof(volume));
+            if (slot < 0) throw new ArgumentOutOfRangeException(nameof(slot));
+            Slot = slot;
+        }
+    }
+
     /// <summary>Sous-lot V2.44.2 : saisons d'une population (masque, bit = <see cref="EdS.Domain.Time.Season"/>).</summary>
     public sealed class PopulationSeasons
     {
@@ -630,7 +653,22 @@ namespace EdS.Data.Zones
         {
             if (seasons is null) throw new ArgumentNullException(nameof(seasons));
             var populations = Populations.Select(p => !seasons.TryGetValue(p.Creature, out PopulationSeasons s) ? p
-                : new Population(p.Creature, p.Template, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, s, p.Rare)).ToList();
+                : new Population(p.Creature, p.Template, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, s, p.Rare,
+                    p.MistEcho)).ToList();
+            return new ZoneDefinition(SchemaVersion, ContentVersion, Id, Name, ScenarioName, Setup, Entry, SafePoints, Places, populations, Passages,
+                Boss, Roads, Indoor, Doors, Chiefs, Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
+        }
+
+        /// <summary>
+        /// V3.23.26 : la même zone, les populations de <paramref name="echoes"/> marquées Échos de la brume (contenu saisonnier en version 3,
+        /// validé contre cette zone). Tout le reste est repris tel quel.
+        /// </summary>
+        internal ZoneDefinition WithMistEchoes(IReadOnlyDictionary<string, MistEchoSpawn> echoes)
+        {
+            if (echoes is null) throw new ArgumentNullException(nameof(echoes));
+            var populations = Populations.Select(p => !echoes.TryGetValue(p.Creature, out MistEchoSpawn e) ? p
+                : new Population(p.Creature, p.Template, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons,
+                    p.Rare, e)).ToList();
             return new ZoneDefinition(SchemaVersion, ContentVersion, Id, Name, ScenarioName, Setup, Entry, SafePoints, Places, populations, Passages,
                 Boss, Roads, Indoor, Doors, Chiefs, Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
         }
@@ -659,7 +697,8 @@ namespace EdS.Data.Zones
                 AssailantSetup t = strong.TryGetValue(p.Template.Id, out AssailantSetup s) ? s : One(p.Template);
                 if (ReferenceEquals(t, p.Template)) return p;
                 changed = true;
-                return new Population(p.Creature, t, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons, p.Rare);
+                return new Population(p.Creature, t, p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons, p.Rare,
+                    p.MistEcho);
             }).ToList();
             if (!changed) return this;
             CombatSetup setup = new CombatSetup(Setup.Seed, Setup.DurationMs, Setup.Stats, Setup.Damage, Setup.Progression, Setup.Combat,
@@ -684,7 +723,7 @@ namespace EdS.Data.Zones
             CombatSetup setup = new CombatSetup(Setup.Seed, Setup.DurationMs, Setup.Stats, Setup.Damage, Setup.Progression, Setup.Combat,
                 Setup.Combatants.Select(c => c is AssailantSetup a ? strong[a.Id] : c).ToList(), Setup.Commands, Setup.Data, Setup.Space, Setup.Zone, Setup.Truces);
             var populations = Populations.Select(p => new Population(p.Creature, strong.TryGetValue(p.Template.Id, out AssailantSetup t) ? t : One(p.Template),
-                p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons)).ToList();
+                p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons, p.Rare, p.MistEcho)).ToList();   // V3.23.26 : la rare et l'Écho de la brume gardés
             Boss? StrongBoss(Boss? b) => b is null ? null : new Boss(b.Id, b.Forms.Select(One), b.Fact, b.Rewards, b.Loot);
             return new ZoneDefinition(SchemaVersion, ContentVersion, Id, Name, ScenarioName, setup, Entry, SafePoints, Places, populations, Passages,
                 StrongBoss(Boss), Roads, Indoor, Doors, Chiefs.Select(c => StrongBoss(c)!).ToList(), Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
@@ -718,7 +757,7 @@ namespace EdS.Data.Zones
             CombatSetup setup = new CombatSetup(Setup.Seed, Setup.DurationMs, Setup.Stats, Setup.Damage, Setup.Progression, Setup.Combat,
                 Setup.Combatants.Select(c => c is AssailantSetup a ? scaled[a.Id] : c).ToList(), Setup.Commands, Setup.Data, Setup.Space, Setup.Zone, Setup.Truces);
             var populations = Populations.Select(p => new Population(p.Creature, scaled.TryGetValue(p.Template.Id, out AssailantSetup t) ? t : One(p.Template, false),
-                p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons, p.Rare)).ToList();
+                p.RespawnMs, p.LeashRange, p.Loot, p.Family, p.Night, p.Level, p.Hours, p.Weather, p.Territory, p.Seasons, p.Rare, p.MistEcho)).ToList();
             Boss? ScaleBoss(Boss? b) => b is null ? null : new Boss(b.Id, b.Forms.Select(f => One(f, true)), b.Fact, b.Rewards, b.Loot);
             return new ZoneDefinition(SchemaVersion, ContentVersion, Id, Name, ScenarioName, setup, Entry, SafePoints, Places, populations, Passages,
                 ScaleBoss(Boss), Roads, Indoor, Doors, Chiefs.Select(c => ScaleBoss(c)!).ToList(), Scaling, NightSpots, Events, Region, Floor, Mirror, Secrets);
