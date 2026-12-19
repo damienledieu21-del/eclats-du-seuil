@@ -1486,6 +1486,7 @@ Chantier 29 du [plan alpha](PLAN_ALPHA.md#29-v43--compagnon-m) (« un compagnon 
 - **Sauvegarde** : aucun changement (la troupe active est sauvegardée depuis la version 20, `companions.active` ; test d'aller-retour).
 - **Lieu d'essai `troupe`** (`EssaiSave.TroopPlace`) : place du Bourg, troupe pleine (Gaspard et Cendre suivent), Brisecanne recruté attend, Aveline Dorne engagée par les règles (rang, paie) attend.
 - **Tests** : `V32322TroupeTests` (catégorie `World`).
+- **Ordre des lignes** (V3.23.23, essai du 19 décembre 2026, 11 h 10) : celui de la troupe sauvegardée (`SavedCompanions.Recruited`, par identifiant), stable quoi que fassent suivre, attendre, les chutes ou le combat ; la place de ceux qui suivent est dans leur état (« Te suit · place 1 »). Détail : [UNITY.md](UNITY.md#écran-troupe--ordre-stable-et-motif-lisible-v32323).
 
 ### Cendre qui n'arrivait jamais (V3.23.3, essai en jeu du 14 décembre 2026)
 
