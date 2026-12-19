@@ -2271,7 +2271,7 @@
             "name": "text.v3241.puzzle.cordes_du_clocher_muet.grave",
             "position": [
               -3.4,
-              3.2
+              3.0
             ]
           },
           {
@@ -2286,8 +2286,8 @@
             "id": "aigue",
             "name": "text.v3241.puzzle.cordes_du_clocher_muet.aigue",
             "position": [
-              3.4,
-              3.2
+              -3.4,
+              4.6
             ]
           }
         ],

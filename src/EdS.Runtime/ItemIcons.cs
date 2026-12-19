@@ -85,6 +85,7 @@ namespace EdS.Runtime
             ["item.miche_du_matin"] = new[] { "bread", "loaf", "bun" },
             ["item.chat_de_rosalie"] = new[] { "cat" },
             ["item.cor_de_la_tour"] = new[] { "horn" },
+            ["item.sifflet_du_cerf_d_aube"] = new[] { "whistle", "horn" },   // V3.24.1 : le sifflet de la salle des sept couronnes
             ["item.oeil_de_verre"] = new[] { "eye", "orb", "glass" },
             ["item.pierre_a_aiguiser"] = new[] { "whetstone", "stone" },
             // V3.20 (forge poussée) : pierres à sertir, runes, matériaux de la forge, quête et arme légendaire.
