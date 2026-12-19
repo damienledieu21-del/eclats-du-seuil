@@ -116,7 +116,7 @@ namespace EdS.Game
                     Texture = look.Impostors != null && index < look.Impostors.Length ? look.Impostors[index] : null,
                 });
             }
-            if (occludes) AddModelOccluders(tree);
+            if (occludes) AddModelOccluders(tree, plant: true);   // V3.23.25 : feuillage bien plus effacé qu'un mur
             return holder;
         }
 
@@ -305,7 +305,7 @@ namespace EdS.Game
                 // grandes forêts sous la fenêtre sont coupés quand ils cachent le héros, comme ceux des bois de la zone.
                 if (atelier) AtelierTree(AtelierTrees.Spot(t.X, t.Z, TreeSource.Woods, _treeMap, _space.Obstacles), true);
                 else if (StyleLook.Decor(_root.transform, StyleSlot.Tree, id, at, TreeHeight() * (0.75f + 0.005f * StyleRules.Variant(id, 101))) is GameObject plain)
-                    AddModelOccluders(plain);
+                    AddModelOccluders(plain, plant: true);
             }
             RegionForestRadius = radius;
         }
