@@ -45,7 +45,8 @@ namespace EdS.Game
         private Transform _bolt;
         private Light _flash;
         private float _boltLeft;
-        private (double X, double Z)? _lastStrike;
+        private (double X, double Z) _lastStrike;
+        private bool _hadStrike;
         private long _lastStrikeMinute = -1;
         private float _time;
 
@@ -325,11 +326,13 @@ namespace EdS.Game
         {
             (double X, double Z)? strike = outside ? a.StoneStrike : null;
             long minute = a.World.Zone.Time.Day * 1440L + a.World.Zone.Time.Minute;
-            if (strike.HasValue && (minute != _lastStrikeMinute || !Equals(strike, _lastStrike)))
+            // Relecture indépendante de la PR #409 : comparaison champ par champ (aucune boîte par image).
+            if (strike.HasValue && (minute != _lastStrikeMinute || !_hadStrike || strike.Value.X != _lastStrike.X || strike.Value.Z != _lastStrike.Z))
             {
                 (double X, double Z) s = strike.Value;
                 _lastStrikeMinute = minute;
-                _lastStrike = strike;
+                _lastStrike = s;
+                _hadStrike = true;
                 if (_bolt == null)
                 {
                     _bolt = Piece(PrimitiveType.Cube, "éclair", Bolt, _root.transform);

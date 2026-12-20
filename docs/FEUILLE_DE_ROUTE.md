@@ -401,6 +401,13 @@ Damien ([MONDE.md](MONDE.md#collections-des-vallons--bestiaire-hauts-faits-titre
 
 **V3.23.15 : la chute gelée qui se voit (essai en jeu du 17 décembre 2026 ; PR en brouillon)** : le cœur disait bien « hiver, glace prise » le 17 décembre à 23 h 30 (heure de Paris, testé) mais la chute gelée du V3.15.7 restait une nappe d'eau transparente ; elle a maintenant un rideau de glace opaque, des colonnes de glace qui s'allongent pendant que le lac gèle et un dôme de glace au pied (`FrozenFallLooks`, formes simples, aucun achat) ; le rideau d'eau de la grotte, vu de dedans, gèle avec elle (`AdventureSession.OutsideIce`). Inventaire de l'hiver dans [MONDE.md](MONDE.md#la-chute-gelée-et-lhiver-à-lécran-v32315-essai-en-jeu-du-17-décembre-2026). Rien n'est vu dans Unity depuis le cloud.
 
+**Décisions de Damien du 20 décembre 2026, vers 16 h 30** (questions de la PR #409, V3.24.5, une météo qui compte ; recommandations de
+Claude retenues) : (1) la **fréquence de la crue** est gardée (3 jours du monde de pluie, 20 points : environ un jour de printemps sur
+onze) ; (2) l'**incendie sans le joueur** est gardé (les fermiers le sauvent une fois sur deux ; sinon champ noir 3 jours et farine +30 %
+pendant 3 jours) ; (3) **le Fils de l'Orage reste tant qu'il se bat**, même l'orage fini ; (4) **la pierre de l'orage compte** dans le haut
+fait des pierres (« Mémoire d'Orsédia », 17 pierres) ; (5) **des répliques du fermier après l'incendie** (sauvé, perdu) ; (6) les **gestes
+de la foudre** sont gardés (la foudre appelée d'un cri, l'éclair et la griffe en attaques).
+
 **V3.24.5 : une météo qui compte : foudre, crue, incendie (décision de Damien du 19 décembre 2026, 14 h 36, idée 3, et réponse 4 ; PR en brouillon)** :
 par **orage**, la foudre réveille aux pierres levées **le Fils de l'Orage** (rare nommée de niveau 22, espèce, trophée, avis de chasse) et
 la **pierre de l'orage** ne se lit qu'à l'éclair ; au **printemps** (date réelle), trois jours de pluie font déborder les **gués de la

@@ -37,8 +37,24 @@ namespace EdS.World
         /// <summary>Issue (réussi ou manqué) dès que le feu est éteint ou perdu ; null tant qu'il brûle.</summary>
         public EventOutcome? Outcome { get; private set; }
 
-        /// <summary>Le joueur a fait au moins un geste (seau jeté, case fauchée) : il était là pour de bon.</summary>
+        /// <summary>
+        /// Le joueur a fait au moins un geste (seau jeté, case fauchée) : il était là pour de bon. Relecture indépendante de la PR #409 : sans
+        /// geste, un feu éteint l'est par les fermiers (<see cref="Settlement"/>).
+        /// </summary>
         public bool Helped { get; private set; }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #409 : comment se règle une issue jouée dans la partie : <b>réussi</b> seulement si le joueur a fait
+        /// au moins un geste (récompense, remerciements) ; éteint sans geste du joueur : les fermiers l'ont éteint sans lui (sans issue, sans
+        /// récompense, annonce « passée ») ; manqué : manqué, le joueur présent dans la zone.
+        /// </summary>
+        public static (EventOutcome Outcome, WorldEventNoticeKind? Notice) Settlement(EventOutcome outcome, bool helped) => outcome switch
+        {
+            EventOutcome.Won when helped => (EventOutcome.Won, null),
+            EventOutcome.Won => (EventOutcome.None, WorldEventNoticeKind.Escaped),
+            EventOutcome.Lost => (EventOutcome.Lost, WorldEventNoticeKind.Lost),
+            _ => (EventOutcome.None, null),
+        };
 
         public FieldFire(string zone, WorldEventDefinition e, EventOccurrence occurrence)
         {

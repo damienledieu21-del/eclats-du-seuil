@@ -103,7 +103,10 @@ namespace EdS.World
                 if (run.Outcome is EventOutcome outcome)
                 {
                     _fire = null;
-                    SettleEvent(e, run.Occurrence, outcome, outcome == EventOutcome.Lost ? WorldEventNoticeKind.Lost : (WorldEventNoticeKind?)null, notices);
+                    // Relecture indépendante de la PR #409 : réussi grâce au joueur seulement s'il a fait au moins un geste ; sinon les fermiers
+                    // l'ont éteint sans lui (réglé sans issue, sans récompense).
+                    (EventOutcome settled, WorldEventNoticeKind? kind) = FieldFire.Settlement(outcome, run.Helped);
+                    SettleEvent(e, run.Occurrence, settled, kind, notices);
                 }
             }
             else if (now != _fireMinute)   // une fois par minute du monde, comme les autres événements
@@ -152,82 +155,74 @@ namespace EdS.World
         }
 
         /// <summary>
-        /// V3.24.5 : un champ brûle et le joueur est à portée d'un puits ou d'une case du champ (la touche d'action y sert, même sans geste
-        /// possible : elle dit alors pourquoi).
+        /// V3.24.5 (relecture indépendante de la PR #409) : un champ brûle, le joueur n'a pas de seau, n'est pas au puits, et une case en feu
+        /// est à sa portée : la touche d'action dit d'aller au puits. Hors de ce cas et sans geste possible (<see cref="FireActionHere"/>), la
+        /// touche sert au reste (portes, coffres, PNJ).
         /// </summary>
-        public bool NearFire
-        {
-            get
-            {
-                if (!(_fire is FieldFire run) || run.Outcome != null || IsDefeated || !(((INarrativeWorld)this).PlayerPosition is GroundVector at)) return false;
-                WorldEventFire f = run.Field;
-                if (f.Wells.Any(w => Planar.LengthSquared(checked(w.X.Raw - at.X.Raw), checked(w.Z.Raw - at.Z.Raw)) <= checked(WellReach.Raw * WellReach.Raw))) return true;
-                long reach = checked(f.Cell.Raw / 2 + CellReachMargin.Raw);
-                for (int i = 0; i < run.Cells; i++)
-                {
-                    GroundVector c = f.CenterOf(i);
-                    if (Planar.LengthSquared(checked(c.X.Raw - at.X.Raw), checked(c.Z.Raw - at.Z.Raw)) <= checked(reach * reach)) return true;
-                }
-                return false;
-            }
-        }
+        public bool FireNeedsBucket =>
+            _fire is FieldFire run && run.Outcome is null && !run.Bucket && !IsDefeated && ((INarrativeWorld)this).PlayerPosition is GroundVector at
+            && !AtWell(run.Field, at) && NearestCell(run, at, FireCellState.Burning, false) >= 0;
 
         /// <summary>V3.24.5 : ce que ferait la touche d'action au champ qui brûle maintenant (puits, case en feu, blé à faucher), ou null.</summary>
-        public FireAction? FireActionHere => FireTarget(out _) is FireAction a ? a : (FireAction?)null;
+        public FireAction? FireActionHere => FireTarget(out _);
+
+        private static bool AtWell(WorldEventFire f, GroundVector at)
+        {
+            long reach = checked(WellReach.Raw * WellReach.Raw);
+            for (int i = 0; i < f.Wells.Count; i++)
+            {
+                GroundVector w = f.Wells[i];
+                if (Planar.LengthSquared(checked(w.X.Raw - at.X.Raw), checked(w.Z.Raw - at.Z.Raw)) <= reach) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Case à portée la plus proche dans l'état <paramref name="state"/> (et voisine du feu si <paramref name="nextToFire"/>), ou -1.</summary>
+        private static int NearestCell(FieldFire run, GroundVector at, FireCellState state, bool nextToFire)
+        {
+            WorldEventFire f = run.Field;
+            long reach = checked(f.Cell.Raw / 2 + CellReachMargin.Raw);
+            long limit = checked(reach * reach);
+            int best = -1;
+            long bestD = long.MaxValue;
+            for (int i = 0; i < run.Cells; i++)
+            {
+                if (run.CellState(i) != state || (nextToFire && !run.NextToFire(i))) continue;
+                GroundVector c = f.CenterOf(i);
+                long d = Planar.LengthSquared(checked(c.X.Raw - at.X.Raw), checked(c.Z.Raw - at.Z.Raw));
+                if (d <= limit && d < bestD) { best = i; bestD = d; }
+            }
+            return best;
+        }
 
         private FireAction? FireTarget(out int cell)
         {
             cell = -1;
             if (!(_fire is FieldFire run) || run.Outcome != null || IsDefeated || !(((INarrativeWorld)this).PlayerPosition is GroundVector at)) return null;
-            WorldEventFire f = run.Field;
-            long reach = checked(f.Cell.Raw / 2 + CellReachMargin.Raw);
-            int Nearest(Func<int, bool> wanted)
-            {
-                int best = -1;
-                long bestD = long.MaxValue;
-                for (int i = 0; i < run.Cells; i++)
-                {
-                    if (!wanted(i)) continue;
-                    GroundVector c = f.CenterOf(i);
-                    long d = Planar.LengthSquared(checked(c.X.Raw - at.X.Raw), checked(c.Z.Raw - at.Z.Raw));
-                    if (d <= checked(reach * reach) && d < bestD) { best = i; bestD = d; }
-                }
-                return best;
-            }
-            bool atWell = f.Wells.Any(w => Planar.LengthSquared(checked(w.X.Raw - at.X.Raw), checked(w.Z.Raw - at.Z.Raw)) <= checked(WellReach.Raw * WellReach.Raw));
-            if (run.Bucket && (cell = Nearest(i => run.CellState(i) == FireCellState.Burning)) >= 0) return FireAction.Douse;
-            if (!run.Bucket && atWell) return FireAction.Fill;
-            if ((cell = Nearest(i => run.CellState(i) == FireCellState.Green && run.NextToFire(i))) >= 0) return FireAction.Mow;
+            if (run.Bucket && (cell = NearestCell(run, at, FireCellState.Burning, false)) >= 0) return FireAction.Douse;
+            if (!run.Bucket && AtWell(run.Field, at)) return FireAction.Fill;
+            if ((cell = NearestCell(run, at, FireCellState.Green, true)) >= 0) return FireAction.Mow;
             cell = -1;
             return null;
         }
 
         /// <summary>
         /// V3.24.5 : le geste au champ qui brûle (touche d'action) : jeter le seau sur la case en feu la plus proche, puiser au puits, ou faucher
-        /// la case de blé voisine du feu la plus proche. Refus atomique. La réussite est réglée au tick suivant.
+        /// la case de blé voisine du feu la plus proche. Refus atomique ; sans geste, dit pourquoi (pas de seau près d'une case en feu, seau déjà
+        /// plein au puits, trop loin). La réussite est réglée au tick suivant.
         /// </summary>
         public FireRefusal ActOnFire()
         {
             if (!(_fire is FieldFire run) || run.Outcome != null) return FireRefusal.NoFire;
-            if (IsDefeated || !(((INarrativeWorld)this).PlayerPosition is GroundVector)) return FireRefusal.Unable;
+            if (IsDefeated || !(((INarrativeWorld)this).PlayerPosition is GroundVector at)) return FireRefusal.Unable;
             switch (FireTarget(out int cell))
             {
                 case FireAction.Douse: return run.Douse(cell) ? FireRefusal.None : FireRefusal.TooFar;
                 case FireAction.Fill: return run.Fill() ? FireRefusal.None : FireRefusal.BucketFull;
                 case FireAction.Mow: return run.Mow(cell) ? FireRefusal.None : FireRefusal.TooFar;
             }
-            // Rien à faire ici : dire pourquoi (une case en feu à portée sans seau ; au puits avec un seau plein).
-            if (!(((INarrativeWorld)this).PlayerPosition is GroundVector at)) return FireRefusal.Unable;
-            WorldEventFire f = run.Field;
-            if (run.Bucket && f.Wells.Any(w => Planar.LengthSquared(checked(w.X.Raw - at.X.Raw), checked(w.Z.Raw - at.Z.Raw)) <= checked(WellReach.Raw * WellReach.Raw)))
-                return FireRefusal.BucketFull;
-            long reach = checked(f.Cell.Raw / 2 + CellReachMargin.Raw);
-            for (int i = 0; i < run.Cells; i++)
-            {
-                GroundVector c = f.CenterOf(i);
-                if (run.CellState(i) == FireCellState.Burning && Planar.LengthSquared(checked(c.X.Raw - at.X.Raw), checked(c.Z.Raw - at.Z.Raw)) <= checked(reach * reach))
-                    return FireRefusal.NoBucket;
-            }
+            if (FireNeedsBucket) return FireRefusal.NoBucket;
+            if (run.Bucket && AtWell(run.Field, at)) return FireRefusal.BucketFull;
             return FireRefusal.TooFar;
         }
     }

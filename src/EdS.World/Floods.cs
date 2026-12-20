@@ -58,35 +58,48 @@ namespace EdS.World
             return RainBefore(zone, day, flood.RainDays) >= flood.RainNeeded;
         }
 
+        /// <summary>Jours au plus qu'on remonte pour trouver le début d'un épisode de crue (borne de sûreté).</summary>
+        public const int MaxEpisodeLookBack = 64;
+
         /// <summary>
-        /// Dernier jour en crue avant le jour <paramref name="day"/> (de <c>day - 1</c> à <c>day - <paramref name="lookBack"/></c>), ou null :
-        /// les épaves de cette crue attendent sur la berge les jours qui suivent. <paramref name="dateOf"/> : date réelle d'un jour du monde.
+        /// Relecture indépendante de la PR #409 : premier jour de l'épisode de crue qui contient le jour de crue <paramref name="floodDay"/> :
+        /// deux jours de crue séparés de moins de <paramref name="gap"/> jours secs sont le même épisode (une crue intermittente ne laisse
+        /// qu'une fois ses épaves). On remonte au plus <see cref="MaxEpisodeLookBack"/> jours. <paramref name="flooded"/> : le jour est-il en crue.
         /// </summary>
-        public static long? LastFloodBefore(SeasonFlood flood, string zone, long day, int lookBack, Func<long, CivilDate?> dateOf)
+        public static long EpisodeStart(long floodDay, int gap, Func<long, bool> flooded)
         {
-            if (flood is null) throw new ArgumentNullException(nameof(flood));
-            if (dateOf is null) throw new ArgumentNullException(nameof(dateOf));
-            for (int k = 1; k <= lookBack; k++)
+            if (flooded is null) throw new ArgumentNullException(nameof(flooded));
+            if (gap < 1) throw new ArgumentOutOfRangeException(nameof(gap));
+            long start = floodDay;
+            int dry = 0;
+            for (long d = floodDay - 1, k = 0; d >= 0 && k < MaxEpisodeLookBack; d--, k++)
             {
-                long d = day - k;
-                if (d < 0) return null;
-                if (Flooded(flood, zone, d, dateOf(d))) return d;
+                if (flooded(d)) { start = d; dry = 0; }
+                else if (++dry >= gap) break;
             }
-            return null;
+            return start;
         }
 
         /// <summary>
-        /// L'épave <paramref name="wreck"/> est sur la berge le jour <paramref name="day"/> : le jour n'est pas en crue, et une crue a fini il y a
-        /// au plus <see cref="FloodWreck.Days"/> jours (son dernier jour : <paramref name="floodDay"/>). Rend ce dernier jour (la clé de l'épave).
+        /// L'épave <paramref name="wreck"/> est sur la berge le jour <paramref name="day"/> : le jour n'est pas en crue, et une crue a eu lieu il y
+        /// a au plus <see cref="FloodWreck.Days"/> jours. Rend le premier jour de son épisode (<see cref="EpisodeStart"/>, écart :
+        /// <see cref="FloodWreck.Days"/>) : la clé de l'épave, une seule fouille par épisode.
         /// </summary>
-        public static bool WreckThere(SeasonFlood flood, FloodWreck wreck, string zone, long day, Func<long, CivilDate?> dateOf, out long floodDay)
+        public static bool WreckThere(FloodWreck wreck, long day, Func<long, bool> flooded, out long episode)
         {
             if (wreck is null) throw new ArgumentNullException(nameof(wreck));
-            floodDay = -1;
-            if (Flooded(flood, zone, day, dateOf(day))) return false;
-            if (!(LastFloodBefore(flood, zone, day, wreck.Days, dateOf) is long last)) return false;
-            floodDay = last;
-            return true;
+            if (flooded is null) throw new ArgumentNullException(nameof(flooded));
+            episode = -1;
+            if (day < 0 || flooded(day)) return false;
+            for (int k = 1; k <= wreck.Days; k++)
+            {
+                long d = day - k;
+                if (d < 0) return false;
+                if (!flooded(d)) continue;
+                episode = EpisodeStart(d, wreck.Days, flooded);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>Clé au registre du monde de l'épave <paramref name="wreck"/> fouillée après la crue finie le jour <paramref name="floodDay"/>.</summary>

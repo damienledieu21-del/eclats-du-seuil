@@ -5152,7 +5152,9 @@
       "text.v3245.epave.loin": "Approche-toi de l'épave.",
       "text.v3245.foudre.pierres": "La foudre frappe une pierre levée. L'air sent le fer.",
       "text.v3245.fermier.crue": "Au printemps, quand il pleut trois jours de suite, les gués de la vallée débordent. Ne t'y risque pas : le pont suspendu tient bon.",
-      "text.v3245.trophee.fils_orage": "La pierre foudroyée"
+      "text.v3245.trophee.fils_orage": "La pierre foudroyée",
+      "text.v3245.fermier.incendie_eteint": "Depuis le feu aux champs, je laisse toujours deux seaux pleins près du puits. Et chaque fois que je les vois, je pense à toi.",
+      "text.v3245.fermier.incendie_brule": "Le feu nous a pris un champ entier, cet été-là. Si ça recommence, cours au puits, je t'en prie : à deux, on l'aurait tenu."
     }
   }
 }

@@ -29,16 +29,26 @@ namespace EdS.Runtime
         private string? _fordWarned;
         private long _strikeSaidDay = -1;
 
-        /// <summary>V3.24.5 : invite de la touche d'action au champ qui brûle (« F : puiser un seau »…), ou null.</summary>
-        public string? FireHint => World.InStoryZone && World.FireActionHere is FireAction a ? Text(a switch
+        /// <summary>
+        /// V3.24.5 : invite de la touche d'action au champ qui brûle, celle de ce que fera F (« F : puiser un seau »…, ou « Il te faut un seau :
+        /// va au puits. » près d'une case en feu sans seau), ou null.
+        /// </summary>
+        public string? FireHint
         {
-            FireAction.Fill => "text.v3245.feu.puiser",
-            FireAction.Douse => "text.v3245.feu.jeter",
-            _ => "text.v3245.feu.faucher",
-        }) : null;
+            get
+            {
+                if (!World.InStoryZone) return null;
+                if (World.FireActionHere is FireAction a)
+                    return Text(a == FireAction.Fill ? "text.v3245.feu.puiser" : a == FireAction.Douse ? "text.v3245.feu.jeter" : "text.v3245.feu.faucher");
+                return World.FireNeedsBucket ? Text("text.v3245.feu.sans_seau") : null;
+            }
+        }
 
-        /// <summary>V3.24.5 : la touche d'action servira au champ qui brûle (geste possible, ou case en feu à portée sans seau).</summary>
-        public bool FireInReach => World.InStoryZone && World.NearFire;
+        /// <summary>
+        /// V3.24.5 (relecture indépendante de la PR #409) : la touche d'action servira au champ qui brûle seulement si un geste est possible ou
+        /// si une case en feu est à portée sans seau ; sinon elle sert au reste (portes, coffres, PNJ), même au milieu du champ.
+        /// </summary>
+        public bool FireInReach => World.InStoryZone && (World.FireActionHere != null || World.FireNeedsBucket);
 
         /// <summary>V3.24.5 : le geste au champ qui brûle ; un message dit ce qui s'est passé ou pourquoi c'est refusé.</summary>
         public bool ActOnFire()
@@ -109,26 +119,46 @@ namespace EdS.Runtime
         /// <summary>
         /// V3.24.5 : la pierre levée que la foudre frappe pendant cette minute du monde (orage sur la zone, éclair, joueur à moins de
         /// <see cref="StrikeSeen"/> du cercle), sa place en mètres ; null sinon. Le menhir est choisi par la minute (affichage déterministe).
+        /// Relecture indépendante de la PR #409 : le cercle et ses menhirs sont gardés par zone, la réponse par minute du monde (lue à chaque image).
         /// </summary>
         public (double X, double Z)? StoneStrike
         {
             get
             {
                 if (!World.InStoryZone || World.Definition is null || !(Me is GroundVector p)) return null;
-                WeatherState weather = World.Weather;
-                if (!weather.Lightning || weather.Kind != WeatherKind.Storm) return null;
-                Place? circle = World.Definition.Places.FirstOrDefault(x => x.Id == StoneCirclePlace);
-                if (circle is null) return null;
-                GroundVector center = new GroundVector(Fixed.FromRaw((circle.Min.X.Raw + circle.Max.X.Raw) / 2), Fixed.FromRaw((circle.Min.Z.Raw + circle.Max.Z.Raw) / 2));
-                if (!Within(p, center, StrikeSeen)) return null;
-                var stones = World.Definition.Setup.Space?.Obstacles.Where(o => o.Id.StartsWith(MenhirPrefix, System.StringComparison.Ordinal)).ToList();
-                if (stones is null || stones.Count == 0) return null;
                 long minute = WorldEventSchedule.Absolute(World.Zone.Time);
-                SpaceObstacle s = stones[(int)(minute % stones.Count)];
-                double x = s.Points.Average(q => q.X.Raw / 10000.0), z = s.Points.Average(q => q.Z.Raw / 10000.0);
-                return (x, z);
+                if (!ReferenceEquals(_strikeZone, World.Definition))
+                {
+                    _strikeZone = World.Definition;
+                    _strikeStones.Clear();
+                    _strikeCircle = null;
+                    foreach (Place place in World.Definition.Places)
+                        if (place.Id == StoneCirclePlace)
+                            _strikeCircle = new GroundVector(Fixed.FromRaw((place.Min.X.Raw + place.Max.X.Raw) / 2), Fixed.FromRaw((place.Min.Z.Raw + place.Max.Z.Raw) / 2));
+                    if (World.Definition.Setup.Space is CombatSpace space)
+                        foreach (SpaceObstacle o in space.Obstacles)
+                            if (o.Id.StartsWith(MenhirPrefix, System.StringComparison.Ordinal))
+                            {
+                                double x = 0, z = 0;
+                                foreach (GroundVector q in o.Points) { x += q.X.Raw / 10000.0; z += q.Z.Raw / 10000.0; }
+                                _strikeStones.Add((x / o.Points.Count, z / o.Points.Count));
+                            }
+                    _strikeMinute = -1;
+                }
+                if (!(_strikeCircle is GroundVector center) || _strikeStones.Count == 0 || !Within(p, center, StrikeSeen)) return null;
+                if (minute == _strikeMinute) return _strikeAt;
+                _strikeMinute = minute;
+                WeatherState weather = World.Weather;
+                _strikeAt = weather.Lightning && weather.Kind == WeatherKind.Storm ? _strikeStones[(int)(minute % _strikeStones.Count)] : ((double X, double Z)?)null;
+                return _strikeAt;
             }
         }
+
+        private ZoneDefinition? _strikeZone;
+        private GroundVector? _strikeCircle;
+        private readonly List<(double X, double Z)> _strikeStones = new List<(double X, double Z)>();
+        private long _strikeMinute = -1;
+        private (double X, double Z)? _strikeAt;
 
         /// <summary>
         /// V3.24.5 : à chaque tick de la partie : la crue qui monte ou baisse (dans la zone de l'histoire, dehors), l'avertissement avant un gué

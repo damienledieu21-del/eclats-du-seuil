@@ -104,7 +104,8 @@ public class V3245MeteoTests
         MarketShock shock = ShippedMerchants.Shocks.Single(s => s.Id == "champ_brule");
         Assert.Equal(("zone.vallons/incendie_champ", "lost", 3, 130), (shock.Event, shock.Outcome, shock.Days, shock.PricePercent));
         foreach (string key in new[] { "text.event.incendie_champ.debut", "text.event.incendie_champ.passee", "text.v3245.crue.gue", "text.v3245.epave.fouiller",
-            "text.v3245.rare.fils_orage.name", "text.v3245.stone.pierre_de_l_orage.text", "text.v3245.fermier.crue", "text.v3245.feu.puiser" })
+            "text.v3245.rare.fils_orage.name", "text.v3245.stone.pierre_de_l_orage.text", "text.v3245.fermier.crue", "text.v3245.feu.puiser",
+            "text.v3245.fermier.incendie_eteint", "text.v3245.fermier.incendie_brule" })
             Assert.True(Texts.Has(key), key);
     }
 
@@ -228,6 +229,16 @@ public class V3245MeteoTests
         int flooded = Enumerable.Range(3, 2000).Count(d => FloodRules.Flooded(f, Vallons, d, new CivilDate(2027, 4, 15)));
         Assert.InRange(flooded, 100, 260);
         Assert.True(SaveValidator.IsEventKey(FloodRules.WreckKey(Vallons, flood, "epave_gue_sud")));
+        // Relecture indépendante de la PR #409 : épisodes de crue (deux jours de crue séparés de moins de « days » jours secs : le même).
+        FloodWreck wreck = f.Wrecks[0];
+        Assert.Equal(2, wreck.Days);
+        var days = new HashSet<long> { 10, 12, 20, 30, 33 };
+        bool Wet(long d) => days.Contains(d);
+        Assert.Equal((10L, 10L, 20L, 30L, 33L), (FloodRules.EpisodeStart(10, 2, Wet), FloodRules.EpisodeStart(12, 2, Wet), FloodRules.EpisodeStart(20, 2, Wet),
+            FloodRules.EpisodeStart(30, 2, Wet), FloodRules.EpisodeStart(33, 2, Wet)));   // 30 et 33 : deux jours secs entre eux, deux épisodes
+        long Ep(long day) => FloodRules.WreckThere(wreck, day, Wet, out long e) ? e : -1;
+        Assert.Equal(new long[] { -1, 10, -1, 10, 10, -1, 20, 20, -1 }, new long[] { 10, 11, 12, 13, 14, 15, 21, 22, 23 }.Select(Ep));
+        Assert.Equal(new long[] { 30, 30, -1, 33, 33 }, new long[] { 31, 32, 33, 34, 35 }.Select(Ep));
         Assert.Equal($"zone.vallons/flood/{flood}/epave_gue_sud", FloodRules.WreckKey(Vallons, flood, "epave_gue_sud"));
     }
 
@@ -296,6 +307,12 @@ public class V3245MeteoTests
         Assert.Equal(EventOutcome.Won, quick.Outcome);
         Assert.False(quick.Fill());   // fini : plus rien ne change
         Assert.Equal(FieldFire.FarmersSave(Vallons, FireEvent, o), FieldFire.FarmersSave(Vallons, FireEvent, o));
+        // Relecture indépendante de la PR #409 : réussi grâce au joueur seulement avec au moins un geste ; sinon les fermiers l'ont éteint.
+        Assert.Equal((EventOutcome.Won, (WorldEventNoticeKind?)null), FieldFire.Settlement(EventOutcome.Won, true));
+        Assert.Equal((EventOutcome.None, (WorldEventNoticeKind?)WorldEventNoticeKind.Escaped), FieldFire.Settlement(EventOutcome.Won, false));
+        Assert.Equal((EventOutcome.Lost, (WorldEventNoticeKind?)WorldEventNoticeKind.Lost), FieldFire.Settlement(EventOutcome.Lost, true));
+        Assert.Equal((EventOutcome.Lost, (WorldEventNoticeKind?)WorldEventNoticeKind.Lost), FieldFire.Settlement(EventOutcome.Lost, false));
+        Assert.False(alone.Helped);
     }
 
     // --- Dans la partie : la crue ------------------------------------------------------------------------------------------------------
@@ -359,7 +376,10 @@ public class V3245MeteoTests
         w.Step();
         Assert.False(w.Flooded);
         Assert.Equal(new[] { "epave_gue_sud", "epave_gue_nord" }, w.Wrecks.Select(v => v.Wreck.Id));
-        Assert.All(w.Wrecks, v => Assert.Equal(flood, v.FloodDay));
+        // La clé d'une épave est le premier jour de son épisode de crue (une crue intermittente ne la laisse qu'une fois).
+        long episode = FloodRules.EpisodeStart(flood, sud.Days, w.FloodOn);
+        Assert.All(w.Wrecks, v => Assert.Equal(episode, v.FloodDay));
+        Assert.Same(w.Wrecks, w.Wrecks);   // gardées pour le jour (lues à chaque image)
         // Trop loin de l'épave du nord : rien ne change.
         long money = w.Money, xp = w.Character.Xp;
         int planks = w.Inventory.Count("item.planche");
@@ -373,7 +393,7 @@ public class V3245MeteoTests
         Assert.Equal(planks + 3, w.Inventory.Count("item.planche"));
         Assert.Equal(money + 60, w.Money);
         Assert.Equal(xp + 80, w.Character.Xp);
-        Assert.Contains(FloodRules.WreckKey(Vallons, flood, "epave_gue_sud"), w.Save().Consumed);
+        Assert.Contains(FloodRules.WreckKey(Vallons, episode, "epave_gue_sud"), w.Save().Consumed);
         Assert.Equal(WreckRefusal.NotHere, w.SearchWreck("epave_gue_sud", out _));
         Assert.Equal(new[] { "epave_gue_nord" }, w.Wrecks.Select(v => v.Wreck.Id));
         // Hors du printemps : ni crue, ni épave.
@@ -411,7 +431,7 @@ public class V3245MeteoTests
         Assert.Contains(notices, n => n.Kind == WorldEventNoticeKind.Announced && n.Event == Fire);
         Assert.Contains(notices, n => n.Kind == WorldEventNoticeKind.Started && n.Event == Fire);
         Assert.NotNull(w.FieldFireNow);
-        Assert.True(w.NearFire);
+        Assert.False(w.FireNeedsBucket);   // au puits : F puise
         Assert.Equal(FireAction.Fill, w.FireActionHere);
         Assert.Equal(FireRefusal.None, w.ActOnFire());
         Assert.True(w.FieldFireNow!.Bucket);
@@ -433,6 +453,35 @@ public class V3245MeteoTests
         Assert.DoesNotContain(w.ActiveShocks, s => s.Id == "champ_brule");   // réussi : la farine ne monte pas
     }
 
+    /// <summary>
+    /// Relecture indépendante de la PR #409 : la touche d'action ne sert au champ que si un geste est possible, ou pour dire « va au puits »
+    /// près d'une case en feu sans seau ; ailleurs dans le champ, rien n'est pris (portes, coffres, PNJ répondent).
+    /// </summary>
+    [Fact]
+    public void Touche_d_action_au_feu_seulement_pour_un_geste_ou_le_seau()
+    {
+        EventOccurrence o = FireOccurrences().First(x => x.Group.Id == "ble_est");
+        WorldEventFire f = FireEvent.Fire!;
+        int spark = f.CellAt(o.Group.Position!.Value);
+        long tick = TickOf(o.StartAt / 1440, (int)(o.StartAt % 1440) - 1);
+        // Sur la case en feu, sans seau, loin des puits : F dit d'aller au puits, rien ne change.
+        WorldSession on = Open(Zone(), Hero10(), tick, Summer, exact: f.CenterOf(spark));
+        for (int i = 0; i < 400 && on.FieldFireNow is null; i++) on.Step();
+        Assert.NotNull(on.FieldFireNow);
+        Assert.Null(on.FireActionHere);
+        Assert.True(on.FireNeedsBucket);
+        Assert.Equal(FireRefusal.NoBucket, on.ActOnFire());
+        Assert.Equal((1, false), (on.FieldFireNow!.Count(FireCellState.Burning), on.FieldFireNow.Bucket));
+        // Deux cases plus loin, du blé loin du feu et aucun puits : ni geste ni seau à demander : la touche sert au reste.
+        WorldSession far = Open(Zone(), Hero10(), tick, Summer, exact: f.CenterOf(spark + 2 * f.Columns));
+        for (int i = 0; i < 400 && far.FieldFireNow is null; i++) far.Step();
+        Assert.NotNull(far.FieldFireNow);
+        Assert.Null(far.FireActionHere);
+        Assert.False(far.FireNeedsBucket);
+        Assert.Equal(FireRefusal.TooFar, far.ActOnFire());
+        Assert.Equal(0, far.FieldFireNow!.Count(FireCellState.Cut) + far.FieldFireNow.Count(FireCellState.Doused));
+    }
+
     [Fact]
     public void Incendie_hors_saison_sans_date_ou_sous_le_niveau_n_a_pas_lieu()
     {
@@ -444,7 +493,7 @@ public class V3245MeteoTests
             WorldSession w = Open(zone, hero, tick, utc);
             for (int i = 0; i < 4; i++) w.Step();
             Assert.Null(w.FieldFireNow);
-            Assert.False(w.NearFire);
+            Assert.False(w.FireNeedsBucket);
             Assert.Null(w.FireActionHere);
             Assert.Equal(FireRefusal.NoFire, w.ActOnFire());
         }

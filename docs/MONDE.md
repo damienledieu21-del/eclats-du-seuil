@@ -2727,9 +2727,13 @@ combat et instantané inchangés** (aucun journal figé nouveau).
   créatures reviennent à leurs places de départ dans la session nouvelle.
 - **Lisibilité** : « Le gué est en crue : prends le pont suspendu, plus au nord, ou le voyage rapide » à moins de **25 m** d'un gué en crue
   (une fois par gué) ; « La rivière gonfle… » et « L'eau baisse… » quand la crue monte ou baisse. Le fermier en parle au printemps.
-- **Épaves** : le lendemain de la dernière journée de crue, et **2 jours du monde**, deux épaves attendent sur les berges (gué sud :
-  planches et ferrure, 60 cuivre, 80 XP ; gué nord : bois et une potion, 90 cuivre, 80 XP). Fouillées **une fois par crue** (touche
-  d'action, 3 m), tout ou rien (refus atomique si le sac ne peut pas tout prendre) ; la clé de la crue entre au registre du monde.
+- **Épaves** : les **2 jours du monde** qui suivent un jour de crue (jours secs), deux épaves attendent sur les berges (gué sud :
+  planches et ferrure, 60 cuivre, 80 XP ; gué nord : bois et une potion, 90 cuivre, 80 XP). Fouillées **une fois par épisode de crue**
+  (touche d'action, 3 m), tout ou rien (refus atomique si le sac ne peut pas tout prendre). Relecture indépendante de la PR #409 : deux jours
+  de crue séparés de moins de 2 jours secs sont **le même épisode** (`FloodRules.EpisodeStart`, 64 jours remontés au plus) : une crue
+  intermittente ne laisse ses épaves qu'une fois ; la clé de l'épave (`zone.vallons/flood/<premier jour de l'épisode>/<épave>`) entre au
+  registre du monde. Une clé par épave **fouillée** et par épisode (au plus deux par épisode, une trentaine d'épisodes par printemps réel) :
+  rien n'est purgé, comme les clés des rares nommées vaincues ; c'est peu devant la borne du registre (100 000).
 
 ### L'incendie d'un champ (été)
 
@@ -2742,7 +2746,15 @@ combat et instantané inchangés** (aucun journal figé nouveau).
   un seau au puits (3 m), le **jeter** sur la case en feu la plus proche (demi-côté + 1,5 m), **faucher** une case de blé voisine du feu
   (coupe-feu, elle ne prend plus). Le feu éteint avec moins de **8 cases perdues** : **réussi** (300 XP, 250 cuivre, 4 farines de blé la
   première fois, remerciements ensuite ; fait `fact.event.incendie_champ.eteint`) ; 8 cases perdues, ou encore en feu à la fin :
-  **manqué** (fait `fact.event.incendie_champ.brule`).
+  **manqué** (fait `fact.event.incendie_champ.brule`). Relecture indépendante de la PR #409 : le feu n'est **réussi grâce au joueur**
+  que s'il a fait **au moins un geste** (seau jeté ou case fauchée) ; éteint sans un geste de lui (les fermiers seuls), il est réglé sans issue
+  et sans récompense (« les fermiers l'ont éteint », `FieldFire.Settlement`).
+- **La touche d'action** ne sert au champ que si un geste est possible (puiser au puits, jeter le seau sur une case en feu à portée,
+  faucher le blé voisin du feu) ou pour dire « il te faut un seau » près d'une case en feu sans seau ; ailleurs dans le champ, elle sert au
+  reste (portes, coffres, PNJ), même pendant l'incendie.
+- **Le fermier** s'en souvient aux champs : réussi, il garde deux seaux pleins près du puits ; brûlé (et jamais sauvé), il demande de courir
+  au puits la prochaine fois (répliques à faits `fact.event.incendie_champ.*`, décision de Damien du 20 décembre 2026). Au printemps, quand il
+  pleut, il parle de la crue des gués.
 - **Sans le joueur** (une occurrence finie qu'aucune partie n'a suivie, ou trouvée déjà finie en arrivant) : les fermiers le sauvent seuls
   **une fois sur deux** (tirage fixe par occurrence : réglée sans issue, « les fermiers l'ont éteint ») ; sinon manquée pendant l'absence.
   Arrivé en cours, le feu est **rejoué depuis son départ**, les fermiers seuls, puis continue avec le joueur.
@@ -2752,8 +2764,10 @@ combat et instantané inchangés** (aucun journal figé nouveau).
 
 ### Limites (V3.24.5)
 
-- Le feu vit dans la partie : un passage par une porte, un voyage rapide ou un rechargement pendant l'incendie le **rejoue depuis son
-  départ, les fermiers seuls** (les gestes du joueur sont perdus).
+- Le feu vit dans la partie (son état n'est pas sauvegardé) : un passage par une porte, un voyage rapide ou un **rechargement** pendant
+  l'incendie le **rejoue depuis son départ, les fermiers seuls** : les gestes du joueur sont perdus, et un feu presque éteint peut alors
+  **passer à « manqué »** (champ noir, farine plus chère) si les fermiers seuls ne le tenaient pas, ou être réglé par leur tirage si le
+  rejeu le trouve déjà fini.
 - Pas de **bac du passeur** (le plan le citait) : aucun passeur n'existe dans les Vallons ; le pont suspendu suffit (réponse 4).
 - Les villageois ne traversent pas les gués de la vallée (ils restent au Bourg et au village) : rien à leur faire contourner.
 - L'herbe sèche qui brûle sous un sort de feu (« décor comme arme ») n'est pas faite : elle demanderait une règle du moteur.

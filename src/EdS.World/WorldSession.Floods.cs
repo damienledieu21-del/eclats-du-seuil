@@ -14,7 +14,7 @@ namespace EdS.World
     {
         public FloodWreck Wreck { get; }
 
-        /// <summary>Dernier jour du monde de la crue qui l'a laissée (sa clé au registre).</summary>
+        /// <summary>Premier jour du monde de l'épisode de crue qui l'a laissée (sa clé au registre).</summary>
         public long FloodDay { get; }
 
         internal WreckView(FloodWreck wreck, long floodDay)
@@ -146,20 +146,29 @@ namespace EdS.World
             }
         }
 
-        private Func<long, CivilDate?>? _dateOfDay;
+        private Func<long, bool>? _floodOn;
+        private IReadOnlyList<WreckView>? _wrecks;
+        private (long Day, long? Utc, long CivilTick, int Searched, Zone? Zone) _wrecksKey;
+        private int _wrecksSearched;
 
-        /// <summary>V3.24.5 : les épaves sur la berge aujourd'hui, pas encore fouillées après leur crue (ordre des données).</summary>
+        /// <summary>
+        /// V3.24.5 : les épaves sur la berge aujourd'hui, pas encore fouillées après leur épisode de crue (ordre des données). Relecture
+        /// indépendante de la PR #409 : gardées pour le jour du monde, la date fournie, la session et les fouilles faites (lues à chaque image).
+        /// </summary>
         public IReadOnlyList<WreckView> Wrecks
         {
             get
             {
                 if (!(_seasons?.Flood is SeasonFlood f) || f.Wrecks.Count == 0 || !InSeasonZone) return Array.Empty<WreckView>();
-                long day = Zone.Time.Day;
-                Func<long, CivilDate?> dateOf = _dateOfDay ??= CivilDateOfDay;
+                var key = (Zone.Time.Day, CivilUtcSeconds, _civilTick, _wrecksSearched, (Zone?)Zone);
+                if (_wrecks != null && _wrecksKey.Equals(key)) return _wrecks;
+                Func<long, bool> flooded = _floodOn ??= FloodOn;
                 var list = new List<WreckView>();
                 foreach (FloodWreck w in f.Wrecks)
-                    if (FloodRules.WreckThere(f, w, WeatherZone, day, dateOf, out long floodDay) && !Registered(FloodRules.WreckKey(Zone.Id, floodDay, w.Id)))
-                        list.Add(new WreckView(w, floodDay));
+                    if (FloodRules.WreckThere(w, key.Day, flooded, out long episode) && !Registered(FloodRules.WreckKey(Zone.Id, episode, w.Id)))
+                        list.Add(new WreckView(w, episode));
+                _wrecks = list;
+                _wrecksKey = key;
                 return list;
             }
         }
@@ -184,6 +193,7 @@ namespace EdS.World
             if (!EdS.Data.Saves.Coins.TryAdd(_character.Money, v.Wreck.Money, out long money)) return WreckRefusal.Full;
             long xp = Math.Min(EdS.Data.Saves.SaveValidator.MaxXp, checked(_character.Xp + v.Wreck.Xp));
             if (!Zone.Consume(FloodRules.WreckKey(Zone.Id, v.FloodDay, v.Wreck.Id))) return WreckRefusal.NotHere;
+            _wrecksSearched = unchecked(_wrecksSearched + 1);
             Inventory.CopyFrom(trial);
             _character = _character.WithMoney(money).WithXp(xp);
             found = v;
