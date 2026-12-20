@@ -83,6 +83,7 @@ namespace EdS.Runtime
             list.Add(new HelpKey("B", "Choisir ses compétences"));   // sous-lot V1.5 : l'écran des compétences (K est l'atelier)
             list.Add(new HelpKey("U", "Monture (appeler ou renvoyer)"));   // sous-lot V2.28d (2b) : le cheval, donné à la fin du chapitre 1
             list.Add(new HelpKey("R (maison)", "Tourner le meuble à poser"));   // V2.53.3 : mode décoration
+            list.Add(new HelpKey("F12", "Mode photo (hors combat)"));   // V3.24.3 : mode photo et cartes postales
             list.Add(new HelpKey("Échap", "Pause, réglages et quitter l'aventure"));
             list.Add(new HelpKey("F10", "Jeu en réseau"));
             list.Add(new HelpKey("H", "Masquer l'aide"));

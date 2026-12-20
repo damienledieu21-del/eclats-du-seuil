@@ -844,6 +844,7 @@ namespace EdS.Game
             _legend = Text(page, UiFace.Body, 16f, UiKit.Muted, TextAnchor.MiddleCenter, PanelWidth / 2f, 830f, 1400f, 22f, 0.5f, 0.5f);
             BuildTravel(page);   // sous-lot V1.1 : voyage rapide (AdventureBook.Travel.cs)
             BuildExplorer(page);   // V3.19 : carnet de l'explorateur (AdventureBook.Explorer.cs)
+            BuildAlbum(page);   // V3.24.3 : album des cartes postales (AdventureBook.Album.cs)
         }
 
         /// <summary>
@@ -1046,6 +1047,7 @@ namespace EdS.Game
             _legend.Value = painted != null ? MapLegend : PaintedMap.Failed(map) ? MapLegend + MapUnavailable : MapLegend + MapPainting;   // V2.80 : constantes, sans allocation par image
             RefreshTravel(a);
             RefreshExplorer(a);   // V3.19 : carnet de l'explorateur
+            RefreshAlbum(a);   // V3.24.3 : album des cartes postales
         }
 
         /// <summary>
@@ -1099,6 +1101,7 @@ namespace EdS.Game
         {
             LeaveSkills();
             ReleaseCards();   // sous-lot V2.32.1 : les images de la table ne survivent pas à l'écran
+            CloseAlbum();   // V3.24.3 (revue Codex de la PR #402) : ni l'album ni ses images
             UiKit.Show(_canvas, false);
         }
 
@@ -1138,6 +1141,7 @@ namespace EdS.Game
             if (!book || screens.Open != AdventureScreens.Panel.Skills) LeaveSkills();   // sous-lot V1.5 : glissé, choix et message ne survivent pas à l'écran
             if (!book || screens.Open != AdventureScreens.Panel.Map) _travelNotice = null;   // revue Codex #284 : un refus de voyage ne survit pas à la carte
             if (!book || screens.Open != AdventureScreens.Panel.Map) _mapZoomFitted = false;
+            if (!book || screens.Open != AdventureScreens.Panel.Map) CloseAlbum();   // V3.24.3 (revue Codex de la PR #402) : l'album et ses images ne survivent pas à la carte
             if (!book || screens.Open != AdventureScreens.Panel.Arena) ForgetArenaNote();   // V3.23.24 : un refus de la Fosse ne survit pas au panneau   // V2.99 : la carte rouverte entoure de nouveau la zone découverte
             if (book)
             {

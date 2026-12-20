@@ -149,6 +149,10 @@ namespace EdS.Tools.Saves
             new EssaiPlace(ShepherdsChestPlace, AdventureSession.ZoneId, "bergerie", "devant le coffre des bergers, près de la bergerie des collines : l'hiver, enfoui sous un dôme de neige ; F le dégage et l'ouvre",
                 new EssaiTarget("coffre des bergers", -165, 1070, 3),
                 Condition: "le coffre ne se montre et ne s'ouvre que l'HIVER, d'après la DATE RÉELLE (heure de Paris : 1er décembre à fin février) ; hors de l'hiver, rien n'est là (une fois ouvert, c'est un coffre ordinaire, vide)"),
+            // V3.24.3 (décision de Damien du 19 décembre 2026, mode photo et cartes postales) : sur le point de vue « L'arbre millénaire »,
+            // sans condition de moment, de saison ni de temps, à 18 m d'un point sûr.
+            new EssaiPlace("photo", AdventureSession.ZoneId, "arbre_millenaire", "au pied de l'arbre millénaire (forêt des loups profonde), sur son point de vue : F12 (ou l'album, L) ouvre le mode photo ; cadrer l'arbre (au nord) et prendre la photo (Espace) : carte postale à l'album",
+                new EssaiTarget("point de vue « L'arbre millénaire »", -843, 770, 3)),
         }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs
 
         /// <summary>

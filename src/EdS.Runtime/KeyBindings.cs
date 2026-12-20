@@ -18,6 +18,12 @@ namespace EdS.Runtime
 
         /// <summary>Un dialogue est ouvert.</summary>
         Dialogue = 3,
+
+        /// <summary>
+        /// V3.24.3 (décision de Damien du 19 décembre 2026) : mode photo : caméra libre autour du héros, interface cachée, le monde du solo en
+        /// pause comme sous un écran ; les commandes de combat sont suspendues.
+        /// </summary>
+        Photo = 4,
     }
 
     /// <summary>
@@ -36,6 +42,12 @@ namespace EdS.Runtime
         /// G comme « groupe » : libre dans l'aventure (elle ne sert qu'au combat en réseau à deux, pour changer d'allié suivi).
         /// </summary>
         public const string TroopKey = "G";
+
+        /// <summary>
+        /// V3.24.3 (décision de Damien du 19 décembre 2026) : touche du mode photo (l'ouvrir hors combat, le fermer), lue par le jeu. F12, libre
+        /// partout (V et X servent au souvenir proposé) ; au toucher, le bouton « Mode photo » du livre.
+        /// </summary>
+        public const string PhotoKey = "F12";
 
         /// <summary>Touche qui tourne le meuble en mode décoration (l'ultime en combat), lue par le jeu.</summary>
         public const string RotateKey = "R";
@@ -67,6 +79,7 @@ namespace EdS.Runtime
             (KeyContext.Exploration, "T", "talents"), (KeyContext.Exploration, HomeKey, "maison"), (KeyContext.Exploration, "H", "aide"),
             (KeyContext.Exploration, "M", "carte"), (KeyContext.Exploration, "F10", "jeu en réseau"), (KeyContext.Exploration, "Return", "halte"), (KeyContext.Exploration, "F6", "sauvegarder"),
             (KeyContext.Exploration, "F8", "commandes tactiles"), (KeyContext.Exploration, "Escape", "pause et réglages"),
+            (KeyContext.Exploration, PhotoKey, "mode photo"),
             // Mode décoration : le meuble suit le pointeur (clic gauche : poser).
             (KeyContext.Decoration, RotateKey, "tourner le meuble"), (KeyContext.Decoration, "Escape", "annuler la pose"),
             (KeyContext.Decoration, HomeKey, "maison"), (KeyContext.Decoration, "H", "aide"),
@@ -75,6 +88,13 @@ namespace EdS.Runtime
             (KeyContext.Panel, "K", "atelier"), (KeyContext.Panel, "L", "carte"), (KeyContext.Panel, "M", "carte"), (KeyContext.Panel, "B", "compétences"), (KeyContext.Panel, TroopKey, "troupe"), (KeyContext.Panel, HomeKey, "maison"),
             // Dialogue ouvert.
             (KeyContext.Dialogue, "Escape", "fermer le dialogue"),
+            // V3.24.3 : mode photo (la souris tourne la vue, la molette règle le champ ; au toucher : glisser, pincer, boutons à l'écran). Noms de
+            // KeyCode, donc places du QWERTY comme toute la table (le jeu lit les touches par leur place : Z Q S D et A / E en AZERTY).
+            (KeyContext.Photo, "W", "avancer la caméra"), (KeyContext.Photo, "A", "caméra à gauche"), (KeyContext.Photo, "S", "reculer la caméra"),
+            (KeyContext.Photo, "D", "caméra à droite"), (KeyContext.Photo, "Q", "descendre la caméra (A en AZERTY)"), (KeyContext.Photo, "E", "monter la caméra"),
+            (KeyContext.Photo, "Space", "prendre la photo"), (KeyContext.Photo, "X", "filtre suivant"), (KeyContext.Photo, "F", "profondeur de champ"),
+            (KeyContext.Photo, "R", "pose du héros"), (KeyContext.Photo, "C", "revenir derrière le héros"), (KeyContext.Photo, "H", "cacher l'aide"),
+            (KeyContext.Photo, PhotoKey, "quitter le mode photo"), (KeyContext.Photo, "Escape", "quitter le mode photo"),
         };
 
         /// <summary>Les touches du contexte <paramref name="context"/>, avec leur usage, dans l'ordre de la table.</summary>
