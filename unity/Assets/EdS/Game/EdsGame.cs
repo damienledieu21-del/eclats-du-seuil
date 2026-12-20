@@ -1314,6 +1314,7 @@ namespace EdS.Game
 
         /// <summary>Sous-lot V2.6 : cicatrices du Seuil (couleurs fanées, brume froide, pointes sombres).</summary>
         private ScarsView _scars;
+        private MeteoView _meteo;   // V3.24.5 : la météo qui compte
         private ChronicleView _chronicle;   // V3.24.2 : panneau de la chronique, traces de tes choix, tour du hameau
         private int _chronicleClosedAt = -1;   // V3.24.2 : image où elle s'est fermée (la touche F qui la ferme ne la rouvre pas)
         private CaravansView _caravans;   // sous-lot V2.41.2
@@ -1410,6 +1411,8 @@ namespace EdS.Game
             _companionFallback = null;
             _scars?.Destroy();   // sous-lot V2.6
             _scars = null;
+            _meteo?.Destroy();   // V3.24.5
+            _meteo = null;
             _chronicle?.Destroy();   // V3.24.2
             _chronicle = null;
             _caravans?.Destroy();   // sous-lot V2.41.2
@@ -1891,6 +1894,8 @@ namespace EdS.Game
             _dungeons.Sync(a, _camera.Camera.transform.position, GameDelta);
             if (_corruption == null) _corruption = new CorruptionDecorView();   // sous-lot V2.42.2 : décor des terres corrompues et autels
             _corruption.Sync(a, _camera.Camera.transform.position);
+            if (_meteo == null) _meteo = new MeteoView();   // V3.24.5 : champ qui brûle, gués en crue, épaves, foudre sur les pierres levées
+            _meteo.Sync(a, _arena.Player, GameDelta);
             FrameProbe.Lap("événements, cicatrices, caravanes, corruption");
             _arena.Gates(a, Time.deltaTime);   // V2.25.2 : la barrière du moulin s'ouvre avec le passage
             _arena.Rebuilds(a, Time.deltaTime);   // V2.43.3 : décor des chantiers selon l'état des lieux
@@ -2003,6 +2008,8 @@ namespace EdS.Game
             if (a.ScarInReach != null) return a.Text("text.ui.scar.purify");   // sous-lot V2.6 : purifier une cicatrice
             if (a.AltarInReach != null) return a.Text("text.ui.corruption.purify");   // sous-lot V2.42.2 : purifier l'autel d'une terre corrompue
             if (a.SourceHint is string source) return source;   // sous-lot V2.42.3 : défier le gardien de la source (comme Interact)
+            if (a.FireHint is string fire) return fire;   // V3.24.5 : puiser, jeter le seau, faucher (comme Interact)
+            if (a.WreckHint is string wreck) return wreck;   // V3.24.5 : fouiller une épave de la crue (comme Interact)
             if (a.ChestInReach != null) return a.Text("text.ui.caravan.chest.take");   // sous-lot V2.41.3 : reprendre un coffre au fort (comme Interact)
             if (a.SecretHint is string secret) return secret;   // V2.52b : fouiller un coffre ou lire une stèle de l'Envers (comme Interact)
             if (a.ExplorationHint is string explore) return explore;   // V3.19 : ouvrir, lire, actionner, examiner (comme Interact)
