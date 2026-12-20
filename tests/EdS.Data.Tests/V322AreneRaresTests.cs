@@ -74,11 +74,11 @@ public sealed class V322AreneRaresTests
         Assert.True(rares.IsValid, rares.Report.ToString());
         ArenaLoadResult arena = ReadArena();
         Assert.True(arena.IsValid, arena.Report.ToString());
-        Assert.Equal((1, 1, 19, 3, 3, 42, 38), (RaresValidator.CurrentSchemaVersion, ArenaValidator.CurrentSchemaVersion, ZoneValidator.CurrentSchemaVersion,
+        Assert.Equal((1, 1, 20, 3, 3, 43, 38), (RaresValidator.CurrentSchemaVersion, ArenaValidator.CurrentSchemaVersion, ZoneValidator.CurrentSchemaVersion,
             GuildValidator.CurrentSchemaVersion, CollectionsValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ArenaSince));
         RaresBook book = rares.Book!;
-        Assert.Equal(15, book.Rares.Count);
-        Assert.Equal(10, book.Rares.Count(r => r.Zone == "zone.vallons"));
+        Assert.Equal(16, book.Rares.Count);
+        Assert.Equal(11, book.Rares.Count(r => r.Zone == "zone.vallons"));
         Assert.Equal(2, book.Rares.Count(r => r.Zone == "zone.envers_vallons"));
         Assert.Equal(3, book.Rares.Count(r => r.Zone != "zone.vallons" && r.Zone != "zone.envers_vallons"));
         Assert.All(book.Rares, r => Assert.NotNull(r.Contract));   // chacune est signalée par la guilde
@@ -128,7 +128,7 @@ public sealed class V322AreneRaresTests
         // Données d'essai réduites : la rare d'une zone non reliée est laissée de côté, celles des zones reliées restent exigées.
         RaresLoadResult reduced = RaresJsonReader.Read(RaresJson, new[] { GrandeCarteLieux.Vallons.Value }, Texts, null, skipUnlinked: true);
         Assert.True(reduced.IsValid, reduced.Report.ToString());
-        Assert.Equal(10, reduced.Book!.Rares.Count);
+        Assert.Equal(11, reduced.Book!.Rares.Count);
     }
 
     [Fact]
@@ -394,7 +394,7 @@ public sealed class V322AreneRaresTests
     {
         GuildBook guild = ShippedGuild.Value;
         Assert.Equal((3, 1), (guild.SchemaVersion, guild.RareDaily));
-        Assert.Equal(15, guild.Contracts.Count(c => c.Rare));
+        Assert.Equal(16, guild.Contracts.Count(c => c.Rare));   // V3.24.2 : Brisaille
         Assert.All(guild.Contracts.Where(c => c.Rare), c => Assert.Equal(ContractKind.Bounty, c.Kind));
         // Les contrats ordinaires du tableau ne changent pas : ce sont ceux d'une guilde sans avis de chasse.
         JsonObject root = JsonNode.Parse(File.ReadAllText(GuildJsonReader.PathIn(DataDirectory)))!.AsObject();
@@ -596,7 +596,7 @@ public sealed class V322AreneRaresTests
         Assert.Equal(new[] { "premier_sang" }, w.ArenaState.Cleared);
         // Sauvegardée en version 39 (V3.23 : boss du monde ; l'arène depuis la 38), relue telle quelle.
         string text = SaveJsonReader.Write(w.Save());
-        Assert.Contains("\"schemaVersion\": 42", text, StringComparison.Ordinal);
+        Assert.Contains("\"schemaVersion\": 43", text, StringComparison.Ordinal);
         SavedArena read = SaveJsonReader.Read(text).Save!.Character!.Arena;
         Assert.Equal((w.ArenaState.BestOf("premier_sang"), 3L, w.Day), (read.BestOf("premier_sang"), read.WinsOf("premier_sang"), read.PaidOn("premier_sang")!.Value));
         // L'épreuve suivante s'ouvre.
@@ -812,21 +812,21 @@ public sealed class V322AreneRaresTests
         Assert.True(read.IsValid, read.Report.ToString());
         Assert.Equal(text, SaveJsonReader.Write(read.Save!));   // forme canonique
         // Une version 36 (forge) ou 37 (donjons) est lue sans arène et réécrite en 40 ; « arena » y est inconnu.
-        string v36 = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, Hero())).Replace("\"schemaVersion\": 42", "\"schemaVersion\": 36");
+        string v36 = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, Hero())).Replace("\"schemaVersion\": 43", "\"schemaVersion\": 36");
         SaveLoadResult old = SaveJsonReader.Read(v36);
         Assert.True(old.IsValid, old.Report.ToString());
         Assert.True(old.Save!.Character!.Arena.IsEmpty);
-        Assert.Contains("\"schemaVersion\": 42", SaveJsonReader.Write(old.Save), StringComparison.Ordinal);
-        Assert.Contains("$.data.character.arena", PathsOf(SaveJsonReader.Read(text.Replace("\"schemaVersion\": 42", "\"schemaVersion\": 36")).Report));
+        Assert.Contains("\"schemaVersion\": 43", SaveJsonReader.Write(old.Save), StringComparison.Ordinal);
+        Assert.Contains("$.data.character.arena", PathsOf(SaveJsonReader.Read(text.Replace("\"schemaVersion\": 43", "\"schemaVersion\": 36")).Report));
         SaveLoadResult v37 = SaveJsonReader.Read(v36.Replace("\"schemaVersion\": 36", "\"schemaVersion\": 37"));
         Assert.True(v37.IsValid, v37.Report.ToString());
         Assert.True(v37.Save!.Character!.Arena.IsEmpty);
-        Assert.Contains("$.data.character.arena", PathsOf(SaveJsonReader.Read(text.Replace("\"schemaVersion\": 42", "\"schemaVersion\": 37")).Report));
+        Assert.Contains("$.data.character.arena", PathsOf(SaveJsonReader.Read(text.Replace("\"schemaVersion\": 43", "\"schemaVersion\": 37")).Report));
         // V3.23 : une version 38 (arène, sans boss du monde) est lue avec son arène et réécrite en 40 (V3.23.11).
-        SaveLoadResult v38 = SaveJsonReader.Read(text.Replace("\"schemaVersion\": 42", "\"schemaVersion\": 38"));
+        SaveLoadResult v38 = SaveJsonReader.Read(text.Replace("\"schemaVersion\": 43", "\"schemaVersion\": 38"));
         Assert.True(v38.IsValid, v38.Report.ToString());
         Assert.Equal(read.Save!.Character!.Arena.Cleared, v38.Save!.Character!.Arena.Cleared);
-        Assert.Contains("\"schemaVersion\": 42", SaveJsonReader.Write(v38.Save), StringComparison.Ordinal);
+        Assert.Contains("\"schemaVersion\": 43", SaveJsonReader.Write(v38.Save), StringComparison.Ordinal);
         // Formes refusées au chemin précis.
         Assert.Contains("$.data.character.arena.best.fauves", PathsOf(SaveJsonReader.Read(text.Replace("\"best\": {\"premier_sang\": 61250}", "\"best\": {\"fauves\": 61250}")).Report));
         Assert.Contains("$.data.character.arena.owed[0]", PathsOf(SaveJsonReader.Read(text.Replace("\"owed\": [\"duel_bertrand\"]", "\"owed\": [\"fauves\"]")).Report));

@@ -38,11 +38,20 @@ namespace EdS.Data.Saves
         public bool Done { get; }
         public IReadOnlyDictionary<string, long> Given { get; }
 
+        /// <summary>
+        /// V3.24.2 (sauvegarde v43) : chantier qui avance seul (<c>selfDays</c> du catalogue) : jour du monde d'où compte le palier en cours,
+        /// ou null (chantier ordinaire). Un tel chantier peut être ouvert sans aucun apport (le hameau s'y met de lui-même).
+        /// </summary>
+        public long? Since { get; }
+
         /// <exception cref="ArgumentException">Identifiants mal formés, quantités hors de [1, <see cref="MaxAmount"/>], trop de besoins, ou chantier vide.</exception>
         /// <param name="done">Revue Codex de la PR #221 : le lieu est reconstruit, pour toujours (même si le catalogue lui ajoute un palier
         /// plus tard) ; alors aucun apport en cours.</param>
-        public SavedRebuild(string site, int stage, IEnumerable<KeyValuePair<string, long>>? given = null, bool done = false)
+        /// <param name="since">V3.24.2 : jour du monde d'où compte le palier en cours d'un chantier qui avance seul (null : chantier ordinaire).</param>
+        public SavedRebuild(string site, int stage, IEnumerable<KeyValuePair<string, long>>? given = null, bool done = false, long? since = null)
         {
+            if (since is long d && (d < 0 || d > SavedEvent.MaxDay)) throw new ArgumentOutOfRangeException(nameof(since), $"Jour hors de [0, {SavedEvent.MaxDay}].");
+            if (since != null && done) throw new ArgumentException("Lieu reconstruit : plus de jour de palier en cours.", nameof(since));
             if (!IsLocalId(site)) throw new ArgumentException($"Lieu « {site} » mal formé.", nameof(site));
             if (stage < 0 || stage > MaxStages) throw new ArgumentOutOfRangeException(nameof(stage));
             var map = new SortedDictionary<string, long>(StringComparer.Ordinal);
@@ -54,9 +63,10 @@ namespace EdS.Data.Saves
                 map.Add(g.Key, g.Value);
             }
             if (map.Count > MaxNeeds) throw new ArgumentException($"au plus {MaxNeeds} besoins.", nameof(given));
-            if (stage == 0 && map.Count == 0 && !done) throw new ArgumentException("Chantier vide : un lieu en ruine est absent.", nameof(given));
+            if (stage == 0 && map.Count == 0 && !done && since is null) throw new ArgumentException("Chantier vide : un lieu en ruine est absent.", nameof(given));
             if (done && map.Count > 0) throw new ArgumentException("Lieu reconstruit : aucun apport en cours.", nameof(given));
             Done = done;
+            Since = since;
             Site = site;
             Stage = stage;
             Given = new System.Collections.ObjectModel.ReadOnlyDictionary<string, long>(map);   // ordre ordinal (écriture canonique)
