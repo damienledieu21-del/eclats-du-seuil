@@ -82,7 +82,7 @@ namespace EdS.Data.Zones
                     known = true;
                     if (!schema21) { report.Add(path + ".kind", ValidationCode.InvalidValue, $"incendie d'un champ : schéma {FireSchemaVersion} attendu."); ok = false; }
                     // Revue Codex de la PR #409 (P2) : la partie ne suit qu'un incendie par zone : un second serait ignoré en silence, il est refusé.
-                    else if (firstFire is int first) { report.Add(path + ".kind", ValidationCode.InvalidValue, $"un seul incendie par zone (déjà « {data[first]!.Id} », événement {first})."); ok = false; }
+                    else if (firstFire is int earlier) { report.Add(path + ".kind", ValidationCode.InvalidValue, $"un seul incendie par zone (déjà « {data[earlier]!.Id} », événement {earlier})."); ok = false; }
                     else firstFire = i;
                 }
                 else if (WorldEventDefinition.KindNames.ToList().IndexOf(e.Kind) is int k && k >= 0) { kind = (WorldEventKind)k; known = true; }
