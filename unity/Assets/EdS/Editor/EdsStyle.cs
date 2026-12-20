@@ -290,6 +290,7 @@ namespace EdS.Game.Editor
             MinePieces(notes);   // chantier V2.47.2 : matières du kit de mine (Resources/Mines), kit fait le 22 novembre 2026
             CryptPieces(notes);   // chantier V2.48.2 : matières du kit de crypte (Resources/Crypte), kit fait le 22 novembre 2026
             DungeonCreaturePieces(notes);   // V3.18 : créatures des donjons (Resources/Donjons/Creatures), celles qui sont livrées
+            VillagerPieces(notes);   // V3.24 : kit des villageois (Resources/Villageois) : avatar Humanoid et matière de chaque modèle
             GalleryPieces(notes);   // chantier V2.50b : matières du kit de galeries cristallines (Resources/Galeries), quand l'atelier l'aura livré
             SewerPieces(notes);   // chantier V2.49.2 : matières du kit d'égout (Resources/Egouts), quand l'atelier l'aura livré
             DrownedPieces(notes);   // chantier V2.50.1b : matières du kit de grotte noyée (Resources/Noyees), quand l'atelier l'aura livré
@@ -757,6 +758,35 @@ namespace EdS.Game.Editor
                 OwnMaterial(path, notes);
                 notes.Add("Donjons : créature " + creature + " (animations « Legacy »).");
             }
+        }
+
+        /// <summary>
+        /// V3.24 (décision de Damien du 19 décembre 2026) : les dix modèles du kit des villageois (<see cref="VillagerKit.AssetFolder"/>) :
+        /// import Humanoid (avatar fait d'après le modèle : squelette aux noms de Mixamo, pose de repos en T ; aucune animation importée, le
+        /// jeu leur donne celles des corps humains), puis leur matière d'après leurs textures « _couleur » et « _normale ». Un modèle dont
+        /// Unity ne fait pas un avatar Humanoid est signalé : ses habitants gardent le personnage de leur métier. Sans dossier : rien.
+        /// </summary>
+        private static void VillagerPieces(List<string> notes)
+        {
+            if (!AssetDatabase.IsValidFolder(VillagerKit.AssetFolder)) return;
+            var ready = new List<string>();
+            foreach (string villager in VillagerKit.Models)
+            {
+                string path = VillagerKit.AssetFolder + "/" + villager + ".fbx";
+                if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) continue;
+                if (importer.animationType != ModelImporterAnimationType.Human || importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel
+                    || importer.importAnimation)
+                {
+                    importer.animationType = ModelImporterAnimationType.Human;
+                    importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                    importer.importAnimation = false;
+                    importer.SaveAndReimport();
+                }
+                OwnMaterial(path, notes);
+                if (AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().Any(a => a != null && a.isValid && a.isHuman)) ready.Add(villager);
+                else notes.Add("Villageois : " + villager + " : Unity n'a pas fait d'avatar Humanoid de son squelette ; ses habitants gardent le personnage de leur métier.");
+            }
+            if (ready.Count > 0) notes.Add("Villageois : " + ready.Count + " modèles du kit (avatar Humanoid, animations des corps humains) : " + string.Join(", ", ready) + ".");
         }
 
         /// <summary>
