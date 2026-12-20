@@ -453,6 +453,25 @@ public sealed class V3243PhotoTests
         Assert.Single(KeyBindings.In(KeyContext.Photo), k => k.Key == "H");
     }
 
+    [Fact]
+    public void Revue_Codex_un_nouveau_geste_ne_reprend_pas_les_doigts_du_precedent()
+    {
+        // Revue Codex de la PR #402 : après un glissement et tous les doigts levés, le geste suivant reprenait les places du précédent.
+        string photo = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "PhotoMode.cs"));
+        // Sans doigt (souris seule), le suivi des doigts est oublié.
+        int mouse = photo.IndexOf("if (Input.touchCount == 0)", StringComparison.Ordinal);
+        int touches = photo.IndexOf("else ReadTouches(flat, dt);", mouse, StringComparison.Ordinal);
+        Assert.True(mouse > 0 && touches > mouse);
+        Assert.Contains("_touchesBefore = 0;", photo.Substring(mouse, touches - mouse), StringComparison.Ordinal);
+        // Un écart ne se calcule qu'entre les mêmes doigts, déjà posés : un nouveau contact ou un doigt changé repart de sa place.
+        int read = photo.IndexOf("private void ReadTouches(", StringComparison.Ordinal);
+        string body = photo.Substring(read, photo.IndexOf("_touchBefore[1] = _touchNow[1];", read, StringComparison.Ordinal) - read);
+        Assert.Contains("bool same = n > 0 && n == _touchesBefore;", body, StringComparison.Ordinal);
+        Assert.Contains("if (t.phase == TouchPhase.Began || t.fingerId != _fingerBefore[i]) same = false;", body, StringComparison.Ordinal);
+        Assert.True(body.IndexOf("same = false;", StringComparison.Ordinal) < body.IndexOf("if (same)", StringComparison.Ordinal));
+        Assert.DoesNotContain("new Vector2[2]", body, StringComparison.Ordinal);   // aucune allocation par image
+    }
+
     // --- Aventure et lieu d'essai « photo » ------------------------------------------------------------------------------------
 
     private static readonly ConcurrentDictionary<string, Lazy<EssaiSaveResult>> Built = new();

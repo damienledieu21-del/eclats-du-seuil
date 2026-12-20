@@ -158,6 +158,7 @@ namespace EdS.Game
                 if (_dragging) Look(Input.GetAxis("Mouse X") * (float)PhotoRules.LookSpeed, -Input.GetAxis("Mouse Y") * (float)PhotoRules.LookSpeed);
                 float scroll = Input.mouseScrollDelta.y;
                 if (scroll != 0f && !OverInterface()) _fov = (float)PhotoRules.Fov(_fov - scroll * PhotoRules.FovStep);
+                _touchesBefore = 0;   // revue Codex de la PR #402 : plus aucun doigt : le prochain contact repart de sa propre place
             }
             else ReadTouches(flat, dt);
 
@@ -183,33 +184,47 @@ namespace EdS.Game
             _pitch = (float)PhotoRules.Pitch(_pitch + pitch);
         }
 
-        /// <summary>Un doigt (hors des boutons) : regarder ; deux doigts : déplacer la caméra (glisser) et régler le champ (pincer).</summary>
+        /// <summary>
+        /// Un doigt (hors des boutons) : regarder ; deux doigts : déplacer la caméra (glisser) et régler le champ (pincer). Revue Codex de la
+        /// PR #402 : un écart ne se calcule qu'entre deux images où ce sont les mêmes doigts (identifiants), déjà posés ; un nouveau contact
+        /// (<c>TouchPhase.Began</c>), un doigt changé ou levé, ou une image sans doigt (<see cref="Drive"/>) repartent des places du moment,
+        /// sans reprendre celles d'un geste précédent.
+        /// </summary>
         private void ReadTouches(Quaternion flat, float dt)
         {
             int n = Mathf.Min(Input.touchCount, 2);
-            var now = new Vector2[2];
-            for (int i = 0; i < n; i++) now[i] = Input.GetTouch(i).position;
-            if (n == _touchesBefore && n > 0)
+            bool same = n > 0 && n == _touchesBefore;
+            for (int i = 0; i < n; i++)
+            {
+                Touch t = Input.GetTouch(i);
+                _touchNow[i] = t.position;
+                if (t.phase == TouchPhase.Began || t.fingerId != _fingerBefore[i]) same = false;
+                _fingerBefore[i] = t.fingerId;
+            }
+            if (same)
             {
                 float k = 1080f / Mathf.Max(1, Screen.height);
-                if (n == 1 && !OverInterface(Input.GetTouch(0).fingerId))
+                if (n == 1 && !OverInterface(_fingerBefore[0]))
                 {
-                    Vector2 d = (now[0] - _touchBefore[0]) * k;
+                    Vector2 d = (_touchNow[0] - _touchBefore[0]) * k;
                     Look(d.x * 0.15f, -d.y * 0.15f);
                 }
                 else if (n == 2)
                 {
-                    Vector2 mid = (now[0] + now[1]) * 0.5f, midBefore = (_touchBefore[0] + _touchBefore[1]) * 0.5f;
+                    Vector2 mid = (_touchNow[0] + _touchNow[1]) * 0.5f, midBefore = (_touchBefore[0] + _touchBefore[1]) * 0.5f;
                     Vector2 d = (mid - midBefore) * k;
                     _position += (flat * new Vector3(-d.x, 0f, -d.y)) * 0.01f;
-                    float pinch = (Vector2.Distance(now[0], now[1]) - Vector2.Distance(_touchBefore[0], _touchBefore[1])) * k;
+                    float pinch = (Vector2.Distance(_touchNow[0], _touchNow[1]) - Vector2.Distance(_touchBefore[0], _touchBefore[1])) * k;
                     _fov = (float)PhotoRules.Fov(_fov - pinch * 0.05f);
                 }
             }
             _touchesBefore = n;
-            _touchBefore[0] = now[0];
-            _touchBefore[1] = now[1];
+            _touchBefore[0] = _touchNow[0];
+            _touchBefore[1] = _touchNow[1];
         }
+
+        private readonly Vector2[] _touchNow = new Vector2[2];
+        private readonly int[] _fingerBefore = { -1, -1 };
 
         private static bool OverInterface() =>
             UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
