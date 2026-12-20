@@ -17,7 +17,8 @@
 # relevée par Tripo, sinon prix prévu) plus l'étape demandée ne dépasse jamais PLAFOND ; le solde est relu avant chaque commande.
 # L'identifiant d'une tâche est écrit dès sa création : une étape interrompue est reprise par son identifiant, sans seconde dépense.
 # Une étape réussie n'est refaite qu'avec REFAIRE=1 (l'ancienne reste dans les notes et compte dans le plafond) ; si seul son fichier
-# manque, sa sortie est retéléchargée par l'identifiant de la tâche, sans nouvelle dépense (decide).
+# manque (ou est vide, ou tronqué), sa sortie est retéléchargée par l'identifiant de la tâche, sans nouvelle dépense (decide) ; un
+# téléchargement passe par un fichier temporaire remplacé d'un coup, jamais un fichier à moitié écrit à sa place (fetch).
 # Les fichiers reçus sont des données : <bruts> est un dossier à part, hors du dépôt, et rien n'y est exécuté.
 import json, os, sys, time, urllib.error, urllib.request
 
@@ -90,9 +91,37 @@ def wait(task):
         time.sleep(8)
 
 
-def fetch(url, path):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"}), timeout=600) as r, open(path, "wb") as f:
-        f.write(r.read())
+# Revue Codex de la PR #406 : un fichier plus petit que ceci (vide ou tronqué par une coupure) ne compte pas comme reçu.
+MIN_BYTES = 1024
+
+
+def received(path):
+    """Le fichier d'une étape est-il là, et complet ? (absent, vide ou de moins de MIN_BYTES octets : non)"""
+    return os.path.isfile(path) and os.path.getsize(path) >= MIN_BYTES
+
+
+def fetch(url, path, opener=None):
+    """
+    Télécharge « url » dans « path » sans jamais laisser un fichier tronqué à sa place (revue Codex de la PR #406) : réception dans un
+    fichier temporaire du même dossier, remplacement atomique (os.replace) une fois tout reçu ; en cas d'échec le temporaire est supprimé
+    et l'erreur remonte. « opener » : pour les tests hors ligne (par défaut urllib.request.urlopen).
+    """
+    opener = opener or urllib.request.urlopen
+    temp = path + ".partiel"
+    try:
+        with opener(urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"}), timeout=600) as r, open(temp, "wb") as f:
+            while True:
+                block = r.read(1 << 20)
+                if not block:
+                    break
+                f.write(block)
+        if os.path.getsize(temp) < MIN_BYTES:
+            raise ValueError("réponse trop courte (%d octets)" % os.path.getsize(temp))
+        os.replace(temp, path)
+    except BaseException:
+        if os.path.exists(temp):
+            os.remove(temp)
+        raise
 
 
 def decide(last, has_file, refaire):
@@ -115,7 +144,7 @@ def step(out, sheet, genre, name, body, target):
     note = notes_of(out).get(code) or {"code": code, "nom": sheet["nom"], "etapes": []}
     last = next((s for s in reversed(note["etapes"]) if s["nom"] == name), None)
     path = os.path.join(out, code, target) if target else None
-    action = decide(last, path is None or os.path.exists(path), bool(os.environ.get("REFAIRE")))
+    action = decide(last, path is None or received(path), bool(os.environ.get("REFAIRE")))
     if action == "fait":
         print(code, name, "déjà fait, tâche", last["tache"], flush=True)
         return last
@@ -144,7 +173,7 @@ def step(out, sheet, genre, name, body, target):
             fetch(url, path)
             if output.get("rendered_image") and genre == "modele":
                 fetch(output["rendered_image"], os.path.join(out, code, sheet["nom"] + "_apercu.webp"))
-        except (urllib.error.URLError, TypeError, ValueError) as e:   # sortie expirée chez Tripo (7 jours) ou absente
+        except (urllib.error.URLError, OSError, TypeError, ValueError) as e:   # sortie expirée chez Tripo (7 jours), absente ou coupée
             if action != "retelecharger":
                 raise
             raise SystemExit("%s %s : sortie de la tâche %s introuvable (%s) ; une nouvelle tâche (dépense) demande REFAIRE=1."

@@ -2,8 +2,9 @@
 #   python3 -I test_tripo_villageois.py
 # Revue Codex de la PR #406 : une étape réussie dont le fichier local manque reprend la sortie de sa tâche (son identifiant) au lieu d'en
 # créer une nouvelle, payante ; une nouvelle tâche ne part que sans tâche notée, après un échec, ou avec REFAIRE=1. Les appels à Tripo sont
-# remplacés par des doublures : toute création de tâche (POST /task) ou tout contrôle de dépense fait échouer le test.
-import json, os, sys, tempfile, unittest
+# remplacés par des doublures : toute création de tâche (POST /task) ou tout contrôle de dépense fait échouer le test. Un téléchargement
+# coupé ne laisse jamais de fichier à sa place, et un fichier vide ou tronqué compte comme absent.
+import io, json, os, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tripo_villageois as t  # noqa: E402
@@ -38,7 +39,7 @@ class Step(unittest.TestCase):
 
         def fetch(url, path):
             with open(path, "wb") as f:
-                f.write(b"glb")
+                f.write(b"g" * 4096)
 
         t.call, t.guard, t.fetch = call, guard, fetch
         t.wait = lambda task: call("/task/" + task)["data"]
@@ -65,9 +66,73 @@ class Step(unittest.TestCase):
 
     def test_fichier_present_rien_a_faire(self):
         with open(os.path.join(self.out, "V02", "paysanne_rig.glb"), "wb") as f:
-            f.write(b"glb")
+            f.write(b"g" * 4096)
         t.step(self.out, {"code": "V02", "nom": "paysanne"}, "rig", "rig", {"type": "animate_rig"}, "paysanne_rig.glb")
         self.assertEqual([], self.calls)
+
+    def test_fichier_vide_ou_tronque_compte_comme_absent(self):
+        # Le fichier laissé par une coupure (vide ou de quelques octets) : la sortie est reprise, sans nouvelle tâche.
+        for content in (b"", b"glTF" * 10):
+            with open(os.path.join(self.out, "V02", "paysanne_rig.glb"), "wb") as f:
+                f.write(content)
+            self.calls.clear()
+            t.step(self.out, {"code": "V02", "nom": "paysanne"}, "rig", "rig", {"type": "animate_rig"}, "paysanne_rig.glb")
+            self.assertEqual([("/task/0a9a93fb-2530-4fe5-9e1e-519a510b0517", False)], self.calls)
+            self.assertEqual(4096, os.path.getsize(os.path.join(self.out, "V02", "paysanne_rig.glb")))
+            self.assertEqual(1, len(t.notes_of(self.out)["V02"]["etapes"]))
+
+
+class Fetch(unittest.TestCase):
+    """Le vrai fetch, avec une réponse simulée (aucun réseau)."""
+
+    class Answer(io.BytesIO):
+        def __init__(self, data, cut_after=None):
+            super().__init__(data)
+            self.cut_after = cut_after
+            self.sent = 0
+
+        def read(self, size=-1):
+            block = super().read(size)
+            self.sent += len(block)
+            if self.cut_after is not None and self.sent > self.cut_after:
+                raise ConnectionResetError("coupure simulée")
+            return block
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.path = os.path.join(self.folder, "paysan_rig.glb")
+
+    def opener(self, answer):
+        return lambda request, timeout=None: answer
+
+    def test_coupure_ne_laisse_aucun_fichier(self):
+        answer = self.Answer(b"x" * (3 << 20), cut_after=(1 << 20))
+        with self.assertRaises(ConnectionResetError):
+            t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(answer))
+        self.assertEqual([], os.listdir(self.folder))   # ni le fichier, ni le temporaire
+        self.assertFalse(t.received(self.path))
+
+    def test_coupure_garde_l_ancien_fichier_entier(self):
+        with open(self.path, "wb") as f:
+            f.write(b"a" * 4096)
+        with self.assertRaises(ConnectionResetError):
+            t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(b"b" * (3 << 20), cut_after=10)))
+        with open(self.path, "rb") as f:
+            self.assertEqual(b"a" * 4096, f.read())
+        self.assertEqual(["paysan_rig.glb"], os.listdir(self.folder))
+
+    def test_reponse_trop_courte_refusee(self):
+        with self.assertRaises(ValueError):
+            t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(b"")))
+        self.assertEqual([], os.listdir(self.folder))
+
+    def test_reception_complete(self):
+        data = b"glTF" + b"z" * (2 << 20)
+        t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(data)))
+        with open(self.path, "rb") as f:
+            self.assertEqual(data, f.read())
+        self.assertEqual(["paysan_rig.glb"], os.listdir(self.folder))
+        self.assertTrue(t.received(self.path))
 
 
 if __name__ == "__main__":
