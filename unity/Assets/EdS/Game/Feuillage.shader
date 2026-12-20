@@ -27,6 +27,12 @@ Shader "EdS/Feuillage"
         [HideInInspector] _PrevMap ("Feuillage de la saison d'avant", 2D) = "white" {}
         [HideInInspector] _HasPrev ("Fondu de saison", Float) = 0
         [HideInInspector] _Cull ("__cull", Float) = 0
+        // V3.23.25 : fondu devant le héros (copie posée par SpaceView quand l'arbre cache le héros) : opacité de la passe éclairée et son
+        // mélange (propres à ce shader, comme _FaceCull). Par défaut : plein, sans mélange, profondeur écrite, comme avant.
+        [HideInInspector] _Fade ("Fondu devant le héros", Range(0, 1)) = 1
+        [HideInInspector] _FadeSrc ("__fadesrc", Float) = 1
+        [HideInInspector] _FadeDst ("__fadedst", Float) = 0
+        [HideInInspector] _FadeZWrite ("__fadezwrite", Float) = 1
     }
 
     SubShader
@@ -59,6 +65,7 @@ Shader "EdS/Feuillage"
             half _VertexTint;
             half4 _GlowColor;
             half _HasPrev;
+            half _Fade;
         CBUFFER_END
 
         // V2.44.3 : progression de la transition (y de _EdsSeason, adoucie, 0 à 1), posée par SeasonView.
@@ -120,6 +127,8 @@ Shader "EdS/Feuillage"
             Name "Feuillage"
             Tags { "LightMode" = "UniversalForward" }
             Cull [_FaceCull]
+            Blend [_FadeSrc] [_FadeDst]
+            ZWrite [_FadeZWrite]
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -218,7 +227,8 @@ Shader "EdS/Feuillage"
                 color.rgb += SAMPLE_TEXTURE2D(_GlowMap, sampler_GlowMap, input.uv).rgb * _GlowColor.rgb;
 
                 color.rgb = MixFog(color.rgb, input.fogFactor);
-                return half4(color.rgb, 1.0h);
+                // V3.23.25 : la découpe garde la forme des feuilles ; l'opacité du fondu ne sert qu'au mélange de la copie transparente.
+                return half4(color.rgb, saturate(_Fade));
             }
             ENDHLSL
         }

@@ -189,7 +189,7 @@ public class StyleRulesTests
     {
         // Revue Codex de la PR #55 : un arbre ou un rocher des packs, entre la caméra et le Bastion, est retiré comme le décor simple.
         string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "SpaceView.cs"));
-        Assert.Contains("AddModelOccluders(tree);", view, StringComparison.Ordinal);
+        Assert.Contains("AddModelOccluders(tree, plant: true);", view, StringComparison.Ordinal);   // V3.23.25 : arbre = plante
         Assert.Contains("AddModelOccluders(rock);", view, StringComparison.Ordinal);
         // V3.11 : la boîte du modèle sert aussi d'enveloppe pour le moulin (la caméra dedans le fait passer en transparence).
         Assert.Contains("_occluders.Add(new Occluder { Transform = r.transform, Renderer = r, Lower = false, Min = box.min, Max = box.max,", view, StringComparison.Ordinal);
@@ -454,7 +454,7 @@ public class StyleRulesTests
         Assert.Contains("if (terrain) Forest(space);", view, StringComparison.Ordinal);
         Assert.Contains("? StyleLook.Decor(_root.transform, StyleSlot.Debris, id, at, 1f, 0f, true)", view, StringComparison.Ordinal);
         // Revue Codex de la PR #56 : les arbres de la lisière sont coupés devant le Bastion comme ceux des obstacles.
-        Assert.Contains("if (look != null) AddModelOccluders(look);", view, StringComparison.Ordinal);
+        Assert.Contains("if (look != null) AddModelOccluders(look, plant: !(debris && i % 4 == 3));", view, StringComparison.Ordinal);   // V3.23.25 : un arbre est une plante
         Assert.Contains("StyleWorld.Release(_terrain);", view, StringComparison.Ordinal);
         // Ambiance posée au démarrage, réglable pendant le jeu dans l'éditeur ; le halo seulement sur ordinateur.
         Assert.Contains("StyleWorld.Ambience(_camera.Camera)", game, StringComparison.Ordinal);   // V3.03 (10/n) : un objet du jeu par image
