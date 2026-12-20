@@ -547,6 +547,32 @@ public class V3245MeteoTests
         }
     }
 
+    [Fact]
+    public void Incendie_exclu_sous_le_niveau_note_au_registre_jamais_manque_apres_coup()
+    {
+        // Revue Codex de la PR #409 (P2) : une occurrence que les fermiers ne sauveraient pas seuls, vécue sous le niveau 5 : elle n'a pas
+        // lieu et est notée au registre sans issue ; le personnage monte au niveau 10 et la partie est rechargée après sa fin : rien n'est
+        // jugé après coup (ni « manqué », ni fait d'échec, ni farine plus chère, ni champ noir).
+        EventOccurrence o = FireOccurrences().Take(40).First(x => !FieldFire.FarmersSave(Vallons, FireEvent, x));
+        var before = new SavedEvent("zone.vallons/incendie_champ", 0, 0, o.Day - 1, EventOutcome.None);
+        WorldSession low = Open(AtTheSpark(o), Hero().WithEvents(new[] { before }), TickOf(o.StartAt / 1440, (int)(o.StartAt % 1440) + 1), Summer);
+        for (int i = 0; i < 4; i++) low.Step();
+        Assert.Null(low.FieldFireNow);
+        SavedEvent noted = low.EventRegistry.Single(e => e.Id == before.Id);
+        Assert.Equal((o.Day, EventOutcome.None, 0L, 0L), (noted.Last, noted.Outcome, noted.Won, noted.Lost));
+        SavedCharacter grown = low.Save().Character!.WithXp(2350);
+        Assert.Contains(grown.Events, e => e.Id == before.Id && e.Last == o.Day);   // durable : dans la sauvegarde
+        WorldSession later = Open(Zone(), grown, TickOf(o.EndAt / 1440, (int)(o.EndAt % 1440) + 5), Summer, market: new Market(ShippedMerchants));
+        var notices = new List<WorldEventNotice>();
+        for (int i = 0; i < 3; i++) notices.AddRange(later.Step().Events);
+        SavedEvent entry = later.EventRegistry.Single(e => e.Id == before.Id);
+        Assert.Equal((o.Day, EventOutcome.None, 0L), (entry.Last, entry.Outcome, entry.Lost));
+        Assert.DoesNotContain(notices, n => n.Event == Fire);
+        Assert.DoesNotContain(later.ActiveShocks, s => s.Id == "champ_brule");
+        Assert.False(later.Aftermath(Fire));
+        Assert.False(later.Narrative!.Knows("fact.event.incendie_champ.brule"));
+    }
+
     // --- Revue Codex de la PR #409 (P1) : toutes les entrées d'une session jugent les gués en crue ----------------------------------
 
     private static readonly Lazy<EssaiSaveResult> FloodEssai = new(() => EssaiSave.Build(DataDirectory, ScenariosDirectory, EssaiSave.FloodPlace));

@@ -116,8 +116,14 @@ namespace EdS.World
                     if (o.Day <= EventEntry(e).Last || _fireTried.Contains(key)) continue;
                     if (!FireFor(e, o))
                     {
-                        // Hors saison, sous le niveau ou sans les faits : notée sans issue une fois finie (comme sous le niveau minimum).
-                        if (now >= o.StartAt) _fireTried.Add(key);
+                        // Hors saison, sans date, sous le niveau ou sans les faits : l'occurrence n'a pas lieu pour ce personnage. Revue Codex de
+                        // la PR #409 (P2) : dès qu'elle prend, elle est notée au registre sans issue, durablement (comme les autres événements,
+                        // choix de Damien du 7 novembre 2026) : un rechargement plus tard, même au niveau voulu, ne la juge jamais « manquée ».
+                        if (now >= o.StartAt)
+                        {
+                            _fireTried.Add(key);
+                            SettleEvent(e, o, EventOutcome.None, null, notices);
+                        }
                         continue;
                     }
                     if (now < o.StartAt)
