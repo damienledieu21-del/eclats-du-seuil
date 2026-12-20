@@ -4467,7 +4467,7 @@
       "text.v319.exploit.lecteur_de_pierres.name": "Lecteur de pierres",
       "text.v319.exploit.lecteur_de_pierres.text": "Lire 5 pierres gravées.",
       "text.v319.exploit.memoire_d_orsedia.name": "Mémoire d'Orsédia",
-      "text.v319.exploit.memoire_d_orsedia.text": "Lire les 16 pierres gravées, des Sept Couronnes à Celui-qui-Attend.",
+      "text.v319.exploit.memoire_d_orsedia.text": "Lire les 17 pierres gravées, des Sept Couronnes à Celui-qui-Attend, et celle que seul l'éclair révèle.",
       "text.v319.exploit.chasseur_de_cartes.name": "Chasseur de cartes",
       "text.v319.exploit.chasseur_de_cartes.text": "Déterrer 3 trésors avec une carte au trésor.",
       "text.v319.exploit.toutes_les_cartes.name": "Le dessous des cartes",
@@ -5151,9 +5151,8 @@
       "text.v3245.epave.plein": "Ton sac est trop plein pour tout prendre : fais de la place.",
       "text.v3245.epave.loin": "Approche-toi de l'épave.",
       "text.v3245.foudre.pierres": "La foudre frappe une pierre levée. L'air sent le fer.",
-      "text.v3245.fermier.incendie_eteint": "Le champ repousse, tu as vu ? Chaque fois que je passe le puits, je pense au seau que tu m'as tendu.",
-      "text.v3245.fermier.incendie_brule": "Le champ noir, là-bas… Il repoussera. Mais d'ici là, la farine coûte ce qu'elle coûte.",
-      "text.v3245.fermier.crue": "Au printemps, quand il pleut trois jours de suite, les gués de la vallée débordent. Ne t'y risque pas : le pont suspendu tient bon."
+      "text.v3245.fermier.crue": "Au printemps, quand il pleut trois jours de suite, les gués de la vallée débordent. Ne t'y risque pas : le pont suspendu tient bon.",
+      "text.v3245.trophee.fils_orage": "La pierre foudroyée"
     }
   }
 }

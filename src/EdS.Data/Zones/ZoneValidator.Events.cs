@@ -76,8 +76,10 @@ namespace EdS.Data.Zones
                 else if (e.Kind is null) { Missing(report, path + ".kind", "« raid », « rift » ou « hunt »"); ok = false; }
                 else if (e.Kind == WorldEventDefinition.FireKindName)   // V3.24.5 (schéma 21) : incendie d'un champ
                 {
-                    if (schema21) { kind = WorldEventKind.Fire; known = true; }
-                    else { report.Add(path + ".kind", ValidationCode.InvalidValue, $"incendie d'un champ : schéma {FireSchemaVersion} attendu."); ok = false; }
+                    // Avant le schéma 21 : refusé à sa sorte seulement (le reste est lu comme un incendie, sans erreur de plus).
+                    kind = WorldEventKind.Fire;
+                    known = true;
+                    if (!schema21) { report.Add(path + ".kind", ValidationCode.InvalidValue, $"incendie d'un champ : schéma {FireSchemaVersion} attendu."); ok = false; }
                 }
                 else if (WorldEventDefinition.KindNames.ToList().IndexOf(e.Kind) is int k && k >= 0) { kind = (WorldEventKind)k; known = true; }
                 else { report.Add(path + ".kind", ValidationCode.InvalidValue, $"sorte d'événement « {e.Kind} » inconnue : « raid », « rift » ou « hunt »."); ok = false; }

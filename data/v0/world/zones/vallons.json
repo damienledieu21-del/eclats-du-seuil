@@ -2630,7 +2630,7 @@
         "creature": "echo_rare_fils_orage",
         "respawnMs": 1800000,
         "leashRange": 24,
-        "loot": "loot.chef_echo_des_dessous",
+        "loot": "loot.rare_fils_orage",
         "family": "echo",
         "level": 22,
         "rare": {
