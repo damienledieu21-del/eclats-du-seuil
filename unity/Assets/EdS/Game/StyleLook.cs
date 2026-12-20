@@ -632,8 +632,10 @@ namespace EdS.Game
         /// animé comme les corps humains : avatar Humanoid fait par Unity d'après son squelette aux noms de Mixamo, animations humaines du
         /// catalogue (<see cref="HumanCatalog.Clips"/> : attente, marche, parler, saluer, danser, gestes des métiers). Null, et rien ne reste,
         /// sans le modèle (ou sans ses matières), sans ces animations ou sans avatar Humanoid : l'habitant garde alors son repli.
+        /// <paramref name="outfit"/> (revue Codex de la PR #406) : la tenue de métier de l'habitant (<see cref="VillagerKit.OutfitOf"/>),
+        /// qui choisit ses gestes de travail comme pour un corps humain (la forge frappe, les marchands rangent leur étal).
         /// </summary>
-        public static StyleBody DressVillager(GameObject body, VillagerModel kit, float height, string lookId)
+        public static StyleBody DressVillager(GameObject body, VillagerModel kit, float height, string lookId, HumanOutfit outfit)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null || kit == null || catalog.Humans == null || catalog.Humans.Clips == null || catalog.Humans.Clips.Length == 0) return null;
@@ -655,7 +657,7 @@ namespace EdS.Game
             look.transform.localRotation = Quaternion.Euler(0f, (float)VillagerKit.Yaw, 0f);   // pas de demi-tour : le modèle regarde déjà vers +Z
             Renderer capsule = body.GetComponent<Renderer>();
             if (capsule != null) capsule.enabled = false;
-            var dressed = new StyleBody(look.transform, player, height, HumanOutfit.Peasant);
+            var dressed = new StyleBody(look.transform, player, height, outfit);
             dressed.Seed(lookId ?? kit.Id);   // attente et regard propres à chacun, comme les corps humains
             return dressed;
         }

@@ -95,6 +95,15 @@ namespace EdS.Runtime
             return null;
         }
 
+        /// <summary>
+        /// Revue Codex de la PR #406 : la tenue de métier de l'habitant (forge, commerce, champs…), qui choisit ses gestes de travail
+        /// (<see cref="HumanLooks.WorkClip"/>) : la même que celle que son corps humain de repli recevait (<see cref="HumanLooks.For"/> avec
+        /// son identifiant et son personnage <see cref="Resident.Character"/>). Le forgeron frappe, le boulanger et la marchande rangent
+        /// leur étal, les paysans récoltent.
+        /// </summary>
+        public static HumanOutfit OutfitOf(Resident resident) =>
+            HumanLooks.OutfitOf(StyleRules.CharacterOf(resident.Id ?? string.Empty), StyleRules.CharacterOf(resident.Character ?? string.Empty));
+
         /// <summary>Chemin de <c>Resources.Load</c> du modèle.</summary>
         public static string ResourceOf(VillagerModel model) => Folder + model.File;
 

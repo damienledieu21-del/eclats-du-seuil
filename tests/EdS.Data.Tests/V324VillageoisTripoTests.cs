@@ -131,7 +131,7 @@ public sealed class V324VillageoisTripoTests
     {
         string residents = File.ReadAllText(Repo("unity", "Assets", "EdS", "Game", "SpaceView.Residents.cs"));
         string dress = residents.Substring(residents.IndexOf("private ResidentBody DressResident(Resident r)", StringComparison.Ordinal));
-        int kit = dress.IndexOf("StyleLook.DressVillager(body, kit, (float)VillagerKit.FitHeight(kit, r.Scale), r.Id)", StringComparison.Ordinal);
+        int kit = dress.IndexOf("StyleLook.DressVillager(body, kit, (float)VillagerKit.FitHeight(kit, r.Scale), r.Id, VillagerKit.OutfitOf(r))", StringComparison.Ordinal);
         int fallback = dress.IndexOf("StyleLook.Dress(body, StyleSlot.Character, character, 1.8f, r.Id)", StringComparison.Ordinal);
         Assert.True(kit > 0 && fallback > kit, "le kit d'abord, le personnage du métier en repli");
         Assert.Contains("if (look == null) look = StyleLook.Dress(", dress, StringComparison.Ordinal);
@@ -143,6 +143,9 @@ public sealed class V324VillageoisTripoTests
         string villager = style.Substring(style.IndexOf("public static StyleBody DressVillager(", StringComparison.Ordinal));
         villager = villager.Substring(0, villager.IndexOf("\n        }\n", StringComparison.Ordinal));
         Assert.Contains("HumanMotion.Create(model.GetComponentInChildren<Animator>(), catalog.Humans.Clips)", villager, StringComparison.Ordinal);
+        // Revue Codex de la PR #406 : la tenue de métier reçue (pas toujours celle du paysan) choisit les gestes de travail (StyleBody).
+        Assert.Contains("new StyleBody(look.transform, player, height, outfit)", villager, StringComparison.Ordinal);
+        Assert.DoesNotContain("HumanOutfit.Peasant", villager, StringComparison.Ordinal);
         Assert.Contains("Object.Destroy(look);", villager, StringComparison.Ordinal);
         // Échelle avant rotation : le modèle est mis à sa taille (Fit), puis seulement tourné (aucun demi-tour : il regarde vers +Z).
         Assert.True(villager.IndexOf("Fit(prefab, height", StringComparison.Ordinal) < villager.IndexOf("localRotation", StringComparison.Ordinal));
@@ -158,6 +161,41 @@ public sealed class V324VillageoisTripoTests
         Assert.Contains("OwnMaterial(path, notes);", pieces, StringComparison.Ordinal);
         Assert.Contains("new BuildKit(\"Villageois\", VillagerKit.AssetFolder, VillagerPieces)",
             File.ReadAllText(Repo("unity", "Assets", "EdS", "Editor", "EdsStyle.Construction.cs")), StringComparison.Ordinal);
+    }
+
+    /// <summary>Les habitants des Vallons (région de la partie neuve, partagée avec <see cref="V258VillageoisTests"/>).</summary>
+    private static IReadOnlyList<Resident> Residents() => V258VillageoisTests.SharedWorld.Residents;
+
+    [Fact]
+    public void Chaque_habitant_du_kit_garde_les_gestes_de_son_metier()
+    {
+        // Revue Codex de la PR #406 : la tenue (et donc les gestes de travail) est celle que le corps humain de repli recevait.
+        var trades = new Dictionary<VillagerTrade, HumanOutfit>
+        {
+            [VillagerTrade.Smith] = HumanOutfit.Smith, [VillagerTrade.Baker] = HumanOutfit.Merchant, [VillagerTrade.Merchant] = HumanOutfit.Merchant,
+            [VillagerTrade.Farmer] = HumanOutfit.Peasant, [VillagerTrade.Laborer] = HumanOutfit.Peasant, [VillagerTrade.Washer] = HumanOutfit.Peasant,
+            [VillagerTrade.Child] = HumanOutfit.Peasant,
+        };
+        string[] clips = { "Idle", "Walk", "Work_Chop", "Gather_Kneel", "Gather_Table", "Gather_Harvest", "Gather_Plant", "Gather_Water" };
+        int seen = 0;
+        foreach (Resident r in Residents())
+        {
+            HumanOutfit outfit = VillagerKit.OutfitOf(r);
+            // Toujours la tenue du corps humain de repli (même identifiant, même personnage).
+            Assert.Equal(HumanLooks.For(r.Id, r.Character).Outfit, outfit);
+            if (trades.TryGetValue(r.Trade, out HumanOutfit want))
+            {
+                Assert.Equal(want, outfit);
+                seen++;
+            }
+            if (r.Trade == VillagerTrade.Smith)
+                Assert.Contains(HumanLooks.WorkClip(clips, outfit, 0), new[] { "Work_Chop", "Gather_Kneel" });
+            if (r.Trade == VillagerTrade.Baker || r.Trade == VillagerTrade.Merchant)
+                Assert.Equal("Gather_Table", HumanLooks.WorkClip(clips, outfit, 0));
+        }
+        Assert.True(seen > 0);
+        Assert.Contains(Residents(), r => r.Trade == VillagerTrade.Smith);
+        Assert.Contains(Residents(), r => r.Trade == VillagerTrade.Baker);
     }
 
     [Fact]
