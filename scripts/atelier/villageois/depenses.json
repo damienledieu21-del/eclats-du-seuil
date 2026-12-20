@@ -1,0 +1,295 @@
+{
+ "commentaire": "Dépenses Tripo du kit des villageois (V3.24), relevées par tâche (champ consumed_credit). Plafond : 560 crédits (décision de Damien du 19 décembre 2026, 20 h 33), reprises comprises. Squelettes : version « v1.0-20240301 » relevée par Tripo sur les tâches (la v3.0 n'est pas joignable par l'API v2 ; le champ « model » envoyé pour V01 a été ignoré). Deux demandes refusées (HTTP 400, aucune tâche, rien de dépensé) ne figurent pas ici.",
+ "plafond": 560,
+ "taches": [
+  {
+   "code": "V01",
+   "nom": "paysan",
+   "etape": "modele",
+   "tache": "1d1255d4-ce9d-4cde-b7b7-bb0b91995ed2",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V01",
+   "nom": "paysan",
+   "etape": "verification",
+   "tache": "d08bf8eb-0a79-4d69-ad34-b470de4a483e",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V01",
+   "nom": "paysan",
+   "etape": "rig",
+   "tache": "17b232db-b2cc-4818-9ed7-aebff7e6357b",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V01",
+   "nom": "paysan",
+   "etape": "animation_Walk",
+   "tache": "7177d213-3b29-4a18-a3e9-969be7bc291a",
+   "etat": "success",
+   "credits": 10
+  },
+  {
+   "code": "V02",
+   "nom": "paysanne",
+   "etape": "modele",
+   "tache": "14cf5276-1cf8-4cd1-a807-009d5462f5b6",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V02",
+   "nom": "paysanne",
+   "etape": "verification",
+   "tache": "287464d5-7daf-46b9-a8ca-72a65be200c6",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V02",
+   "nom": "paysanne",
+   "etape": "rig",
+   "tache": "0a9a93fb-2530-4fe5-9e1e-519a510b0517",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V03",
+   "nom": "vieil_homme",
+   "etape": "modele",
+   "tache": "e42b22f9-3c6b-445b-bea3-484bef0bfdb1",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V03",
+   "nom": "vieil_homme",
+   "etape": "verification",
+   "tache": "d1a9cf0e-a98a-4f5f-97d7-405090e369bf",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V03",
+   "nom": "vieil_homme",
+   "etape": "rig",
+   "tache": "565852d4-3491-4181-9beb-82dba61b0876",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V04",
+   "nom": "vieille_femme",
+   "etape": "modele",
+   "tache": "828b5c99-a7b0-489c-b261-2971731fe9fe",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V04",
+   "nom": "vieille_femme",
+   "etape": "verification",
+   "tache": "ef9afc7c-5c70-4f8d-b100-982193a245e2",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V04",
+   "nom": "vieille_femme",
+   "etape": "rig",
+   "tache": "4dcd87cd-af1d-49bd-a1b5-80a4d9ddb265",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V05",
+   "nom": "garcon",
+   "etape": "modele",
+   "tache": "4cbaad13-d64d-4542-8f97-291cdc8152cd",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V05",
+   "nom": "garcon",
+   "etape": "verification",
+   "tache": "d72df04b-7901-433e-927b-1d6a64f5df4c",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V05",
+   "nom": "garcon",
+   "etape": "rig",
+   "tache": "459b87c4-3d4e-49f5-8805-3f8ec39ea655",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V06",
+   "nom": "fillette",
+   "etape": "modele",
+   "tache": "c7e2f589-90d5-4593-bc5c-2fb033ad1262",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V06",
+   "nom": "fillette",
+   "etape": "verification",
+   "tache": "d795754c-bb0e-486a-bdca-cda21f324a0e",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V06",
+   "nom": "fillette",
+   "etape": "rig",
+   "tache": "94e5cde9-0be6-4962-97ab-877a33cc64a5",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V07",
+   "nom": "boulanger",
+   "etape": "modele",
+   "tache": "b14d8fcc-882c-487d-b628-b6d04abadde2",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V07",
+   "nom": "boulanger",
+   "etape": "verification",
+   "tache": "f07cce6e-d67f-49b4-a39c-c3d45e8e1d28",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V07",
+   "nom": "boulanger",
+   "etape": "rig",
+   "tache": "6fff94ee-e542-4ba5-bc71-df96b1d411f0",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V08",
+   "nom": "forgeron",
+   "etape": "modele",
+   "tache": "bff671ed-ac75-4863-892d-298999062486",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V08",
+   "nom": "forgeron",
+   "etape": "verification",
+   "tache": "68345013-ccda-45f9-a1a1-538b852cbe03",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V08",
+   "nom": "forgeron",
+   "etape": "rig",
+   "tache": "8bd0fe83-ddeb-4c9c-b6d6-c9c3fbb69059",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V09",
+   "nom": "marchande",
+   "etape": "modele",
+   "tache": "16c4d70f-a870-4584-8305-9bf8f92fac8a",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V09",
+   "nom": "marchande",
+   "etape": "verification",
+   "tache": "fb5187e9-8d76-43a2-91e7-1c9e0a22d94e",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V09",
+   "nom": "marchande",
+   "etape": "rig",
+   "tache": "0c00bf80-e846-4cb8-a23f-15841ab9d693",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  },
+  {
+   "code": "V10",
+   "nom": "fermier",
+   "etape": "modele",
+   "tache": "bc538eb7-3591-4e12-8f69-d4bf212580f5",
+   "etat": "success",
+   "credits": 20
+  },
+  {
+   "code": "V10",
+   "nom": "fermier",
+   "etape": "verification",
+   "tache": "c17acb58-e022-4a39-b3ed-03d69b4114ea",
+   "etat": "success",
+   "credits": 0
+  },
+  {
+   "code": "V10",
+   "nom": "fermier",
+   "etape": "rig",
+   "tache": "fce22b0e-652b-48b0-98a5-91c5fe65cc94",
+   "etat": "success",
+   "credits": 25,
+   "squelette": {
+    "rig_type": "biped",
+    "spec": "mixamo"
+   }
+  }
+ ],
+ "total": 460
+}

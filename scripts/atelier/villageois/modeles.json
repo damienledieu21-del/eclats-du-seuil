@@ -1,0 +1,121 @@
+{
+ "commentaire": "Fiches du kit des villageois (V3.24, décision de Damien du 19 décembre 2026, 20 h 33 : 560 crédits au plus). Dix habitants des Vallons (VillageLife.ModelOf) : modèle texturé (text_to_model), puis squelette humanoïde de Tripo aux noms de Mixamo (animate_rig, rig_type biped, spec mixamo ; voir « squelette ») pour jouer les animations Humanoid du jeu (attente, marche, parler, saluer, danser…). hauteur : taille finie du modèle (m) ; le jeu la garde (VillagerKit.Height), l'échelle de l'habitant (enfant 0,72, ancien 0,96) est compensée. faces : nombre de faces demandé à Tripo. Robes et tabliers coupés au genou (une robe jusqu'au sol se déforme avec les jambes, essai des chefs du 12 décembre 2026) ; mains vides (aucun objet tenu).",
+ "style": "Stylized realism, medieval fantasy game character for a cosy village, hand-painted look with realistic proportions, muted natural colours, soft even lighting baked in the texture, no cast shadows. One single full-body human character isolated on a plain background, no ground, no base plate, no stand, no scenery.",
+ "pose": "Standing upright in a strict A-pose: arms straight, held 45 degrees away from the body, hands open, legs apart, feet flat, symmetrical, facing forward, whole body visible from head to toe.",
+ "negatif": "ground plane, terrain, floor, base plate, pedestal, multiple characters, weapon, shield, tool, basket, object in hands, walking stick, floor-length robe, long skirt, cape, raised hood, text, low quality, blurry",
+ "prix": {
+  "modele": 20,
+  "verification": 0,
+  "rig": 25,
+  "animation": 10,
+  "note": "Prix constatés chez Tripo (kits de novembre et de décembre 2026) et grille publique (Auto Rig 0,25 $, Animation Retarget 0,10 $ par animation, Rig Check gratuit). Une seule animation payée pour tout le kit : la marche d'essai de V01 (contrôle du squelette) ; le jeu prend ses propres animations Humanoid."
+ },
+ "squelette": {
+  "rig_type": "biped",
+  "spec": "mixamo",
+  "note": "Squelette bipède de Tripo aux noms d'os de Mixamo (spec « mixamo » : mixamorig:Hips… 23 os, sans doigts), dont Unity fait un avatar Humanoid. Version : celle par défaut de l'API v2 (« v1.0-20240301 », relevée sur la tâche de V01), celle des corps debout des donjons (V3.18.1). La v3.0 (« v3.0-20260909 ») demandée le 19 décembre 2026 n'est pas joignable d'ici : l'API v2 refuse ce numéro (HTTP 400, code 1004, rien de dépensé) et l'API v3 (openapi.tripo3d.ai) n'est pas ouverte au réseau de la session. Le préréglage bipède de la v2.5, qui a échoué pour le golem et le spectre, n'est pas employé. Pose de repos remise en T exact dans Blender (finir_villageois.py)."
+ },
+ "modeles": [
+  {
+   "code": "V01",
+   "nom": "paysan",
+   "id": "habitantpaysan",
+   "hauteur": 1.78,
+   "faces": 12000,
+   "femme": false,
+   "enfant": false,
+   "essai": [{"nom": "Walk", "preset": "preset:walk"}],
+   "description": "A medieval village peasant man in his thirties, lean and weathered, short brown hair and a short beard, a loose undyed linen shirt with rolled sleeves under a sleeveless brown wool jerkin, a rope belt with a small leather pouch, patched dark green wool trousers with cloth leg wraps below the knee, worn leather shoes, empty bare hands."
+  },
+  {
+   "code": "V02",
+   "nom": "paysanne",
+   "id": "habitantpaysanne",
+   "hauteur": 1.66,
+   "faces": 12000,
+   "femme": true,
+   "enfant": false,
+   "description": "A medieval village peasant woman in her late twenties, sturdy and kind-faced, auburn hair in a braid under a white linen headscarf, a faded blue wool dress cut just below the knee with sleeves rolled to the elbow, a short cream linen apron, a leather belt, thick grey wool stockings, worn leather shoes, empty bare hands."
+  },
+  {
+   "code": "V03",
+   "nom": "vieil_homme",
+   "id": "habitantvieilhomme",
+   "hauteur": 1.7,
+   "faces": 12000,
+   "femme": false,
+   "enfant": false,
+   "description": "An old medieval village man in his seventies, thin and slightly stooped, bald crown with white hair at the sides and a full white beard, a brown wool tunic to the knee, a short dark wool shoulder cape with the hood down, a woven belt, grey wool trousers, soft leather boots, empty bare hands, no walking stick."
+  },
+  {
+   "code": "V04",
+   "nom": "vieille_femme",
+   "id": "habitantvieillefemme",
+   "hauteur": 1.58,
+   "faces": 12000,
+   "femme": true,
+   "enfant": false,
+   "description": "An old medieval village woman in her seventies, small and wrinkled with a warm smile, grey hair under a white linen coif, a dark plum wool dress cut just below the knee, a knitted grey shawl crossed over the chest and tied at the back, a small linen apron, dark wool stockings, worn leather shoes, empty bare hands, no walking stick."
+  },
+  {
+   "code": "V05",
+   "nom": "garcon",
+   "id": "habitantgarcon",
+   "hauteur": 1.3,
+   "faces": 10000,
+   "femme": false,
+   "enfant": true,
+   "description": "A medieval village boy about ten years old, real child proportions with a slightly larger head and short limbs, tousled sandy hair, freckles, a cheeky grin, a loose ochre linen tunic belted with a cord, brown trousers to mid-calf, small worn leather shoes, empty hands."
+  },
+  {
+   "code": "V06",
+   "nom": "fillette",
+   "id": "habitantfillette",
+   "hauteur": 1.24,
+   "faces": 10000,
+   "femme": true,
+   "enfant": true,
+   "description": "A medieval village girl about nine years old, real child proportions with a slightly larger head and short limbs, two brown braids, rosy cheeks, a simple dusty-pink wool dress cut just below the knee, a short white linen apron, a cord belt, light wool stockings, small leather shoes, empty hands."
+  },
+  {
+   "code": "V07",
+   "nom": "boulanger",
+   "id": "habitantboulanger",
+   "hauteur": 1.76,
+   "faces": 12000,
+   "femme": false,
+   "enfant": false,
+   "description": "A medieval village baker, a stout jolly man in his forties, rosy cheeks, a short dark beard, a flat white linen baker's cap, a cream linen shirt with sleeves rolled up over flour-dusted forearms, a white flour-dusted apron ending at the knee, brown wool trousers, leather shoes, empty bare hands."
+  },
+  {
+   "code": "V08",
+   "nom": "forgeron",
+   "id": "habitantforgeron",
+   "hauteur": 1.84,
+   "faces": 12000,
+   "femme": false,
+   "enfant": false,
+   "description": "A medieval village blacksmith, a tall broad-shouldered muscular man in his forties, shaved head, thick dark beard, bare muscular arms, a soot-stained grey linen shirt with the sleeves cut off, a heavy scorched brown leather apron to the knee, a wide belt, dark trousers, heavy leather boots, empty bare hands."
+  },
+  {
+   "code": "V09",
+   "nom": "marchande",
+   "id": "habitantmarchande",
+   "hauteur": 1.68,
+   "faces": 12000,
+   "femme": true,
+   "enfant": false,
+   "description": "A medieval market trader woman in her forties, confident smile, dark hair in a bun under a small red linen cap, a mustard-yellow wool dress cut just below the knee with a laced brown leather bodice, a coin purse and a ring of keys at the belt, a short striped apron, dark wool stockings, leather shoes, empty bare hands."
+  },
+  {
+   "code": "V10",
+   "nom": "fermier",
+   "id": "habitantfermier",
+   "hauteur": 1.8,
+   "faces": 12000,
+   "femme": false,
+   "enfant": false,
+   "description": "A medieval farmer, a big sun-tanned man in his fifties, grey-streaked hair and stubble, a wide-brimmed straw hat, a loose sand-coloured linen smock to mid-thigh belted with a leather strap, brown wool trousers with muddy knees tucked into tall worn boots, empty bare hands."
+  }
+ ]
+}
