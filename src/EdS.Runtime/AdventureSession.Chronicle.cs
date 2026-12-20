@@ -82,6 +82,48 @@ namespace EdS.Runtime
         /// <summary>Les traces de tes choix visibles dans la zone en jeu (décor).</summary>
         public IReadOnlyList<ChronicleMark> ChronicleMarks => World is null ? (IReadOnlyList<ChronicleMark>)Array.Empty<ChronicleMark>() : World.ChronicleMarksHere();
 
+        /// <summary>V3.24.2 : le panneau de la chronique est ouvert (touche d'action au panneau) ; l'affichage le montre et le referme.</summary>
+        public bool ChronicleOpen { get; private set; }
+
+        /// <summary>Lignes montrées par le panneau ouvert (prises à l'ouverture), les plus récentes d'abord.</summary>
+        public IReadOnlyList<ChronicleLine> ChronicleShownLines { get; private set; } = Array.Empty<ChronicleLine>();
+
+        /// <summary>Ouvre le panneau de la chronique (à portée de lecture) ; faux sinon.</summary>
+        public bool ReadChronicle()
+        {
+            if (!ChronicleBoardInReach) return false;
+            ChronicleShownLines = ChronicleLines(BookLines);
+            ChronicleOpen = true;
+            _dirty = true;
+            return true;
+        }
+
+        /// <summary>Referme le panneau de la chronique.</summary>
+        public void CloseChronicle()
+        {
+            ChronicleOpen = false;
+            _dirty = true;
+        }
+
+        /// <summary>
+        /// Clé de ce que l'affichage montre des conséquences (traces de la zone, état de la tour du hameau) : elle change quand il faut refaire le
+        /// décor (relue deux fois par seconde au plus par l'affichage).
+        /// </summary>
+        public string ChronicleDecorKey
+        {
+            get
+            {
+                if (World is null) return string.Empty;
+                var b = new System.Text.StringBuilder(World.Definition?.Id ?? string.Empty);
+                foreach (ChronicleMark m in World.ChronicleMarksHere()) b.Append('|').Append(m.Id);
+                b.Append("|tour:").Append((int)World.RebuildPhaseOf(TowerSite)).Append(':').Append(World.RebuildState.Of(TowerSite)?.Stage ?? 0);
+                return b.ToString();
+            }
+        }
+
+        /// <summary>V3.24.2 : le chantier de la tour du hameau (exil de Mâchefer).</summary>
+        public const string TowerSite = "tour_du_hameau";
+
         /// <summary>Les entrées écrites pendant le tick, annoncées (« La chronique du Bourg retient : … »).</summary>
         private void ChronicleMessages(WorldSession world)
         {
