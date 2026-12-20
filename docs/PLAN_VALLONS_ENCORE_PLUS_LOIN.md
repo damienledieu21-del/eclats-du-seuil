@@ -59,41 +59,80 @@ Unity, le panneau sur la place (formes simples) et la page du livre ; **sauvegar
 **Risques** : une partie ancienne n'a pas de dates pour ses exploits passés : au chargement, la chronique est **rebâtie** depuis les faits
 et registres sans jour (« avant que l'on tienne la chronique ») ; ordre des entrées d'un même tick à fixer (ordre des événements stable).
 
-## 2. Ta propre boulangerie
+## 2. Une échoppe pour chaque métier (la boulangerie et les six autres)
 
-**Ce que voit le joueur** : un **étal à lui** au marché du Bourg (loué au prévôt du marché, un PNJ du Bourg à créer). Il cuit au **four de Firmin**
-pains, viennoiseries et pâtisseries, les pose sur son étal, et les **villageois viennent acheter** aux heures du marché ; sa
-**réputation de boulanger** monte (« mitron », « fournier », « maître boulanger des Vallons ») ; des **commandes spéciales** arrivent : la
-galette de la Nuit des Lanternes, la fouace des Semailles, la pièce montée d'un **mariage** au village, le pain bénit d'un enterrement.
+**Décision de Damien du 19 décembre 2026, 20 h 30** : l'idée de la boulangerie vaut pour **chacun des 7 métiers** de `crafting.json`
+(forge, herboristerie, minage, pêche, cuisine, bûcheronnage, taille de pierre). Chaque métier a **son échoppe** : un étal, des clients,
+une **réputation de métier**, des **commandes spéciales**. La boulangerie est l'échoppe de la cuisine, et la première à sortir.
 
-**Règles proposées**
+**Ce que voit le joueur** : une **échoppe à lui** au marché du Bourg pour chaque métier (louée au prévôt du marché, un PNJ du Bourg à
+créer). Il fabrique ou récolte, pose ses pièces sur l'étal, et les **villageois viennent acheter** aux heures du marché ; sa **réputation
+de métier** monte (pour la cuisine : « mitron », « fournier », « maître boulanger des Vallons ») ; des **commandes spéciales** arrivent.
 
-- **L'étal** : loué une fois (cuivre), il a des **cases** (6, puis 9 et 12 avec la réputation). Le joueur y pose **ses** pièces : seuls les
-  produits **qu'il a cuits** se vendent (la marque du pâtissier `signedBy` de la V2.x s'étend à toutes les recettes du four) ; un pain
-  acheté chez Firmin ne s'y vend pas : **acheter puis revendre ne rapporte toujours rien** (règle des prix du 7 novembre 2026).
-- **Les clients** : aux heures du marché (et au grand jour de marché, V2.14), une **demande du jour** tirée par `Pcg32` sur la clé du jour
-  (`zone.vallons/bakery/<jour>`) : combien de clients, ce qu'ils veulent ; la saison (recettes de saison), la fête en cours et la météo
-  (moins de monde sous l'averse) la changent. Un client servi paie le **prix de l'étal** (valeur du produit × qualité × palier de
-  réputation des villageois, mêmes paliers que les marchands), jamais au-delà d'un plafond par jour : le four ne devient pas une mine d'or.
-- **Réputation de boulanger** : une grandeur à part (0 à 1 000, paliers comme la réputation des factions), gagnée par les ventes, les
-  commandes et les concours ; elle donne des titres, des cases, des recettes (pièce montée, galette des rois), des meubles pour la maison,
-  **jamais de puissance**. Les villageois gagnent un peu aussi (+1 par jour de marché tenu).
+**Étals d'artisan, pas boutiques de marchands** : le nouveau moteur (`WorldSession.Stalls`, `stalls.json`, `character.stalls`) est
+**distinct des boutiques des marchands** (`WorldSession.Shops`, `ShopRules`, [MONDE.md](MONDE.md)). L'échoppe du joueur est un **étal du
+marché du Bourg**, pas la boutique de Firmin : celle-ci garde son commis **Bastien** ; en l'absence du joueur, c'est **Firmin** qui vend
+un peu à l'étal (décision 3 de Damien, inchangée).
+
+**Les sept échoppes (noms et clients proposés par Claude)**
+
+| Métier | Échoppe | Ce qui s'y vend | Clients et commandes (lieux et PNJ du monde) |
+|---|---|---|---|
+| Cuisine | **Boulangerie** (au four de Firmin, PNJ existant) | pains, viennoiseries, pâtisseries | villageois ; galette de la Nuit des Lanternes, fouace des Semailles, **pièce montée d'un mariage**, pain bénit d'un enterrement |
+| Forge | **Forge-armurerie** (forge de Maëlle et Garin l'armurier, PNJ existants) | fers, outils, pièces d'armure simples | **gardes** du Bourg et des portes, **mercenaires** de la guilde ; lot d'armes pour la garde, ferrures pour les fermes |
+| Herboristerie | **Officine** | potions, onguents, tisanes | **abbaye** (malades à soigner) et villageois ; la commande change **selon la saison** (rhumes d'hiver, fièvres d'été) |
+| Bûcheronnage | **Menuiserie** | planches, **meubles** | **maisons reconstruites** (V3.24.2) ; meubles pour un **mariage** ; charrettes et caisses pour le marché |
+| Taille de pierre | **Atelier de lapidaire** | **gemmes**, **runes**, **meubles de pierre** | **château viticole** (pressoir, chai : dalles, bassins, bijoux) ; collectionneurs de passage |
+| Pêche | **Poissonnerie** | poissons (la **fraîcheur** compte : un poisson pêché ce jour vaut plus) | **criée du ponton** (**à créer** : pontons et cabanes sur pilotis du lac) ; la table de l'auberge |
+| Minage | **Comptoir de minerai** | minerai, lingots | **guilde** et **forgerons PNJ** ; le hameau des mineurs |
+
+Les PNJ nouveaux (le prévôt du marché, les commis, les chefs de commande qui n'existent pas encore : un **intendant du château**, une
+**sœur de l'abbaye**, un **chef des mineurs**, un **criéur du ponton**) sont **à créer** ; chaque PR vérifie les lieux et PNJ dans
+[MONDE.md](MONDE.md) avant de les citer. La liste s'appuie sur des lieux déjà dans la zone (forge de Maëlle, four de Firmin, Garin, abbaye en
+ruine, hameau des mineurs, pontons et cabanes sur pilotis du lac, château et son pressoir) ; la **criée du ponton** est **à créer**.
+
+**Règles proposées** (les mêmes pour les sept échoppes : **un seul moteur commun, paramétré par des données**)
+
+- **L'échoppe** : louée une fois (cuivre), elle a des **cases** (6, puis 9 et 12 avec la réputation de métier). Le joueur y pose **ses**
+  pièces : seuls les produits **fabriqués ou récoltés par lui** se vendent (la marque `signedBy` de la V2.x s'étend à toutes les
+  recettes et récoltes concernées) ; une pièce achetée à un marchand ne s'y vend pas : **acheter puis revendre ne rapporte toujours
+  rien** (règle des prix du 7 novembre 2026).
+- **Les clients** : aux heures du marché (et au grand jour de marché, V2.14), une **demande du jour** tirée par `Pcg32` sur la clé du
+  jour (`zone.vallons/shop/<métier>/<jour>`) : combien de clients, ce qu'ils veulent ; la saison, la fête en cours et la météo (moins de
+  monde sous l'averse) la changent. Un client servi paie le **prix de l'étal** (valeur du produit × qualité × palier de réputation des
+  villageois, mêmes paliers que les marchands).
+- **Un plafond de gains par jour et par échoppe** (**décision de Damien**, pas de plafond commun) : chaque échoppe a le sien, réglé dans
+  ses données ; le four, la forge ou le ponton ne deviennent pas une mine d'or, et un métier ne bride pas les autres. La valeur du
+  plafond reste une proposition de Claude.
+- **Réputation de métier** : une grandeur par échoppe (0 à 1 000, paliers comme la réputation des factions), gagnée par les ventes, les
+  commandes et les concours ; elle donne des titres, des cases, des recettes, des meubles pour la maison, **jamais de puissance**. Les
+  villageois gagnent un peu aussi (+1 par jour de marché tenu).
+- **En ton absence** (**décision de Damien**) : **un PNJ commis par métier** tient l'échoppe et vend un peu, comme Firmin : **trois pièces
+  par jour au plus, sans réputation** (le commis de la boulangerie est Firmin, décision 3 ; Bastien reste le commis de sa boutique ; les six autres commis sont **à créer**).
 - **Commandes spéciales** : une commande a un PNJ, un produit, une qualité minimale et un délai en jours du monde ; réussie, cuivre,
-  réputation de boulanger et, pendant une fête, **monnaie de la fête** (une activité de fête de plus, règles du 17 novembre 2026) ; ratée,
-  rien n'est perdu sinon la commande. Fêtes : une commande par fête (les 12 fêtes). **Mariages** : un événement de village (sujet 31,
-  « événements de ville ») tiré quelques fois par saison, la pièce montée au cœur. Le concours de pâtisserie reste **un par fête et par an**.
+  réputation de métier et, pendant une fête, **monnaie de la fête** (une activité de fête de plus, règles du 17 novembre 2026) ; ratée,
+  rien n'est perdu sinon la commande. Fêtes : une commande par fête et par échoppe qui s'y prête. **Mariages** : un événement de village
+  (sujet 31), tiré quelques fois par saison. Le concours de pâtisserie reste **un par fête et par an**.
+- **Commandes croisées** (**décision de Damien**) : une commande qui demande **plusieurs métiers** (un mariage : pièce montée de la
+  boulangerie, meubles de la menuiserie, bague du lapidaire ; une garnison : armes de la forge et minerai du comptoir ; un banquet :
+  pains, poissons et tisanes). Chaque pièce vient de l'échoppe du métier ; la **récompense est plus grosse** que la somme de commandes
+  simples, et compte pour la réputation de chaque métier concerné. Elles ne s'ouvrent qu'une fois les échoppes concernées louées.
+- **Titre « Maître artisan des Vallons »** (**décision de Damien**) : quand **toutes les échoppes** sont au **palier maximal** de réputation,
+  le joueur reçoit le **titre** et un **meuble trophée** pour sa maison. **Jamais de puissance.**
 
-**Données** : `crafting.json` (recettes nouvelles : galette, pièce montée, pain bénit ; marque sur toutes les recettes du four),
-`bakery.json` (étal, cases, demande, prix, paliers, commandes), `merchants.json` (le prévôt loueur), histoire (commandes, mariages), textes.
+**Données** : `crafting.json` (recettes nouvelles : galette, pièce montée, pain bénit, meubles, gemmes et runes à tailler ; marque sur
+les recettes et récoltes vendables), **`stalls.json`** (au lieu de `bakery.json` : un bloc par échoppe, avec cases, demande, prix, paliers,
+plafond du jour, commis, commandes ; le moteur est le même pour les sept), `merchants.json` (le prévôt loueur), histoire (commandes,
+mariages, commandes croisées), textes.
 
-**Cœur / Unity / sauvegarde** : cœur, `WorldSession.Bakery` (poser, retirer, servir, régler une commande ; refus atomiques) ; Unity, l'étal
-garni (formes des pains déjà là, LUMI), clients qui s'arrêtent, panneau de l'étal ; **sauvegarde**, `character.bakery` (étal, cases,
-réputation, commandes en cours, ventes du jour).
+**Cœur / Unity / sauvegarde** : cœur, `WorldSession.Stalls` (poser, retirer, servir, régler une commande, vente du commis ; refus
+atomiques ; tirages `Pcg32`) ; Unity, l'étal garni (formes déjà là, LUMI), clients qui s'arrêtent, panneau de l'échoppe ; **sauvegarde**,
+`character.stalls` (une entrée par métier : étal, cases, réputation, commandes en cours, ventes du jour, gains du jour).
 
-**Risques** : la marque `signedBy` empêche d'empiler (règle de la V2.x) : il faut l'empilement **par pâtissier** pour les pains, sinon le
-sac déborde ; l'équilibre de l'or (plafond du jour, marge sur les ingrédients de l'épicerie et de la fromagère). Vente en l'absence du
-joueur, **décision de Damien** : Firmin vend un peu (trois pièces par jour au plus, sans réputation) ; le plafond de cuivre par jour reste une proposition de Claude
-([décision 3](#réponses-de-damien)).
+**Risques** : la marque `signedBy` empêche d'empiler (règle de la V2.x) : il faut l'empilement **par fabricant** pour les pièces vendables,
+sinon le sac déborde ; l'équilibre de l'or (plafond du jour de chaque échoppe, marge sur les ingrédients et les matériaux des marchands) ;
+le nombre de PNJ et de textes à créer (sept commis, clients, commandes) : d'où le découpage en quatre PR ; les commandes croisées ne
+doivent jamais bloquer une quête (« l'histoire n'est jamais bloquée »).
 
 ## 3. Une météo qui compte
 
@@ -277,7 +316,7 @@ dans le sous-lot) ; caméra libre qui passe sous le terrain ou dans les murs (bo
 | Cycle de la lune fendue de **25 h en vrai** (31 octobre 2026) ; **Nuit Rouge** « quelques fois par saison » (sujet 32) | 4 | **Levé** (décision 1) : la nuit de lune fendue est la Nuit Rouge, une fois par mois réel, dans le cycle de 25 h. |
 | L'**Érance** (V3.21, 12 décembre 2026) ; Normal, Héroïque, Mythique, chrono (sujets 10 et 27) | 7 | **Levé** (décision 2) : deux modes séparés, non cumulables ; l'Érance ne change pas. |
 | L'histoire n'est **jamais bloquée** (8 novembre 2026) ; gués ouverts par la quête des passages (15 novembre 2026) | 3 | **Levé** (décision 4) : la crue coupe le gué, jamais le chemin ; pont et voyage rapide ouverts, aucune quête bloquée. |
-| **Acheter puis revendre ne rapporte rien** ; marque du pâtissier ; un concours par fête et par an | 2 | Seuls les produits cuits par le joueur se vendent ; le concours ne change pas. |
+| **Acheter puis revendre ne rapporte rien** ; marque du pâtissier ; un concours par fête et par an | 2 | Seuls les produits fabriqués ou récoltés par le joueur se vendent, pour les sept échoppes ; le concours ne change pas. |
 | Récompenses des fêtes **cosmétiques**, monnaie gagnée aux activités de la fête (17 novembre 2026) | 2 | Une commande de fête est une activité de fête ; aucune statistique. |
 | **Constellation du Seuil** : la seule progression sans fin (sujet 4) | toutes | Aucune puissance permanente nouvelle. |
 | **Montures légendaires** par de longues quêtes (Cerf d'Aube, destrier de Galeran, bête de l'Envers ; sujet 7) | 6 | **Levé** (décision 5) : le Cerf d'Aube est la récompense des sept cloches. |
@@ -305,7 +344,10 @@ puis Unity, comme V2.50a et V2.50b).
 |---|---|---|---|---|
 | V3.24.4 | Donjons héroïques | Érance, `ZoneScaling`, sceaux, collections | donjons schéma 2, sauvegarde | L |
 | V3.24.5 | Météo qui compte : foudre, crue, incendie | `WorldWeather`, rares, événements, passages de saison | saisons schéma 3, zones (événement `fire`) | L |
-| V3.24.6 | Ta boulangerie : étal, clients, réputation de boulanger, commandes | cuisine, marque du pâtissier, marchands, fêtes, réputation | `bakery.json`, cuisine, sauvegarde | L |
+| V3.24.6 | **Moteur d'échoppe commun** + boulangerie : étal, clients, réputation de métier, commis, plafond, commandes | cuisine, marque du pâtissier, marchands, fêtes, réputation | `stalls.json`, cuisine, sauvegarde (`character.stalls`) | L |
+| V3.24.6b | Forge-armurerie et officine | métiers forge et herboristerie, saisons, gardes, abbaye | `stalls.json` (données), crafting, textes | M |
+| V3.24.6c | Menuiserie et atelier de lapidaire | bûcheronnage et taille de pierre, lieux reconstruits (V3.24.2), château viticole | `stalls.json` (données), crafting (meubles, gemmes, runes), textes | M |
+| V3.24.6d | Poissonnerie, comptoir de minerai, **commandes croisées** et **titre de Maître artisan** | pêche (fraîcheur), minage, titres, meubles trophées | `stalls.json` (commandes croisées), sauvegarde (titre) | L |
 
 ### Vague 3
 
@@ -314,7 +356,9 @@ puis Unity, comme V2.50a et V2.50b).
 | V3.24.7 | Nuits de lune fendue | failles V2.5, Seuil qui grandit, populations à condition, PNJ de nuit | calendrier lunaire, zones, histoire (`moon`), peut-être protocole 7 | L |
 | V3.24.8 | Les Échos qui racontent et la quête secrète | scène du souvenir, pierres gravées, exploration | exploration (genre `echo`), histoire, textes | L (gros en textes) |
 
-La V3.24.8 vient après la V3.24.7 (deux Échos ne se montrent que les nuits de lune fendue). Les deux vagues suivantes peuvent commencer
+La V3.24.6 pose le moteur commun et la boulangerie ; les V3.24.6b, c et d n'y ajoutent que des données et des textes (le titre de maître artisan
+est le seul ajout de sauvegarde, en V3.24.6d), dans cet ordre. La V3.24.6c lit les lieux reconstruits de la V3.24.2 pour ses clients : si elle n'a pas fusionné,
+la menuiserie garde ses clients du village. La V3.24.8 vient après la V3.24.7 (deux Échos ne se montrent que les nuits de lune fendue). Les deux vagues suivantes peuvent commencer
 dès que la vague d'avant a fusionné ses formats communs (genres d'exploration : un seul schéma 2, pris par la première PR fusionnée,
 les autres s'y ajoutent).
 
@@ -338,13 +382,25 @@ recommandation de Claude.
 2. **Héroïque et Érance** : **deux modes séparés, non cumulables** ; l'Héroïque a une **règle propre au donjon plus une règle de la
    semaine**, un chrono et des apparences ; **l'Érance ne change pas**.
 3. **L'étal en ton absence** : on vend surtout quand le joueur tient l'étal ; en son absence, **Firmin vend un peu** (trois pièces par
-   jour au plus, sans réputation). Le **plafond de cuivre par jour** (à l'étal tenu comme en l'absence) reste une **proposition de
-   Claude**, pas un choix de Damien.
+   jour au plus, sans réputation). Le plafond de cuivre par jour est devenu une décision : **un plafond par échoppe** (décision 9).
 4. **Le gué en crue** : il **coupe le gué** quelques jours au printemps, **jamais le chemin** ; le pont et le voyage rapide restent
    ouverts ; aucune quête n'est bloquée.
 5. **Les sept cloches** : le **Cerf d'Aube** (monture légendaire du sujet 7, même vitesse que le cheval, avec un titre) et une **salle
    cachée des Sept Couronnes**.
 6. **La quête secrète des Échos** : elle **ne change pas la fin** des Vallons ; elle ajoute une vérité cachée, un épilogue, un titre et
    une apparence ; les textes sont soumis à Damien.
+
+**Décisions de Damien du 19 décembre 2026, 20 h 30** (l'idée 2 devient **une échoppe pour chaque métier**) :
+
+7. **Les 7 métiers** de `crafting.json` ont chacun leur échoppe (étal, clients, réputation de métier, commandes spéciales) : boulangerie,
+   forge-armurerie, officine, menuiserie, atelier de lapidaire, poissonnerie, comptoir de minerai (noms proposés par Claude).
+8. **Un PNJ commis par métier** vend un peu en l'absence du joueur (trois pièces par jour au plus, sans réputation, comme Firmin).
+9. **Un plafond de gains par jour et par échoppe** (pas de plafond commun).
+10. **Commandes croisées** entre métiers (un mariage : pièce montée, meubles, bague), récompense plus grosse.
+11. **Titre « Maître artisan des Vallons »** quand toutes les échoppes sont au palier maximal : titre et meuble trophée, jamais de puissance.
+
+Restent : seules les pièces fabriquées ou récoltées par le joueur se vendent, jamais de puissance par la réputation de métier, tirages
+`Pcg32`, refus atomiques. **Un seul moteur commun** (`stalls.json`, `character.stalls`). Les décisions 3 et 7 à 9 se complètent : le plafond
+du jour est par échoppe, la vente en l'absence est faite par le commis du métier.
 
 Les autres règles, valeurs, noms et textes du plan restent des propositions de Claude, à reposer dans la PR de chaque sous-lot.
