@@ -27,7 +27,7 @@ namespace EdS.Game
     /// (<see cref="AdventureSession"/> : zone du monde, PNJ, quêtes, objets, métiers, chef, sauvegarde locale) ; N passe aux scènes
     /// d'entraînement, puis revient à l'aventure.
     /// </summary>
-    public sealed class EdsGame : MonoBehaviour
+    public sealed partial class EdsGame : MonoBehaviour
     {
         private static readonly string[] ScenarioFiles =
         {
@@ -1346,7 +1346,9 @@ namespace EdS.Game
 
         /// <summary>Un écran (sac, journal, atelier) ou un dialogue de l'aventure couvre les commandes tactiles (revue Codex de la PR #49).</summary>
         private bool AdventureCovered => _adventure != null && (_screens.Open != AdventureScreens.Panel.None || _adventure.Dialogue != null || TalentsOpen
-            || _adventure.CardTable != null || _adventure.ChronicleOpen);   // sous-lot V2.32 : la table des Trois Feux ; V3.24.2 : la chronique du Bourg
+            || _adventure.CardTable != null   // sous-lot V2.32 : la table des Trois Feux
+            || _photo.Active   // V3.24.3 : le mode photo (EdsGame.Photo.cs)
+            || _adventure.ChronicleOpen);   // V3.24.2 : la chronique du Bourg
 
         /// <summary>Essai réaliste 6, étape 2 : l'arbre des Éclats est ouvert.</summary>
         private bool TalentsOpen => _talentView != null && _talentView.IsOpen;
@@ -1385,6 +1387,7 @@ namespace EdS.Game
             if (_adventure == null) return;
             _homeCarry = null;   // V2.53.3 (relecture de la PR #231) : aucune pose ne survit à l'aventure
             _touch.HomeCarrying = false;
+            LeavePhoto();   // V3.24.3 : aucun mode photo ne survit à l'aventure
             SaveAdventure(false);
             _markers?.Destroy();
             _markers = null;
@@ -1516,6 +1519,10 @@ namespace EdS.Game
             // V2.53 (revue Codex de la PR #207) : sous l'écran de chargement peint, aucune commande ne passe (Entrée, Échap, I/J/K/L, F6, N,
             // T, B…) ; seul le temps avance (le geste qui abrège l'écran est lu par LoadingView).
             creating |= _loading.Active;
+            // V3.24.3 (décision de Damien du 19 décembre 2026) : le mode photo (EdsGame.Photo.cs) : ouvert hors combat, il met le monde du solo
+            // en pause comme un écran du livre ; aucune commande d'aventure ne passe tant qu'il est ouvert (ni à l'image où il se ferme).
+            bool photo = UpdatePhoto(a, creating);
+            creating |= photo;
             // V2.53.3 (décision de Damien du 20 novembre 2026) : N est la touche de la maison ; on quitte l'aventure par le menu de la pause
             // (« Quitter l'aventure »), demandé ici une fois.
             if (!creating && _quitAdventure)
@@ -1537,7 +1544,11 @@ namespace EdS.Game
             bool talking = a.Dialogue != null;
             bool atCards = a.CardTable != null;   // sous-lot V2.32 : à la table des Trois Feux, 1 à 5 posent une carte
             bool reading = a.ChronicleOpen;   // V3.24.2 : la fenêtre de la chronique du Bourg, ouverte au début de l'image
-            if (atCards)
+            if (photo)
+            {
+                // V3.24.3 : le mode photo lit ses propres touches (UpdatePhoto) : Échap le ferme, sans mettre en pause.
+            }
+            else if (atCards)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) a.LeaveCardTable();   // relecture de la PR #193 : Échap, avec confirmation en pleine partie
                 else if (DigitPressed() is int card && card >= 0) { if (_book == null || !_book.CardsFlipping) a.PlayCardAt(card); }
@@ -1581,6 +1592,7 @@ namespace EdS.Game
             else if (Input.GetKeyDown(KeyCode.Escape) || _touch.PausePressed) _paused = !_paused;
             // Sous-lot V1.9.8 : passer le réveil, revivre (V) ou passer (X) le souvenir.
             bool calm = !TalentsOpen && !_paused && _screens.Open == AdventureScreens.Panel.None && !reading;   // un dialogue reste possible
+            calm = calm && !photo;   // V3.24.3 : X choisit le filtre du mode photo, pas « passer le souvenir »
             _stage?.ReadInput(a, calm && !talking, calm);
             // Revue Codex de la PR #404 : pendant la lecture de la chronique (et à l'image où elle se ferme), aucun raccourci n'ouvre un écran
             // par-dessus (livre, carte, atelier, compétences, troupe, maison, talents) : Échap ferme toujours la chronique d'abord.
@@ -1844,8 +1856,11 @@ namespace EdS.Game
             if (crowd || _crowdAsked) _arena.MarketCrowd(crowd && !_crowdAsked ? a.MarketCrowd() : null, crowd);
             _crowdAsked |= crowd;
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
-            if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
-            _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
+            if (_photo.Active) _photo.Drive(_camera.Camera, _arena.Player, Time.unscaledDeltaTime);   // V3.24.3 : caméra libre du mode photo
+            else if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
+            // V3.24.3 (relecture indépendante de la PR #402) : en mode photo, le héros n'est jamais caché (la distance de la caméra du jeu y est figée).
+            if (!_photo.Active) _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
+            else _nearHide.Update(_arena.Player, true, Time.time);
             // Sous-lot V2.2.1 : le compagnon d'affichage (Pain-d'Épice suit tant qu'il est dans le sac ; ni combat, ni sauvegarde).
             if (_companions == null) _companions = new CompanionsView();
             Companions.Shown(a.World.Inventory, CompanionTrial.Forced, _companionList);   // relecture de la PR #102 : sans allocation
@@ -2376,7 +2391,8 @@ namespace EdS.Game
                 UpdateWeatherFx(true);   // revue Codex de la PR #101 : l'éclair s'éteint même menu ouvert
                 return;
             }
-            if (!_loading.Active && (Input.GetKeyDown(KeyCode.H) || _touch.HelpPressed))
+            // V3.24.3 (revue Codex de la PR #402) : en mode photo, H cache l'aide du mode photo seulement (une touche, un seul usage par contexte).
+            if (!_loading.Active && (Input.GetKeyDown(KeyCode.H) || _touch.HelpPressed) && !_photo.Active)
             {
                 _help = !_help;
                 PlayerPrefs.SetInt(HelpPref, _help ? 1 : 0);
@@ -3216,8 +3232,11 @@ namespace EdS.Game
             if (_camera != null) HorizonView.Follow(_camera.Camera, StyleWorld.Active && !StyleWorld.Indoors && !StyleWorld.Memory);
             FrameProbe.Lap("horizon");
             if (_hud == null) return;
+            _photo.ApplyPose(_arena?.Player, _camera?.Camera);   // V3.24.3 : pose du héros (après son orientation par le jeu)
+            _photo.Draw(_adventure, _touch.Active);
             bool shown = _ready && _startupError == null && !(_error != null && !Network) && !_menuOpen && !LobbyShown && _talents == null && _combat != null
                 && !TalentsOpen && _changing == null;   // V3.05 : rien de l'interface sur une zone en construction
+            shown = shown && !_photo.Active;   // V3.24.3 : le mode photo cache l'interface
             // V2.96 (défaut 30) : un onglet du livre cliqué sur l'arbre des Éclats ouvre son écran.
             if (_talentView != null && _talentView.Update(Time.unscaledDeltaTime) == TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);
             bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null && _changing == null;

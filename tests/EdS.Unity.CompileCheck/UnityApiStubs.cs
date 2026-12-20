@@ -28,7 +28,7 @@ namespace UnityEngine
     public enum FindObjectsSortMode { None, InstanceID }
     public sealed class ReflectionProbe : Behaviour { public UnityEngine.Rendering.ReflectionProbeMode mode { get; set; } public UnityEngine.Rendering.ReflectionProbeRefreshMode refreshMode { get; set; } public UnityEngine.Rendering.ReflectionProbeTimeSlicingMode timeSlicingMode { get; set; } public int resolution { get; set; } public Vector3 size { get; set; } public bool hdr { get; set; } public int cullingMask { get; set; } public UnityEngine.Rendering.ReflectionProbeClearFlags clearFlags { get; set; } public int RenderProbe() => 0; public Texture realtimeTexture => null; }
     public struct RenderParams { public RenderParams(Material mat) { worldBounds = default; shadowCastingMode = default; receiveShadows = false; } public Bounds worldBounds { get; set; } public UnityEngine.Rendering.ShadowCastingMode shadowCastingMode { get; set; } public bool receiveShadows { get; set; } }
-    public static class Graphics { public static void RenderMeshInstanced<T>(in RenderParams rparams, Mesh mesh, int submeshIndex, T[] instanceData, int instanceCount = -1, int startInstance = 0) where T : struct { } public static void DrawMesh(Mesh mesh, Matrix4x4 matrix, Material material, int layer, Camera camera, int submeshIndex, MaterialPropertyBlock properties) { } }   // V3.23.26 : DrawMesh
+    public static class Graphics { public static void Blit(Texture source, RenderTexture dest) { } public static void RenderMeshInstanced<T>(in RenderParams rparams, Mesh mesh, int submeshIndex, T[] instanceData, int instanceCount = -1, int startInstance = 0) where T : struct { } public static void DrawMesh(Mesh mesh, Matrix4x4 matrix, Material material, int layer, Camera camera, int submeshIndex, MaterialPropertyBlock properties) { } }   // V3.23.26 : DrawMesh
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public class Transform : Component { public int childCount => 0; public Transform root => null; public Transform parent { get; set; } public bool IsChildOf(Transform parent) => false; public Vector3 TransformPoint(Vector3 p) => p; public Vector3 InverseTransformPoint(Vector3 p) => p; public Vector3 TransformVector(Vector3 v) => v; public Vector3 forward => default; public Vector3 right => default; public Vector3 position { get; set; } public Quaternion rotation { get; set; } public Vector3 localPosition { get; set; } public Quaternion localRotation { get; set; } public Vector3 localScale { get; set; } public Vector3 lossyScale => default; public Matrix4x4 localToWorldMatrix => default; public Matrix4x4 worldToLocalMatrix => default; public Vector3 eulerAngles { get; set; } public void SetParent(Transform p, bool w) { } public Transform GetChild(int index) => null; public void LookAt(Vector3 v) { } public void SetAsLastSibling() { } public void SetAsFirstSibling() { } public int GetSiblingIndex() => 0; public void SetSiblingIndex(int i) { } }
     public sealed class RectTransform : Transform { public Rect rect => default; public Vector2 anchorMin { get; set; } public Vector2 anchorMax { get; set; } public Vector2 pivot { get; set; } public Vector2 sizeDelta { get; set; } public Vector2 anchoredPosition { get; set; } public Vector2 offsetMin { get; set; } public Vector2 offsetMax { get; set; } }
@@ -142,7 +142,7 @@ namespace UnityEngine
     public enum RuntimePlatform { WindowsEditor, WindowsPlayer, Android, IPhonePlayer }
     public static class Application { public static bool isBatchMode => false; public static string buildGUID => ""; public static void Quit() { } public static string unityVersion => ""; public static bool isEditor => false; public static bool isFocused => false; public static string dataPath => ""; public static string streamingAssetsPath => ""; public static string persistentDataPath => ""; public static bool isMobilePlatform => false; public static RuntimePlatform platform => default; public static int targetFrameRate { get; set; } public static ThreadPriority backgroundLoadingPriority { get; set; } public static event System.Action quitting { add { } remove { } } public delegate void LogCallback(string condition, string stackTrace, LogType type); public static event LogCallback logMessageReceived { add { } remove { } } public static event System.Action onBeforeRender { add { } remove { } } }
     public enum LogType { Error, Assert, Warning, Log, Exception }
-    public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
+    public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } public static Texture2D CaptureScreenshotAsTexture() => null; }   // V3.24.3 : mode photo
     public class AsyncOperation { public bool isDone => true; public float progress => 1f; }
     public class ResourceRequest : AsyncOperation { public Object asset => null; }
     public enum ThreadPriority { Low = 0, BelowNormal = 1, Normal = 2, High = 4 }
@@ -158,8 +158,8 @@ namespace UnityEngine
     public class Material : Object { public Material(Shader s) { } public Material(Material source) { } public void CopyPropertiesFromMaterial(Material m) { } public Shader shader { get; set; } public bool enableInstancing { get; set; } public float GetFloat(string n) => 0f; public bool HasProperty(string n) => false; public void SetColor(string n, Color c) { } public void SetColor(int id, Color c) { } public Color GetColor(string n) => default; public string[] GetTexturePropertyNames() => null; public void SetTexture(string n, Texture t) { } public Texture GetTexture(string n) => null; public void SetTextureOffset(string n, Vector2 v) { } public void SetTextureOffset(int id, Vector2 v) { } public void SetTextureScale(string n, Vector2 v) { } public void SetFloat(string n, float f) { } public void SetFloat(int id, float f) { } public void EnableKeyword(string k) { } public void DisableKeyword(string k) { } public bool IsKeywordEnabled(string k) => false; public int renderQueue { get; set; } public Vector2 GetTextureScale(string n) => default; public Vector2 GetTextureOffset(string n) => default; public string[] shaderKeywords { get; set; } public void SetOverrideTag(string tag, string value) { } public void SetVector(string n, Vector4 v) { } }
     public class Texture : Object { public int width => 0; public int height => 0; public TextureWrapMode wrapMode { get; set; } public static uint streamingTextureCount => 0; public static uint nonStreamingTextureCount => 0; public static ulong currentTextureMemory => 0; public static ulong desiredTextureMemory => 0; public static ulong nonStreamingTextureMemory => 0; public static ulong totalTextureMemory => 0; }
     public enum TextureWrapMode { Repeat, Clamp, Mirror, MirrorOnce }
-    public static class ImageConversion { public static bool LoadImage(Texture2D tex, byte[] data) => false; }
-    public sealed class Texture2D : Texture { public Texture2D(int width, int height, TextureFormat format, bool mipChain) { } public Texture2D(int width, int height, TextureFormat format, bool mipChain, bool linear) { } public void Apply(bool updateMipmaps) { } public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { } public static Texture2D whiteTexture => null; public FilterMode filterMode { get; set; } public void LoadRawTextureData(byte[] data) { } public void Apply() { } public Color32[] GetPixels32() => null; public void SetPixels32(Color32[] colors) { } public byte[] EncodeToPNG() => null; }
+    public static class ImageConversion { public static bool LoadImage(Texture2D tex, byte[] data) => false; public static bool LoadImage(Texture2D tex, byte[] data, bool markNonReadable) => false; }
+    public sealed class Texture2D : Texture { public Texture2D(int width, int height, TextureFormat format, bool mipChain) { } public Texture2D(int width, int height, TextureFormat format, bool mipChain, bool linear) { } public void Apply(bool updateMipmaps) { } public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { } public static Texture2D whiteTexture => null; public FilterMode filterMode { get; set; } public void LoadRawTextureData(byte[] data) { } public void Apply() { } public Color32[] GetPixels32() => null; public void SetPixels32(Color32[] colors) { } public byte[] EncodeToPNG() => null; public void ReadPixels(Rect source, int destX, int destY) { } }
     public enum TextureFormat { RGBA32 = 4 }
     public enum FilterMode { Point, Bilinear, Trilinear }
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad }
@@ -203,7 +203,7 @@ namespace UnityEngine.Animations
 namespace UnityEngine.EventSystems
 {
     public abstract class UIBehaviour : MonoBehaviour { public virtual bool IsActive() => false; public bool enabled { get; set; } }
-    public class EventSystem : UIBehaviour { public static EventSystem current => null; public bool IsPointerOverGameObject() => false; public void RaycastAll(PointerEventData eventData, System.Collections.Generic.List<RaycastResult> raycastResults) { } }
+    public class EventSystem : UIBehaviour { public static EventSystem current => null; public bool IsPointerOverGameObject() => false; public bool IsPointerOverGameObject(int pointerId) => false; public void RaycastAll(PointerEventData eventData, System.Collections.Generic.List<RaycastResult> raycastResults) { } }
     public struct RaycastResult { public GameObject gameObject { get; set; } public int sortingOrder; public int depth; }
     public abstract class BaseInputModule : UIBehaviour { }
     public class StandaloneInputModule : BaseInputModule { }
@@ -273,7 +273,7 @@ namespace UnityEngine.Rendering
     public sealed class MinFloatParameter : FloatParameter { }
     public class ColorParameter : VolumeParameter<UnityEngine.Color> { }
     public sealed class VolumeProfile : ScriptableObject { public T Add<T>(bool overrides = false) where T : VolumeComponent => default; }
-    public sealed class Volume : MonoBehaviour { public bool isGlobal { get; set; } public float priority { get; set; } public VolumeProfile sharedProfile { get; set; } }
+    public sealed class Volume : MonoBehaviour { public bool isGlobal { get; set; } public float priority { get; set; } public float weight { get; set; } public VolumeProfile sharedProfile { get; set; } }
     public abstract class RenderPipelineAsset : ScriptableObject { }
     public enum ReflectionProbeMode { Baked, Realtime, Custom }
     public enum ReflectionProbeRefreshMode { OnAwake, EveryFrame, ViaScripting }
@@ -297,6 +297,10 @@ namespace UnityEngine.Rendering.Universal
     public sealed class ColorAdjustments : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.FloatParameter postExposure; public UnityEngine.Rendering.ClampedFloatParameter contrast; public UnityEngine.Rendering.ClampedFloatParameter saturation; public UnityEngine.Rendering.ColorParameter colorFilter; }
     public sealed class Bloom : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.MinFloatParameter threshold; public UnityEngine.Rendering.MinFloatParameter intensity; }
     public sealed class Vignette : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.ClampedFloatParameter intensity; }
+    // V3.24.3 : profondeur de champ du mode photo (flou gaussien).
+    public enum DepthOfFieldMode { Off, Gaussian, Bokeh }
+    public sealed class DepthOfFieldModeParameter : UnityEngine.Rendering.VolumeParameter<DepthOfFieldMode> { }
+    public sealed class DepthOfField : UnityEngine.Rendering.VolumeComponent { public DepthOfFieldModeParameter mode; public UnityEngine.Rendering.MinFloatParameter gaussianStart; public UnityEngine.Rendering.MinFloatParameter gaussianEnd; }
     public sealed class UniversalAdditionalCameraData : MonoBehaviour { public bool renderPostProcessing { get; set; } }
     public static class CameraExtensions { public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this Camera camera) => null; }
     public sealed class UniversalRenderPipelineAsset : RenderPipelineAsset { public static UniversalRenderPipelineAsset Create(ScriptableRendererData d = null) => null; public bool supportsCameraOpaqueTexture { get; set; } }
@@ -402,7 +406,7 @@ namespace UnityEditor
 }
 namespace UnityEngine
 {
-    public class RenderTexture : Texture { public RenderTexture(int width, int height, int depth) { } public void Release() { } }
+    public class RenderTexture : Texture { public RenderTexture(int width, int height, int depth) { } public void Release() { } public static RenderTexture active { get; set; } public static RenderTexture GetTemporary(int width, int height, int depthBuffer) => null; public static void ReleaseTemporary(RenderTexture temp) { } }
 }
 namespace UnityEngine.Profiling
 {

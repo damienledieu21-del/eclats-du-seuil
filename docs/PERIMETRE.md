@@ -256,7 +256,7 @@ Colonne **Sujet** : le numéro du sujet dans la feuille de route. « VSF » renv
 | Réglages enregistrés avec le compte | Alpha | Va avec les comptes | 14, 43 |
 | Disposition libre, écran détaché, interface qui s'efface | Lancement | Confort | 41 |
 | Écrans 1080p à 4K, ultra-large ; aide et glossaire au survol | Lancement | Grand public | 41 |
-| Mode capture d'écran et mode photo | Lancement | Utile aux vidéos | 41, 8 |
+| Mode capture d'écran et mode photo | Lancement ; **avancé aux Vallons** par la décision de Damien du 19 décembre 2026 (V3.24.3 : mode photo et cartes postales) | Utile aux vidéos | 41, 8 |
 | Manette sur PC, roue des compétences | Lancement | Promis au sujet 14 | 14 |
 | Accessibilité de base : 3 modes daltoniens, taille des textes, contraste, sous-titres, sons montrés | Lancement | Promesse publique | 14, 48 |
 | Moins de flashs, contre le mal des transports, aide à la parade, police dyslexie | Lancement | Accessibilité de base | 14 |
