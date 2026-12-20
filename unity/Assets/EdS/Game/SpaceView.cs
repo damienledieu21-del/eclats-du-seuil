@@ -57,7 +57,47 @@ namespace EdS.Game
             /// </summary>
             public bool HasShell;
             public Vector3 ShellMin, ShellMax;
+
+            /// <summary>
+            /// V3.23.25 : décor d'un arbre ou d'une plante (ses matières découpées par la transparence sont du feuillage, son écorce reste
+            /// solide, le reste est « plante » : <see cref="OccluderRules.KindOf"/>).
+            /// </summary>
+            public bool Plant;
+
+            /// <summary>V3.23.25 : genre de chaque matière (<see cref="FadeKind"/>), posé avec le fondu.</summary>
+            public FadeKind[][] Kind;
+
+            /// <summary>V3.23.25 : maintien restant (s) après la dernière image où le décor cachait le héros (pas de clignotement).</summary>
+            public float Held;
+
+            /// <summary>V3.23.25 : opacités effacées appliquées (plante, feuillage ; solide : 0,25 ou 0) et état dessiné de chaque renderer.</summary>
+            public float AppliedPlant = -1f, AppliedFoliage = -1f, AppliedSolid = -1f;
+            public bool[] ShownEach;
+
+            /// <summary>V3.23.25 (revue Codex) : avancée (0 à 1) du fondu entre « effacé pour de bon » (toit, poutre : 1) et transparent ; lisse caché ↔ transparent.</summary>
+            public float HideMix;
+
+            /// <summary>
+            /// V3.23.25 (relecture indépendante de la PR #397) : matière au shader « EdS/Feuillage » (sa copie se fond par « _Fade », la
+            /// découpe garde la forme des feuilles), et ombre d'origine de chaque renderer (un renderer effacé garde son ombre au sol).
+            /// </summary>
+            public bool[][] Leafy;
+            public UnityEngine.Rendering.ShadowCastingMode[] Shadow;
+
+            /// <summary>
+            /// V3.23.25 (revue Codex de la PR #397) : le décor a-t-il des matières « EdS/Feuillage », et la version de la saison et de la
+            /// lueur (<see cref="_leafVersion"/>) que ses copies en usage ont reprise (-1 : à reprendre au passage en transparence).
+            /// </summary>
+            public bool HasLeaf;
+            public int LeafVersion = -1;
         }
+
+        /// <summary>
+        /// V3.23.25 (revue Codex de la PR #397) : version de la saison des arbres et de la lueur de leurs veines, avancée par
+        /// <c>TreeSeason</c> et <c>TreeGlow</c> (seulement quand elles changent) : une copie de fondu en usage dont la version est autre
+        /// reprend les textures et la lueur de sa matière d'origine (<see cref="LeafSync"/>), ombre découpée comprise.
+        /// </summary>
+        private int _leafVersion;
 
         /// <summary>
         /// Hauteur gardée par un prisme coupé, en mètres (sous les annonces au sol, dessinées à 0,16 m). Revue Codex de la PR #34 : le prisme
@@ -964,7 +1004,7 @@ namespace EdS.Game
                 GameObject tree = StyleLook.Decor(_root.transform, StyleSlot.Tree, id, Center(points), TreeHeight() * 0.8f);
                 if (tree != null)
                 {
-                    AddModelOccluders(tree);
+                    AddModelOccluders(tree, plant: true);   // V3.23.25
                     return;
                 }
                 Prism(id, points, 2.4f, ArenaView.MakeMaterial(new Color(0.36f, 0.25f, 0.15f)), true);
@@ -977,6 +1017,7 @@ namespace EdS.Game
                 leaves.transform.localScale = new Vector3(3.2f, 2.8f, 3.2f);
                 leaves.GetComponent<Renderer>().sharedMaterial = ArenaView.MakeMaterial(new Color(0.2f, 0.45f, 0.18f));
                 AddOccluder(leaves.transform, false, c + new Vector3(-1.6f, 1.8f, -1.6f), c + new Vector3(1.6f, 4.6f, 1.6f));
+                _occluders[_occluders.Count - 1].Plant = true;   // V3.23.25 : boule de feuillage
                 return;
             }
             if (id.StartsWith("moulin"))
@@ -1183,8 +1224,8 @@ namespace EdS.Game
                     : atelier ? AtelierTree(AtelierTrees.Spot(spots[i].X, spots[i].Z, TreeSource.Edge, _treeMap, space.Obstacles), false)
                     : StyleLook.Decor(_root.transform, StyleSlot.Tree, id, at, TreeHeight() * (0.75f + 0.005f * StyleRules.Variant(id, 101)));
                 // Revue Codex de la PR #56 : en vue 2, la caméra (6 m derrière le Bastion) peut entrer dans la lisière quand il longe le bord ;
-                // ces arbres sont coupés comme ceux des obstacles quand ils le cachent.
-                if (look != null) AddModelOccluders(look);
+                // ces arbres sont coupés comme ceux des obstacles quand ils le cachent. V3.23.25 : un arbre (pas le bois mort) est une plante.
+                if (look != null) AddModelOccluders(look, plant: !(debris && i % 4 == 3));
             }
         }
 
@@ -1979,8 +2020,8 @@ namespace EdS.Game
                     : atelier ? AtelierTree(AtelierTrees.Spot(tree.X, tree.Z, TreeSource.Woods, _treeMap, _space.Obstacles), false)
                     : StyleLook.Decor(_root.transform, StyleSlot.Tree, part, at, TreeHeight() * (float)(0.6 + 0.3 * tree.Scale));
                 // V3.16 (défaut 8 de l'essai complet du 10 décembre 2026 : « en forêt, un sapin couvre la moitié de l'écran ») : tous les arbres
-                // des bois, pas seulement ceux de la lisière, sont coupés quand ils cachent le héros.
-                if (look != null) AddModelOccluders(look);
+                // des bois, pas seulement ceux de la lisière, sont coupés quand ils cachent le héros. V3.23.25 : un arbre (pas le bois mort) est une plante.
+                if (look != null) AddModelOccluders(look, plant: !(debris && !tree.Edge && i % 6 == 5));
             }
         }
 
@@ -2572,16 +2613,17 @@ namespace EdS.Game
 
         /// <summary>
         /// Essai de style (revue Codex de la PR #55) : un arbre ou un rocher des packs garde la coupe du décor qu'il remplace : chacune de ses
-        /// parties est retirée tant que le modèle (sa boîte entière) se trouve entre la caméra et le joueur.
+        /// parties est retirée tant que le modèle (sa boîte entière) se trouve entre la caméra et le joueur. V3.23.25 : <paramref name="plant"/>
+        /// pour un arbre ou une plante (feuillage bien plus effacé qu'un mur, <see cref="OccluderRules.KindOf"/>).
         /// </summary>
-        private void AddModelOccluders(GameObject model, bool shell = false)
+        private void AddModelOccluders(GameObject model, bool shell = false, bool plant = false)
         {
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
             if (renderers == null || renderers.Length == 0) return;
             Bounds box = renderers[0].bounds;
             foreach (Renderer r in renderers) box.Encapsulate(r.bounds);
             foreach (Renderer r in renderers)
-                _occluders.Add(new Occluder { Transform = r.transform, Renderer = r, Lower = false, Min = box.min, Max = box.max,
+                _occluders.Add(new Occluder { Transform = r.transform, Renderer = r, Lower = false, Min = box.min, Max = box.max, Plant = plant,
                     HasShell = shell, ShellMin = shell ? box.min : Vector3.zero, ShellMax = shell ? box.max : Vector3.zero });
         }
 
@@ -2741,7 +2783,7 @@ namespace EdS.Game
                 Occluder o = _occluders[i];
                 // V3.00 : la boîte de ce que l'on voit d'un modèle (porche compris) contient sa boîte d'emprise.
                 Vector3 lo = o.HasShell ? o.ShellMin : o.Min, hi = o.HasShell ? o.ShellMax : o.Max;
-                if (!o.Overhead && !underRoof && o.Cut >= 1f
+                if (!o.Overhead && !underRoof && o.Cut >= 1f && o.Held <= 0f
                     && !OccluderRules.Overlap((lo.x - OccluderRules.ShellMargin, lo.y - OccluderRules.ShellMargin, lo.z - OccluderRules.ShellMargin),
                         (hi.x + OccluderRules.ShellMargin, hi.y + OccluderRules.ShellMargin, hi.z + OccluderRules.ShellMargin), reach.Min, reach.Max)) continue;
                 if (o.Transform == null) continue;
@@ -2750,14 +2792,23 @@ namespace EdS.Game
                 if (o.Overhead) o.AtHeight = OccluderRules.Overhead(camera.y, o.Min.y, o.AtHeight);
                 bool hidden = o.Overhead && o.AtHeight || underRoof && o.Min.y >= 2.9f && Overlaps(o, _roofMin, _roofMax);
                 // V3.00 : la caméra posée dans un modèle (sur le toit de son porche, contre un avant-toit) le fait aussi passer en transparence.
-                bool masks = hidden || Masks(camera, player, o)
+                bool masksNow = hidden || Masks(camera, player, o)
                     || o.HasShell && OccluderRules.CameraInside((camera.x, camera.y, camera.z), (lo.x, lo.y, lo.z), (hi.x, hi.y, hi.z));
+                // V3.23.25 : un décor qui vient de cacher le héros le reste un court instant (au bord de la ligne de vue, pas de clignotement).
+                bool masks = OccluderRules.Held(masksNow, o.Held);
+                o.Held = (float)OccluderRules.Hold(masksNow, o.Held, deltaTime);
                 if (!o.FadeChecked && masks) PrepareFade(o);
                 if (o.Faded != null)
                 {
-                    // V1.10 : fondu en transparence (matériaux d'URP), au lieu de s'abaisser ou de disparaître d'un coup.
-                    o.Cut = (float)OccluderRules.Step(o.Cut, OccluderRules.Target(masks, hidden), deltaTime);
-                    ApplyFade(o);
+                    // V1.10 : fondu en transparence (matériaux d'URP), au lieu de s'abaisser ou de disparaître d'un coup. V3.23.25 : Cut est
+                    // l'avancée du fondu (1 plein, 0 effacé), chaque matière s'efface jusqu'à l'opacité de son genre (feuillage, plante, solide)
+                    // selon la distance de la caméra au décor ; le retour au plein est plus doux que l'effacement.
+                    o.Cut = (float)OccluderRules.Advance(o.Cut, masks, deltaTime);
+                    float distance = (float)OccluderRules.DistanceToBox((camera.x, camera.y, camera.z), (o.Min.x, o.Min.y, o.Min.z), (o.Max.x, o.Max.y, o.Max.z));
+                    ApplyFade(o, hidden, distance, deltaTime);
+                    // V3.23.25 (revue Codex de la PR #397) : au passage en transparence, et à chaque changement de saison ou de lueur pendant
+                    // que l'arbre reste effacé, ses copies reprennent la matière d'origine (sans allocation ; rien sinon).
+                    if (o.HasLeaf && o.Clearing && o.LeafVersion != _leafVersion) SyncLeaves(o, _leafVersion);
                     continue;
                 }
                 // Décor sans matériau qui sache devenir transparent (shader d'un pack) : coupe d'avant, abaissé ou retiré.
@@ -2788,8 +2839,9 @@ namespace EdS.Game
         /// <summary>
         /// V1.10 : prépare le fondu d'un décor, la première fois qu'il cache le joueur : ses renderers (ceux de ses enfants pour un mur
         /// d'intérieur, qui porte aussi ses meubles accrochés), leurs matériaux et une copie transparente de chacun. Un seul matériau qui
-        /// ne sait pas devenir transparent (shader sans « _Surface » ni « _BaseColor », comme les feuillages) : pas de fondu, la coupe
-        /// d'avant reste. Les particules (feu de la cheminée) ne s'effacent pas.
+        /// ne sait pas devenir transparent (shader sans « _Surface » ni « _BaseColor », et pas « EdS/Feuillage ») : pas de fondu, la coupe
+        /// d'avant reste. Les particules (feu de la cheminée) ne s'effacent pas. V3.23.25 (relecture indépendante de la PR #397) : les
+        /// matières « EdS/Feuillage » (arbres de l'atelier) ont leur copie transparente (<see cref="LeafFade"/>).
         /// </summary>
         private static void PrepareFade(Occluder o)
         {
@@ -2803,32 +2855,106 @@ namespace EdS.Game
             var solid = new Material[renderers.Count][];
             var clear = new Material[renderers.Count][];
             var alpha = new float[renderers.Count][];
+            var kind = new FadeKind[renderers.Count][];
+            var leafy = new bool[renderers.Count][];
             for (int i = 0; i < renderers.Count; i++)
             {
                 Material[] materials = renderers[i].sharedMaterials ?? new Material[0];
                 solid[i] = materials;
                 clear[i] = new Material[materials.Length];
                 alpha[i] = new float[materials.Length];
+                kind[i] = new FadeKind[materials.Length];
+                leafy[i] = new bool[materials.Length];
                 for (int k = 0; k < materials.Length; k++)
                 {
                     Material m = materials[k];
-                    if (m == null || !m.HasProperty("_Surface") || !m.HasProperty("_BaseColor"))
+                    bool leaf = m != null && m.HasProperty(FadeId);
+                    if (m == null || !leaf && (!m.HasProperty("_Surface") || !m.HasProperty(BaseColorId)))
                     {
                         foreach (Material made in copies.Values) Object.Destroy(made);
                         return;
                     }
-                    if (!copies.TryGetValue(m, out Material copy)) copies[m] = copy = Transparent(m);
+                    if (!copies.TryGetValue(m, out Material copy)) copies[m] = copy = leaf ? LeafFade(m) : Transparent(m);
                     clear[i][k] = copy;
-                    alpha[i][k] = m.GetColor("_BaseColor").a;
+                    alpha[i][k] = leaf ? 1f : m.GetColor(BaseColorId).a;
+                    kind[i][k] = KindOf(m, o.Plant);
+                    leafy[i][k] = leaf;
+                    o.HasLeaf |= leaf;
                 }
             }
             o.Faded = renderers.ToArray();
             o.WasEnabled = renderers.Select(r => r.enabled).ToArray();
+            o.Shadow = renderers.Select(r => r.shadowCastingMode).ToArray();
+            o.Leafy = leafy;
             o.Applied = 1f;
             o.AppliedShown = true;
+            o.AppliedPlant = o.AppliedFoliage = o.AppliedSolid = -1f;
+            o.ShownEach = new bool[renderers.Count];
+            for (int i = 0; i < renderers.Count; i++) o.ShownEach[i] = true;
             o.Solid = solid;
             o.Clear = clear;
             o.Alpha = alpha;
+            o.Kind = kind;
+        }
+
+        /// <summary>
+        /// V3.23.25 : genre d'une matière (<see cref="OccluderRules.KindOf"/>) d'après son nom, celui de sa texture et sa découpe par la
+        /// transparence (« _AlphaClip » d'URP). Appelé une fois par matière, quand le fondu se prépare.
+        /// </summary>
+        private static FadeKind KindOf(Material m, bool plant)
+        {
+            Texture texture = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
+            bool clip = m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f || m.IsKeywordEnabled("_ALPHATEST_ON");
+            return OccluderRules.KindOf(m.name, texture != null ? texture.name : null, clip, plant);
+        }
+
+        private const string FadeId = "_Fade", BaseColorId = "_BaseColor", BaseMapName = "_BaseMap", BumpMapId = "_BumpMap", PrevMapId = "_PrevMap",
+            HasPrevId = "_HasPrev", GlowColorId = "_GlowColor";
+
+        /// <summary>
+        /// V3.23.25 (relecture indépendante de la PR #397 : les arbres de l'atelier, au shader découpé « EdS/Feuillage » sans « _Surface »,
+        /// s'éteignaient en entier, tronc compris) : copie transparente d'une matière « EdS/Feuillage » : passe éclairée en mélange alpha
+        /// (« _FadeSrc », « _FadeDst »), sans écriture de profondeur, file des transparents ; son opacité est « _Fade » (la découpe par
+        /// l'alpha de la texture et de « _BaseColor » garde la forme des feuilles et l'ombre portée inchangée).
+        /// </summary>
+        private static Material LeafFade(Material source)
+        {
+            var copy = new Material(source);
+            ParticleBlend blend = ParticleRules.Transparent(0);   // le mélange alpha des copies d'URP (SrcAlpha, OneMinusSrcAlpha, file 3000)
+            copy.SetFloat("_FadeSrc", blend.Src);
+            copy.SetFloat("_FadeDst", blend.Dst);
+            copy.SetFloat("_FadeZWrite", 0f);
+            copy.SetFloat(FadeId, 1f);
+            copy.SetOverrideTag("RenderType", "Transparent");
+            copy.renderQueue = blend.Queue;
+            return copy;
+        }
+
+        /// <summary>
+        /// V3.23.25 : la copie d'une matière « EdS/Feuillage » reprend ce que la saison et l'heure ont changé depuis (feuillage de la saison,
+        /// saison d'avant en fondu, lueur des veines) : au passage en transparence, puis à chaque changement de saison ou de lueur tant
+        /// qu'elle est en usage (revue Codex de la PR #397, <see cref="SyncLeaves"/>). Sans allocation.
+        /// </summary>
+        private static void LeafSync(Material solid, Material copy)
+        {
+            if (solid == null || copy == null) return;
+            if (solid.HasProperty(BaseMapName)) copy.SetTexture(BaseMapName, solid.GetTexture(BaseMapName));
+            if (solid.HasProperty(BumpMapId)) copy.SetTexture(BumpMapId, solid.GetTexture(BumpMapId));
+            if (solid.HasProperty(PrevMapId)) copy.SetTexture(PrevMapId, solid.GetTexture(PrevMapId));
+            if (solid.HasProperty(HasPrevId)) copy.SetFloat(HasPrevId, solid.GetFloat(HasPrevId));
+            if (solid.HasProperty(GlowColorId)) copy.SetColor(GlowColorId, solid.GetColor(GlowColorId));
+        }
+
+        /// <summary>
+        /// V3.23.25 (revue Codex de la PR #397) : les copies « EdS/Feuillage » du décor reprennent leur matière d'origine (saison, lueur), et
+        /// la version reprise devient <paramref name="version"/>. Sans allocation.
+        /// </summary>
+        private static void SyncLeaves(Occluder o, int version)
+        {
+            for (int i = 0; i < o.Clear.Length; i++)
+                for (int k = 0; k < o.Clear[i].Length; k++)
+                    if (o.Leafy[i][k]) LeafSync(o.Solid[i][k], o.Clear[i][k]);
+            o.LeafVersion = version;
         }
 
         /// <summary>
@@ -2855,32 +2981,83 @@ namespace EdS.Game
 
         /// <summary>
         /// V1.10 : met l'opacité du décor (copies transparentes tant qu'il n'est pas plein, matériaux d'origine sinon). Relecture : rien
-        /// n'est réappliqué si l'opacité n'a pas changé ; un renderer n'est allumé ou éteint qu'au passage du seuil <see cref="OccluderRules.Shown"/>,
-        /// et un renderer éteint avant le fondu (ailleurs dans le jeu) n'est jamais rallumé.
+        /// n'est réappliqué si rien n'a changé ; un renderer n'est allumé ou éteint qu'au passage du seuil <see cref="OccluderRules.Shown"/>,
+        /// et un renderer éteint avant le fondu (ailleurs dans le jeu) n'est jamais rallumé. V3.23.25 : chaque matière va de son opacité
+        /// pleine à celle de son genre (<see cref="OccluderRules.FadeAlphaFor"/> à <paramref name="distance"/> m de la caméra ; 0 pour un décor
+        /// au-dessus, <paramref name="hidden"/>) selon l'avancée <c>o.Cut</c> ; un renderer dont toutes les matières sont effacées n'est plus
+        /// dessiné (feuillage tout près de la caméra) mais garde son ombre au sol (relecture indépendante de la PR #397 : « ombres
+        /// seulement », sans saut d'ombre ; un décor au-dessus ou un toit s'éteint comme avant). Sans allocation.
         /// </summary>
-        private static void ApplyFade(Occluder o)
+        private static void ApplyFade(Occluder o, bool hidden, float distance, float deltaTime)
         {
-            if (Mathf.Abs(o.Cut - o.Applied) < 1e-4f) return;
             bool clear = OccluderRules.Clear(o.Cut);
-            bool shown = OccluderRules.Shown(o.Cut);
+            // V3.23.25 (revue Codex de la PR #397) : le passage caché (toit, poutre effacés : 0) ↔ transparent (opacité de son genre) est lissé
+            // comme l'avancée Cut (4 par seconde, 0,25 s), au lieu de sauter d'un coup quand « hidden » change pendant le maintien. Tant que
+            // le décor est plein (rien de visible à lisser), l'état est pris tel quel. Sans allocation.
+            float hideTarget = hidden ? 1f : 0f;
+            o.HideMix = clear ? Mathf.MoveTowards(o.HideMix, hideTarget, deltaTime * 4f) : hideTarget;
+            float keep = 1f - o.HideMix;
+            float solidFloor = (float)OccluderRules.FadeAlphaFor(FadeKind.Solid, distance) * keep;
+            float plantFloor = (float)OccluderRules.FadeAlphaFor(FadeKind.Plant, distance) * keep;
+            float foliageFloor = (float)OccluderRules.FadeAlphaFor(FadeKind.Foliage, distance) * keep;
+            // Plein et déjà plein : rien à faire ; sinon, rien de changé (avancée et opacités à 1/1000 près) : rien non plus.
+            if (Mathf.Abs(o.Cut - o.Applied) < 1e-4f && (!clear || Mathf.Abs(solidFloor - o.AppliedSolid) < 1e-3f
+                && Mathf.Abs(plantFloor - o.AppliedPlant) < 1e-3f && Mathf.Abs(foliageFloor - o.AppliedFoliage) < 1e-3f)) return;
+            bool anyShown = false;
             for (int i = 0; i < o.Faded.Length; i++)
             {
                 Renderer r = o.Faded[i];
                 if (r == null) continue;
                 if (clear != o.Clearing) r.sharedMaterials = clear ? o.Clear[i] : o.Solid[i];
-                if (shown != o.AppliedShown) r.enabled = shown && o.WasEnabled[i];
-                if (!clear || !shown) continue;
-                for (int k = 0; k < o.Clear[i].Length; k++)
+                bool shown = true;
+                if (clear)
                 {
-                    Material m = o.Clear[i][k];
-                    Color c = m.GetColor("_BaseColor");
-                    c.a = o.Alpha[i][k] * o.Cut;
-                    m.SetColor("_BaseColor", c);
+                    shown = false;
+                    for (int k = 0; k < o.Clear[i].Length; k++)
+                    {
+                        FadeKind kind = o.Kind[i][k];
+                        float floor = kind == FadeKind.Foliage ? foliageFloor : kind == FadeKind.Plant ? plantFloor : solidFloor;
+                        float mix = (float)OccluderRules.Mix(o.Cut, floor);
+                        if (OccluderRules.Shown(mix)) shown = true;
+                        Material m = o.Clear[i][k];
+                        if (o.Leafy[i][k])
+                        {
+                            m.SetFloat(FadeId, mix);   // la découpe (_BaseColor) ne bouge pas : forme des feuilles et ombre gardées
+                            continue;
+                        }
+                        Color c = m.GetColor(BaseColorId);
+                        c.a = o.Alpha[i][k] * mix;
+                        m.SetColor(BaseColorId, c);
+                    }
                 }
+                Show(o, i, shown, !hidden);
+                o.ShownEach[i] = shown;
+                anyShown |= shown;
             }
+            if (!clear) o.LeafVersion = -1;   // V3.23.25 : copies à reprendre au prochain passage en transparence (SyncLeaves)
             o.Clearing = clear;
-            o.AppliedShown = shown;
+            o.AppliedShown = anyShown;
             o.Applied = o.Cut;
+            o.AppliedSolid = solidFloor;
+            o.AppliedPlant = plantFloor;
+            o.AppliedFoliage = foliageFloor;
+        }
+
+        /// <summary>
+        /// V3.23.25 (relecture indépendante de la PR #397) : renderer <paramref name="i"/> dessiné ou effacé. Effacé avec
+        /// <paramref name="keepShadow"/> (feuillage tout près) : « ombres seulement », son ombre au sol reste ; sans (décor au-dessus, toit) ou
+        /// sans ombre d'origine : éteint, comme avant. Dessiné : son état d'origine. Un renderer éteint avant le fondu n'est jamais rallumé.
+        /// Rien n'est réécrit sans changement.
+        /// </summary>
+        private static void Show(Occluder o, int i, bool shown, bool keepShadow)
+        {
+            Renderer r = o.Faded[i];
+            UnityEngine.Rendering.ShadowCastingMode origin = o.Shadow[i];
+            bool shadowOnly = !shown && keepShadow && origin != UnityEngine.Rendering.ShadowCastingMode.Off;
+            bool enabled = o.WasEnabled[i] && (shown || shadowOnly);
+            UnityEngine.Rendering.ShadowCastingMode mode = shadowOnly ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : origin;
+            if (r.enabled != enabled) r.enabled = enabled;
+            if (r.shadowCastingMode != mode) r.shadowCastingMode = mode;
         }
 
         /// <summary>V1.10 : rend au décor ses matériaux d'origine et libère les copies transparentes.</summary>
@@ -2893,7 +3070,12 @@ namespace EdS.Game
                 if (o.Faded[i] != null)
                 {
                     o.Faded[i].sharedMaterials = o.Solid[i];
-                    if (!o.AppliedShown) o.Faded[i].enabled = o.WasEnabled[i];   // rendu à son état d'origine
+                    // Rendu à son état d'origine (V3.23.25 : renderer par renderer, ombre comprise).
+                    if (o.ShownEach != null && !o.ShownEach[i])
+                    {
+                        o.Faded[i].enabled = o.WasEnabled[i];
+                        o.Faded[i].shadowCastingMode = o.Shadow[i];
+                    }
                 }
                 foreach (Material m in o.Clear[i]) made.Add(m);
             }
@@ -2901,6 +3083,7 @@ namespace EdS.Game
             o.Faded = null;
             o.FadeChecked = false;
             o.Clearing = false;
+            o.LeafVersion = -1;
         }
 
         private static bool Overlaps(Occluder o, Vector3 min, Vector3 max) =>
@@ -2994,9 +3177,11 @@ namespace EdS.Game
             foreach (Occluder o in _occluders)
             {
                 o.Cut = 1f;
+                o.Held = 0f;   // V3.23.25 : plus de maintien
                 if (o.Faded != null)
                 {
-                    ApplyFade(o);   // V1.10 : matériaux d'origine, décor plein
+                    o.HideMix = 0f;
+                    ApplyFade(o, false, 0f, 0f);   // V1.10 : matériaux d'origine, décor plein
                     continue;
                 }
                 if (o.Lower)

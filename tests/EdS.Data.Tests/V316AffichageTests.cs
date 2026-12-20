@@ -117,6 +117,6 @@ public class V316AffichageTests
         string rig = Script("CameraRig.cs");
         Assert.Contains("CameraRules.SwingYaw(_yaw, held,", rig);
         Assert.Contains("public float Yaw => _placed ? _viewYaw : _yaw;", rig);
-        Assert.Contains("if (look != null) AddModelOccluders(look);", Script("SpaceView.cs"));
+        Assert.Contains("if (look != null) AddModelOccluders(look, plant: !(debris && !tree.Edge && i % 6 == 5));", Script("SpaceView.cs"));   // V3.23.25 : un arbre est une plante
     }
 }
