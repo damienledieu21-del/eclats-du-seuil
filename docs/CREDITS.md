@@ -266,3 +266,10 @@ Une licence CC BY demande de citer l'auteur là où le jeu est montré : ce fich
 | Source | Ce qui sert | Licence |
 | --- | --- | --- |
 | Dossier ChatGPT « Chargements » (AssetLab, `Chargements/`, livraison du 16 novembre 2026) : douze peintures des grands lieux des Vallons et une phrase d'Orsédia par lieu | `unity/Assets/EdS/Interface/Resources/EdsInterface/Chargements/` (JPEG qualité 85, 1 920 × 1 080 et 1 280 × 720, réduits des PNG 3 840 × 2 160 ; le dossier de livraison reste hors du dépôt) ; phrases dans `data/v0/world/texts/fr.json` (`text.loading.*`) | Générées par ChatGPT pour le projet, sans texte ni logo incrustés : **tous droits réservés**, comme le dépôt |
+
+## Cartes postales de l'album (V3.24.3, 19 décembre 2026)
+
+| Source | Ce qui sert | Licence |
+| --- | --- | --- |
+| Aucune nouvelle image : les illustrations des cartes postales sont les **peintures déjà livrées** des écrans de chargement (V2.53) et de l'écran titre (sujet 13), voir ces sections | `unity/Assets/EdS/Interface/Resources/EdsInterface/Chargements/1280/` et `Titre/1280/` (lues telles quelles par l'album) ; légendes et indices dans `data/v0/world/texts/fr.json` (`text.v3243.postcard.*`) | celle de ces peintures (générées par ChatGPT pour le projet, tous droits réservés) ; l'album le rappelle en bas de page |
+| Photos du joueur | prises en jeu, enregistrées dans son dossier `Photos` (hors du dépôt et de la sauvegarde) | au joueur |

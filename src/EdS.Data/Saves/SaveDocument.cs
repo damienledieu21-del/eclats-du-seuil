@@ -190,6 +190,9 @@ namespace EdS.Data.Saves
     {
         public List<string?>? Done { get; set; }
         public List<KeyValuePair<string, int?>>? Hunts { get; set; }
+
+        /// <summary>V3.24.3 (version 44) : points de vue dont la carte postale est à l'album, facultatif.</summary>
+        public List<string?>? Postcards { get; set; }
     }
 
     /// <summary>V3.21 (version 37) : réveil renforcé d'un donjon tel que lu (<see cref="SavedEranceEntry"/> une fois validé).</summary>

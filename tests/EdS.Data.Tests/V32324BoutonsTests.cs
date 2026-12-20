@@ -127,7 +127,7 @@ public class V32324BoutonsTests
         int book = canvases.Single(c => c.Name == "Écrans de l'aventure").Order;
         int hud = canvases.Single(c => c.Name == "Interface (V2.1)").Order;
         Assert.True(hud < book, "le HUD doit rester sous le livre");
-        Assert.Equal(3, canvases.Count);   // une nouvelle toile : la classer ici
+        Assert.Equal(4, canvases.Count);   // une nouvelle toile : la classer ici ; V3.24.3 : « Mode photo » (30), au-dessus du livre, née cachée, montrée seulement le livre fermé
         foreach ((string file, string name, int order) in canvases.Where(c => c.Order > book))
             Assert.Contains("UiKit.Show(_canvas, false);", File.ReadAllText(file));   // l'arbre des Éclats : caché tant qu'il n'est pas ouvert
         Assert.DoesNotContain("overrideSorting", string.Concat(Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText)));
