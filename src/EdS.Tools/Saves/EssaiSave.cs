@@ -153,7 +153,7 @@ namespace EdS.Tools.Saves
             // sans condition de moment, de saison ni de temps, à 18 m d'un point sûr.
             new EssaiPlace("photo", AdventureSession.ZoneId, "arbre_millenaire", "au pied de l'arbre millénaire (forêt des loups profonde), sur son point de vue : F12 (ou l'album, L) ouvre le mode photo ; cadrer l'arbre (au nord) et prendre la photo (Espace) : carte postale à l'album",
                 new EssaiTarget("point de vue « L'arbre millénaire »", -843, 770, 3)),
-        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(StallPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.6 : l'étal
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -433,6 +433,13 @@ namespace EdS.Tools.Saves
                     }
                     if (world.Companions.Find(companion) is null) throw new InvalidOperationException($"Le compagnon {companion} n'a pas rejoint la troupe.");
                 }
+                (long Day, int Passed) stallDay = default;
+                if (where.Id == StallPlace)
+                {
+                    // V3.24.6 : les pièces de ta main (et deux brioches achetées) au sac ; le jour et les clients déjà passés à l'heure du lieu.
+                    StockStallBag(world);
+                    stallDay = StallDay(world);
+                }
                 if (where.Id == TroopPlace)
                 {
                     // V3.23.22 : un mercenaire engagé par les règles (rang de Guilde, paie retirée) ; les places sont prises : il attend.
@@ -505,6 +512,7 @@ namespace EdS.Tools.Saves
                             saved.Migrated, saved.Sectors, saved.Resume);
                 }
                 if (where.Id == BellsSixPlace) saved = WithSixBells(saved, world);   // V3.24.1 : six cloches sonnées, la septième devant soi
+                if (where.Id == StallPlace) saved = WithStall(saved, stallDay.Day, stallDay.Passed);   // V3.24.6 : la boulangerie louée, garnie, une commande
                 if (where.Zone != AdventureSession.ZoneId)
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
                         new SavedResume(where.SafePoint));

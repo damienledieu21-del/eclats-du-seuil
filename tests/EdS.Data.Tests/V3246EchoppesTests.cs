@@ -1,0 +1,645 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using EdS.Data.Crafting;
+using EdS.Data.Feasts;
+using EdS.Data.Items;
+using EdS.Data.Json;
+using EdS.Data.Saves;
+using EdS.Data.Stalls;
+using EdS.Data.Story;
+using EdS.Data.Validation;
+using EdS.Data.Zones;
+using EdS.Runtime;
+using EdS.Tools.Saves;
+using EdS.World;
+using static EdS.Data.Tests.ScenarioTestData;
+
+namespace EdS.Data.Tests;
+
+/// <summary>
+/// V3.24.6 (« une échoppe pour chaque métier », décisions de Damien du 19 décembre 2026, 20 h 30) : moteur d'échoppe commun et boulangerie.
+/// Catalogue <c>stalls.json</c> (version 1, validateur unique au chemin précis), sauvegarde v45 (<c>character.stalls</c>, chaînée après la 44
+/// des cartes postales, anciennes lues), règles pures (demande du jour, prix, offre de commande), session (louer, poser, reprendre, héler,
+/// commis en ton absence, plafond du jour, commandes) avec ses refus atomiques, tests adversariaux de l'or (acheter puis revendre, pièces
+/// signées d'un autre, plafond, absence) et le lieu d'essai « etal ».
+/// </summary>
+[Trait("Category", "World")]
+public class V3246EchoppesTests
+{
+    private const string Stall = "boulangerie";
+    private const string Pain = "item.pain_de_campagne", Croissant = "item.croissant_au_beurre", Brioche = "item.brioche_doree", Tarte = "item.tarte_renversee_aux_pommes";
+
+    /// <summary>Place derrière l'étal (1,5 m), et loin de lui (le point sûr de la place du Bourg, à 9 m).</summary>
+    private const double AtX = -1091, AtZ = -22.5, AwayX = -1090, AwayZ = -40;
+
+    private static ItemCatalog Items => V11TestData.ItemsCatalog;
+    private static TextCatalog Texts => V11TestData.Texts;
+    private static readonly Lazy<ZoneDefinition> Vallons = new(() => V3242TestData.Vallons());
+    private static readonly Lazy<CraftingBook> Crafting = new(() => CraftingJsonReader.ReadFile(CraftingJsonReader.PathIn(DataDirectory), Texts, Vallons.Value, Items).Book!);
+    private static StoryBook Story => V3242TestData.Story.Value;
+    private static FeastBook Feasts => FetesF4EtalTests.Feasts.Value;
+
+    private static StallsReferences Refs => new() { Texts = Texts, Story = Story, Items = Items, Crafting = Crafting.Value, Feasts = Feasts };
+
+    private static StallsLoadResult ReadStalls(Action<JsonObject>? edit = null)
+    {
+        JsonObject root = JsonNode.Parse(File.ReadAllText(StallsJsonReader.PathIn(DataDirectory)))!.AsObject();
+        edit?.Invoke(root);
+        return StallsJsonReader.Read(root.ToJsonString(), new[] { Vallons.Value }, Refs);
+    }
+
+    private static readonly Lazy<StallsBook> Book = new(() =>
+    {
+        StallsLoadResult r = ReadStalls();
+        Assert.True(r.IsValid, r.Report.ToString());
+        return r.Book!;
+    });
+
+    private static ArtisanStall Bakery => Book.Value.Stall(Stall)!;
+
+    private static JsonObject StallJson(JsonObject root) => root["data"]!["stalls"]![0]!.AsObject();
+
+    private static void AssertError(StallsLoadResult r, string path, ValidationCode code)
+    {
+        Assert.Null(r.Book);
+        Assert.Contains(r.Report.Errors, e => e.Path == path && e.Code == code);
+    }
+
+    private static long TickAt(long day, int minute) => WorldEventSchedule.TickAt(new WorldClock(50), day * 1440 + minute);
+
+    private static readonly Dictionary<(double, double), ZoneDefinition> Zones = new();
+
+    private static ZoneDefinition ZoneAt(double x, double z)
+    {
+        lock (Zones)
+        {
+            if (!Zones.TryGetValue((x, z), out ZoneDefinition? zone)) Zones[(x, z)] = zone = V11TestData.Zone(x, z);
+            return zone;
+        }
+    }
+
+    /// <summary>Partie des Vallons au jour et à la minute donnés, le personnage en (<paramref name="x"/>, <paramref name="z"/>), échoppes en jeu, un tick joué.</summary>
+    private static WorldSession At(double x, double z, long day, int minute, SavedCharacter hero, bool story = false)
+    {
+        ZoneDefinition zone = ZoneAt(x, z);
+        var w = new WorldSession(new WorldSave("zone.vallons", TickAt(day, minute), 0, new[] { PlayerCharacters.PlacesKey }, hero), zone, ShippedData,
+            V11TestData.Progression, Items, story ? V11TestData.Book(zone) : null, Crafting.Value);
+        w.UseStalls(Book.Value);
+        w.Step();
+        return w;
+    }
+
+    private static SavedCharacter Hero(long money, params ItemStack[] items) => V11TestData.Hero(money, items);
+
+    /// <summary><paramref name="count"/> pièces de <paramref name="item"/> en piles de dix au plus (aucune si 0).</summary>
+    private static IEnumerable<ItemStack> Stacks(string item, int count)
+    {
+        for (int left = count; left > 0; left -= 10) yield return new ItemStack(item, Math.Min(10, left));
+    }
+
+    private static SavedStall Rented(long day, int served = 0, int reputation = 0, IEnumerable<SavedStallSlot>? slots = null, long earned = 0,
+        SavedStallOrder? order = null, long taken = -1) =>
+        new SavedStall(Stall, reputation, slots ?? Array.Empty<SavedStallSlot>(), day, served, 0, 0, earned, false, order, taken);
+
+    private static SavedCharacter WithStalls(SavedCharacter hero, IEnumerable<(string Item, int Count)> made, SavedStall? stall) =>
+        hero.WithStalls(new SavedStalls(made.Select(m => new SavedMade(m.Item, ItemQuality.Normal, m.Count)), stall is null ? Array.Empty<SavedStall>() : new[] { stall }));
+
+    private static string Snapshot(WorldSession w) => SaveJsonReader.Write(w.Save());
+
+    private static int PlaceOf(WorldSession w, string item, bool signed = false)
+    {
+        for (int i = 0; i < w.Inventory.Stacks.Count; i++)
+            if (w.Inventory.Stacks[i].Item == item && (w.Inventory.Stacks[i].SignedBy != null) == signed) return i;
+        return -1;
+    }
+
+    // --- Formats --------------------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Versions_et_catalogue_livre()
+    {
+        Assert.Equal((45, 45, 44), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.PostcardsSince));
+        Assert.Equal((1, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
+            SavedStalls.MaxMade, SavedStalls.MaxReputation));
+        Assert.Equal("0.72.0-provisoire", Texts.ContentVersion);
+        StallsBook book = Book.Value;
+        Assert.Equal("0.1.0-provisoire", book.ContentVersion);
+        Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "stalls.schema.json"))
+            .IsValid(JsonDocument.Parse(File.ReadAllText(StallsJsonReader.PathIn(DataDirectory))).RootElement));
+        Assert.Equal((125, 150), (book.SuperiorPercent, book.MasterworkPercent));
+        ArtisanStall s = Bakery;
+        // Décisions de Damien : l'étal du marché du Bourg, distinct de la boutique de Firmin (Bastien y reste commis) ; Firmin vend un peu en
+        // l'absence du joueur (trois pièces par jour au plus) ; un plafond de gains par jour à l'échoppe.
+        Assert.Equal(("cuisine", "zone.vallons", "npc.boulanger", 3), (s.Profession, s.Zone, s.Clerk, s.ClerkDaily));
+        Assert.True(s.DailyCap > 0);
+        Assert.Equal(new[] { 6, 9, 12 }, s.Tiers.Select(t => t.Slots));
+        Assert.Equal(new[] { 0, 300, 700 }, s.Tiers.Select(t => t.Floor));
+        Assert.Equal(new[] { "Mitron", "Fournier", "Maître boulanger des Vallons" }, s.Tiers.Select(t => Texts.Get(t.Name)));
+        Assert.Equal((420, 1080), (s.Open, s.Close));
+        // Seules les pièces de ta main : chaque pièce sort d'une recette de cuisine.
+        Assert.All(s.Goods, g => Assert.True(StallsValidator.MadeBy(Crafting.Value, "cuisine", g.Item), g.Item));
+        Assert.Contains(s.Goods, g => g.Item == "item.piece_montee");
+        Assert.All(s.Orders, o => Assert.NotNull(s.Good(o.Item)));
+        Assert.All(s.Orders, o => Assert.True(Texts.Has(o.From), o.From));
+        Assert.Equal(new[] { "festival.lanternes", "festival.liens", "festival.carnaval", "festival.foire", "festival.moissons" },
+            s.Orders.Where(o => o.Festival != null).Select(o => o.Festival));
+        // L'étal se tient au nord de la place du marché, hors des obstacles, à plus de 6 m de tout PNJ (on le tient à 3 m sans PNJ à portée de parole).
+        Assert.Equal((EssaiSave.StallX, EssaiSave.StallZ), (s.At.X.Raw / 1e4, s.At.Z.Raw / 1e4));
+        // Distinct des boutiques des marchands : la boulangerie de Firmin garde son commis Bastien.
+        Assert.Equal("npc.commis", V11TestData.ShippedMerchants.Merchant("merchant.boulangerie").Npc);
+        // Les trois recettes nouvelles de la boulangerie.
+        foreach (string r in new[] { "recipe.cuisine.pain_benit", "recipe.cuisine.galette_des_lanternes", "recipe.cuisine.piece_montee" })
+            Assert.Equal("four_de_firmin", Crafting.Value.Recipe(r).Place);
+    }
+
+    [Fact]
+    public void Catalogue_refuse_au_chemin_precis()
+    {
+        const string p = "$.data.stalls[0]";
+        AssertError(ReadStalls(r => r["schemaVersion"] = 2), "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);
+        AssertError(ReadStalls(r => r["data"]!["bonus"] = 1), "$.data.bonus", ValidationCode.UnknownField);
+        AssertError(ReadStalls(r => r["data"]!["quality"]!["masterwork"] = 110), "$.data.quality.masterwork", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["profession"] = "alchimie"), p + ".profession", ValidationCode.UnknownReference);
+        AssertError(ReadStalls(r => StallJson(r)["zone"] = "zone.nulle_part"), p + ".zone", ValidationCode.UnknownReference);
+        AssertError(ReadStalls(r => StallJson(r)["clerk"] = "npc.personne"), p + ".clerk", ValidationCode.UnknownReference);
+        AssertError(ReadStalls(r => StallJson(r)["clerkDaily"] = 11), p + ".clerkDaily", ValidationCode.OutOfRange);
+        AssertError(ReadStalls(r => StallJson(r)["dailyCap"] = 0), p + ".dailyCap", ValidationCode.OutOfRange);
+        AssertError(ReadStalls(r => StallJson(r)["close"] = "06:00"), p + ".close", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["open"] = "7h"), p + ".open", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["tiers"]![0]!["floor"] = 10), p + ".tiers[0].floor", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["tiers"]![2]!["floor"] = 200), p + ".tiers[2].floor", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["tiers"]![1]!["slots"] = 5), p + ".tiers[1].slots", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["tiers"]![1]!["slots"] = 17), p + ".tiers[1].slots", ValidationCode.OutOfRange);
+        AssertError(ReadStalls(r => StallJson(r)["demand"]!["max"] = 65), p + ".demand.max", ValidationCode.OutOfRange);
+        AssertError(ReadStalls(r => StallJson(r)["demand"]!["stormyPercent"] = 90), p + ".demand.stormyPercent", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["demand"]!["seasons"]!["hiver"] = 100), p + ".demand.seasons.hiver", ValidationCode.UnknownReference);
+        // Une pièce qui n'est pas de la main du métier (une épée, achetée ou forgée) ne se vend pas à la boulangerie.
+        AssertError(ReadStalls(r => StallJson(r)["goods"]![0]!["item"] = "item.epee_du_milicien"), p + ".goods[0].item", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["goods"]![1]!["item"] = Pain), p + ".goods[1].item", ValidationCode.DuplicateId);
+        AssertError(ReadStalls(r => StallJson(r)["goods"]![0]!["item"] = "item.inconnu"), p + ".goods[0].item", ValidationCode.UnknownReference);
+        AssertError(ReadStalls(r => StallJson(r)["goods"]![0]!["price"] = 0), p + ".goods[0].price", ValidationCode.OutOfRange);
+        AssertError(ReadStalls(r => StallJson(r)["orders"]![0]!["item"] = "item.levain"), p + ".orders[0].item", ValidationCode.UnknownReference);
+        AssertError(ReadStalls(r => StallJson(r)["orders"]![0]!["quality"] = "superior"), p + ".orders[0].quality", ValidationCode.InvalidValue);   // le pain n'a pas de qualité
+        AssertError(ReadStalls(r => StallJson(r)["orders"]![0]!["quality"] = "masterwork"), p + ".orders[0].quality", ValidationCode.InvalidValue);
+        AssertError(ReadStalls(r => StallJson(r)["orders"]![0]!["activity"] = "banquet"), p + ".orders[0].activity", ValidationCode.InvalidValue);   // sans fête
+        AssertError(ReadStalls(r => StallJson(r)["orders"]![7]!["activity"] = "joute"), p + ".orders[7].activity", ValidationCode.UnknownReference);
+        AssertError(ReadStalls(r => StallJson(r)["orders"]![6]!["festival"] = "festival.marche"), p + ".orders[6].festival", ValidationCode.UnknownReference);
+        AssertError(ReadStalls(r => StallJson(r)["orders"]![1]!["id"] = "pain_du_hameau"), p + ".orders[1].id", ValidationCode.DuplicateId);
+        AssertError(ReadStalls(r => StallJson(r)["orders"]![0]!["days"] = 0), p + ".orders[0].days", ValidationCode.OutOfRange);
+        // Une échoppe par métier : une deuxième échoppe de cuisine est refusée.
+        AssertError(ReadStalls(r =>
+        {
+            JsonObject copy = JsonNode.Parse(StallJson(r).ToJsonString())!.AsObject();
+            copy["id"] = "boulangerie_bis";
+            copy["goods"] = new JsonArray(new JsonObject { ["item"] = "item.friture_du_lac", ["price"] = 10, ["weight"] = 1 });
+            copy.Remove("orders");
+            r["data"]!["stalls"]!.AsArray().Add(copy);
+        }), "$.data.stalls[1].profession", ValidationCode.DuplicateId);
+    }
+
+    private static SavedStalls SampleStalls() => new SavedStalls(
+        new[] { new SavedMade(Pain, ItemQuality.Normal, 5), new SavedMade(Brioche, ItemQuality.Superior, 1) },
+        new[]
+        {
+            new SavedStall(Stall, 120, new[] { new SavedStallSlot(Pain, ItemQuality.Normal, false, 4), new SavedStallSlot(Tarte, ItemQuality.Superior, true, 1) },
+                12, 3, 2, 1, 40, true, new SavedStallOrder("pain_du_hameau", 14), 12, 2, new[] { new KeyValuePair<string, long>("festival.moissons", 2026) }),
+        });
+
+    private static string SaveText(SavedCharacter hero) => SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero));
+
+    private static IEnumerable<string> PathsOf(SaveLoadResult r) => r.Report.Errors.Select(e => e.Path);
+
+    [Fact]
+    public void Sauvegarde_v45_aller_retour_et_versions_d_avant()
+    {
+        string text = SaveText(Hero(0).WithStalls(SampleStalls()));
+        Assert.Contains(SaveVersion.Current, text, StringComparison.Ordinal);
+        Assert.Contains("      \"stalls\": {\"made\": [{\"item\": \"item.brioche_doree\", \"quality\": \"superior\", \"count\": 1}, {\"item\": \"item.pain_de_campagne\", \"count\": 5}], "
+            + "\"rented\": {\"boulangerie\": {\"reputation\": 120, \"day\": 12, \"served\": 3, \"sold\": 2, \"clerk\": 1, \"earned\": 40, \"held\": true, "
+            + "\"slots\": [{\"item\": \"item.pain_de_campagne\", \"count\": 4}, {\"item\": \"item.tarte_renversee_aux_pommes\", \"quality\": \"superior\", \"signed\": true, \"count\": 1}], "
+            + "\"order\": {\"id\": \"pain_du_hameau\", \"due\": 14}, \"taken\": 12, \"orders\": 2, \"feasts\": {\"festival.moissons\": 2026}}}},\n", text, StringComparison.Ordinal);
+        SaveLoadResult read = SaveJsonReader.Read(text);
+        Assert.True(read.IsValid, read.Report.ToString());
+        Assert.Equal(text, SaveJsonReader.Write(read.Save!));   // forme canonique
+        Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json")).IsValid(JsonDocument.Parse(text).RootElement));
+        SavedStall s = read.Save!.Character!.Stalls.Of(Stall)!;
+        Assert.Equal((120, 12L, 3, 2, 1, 40L, true, "pain_du_hameau", 14L, 12L, 2), (s.Reputation, s.Day, s.Served, s.Sold, s.Clerk, s.Earned, s.Held, s.Order!.Id, s.Order.Due, s.Taken, s.Orders));
+        Assert.Equal(5, read.Save.Character.Stalls.MadeOf(Pain, ItemQuality.Normal));
+        // Sans échoppe, rien n'est écrit ; une sauvegarde de version 44 est lue sans échoppe et réécrite en 45 ; « stalls » y est inconnu.
+        string plain = SaveText(Hero(0));
+        Assert.DoesNotContain("\"stalls\"", plain, StringComparison.Ordinal);
+        SaveLoadResult v44 = SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": 44"));
+        Assert.True(v44.IsValid, v44.Report.ToString());
+        Assert.True(v44.Save!.Character!.Stalls.IsEmpty);
+        Assert.Contains(SaveVersion.Current, SaveJsonReader.Write(v44.Save), StringComparison.Ordinal);
+        Assert.Contains("$.data.character.stalls", PathsOf(SaveJsonReader.Read(text.Replace(SaveVersion.Current, "\"schemaVersion\": 44"))));
+        Assert.True(SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": 33")).IsValid);
+        // Formes refusées au chemin précis.
+        const string r = "$.data.character.stalls.rented.boulangerie";
+        Assert.Contains("$.data.character.stalls", PathsOf(SaveJsonReader.Read(plain.Replace("      \"crafts\"", "      \"stalls\": {},\n      \"crafts\""))));
+        Assert.Contains(r + ".held", PathsOf(SaveJsonReader.Read(text.Replace("\"held\": true", "\"held\": false"))));
+        Assert.Contains(r + ".served", PathsOf(SaveJsonReader.Read(text.Replace("\"served\": 3, ", ""))));
+        Assert.Contains(r, PathsOf(SaveJsonReader.Read(text.Replace("\"reputation\": 120", "\"reputation\": 1001"))));
+        Assert.Contains(r, PathsOf(SaveJsonReader.Read(text.Replace("\"served\": 3", "\"served\": 65"))));
+        Assert.Contains(r + ".slots[1]", PathsOf(SaveJsonReader.Read(text.Replace("\"quality\": \"superior\", \"signed\": true", "\"quality\": \"masterwork\""))));
+        Assert.Contains("$.data.character.stalls.made[0].quality", PathsOf(SaveJsonReader.Read(text.Replace("\"quality\": \"superior\", \"count\": 1}, {\"item\": \"item.pain",
+            "\"quality\": \"masterwork\", \"count\": 1}, {\"item\": \"item.pain"))));
+        Assert.Contains("$.data.character.stalls.made[1]", PathsOf(SaveJsonReader.Read(text.Replace("\"count\": 5}", "\"count\": 0}"))));
+        Assert.Contains(r + ".taken", PathsOf(SaveJsonReader.Read(text.Replace("\"taken\": 12", "\"taken\": -1"))));
+        Assert.Contains(r + ".orders", PathsOf(SaveJsonReader.Read(text.Replace("\"orders\": 2", "\"orders\": 0"))));
+        Assert.Contains(r + ".bonus", PathsOf(SaveJsonReader.Read(text.Replace("\"reputation\": 120", "\"reputation\": 120, \"bonus\": 1"))));
+        Assert.Contains("$.data.character.stalls", PathsOf(SaveJsonReader.Read(text.Replace("\"count\": 1}, {\"item\": \"item.pain_de_campagne\", \"count\": 5}",
+            "\"count\": 1}, {\"item\": \"item.brioche_doree\", \"quality\": \"superior\", \"count\": 5}"))));   // pièce de ta main en double
+    }
+
+    // --- Règles pures ---------------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Demande_du_jour_deterministe_et_bornee()
+    {
+        ArtisanStall s = Bakery;
+        Assert.Equal(10, StallRules.ClientCount(s, "spring", false, false, WeatherMood.Fair));
+        Assert.Equal(18, StallRules.ClientCount(s, "spring", true, false, WeatherMood.Changeable));
+        Assert.Equal(24, StallRules.ClientCount(s, "winter", true, true, WeatherMood.Fair));   // 22 × 110 % = 24, au plus 24
+        Assert.Equal(6, StallRules.ClientCount(s, "spring", false, false, WeatherMood.Rainy));   // moins de monde sous l'averse
+        Assert.Equal(4, StallRules.ClientCount(s, "spring", false, false, WeatherMood.Stormy));
+        Assert.Equal(9, StallRules.ClientCount(s, "summer", false, false, WeatherMood.Fair));
+        for (long day = 0; day < 30; day++)
+        {
+            IReadOnlyList<StallCustomer> a = StallRules.Customers(s, "zone.vallons", day, "spring", day % 7 == 3, false, WeatherMood.Fair);
+            IReadOnlyList<StallCustomer> b = StallRules.Customers(s, "zone.vallons", day, "spring", day % 7 == 3, false, WeatherMood.Fair);
+            Assert.Equal(a.Select(c => (c.Index, c.Minute, c.Wish, c.Count, c.FallbackRoll)), b.Select(c => (c.Index, c.Minute, c.Wish, c.Count, c.FallbackRoll)));
+            Assert.All(a, c => Assert.InRange(c.Minute, s.Open, s.Close - 1));
+            Assert.All(a, c => Assert.NotNull(s.Good(c.Wish)));
+            Assert.All(a, c => Assert.InRange(c.Count, 1, 2));
+            Assert.Equal(a.OrderBy(c => c.Minute).ThenBy(c => c.Index).Select(c => c.Index), a.Select(c => c.Index));
+        }
+        // Deux jours différents, deux journées différentes.
+        Assert.NotEqual(StallRules.Customers(s, "zone.vallons", 1, "spring", false, false, WeatherMood.Fair).Select(c => c.Minute),
+            StallRules.Customers(s, "zone.vallons", 2, "spring", false, false, WeatherMood.Fair).Select(c => c.Minute));
+        Assert.Equal("zone.vallons/stall/boulangerie/12", StallRules.DayKey("zone.vallons", Stall, 12));
+    }
+
+    [Fact]
+    public void Prix_qualite_et_palier_des_villageois()
+    {
+        StallsBook book = Book.Value;
+        StallGood pain = Bakery.Good(Pain)!;
+        Assert.Equal(14, StallRules.Price(book, pain, ItemQuality.Normal, 100));
+        Assert.Equal(18, StallRules.Price(book, pain, ItemQuality.Superior, 100));   // 17,5 arrondi au plus proche
+        Assert.Equal(21, StallRules.Price(book, pain, ItemQuality.Masterwork, 100));
+        Assert.Equal(17, StallRules.Price(book, pain, ItemQuality.Normal, 120));   // héros des villageois
+        Assert.Equal(10, StallRules.Price(book, pain, ItemQuality.Normal, 70));   // haï
+        Assert.Equal((1000, 0, 250), (StallRules.Gain(990, 40), StallRules.Gain(0, 0), StallRules.Gain(200, 50)));
+    }
+
+    [Fact]
+    public void Offre_de_commande_fete_d_abord_une_fois_par_edition()
+    {
+        ArtisanStall s = Bakery;
+        var none = new Dictionary<string, long>();
+        // Pendant les Moissons (édition 2026) : la couronne des Moissons, une fois par édition.
+        Func<string, long?> moissons = f => f == "festival.moissons" ? 2026 : (long?)null;
+        Assert.Equal("couronne_des_moissons", StallRules.Offer(s, "zone.vallons", 5, "autumn", moissons, none)!.Id);
+        StallOrder? after = StallRules.Offer(s, "zone.vallons", 5, "autumn", moissons, new Dictionary<string, long> { ["festival.moissons"] = 2026 });
+        Assert.True(after is null || after.Festival is null);
+        Assert.Equal("couronne_des_moissons", StallRules.Offer(s, "zone.vallons", 5, "autumn", moissons, new Dictionary<string, long> { ["festival.moissons"] = 2025 })!.Id);
+        // Hors des fêtes : une commande ordinaire environ un jour sur deux, toujours la même pour le même jour.
+        int offered = 0;
+        for (long day = 0; day < 200; day++)
+        {
+            StallOrder? o = StallRules.Offer(s, "zone.vallons", day, "spring", _ => null, none);
+            Assert.Same(o, StallRules.Offer(s, "zone.vallons", day, "spring", _ => null, none));
+            if (o is null) continue;
+            Assert.Null(o.Festival);
+            offered++;
+        }
+        Assert.InRange(offered, 70, 130);
+    }
+
+    // --- Session ------------------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Louer_poser_reprendre_refus_atomiques()
+    {
+        // Trop loin de l'étal, puis sans assez de cuivre : rien ne change.
+        WorldSession away = At(AwayX, AwayZ, 20, 9 * 60, Hero(500));
+        Assert.Null(away.StallInReach());
+        string before = Snapshot(away);
+        Assert.Equal(StallRefusal.TooFar, away.RentStall(Stall));
+        Assert.Equal(before, Snapshot(away));
+        WorldSession poor = At(AtX, AtZ, 20, 9 * 60, Hero(100));
+        Assert.Same(Bakery, poor.StallInReach());
+        before = Snapshot(poor);
+        Assert.Equal(StallRefusal.NotEnoughMoney, poor.RentStall(Stall));
+        Assert.Equal(before, Snapshot(poor));
+        Assert.Equal(StallRefusal.Unknown, poor.RentStall("forge_armurerie"));
+        Assert.Equal(StallRefusal.NotRented, poor.PlaceOnStall(Stall, 0, 1));
+        // Louée : le loyer payé, l'étal vide, les clients déjà passés ce jour-là ne repassent pas.
+        WorldSession w = At(AtX, AtZ, 20, 9 * 60, WithStalls(Hero(500, new ItemStack(Pain, 8), new ItemStack(Croissant, 4)), new[] { (Pain, 5) }, null));
+        Assert.Equal(StallRefusal.None, w.RentStall(Stall));
+        Assert.Equal(StallRefusal.AlreadyRented, w.RentStall(Stall));
+        Assert.Equal(350, w.Money);
+        SavedStall s = w.StallsState.Of(Stall)!;
+        Assert.Equal((0, 20L, 0), (s.Reputation, s.Day, s.Slots.Count));
+        Assert.Equal(w.StallCustomers(Bakery).Count(c => c.Minute <= 9 * 60), s.Served);
+        // Poser : au plus les pièces de ta main (5 des 8 pains) ; les croissants ne sont pas de ta main.
+        int pains = PlaceOf(w, Pain);
+        before = Snapshot(w);
+        Assert.Equal(StallRefusal.NotMade, w.PlaceOnStall(Stall, pains, 6));
+        Assert.Equal(StallRefusal.NotMade, w.PlaceOnStall(Stall, PlaceOf(w, Croissant), 1));
+        Assert.Equal(StallRefusal.NothingThere, w.PlaceOnStall(Stall, pains, 9));
+        Assert.Equal(StallRefusal.NothingThere, w.PlaceOnStall(Stall, 99, 1));
+        Assert.Equal(before, Snapshot(w));
+        Assert.Equal(StallRefusal.None, w.PlaceOnStall(Stall, pains, 5));
+        Assert.Equal((3, 0), (w.Inventory.Count(Pain), w.MadeOf(Pain, ItemQuality.Normal)));
+        Assert.Equal(new[] { (Pain, 5) }, w.StallsState.Of(Stall)!.Slots.Select(x => (x.Item, x.Count)));
+        Assert.Equal(StallRefusal.NotMade, w.PlaceOnStall(Stall, PlaceOf(w, Pain), 1));   // les trois autres ont été achetées
+        // Reprendre : les pains reviennent au sac et redeviennent de ta main.
+        Assert.Equal(StallRefusal.None, w.TakeFromStall(Stall, 0));
+        Assert.Equal((8, 5, 0), (w.Inventory.Count(Pain), w.MadeOf(Pain, ItemQuality.Normal), w.StallsState.Of(Stall)!.Slots.Count));
+        Assert.Equal(StallRefusal.NothingThere, w.TakeFromStall(Stall, 0));
+        // Sauvegardée puis relue : l'échoppe louée et les pièces de ta main.
+        SavedCharacter saved = SaveJsonReader.Read(SaveJsonReader.Write(w.Save())).Save!.Character!;
+        Assert.Equal((5, 20L), (saved.Stalls.MadeOf(Pain, ItemQuality.Normal), saved.Stalls.Of(Stall)!.Day));
+    }
+
+    [Fact]
+    public void Etal_plein_et_pieces_signees()
+    {
+        // Six cases au premier palier (« mitron ») : une septième sorte de pièce ne tient pas.
+        var made = new[] { (Pain, 10), (Croissant, 10), (Brioche, 10), ("item.miche_de_seigle", 10), ("item.chausson_aux_pommes", 10), ("item.pain_benit", 10), ("item.piece_montee", 1) };
+        SavedCharacter hero = WithStalls(Hero(0, made.Select(m => new ItemStack(m.Item1, m.Item2)).ToArray()), made, Rented(20));
+        WorldSession w = At(AtX, AtZ, 20, 6 * 60, hero);
+        // Pain : 10 pièces, une case pleine (piles de 10) ; puis cinq autres sortes ; la septième : plus de place.
+        for (int i = 0; i < 6; i++) Assert.Equal(StallRefusal.None, w.PlaceOnStall(Stall, PlaceOf(w, made[i].Item1), 10));
+        string before = Snapshot(w);
+        Assert.Equal(StallRefusal.StallFull, w.PlaceOnStall(Stall, PlaceOf(w, "item.piece_montee"), 1));
+        Assert.Equal(before, Snapshot(w));
+        // Une pièce signée d'un autre ne se pose pas ; signée de ta main, sans compte de pièces faites.
+        SavedCharacter signed = WithStalls(Hero(0, new ItemStack(Tarte, 1, null, ItemQuality.Superior, "odile"), new ItemStack(Tarte, 1, null, ItemQuality.Superior, "bastion")),
+            Array.Empty<(string, int)>(), Rented(20));
+        WorldSession s = At(AtX, AtZ, 20, 6 * 60, signed);
+        before = Snapshot(s);
+        Assert.Equal(StallRefusal.NotYours, s.PlaceOnStall(Stall, 0, 1));
+        Assert.Equal(before, Snapshot(s));
+        Assert.Equal(StallRefusal.None, s.PlaceOnStall(Stall, 1, 1));
+        SavedStallSlot slot = s.StallsState.Of(Stall)!.Slots.Single();
+        Assert.Equal((Tarte, ItemQuality.Superior, true, 1), (slot.Item, slot.Quality, slot.Signed, slot.Count));
+        // Reprise : elle revient signée de ta main (une place du sac).
+        Assert.Equal(StallRefusal.None, s.TakeFromStall(Stall, 0));
+        Assert.Equal(1, s.Inventory.CountSigned(Tarte, "bastion", ItemQuality.Superior));
+        // Une pièce que l'échoppe ne vend pas (une épée) : refusée.
+        SavedCharacter sword = WithStalls(Hero(0, new ItemStack("item.epee_du_milicien", 1)), Array.Empty<(string, int)>(), Rented(20));
+        Assert.Equal(StallRefusal.NotSellable, At(AtX, AtZ, 20, 6 * 60, sword).PlaceOnStall(Stall, 0, 1));
+    }
+
+    [Fact]
+    public void Clients_heles_plafond_reputation_et_villageois()
+    {
+        var made = new[] { (Pain, 10), (Croissant, 10), (Brioche, 10), ("item.miche_de_seigle", 10), ("item.chausson_aux_pommes", 10), ("item.pain_benit", 10) };
+        SavedCharacter hero = WithStalls(Hero(0, made.Select(m => new ItemStack(m.Item1, m.Item2)).ToArray()), made, Rented(21, served: 0));
+        // Avant l'ouverture du marché (7 h) : on ne hèle personne.
+        WorldSession w = At(AtX, AtZ, 21, 6 * 60 + 59, hero, story: true);
+        Assert.Equal(StallRefusal.Closed, w.CallCustomer(Stall, out _));
+        foreach ((string item, int count) in made) Assert.Equal(StallRefusal.None, w.PlaceOnStall(Stall, PlaceOf(w, item), count));
+        Assert.Equal(0, w.Narrative!.Reputation("villagers"));
+        for (int i = 0; i < 160 && w.Zone.Time.Minute < 7 * 60; i++) w.Step();   // 7 h : le marché ouvre (une minute du monde : 150 ticks)
+        Assert.Equal(7 * 60, w.Zone.Time.Minute);
+        w.DrainStallNotices();
+        long money = w.Money;
+        int customers = w.StallCustomers(Bakery).Count;
+        var sales = new List<StallNotice>();
+        StallRefusal last = StallRefusal.None;
+        for (int i = 0; i < 64 && last == StallRefusal.None; i++)
+        {
+            last = w.CallCustomer(Stall, out StallNotice? n);
+            if (last == StallRefusal.None && n != null && n.Kind == StallNoticeKind.Sale) sales.Add(n);
+        }
+        Assert.Contains(last, new[] { StallRefusal.NoCustomer, StallRefusal.CapReached, StallRefusal.Empty });
+        SavedStall s = w.StallsState.Of(Stall)!;
+        Assert.NotEmpty(sales);
+        Assert.True(s.Earned <= Bakery.DailyCap, $"{s.Earned} cuivre pour un plafond de {Bakery.DailyCap}");
+        Assert.Equal(sales.Sum(n => n.Copper), s.Earned);
+        Assert.Equal(money + s.Earned, w.Money);
+        Assert.Equal(sales.Sum(n => n.Count), s.Sold);
+        Assert.Equal(0, s.Clerk);
+        Assert.Equal(Math.Min(1000, 2 * s.Sold), s.Reputation);   // deux points de réputation de métier par pièce vendue en personne
+        Assert.True(s.Held);
+        Assert.True(s.Served <= customers);
+        // Les villageois : +1 pour le jour de marché tenu, une seule fois.
+        w.Step();
+        Assert.Equal(1, w.Narrative.Reputation("villagers"));
+        // Le plafond du jour : rien ne se vend au-delà.
+        if (last == StallRefusal.CapReached)
+        {
+            string before = Snapshot(w);
+            Assert.Equal(StallRefusal.CapReached, w.CallCustomer(Stall, out _));
+            Assert.Equal(before, Snapshot(w));
+        }
+    }
+
+    [Fact]
+    public void En_ton_absence_le_commis_vend_trois_pieces_au_plus_sans_reputation()
+    {
+        var slots = new[] { new SavedStallSlot(Pain, ItemQuality.Normal, false, 10), new SavedStallSlot(Croissant, ItemQuality.Normal, false, 10),
+            new SavedStallSlot(Brioche, ItemQuality.Normal, false, 10) };
+        for (long day = 30; day < 36; day++)
+        {
+            // La veille, aucun client n'est encore passé ; le joueur est loin de l'étal, avant l'ouverture du marché du jour.
+            SavedCharacter hero = WithStalls(Hero(0), Array.Empty<(string, int)>(), Rented(day - 1, reputation: 50, slots: slots));
+            WorldSession w = At(AwayX, AwayZ, day, 6 * 60, hero);
+            SavedStall s = w.StallsState.Of(Stall)!;
+            IReadOnlyList<StallNotice> notices = w.DrainStallNotices();
+            int sold = 30 - s.Pieces;
+            Assert.InRange(sold, 0, Bakery.ClerkDaily);
+            Assert.All(notices, n => Assert.Equal(StallNoticeKind.ClerkSale, n.Kind));
+            Assert.Equal(sold, notices.Sum(n => n.Count));
+            Assert.Equal(w.Money, notices.Sum(n => n.Copper));
+            Assert.Equal(50, s.Reputation);   // sans réputation
+            Assert.Equal((day, 0, 0, 0, 0L, false), (s.Day, s.Served, s.Sold, s.Clerk, s.Earned, s.Held));   // la journée nouvelle commence
+        }
+    }
+
+    /// <summary>
+    /// Adversarial (propriété) : des suites de gestes tirées au hasard (poser, reprendre, héler, livrer), avec des pièces achetées mêlées aux
+    /// pièces de ta main : on ne vend jamais plus de pièces qu'on n'en a faites ; un refus ne change rien ; le cuivre du jour ne dépasse jamais
+    /// le plafond ; les comptes restent bornés.
+    /// </summary>
+    [Fact]
+    public void Acheter_puis_revendre_ne_rapporte_rien_propriete()
+    {
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            var random = new Random(seed);
+            int madePains = random.Next(0, 12), boughtPains = random.Next(1, 8), madeCroissants = random.Next(0, 8), boughtCroissants = random.Next(0, 5);
+            SavedCharacter hero = WithStalls(Hero(0, Stacks(Pain, madePains + boughtPains).Concat(Stacks(Croissant, Math.Max(1, madeCroissants + boughtCroissants))).ToArray()),
+                new[] { (Pain, madePains), (Croissant, madeCroissants) }.Where(m => m.Item2 > 0), Rented(40 + seed));
+            WorldSession w = At(AtX, AtZ, 40 + seed, 9 * 60, hero);
+            int made = madePains + madeCroissants;
+            long earnedTotal = 0;
+            for (int step = 0; step < 60; step++)
+            {
+                string before = Snapshot(w);
+                int op = random.Next(4);
+                StallRefusal r = op switch
+                {
+                    0 => w.PlaceOnStall(Stall, random.Next(-1, w.Inventory.Stacks.Count + 1), random.Next(0, 12)),
+                    1 => w.TakeFromStall(Stall, random.Next(-1, 4)),
+                    2 => w.CallCustomer(Stall, out _),
+                    _ => w.DeliverOrder(Stall, out _, out _),
+                };
+                if (r != StallRefusal.None) Assert.Equal(before, Snapshot(w));
+                SavedStall s = w.StallsState.Of(Stall)!;
+                int onStall = s.Pieces, credit = w.MadeOf(Pain, ItemQuality.Normal) + w.MadeOf(Croissant, ItemQuality.Normal);
+                // Pièces de ta main : celles du compte, celles de l'étal et celles vendues n'excèdent jamais celles faites au départ.
+                Assert.True(credit + onStall + s.Sold <= made, $"graine {seed}, geste {step} : {credit} + {onStall} + {s.Sold} > {made}");
+                Assert.True(s.Earned <= Bakery.DailyCap);
+                earnedTotal = s.Earned;
+            }
+            Assert.Equal(earnedTotal, w.Money);
+        }
+    }
+
+    [Fact]
+    public void Fabrication_compte_les_pieces_de_ta_main()
+    {
+        // Au four de Firmin : trois pains fabriqués sont de ta main (sans marque).
+        WorldSession w = At(-1075.5, -31.5, 20, 9 * 60, Hero(0, new ItemStack("item.farine_de_ble", 3), new ItemStack("item.levain", 1)));
+        Assert.Equal(CraftRefusal.None, w.Craft("recipe.cuisine.pain_de_campagne", out CraftEvent? done));
+        Assert.Equal(3, done!.Count);
+        Assert.Equal(3, w.MadeOf(Pain, ItemQuality.Normal));
+        // Le levain (qui ne se vend pas à l'étal) ne se compte pas ; sans catalogue des échoppes, rien ne se compte.
+        WorldSession levain = At(-1075.5, -31.5, 20, 9 * 60, Hero(0, new ItemStack("item.farine_de_ble", 2)));
+        Assert.Equal(CraftRefusal.None, levain.Craft("recipe.cuisine.levain", out _));
+        Assert.True(levain.StallsState.IsEmpty);
+        WorldSession none = At(-1075.5, -31.5, 20, 9 * 60, Hero(0, new ItemStack("item.farine_de_ble", 3), new ItemStack("item.levain", 1)));
+        none.UseStalls(null);
+        Assert.Equal(CraftRefusal.None, none.Craft("recipe.cuisine.pain_de_campagne", out _));
+        Assert.True(none.StallsState.IsEmpty);
+    }
+
+    [Fact]
+    public void Commande_prise_livree_ou_perdue()
+    {
+        // Prise : un jour où l'échoppe en offre une (sans fête : pas d'histoire).
+        long day = Enumerable.Range(60, 40).Select(d => (long)d).First(d => StallRules.Offer(Bakery, "zone.vallons", d, WorldCalendar.Seasons[WorldCalendar.SeasonIndexOf(d)],
+            _ => null, new Dictionary<string, long>()) != null);
+        StallOrder offer = StallRules.Offer(Bakery, "zone.vallons", day, WorldCalendar.Seasons[WorldCalendar.SeasonIndexOf(day)], _ => null, new Dictionary<string, long>())!;
+        WorldSession w = At(AtX, AtZ, day, 9 * 60, WithStalls(Hero(0), Array.Empty<(string, int)>(), Rented(day)));
+        Assert.Same(offer, w.StallOffer(Bakery));
+        Assert.Equal(StallRefusal.NoOrder, w.DeliverOrder(Stall, out _, out _));
+        Assert.Equal(StallRefusal.None, w.TakeOrder(Stall));
+        Assert.Equal((offer.Id, day + offer.Days, day), (w.StallsState.Of(Stall)!.Order!.Id, w.StallsState.Of(Stall)!.Order!.Due, w.StallsState.Of(Stall)!.Taken));
+        Assert.Null(w.StallOffer(Bakery));
+        Assert.Equal(StallRefusal.OrderPending, w.TakeOrder(Stall));
+        string before = Snapshot(w);
+        Assert.Equal(StallRefusal.Missing, w.DeliverOrder(Stall, out _, out _));
+        Assert.Equal(before, Snapshot(w));
+
+        // Livrée : quatre pains de l'étal, puis deux du sac (de ta main) ; les pains achetés ne comptent pas.
+        var order = new SavedStallOrder("pain_du_hameau", 72);
+        SavedCharacter hero = WithStalls(Hero(0, new ItemStack(Pain, 5)), new[] { (Pain, 2) },
+            Rented(70, reputation: 280, slots: new[] { new SavedStallSlot(Pain, ItemQuality.Normal, false, 4) }, order: order, taken: 70));
+        WorldSession d = At(AtX, AtZ, 70, 6 * 60, hero);
+        Assert.Equal(6, d.OrderPiecesAt(Bakery, Bakery.Order("pain_du_hameau")!));
+        Assert.Equal(StallRefusal.None, d.DeliverOrder(Stall, out long reward, out _));
+        SavedStall s = d.StallsState.Of(Stall)!;
+        Assert.Equal((110L, 110L, 310, 1, 0, 3, 0), (reward, d.Money, s.Reputation, s.Orders, s.Slots.Count, d.Inventory.Count(Pain), d.MadeOf(Pain, ItemQuality.Normal)));
+        Assert.Null(s.Order);
+        Assert.Contains(d.DrainStallNotices(), n => n.Kind == StallNoticeKind.TierUp && n.Reputation == 1);   // « fournier »
+        // Pas assez de pièces de ta main (deux faites, cinq achetées) : rien ne change.
+        WorldSession short_ = At(AtX, AtZ, 70, 6 * 60, WithStalls(Hero(0, new ItemStack(Pain, 7)), new[] { (Pain, 2) }, Rented(70, order: order, taken: 70)));
+        before = Snapshot(short_);
+        Assert.Equal(StallRefusal.Missing, short_.DeliverOrder(Stall, out _, out _));
+        Assert.Equal(before, Snapshot(short_));
+        // Perdue : le dernier jour passé, la commande disparaît (rien d'autre n'est perdu).
+        WorldSession late = At(AwayX, AwayZ, 73, 6 * 60, WithStalls(Hero(0, new ItemStack(Pain, 6)), new[] { (Pain, 6) }, Rented(73, order: order, taken: 70)));
+        Assert.Null(late.StallsState.Of(Stall)!.Order);
+        Assert.Contains(late.DrainStallNotices(), n => n.Kind == StallNoticeKind.OrderExpired && n.Order == "pain_du_hameau");
+        Assert.Equal((6, 6), (late.Inventory.Count(Pain), late.MadeOf(Pain, ItemQuality.Normal)));
+    }
+
+    // --- Lieu d'essai et affichage -----------------------------------------------------------------------------------------------
+
+    private static AdventureSession OpenEssai()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3246_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "essai.json");
+        File.WriteAllText(path, EssaiSave.Build(DataDirectory, V3242TestData.Scenarios, EssaiSave.StallPlace).Text, new UTF8Encoding(false));
+        AdventureSession a = AdventureSession.Load(DataDirectory, V3242TestData.Scenarios, path);
+        a.Advance(0.1);
+        return a;
+    }
+
+    [Fact]
+    public void Lieu_d_essai_etal_l_echoppe_en_jeu()
+    {
+        Assert.Contains(EssaiSave.Places, p => p.Id == EssaiSave.StallPlace);
+        Assert.Contains(EssaiSave.StallPlace, EssaiSave.Usage, StringComparison.Ordinal);
+        AdventureSession a = OpenEssai();
+        Assert.NotNull(a.StallsBook);
+        Assert.Same(a.StallsBook!.Stall(Stall), a.StallHere);
+        Assert.Equal("F : tenir ton échoppe (Boulangerie)", a.StallHint);
+        Assert.True(a.Interact());
+        Assert.Equal(Stall, a.StallOpen);
+        Assert.True(a.StallRented);
+        Assert.Equal("Boulangerie", a.StallTitle);
+        Assert.StartsWith("Mitron · réputation de métier 290 / 1000 · 6 cases · palier suivant : Fournier à 300", a.StallTierText, StringComparison.Ordinal);
+        Assert.Contains("Firmin a vendu 0 sur 3", a.StallDayText, StringComparison.Ordinal);
+        Assert.Single(a.StallSlots());
+        // Au sac : deux brioches achetées ne sont pas de ta main (4 sur 6), la tarte signée l'est.
+        StallBagLine brioches = a.StallBag().Single(l => l.Item == Brioche);
+        Assert.Equal(4, brioches.Placeable);
+        Assert.Equal("Brioche dorée ×6 · de ta main : 4", brioches.Text);
+        Assert.Equal(1, a.StallBag().Single(l => l.Item == Tarte).Placeable);
+        // La commande « Le pain du hameau » est prête : livrée, cuivre et réputation de métier.
+        Assert.True(a.StallOrderReady);
+        long money = a.World.Money;
+        a.DrainMessages();
+        Assert.True(a.DeliverStallOrder());
+        Assert.Equal(money + 110, a.World.Money);
+        Assert.Contains(a.DrainMessages(), m => m == "Commande livrée : +110 cuivre, +30 de réputation de métier.");
+        // Poser les brioches de ta main, héler : un client achète, la vente s'annonce et un client s'arrête à l'étal.
+        Assert.True(a.PlaceOnStall(brioches.Place, 4));
+        Assert.False(a.PlaceOnStall(a.StallBag().Single(l => l.Item == Brioche).Place, 1));
+        Assert.Contains(a.DrainMessages(), m => m.StartsWith("Échoppe : seules se vendent les pièces de ta main", StringComparison.Ordinal));
+        int calls = 0;
+        while (a.StallVisits.Count == 0 && a.StallCanCall && calls++ < 20) a.CallCustomer();
+        Assert.NotEmpty(a.StallVisits);
+        Assert.Contains(a.DrainMessages(), m => m.StartsWith("Un client t'achète ", StringComparison.Ordinal));
+        a.CloseStall();
+        Assert.Null(a.StallOpen);
+        // Sauvegardée puis rechargée : l'échoppe telle quelle.
+        a.Save();
+        SavedStall saved = SaveJsonReader.ReadFile(a.SavePath).Save!.Character!.Stalls.Of(Stall)!;
+        Assert.Equal(a.World.StallsState.Of(Stall)!.Reputation, saved.Reputation);
+        Assert.Equal(1, saved.Orders);
+    }
+
+    [Fact]
+    public void Unity_branche_la_fenetre_de_l_echoppe()
+    {
+        string root = Lot93UnityPackageTests.Root;
+        string game = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
+        string view = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "StallView.cs"));
+        // Comme la chronique : la fenêtre fige le jeu, couvre les boutons, bloque les raccourcis ; Échap ou F la ferment ; la touche qui
+        // la ferme ne la rouvre pas.
+        Assert.Contains("reading = reading || atStall;", game, StringComparison.Ordinal);
+        Assert.Contains("|| a.StallOpen != null || _stallClosedAt == Time.frameCount ||", game, StringComparison.Ordinal);
+        Assert.Contains("|| _adventure.StallOpen != null", game, StringComparison.Ordinal);
+        Assert.Contains("a.CloseStall();", game, StringComparison.Ordinal);
+        Assert.Contains("_stall.DrawPanel(_adventure)", game, StringComparison.Ordinal);
+        Assert.Contains("a.StallHint is string stall", game, StringComparison.Ordinal);
+        foreach (string call in new[] { "a.RentStall()", "a.TakeFromStall(", "a.PlaceOnStall(", "a.CallCustomer()", "a.TakeStallOrder()", "a.DeliverStallOrder()" })
+            Assert.Contains(call, view, StringComparison.Ordinal);
+        // Chaque texte cité par la fenêtre et les annonces existe (textes 0.72.0).
+        string runtime = File.ReadAllText(Path.Combine(root, "src", "EdS.Runtime", "AdventureSession.Stalls.cs")) + view;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(runtime, "\"(text\\.v3246\\.[a-z0-9_.]+)\""))
+            if (!m.Groups[1].Value.EndsWith(".", StringComparison.Ordinal)) Assert.True(Texts.Has(m.Groups[1].Value), m.Groups[1].Value);   // « why. » : préfixe
+        foreach (StallRefusal r in Enum.GetValues<StallRefusal>().Where(r => r != StallRefusal.None))
+            Assert.True(Texts.Has("text.v3246.stall.why." + r.ToString().ToLowerInvariant()), r.ToString());
+    }
+}
