@@ -295,13 +295,13 @@ public class V241CaravanesTests
     public void Registre_des_zones_reliees_borne_avec_les_caravanes()
     {
         int own = Zone.Events.Count(e => e.Settles);
-        Assert.Equal(3, own);
-        // Zones reliées faites d'attaques du hameau sans cicatrice : 16 au plus par zone : la zone de départ (3 + 1 attaque ; V3.24.2 : la
-        // revanche de la bande), 16, 16, 16 et 12 font 64, tient ; 16, 16, 16 et 13 font 65, refusé.
-        IReadOnlyList<ZoneDefinition> fits = AdventureSession.WithCaravans(new[] { Zone, Raids(16), Raids(16), Raids(16), Raids(12) }, Caravans);
+        Assert.Equal(4, own);
+        // Zones reliées faites d'attaques du hameau sans cicatrice : 16 au plus par zone : la zone de départ (4 + 1 attaque ; V3.24.2 : la
+        // revanche de la bande ; V3.24.5 : l'incendie des champs), 16, 16, 16 et 11 font 64, tient ; 16, 16, 16 et 12 font 65, refusé.
+        IReadOnlyList<ZoneDefinition> fits = AdventureSession.WithCaravans(new[] { Zone, Raids(16), Raids(16), Raids(16), Raids(11) }, Caravans);
         Assert.Equal(SavedEvent.MaxEntries, fits.Sum(z => z.Events.Count(e => e.Settles)));
         Assert.Same(Ambre.Attack, fits[0].EventOf(Attack));
-        InvalidDataException x = Assert.Throws<InvalidDataException>(() => AdventureSession.WithCaravans(new[] { Zone, Raids(16), Raids(16), Raids(16), Raids(13) }, Caravans));
+        InvalidDataException x = Assert.Throws<InvalidDataException>(() => AdventureSession.WithCaravans(new[] { Zone, Raids(16), Raids(16), Raids(16), Raids(12) }, Caravans));
         Assert.Contains("caravanes", x.Message);
         Assert.Contains("65 événements à issue", x.Message);
     }

@@ -23014,6 +23014,10 @@
                     "id": "spring"
                   },
                   {
+                    "if": "weather",
+                    "id": "rain"
+                  },
+                  {
                     "if": "fact",
                     "id": "fact.met.fermier"
                   }

@@ -307,6 +307,7 @@ internal static class ScenarioTestData
         seasons["schemaVersion"] = 1;
         foreach (string key in new[] { "vine", "snow", "creatures" }) seasons["data"]!.AsObject().Remove(key);
         seasons["data"]!["mistEchoes"]!.AsObject().Remove("volumes");   // V3.23.26 : les volumes de brume viennent avec la version 3
+        seasons["data"]!.AsObject().Remove("flood");   // V3.24.5 : la crue des gués vient avec la version 4 (ses gués sont hors de l'aire d'avant)
         File.WriteAllText(path, seasons.ToJsonString());
     }
 

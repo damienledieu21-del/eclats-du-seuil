@@ -265,7 +265,7 @@ public class V24AnimauxMoteurTests
         JsonNode rules = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "rules.schema.json")))!;
         Assert.Equal(18, rules["properties"]!["schemaVersion"]!["const"]!.GetValue<int>());   // esquive : 17
         JsonNode zone = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "zone.schema.json")))!;
-        Assert.Equal(new[] { 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 }, zone["properties"]!["schemaVersion"]!["enum"]!.AsArray().Select(v => v!.GetValue<int>()));
+        Assert.Equal(new[] { 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 }, zone["properties"]!["schemaVersion"]!["enum"]!.AsArray().Select(v => v!.GetValue<int>()));   // V3.24.5 : 21 (incendie)
     }
 }
 
@@ -563,7 +563,7 @@ public class V24AnimauxMondeTests
         });
         Assert.True(v8.IsValid, v8.Report.ToString());
         Assert.All(v8.Zone!.Populations, p => Assert.Null(p.Weather));
-        AssertError(ZoneMutated(r => r["schemaVersion"] = 21), "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);   // V2.52a : 18 est la version courante ; V3.22 : 19
+        AssertError(ZoneMutated(r => r["schemaVersion"] = 22), "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);   // V3.24.5 : 21 est la version courante ; V2.52a : 18 est la version courante ; V3.22 : 19
     }
 
     [Fact]
