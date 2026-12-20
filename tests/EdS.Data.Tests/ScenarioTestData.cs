@@ -227,6 +227,14 @@ internal static class ScenarioTestData
     {
         if (zone["data"]?["events"] is JsonArray events)
             foreach (var e in events.Where(e => e?["facts"] != null || e?["notFacts"] != null || e?["stronger"] != null).ToList()) events.Remove(e);
+        WithoutFire(zone);   // V3.24.5 : une zone d'avant le schéma 20 est aussi d'avant le 21
+    }
+
+    /// <summary>V3.24.5 : retire d'une zone (racine du fichier) l'incendie d'un champ (schéma 21).</summary>
+    public static void WithoutFire(JsonObject zone)
+    {
+        if (zone["data"]?["events"] is JsonArray events)
+            foreach (var e in events.Where(e => (string?)e?["kind"] == "fire").ToList()) events.Remove(e);
     }
 
     public static void ZoneBefore(JsonObject zone)

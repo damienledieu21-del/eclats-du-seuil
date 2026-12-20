@@ -89,8 +89,8 @@ public sealed class V21JourNuitTests : IDisposable
     public void Vallons_livres_au_schema_8()
     {
         // Sous-lot V2.4 : schéma 9 (populations selon le temps) ; 8 et 7 encore lus.
-        Assert.Equal((20, 8, 7), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.PreviousSchemaVersion, ZoneValidator.OldestSchemaVersion));   // V3.22 : rares nommées et arène du camp
-        Assert.Equal(20, Vallons.SchemaVersion);   // V2.51a : 17 (faille de l'Envers) ; V2.26 : 14 (territoire) ; V2.25.3 : 13 (région) ; V2.6.1 : 12 (propagation) ; V2.6 : 11 (cicatrices) ; V2.5 : 10 (événements)   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, 8, 7), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.PreviousSchemaVersion, ZoneValidator.OldestSchemaVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(21, Vallons.SchemaVersion);   // V3.24.5 : 21 (incendie) ;   // V2.51a : 17 (faille de l'Envers) ; V2.26 : 14 (territoire) ; V2.25.3 : 13 (région) ; V2.6.1 : 12 (propagation) ; V2.6 : 11 (cicatrices) ; V2.5 : 10 (événements)   // V3.22 : rares nommées et arène du camp
         foreach (string id in NightWolves.Concat(Echoes))
         {
             Population p = Vallons.PopulationOf(id)!;
@@ -167,7 +167,7 @@ public sealed class V21JourNuitTests : IDisposable
             foreach (JsonNode? p in root["data"]!["populations"]!.AsArray()) { p!.AsObject().Remove("hours"); p.AsObject().Remove("weather"); }
         }));
         Assert.Equal(("$.data.nightSpots", ValidationCode.InvalidValue), (spots.Path, spots.Code));
-        foreach (int version in new[] { 6, 21 })   // V2.52a : 18 est la version courante ; V2.51a : 17 ; V3.22 : 19
+        foreach (int version in new[] { 6, 22 })   // V3.24.5 : 21 est la version courante ; V2.52a : 18 est la version courante ; V2.51a : 17 ; V3.22 : 19
         {
             ValidationError e = Error(ZoneMutated(root => root["schemaVersion"] = version));
             Assert.Equal(("$.schemaVersion", ValidationCode.UnsupportedSchemaVersion), (e.Path, e.Code));

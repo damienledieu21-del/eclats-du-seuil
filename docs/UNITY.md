@@ -2255,3 +2255,36 @@ maître Josse, qui offre « La revanche de la bande » ; les feux brûlent sur l
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples à remplacer
 par des modèles si Damien le veut ; la page de la chronique n'est pas encore un onglet du livre (la fenêtre du panneau montre les 64
 dernières) ; le décor ne suit pas encore la pente du terrain sous chaque pièce (posé sur le sol au point d'ancrage).
+
+## Une météo qui compte à l'écran (V3.24.5)
+
+Décision de Damien du 19 décembre 2026 (« Tout », idée 3 ; réponse 4 : le gué coupé, jamais le chemin). Cœur et données :
+[MONDE.md](MONDE.md#une-météo-qui-compte--foudre-crue-incendie-v3245-20-décembre-2026). Affichage en **formes simples**, sans modèle acheté ni
+obstacle (`unity/Assets/EdS/Game/MeteoView.cs`, créé et suivi par `EdsGame` comme les cicatrices ; rien dans un intérieur ni dans une scène) :
+
+- **Le champ qui brûle** (`WorldSession.FieldFireNow`) : une dalle par case de 6 m : **blé doré** debout, **terre noire** sous des **flammes**
+  qui dansent (trois blocs orange et jaune) et une **fumée** qui monte, **paille mouillée** qui fume encore (case éteinte), **chaume** (case
+  fauchée) ; les **puits** (margelle de pierre, eau, seau) ; le **seau plein** à la main du héros. Manqué, le **champ noir** reste trois
+  jours du monde (`WorldSession.Aftermath("incendie_champ")`).
+- **La touche d'action** (F, ou le bouton d'action) : au puits « F : puiser un seau », près d'une case en feu avec le seau « F : jeter l'eau
+  sur le feu », près du blé voisin du feu « F : faucher le blé (coupe-feu) » (`AdventureSession.FireHint`, `ActOnFire`) ; sans seau près du
+  feu, F le dit (« va au puits »). Devant une épave : « F : fouiller l'épave du gué sud » (`WreckHint`, `SearchWreck`).
+- **La crue** (`AdventureSession.FloodedFords`) : une **nappe d'eau brune**, plus large et plus longue que la bande du gué, 55 cm au-dessus
+  du sol, qui ondule ; l'avertissement « Le gué est en crue… » à 25 m. Après la crue, les **épaves** (trois planches, un tonneau couché).
+- **La foudre** (`AdventureSession.StoneStrike`) : un **trait blanc** de 60 m qui tombe sur la pierre levée frappée (0,3 s) et un éclat de
+  lumière (lumière ponctuelle, portée 60 m), quand le joueur est à moins de 150 m du cercle pendant un orage.
+- **Essai de la crue et de l'incendie** (date réelle de printemps ou d'été) : en mode Jeu, menu **« Éclats du Seuil → Essais → Météo →
+  Printemps (crue des gués) »**, **« Été (incendie des champs) »** ou **« Date réelle »** (`EdsMeteoTrial`, `SeasonView.SetTrialUtc` : la date
+  d'essai part au cœur à l'image suivante, puis avance avec le jeu ; rien n'est sauvegardé).
+
+**Lieux d'essai** (`eds essai-sauvegarde`, [ci-dessus](#sauvegarde-dessai-avancée-v3232)) :
+
+| Lieu | Départ | À voir | Condition |
+|---|---|---|---|
+| `orage` | Vallons, au point sûr le plus proche du cercle, à 18 m du **Fils de l'Orage** | la rare nommée réveillée par l'orage (jour et heure du monde d'un orage calculés à la fabrication, comme `rare-fils_orage`) ; la **pierre de l'orage** se lit à l'éclair | aucune (l'orage est dans la sauvegarde) |
+| `crue` | Vallons, `gue_de_la_vallee` (342,5 ; 646), au point sûr | le **gué sud en crue** (jour du monde où la pluie des 3 jours d'avant dépasse le seuil, 10 h) ; le pont suspendu au nord | **printemps** : menu « Essais → Météo → Printemps » |
+| `incendie` | Vallons, `ferme_des_champs`, à 2,5 m du **puits de la ferme** (−62 ; −42) | le feu prend **3 minutes du monde** (22 s) après le chargement | **été** : menu « Essais → Météo → Été » |
+
+**Limites** : rien n'a été vu dans Unity (compilé contre `tests/EdS.Unity.CompileCheck` seulement) ; formes simples (pas de modèle, pas de
+particules) ; la hauteur de la nappe de crue est fixe (55 cm), sans courant ; le seau suit la main droite par une place fixe, sans
+animation de geste ; les fermiers ne courent pas au puits à l'écran (ils éteignent une case toutes les 6 minutes du monde dans les règles).

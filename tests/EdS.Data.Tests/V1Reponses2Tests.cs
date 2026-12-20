@@ -242,7 +242,7 @@ public class V1Reponses2Tests
         NightSpawn night = wolf.Night!;
         Assert.Equal((35, 15000L, "text.zone.loup_blanc.signe"), (night.ChancePercent, night.SignMs, night.Sign));
         Assert.Equal("Un hurlement glacé monte du pré…", Texts.Get(night.Sign));
-        Assert.Equal(20, z.SchemaVersion);   // V2.51a : faille de l'Envers (schéma 17) ; V2.26 : territoire ; V2.25.3 : région ; V2.6.1 : propagation ; V2.6 : cicatrices ; V2.5 : événements ; V2.4 : temps ; V2.1 : jour et nuit ; V1.8 : zones en mélange   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(21, z.SchemaVersion);   // V3.24.5 : 21 (incendie) ;   // V2.51a : faille de l'Envers (schéma 17) ; V2.26 : territoire ; V2.25.3 : région ; V2.6.1 : propagation ; V2.6 : cicatrices ; V2.5 : événements ; V2.4 : temps ; V2.1 : jour et nuit ; V1.8 : zones en mélange   // V3.22 : rares nommées et arène du camp
         // Il est dans le scénario de zone (son modèle), mais pas au début d'une session : il vient plus tard, après son signe.
         Assert.Contains(z.Setup.Combatants, c => c.Id == WhiteWolf);
         Assert.DoesNotContain(ZoneSetups.For(z, Array.Empty<string>()).Combatants, c => c.Id == WhiteWolf);

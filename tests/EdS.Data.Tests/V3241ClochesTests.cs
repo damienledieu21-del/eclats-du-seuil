@@ -82,7 +82,7 @@ public sealed class V3241ClochesTests
         Assert.True(high.Contains(crowns.Hall.Position) && high.Contains(crowns.Stag), "salle et Cerf aux hautes pierres");
         // Toutes les découvertes comptent pour le dernier rang et le titre « Enfant des Vallons ».
         Assert.Equal(Book.All.Count, Book.Ranks[^1].At);
-        Assert.Equal(84, Book.All.Count);   // V3.23.27 : le coffret et la stèle des saules dormants (82 avant)
+        Assert.Equal(85, Book.All.Count);   // V3.24.5 : la pierre de l'orage ;   // V3.23.27 : le coffret et la stèle des saules dormants (82 avant)
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class V3241ClochesTests
         Assert.Contains(ShippedMerchants.Merchants.Single(m => m.Id == "merchant.renart").Offers, o => o.Item == song.Item && o.Always);
         ItemDefinition whistle = ItemsCatalog.Item("item.sifflet_du_cerf_d_aube");
         Assert.Equal((1, "Sifflet du Cerf d'Aube"), (whistle.Stack, whistle.Name));
-        Assert.Equal("0.71.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.72.0-provisoire", Texts.ContentVersion);
     }
 
     [Fact]
