@@ -33,6 +33,11 @@ namespace EdS.Game
         private int _bagPage;
         private readonly List<GameObject> _visitors = new List<GameObject>();
 
+        // Relecture indépendante de la PR #408 : la clé du décor ne se refait (chaîne, StringBuilder) que si l'état des échoppes, la zone ou le
+        // catalogue changent de référence (l'état sauvegardé est immuable : remplacé à chaque changement).
+        private object _keyState, _keyZone, _keyBook;
+        private bool _keyOutside;
+
         public StallView()
         {
             _root = new GameObject("Échoppes d'artisan (V3.24.6)");
@@ -52,11 +57,20 @@ namespace EdS.Game
             {
                 _since = 0f;
                 bool outside = a.World.InStoryZone && a.World.Definition != null && !a.InScene && a.StallsBook != null;
-                string key = outside ? Key(a) : string.Empty;
-                if (key != _key)
+                bool same = outside == _keyOutside && ReferenceEquals(_keyState, a.World.StallsState) && ReferenceEquals(_keyZone, a.World.Definition)
+                    && ReferenceEquals(_keyBook, a.StallsBook) && _key != null;
+                if (!same)
                 {
-                    _key = key;
-                    Rebuild(a, outside);
+                    _keyOutside = outside;
+                    _keyState = a.World.StallsState;
+                    _keyZone = a.World.Definition;
+                    _keyBook = a.StallsBook;
+                    string key = outside ? Key(a) : string.Empty;
+                    if (key != _key)
+                    {
+                        _key = key;
+                        Rebuild(a, outside);
+                    }
                 }
             }
             Visitors(a);

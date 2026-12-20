@@ -499,6 +499,7 @@ namespace EdS.World
             // Le moteur en prend au plus CombatSetup.MaxConsumables sortes : celles du sac d'abord, puis les autres du soin le plus fort au
             // plus faible (les potions avant les vivres), dans l'ordre des identifiants.
             var carried = new List<ConsumableSetup>();
+            ClampMade();   // V3.24.6 (relecture de la PR #408) : les pièces de ta main bornées au sac avant la réserve du combat
             var kinds = items.Items.Where(i => i.Type == ItemType.Consumable).OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
             foreach (ItemDefinition potion in kinds.Where(k => BaseCopies(k.Id) > 0)
                 .Concat(kinds.Where(k => BaseCopies(k.Id) == 0).OrderByDescending(k => k.Heal).ThenBy(k => k.Id, StringComparer.Ordinal))
@@ -1206,6 +1207,7 @@ namespace EdS.World
         /// <summary>Choisit une réponse du dialogue ouvert ; rend les événements de ses effets (rien en cas de refus).</summary>
         public DialogueRefusal Choose(int index, out DialogueView? next, out IReadOnlyList<StoryEvent> events)
         {
+            ClampMade();   // V3.24.6 (relecture de la PR #408) : une pièce reçue d'un dialogue ne retrouve pas une marque perdue
             var list = new List<StoryEvent>();
             DialogueRefusal refusal = (Narrative ?? throw new InvalidOperationException("Partie sans histoire.")).Choose(index, list, out next);
             events = list;

@@ -80,11 +80,11 @@ public class V3246EchoppesTests
     }
 
     /// <summary>Partie des Vallons au jour et à la minute donnés, le personnage en (<paramref name="x"/>, <paramref name="z"/>), échoppes en jeu, un tick joué.</summary>
-    private static WorldSession At(double x, double z, long day, int minute, SavedCharacter hero, bool story = false)
+    private static WorldSession At(double x, double z, long day, int minute, SavedCharacter hero, bool story = false, bool market = false)
     {
         ZoneDefinition zone = ZoneAt(x, z);
         var w = new WorldSession(new WorldSave("zone.vallons", TickAt(day, minute), 0, new[] { PlayerCharacters.PlacesKey }, hero), zone, ShippedData,
-            V11TestData.Progression, Items, story ? V11TestData.Book(zone) : null, Crafting.Value);
+            V11TestData.Progression, Items, story ? V11TestData.Book(zone) : null, Crafting.Value, market: market ? new Market(V11TestData.ShippedMerchants) : null);
         w.UseStalls(Book.Value);
         w.Step();
         return w;
@@ -464,8 +464,10 @@ public class V3246EchoppesTests
 
     /// <summary>
     /// Adversarial (propriété) : des suites de gestes tirées au hasard (poser, reprendre, héler, livrer), avec des pièces achetées mêlées aux
-    /// pièces de ta main : on ne vend jamais plus de pièces qu'on n'en a faites ; un refus ne change rien ; le cuivre du jour ne dépasse jamais
-    /// le plafond ; les comptes restent bornés.
+    /// pièces de ta main, et (relecture indépendante de la PR #408) des pièces qui quittent le sac par une autre voie (vendues au marchand,
+    /// mangées, rangées au coffre : retirées, puis le temps passe) et d'autres qui y entrent (achetées, reçues) : on ne vend jamais plus de
+    /// pièces qu'on n'en a faites ; les pièces de ta main ne dépassent jamais ce que le sac contient ; un refus ne change rien ; le cuivre du
+    /// jour ne dépasse jamais le plafond, et le gain net ne dépasse jamais ce que valent les pièces faites.
     /// </summary>
     [Fact]
     public void Acheter_puis_revendre_ne_rapporte_rien_propriete()
@@ -479,27 +481,111 @@ public class V3246EchoppesTests
             WorldSession w = At(AtX, AtZ, 40 + seed, 9 * 60, hero);
             int made = madePains + madeCroissants;
             long earnedTotal = 0;
-            for (int step = 0; step < 60; step++)
+            long maxUnit = Math.Max(w.StallPrice(Bakery, Pain, ItemQuality.Normal), w.StallPrice(Bakery, Croissant, ItemQuality.Normal));
+            for (int step = 0; step < 80; step++)
             {
                 string before = Snapshot(w);
-                int op = random.Next(4);
-                StallRefusal r = op switch
+                int op = random.Next(6);
+                string item = random.Next(2) == 0 ? Pain : Croissant;
+                StallRefusal r = StallRefusal.None;
+                switch (op)
                 {
-                    0 => w.PlaceOnStall(Stall, random.Next(-1, w.Inventory.Stacks.Count + 1), random.Next(0, 12)),
-                    1 => w.TakeFromStall(Stall, random.Next(-1, 4)),
-                    2 => w.CallCustomer(Stall, out _),
-                    _ => w.DeliverOrder(Stall, out _, out _),
-                };
-                if (r != StallRefusal.None) Assert.Equal(before, Snapshot(w));
+                    case 0: r = w.PlaceOnStall(Stall, random.Next(-1, w.Inventory.Stacks.Count + 1), random.Next(0, 12)); break;
+                    case 1: r = w.TakeFromStall(Stall, random.Next(-1, 4)); break;
+                    case 2: r = w.CallCustomer(Stall, out _); break;
+                    case 3: r = w.DeliverOrder(Stall, out _, out _); break;
+                    case 4:
+                        // Sortie du sac par une autre voie (marchand, repas, coffre), puis le temps passe.
+                        int gone = Math.Min(random.Next(1, 4), w.Inventory.Available(item));
+                        if (gone > 0) Assert.Equal(InventoryRefusal.None, w.Inventory.Remove(item, gone));
+                        w.Step();
+                        break;
+                    default:
+                        // Entrée d'une pièce achetée ou reçue (après le tick, comme un achat qui borne d'abord) : elle n'est pas de ta main.
+                        w.Step();
+                        if (w.Inventory.CanAdd(item, 2)) Assert.Equal(InventoryRefusal.None, w.Inventory.Add(item, 2));
+                        break;
+                }
+                if (op <= 3 && r != StallRefusal.None) Assert.Equal(before, Snapshot(w));
                 SavedStall s = w.StallsState.Of(Stall)!;
                 int onStall = s.Pieces, credit = w.MadeOf(Pain, ItemQuality.Normal) + w.MadeOf(Croissant, ItemQuality.Normal);
                 // Pièces de ta main : celles du compte, celles de l'étal et celles vendues n'excèdent jamais celles faites au départ.
                 Assert.True(credit + onStall + s.Sold <= made, $"graine {seed}, geste {step} : {credit} + {onStall} + {s.Sold} > {made}");
+                // Jamais plus de pièces de ta main que le sac n'en contient (le compte gardé, borné à chaque tick).
+                foreach (string x in new[] { Pain, Croissant })
+                    Assert.True(w.MadeOf(x, ItemQuality.Normal) <= w.Inventory.Stacks.Where(st => st.Item == x && st.SignedBy is null).Sum(st => st.Count));
+                if (op >= 4)
+                    foreach (string x in new[] { Pain, Croissant })
+                        Assert.True(w.StallsState.MadeOf(x, ItemQuality.Normal) <= w.Inventory.Count(x), $"graine {seed}, geste {step} : compte gardé de {x}");
                 Assert.True(s.Earned <= Bakery.DailyCap);
                 earnedTotal = s.Earned;
             }
             Assert.Equal(earnedTotal, w.Money);
+            // Gain net : jamais plus que les pièces faites au départ, chacune au prix de l'étal.
+            Assert.True(w.Money <= made * maxUnit, $"graine {seed} : {w.Money} cuivre pour {made} pièces de ta main");
         }
+    }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #408 (grave) : fabriquer, vendre au marchand, racheter, puis poser ou livrer ne rapporte rien : une
+    /// pièce de ta main sortie du sac perd sa marque pour de bon, la pièce rachetée ne la retrouve pas (ni dans le même instant, ni après une
+    /// reprise), et la sauvegarde garde le compte borné.
+    /// </summary>
+    [Fact]
+    public void Fabriquer_vendre_racheter_puis_poser_ou_livrer_ne_rapporte_rien()
+    {
+        // Au four de Firmin : trois pains fabriqués, de ta main.
+        WorldSession oven = At(-1075.5, -31.5, 20, 9 * 60, Hero(100, new ItemStack("item.farine_de_ble", 3), new ItemStack("item.levain", 1)));
+        Assert.Equal(CraftRefusal.None, oven.Craft("recipe.cuisine.pain_de_campagne", out _));
+        Assert.Equal(3, oven.MadeOf(Pain, ItemQuality.Normal));
+        SavedCharacter crafted = oven.Save().Character!;
+        // À la taverne du Bourg (elle vend du pain) : vendus, puis rachetés dans le même instant (sans tick entre les deux).
+        WorldSession inn = At(-940, -61.6, 20, 12 * 60, crafted, story: true, market: true);
+        Assert.Equal(3, inn.MadeOf(Pain, ItemQuality.Normal));
+        Assert.Equal(TradeRefusal.None, inn.Sell("merchant.taverne_ville", Pain, 3));
+        Assert.Equal(0, inn.MadeOf(Pain, ItemQuality.Normal));   // borné au sac aussitôt
+        Assert.Equal(TradeRefusal.None, inn.Buy("merchant.taverne_ville", Pain, 3));
+        Assert.Equal((3, 0, 0), (inn.Inventory.Count(Pain), inn.MadeOf(Pain, ItemQuality.Normal), inn.StallsState.MadeOf(Pain, ItemQuality.Normal)));
+        SavedCharacter bought = inn.Save().Character!;
+        Assert.True(bought.Stalls.IsEmpty);   // écrit tel quel dans la sauvegarde
+        // À l'étal, la partie reprise là, une commande de pains en cours : les pains rachetés ne se posent ni ne se livrent.
+        SavedCharacter atStall = bought.WithStalls(new SavedStalls(Array.Empty<SavedMade>(),
+            new[] { Rented(20, order: new SavedStallOrder("pain_du_hameau", 22), taken: 20) }));
+        WorldSession w = At(AtX, AtZ, 20, 12 * 60, atStall);
+        string before = Snapshot(w);
+        Assert.Equal(StallRefusal.NotMade, w.PlaceOnStall(Stall, PlaceOf(w, Pain), 1));
+        Assert.Equal(StallRefusal.Missing, w.DeliverOrder(Stall, out _, out _));
+        Assert.Equal(before, Snapshot(w));
+        Assert.Equal(0, w.OrderPiecesAt(Bakery, Bakery.Order("pain_du_hameau")!));
+        // Même chose sans reprise : pains de ta main mangés (retirés, le temps passe), puis d'autres reçus : ils ne se posent pas.
+        WorldSession eat = At(AtX, AtZ, 20, 12 * 60, WithStalls(Hero(0, new ItemStack(Pain, 4)), new[] { (Pain, 4) }, Rented(20)));
+        Assert.Equal(InventoryRefusal.None, eat.Inventory.Remove(Pain, 4));
+        eat.Step();
+        Assert.Equal(0, eat.StallsState.MadeOf(Pain, ItemQuality.Normal));
+        Assert.Equal(InventoryRefusal.None, eat.Inventory.Add(Pain, 4));
+        Assert.Equal(StallRefusal.NotMade, eat.PlaceOnStall(Stall, PlaceOf(eat, Pain), 1));
+    }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #408 (moyen) : la réserve du combat à l'ouverture de la session laisse libres les pièces de ta main
+    /// (et seulement elles) ; un compte plus grand que le sac est borné dès l'ouverture (la réserve ne descend jamais sous zéro) ; tout
+    /// poser puis vouloir manger : plus rien à boire, aucune exception aux ticks.
+    /// </summary>
+    [Fact]
+    public void Reserve_du_combat_et_pieces_de_ta_main()
+    {
+        Assert.Equal(8, At(AwayX, AwayZ, 20, 6 * 60, Hero(0, new ItemStack(Pain, 8))).Inventory.Reserved(Pain));   // sans pièce de ta main
+        WorldSession some = At(AwayX, AwayZ, 20, 6 * 60, WithStalls(Hero(0, new ItemStack(Pain, 8)), new[] { (Pain, 5) }, null));
+        Assert.Equal((3, 5, 5), (some.Inventory.Reserved(Pain), some.MadeOf(Pain, ItemQuality.Normal), some.Inventory.Available(Pain)));
+        WorldSession stale = At(AwayX, AwayZ, 20, 6 * 60, WithStalls(Hero(0, new ItemStack(Pain, 4)), new[] { (Pain, 12) }, null));
+        Assert.Equal((0, 4, 4), (stale.Inventory.Reserved(Pain), stale.MadeOf(Pain, ItemQuality.Normal), stale.Save().Character!.Stalls.MadeOf(Pain, ItemQuality.Normal)));
+        WorldSession all = At(AtX, AtZ, 20, 6 * 60, WithStalls(Hero(0, new ItemStack(Pain, 5)), new[] { (Pain, 5) }, Rented(20)));
+        Assert.Equal(0, all.Inventory.Reserved(Pain));
+        Assert.Equal(StallRefusal.None, all.PlaceOnStall(Stall, PlaceOf(all, Pain), 5));
+        Assert.DoesNotContain(Pain, all.Drinkable());
+        Assert.Throws<InvalidOperationException>(() => all.Drink(Pain));
+        for (int i = 0; i < 5; i++) all.Step();
+        Assert.Equal((5, 0), (all.StallsState.Of(Stall)!.Pieces, all.Inventory.Count(Pain)));
     }
 
     [Fact]

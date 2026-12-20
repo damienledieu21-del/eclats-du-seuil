@@ -216,6 +216,7 @@ namespace EdS.World
         /// <summary>Reprend du coffre <paramref name="count"/> objets de sa place <paramref name="place"/> (refusé si l'inventaire est plein).</summary>
         public HomeRefusal ChestTake(int place, int count)
         {
+            ClampMade();   // V3.24.6 (relecture de la PR #408) : une pièce rangée au coffre a perdu sa marque de fabrication
             HomeRefusal why = Inside(out HomeBook _, out SavedHome home);
             if (why != HomeRefusal.None) return why;
             why = HomeRules.ChestTake(home.Chest, place, count, out IReadOnlyList<ItemStack> chest, out ItemStack? taken);

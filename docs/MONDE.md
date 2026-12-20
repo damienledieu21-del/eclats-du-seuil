@@ -2700,13 +2700,18 @@ Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propo
 
 - **Où** : au nord de la place du marché du Bourg, en (−1 091 ; −24), tourné vers la place (hors des obstacles, à plus de 6 m de tout PNJ :
   à 3 m de l'étal, on le tient sans personne à portée de parole). Décor seulement (formes simples), aucun obstacle.
-- **Louer** : 150 cuivre, une fois pour toutes, au prévôt du marché (le PNJ du prévôt reste **à créer** : en attendant, on loue à l'étal).
+- **Louer** : 150 cuivre, une fois pour toutes, au prévôt du marché (**décision de Damien du 20 décembre 2026** : le PNJ du prévôt, qui loue
+  les étals des 7 échoppes et parle des paliers, sera créé dans un petit lot à part ; en attendant, on loue à l'étal).
   Touche d'action à 3 m de l'étal : « F : un étal à louer (Boulangerie, 150 cuivre) », puis « F : tenir ton échoppe (Boulangerie) ».
 - **Poser** : seulement les **pièces de ta main** (règle des prix du 7 novembre 2026 : acheter puis revendre ne rapporte rien). Une pièce
   signée de ta main (pâtisserie de concours, chef-d'œuvre) se pose telle quelle ; une pièce sans marque se pose dans la limite de tes
   **pièces faites** : chaque fabrication ou récolte réussie d'une pièce que vend une échoppe s'y ajoute (par objet et qualité, 9 999 au plus),
   chaque pose en prend autant, chaque reprise les rend. On ne pose donc jamais plus de pièces d'un objet qu'on n'en a fait : une pièce
-  achetée ne peut prendre la place que d'une pièce faite qui a été mangée, vendue au marchand ou livrée, ce qui ne rapporte rien de plus.
+  achetée ne prend jamais la place d'une pièce faite : les pièces de ta main ne dépassent jamais ce que le sac contient de ces pièces sans
+  marque (relecture indépendante de la PR #408) : une pièce sortie du sac autrement que posée ou livrée (mangée, vendue au marchand, rangée
+  au coffre, donnée, jetée) perd sa marque pour de bon, et la racheter ne la lui rend pas. Le compte est borné à l'ouverture de la session,
+  à chaque tick, à chaque geste de l'échoppe et à chaque fabrication, et avant chaque achat, rachat, reprise du coffre et réponse de
+  dialogue ; la sauvegarde garde ce minimum.
   Les pièces de ta main ne partent pas au combat (elles ne sont pas réservées à l'ouverture de la session ; elles se mangent toujours),
   comme la pâtisserie de concours. Une pièce signée d'un autre, avec des propriétés, de l'usure ou un travail de forge, ou que l'échoppe ne
   vend pas, est refusée.
@@ -2723,7 +2728,8 @@ Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propo
   chef-d'œuvre, × le palier des villageois (les pour cent que paient les marchands : 70 % haï à 120 % héros), arrondi.
 - **Tenir l'étal** (présent, vivant, à 3 m, hors combat) : chaque client qui passe achète en personne : +2 de réputation de métier par
   pièce, et les villageois +1 le premier jour de marché tenu, une fois par jour. **Héler les passants** (bouton de la fenêtre) fait venir
-  tout de suite le client suivant du jour (le jour du monde dure 3 h : sans cela, un client toutes les cinq minutes réelles).
+  tout de suite le client suivant du jour (le jour du monde dure 3 h : sans cela, un client toutes les cinq minutes réelles ; gardé par
+  Damien le 20 décembre 2026).
 - **En ton absence**, Firmin vend au plus **3 pièces par jour**, sans réputation (décision 3 de Damien).
 - **Plafond** : 250 cuivre par jour pour la boulangerie (ventes en personne et de Firmin ensemble) ; au-delà, le client passe son chemin.
 - La journée se finit au changement de jour du monde : les derniers clients de la veille passent (Firmin vend), la nouvelle commence.
@@ -2732,7 +2738,8 @@ Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propo
 
 - Une **commande ordinaire** s'offre un jour sur deux (50 %), tirée par `Pcg32` selon les poids : six pains de campagne pour maître Josse,
   huit croissants pour la relève du capitaine Bérenger, quatre brioches pour Mathurin, quatre pains bénits pour frère Anselme, deux tartes
-  supérieures pour Rosalie, et, rarement, **la pièce montée d'un mariage** (deux fiancés du moulin). Une commande au plus à la fois ; un
+  supérieures pour Rosalie, et, rarement, **la pièce montée d'un mariage** (deux fiancés du moulin ; environ une par saison : **décision de
+  Damien du 20 décembre 2026**, le vrai événement de village du mariage viendra plus tard). Une commande au plus à la fois ; un
   délai de 2 à 4 jours du monde ; livrée (pièces de l'étal d'abord, puis du sac, toujours de ta main, de la qualité voulue au moins) :
   cuivre et réputation de métier ; ratée, rien n'est perdu sinon la commande.
 - Une **commande de fête** s'offre pendant sa fête d'Orsédia, une fois par édition : galette des Lanternes, miches du banquet des Liens,
@@ -2759,15 +2766,19 @@ supérieure signée, la commande « pain du hameau » prête à livrer.
 
 ### Limites connues
 
-- Le prévôt du marché n'existe pas encore (PNJ à créer) : on loue à l'étal. Firmin vend « à l'étal » sans s'y tenir (son emploi du temps ne
+- Le prévôt du marché n'existe pas encore (PNJ à créer dans un petit lot à part, décision du 20 décembre 2026) : on loue à l'étal. Firmin vend « à l'étal » sans s'y tenir (son emploi du temps ne
   change pas). Les paliers donnent un titre affiché et des cases, pas encore de recettes ni de meubles (V3.24.6d avec le titre de maître
   artisan). La réputation de métier ne vient pas encore des concours.
-- Les pièces faites avant la V3.24.6 ne comptent pas (une partie d'avant n'a aucune pièce de ta main ; la pâtisserie signée, si).
+- Les pièces faites avant la V3.24.6 ne comptent pas (une partie d'avant n'a aucune pièce de ta main ; la pâtisserie signée, si). Une pièce de
+  ta main rangée au coffre de la maison perd sa marque (elle a quitté le sac).
+- Dans un même tick, une pièce de ta main mangée et une pièce du même objet ramassée peuvent se compenser (le compte n'est borné qu'au
+  contenu du sac) ; un dialogue qui reprend puis donne la même pièce de même.
 - La demande d'une journée passée se recalcule de la date fournie par l'hôte : une partie reprise un autre jour réel peut voir une autre
   demande pour la même journée du monde (au plus les clients de cette journée, jamais deux fois le même rang).
 - Les récoltes (nœuds) comptent comme pièces de ta main, la pêche pas encore (V3.24.6d, poissonnerie).
 
 **Tests** : `V3246EchoppesTests` (formats et refus au chemin précis, sauvegarde v45 aller-retour et v44/v33 lues, schémas JSON, demande et
 prix, offre de commande, louer/poser/reprendre et refus atomiques, étal plein et pièces signées, clients hélés, plafond et réputation, le
-commis en ton absence, propriété « acheter puis revendre ne rapporte rien », pièces de ta main à la fabrication, commandes prises, livrées,
+commis en ton absence, propriété « acheter puis revendre ne rapporte rien » avec des sorties et des entrées du sac par d'autres voies et le
+gain net, fabriquer, vendre, racheter puis poser ou livrer, réserve du combat, pièces de ta main à la fabrication, commandes prises, livrées,
 perdues, lieu d'essai « etal », branchement Unity).

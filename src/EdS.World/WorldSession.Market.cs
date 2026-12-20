@@ -178,6 +178,7 @@ namespace EdS.World
         /// <exception cref="ArgumentException">Marchand inconnu.</exception>
         public TradeRefusal Buy(string merchant, string item, int count = 1)
         {
+            ClampMade();   // V3.24.6 (relecture de la PR #408) : une pièce achetée ne retrouve pas la marque d'une pièce de ta main vendue avant
             TradeRefusal open = CanTrade(merchant);
             if (open != TradeRefusal.None) return open;
             if (count < 1 || count > Market.MaxCount) return TradeRefusal.InvalidCount;
@@ -306,6 +307,7 @@ namespace EdS.World
         /// <exception cref="ArgumentException">Marchand inconnu.</exception>
         public TradeRefusal BuyBack(string merchant, int index)
         {
+            ClampMade();   // V3.24.6 (relecture de la PR #408) : une pièce rachetée ne retrouve pas sa marque de fabrication
             TradeRefusal open = FullTrade(merchant);   // revue Codex de la PR #135 : à la porte, seulement les offres prévues (pas de rachat)
             if (open != TradeRefusal.None) return open;
             Market market = NeedMarket();

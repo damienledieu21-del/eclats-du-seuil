@@ -142,8 +142,9 @@ namespace EdS.World
     /// (<see cref="Market"/>, <c>ShopRules</c>) : l'échoppe est un étal du marché que le joueur loue une fois.
     /// <list type="bullet">
     /// <item><b>Pièces de ta main</b> : seules se posent les pièces que le personnage a fabriquées ou récoltées : une pièce signée de sa main,
-    /// ou une pièce sans marque comptée parmi ses pièces faites (<see cref="SavedStalls.Made"/>, crédit pris à la pose, rendu à la reprise) : on ne
-    /// pose jamais plus de pièces d'un objet qu'on n'en a fait, donc acheter puis revendre ne rapporte rien.</item>
+    /// ou une pièce sans marque comptée parmi ses pièces faites (<see cref="SavedStalls.Made"/>, crédit pris à la pose, rendu à la reprise,
+    /// toujours borné à ce que le sac en contient : <see cref="ClampMade"/>) : on ne pose jamais plus de pièces d'un objet qu'on n'en a fait
+    /// et qu'on n'a pas encore laissées partir, donc acheter puis revendre ne rapporte rien.</item>
     /// <item><b>Clients</b> : la demande du jour (<see cref="StallRules.Customers"/>) passe aux heures du marché ; le joueur présent à son étal
     /// sert chacun (réputation de métier, les villageois une fois par jour tenu) ; il peut aussi héler les passants (le client suivant vient
     /// tout de suite). Absent, le commis vend au plus <see cref="ArtisanStall.ClerkDaily"/> pièces par jour, sans réputation.</item>
@@ -182,8 +183,11 @@ namespace EdS.World
             return drained;
         }
 
-        /// <summary>Pièces de ta main sans marque de <paramref name="item"/> à la qualité <paramref name="quality"/>, pas encore posées.</summary>
-        public int MadeOf(string item, ItemQuality quality) => _character.Stalls.MadeOf(item, quality);
+        /// <summary>
+        /// Pièces de ta main sans marque de <paramref name="item"/> à la qualité <paramref name="quality"/>, pas encore posées : le compte gardé,
+        /// jamais plus que ce que le sac contient de ces pièces (relecture indépendante de la PR #408).
+        /// </summary>
+        public int MadeOf(string item, ItemQuality quality) => Math.Min(_character.Stalls.MadeOf(item, quality), UnsignedInBag(item, quality));
 
         /// <summary>L'échoppe dont le personnage tient l'étal (présent, vivant, à portée de son étal, dans sa zone), ou null.</summary>
         public ArtisanStall? StallInReach()
@@ -247,13 +251,56 @@ namespace EdS.World
         {
             if (!(_stallsBook is StallsBook book) || signed || done.Count < 1 || done.Quality == ItemQuality.Masterwork) return;
             if (book.SellerOf(done.Item) is null) return;
+            ClampMade();   // les pièces sorties du sac avant cette fabrication ne comptent plus
             int had = _character.Stalls.MadeOf(done.Item, done.Quality);
             int now = (int)Math.Min(SavedStalls.MaxMade, (long)had + done.Count);
             if (now != had) _character = _character.WithStalls(_character.Stalls.WithMade(done.Item, done.Quality, now));
         }
 
+        /// <summary>
+        /// Relecture indépendante de la PR #408 : pièces sans marque de <paramref name="item"/> à la qualité <paramref name="quality"/> dans
+        /// le sac (réservées comprises), sans propriété, usure ni travail de forge.
+        /// </summary>
+        private int UnsignedInBag(string item, ItemQuality quality)
+        {
+            long total = 0;
+            IReadOnlyList<ItemStack> stacks = Inventory.Stacks;
+            for (int i = 0; i < stacks.Count; i++)
+            {
+                ItemStack x = stacks[i];
+                if (x.Item == item && x.SignedBy is null && x.Quality == quality && !x.IsRolled && x.Wear is null && !x.IsForged) total += x.Count;
+            }
+            return (int)Math.Min(int.MaxValue, total);
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #408 : les pièces de ta main ne dépassent jamais ce que le sac contient de ces pièces sans marque.
+        /// Une pièce sortie du sac autrement que posée à l'étal ou livrée (mangée, vendue au marchand, rangée au coffre, donnée, jetée) perd
+        /// sa marque de fabrication pour de bon : racheter ensuite la même pièce ne la rend pas. Bornées à l'ouverture de la session, à chaque
+        /// tick, avant chaque lecture (geste de l'échoppe, fabrication) et avant chaque entrée d'une pièce par une autre voie qu'une fabrication
+        /// (achat, rachat, coffre, dialogue) ; la sauvegarde garde ce minimum.
+        /// </summary>
+        internal void ClampMade()
+        {
+            SavedStalls stalls = _character.Stalls;
+            if (stalls.Made.Count == 0) return;
+            SavedStalls next = stalls;
+            foreach (SavedMade m in stalls.Made)
+            {
+                int bag = UnsignedInBag(m.Item, m.Quality);
+                if (bag < m.Count) next = next.WithMade(m.Item, m.Quality, bag);
+            }
+            if (!ReferenceEquals(next, stalls)) _character = _character.WithStalls(next);
+        }
+
         // --- Louer, poser, reprendre --------------------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// Contrôles communs d'un geste à l'échoppe : catalogue, échoppe connue, tenue (à portée, hors combat), louée ou non. Un refus ici
+        /// ne change rien. Accepté, la journée de l'échoppe est mise à jour (clients dont l'heure est venue, jour qui change, commande dont
+        /// le délai est passé, pièces de ta main bornées au sac) avant le geste : c'est le temps du monde, celui que le tick suivant aurait
+        /// réglé, pas le geste ; un refus propre au geste (pièce qui n'est pas de ta main, étal plein…) peut donc suivre ce rattrapage.
+        /// </summary>
         private StallRefusal Need(string stall, bool rented, out ArtisanStall? def, out SavedStall? state)
         {
             def = null;
@@ -261,11 +308,11 @@ namespace EdS.World
             if (!(_stallsBook is StallsBook book)) return StallRefusal.NoStalls;
             if (!(book.Stall(stall) is ArtisanStall s)) return StallRefusal.Unknown;
             def = s;
-            StepStalls();   // la journée de l'échoppe à jour (clients passés, jour qui change) avant d'y toucher
-            state = _character.Stalls.Of(s.Id);
-            if (rented && state is null) return StallRefusal.NotRented;
-            if (!rented && state != null) return StallRefusal.AlreadyRented;
+            if (rented && _character.Stalls.Of(s.Id) is null) return StallRefusal.NotRented;
+            if (!rented && _character.Stalls.Of(s.Id) != null) return StallRefusal.AlreadyRented;
             if (!HoldsStall(s)) return StallRefusal.TooFar;
+            StepStalls();   // le rattrapage dû (voir plus haut), seulement pour un geste qui peut se faire
+            state = _character.Stalls.Of(s.Id);
             return StallRefusal.None;
         }
 
@@ -451,6 +498,7 @@ namespace EdS.World
         /// </summary>
         private void StepStalls()
         {
+            ClampMade();   // relecture indépendante de la PR #408 : les pièces de ta main bornées au sac, à chaque tick
             if (!(_stallsBook is StallsBook book) || _character.Stalls.Rented.Count == 0) return;
             long today = WorldDay;
             int minute = Zone.Time.Minute;
