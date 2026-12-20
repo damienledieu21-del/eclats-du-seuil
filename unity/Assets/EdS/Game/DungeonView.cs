@@ -97,6 +97,16 @@ namespace EdS.Game
                     }
                     if (m.Armed) Box(PrimitiveType.Sphere, "lueur", Glow, t, new Vector3(0.35f, 0.35f, 0.35f), new Vector3(0f, 1.1f, 0f));
                     break;
+                case DungeonMarkKind.HeroicStone:
+                    // V3.24.4 : la pierre de l'Héroïque, dressée à côté du sceau ; sa lueur dit son état (prête aux couleurs du donjon,
+                    // l'or pendant une course, ternie sous l'Érance, morte tant que le dernier gardien n'est pas vaincu).
+                    Box(PrimitiveType.Cube, "socle", new Color(0.28f, 0.27f, 0.28f), t, new Vector3(l * 1.3f, 0.12f, w * 1.6f), new Vector3(0f, 0.06f, 0f));
+                    Box(PrimitiveType.Cube, "pierre", color, t, new Vector3(l, h, w), new Vector3(0f, h / 2f + 0.1f, 0f));
+                    var glow = HeroicLooks.StoneGlow(m.Look, StoneDungeon(m.Key));
+                    Color lit = new Color((float)glow.R, (float)glow.G, (float)glow.B);
+                    Box(PrimitiveType.Cube, "gravure", lit, t, new Vector3(l * 0.5f, h * 0.55f, 0.02f), new Vector3(0f, h * 0.55f + 0.1f, -w / 2f - 0.011f));
+                    if (m.Armed) pulse = Box(PrimitiveType.Sphere, "lueur", lit, t, new Vector3(0.28f, 0.28f, 0.28f), new Vector3(0f, h + 0.35f, 0f));
+                    break;
                 case DungeonMarkKind.Lever:
                     Box(PrimitiveType.Cube, "socle", new Color(0.3f, 0.28f, 0.26f), t, new Vector3(0.45f, 0.2f, 0.45f), new Vector3(0f, 0.1f, 0f));
                     Transform arm = Box(PrimitiveType.Cylinder, "manche", color, t, new Vector3(0.08f, h / 2f, 0.08f), new Vector3(0f, h / 2f, 0f));
@@ -112,6 +122,9 @@ namespace EdS.Game
             }
             return holder;
         }
+
+        /// <summary>V3.24.4 : le donjon d'une marque de pierre de l'Héroïque (clé « heroic/&lt;donjon&gt; »).</summary>
+        private static string StoneDungeon(string key) => key.StartsWith("heroic/") ? key.Substring("heroic/".Length) : key;
 
         private static void Trap(Transform t, DungeonMark m, float l, float w, float h, Color color)
         {
