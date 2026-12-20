@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/zone.schema.json",
   "schemaVersion": 16,
   "kind": "zone",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "id": "zone.grottes_noyees_bassins",
     "name": "Grottes noyées : bassins des roseaux",
@@ -59,49 +59,49 @@
         "creature": "bandit_noyees1",
         "respawnMs": 150000,
         "leashRange": 12,
-        "loot": "loot.bandit",
+        "loot": "loot.noyees.bandit_bassins",
         "family": "bandit"
       },
       {
         "creature": "bandit_noyees2",
         "respawnMs": 150000,
         "leashRange": 12,
-        "loot": "loot.bandit",
+        "loot": "loot.noyees.bandit_bassins",
         "family": "bandit"
       },
       {
         "creature": "bandit_arc_noyees1",
         "respawnMs": 150000,
         "leashRange": 12,
-        "loot": "loot.bandit",
+        "loot": "loot.noyees.bandit_bassins",
         "family": "bandit"
       },
       {
         "creature": "loup_echo_noyees1",
         "respawnMs": 120000,
         "leashRange": 12,
-        "loot": "loot.echo",
+        "loot": "loot.noyees.echo_bassins",
         "family": "echo"
       },
       {
         "creature": "loup_echo_noyees2",
         "respawnMs": 120000,
         "leashRange": 12,
-        "loot": "loot.echo",
+        "loot": "loot.noyees.echo_bassins",
         "family": "echo"
       },
       {
         "creature": "crabe_noyees1",
         "respawnMs": 150000,
         "leashRange": 10,
-        "loot": "loot.crabe",
+        "loot": "loot.noyees.crabe_bassins",
         "family": "crabe"
       },
       {
         "creature": "crabe_noyees2",
         "respawnMs": 150000,
         "leashRange": 10,
-        "loot": "loot.crabe",
+        "loot": "loot.noyees.crabe_bassins",
         "family": "crabe"
       },
       {
@@ -121,7 +121,7 @@
         "creature": "bandit_brute_noyees1",
         "respawnMs": 300000,
         "leashRange": 12,
-        "loot": "loot.bandit_brute",
+        "loot": "loot.noyees.brute_bassins",
         "family": "bandit"
       }
     ],
@@ -141,7 +141,7 @@
             "count": 1
           }
         ],
-        "loot": "loot.chef_des_bandits"
+        "loot": "loot.noyees.capitaine"
       }
     ],
     "doors": [

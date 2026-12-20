@@ -580,7 +580,13 @@ namespace EdS.World
             Workshop w = Workshop ?? throw new InvalidOperationException("Partie sans métiers.");
             // Saisons : un nœud saisonnier hors de sa saison (ou sans date fournie) refuse, sans rien changer.
             if (node != null && w.Book.Nodes.Any(n => n.Id == node) && !NodeInSeason(node)) { done = null; return CraftRefusal.OutOfSeason; }
-            return w.Gather(node!, Zone.WorldTick, Zone.Engine.TickMilliseconds, ((INarrativeWorld)this).PlayerPosition, Inventory, out done);
+            // V3.23.27 (métiers, version 5) : un nœud d'une autre zone (donjon) n'est jamais à portée d'ici, quelle que soit sa place.
+            if (node != null && w.Book.Nodes.FirstOrDefault(n => n.Id == node) is GatheringNode g && !NodeHere(g)) { done = null; return CraftRefusal.NotHere; }
+            // V3.23.27 : la place du personnage dans la zone en cours (un nœud d'un donjon se récolte dans son donjon ; un nœud de la zone de
+            // l'histoire, seulement là, comme avant : NodeHere l'a vérifié).
+            CombatantView me = Zone.Engine.View(CombatantId);
+            GroundVector? at = me.IsPresent && !me.IsDead ? me.Position : null;
+            return w.Gather(node!, Zone.WorldTick, Zone.Engine.TickMilliseconds, at, Inventory, out done);
         }
 
         /// <summary>Sous-lot 12.6 : fabrique une recette dans son atelier (lieu de la zone) ; une recette à qualité attend ses frappes (V1.4).</summary>
@@ -598,6 +604,7 @@ namespace EdS.World
             bool inTown = r != null && AtWorkshop(r.Place);   // V3.13 : la forge couverte vaut la forge
             bool atHome = !inTown && r != null && HomeWorkshopFor(r);   // V2.53.2 : l'atelier de la maison, plus lent
             if (atHome && Zone.WorldTick < _homeCraftReadyTick) { done = null; return CraftRefusal.HomeTooSoon; }
+            if (r != null && !RecipeInSeason(r)) { done = null; return CraftRefusal.RecipeOutOfSeason; }   // V3.23.27 : recette de saison, rien ne change
             CraftRefusal refusal = workshop.Craft(recipe, inTown || atHome, Inventory, strikes, _character.Id, Zone.Time.Day,
                 _character.Crafts, out done);
             if (refusal == CraftRefusal.None) _character = _character.WithCrafts(Math.Min(SavedCharacter.MaxCrafts, checked(_character.Crafts + 1)));
@@ -613,6 +620,7 @@ namespace EdS.World
             bool inTown = r != null && AtWorkshop(r.Place);   // V3.13 : la forge couverte vaut la forge
             bool atHome = !inTown && r != null && HomeWorkshopFor(r);   // V2.53.2 : l'atelier de la maison
             if (atHome && Zone.WorldTick < _homeCraftReadyTick) return CraftRefusal.HomeTooSoon;
+            if (r != null && !RecipeInSeason(r)) return CraftRefusal.RecipeOutOfSeason;   // V3.23.27 : recette de saison
             return workshop.Check(recipe, inTown || atHome, Inventory);
         }
 
@@ -1379,6 +1387,9 @@ namespace EdS.World
         /// un intérieur. Toujours vrai pour une partie sur une simulation donnée.
         /// </summary>
         public bool InStoryZone => Definition is null || Definition.Id == _storyZone;
+
+        /// <summary>V3.23.27 (métiers, version 5) : le nœud <paramref name="node"/> est posé dans la zone en cours (la zone de l'histoire, ou un donjon pour un nœud qui la nomme).</summary>
+        public bool NodeHere(GatheringNode node) => (node ?? throw new ArgumentNullException(nameof(node))).IsIn(Definition?.Id, _storyZone ?? Definition?.Id ?? string.Empty);
 
         /// <summary>Place d'entrée : la porte demandée, sinon le point sûr demandé, sinon l'entrée de la zone.</summary>
         /// <summary>V3.23.11 : contenu saisonnier et saison réelle d'une date connue dès l'ouverture (les deux ou aucun).</summary>

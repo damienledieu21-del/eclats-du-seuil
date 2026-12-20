@@ -292,6 +292,17 @@ public sealed class V318CreaturesDonjonsTests
 
     // --- Butin ----------------------------------------------------------------------------------------------------------------
 
+    /// <summary>V3.23.27 : table d'origine d'une table des grottes noyées (ses drops d'avant, plus les paliers des butins), sinon la table elle-même.</summary>
+    internal static string? DrownedBase(string? loot) => loot switch
+    {
+        "loot.noyees.bandit_bassins" or "loot.noyees.bandit_epaves" => "loot.bandit",
+        "loot.noyees.brute_bassins" => "loot.bandit_brute",
+        "loot.noyees.echo_bassins" or "loot.noyees.echo_epaves" => "loot.echo",
+        "loot.noyees.crabe_bassins" or "loot.noyees.crabe_epaves" => "loot.crabe",
+        "loot.noyees.capitaine" => "loot.chef_des_bandits",
+        _ => loot,
+    };
+
     [Fact]
     public void Butin_des_creatures_nouvelles()
     {
@@ -306,7 +317,7 @@ public sealed class V318CreaturesDonjonsTests
         };
         foreach (Population p in AllZones.SelectMany(z => z.Populations).Where(p => DungeonCreatures.IsNew(p.Creature) && p.Rare is null))   // V3.22 : sauf les rares nommées
         {
-            Assert.Equal(expected[DungeonCreatures.Of(p.Creature)!.Prefix], p.Loot);
+            Assert.Equal(expected[DungeonCreatures.Of(p.Creature)!.Prefix], DrownedBase(p.Loot));   // V3.23.27 : les tables des grottes noyées gardent la leur
             if (p.Loot != null) Assert.True(items.TryGetLoot(p.Loot, out _), p.Loot);
         }
         // Les rats géants des cryptes n'ont pas l'anneau perdu des égouts ; les rats et les araignées restent sans butin.

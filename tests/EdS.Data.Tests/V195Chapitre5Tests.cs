@@ -188,7 +188,7 @@ public class V195Chapitre5Tests
             "discovery.pierre_gravee_foret", "discovery.pierre_gravee_plaine", "discovery.lecture_des_pierres" })
             Assert.Contains(book.Discoveries, x => x.Id == d);
         // Sœur Albe : douze entrées (les quatre des anciennes étapes sont parties) ; le chapitre 5 passe par des réponses de ses nœuds.
-        Assert.Equal(23, book.Dialogue("dialogue.albe").Entries.Count);   // V2.57 : la voix du moulin (quatre) ; V2.6.1 : la quête des cicatrices (six) ; V2.6 : les échos rôdeurs
+        Assert.Equal(24, book.Dialogue("dialogue.albe").Entries.Count);   // V3.23.27 : sa rencontre de compagne ; V2.57 : la voix du moulin (quatre) ; V2.6.1 : la quête des cicatrices (six) ; V2.6 : les échos rôdeurs
         // V2.57 : sauf l'offre de la voix du moulin, après le chapitre 5 (32 entrées au plus depuis la version 11).
         Assert.DoesNotContain(book.Dialogue("dialogue.albe").Entries, e => e.Conditions.Any(c => c.Id == Main) && !e.Node.StartsWith("v257_", StringComparison.Ordinal));
         Assert.All(book.Dialogues, d => Assert.True(d.Entries.Count <= StoryValidator.MaxEntries, d.Id));
@@ -287,8 +287,8 @@ public class V195Chapitre5Tests
         w = Go(w, Odile);
         Say(w, "npc.odile", "ch1_ferrure");
         Say(Open(Odile, Hero(25, Done(AfterChapter4.Append("fact.odile.retour"), Chapters1To4.Append(Main).Append("quest.ferrure_de_rechange").Append("quest.pont_des_vallons").ToArray()))), "npc.odile", "apres");
-        var after = Done(AfterChapter4.Append("fact.ch5.albe.voix"), Chapters1To4.Append(Main).Append(Herbes)
-            .Append("quest.v257.voix_du_moulin").Append("quest.v257.ce_que_gardent_les_eclats").ToArray());   // V2.57 : leurs offres passeraient devant
+        var after = Done(AfterChapter4.Append("fact.ch5.albe.voix").Append("fact.v32327.compagnon.albe"), Chapters1To4.Append(Main).Append(Herbes)
+            .Append("quest.v257.voix_du_moulin").Append("quest.v257.ce_que_gardent_les_eclats").ToArray());   // V2.57 : leurs offres passeraient devant ; V3.23.27 : sa rencontre de compagne aussi
         WorldSession apres = OpenIn("zone.chapelle", Albe, Hero(25, after));
         LeadsTo(apres, "npc.albe", "ch2_apres", "text.ch4.albe.vers_apres", "ch4_apres");
         Choose(apres, 0, "ch5_apres");

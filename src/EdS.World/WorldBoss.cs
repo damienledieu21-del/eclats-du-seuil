@@ -887,7 +887,9 @@ namespace EdS.World
         /// <summary>
         /// Butin du joueur <paramref name="player"/> pour une victoire de la fenêtre <paramref name="window"/>, ses victoires éligibles d'avant
         /// étant <paramref name="priorWins"/> (le même que dans <see cref="Award"/> : il se recalcule tel quel, par exemple pour un butin dû).
-        /// Décision de Damien du 15 novembre 2026 : l'apparence est donnée à la première victoire, en attendant sa quête.
+        /// Décision de Damien du 15 novembre 2026 : l'apparence était donnée à la première victoire, « en attendant sa quête » ; V3.23.27 : sa
+        /// quête de mémoire la donne (<c>quest.v32327.memoire_du_solitaire</c>) : la première victoire donne le trophée (et la monture, à sa
+        /// chance), et ouvre la quête. Une partie qui a déjà reçu l'apparence la garde.
         /// </summary>
         public static WorldBossAward For(WorldBossDefinition boss, long window, string player, long priorWins)
         {
@@ -895,11 +897,7 @@ namespace EdS.World
             if (player is null) throw new ArgumentNullException(nameof(player));
             WorldBossLoot loot = boss.Loot;
             var items = new List<string>();
-            if (priorWins == 0)
-            {
-                items.Add(loot.Trophy);
-                items.Add(loot.Appearance);
-            }
+            if (priorWins == 0) items.Add(loot.Trophy);   // V3.23.27 : l'apparence vient de la quête de mémoire
             var random = new Pcg32(Loot.Fnv1a($"worldboss:{boss.Id}:{window}:{player}"), Loot.Fnv1a("worldboss-loot:" + boss.Id));
             if (random.RollBasisPoints(loot.MountChanceBasisPoints)) items.Add(loot.Mount);
             return new WorldBossAward(player, items);

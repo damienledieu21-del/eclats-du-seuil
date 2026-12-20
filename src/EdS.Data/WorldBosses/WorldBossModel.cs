@@ -355,6 +355,10 @@ namespace EdS.Data.WorldBosses
     public sealed class WorldBossLoot
     {
         public string Trophy { get; }
+        /// <summary>
+        /// Apparence du boss (objet du catalogue), validée avec le butin. V3.23.27 : elle n'est plus donnée à la victoire
+        /// (<c>WorldBossSpoils.For</c>) : la quête de mémoire du Grand Solitaire la donne ; le champ reste dans les données (schéma inchangé).
+        /// </summary>
         public string Appearance { get; }
         public string Mount { get; }
 

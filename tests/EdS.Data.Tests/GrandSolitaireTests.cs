@@ -357,7 +357,7 @@ public class GrandSolitaireTests
         Assert.Equal(new[] { "frappeur", "soigneuse" }, awards.Select(a => a.Player));
         Assert.DoesNotContain("item.trophee_des_trois_bornes", awards[0].Items);   // déjà vainqueur avant
         Assert.Contains("item.trophee_des_trois_bornes", awards[1].Items);
-        Assert.Contains("item.mantelet_des_trois_bornes", awards[1].Items);
+        Assert.DoesNotContain("item.mantelet_des_trois_bornes", awards[1].Items);   // V3.23.27 : l'apparence vient de la quête de mémoire
         Assert.Equal(awards.Select(a => string.Join(",", a.Items)), WorldBossSpoils.Award(e, p => p == "frappeur" ? 3 : 0).Select(a => string.Join(",", a.Items)));   // déterministe
         // Monture : 1 chance sur 100 par victoire et par participant (proposition).
         int mounts = 0;
@@ -497,9 +497,10 @@ public class GrandSolitaireTests
         WorldBossEvent shared = Start(players: 1);   // monde partagé : au moins 5 joueurs comptés
         shared.Advance(shared.AppearMs);
         Assert.Equal((true, b.MaxHealthFor(5)), (shared.Shared, shared.MaxHealth));
-        // Apparence donnée à la première victoire (en attendant sa quête), avec le trophée.
+        // V3.23.27 : l'apparence n'est plus donnée à la victoire (sa quête de mémoire la donne) ; le trophée, à la première.
         solo.Damage("seul", solo.Health);
-        Assert.Contains(b.Loot.Appearance, WorldBossSpoils.Award(solo, _ => 0)[0].Items);
+        Assert.DoesNotContain(b.Loot.Appearance, WorldBossSpoils.Award(solo, _ => 0)[0].Items);
+        Assert.Contains(b.Loot.Trophy, WorldBossSpoils.Award(solo, _ => 0)[0].Items);
         Assert.DoesNotContain(b.Loot.Appearance, WorldBossSpoils.Award(solo, _ => 1)[0].Items);
         // Tous les emplacements occupés : il apparaît quand même, à l'emplacement le moins mauvais (le plus loin des joueurs).
         var everywhere = b.Sites.Select(x => x.Position).ToList();

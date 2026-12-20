@@ -2,7 +2,7 @@
   "$schema": "../../schemas/home.schema.json",
   "schemaVersion": 1,
   "kind": "home",
-  "contentVersion": "0.3.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "interior": "zone.maison_joueur",
     "door": "porte_maison_joueur",
@@ -1059,6 +1059,51 @@
       {
         "id": "trophee_couronne_de_la_fosse",
         "item": "item.trophee_couronne_de_la_fosse",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "nasse_miniature",
+        "item": "item.nasse_miniature",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "roue_de_jauge",
+        "item": "item.roue_de_jauge",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "moulage_de_la_pince_de_broie_ecluse",
+        "item": "item.moulage_de_la_pince_de_broie_ecluse",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "avale_maree_sculpte",
+        "item": "item.avale_maree_sculpte",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "double_coquille_de_nacre_muette",
+        "item": "item.double_coquille_de_nacre_muette",
         "size": {
           "width": 0.5,
           "depth": 0.5
