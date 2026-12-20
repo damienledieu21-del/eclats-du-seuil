@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 18,
   "kind": "story",
-  "contentVersion": "0.47.0-provisoire",
+  "contentVersion": "0.48.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -2239,6 +2239,53 @@
               -2.5,
               -12.5
             ]
+          }
+        ]
+      },
+      {
+        "id": "npc.nyx",
+        "name": "text.v32327.npc.nyx.name",
+        "position": [
+          72,
+          44
+        ],
+        "dialogue": "dialogue.nyx",
+        "present": [
+          {
+            "if": "questDone",
+            "id": "quest.le_seuil"
+          }
+        ]
+      },
+      {
+        "id": "npc.fauconnier",
+        "name": "text.v32327.npc.fauconnier.name",
+        "position": [
+          -1312,
+          -716
+        ],
+        "dialogue": "dialogue.fauconnier",
+        "faction": "villagers",
+        "present": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          }
+        ]
+      },
+      {
+        "id": "npc.meneur_d_ours",
+        "name": "text.v32327.npc.meneur.name",
+        "position": [
+          1005,
+          128
+        ],
+        "dialogue": "dialogue.meneur_d_ours",
+        "faction": "villagers",
+        "present": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
           }
         ]
       },
@@ -18632,6 +18679,23 @@
             "conditions": [
               {
                 "if": "questDone",
+                "id": "quest.herbes_pour_la_chapelle"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch5.vers_la_suite"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v32327.compagnon.albe"
+              }
+            ],
+            "node": "v32327_compagnon"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questDone",
                 "id": "quest.bourg_d_aube"
               }
             ],
@@ -20225,6 +20289,35 @@
                 "text": "text.v3238.albe.autre"
               }
             ]
+          },
+          {
+            "id": "v32327_compagnon",
+            "text": "text.v32327.albe.compagnon",
+            "choices": [
+              {
+                "text": "text.v32327.albe.compagnon.viens",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v32327.compagnon.albe"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v32327.albe.compagnon.pas_encore",
+                "conditions": [],
+                "effects": [],
+                "next": "ch2_apres"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ]
           }
         ]
       },
@@ -20331,6 +20424,23 @@
               }
             ],
             "node": "ch4_carnet"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questDone",
+                "id": "quest.marchand_qui_en_savait_trop"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch5.vers_la_suite"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v32327.compagnon.renart"
+              }
+            ],
+            "node": "v32327_compagnon"
           },
           {
             "conditions": [
@@ -20772,6 +20882,45 @@
                   }
                 ],
                 "text": "text.v23.renart.abri"
+              }
+            ]
+          },
+          {
+            "id": "v32327_compagnon",
+            "text": "text.v32327.renart.compagnon",
+            "choices": [
+              {
+                "text": "text.v32327.renart.compagnon.viens",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v32327.compagnon.renart"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v32327.renart.compagnon.pas_encore",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch4.carnet.cache"
+                  }
+                ],
+                "effects": [],
+                "next": "ch4_apres_cache"
+              },
+              {
+                "text": "text.v32327.renart.compagnon.pas_encore",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch4.carnet.lu"
+                  }
+                ],
+                "effects": [],
+                "next": "ch4_apres_lu"
               }
             ]
           }
@@ -21309,6 +21458,16 @@
           {
             "conditions": [
               {
+                "if": "questAt",
+                "id": "quest.v32327.memoire_du_solitaire",
+                "step": "retour"
+              }
+            ],
+            "node": "v32327_memoire_retour"
+          },
+          {
+            "conditions": [
+              {
                 "if": "fact",
                 "id": "fact.event.attaque_hameau.defendu"
               },
@@ -21387,6 +21546,32 @@
               }
             ],
             "node": "v27_doyen_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v32327.memoire_du_solitaire"
+              }
+            ],
+            "node": "v32327_memoire_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "fact",
+                "id": "fact.v32327.grand_solitaire.vaincu"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v32327.grand_solitaire.apparence_gardee"
+              },
+              {
+                "if": "questNotStarted",
+                "id": "quest.v32327.memoire_du_solitaire"
+              }
+            ],
+            "node": "v32327_memoire"
           },
           {
             "conditions": [
@@ -21963,6 +22148,25 @@
                 "next": "v27_doyen_offre"
               },
               {
+                "text": "text.v3238.doyen.v32327_memoire",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v32327.memoire_du_solitaire"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v32327.grand_solitaire.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v32327.grand_solitaire.apparence_gardee"
+                  }
+                ],
+                "effects": [],
+                "next": "v32327_memoire"
+              },
+              {
                 "text": "text.v3238.doyen.v3242_revanche_offre",
                 "conditions": [
                   {
@@ -22015,6 +22219,23 @@
                 "conditions": [
                   {
                     "if": "questNotStarted",
+                    "id": "quest.v32327.memoire_du_solitaire"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v32327.grand_solitaire.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v32327.grand_solitaire.apparence_gardee"
+                  }
+                ],
+                "text": "text.v3238.doyen.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
                     "id": "quest.v3242.revanche_de_la_bande"
                   },
                   {
@@ -22035,6 +22256,110 @@
                   }
                 ],
                 "text": "text.v3238.doyen.autre"
+              }
+            ]
+          },
+          {
+            "id": "v32327_memoire",
+            "text": "text.v32327.doyen.memoire",
+            "choices": [
+              {
+                "text": "text.v32327.doyen.memoire.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v32327.memoire_du_solitaire"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v32327.memoire_du_solitaire"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v32327.doyen.memoire.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": "ch3_accueil"
+              },
+              {
+                "text": "text.v27.doyen.encore",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v27.doyen.plus_tard"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.muret_du_hameau"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "villagers",
+                    "step": "liked"
+                  }
+                ],
+                "effects": [],
+                "next": "v27_doyen_offre"
+              }
+            ]
+          },
+          {
+            "id": "v32327_memoire_attente",
+            "text": "text.v32327.doyen.memoire.attente",
+            "choices": [
+              {
+                "text": "text.v32327.doyen.memoire.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v27.doyen.encore",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v27.doyen.plus_tard"
+                  },
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v27.muret_du_hameau"
+                  },
+                  {
+                    "if": "standingAtLeast",
+                    "id": "villagers",
+                    "step": "liked"
+                  }
+                ],
+                "effects": [],
+                "next": "v27_doyen_offre"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ]
+          },
+          {
+            "id": "v32327_memoire_retour",
+            "text": "text.v32327.doyen.memoire.retour",
+            "choices": [
+              {
+                "text": "text.v32327.doyen.memoire.retour.merci",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -30203,6 +30528,380 @@
         ]
       },
       {
+        "id": "dialogue.nyx",
+        "entries": [
+          {
+            "conditions": [
+              {
+                "if": "notFact",
+                "id": "fact.v32327.compagnon.nyx"
+              },
+              {
+                "if": "levelAtLeast",
+                "value": 21
+              }
+            ],
+            "node": "rencontre"
+          },
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "rencontre",
+            "text": "text.v32327.nyx.rencontre",
+            "choices": [
+              {
+                "text": "text.v32327.nyx.rencontre.nuit",
+                "conditions": [],
+                "effects": [],
+                "next": "nuit"
+              },
+              {
+                "text": "text.v32327.nyx.rencontre.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "nuit",
+            "text": "text.v32327.nyx.nuit",
+            "choices": [
+              {
+                "text": "text.v32327.nyx.nuit.viens",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v32327.compagnon.nyx"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v32327.nyx.rencontre.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "accueil",
+            "text": "text.v32327.nyx.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.nyx"
+                  }
+                ],
+                "text": "text.v32327.nyx.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v32327.nyx.rencontre.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.fauconnier",
+        "entries": [
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v32327.dressage_de_virevent",
+                "step": "retour"
+              }
+            ],
+            "node": "v32327_fauconnier_retour"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v32327.dressage_de_virevent"
+              }
+            ],
+            "node": "v32327_fauconnier_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v32327.dressage_de_virevent"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.traces_sous_le_moulin"
+              },
+              {
+                "if": "levelAtLeast",
+                "value": 13
+              }
+            ],
+            "node": "v32327_fauconnier_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questDone",
+                "id": "quest.v32327.dressage_de_virevent"
+              }
+            ],
+            "node": "v32327_fauconnier_apres"
+          },
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "v32327_fauconnier_offre",
+            "text": "text.v32327.fauconnier.offre",
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v32327.dressage_de_virevent"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v32327.dressage_de_virevent"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v32327.fauconnier.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": "accueil"
+              }
+            ]
+          },
+          {
+            "id": "v32327_fauconnier_attente",
+            "text": "text.v32327.fauconnier.attente",
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v32327_fauconnier_retour",
+            "text": "text.v32327.fauconnier.retour",
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.retour.merci",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v32327_fauconnier_apres",
+            "text": "text.v32327.fauconnier.apres",
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "accueil",
+            "text": "text.v32327.fauconnier.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.fauconnier"
+                  }
+                ],
+                "text": "text.v32327.fauconnier.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v32327.fauconnier.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.meneur_d_ours",
+        "entries": [
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v32327.les_sacoches_de_ronce",
+                "step": "retour"
+              }
+            ],
+            "node": "v32327_meneur_retour"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v32327.les_sacoches_de_ronce"
+              }
+            ],
+            "node": "v32327_meneur_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v32327.les_sacoches_de_ronce"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.traces_sous_le_moulin"
+              },
+              {
+                "if": "levelAtLeast",
+                "value": 18
+              }
+            ],
+            "node": "v32327_meneur_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questDone",
+                "id": "quest.v32327.les_sacoches_de_ronce"
+              }
+            ],
+            "node": "v32327_meneur_apres"
+          },
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "v32327_meneur_offre",
+            "text": "text.v32327.meneur.offre",
+            "choices": [
+              {
+                "text": "text.v32327.meneur.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v32327.les_sacoches_de_ronce"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v32327.les_sacoches_de_ronce"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v32327.meneur.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": "accueil"
+              }
+            ]
+          },
+          {
+            "id": "v32327_meneur_attente",
+            "text": "text.v32327.meneur.attente",
+            "choices": [
+              {
+                "text": "text.v32327.meneur.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v32327_meneur_retour",
+            "text": "text.v32327.meneur.retour",
+            "choices": [
+              {
+                "text": "text.v32327.meneur.retour.merci",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v32327_meneur_apres",
+            "text": "text.v32327.meneur.apres",
+            "choices": [
+              {
+                "text": "text.v32327.meneur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "accueil",
+            "text": "text.v32327.meneur.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.meneur_d_ours"
+                  }
+                ],
+                "text": "text.v32327.meneur.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v32327.meneur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "dialogue.v3242.guetteur_hameau",
         "entries": [
           {
@@ -35196,6 +35895,182 @@
           {
             "do": "setFact",
             "id": "fact.v323.compagnon.cendre"
+          }
+        ]
+      },
+      {
+        "id": "quest.v32327.memoire_du_solitaire",
+        "name": "text.v32327.quest.memoire.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "fact",
+            "id": "fact.v32327.grand_solitaire.vaincu"
+          },
+          {
+            "if": "notFact",
+            "id": "fact.v32327.grand_solitaire.apparence_gardee"
+          }
+        ],
+        "steps": [
+          {
+            "id": "plaine",
+            "text": "text.v32327.quest.memoire.plaine",
+            "objective": {
+              "kind": "reach",
+              "id": "plaine_est"
+            },
+            "effects": []
+          },
+          {
+            "id": "pierres",
+            "text": "text.v32327.quest.memoire.pierres",
+            "objective": {
+              "kind": "reach",
+              "id": "hautes_pierres"
+            },
+            "effects": []
+          },
+          {
+            "id": "pre",
+            "text": "text.v32327.quest.memoire.pre",
+            "objective": {
+              "kind": "reach",
+              "id": "pre_nord"
+            },
+            "effects": []
+          },
+          {
+            "id": "retour",
+            "text": "text.v32327.quest.memoire.retour",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.doyen"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 250
+          },
+          {
+            "do": "giveItem",
+            "id": "item.mantelet_des_trois_bornes",
+            "value": 1
+          },
+          {
+            "do": "setFact",
+            "id": "fact.v32327.grand_solitaire.memoire"
+          }
+        ]
+      },
+      {
+        "id": "quest.v32327.dressage_de_virevent",
+        "name": "text.v32327.quest.virevent.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          },
+          {
+            "if": "levelAtLeast",
+            "value": 13
+          }
+        ],
+        "steps": [
+          {
+            "id": "envol",
+            "text": "text.v32327.quest.virevent.envol",
+            "objective": {
+              "kind": "reach",
+              "id": "vignes_du_chateau"
+            },
+            "effects": []
+          },
+          {
+            "id": "gant",
+            "text": "text.v32327.quest.virevent.gant",
+            "objective": {
+              "kind": "reach",
+              "id": "domaine_du_chateau"
+            },
+            "effects": []
+          },
+          {
+            "id": "retour",
+            "text": "text.v32327.quest.virevent.retour",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.fauconnier"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 120
+          },
+          {
+            "do": "setFact",
+            "id": "fact.v32327.compagnon.virevent"
+          }
+        ]
+      },
+      {
+        "id": "quest.v32327.les_sacoches_de_ronce",
+        "name": "text.v32327.quest.ronce.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "questDone",
+            "id": "quest.traces_sous_le_moulin"
+          },
+          {
+            "if": "levelAtLeast",
+            "value": 18
+          }
+        ],
+        "steps": [
+          {
+            "id": "carreau",
+            "text": "text.v32327.quest.ronce.carreau",
+            "objective": {
+              "kind": "reach",
+              "id": "carreau_de_la_mine"
+            },
+            "effects": []
+          },
+          {
+            "id": "gradins",
+            "text": "text.v32327.quest.ronce.gradins",
+            "objective": {
+              "kind": "reach",
+              "id": "gradins_de_la_carriere"
+            },
+            "effects": []
+          },
+          {
+            "id": "retour",
+            "text": "text.v32327.quest.ronce.retour",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.meneur_d_ours"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 150
+          },
+          {
+            "do": "setFact",
+            "id": "fact.v32327.compagnon.ronce"
           }
         ]
       },

@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.34.0-provisoire",
+  "contentVersion": "0.35.0-provisoire",
   "data": {
     "slots": [
       {
@@ -3669,6 +3669,456 @@
         "stack": 1
       },
       {
+        "id": "item.minerai_de_cuivre",
+        "name": "Minerai de cuivre",
+        "icon": "minerai_de_fer",
+        "type": "material",
+        "rarity": "common",
+        "stack": 50
+      },
+      {
+        "id": "item.minerai_d_argent",
+        "name": "Minerai d'argent",
+        "icon": "minerai_de_fer",
+        "type": "material",
+        "rarity": "common",
+        "stack": 50
+      },
+      {
+        "id": "item.eclat_brut_du_seuil",
+        "name": "Éclat brut du Seuil",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 20
+      },
+      {
+        "id": "item.champignon_souterrain",
+        "name": "Champignon souterrain",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.cristal_de_roche",
+        "name": "Cristal de roche",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.anneau_d_argent",
+        "name": "Anneau d'argent",
+        "icon": "talisman_du_seuil",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "ring",
+        "requiredLevel": 15,
+        "bonus": {
+          "maxHealth": 60,
+          "magicResistance": 20
+        }
+      },
+      {
+        "id": "item.cresson_des_suintements",
+        "name": "Cresson des suintements",
+        "icon": "herbe_de_l_aube",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.lamelle_d_eclat",
+        "name": "Lamelle d'Éclat",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.epieu_de_batelier",
+        "name": "Épieu de batelier",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "common",
+        "slot": "weapon",
+        "requiredLevel": 11,
+        "bonus": {
+          "physicalPower": 30
+        },
+        "named": true
+      },
+      {
+        "id": "item.couteau_de_corde",
+        "name": "Couteau de corde",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "common",
+        "slot": "weapon",
+        "requiredLevel": 11,
+        "bonus": {
+          "physicalPower": 26,
+          "maxEndurance": 5
+        },
+        "named": true
+      },
+      {
+        "id": "item.gilet_de_rive",
+        "name": "Gilet de rive",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "common",
+        "slot": "chest",
+        "requiredLevel": 11,
+        "bonus": {
+          "armor": 110,
+          "maxHealth": 60
+        },
+        "named": true
+      },
+      {
+        "id": "item.cape_courte_de_toile",
+        "name": "Cape courte de toile",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "common",
+        "slot": "cloak",
+        "requiredLevel": 11,
+        "bonus": {
+          "magicResistance": 30,
+          "statusResistance": 8
+        },
+        "named": true
+      },
+      {
+        "id": "item.nasse_miniature",
+        "name": "Nasse miniature",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.epieu_des_passeurs",
+        "name": "Épieu des passeurs",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "weapon",
+        "requiredLevel": 12,
+        "bonus": {
+          "physicalPower": 38
+        },
+        "named": true
+      },
+      {
+        "id": "item.couteau_des_passeurs",
+        "name": "Couteau des passeurs",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "weapon",
+        "requiredLevel": 12,
+        "bonus": {
+          "physicalPower": 34,
+          "statusResistance": 8
+        },
+        "named": true
+      },
+      {
+        "id": "item.brigandine_legere",
+        "name": "Brigandine légère",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "chest",
+        "requiredLevel": 12,
+        "bonus": {
+          "armor": 130,
+          "maxHealth": 70
+        },
+        "named": true
+      },
+      {
+        "id": "item.cape_de_passeur",
+        "name": "Cape de passeur",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "cloak",
+        "requiredLevel": 12,
+        "bonus": {
+          "magicResistance": 40,
+          "statusResistance": 12
+        },
+        "named": true
+      },
+      {
+        "id": "item.roue_de_jauge",
+        "name": "Roue de jauge",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1
+      },
+      {
+        "id": "item.lance_ecluse",
+        "name": "Lance-écluse",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "weapon",
+        "requiredLevel": 13,
+        "bonus": {
+          "physicalPower": 46
+        },
+        "named": true
+      },
+      {
+        "id": "item.dague_de_rive",
+        "name": "Dague de rive",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "weapon",
+        "requiredLevel": 13,
+        "bonus": {
+          "physicalPower": 41,
+          "maxEndurance": 8
+        },
+        "named": true
+      },
+      {
+        "id": "item.cuirasse_des_ecluses",
+        "name": "Cuirasse des écluses",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "chest",
+        "requiredLevel": 13,
+        "bonus": {
+          "armor": 150,
+          "maxHealth": 90
+        },
+        "named": true
+      },
+      {
+        "id": "item.manteau_de_jauge",
+        "name": "Manteau de jauge",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "rare",
+        "slot": "cloak",
+        "requiredLevel": 13,
+        "bonus": {
+          "magicResistance": 45,
+          "maxHealth": 40
+        },
+        "named": true
+      },
+      {
+        "id": "item.moulage_de_la_pince_de_broie_ecluse",
+        "name": "Moulage de la pince de Broie-Écluse",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.lance_contre_courant",
+        "name": "Lance contre-courant",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "weapon",
+        "requiredLevel": 14,
+        "bonus": {
+          "physicalPower": 54
+        },
+        "named": true
+      },
+      {
+        "id": "item.dague_contre_courant",
+        "name": "Dague contre-courant",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "weapon",
+        "requiredLevel": 14,
+        "bonus": {
+          "physicalPower": 49,
+          "statusResistance": 10
+        },
+        "named": true
+      },
+      {
+        "id": "item.harnois_de_reflux",
+        "name": "Harnois de reflux",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "chest",
+        "requiredLevel": 14,
+        "bonus": {
+          "armor": 170,
+          "maxHealth": 100
+        },
+        "named": true
+      },
+      {
+        "id": "item.manteau_du_coeur_lac",
+        "name": "Manteau du Cœur-Lac",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "very_rare",
+        "slot": "cloak",
+        "requiredLevel": 14,
+        "bonus": {
+          "magicResistance": 55,
+          "maxHealth": 50
+        },
+        "named": true
+      },
+      {
+        "id": "item.avale_maree_sculpte",
+        "name": "Avale-Marée sculpté",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.lance_de_la_rive_retrouvee",
+        "name": "Lance de la rive retrouvée",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "weapon",
+        "requiredLevel": 15,
+        "bonus": {
+          "physicalPower": 62,
+          "armor": 10
+        },
+        "named": true
+      },
+      {
+        "id": "item.dague_de_la_rive_retrouvee",
+        "name": "Dague de la rive retrouvée",
+        "icon": "epee_de_garde",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "weapon",
+        "requiredLevel": 15,
+        "bonus": {
+          "physicalPower": 56,
+          "maxEndurance": 10
+        },
+        "named": true
+      },
+      {
+        "id": "item.armure_de_la_rive_retrouvee",
+        "name": "Armure de la rive retrouvée",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "chest",
+        "requiredLevel": 15,
+        "bonus": {
+          "armor": 190,
+          "maxHealth": 120
+        },
+        "named": true
+      },
+      {
+        "id": "item.manteau_du_gardien_aux_trois_souffles",
+        "name": "Manteau du Gardien aux trois souffles",
+        "icon": "gambison",
+        "type": "equipment",
+        "rarity": "epic",
+        "slot": "cloak",
+        "requiredLevel": 15,
+        "bonus": {
+          "magicResistance": 60,
+          "maxHealth": 60,
+          "statusResistance": 15
+        },
+        "named": true
+      },
+      {
+        "id": "item.double_coquille_de_nacre_muette",
+        "name": "Double coquille de Nacre-Muette",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "epic",
+        "stack": 1
+      },
+      {
+        "id": "item.cresson_des_sources",
+        "name": "Cresson des sources",
+        "icon": "herbe_de_l_aube",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.bouillon_des_sources",
+        "name": "Bouillon des sources",
+        "icon": "remede_de_l_aube",
+        "type": "boon",
+        "rarity": "rare",
+        "stack": 5,
+        "boon": "meal",
+        "quality": "superior",
+        "bonus": {
+          "maxHealth": 40,
+          "statusResistance": 10
+        }
+      },
+      {
+        "id": "item.galette_des_moissons",
+        "name": "Galette des moissons",
+        "icon": "pain_de_campagne",
+        "type": "boon",
+        "rarity": "rare",
+        "stack": 5,
+        "boon": "meal",
+        "quality": "superior",
+        "bonus": {
+          "maxHealth": 35,
+          "maxEndurance": 8
+        }
+      },
+      {
+        "id": "item.poelee_du_sous_bois",
+        "name": "Poêlée du sous-bois",
+        "icon": "friture_du_lac",
+        "type": "boon",
+        "rarity": "rare",
+        "stack": 5,
+        "boon": "meal",
+        "quality": "superior",
+        "bonus": {
+          "maxHealth": 40,
+          "armor": 12
+        }
+      },
+      {
+        "id": "item.marmite_du_pecheur",
+        "name": "Marmite du pêcheur",
+        "icon": "matelote_de_carpe_doree",
+        "type": "boon",
+        "rarity": "rare",
+        "stack": 5,
+        "boon": "meal",
+        "quality": "superior",
+        "bonus": {
+          "maxHealth": 45,
+          "magicResistance": 12
+        }
+      },
+      {
         "id": "item.trophee_brisaille",
         "name": "Marteau de Brisaille",
         "icon": "quete",
@@ -4620,6 +5070,451 @@
             "item": "item.v322.anneau_de_verre",
             "count": 1,
             "chancePercent": 20
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.bandit_bassins",
+        "drops": [
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 30
+          },
+          {
+            "item": "item.cotte_de_mailles",
+            "count": 1,
+            "chancePercent": 3
+          },
+          {
+            "item": "item.epieu_de_batelier",
+            "count": 1,
+            "chancePercent": 3
+          },
+          {
+            "item": "item.couteau_de_corde",
+            "count": 1,
+            "chancePercent": 3
+          },
+          {
+            "item": "item.gilet_de_rive",
+            "count": 1,
+            "chancePercent": 3
+          },
+          {
+            "item": "item.cape_courte_de_toile",
+            "count": 1,
+            "chancePercent": 3
+          },
+          {
+            "item": "item.epieu_des_passeurs",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.couteau_des_passeurs",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.brigandine_legere",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.cape_de_passeur",
+            "count": 1,
+            "chancePercent": 1
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.brute_bassins",
+        "drops": [
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.cotte_de_mailles",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.epieu_de_batelier",
+            "count": 1,
+            "chancePercent": 4
+          },
+          {
+            "item": "item.couteau_de_corde",
+            "count": 1,
+            "chancePercent": 4
+          },
+          {
+            "item": "item.gilet_de_rive",
+            "count": 1,
+            "chancePercent": 4
+          },
+          {
+            "item": "item.cape_courte_de_toile",
+            "count": 1,
+            "chancePercent": 4
+          },
+          {
+            "item": "item.epieu_des_passeurs",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.couteau_des_passeurs",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.brigandine_legere",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.cape_de_passeur",
+            "count": 1,
+            "chancePercent": 2
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.echo_bassins",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 80
+          },
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 25
+          },
+          {
+            "item": "item.epieu_de_batelier",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.couteau_de_corde",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.gilet_de_rive",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.cape_courte_de_toile",
+            "count": 1,
+            "chancePercent": 2
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.crabe_bassins",
+        "drops": [
+          {
+            "item": "item.pince_de_crabe",
+            "count": 1,
+            "chancePercent": 60
+          },
+          {
+            "item": "item.pince_de_crabe",
+            "count": 1,
+            "chancePercent": 20
+          },
+          {
+            "item": "item.perle_de_brume",
+            "count": 1,
+            "chancePercent": 8
+          },
+          {
+            "item": "item.nasse_miniature",
+            "count": 1,
+            "chancePercent": 3
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.bandit_epaves",
+        "drops": [
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 30
+          },
+          {
+            "item": "item.cotte_de_mailles",
+            "count": 1,
+            "chancePercent": 3
+          },
+          {
+            "item": "item.epieu_des_passeurs",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.couteau_des_passeurs",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.brigandine_legere",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.cape_de_passeur",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.lance_ecluse",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.dague_de_rive",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.cuirasse_des_ecluses",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.manteau_de_jauge",
+            "count": 1,
+            "chancePercent": 1
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.echo_epaves",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 80
+          },
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 25
+          },
+          {
+            "item": "item.epieu_des_passeurs",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.couteau_des_passeurs",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.brigandine_legere",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.cape_de_passeur",
+            "count": 1,
+            "chancePercent": 2
+          },
+          {
+            "item": "item.lance_ecluse",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.dague_de_rive",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.cuirasse_des_ecluses",
+            "count": 1,
+            "chancePercent": 1
+          },
+          {
+            "item": "item.manteau_de_jauge",
+            "count": 1,
+            "chancePercent": 1
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.crabe_epaves",
+        "drops": [
+          {
+            "item": "item.pince_de_crabe",
+            "count": 1,
+            "chancePercent": 60
+          },
+          {
+            "item": "item.pince_de_crabe",
+            "count": 1,
+            "chancePercent": 20
+          },
+          {
+            "item": "item.perle_de_brume",
+            "count": 1,
+            "chancePercent": 8
+          },
+          {
+            "item": "item.moulage_de_la_pince_de_broie_ecluse",
+            "count": 1,
+            "chancePercent": 2
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.capitaine",
+        "drops": [
+          {
+            "item": "item.potion_de_soin",
+            "count": 2,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.epee_de_garde",
+            "count": 1,
+            "chancePercent": 25
+          },
+          {
+            "item": "item.roue_de_jauge",
+            "count": 1,
+            "chancePercent": 40
+          },
+          {
+            "item": "item.epieu_des_passeurs",
+            "count": 1,
+            "chancePercent": 20
+          },
+          {
+            "item": "item.couteau_des_passeurs",
+            "count": 1,
+            "chancePercent": 20
+          },
+          {
+            "item": "item.brigandine_legere",
+            "count": 1,
+            "chancePercent": 20
+          },
+          {
+            "item": "item.cape_de_passeur",
+            "count": 1,
+            "chancePercent": 20
+          },
+          {
+            "item": "item.lance_ecluse",
+            "count": 1,
+            "chancePercent": 12
+          },
+          {
+            "item": "item.dague_de_rive",
+            "count": 1,
+            "chancePercent": 12
+          },
+          {
+            "item": "item.cuirasse_des_ecluses",
+            "count": 1,
+            "chancePercent": 12
+          },
+          {
+            "item": "item.manteau_de_jauge",
+            "count": 1,
+            "chancePercent": 12
+          }
+        ]
+      },
+      {
+        "id": "loot.noyees.echo_de_l_epave",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 2,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.braise_du_seuil",
+            "count": 1,
+            "chancePercent": 35
+          },
+          {
+            "item": "item.saphir_du_lac_taille",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.perle_de_brume_polie",
+            "count": 1,
+            "chancePercent": 10
+          },
+          {
+            "item": "item.rune_d_echo",
+            "count": 1,
+            "chancePercent": 6
+          },
+          {
+            "item": "item.lance_contre_courant",
+            "count": 1,
+            "chancePercent": 12
+          },
+          {
+            "item": "item.dague_contre_courant",
+            "count": 1,
+            "chancePercent": 12
+          },
+          {
+            "item": "item.harnois_de_reflux",
+            "count": 1,
+            "chancePercent": 12
+          },
+          {
+            "item": "item.manteau_du_coeur_lac",
+            "count": 1,
+            "chancePercent": 12
+          },
+          {
+            "item": "item.avale_maree_sculpte",
+            "count": 1,
+            "chancePercent": 15
+          },
+          {
+            "item": "item.lance_de_la_rive_retrouvee",
+            "count": 1,
+            "chancePercent": 4
+          },
+          {
+            "item": "item.dague_de_la_rive_retrouvee",
+            "count": 1,
+            "chancePercent": 4
+          },
+          {
+            "item": "item.armure_de_la_rive_retrouvee",
+            "count": 1,
+            "chancePercent": 4
+          },
+          {
+            "item": "item.manteau_du_gardien_aux_trois_souffles",
+            "count": 1,
+            "chancePercent": 4
+          },
+          {
+            "item": "item.double_coquille_de_nacre_muette",
+            "count": 1,
+            "chancePercent": 5
           }
         ]
       },

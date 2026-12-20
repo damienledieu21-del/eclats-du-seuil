@@ -206,7 +206,7 @@ public class V14ForgeTests
     public void Metiers_en_version_2_forge_echec_et_reparation()
     {
         CraftingBook book = Crafting(Zone());
-        Assert.Equal(4, book.SchemaVersion);   // sous-lot V1.8 : version 3 (expérience d'un échec) ; saisons : version 4 (nœuds de saison)
+        Assert.Equal(5, book.SchemaVersion);   // V3.23.27 : version 5 (zone d'un nœud, saisons d'une recette) ;   // sous-lot V1.8 : version 3 (expérience d'un échec) ; saisons : version 4 (nœuds de saison)
         Assert.Equal(8, book.Recipes.Count(r => r.Quality));   // 16 novembre 2026 : la fouace des Semailles ;   // concours de pâtisserie : la tarte renversée et la couronne des moissons, au four
         Assert.Equal(5, book.Recipes.Count(r => r.Quality && r.Profession == "forge"));
         Assert.All(book.Recipes.Where(r => r.Quality && r.Profession == "forge"), r => Assert.Equal(("forge", "forge", 1), (r.Profession, r.Place, r.Output.Count)));

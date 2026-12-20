@@ -444,7 +444,8 @@ namespace EdS.Runtime
                 zones.Zones.Skip(1).ToList(), progression.LevelCap, RebuildJsonReader.DeclaredFacts(rebuildsPath)
                     // V3.22 : les faits des rares nommées et de l'arène (premières victoires) peuvent servir de conditions à l'histoire.
                     .Concat(RaresJsonReader.DeclaredFacts(RaresJsonReader.PathIn(dataDirectory))).Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory))).ToList());
-            CraftingLoadResult crafting = CraftingJsonReader.ReadFile(CraftingJsonReader.PathIn(dataDirectory), catalogTexts, definition, catalog);
+            // V3.23.27 (métiers, version 5) : les nœuds des donjons sont vérifiés dans l'aire de leur zone reliée.
+            CraftingLoadResult crafting = CraftingJsonReader.ReadFile(CraftingJsonReader.PathIn(dataDirectory), catalogTexts, definition, catalog, zones.Zones.Skip(1).ToList());
             StoryBook storyBook = Need(story.Story, "histoire", () => story.Report);
             // Sous-lot V1.1 : marchands et valeur des objets.
             MerchantsLoadResult merchants = MerchantJsonReader.ReadFile(MerchantJsonReader.PathIn(dataDirectory), catalogTexts, storyBook, catalog);
@@ -1191,8 +1192,8 @@ namespace EdS.Runtime
         /// <summary>V2.95 : marge (0,5 m) entre l'invite de récolte et la portée réelle.</summary>
         public static readonly Fixed GatherPromptMargin = Fixed.FromRatio(1, 2);
 
-        private GatheringNode? NodeWithin(Fixed range) => Me is GroundVector p && World.InStoryZone
-            ? _crafting.Nodes.Where(n => Within(p, n.Position, range) && World.IsNodeReady(n.Id))
+        private GatheringNode? NodeWithin(Fixed range) => Me is GroundVector p
+            ? _crafting.Nodes.Where(n => World.NodeHere(n) && Within(p, n.Position, range) && World.IsNodeReady(n.Id))   // V3.23.27 : les nœuds de la zone en cours (donjons compris)
                 .OrderBy(n => Distance2(p, n.Position)).FirstOrDefault() : null;
 
         /// <summary>
@@ -2454,14 +2455,13 @@ namespace EdS.Runtime
             return null;
         }
 
-        /// <summary>Nœuds de récolte (dans la zone de l'histoire seulement).</summary>
+        /// <summary>Nœuds de récolte de la zone en cours (V3.23.27 : la zone de l'histoire, ou un donjon pour les nœuds qui le nomment).</summary>
         /// <remarks>
         /// Saisons (revue Codex de la PR #168) : tous les nœuds, de saison ou non, toujours dans le même ordre (l'affichage les crée une fois) ;
         /// un nœud hors de sa saison est absent (<see cref="WorldMarker.Present"/> faux) et jamais prêt, il revient quand sa saison arrive.
         /// </remarks>
-        public IReadOnlyList<WorldMarker> Nodes() => World.InStoryZone
-            ? _crafting.Nodes.Select(n => new WorldMarker(n.Id, ItemName(n.Item), n.Position, n.Profession, World.IsNodeReady(n.Id), World.NodeInSeason(n.Id))).ToList()
-            : (IReadOnlyList<WorldMarker>)Array.Empty<WorldMarker>();
+        public IReadOnlyList<WorldMarker> Nodes() =>   // V3.23.27 : nœuds de la zone en cours (celle de l'histoire, ou un donjon pour ses nœuds)
+            _crafting.Nodes.Where(World.NodeHere).Select(n => new WorldMarker(n.Id, ItemName(n.Item), n.Position, n.Profession, World.IsNodeReady(n.Id), World.NodeInSeason(n.Id))).ToList();
 
         public IReadOnlyList<WorldMarker> SafePoints() => _zone.SafePoints.Where(s => !World.IsSecret(s.Id)).Select(s => new WorldMarker(s.Id, s.Name, s.Position)).ToList();   // V2.7 : la planque secrète reste cachée
 
@@ -2988,7 +2988,7 @@ namespace EdS.Runtime
             if (have >= count || depth > 3 || !World.InStoryZone) return null;
             string label = Text("text.ui.map.objective");
             GroundVector from = Me ?? _zone.Entry.Position;
-            GatheringNode? node = _crafting.Nodes.Where(n => n.Item == item && World.NodeInSeason(n.Id))
+            GatheringNode? node = _crafting.Nodes.Where(n => n.Item == item && World.NodeHere(n) && World.NodeInSeason(n.Id))
                 .OrderBy(n => World.IsNodeReady(n.Id) ? 0 : 1).ThenBy(n => Distance2(from, n.Position)).ThenBy(n => n.Id, StringComparer.Ordinal).FirstOrDefault();
             if (node != null) return new MapMarker(MapMarkerKind.Objective, label, Meters(node.Position.X), Meters(node.Position.Z));
             // Relecture indépendante de la PR #330 : la première recette de l'objet dont l'atelier est dans cette zone.

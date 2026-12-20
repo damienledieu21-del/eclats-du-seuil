@@ -29,20 +29,18 @@ internal static class V257TestData
     public static void WithoutQuetesIn(JsonNode data)
     {
         RemoveAll(data["quests"]!.AsArray(), q => ((string)q!["id"]!).StartsWith("quest.v257.", StringComparison.Ordinal)
-            || ((string)q!["id"]!).StartsWith("quest.v323.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v3242.", StringComparison.Ordinal));
-        // V3.24.2 : Colin parti une fois livré (présence, schéma 18). Le guetteur de la tour du hameau reste (le chantier le nomme) : ses
-        // répliques « v3242 » partent avec les autres.
-        foreach (JsonNode? n in data["npcs"]!.AsArray()) if ((string)n!["id"]! == "npc.deserteur") n.AsObject().Remove("present");
+            || ((string)q!["id"]!).StartsWith("quest.v323.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v32327.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v3242.", StringComparison.Ordinal));
+        // V3.24.2 : le guetteur de la tour du hameau reste (le chantier le nomme) ; ses répliques « v3242 » partent avec les autres.
         // V3.23 : Mâchefer dans la geôle (PNJ présent sous conditions, histoire en schéma 18) et son dialogue.
-        RemoveAll(data["npcs"]!.AsArray(), n => (string)n!["id"]! == "npc.machefer");
-        RemoveAll(data["dialogues"]!.AsArray(), x => (string)x!["id"]! == "dialogue.machefer");
+        RemoveAll(data["npcs"]!.AsArray(), n => (string)n!["id"]! is "npc.machefer" or "npc.nyx" or "npc.fauconnier" or "npc.meneur_d_ours");   // V3.23.27 : Nyx aussi, présente sous conditions
+        RemoveAll(data["dialogues"]!.AsArray(), x => (string)x!["id"]! is "dialogue.machefer" or "dialogue.nyx" or "dialogue.fauconnier" or "dialogue.meneur_d_ours");
         RemoveAll(data["discoveries"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("discovery.v257.", StringComparison.Ordinal)
             || ((string)x!["id"]!).StartsWith("discovery.v323.", StringComparison.Ordinal) || ((string)x!["id"]!).StartsWith("discovery.v3242.", StringComparison.Ordinal));
         foreach (JsonNode? dialogue in data["dialogues"]!.AsArray())
         {
             RemoveAll(dialogue!["entries"]!.AsArray(), New);
             RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v257_", StringComparison.Ordinal)
-                || ((string)n!["id"]!).StartsWith("v323_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v3242_", StringComparison.Ordinal));
+                || ((string)n!["id"]!).StartsWith("v323_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v32327_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v3242_", StringComparison.Ordinal));
             foreach (JsonNode? n in dialogue["nodes"]!.AsArray())
             {
                 if (n!["lines"] is JsonArray lines)

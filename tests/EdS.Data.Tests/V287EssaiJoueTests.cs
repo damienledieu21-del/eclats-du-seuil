@@ -58,6 +58,9 @@ public sealed class V287EssaiJoueTests
         // V3.22 : les pièces d'armure des rares nommées et de l'arène.
         ["item.v322.gants_cloutes_de_mere_ronce"] = WornArmor.Leather, ["item.v322.gantelets_de_mahaut"] = WornArmor.Metal,
         ["item.v322.heaume_de_la_fosse"] = WornArmor.Metal,
+        // V3.23.27 : les plastrons des grottes noyées (le gilet de rive est d'étoffe).
+        ["item.gilet_de_rive"] = WornArmor.Cloth, ["item.brigandine_legere"] = WornArmor.Leather, ["item.cuirasse_des_ecluses"] = WornArmor.Leather,
+        ["item.harnois_de_reflux"] = WornArmor.Metal, ["item.armure_de_la_rive_retrouvee"] = WornArmor.Metal,
     };
 
     [Fact]

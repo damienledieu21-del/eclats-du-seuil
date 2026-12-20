@@ -8,7 +8,7 @@ namespace EdS.Runtime
     /// Lot C (modèles générés par Tripo d'après les images commandées par Damien, intégrés le 16 novembre 2026) : un modèle du jeu, son code
     /// (« C_RE_S01 »), sa catégorie (dossier de l'atelier, « 08_Recoltes »), son nom, et ce qu'il représente dans les données : des cibles
     /// préfixées, <c>item:</c> (objet du catalogue), <c>node:</c> (nœud de récolte de <c>crafting.json</c>), <c>room:</c> (meuble d'un
-    /// intérieur : « lieu/obstacle »), <c>piece:</c> (objet posé par l'aménagement d'un intérieur : « lieu/sorte »), <c>village:</c> (décor
+    /// intérieur : « lieu/obstacle »), <c>crypt:</c> (meuble d'une crypte, V3.23.27 : « lieu/obstacle »), <c>piece:</c> (objet posé par l'aménagement d'un intérieur : « lieu/sorte »), <c>village:</c> (décor
     /// du village posé par le jeu). Sans cible, <see cref="Pending"/> dit pourquoi (aucune donnée ne le décrit encore : rien n'est inventé).
     /// </summary>
     public sealed class LotCModel
@@ -390,7 +390,18 @@ namespace EdS.Runtime
         /// Échelle d'affichage d'un modèle sur un nœud de récolte : les plantes (une vingtaine de centimètres) sont grossies 2 fois pour
         /// qu'on les voie, comme la pervenche qu'elles remplacent (2,4) ; les filons restent à l'échelle réelle.
         /// </summary>
-        public static double NodeScale(string code) => code.StartsWith("C_RE_MI_", StringComparison.Ordinal) ? 1.0 : 2.0;
+        public static double NodeScale(string code) =>
+            code.StartsWith("C_RE_MI_", StringComparison.Ordinal) || code.StartsWith("C_RE_O12_", StringComparison.Ordinal) ? 1.0 : 2.0;   // V3.23.27 : les lamelles, comme les filons
+
+        /// <summary>V3.23.27 : premier lieu de la crypte de la chapelle (<c>zone.crypte_chapelle</c>), qui nomme ses meubles du lot C (<see cref="ForCrypt"/>).</summary>
+        public const string ChapelCrypt = "crypte_de_la_chapelle";
+
+        /// <summary>
+        /// V3.23.27 : modèle du meuble <paramref name="obstacleId"/> d'une crypte dont le premier lieu est <paramref name="place"/> (cible
+        /// <c>crypt:lieu/obstacle</c>), ou null : la pièce du kit des cryptes reste.
+        /// </summary>
+        public static string? ForCrypt(string? place, string? obstacleId) =>
+            place == null || obstacleId == null ? null : Target("crypt:" + place + "/" + obstacleId);
 
         // --- 01 : équipement ------------------------------------------------------------------------------------------------------
 
@@ -408,7 +419,25 @@ namespace EdS.Runtime
 
         // --- 07 : butins des grottes noyées et du Grand Solitaire --------------------------------------------------------------
 
-        private const string NoDrowned = "les grottes noyées (zone, ennemis, table de butin, objets) ne sont pas encore dans les données";
+        /// <summary>
+        /// V3.23.27 : les 25 butins des grottes noyées, cinq paliers de cinq (deux armes, un plastron, une cape, une curiosité à exposer chez
+        /// soi), dans l'ordre des modèles C_BU_L01_01 à C_BU_L05_05 ; objets de <c>items.json</c>, tombés des tables <c>loot.noyees.…</c>.
+        /// </summary>
+        public static IReadOnlyList<string> DrownedLoot => DrownedItems.Ids;
+
+        /// <summary>Tableau construit au premier usage (classe imbriquée : prêt avant <see cref="All"/>, qui s'en sert).</summary>
+        private static class DrownedItems
+        {
+            public static readonly string[] Ids =
+            {
+            "item.epieu_de_batelier", "item.couteau_de_corde", "item.gilet_de_rive", "item.cape_courte_de_toile", "item.nasse_miniature",
+            "item.epieu_des_passeurs", "item.couteau_des_passeurs", "item.brigandine_legere", "item.cape_de_passeur", "item.roue_de_jauge",
+            "item.lance_ecluse", "item.dague_de_rive", "item.cuirasse_des_ecluses", "item.manteau_de_jauge", "item.moulage_de_la_pince_de_broie_ecluse",
+            "item.lance_contre_courant", "item.dague_contre_courant", "item.harnois_de_reflux", "item.manteau_du_coeur_lac", "item.avale_maree_sculpte",
+            "item.lance_de_la_rive_retrouvee", "item.dague_de_la_rive_retrouvee", "item.armure_de_la_rive_retrouvee",
+            "item.manteau_du_gardien_aux_trois_souffles", "item.double_coquille_de_nacre_muette",
+            };
+        }
 
         private static IEnumerable<LotCModel> Loot()
         {
@@ -464,8 +493,9 @@ namespace EdS.Runtime
                 "Lance de la rive retrouvée", "Dague de la rive retrouvée", "Armure de la rive retrouvée", "Manteau du Gardien aux trois souffles",
                 "Double coquille de Nacre-Muette",
             };
+            // V3.23.27 : chaque modèle porte son objet (les curiosités se posent chez soi, comme les trophées).
             for (int i = 0; i < names.Length; i++)
-                yield return Waiting($"C_BU_L0{i / 5 + 1}_0{i % 5 + 1}", c, names[i], NoDrowned);
+                yield return Linked($"C_BU_L0{i / 5 + 1}_0{i % 5 + 1}", c, names[i], "item:" + DrownedLoot[i]);
         }
 
         // --- 08 : récoltes (plantes, filons, amas) ---------------------------------------------------------------------------------
@@ -473,30 +503,32 @@ namespace EdS.Runtime
         private static IEnumerable<LotCModel> Harvest()
         {
             const string c = "08_Recoltes";
-            const string dishes = "plats des quatre saisons absents du catalogue des objets et des recettes";
-            const string mine = "la mine et ses dessous (nœuds, objets) ne sont pas encore dans les données";
-            yield return Waiting("C_RE_C01", c, "Bouillon des sources", dishes);
-            yield return Waiting("C_RE_C02", c, "Galette des moissons", dishes);
-            yield return Waiting("C_RE_C03", c, "Poêlée du sous-bois", dishes);
-            yield return Waiting("C_RE_C04", c, "Marmite du pêcheur", dishes);
+            // V3.23.27 : les plats des quatre saisons (dossier « Quatre saisons »), recettes de saison de la cuisine (métiers, version 5).
+            yield return Linked("C_RE_C01", c, "Bouillon des sources", "item:item.bouillon_des_sources");
+            yield return Linked("C_RE_C02", c, "Galette des moissons", "item:item.galette_des_moissons");
+            yield return Linked("C_RE_C03", c, "Poêlée du sous-bois", "item:item.poelee_du_sous_bois");
+            yield return Linked("C_RE_C04", c, "Marmite du pêcheur", "item:item.marmite_du_pecheur");
             yield return Linked("C_RE_F01", c, "Herbe de l'Aube", "item:item.herbe_de_l_aube", "node:herbes_village", "node:herbes_riviere",
                 "node:herbes_pre", "node:herbes_foret", "node:herbes_lac", "node:herbes_verger");
-            yield return Waiting("C_RE_MI_C14", c, "Champignons souterrains", mine);
-            yield return Waiting("C_RE_MI_C16", c, "Cristaux de roche ordinaires", mine);
+            // V3.23.27 : les récoltes de la mine (métiers, version 5 : nœuds posés dans les zones de la mine).
+            yield return Linked("C_RE_MI_C14", c, "Champignons souterrains", "item:item.champignon_souterrain", "node:champignons_galeries_nord",
+                "node:champignons_galeries_ouest", "node:champignons_cristaux");
+            yield return Linked("C_RE_MI_C16", c, "Cristaux de roche ordinaires", "item:item.cristal_de_roche", "node:cristaux_de_roche_ouest", "node:cristaux_de_roche_est");
             // Filons de fer : trois tailles pour les huit filons des Vallons (V3.08 : celui du moulin) (taille choisie une fois pour toutes, affichage seulement).
             yield return Linked("C_RE_MI_D01", c, "Filon de fer (petit)", "node:filon_ouest", "node:filon_tour", "node:filon_moulin");   // V3.08 : le filon du moulin
             yield return Linked("C_RE_MI_D02", c, "Filon de fer (moyen)", "node:filon_centre", "node:filon_pierres");
             yield return Linked("C_RE_MI_D03", c, "Filon de fer (grand)", "node:filon_est");
-            yield return Waiting("C_RE_MI_D04", c, "Filon de cuivre", mine);
-            yield return Waiting("C_RE_MI_D05", c, "Filon d'argent", mine);
-            yield return Waiting("C_RE_MI_D06", c, "Amas du Seuil (petit)", mine);
-            yield return Waiting("C_RE_MI_D07", c, "Amas du Seuil (moyen)", mine);
-            yield return Waiting("C_RE_MI_D08", c, "Amas du Seuil (grand)", mine);
-            yield return Waiting("C_RE_O11", c, "Cresson des suintements", NoDrowned);
-            yield return Waiting("C_RE_O12_A", c, "Amas de lamelles d'Éclat", NoDrowned);
-            yield return Waiting("C_RE_O12_B", c, "Lamelle d'Éclat", NoDrowned);
+            yield return Linked("C_RE_MI_D04", c, "Filon de cuivre", "node:filon_cuivre_galeries_ouest", "node:filon_cuivre_galeries_est", "node:filon_cuivre_filons");
+            yield return Linked("C_RE_MI_D05", c, "Filon d'argent", "node:filon_argent_filons_est", "node:filon_argent_filons_ouest");
+            yield return Linked("C_RE_MI_D06", c, "Amas du Seuil (petit)", "node:amas_du_seuil_filons");
+            yield return Linked("C_RE_MI_D07", c, "Amas du Seuil (moyen)", "node:amas_du_seuil_cristaux_moyen");
+            yield return Linked("C_RE_MI_D08", c, "Amas du Seuil (grand)", "node:amas_du_seuil_cristaux_grand");
+            // V3.23.27 : les récoltes des grottes noyées (cresson des bassins, lamelles de la salle des épaves).
+            yield return Linked("C_RE_O11", c, "Cresson des suintements", "item:item.cresson_des_suintements", "node:cresson_suintements_ouest", "node:cresson_suintements_est");
+            yield return Linked("C_RE_O12_A", c, "Amas de lamelles d'Éclat", "node:lamelles_d_eclat_ouest", "node:lamelles_d_eclat_est");
+            yield return Linked("C_RE_O12_B", c, "Lamelle d'Éclat", "item:item.lamelle_d_eclat");
             yield return Linked("C_RE_S01", c, "Primevère argentée", "item:item.primevere_argentee", "node:primevere_ruisseau");
-            yield return Waiting("C_RE_S02", c, "Cresson des sources", "aucun cresson dans le catalogue ni parmi les nœuds de saison");
+            yield return Linked("C_RE_S02", c, "Cresson des sources", "item:item.cresson_des_sources", "node:cresson_sources");   // V3.23.27 : printemps, près du ruisseau
             yield return Linked("C_RE_S03", c, "Sauge de pluie", "item:item.sauge_de_pluie", "node:sauge_verger");
             yield return Linked("C_RE_S04", c, "Cèpes", "item:item.cepe", "node:cepes_foret");
             yield return Linked("C_RE_S05", c, "Trompettes du sous-bois", "item:item.trompette_du_sous_bois", "node:trompettes_foret");
@@ -682,7 +714,6 @@ namespace EdS.Runtime
         {
             const string c = "04_Interieurs_Village";
             const string chapel = "pas de place pour ce meuble dans la chapelle des données (autel, huit bancs, deux chandeliers, statue)";
-            const string crypt = "crypte de la chapelle : pas dans les données";
             const string grocer = "pas de place pour ce meuble dans l'épicerie des données (comptoir, deux étagères, tonneau, caisse)";
             const string herb = "pas de place pour ce meuble dans l'herboristerie des données (comptoir, deux étagères, table de séchage, tonneau)";
             const string tailor = "pas de place pour ce meuble dans la mercerie des données (comptoir, étagère à toiles, rouet, table de coupe, coffre)";
@@ -694,8 +725,10 @@ namespace EdS.Runtime
             yield return Linked("C_IN2_C0_09", c, "Autel", "room:chapelle/autel");
             yield return Waiting("C_IN2_C0_10", c, "Reliquaire (logement vide de l'Éclat)", chapel);
             yield return Waiting("C_IN2_C0_11", c, "Armoire de sacristie", chapel);
-            yield return Waiting("C_IN2_C_1_02", c, "Table votive", crypt);
-            yield return Waiting("C_IN2_C_1_03", c, "Coffre scellé", crypt);
+            // V3.23.27 : la crypte de la chapelle (zone.crypte_chapelle, premier lieu « crypte_de_la_chapelle ») : la table votive à la
+            // place de son autel, le coffre scellé à la place de son coffre (les autres cryptes gardent leurs pièces du kit des cryptes).
+            yield return Linked("C_IN2_C_1_02", c, "Table votive", "crypt:" + ChapelCrypt + "/autel_crypte_2");
+            yield return Linked("C_IN2_C_1_03", c, "Coffre scellé", "crypt:" + ChapelCrypt + "/coffre_crypte_2");
             yield return Linked("C_IN2_C_1_04", c, "Support de cierges", "room:chapelle/chandelier1", "room:chapelle/chandelier2");
             yield return Linked("C_IN2_E0_01", c, "Comptoir de vente", "room:epicerie/comptoir", "room:mercerie/comptoir");
             yield return Linked("C_IN2_E0_02", c, "Rayonnage de pots", "room:epicerie/etagere_ouest");

@@ -55,7 +55,7 @@ public class MaisonContenuTests : IDisposable
         Assert.Equal(new[] { "grande_salle", "seconde_piece", "grande_maison" }, b.Stages.Select(s => s.Id));
         Assert.Equal((18, 16, 8, 10), (b.Base.Width, b.Base.Depth, b.Base.Chest, b.Base.Pieces));   // 4,5 m × 4 m
         Assert.Equal((40, 32, 32, 32), (b.Tier(3).Width, b.Tier(3).Depth, b.Tier(3).Chest, b.Tier(3).Pieces));   // 10 m × 8 m
-        Assert.Equal(109, b.Furniture.Count);   // V3.24.2 : le marteau de Brisaille   // V3.17 : les 22 trophées de boss à exposer   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(114, b.Furniture.Count);   // V3.24.2 : le marteau de Brisaille ; V3.23.27 : les cinq curiosités des grottes noyées   // V3.17 : les 22 trophées de boss à exposer   // V3.22 : rares nommées et arène du camp
         Assert.Equal(60, b.Furniture.Count(f => f.FeastCode != null));   // toutes les décorations des fêtes
         Assert.Equal(new[] { HomeUse.Chest, HomeUse.Bed, HomeUse.Kitchen, HomeUse.Workbench },
             b.Furniture.Select(f => f.Use).Where(u => u != HomeUse.Decor).OrderBy(u => u));
@@ -66,9 +66,10 @@ public class MaisonContenuTests : IDisposable
         Assert.Equal("porte_maison_joueur", home.DoorOf("sortie")!.ToDoor);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "home.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(HomeJsonReader.PathIn(DataDirectory))).RootElement));
-        // Chaque meuble-objet a sa recette, chez le bûcheron ou le tailleur de pierre (V3.17 : sauf les trophées, gagnés sur les boss).
+        // Chaque meuble-objet a sa recette, chez le bûcheron ou le tailleur de pierre (V3.17 : sauf les trophées, gagnés sur les boss ;
+        // V3.23.27 : sauf les curiosités des grottes noyées, tombées de leurs tables de butin).
         CraftingBook crafting = Crafting(Zone());
-        foreach (HomePiece p in b.Furniture.Where(f => f.Item != null && !f.Item.StartsWith("item.trophee_", StringComparison.Ordinal)))
+        foreach (HomePiece p in b.Furniture.Where(f => f.Item != null && !f.Item.StartsWith("item.trophee_", StringComparison.Ordinal) && !LotCModels.DrownedLoot.Contains(f.Item)))
             Assert.Contains(crafting.Recipes, r => r.Output.Item == p.Item && (r.Profession == "bucheronnage" || r.Profession == "taille_de_pierre"));
     }
 

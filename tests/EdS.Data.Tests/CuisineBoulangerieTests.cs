@@ -46,13 +46,14 @@ public class CuisineBoulangerieTests
         return session;
     }
 
-    private static IEnumerable<Recipe> Cuisine => Shipped.Value.Recipes.Where(r => r.Profession == "cuisine");
+    /// <summary>Les recettes de cuisine de toute l'année (V3.23.27 : les quatre plats de saison ont leur test, <see cref="V32327RestesTests"/>).</summary>
+    private static IEnumerable<Recipe> Cuisine => Shipped.Value.Recipes.Where(r => r.Profession == "cuisine" && !r.IsSeasonal);
 
     [Fact]
     public void Metier_de_cuisine_quatorze_recettes_au_four_de_Firmin_et_au_feu_de_camp()
     {
         CraftingBook book = Shipped.Value;
-        Assert.Equal("0.19.0-provisoire", book.ContentVersion);   // V2.44.2 (vendanges) après V2.53.2 : 0.17.0
+        Assert.Equal("0.20.0-provisoire", book.ContentVersion);   // V3.23.27 : nœuds des dessous, plats de saison ;   // V2.44.2 (vendanges) après V2.53.2 : 0.17.0
         Assert.Contains(book.Professions, p => p.Id == "cuisine");
         Assert.Equal("Cuisine et boulangerie", Texts.Get("text.profession.cuisine"));
         Assert.Equal(15, Cuisine.Count());   // 16 novembre 2026 : la fouace des Semailles ; 19 novembre 2026 : la pâte brisée (dossier de Firmin)
@@ -79,8 +80,8 @@ public class CuisineBoulangerieTests
         var sold = new HashSet<string>(merchants.Merchants.SelectMany(m => m.Offers).Select(o => o.Item), StringComparer.Ordinal);
         var gathered = new HashSet<string>(book.Nodes.Select(n => n.Item), StringComparer.Ordinal);
         var made = new HashSet<string>(Cuisine.Select(r => r.Output.Item), StringComparer.Ordinal);
-        string[] fish = { "item.gardon", "item.truite", "item.brochet", "item.carpe_doree" };
-        foreach (Recipe r in Cuisine)
+        string[] fish = { "item.gardon", "item.truite", "item.brochet", "item.carpe_doree", "item.lotte" };   // V3.23.27 : la lotte de la glace (marmite du pêcheur)
+        foreach (Recipe r in book.Recipes.Where(x => x.Profession == "cuisine"))
             foreach ((string item, int _) in r.Inputs)
                 Assert.True(sold.Contains(item) || gathered.Contains(item) || made.Contains(item) || fish.Contains(item), $"{r.Id} : « {item} » introuvable");
         // Farines et œufs chez l'épicier, beurre et lait chez la fromagère.
@@ -92,9 +93,9 @@ public class CuisineBoulangerieTests
     public void Quatre_plats_pour_la_place_du_plat_et_deux_patisseries()
     {
         ItemCatalog c = Items.Value;
-        Assert.Equal("0.34.0-provisoire", c.ContentVersion);   // V3.22 : rares nommées et arène du camp
+        Assert.Equal("0.35.0-provisoire", c.ContentVersion);   // V3.22 : rares nommées et arène du camp
         string[] meals = { "item.friture_du_lac", "item.truite_meuniere", "item.quenelles_de_brochet", "item.matelote_de_carpe_doree" };
-        Assert.Equal(meals, c.Items.Where(i => i.Boon == BoonKind.Meal).Select(i => i.Id));
+        Assert.Equal(meals, c.Items.Where(i => i.Boon == BoonKind.Meal).Select(i => i.Id).Take(4));   // V3.23.27 : puis les quatre plats de saison
         Assert.Equal(new[] { ItemQuality.Normal, ItemQuality.Normal, ItemQuality.Superior, ItemQuality.Masterwork }, meals.Select(m => c.Item(m).BoonQuality));
         Assert.Equal(ItemType.Consumable, c.Item("item.couronne_des_moissons").Type);
         Assert.Equal(ItemType.Consumable, c.Item("item.tarte_renversee_aux_pommes").Type);
