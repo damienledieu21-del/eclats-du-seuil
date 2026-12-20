@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using EdS.Runtime;
 
 namespace EdS.Data.Tests;
@@ -159,8 +160,21 @@ public sealed class V324VillageoisTripoTests
         Assert.Contains("ModelImporterAvatarSetup.CreateFromThisModel", pieces, StringComparison.Ordinal);
         Assert.Contains("importer.importAnimation = false;", pieces, StringComparison.Ordinal);
         Assert.Contains("OwnMaterial(path, notes);", pieces, StringComparison.Ordinal);
-        Assert.Contains("new BuildKit(\"Villageois\", VillagerKit.AssetFolder, VillagerPieces)",
-            File.ReadAllText(Repo("unity", "Assets", "EdS", "Editor", "EdsStyle.Construction.cs")), StringComparison.Ordinal);
+        // Revue Codex de la PR #406 : avant la construction, la famille n'est prête qu'avec ses matières, un avatar Humanoid valide et une
+        // texture (la couleur grise de l'import brut passe SpaceView.Wears) : sinon VillagerPieces repasse ; la vérification le signale aussi.
+        string construction = File.ReadAllText(Repo("unity", "Assets", "EdS", "Editor", "EdsStyle.Construction.cs"));
+        Assert.Contains("new BuildKit(\"Villageois\", VillagerKit.AssetFolder, VillagerPieces, VillagerReady)", construction, StringComparison.Ordinal);
+        string ready = construction.Substring(construction.IndexOf("private static bool VillagerReady(string path)", StringComparison.Ordinal));
+        ready = ready.Substring(0, ready.IndexOf("\n        }\n", StringComparison.Ordinal));
+        Assert.Contains("a.isValid && a.isHuman", ready, StringComparison.Ordinal);
+        Assert.Contains("m.GetTexture(t) != null", ready, StringComparison.Ordinal);
+        Assert.Contains("return human && textured;", ready, StringComparison.Ordinal);
+        string undressed = construction.Substring(construction.IndexOf("private static List<string> Undressed(BuildKit kit)", StringComparison.Ordinal));
+        undressed = undressed.Substring(0, undressed.IndexOf("\n        }\n", StringComparison.Ordinal));
+        Assert.Contains("!SpaceView.Wears(model) || ready != null && !ready(p)", undressed, StringComparison.Ordinal);
+        // La préparation avant construction et la vérification passent toutes deux par ce contrôle.
+        Assert.Equal(3, Regex.Matches(construction, "Undressed\\(kit\\)").Count);
+        Assert.DoesNotContain("Undressed(kit.Folder)", construction, StringComparison.Ordinal);
     }
 
     /// <summary>Les habitants des Vallons (région de la partie neuve, partagée avec <see cref="V258VillageoisTests"/>).</summary>

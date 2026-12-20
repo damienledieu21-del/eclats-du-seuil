@@ -16,7 +16,8 @@
 # jamais écrite ni affichée. Chaque étape payante est une DÉPENSE : la somme des tâches notées dans <bruts>/*/taches.json (dépense réelle
 # relevée par Tripo, sinon prix prévu) plus l'étape demandée ne dépasse jamais PLAFOND ; le solde est relu avant chaque commande.
 # L'identifiant d'une tâche est écrit dès sa création : une étape interrompue est reprise par son identifiant, sans seconde dépense.
-# Une étape réussie n'est refaite qu'avec REFAIRE=1 (l'ancienne reste dans les notes et compte dans le plafond).
+# Une étape réussie n'est refaite qu'avec REFAIRE=1 (l'ancienne reste dans les notes et compte dans le plafond) ; si seul son fichier
+# manque, sa sortie est retéléchargée par l'identifiant de la tâche, sans nouvelle dépense (decide).
 # Les fichiers reçus sont des données : <bruts> est un dossier à part, hors du dépôt, et rien n'y est exécuté.
 import json, os, sys, time, urllib.error, urllib.request
 
@@ -94,17 +95,34 @@ def fetch(url, path):
         f.write(r.read())
 
 
+def decide(last, has_file, refaire):
+    """
+    Ce que fait une étape d'après sa dernière note (fonction pure, testée hors ligne par test_tripo_villageois.py) :
+    « reprendre » une tâche notée sans résultat (son identifiant, sans nouvelle dépense) ; « fait » si elle a réussi et que son fichier
+    est là ; « retelecharger » si elle a réussi mais que son fichier manque (revue Codex de la PR #406 : sa sortie est reprise par son
+    identifiant, sans nouvelle dépense) ; « nouvelle » (tâche payante) seulement sans tâche notée, après un échec, ou avec REFAIRE=1.
+    """
+    if last is not None and last["etat"] is None:
+        return "reprendre"
+    if last is not None and last["etat"] == "success" and not refaire:
+        return "fait" if has_file else "retelecharger"
+    return "nouvelle"
+
+
 def step(out, sheet, genre, name, body, target):
     """Lance (ou reprend) l'étape « name » de la fiche et range son fichier dans « target » ; rend la note de l'étape."""
     code = sheet["code"]
     note = notes_of(out).get(code) or {"code": code, "nom": sheet["nom"], "etapes": []}
     last = next((s for s in reversed(note["etapes"]) if s["nom"] == name), None)
     path = os.path.join(out, code, target) if target else None
-    if last and last["etat"] == "success" and (path is None or os.path.exists(path)) and not os.environ.get("REFAIRE"):
+    action = decide(last, path is None or os.path.exists(path), bool(os.environ.get("REFAIRE")))
+    if action == "fait":
         print(code, name, "déjà fait, tâche", last["tache"], flush=True)
         return last
-    if last and last["etat"] is None:
+    if action == "reprendre":
         print(code, name, "reprise de la tâche", last["tache"], flush=True)
+    elif action == "retelecharger":
+        print(code, name, "fichier absent : sortie reprise de la tâche réussie", last["tache"], "(aucune nouvelle dépense)", flush=True)
     else:
         if PRICES[genre] > 0:
             guard(out, genre)
@@ -122,9 +140,15 @@ def step(out, sheet, genre, name, body, target):
         url = output.get("pbr_model") or output.get("model") or output.get("base_model")
         if isinstance(url, dict):
             url = url.get("url")
-        fetch(url, path)
-        if output.get("rendered_image") and genre == "modele":
-            fetch(output["rendered_image"], os.path.join(out, code, sheet["nom"] + "_apercu.webp"))
+        try:
+            fetch(url, path)
+            if output.get("rendered_image") and genre == "modele":
+                fetch(output["rendered_image"], os.path.join(out, code, sheet["nom"] + "_apercu.webp"))
+        except (urllib.error.URLError, TypeError, ValueError) as e:   # sortie expirée chez Tripo (7 jours) ou absente
+            if action != "retelecharger":
+                raise
+            raise SystemExit("%s %s : sortie de la tâche %s introuvable (%s) ; une nouvelle tâche (dépense) demande REFAIRE=1."
+                             % (code, name, last["tache"], type(e).__name__))
     save(out, code, note)
     print(code, name, data["status"], "crédits de la tâche :", data.get("consumed_credit"), last.get("reponse", ""), flush=True)
     return last

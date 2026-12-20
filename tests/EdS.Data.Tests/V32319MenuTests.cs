@@ -113,12 +113,15 @@ public sealed class V32319MenuTests
         Assert.Contains("Éclats du Seuil → Essais → Automatique → Parcours complet", File.ReadAllText(Root("docs", "PERFS.md")), StringComparison.Ordinal);
     }
 
-    /// <summary>Les familles de la préparation avant construction (<c>EdsStyle.Construction.cs</c>) : (nom, dossier, étape).</summary>
+    /// <summary>
+    /// Les familles de la préparation avant construction (<c>EdsStyle.Construction.cs</c>) : (nom, dossier, étape). Une famille peut avoir un
+    /// contrôle de plus (quatrième argument, revue Codex de la PR #406 : l'avatar Humanoid des villageois), pris en compte ici.
+    /// </summary>
     private static List<(string Name, string Folder, string Step)> BuildKits()
     {
         string source = File.ReadAllText(Root("unity", "Assets", "EdS", "Editor", "EdsStyle.Construction.cs"));
         Assembly runtime = typeof(IceFallLooks).Assembly;
-        return Regex.Matches(source, "new BuildKit\\(\"([^\"]+)\", (\\w+)\\.(\\w+), (\\w+)\\)").Select(m =>
+        return Regex.Matches(source, "new BuildKit\\(\"([^\"]+)\", (\\w+)\\.(\\w+), (\\w+)(?:, \\w+)?\\)").Select(m =>
         {
             Type type = runtime.GetType("EdS.Runtime." + m.Groups[2].Value) ?? throw new InvalidOperationException(m.Groups[2].Value);
             FieldInfo field = type.GetField(m.Groups[3].Value) ?? throw new InvalidOperationException(m.Value);
