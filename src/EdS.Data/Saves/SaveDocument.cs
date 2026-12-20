@@ -158,6 +158,9 @@ namespace EdS.Data.Saves
         /// <summary>V3.24.2 (version 43) : chronique du Bourg, construite par le lecteur (forme vérifiée), facultative.</summary>
         public SavedChronicle? Chronicle { get; set; }
 
+        /// <summary>V3.24.4 (version 45) : Héroïque des donjons, construit par le lecteur (forme vérifiée), facultatif.</summary>
+        public SavedHeroic? Heroic { get; set; }
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }

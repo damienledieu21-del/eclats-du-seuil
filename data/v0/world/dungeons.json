@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/dungeons.schema.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "dungeons",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "erance": {
       "percents": [
@@ -11,6 +11,51 @@
         220
       ],
       "cooldownDays": 1
+    },
+    "heroic": {
+      "percent": 160,
+      "rules": [
+        {
+          "id": "sans_soins",
+          "kind": "noHeal",
+          "name": "text.v3244.rule.sans_soins.name",
+          "text": "text.v3244.rule.sans_soins.text"
+        },
+        {
+          "id": "enrages",
+          "kind": "enraged",
+          "name": "text.v3244.rule.enrages.name",
+          "text": "text.v3244.rule.enrages.text",
+          "damagePercent": 125
+        },
+        {
+          "id": "pieges_reveilles",
+          "kind": "trapsAwake",
+          "name": "text.v3244.rule.pieges_reveilles.name",
+          "text": "text.v3244.rule.pieges_reveilles.text",
+          "rearmSeconds": 20
+        },
+        {
+          "id": "noir_complet",
+          "kind": "darkness",
+          "name": "text.v3244.rule.noir_complet.name",
+          "text": "text.v3244.rule.noir_complet.text",
+          "noticePercent": 50
+        },
+        {
+          "id": "un_seul_compagnon",
+          "kind": "oneCompanion",
+          "name": "text.v3244.rule.un_seul_compagnon.name",
+          "text": "text.v3244.rule.un_seul_compagnon.text"
+        }
+      ],
+      "week": [
+        "sans_soins",
+        "enrages",
+        "pieges_reveilles",
+        "noir_complet",
+        "un_seul_compagnon"
+      ]
     },
     "dungeons": [
       {
@@ -53,6 +98,18 @@
           ],
           "money": 300,
           "xp": 400
+        },
+        "heroic": {
+          "rule": "pieges_reveilles",
+          "stone": [
+            5.5,
+            1
+          ],
+          "tiers": {
+            "bronze": 600,
+            "silver": 420,
+            "gold": 300
+          }
         }
       },
       {
@@ -101,6 +158,18 @@
           ],
           "money": 800,
           "xp": 1100
+        },
+        "heroic": {
+          "rule": "noir_complet",
+          "stone": [
+            1,
+            7.5
+          ],
+          "tiers": {
+            "bronze": 1500,
+            "silver": 1080,
+            "gold": 780
+          }
         }
       },
       {
@@ -149,6 +218,18 @@
           ],
           "money": 800,
           "xp": 1100
+        },
+        "heroic": {
+          "rule": "sans_soins",
+          "stone": [
+            0,
+            9
+          ],
+          "tiers": {
+            "bronze": 1200,
+            "silver": 900,
+            "gold": 600
+          }
         }
       },
       {
@@ -191,6 +272,18 @@
           ],
           "money": 150,
           "xp": 150
+        },
+        "heroic": {
+          "rule": "un_seul_compagnon",
+          "stone": [
+            -1.5,
+            5
+          ],
+          "tiers": {
+            "bronze": 600,
+            "silver": 420,
+            "gold": 300
+          }
         }
       },
       {
@@ -238,6 +331,18 @@
           ],
           "money": 250,
           "xp": 250
+        },
+        "heroic": {
+          "rule": "enrages",
+          "stone": [
+            -29,
+            0
+          ],
+          "tiers": {
+            "bronze": 1200,
+            "silver": 840,
+            "gold": 600
+          }
         }
       },
       {
@@ -285,6 +390,18 @@
           ],
           "money": 900,
           "xp": 1300
+        },
+        "heroic": {
+          "rule": "enrages",
+          "stone": [
+            2,
+            3
+          ],
+          "tiers": {
+            "bronze": 1200,
+            "silver": 840,
+            "gold": 600
+          }
         }
       },
       {
@@ -328,6 +445,18 @@
           ],
           "money": 400,
           "xp": 450
+        },
+        "heroic": {
+          "rule": "noir_complet",
+          "stone": [
+            0.5,
+            9
+          ],
+          "tiers": {
+            "bronze": 1320,
+            "silver": 960,
+            "gold": 660
+          }
         }
       }
     ],

@@ -75,7 +75,7 @@ public sealed class V321DonjonsMondeTests : IDisposable
     private static (double X, double Z) Me(WorldSession w) => P(w.Zone.Engine.View(w.CombatantId).Position!.Value);
 
     /// <summary>Marche jusqu'à <paramref name="goal"/> (à 0,6 m), par le plus court chemin entre les obstacles ; rend les annonces vues.</summary>
-    private static List<DungeonNotice> Walk(WorldSession w, ZoneDefinition zone, (double X, double Z) goal, int maxSteps = 2_000)
+    internal static List<DungeonNotice> Walk(WorldSession w, ZoneDefinition zone, (double X, double Z) goal, int maxSteps = 2_000)
     {
         var seen = new List<DungeonNotice>();
         (int[,] field, int fw, int fh) = V318ParcoursTests.FieldTo(zone, goal, false);
@@ -106,7 +106,7 @@ public sealed class V321DonjonsMondeTests : IDisposable
         throw new InvalidOperationException($"{goal} pas atteint, héros en {Me(w)}");
     }
 
-    private static IReadOnlyList<DungeonNotice> Tick(WorldSession w)
+    internal static IReadOnlyList<DungeonNotice> Tick(WorldSession w)
     {
         w.Step();
         return w.DungeonNotices;

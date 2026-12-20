@@ -44,7 +44,11 @@ namespace EdS.Runtime
         public bool Cloak { get; }
         public ItemRarity CloakRarity { get; }
 
-        public VisibleGear(WeaponLook weapon, ItemRarity weaponRarity, ShieldLook shield, ItemRarity shieldRarity, bool cloak, ItemRarity cloakRarity)
+        /// <summary>V3.24.4 : couleurs des apparences héroïques portées sur l'arme, le bouclier et la cape (aucune : celles de la rareté).</summary>
+        public HeroicTints Heroic { get; }
+
+        public VisibleGear(WeaponLook weapon, ItemRarity weaponRarity, ShieldLook shield, ItemRarity shieldRarity, bool cloak, ItemRarity cloakRarity,
+            HeroicTints? heroic = null)
         {
             Weapon = weapon;
             WeaponRarity = weaponRarity;
@@ -52,10 +56,11 @@ namespace EdS.Runtime
             ShieldRarity = shieldRarity;
             Cloak = cloak;
             CloakRarity = cloakRarity;
+            Heroic = heroic ?? HeroicTints.None;
         }
 
         public bool Equals(VisibleGear? other) => other is not null && Weapon == other.Weapon && WeaponRarity == other.WeaponRarity && Shield == other.Shield
-            && ShieldRarity == other.ShieldRarity && Cloak == other.Cloak && CloakRarity == other.CloakRarity;
+            && ShieldRarity == other.ShieldRarity && Cloak == other.Cloak && CloakRarity == other.CloakRarity && Heroic.Equals(other.Heroic);
 
         public override bool Equals(object? obj) => Equals(obj as VisibleGear);
 
@@ -91,8 +96,15 @@ namespace EdS.Runtime
         /// Relecture de la PR #75 : comme <see cref="For(Inventory)"/>, mais rend <paramref name="previous"/> lui-même s'il montre déjà
         /// la même chose : appelé à chaque image, rien n'est alloué tant que l'équipement visible ne change pas.
         /// </summary>
-        public static VisibleGear For(Inventory inventory, VisibleGear? previous)
+        public static VisibleGear For(Inventory inventory, VisibleGear? previous) => For(inventory, previous, HeroicTints.None);
+
+        /// <summary>
+        /// V3.24.4 : comme <see cref="For(Inventory, VisibleGear?)"/>, avec les couleurs des apparences héroïques portées <paramref name="heroic"/>
+        /// (la teinte de la rareté reste pour une pièce sans apparence).
+        /// </summary>
+        public static VisibleGear For(Inventory inventory, VisibleGear? previous, HeroicTints heroic)
         {
+            heroic ??= HeroicTints.None;
             if (inventory is null) throw new ArgumentNullException(nameof(inventory));
             ItemDefinition? Worn(string place) => inventory.WornAt(place) is string id ? inventory.Catalog.Item(id) : null;
             ItemDefinition? weapon = Worn("weapon"), shield = Worn("shield"), cloak = Worn("cloak");
@@ -101,9 +113,9 @@ namespace EdS.Runtime
             ItemRarity weaponRarity = weapon?.Rarity ?? ItemRarity.Common, shieldRarity = shield?.Rarity ?? ItemRarity.Common;
             ItemRarity cloakRarity = cloak?.Rarity ?? ItemRarity.Common;
             if (previous != null && previous.Weapon == weaponLook && previous.WeaponRarity == weaponRarity && previous.Shield == shieldLook
-                && previous.ShieldRarity == shieldRarity && previous.Cloak == (cloak != null) && previous.CloakRarity == cloakRarity)
+                && previous.ShieldRarity == shieldRarity && previous.Cloak == (cloak != null) && previous.CloakRarity == cloakRarity && previous.Heroic.Equals(heroic))
                 return previous;
-            return new VisibleGear(weaponLook, weaponRarity, shieldLook, shieldRarity, cloak != null, cloakRarity);
+            return new VisibleGear(weaponLook, weaponRarity, shieldLook, shieldRarity, cloak != null, cloakRarity, heroic);
         }
     }
 }

@@ -73,10 +73,10 @@ namespace EdS.Game
             var holder = new GameObject(label);
             Object.Instantiate(prefab, holder.transform, false);
             foreach (Collider c in holder.GetComponentsInChildren<Collider>()) Object.Destroy(c);
-            float part = (float)HeroKit.RarityTint(model, rarity == ItemRarity.Common);
+            float part = (float)HeroKit.RarityTint(model, Plain(rarity));
             if (part > 0f)
             {
-                Color tint = Color.Lerp(Color.white, AdventureBook.RarityColor(rarity), part);
+                Color tint = Color.Lerp(Color.white, PieceColor(rarity), part);
                 foreach (Renderer r in holder.GetComponentsInChildren<Renderer>())
                     foreach (Material m in Wave5View.Copies(r, holder)) if (m != null) ArenaView.ApplyColor(m, StyleLook.BaseColor(m) * tint);
             }

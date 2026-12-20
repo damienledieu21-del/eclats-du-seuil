@@ -19,6 +19,9 @@ namespace EdS.Game
 
         private const int ExploitRows = 7, SpeciesRows = 18, CollectionTitleRows = 12, BookRows = 14, TrophyRows = 12;
 
+        /// <summary>V3.24.4 : lignes des apparences héroïques (à droite des titres).</summary>
+        private const int HeroicLookRows = 9;
+
         private static readonly string[] SectionKeys =
         {
             "text.ui.collections.tab.exploits", "text.ui.collections.tab.bestiary", "text.ui.collections.tab.titles", "text.ui.collections.tab.library",
@@ -55,6 +58,13 @@ namespace EdS.Game
         private readonly List<(UiText Name, UiButton Show)> _titleRows = new List<(UiText, UiButton)>();
         private readonly string[] _collectionTitleIds = new string[CollectionTitleRows];
         private Pager _titlePager;
+
+        // V3.24.4 : apparences héroïques gagnées (à porter ou ôter), à droite des titres.
+        private UiText _heroicLooksHeader;
+        private readonly List<(UiText Name, UiButton Wear)> _heroicLookRows = new List<(UiText, UiButton)>();
+        private readonly string[] _heroicLookIds = new string[HeroicLookRows];
+        private readonly bool[] _heroicLookWorn = new bool[HeroicLookRows];
+        private Pager _heroicLookPager;
 
         // Bibliothèque.
         private UiText _booksCount, _bookTitle, _bookAuthor, _bookPage, _bookPageNumber;
@@ -171,6 +181,24 @@ namespace EdS.Game
                 UiKit.Place(show.Rect, new Vector2(720f, 290f + i * 42f), new Vector2(180f, 32f), new Vector2(0f, 0.5f));
                 _titleRows.Add((name, show));
             }
+            // V3.24.4 : les apparences héroïques gagnées, à porter ou ôter (couleurs sur l'arme, le bouclier, la cape ; jamais de statistiques).
+            _heroicLooksHeader = Text(root, UiFace.Bold, 16f, UiKit.Muted, TextAnchor.MiddleLeft, 1100f, 290f, 340f, 22f, 0f, 0.5f, 10f, true);
+            _heroicLookPager = new Pager(root, HeroicLookRows, 1340f, 250f, 26f);
+            for (int i = 0; i < HeroicLookRows; i++)
+            {
+                int index = i;
+                UiText name = Text(root, UiFace.Body, 17f, UiKit.Ink, TextAnchor.MiddleLeft, 1100f, 332f + i * 42f, 230f, 32f, 0f, 0.5f);
+                UiButton wear = UiKit.Button(root, "Porter", "bouton_sobre", "", UiFace.Bold, 14f, UiKit.Muted, () => ToggleHeroicLook(index));
+                UiKit.Place(wear.Rect, new Vector2(1340f, 332f + i * 42f), new Vector2(100f, 32f), new Vector2(0f, 0.5f));
+                _heroicLookRows.Add((name, wear));
+            }
+        }
+
+        /// <summary>V3.24.4 : porte ou ôte l'apparence héroïque de la ligne <paramref name="index"/>.</summary>
+        private void ToggleHeroicLook(int index)
+        {
+            if (_session == null || _heroicLookIds[index] == null) return;
+            _session.WearHeroicLook(_heroicLookIds[index], !_heroicLookWorn[index]);
         }
 
         private void ToggleCollectionTitle(int index)
@@ -331,6 +359,28 @@ namespace EdS.Game
                 _titleRows[i].Name.Value = titles[index].Name;
                 _titleRows[i].Name.Color = titles[index].Shown ? UiKit.Dawn : UiKit.Ink;
                 _titleRows[i].Show.Text.Value = a.Text(titles[index].Shown ? "text.ui.collections.hide" : "text.ui.collections.show");
+            }
+            RefreshHeroicLooks(a);
+        }
+
+        /// <summary>V3.24.4 : les apparences héroïques gagnées, portées ou non (une par pièce : arme, bouclier, cape).</summary>
+        private void RefreshHeroicLooks(AdventureSession a)
+        {
+            IReadOnlyList<HeroicLookEntry> looks = a.HeroicLookEntries();
+            _heroicLooksHeader.Value = looks.Count == 0 ? a.Text("text.ui.v3244.looks.none") : string.Format(a.Text("text.ui.v3244.looks.title"), looks.Count);
+            _heroicLookPager.Refresh(looks.Count);
+            for (int i = 0; i < _heroicLookRows.Count; i++)
+            {
+                int index = _heroicLookPager.First + i;
+                bool used = index < looks.Count;
+                UiKit.Show(_heroicLookRows[i].Name.Rect, used);
+                UiKit.Show(_heroicLookRows[i].Wear.Rect, used);
+                _heroicLookIds[i] = used ? looks[index].Id : null;
+                _heroicLookWorn[i] = used && looks[index].Worn;
+                if (!used) continue;
+                _heroicLookRows[i].Name.Value = looks[index].Name + " · " + a.Text("text.ui.v3244.looks.piece." + looks[index].Piece);
+                _heroicLookRows[i].Name.Color = looks[index].Worn ? UiKit.Dawn : UiKit.Ink;
+                _heroicLookRows[i].Wear.Text.Value = a.Text(looks[index].Worn ? "text.ui.v3244.looks.remove" : "text.ui.v3244.looks.wear");
             }
         }
 
