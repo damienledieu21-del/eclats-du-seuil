@@ -151,7 +151,7 @@ namespace EdS.Runtime
         {
             get
             {
-                string? boss = WorldBossStatus, other = EventBanner ?? ScarLabel ?? CorruptionLabel;
+                string? boss = WorldBossStatus, other = HeroicLine ?? EventBanner ?? ScarLabel ?? CorruptionLabel;   // V3.24.4 : la course héroïque d'abord
                 if (boss is null || other is null) return boss ?? other;
                 if (boss != _stateLine.Boss || other != _stateLine.Other)   // refaite seulement quand l'une change (lue à chaque image)
                     _stateLine = (boss, other, StateLine(boss, other));

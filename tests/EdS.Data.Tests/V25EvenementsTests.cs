@@ -152,7 +152,7 @@ public class V25EvenementsTests
     {
         // V2.6.1 : zones en schéma 12 ; V2.6 : zones en schéma 11 (10 encore lu), sauvegarde v14, Vallons au contenu 0.14.0.
         Assert.Equal((20, 10, 9, 8, 7), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.EventsSchemaVersion, ZoneValidator.WeatherSchemaVersion, ZoneValidator.PreviousSchemaVersion, ZoneValidator.OldestSchemaVersion));   // V3.22 : rares nommées et arène du camp
-        Assert.Equal((44, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((45, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
         Assert.Equal((20, "0.32.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : région ; V2.6.1 : propagation   // V3.22 : rares nommées et arène du camp
         // Ni le moteur, ni les règles, ni le journal ne changent.
         Assert.Equal(("0.40.0", 33, 27), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion));

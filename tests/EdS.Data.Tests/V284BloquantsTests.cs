@@ -14,7 +14,7 @@ public class V284BloquantsTests
     public void Bouclier_de_repli_en_bois_et_fer()
     {
         string gear = Read("unity", "Assets", "EdS", "Game", "GearLook.cs");
-        Assert.Contains("Color face = rarity == ItemRarity.Common ? ShieldWood :", gear, StringComparison.Ordinal);
+        Assert.Contains("Color face = Plain(rarity) ? ShieldWood :", gear, StringComparison.Ordinal);   // V3.24.4 : commun et sans apparence héroïque
         Assert.Contains("Shape(\"Écu · cerclage\"", gear, StringComparison.Ordinal);
         Assert.Contains("Shape(\"Umbo\"", gear, StringComparison.Ordinal);
         Assert.DoesNotContain("Color face = Color.Lerp(new Color(0.45f, 0.3f, 0.18f)", gear, StringComparison.Ordinal);

@@ -669,7 +669,7 @@ namespace EdS.Game
             FrameProbe.Mark("zone construite");
             yield return true;
             // Revue Codex de la PR #210 : l'équipement est montré dès maintenant (UpdateAdventure ne tourne pas sous l'écran titre : le héros du titre serait nu).
-            _visibleGear = GearLooks.For(_adventure.World.Inventory, _visibleGear);
+            _visibleGear = GearLooks.For(_adventure.World.Inventory, _visibleGear, _adventure.HeroicTints);   // V3.24.4 : apparences héroïques portées
             _arena.ShowGear(_adventure.InScene ? NoGear : _visibleGear);
             FrameProbe.Lap("démarrage : équipement du héros");
             // V3.10 (chantier des performances, défaut 7 de l'essai du 8 décembre 2026, soir) : sous l'écran titre, les premières images de
@@ -1807,7 +1807,7 @@ namespace EdS.Game
             _arena.SyncCrowd(a.World, _sectorCrowd, _combat, GameDelta);   // sous-lot V2.28b (3)
             // Sous-lot V1.2 : arme, bouclier et cape portés. Relecture de la PR #75 : le même objet tant que rien ne change (pas d'allocation
             // à chaque image).
-            _visibleGear = GearLooks.For(a.World.Inventory, _visibleGear);
+            _visibleGear = GearLooks.For(a.World.Inventory, _visibleGear, a.HeroicTints);   // V3.24.4 : apparences héroïques portées
             FrameProbe.Lap("foule des secteurs");
             _arena.ShowGear(a.InScene ? NoGear : _visibleGear);
             // V2.87 (essai joué du 1er décembre 2026, défaut 10) : l'armure portée est suivie à chaque image (rien n'est créé tant qu'elle ne
@@ -1889,6 +1889,7 @@ namespace EdS.Game
             _figures.Sync(a, _arena.Player, GameDelta);
             if (_dungeons == null) _dungeons = new DungeonView();   // V3.21 : pièges, mécanismes, leviers, sceau de l'Érance
             _dungeons.Sync(a, _camera.Camera.transform.position, GameDelta);
+            StyleWorld.SetHeroicDark(a.HeroicDarkness);   // V3.24.4 : « Noir complet » (course héroïque) : le dessous s'assombrit
             if (_corruption == null) _corruption = new CorruptionDecorView();   // sous-lot V2.42.2 : décor des terres corrompues et autels
             _corruption.Sync(a, _camera.Camera.transform.position);
             FrameProbe.Lap("événements, cicatrices, caravanes, corruption");
@@ -2026,7 +2027,7 @@ namespace EdS.Game
             if (a.FishingHint is string fishing) return fishing;   // V3.23 : lancer, ferrer, ramener ; le juge du concours (comme Interact)
             if (a.NodeForPrompt is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);   // V2.95 : marge de 0,5 m
             if (a.DoorInReach != null) return a.DoorHint;   // intérieurs ; V2.43.4 : « fermée » si le lieu n'est pas reconstruit
-            if (a.CanRest) return Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);
+            if (a.CanRest) return a.World.HealingForbidden ? a.Text("text.ui.v3244.heroic.no_rest_hint") : Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);   // V3.24.4 : « Sans soins »
             if (a.WorkshopHere is string workshop) return Hint(a.Text("text.ui.craft_hint"), workshop);
             if (a.TideHint is string tide) return tide;   // V2.50.1b : la marée, dans les grottes noyées
             if (a.ExplorationStatus is string status) return status;   // V3.19 : l'énigme en cours tout près, ou l'indice d'un trésor caché

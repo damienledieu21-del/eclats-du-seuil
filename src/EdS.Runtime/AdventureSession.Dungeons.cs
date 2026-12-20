@@ -59,6 +59,9 @@ namespace EdS.Runtime
         private readonly DungeonBook? _dungeonBook;
         private readonly HashSet<string> _disarmed = new HashSet<string>(StringComparer.Ordinal);
 
+        /// <summary>V3.24.4 : tick du monde du désarmement de chaque piège (« Pièges réveillés »), partagé avec les sessions comme <see cref="_disarmed"/>.</summary>
+        private readonly Dictionary<string, long> _disarmedAt = new Dictionary<string, long>(StringComparer.Ordinal);
+
         /// <summary>V3.21 : le catalogue des donjons (null : aucun).</summary>
         public DungeonBook? Dungeons => _dungeonBook;
 
@@ -72,16 +75,19 @@ namespace EdS.Runtime
             return character.Erance.Of(d.Id)?.Active is int rank ? book.Erance.PercentOf(rank) : 100;
         }
 
-        /// <summary>V3.21 : <paramref name="zone"/> renforcée par un réveil en cours et prête pour ses pièges (trêves).</summary>
+        /// <summary>
+        /// V3.21 : <paramref name="zone"/> renforcée par un réveil en cours (V3.24.4 : ou par une course héroïque, « Ennemis enragés » sur les
+        /// dégâts) et prête pour ses pièges (trêves).
+        /// </summary>
         private ZoneDefinition Dungeoned(ZoneDefinition zone, WorldSave save)
         {
             if (_dungeonBook is null) return zone;
-            int percent = ErancePercent(_dungeonBook, zone.Id, save.Character);
-            return DungeonValidator.Trapped(percent > 100 ? zone.Awakened(percent) : zone, _dungeonBook);
+            (long health, long damage) = DungeonPercents(_dungeonBook, zone.Id, save.Character);
+            return DungeonValidator.Trapped(health > 100 || damage > 100 ? zone.Awakened(health, damage) : zone, _dungeonBook);
         }
 
         private void UseDungeonBook(WorldSession world) =>
-            world.UseDungeons(_dungeonBook, _disarmed, world.Definition is ZoneDefinition z ? ErancePercent(_dungeonBook, z.Id, world.Character) : 100);
+            world.UseDungeons(_dungeonBook, _disarmed, world.Definition is ZoneDefinition z ? ErancePercent(_dungeonBook, z.Id, world.Character) : 100, _disarmedAt);
 
         /// <summary>Les pièges de la zone (armés ou non, remarqués ou non).</summary>
         public IReadOnlyList<TrapState> Traps => World.Traps;
@@ -122,13 +128,13 @@ namespace EdS.Runtime
 
         /// <summary>V3.21 : marques des donjons à dessiner autour de (<paramref name="x"/>, <paramref name="z"/>) (pièges, mécanismes, leviers, sceau).</summary>
         public IReadOnlyList<DungeonMark> DungeonMarks(double x, double z) =>
-            _dungeonBook is null ? Array.Empty<DungeonMark>() : DungeonLooks.Marks(World.Traps, Seal, x, z);
+            _dungeonBook is null ? Array.Empty<DungeonMark>() : DungeonLooks.Marks(World.Traps, Seal, x, z, HeroicStone);   // V3.24.4 : la pierre de l'Héroïque
 
         /// <summary>Rang du réveil renforcé de la session (0 : aucun).</summary>
         public int EranceRank => World.Dungeon is Dungeon d ? World.EranceRankOf(d) : 0;
 
         /// <summary>Quelque chose des donjons est à portée de la touche d'action (mécanisme, levier, sceau).</summary>
-        public bool DungeonInReach => TrapInReach != null || World.SealInReach != null;
+        public bool DungeonInReach => TrapInReach != null || World.SealInReach != null || World.HeroicStoneInReach != null;   // V3.24.4 : la pierre de l'Héroïque
 
         /// <summary>Indication de la touche d'action pour les donjons, ou null.</summary>
         public string? DungeonHint
@@ -137,6 +143,7 @@ namespace EdS.Runtime
             {
                 if (TrapInReach is TrapState t)
                     return string.Format(Text(t.Trap.Disarm.Kind == DisarmKind.Lever ? "text.ui.v321.trap.lever_hint" : "text.ui.v321.trap.disarm_hint"), Text(t.Trap.Disarm.Name));
+                if (HeroicHint is string heroic) return heroic;   // V3.24.4 : lancer ou abandonner une course héroïque
                 if (World.SealInReach is Dungeon && Seal is SealView s)
                     return s.State switch
                     {
@@ -160,7 +167,7 @@ namespace EdS.Runtime
                 if (_dungeonBook is null || World.IsDefeated) return null;
                 if (Me is GroundVector p)
                     foreach (TrapState t in World.Traps)
-                        if (t.Armed && t.Noticed && Within(p, t.Trap.Position, t.Trap.Notice)) return Text(t.Trap.Clue);
+                        if (t.Armed && t.Noticed && Within(p, t.Trap.Position, World.TrapNotice(t.Trap))) return Text(t.Trap.Clue);   // V3.24.4 : « Noir complet »
                 if (EranceRank > 0) return string.Format(Text("text.ui.v321.erance.status"), EranceRank, World.ErancePercent);
                 return null;
             }
@@ -177,6 +184,7 @@ namespace EdS.Runtime
                 else _dirty = true;
                 return r == DungeonRefusal.None;
             }
+            if (World.HeroicStoneInReach is Dungeon stone) return InteractHeroic(stone);   // V3.24.4 : la pierre de l'Héroïque
             if (!(World.SealInReach is Dungeon d)) return false;
             if (World.EranceRankOf(d) > 0)
             {
@@ -195,6 +203,7 @@ namespace EdS.Runtime
                 case DungeonRefusal.ChiefStanding: Say("text.ui.v321.seal.sleeping", Text(d.Name)); break;
                 case DungeonRefusal.TooSoon: Say("text.ui.v321.seal.resting", World.EranceReadyDay(d) - World.WorldDay); break;
                 case DungeonRefusal.InCombat: Say("text.ui.v321.seal.in_combat"); break;
+                case DungeonRefusal.OtherMode: Say("text.ui.v3244.seal.other_mode", Text(d.Name)); break;   // V3.24.4 : une course héroïque est en cours
                 default: Say("text.ui.v321.seal.cannot"); break;
             }
             return false;
@@ -213,6 +222,7 @@ namespace EdS.Runtime
         /// <summary>Annonce d'un donjon (au tick où la session la publie).</summary>
         private void DungeonNoticeSaid(DungeonNotice n)
         {
+            if (HeroicNoticeSaid(n)) return;   // V3.24.4 : annonces de l'Héroïque
             switch (n.Kind)
             {
                 case DungeonNoticeKind.TrapNoticed: if (n.Text != null) Say("text.ui.v321.trap.noticed", Text(n.Text)); break;

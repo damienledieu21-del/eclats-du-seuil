@@ -73,6 +73,9 @@ namespace EdS.World
 
         /// <summary>En plein combat.</summary>
         InCombat = 20,
+
+        /// <summary>V3.24.4 : « Sans soins » : pas de nuit au lit (halte, PV pleins) tant que la course héroïque dure.</summary>
+        NoHeal = 21,
     }
 
     /// <summary>

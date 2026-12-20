@@ -96,6 +96,8 @@ namespace EdS.Game
             _shapes.Clear();
             DropStrayHolders();
             bool sword = gear.Weapon == WeaponLook.Sword;
+            // V3.24.4 : la couleur de l'apparence héroïque portée de chaque pièce remplace la teinte de sa rareté (affichage seulement).
+            _pieceColor = Rgb(gear.Heroic.Weapon);
             // V3.23.18 : l'épée du modèle (celle du paladin) ne se montre que si aucune arme n'est posée dans la main à sa place.
             _bodySwordShown = sword && _styled && _sword.Count > 0;
             foreach (Renderer r in _sword)
@@ -107,6 +109,7 @@ namespace EdS.Game
             // un écu) le garde pour un écu ; pour une rondache ou un pavois, il est caché et celui du kit le remplace.
             // V3.23.18 : un seul bouclier : les sources sont essayées dans l'ordre de HeroKit.ShieldSources, la première posée est la seule ;
             // celui du corps n'est montré que s'il est cette source.
+            _pieceColor = Rgb(gear.Heroic.Shield);
             HeroKit.ShieldSource? placed = PlaceShield(gear.Shield, gear.ShieldRarity);
             _bodyShieldShown = HeroKit.ShowsBodyShield(placed);
             foreach (Renderer r in _shield)
@@ -115,10 +118,27 @@ namespace EdS.Game
                 r.enabled = _bodyShieldShown;
                 Tint(r, gear.ShieldRarity);
             }
+            _pieceColor = Rgb(gear.Heroic.Weapon);
             if (gear.Weapon != WeaponLook.None && !_bodySwordShown) Weapon(gear.Weapon, gear.WeaponRarity);
+            _pieceColor = Rgb(gear.Heroic.Cloak);
             if (gear.Cloak) Cloak(gear.CloakRarity);
+            _pieceColor = null;
             Report(gear, placed);
         }
+
+        /// <summary>
+        /// V3.24.4 : couleur de l'apparence héroïque de la pièce en train d'être posée (arme, bouclier, cape), ou null : la teinte de sa rareté.
+        /// Donnée par <see cref="Show"/> pièce par pièce.
+        /// </summary>
+        private Color? _pieceColor;
+
+        /// <summary>V3.24.4 : la couleur qui teinte la pièce en cours : son apparence héroïque, sinon sa rareté.</summary>
+        private Color PieceColor(ItemRarity rarity) => _pieceColor ?? AdventureBook.RarityColor(rarity);
+
+        /// <summary>V3.24.4 : la pièce en cours garde ses couleurs d'origine (commune, sans apparence héroïque).</summary>
+        private bool Plain(ItemRarity rarity) => rarity == ItemRarity.Common && _pieceColor == null;
+
+        private static Color? Rgb((double R, double G, double B)? c) => c.HasValue ? new Color((float)c.Value.R, (float)c.Value.G, (float)c.Value.B) : (Color?)null;
 
         /// <summary>V3.23.18 : la pièce de bouclier du corps est montrée (il est la source posée) ; sinon elle reste cachée.</summary>
         private bool _bodyShieldShown;
@@ -199,9 +219,9 @@ namespace EdS.Game
         {
             if (!_baseColors.TryGetValue(r, out Color[] colors)) return;
             Material[] materials = r.materials;
-            Color tint = Color.Lerp(Color.white, AdventureBook.RarityColor(rarity), 0.45f);
+            Color tint = Color.Lerp(Color.white, PieceColor(rarity), 0.45f);
             for (int i = 0; i < materials.Length && i < colors.Length; i++)
-                if (materials[i] != null) ArenaView.ApplyColor(materials[i], rarity == ItemRarity.Common ? colors[i] : tint);
+                if (materials[i] != null) ArenaView.ApplyColor(materials[i], Plain(rarity) ? colors[i] : tint);
         }
 
         /// <summary>Couleur de base d'un matériau (celle que <see cref="ArenaView.ApplyColor"/> remplace), blanc sans couleur.</summary>
@@ -227,7 +247,7 @@ namespace EdS.Game
             // Sous-lot V2.11 (5e vague) : la vraie masse, la hache ou l'épée (le marteau : celui de la forge), sinon les formes simples.
             if (KitWeapon(look, rarity)) return;   // V3.15.3 : la masse, la hache, le marteau ou l'épée du kit du héros d'abord
             if (WeaponModel(look, rarity)) return;
-            Color metal = Color.Lerp(new Color(0.72f, 0.74f, 0.78f), AdventureBook.RarityColor(rarity), 0.35f), wood = new Color(0.42f, 0.28f, 0.16f);
+            Color metal = Color.Lerp(new Color(0.72f, 0.74f, 0.78f), PieceColor(rarity), 0.35f), wood = new Color(0.42f, 0.28f, 0.16f);
             // Dans la main droite du modèle, sinon sur le flanc droit du corps simple (capsule de 2 m centrée à 1 m).
             Transform parent = _styled && _hand != null ? _hand : _body;
             Vector3 at = _styled && _hand != null ? Vector3.zero : new Vector3(0.55f, -0.1f, 0.15f);
@@ -261,7 +281,7 @@ namespace EdS.Game
         /// </summary>
         private void Shield(ShieldLook look, ItemRarity rarity)
         {
-            Color face = rarity == ItemRarity.Common ? ShieldWood : Color.Lerp(ShieldWood, AdventureBook.RarityColor(rarity), 0.45f);
+            Color face = Plain(rarity) ? ShieldWood : Color.Lerp(ShieldWood, PieceColor(rarity), 0.45f);
             Vector3 at = new Vector3(-0.5f, 0f, 0.25f);
             switch (look)
             {
@@ -348,9 +368,9 @@ namespace EdS.Game
             holder.transform.localScale = Vector3.one * scale;
             holder.transform.position = center - rotation * (bounds.center * scale);
             holder.transform.SetParent(arm, true);
-            if (rarity != ItemRarity.Common)
+            if (!Plain(rarity))
             {
-                Color tint = Color.Lerp(Color.white, AdventureBook.RarityColor(rarity), 0.45f);
+                Color tint = Color.Lerp(Color.white, PieceColor(rarity), 0.45f);
                 foreach (Material m in Wave5View.Copies(renderer, holder)) if (m != null) ArenaView.ApplyColor(m, StyleLook.BaseColor(m) * tint);
             }
             _shapes.Add(holder);
@@ -444,9 +464,9 @@ namespace EdS.Game
             holder.transform.SetParent(parent, false);
             holder.transform.localScale = Vector3.one * (k / parentScale);
             holder.transform.localPosition = _styled && _hand != null ? Vector3.zero : new Vector3(0.55f, -0.35f, 0.15f);
-            if (rarity != ItemRarity.Common)
+            if (!Plain(rarity))
             {
-                Color tint = Color.Lerp(Color.white, AdventureBook.RarityColor(rarity), 0.35f);
+                Color tint = Color.Lerp(Color.white, PieceColor(rarity), 0.35f);
                 foreach (Renderer r in holder.GetComponentsInChildren<Renderer>())
                     foreach (Material m in Wave5View.Copies(r, holder)) if (m != null) ArenaView.ApplyColor(m, StyleLook.BaseColor(m) * tint);
             }
@@ -475,9 +495,9 @@ namespace EdS.Game
             holder.transform.localScale = Vector3.one * (k / parentScale);
             holder.transform.localRotation = Quaternion.Euler(0f, 180f + cape.Yaw, 0f);
             holder.transform.localPosition = _styled && _back != null ? new Vector3(0f, -0.1f, -0.12f) / parentScale : new Vector3(0f, 0.25f, -0.3f);
-            if (rarity != ItemRarity.Common)
+            if (!Plain(rarity))
                 foreach (Renderer r in holder.GetComponentsInChildren<Renderer>())
-                    foreach (Material m in Wave5View.Copies(r, holder)) if (m != null) ArenaView.ApplyColor(m, Color.Lerp(StyleLook.BaseColor(m), AdventureBook.RarityColor(rarity), 0.45f));
+                    foreach (Material m in Wave5View.Copies(r, holder)) if (m != null) ArenaView.ApplyColor(m, Color.Lerp(StyleLook.BaseColor(m), PieceColor(rarity), 0.45f));
             _shapes.Add(holder);
             return true;
         }
@@ -486,7 +506,7 @@ namespace EdS.Game
         {
             if (KitCloak(rarity)) return;   // V3.15.3 : la cape du kit du héros d'abord (sur téléphone aussi, en version légère)
             if (CloakModel(rarity)) return;
-            Color cloth = rarity == ItemRarity.Common ? new Color(0.36f, 0.12f, 0.1f) : Color.Lerp(new Color(0.2f, 0.12f, 0.1f), AdventureBook.RarityColor(rarity), 0.55f);
+            Color cloth = Plain(rarity) ? new Color(0.36f, 0.12f, 0.1f) : Color.Lerp(new Color(0.2f, 0.12f, 0.1f), PieceColor(rarity), 0.55f);
             if (_styled && _back != null)
             {
                 float k = 1f / Mathf.Max(0.01f, _back.lossyScale.y);

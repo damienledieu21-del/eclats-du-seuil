@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 3,
   "kind": "collections",
-  "contentVersion": "0.9.0-provisoire",
+  "contentVersion": "0.10.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -2916,6 +2916,474 @@
         "reward": {
           "title": "title.v3241.cavalier_de_l_aube"
         }
+      },
+      {
+        "id": "exploit.v3244_cascade_gardien_de_la_grotte",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.cascade.gardien_de_la_grotte.name",
+        "text": "text.v3244.exploit.cascade.gardien_de_la_grotte.text",
+        "when": {
+          "fact": "fact.heroique.cascade.chef.gardien_de_la_grotte"
+        },
+        "reward": {
+          "look": "look.heroique.cascade.arme"
+        }
+      },
+      {
+        "id": "exploit.v3244_cascade_bronze",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.cascade.bronze.name",
+        "text": "text.v3244.exploit.cascade.bronze.text",
+        "when": {
+          "fact": "fact.heroique.cascade.bronze"
+        },
+        "reward": {
+          "look": "look.heroique.cascade.bouclier"
+        }
+      },
+      {
+        "id": "exploit.v3244_cascade_argent",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.cascade.argent.name",
+        "text": "text.v3244.exploit.cascade.argent.text",
+        "when": {
+          "fact": "fact.heroique.cascade.argent"
+        },
+        "reward": {
+          "look": "look.heroique.cascade.cape"
+        }
+      },
+      {
+        "id": "exploit.v3244_cascade_or",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v3244.exploit.cascade.or.name",
+        "text": "text.v3244.exploit.cascade.or.text",
+        "when": {
+          "fact": "fact.heroique.cascade.or"
+        },
+        "reward": {
+          "title": "title.v3244.eclair_cascade"
+        }
+      },
+      {
+        "id": "exploit.v3244_mine_chef_des_pilleurs",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.mine.chef_des_pilleurs.name",
+        "text": "text.v3244.exploit.mine.chef_des_pilleurs.text",
+        "when": {
+          "fact": "fact.heroique.mine.chef.chef_des_pilleurs"
+        },
+        "reward": {
+          "look": "look.heroique.mine.arme"
+        }
+      },
+      {
+        "id": "exploit.v3244_mine_bete_des_eboulis",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.mine.bete_des_eboulis.name",
+        "text": "text.v3244.exploit.mine.bete_des_eboulis.text",
+        "when": {
+          "fact": "fact.heroique.mine.chef.bete_des_eboulis"
+        },
+        "reward": {
+          "look": "look.heroique.mine.bouclier"
+        }
+      },
+      {
+        "id": "exploit.v3244_mine_gardien_des_cristaux",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.mine.gardien_des_cristaux.name",
+        "text": "text.v3244.exploit.mine.gardien_des_cristaux.text",
+        "when": {
+          "fact": "fact.heroique.mine.chef.gardien_des_cristaux"
+        },
+        "reward": {
+          "look": "look.heroique.mine.cape"
+        }
+      },
+      {
+        "id": "exploit.v3244_mine_bronze",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.mine.bronze.name",
+        "text": "text.v3244.exploit.mine.bronze.text",
+        "when": {
+          "fact": "fact.heroique.mine.bronze"
+        }
+      },
+      {
+        "id": "exploit.v3244_mine_argent",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.mine.argent.name",
+        "text": "text.v3244.exploit.mine.argent.text",
+        "when": {
+          "fact": "fact.heroique.mine.argent"
+        }
+      },
+      {
+        "id": "exploit.v3244_mine_or",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v3244.exploit.mine.or.name",
+        "text": "text.v3244.exploit.mine.or.text",
+        "when": {
+          "fact": "fact.heroique.mine.or"
+        },
+        "reward": {
+          "title": "title.v3244.eclair_mine"
+        }
+      },
+      {
+        "id": "exploit.v3244_abbaye_gardien_de_l_ossuaire",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.abbaye.gardien_de_l_ossuaire.name",
+        "text": "text.v3244.exploit.abbaye.gardien_de_l_ossuaire.text",
+        "when": {
+          "fact": "fact.heroique.abbaye.chef.gardien_de_l_ossuaire"
+        },
+        "reward": {
+          "look": "look.heroique.abbaye.arme"
+        }
+      },
+      {
+        "id": "exploit.v3244_abbaye_abbe_sans_repos",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.abbaye.abbe_sans_repos.name",
+        "text": "text.v3244.exploit.abbaye.abbe_sans_repos.text",
+        "when": {
+          "fact": "fact.heroique.abbaye.chef.abbe_sans_repos"
+        },
+        "reward": {
+          "look": "look.heroique.abbaye.bouclier"
+        }
+      },
+      {
+        "id": "exploit.v3244_abbaye_bronze",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.abbaye.bronze.name",
+        "text": "text.v3244.exploit.abbaye.bronze.text",
+        "when": {
+          "fact": "fact.heroique.abbaye.bronze"
+        },
+        "reward": {
+          "look": "look.heroique.abbaye.cape"
+        }
+      },
+      {
+        "id": "exploit.v3244_abbaye_argent",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.abbaye.argent.name",
+        "text": "text.v3244.exploit.abbaye.argent.text",
+        "when": {
+          "fact": "fact.heroique.abbaye.argent"
+        }
+      },
+      {
+        "id": "exploit.v3244_abbaye_or",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v3244.exploit.abbaye.or.name",
+        "text": "text.v3244.exploit.abbaye.or.text",
+        "when": {
+          "fact": "fact.heroique.abbaye.or"
+        },
+        "reward": {
+          "title": "title.v3244.eclair_abbaye"
+        }
+      },
+      {
+        "id": "exploit.v3244_chapelle_sacristain",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.chapelle.sacristain.name",
+        "text": "text.v3244.exploit.chapelle.sacristain.text",
+        "when": {
+          "fact": "fact.heroique.chapelle.chef.sacristain"
+        },
+        "reward": {
+          "look": "look.heroique.chapelle.arme"
+        }
+      },
+      {
+        "id": "exploit.v3244_chapelle_bronze",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.chapelle.bronze.name",
+        "text": "text.v3244.exploit.chapelle.bronze.text",
+        "when": {
+          "fact": "fact.heroique.chapelle.bronze"
+        },
+        "reward": {
+          "look": "look.heroique.chapelle.bouclier"
+        }
+      },
+      {
+        "id": "exploit.v3244_chapelle_argent",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.chapelle.argent.name",
+        "text": "text.v3244.exploit.chapelle.argent.text",
+        "when": {
+          "fact": "fact.heroique.chapelle.argent"
+        },
+        "reward": {
+          "look": "look.heroique.chapelle.cape"
+        }
+      },
+      {
+        "id": "exploit.v3244_chapelle_or",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v3244.exploit.chapelle.or.name",
+        "text": "text.v3244.exploit.chapelle.or.text",
+        "when": {
+          "fact": "fact.heroique.chapelle.or"
+        },
+        "reward": {
+          "title": "title.v3244.eclair_chapelle"
+        }
+      },
+      {
+        "id": "exploit.v3244_egouts_passeur_des_contrebandiers",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.egouts.passeur_des_contrebandiers.name",
+        "text": "text.v3244.exploit.egouts.passeur_des_contrebandiers.text",
+        "when": {
+          "fact": "fact.heroique.egouts.chef.passeur_des_contrebandiers"
+        },
+        "reward": {
+          "look": "look.heroique.egouts.arme"
+        }
+      },
+      {
+        "id": "exploit.v3244_egouts_bete_de_la_citerne",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.egouts.bete_de_la_citerne.name",
+        "text": "text.v3244.exploit.egouts.bete_de_la_citerne.text",
+        "when": {
+          "fact": "fact.heroique.egouts.chef.bete_de_la_citerne"
+        },
+        "reward": {
+          "look": "look.heroique.egouts.bouclier"
+        }
+      },
+      {
+        "id": "exploit.v3244_egouts_bronze",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.egouts.bronze.name",
+        "text": "text.v3244.exploit.egouts.bronze.text",
+        "when": {
+          "fact": "fact.heroique.egouts.bronze"
+        },
+        "reward": {
+          "look": "look.heroique.egouts.cape"
+        }
+      },
+      {
+        "id": "exploit.v3244_egouts_argent",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.egouts.argent.name",
+        "text": "text.v3244.exploit.egouts.argent.text",
+        "when": {
+          "fact": "fact.heroique.egouts.argent"
+        }
+      },
+      {
+        "id": "exploit.v3244_egouts_or",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v3244.exploit.egouts.or.name",
+        "text": "text.v3244.exploit.egouts.or.text",
+        "when": {
+          "fact": "fact.heroique.egouts.or"
+        },
+        "reward": {
+          "title": "title.v3244.eclair_egouts"
+        }
+      },
+      {
+        "id": "exploit.v3244_galeries_ours_des_eclats",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.galeries.ours_des_eclats.name",
+        "text": "text.v3244.exploit.galeries.ours_des_eclats.text",
+        "when": {
+          "fact": "fact.heroique.galeries.chef.ours_des_eclats"
+        },
+        "reward": {
+          "look": "look.heroique.galeries.arme"
+        }
+      },
+      {
+        "id": "exploit.v3244_galeries_veilleur_des_eclats",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.galeries.veilleur_des_eclats.name",
+        "text": "text.v3244.exploit.galeries.veilleur_des_eclats.text",
+        "when": {
+          "fact": "fact.heroique.galeries.chef.veilleur_des_eclats"
+        },
+        "reward": {
+          "look": "look.heroique.galeries.bouclier"
+        }
+      },
+      {
+        "id": "exploit.v3244_galeries_bronze",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.galeries.bronze.name",
+        "text": "text.v3244.exploit.galeries.bronze.text",
+        "when": {
+          "fact": "fact.heroique.galeries.bronze"
+        },
+        "reward": {
+          "look": "look.heroique.galeries.cape"
+        }
+      },
+      {
+        "id": "exploit.v3244_galeries_argent",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.galeries.argent.name",
+        "text": "text.v3244.exploit.galeries.argent.text",
+        "when": {
+          "fact": "fact.heroique.galeries.argent"
+        }
+      },
+      {
+        "id": "exploit.v3244_galeries_or",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v3244.exploit.galeries.or.name",
+        "text": "text.v3244.exploit.galeries.or.text",
+        "when": {
+          "fact": "fact.heroique.galeries.or"
+        },
+        "reward": {
+          "title": "title.v3244.eclair_galeries"
+        }
+      },
+      {
+        "id": "exploit.v3244_noyees_capitaine_des_pilleurs",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.noyees.capitaine_des_pilleurs.name",
+        "text": "text.v3244.exploit.noyees.capitaine_des_pilleurs.text",
+        "when": {
+          "fact": "fact.heroique.noyees.chef.capitaine_des_pilleurs"
+        },
+        "reward": {
+          "look": "look.heroique.noyees.arme"
+        }
+      },
+      {
+        "id": "exploit.v3244_noyees_echo_de_l_epave",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.noyees.echo_de_l_epave.name",
+        "text": "text.v3244.exploit.noyees.echo_de_l_epave.text",
+        "when": {
+          "fact": "fact.heroique.noyees.chef.echo_de_l_epave"
+        },
+        "reward": {
+          "look": "look.heroique.noyees.bouclier"
+        }
+      },
+      {
+        "id": "exploit.v3244_noyees_bronze",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.noyees.bronze.name",
+        "text": "text.v3244.exploit.noyees.bronze.text",
+        "when": {
+          "fact": "fact.heroique.noyees.bronze"
+        },
+        "reward": {
+          "look": "look.heroique.noyees.cape"
+        }
+      },
+      {
+        "id": "exploit.v3244_noyees_argent",
+        "category": "donjons",
+        "points": 10,
+        "name": "text.v3244.exploit.noyees.argent.name",
+        "text": "text.v3244.exploit.noyees.argent.text",
+        "when": {
+          "fact": "fact.heroique.noyees.argent"
+        }
+      },
+      {
+        "id": "exploit.v3244_noyees_or",
+        "category": "donjons",
+        "points": 25,
+        "name": "text.v3244.exploit.noyees.or.name",
+        "text": "text.v3244.exploit.noyees.or.text",
+        "when": {
+          "fact": "fact.heroique.noyees.or"
+        },
+        "reward": {
+          "title": "title.v3244.eclair_noyees"
+        }
+      },
+      {
+        "id": "exploit.v3244_heroique_partout",
+        "category": "donjons",
+        "points": 50,
+        "name": "text.v3244.exploit.heroique_partout.name",
+        "text": "text.v3244.exploit.heroique_partout.text",
+        "when": {
+          "facts": [
+            "fact.heroique.cascade.vaincu",
+            "fact.heroique.mine.vaincu",
+            "fact.heroique.abbaye.vaincu",
+            "fact.heroique.chapelle.vaincu",
+            "fact.heroique.egouts.vaincu",
+            "fact.heroique.galeries.vaincu",
+            "fact.heroique.noyees.vaincu"
+          ]
+        },
+        "reward": {
+          "title": "title.v3244.heroique"
+        }
+      },
+      {
+        "id": "exploit.v3244_or_partout",
+        "category": "donjons",
+        "points": 50,
+        "hidden": true,
+        "name": "text.v3244.exploit.or_partout.name",
+        "text": "text.v3244.exploit.or_partout.text",
+        "hint": "text.v3244.exploit.or_partout.hint",
+        "when": {
+          "facts": [
+            "fact.heroique.cascade.or",
+            "fact.heroique.mine.or",
+            "fact.heroique.abbaye.or",
+            "fact.heroique.chapelle.or",
+            "fact.heroique.egouts.or",
+            "fact.heroique.galeries.or",
+            "fact.heroique.noyees.or"
+          ]
+        },
+        "reward": {
+          "title": "title.v3244.maitre_du_chrono"
+        }
       }
     ],
     "tiers": [
@@ -3096,6 +3564,42 @@
       {
         "id": "title.v3241.cavalier_de_l_aube",
         "name": "text.v3241.titre.cavalier_de_l_aube"
+      },
+      {
+        "id": "title.v3244.eclair_cascade",
+        "name": "text.v3244.titre.eclair_cascade"
+      },
+      {
+        "id": "title.v3244.eclair_mine",
+        "name": "text.v3244.titre.eclair_mine"
+      },
+      {
+        "id": "title.v3244.eclair_abbaye",
+        "name": "text.v3244.titre.eclair_abbaye"
+      },
+      {
+        "id": "title.v3244.eclair_chapelle",
+        "name": "text.v3244.titre.eclair_chapelle"
+      },
+      {
+        "id": "title.v3244.eclair_egouts",
+        "name": "text.v3244.titre.eclair_egouts"
+      },
+      {
+        "id": "title.v3244.eclair_galeries",
+        "name": "text.v3244.titre.eclair_galeries"
+      },
+      {
+        "id": "title.v3244.eclair_noyees",
+        "name": "text.v3244.titre.eclair_noyees"
+      },
+      {
+        "id": "title.v3244.heroique",
+        "name": "text.v3244.titre.heroique"
+      },
+      {
+        "id": "title.v3244.maitre_du_chrono",
+        "name": "text.v3244.titre.maitre_du_chrono"
       }
     ],
     "looks": [
@@ -3122,6 +3626,90 @@
       {
         "id": "look.v317.halo_de_l_aube",
         "name": "text.v317.apparence.halo_de_l_aube"
+      },
+      {
+        "id": "look.heroique.cascade.arme",
+        "name": "text.v3244.apparence.cascade.arme"
+      },
+      {
+        "id": "look.heroique.cascade.bouclier",
+        "name": "text.v3244.apparence.cascade.bouclier"
+      },
+      {
+        "id": "look.heroique.cascade.cape",
+        "name": "text.v3244.apparence.cascade.cape"
+      },
+      {
+        "id": "look.heroique.mine.arme",
+        "name": "text.v3244.apparence.mine.arme"
+      },
+      {
+        "id": "look.heroique.mine.bouclier",
+        "name": "text.v3244.apparence.mine.bouclier"
+      },
+      {
+        "id": "look.heroique.mine.cape",
+        "name": "text.v3244.apparence.mine.cape"
+      },
+      {
+        "id": "look.heroique.abbaye.arme",
+        "name": "text.v3244.apparence.abbaye.arme"
+      },
+      {
+        "id": "look.heroique.abbaye.bouclier",
+        "name": "text.v3244.apparence.abbaye.bouclier"
+      },
+      {
+        "id": "look.heroique.abbaye.cape",
+        "name": "text.v3244.apparence.abbaye.cape"
+      },
+      {
+        "id": "look.heroique.chapelle.arme",
+        "name": "text.v3244.apparence.chapelle.arme"
+      },
+      {
+        "id": "look.heroique.chapelle.bouclier",
+        "name": "text.v3244.apparence.chapelle.bouclier"
+      },
+      {
+        "id": "look.heroique.chapelle.cape",
+        "name": "text.v3244.apparence.chapelle.cape"
+      },
+      {
+        "id": "look.heroique.egouts.arme",
+        "name": "text.v3244.apparence.egouts.arme"
+      },
+      {
+        "id": "look.heroique.egouts.bouclier",
+        "name": "text.v3244.apparence.egouts.bouclier"
+      },
+      {
+        "id": "look.heroique.egouts.cape",
+        "name": "text.v3244.apparence.egouts.cape"
+      },
+      {
+        "id": "look.heroique.galeries.arme",
+        "name": "text.v3244.apparence.galeries.arme"
+      },
+      {
+        "id": "look.heroique.galeries.bouclier",
+        "name": "text.v3244.apparence.galeries.bouclier"
+      },
+      {
+        "id": "look.heroique.galeries.cape",
+        "name": "text.v3244.apparence.galeries.cape"
+      },
+      {
+        "id": "look.heroique.noyees.arme",
+        "name": "text.v3244.apparence.noyees.arme"
+      },
+      {
+        "id": "look.heroique.noyees.bouclier",
+        "name": "text.v3244.apparence.noyees.bouclier"
+      },
+      {
+        "id": "look.heroique.noyees.cape",
+        "name": "text.v3244.apparence.noyees.cape"
       }
     ],
     "books": [

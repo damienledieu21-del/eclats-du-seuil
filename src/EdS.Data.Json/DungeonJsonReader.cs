@@ -68,6 +68,7 @@ namespace EdS.Data.Json
                 bool ok = input.ReadFields(element, "$.data", new Dictionary<string, Action<JsonElement, string>>
                 {
                     ["erance"] = (v, p) => d.Erance = ReadErance(input, v, p),
+                    ["heroic"] = (v, p) => d.Heroic = ReadHeroic(input, v, p),   // V3.24.4 (version 2)
                     ["dungeons"] = (v, p) => d.Dungeons = input.ReadLimitedList(v, p, DungeonValidator.MaxDungeons, n => $"{n} donjons, au plus {DungeonValidator.MaxDungeons}.", (e, ip) => ReadDungeon(input, e, ip)),
                     ["traps"] = (v, p) => d.Traps = input.ReadLimitedList(v, p, DungeonValidator.MaxTraps, n => $"{n} pièges, au plus {DungeonValidator.MaxTraps}.", (e, ip) => ReadTrap(input, e, ip)),
                     ["locks"] = (v, p) => d.Locks = input.ReadLimitedList(v, p, DungeonValidator.MaxLocks, n => $"{n} portes fermées, au plus {DungeonValidator.MaxLocks}.", (e, ip) => ReadLock(input, e, ip)),
@@ -88,6 +89,54 @@ namespace EdS.Data.Json
                 ["percents"] = (v, p) => x.Percents = input.ReadLimitedList(v, p, DungeonValidator.MaxRanks, n => $"{n} rangs, au plus {DungeonValidator.MaxRanks}.",
                     (e, ip) => input.Int32(e, ip) is int n ? new Box(n) : null)?.Select(b => b?.Value).ToList(),
                 ["cooldownDays"] = (v, p) => x.CooldownDays = input.Int32(v, p),
+            }) ? x : null;
+        }
+
+        /// <summary>V3.24.4 (version 2) : règles communes de l'Héroïque (la version est vérifiée par le validateur).</summary>
+        private static HeroicRulesData? ReadHeroic(JsonInput input, JsonElement element, string path)
+        {
+            var x = new HeroicRulesData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["percent"] = (v, p) => x.Percent = input.Int32(v, p),
+                ["rules"] = (v, p) => x.Rules = input.ReadLimitedList(v, p, DungeonValidator.MaxHeroicRules, n => $"{n} règles, au plus {DungeonValidator.MaxHeroicRules}.",
+                    (e, ip) =>
+                    {
+                        var r = new HeroicRuleData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["id"] = (rv, rp) => r.Id = input.Text(rv, rp),
+                            ["kind"] = (rv, rp) => r.Kind = input.Text(rv, rp),
+                            ["name"] = (rv, rp) => r.Name = input.Text(rv, rp),
+                            ["text"] = (rv, rp) => r.Text = input.Text(rv, rp),
+                            ["damagePercent"] = (rv, rp) => r.DamagePercent = input.Int32(rv, rp),
+                            ["rearmSeconds"] = (rv, rp) => r.RearmSeconds = input.Int32(rv, rp),
+                            ["noticePercent"] = (rv, rp) => r.NoticePercent = input.Int32(rv, rp),
+                        }) ? r : null;
+                    }),
+                ["week"] = (v, p) => x.Week = input.ReadLimitedList(v, p, DungeonValidator.MaxHeroicRules, n => $"{n} règles de la semaine, au plus {DungeonValidator.MaxHeroicRules}.",
+                    (e, ip) => input.Text(e, ip)),
+            }) ? x : null;
+        }
+
+        /// <summary>V3.24.4 (version 2) : l'Héroïque d'un donjon : règle propre, pierre, temps des paliers.</summary>
+        private static DungeonHeroicData? ReadDungeonHeroic(JsonInput input, JsonElement element, string path)
+        {
+            var x = new DungeonHeroicData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["rule"] = (v, p) => x.Rule = input.Text(v, p),
+                ["stone"] = (v, p) => x.Stone = ScenarioJsonReader.ReadPoint(input, v, p),
+                ["tiers"] = (v, p) =>
+                {
+                    var t = new HeroicTiersData();
+                    x.Tiers = input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["bronze"] = (tv, tp) => t.Bronze = input.Int32(tv, tp),
+                        ["silver"] = (tv, tp) => t.Silver = input.Int32(tv, tp),
+                        ["gold"] = (tv, tp) => t.Gold = input.Int32(tv, tp),
+                    }) ? t : null;
+                },
             }) ? x : null;
         }
 
@@ -125,6 +174,7 @@ namespace EdS.Data.Json
                 },
                 ["first"] = (v, p) => x.First = ExplorationJsonReader.ReadRewards(input, v, p),
                 ["again"] = (v, p) => x.Again = ExplorationJsonReader.ReadRewards(input, v, p),
+                ["heroic"] = (v, p) => x.Heroic = ReadDungeonHeroic(input, v, p),   // V3.24.4 (version 2)
             }) ? x : null;
         }
 
