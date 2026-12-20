@@ -50,9 +50,11 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
         return (data, scenarios);
     }
 
-    private AdventureSession Start(SavedCharacter hero, params string[] consumed)
+    private AdventureSession Start(SavedCharacter hero, params string[] consumed) => Start(hero, (-1.5, 3.6), consumed);   // à 1,4 m de la pierre (-1,5 ; 5)
+
+    private AdventureSession Start(SavedCharacter hero, (double X, double Z) safePoint, params string[] consumed)
     {
-        (string data, string scenarios) = Copy(-1.5, 3.6);   // à 1,4 m de la pierre de l'Héroïque (-1,5 ; 5)
+        (string data, string scenarios) = Copy(safePoint.X, safePoint.Z);
         Directory.CreateDirectory(Path.GetDirectoryName(SavePath)!);
         SaveStore.Write(SavePath, new WorldSave("zone.crypte_chapelle", 0, 0, new[] { PlayerCharacters.PlacesKey }.Concat(consumed), hero));
         AdventureSession a = Adventure(SavePath, data, scenarios);
@@ -111,6 +113,16 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
     }
 
     [Fact]
+    public void Record_dit_a_la_pierre_temps_palier_et_courses()
+    {
+        // 5 400 ticks de 50 ms : 4 min 30 s, sous les 5 min de l'or de la chapelle ; deux courses finies.
+        SavedCharacter hero = V321DonjonsMondeTests.HeroAt(7).WithHeroic(new SavedHeroic(new[] { new SavedHeroicRecord("chapelle", 5_400, 2) }, null, Array.Empty<string>()));
+        AdventureSession a = Start(hero, SacristainVaincu);
+        Assert.Equal("Record : 4 min 30 s · palier d'or · 2 course(s) finie(s)", a.HeroicStone!.Record);
+        Assert.Same(a.HeroicStone, a.HeroicStone);   // gardée tant que rien ne change
+    }
+
+    [Fact]
     public void Pierre_qui_dort_refuse_sans_rien_ecrire()
     {
         AdventureSession a = Start(V321DonjonsMondeTests.HeroAt(7));
@@ -129,11 +141,19 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
     {
         SavedCharacter hero = V321DonjonsMondeTests.HeroAt(7, new ItemStack("item.potion_de_soin", 2))
             .WithHeroic(SavedHeroic.Empty.WithRun(new SavedHeroicRun("chapelle", "sans_soins", 0)));
-        AdventureSession a = Start(hero, SacristainVaincu);
+        AdventureSession a = Start(hero, (0, 0), SacristainVaincu);   // au point sûr livré, à 12,5 m du sacristain : la halte y est possible
         Assert.True(a.World.HealingForbidden);
         Assert.False(a.Drink());
         Assert.Contains(Texts.Get("text.ui.v3244.heroic.no_heal"), a.DrainMessages());
         Assert.Equal(2, a.World.Inventory.Count("item.potion_de_soin"));
+        // La halte (PV pleins) refusée aussi, sans rien écrire ni rouvrir (décision de Damien du 20 décembre 2026 : partout tant que la course dure).
+        Assert.True(a.CanRest);
+        string before = File.ReadAllText(SavePath);
+        WorldSession w = a.World;
+        Assert.False(a.Rest());
+        Assert.Same(w, a.World);
+        Assert.Contains(Texts.Get("text.ui.v3244.heroic.no_rest"), a.DrainMessages());
+        Assert.Equal(before, File.ReadAllText(SavePath));
     }
 
     [Fact]

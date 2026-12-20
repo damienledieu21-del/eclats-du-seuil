@@ -206,13 +206,15 @@ namespace EdS.World
         /// V3.21 : met en jeu le catalogue des donjons (null : aucun). <paramref name="disarmed"/> : les pièges désarmés depuis l'ouverture de
         /// l'aventure (partagé avec elle, la session y ajoute ceux qu'on désarme). <paramref name="erancePercent"/> : force du réveil renforcé
         /// de cette session (100 : aucun), pour ses pièges ; ses créatures et ses chefs l'ont déjà, par la zone donnée. Les pièges de la zone
-        /// entrent tout de suite (avant le premier tick).
+        /// entrent tout de suite (avant le premier tick). V3.24.4 : <paramref name="disarmedAt"/>, le tick du monde où chaque piège a été
+        /// désarmé (« Pièges réveillés »), partagé avec l'aventure comme <paramref name="disarmed"/>.
         /// </summary>
-        public void UseDungeons(DungeonBook? book, ISet<string>? disarmed = null, int erancePercent = 100)
+        public void UseDungeons(DungeonBook? book, ISet<string>? disarmed = null, int erancePercent = 100, IDictionary<string, long>? disarmedAt = null)
         {
             if (erancePercent < 100) throw new ArgumentOutOfRangeException(nameof(erancePercent));
             _dungeons = book;
             _disarmed = disarmed ?? new HashSet<string>(StringComparer.Ordinal);
+            _disarmedAt = disarmedAt ?? new Dictionary<string, long>(StringComparer.Ordinal);
             _erancePercent = erancePercent;
             TrapsChanged();
             if (book is null || _host != null || !(Definition is ZoneDefinition zone)) return;
@@ -330,7 +332,7 @@ namespace EdS.World
                 bool turned = _trapTide != tide;
                 _trapTide = tide;
                 GroundVector? me = Standing();
-                HeroicRule? awake = HeroicRuleHere(HeroicRuleKind.TrapsAwake);
+                HeroicRule? awake = HeroicRuleNow(HeroicRuleKind.TrapsAwake);   // V3.24.4 : la règle vaut partout tant que la course dure
                 foreach (DungeonTrap t in _dungeons.TrapsIn(zone.Id))
                 {
                     if (awake != null && _disarmed.Contains(t.Id)) Rearm(t, awake);   // V3.24.4 : « Pièges réveillés »
@@ -387,7 +389,7 @@ namespace EdS.World
             catch (Exception e) when (e is ArgumentException || e is InvalidOperationException) { return DungeonRefusal.NotArmed; }   // départ déjà noté ce tick
             _trapLives.Remove(t.Id);
             _disarmed.Add(t.Id);
-            _disarmedAt[t.Id] = Zone.Engine.CurrentTick;   // V3.24.4 : « Pièges réveillés » compte d'ici
+            _disarmedAt[t.Id] = SectorsTick;   // V3.24.4 : « Pièges réveillés » compte d'ici (tick du monde, gardé d'une session à l'autre)
             _noticedTraps.Add(t.Id);
             TrapsChanged();
             _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.TrapDisarmed, t.Id, t.Name));

@@ -7,6 +7,7 @@ using EdS.Data.Saves;
 using EdS.Data.Validation;
 using EdS.Data.Zones;
 using EdS.Domain.Combat;
+using EdS.Domain.Time;
 using EdS.Runtime;
 using EdS.World;
 using static EdS.Data.Tests.GrandeCarteLieux;
@@ -153,20 +154,33 @@ public sealed class V3244HeroiqueTests : IDisposable
     // --- Règles pures ------------------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Regle_de_la_semaine_deterministe_jamais_la_regle_propre_et_chaque_regle_tiree()
+    public void Regle_de_la_semaine_reelle_deterministe_jamais_la_regle_propre_et_chaque_regle_tiree()
     {
+        // Décision de Damien du 20 décembre 2026 : la semaine réelle, du lundi au dimanche (heure de Paris).
         HeroicRules rules = Book.Heroic!;
         var drawn = new HashSet<string>(StringComparer.Ordinal);
-        for (long week = 0; week < 120; week++)
+        var monday = new CivilDate(2026, 1, 5);
+        Assert.Equal(0, monday.DayOfWeek);
+        for (int week = 0; week < 120; week++)
+        {
+            CivilDate start = monday.AddDays(7 * week);
+            string key = Heroic.WeekKey(start, 0);
+            Assert.Equal("heroic/week/" + start, key);
+            for (int day = 1; day < 7; day++) Assert.Equal(key, Heroic.WeekKey(start.AddDays(day), 999));   // toute la semaine : la même clé
+            Assert.NotEqual(key, Heroic.WeekKey(start.AddDays(7), 0));   // le lundi suivant : une autre
             foreach (Dungeon d in Book.Dungeons)
             {
-                string rule = Heroic.WeekRule(rules, week, d.Heroic!.Rule);
+                string rule = Heroic.WeekRule(rules, key, d.Heroic!.Rule);
                 Assert.NotEqual(d.Heroic.Rule, rule);
-                Assert.Equal(rule, Heroic.WeekRule(rules, week, d.Heroic.Rule));   // même semaine, même règle
+                Assert.Equal(rule, Heroic.WeekRule(rules, Heroic.WeekKey(start.AddDays(6), 0), d.Heroic.Rule));   // même semaine, même règle
                 drawn.Add(rule);
                 Assert.Equal(new[] { d.Heroic.Rule, rule }, Heroic.RulesOf(rules, d.Heroic.Rule, rule).Select(r => r.Id));
             }
+        }
         Assert.Equal(rules.Week.OrderBy(r => r, StringComparer.Ordinal), drawn.OrderBy(r => r, StringComparer.Ordinal));
+        // Sans date fournie par l'hôte : la semaine du monde sert de repli, sous une autre clé (jamais confondue avec une semaine réelle).
+        Assert.Equal(("heroic/world-week/3", "heroic/world-week/3"), (Heroic.WeekKey(null, 21), Heroic.WeekKey(null, 27)));
+        Assert.True(Heroic.WeekStamp(null, 0) < 0 && Heroic.WeekStamp(monday, 0) == monday.DayNumber && Heroic.WeekStamp(monday.AddDays(6), 0) == monday.DayNumber);
         Assert.Equal((0L, 0L, 1L, 14L), (Heroic.WeekOf(0), Heroic.WeekOf(6), Heroic.WeekOf(7), Heroic.WeekOf(100)));
         Assert.Throws<ArgumentOutOfRangeException>(() => Heroic.WeekOf(-1));
     }
@@ -288,13 +302,17 @@ public sealed class V3244HeroiqueTests : IDisposable
 
     private static Dungeon Chapelle => Book.DungeonOf("chapelle")!;
 
-    /// <summary>Une session de la crypte de la chapelle, renforcée comme l'aventure la donne d'après le personnage.</summary>
-    private static WorldSession Open(ZoneDefinition zone, SavedCharacter hero, IEnumerable<string>? consumed = null, long worldTick = 0)
+    /// <summary>
+    /// Une session de <paramref name="zone"/>, renforcée comme l'aventure la donne d'après le personnage ; <paramref name="shared"/> : les
+    /// pièges désarmés et leur tick, partagés comme par l'aventure.
+    /// </summary>
+    private static WorldSession Open(ZoneDefinition zone, SavedCharacter hero, IEnumerable<string>? consumed = null, long worldTick = 0,
+        (ISet<string> Disarmed, IDictionary<string, long> At)? shared = null)
     {
         (long health, long damage) = AdventureSession.DungeonPercents(Book, zone.Id, hero);
         var w = new WorldSession(new WorldSave(zone.Id, worldTick, 0, new[] { PlayerCharacters.PlacesKey }.Concat(consumed ?? Array.Empty<string>()), hero),
             DungeonValidator.Trapped(health > 100 || damage > 100 ? zone.Awakened(health, damage) : zone, Book), ShippedData, Progression, ItemsCatalog);
-        w.UseDungeons(Book, null, AdventureSession.ErancePercent(Book, zone.Id, hero));
+        w.UseDungeons(Book, shared?.Disarmed, AdventureSession.ErancePercent(Book, zone.Id, hero), shared?.At);
         w.Step();
         return w;
     }
@@ -331,7 +349,7 @@ public sealed class V3244HeroiqueTests : IDisposable
         long day = 23;   // semaine 3
         long worldTick = new WorldClock(50).TicksPerDay * day;
         (WorldSession w, ZoneDefinition zone) = AtStone(null, new[] { SacristainVaincu }, worldTick);
-        string week = Heroic.WeekRule(Book.Heroic!, 3, "un_seul_compagnon");
+        string week = Heroic.WeekRule(Book.Heroic!, "heroic/world-week/3", "un_seul_compagnon");   // sans date fournie : la semaine du monde
         Assert.Equal(week, w.HeroicWeekRule(Chapelle));
         Assert.Equal(DungeonRefusal.None, w.CanStartHeroic());
         Assert.Equal(DungeonRefusal.None, w.StartHeroic());
@@ -426,6 +444,21 @@ public sealed class V3244HeroiqueTests : IDisposable
     }
 
     [Fact]
+    public void Sans_place_aux_records_la_course_finit_sans_record()
+    {
+        // Relecture indépendante de la PR #407 : seize records d'autres donjons (le plein) : la course finit, aucun record n'est annoncé ni gardé.
+        var full = new SavedHeroic(Enumerable.Range(0, SavedHeroic.MaxRecords).Select(i => new SavedHeroicRecord("ancien_" + i, 100, 1)),
+            new SavedHeroicRun("chapelle", "sans_soins", 50), Array.Empty<string>());
+        WorldSession w = Open(Bare("zone.crypte_chapelle"), V321DonjonsMondeTests.HeroAt(7).WithHeroic(full), new[] { SacristainVaincu });
+        w.ChiefDown("sacristain");
+        DungeonNotice won = Assert.Single(V321DonjonsMondeTests.Tick(w), n => n.Kind == DungeonNoticeKind.HeroicWon);
+        Assert.False(won.Record);
+        Assert.Null(w.HeroicRun);
+        Assert.Null(w.Character.Heroic.RecordOf("chapelle"));
+        Assert.Equal(SavedHeroic.MaxRecords, w.Character.Heroic.Records.Count);
+    }
+
+    [Fact]
     public void Defaite_arrete_la_course_et_abandon_a_la_pierre()
     {
         (WorldSession w, _) = AtStone(null, new[] { SacristainVaincu });
@@ -445,6 +478,51 @@ public sealed class V3244HeroiqueTests : IDisposable
         Assert.Contains(V321DonjonsMondeTests.Tick(w), n => n.Kind == DungeonNoticeKind.HeroicAbandoned);
         Assert.Equal(DungeonRefusal.AlreadyAwake, w.AbandonHeroic());
         Assert.True(w.Character.Heroic.IsEmpty);
+    }
+
+    [Fact]
+    public void Regle_de_la_semaine_reelle_change_le_lundi_d_apres_la_date_fournie()
+    {
+        (WorldSession w, _) = AtStone(null, new[] { SacristainVaincu });
+        HeroicRules rules = Book.Heroic!;
+        // Dimanche 20 décembre 2026, 22 h à Paris (21 h UTC), puis lundi 21 décembre, 0 h 30 à Paris (23 h 30 UTC la veille).
+        long sunday = new CivilDate(2026, 12, 20).DayNumber * 86_400 + 21 * 3600, monday = new CivilDate(2026, 12, 20).DayNumber * 86_400 + 23 * 3600 + 1800;
+        w.SetCivilTime(sunday);
+        Assert.Equal(Heroic.WeekRule(rules, "heroic/week/2026-12-14", "un_seul_compagnon"), w.HeroicWeekRule(Chapelle));
+        w.SetCivilTime(monday);
+        Assert.Equal(new CivilDate(2026, 12, 21), w.CivilDay);
+        Assert.Equal(Heroic.WeekRule(rules, "heroic/week/2026-12-21", "un_seul_compagnon"), w.HeroicWeekRule(Chapelle));
+        // La règle est tirée au départ et gardée toute la course, même si la semaine passe.
+        Assert.Equal(DungeonRefusal.None, w.StartHeroic());
+        string drawn = w.HeroicRun!.Rule;
+        w.SetCivilTime(monday + 7 * 86_400);
+        V321DonjonsMondeTests.Tick(w);
+        Assert.Equal(drawn, w.HeroicRun!.Rule);
+        Assert.Equal(drawn, w.HeroicRulesNow[1].Id);
+    }
+
+    [Fact]
+    public void Regles_de_la_course_valent_partout_tant_qu_elle_dure()
+    {
+        // Décision de Damien du 20 décembre 2026 : sortir du donjon ne contourne pas les règles (ni potion, ni repos, ni lit, un seul compagnon).
+        SavedCharacter bag = V321DonjonsMondeTests.HeroAt(7, new ItemStack("item.potion_de_soin", 3));
+        WorldSession elsewhere = Open(Bare("zone.crypte_abbaye"), Running("sans_soins", bag));
+        Assert.False(elsewhere.HeroicHere);   // pas dans le donjon de la course : sa force n'y vaut pas
+        Assert.Empty(elsewhere.HeroicRulesHere);
+        Assert.Equal(new[] { "un_seul_compagnon", "sans_soins" }, elsewhere.HeroicRulesNow.Select(r => r.Id));
+        Assert.True(elsewhere.HealingForbidden);
+        Assert.Empty(elsewhere.Drinkable());
+        Assert.Throws<InvalidOperationException>(() => elsewhere.Drink("item.potion_de_soin"));
+        Assert.Equal(3, elsewhere.Inventory.Count("item.potion_de_soin"));
+        Assert.False(elsewhere.RestWanted);
+        SavedCharacter before = elsewhere.Character;
+        Assert.Equal(EdS.World.HomeRefusal.NoHeal, elsewhere.SleepInBed());   // la nuit au lit (halte, PV pleins) refusée, sans rien changer
+        Assert.Same(before, elsewhere.Character);
+        Assert.Equal((100L, 100L), AdventureSession.DungeonPercents(Book, "zone.crypte_abbaye", elsewhere.Character));
+        // Sans course : rien de tout cela.
+        WorldSession free = Open(Bare("zone.crypte_abbaye"), bag);
+        Assert.False(free.HealingForbidden);
+        Assert.NotEqual(EdS.World.HomeRefusal.NoHeal, free.SleepInBed());
     }
 
     [Fact]
@@ -516,6 +594,22 @@ public sealed class V3244HeroiqueTests : IDisposable
         Assert.Contains(notices, n => n.Kind == DungeonNoticeKind.TrapRearmed && n.Id == dalles.Id);
         TrapState back = w.Traps.Single(t => t.Trap.Id == dalles.Id);
         Assert.True(back.Armed && !back.Disarmed);
+        // Relecture indépendante de la PR #407 : le délai compte en ticks du monde et passe d'une session à l'autre (pièges désarmés et
+        // tick de leur désarmement partagés par l'aventure) : désarmé, 10 s ici, une session nouvelle, et 10 s de plus suffisent.
+        var disarmed = new HashSet<string>(StringComparer.Ordinal);
+        var disarmedAt = new Dictionary<string, long>(StringComparer.Ordinal);
+        WorldSession first = Open(zone, Running("pieges_reveilles"), shared: (disarmed, disarmedAt));
+        V321DonjonsMondeTests.Walk(first, zone, P(dalles.Disarm.Position));
+        Assert.Equal(DungeonRefusal.None, first.Disarm(dalles.Id));
+        long at = disarmedAt[dalles.Id];
+        for (int i = 0; i < 10 * 20; i++) V321DonjonsMondeTests.Tick(first);
+        WorldSave save = first.Save();
+        WorldSession second = Open(zone, save.Character!, worldTick: save.WorldTick, shared: (disarmed, disarmedAt));
+        Assert.True(second.Traps.Single(t => t.Trap.Id == dalles.Id).Disarmed);
+        var later = new List<DungeonNotice>();
+        for (int i = 0; i < 10 * 20 + 5 && !later.Any(n => n.Kind == DungeonNoticeKind.TrapRearmed); i++) later.AddRange(V321DonjonsMondeTests.Tick(second));
+        Assert.Contains(later, n => n.Kind == DungeonNoticeKind.TrapRearmed && n.Id == dalles.Id);
+        Assert.True(second.SectorsTick - at <= 20 * 20 + 2, $"réarmé {second.SectorsTick - at} ticks après le désarmement");
         // Sans la règle, un piège désarmé le reste.
         WorldSession calm = Open(zone, V321DonjonsMondeTests.HeroAt(7));
         V321DonjonsMondeTests.Walk(calm, zone, P(dalles.Disarm.Position));
@@ -554,15 +648,21 @@ public sealed class V3244HeroiqueTests : IDisposable
         var two = new SavedCompanions(2, one.Recruited, one.Active, one.Former);
         two = EdS.Data.Allies.CompanionRules.Recruit(catalog, two, "companion.gaspard", new EdS.Data.Allies.RecruitContext(true, "g", 5000, _ => 0)).Roster;
         Assert.Equal(2, two.Active.Count);
-        int Here(SavedCharacter hero)
+        int Here(SavedCharacter hero, string zone = "zone.crypte_chapelle")
         {
-            WorldSession w = Open(Bare("zone.crypte_chapelle"), hero);
+            WorldSession w = Open(Bare(zone), hero);
             w.UseCompanions(catalog);
             for (int i = 0; i < 600; i++) V321DonjonsMondeTests.Tick(w);
             return w.CompanionsHere.Count;
         }
         Assert.Equal(2, Here(V321DonjonsMondeTests.HeroAt(9).WithCompanions(two)));
         Assert.Equal(1, Here(Running("un_seul_compagnon", V321DonjonsMondeTests.HeroAt(9).WithCompanions(two))));   // la règle propre de la chapelle
+        // Relecture indépendante de la PR #407 : le premier de la troupe, pas le premier debout : s'il est tombé, aucun autre n'entre à sa place.
+        SavedCompanions firstDown = EdS.Data.Allies.CompanionRules.AfterCombat(two, new[] { (two.Active[0], 0, true) });
+        Assert.Equal(0, Here(Running("un_seul_compagnon", V321DonjonsMondeTests.HeroAt(9).WithCompanions(firstDown))));
+        Assert.Equal(1, Here(V321DonjonsMondeTests.HeroAt(9).WithCompanions(firstDown)));   // sans la règle, le second vient
+        // Partout tant que la course dure : hors de la chapelle aussi.
+        Assert.Equal(1, Here(V321DonjonsMondeTests.HeroAt(9).WithCompanions(two).WithHeroic(SavedHeroic.Empty.WithRun(new SavedHeroicRun("mine", "un_seul_compagnon", 0))), "zone.crypte_abbaye"));
     }
 
     [Fact]

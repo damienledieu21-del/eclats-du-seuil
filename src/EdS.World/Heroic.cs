@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using EdS.Data.Dungeons;
+using EdS.Domain.Time;
 using EdS.Simulation.Randomness;
 
 namespace EdS.World
@@ -8,29 +9,46 @@ namespace EdS.World
     /// <summary>
     /// V3.24.4 (donjons héroïques, décision de Damien du 19 décembre 2026 : « une règle propre au donjon plus une règle de la semaine, un chrono
     /// et des apparences ») : règles pures de l'Héroïque, sans état. La règle de la semaine est tirée par un <see cref="Pcg32"/> initialisé par la
-    /// clé stable de la semaine du monde (empreinte FNV-1a de « heroic/week/&lt;semaine&gt; ») : la même pour tous les donjons et tous les
-    /// joueurs ; si elle tombe sur la règle propre du donjon, c'est la suivante de la liste qui vaut (une course a toujours deux règles).
+    /// clé stable de la semaine (empreinte FNV-1a de <see cref="WeekKey"/>) : la même pour tous les donjons et tous les joueurs ; si elle tombe
+    /// sur la règle propre du donjon, c'est la suivante de la liste qui vaut (une course a toujours deux règles). Décision de Damien du
+    /// 20 décembre 2026 : la <b>semaine réelle</b> (elle change chaque lundi, heure de Paris, d'après la date fournie par l'hôte ou le serveur,
+    /// comme les saisons ; jamais d'horloge dans le cœur) ; sans date fournie, la semaine du monde (sept jours du monde) sert de repli.
     /// </summary>
     public static class Heroic
     {
         /// <summary>Jours du monde d'une semaine du monde.</summary>
         public const int DaysPerWeek = 7;
 
-        /// <summary>Semaine du monde du jour <paramref name="day"/> (le jour 0 ouvre la semaine 0).</summary>
+        /// <summary>Semaine du monde du jour <paramref name="day"/> (le jour 0 ouvre la semaine 0) : repli sans date réelle fournie.</summary>
         public static long WeekOf(long day) => day < 0 ? throw new ArgumentOutOfRangeException(nameof(day)) : day / DaysPerWeek;
 
-        /// <summary>Clé stable du tirage de la semaine <paramref name="week"/>.</summary>
-        public static string WeekKey(long week) => "heroic/week/" + week.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        /// <summary>Le lundi de la semaine réelle du jour <paramref name="date"/> (la semaine va du lundi au dimanche).</summary>
+        public static CivilDate MondayOf(CivilDate date) => date.AddDays(-date.DayOfWeek);
 
         /// <summary>
-        /// La règle de la semaine <paramref name="week"/> pour un donjon dont la règle propre est <paramref name="own"/> : tirée parmi
+        /// Repère de la semaine : le numéro du jour (<see cref="CivilDate.DayNumber"/>) de son lundi quand la date réelle est connue ; sinon,
+        /// −1 − la semaine du monde (toujours négatif : jamais confondu avec une semaine réelle).
+        /// </summary>
+        public static long WeekStamp(CivilDate? date, long worldDay) => date is CivilDate d ? MondayOf(d).DayNumber : -1 - WeekOf(worldDay);
+
+        /// <summary>
+        /// Clé stable du tirage de la semaine : « heroic/week/2026-12-14 » (le lundi de la semaine réelle de <paramref name="date"/>), ou sans
+        /// date fournie « heroic/world-week/&lt;semaine du monde de <paramref name="worldDay"/>&gt; ».
+        /// </summary>
+        public static string WeekKey(CivilDate? date, long worldDay) => date is CivilDate d
+            ? "heroic/week/" + MondayOf(d).ToString()
+            : "heroic/world-week/" + WeekOf(worldDay).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// La règle de la semaine de clé <paramref name="weekKey"/> pour un donjon dont la règle propre est <paramref name="own"/> : tirée parmi
         /// <see cref="HeroicRules.Week"/> ; la suivante (dans l'ordre des données, en boucle) si le tirage donne <paramref name="own"/>.
         /// </summary>
-        public static string WeekRule(HeroicRules rules, long week, string own)
+        public static string WeekRule(HeroicRules rules, string weekKey, string own)
         {
             if (rules is null) throw new ArgumentNullException(nameof(rules));
+            if (weekKey is null) throw new ArgumentNullException(nameof(weekKey));
             if (own is null) throw new ArgumentNullException(nameof(own));
-            var random = new Pcg32(Loot.Fnv1a(WeekKey(week)), Loot.Fnv1a("heroic:week"));
+            var random = new Pcg32(Loot.Fnv1a(weekKey), Loot.Fnv1a("heroic:week"));
             int i = (int)random.NextBounded((uint)rules.Week.Count);
             return rules.Week[i] != own ? rules.Week[i] : rules.Week[(i + 1) % rules.Week.Count];
         }

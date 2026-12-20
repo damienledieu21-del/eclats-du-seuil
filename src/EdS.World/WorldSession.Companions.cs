@@ -315,6 +315,21 @@ namespace EdS.World
             // qui ne s'accorde pas n'y entre pas (motif gardé dans CompanionsProblem), au lieu d'une exception avalée à chaque pas.
             if (CompanionsProblem != null) return;
             fighters = CompanionRules.Fighters(_companionCatalog, _character.Companions, worldBoss: false);
+            // V3.24.4 : « Un seul compagnon » (course héroïque ; partout tant qu'elle dure, décision de Damien du 20 décembre 2026) : seul le
+            // premier compagnon de la troupe (la première place active, qu'il soit debout ou non) peut entrer ; les autres, déjà là, partent
+            // (départ programmé) et attendent. Relecture indépendante de la PR #407 : le premier de la troupe, pas le premier debout.
+            if (HeroicRuleNow(EdS.Data.Dungeons.HeroicRuleKind.OneCompanion) != null && _character.Companions.Active.Count > 1)
+            {
+                string first = _character.Companions.Active[0];
+                for (int k = _companionsHere.Count - 1; k >= 0; k--)
+                {
+                    if (_companionOf[k] == first) continue;
+                    Dismiss(Zone, _companionsHere[k]);
+                    _companionsHere.RemoveAt(k);
+                    _companionOf.RemoveAt(k);
+                }
+                fighters = fighters.Where(c => c.Id == first).ToList();
+            }
             // Revue Codex de la PR #370 : contre un boss du monde engagé dans cette session, un seul compagnon au combat (CADRAGE.md,
             // WorldBossCompanions.Assign) ; les autres attendent au point de repli de l'événement : déjà entrés, ils partent (départ
             // programmé) ; ils reviennent quand le boss n'est plus engagé ici.
@@ -340,20 +355,6 @@ namespace EdS.World
                     _companionOf.RemoveAt(k);
                 }
                 fighters = fighters.Where(c => inCombat.Contains(c.Id)).ToList();
-            }
-            // V3.24.4 : « Un seul compagnon » (course héroïque) : seul le premier de la troupe entre dans le donjon ; les autres, déjà là,
-            // partent (départ programmé) et attendent dehors.
-            if (fighters.Count > 1 && HeroicRuleHere(EdS.Data.Dungeons.HeroicRuleKind.OneCompanion) != null)
-            {
-                string first = fighters[0].Id;
-                for (int k = _companionsHere.Count - 1; k >= 0; k--)
-                {
-                    if (_companionOf[k] == first) continue;
-                    Dismiss(Zone, _companionsHere[k]);
-                    _companionsHere.RemoveAt(k);
-                    _companionOf.RemoveAt(k);
-                }
-                fighters = fighters.Take(1).ToList();
             }
             CombatantView me = Zone.Engine.View(CombatantId);
             if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector at) || Zone.Engine.CurrentTick < _companionRetryTick) return;

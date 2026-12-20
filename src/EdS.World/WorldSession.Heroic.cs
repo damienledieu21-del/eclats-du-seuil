@@ -6,6 +6,7 @@ using EdS.Data.Saves;
 using EdS.Data.Zones;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
+using EdS.Domain.Time;
 
 namespace EdS.World
 {
@@ -15,14 +16,15 @@ namespace EdS.World
     /// session.
     /// <list type="bullet">
     /// <item><b>Lancer</b> : à la pierre de l'Héroïque, à côté du sceau, une fois le dernier chef vaincu en Normal, sans Érance éveillée dans ce
-    /// donjon ; la règle de la semaine est tirée au départ (<see cref="Heroic.WeekRule"/>) et gardée toute la course ; une course lancée ailleurs
-    /// est abandonnée. Les pièges désarmés du donjon se réarment. L'aventure rouvre la session : la zone est renforcée (force de l'Héroïque,
-    /// « Ennemis enragés » sur les dégâts).</item>
+    /// donjon ; la règle de la semaine (semaine réelle, décision de Damien du 20 décembre 2026) est tirée au départ (<see cref="Heroic.WeekRule"/>)
+    /// et gardée toute la course ; une course lancée ailleurs est abandonnée. Les pièges désarmés du donjon se réarment. L'aventure rouvre la
+    /// session : la zone est renforcée (force de l'Héroïque, « Ennemis enragés » sur les dégâts), dans le donjon de la course seulement.</item>
     /// <item><b>Chrono</b> : compté en ticks du monde joués (jamais d'horloge réelle) : un par tick de la session tant que la course dure, où que
     /// soit le personnage ; une halte, un chargement ou le jeu fermé ne comptent pas. Gardé dans la sauvegarde (v45) à chaque écriture.</item>
-    /// <item><b>Règles</b> : « Sans soins » (ni potion, ni plat, ni repos hors combat dans le donjon), « Pièges réveillés » (un piège désarmé se
-    /// réarme), « Noir complet » (attention aux pièges réduite), « Un seul compagnon » (le premier de la troupe seulement) ; « Ennemis enragés »
-    /// est porté par la zone donnée à la session. Le moteur de combat ne change pas.</item>
+    /// <item><b>Règles</b>, <b>partout tant que la course dure</b> (décision de Damien du 20 décembre 2026 : sortir du donjon ne les contourne
+    /// pas) : « Sans soins » (ni potion, ni plat, ni repos hors combat ; la halte et la nuit au lit sont refusées aussi), « Pièges réveillés » (un
+    /// piège désarmé se réarme), « Noir complet » (attention aux pièges réduite), « Un seul compagnon » (le premier de la troupe seulement) ;
+    /// « Ennemis enragés » est porté par la zone du donjon de la course, donnée à la session. Le moteur de combat ne change pas.</item>
     /// <item><b>Fin</b> : le dernier chef du donjon tombe, le personnage présent : temps gardé (record, courses), faits de la victoire et des
     /// paliers atteints ; chaque chef du donjon tombé pour la première fois en Héroïque apprend son fait (pièce d'apparence, par les collections).
     /// Une défaite arrête la course (rien de gardé) ; on peut l'abandonner à la pierre.</item>
@@ -35,10 +37,17 @@ namespace EdS.World
         /// <summary>Ticks courus dans cette session par la course en cours, pas encore écrits dans le personnage (voir <see cref="Save"/>).</summary>
         private long _heroicTicks;
 
-        /// <summary>« Pièges réveillés » : tick de la session où chaque piège désarmé a commencé d'attendre son réarmement.</summary>
-        private readonly Dictionary<string, long> _disarmedAt = new Dictionary<string, long>(StringComparer.Ordinal);
+        /// <summary>
+        /// « Pièges réveillés » : tick du monde (<see cref="SectorsTick"/>) où chaque piège désarmé a commencé d'attendre son réarmement ;
+        /// partagé avec l'aventure comme les pièges désarmés (relecture indépendante de la PR #407 : le délai ne repart pas de zéro à chaque
+        /// session).
+        /// </summary>
+        private IDictionary<string, long> _disarmedAt = new Dictionary<string, long>(StringComparer.Ordinal);
 
-        private (SavedHeroicRun? Run, Dungeon? Dungeon, IReadOnlyList<HeroicRule> Rules) _heroicRules = (null, null, Array.Empty<HeroicRule>());
+        private (SavedHeroicRun? Run, DungeonBook? Book, IReadOnlyList<HeroicRule> Rules) _heroicRules = (null, null, Array.Empty<HeroicRule>());
+
+        /// <summary>Règle de la semaine gardée : repère de la semaine, règle propre, règle tirée (une clé et un tirage par semaine).</summary>
+        private (long Stamp, string? Own, string? Rule) _weekRule = (0, null, null);
 
         /// <summary>La course héroïque en cours du personnage (dans ce donjon ou un autre), ou null.</summary>
         public SavedHeroicRun? HeroicRun => _character.Heroic.Run;
@@ -52,51 +61,67 @@ namespace EdS.World
         /// <summary>La course en cours est dans le donjon dont la zone de la partie est un niveau.</summary>
         public bool HeroicHere => HeroicRun is SavedHeroicRun run && Dungeon is Dungeon d && d.Id == run.Dungeon && d.Heroic != null && _dungeons?.Heroic != null;
 
-        /// <summary>Les règles de la course en cours ici (règle propre, règle de la semaine) ; vide hors d'une course dans ce donjon.</summary>
-        public IReadOnlyList<HeroicRule> HeroicRulesHere
+        /// <summary>
+        /// Les règles de la course en cours (règle propre, règle de la semaine), <b>où que soit le personnage</b> (décision de Damien du
+        /// 20 décembre 2026) ; vide sans course, ou si le catalogue ne connaît plus son donjon.
+        /// </summary>
+        public IReadOnlyList<HeroicRule> HeroicRulesNow
         {
             get
             {
-                if (!HeroicHere) return Array.Empty<HeroicRule>();
-                SavedHeroicRun run = HeroicRun!;
-                Dungeon d = Dungeon!;
-                // Demandées plusieurs fois par tick (repos, potion, troupe, pièges) : gardées tant que la course et le donjon sont les mêmes.
-                if (!ReferenceEquals(_heroicRules.Run, run) || !ReferenceEquals(_heroicRules.Dungeon, d))
-                    _heroicRules = (run, d, Heroic.RulesOf(_dungeons!.Heroic!, d.Heroic!.Rule, run.Rule));
+                if (!(HeroicRun is SavedHeroicRun run) || !(_dungeons?.Heroic is HeroicRules rules)) return Array.Empty<HeroicRule>();
+                // Demandées plusieurs fois par tick (repos, potion, troupe, pièges) : gardées tant que la course et le catalogue sont les mêmes.
+                if (!ReferenceEquals(_heroicRules.Run, run) || !ReferenceEquals(_heroicRules.Book, _dungeons))
+                    _heroicRules = (run, _dungeons, _dungeons.DungeonOf(run.Dungeon)?.Heroic is DungeonHeroic h
+                        ? Heroic.RulesOf(rules, h.Rule, run.Rule) : Array.Empty<HeroicRule>());
                 return _heroicRules.Rules;
             }
         }
 
-        /// <summary>La règle du genre <paramref name="kind"/> de la course en cours ici, ou null.</summary>
-        public HeroicRule? HeroicRuleHere(HeroicRuleKind kind)
+        /// <summary>Les règles de la course en cours dans ce donjon ; vide ailleurs (la force de la course ne vaut que dans son donjon).</summary>
+        public IReadOnlyList<HeroicRule> HeroicRulesHere => HeroicHere ? HeroicRulesNow : Array.Empty<HeroicRule>();
+
+        /// <summary>La règle du genre <paramref name="kind"/> de la course en cours (où que soit le personnage), ou null.</summary>
+        public HeroicRule? HeroicRuleNow(HeroicRuleKind kind)
         {
-            foreach (HeroicRule r in HeroicRulesHere)
+            foreach (HeroicRule r in HeroicRulesNow)
                 if (r.Kind == kind) return r;
             return null;
         }
 
-        /// <summary>« Sans soins » vaut ici : ni potion, ni plat, ni repos hors combat.</summary>
-        public bool HealingForbidden => HeroicRuleHere(HeroicRuleKind.NoHeal) != null;
+        /// <summary>« Sans soins » vaut (partout tant que la course dure) : ni potion, ni plat, ni repos hors combat, ni halte, ni lit.</summary>
+        public bool HealingForbidden => HeroicRuleNow(HeroicRuleKind.NoHeal) != null;
 
-        /// <summary>« Noir complet » vaut ici (l'affichage assombrit aussi l'écran).</summary>
-        public bool HeroicDarkness => HeroicRuleHere(HeroicRuleKind.Darkness) != null;
+        /// <summary>« Noir complet » vaut (partout tant que la course dure ; l'affichage assombrit les dessous).</summary>
+        public bool HeroicDarkness => HeroicRuleNow(HeroicRuleKind.Darkness) != null;
 
-        /// <summary>La règle de la semaine du monde en cours pour <paramref name="dungeon"/> (null : pas d'Héroïque).</summary>
+        /// <summary>
+        /// La règle de la semaine en cours pour <paramref name="dungeon"/> (null : pas d'Héroïque) : semaine réelle de la date fournie par
+        /// l'hôte (<see cref="CivilDay"/>, heure de Paris : elle change chaque lundi), sinon semaine du monde. Une clé et un tirage par semaine.
+        /// </summary>
         public string? HeroicWeekRule(Dungeon dungeon)
         {
             if (dungeon is null) throw new ArgumentNullException(nameof(dungeon));
-            return _dungeons?.Heroic is HeroicRules rules && dungeon.Heroic is DungeonHeroic h ? Heroic.WeekRule(rules, Heroic.WeekOf(WorldDay), h.Rule) : null;
+            if (!(_dungeons?.Heroic is HeroicRules rules) || !(dungeon.Heroic is DungeonHeroic h)) return null;
+            CivilDate? date = CivilDay;
+            long day = WorldDay, stamp = Heroic.WeekStamp(date, day);
+            if (_weekRule.Rule is null || _weekRule.Stamp != stamp || _weekRule.Own != h.Rule)
+                _weekRule = (stamp, h.Rule, Heroic.WeekRule(rules, Heroic.WeekKey(date, day), h.Rule));
+            return _weekRule.Rule;
         }
 
         /// <summary>Distance d'attention du piège <paramref name="trap"/> maintenant (« Noir complet » la réduit).</summary>
         public Fixed TrapNotice(DungeonTrap trap)
         {
             if (trap is null) throw new ArgumentNullException(nameof(trap));
-            return HeroicRuleHere(HeroicRuleKind.Darkness) is HeroicRule dark ? Fixed.FromRaw(checked(trap.Notice.Raw * dark.NoticePercent) / 100) : trap.Notice;
+            return HeroicRuleNow(HeroicRuleKind.Darkness) is HeroicRule dark ? Fixed.FromRaw(checked(trap.Notice.Raw * dark.NoticePercent) / 100) : trap.Notice;
         }
 
-        /// <summary>Force des pièges de cette session (pour cent) : celle de l'Érance, ou les dégâts de la course héroïque ici.</summary>
-        private long TrapPercent => HeroicHere ? Heroic.Percents(_dungeons!.Heroic!, HeroicRulesHere).Damage : _erancePercent;
+        /// <summary>
+        /// Force des pièges de cette session (pour cent) : celle de l'Érance si elle est éveillée, sinon les dégâts de la course héroïque dans
+        /// son donjon ; même priorité que la force de la zone (<c>AdventureSession.DungeonPercents</c>) si une sauvegarde portait les deux.
+        /// </summary>
+        private long TrapPercent => _erancePercent > 100 ? _erancePercent : HeroicHere ? Heroic.Percents(_dungeons!.Heroic!, HeroicRulesHere).Damage : 100;
 
         /// <summary>La pierre de l'Héroïque du donjon de la zone, si elle est dans cette zone et à portée du personnage, ou null.</summary>
         public Dungeon? HeroicStoneInReach
@@ -173,7 +198,7 @@ namespace EdS.World
                 long ticks = HeroicTicks;
                 _character = _character.WithHeroic(_character.Heroic.WithRun(null));
                 _heroicTicks = 0;
-                _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.HeroicLost, run.Dungeon, _dungeons?.DungeonOf(run.Dungeon)?.Name, 0, ticks));
+                    _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.HeroicLost, run.Dungeon, _dungeons?.DungeonOf(run.Dungeon)?.Name, 0, ticks));
                 return;
             }
             if (!_defeated && checked(run.Ticks + _heroicTicks) < SavedHeroic.MaxTicks) _heroicTicks++;
@@ -195,8 +220,9 @@ namespace EdS.World
             long ticks = Math.Max(1, HeroicTicks);
             HeroicTier tier = h.TierOf(Heroic.Milliseconds(ticks, Zone.Engine.TickMilliseconds));
             SavedHeroicRecord? old = _character.Heroic.RecordOf(d.Id);
-            bool record = old is null || ticks < old.Best;
-            _character = _character.WithHeroic(_character.Heroic.RoomFor(d.Id) ? _character.Heroic.WithFinished(d.Id, ticks) : _character.Heroic.WithRun(null));
+            bool room = _character.Heroic.RoomFor(d.Id);
+            bool record = room && (old is null || ticks < old.Best);   // relecture indépendante de la PR #407 : sans place, aucun record gardé
+            _character = _character.WithHeroic(room ? _character.Heroic.WithFinished(d.Id, ticks) : _character.Heroic.WithRun(null));
             _heroicTicks = 0;
             LearnDungeonFact(d.HeroicFact, story);
             for (HeroicTier t = HeroicTier.Bronze; t <= tier; t++) LearnDungeonFact(d.HeroicTierFact(t), story);
@@ -213,11 +239,14 @@ namespace EdS.World
             return true;
         }
 
-        /// <summary>« Pièges réveillés » : le piège désarmé <paramref name="t"/> se réarme après le délai de la règle (compté dans cette session).</summary>
+        /// <summary>
+        /// « Pièges réveillés » : le piège désarmé <paramref name="t"/> se réarme après le délai de la règle, compté en ticks du monde depuis son
+        /// désarmement (gardé d'une session à l'autre avec les pièges désarmés).
+        /// </summary>
         private void Rearm(DungeonTrap t, HeroicRule rule)
         {
-            long now = Zone.Engine.CurrentTick;
-            if (!_disarmedAt.TryGetValue(t.Id, out long since)) _disarmedAt[t.Id] = since = now;   // désarmé avant cette session : compté d'ici
+            long now = SectorsTick;
+            if (!_disarmedAt.TryGetValue(t.Id, out long since)) _disarmedAt[t.Id] = since = now;   // désarmé sans tick connu : compté d'ici
             long delay = checked(rule.RearmSeconds * 1000L) / Zone.Engine.TickMilliseconds;
             if (checked(now - since) < delay) return;
             _disarmed.Remove(t.Id);

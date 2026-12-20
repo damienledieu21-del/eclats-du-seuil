@@ -2412,25 +2412,32 @@ Version **37** depuis les donjons au max (V3.21, chaînée après la 36 de la fo
 Idée 7 du [plan des Vallons encore plus loin](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#7-donjons-en-mode-héroïque). **Décisions de Damien du
 19 décembre 2026** (décision 2 du plan) : **Héroïque et Érance sont deux modes séparés, non cumulables** ; l'Héroïque a **une règle propre au
 donjon plus une règle de la semaine**, un **chrono** et des **apparences** ; **l'Érance ne change pas**. Règles, valeurs, noms et textes
-ci-dessous : **propositions de Claude**, à juger en jeu.
+ci-dessous : **propositions de Claude**, à juger en jeu. **Décisions de Damien du 20 décembre 2026** (questions de la PR #407) : règle de la
+semaine sur la **semaine réelle** ; « Ennemis enragés » en **renfort fixe de +25 %** ; chrono hors du donjon, une course à la fois, récompenses
+d'apparence et de titre **gardés** ; **les règles de la course valent partout tant qu'elle dure**.
 
 - **La pierre de l'Héroïque** : à côté du sceau de l'Érance (à 5 m au moins, deux touches d'action à des places distinctes), dans la zone du
   sceau. Elle **dort** tant que le dernier chef du donjon n'a jamais été vaincu en Normal ; prête, la touche d'action lance une **course
-  héroïque** (refusée en combat, ou si l'Érance est éveillée dans ce donjon : « non cumulables ») ; pendant la course, la même touche
+  héroïque** (refusée en combat, ou si l'Érance est éveillée dans ce donjon : « non cumulables » ; si une sauvegarde portait les deux, la
+  force de l'Érance passe, pour la zone comme pour les pièges) ; pendant la course, la même touche
   l'**abandonne** (rien de gardé). Une course lancée dans un autre donjon abandonne la précédente (une seule à la fois). Le sceau refuse
   d'éveiller l'Érance pendant une course héroïque du même donjon.
 - **Plus dur** : la zone est renforcée comme pour l'Érance (`ZoneScaling.Strengthen`, mêmes arrondis), à **160 %** des PV et des dégâts
   bruts des créatures, des chefs et des pièges ; l'aventure rouvre la session au point sûr, renforcée, et sauvegarde.
-- **Deux règles** : la **règle propre** du donjon (son identité) et la **règle de la semaine**, tirée par `Pcg32` sur la semaine du monde
-  (la même pour tous ; la suivante de la liste si elle tombe sur la règle propre), fixée au départ de la course :
-  - **Sans soins** : ni potion, ni plat (`Drink` refusé, sans rien changer), ni repos hors combat (V3.16) dans le donjon ; ailleurs, rien.
-  - **Ennemis enragés** : les dégâts bruts des créatures, des chefs et des pièges du donjon passent à **125 %** de ceux de l'Héroïque (200 %
-    en tout), les PV restent à 160 %. *(Le plan proposait « sous un seuil de PV » : cela demande le moteur de combat, un journal et une
-    référence nouveaux ; ici, sans le moteur. Question à Damien.)*
-  - **Pièges réveillés** : un piège désarmé se **réarme après 20 s** (annoncé) ; sans la règle, il reste désarmé tant que l'aventure est
-    ouverte (V3.21).
-  - **Noir complet** : on ne remarque un piège qu'à **la moitié** de sa distance d'attention ; l'écran s'assombrit (Unity).
-  - **Un seul compagnon** : seul le premier compagnon de la troupe entre dans le donjon ; l'autre part et attend dehors.
+- **Deux règles** : la **règle propre** du donjon (son identité) et la **règle de la semaine**, tirée par `Pcg32` sur la **semaine réelle**
+  (clé « heroic/week/&lt;lundi&gt; » : elle change chaque lundi, heure de Paris, d'après la date fournie par l'hôte ou le serveur ; sans date
+  fournie, la semaine du monde sert de repli, sous une autre clé), la même pour tous (la suivante de la liste si elle tombe sur la règle
+  propre), fixée au départ de la course. Les règles valent **partout tant que la course dure** (sortir du donjon ne les contourne pas) :
+  - **Sans soins** : ni potion, ni plat (`Drink` refusé, sans rien changer), ni repos hors combat (V3.16), ni **halte** (« Sans soins : pas de
+    halte tant que dure la course héroïque »), ni **nuit au lit** (refus `HomeRefusal.NoHeal`) ; une porte franchie rend toujours les PV
+    (limite connue), comme un rechargement.
+  - **Ennemis enragés** : les dégâts bruts des créatures, des chefs et des pièges du donjon de la course passent à **125 %** de ceux de
+    l'Héroïque (200 % en tout), les PV restent à 160 % ; renfort fixe (décision du 20 décembre 2026), sans le moteur de combat.
+  - **Pièges réveillés** : un piège désarmé se **réarme après 20 s** de jeu, comptées en ticks du monde depuis son désarmement et gardées
+    d'une session à l'autre (annoncé) ; sans la règle, il reste désarmé tant que l'aventure est ouverte (V3.21).
+  - **Noir complet** : on ne remarque un piège qu'à **la moitié** de sa distance d'attention ; l'écran des dessous s'assombrit (Unity).
+  - **Un seul compagnon** : seul **le premier compagnon de la troupe** (la première place, debout ou non) vient ; les autres partent et
+    attendent ; s'il est tombé, aucun ne vient à sa place.
   - Règles propres livrées : cascade « Pièges réveillés », mine et grottes noyées « Noir complet », abbaye « Sans soins », chapelle « Un seul
     compagnon », égouts et galeries « Ennemis enragés ».
 - **Chrono** : en **ticks du monde joués** (jamais d'horloge réelle) : un par tick tant que la course dure, où que soit le héros (sortir du

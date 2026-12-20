@@ -102,7 +102,7 @@ namespace EdS.Runtime
                 marks.Add(new DungeonMark("seal/" + seal.Dungeon, DungeonMarkKind.Seal, seal.X, seal.Z, SealLook(seal.State), 1.6,
                     seal.State == SealState.Ready || seal.State == SealState.Awake, true, seal.Rank));
             if (stone != null && !Far(stone.X, stone.Z, x, z))
-                marks.Add(new DungeonMark("heroic/" + stone.Dungeon, DungeonMarkKind.HeroicStone, stone.X, stone.Z, StoneLook(stone.State), 0.6,
+                marks.Add(new DungeonMark(stone.Key, DungeonMarkKind.HeroicStone, stone.X, stone.Z, StoneLook(stone.State), 0.6,
                     stone.State == HeroicStoneState.Ready || stone.State == HeroicStoneState.Running, true));
             return marks;
         }

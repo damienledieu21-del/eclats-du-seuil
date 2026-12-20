@@ -2176,6 +2176,8 @@ Ce que le cœur décide ([MONDE.md](MONDE.md#donjons-héroïques-v3244-20-décem
   l'or pendant la course, ternie sous l'Érance, morte tant que le dernier gardien n'est pas vaincu. Formes simples.
 - **Indications** (`AdventureSession.DungeonHint`) : « F : lancer l'Héroïque (Un seul compagnon + Noir complet) », « F : abandonner la course
   héroïque (chrono 3 min 12 s) » ; annonces de départ, d'abandon, de défaite, de pièce gagnée, de fin (temps, palier, record), de piège réarmé.
+- **« Sans soins »** (partout tant que la course dure) : près d'un point sûr, l'indication dit « Sans soins : pas de halte pendant la course
+  héroïque » au lieu de « Entrée : faire halte » (`EdsGame.AdventureHint`).
 - **Chrono** : la ligne de la course passe par la ligne d'état du haut (`AdventureSession.WorldStateLine`, avant les événements du monde),
   refaite une fois par seconde au plus ; aucun code Unity nouveau.
 - **« Noir complet »** (`StyleWorld.SetHeroicDark`, appelé à chaque image d'après `AdventureSession.HeroicDarkness`) : dans un dessous,

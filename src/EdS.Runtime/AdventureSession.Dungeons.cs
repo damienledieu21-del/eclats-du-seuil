@@ -59,6 +59,9 @@ namespace EdS.Runtime
         private readonly DungeonBook? _dungeonBook;
         private readonly HashSet<string> _disarmed = new HashSet<string>(StringComparer.Ordinal);
 
+        /// <summary>V3.24.4 : tick du monde du désarmement de chaque piège (« Pièges réveillés »), partagé avec les sessions comme <see cref="_disarmed"/>.</summary>
+        private readonly Dictionary<string, long> _disarmedAt = new Dictionary<string, long>(StringComparer.Ordinal);
+
         /// <summary>V3.21 : le catalogue des donjons (null : aucun).</summary>
         public DungeonBook? Dungeons => _dungeonBook;
 
@@ -84,7 +87,7 @@ namespace EdS.Runtime
         }
 
         private void UseDungeonBook(WorldSession world) =>
-            world.UseDungeons(_dungeonBook, _disarmed, world.Definition is ZoneDefinition z ? ErancePercent(_dungeonBook, z.Id, world.Character) : 100);
+            world.UseDungeons(_dungeonBook, _disarmed, world.Definition is ZoneDefinition z ? ErancePercent(_dungeonBook, z.Id, world.Character) : 100, _disarmedAt);
 
         /// <summary>Les pièges de la zone (armés ou non, remarqués ou non).</summary>
         public IReadOnlyList<TrapState> Traps => World.Traps;

@@ -28,6 +28,9 @@ namespace EdS.Runtime
     public sealed class HeroicStoneView
     {
         public string Dungeon { get; }
+
+        /// <summary>Clé stable de sa marque (« heroic/&lt;donjon&gt; »), faite une fois.</summary>
+        public string Key { get; }
         public string Name { get; }
         public double X { get; }
         public double Z { get; }
@@ -42,6 +45,7 @@ namespace EdS.Runtime
         public HeroicStoneView(string dungeon, string name, double x, double z, HeroicStoneState state, string rules, string? record)
         {
             Dungeon = dungeon;
+            Key = "heroic/" + dungeon;
             Name = name;
             X = x;
             Z = z;
@@ -99,22 +103,27 @@ namespace EdS.Runtime
                 ? Heroic.RulesOf(rules, h.Rule, week) : Array.Empty<HeroicRule>();
 
         /// <summary>
-        /// La pierre de l'Héroïque de la zone, si elle y est, avec son état ; ou null. Lue à chaque image (indication, marques) : faite une fois
-        /// par tick de la session (lancer, abandonner ou éveiller l'Érance rouvrent la session).
+        /// La pierre de l'Héroïque de la zone, si elle y est, avec son état ; ou null. Lue à chaque image (indication, marques) : refaite
+        /// seulement quand ce qui la décide change (relecture indépendante de la PR #407) : la session, l'état de l'Héroïque du personnage
+        /// (course, records), son Érance, la règle de la semaine ; et, tant qu'elle dort, la victoire sur le dernier chef.
         /// </summary>
         public HeroicStoneView? HeroicStone
         {
             get
             {
-                long tick = World.Zone.Engine.CurrentTick;
-                if (ReferenceEquals(_heroicStone.World, World) && _heroicStone.Tick == tick) return _heroicStone.View;
+                SavedCharacter c = World.Character;
+                string? week = _dungeonBook?.Heroic != null && World.Dungeon is Dungeon d && d.Heroic != null ? World.HeroicWeekRule(d) : null;
+                var s = _heroicStone;
+                if (s.Built && ReferenceEquals(s.World, World) && ReferenceEquals(s.Heroic, c.Heroic) && ReferenceEquals(s.Erance, c.Erance)
+                    && ReferenceEquals(s.Week, week) && (s.View is null || s.View.State != HeroicStoneState.Sleeping))
+                    return s.View;
                 HeroicStoneView? view = BuildHeroicStone();
-                _heroicStone = (World, tick, view);
+                _heroicStone = (true, World, c.Heroic, c.Erance, week, view);
                 return view;
             }
         }
 
-        private (WorldSession? World, long Tick, HeroicStoneView? View) _heroicStone = (null, -1, null);
+        private (bool Built, WorldSession? World, SavedHeroic? Heroic, SavedErance? Erance, string? Week, HeroicStoneView? View) _heroicStone;
 
         private HeroicStoneView? BuildHeroicStone()
         {
@@ -132,7 +141,7 @@ namespace EdS.Runtime
         {
             if (!(d?.Heroic is DungeonHeroic h) || !(World.Character.Heroic.RecordOf(d.Id) is SavedHeroicRecord r)) return null;
             long ms = Heroic.Milliseconds(r.Best, World.Zone.Engine.TickMilliseconds);
-            return Format("text.ui.v3244.heroic.record", Duration(ms), Text("text.ui.v3244.heroic.tier." + (int)h.TierOf(ms)), r.Wins);
+            return Format("text.ui.v3244.heroic.record", Duration(ms), Text("text.ui.v3244.heroic.tier." + (int)h.TierOf(ms)), r.Wins);   // « Record : 4 min 12 s · palier d'or · 3 course(s) finie(s) »
         }
 
         /// <summary>
@@ -227,7 +236,7 @@ namespace EdS.Runtime
                 case DungeonNoticeKind.HeroicWon:
                     _dirty = true;
                     Say("text.ui.v3244.heroic.won", name, Duration(Heroic.Milliseconds(n.Ticks, World.Zone.Engine.TickMilliseconds)),
-                        Text("text.ui.v3244.heroic.tier." + n.Rank) + (n.Record ? " " + Text("text.ui.v3244.heroic.new_record") : ""));
+                        Text("text.ui.v3244.heroic.tier." + n.Rank), n.Record ? " " + Text("text.ui.v3244.heroic.new_record") : "");
                     return true;
                 case DungeonNoticeKind.TrapRearmed:
                     Say("text.ui.v3244.trap.rearmed", name);

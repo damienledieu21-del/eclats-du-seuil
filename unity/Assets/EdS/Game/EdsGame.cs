@@ -2027,7 +2027,7 @@ namespace EdS.Game
             if (a.FishingHint is string fishing) return fishing;   // V3.23 : lancer, ferrer, ramener ; le juge du concours (comme Interact)
             if (a.NodeForPrompt is EdS.Data.Crafting.GatheringNode node) return Hint(a.Text("text.ui.gather_hint"), a.Item(node.Item).Name);   // V2.95 : marge de 0,5 m
             if (a.DoorInReach != null) return a.DoorHint;   // intérieurs ; V2.43.4 : « fermée » si le lieu n'est pas reconstruit
-            if (a.CanRest) return Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);
+            if (a.CanRest) return a.World.HealingForbidden ? a.Text("text.ui.v3244.heroic.no_rest_hint") : Hint(a.Text("text.ui.rest_hint"), a.LastSafePoint);   // V3.24.4 : « Sans soins »
             if (a.WorkshopHere is string workshop) return Hint(a.Text("text.ui.craft_hint"), workshop);
             if (a.TideHint is string tide) return tide;   // V2.50.1b : la marée, dans les grottes noyées
             if (a.ExplorationStatus is string status) return status;   // V3.19 : l'énigme en cours tout près, ou l'indice d'un trésor caché

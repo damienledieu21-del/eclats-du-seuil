@@ -3340,6 +3340,11 @@ namespace EdS.Runtime
         public bool Rest()
         {
             if (!CanRest) return false;
+            if (World.HealingForbidden)   // V3.24.4 : « Sans soins » (course héroïque) : pas de halte (PV pleins) tant que la course dure
+            {
+                Say("text.ui.v3244.heroic.no_rest");
+                return false;
+            }
             TrackSafePoint();
             World.CampCompanions();   // V3.23 : à la halte, les compagnons tombés se relèvent (lien d'une halte)
             Reopen("text.ui.rested");

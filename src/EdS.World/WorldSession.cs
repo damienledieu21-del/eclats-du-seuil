@@ -569,7 +569,7 @@ namespace EdS.World
         public void Drink(string item)
         {
             if (item is null || !_carried.ContainsKey(item)) throw new ArgumentException($"Objet de soin « {item} » non emporté.", nameof(item));
-            // V3.24.4 : « Sans soins » (course héroïque) : ni potion ni plat dans le donjon ; refusé sans rien changer.
+            // V3.24.4 : « Sans soins » (course héroïque) : ni potion ni plat, partout tant qu'elle dure ; refusé sans rien changer.
             if (HealingForbidden) throw new InvalidOperationException("Sans soins : ni potion ni plat pendant cette course héroïque.");
             // V2.96 (défaut 15) : seulement ce que le sac contient (copies de base), réservé à l'ouverture ou gagné depuis.
             if (BaseCopies(item) < 1) throw new InvalidOperationException($"Plus de « {item} » dans le sac.");
