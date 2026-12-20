@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/zone.schema.json",
   "schemaVersion": 16,
   "kind": "zone",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "id": "zone.grottes_noyees_epaves",
     "name": "Grottes noyées : salle des épaves",
@@ -59,70 +59,70 @@
         "creature": "loup_echo_noyees3",
         "respawnMs": 120000,
         "leashRange": 12,
-        "loot": "loot.echo",
+        "loot": "loot.noyees.echo_epaves",
         "family": "echo"
       },
       {
         "creature": "loup_echo_noyees4",
         "respawnMs": 120000,
         "leashRange": 12,
-        "loot": "loot.echo",
+        "loot": "loot.noyees.echo_epaves",
         "family": "echo"
       },
       {
         "creature": "loup_echo_noyees5",
         "respawnMs": 120000,
         "leashRange": 12,
-        "loot": "loot.echo",
+        "loot": "loot.noyees.echo_epaves",
         "family": "echo"
       },
       {
         "creature": "bandit_noyees3",
         "respawnMs": 150000,
         "leashRange": 12,
-        "loot": "loot.bandit",
+        "loot": "loot.noyees.bandit_epaves",
         "family": "bandit"
       },
       {
         "creature": "bandit_arc_noyees2",
         "respawnMs": 150000,
         "leashRange": 12,
-        "loot": "loot.bandit",
+        "loot": "loot.noyees.bandit_epaves",
         "family": "bandit"
       },
       {
         "creature": "noye_echo_noyees1",
         "respawnMs": 150000,
         "leashRange": 12,
-        "loot": "loot.echo",
+        "loot": "loot.noyees.echo_epaves",
         "family": "echo"
       },
       {
         "creature": "noye_echo_noyees2",
         "respawnMs": 150000,
         "leashRange": 12,
-        "loot": "loot.echo",
+        "loot": "loot.noyees.echo_epaves",
         "family": "echo"
       },
       {
         "creature": "noye_echo_noyees3",
         "respawnMs": 150000,
         "leashRange": 12,
-        "loot": "loot.echo",
+        "loot": "loot.noyees.echo_epaves",
         "family": "echo"
       },
       {
         "creature": "crabe_noyees3",
         "respawnMs": 150000,
         "leashRange": 10,
-        "loot": "loot.crabe",
+        "loot": "loot.noyees.crabe_epaves",
         "family": "crabe"
       },
       {
         "creature": "crabe_noyees4",
         "respawnMs": 150000,
         "leashRange": 10,
-        "loot": "loot.crabe",
+        "loot": "loot.noyees.crabe_epaves",
         "family": "crabe"
       },
       {
@@ -149,7 +149,7 @@
             "count": 1
           }
         ],
-        "loot": "loot.chef_echo_des_dessous"
+        "loot": "loot.noyees.echo_de_l_epave"
       }
     ],
     "doors": [

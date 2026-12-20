@@ -126,6 +126,12 @@ namespace EdS.World
             !(Workshop?.Book.Nodes.FirstOrDefault(n => n.Id == node) is GatheringNode g) || g.InSeason(_civilSeason?.Season)
                 && (_seasons is null || !_seasons.IsVineNode(node) || VineNow == VineState.Ripe);   // V2.44.2 : vendanges, vigne mûre
 
+        /// <summary>
+        /// V3.23.27 (métiers, version 5) : la recette <paramref name="recipe"/> se fait en cette saison : une recette de toute l'année toujours ;
+        /// une recette de saison (les plats des quatre saisons) seulement pendant ses saisons, et jamais sans date fournie (comme les nœuds).
+        /// </summary>
+        public bool RecipeInSeason(Recipe recipe) => (recipe ?? throw new ArgumentNullException(nameof(recipe))).InSeason(_civilSeason?.Season);
+
         /// <summary>Jour réel (heure de Paris) du dernier instant fourni par l'hôte ou le serveur, ou null.</summary>
         public CivilDate? CivilDay => CivilUtcSeconds is long utc ? ParisTime.ToLocal(utc).Date : (CivilDate?)null;
 

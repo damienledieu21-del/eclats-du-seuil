@@ -421,8 +421,11 @@ namespace EdS.Tools.Saves
                 GiveQuestItems(world, loaded.Story, where.WithoutBrisecanne, where.AlsoDone, where.ActiveQuest, where.ActiveStep);
                 Need(SpendTalents(adventure, loaded), "talents");
                 adventure.Advance(SettleSeconds - 1);   // les compagnons rencontrés rejoignent la troupe ; hauts faits et trophées
-                foreach ((string companion, string _) in WorldSession.Meetings)
+                foreach ((string companion, string meetingFact) in WorldSession.Meetings)
                 {
+                    // V3.23.27 : seuls les compagnons dont la partie d'essai a le fait de la rencontre (Gaspard, Cendre, Brisecanne) ; Albe,
+                    // Renart et Nyx restent à rencontrer dans les Vallons.
+                    if (!ExtraFacts.Contains(meetingFact)) continue;
                     if (where.WithoutBrisecanne && companion == "companion.brisecanne")
                     {
                         if (world.Companions.Find(companion) != null) throw new InvalidOperationException("Brisecanne a rejoint la troupe : le lieu « chenil » le veut pas encore recruté.");

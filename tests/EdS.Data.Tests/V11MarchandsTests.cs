@@ -100,7 +100,10 @@ public class V11MarchandsTests : IDisposable
             "item.trophee_tranche_vigne", "item.trophee_dame_grise", "item.trophee_brise_roc", "item.trophee_l_affame", "item.trophee_chat_huant",
             "item.trophee_gueule_de_cendre", "item.trophee_heraut_sans_visage", "item.trophee_dent_de_fer", "item.trophee_braise_vive", "item.trophee_tisseuse",
             "item.trophee_couronne_de_la_fosse",   // V3.24.1 : le sifflet du Cerf d'Aube ne se vend pas
-            "item.sifflet_du_cerf_d_aube" }, ItemsCatalog.Items.Select(i => i.Id).Where(i => !book.Values.ContainsKey(i)));
+            "item.sifflet_du_cerf_d_aube",
+            // V3.23.27 : les curiosités des grottes noyées s'exposent chez soi, comme les trophées.
+            "item.nasse_miniature", "item.roue_de_jauge", "item.moulage_de_la_pince_de_broie_ecluse", "item.avale_maree_sculpte", "item.double_coquille_de_nacre_muette" },
+            ItemsCatalog.Items.Select(i => i.Id).Where(i => !book.Values.ContainsKey(i)));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "merchants.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(MerchantsPath)).RootElement));
         // Les textes des marchands existent (noms, accueils, motifs de refus).

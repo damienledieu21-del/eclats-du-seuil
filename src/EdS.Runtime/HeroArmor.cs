@@ -64,7 +64,8 @@ namespace EdS.Runtime
         // Relecture indépendante de la PR #301 : des mots entiers de l'identifiant (« gantelets_de_fer » : gantelets, de, fer), pas des
         // morceaux (« fer » ne doit pas classer un futur « referent »).
         private static readonly string[] MetalWords =
-            { "mailles", "fer", "plastron", "plaques", "spalieres", "solerets", "cuissards", "gantelets", "heaume", "casque", "tour", "garde", "capitaine" };
+            { "mailles", "fer", "plastron", "plaques", "spalieres", "solerets", "cuissards", "gantelets", "heaume", "casque", "tour", "garde", "capitaine",
+              "harnois", "armure" };   // V3.23.27 : le harnois de reflux et l'armure de la rive retrouvée (grottes noyées)
 
         private static readonly string[] LeatherWords =
             { "cuir", "gambison", "brigandine", "veneur", "cloutes", "renard", "duel", "cuirasse", "mantelet" };
