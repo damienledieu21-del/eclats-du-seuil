@@ -2407,6 +2407,48 @@ Dalle à pointes (dressées, rentrées) ; fente à fléchettes et arbalète mura
 
 Version **37** depuis les donjons au max (V3.21, chaînée après la 36 de la forge) : `character.erance`, facultatif (absent tant qu'aucun donjon ne s'est éveillé) : `{"chapelle": {"wins": 2, "day": 14}, "mine": {"active": 1}}` (réveils renforcés vaincus, jour du monde du dernier, rang du réveil en cours) ; une sauvegarde v33 à v36 se lit sans réveil (pièces forgées, exploration, collections et sacs gardés) et se réécrit en v37 ; `erance` est refusé avant la v37.
 
+## Donjons héroïques (V3.24.4, 20 décembre 2026)
+
+Idée 7 du [plan des Vallons encore plus loin](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#7-donjons-en-mode-héroïque). **Décisions de Damien du
+19 décembre 2026** (décision 2 du plan) : **Héroïque et Érance sont deux modes séparés, non cumulables** ; l'Héroïque a **une règle propre au
+donjon plus une règle de la semaine**, un **chrono** et des **apparences** ; **l'Érance ne change pas**. Règles, valeurs, noms et textes
+ci-dessous : **propositions de Claude**, à juger en jeu.
+
+- **La pierre de l'Héroïque** : à côté du sceau de l'Érance (à 5 m au moins, deux touches d'action à des places distinctes), dans la zone du
+  sceau. Elle **dort** tant que le dernier chef du donjon n'a jamais été vaincu en Normal ; prête, la touche d'action lance une **course
+  héroïque** (refusée en combat, ou si l'Érance est éveillée dans ce donjon : « non cumulables ») ; pendant la course, la même touche
+  l'**abandonne** (rien de gardé). Une course lancée dans un autre donjon abandonne la précédente (une seule à la fois). Le sceau refuse
+  d'éveiller l'Érance pendant une course héroïque du même donjon.
+- **Plus dur** : la zone est renforcée comme pour l'Érance (`ZoneScaling.Strengthen`, mêmes arrondis), à **160 %** des PV et des dégâts
+  bruts des créatures, des chefs et des pièges ; l'aventure rouvre la session au point sûr, renforcée, et sauvegarde.
+- **Deux règles** : la **règle propre** du donjon (son identité) et la **règle de la semaine**, tirée par `Pcg32` sur la semaine du monde
+  (la même pour tous ; la suivante de la liste si elle tombe sur la règle propre), fixée au départ de la course :
+  - **Sans soins** : ni potion, ni plat (`Drink` refusé, sans rien changer), ni repos hors combat (V3.16) dans le donjon ; ailleurs, rien.
+  - **Ennemis enragés** : les dégâts bruts des créatures, des chefs et des pièges du donjon passent à **125 %** de ceux de l'Héroïque (200 %
+    en tout), les PV restent à 160 %. *(Le plan proposait « sous un seuil de PV » : cela demande le moteur de combat, un journal et une
+    référence nouveaux ; ici, sans le moteur. Question à Damien.)*
+  - **Pièges réveillés** : un piège désarmé se **réarme après 20 s** (annoncé) ; sans la règle, il reste désarmé tant que l'aventure est
+    ouverte (V3.21).
+  - **Noir complet** : on ne remarque un piège qu'à **la moitié** de sa distance d'attention ; l'écran s'assombrit (Unity).
+  - **Un seul compagnon** : seul le premier compagnon de la troupe entre dans le donjon ; l'autre part et attend dehors.
+  - Règles propres livrées : cascade « Pièges réveillés », mine et grottes noyées « Noir complet », abbaye « Sans soins », chapelle « Un seul
+    compagnon », égouts et galeries « Ennemis enragés ».
+- **Chrono** : en **ticks du monde joués** (jamais d'horloge réelle) : un par tick tant que la course dure, où que soit le héros (sortir du
+  donjon ne l'arrête pas) ; une halte, un chargement, la pause ou le jeu fermé ne comptent pas. Il est écrit dans la sauvegarde (v45) à chaque
+  écriture et repart de là. Il s'affiche en haut de l'écran : « Héroïque · Crypte de la chapelle · Un seul compagnon + Noir complet ·
+  3 min 12 s · or avant 5 min 00 s ».
+- **Fin** : le **dernier chef** du donjon tombe, le héros présent : la course est finie ; meilleur temps (record) et courses finies gardés ;
+  **trois paliers** de temps (bronze, argent, or ; crypte de la chapelle : 10, 7 et 5 min ; jusqu'à 25, 18 et 13 min pour les mines).
+  **Une défaite arrête la course** (rien de gardé).
+- **Butin d'apparences, jamais de puissance** : ni or, ni expérience, ni objet. Chaque chef du donjon tombé une première fois pendant une
+  course donne une **pièce d'apparence** (arme, puis bouclier, puis cape « aux couleurs du lieu ») ; les paliers de bronze puis d'argent donnent
+  le reste ; l'or donne un **titre** (« Éclair de la chapelle »…) ; les sept donjons finis, le titre « Héros des profondeurs » ; les sept ors,
+  « Maître du chrono » (haut fait caché). Les pièces passent par les hauts faits des collections (faits `fact.heroique.…`) ; portées (livre,
+  Collections › Titres), elles colorent l'arme, le bouclier et la cape du héros. Les pièces d'armure ne se voient pas encore.
+- **Sauvegarde v45** : `character.heroic` (records, course en cours avec sa règle de la semaine et ses ticks, apparences portées) ; voir
+  [DONNEES.md](DONNEES.md#donjons-héroïques-v3244-version-2).
+- **Lieu d'essai** : `eds essai-sauvegarde essai/heroique.json --lieu heroique` (crypte de la chapelle, devant la pierre, prête).
+
 ## Créatures rares nommées et arène du camp (V3.22, 12 décembre 2026)
 
 Chantiers 24 (créatures rares nommées liées aux contrats de la guilde) et 26 (arène du camp) du [plan jusqu'à l'alpha](PLAN_ALPHA.md), vague 3

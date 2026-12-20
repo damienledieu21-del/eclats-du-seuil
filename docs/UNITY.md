@@ -2166,6 +2166,26 @@ Ce que le cœur décide ([MONDE.md](MONDE.md#donjons-au-max--pièges-énigmes-fa
 - **Fantôme** : le frère Gaucelin prend le corps des moines revenus (robe du clergé, rendu d'écho gris-bleu pâle), en attendant son modèle.
 - **Modèles 3D utiles** : liste dans [MONDE.md](MONDE.md#modèles-3d-utiles-sans-dépense-tripo-ici) (aucun crédit Tripo dépensé).
 
+## Donjons héroïques (V3.24.4)
+
+Ce que le cœur décide ([MONDE.md](MONDE.md#donjons-héroïques-v3244-20-décembre-2026)) s'affiche ainsi (compilé en CI contre
+`tests/EdS.Unity.CompileCheck` ; **rien n'est vu dans Unity depuis le cloud** : l'essai en jeu de Damien juge) :
+
+- **Pierre de l'Héroïque** (`DungeonView`, marque `DungeonMarkKind.HeroicStone` de `DungeonLooks.Marks`) : socle, pierre dressée grise
+  (0,7 × 0,45 × 1,5 m), gravure et lueur qui disent son état (`HeroicLooks.StoneGlow`) : aux couleurs du donjon quand une course peut partir,
+  l'or pendant la course, ternie sous l'Érance, morte tant que le dernier gardien n'est pas vaincu. Formes simples.
+- **Indications** (`AdventureSession.DungeonHint`) : « F : lancer l'Héroïque (Un seul compagnon + Noir complet) », « F : abandonner la course
+  héroïque (chrono 3 min 12 s) » ; annonces de départ, d'abandon, de défaite, de pièce gagnée, de fin (temps, palier, record), de piège réarmé.
+- **Chrono** : la ligne de la course passe par la ligne d'état du haut (`AdventureSession.WorldStateLine`, avant les événements du monde),
+  refaite une fois par seconde au plus ; aucun code Unity nouveau.
+- **« Noir complet »** (`StyleWorld.SetHeroicDark`, appelé à chaque image d'après `AdventureSession.HeroicDarkness`) : dans un dessous,
+  exposition retirée de 1,1 diaphragme, brume et lanterne ramenées à 55 % de leur distance (`HeroicLooks.DarkExposure`, `DarkFog`).
+- **Apparences héroïques** (`GearLook`) : la couleur du donjon (`HeroicLooks.ColorOf`) remplace la teinte de la rareté de la pièce portée
+  (arme, bouclier, cape ; `VisibleGear.Heroic`, `GearLooks.For(…, AdventureSession.HeroicTints)`). Livre, Collections › Titres : à droite, les
+  apparences héroïques gagnées, « Porter » ou « Ôter » (une par pièce), feuilletées.
+- **Modèles utiles plus tard** (aucune dépense ici) : une stèle gravée pour la pierre ; des pièces d'armure visibles en morceaux pour que les
+  apparences habillent aussi l'armure.
+
 
 ## Sauvegarde d'essai avancée (V3.23.2)
 
@@ -2208,6 +2228,7 @@ Le fichier et sa copie de secours identique (`vallons.json.bak`) sont écrits (c
 | `egouts` | `zone.egouts_collecteur`, `sous_la_bouche_du_marche`, (−22,46 ; 0,19) | levier du piège à fléchettes « fil des contrebandiers » (−21,5 ; 2,5), **2,5 m** : à portée de désarmement (2 m plus l'emprise) | aucune |
 | `piege` | `zone.mine_cristaux`, `pied_des_echelles`, (−1,73 ; 0,73) | levier du piège à lames « cristaux tranchants » (−3,5 ; 2,5), **2,5 m**, à portée de désarmement | aucune |
 | `enigme` | Vallons, `camp_de_la_carriere`, (22,27 ; −10,77) | **premier levier** (« lune ») de l'énigme des leviers des ruines (20,5 ; −9), **2,5 m** ; les trois autres à moins de 20 m | aucune |
+| `heroique` (V3.24.4) | `zone.crypte_chapelle`, `sous_la_dalle`, à 2,5 m de la pierre | la **pierre de l'Héroïque** (−1,5 ; 5), prête (le sacristain est vaincu) : F lance une course (règle propre « Un seul compagnon » et règle de la semaine), F de nouveau l'abandonne | aucune |
 | `photo` (V3.24.3) | Vallons, `arbre_millenaire`, à 2,5 m du point de vue | le **point de vue « L'arbre millénaire »** (−843 ; 770) : F12, cadrer l'arbre au nord, Espace : carte postale à l'album | aucune (point de vue sans condition) |
 
 L'heure du monde reste le jour 13 à 5 h 50 pour tous les lieux sauf `concours`. **Unity** (V3.23.11) : le jeu se charge avec la date réelle (`AdventureSession.LoadAt`, `EdsGame`) ; une partie reprise à une place exacte (`AdventureSession.ResumedAtPlace`) montre le héros face à sa cible et tourne une fois la caméra derrière lui (`CameraRig.FaceYaw`, sans toucher aux réglages gardés). Les compagnons apparaissent près du héros, comme d'habitude. **Rien n'a été vu dans Unity** (cœur et compilation seulement).
