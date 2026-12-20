@@ -2709,9 +2709,12 @@ Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propo
   chaque pose en prend autant, chaque reprise les rend. On ne pose donc jamais plus de pièces d'un objet qu'on n'en a fait : une pièce
   achetée ne prend jamais la place d'une pièce faite : les pièces de ta main ne dépassent jamais ce que le sac contient de ces pièces sans
   marque (relecture indépendante de la PR #408) : une pièce sortie du sac autrement que posée ou livrée (mangée, vendue au marchand, rangée
-  au coffre, donnée, jetée) perd sa marque pour de bon, et la racheter ne la lui rend pas. Le compte est borné à l'ouverture de la session,
-  à chaque tick, à chaque geste de l'échoppe et à chaque fabrication, et avant chaque achat, rachat, reprise du coffre et réponse de
-  dialogue ; la sauvegarde garde ce minimum.
+  au coffre, donnée, jetée) perd sa marque pour de bon, et la racheter ne la lui rend pas. Le compte est borné à l'ouverture de la session
+  et à chaque tick ; entre deux ticks, chaque lecture est bornée et chaque geste **accepté** qui fait entrer des pièces (achat, rachat,
+  reprise du coffre, réponse de dialogue, fabrication, récolte) garde le compte borné au sac d'avant l'entrée ; **un refus ne change rien**
+  (revue Codex de la PR #408), pas même le compte ; la sauvegarde écrit le compte borné. Les gestes de l'échoppe ne rattrapent plus la
+  journée (le tick la tient à jour) : une échoppe dont la journée n'est pas encore celle du monde (avant le premier tick d'une session)
+  refuse le geste.
   Les pièces de ta main ne partent pas au combat (elles ne sont pas réservées à l'ouverture de la session ; elles se mangent toujours),
   comme la pâtisserie de concours. Une pièce signée d'un autre, avec des propriétés, de l'usure ou un travail de forge, ou que l'échoppe ne
   vend pas, est refusée.

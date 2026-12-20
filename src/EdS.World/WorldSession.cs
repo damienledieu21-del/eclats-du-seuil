@@ -589,8 +589,13 @@ namespace EdS.World
             // l'histoire, seulement là, comme avant : NodeHere l'a vérifié).
             CombatantView me = Zone.Engine.View(CombatantId);
             GroundVector? at = me.IsPresent && !me.IsDead ? me.Position : null;
+            SavedStalls made = ClampedStalls();   // V3.24.6 : les pièces de ta main bornées au sac d'avant la récolte (gardé seulement si elle réussit)
             CraftRefusal gathered = w.Gather(node!, Zone.WorldTick, Zone.Engine.TickMilliseconds, at, Inventory, out done);
-            if (gathered == CraftRefusal.None && done != null) StallMade(done, signed: false);   // V3.24.6 : une récolte est de ta main
+            if (gathered == CraftRefusal.None && done != null)
+            {
+                KeepMade(made);
+                StallMade(done, signed: false);   // V3.24.6 : une récolte est de ta main
+            }
             return gathered;
         }
 
@@ -610,8 +615,10 @@ namespace EdS.World
             bool atHome = !inTown && r != null && HomeWorkshopFor(r);   // V2.53.2 : l'atelier de la maison, plus lent
             if (atHome && Zone.WorldTick < _homeCraftReadyTick) { done = null; return CraftRefusal.HomeTooSoon; }
             if (r != null && !RecipeInSeason(r)) { done = null; return CraftRefusal.RecipeOutOfSeason; }   // V3.23.27 : recette de saison, rien ne change
+            SavedStalls made = ClampedStalls();   // V3.24.6 : les pièces de ta main bornées au sac d'avant la fabrication (gardé si elle réussit)
             CraftRefusal refusal = workshop.Craft(recipe, inTown || atHome, Inventory, strikes, _character.Id, Zone.Time.Day,
                 _character.Crafts, out done);
+            if (refusal == CraftRefusal.None) KeepMade(made);
             if (refusal == CraftRefusal.None) _character = _character.WithCrafts(Math.Min(SavedCharacter.MaxCrafts, checked(_character.Crafts + 1)));
             // V3.24.6 : une fabrication réussie est de ta main (une pièce signée porte déjà sa marque).
             if (refusal == CraftRefusal.None && done is { Kind: CraftEventKind.Crafted }) StallMade(done, signed: r!.Signed || done.Quality == ItemQuality.Masterwork);
@@ -1207,10 +1214,13 @@ namespace EdS.World
         /// <summary>Choisit une réponse du dialogue ouvert ; rend les événements de ses effets (rien en cas de refus).</summary>
         public DialogueRefusal Choose(int index, out DialogueView? next, out IReadOnlyList<StoryEvent> events)
         {
-            ClampMade();   // V3.24.6 (relecture de la PR #408) : une pièce reçue d'un dialogue ne retrouve pas une marque perdue
+            // V3.24.6 (revue Codex de la PR #408) : les pièces de ta main bornées au sac d'avant la réponse, gardé seulement si elle est
+            // acceptée (une pièce reçue d'un dialogue ne retrouve pas une marque perdue ; un refus ne change rien).
+            SavedStalls made = ClampedStalls();
             var list = new List<StoryEvent>();
             DialogueRefusal refusal = (Narrative ?? throw new InvalidOperationException("Partie sans histoire.")).Choose(index, list, out next);
             events = list;
+            if (refusal == DialogueRefusal.None) KeepMade(made);
             return refusal;
         }
 
@@ -1913,6 +1923,9 @@ namespace EdS.World
             WorldSave world = Zone.Save();
             // Sous-lot V1.4 : les dégâts déjà reçus dans le combat en cours comptent dans l'usure sauvegardée (halte, reprise, sortie).
             SavedCharacter character = InventoryToSave().SaveInto(_character);
+            // V3.24.6 (revue Codex de la PR #408) : les pièces de ta main écrites bornées au sac (sans rien changer à la partie).
+            SavedStalls stalls = ClampedStalls();
+            if (!ReferenceEquals(stalls, _character.Stalls)) character = character.WithStalls(stalls);
             if (Narrative != null) character = character.WithStory(Narrative.ToSaved());
             else if (_pendingFacts.Count > 0)
                 character = character.WithStory(new SavedStory(character.Story.Facts.Concat(_pendingFacts), character.Story.Quests, character.Story.Trust,

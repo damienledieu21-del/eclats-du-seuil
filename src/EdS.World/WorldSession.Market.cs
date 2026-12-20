@@ -178,7 +178,6 @@ namespace EdS.World
         /// <exception cref="ArgumentException">Marchand inconnu.</exception>
         public TradeRefusal Buy(string merchant, string item, int count = 1)
         {
-            ClampMade();   // V3.24.6 (relecture de la PR #408) : une pièce achetée ne retrouve pas la marque d'une pièce de ta main vendue avant
             TradeRefusal open = CanTrade(merchant);
             if (open != TradeRefusal.None) return open;
             if (count < 1 || count > Market.MaxCount) return TradeRefusal.InvalidCount;
@@ -191,6 +190,9 @@ namespace EdS.World
             if (!Coins.TryAdd(Money, -price, out long left)) return TradeRefusal.NotEnoughMoney;
             Inventory trial = Inventory.Clone();
             if (trial.Add(item, count) != InventoryRefusal.None) return TradeRefusal.InventoryFull;
+            // V3.24.6 (revue Codex de la PR #408) : accepté, les pièces de ta main sont bornées au sac d'avant l'achat (une pièce achetée ne
+            // retrouve pas la marque d'une pièce de ta main vendue avant) ; un refus, plus haut, ne change rien.
+            KeepMade(ClampedStalls());
             Inventory.CopyFrom(trial);
             _character = _character.WithMoney(left);
             if (stock != null) _character = _character.WithStock(stock);
@@ -307,7 +309,6 @@ namespace EdS.World
         /// <exception cref="ArgumentException">Marchand inconnu.</exception>
         public TradeRefusal BuyBack(string merchant, int index)
         {
-            ClampMade();   // V3.24.6 (relecture de la PR #408) : une pièce rachetée ne retrouve pas sa marque de fabrication
             TradeRefusal open = FullTrade(merchant);   // revue Codex de la PR #135 : à la porte, seulement les offres prévues (pas de rachat)
             if (open != TradeRefusal.None) return open;
             Market market = NeedMarket();
@@ -324,6 +325,7 @@ namespace EdS.World
             else if (trial.Add(lot.Item, lot.Count) != InventoryRefusal.None) return TradeRefusal.InventoryFull;
             IReadOnlyList<SavedStock> stock = lot.Merchant != null && market.Book.TryGetMerchant(lot.Merchant, out _)
                 ? Unkept(_character.Stock, lot.Merchant, lot.Item, lot.Count) : _character.Stock;   // sous-lot V2.10
+            KeepMade(ClampedStalls());   // V3.24.6 (revue Codex de la PR #408) : accepté, borné au sac d'avant le rachat (la pièce ne retrouve pas sa marque)
             Inventory.CopyFrom(trial);
             _character = _character.WithMoney(left).WithStock(stock);
             market.Forget(index);

@@ -216,13 +216,13 @@ namespace EdS.World
         /// <summary>Reprend du coffre <paramref name="count"/> objets de sa place <paramref name="place"/> (refusé si l'inventaire est plein).</summary>
         public HomeRefusal ChestTake(int place, int count)
         {
-            ClampMade();   // V3.24.6 (relecture de la PR #408) : une pièce rangée au coffre a perdu sa marque de fabrication
             HomeRefusal why = Inside(out HomeBook _, out SavedHome home);
             if (why != HomeRefusal.None) return why;
             why = HomeRules.ChestTake(home.Chest, place, count, out IReadOnlyList<ItemStack> chest, out ItemStack? taken);
             if (why != HomeRefusal.None) return why;
             bool fits = taken!.IsUnique || _items.Item(taken.Item).Stack == 1 ? Inventory.FreePlaces >= taken.Count : Inventory.CanAdd(taken.Item, taken.Count);
             if (!fits) return HomeRefusal.InventoryFull;
+            KeepMade(ClampedStalls());   // V3.24.6 (revue Codex de la PR #408) : accepté, borné au sac d'avant (une pièce rangée au coffre a perdu sa marque)
             if (taken.IsUnique || _items.Item(taken.Item).Stack == 1)
             {
                 for (int i = 0; i < taken.Count; i++) Inventory.Add(taken.Count == 1 ? taken : taken.WithCount(1));

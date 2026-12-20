@@ -567,6 +567,72 @@ public class V3246EchoppesTests
     }
 
     /// <summary>
+    /// Revue Codex de la PR #408 (P1) : après une vente (ou toute sortie de pièces de ta main du sac) sans tick entre les deux, chaque refus
+    /// (achat, rachat, coffre, dialogue, et chaque geste de l'échoppe) laisse la partie identique : la même instance des échoppes, la même
+    /// sauvegarde ; un geste accepté borne alors les pièces de ta main au sac d'avant lui.
+    /// </summary>
+    [Fact]
+    public void Refus_apres_une_vente_sans_tick_ne_changent_rien()
+    {
+        // À la taverne du Bourg : trois pains de ta main vendus ; le compte gardé (3) n'est pas encore borné (aucun tick), la lecture l'est (0).
+        WorldSession inn = At(-940, -61.6, 20, 12 * 60, WithStalls(Hero(100, new ItemStack(Pain, 3)), new[] { (Pain, 3) }, Rented(20)), story: true, market: true);
+        Assert.Equal(TradeRefusal.None, inn.Sell("merchant.taverne_ville", Pain, 3));
+        Assert.Equal((3, 0), (inn.StallsState.MadeOf(Pain, ItemQuality.Normal), inn.MadeOf(Pain, ItemQuality.Normal)));
+        Assert.Equal(0, inn.Save().Character!.Stalls.MadeOf(Pain, ItemQuality.Normal));   // la sauvegarde écrit le compte borné, sans rien changer
+        void Unchanged(Func<object> refused, object expected)
+        {
+            SavedStalls stalls = inn.StallsState;
+            string before = Snapshot(inn);
+            Assert.Equal(expected, refused());
+            Assert.Same(stalls, inn.StallsState);
+            Assert.Equal(before, Snapshot(inn));
+        }
+        Unchanged(() => inn.Buy("merchant.taverne_ville", Pain, 0), TradeRefusal.InvalidCount);
+        Unchanged(() => inn.Buy("merchant.taverne_ville", "item.inconnu", 1), TradeRefusal.UnknownItem);
+        Unchanged(() => inn.Buy("merchant.taverne_ville", Brioche, 1), TradeRefusal.NotForSale);
+        Unchanged(() => inn.BuyBack("merchant.taverne_ville", 99), TradeRefusal.NothingToBuyBack);
+        Unchanged(() => inn.ChestTake(0, 1), inn.ChestTake(0, 1));   // pas de maison ici : refusé
+        Assert.NotEqual(HomeRefusal.None, inn.ChestTake(0, 1));
+        Unchanged(() => inn.Choose(0, out _, out _), inn.Choose(0, out _, out _));   // aucun dialogue ouvert : refusé
+        Assert.NotEqual(DialogueRefusal.None, inn.Choose(0, out _, out _));
+        foreach (Func<StallRefusal> gesture in new Func<StallRefusal>[] { () => inn.PlaceOnStall(Stall, 0, 1), () => inn.CallCustomer(Stall, out _),
+                     () => inn.TakeOrder(Stall), () => inn.DeliverOrder(Stall, out _, out _), () => inn.RentStall(Stall) })
+            Unchanged(() => gesture(), gesture());   // loin de l'étal (ou déjà louée) : refusé
+        // Accepté : l'achat borne d'abord les pièces de ta main au sac d'avant lui (0), puis les pains achetés entrent.
+        Assert.Equal(TradeRefusal.None, inn.Buy("merchant.taverne_ville", Pain, 3));
+        Assert.Equal((0, 3), (inn.StallsState.MadeOf(Pain, ItemQuality.Normal), inn.Inventory.Count(Pain)));
+
+        // À l'étal : quatre de six pains de ta main sortis du sac (vendus, mangés, rangés) sans tick ; chaque refus de l'échoppe ne change rien.
+        SavedCharacter hero = WithStalls(Hero(0, new ItemStack(Pain, 6), new ItemStack(Croissant, 2)), new[] { (Pain, 6) },
+            Rented(20, slots: new[] { new SavedStallSlot(Croissant, ItemQuality.Normal, false, 1) }, order: new SavedStallOrder("pain_du_hameau", 22), taken: 20));
+        WorldSession w = At(AtX, AtZ, 20, 6 * 60, hero);
+        Assert.Equal(InventoryRefusal.None, w.Inventory.Remove(Pain, 4));
+        Assert.Equal((6, 2), (w.StallsState.MadeOf(Pain, ItemQuality.Normal), w.MadeOf(Pain, ItemQuality.Normal)));
+        void Same(Func<StallRefusal> refused, StallRefusal expected)
+        {
+            SavedStalls stalls = w.StallsState;
+            string before = Snapshot(w);
+            Assert.Equal(expected, refused());
+            Assert.Same(stalls, w.StallsState);
+            Assert.Equal(before, Snapshot(w));
+        }
+        Same(() => w.PlaceOnStall(Stall, PlaceOf(w, Pain), 3), StallRefusal.NothingThere);   // deux pains au sac
+        Same(() => w.PlaceOnStall(Stall, PlaceOf(w, Croissant), 1), StallRefusal.NotMade);   // croissants achetés
+        Same(() => w.TakeFromStall(Stall, 9), StallRefusal.NothingThere);
+        Same(() => w.CallCustomer(Stall, out _), StallRefusal.Closed);   // 6 h : marché fermé
+        Same(() => w.TakeOrder(Stall), StallRefusal.OrderPending);
+        Same(() => w.DeliverOrder(Stall, out _, out _), StallRefusal.Missing);   // deux pains de ta main pour six
+        Same(() => w.RentStall(Stall), StallRefusal.AlreadyRented);
+        // Accepté : la pose garde le compte borné (deux de ta main, deux posés : plus aucun).
+        Assert.Equal(StallRefusal.None, w.PlaceOnStall(Stall, PlaceOf(w, Pain), 2));
+        Assert.Equal((0, 0), (w.StallsState.MadeOf(Pain, ItemQuality.Normal), w.MadeOf(Pain, ItemQuality.Normal)));
+        // Reprendre les deux pains posés les rend à ta main (et seulement eux).
+        int slot = w.StallsState.Of(Stall)!.Slots.Select((x, i) => (x, i)).Single(t => t.x.Item == Pain).i;
+        Assert.Equal(StallRefusal.None, w.TakeFromStall(Stall, slot));
+        Assert.Equal((2, 2), (w.MadeOf(Pain, ItemQuality.Normal), w.Inventory.Count(Pain)));
+    }
+
+    /// <summary>
     /// Relecture indépendante de la PR #408 (moyen) : la réserve du combat à l'ouverture de la session laisse libres les pièces de ta main
     /// (et seulement elles) ; un compte plus grand que le sac est borné dès l'ouverture (la réserve ne descend jamais sous zéro) ; tout
     /// poser puis vouloir manger : plus rien à boire, aucune exception aux ticks.

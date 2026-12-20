@@ -53,7 +53,7 @@ namespace EdS.World
         /// <summary>Le sac ne peut pas reprendre ces pièces.</summary>
         BagFull = 12,
 
-        /// <summary>Hors des heures du marché de l'échoppe.</summary>
+        /// <summary>Hors des heures du marché de l'échoppe (ou journée de l'échoppe pas encore à jour : avant le premier tick d'une session).</summary>
         Closed = 13,
 
         /// <summary>Plus aucun client aujourd'hui.</summary>
@@ -251,8 +251,7 @@ namespace EdS.World
         {
             if (!(_stallsBook is StallsBook book) || signed || done.Count < 1 || done.Quality == ItemQuality.Masterwork) return;
             if (book.SellerOf(done.Item) is null) return;
-            ClampMade();   // les pièces sorties du sac avant cette fabrication ne comptent plus
-            int had = _character.Stalls.MadeOf(done.Item, done.Quality);
+            int had = _character.Stalls.MadeOf(done.Item, done.Quality);   // déjà bornée au sac d'avant la fabrication (Craft, Gather)
             int now = (int)Math.Min(SavedStalls.MaxMade, (long)had + done.Count);
             if (now != had) _character = _character.WithStalls(_character.Stalls.WithMade(done.Item, done.Quality, now));
         }
@@ -276,30 +275,49 @@ namespace EdS.World
         /// <summary>
         /// Relecture indépendante de la PR #408 : les pièces de ta main ne dépassent jamais ce que le sac contient de ces pièces sans marque.
         /// Une pièce sortie du sac autrement que posée à l'étal ou livrée (mangée, vendue au marchand, rangée au coffre, donnée, jetée) perd
-        /// sa marque de fabrication pour de bon : racheter ensuite la même pièce ne la rend pas. Bornées à l'ouverture de la session, à chaque
-        /// tick, avant chaque lecture (geste de l'échoppe, fabrication) et avant chaque entrée d'une pièce par une autre voie qu'une fabrication
-        /// (achat, rachat, coffre, dialogue) ; la sauvegarde garde ce minimum.
+        /// sa marque de fabrication pour de bon : racheter ensuite la même pièce ne la rend pas. Bornées à l'ouverture de la session et à chaque
+        /// tick ; entre deux ticks, chaque lecture est bornée (<see cref="MadeOf"/>) et chaque geste accepté qui fait entrer des pièces (achat,
+        /// rachat, coffre, dialogue, fabrication, récolte) garde le compte borné au sac d'avant l'entrée (<see cref="ClampedStalls"/>,
+        /// <see cref="KeepMade"/>) ; un refus ne change rien (revue Codex de la PR #408) ; la sauvegarde écrit ce minimum.
         /// </summary>
         internal void ClampMade()
         {
+            SavedStalls next = ClampedStalls();
+            if (!ReferenceEquals(next, _character.Stalls)) _character = _character.WithStalls(next);
+        }
+
+        /// <summary>
+        /// Revue Codex de la PR #408 : les échoppes avec les pièces de ta main bornées au sac d'à présent, sans rien changer (la même instance
+        /// si rien n'est à borner). Un geste qui fait entrer des pièces (achat, rachat, coffre, dialogue, fabrication) la calcule avant l'entrée
+        /// et ne la garde (<see cref="KeepMade"/>) que s'il est accepté : un refus ne change rien.
+        /// </summary>
+        private SavedStalls ClampedStalls()
+        {
             SavedStalls stalls = _character.Stalls;
-            if (stalls.Made.Count == 0) return;
             SavedStalls next = stalls;
             foreach (SavedMade m in stalls.Made)
             {
                 int bag = UnsignedInBag(m.Item, m.Quality);
                 if (bag < m.Count) next = next.WithMade(m.Item, m.Quality, bag);
             }
-            if (!ReferenceEquals(next, stalls)) _character = _character.WithStalls(next);
+            return next;
+        }
+
+        /// <summary>Garde les pièces de ta main de <paramref name="clamped"/> (calculées par <see cref="ClampedStalls"/>), sans toucher aux échoppes louées.</summary>
+        private void KeepMade(SavedStalls clamped)
+        {
+            if (ReferenceEquals(clamped.Made, _character.Stalls.Made)) return;
+            _character = _character.WithStalls(new SavedStalls(clamped.Made, _character.Stalls.Rented));
         }
 
         // --- Louer, poser, reprendre --------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Contrôles communs d'un geste à l'échoppe : catalogue, échoppe connue, tenue (à portée, hors combat), louée ou non. Un refus ici
-        /// ne change rien. Accepté, la journée de l'échoppe est mise à jour (clients dont l'heure est venue, jour qui change, commande dont
-        /// le délai est passé, pièces de ta main bornées au sac) avant le geste : c'est le temps du monde, celui que le tick suivant aurait
-        /// réglé, pas le geste ; un refus propre au geste (pièce qui n'est pas de ta main, étal plein…) peut donc suivre ce rattrapage.
+        /// Contrôles communs d'un geste à l'échoppe : catalogue, échoppe connue, louée ou non, journée à jour, tenue (à portée, hors combat).
+        /// Revue Codex de la PR #408 : rien n'est rattrapé ni borné ici (un refus, ici ou plus loin dans le geste, ne change rien). La journée
+        /// de l'échoppe est tenue à jour par chaque tick (le temps du monde n'avance qu'avec lui) ; une échoppe dont la journée n'est pas encore
+        /// celle du monde (avant le premier tick d'une session) refuse le geste (<see cref="StallRefusal.Closed"/>). Les gestes lisent les
+        /// pièces de ta main bornées au sac (<see cref="MadeOf"/>), sans les écrire avant d'être acceptés.
         /// </summary>
         private StallRefusal Need(string stall, bool rented, out ArtisanStall? def, out SavedStall? state)
         {
@@ -308,11 +326,11 @@ namespace EdS.World
             if (!(_stallsBook is StallsBook book)) return StallRefusal.NoStalls;
             if (!(book.Stall(stall) is ArtisanStall s)) return StallRefusal.Unknown;
             def = s;
-            if (rented && _character.Stalls.Of(s.Id) is null) return StallRefusal.NotRented;
-            if (!rented && _character.Stalls.Of(s.Id) != null) return StallRefusal.AlreadyRented;
-            if (!HoldsStall(s)) return StallRefusal.TooFar;
-            StepStalls();   // le rattrapage dû (voir plus haut), seulement pour un geste qui peut se faire
             state = _character.Stalls.Of(s.Id);
+            if (rented && state is null) return StallRefusal.NotRented;
+            if (!rented && state != null) return StallRefusal.AlreadyRented;
+            if (state != null && state.Day != WorldDay) return StallRefusal.Closed;
+            if (!HoldsStall(s)) return StallRefusal.TooFar;
             return StallRefusal.None;
         }
 
@@ -349,7 +367,7 @@ namespace EdS.World
             bool signed = stack.SignedBy != null;
             if (signed && stack.SignedBy != _character.Id) return StallRefusal.NotYours;
             if (!signed && stack.Quality == ItemQuality.Masterwork) return StallRefusal.NotYours;
-            int made = signed ? 0 : _character.Stalls.MadeOf(stack.Item, stack.Quality);
+            int made = signed ? 0 : MadeOf(stack.Item, stack.Quality);   // bornées au sac (revue Codex de la PR #408)
             if (!signed && made < count) return StallRefusal.NotMade;
             if (count > Inventory.AvailableAt(place)) return StallRefusal.Carried;
             List<SavedStallSlot>? slots = Fill(state!.Slots, def.TierOf(state.Reputation).Slots, stack.Item, stack.Quality, signed, count, Math.Max(1, item.Stack));
@@ -395,6 +413,7 @@ namespace EdS.World
             if (slot < 0 || slot >= state!.Slots.Count) return StallRefusal.NothingThere;
             SavedStallSlot s = state.Slots[slot];
             if (!_items.TryGetItem(s.Item, out _)) return StallRefusal.NotSellable;
+            int madeBefore = s.Signed ? 0 : MadeOf(s.Item, s.Quality);   // bornées au sac d'avant la reprise (revue Codex de la PR #408)
             Inventory trial = Inventory.Clone();
             if (s.Signed || s.Quality != ItemQuality.Normal)
             {
@@ -405,7 +424,7 @@ namespace EdS.World
             Inventory.CopyFrom(trial);
             SavedStalls next = _character.Stalls.With(state.WithSlots(state.Slots.Where((_, i) => i != slot)));
             if (!s.Signed)
-                next = next.WithMade(s.Item, s.Quality, (int)Math.Min(SavedStalls.MaxMade, (long)next.MadeOf(s.Item, s.Quality) + s.Count));
+                next = next.WithMade(s.Item, s.Quality, (int)Math.Min(SavedStalls.MaxMade, (long)madeBefore + s.Count));
             _character = _character.WithStalls(next);
             return StallRefusal.None;
         }
@@ -559,7 +578,7 @@ namespace EdS.World
             total += Inventory.Stacks.Where((x, i) => x.Item == order.Item && x.SignedBy == _character.Id && x.Quality >= order.Quality).Sum(x => (long)x.Count);
             foreach (ItemQuality q in new[] { ItemQuality.Normal, ItemQuality.Superior })
                 if (q >= order.Quality)
-                    total += Math.Min(_character.Stalls.MadeOf(order.Item, q), UnsignedAvailable(order.Item, q));
+                    total += Math.Min(MadeOf(order.Item, q), UnsignedAvailable(order.Item, q));
             return (int)Math.Min(int.MaxValue, total);
         }
 
@@ -617,7 +636,7 @@ namespace EdS.World
             foreach (ItemQuality q in new[] { ItemQuality.Normal, ItemQuality.Superior })
             {
                 if (q < order.Quality || left == 0) continue;
-                int credit = made.MadeOf(order.Item, q);
+                int credit = Math.Min(made.MadeOf(order.Item, q), UnsignedInBag(order.Item, q));   // bornées au sac (revue Codex de la PR #408)
                 for (int i = trial.Stacks.Count - 1; i >= 0 && left > 0 && credit > 0; i--)
                 {
                     ItemStack x = trial.Stacks[i];
