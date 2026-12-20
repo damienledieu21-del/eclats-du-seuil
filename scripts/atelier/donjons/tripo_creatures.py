@@ -10,7 +10,10 @@
 # Chaque étape est une DÉPENSE (accord de Damien d'abord). Le plafond BUDGET (crédits, obligatoire) borne la somme des tâches notées dans
 # <bruts>/*/taches.json plus l'étape demandée ; le solde est relu avant chaque commande. L'identifiant d'une tâche est écrit dès sa création :
 # une étape interrompue est reprise par son identifiant, sans seconde dépense. Une étape réussie n'est refaite qu'avec REFAIRE=1.
-import json, os, sys, time, urllib.request
+import json, os, sys, time, urllib.error, urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # sous « python -I », le dossier du script n'est pas dans sys.path
+from tripo_sur import received, fetch, decide, ecrire_json  # noqa: E402
 
 API = "https://api.tripo3d.ai/v2/openapi"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,8 +66,7 @@ def guard(out, genre):
 def save(out, code, note):
     folder = os.path.join(out, code)
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "taches.json"), "w") as f:
-        json.dump(note, f, ensure_ascii=False, indent=1)
+    ecrire_json(os.path.join(folder, "taches.json"), note)   # temporaire puis remplacement d'un coup
 
 
 def wait(task):
@@ -75,22 +77,20 @@ def wait(task):
         time.sleep(8)
 
 
-def fetch(url, path):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"}), timeout=600) as r, open(path, "wb") as f:
-        f.write(r.read())
-
-
 def step(out, sheet, genre, name, body, target, paid=True):
     """Lance (ou reprend) l'étape « name » de la fiche et range son fichier dans « target » ; rend la tâche de Tripo."""
     code = sheet["code"]
     note = notes_of(out).get(code) or {"code": code, "nom": sheet["nom"], "etapes": []}
     last = next((s for s in reversed(note["etapes"]) if s["nom"] == name), None)
     path = os.path.join(out, code, target) if target else None
-    if last and last["etat"] == "success" and (path is None or os.path.exists(path)) and not os.environ.get("REFAIRE"):
+    action = decide(last, path is None or received(path), bool(os.environ.get("REFAIRE")))   # V3.24.9 : règles de tripo_sur.py
+    if action == "fait":
         print(code, name, "déjà fait, tâche", last["tache"], flush=True)
         return last
-    if last and last["etat"] is None:
+    if action == "reprendre":
         print(code, name, "reprise de la tâche", last["tache"], flush=True)
+    elif action == "retelecharger":
+        print(code, name, "fichier absent : sortie reprise de la tâche réussie", last["tache"], "(aucune nouvelle dépense)", flush=True)
     else:
         if paid:
             guard(out, genre)
@@ -108,9 +108,18 @@ def step(out, sheet, genre, name, body, target, paid=True):
         url = output.get("pbr_model") or output.get("model") or output.get("base_model")
         if isinstance(url, dict):
             url = url.get("url")
-        fetch(url, path)
-        if output.get("rendered_image") and genre == "modele":
+        try:
+            fetch(url, path)
+        except (urllib.error.URLError, OSError, TypeError, ValueError) as e:   # sortie expirée chez Tripo (7 jours), absente ou coupée
+            if action != "retelecharger":
+                raise   # la note sur disque n'a pas encore de résultat : la prochaine commande reprend cette tâche, sans nouvelle dépense
+            raise SystemExit("%s %s : sortie de la tâche %s introuvable (%s) ; une nouvelle tâche (dépense) demande REFAIRE=1."
+                             % (code, name, last["tache"], type(e).__name__))
+    if data["status"] == "success" and path and output.get("rendered_image") and genre == "modele":
+        try:   # l'aperçu est accessoire : son échec ne fait jamais perdre le modèle déjà reçu
             fetch(output["rendered_image"], os.path.join(out, code, sheet["nom"] + "_apercu.webp"))
+        except (urllib.error.URLError, OSError, TypeError, ValueError) as e:
+            print(code, name, "aperçu non reçu (%s) ; le modèle est là." % type(e).__name__, flush=True)
     save(out, code, note)
     print(code, name, data["status"], "crédits de la tâche :", data.get("consumed_credit"), last.get("reponse", ""), flush=True)
     return last

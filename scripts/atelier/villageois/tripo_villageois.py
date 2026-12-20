@@ -22,6 +22,9 @@
 # Les fichiers reçus sont des données : <bruts> est un dossier à part, hors du dépôt, et rien n'y est exécuté.
 import json, os, sys, time, urllib.error, urllib.request
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # sous « python -I », le dossier du script n'est pas dans sys.path
+from tripo_sur import MIN_BYTES, glb_problem, received, fetch, decide  # noqa: E402,F401
+
 API = "https://api.tripo3d.ai/v2/openapi"
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAFOND = 560   # crédits, décision de Damien du 19 décembre 2026
@@ -91,77 +94,7 @@ def wait(task):
         time.sleep(8)
 
 
-# Revue Codex de la PR #406 : un fichier plus petit que ceci (vide ou tronqué par une coupure) ne compte pas comme reçu.
-MIN_BYTES = 1024
-
-
-def glb_problem(path):
-    """
-    Revue Codex de la PR #406 : un .glb est entier si son en-tête binaire le dit (magie « glTF », puis version et longueur totale sur
-    4 octets chacune, petit-boutiste) et que cette longueur est la taille du fichier ; rend le défaut, ou None s'il est entier.
-    """
-    size = os.path.getsize(path)
-    with open(path, "rb") as f:
-        head = f.read(12)
-    if len(head) < 12 or head[:4] != b"glTF":
-        return "en-tête glTF absent"
-    declared = int.from_bytes(head[8:12], "little")
-    if declared != size:
-        return "longueur annoncée %d, %d octets reçus" % (declared, size)
-    return None
-
-
-def received(path):
-    """Le fichier d'une étape est-il là, et complet ? (absent, vide, de moins de MIN_BYTES octets ou .glb tronqué : non)"""
-    if not os.path.isfile(path) or os.path.getsize(path) < MIN_BYTES:
-        return False
-    return not path.lower().endswith(".glb") or glb_problem(path) is None
-
-
-def fetch(url, path, opener=None):
-    """
-    Télécharge « url » dans « path » sans jamais laisser un fichier tronqué à sa place (revue Codex de la PR #406) : réception dans un
-    fichier temporaire du même dossier ; refus si moins de MIN_BYTES octets, si le nombre d'octets reçus n'est pas le Content-Length
-    annoncé (une fermeture propre du serveur avant la fin ne lève aucune erreur), ou, pour un .glb, si son en-tête ne dit pas sa taille ;
-    remplacement atomique (os.replace) une fois tout vérifié ; en cas d'échec le temporaire est supprimé et l'erreur remonte.
-    « opener » : pour les tests hors ligne (par défaut urllib.request.urlopen).
-    """
-    opener = opener or urllib.request.urlopen
-    temp = path + ".partiel"
-    try:
-        with opener(urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"}), timeout=600) as r, open(temp, "wb") as f:
-            announced = (getattr(r, "headers", None) or {}).get("Content-Length")
-            while True:
-                block = r.read(1 << 20)
-                if not block:
-                    break
-                f.write(block)
-        got = os.path.getsize(temp)
-        if got < MIN_BYTES:
-            raise ValueError("réponse trop courte (%d octets)" % got)
-        if announced is not None and str(announced).strip().isdigit() and int(announced) != got:
-            raise ValueError("réponse coupée : %d octets reçus, %s annoncés" % (got, announced))
-        if path.lower().endswith(".glb") and glb_problem(temp) is not None:
-            raise ValueError("GLB incomplet : " + glb_problem(temp))
-        os.replace(temp, path)
-    except BaseException:
-        if os.path.exists(temp):
-            os.remove(temp)
-        raise
-
-
-def decide(last, has_file, refaire):
-    """
-    Ce que fait une étape d'après sa dernière note (fonction pure, testée hors ligne par test_tripo_villageois.py) :
-    « reprendre » une tâche notée sans résultat (son identifiant, sans nouvelle dépense) ; « fait » si elle a réussi et que son fichier
-    est là ; « retelecharger » si elle a réussi mais que son fichier manque (revue Codex de la PR #406 : sa sortie est reprise par son
-    identifiant, sans nouvelle dépense) ; « nouvelle » (tâche payante) seulement sans tâche notée, après un échec, ou avec REFAIRE=1.
-    """
-    if last is not None and last["etat"] is None:
-        return "reprendre"
-    if last is not None and last["etat"] == "success" and not refaire:
-        return "fait" if has_file else "retelecharger"
-    return "nouvelle"
+# Garde-fous partagés avec les autres scripts Tripo (V3.24.9) : MIN_BYTES, glb_problem, received, fetch, decide (voir ../tripo_sur.py).
 
 
 def step(out, sheet, genre, name, body, target):
@@ -197,13 +130,16 @@ def step(out, sheet, genre, name, body, target):
             url = url.get("url")
         try:
             fetch(url, path)
-            if output.get("rendered_image") and genre == "modele":
-                fetch(output["rendered_image"], os.path.join(out, code, sheet["nom"] + "_apercu.webp"))
         except (urllib.error.URLError, OSError, TypeError, ValueError) as e:   # sortie expirée chez Tripo (7 jours), absente ou coupée
             if action != "retelecharger":
                 raise
             raise SystemExit("%s %s : sortie de la tâche %s introuvable (%s) ; une nouvelle tâche (dépense) demande REFAIRE=1."
                              % (code, name, last["tache"], type(e).__name__))
+    if data["status"] == "success" and path and output.get("rendered_image") and genre == "modele":
+        try:   # l'aperçu est accessoire : son échec ne fait jamais perdre le modèle déjà reçu
+            fetch(output["rendered_image"], os.path.join(out, code, sheet["nom"] + "_apercu.webp"))
+        except (urllib.error.URLError, OSError, TypeError, ValueError) as e:
+            print(code, name, "aperçu non reçu (%s) ; le modèle est là." % type(e).__name__, flush=True)
     save(out, code, note)
     print(code, name, data["status"], "crédits de la tâche :", data.get("consumed_credit"), last.get("reponse", ""), flush=True)
     return last
