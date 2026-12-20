@@ -2370,7 +2370,8 @@ namespace EdS.Game
                 UpdateWeatherFx(true);   // revue Codex de la PR #101 : l'éclair s'éteint même menu ouvert
                 return;
             }
-            if (!_loading.Active && (Input.GetKeyDown(KeyCode.H) || _touch.HelpPressed))
+            // V3.24.3 (revue Codex de la PR #402) : en mode photo, H cache l'aide du mode photo seulement (une touche, un seul usage par contexte).
+            if (!_loading.Active && (Input.GetKeyDown(KeyCode.H) || _touch.HelpPressed) && !_photo.Active)
             {
                 _help = !_help;
                 PlayerPrefs.SetInt(HelpPref, _help ? 1 : 0);

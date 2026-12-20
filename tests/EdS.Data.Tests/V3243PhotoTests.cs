@@ -440,6 +440,19 @@ public sealed class V3243PhotoTests
         Assert.Contains("UnityEngine.Object.Destroy(tex);", File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Revue_Codex_H_en_mode_photo_ne_bascule_que_l_aide_du_mode()
+    {
+        // Revue Codex de la PR #402 : H basculait aussi l'aide générale (et l'écrivait dans les réglages) avant que le mode photo la lise.
+        string unity = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
+        string game = File.ReadAllText(Path.Combine(unity, "EdsGame.cs"));
+        Assert.Contains("if (!_loading.Active && (Input.GetKeyDown(KeyCode.H) || _touch.HelpPressed) && !_photo.Active)", game, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(game, @"Input\.GetKeyDown\(KeyCode\.H\)"));   // aucune autre lecture de H dans le jeu
+        Assert.Contains("if (Input.GetKeyDown(KeyCode.H)) _help = !_help;", File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")), StringComparison.Ordinal);
+        // Dans le contexte Photo, H n'a qu'un usage.
+        Assert.Single(KeyBindings.In(KeyContext.Photo), k => k.Key == "H");
+    }
+
     // --- Aventure et lieu d'essai « photo » ------------------------------------------------------------------------------------
 
     private static readonly ConcurrentDictionary<string, Lazy<EssaiSaveResult>> Built = new();
