@@ -98,19 +98,33 @@ namespace EdS.Runtime
             _dungeonBook?.Heroic is HeroicRules rules && d.Heroic is DungeonHeroic h && World.HeroicWeekRule(d) is string week
                 ? Heroic.RulesOf(rules, h.Rule, week) : Array.Empty<HeroicRule>();
 
-        /// <summary>La pierre de l'Héroïque de la zone, si elle y est, avec son état ; ou null.</summary>
+        /// <summary>
+        /// La pierre de l'Héroïque de la zone, si elle y est, avec son état ; ou null. Lue à chaque image (indication, marques) : faite une fois
+        /// par tick de la session (lancer, abandonner ou éveiller l'Érance rouvrent la session).
+        /// </summary>
         public HeroicStoneView? HeroicStone
         {
             get
             {
-                if (_dungeonBook?.Heroic is null || !(World.Dungeon is Dungeon d) || !(d.Heroic is DungeonHeroic h) || World.Definition?.Id != d.SealZone) return null;
-                bool running = World.HeroicRun?.Dungeon == d.Id;
-                HeroicStoneState state = !World.ChiefBeaten(d) ? HeroicStoneState.Sleeping
-                    : running ? HeroicStoneState.Running
-                    : World.EranceRankOf(d) > 0 ? HeroicStoneState.OtherMode : HeroicStoneState.Ready;
-                string rules = RuleNames(running ? World.HeroicRulesHere : RulesNow(d));
-                return new HeroicStoneView(d.Id, Text(d.Name), h.Stone.X.Raw / 10000.0, h.Stone.Z.Raw / 10000.0, state, rules, HeroicRecordText(d));
+                long tick = World.Zone.Engine.CurrentTick;
+                if (ReferenceEquals(_heroicStone.World, World) && _heroicStone.Tick == tick) return _heroicStone.View;
+                HeroicStoneView? view = BuildHeroicStone();
+                _heroicStone = (World, tick, view);
+                return view;
             }
+        }
+
+        private (WorldSession? World, long Tick, HeroicStoneView? View) _heroicStone = (null, -1, null);
+
+        private HeroicStoneView? BuildHeroicStone()
+        {
+            if (_dungeonBook?.Heroic is null || !(World.Dungeon is Dungeon d) || !(d.Heroic is DungeonHeroic h) || World.Definition?.Id != d.SealZone) return null;
+            bool running = World.HeroicRun?.Dungeon == d.Id;
+            HeroicStoneState state = !World.ChiefBeaten(d) ? HeroicStoneState.Sleeping
+                : running ? HeroicStoneState.Running
+                : World.EranceRankOf(d) > 0 ? HeroicStoneState.OtherMode : HeroicStoneState.Ready;
+            string rules = RuleNames(running ? World.HeroicRulesHere : RulesNow(d));
+            return new HeroicStoneView(d.Id, Text(d.Name), h.Stone.X.Raw / 10000.0, h.Stone.Z.Raw / 10000.0, state, rules, HeroicRecordText(d));
         }
 
         /// <summary>Le record de <paramref name="d"/> en mots, ou null (aucune course finie).</summary>
