@@ -61,7 +61,7 @@ public sealed class V319ExplorationTests : IDisposable
     {
         ExplorationLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((2, 45, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((2, 46, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36   // V3.22 : rares nommées et arène du camp
         Assert.Equal((34, 16, 6, 16, 5, 7), (Book.Treasures.Count, Book.Stones.Count, Book.Maps.Count, Book.Puzzles.Count, Book.Hunts.Count, Book.Bells.Count));   // V3.24.1 : sept cloches, deux énigmes et la salle cachée
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "exploration.schema.json")).IsValid(JsonDocument.Parse(Shipped).RootElement));
         // Rangs : du premier à 0 au dernier, atteint avec tout le catalogue (« Grand Cartographe des Vallons »).

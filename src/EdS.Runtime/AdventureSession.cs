@@ -616,7 +616,7 @@ namespace EdS.Runtime
             world.UseFishing(_fishingBook);   // pêche et carnet (une ligne à l'eau ne passe pas d'une session à l'autre)
             world.UseCollections(_collectionsBook);   // V3.17 : collections (sauvegarde v34)
             world.UseChronicle(_chronicleBook);   // V3.24.2 : chronique du Bourg (sauvegarde v43)
-            world.UseStalls(_stallsBook);   // V3.24.6 : échoppes d'artisan (sauvegarde v45)
+            world.UseStalls(_stallsBook);   // V3.24.6 : échoppes d'artisan (sauvegarde v46)
         }
 
         /// <summary>
@@ -1922,6 +1922,11 @@ namespace EdS.Runtime
         public bool Drink()
         {
             // V2.96 (défaut 15) : ce que le sac contient vraiment (un objet gagné pendant la session compris) ; PV pleins : rien à boire.
+            if (World.HealingForbidden)   // V3.24.4 : « Sans soins » (course héroïque) : ni potion ni plat dans le donjon
+            {
+                Say("text.ui.v3244.heroic.no_heal");
+                return false;
+            }
             string? best = World.Drinkable().OrderBy(id => _items.Item(id).Heal).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
             if (best is null)
             {
@@ -3351,6 +3356,11 @@ namespace EdS.Runtime
         public bool Rest()
         {
             if (!CanRest) return false;
+            if (World.HealingForbidden)   // V3.24.4 : « Sans soins » (course héroïque) : pas de halte (PV pleins) tant que la course dure
+            {
+                Say("text.ui.v3244.heroic.no_rest");
+                return false;
+            }
             TrackSafePoint();
             World.CampCompanions();   // V3.23 : à la halte, les compagnons tombés se relèvent (lien d'une halte)
             Reopen("text.ui.rested");

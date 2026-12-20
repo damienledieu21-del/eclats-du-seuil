@@ -19,8 +19,8 @@ namespace EdS.Data.Tests;
 
 /// <summary>
 /// V3.24.6 (« une échoppe pour chaque métier », décisions de Damien du 19 décembre 2026, 20 h 30) : moteur d'échoppe commun et boulangerie.
-/// Catalogue <c>stalls.json</c> (version 1, validateur unique au chemin précis), sauvegarde v45 (<c>character.stalls</c>, chaînée après la 44
-/// des cartes postales, anciennes lues), règles pures (demande du jour, prix, offre de commande), session (louer, poser, reprendre, héler,
+/// Catalogue <c>stalls.json</c> (version 1, validateur unique au chemin précis), sauvegarde v46 (<c>character.stalls</c>, chaînée après la 45
+/// de l'Héroïque, anciennes lues), règles pures (demande du jour, prix, offre de commande), session (louer, poser, reprendre, héler,
 /// commis en ton absence, plafond du jour, commandes) avec ses refus atomiques, tests adversariaux de l'or (acheter puis revendre, pièces
 /// signées d'un autre, plafond, absence) et le lieu d'essai « etal ».
 /// </summary>
@@ -119,10 +119,10 @@ public class V3246EchoppesTests
     [Fact]
     public void Versions_et_catalogue_livre()
     {
-        Assert.Equal((45, 45, 44), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.PostcardsSince));
+        Assert.Equal((46, 46, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.HeroicSince));   // chaînée après la 45 de l'Héroïque (PR #407)
         Assert.Equal((1, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
             SavedStalls.MaxMade, SavedStalls.MaxReputation));
-        Assert.Equal("0.72.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.73.0-provisoire", Texts.ContentVersion);   // 0.72.0 : donjons héroïques (PR #407)
         StallsBook book = Book.Value;
         Assert.Equal("0.1.0-provisoire", book.ContentVersion);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "stalls.schema.json"))
@@ -211,7 +211,7 @@ public class V3246EchoppesTests
     private static IEnumerable<string> PathsOf(SaveLoadResult r) => r.Report.Errors.Select(e => e.Path);
 
     [Fact]
-    public void Sauvegarde_v45_aller_retour_et_versions_d_avant()
+    public void Sauvegarde_v46_aller_retour_et_versions_d_avant()
     {
         string text = SaveText(Hero(0).WithStalls(SampleStalls()));
         Assert.Contains(SaveVersion.Current, text, StringComparison.Ordinal);
@@ -226,14 +226,32 @@ public class V3246EchoppesTests
         SavedStall s = read.Save!.Character!.Stalls.Of(Stall)!;
         Assert.Equal((120, 12L, 3, 2, 1, 40L, true, "pain_du_hameau", 14L, 12L, 2), (s.Reputation, s.Day, s.Served, s.Sold, s.Clerk, s.Earned, s.Held, s.Order!.Id, s.Order.Due, s.Taken, s.Orders));
         Assert.Equal(5, read.Save.Character.Stalls.MadeOf(Pain, ItemQuality.Normal));
-        // Sans échoppe, rien n'est écrit ; une sauvegarde de version 44 est lue sans échoppe et réécrite en 45 ; « stalls » y est inconnu.
+        // Sans échoppe, rien n'est écrit ; une sauvegarde de version 45 (ou 44) est lue sans échoppe et réécrite en 46 ; « stalls » y est inconnu.
         string plain = SaveText(Hero(0));
         Assert.DoesNotContain("\"stalls\"", plain, StringComparison.Ordinal);
-        SaveLoadResult v44 = SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": 44"));
-        Assert.True(v44.IsValid, v44.Report.ToString());
-        Assert.True(v44.Save!.Character!.Stalls.IsEmpty);
-        Assert.Contains(SaveVersion.Current, SaveJsonReader.Write(v44.Save), StringComparison.Ordinal);
-        Assert.Contains("$.data.character.stalls", PathsOf(SaveJsonReader.Read(text.Replace(SaveVersion.Current, "\"schemaVersion\": 44"))));
+        foreach (int old in new[] { 45, 44 })
+        {
+            SaveLoadResult before = SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": " + old));
+            Assert.True(before.IsValid, before.Report.ToString());
+            Assert.True(before.Save!.Character!.Stalls.IsEmpty);
+            Assert.Contains(SaveVersion.Current, SaveJsonReader.Write(before.Save), StringComparison.Ordinal);
+            Assert.Contains("$.data.character.stalls", PathsOf(SaveJsonReader.Read(text.Replace(SaveVersion.Current, "\"schemaVersion\": " + old))));
+        }
+        // L'Héroïque (v45) et les échoppes (v46) vont ensemble : l'Héroïque écrit d'abord, puis les échoppes ; une v45 avec son Héroïque est
+        // lue telle quelle et réécrite en 46.
+        var heroic = new SavedHeroic(new[] { new SavedHeroicRecord("crypte_chapelle", 36_000, 1) }, null, Array.Empty<string>());
+        string both = SaveText(Hero(0).WithHeroic(heroic).WithStalls(SampleStalls()));
+        int heroicAt = both.IndexOf("      \"heroic\": {", StringComparison.Ordinal), stallsAt = both.IndexOf("      \"stalls\": {", StringComparison.Ordinal);
+        Assert.True(heroicAt > 0 && stallsAt > heroicAt, both);
+        SaveLoadResult bothRead = SaveJsonReader.Read(both);
+        Assert.True(bothRead.IsValid, bothRead.Report.ToString());
+        Assert.Equal(both, SaveJsonReader.Write(bothRead.Save!));
+        Assert.Equal((36_000L, false), (bothRead.Save!.Character!.Heroic.Records[0].Best, bothRead.Save.Character.Stalls.IsEmpty));
+        Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json")).IsValid(JsonDocument.Parse(both).RootElement));
+        SaveLoadResult heroicOnly = SaveJsonReader.Read(SaveText(Hero(0).WithHeroic(heroic)).Replace(SaveVersion.Current, "\"schemaVersion\": 45"));
+        Assert.True(heroicOnly.IsValid, heroicOnly.Report.ToString());
+        Assert.Equal((false, true), (heroicOnly.Save!.Character!.Heroic.IsEmpty, heroicOnly.Save.Character.Stalls.IsEmpty));
+        Assert.Contains(SaveVersion.Current, SaveJsonReader.Write(heroicOnly.Save), StringComparison.Ordinal);
         Assert.True(SaveJsonReader.Read(plain.Replace(SaveVersion.Current, "\"schemaVersion\": 33")).IsValid);
         // Formes refusées au chemin précis.
         const string r = "$.data.character.stalls.rented.boulangerie";
@@ -787,7 +805,7 @@ public class V3246EchoppesTests
         Assert.Contains("a.StallHint is string stall", game, StringComparison.Ordinal);
         foreach (string call in new[] { "a.RentStall()", "a.TakeFromStall(", "a.PlaceOnStall(", "a.CallCustomer()", "a.TakeStallOrder()", "a.DeliverStallOrder()" })
             Assert.Contains(call, view, StringComparison.Ordinal);
-        // Chaque texte cité par la fenêtre et les annonces existe (textes 0.72.0).
+        // Chaque texte cité par la fenêtre et les annonces existe (textes 0.73.0).
         string runtime = File.ReadAllText(Path.Combine(root, "src", "EdS.Runtime", "AdventureSession.Stalls.cs")) + view;
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(runtime, "\"(text\\.v3246\\.[a-z0-9_.]+)\""))
             if (!m.Groups[1].Value.EndsWith(".", StringComparison.Ordinal)) Assert.True(Texts.Has(m.Groups[1].Value), m.Groups[1].Value);   // « why. » : préfixe

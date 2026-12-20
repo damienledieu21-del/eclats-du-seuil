@@ -476,7 +476,12 @@ namespace EdS.Data.Json
                     c.Present.Add("chronicle");
                     c.Chronicle = ReadChronicle(input, v, p);
                 },
-                ["stalls"] = (v, p) =>   // V3.24.6 : échoppes (version 45), facultatives
+                ["heroic"] = (v, p) =>   // V3.24.4 : Héroïque des donjons (version 45), facultatif
+                {
+                    c.Present.Add("heroic");
+                    c.Heroic = ReadHeroic(input, v, p);
+                },
+                ["stalls"] = (v, p) =>   // V3.24.6 : échoppes (version 46), facultatives
                 {
                     c.Present.Add("stalls");
                     c.Stalls = ReadStalls(input, v, p);
@@ -874,7 +879,7 @@ namespace EdS.Data.Json
         }
 
         /// <summary>
-        /// V3.24.6 (version 45) : <c>stalls</c> : <c>made</c> (pièces de ta main : <c>{ "item", "quality"?, "count" }</c>, qualité « superior »
+        /// V3.24.6 (version 46) : <c>stalls</c> : <c>made</c> (pièces de ta main : <c>{ "item", "quality"?, "count" }</c>, qualité « superior »
         /// ou absente) et <c>rented</c> (échoppes louées, par identifiant), chacun facultatif mais jamais vide. Une forme invalide est signalée au
         /// chemin, rien n'est gardé.
         /// </summary>
@@ -1060,6 +1065,67 @@ namespace EdS.Data.Json
             catch (ArgumentException x) { input.Report.Add(p, ValidationCode.InvalidValue, x.Message); return null; }
         }
 
+        /// <summary>
+        /// V3.24.4 (version 45) : <c>heroic</c> : <c>records</c> (<c>{ "&lt;donjon&gt;": { "best": ticks, "wins": n } }</c>), <c>run</c>
+        /// (<c>{ "dungeon": …, "rule": …, "ticks": t }</c>) et <c>worn</c> (apparences portées), tous facultatifs. Une forme invalide est
+        /// signalée au chemin, rien n'est gardé.
+        /// </summary>
+        private static SavedHeroic? ReadHeroic(JsonInput input, JsonElement v, string p)
+        {
+            var records = new List<SavedHeroicRecord>();
+            SavedHeroicRun? run = null;
+            var worn = new List<string>();
+            int errors = input.Report.Errors.Count;
+            bool read = input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["records"] = (e, ep) =>
+                {
+                    if (!input.RequireKind(e, JsonValueKind.Object, ep, "objet « donjon : record »")) return;
+                    foreach (JsonProperty property in input.UniqueProperties(e, ep))
+                    {
+                        if (records.Count >= SavedHeroic.MaxRecords) { input.Report.Add(ep, ValidationCode.LimitExceeded, $"au plus {SavedHeroic.MaxRecords} records."); return; }
+                        string rp = ep + "." + property.Name;
+                        long? best = null;
+                        int? wins = null;
+                        if (!input.ReadFields(property.Value, rp, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["best"] = (x, xp) => best = input.Int64(x, xp),
+                            ["wins"] = (x, xp) => wins = input.Int32(x, xp),
+                        })) continue;
+                        if (best is null) { input.Report.Add(rp + ".best", ValidationCode.MissingField, "champ obligatoire absent (meilleur temps)."); continue; }
+                        if (wins is null) { input.Report.Add(rp + ".wins", ValidationCode.MissingField, "champ obligatoire absent (courses finies)."); continue; }
+                        try { records.Add(new SavedHeroicRecord(property.Name, best.Value, wins.Value)); }
+                        catch (ArgumentException x) { input.Report.Add(rp, ValidationCode.InvalidValue, x.Message); }
+                    }
+                },
+                ["run"] = (e, ep) =>
+                {
+                    string? dungeon = null, rule = null;
+                    long? ticks = null;
+                    if (!input.ReadFields(e, ep, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["dungeon"] = (x, xp) => dungeon = input.Text(x, xp),
+                        ["rule"] = (x, xp) => rule = input.Text(x, xp),
+                        ["ticks"] = (x, xp) => ticks = input.Int64(x, xp),
+                    })) return;
+                    if (dungeon is null) { input.Report.Add(ep + ".dungeon", ValidationCode.MissingField, "champ obligatoire absent (donjon)."); return; }
+                    if (rule is null) { input.Report.Add(ep + ".rule", ValidationCode.MissingField, "champ obligatoire absent (règle de la semaine)."); return; }
+                    if (ticks is null) { input.Report.Add(ep + ".ticks", ValidationCode.MissingField, "champ obligatoire absent (temps couru)."); return; }
+                    try { run = new SavedHeroicRun(dungeon, rule, ticks.Value); }
+                    catch (ArgumentException x) { input.Report.Add(ep, ValidationCode.InvalidValue, x.Message); }
+                },
+                ["worn"] = (e, ep) => input.ReadLimitedList(e, ep, SavedHeroic.MaxWorn, n => $"{n} apparences portées, au plus {SavedHeroic.MaxWorn}.", (x, xp) =>
+                {
+                    string? look = input.Text(x, xp);
+                    if (look != null) worn.Add(look);
+                    return look;
+                }),
+            });
+            if (!read || input.Report.Errors.Count != errors) return null;
+            try { return new SavedHeroic(records, run, worn); }
+            catch (ArgumentException x) { input.Report.Add(p, ValidationCode.InvalidValue, x.Message); return null; }
+        }
+
         private static readonly string[] OccurrenceFields =
         {
             "boss", "window", "signsStartMs", "memory", "nowMs", "gridMs", "stage", "outcome", "site", "at", "path", "destroyed", "objectiveSince",
@@ -1207,7 +1273,7 @@ namespace EdS.Data.Json
         }
 
         /// <summary>
-        /// V3.24.6 (version 45) : <c>stalls</c> sur une ligne : pièces de ta main (ordre ordinal), puis échoppes louées (ordre ordinal), chacune
+        /// V3.24.6 (version 46) : <c>stalls</c> sur une ligne : pièces de ta main (ordre ordinal), puis échoppes louées (ordre ordinal), chacune
         /// avec sa réputation, sa journée en cours, ses cases, sa commande acceptée et ses fêtes ; les champs par défaut ne s'écrivent pas.
         /// </summary>
         private static void WriteStalls(StringBuilder b, SavedStalls stalls)
@@ -1533,7 +1599,18 @@ namespace EdS.Data.Json
                     + (e.Day is long d ? ", \"day\": " + d.ToString(CultureInfo.InvariantCulture) : "") + "}")) + "]");
                 b.Append("      \"chronicle\": {").Append(string.Join(", ", parts)).Append("},\n");
             }
-            if (!c.Stalls.IsEmpty) WriteStalls(b, c.Stalls);   // V3.24.6 (version 45) : déjà validées à la construction
+            if (!c.Heroic.IsEmpty)   // V3.24.4 (version 45) : déjà validé à la construction
+            {
+                var parts = new List<string>();
+                if (c.Heroic.Records.Count > 0)
+                    parts.Add("\"records\": {" + string.Join(", ", c.Heroic.Records.Select(r => "\"" + r.Dungeon + "\": {\"best\": "
+                        + r.Best.ToString(CultureInfo.InvariantCulture) + ", \"wins\": " + r.Wins.ToString(CultureInfo.InvariantCulture) + "}")) + "}");
+                if (c.Heroic.Run is SavedHeroicRun run)
+                    parts.Add("\"run\": {\"dungeon\": \"" + run.Dungeon + "\", \"rule\": \"" + run.Rule + "\", \"ticks\": " + run.Ticks.ToString(CultureInfo.InvariantCulture) + "}");
+                if (c.Heroic.Worn.Count > 0) parts.Add("\"worn\": [" + string.Join(", ", c.Heroic.Worn.Select(Quoted)) + "]");
+                b.Append("      \"heroic\": {").Append(string.Join(", ", parts)).Append("},\n");
+            }
+            if (!c.Stalls.IsEmpty) WriteStalls(b, c.Stalls);   // V3.24.6 (version 46) : déjà validées à la construction
             // Sous-lot V1.4 (version 11) : fabrications tentées, un seul nombre.
             if (c.Crafts < 0 || c.Crafts > SavedCharacter.MaxCrafts) throw new ArgumentException($"Fabrications hors de [0, {SavedCharacter.MaxCrafts}].", nameof(c));
             b.Append("      \"crafts\": ").Append(c.Crafts.ToString(CultureInfo.InvariantCulture)).Append(",\n");

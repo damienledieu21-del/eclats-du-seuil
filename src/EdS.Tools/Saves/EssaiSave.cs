@@ -153,6 +153,10 @@ namespace EdS.Tools.Saves
             // sans condition de moment, de saison ni de temps, à 18 m d'un point sûr.
             new EssaiPlace("photo", AdventureSession.ZoneId, "arbre_millenaire", "au pied de l'arbre millénaire (forêt des loups profonde), sur son point de vue : F12 (ou l'album, L) ouvre le mode photo ; cadrer l'arbre (au nord) et prendre la photo (Espace) : carte postale à l'album",
                 new EssaiTarget("point de vue « L'arbre millénaire »", -843, 770, 3)),
+            // V3.24.4 (décision de Damien du 19 décembre 2026, donjons héroïques) : dans la crypte de la chapelle, devant la pierre de l'Héroïque
+            // (le sacristain est déjà vaincu dans la sauvegarde d'essai : une course peut partir).
+            new EssaiPlace("heroique", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, devant la pierre de l'Héroïque (à 5 m du sceau de l'Érance) : F lance une course héroïque (règle propre « Un seul compagnon » et règle de la semaine, chrono en haut de l'écran) ; F de nouveau l'abandonne",
+                new EssaiTarget("pierre de l'Héroïque", -1.5, 5, 3)),
         }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(StallPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.6 : l'étal
 
         /// <summary>

@@ -18,6 +18,10 @@ namespace EdS.Data.Dungeons
     public sealed class DungeonCatalogData
     {
         public EranceRulesData? Erance { get; set; }
+
+        /// <summary>V3.24.4 (version 2) : règles communes de l'Héroïque, facultatives.</summary>
+        public HeroicRulesData? Heroic { get; set; }
+
         public List<DungeonData?>? Dungeons { get; set; }
         public List<TrapData?>? Traps { get; set; }
         public List<DoorLockData?>? Locks { get; set; }
@@ -39,6 +43,44 @@ namespace EdS.Data.Dungeons
         public DungeonSealData? Seal { get; set; }
         public ExplorationRewardsData? First { get; set; }
         public ExplorationRewardsData? Again { get; set; }
+
+        /// <summary>V3.24.4 (version 2) : l'Héroïque du donjon, facultatif.</summary>
+        public DungeonHeroicData? Heroic { get; set; }
+    }
+
+    /// <summary>V3.24.4 : règles communes de l'Héroïque : force (pour cent), règles possibles, règles que la semaine peut tirer.</summary>
+    public sealed class HeroicRulesData
+    {
+        public int? Percent { get; set; }
+        public List<HeroicRuleData?>? Rules { get; set; }
+        public List<string?>? Week { get; set; }
+    }
+
+    /// <summary>V3.24.4 : une règle de l'Héroïque (son genre décide du réglage attendu).</summary>
+    public sealed class HeroicRuleData
+    {
+        public string? Id { get; set; }
+        public string? Kind { get; set; }
+        public string? Name { get; set; }
+        public string? Text { get; set; }
+        public int? DamagePercent { get; set; }
+        public int? RearmSeconds { get; set; }
+        public int? NoticePercent { get; set; }
+    }
+
+    /// <summary>V3.24.4 : l'Héroïque d'un donjon : règle propre, pierre de l'Héroïque, temps des paliers (secondes).</summary>
+    public sealed class DungeonHeroicData
+    {
+        public string? Rule { get; set; }
+        public PointData? Stone { get; set; }
+        public HeroicTiersData? Tiers { get; set; }
+    }
+
+    public sealed class HeroicTiersData
+    {
+        public int? Bronze { get; set; }
+        public int? Silver { get; set; }
+        public int? Gold { get; set; }
     }
 
     /// <summary>Le dernier chef du donjon : sa zone et son identifiant (un chef de la zone).</summary>

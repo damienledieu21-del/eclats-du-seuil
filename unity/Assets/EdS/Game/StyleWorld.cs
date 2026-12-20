@@ -296,6 +296,22 @@ namespace EdS.Game
         private static Light _caveLamp;
 
         /// <summary>
+        /// V3.24.4 : « Noir complet » (règle d'une course héroïque) : le dessous s'assombrit (exposition retirée, brume plus proche, lanterne
+        /// plus courte ; <see cref="HeroicLooks.DarkExposure"/>, <see cref="HeroicLooks.DarkFog"/>). Affichage seulement : l'attention aux
+        /// pièges, elle, est réduite par le cœur.
+        /// </summary>
+        public static bool HeroicDark { get; private set; }
+
+        /// <summary>V3.24.4 : passe dans le « Noir complet » ou en sort (rien ne se refait sans changement).</summary>
+        public static void SetHeroicDark(bool dark)
+        {
+            if (HeroicDark == dark) return;
+            HeroicDark = dark;
+            if (_caveLamp != null) _caveLamp.range = (float)(CaveLooks.LampRange * (dark ? HeroicLooks.DarkFog : 1.0));
+            Refresh();
+        }
+
+        /// <summary>
         /// V2.60 (essai automatique du 29 novembre 2026 : dessous presque noirs) : dans un dessous, place la lanterne au-dessus de
         /// <paramref name="hero"/> (chaque image) ; ailleurs, ou sans personnage, elle est éteinte. Affichage seulement.
         /// </summary>
@@ -314,7 +330,7 @@ namespace EdS.Game
                 _caveLamp.type = LightType.Point;
                 _caveLamp.color = new Color((float)CaveLooks.LampColor.R, (float)CaveLooks.LampColor.G, (float)CaveLooks.LampColor.B);
                 _caveLamp.intensity = (float)CaveLooks.LampIntensity;
-                _caveLamp.range = (float)CaveLooks.LampRange;
+                _caveLamp.range = (float)(CaveLooks.LampRange * (HeroicDark ? HeroicLooks.DarkFog : 1.0));   // V3.24.4 : « Noir complet »
                 _caveLamp.shadows = LightShadows.None;   // une lumière qui bouge sans ombre : peu coûteuse, même sur un PC modeste
             }
             _caveLamp.enabled = true;
@@ -566,6 +582,11 @@ namespace EdS.Game
             RenderSettings.fogColor = fog;
             RenderSettings.fogStartDistance = (float)CaveLooks.FogStart;
             RenderSettings.fogEndDistance = (float)CaveLooks.FogEnd;
+            if (HeroicDark)   // V3.24.4 : « Noir complet » : la brume plus proche
+            {
+                RenderSettings.fogStartDistance *= (float)HeroicLooks.DarkFog;
+                RenderSettings.fogEndDistance *= (float)HeroicLooks.DarkFog;
+            }
             if (_sun != null)
             {
                 if (_outdoorSun <= 0f && _sun.intensity > 0f) _outdoorSun = _sun.intensity;
@@ -593,7 +614,8 @@ namespace EdS.Game
             {
                 // V2.98 (essai automatique du 3 décembre 2026 : dessous à 28 sur 255 autour du héros) : un demi-diaphragme de plus qu'une pièce,
                 // et des bords moins noirs.
-                _colors.postExposure.value = catalog.Exposure + catalog.IndoorExposure + (float)CaveLooks.Exposure + BrightnessSetting.ExposureOffset;
+                _colors.postExposure.value = catalog.Exposure + catalog.IndoorExposure + (float)CaveLooks.Exposure + BrightnessSetting.ExposureOffset
+                    - (HeroicDark ? (float)HeroicLooks.DarkExposure : 0f);   // V3.24.4 : « Noir complet »
                 _colors.contrast.value = catalog.Contrast;
                 _colors.saturation.value = catalog.Saturation * 0.85f;
                 _vignette.intensity.value = Mathf.Min(0.45f, catalog.Vignette + (float)CaveLooks.Vignette);

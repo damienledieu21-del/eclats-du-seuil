@@ -712,11 +712,18 @@ namespace EdS.Data.Zones
         /// chaque forme de chaque chef renforcées à <paramref name="percent"/> % (<see cref="ZoneScaling.Strengthen"/> : PV et dégâts bruts,
         /// mêmes arrondis et plafonds). La même zone à 100 %.
         /// </summary>
-        public ZoneDefinition Awakened(long percent)
+        public ZoneDefinition Awakened(long percent) => Awakened(percent, percent);
+
+        /// <summary>
+        /// V3.24.4 (donjons héroïques) : comme <see cref="Awakened(long)"/>, avec <paramref name="healthPercent"/> % des PV et
+        /// <paramref name="damagePercent"/> % des dégâts bruts (« Ennemis enragés » : les dégâts plus forts que les PV). La même zone à 100 % et 100 %.
+        /// </summary>
+        public ZoneDefinition Awakened(long healthPercent, long damagePercent)
         {
-            if (percent < 100 || percent > 10_000) throw new ArgumentOutOfRangeException(nameof(percent));
-            if (percent == 100) return this;
-            AssailantSetup One(AssailantSetup a) => a.Placement is null ? a : ZoneScaling.Strengthen(a, percent);
+            if (healthPercent < 100 || healthPercent > 10_000) throw new ArgumentOutOfRangeException(nameof(healthPercent));
+            if (damagePercent < 100 || damagePercent > 10_000) throw new ArgumentOutOfRangeException(nameof(damagePercent));
+            if (healthPercent == 100 && damagePercent == 100) return this;
+            AssailantSetup One(AssailantSetup a) => a.Placement is null ? a : ZoneScaling.Strengthen(a, healthPercent, damagePercent);
             var strong = new Dictionary<string, AssailantSetup>(StringComparer.Ordinal);
             foreach (CombatantSetup c in Setup.Combatants)
                 if (c is AssailantSetup a) strong[a.Id] = One(a);

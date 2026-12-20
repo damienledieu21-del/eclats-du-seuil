@@ -137,7 +137,7 @@ namespace EdS.World
     }
 
     /// <summary>
-    /// V3.24.6 (« une échoppe pour chaque métier », décisions de Damien du 19 décembre 2026, 20 h 30 ; sauvegarde v45) : les échoppes
+    /// V3.24.6 (« une échoppe pour chaque métier », décisions de Damien du 19 décembre 2026, 20 h 30 ; sauvegarde v46) : les échoppes
     /// d'artisan du joueur en jeu, un seul moteur pour toutes, réglé par <c>stalls.json</c>. Distinctes des boutiques des marchands
     /// (<see cref="Market"/>, <c>ShopRules</c>) : l'échoppe est un étal du marché que le joueur loue une fois.
     /// <list type="bullet">

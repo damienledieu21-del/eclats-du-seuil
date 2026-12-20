@@ -136,7 +136,7 @@ public sealed class FetesF6CostumesPlatsTests
         Assert.Empty(a.FeastDishes);
         Assert.False(a.EatFeastDish(Carnaval));
         Assert.Contains("Vous n'avez plus de ce plat.", a.DrainMessages());
-        Assert.Equal(45, SaveValidator.CurrentSchemaVersion);   // V3.23.12 : dégâts du héros lui-même (41) ; V3.23.11 : place exacte de reprise (40) ; V3.23 : boss du monde (39) ; V3.22 : arène du camp (38) ; V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // format inchangé par les plats (28 : lieux reconstruits)   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(46, SaveValidator.CurrentSchemaVersion);   // V3.23.12 : dégâts du héros lui-même (41) ; V3.23.11 : place exacte de reprise (40) ; V3.23 : boss du monde (39) ; V3.22 : arène du camp (38) ; V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // format inchangé par les plats (28 : lieux reconstruits)   // V3.22 : rares nommées et arène du camp
     }
 
     [Fact]

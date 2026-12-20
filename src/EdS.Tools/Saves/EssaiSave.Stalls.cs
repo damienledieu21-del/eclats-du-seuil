@@ -59,7 +59,7 @@ namespace EdS.Tools.Saves
             return (world.WorldDay, world.StallCustomers(stall).Count(c => c.Minute <= minute));
         }
 
-        /// <summary>Étape 2 : la sauvegarde avec la boulangerie louée, ses pains posés, ses pièces de ta main et la commande acceptée (v45).</summary>
+        /// <summary>Étape 2 : la sauvegarde avec la boulangerie louée, ses pains posés, ses pièces de ta main et la commande acceptée (v46).</summary>
         internal static WorldSave WithStall(WorldSave saved, long day, int passed)
         {
             SavedCharacter hero = saved.Character ?? throw new InvalidOperationException("Sauvegarde d'essai sans personnage.");

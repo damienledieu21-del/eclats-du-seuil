@@ -69,6 +69,9 @@ namespace EdS.World
         /// </summary>
         public HomeRefusal SleepInBed()
         {
+            // V3.24.4 (décision de Damien du 20 décembre 2026) : « Sans soins » vaut partout tant que la course héroïque dure : la nuit au lit
+            // (halte, PV pleins) est refusée, sans rien changer.
+            if (HealingForbidden) return HomeRefusal.NoHeal;
             HomeRefusal why = Inside(out HomeBook book, out SavedHome home);
             if (why != HomeRefusal.None) return why;
             if (!HomeRules.Has(home, book, HomeUse.Bed)) return HomeRefusal.NothingThere;

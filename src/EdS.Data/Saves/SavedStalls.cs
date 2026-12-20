@@ -5,7 +5,7 @@ using System.Linq;
 namespace EdS.Data.Saves
 {
     /// <summary>
-    /// V3.24.6 (sauvegarde v45) : pièces « de ta main » d'un objet et d'une qualité, pas encore posées à l'étal : le compte de ce que le
+    /// V3.24.6 (sauvegarde v46) : pièces « de ta main » d'un objet et d'une qualité, pas encore posées à l'étal : le compte de ce que le
     /// personnage a fabriqué ou récolté (sans marque : une pièce signée porte déjà la sienne). Une pièce posée à l'étal en prend une ; reprise
     /// de l'étal, elle la rend. C'est la règle « seules les pièces fabriquées par le joueur se vendent » (décision de Damien du 19 décembre
     /// 2026) : on ne pose jamais plus de pièces d'un objet qu'on n'en a fait, donc acheter puis revendre ne rapporte rien.
@@ -75,7 +75,7 @@ namespace EdS.Data.Saves
     }
 
     /// <summary>
-    /// V3.24.6 (sauvegarde v45) : une échoppe louée par le personnage : sa réputation de métier (0 à <see cref="SavedStalls.MaxReputation"/>),
+    /// V3.24.6 (sauvegarde v46) : une échoppe louée par le personnage : sa réputation de métier (0 à <see cref="SavedStalls.MaxReputation"/>),
     /// ses cases, la journée en cours (<see cref="Day"/> : clients passés, pièces vendues en personne et par le commis, cuivre gagné, jour tenu),
     /// la commande acceptée, le jour où la dernière commande a été prise, les commandes livrées et la dernière édition de chaque fête dont la
     /// commande a été prise.
@@ -176,7 +176,7 @@ namespace EdS.Data.Saves
     }
 
     /// <summary>
-    /// V3.24.6 (sauvegarde v45, décisions de Damien du 19 décembre 2026, 20 h 30) : les échoppes du personnage (<c>character.stalls</c>, à part
+    /// V3.24.6 (sauvegarde v46, décisions de Damien du 19 décembre 2026, 20 h 30) : les échoppes du personnage (<c>character.stalls</c>, à part
     /// des boutiques des marchands) : les pièces de sa main pas encore posées (<see cref="Made"/>, par objet et qualité, ordre ordinal) et les
     /// échoppes louées (<see cref="Rented"/>, ordre ordinal de leur identifiant).
     /// </summary>

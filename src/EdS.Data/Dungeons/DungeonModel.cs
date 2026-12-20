@@ -75,8 +75,22 @@ namespace EdS.Data.Dungeons
         /// <summary>Fait appris à la première victoire sur le réveil renforcé (« fact.erance.chapelle.vaincue »).</summary>
         public string EranceFact => "fact.erance." + Id + ".vaincue";
 
+        /// <summary>V3.24.4 (version 2) : le mode héroïque de ce donjon (sa règle propre, sa pierre, ses paliers de temps), ou null : pas d'Héroïque.</summary>
+        public DungeonHeroic? Heroic { get; }
+
+        /// <summary>V3.24.4 : fait appris à la première course héroïque finie (« fact.heroique.chapelle.vaincu »).</summary>
+        public string HeroicFact => "fact.heroique." + Id + ".vaincu";
+
+        /// <summary>V3.24.4 : fait appris la première fois que le chef <paramref name="chief"/> tombe pendant une course héroïque (sa pièce d'apparence).</summary>
+        public string HeroicChiefFact(string chief) => "fact.heroique." + Id + ".chef." + (chief ?? throw new ArgumentNullException(nameof(chief)));
+
+        /// <summary>V3.24.4 : fait du palier de temps <paramref name="tier"/> atteint (« fact.heroique.chapelle.or ») ; un palier donne aussi ceux du dessous.</summary>
+        public string HeroicTierFact(HeroicTier tier) => tier == HeroicTier.None
+            ? throw new ArgumentOutOfRangeException(nameof(tier))
+            : "fact.heroique." + Id + "." + DungeonValidator.TierNames[(int)tier - 1];
+
         internal Dungeon(string id, string name, IEnumerable<string> zones, string chiefZone, string chief, string chiefFact, string sealZone, GroundVector seal,
-            DungeonRewards first, DungeonRewards again)
+            DungeonRewards first, DungeonRewards again, DungeonHeroic? heroic = null)
         {
             Id = id;
             Name = name;
@@ -88,6 +102,121 @@ namespace EdS.Data.Dungeons
             Seal = seal;
             First = first;
             Again = again;
+            Heroic = heroic;
+        }
+    }
+
+    /// <summary>V3.24.4 : palier de temps d'une course héroïque (le meilleur atteint), du plus lent au plus rapide.</summary>
+    public enum HeroicTier
+    {
+        None = 0,
+        Bronze = 1,
+        Silver = 2,
+        Gold = 3,
+    }
+
+    /// <summary>
+    /// V3.24.4 : genre d'une règle de l'Héroïque (« la règle en plus ») : elle ne touche que ce qui existe déjà (soins hors du moteur, force des
+    /// créatures donnée à la zone, pièges du monde, attention aux pièges, places de la troupe), jamais le moteur de combat.
+    /// </summary>
+    public enum HeroicRuleKind
+    {
+        /// <summary>« Sans soins » : ni potion, ni plat, ni repos hors combat dans le donjon.</summary>
+        NoHeal = 0,
+
+        /// <summary>« Ennemis enragés » : dégâts bruts des créatures, des chefs et des pièges du donjon portés à <see cref="HeroicRule.DamagePercent"/> % en plus.</summary>
+        Enraged = 1,
+
+        /// <summary>« Pièges réveillés » : un piège désarmé se réarme après <see cref="HeroicRule.RearmSeconds"/> s.</summary>
+        TrapsAwake = 2,
+
+        /// <summary>« Noir complet » : on ne remarque un piège qu'à <see cref="HeroicRule.NoticePercent"/> % de sa distance d'attention ; l'écran s'assombrit.</summary>
+        Darkness = 3,
+
+        /// <summary>« Un seul compagnon » : seul le premier compagnon de la troupe entre dans le donjon.</summary>
+        OneCompanion = 4,
+    }
+
+    /// <summary>V3.24.4 : une règle de l'Héroïque, telle que l'écrivent les données (identifiant, genre, nom et texte, réglage de son genre).</summary>
+    public sealed class HeroicRule
+    {
+        public string Id { get; }
+        public HeroicRuleKind Kind { get; }
+        public string Name { get; }
+        public string Text { get; }
+
+        /// <summary>« Ennemis enragés » : dégâts bruts en pour cent (au-dessus de 100) ; 100 pour les autres genres.</summary>
+        public int DamagePercent { get; }
+
+        /// <summary>« Pièges réveillés » : secondes avant qu'un piège désarmé se réarme ; 0 pour les autres genres.</summary>
+        public int RearmSeconds { get; }
+
+        /// <summary>« Noir complet » : distance d'attention des pièges en pour cent (au-dessous de 100) ; 100 pour les autres genres.</summary>
+        public int NoticePercent { get; }
+
+        internal HeroicRule(string id, HeroicRuleKind kind, string name, string text, int damagePercent, int rearmSeconds, int noticePercent)
+        {
+            Id = id;
+            Kind = kind;
+            Name = name;
+            Text = text;
+            DamagePercent = damagePercent;
+            RearmSeconds = rearmSeconds;
+            NoticePercent = noticePercent;
+        }
+    }
+
+    /// <summary>
+    /// V3.24.4 : les règles communes de l'Héroïque : force (pour cent des PV et des dégâts bruts, comme l'Érance, à son propre taux), les règles
+    /// possibles, et celles que peut tirer la semaine du monde.
+    /// </summary>
+    public sealed class HeroicRules
+    {
+        public int Percent { get; }
+        public IReadOnlyList<HeroicRule> Rules { get; }
+
+        /// <summary>Les règles que la semaine peut tirer, dans l'ordre des données (au moins deux).</summary>
+        public IReadOnlyList<string> Week { get; }
+
+        internal HeroicRules(int percent, IEnumerable<HeroicRule> rules, IEnumerable<string> week)
+        {
+            Percent = percent;
+            Rules = Frozen.List(rules, nameof(rules));
+            Week = Frozen.List(week, nameof(week));
+        }
+
+        public HeroicRule? RuleOf(string id) => Rules.FirstOrDefault(r => r.Id == id);
+    }
+
+    /// <summary>
+    /// V3.24.4 : l'Héroïque d'un donjon : sa règle propre (son identité), la pierre de l'Héroïque à côté du sceau (où l'on lance et abandonne une
+    /// course), et les temps (secondes) des trois paliers : bronze, argent, or (de plus en plus courts).
+    /// </summary>
+    public sealed class DungeonHeroic
+    {
+        public string Rule { get; }
+        public GroundVector Stone { get; }
+
+        /// <summary>Temps des paliers en secondes : bronze, argent, or (décroissants).</summary>
+        public IReadOnlyList<int> TierSeconds { get; }
+
+        internal DungeonHeroic(string rule, GroundVector stone, IEnumerable<int> tierSeconds)
+        {
+            Rule = rule;
+            Stone = stone;
+            TierSeconds = Frozen.List(tierSeconds, nameof(tierSeconds));
+        }
+
+        /// <summary>Temps du palier <paramref name="tier"/> en millisecondes.</summary>
+        public long TierMs(HeroicTier tier) => tier == HeroicTier.None ? throw new ArgumentOutOfRangeException(nameof(tier)) : checked(TierSeconds[(int)tier - 1] * 1000L);
+
+        /// <summary>Le meilleur palier atteint par une course de <paramref name="ms"/> millisecondes (au plus le temps du palier : atteint).</summary>
+        public HeroicTier TierOf(long ms)
+        {
+            if (ms < 0) throw new ArgumentOutOfRangeException(nameof(ms));
+            for (HeroicTier t = HeroicTier.Gold; t >= HeroicTier.Bronze; t--)
+                if (ms <= TierMs(t)) return t;
+            return HeroicTier.None;
         }
     }
 
@@ -204,15 +333,21 @@ namespace EdS.Data.Dungeons
         public int SchemaVersion { get; }
         public string ContentVersion { get; }
         public EranceRules Erance { get; }
+
+        /// <summary>V3.24.4 (version 2) : règles communes de l'Héroïque, ou null (catalogue en version 1, ou sans Héroïque).</summary>
+        public HeroicRules? Heroic { get; }
+
         public IReadOnlyList<Dungeon> Dungeons { get; }
         public IReadOnlyList<DungeonTrap> Traps { get; }
         public IReadOnlyList<DoorLock> Locks { get; }
 
-        internal DungeonBook(int schemaVersion, string contentVersion, EranceRules erance, IEnumerable<Dungeon> dungeons, IEnumerable<DungeonTrap> traps, IEnumerable<DoorLock> locks)
+        internal DungeonBook(int schemaVersion, string contentVersion, EranceRules erance, IEnumerable<Dungeon> dungeons, IEnumerable<DungeonTrap> traps, IEnumerable<DoorLock> locks,
+            HeroicRules? heroic = null)
         {
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
             Erance = erance;
+            Heroic = heroic;
             Dungeons = Frozen.List(dungeons, nameof(dungeons));
             Traps = Frozen.List(traps, nameof(traps));
             Locks = Frozen.List(locks, nameof(locks));

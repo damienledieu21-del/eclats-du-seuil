@@ -38,7 +38,7 @@ public class V317CollectionsTests
     private static readonly Lazy<CollectionsLoadResult> Shipped = new(() =>
         CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog, Book(Zone()), Crafting.Value));
 
-    private static CollectionsBook Catalog => Shipped.Value.Book!;
+    internal static CollectionsBook Catalog => Shipped.Value.Book!;
 
     private static IEnumerable<JsonObject> ZoneFiles() =>
         Directory.GetFiles(Path.Combine(DataDirectory, "world", "zones"), "*.json").OrderBy(f => f, StringComparer.Ordinal)
@@ -53,7 +53,7 @@ public class V317CollectionsTests
     {
         Assert.True(Shipped.Value.Report.IsValid, Shipped.Value.Report.ToString());
         CollectionsBook book = Catalog;
-        Assert.Equal((3, "0.9.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.24.2 : 0.9.0 (Brisaille : espèce et trophée ; 0.8.0 est pris par la V3.23.27) ; V3.23.27 : 0.8.0 (île des saules dormants, butins des grottes noyées ; 0.7.0 est pris par la V3.24.1) ; V3.24.1 : 0.7.0 (0.6.0 est pris par V3.23.26 ; cloches : deux hauts faits, deux titres, la chanson du colporteur)   // V3.21 : 0.4.0 (hauts faits de l'Érance et du frère Gaucelin, seuils de l'exploration) ; V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((3, "0.10.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.24.2 : 0.9.0 (Brisaille : espèce et trophée ; 0.8.0 est pris par la V3.23.27) ; V3.23.27 : 0.8.0 (île des saules dormants, butins des grottes noyées ; 0.7.0 est pris par la V3.24.1) ; V3.24.1 : 0.7.0 (0.6.0 est pris par V3.23.26 ; cloches : deux hauts faits, deux titres, la chanson du colporteur)   // V3.21 : 0.4.0 (hauts faits de l'Érance et du frère Gaucelin, seuils de l'exploration) ; V3.20 : 0.3.0 (haut fait du Serment, butin des pierres) ; V3.19 : version 2, les grandeurs de l'exploration   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { 10, 100, 1000 }, book.Thresholds);   // sujet 4 : 10, 100 puis 1 000 bêtes
         Assert.All(book.BonusPermille, b => Assert.InRange(b, 0, CollectionsValidator.MaxBonusPermille));
         Assert.True(book.Species.Count >= 15, book.Species.Count.ToString());
@@ -143,6 +143,14 @@ public class V317CollectionsTests
         // V3.24.1 : les sept cloches sonnées et la salle cachée ouverte (faits posés par le cœur, sans trophée).
         erance.Add(EdS.World.WorldSession.BellsFact);
         erance.Add(EdS.World.WorldSession.StagFact);
+        // V3.24.4 : les faits de l'Héroïque, posés par le cœur (course finie, paliers de temps, chaque chef du donjon tombé en Héroïque).
+        foreach (Dungeons.Dungeon d in V321DonjonsTests.Book.Dungeons.Where(d => d.Heroic != null))
+        {
+            erance.Add(d.HeroicFact);
+            foreach (Dungeons.HeroicTier t in new[] { Dungeons.HeroicTier.Bronze, Dungeons.HeroicTier.Silver, Dungeons.HeroicTier.Gold }) erance.Add(d.HeroicTierFact(t));
+            foreach (string z in d.Zones)
+                foreach (var chief in V321DonjonsTests.Linked.First(l => l.Id == z).Chiefs) erance.Add(d.HeroicChiefFact(chief.Id));
+        }
         Assert.All(book.Exploits.SelectMany(e => e.When.Facts), f => Assert.Contains(f, erance));
         // Chaque chef des Vallons et des dessous (hors souvenir de la Rupture) a son trophée, à exposer dans la maison.
         // V3.22 : chaque rare nommée aussi ; les épreuves de l'arène, elles, donnent leur trophée par objet (la couronne de la Fosse).
@@ -187,7 +195,7 @@ public class V317CollectionsTests
     [InlineData("deux_sujets", "$.data.exploits[0].when", ValidationCode.InvalidValue)]
     [InlineData("espece_inconnue", "$.data.exploits[0].when.species", ValidationCode.UnknownReference)]
     [InlineData("creature_en_double", "$.data.bestiary.species[1].creatures[0]", ValidationCode.DuplicateId)]
-    [InlineData("titre_orphelin", "$.data.titles[39]", ValidationCode.InvalidValue)]   // V3.19 : quatre titres de l'exploration avant lui ; V3.22 : et six de l'arène et des rares ; V3.24.1 : et deux des cloches
+    [InlineData("titre_orphelin", "$.data.titles[48]", ValidationCode.InvalidValue)]   // V3.19 : quatre titres de l'exploration avant lui ; V3.22 : et six de l'arène et des rares ; V3.24.1 : et deux des cloches
     [InlineData("pourcentage", "$.data.exploits[0].when.atLeast", ValidationCode.OutOfRange)]
     [InlineData("quete_inconnue", "$.data.exploits[0].when.quest", ValidationCode.UnknownReference)]
     [InlineData("trophee_deux_sources", "$.data.trophies[0]", ValidationCode.InvalidValue)]
