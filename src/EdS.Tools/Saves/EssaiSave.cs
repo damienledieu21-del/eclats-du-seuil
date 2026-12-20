@@ -157,7 +157,7 @@ namespace EdS.Tools.Saves
             // (le sacristain est déjà vaincu dans la sauvegarde d'essai : une course peut partir).
             new EssaiPlace("heroique", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, devant la pierre de l'Héroïque (à 5 m du sceau de l'Érance) : F lance une course héroïque (règle propre « Un seul compagnon » et règle de la semaine, chrono en haut de l'écran) ; F de nouveau l'abandonne",
                 new EssaiTarget("pierre de l'Héroïque", -1.5, 5, 3)),
-        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(MeteoPlaces()).Concat(DynamicPlaces()).ToList();   // V3.24.5 : orage, crue, incendie   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(MeteoPlaces()).Concat(StallPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.5 : orage, crue, incendie ; V3.24.6 : l'étal
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -438,6 +438,13 @@ namespace EdS.Tools.Saves
                     }
                     if (world.Companions.Find(companion) is null) throw new InvalidOperationException($"Le compagnon {companion} n'a pas rejoint la troupe.");
                 }
+                (long Day, int Passed) stallDay = default;
+                if (where.Id == StallPlace)
+                {
+                    // V3.24.6 : les pièces de ta main (et deux brioches achetées) au sac ; le jour et les clients déjà passés à l'heure du lieu.
+                    StockStallBag(world);
+                    stallDay = StallDay(world);
+                }
                 if (where.Id == TroopPlace)
                 {
                     // V3.23.22 : un mercenaire engagé par les règles (rang de Guilde, paie retirée) ; les places sont prises : il attend.
@@ -513,6 +520,7 @@ namespace EdS.Tools.Saves
                             saved.Migrated, saved.Sectors, saved.Resume);
                 }
                 if (where.Id == BellsSixPlace) saved = WithSixBells(saved, world);   // V3.24.1 : six cloches sonnées, la septième devant soi
+                if (where.Id == StallPlace) saved = WithStall(saved, stallDay.Day, stallDay.Passed);   // V3.24.6 : la boulangerie louée, garnie, une commande
                 if (where.Zone != AdventureSession.ZoneId)
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
                         new SavedResume(where.SafePoint));

@@ -164,7 +164,7 @@ public sealed class V3243PhotoTests
     [Fact]
     public void Sauvegarde_v44_aller_retour_et_anciennes_sauvegardes()
     {
-        Assert.Equal((45, 44, 35), (SaveValidator.CurrentSchemaVersion, SaveValidator.PostcardsSince, SaveValidator.ExplorationSince));
+        Assert.Equal((46, 44, 35), (SaveValidator.CurrentSchemaVersion, SaveValidator.PostcardsSince, SaveValidator.ExplorationSince));
         SavedCharacter hero = WithCards(Hero(), "relais_du_pont", "col_au_lever", "relais_du_pont");
         Assert.Equal(new[] { "col_au_lever", "relais_du_pont" }, hero.Exploration.Postcards);   // ordre ordinal, sans doublon
         Assert.Same(hero.Exploration, hero.Exploration.WithPostcard("col_au_lever"));
@@ -388,7 +388,7 @@ public sealed class V3243PhotoTests
         Assert.Equal("EdsInterface/Titre/1280/titre_11_hiver_jour", PhotoRules.PaintingPath("titre_11_hiver_jour", DeviceTier.Phone));
         Assert.Equal("EdsInterface/Chargements/1920/ch_02_village", PhotoRules.PaintingPath("ch_02_village", DeviceTier.Full));
         // Tous les textes cités par le mode photo, l'album et les messages existent (version des textes 0.71.0).
-        Assert.Equal("0.73.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.74.0-provisoire", Texts.ContentVersion);
         string unity = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
         string sources = File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")) + File.ReadAllText(Path.Combine(unity, "EdsGame.Photo.cs"))
             + File.ReadAllText(Path.Combine(unity, "AdventureBook.Album.cs"))

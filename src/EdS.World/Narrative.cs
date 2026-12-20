@@ -608,6 +608,15 @@ namespace EdS.World
                 || (c.Kind == ConditionKind.QuestNotStarted && _book.HasQuest(c.Id) && _book.Quest(c.Id).Category == QuestCategory.Main));
         }
 
+        /// <summary>
+        /// V3.24.6 : un jour de marché tenu à son échoppe (la première vente en personne du jour) : les villageois gagnent
+        /// <paramref name="points"/>, annoncé au tick suivant (cause « stall »).
+        /// </summary>
+        internal void StallDayHeld(int points)
+        {
+            if (points > 0) ChangeReputation("villagers", points, "stall", _queued);
+        }
+
         /// <summary>Sous-lot V2.7 : <paramref name="count"/> objets achetés au marché noir des bandits (geste « fence »), annoncé au tick suivant.</summary>
         internal void Fenced(int count)
         {

@@ -502,6 +502,7 @@ namespace EdS.World
             // Le moteur en prend au plus CombatSetup.MaxConsumables sortes : celles du sac d'abord, puis les autres du soin le plus fort au
             // plus faible (les potions avant les vivres), dans l'ordre des identifiants.
             var carried = new List<ConsumableSetup>();
+            ClampMade();   // V3.24.6 (relecture de la PR #408) : les pièces de ta main bornées au sac avant la réserve du combat
             var kinds = items.Items.Where(i => i.Type == ItemType.Consumable).OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
             foreach (ItemDefinition potion in kinds.Where(k => BaseCopies(k.Id) > 0)
                 .Concat(kinds.Where(k => BaseCopies(k.Id) == 0).OrderByDescending(k => k.Heal).ThenBy(k => k.Id, StringComparer.Ordinal))
@@ -512,7 +513,9 @@ namespace EdS.World
                 // Concours de pâtisserie : une pâtisserie de sa main (signée) se garde pour le juge : elle ne part pas au combat, seules
                 // les copies sans marque (achetées) sont emportées ; elle reste donc toujours libre d'être présentée.
                 // Revue Codex de la PR #186 : même règle que la réserve (copies de base seulement : ni marquée, ni de qualité).
-                int count = Math.Min(BaseCopies(potion.Id), potion.Stack);
+                // V3.24.6 : de même, les pièces de ta main destinées à l'étal (comptées sans marque, qualité normale) ne partent pas au combat :
+                // elles restent libres d'être posées ou livrées (elles se boivent toujours, comme toute copie du sac).
+                int count = Math.Min(Math.Max(0, BaseCopies(potion.Id) - _character.Stalls.MadeOf(potion.Id, ItemQuality.Normal)), potion.Stack);
                 if (count > 0) Inventory.Reserve(potion.Id, count);   // revue Codex de la PR #47 : emportés, ils ne se retirent plus de l'inventaire avant d'être bus
             }
             // Sous-lot V1.8c : les bonus actifs s'ajoutent au bonus de l'équipement, dans la limite du combat (BoonGear).
@@ -595,7 +598,14 @@ namespace EdS.World
             // l'histoire, seulement là, comme avant : NodeHere l'a vérifié).
             CombatantView me = Zone.Engine.View(CombatantId);
             GroundVector? at = me.IsPresent && !me.IsDead ? me.Position : null;
-            return w.Gather(node!, Zone.WorldTick, Zone.Engine.TickMilliseconds, at, Inventory, out done);
+            SavedStalls made = ClampedStalls();   // V3.24.6 : les pièces de ta main bornées au sac d'avant la récolte (gardé seulement si elle réussit)
+            CraftRefusal gathered = w.Gather(node!, Zone.WorldTick, Zone.Engine.TickMilliseconds, at, Inventory, out done);
+            if (gathered == CraftRefusal.None && done != null)
+            {
+                KeepMade(made);
+                StallMade(done, signed: false);   // V3.24.6 : une récolte est de ta main
+            }
+            return gathered;
         }
 
         /// <summary>Sous-lot 12.6 : fabrique une recette dans son atelier (lieu de la zone) ; une recette à qualité attend ses frappes (V1.4).</summary>
@@ -614,9 +624,13 @@ namespace EdS.World
             bool atHome = !inTown && r != null && HomeWorkshopFor(r);   // V2.53.2 : l'atelier de la maison, plus lent
             if (atHome && Zone.WorldTick < _homeCraftReadyTick) { done = null; return CraftRefusal.HomeTooSoon; }
             if (r != null && !RecipeInSeason(r)) { done = null; return CraftRefusal.RecipeOutOfSeason; }   // V3.23.27 : recette de saison, rien ne change
+            SavedStalls made = ClampedStalls();   // V3.24.6 : les pièces de ta main bornées au sac d'avant la fabrication (gardé si elle réussit)
             CraftRefusal refusal = workshop.Craft(recipe, inTown || atHome, Inventory, strikes, _character.Id, Zone.Time.Day,
                 _character.Crafts, out done);
+            if (refusal == CraftRefusal.None) KeepMade(made);
             if (refusal == CraftRefusal.None) _character = _character.WithCrafts(Math.Min(SavedCharacter.MaxCrafts, checked(_character.Crafts + 1)));
+            // V3.24.6 : une fabrication réussie est de ta main (une pièce signée porte déjà sa marque).
+            if (refusal == CraftRefusal.None && done is { Kind: CraftEventKind.Crafted }) StallMade(done, signed: r!.Signed || done.Quality == ItemQuality.Masterwork);
             if (refusal == CraftRefusal.None && atHome) _homeCraftReadyTick = checked(Zone.WorldTick + HomeRules.WorkshopDelayTicks);
             return refusal;
         }
@@ -1210,9 +1224,13 @@ namespace EdS.World
         /// <summary>Choisit une réponse du dialogue ouvert ; rend les événements de ses effets (rien en cas de refus).</summary>
         public DialogueRefusal Choose(int index, out DialogueView? next, out IReadOnlyList<StoryEvent> events)
         {
+            // V3.24.6 (revue Codex de la PR #408) : les pièces de ta main bornées au sac d'avant la réponse, gardé seulement si elle est
+            // acceptée (une pièce reçue d'un dialogue ne retrouve pas une marque perdue ; un refus ne change rien).
+            SavedStalls made = ClampedStalls();
             var list = new List<StoryEvent>();
             DialogueRefusal refusal = (Narrative ?? throw new InvalidOperationException("Partie sans histoire.")).Choose(index, list, out next);
             events = list;
+            if (refusal == DialogueRefusal.None) KeepMade(made);
             return refusal;
         }
 
@@ -1668,6 +1686,8 @@ namespace EdS.World
             StepCollections();
             // V3.24.2 : chronique du Bourg (après les quêtes et les collections : un fait appris compte dès ce tick).
             StepChronicle();
+            // V3.24.6 : échoppes d'artisan (clients du jour, commis en ton absence, commande perdue).
+            StepStalls();
             return gains.Count == 0 && loot.Count == 0 && population.Count == 0 && story.Count == 0 && boss.Count == 0 && rewards.Count == 0 && !defeated && wear is null
                 && expired.Count == 0 && worldEvents.Count == 0
                 ? SessionStep.Empty : new SessionStep(gains, loot, population, story, boss, rewards, defeated, wear, expired, worldEvents);
@@ -1915,6 +1935,9 @@ namespace EdS.World
             WorldSave world = Zone.Save();
             // Sous-lot V1.4 : les dégâts déjà reçus dans le combat en cours comptent dans l'usure sauvegardée (halte, reprise, sortie).
             SavedCharacter character = InventoryToSave().SaveInto(_character);
+            // V3.24.6 (revue Codex de la PR #408) : les pièces de ta main écrites bornées au sac (sans rien changer à la partie).
+            SavedStalls stalls = ClampedStalls();
+            if (!ReferenceEquals(stalls, _character.Stalls)) character = character.WithStalls(stalls);
             if (Narrative != null) character = character.WithStory(Narrative.ToSaved());
             else if (_pendingFacts.Count > 0)
                 character = character.WithStory(new SavedStory(character.Story.Facts.Concat(_pendingFacts), character.Story.Quests, character.Story.Trust,

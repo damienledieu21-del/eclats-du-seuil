@@ -22,6 +22,7 @@ using EdS.Data.Merchants;
 using EdS.Data.Saves;
 using EdS.Data.Feasts;
 using EdS.Data.Chronicle;
+using EdS.Data.Stalls;
 using EdS.Data.Collections;
 using EdS.Data.Homes;
 using EdS.Data.Rebuilds;
@@ -550,6 +551,17 @@ namespace EdS.Runtime
                 ChronicleLoadResult chronicle = ChronicleJsonReader.ReadFile(chroniclePath, zones.Zones, catalogTexts, storyBook);
                 session.UseChronicleBook(Need(chronicle.Book, "chronique du Bourg", () => chronicle.Report));
             }
+            // V3.24.6 : échoppes d'artisan (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les zones
+            // reliées, les textes, l'histoire (commis, fêtes), les objets, les métiers (pièces de ta main) et les fêtes d'Orsédia (activités).
+            string stallsPath = StallsJsonReader.PathIn(dataDirectory);
+            if (File.Exists(stallsPath))
+            {
+                StallsLoadResult stalls = StallsJsonReader.ReadFile(stallsPath, zones.Zones, new StallsReferences
+                {
+                    Texts = catalogTexts, Story = storyBook, Items = catalog, Crafting = craftingBook, Feasts = feasts?.Book,
+                });
+                session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
+            }
             return session;
         }
 
@@ -621,6 +633,7 @@ namespace EdS.Runtime
             world.UseFishing(_fishingBook);   // pêche et carnet (une ligne à l'eau ne passe pas d'une session à l'autre)
             world.UseCollections(_collectionsBook);   // V3.17 : collections (sauvegarde v34)
             world.UseChronicle(_chronicleBook);   // V3.24.2 : chronique du Bourg (sauvegarde v43)
+            world.UseStalls(_stallsBook);   // V3.24.6 : échoppes d'artisan (sauvegarde v46)
         }
 
         /// <summary>
@@ -909,6 +922,7 @@ namespace EdS.Runtime
             CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
             ChronicleMessages(world);   // V3.24.2 : chronique du Bourg (même sans autre nouvelle)
             MeteoMessages(world);   // V3.24.5 : la crue qui monte ou baisse, un gué en crue tout près, la foudre sur les pierres levées
+            StallMessages(world);   // V3.24.6 : ventes à l'étal, ventes du commis, commandes (même sans autre nouvelle)
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
             foreach (DungeonNotice n in world.DungeonNotices) DungeonNoticeSaid(n);   // V3.21 : pièges, marée, réveil renforcé
             WorldBossMessages(world);
@@ -1243,6 +1257,8 @@ namespace EdS.Runtime
             if (DoorFirst) return UseDoor();
             // V3.24.2 : le panneau de la chronique du Bourg, sur la place (aucun PNJ plus près : on parle d'abord).
             if (NpcInReach is null && ChronicleBoardInReach) return ReadChronicle();
+            // V3.24.6 : l'étal de son échoppe, au marché du Bourg (aucun PNJ plus près : on parle d'abord).
+            if (NpcInReach is null && StallHere != null) return OpenStall();
             if (NpcInReach is Npc npc)
             {
                 // Sous-lot V1.1 : parler à un marchand ouvre sa boutique (même touche que les autres PNJ). Relecture de la PR #72 : boutique

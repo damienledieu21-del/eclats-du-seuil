@@ -74,7 +74,7 @@ public sealed class V322AreneRaresTests
         Assert.True(rares.IsValid, rares.Report.ToString());
         ArenaLoadResult arena = ReadArena();
         Assert.True(arena.IsValid, arena.Report.ToString());
-        Assert.Equal((1, 1, 21, 3, 3, 45, 38), (RaresValidator.CurrentSchemaVersion, ArenaValidator.CurrentSchemaVersion, ZoneValidator.CurrentSchemaVersion,
+        Assert.Equal((1, 1, 21, 3, 3, 46, 38), (RaresValidator.CurrentSchemaVersion, ArenaValidator.CurrentSchemaVersion, ZoneValidator.CurrentSchemaVersion,
             GuildValidator.CurrentSchemaVersion, CollectionsValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ArenaSince));
         RaresBook book = rares.Book!;
         Assert.Equal(17, book.Rares.Count);   // V3.24.5 : le Fils de l'Orage
