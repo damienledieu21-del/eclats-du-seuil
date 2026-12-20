@@ -466,10 +466,34 @@ public sealed class V3243PhotoTests
         // Un écart ne se calcule qu'entre les mêmes doigts, déjà posés : un nouveau contact ou un doigt changé repart de sa place.
         int read = photo.IndexOf("private void ReadTouches(", StringComparison.Ordinal);
         string body = photo.Substring(read, photo.IndexOf("_touchBefore[1] = _touchNow[1];", read, StringComparison.Ordinal) - read);
-        Assert.Contains("bool same = n > 0 && n == _touchesBefore;", body, StringComparison.Ordinal);
+        Assert.Contains("bool same = n > 0 && n == _touchesBefore, overInterface = false;", body, StringComparison.Ordinal);
         Assert.Contains("if (t.phase == TouchPhase.Began || t.fingerId != _fingerBefore[i]) same = false;", body, StringComparison.Ordinal);
         Assert.True(body.IndexOf("same = false;", StringComparison.Ordinal) < body.IndexOf("if (same)", StringComparison.Ordinal));
         Assert.DoesNotContain("new Vector2[2]", body, StringComparison.Ordinal);   // aucune allocation par image
+    }
+
+    [Fact]
+    public void Revue_Codex_un_geste_dont_un_doigt_est_sur_l_interface_est_ignore()
+    {
+        // Revue Codex de la PR #402 : un doigt sur la vue et l'autre sur un bouton du mode déplaçaient la caméra et changeaient le champ.
+        string photo = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "PhotoMode.cs"));
+        int read = photo.IndexOf("private void ReadTouches(", StringComparison.Ordinal);
+        string body = photo.Substring(read, photo.IndexOf("_touchBefore[1] = _touchNow[1];", read, StringComparison.Ordinal) - read);
+        // Chaque contact (un ou deux doigts) est regardé, par son identifiant ; un seul sur l'interface suffit à ignorer le geste.
+        int loop = body.IndexOf("for (int i = 0; i < n; i++)", StringComparison.Ordinal);
+        int check = body.IndexOf("if (OverInterface(t.fingerId)) overInterface = true;", StringComparison.Ordinal);
+        int skip = body.IndexOf("if (overInterface)", StringComparison.Ordinal);
+        int move = body.IndexOf("if (same)", StringComparison.Ordinal);
+        Assert.True(loop >= 0 && check > loop && skip > check && move > skip, $"{loop} {check} {skip} {move}");
+        // Ignoré : le suivi est oublié avant de sortir (rien ne bouge : ni vue, ni place, ni champ).
+        string ignored = body.Substring(skip, move - skip);
+        Assert.Contains("_touchesBefore = 0;", ignored, StringComparison.Ordinal);
+        Assert.Contains("return;", ignored, StringComparison.Ordinal);
+        Assert.DoesNotContain("_position", ignored, StringComparison.Ordinal);
+        Assert.DoesNotContain("_fov", ignored, StringComparison.Ordinal);
+        // Les deux doigts ne passent plus sans contrôle : le geste à deux doigts vient après le refus.
+        Assert.True(body.IndexOf("else if (n == 2)", StringComparison.Ordinal) > skip);
+        Assert.DoesNotContain("OverInterface()", body, StringComparison.Ordinal);   // au toucher, jamais la seule souris
     }
 
     // --- Aventure et lieu d'essai « photo » ------------------------------------------------------------------------------------

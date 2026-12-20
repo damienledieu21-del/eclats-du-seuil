@@ -188,23 +188,31 @@ namespace EdS.Game
         /// Un doigt (hors des boutons) : regarder ; deux doigts : déplacer la caméra (glisser) et régler le champ (pincer). Revue Codex de la
         /// PR #402 : un écart ne se calcule qu'entre deux images où ce sont les mêmes doigts (identifiants), déjà posés ; un nouveau contact
         /// (<c>TouchPhase.Began</c>), un doigt changé ou levé, ou une image sans doigt (<see cref="Drive"/>) repartent des places du moment,
-        /// sans reprendre celles d'un geste précédent.
+        /// sans reprendre celles d'un geste précédent. Un geste (à un ou deux doigts) dont un contact est sur l'interface est ignoré.
         /// </summary>
         private void ReadTouches(Quaternion flat, float dt)
         {
             int n = Mathf.Min(Input.touchCount, 2);
-            bool same = n > 0 && n == _touchesBefore;
+            bool same = n > 0 && n == _touchesBefore, overInterface = false;
             for (int i = 0; i < n; i++)
             {
                 Touch t = Input.GetTouch(i);
                 _touchNow[i] = t.position;
                 if (t.phase == TouchPhase.Began || t.fingerId != _fingerBefore[i]) same = false;
+                if (OverInterface(t.fingerId)) overInterface = true;
                 _fingerBefore[i] = t.fingerId;
+            }
+            // Revue Codex de la PR #402 : un geste dont un doigt est sur l'interface (un bouton du mode) ne touche ni à la vue, ni à la place, ni
+            // au champ ; le suivi est oublié, et le geste suivant repart de ses propres places.
+            if (overInterface)
+            {
+                _touchesBefore = 0;
+                return;
             }
             if (same)
             {
                 float k = 1080f / Mathf.Max(1, Screen.height);
-                if (n == 1 && !OverInterface(_fingerBefore[0]))
+                if (n == 1)
                 {
                     Vector2 d = (_touchNow[0] - _touchBefore[0]) * k;
                     Look(d.x * 0.15f, -d.y * 0.15f);
