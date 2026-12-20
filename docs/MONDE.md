@@ -2813,8 +2813,9 @@ combat et instantané inchangés** (aucun journal figé nouveau).
 - **Sans le joueur** (une occurrence finie qu'aucune partie n'a suivie, ou trouvée déjà finie en arrivant) : les fermiers le sauvent seuls
   **une fois sur deux** (tirage fixe par occurrence : réglée sans issue, « les fermiers l'ont éteint ») ; sinon manquée pendant l'absence.
   Arrivé en cours, le feu est **rejoué depuis son départ**, les fermiers seuls, puis continue avec le joueur.
-- **Conséquences d'un échec** (« l'échec a des conséquences pour un temps », sujet 39) : le **champ noir** se voit **3 jours du monde**
-  (`aftermathMinutes`) et la **farine coûte 30 % de plus** chez l'épicière pendant 3 jours (contrecoup `champ_brule`, stock à 60 %). Rien du
+- **Conséquences d'un échec** (« l'échec a des conséquences pour un temps », sujet 39) : le **champ noir** se voit **dès que l'échec
+  est réglé** (revue Codex de la PR #409 : un feu perdu avant sa fin prévue noircit le champ tout de suite) et jusqu'à **3 jours du monde**
+  après la fin prévue (`aftermathMinutes` ; recalculé du registre, rien de plus dans la sauvegarde), et la **farine coûte 30 % de plus** chez l'épicière pendant 3 jours (contrecoup `champ_brule`, stock à 60 %). Rien du
   joueur n'est pris ni détruit.
 
 ### Limites (V3.24.5)

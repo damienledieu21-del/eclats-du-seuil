@@ -2316,8 +2316,8 @@ obstacle (`unity/Assets/EdS/Game/MeteoView.cs`, créé et suivi par `EdsGame` co
 
 - **Le champ qui brûle** (`WorldSession.FieldFireNow`) : une dalle par case de 6 m : **blé doré** debout, **terre noire** sous des **flammes**
   qui dansent (trois blocs orange et jaune) et une **fumée** qui monte, **paille mouillée** qui fume encore (case éteinte), **chaume** (case
-  fauchée) ; les **puits** (margelle de pierre, eau, seau) ; le **seau plein** à la main du héros. Manqué, le **champ noir** reste trois
-  jours du monde (`WorldSession.Aftermath("incendie_champ")`).
+  fauchée) ; les **puits** (margelle de pierre, eau, seau) ; le **seau plein** à la main du héros. Manqué, le **champ noir** paraît dès
+  l'échec (même avant la fin prévue) et reste jusqu'à trois jours du monde après la fin prévue (`WorldSession.Aftermath("incendie_champ")`).
 - **La touche d'action** (F, ou le bouton d'action) : au puits « F : puiser un seau », près d'une case en feu avec le seau « F : jeter l'eau
   sur le feu », près du blé voisin du feu « F : faucher le blé (coupe-feu) » (`AdventureSession.FireHint`, `ActOnFire`) ; sans seau près du
   feu, F le dit (« va au puits »). Devant une épave : « F : fouiller l'épave du gué sud » (`WreckHint`, `SearchWreck`).

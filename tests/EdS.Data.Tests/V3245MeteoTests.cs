@@ -557,6 +557,47 @@ public class V3245MeteoTests
         }
     }
 
+    /// <summary>Minute du monde où le feu de <paramref name="o"/>, laissé aux fermiers seuls, est perdu (null s'il ne l'est pas).</summary>
+    private static long? LostMinute(EventOccurrence o)
+    {
+        var f = new FieldFire(Vallons, FireEvent, o);
+        for (long m = o.StartAt; m <= o.EndAt; m++)
+        {
+            f.AdvanceTo(m);
+            if (f.Outcome is EventOutcome r) return r == EventOutcome.Lost ? m : null;
+        }
+        return null;
+    }
+
+    [Fact]
+    public void Incendie_perdu_avant_la_fin_champ_noir_des_le_reglement_pendant_trois_jours()
+    {
+        // Revue Codex de la PR #409 (P2, 8f3db41) : un feu perdu (cases perdues) avant la fin prévue de l'événement : le champ noir se voit dès
+        // le règlement de l'échec, et jusqu'à trois jours du monde après la fin prévue ; recalculé du registre (rechargé : de même).
+        (EventOccurrence o, long lostAt) = FireOccurrences().Take(40).Select(x => (x, LostMinute(x))).Where(t => t.Item2 is long m && m + 5 < t.x.EndAt)
+            .Select(t => (t.x, t.Item2!.Value)).First();
+        var before = new SavedEvent("zone.vallons/incendie_champ", 0, 0, o.Day - 1, EventOutcome.None);
+        WorldSession w = Open(AtTheSpark(o), Hero10(before), TickOf(lostAt / 1440, (int)(lostAt % 1440) - 1), Summer);
+        w.Step();
+        Assert.NotNull(w.FieldFireNow);   // le joueur est là, le feu brûle encore
+        Assert.False(w.Aftermath(Fire));
+        for (int i = 0; i < 400 && w.FieldFireNow != null; i++) w.Step();
+        Assert.Null(w.FieldFireNow);
+        SavedEvent entry = w.EventRegistry.Single(e => e.Id == before.Id);
+        Assert.Equal((o.Day, EventOutcome.Lost), (entry.Last, entry.Outcome));
+        Assert.True(WorldEventSchedule.Absolute(w.Zone.Time) < o.EndAt);   // perdu avant la fin prévue
+        Assert.True(w.Aftermath(Fire));   // le champ noir tout de suite
+        // Recalculé du registre : rechargé avant la fin prévue, juste avant la borne, puis à la borne (fin prévue + 3 jours du monde).
+        SavedCharacter saved = w.Save().Character!;
+        long end = checked(o.EndAt + FireEvent.AftermathMinutes);
+        foreach ((long minute, bool black) in new[] { (lostAt + 2, true), (o.EndAt + 1440, true), (end - 1, true), (end, false) })
+        {
+            WorldSession later = Open(Zone(), saved, TickOf(minute / 1440, (int)(minute % 1440)), Summer);
+            later.Step();
+            Assert.Equal(black, later.Aftermath(Fire));
+        }
+    }
+
     [Fact]
     public void Incendie_exclu_sous_le_niveau_note_au_registre_jamais_manque_apres_coup()
     {
