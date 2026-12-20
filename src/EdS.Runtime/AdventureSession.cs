@@ -381,7 +381,10 @@ namespace EdS.Runtime
             // comptent pour la place et sont ouverts dès la première session.
             IReadOnlyList<string> seasonal = WorldSession.SeasonalOpenKeys(_zone, seasons, _civilUtc);
             (string? resumeAt, GroundVector? resumePlace, GroundVector? resumeFacing) =
-                WorldSession.ResumeArrivalAt(save, _zone, progression, story, ZoneId, _arrivalRings, seasonal, _dungeonBook);   // revue Codex de la PR #383 : pièges réarmés
+                WorldSession.ResumeArrivalAt(save, _zone, progression, story, ZoneId, _arrivalRings, seasonal, _dungeonBook,   // revue Codex de la PR #383 : pièges réarmés
+                    // V3.24.5 (revue Codex de la PR #409, P1) : les gués en crue ce jour-là sont fermés pour la place de reprise comme pour la
+                    // session (une place dans le gué se replie sur le point sûr).
+                    WorldSession.FloodClosedKeys(_zone, seasons, _civilUtc, save.WorldTick, ZoneId));
             ResumedAtPlace = resumeFacing;
             // Revue Codex de la PR #383 (901ee7b) : le repère de la sauvegarde automatique est la place où la partie reprend (exacte, d'arrivée
             // ou le point sûr) : marcher 10 m avant la première sauvegarde la refait.
@@ -582,8 +585,22 @@ namespace EdS.Runtime
         private void Open(WorldSave save, string? safePoint, string? door = null, GroundVector? place = null) => Commit(Build(save, _zone, safePoint, door, place));
 
         /// <summary>Session de <paramref name="zone"/> prête à jouer, sans rien changer à l'aventure (<see cref="Commit"/> la met en jeu).</summary>
-        private WorldSession Build(WorldSave save, ZoneDefinition zone, string? safePoint, string? door, GroundVector? place = null) =>
-            new WorldSession(save, Dungeoned(Corrupted(zone, save), save), _data, _progression, _items, _story, _crafting, null, safePoint, door, ZoneId, _market, _guild, place);
+        /// <remarks>V3.24.5 (revue Codex de la PR #409, P1) : contenu saisonnier et date (projetée comme <see cref="Commit"/>) dès la construction,
+        /// comme au chargement : la première session s'ouvre avec les passages de la saison et les gués en crue déjà fermés (halte, voyage
+        /// rapide, sortie d'intérieur, réveil).</remarks>
+        private WorldSession Build(WorldSave save, ZoneDefinition zone, string? safePoint, string? door, GroundVector? place = null)
+        {
+            long? civil = _seasons != null ? CivilTimeFor() : null;
+            return new WorldSession(save, Dungeoned(Corrupted(zone, save), save), _data, _progression, _items, _story, _crafting, null, safePoint, door, ZoneId,
+                _market, _guild, place, null, false, civil != null ? _seasons : null, civil);
+        }
+
+        /// <summary>
+        /// V3.24.5 (revue Codex de la PR #409, P1) : gués que la crue ferme à l'arrivée dans <paramref name="zone"/> sur <paramref name="save"/>
+        /// (date projetée comme <see cref="Commit"/>) : la place d'arrivée près d'un point sûr se juge avec eux.
+        /// </summary>
+        private IReadOnlyList<string> ClosedAt(WorldSave save, ZoneDefinition zone) =>
+            WorldSession.FloodClosedKeys(zone, _seasons, _seasons != null ? CivilTimeFor() : null, save.WorldTick, ZoneId);
 
         /// <summary>
         /// Saisons : chaque session nouvelle reçoit le contenu saisonnier et les catalogues de l'aventure. V3.05 (3e partie) : à part de
@@ -1644,7 +1661,7 @@ namespace EdS.Runtime
         {
             if (_story.SceneIn(_zone.Id) is not null || _zone.Indoor) return null;
             WorldSave save = World.Save();
-            (string? at, GroundVector? place) = WorldSession.SafeArrival(save, _zone, _progression, World.LastSafePoint, ZoneId, _arrivalRings);
+            (string? at, GroundVector? place) = WorldSession.SafeArrival(save, _zone, _progression, World.LastSafePoint, ZoneId, _arrivalRings, ClosedAt(save, _zone));
             return PreviewMap(_zone, Build(save, _zone, at, null, place));
         }
 
@@ -3360,7 +3377,7 @@ namespace EdS.Runtime
             // Sous-lot V2.28b : même règle d'arrivée que le jeu relancé (place libre la plus proche si le point sûr est occupé, sinon l'entrée).
             // Relecture indépendante de la PR #156 : le point de reprise est celui que la session tient (toujours un point sûr de sa zone),
             // passé tel quel à la règle : rien ne le remplace en silence par l'entrée ; seule la règle d'arrivée peut y mener (aucune place libre).
-            (string? at, GroundVector? place) = WorldSession.SafeArrival(save, _zone, _progression, World.LastSafePoint, ZoneId, _arrivalRings);
+            (string? at, GroundVector? place) = WorldSession.SafeArrival(save, _zone, _progression, World.LastSafePoint, ZoneId, _arrivalRings, ClosedAt(save, _zone));
             Open(save, at, null, place);
             Say(message, LastSafePoint);
             AnnounceLearned();

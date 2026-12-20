@@ -2725,6 +2725,12 @@ combat et instantané inchangés** (aucun journal figé nouveau).
   baisse (jour du monde nouveau, date nouvelle), les sessions qui touchent un gué sont **renouvelées** (même mécanisme que la glace du lac) ;
   un joueur dans l'eau est **porté sur la rive de son côté** (`FloodRules.BankSpots` : en face de lui, à 1 m au-delà de son rayon). Les
   créatures reviennent à leurs places de départ dans la session nouvelle.
+- **Toutes les entrées** (revue Codex de la PR #409) : chargement, halte, réveil après la mort, voyage rapide, porte (entrée et sortie
+  d'intérieur), couvre-feu : la session est construite **avec le contenu saisonnier et la date** (projetée comme à son ouverture), la
+  première session s'ouvre donc gués déjà fermés ; une session ouverte sans eux (date fournie plus tard) retient « pas de crue » et la
+  première crue constatée la renouvelle. La **place d'arrivée** se juge avec **les mêmes passages fermés** (`WorldSession.FloodClosedKeys`,
+  fonction pure du jour du monde et de la date) : une place exacte de reprise dans un gué en crue **se replie sur le point sûr** (aucune
+  exception au chargement), et la place libre cherchée près d'un point sûr n'est jamais prise dans un gué en crue.
 - **Lisibilité** : « Le gué est en crue : prends le pont suspendu, plus au nord, ou le voyage rapide » à moins de **25 m** d'un gué en crue
   (une fois par gué) ; « La rivière gonfle… » et « L'eau baisse… » quand la crue monte ou baisse. Le fermier en parle au printemps.
 - **Épaves** : les **2 jours du monde** qui suivent un jour de crue (jours secs), deux épaves attendent sur les berges (gué sud :
@@ -2775,5 +2781,6 @@ combat et instantané inchangés** (aucun journal figé nouveau).
 
 **Tests** : `V3245MeteoTests` (données et versions ; saisons v4 et zones v21 refusées au chemin précis, v3 et v20 encore lues ; règles pures
 de la crue et du feu, déterministes ; rives d'un gué ; gués fermés sans rien retirer du registre, jamais le pont ; crue qui monte en direct
-et joueur porté sur sa rive ; épaves tout ou rien, une fois par crue ; incendie éteint et récompensé, hors saison ou sans date ou sous le
+et joueur porté sur sa rive ; session ouverte avant les saisons renouvelée à la première crue ; halte et voyage rapide gués fermés ; reprise
+dans un gué en crue au point sûr sans exception ; épaves tout ou rien, une fois par crue ; incendie éteint et récompensé, hors saison ou sans date ou sous le
 niveau sans effet, sans le joueur sauvé ou brûlé avec ses conséquences ; lieux d'essai).

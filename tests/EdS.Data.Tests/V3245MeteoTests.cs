@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Nodes;
 using EdS.Data.Json;
 using EdS.Data.Merchants;
@@ -7,6 +8,7 @@ using EdS.Data.Zones;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
 using EdS.Domain.Time;
+using EdS.Runtime;
 using EdS.Tools.Saves;
 using EdS.World;
 using static EdS.Data.Tests.ScenarioTestData;
@@ -531,6 +533,101 @@ public class V3245MeteoTests
                 Assert.Equal(0, w.Inventory.Count("item.farine_de_ble"));   // rien du joueur n'est pris
             }
         }
+    }
+
+    // --- Revue Codex de la PR #409 (P1) : toutes les entrées d'une session jugent les gués en crue ----------------------------------
+
+    private static readonly Lazy<EssaiSaveResult> FloodEssai = new(() => EssaiSave.Build(DataDirectory, ScenariosDirectory, EssaiSave.FloodPlace));
+
+    private static AdventureSession LoadFlood(long civilUtc, WorldSave? save = null)
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3245_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "essai.json");
+        File.WriteAllText(path, save is null ? FloodEssai.Value.Text : SaveJsonReader.Write(save), new UTF8Encoding(false));
+        return AdventureSession.LoadAt(DataDirectory, ScenariosDirectory, path, civilUtc);
+    }
+
+    private static bool FordClosed(AdventureSession a) =>
+        a.World.Zone.Setup.Space!.Obstacles.Any(o => o.Id == Plain.Value.Passages.Single(p => p.Id == GueSud).Obstacle);
+
+    private static GroundVector FordCenter
+    {
+        get
+        {
+            SpaceObstacle ford = Plain.Value.Setup.Space!.Obstacles.Single(o => o.Id == Plain.Value.Passages.Single(p => p.Id == GueSud).Obstacle);
+            return GroundVector.FromRaw((long)ford.Points.Average(p => p.X.Raw), (long)ford.Points.Average(p => p.Z.Raw));
+        }
+    }
+
+    [Fact]
+    public void Session_ouverte_avant_les_saisons_renouvelee_a_la_premiere_crue_constatee()
+    {
+        // Une session construite sans saisons ni date (comme une halte avant ce correctif), au gué sud ouvert par la quête ; puis le contenu
+        // saisonnier et une date de printemps, un jour de crue : la première crue constatée renouvelle la session, le gué est fermé.
+        long day = FloodDay(false);
+        string[] opened = { Plain.Value.PassageKey(GueSud), Plain.Value.PassageKey(GueNord) };
+        WorldSession w = Open(Zone(342.5, 646), Hero10(), TickOf(day, 12 * 60), null, opened);
+        w.Step();
+        Assert.False(FordObstacle(w, GueSud));
+        w.UseSeasons(Seasons.Value);
+        w.SetCivilTime(Spring);
+        for (int i = 0; i < 6; i++) w.Step();
+        Assert.True(w.Flooded);
+        Assert.True(FordObstacle(w, GueSud));
+    }
+
+    [Fact]
+    public void Halte_et_voyage_rapide_pendant_la_crue_ouvrent_la_session_gues_fermes()
+    {
+        AdventureSession a = LoadFlood(Spring);
+        a.Advance(0.1);
+        Assert.Contains(Plain.Value.PassageKey(GueSud), a.World.Save().Consumed);   // le gué est ouvert par la quête : seule la crue le ferme
+        Assert.True(a.World.Flooded);
+        Assert.True(FordClosed(a));
+        // Halte (même chemin que le réveil après la mort : sauvegarde, règle d'arrivée, session construite) : gué fermé dès l'ouverture.
+        Assert.True(a.Rest());
+        Assert.True(FordClosed(a));
+        a.Advance(0.5);
+        Assert.True(FordClosed(a));
+        // Voyage rapide ailleurs, puis retour au gué : la session d'arrivée s'ouvre gué fermé.
+        string elsewhere = Plain.Value.SafePoints.Select(sp => sp.Id).First(id => id != "gue_de_la_vallee" && a.CanTravel(AdventureSession.ZoneId, id) == TravelRefusal.None);
+        Assert.Equal(TravelRefusal.None, a.Travel(AdventureSession.ZoneId, elsewhere));
+        a.Advance(0.5);
+        Assert.Equal(TravelRefusal.None, a.Travel(AdventureSession.ZoneId, "gue_de_la_vallee"));
+        Assert.True(FordClosed(a));
+        a.Advance(0.5);
+        Assert.True(FordClosed(a));
+        Assert.True(a.World.Flooded);
+    }
+
+    [Fact]
+    public void Reprise_dans_le_gue_en_crue_au_point_sur_sans_exception()
+    {
+        WorldSave essai = FloodEssai.Value.Save;
+        var facing = new GroundVector(Fixed.One, Fixed.Zero);
+        WorldSave inFord = essai.WithResume(essai.Resume!.WithPosition(new SavedResumePosition(FordCenter, facing)));
+        // Règle pure : la place dans le gué est libre sans la crue, pas avec les gués qu'elle ferme ce jour-là au printemps.
+        IReadOnlyList<string> closed = WorldSession.FloodClosedKeys(Plain.Value, Seasons.Value, Spring, inFord.WorldTick, AdventureSession.ZoneId);
+        Assert.Equal(new[] { Plain.Value.PassageKey(GueNord), Plain.Value.PassageKey(GueSud) }, closed.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Empty(WorldSession.FloodClosedKeys(Plain.Value, Seasons.Value, Summer, inFord.WorldTick, AdventureSession.ZoneId));
+        Assert.Empty(WorldSession.FloodClosedKeys(Plain.Value, Seasons.Value, null, inFord.WorldTick, AdventureSession.ZoneId));
+        Assert.Empty(WorldSession.FloodClosedKeys(Plain.Value, null, Spring, inFord.WorldTick, AdventureSession.ZoneId));
+        Assert.True(WorldSession.ResumePlaceFree(inFord, Plain.Value, Progression, FordCenter, AdventureSession.ZoneId));
+        Assert.False(WorldSession.ResumePlaceFree(inFord, Plain.Value, Progression, FordCenter, AdventureSession.ZoneId, closed: closed));
+        // Rechargée en été (pas de crue) : la place exacte dans le gué est reprise.
+        AdventureSession summer = LoadFlood(Summer, inFord);
+        Assert.Equal(facing, summer.ResumedAtPlace);
+        Assert.Equal(FordCenter, summer.World.Zone.Engine.View(summer.World.CombatantId).Position);
+        // Rechargée au printemps, le gué en crue : repli au point sûr (aucune exception), gué fermé.
+        AdventureSession spring = LoadFlood(Spring, inFord);
+        Assert.Null(spring.ResumedAtPlace);
+        Assert.Equal("gue_de_la_vallee", spring.World.LastSafePoint);
+        spring.Advance(0.1);
+        Assert.True(FordClosed(spring));
+        GroundVector me = spring.World.Zone.Engine.View(spring.World.CombatantId).Position!.Value;
+        SpaceObstacle ford = Plain.Value.Setup.Space!.Obstacles.Single(o => o.Id == Plain.Value.Passages.Single(p => p.Id == GueSud).Obstacle);
+        Assert.False(new ConvexPolygon(ford.Points).Contains(me.X.Raw, me.Z.Raw));
     }
 
     // --- Lieux d'essai ------------------------------------------------------------------------------------------------------------

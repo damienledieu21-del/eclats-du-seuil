@@ -100,10 +100,32 @@ namespace EdS.World
         /// retenu pour les sessions (<see cref="WatchFlood"/> le compare ensuite à celui du moment).</remarks>
         internal IEnumerable<string> FloodedPassageKeys(ZoneDefinition zone, long day, string weatherZone, WorldClock clock)
         {
-            if (!(_seasons?.Flood is SeasonFlood f) || zone.Id != _seasons.ZoneId) return Array.Empty<string>();
+            // Revue Codex de la PR #409 (P1) : l'état appliqué est retenu même sans crue possible (pas encore de saisons ni de date, à
+            // l'ouverture d'une session construite avant elles) : la première crue constatée ensuite renouvelle les sessions.
+            if (!(_seasons?.Flood is SeasonFlood f) || zone.Id != _seasons.ZoneId)
+            {
+                _floodKnown ??= false;
+                return Array.Empty<string>();
+            }
             bool flooded = FloodAt(day, weatherZone, clock);
             _floodKnown ??= flooded;
             if (!flooded) return Array.Empty<string>();
+            return zone.Passages.Where(p => f.Passages.Contains(p.Id)).Select(p => zone.PassageKey(p.Id)).ToList();
+        }
+
+        /// <summary>
+        /// V3.24.5 (revue Codex de la PR #409, P1) : clés des gués que la crue ferme à l'arrivée d'une partie sur une sauvegarde au tick du monde
+        /// <paramref name="worldTick"/>, la date <paramref name="civilUtcSeconds"/> fournie à ce tick (vide sans crue, sans date, ou hors de la
+        /// zone du contenu saisonnier). Fonction pure, même règle que les sessions de la partie : la place d'arrivée (reprise, halte, voyage,
+        /// réveil) se juge avec les mêmes passages fermés que la session qui s'ouvrira.
+        /// </summary>
+        public static IReadOnlyList<string> FloodClosedKeys(ZoneDefinition zone, SeasonBook? seasons, long? civilUtcSeconds, long worldTick, string? weatherZone = null)
+        {
+            if (zone is null) throw new ArgumentNullException(nameof(zone));
+            if (!(seasons?.Flood is SeasonFlood f) || !(civilUtcSeconds is long utc) || zone.Id != seasons.ZoneId || worldTick < 0) return Array.Empty<string>();
+            var clock = new WorldClock(zone.Setup.Combat.TickMilliseconds);
+            long day = clock.At(worldTick).Day;
+            if (!FloodRules.Flooded(f, weatherZone ?? zone.Id, day, CivilDateAt(day, clock, utc, worldTick))) return Array.Empty<string>();
             return zone.Passages.Where(p => f.Passages.Contains(p.Id)).Select(p => zone.PassageKey(p.Id)).ToList();
         }
 

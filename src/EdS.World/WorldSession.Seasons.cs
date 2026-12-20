@@ -116,11 +116,17 @@ namespace EdS.World
         public CivilDate? CivilDateOfDay(long day) => CivilDateOf(day, Zone.Clock);
 
         /// <summary>V3.24.5 : <see cref="CivilDateOfDay"/> avec l'horloge <paramref name="clock"/> (l'hôte des secteurs, avant la session de la partie).</summary>
-        private CivilDate? CivilDateOf(long day, WorldClock clock)
+        private CivilDate? CivilDateOf(long day, WorldClock clock) => CivilUtcSeconds is long utc ? CivilDateAt(day, clock, utc, _civilTick) : (CivilDate?)null;
+
+        /// <summary>
+        /// V3.24.5 (revue Codex de la PR #409) : la même projection, pure : jour réel du jour du monde <paramref name="day"/> quand l'instant
+        /// <paramref name="utc"/> a été fourni au tick du monde <paramref name="civilTick"/> (l'arrivée d'une partie : le tick de sa sauvegarde).
+        /// </summary>
+        internal static CivilDate? CivilDateAt(long day, WorldClock clock, long utc, long civilTick)
         {
-            if (!(CivilUtcSeconds is long utc) || day < 0) return null;
+            if (day < 0) return null;
             long noon = WorldEventSchedule.TickAt(clock, checked(day * WorldClock.MinutesPerDay + WorldClock.MinutesPerDay / 2));
-            long ms = checked((noon - _civilTick) * clock.TickMilliseconds);
+            long ms = checked((noon - civilTick) * clock.TickMilliseconds);
             long seconds = checked(utc + (ms >= 0 ? ms / 1000 : -((-ms + 999) / 1000)));
             if (seconds < ParisTime.MinUnixSeconds || seconds > ParisTime.MaxUnixSeconds) return null;
             return ParisTime.ToLocal(seconds).Date;
