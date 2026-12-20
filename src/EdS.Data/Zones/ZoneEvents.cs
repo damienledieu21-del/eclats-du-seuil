@@ -528,7 +528,7 @@ namespace EdS.Data.Zones
         /// <summary>Case qui contient <paramref name="at"/>, ou -1 hors du champ.</summary>
         public int CellAt(GroundVector at)
         {
-            long dx = at.X.Raw - Origin.X.Raw, dz = at.Z.Raw - Origin.Z.Raw;
+            long dx = checked(at.X.Raw - Origin.X.Raw), dz = checked(at.Z.Raw - Origin.Z.Raw);   // coin et place bornés (validateur, aire)
             if (dx < 0 || dz < 0) return -1;
             long c = dx / Cell.Raw, r = dz / Cell.Raw;
             return c >= Columns || r >= Rows ? -1 : (int)(r * Columns + c);

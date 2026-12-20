@@ -202,6 +202,16 @@ public class V3245MeteoTests
         Assert.Equal(p + ".fire.wells[0]", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["wells"]![0] = new JsonArray(-86, -46))));   // dans la grange
         Assert.Equal(p + ".fire.wells", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["wells"] = new JsonArray())));
         Assert.Equal(p + ".fire", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["origin"] = new JsonArray(-92, -50))));   // une case dans la grange
+        // Revue Codex de la PR #409 (P2, a26cfaa) : des valeurs extrêmes représentables (922 337 203 685 477,5807 m) ou hors de l'aire sont
+        // refusées au chemin précis, sans exception : le coin et le champ entier sont bornés avant tout calcul de centre ; puits et place du
+        // feu aussi.
+        JsonNode Extreme() => JsonValue.Create(922337203685477.5807m);
+        Assert.Equal(p + ".fire.origin", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["origin"]![0] = Extreme())));
+        Assert.Equal(p + ".fire.origin", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["origin"]![1] = -Extreme().GetValue<decimal>())));
+        Assert.Equal(p + ".fire.origin", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["origin"] = new JsonArray(4000, -68))));   // hors de l'aire
+        Assert.Equal(p + ".fire.origin", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["origin"] = new JsonArray(4090, 4090))));   // le champ déborde la borne
+        Assert.Equal(p + ".fire.wells[1]", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["wells"]![1] = new JsonArray(Extreme(), 0))));
+        Assert.Equal(p + ".groups[0].position", FirstError(ZoneMutated(r => FireOf(r)["groups"]![0]!["position"] = new JsonArray(Extreme(), Extreme()))));
         // Revue Codex de la PR #409 (P2) : un seul incendie par zone (la partie n'en suit qu'un) : un second, valide par ailleurs, est refusé
         // à sa sorte.
         int count = Plain.Value.Events.Count;

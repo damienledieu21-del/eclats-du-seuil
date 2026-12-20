@@ -266,6 +266,10 @@ namespace EdS.Data.Zones
             }
             GroundVector origin = default;
             if (!CheckPoint(f.Origin, path + ".origin", "coin du champ [x, z]", report)) ok = false;
+            // Revue Codex de la PR #409 (P2) : coin dans la borne technique, puis dans l'aire praticable, comparé aux bornes et jamais calculé
+            // à partir du point (une valeur représentable extrême ne déborde pas) ; le champ entier est vérifié avant tout calcul de centre.
+            else if (!InTechnicalRange(Point(f.Origin!))) { report.Add(path + ".origin", ValidationCode.OutOfRange, $"coin du champ hors de ±{SpaceLimits.MaxCoordinateMeters} m (borne technique)."); ok = false; }
+            else if (space != null && OutsideArea(Point(f.Origin!), space)) { report.Add(path + ".origin", ValidationCode.OutOfRange, "coin du champ hors de l'aire praticable."); ok = false; }
             else origin = Point(f.Origin!);
             Fixed cell = Fixed.Zero;
             if (f.Cell is null) { Missing(report, path + ".cell", "taille d'une case (m)"); ok = false; }
@@ -287,7 +291,8 @@ namespace EdS.Data.Zones
                     string wp = $"{path}.wells[{i}]";
                     if (!CheckPoint(f.Wells[i], wp, "puits [x, z]", report)) { ok = false; continue; }
                     GroundVector w = Point(f.Wells[i]!);
-                    if (space != null && Clear(w, CharacterRadius, space, "du puits") is string why) { report.Add(wp, ValidationCode.InvalidValue, why); ok = false; }
+                    if (!InTechnicalRange(w)) { report.Add(wp, ValidationCode.OutOfRange, $"puits hors de ±{SpaceLimits.MaxCoordinateMeters} m (borne technique)."); ok = false; }
+                    else if (space != null && Clear(w, CharacterRadius, space, "du puits") is string why) { report.Add(wp, ValidationCode.InvalidValue, why); ok = false; }
                     else wells.Add(w);
                 }
             var seasons = new List<string>();
@@ -303,17 +308,26 @@ namespace EdS.Data.Zones
                     else seasons.Add(sid);
                 }
             if (!ok) return null;
-            var result = new WorldEventFire(origin, cell, columns!.Value, rows!.Value, wells, spread!.Value, burn!.Value, lost!.Value, farmers!.Value, percent!.Value, seasons);
+            // Le coin opposé (coin borné, au plus 12 cases de 20 m : aucun débordement) : le champ entier dans la borne technique et dans l'aire.
+            var far = new GroundVector(checked(origin.X + cell * Fixed.FromInt(columns!.Value)), checked(origin.Z + cell * Fixed.FromInt(rows!.Value)));
+            if (!InTechnicalRange(far) || (space != null && OutsideArea(far, space)))
+            { report.Add(path + ".origin", ValidationCode.OutOfRange, "le champ (coin, case, colonnes, rangées) déborde de l'aire praticable."); return null; }
+            var result = new WorldEventFire(origin, cell, columns.Value, rows.Value, wells, spread!.Value, burn!.Value, lost!.Value, farmers!.Value, percent!.Value, seasons);
             if (space != null)
                 for (int i = 0; i < result.Cells; i++)
                 {
                     GroundVector at = result.CenterOf(i);
-                    if (at.X < space.Min.X || at.X > space.Max.X || at.Z < space.Min.Z || at.Z > space.Max.Z)
-                    { report.Add(path, ValidationCode.OutOfRange, $"case {i} du champ hors de l'aire praticable."); return null; }
                     if (Clear(at, CharacterRadius, space, $"de la case {i} du champ") is string why) { report.Add(path, ValidationCode.InvalidValue, why); return null; }
                 }
             return result;
         }
+
+        /// <summary>V3.24.5 : dans le carré de ±<see cref="SpaceLimits.MaxCoordinate"/> (comparé, jamais calculé : sûr pour toute valeur représentable).</summary>
+        private static bool InTechnicalRange(GroundVector p) =>
+            p.X >= -SpaceLimits.MaxCoordinate && p.X <= SpaceLimits.MaxCoordinate && p.Z >= -SpaceLimits.MaxCoordinate && p.Z <= SpaceLimits.MaxCoordinate;
+
+        /// <summary>V3.24.5 : hors des bornes de l'aire praticable (comparé, jamais calculé).</summary>
+        private static bool OutsideArea(GroundVector p, CombatSpace space) => p.X < space.Min.X || p.X > space.Max.X || p.Z < space.Min.Z || p.Z > space.Max.Z;
 
         /// <summary>V3.24.2 (schéma 20) : faits au plus d'une condition d'événement.</summary>
         public const int MaxEventFacts = 8;
@@ -359,6 +373,8 @@ namespace EdS.Data.Zones
             else if (kind == WorldEventKind.Fire)   // V3.24.5 (schéma 21) : où le feu prend (une case du champ, vérifiée avec lui) ; aucune créature
             {
                 if (!CheckPoint(g.Position, path + ".position", "où le feu prend [x, z]", report)) ok = false;
+                // Revue Codex de la PR #409 : bornée avant d'être cherchée dans le champ (calcul de sa case).
+                else if (!InTechnicalRange(Point(g.Position!))) { report.Add(path + ".position", ValidationCode.OutOfRange, $"place hors de ±{SpaceLimits.MaxCoordinateMeters} m (borne technique)."); ok = false; }
                 else position = Point(g.Position!);
                 if (g.Creatures != null) { report.Add(path + ".creatures", ValidationCode.InvalidValue, "un incendie n'a pas de créatures."); ok = false; }
                 if (g.Haunts != null) { report.Add(path + ".haunts", ValidationCode.InvalidValue, "un incendie n'a pas d'échos rôdeurs."); ok = false; }
