@@ -117,8 +117,8 @@ namespace EdS.Runtime
 
     /// <summary>
     /// V2.58 : un habitant, tiré de sa maison (toujours le même pour une même carte) : métier, personnage du catalogue (<see cref="Character"/>,
-    /// rôle des corps humains existants) et modèle du kit des villageois (<see cref="Model"/>, Tripo, pas encore livré : repli sur
-    /// <see cref="Character"/> tant qu'il manque), ses places (maison, travail, marché, taverne, chapelle, abri, fête, jeux, banc).
+    /// rôle des corps humains existants) et modèle du kit des villageois (<see cref="Model"/>, Tripo, livré en V3.24 : repli sur
+    /// <see cref="Character"/> s'il n'est pas prêt), ses places (maison, travail, marché, taverne, chapelle, abri, fête, jeux, banc).
     /// </summary>
     public sealed class Resident
     {
@@ -794,8 +794,8 @@ namespace EdS.Runtime
         };
 
         /// <summary>
-        /// Modèle du kit des villageois (Tripo, préparé le 27 novembre 2026, pas lancé : décision de Damien « pas maintenant ») qui irait à cet
-        /// habitant : la vue le prend s'il est au catalogue, sinon <see cref="Resident.Character"/> (repli : rien à retoucher le jour où il arrive).
+        /// Modèle du kit des villageois (Tripo, préparé le 27 novembre 2026, fait le 19 décembre 2026 : <see cref="VillagerKit"/>) de cet
+        /// habitant : la vue le prend s'il est prêt (fichier, matières, avatar Humanoid), sinon <see cref="Resident.Character"/>.
         /// Un seul mot de lettres (le catalogue ne garde que le premier mot d'un identifiant, <see cref="StyleRules.CharacterOf"/>) :
         /// « habitant » suivi du nom du modèle du kit sans ses tirets bas (V01_paysan : « habitantpaysan », V03_vieil_homme : « habitantvieilhomme »).
         /// </summary>

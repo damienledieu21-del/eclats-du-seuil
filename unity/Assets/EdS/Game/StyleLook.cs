@@ -627,6 +627,42 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// V3.24 (décision de Damien du 19 décembre 2026 : kit Tripo des villageois) : habille <paramref name="body"/> du modèle
+        /// <paramref name="kit"/> (<c>Resources/Villageois</c>, <see cref="VillagerKitLook.Prefab"/>), à la hauteur <paramref name="height"/>,
+        /// animé comme les corps humains : avatar Humanoid fait par Unity d'après son squelette aux noms de Mixamo, animations humaines du
+        /// catalogue (<see cref="HumanCatalog.Clips"/> : attente, marche, parler, saluer, danser, gestes des métiers). Null, et rien ne reste,
+        /// sans le modèle (ou sans ses matières), sans ces animations ou sans avatar Humanoid : l'habitant garde alors son repli.
+        /// <paramref name="outfit"/> (revue Codex de la PR #406) : la tenue de métier de l'habitant (<see cref="VillagerKit.OutfitOf"/>),
+        /// qui choisit ses gestes de travail comme pour un corps humain (la forge frappe, les marchands rangent leur étal).
+        /// </summary>
+        public static StyleBody DressVillager(GameObject body, VillagerModel kit, float height, string lookId, HumanOutfit outfit)
+        {
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            if (catalog == null || kit == null || catalog.Humans == null || catalog.Humans.Clips == null || catalog.Humans.Clips.Length == 0) return null;
+            GameObject prefab = VillagerKitLook.Prefab(kit);
+            if (prefab == null) return null;
+            GameObject look = Fit(prefab, height, 0f, null, false, out float bottom, out GameObject model, false);
+            IClipPlayer player = HumanMotion.Create(model.GetComponentInChildren<Animator>(), catalog.Humans.Clips);
+            if (player == null)
+            {
+                Object.Destroy(look);
+                VillagerKitLook.NotHuman(kit);
+                return null;
+            }
+            Vector3 hs = body.transform.localScale;
+            look.transform.SetParent(body.transform, false);
+            float hk = look.transform.localScale.y;
+            look.transform.localScale = new Vector3(hk / hs.x, hk / hs.y, hk / hs.z);
+            look.transform.localPosition = new Vector3(0f, -1f - bottom * hk / hs.y, 0f);
+            look.transform.localRotation = Quaternion.Euler(0f, (float)VillagerKit.Yaw, 0f);   // pas de demi-tour : le modèle regarde déjà vers +Z
+            Renderer capsule = body.GetComponent<Renderer>();
+            if (capsule != null) capsule.enabled = false;
+            var dressed = new StyleBody(look.transform, player, height, outfit);
+            dressed.Seed(lookId ?? kit.Id);   // attente et regard propres à chacun, comme les corps humains
+            return dressed;
+        }
+
+        /// <summary>
         /// Habille <paramref name="body"/> (capsule de 2 m de haut à l'échelle 1, centrée à 1 m du sol) du modèle de <paramref name="slot"/>,
         /// à la hauteur <paramref name="height"/> ; rend null (rien ne change) sans catalogue ou sans modèle.
         /// </summary>

@@ -159,21 +159,26 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// Habille un habitant : le modèle du kit des villageois s'il est au catalogue (Tripo, pas encore livré), sinon le personnage du
-        /// catalogue de son métier (corps humains existants) ; un enfant est plus petit. Null si rien ne peut l'habiller.
+        /// Habille un habitant : le modèle du kit des villageois (V3.24, Tripo, <c>Resources/Villageois</c> : <see cref="StyleLook.DressVillager"/>,
+        /// à la taille de sa fiche, l'échelle de l'enfant ou de l'ancien compensée), sinon un personnage du catalogue à son nom, sinon le
+        /// personnage du catalogue de son métier (corps humains existants) ; un enfant est plus petit. Null si rien ne peut l'habiller.
         /// </summary>
         private ResidentBody DressResident(Resident r)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null) return null;
+            VillagerModel kit = VillagerKit.Of(r.Model);
+            bool kitReady = kit != null && VillagerKitLook.Prefab(kit) != null;
             string character = catalog.Character(r.Model) != null ? r.Model : r.Character;
-            if (catalog.Character(character) == null && !HumanBodies.Usable(catalog)) return null;
+            if (!kitReady && catalog.Character(character) == null && !HumanBodies.Usable(catalog)) return null;
             GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             body.name = r.Id + " (habitant)";
             Object.Destroy(body.GetComponent<Collider>());
             body.transform.SetParent(_root.transform, false);
             body.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
-            StyleBody look = StyleLook.Dress(body, StyleSlot.Character, character, 1.8f, r.Id);
+            // Revue Codex de la PR #406 : la tenue de métier suit l'habitant (gestes de la forge, de l'étal, des champs).
+            StyleBody look = kitReady ? StyleLook.DressVillager(body, kit, (float)VillagerKit.FitHeight(kit, r.Scale), r.Id, VillagerKit.OutfitOf(r)) : null;
+            if (look == null) look = StyleLook.Dress(body, StyleSlot.Character, character, 1.8f, r.Id);
             if (look == null)
             {
                 Object.Destroy(body);
