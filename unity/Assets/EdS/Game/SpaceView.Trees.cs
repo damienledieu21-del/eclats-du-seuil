@@ -116,7 +116,7 @@ namespace EdS.Game
                     Texture = look.Impostors != null && index < look.Impostors.Length ? look.Impostors[index] : null,
                 });
             }
-            if (occludes) AddModelOccluders(tree);
+            if (occludes) AddModelOccluders(tree, plant: true);   // V3.23.25 : feuillage bien plus effacé qu'un mur
             return holder;
         }
 
@@ -221,6 +221,7 @@ namespace EdS.Game
 
         private void TreeSeason(int season)
         {
+            _leafVersion++;   // V3.23.25 (revue Codex de la PR #397) : les copies de fondu en usage reprennent la saison (SpaceView.Cut)
             _treeSeason = season;
             _treeFrom = FadingFrom(season);
             for (int i = 0; i < _foliage.Count; i++)
@@ -234,6 +235,7 @@ namespace EdS.Game
         {
             if (_treeGlow.Count == 0 || Mathf.Abs(lamps - _shownTreeGlow) <= 0.002f) return;
             _shownTreeGlow = lamps;
+            _leafVersion++;   // V3.23.25 (revue Codex de la PR #397) : et la lueur des veines
             Color emission = Color.white * (float)AtelierTrees.CorruptGlow(lamps);
             for (int i = 0; i < _treeGlow.Count; i++)
                 if (_treeGlow[i] != null) _treeGlow[i].SetColor("_GlowColor", emission);
@@ -305,7 +307,7 @@ namespace EdS.Game
                 // grandes forêts sous la fenêtre sont coupés quand ils cachent le héros, comme ceux des bois de la zone.
                 if (atelier) AtelierTree(AtelierTrees.Spot(t.X, t.Z, TreeSource.Woods, _treeMap, _space.Obstacles), true);
                 else if (StyleLook.Decor(_root.transform, StyleSlot.Tree, id, at, TreeHeight() * (0.75f + 0.005f * StyleRules.Variant(id, 101))) is GameObject plain)
-                    AddModelOccluders(plain);
+                    AddModelOccluders(plain, plant: true);
             }
             RegionForestRadius = radius;
         }
