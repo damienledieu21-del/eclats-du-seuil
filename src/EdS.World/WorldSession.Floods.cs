@@ -67,8 +67,24 @@ namespace EdS.World
         /// <summary>V3.24.5 : le jour du monde <paramref name="day"/> est en crue (contenu saisonnier de version 4, date fournie ; sinon jamais).</summary>
         public bool FloodOn(long day) => FloodAt(day, WeatherZone, Zone.Clock);
 
-        private bool FloodAt(long day, string weatherZone, WorldClock clock) =>
-            _seasons?.Flood is SeasonFlood f && FloodRules.Flooded(f, weatherZone, day, CivilDateOf(day, clock));
+        private bool FloodAt(long day, string weatherZone, WorldClock clock)
+        {
+            if (!(_seasons?.Flood is SeasonFlood f)) return false;
+            CivilDate? date = CivilDateOf(day, clock);
+            // Mémoire de quelques jours (la crue est lue à chaque tick et à chaque image) : même jour, même date, même zone du temps, même réponse.
+            for (int i = 0; i < _floodMemo.Count; i++)
+            {
+                (long d, CivilDate? c, string z, bool v) = _floodMemo[i];
+                if (d == day && Equals(c, date) && z == weatherZone) return v;
+            }
+            bool flooded = FloodRules.Flooded(f, weatherZone, day, date);
+            if (_floodMemo.Count >= FloodMemoSize) _floodMemo.RemoveAt(0);
+            _floodMemo.Add((day, date, weatherZone, flooded));
+            return flooded;
+        }
+
+        private const int FloodMemoSize = 8;
+        private readonly List<(long Day, CivilDate? Date, string Zone, bool Flooded)> _floodMemo = new List<(long, CivilDate?, string, bool)>(FloodMemoSize);
 
         /// <summary>V3.24.5 : les gués sont en crue aujourd'hui.</summary>
         public bool Flooded => FloodOn(Zone.Time.Day);

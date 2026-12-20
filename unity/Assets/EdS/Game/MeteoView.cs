@@ -70,11 +70,25 @@ namespace EdS.Game
             _time += deltaTime;
             WorldSession w = a.World;
             bool outside = w.InStoryZone && w.Definition != null && !w.Definition.Indoor && !a.InScene;
+            // Les questions au monde qui coûtent (crue, épaves, conséquences de l'incendie) : quatre fois par seconde ; l'animation, à chaque image.
+            _sinceQuery += deltaTime;
+            bool query = _sinceQuery >= QueryInterval || outside != _wasOutside;
+            if (query)
+            {
+                _sinceQuery = 0f;
+                _wasOutside = outside;
+                _aftermath = outside && w.FieldFireNow == null && w.FireEvent is WorldEventDefinition e && w.Aftermath(e.Id);
+            }
             SyncField(a, w, outside, player);
-            SyncFords(a, outside);
-            SyncWrecks(w, outside);
+            SyncFords(a, outside, query);
+            SyncWrecks(w, outside, query);
             SyncBolt(a, outside, deltaTime);
         }
+
+        private const float QueryInterval = 0.25f;
+        private float _sinceQuery = float.MaxValue;
+        private bool _wasOutside;
+        private bool _aftermath;
 
         // --- Le champ qui brûle --------------------------------------------------------------------------------------------------
 
@@ -82,7 +96,7 @@ namespace EdS.Game
         {
             FieldFire fire = outside ? w.FieldFireNow : null;
             WorldEventDefinition e = outside ? w.FireEvent : null;
-            bool aftermath = e != null && fire == null && w.Aftermath(e.Id);
+            bool aftermath = e != null && fire == null && _aftermath;
             WorldEventFire field = fire != null ? fire.Field : aftermath ? e.Fire : null;
             if (field == null)
             {
@@ -212,8 +226,19 @@ namespace EdS.Game
 
         // --- La crue -----------------------------------------------------------------------------------------------------------
 
-        private void SyncFords(AdventureSession a, bool outside)
+        private void SyncFords(AdventureSession a, bool outside, bool query)
         {
+            if (!query)
+            {
+                int k = 0;
+                foreach (Transform water in _fords.Values)
+                    if (water != null)
+                    {
+                        Vector3 p = water.localPosition;
+                        water.localPosition = new Vector3(p.x, 0.55f + 0.08f * Mathf.Sin(_time * 1.7f + k++), p.z);
+                    }
+                return;
+            }
             IReadOnlyList<IReadOnlyList<(double X, double Z)>> fords = outside ? a.FloodedFords() : null;
             _gone.Clear();
             _gone.AddRange(_fords.Keys);
@@ -255,8 +280,9 @@ namespace EdS.Game
             return water;
         }
 
-        private void SyncWrecks(WorldSession w, bool outside)
+        private void SyncWrecks(WorldSession w, bool outside, bool query)
         {
+            if (!query) return;
             IReadOnlyList<WreckView> wrecks = outside ? w.Wrecks : null;
             _gone.Clear();
             _gone.AddRange(_wrecks.Keys);

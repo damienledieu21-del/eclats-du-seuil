@@ -67,6 +67,7 @@ namespace EdS.World
         private readonly HashSet<string> _fireTried = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _fireAnnounced = new HashSet<string>(StringComparer.Ordinal);
         private bool _fireWaitingSaid;
+        private long _fireMinute = -1;
 
         /// <summary>V3.24.5 : le champ qui brûle en ce moment dans la partie, ou null.</summary>
         public FieldFire? FieldFireNow => _fire;
@@ -105,7 +106,7 @@ namespace EdS.World
                     SettleEvent(e, run.Occurrence, outcome, outcome == EventOutcome.Lost ? WorldEventNoticeKind.Lost : (WorldEventNoticeKind?)null, notices);
                 }
             }
-            else
+            else if (now != _fireMinute)   // une fois par minute du monde, comme les autres événements
                 foreach (EventOccurrence o in WorldEventSchedule.AllAround(zone.Id, weatherZone, e, now))
                 {
                     string key = e.Id + "/" + o.Day;
@@ -129,6 +130,7 @@ namespace EdS.World
                     notices.Add(new WorldEventNotice(WorldEventNoticeKind.Started, e.Id, o.Group.Id, o.Day));
                     break;
                 }
+            _fireMinute = now;
             // Récompense due (sac plein à la réussite) : donnée dès qu'elle tient.
             if (HasEventEntry(e) && EventEntry(e).Owed)
             {
