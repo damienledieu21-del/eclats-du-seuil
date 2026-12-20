@@ -1906,6 +1906,11 @@ namespace EdS.Runtime
         public bool Drink()
         {
             // V2.96 (défaut 15) : ce que le sac contient vraiment (un objet gagné pendant la session compris) ; PV pleins : rien à boire.
+            if (World.HealingForbidden)   // V3.24.4 : « Sans soins » (course héroïque) : ni potion ni plat dans le donjon
+            {
+                Say("text.ui.v3244.heroic.no_heal");
+                return false;
+            }
             string? best = World.Drinkable().OrderBy(id => _items.Item(id).Heal).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
             if (best is null)
             {

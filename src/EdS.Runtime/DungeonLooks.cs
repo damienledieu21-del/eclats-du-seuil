@@ -19,6 +19,9 @@ namespace EdS.Runtime
 
         /// <summary>Le sceau de l'Érance.</summary>
         Seal,
+
+        /// <summary>V3.24.4 : la pierre de l'Héroïque, à côté du sceau.</summary>
+        HeroicStone,
     }
 
     /// <summary>V3.21 : une marque des donjons à dessiner : sa place, son allure (genre de piège, état du sceau) et son état. Affichage seulement.</summary>
@@ -74,7 +77,13 @@ namespace EdS.Runtime
         public const double DrawDistance = 45.0;
 
         /// <summary>Les marques à dessiner autour de (<paramref name="x"/>, <paramref name="z"/>).</summary>
-        public static IReadOnlyList<DungeonMark> Marks(IReadOnlyList<TrapState> traps, SealView? seal, double x, double z)
+        public static IReadOnlyList<DungeonMark> Marks(IReadOnlyList<TrapState> traps, SealView? seal, double x, double z) => Marks(traps, seal, x, z, null);
+
+        /// <summary>
+        /// V3.24.4 : les marques à dessiner, avec la pierre de l'Héroïque <paramref name="stone"/> (allure : son état, « ready », « running »,
+        /// « other », « sleeping » ; son donjon dans la clé, « heroic/&lt;donjon&gt; »).
+        /// </summary>
+        public static IReadOnlyList<DungeonMark> Marks(IReadOnlyList<TrapState> traps, SealView? seal, double x, double z, HeroicStoneView? stone)
         {
             var marks = new List<DungeonMark>();
             if (traps != null)
@@ -92,8 +101,20 @@ namespace EdS.Runtime
             if (seal != null && !Far(seal.X, seal.Z, x, z))
                 marks.Add(new DungeonMark("seal/" + seal.Dungeon, DungeonMarkKind.Seal, seal.X, seal.Z, SealLook(seal.State), 1.6,
                     seal.State == SealState.Ready || seal.State == SealState.Awake, true, seal.Rank));
+            if (stone != null && !Far(stone.X, stone.Z, x, z))
+                marks.Add(new DungeonMark("heroic/" + stone.Dungeon, DungeonMarkKind.HeroicStone, stone.X, stone.Z, StoneLook(stone.State), 0.6,
+                    stone.State == HeroicStoneState.Ready || stone.State == HeroicStoneState.Running, true));
             return marks;
         }
+
+        /// <summary>V3.24.4 : allure de la pierre de l'Héroïque selon son état.</summary>
+        public static string StoneLook(HeroicStoneState state) => state switch
+        {
+            HeroicStoneState.Ready => "ready",
+            HeroicStoneState.Running => "running",
+            HeroicStoneState.OtherMode => "other",
+            _ => "sleeping",
+        };
 
         private static bool Far(double ax, double az, double bx, double bz) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz) > DrawDistance * DrawDistance;
 
@@ -108,6 +129,7 @@ namespace EdS.Runtime
         /// <summary>Couleur d'une marque (composantes dans [0, 1]).</summary>
         public static (double R, double G, double B) Color(DungeonMarkKind kind, string look, bool armed)
         {
+            if (kind == DungeonMarkKind.HeroicStone) return (0.42, 0.4, 0.44);   // V3.24.4 : pierre grise ; sa lueur dit son état (HeroicLooks.StoneGlow)
             if (kind == DungeonMarkKind.Seal)
                 return look switch
                 {
@@ -134,6 +156,7 @@ namespace EdS.Runtime
         public static (double Length, double Width, double Height) Size(DungeonMarkKind kind, string look) => kind switch
         {
             DungeonMarkKind.Seal => (2.2, 2.2, 0.25),
+            DungeonMarkKind.HeroicStone => (HeroicLooks.StoneSize.Width, HeroicLooks.StoneSize.Depth, HeroicLooks.StoneSize.Height),
             DungeonMarkKind.Lever => (0.25, 0.25, 1.1),
             DungeonMarkKind.Mechanism => (0.4, 0.4, 0.35),
             _ => look switch
