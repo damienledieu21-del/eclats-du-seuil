@@ -3,6 +3,7 @@ using EdS.Data.Dungeons;
 using EdS.Data.Json;
 using EdS.Data.Saves;
 using EdS.Runtime;
+using EdS.Tools.Saves;
 using EdS.World;
 using static EdS.Data.Tests.ScenarioTestData;
 using static EdS.Data.Tests.V11TestData;
@@ -133,5 +134,25 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
         Assert.False(a.Drink());
         Assert.Contains(Texts.Get("text.ui.v3244.heroic.no_heal"), a.DrainMessages());
         Assert.Equal(2, a.World.Inventory.Count("item.potion_de_soin"));
+    }
+
+    [Fact]
+    public void Lieu_d_essai_heroique_devant_la_pierre_prete()
+    {
+        string data = Path.Combine(AppContext.BaseDirectory, "data", "v0"), scenarios = Path.Combine(AppContext.BaseDirectory, "scenarios");
+        EssaiPlace place = EssaiSave.PlaceOf("heroique");
+        Assert.Equal(("zone.crypte_chapelle", "sous_la_dalle", -1.5, 5.0), (place.Zone, place.SafePoint, place.Target!.X, place.Target.Z));
+        EssaiSaveResult built = EssaiSave.Build(data, scenarios, "heroique");
+        Directory.CreateDirectory(_folder);
+        string path = Path.Combine(_folder, "essai.json");
+        File.WriteAllText(path, built.Text, new System.Text.UTF8Encoding(false));
+        AdventureSession a = AdventureSession.Load(data, scenarios, path);
+        a.Advance(0.1);
+        Assert.Equal("zone.crypte_chapelle", a.World.Definition!.Id);
+        Assert.Equal(HeroicStoneState.Ready, a.HeroicStone!.State);   // le sacristain est vaincu dans la sauvegarde d'essai
+        var me = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
+        double dx = me.X.Raw / 1e4 + 1.5, dz = me.Z.Raw / 1e4 - 5;
+        Assert.InRange(Math.Sqrt(dx * dx + dz * dz), 1.9, 3.1);
+        Assert.True(a.World.Character.Heroic.IsEmpty);
     }
 }
