@@ -21,6 +21,7 @@ using EdS.Data.Json;
 using EdS.Data.Merchants;
 using EdS.Data.Saves;
 using EdS.Data.Feasts;
+using EdS.Data.Chronicle;
 using EdS.Data.Collections;
 using EdS.Data.Homes;
 using EdS.Data.Rebuilds;
@@ -538,6 +539,14 @@ namespace EdS.Runtime
                 rares is null ? null : Need(rares.Book, "rares nommées", () => rares.Report),
                 arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report), civilUtcSeconds);
             if (companionCatalog != null) session.UseCompanionCatalog(companionCatalog);
+            // V3.24.2 : chronique du Bourg (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les zones
+            // reliées, les textes et l'histoire.
+            string chroniclePath = ChronicleJsonReader.PathIn(dataDirectory);
+            if (File.Exists(chroniclePath))
+            {
+                ChronicleLoadResult chronicle = ChronicleJsonReader.ReadFile(chroniclePath, zones.Zones, catalogTexts, storyBook);
+                session.UseChronicleBook(Need(chronicle.Book, "chronique du Bourg", () => chronicle.Report));
+            }
             return session;
         }
 
@@ -594,6 +603,7 @@ namespace EdS.Runtime
             world.UseHome(_home);   // maison du joueur (sauvegarde v29)
             world.UseFishing(_fishingBook);   // pêche et carnet (une ligne à l'eau ne passe pas d'une session à l'autre)
             world.UseCollections(_collectionsBook);   // V3.17 : collections (sauvegarde v34)
+            world.UseChronicle(_chronicleBook);   // V3.24.2 : chronique du Bourg (sauvegarde v43)
         }
 
         /// <summary>
@@ -880,6 +890,7 @@ namespace EdS.Runtime
             AnnounceStranded();
             foreach (CorruptionNotice n in world.CorruptionNotices) CorruptionNoticeSaid(n);   // sous-lot V2.42.1 (même sans autre nouvelle)
             CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
+            ChronicleMessages(world);   // V3.24.2 : chronique du Bourg (même sans autre nouvelle)
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
             foreach (DungeonNotice n in world.DungeonNotices) DungeonNoticeSaid(n);   // V3.21 : pièges, marée, réveil renforcé
             WorldBossMessages(world);
@@ -1209,6 +1220,8 @@ namespace EdS.Runtime
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
             // salle du moulin est à portée de ses deux portes) : on sort toujours d'une pièce, on parle en s'approchant du PNJ.
             if (DoorFirst) return UseDoor();
+            // V3.24.2 : le panneau de la chronique du Bourg, sur la place (aucun PNJ plus près : on parle d'abord).
+            if (NpcInReach is null && ChronicleBoardInReach) return ReadChronicle();
             if (NpcInReach is Npc npc)
             {
                 // Sous-lot V1.1 : parler à un marchand ouvre sa boutique (même touche que les autres PNJ). Relecture de la PR #72 : boutique

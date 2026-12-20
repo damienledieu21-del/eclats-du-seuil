@@ -113,7 +113,7 @@ namespace EdS.World
             var given = new Dictionary<string, long>(saved?.Given.ToDictionary(g => g.Key, g => g.Value, StringComparer.Ordinal)
                 ?? new Dictionary<string, long>(StringComparer.Ordinal), StringComparer.Ordinal);
             if (put > 0) given[n.Id] = checked((given.TryGetValue(n.Id, out long had) ? had : 0) + put);
-            return Settle(id, stages, saved?.Stage ?? 0, given, alreadyMet, out finished);
+            return Settle(id, stages, saved?.Stage ?? 0, given, alreadyMet, out finished, saved?.Since);
         }
 
         /// <summary>
@@ -130,11 +130,67 @@ namespace EdS.World
                 return null;
             }
             return Settle(site.Id, site.Stages, saved?.Stage ?? 0, saved?.Given.ToDictionary(g => g.Key, g => g.Value, StringComparer.Ordinal)
-                ?? new Dictionary<string, long>(StringComparer.Ordinal), alreadyMet, out finished);
+                ?? new Dictionary<string, long>(StringComparer.Ordinal), alreadyMet, out finished, saved?.Since);
         }
 
-        private static SavedRebuild Settle(string id, IReadOnlyList<RebuildStage> stages, int stage, Dictionary<string, long> given, Func<RebuildNeed, bool> alreadyMet,
+        /// <summary>V3.24.2 : le chantier est ouvert (sans fait d'ouverture, ou son fait connu).</summary>
+        public static bool IsOpen(RebuildSite site, Func<string, bool> knows) =>
+            site.OpensWith is null || (knows ?? throw new ArgumentNullException(nameof(knows)))(site.OpensWith);
+
+        /// <summary>
+        /// V3.24.2 : un chantier qui avance seul (<see cref="RebuildSite.SelfDays"/>) au jour du monde <paramref name="day"/> : ouvert (et sans
+        /// état), il commence ce jour-là, à vide ; puis chaque palier en cours depuis au moins <c>SelfDays</c> jours se finit seul, le suivant
+        /// comptant du jour où le précédent aurait fini (une longue absence rattrape tous les paliers, jamais plus que le dernier) ; le dernier
+        /// fini, le lieu est reconstruit. Un chantier en cours sans jour (ouvert par un apport) commence à compter ce jour-là. Les faits à
+        /// apprendre vont dans <paramref name="finished"/> ; <paramref name="opened"/> dit si le chantier vient de s'ouvrir. Sans changement :
+        /// <paramref name="saved"/> lui-même. Chantier fermé, ordinaire ou reconstruit : tel quel.
+        /// </summary>
+        public static SavedRebuild? Advance(SavedRebuild? saved, RebuildSite site, long day, Func<string, bool> knows, out bool opened,
             out IReadOnlyList<RebuildStage> finished)
+        {
+            if (site is null) throw new ArgumentNullException(nameof(site));
+            opened = false;
+            finished = Array.Empty<RebuildStage>();
+            if (site.SelfDays < 1 || !IsOpen(site, knows) || saved?.Done == true || day < 0) return saved;
+            if (saved is null)
+            {
+                opened = true;
+                saved = new SavedRebuild(site.Id, 0, null, false, day);
+            }
+            else if (saved.Since is null) return new SavedRebuild(site.Id, saved.Stage, saved.Given, false, day);
+            if (saved.Stage >= site.Stages.Count) return new SavedRebuild(site.Id, saved.Stage, null, true);
+            long since = saved.Since!.Value;
+            int stage = saved.Stage;
+            IReadOnlyDictionary<string, long> given = saved.Given;
+            var done = new List<RebuildStage>();
+            while (stage < site.Stages.Count && checked(since + site.SelfDays) <= day)
+            {
+                done.Add(site.Stages[stage]);
+                stage++;
+                since = checked(since + site.SelfDays);
+                given = new Dictionary<string, long>();
+            }
+            finished = done;
+            if (done.Count == 0) return saved;
+            return stage >= site.Stages.Count ? new SavedRebuild(site.Id, stage, null, true) : new SavedRebuild(site.Id, stage, given, false, since);
+        }
+
+        /// <summary>
+        /// V3.24.2 : après un apport ou un palier fini par les besoins (<paramref name="next"/>), le jour d'un chantier qui avance seul : le même
+        /// tant que le palier ne change pas, <paramref name="day"/> quand un palier vient de finir (le suivant compte de ce jour), aucun une fois
+        /// le lieu reconstruit. Un chantier ordinaire : tel quel.
+        /// </summary>
+        public static SavedRebuild KeepDay(SavedRebuild? before, SavedRebuild next, RebuildSite site, long day)
+        {
+            if (next is null) throw new ArgumentNullException(nameof(next));
+            if (site.SelfDays < 1 || next.Done) return next;
+            long since = before != null && before.Stage == next.Stage && before.Since is long s ? s : Math.Max(0, day);
+            return new SavedRebuild(next.Site, next.Stage, next.Given, false, since);
+        }
+
+        /// <param name="since">V3.24.2 : jour d'un chantier qui avance seul, gardé tel quel (<see cref="KeepDay"/> le refait quand un palier finit).</param>
+        private static SavedRebuild Settle(string id, IReadOnlyList<RebuildStage> stages, int stage, Dictionary<string, long> given, Func<RebuildNeed, bool> alreadyMet,
+            out IReadOnlyList<RebuildStage> finished, long? since = null)
         {
             var done = new List<RebuildStage>();
             while (stage < stages.Count)
@@ -148,7 +204,8 @@ namespace EdS.World
                 given.Clear();
             }
             finished = done;
-            return new SavedRebuild(id, stage, stage >= stages.Count ? null : given, stage >= stages.Count);
+            bool done2 = stage >= stages.Count;
+            return new SavedRebuild(id, stage, done2 ? null : given, done2, done2 ? null : since);
         }
     }
 }

@@ -1,0 +1,343 @@
+{
+  "$schema": "../../schemas/chronicle.schema.json",
+  "schemaVersion": 1,
+  "kind": "chronicle",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "board": {
+      "zone": "zone.vallons",
+      "at": [
+        -1099.5,
+        -36.5
+      ],
+      "facing": [
+        1,
+        0
+      ],
+      "name": "text.v3242.chronique.panneau"
+    },
+    "entries": [
+      {
+        "id": "ch1_moulin",
+        "quest": "quest.traces_sous_le_moulin",
+        "text": "text.v3242.chronique.ch1_moulin"
+      },
+      {
+        "id": "gardien_du_seuil",
+        "fact": "fact.chef.vaincu",
+        "text": "text.v3242.chronique.gardien_du_seuil"
+      },
+      {
+        "id": "bete_blanche",
+        "quest": "quest.bete_blanche",
+        "text": "text.v3242.chronique.bete_blanche"
+      },
+      {
+        "id": "ch2_bourg",
+        "quest": "quest.bourg_d_aube",
+        "text": "text.v3242.chronique.ch2_bourg"
+      },
+      {
+        "id": "croc_gris",
+        "fact": "fact.croc_gris.vaincu",
+        "text": "text.v3242.chronique.croc_gris"
+      },
+      {
+        "id": "ch3_hameau",
+        "quest": "quest.champs_et_hameau",
+        "text": "text.v3242.chronique.ch3_hameau"
+      },
+      {
+        "id": "attaque_hameau",
+        "fact": "fact.event.attaque_hameau.defendu",
+        "text": "text.v3242.chronique.attaque_hameau"
+      },
+      {
+        "id": "chef_des_bandits",
+        "fact": "fact.chef_des_bandits.vaincu",
+        "text": "text.v3242.chronique.chef_des_bandits"
+      },
+      {
+        "id": "machefer_livre",
+        "fact": "fact.ch4.chef.livre",
+        "text": "text.v3242.chronique.machefer_livre"
+      },
+      {
+        "id": "machefer_abattu",
+        "fact": "fact.ch4.chef.abattu",
+        "text": "text.v3242.chronique.machefer_abattu"
+      },
+      {
+        "id": "colin_aide",
+        "fact": "fact.ch4.deserteur.aide",
+        "text": "text.v3242.chronique.colin_aide"
+      },
+      {
+        "id": "colin_livre",
+        "fact": "fact.ch4.deserteur.livre",
+        "text": "text.v3242.chronique.colin_livre"
+      },
+      {
+        "id": "ch4_tour",
+        "quest": "quest.tour_et_camp",
+        "text": "text.v3242.chronique.ch4_tour"
+      },
+      {
+        "id": "machefer_exil",
+        "fact": "fact.v323.machefer.exil",
+        "text": "text.v3242.chronique.machefer_exil"
+      },
+      {
+        "id": "machefer_parjure",
+        "fact": "fact.v323.machefer.parjure",
+        "text": "text.v3242.chronique.machefer_parjure"
+      },
+      {
+        "id": "machefer_carriere",
+        "fact": "fact.v323.machefer.carriere",
+        "text": "text.v3242.chronique.machefer_carriere"
+      },
+      {
+        "id": "revanche_repoussee",
+        "fact": "fact.event.revanche_de_la_bande.repoussee",
+        "text": "text.v3242.chronique.revanche_repoussee"
+      },
+      {
+        "id": "brisaille",
+        "fact": "fact.rare.brisaille.vaincu",
+        "text": "text.v3242.chronique.brisaille"
+      },
+      {
+        "id": "tour_du_hameau",
+        "fact": "fact.rebuild.tour_du_hameau.done",
+        "text": "text.v3242.chronique.tour_du_hameau"
+      },
+      {
+        "id": "ch5_seuil",
+        "quest": "quest.le_seuil",
+        "text": "text.v3242.chronique.ch5_seuil"
+      },
+      {
+        "id": "reveil",
+        "quest": "quest.reveil",
+        "text": "text.v3242.chronique.reveil"
+      },
+      {
+        "id": "faille_refermee",
+        "fact": "fact.event.faille_du_seuil.refermee",
+        "text": "text.v3242.chronique.faille_refermee"
+      },
+      {
+        "id": "cicatrice_purifiee",
+        "fact": "fact.event.faille_du_seuil.cicatrice_purifiee",
+        "text": "text.v3242.chronique.cicatrice_purifiee"
+      },
+      {
+        "id": "autel_purifie",
+        "fact": "fact.corruption.autel_purifie",
+        "text": "text.v3242.chronique.autel_purifie"
+      },
+      {
+        "id": "source_purifiee",
+        "fact": "fact.corruption.source_purifiee",
+        "text": "text.v3242.chronique.source_purifiee"
+      },
+      {
+        "id": "caravane_sauvee",
+        "fact": "fact.event.attaque_caravane_d_ambre.sauvee",
+        "text": "text.v3242.chronique.caravane_sauvee"
+      },
+      {
+        "id": "rebuild_hameau",
+        "fact": "fact.rebuild.hameau.done",
+        "text": "text.v3242.chronique.rebuild_hameau"
+      },
+      {
+        "id": "rebuild_pont_effondre",
+        "fact": "fact.rebuild.pont_effondre.done",
+        "text": "text.v3242.chronique.rebuild_pont_effondre"
+      },
+      {
+        "id": "rebuild_moulin_a_foulon",
+        "fact": "fact.rebuild.moulin_a_foulon.done",
+        "text": "text.v3242.chronique.rebuild_moulin_a_foulon"
+      },
+      {
+        "id": "rebuild_tour_de_signal",
+        "fact": "fact.rebuild.tour_de_signal.done",
+        "text": "text.v3242.chronique.rebuild_tour_de_signal"
+      },
+      {
+        "id": "rebuild_dortoir_de_l_abbaye",
+        "fact": "fact.rebuild.dortoir_de_l_abbaye.done",
+        "text": "text.v3242.chronique.rebuild_dortoir_de_l_abbaye"
+      },
+      {
+        "id": "gardien_de_la_grotte",
+        "fact": "fact.gardien_de_la_grotte.vaincu",
+        "text": "text.v3242.chronique.gardien_de_la_grotte"
+      },
+      {
+        "id": "gardien_des_cristaux",
+        "fact": "fact.gardien_des_cristaux.vaincu",
+        "text": "text.v3242.chronique.gardien_des_cristaux"
+      },
+      {
+        "id": "bete_des_eboulis",
+        "fact": "fact.bete_des_eboulis.vaincue",
+        "text": "text.v3242.chronique.bete_des_eboulis"
+      },
+      {
+        "id": "chef_des_pilleurs",
+        "fact": "fact.chef_des_pilleurs.vaincu",
+        "text": "text.v3242.chronique.chef_des_pilleurs"
+      },
+      {
+        "id": "bete_de_la_citerne",
+        "fact": "fact.bete_de_la_citerne.vaincue",
+        "text": "text.v3242.chronique.bete_de_la_citerne"
+      },
+      {
+        "id": "passeur",
+        "fact": "fact.passeur_des_contrebandiers.vaincu",
+        "text": "text.v3242.chronique.passeur"
+      },
+      {
+        "id": "capitaine_des_pilleurs",
+        "fact": "fact.capitaine_des_pilleurs.vaincu",
+        "text": "text.v3242.chronique.capitaine_des_pilleurs"
+      },
+      {
+        "id": "echo_de_l_epave",
+        "fact": "fact.echo_de_l_epave.vaincu",
+        "text": "text.v3242.chronique.echo_de_l_epave"
+      },
+      {
+        "id": "sacristain",
+        "fact": "fact.sacristain.apaise",
+        "text": "text.v3242.chronique.sacristain"
+      },
+      {
+        "id": "gardien_de_l_ossuaire",
+        "fact": "fact.gardien_de_l_ossuaire.vaincu",
+        "text": "text.v3242.chronique.gardien_de_l_ossuaire"
+      },
+      {
+        "id": "abbe_sans_repos",
+        "fact": "fact.abbe_sans_repos.apaise",
+        "text": "text.v3242.chronique.abbe_sans_repos"
+      },
+      {
+        "id": "veilleur_des_eclats",
+        "fact": "fact.veilleur_des_eclats.vaincu",
+        "text": "text.v3242.chronique.veilleur_des_eclats"
+      },
+      {
+        "id": "ours_des_eclats",
+        "fact": "fact.ours_des_eclats.vaincu",
+        "text": "text.v3242.chronique.ours_des_eclats"
+      },
+      {
+        "id": "reflet_du_gardien",
+        "fact": "fact.reflet_du_gardien.vaincu",
+        "text": "text.v3242.chronique.reflet_du_gardien"
+      },
+      {
+        "id": "ombre_du_vieux_brunot",
+        "fact": "fact.ombre_du_vieux_brunot.vaincue",
+        "text": "text.v3242.chronique.ombre_du_vieux_brunot"
+      },
+      {
+        "id": "reflet_de_machefer",
+        "fact": "fact.reflet_de_machefer.vaincu",
+        "text": "text.v3242.chronique.reflet_de_machefer"
+      },
+      {
+        "id": "abbe_renverse",
+        "fact": "fact.abbe_renverse.vaincu",
+        "text": "text.v3242.chronique.abbe_renverse"
+      },
+      {
+        "id": "erance_cascade",
+        "fact": "fact.erance.cascade.vaincue",
+        "text": "text.v3242.chronique.erance_cascade"
+      },
+      {
+        "id": "erance_mine",
+        "fact": "fact.erance.mine.vaincue",
+        "text": "text.v3242.chronique.erance_mine"
+      },
+      {
+        "id": "erance_abbaye",
+        "fact": "fact.erance.abbaye.vaincue",
+        "text": "text.v3242.chronique.erance_abbaye"
+      },
+      {
+        "id": "erance_chapelle",
+        "fact": "fact.erance.chapelle.vaincue",
+        "text": "text.v3242.chronique.erance_chapelle"
+      },
+      {
+        "id": "erance_egouts",
+        "fact": "fact.erance.egouts.vaincue",
+        "text": "text.v3242.chronique.erance_egouts"
+      },
+      {
+        "id": "erance_galeries",
+        "fact": "fact.erance.galeries.vaincue",
+        "text": "text.v3242.chronique.erance_galeries"
+      },
+      {
+        "id": "erance_noyees",
+        "fact": "fact.erance.noyees.vaincue",
+        "text": "text.v3242.chronique.erance_noyees"
+      }
+    ],
+    "marks": [
+      {
+        "id": "feux_de_la_bande",
+        "zone": "zone.vallons",
+        "at": [
+          158,
+          16
+        ],
+        "look": "fires",
+        "facts": [
+          "fact.v323.machefer.verdict"
+        ],
+        "notFacts": [
+          "fact.v323.machefer.exil",
+          "fact.rare.brisaille.vaincu"
+        ]
+      },
+      {
+        "id": "cairn_de_la_crete",
+        "zone": "zone.vallons",
+        "at": [
+          158,
+          16
+        ],
+        "look": "cairn",
+        "facts": [
+          "fact.rare.brisaille.vaincu"
+        ]
+      },
+      {
+        "id": "peau_du_loup_blanc",
+        "zone": "zone.vallons",
+        "at": [
+          24.5,
+          -14
+        ],
+        "facing": [
+          1,
+          0
+        ],
+        "look": "pelt",
+        "quests": [
+          "quest.bete_blanche"
+        ]
+      }
+    ]
+  }
+}

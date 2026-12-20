@@ -68,7 +68,7 @@ public sealed class V252aEnversLieuxTests : IDisposable
     {
         ZoneLoadResult r = Read(ZoneJson(id));
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal(ZoneValidator.CurrentSchemaVersion, r.Zone!.SchemaVersion);   // les Vallons restaient au schéma 17 (sans secrets) ; V3.22 : tous deux au schéma 19 (rares nommées)
+        Assert.Equal(id == "zone.vallons" ? ZoneValidator.CurrentSchemaVersion : ZoneValidator.RaresSchemaVersion, r.Zone!.SchemaVersion);   // V3.24.2 : les Vallons au schéma 20   // les Vallons restaient au schéma 17 (sans secrets) ; V3.22 : tous deux au schéma 19 (rares nommées)
         Assert.True(ZoneValidator.CheckDoors(new[] { Vallons }.Concat(V16TestData.Interiors).ToList()).IsValid);
     }
 

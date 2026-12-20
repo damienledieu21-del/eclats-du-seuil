@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.34.0-provisoire",
+  "contentVersion": "0.35.0-provisoire",
   "data": {
     "slots": [
       {
@@ -4117,6 +4117,14 @@
           "maxHealth": 45,
           "magicResistance": 12
         }
+      },
+      {
+        "id": "item.trophee_brisaille",
+        "name": "Marteau de Brisaille",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
       }
     ],
     "loot": [
@@ -5507,6 +5515,26 @@
             "item": "item.double_coquille_de_nacre_muette",
             "count": 1,
             "chancePercent": 5
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_brisaille",
+        "drops": [
+          {
+            "item": "item.remede_de_l_aube",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 2,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.ferrure",
+            "count": 2,
+            "chancePercent": 50
           }
         ]
       }

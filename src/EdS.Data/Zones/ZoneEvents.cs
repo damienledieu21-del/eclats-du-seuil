@@ -44,9 +44,25 @@ namespace EdS.Data.Zones
 
         /// <summary>Sous-lot V2.41.1 : attaque d'une caravane : chance, en pour cent, que ses gardes repoussent seuls les bandits (sans le joueur).</summary>
         public int? GuardsPercent { get; set; }
+
+        /// <summary>V3.24.2 (schéma 20) : faits que le personnage doit connaître pour que l'événement ait lieu pour lui (facultatif).</summary>
+        public List<string?>? Facts { get; set; }
+
+        /// <summary>V3.24.2 (schéma 20) : faits dont aucun ne doit être connu (facultatif ; l'un appris, l'événement cesse pour lui).</summary>
+        public List<string?>? NotFacts { get; set; }
+
+        /// <summary>V3.24.2 (schéma 20) : créatures plus fortes quand un fait est connu (facultatif).</summary>
+        public WorldEventStrongerData? Stronger { get; set; }
     }
 
     /// <summary>Sous-lot V2.6 (schéma 11) : la cicatrice d'une faille, telle que lue, avant validation.</summary>
+    /// <summary>V3.24.2 (schéma 20) : créatures plus fortes (PV et dégâts bruts, en pour cent) quand le personnage connaît un fait.</summary>
+    public sealed class WorldEventStrongerData
+    {
+        public string? Fact { get; set; }
+        public int? Percent { get; set; }
+    }
+
     public sealed class WorldEventScarData
     {
         public int? GrowDays { get; set; }
@@ -269,11 +285,32 @@ namespace EdS.Data.Zones
 
         public int TotalWeight { get; }
 
+        /// <summary>
+        /// V3.24.2 (schéma 20) : faits que le personnage doit tous connaître, et dont il ne doit connaître aucun (<see cref="NotFacts"/>), pour
+        /// que l'événement ait lieu pour lui ; sinon, comme sous le niveau minimum : ni annonce, ni arrivée, ni issue, l'occurrence seulement
+        /// notée au registre, sans issue (la revanche de la bande de Mâchefer, après son procès, jusqu'à la chute de son lieutenant).
+        /// </summary>
+        public IReadOnlyList<string> Facts { get; }
+
+        /// <summary>V3.24.2 (schéma 20) : voir <see cref="Facts"/>.</summary>
+        public IReadOnlyList<string> NotFacts { get; }
+
+        /// <summary>V3.24.2 (schéma 20) : fait qui rend les créatures plus fortes, ou null.</summary>
+        public string? StrongerFact { get; }
+
+        /// <summary>V3.24.2 (schéma 20) : PV et dégâts bruts des créatures quand <see cref="StrongerFact"/> est connu, en pour cent (100 : sans).</summary>
+        public int StrongerPercent { get; }
+
         internal WorldEventDefinition(string id, WorldEventKind kind, int everyDays, int chancePercent, int firstDay, int startMinute, int spreadMinutes,
             int announceMinutes, int durationMinutes, int aftermathMinutes, PopulationWeather? weather, string? place, GroundVector? refuge,
             IEnumerable<string> villagers, IEnumerable<WorldEventGroup> groups, int waves, long waveMs, WorldEventReward? reward, string? lostFact, int minLevel = 1, WorldEventScar? scar = null,
-            string? caravan = null, int guardsPercent = 0)
+            string? caravan = null, int guardsPercent = 0, IEnumerable<string>? facts = null, IEnumerable<string>? notFacts = null, string? strongerFact = null,
+            int strongerPercent = 100)
         {
+            Facts = Frozen.List(facts ?? Array.Empty<string>(), nameof(facts));
+            NotFacts = Frozen.List(notFacts ?? Array.Empty<string>(), nameof(notFacts));
+            StrongerFact = strongerFact;
+            StrongerPercent = strongerPercent;
             Caravan = caravan;
             GuardsPercent = guardsPercent;
             MinLevel = minLevel;

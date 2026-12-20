@@ -40,6 +40,9 @@ namespace EdS.World
 
         /// <summary>Rien à donner : bourse vide ou aucun de ces matériaux disponible.</summary>
         NothingToGive = 9,
+
+        /// <summary>V3.24.2 : le chantier n'est pas ouvert (son fait d'ouverture n'est pas connu).</summary>
+        NotOpen = 10,
     }
 
     /// <summary>
@@ -53,6 +56,7 @@ namespace EdS.World
     {
         private RebuildBook? _rebuilds;
         private long _rebuildRevision = -1;
+        private long _selfRebuildDay = -1, _selfRebuildRevision = -1;   // V3.24.2 : chantiers qui avancent seuls, vus à ce jour et à cette histoire
 
         /// <summary>Le catalogue des chantiers en jeu, ou null.</summary>
         public RebuildBook? RebuildBook => _rebuilds;
@@ -70,7 +74,12 @@ namespace EdS.World
                 throw new ArgumentException($"Chantiers sauvegardés hors du catalogue des chantiers : {why}.", nameof(book));
             _rebuilds = book;
             _rebuildRevision = -1;
+            _selfRebuildDay = -1;
+            _selfRebuildRevision = -1;
         }
+
+        /// <summary>V3.24.2 : le chantier <paramref name="site"/> est ouvert (sans fait d'ouverture, ou son fait connu).</summary>
+        public bool RebuildOpen(string site) => _rebuilds?.Of(site) is RebuildSite s && RebuildRules.IsOpen(s, KnowsFact);
 
         /// <summary>État du lieu <paramref name="site"/> (en ruine s'il est inconnu ou sans catalogue).</summary>
         public RebuildPhase RebuildPhaseOf(string site) =>
@@ -93,6 +102,7 @@ namespace EdS.World
             events = Array.Empty<StoryEvent>();
             if (!(RebuildsHere is RebuildBook book)) return RebuildRefusal.NoRebuilds;
             if (!(book.Of(site) is RebuildSite s)) return RebuildRefusal.UnknownSite;
+            if (!RebuildRules.IsOpen(s, KnowsFact)) return RebuildRefusal.NotOpen;
             SavedRebuild? saved = _character.Rebuilds.Of(site);
             if (!(RebuildRules.CurrentStage(saved, s) is RebuildStage stage)) return RebuildRefusal.Rebuilt;
             if (!(stage.Need(need) is RebuildNeed n)) return RebuildRefusal.UnknownNeed;
@@ -107,7 +117,7 @@ namespace EdS.World
             if (put <= 0) return RebuildRefusal.NothingToGive;
 
             // Tout est calculé avant la moindre mutation (refus atomiques).
-            SavedRebuild next = RebuildRules.Give(saved, s, n.Id, put, Discovered, out IReadOnlyList<RebuildStage> finished);
+            SavedRebuild next = RebuildRules.KeepDay(saved, RebuildRules.Give(saved, s, n.Id, put, Discovered, out IReadOnlyList<RebuildStage> finished), s, WorldDay);
             if (n.Kind == RebuildNeedKind.Item)
             {
                 if (Inventory.Remove(n.Target!, (int)put) != InventoryRefusal.None) return RebuildRefusal.NothingToGive;
@@ -134,13 +144,13 @@ namespace EdS.World
             for (int i = 0; i < book.Sites.Count; i++)
             {
                 RebuildSite s = book.Sites[i];
-                if (!s.Around(p)) continue;
+                if (!s.Around(p) || !RebuildRules.IsOpen(s, KnowsFact)) continue;
                 SavedRebuild? saved = _character.Rebuilds.Of(s.Id);
                 if (!(RebuildRules.CurrentStage(saved, s) is RebuildStage stage)) continue;
                 foreach (RebuildNeed n in stage.Needs)
                 {
                     if (n.Kind != RebuildNeedKind.Defeat || RebuildRules.Remaining(saved, n) <= 0) continue;
-                    SavedRebuild next = RebuildRules.Give(saved, s, n.Id, 1, Discovered, out IReadOnlyList<RebuildStage> finished);
+                    SavedRebuild next = RebuildRules.KeepDay(saved, RebuildRules.Give(saved, s, n.Id, 1, Discovered, out IReadOnlyList<RebuildStage> finished), s, WorldDay);
                     _character = _character.WithRebuilds(_character.Rebuilds.With(next));
                     RebuildFacts(s, saved is null, finished, f => Narrative!.LearnQueued(f));
                     break;
@@ -154,20 +164,55 @@ namespace EdS.World
         /// </summary>
         private void StepRebuilds(List<StoryEvent> story)
         {
+            AdvanceRebuilds(story);
             ReachRebuilds(story);
             if (!(RebuildsHere is RebuildBook book) || Narrative is null || Narrative.Revision == _rebuildRevision) return;
             _rebuildRevision = Narrative.Revision;
             for (int i = 0; i < book.Sites.Count; i++)
             {
                 RebuildSite s = book.Sites[i];
+                if (!RebuildRules.IsOpen(s, KnowsFact)) continue;
                 SavedRebuild? saved = _character.Rebuilds.Of(s.Id);
                 if (RebuildRules.CurrentStage(saved, s) is null) continue;
                 SavedRebuild? next = RebuildRules.Settle(saved, s, Discovered, out IReadOnlyList<RebuildStage> finished);
                 if (next is null || (saved != null && next.Stage == saved.Stage && next.Given.Count == saved.Given.Count)) continue;
+                next = RebuildRules.KeepDay(saved, next, s, WorldDay);
                 _character = _character.WithRebuilds(_character.Rebuilds.With(next));
                 RebuildFacts(s, saved is null, finished, f => Narrative.Learn(f, story));
             }
             _rebuildRevision = Narrative.Revision;
+        }
+
+        /// <summary>
+        /// V3.24.2 : les chantiers qui avancent seuls (<see cref="RebuildSite.SelfDays"/>), quand le jour du monde ou l'histoire change : un
+        /// chantier dont le fait d'ouverture vient d'être appris s'ouvre (échafaudages), et chaque palier en cours depuis assez de jours se
+        /// finit, avec ses faits (<see cref="RebuildRules.Advance"/>).
+        /// </summary>
+        private void AdvanceRebuilds(List<StoryEvent> story)
+        {
+            if (!(RebuildsHere is RebuildBook book) || Narrative is null) return;
+            long day = WorldDay;
+            if (day == _selfRebuildDay && Narrative.Revision == _selfRebuildRevision) return;
+            _selfRebuildDay = day;
+            // Relecture indépendante de la PR #403 : un palier fini peut ouvrir un chantier placé plus haut dans le catalogue (son fait
+            // d'ouverture vient d'être appris) : on repasse tant que l'histoire change, au plus une fois par chantier (chaque tour qui change
+            // l'histoire finit ou ouvre au moins un chantier).
+            for (int round = 0; round <= book.Sites.Count; round++)
+            {
+                long before = Narrative.Revision;
+                for (int i = 0; i < book.Sites.Count; i++)
+                {
+                    RebuildSite s = book.Sites[i];
+                    if (s.SelfDays < 1) continue;
+                    SavedRebuild? saved = _character.Rebuilds.Of(s.Id);
+                    SavedRebuild? next = RebuildRules.Advance(saved, s, day, KnowsFact, out bool opened, out IReadOnlyList<RebuildStage> finished);
+                    if (next is null || ReferenceEquals(next, saved)) continue;
+                    _character = _character.WithRebuilds(_character.Rebuilds.With(next));
+                    RebuildFacts(s, opened, finished, f => Narrative.Learn(f, story));
+                }
+                if (Narrative.Revision == before) break;
+            }
+            _selfRebuildRevision = Narrative.Revision;
         }
 
         /// <summary>
@@ -182,7 +227,7 @@ namespace EdS.World
             for (int i = 0; i < book.Sites.Count; i++)
             {
                 RebuildSite s = book.Sites[i];
-                if (!s.Around(p)) continue;
+                if (!s.Around(p) || !RebuildRules.IsOpen(s, KnowsFact)) continue;
                 SavedRebuild? saved = _character.Rebuilds.Of(s.Id);
                 if (!(RebuildRules.CurrentStage(saved, s) is RebuildStage stage)) continue;
                 for (int k = 0; k < stage.Needs.Count; k++)
@@ -190,7 +235,7 @@ namespace EdS.World
                     RebuildNeed n = stage.Needs[k];
                     if (n.Kind != RebuildNeedKind.Reach || RebuildRules.Remaining(saved, n) <= 0) continue;
                     if (ZonePopulations.Beyond(p, Fixed.Zero, n.Point!.Value, Fixed.Zero, RebuildValidator.ReachRadius)) continue;
-                    SavedRebuild next = RebuildRules.Give(saved, s, n.Id, 1, Discovered, out IReadOnlyList<RebuildStage> finished);
+                    SavedRebuild next = RebuildRules.KeepDay(saved, RebuildRules.Give(saved, s, n.Id, 1, Discovered, out IReadOnlyList<RebuildStage> finished), s, WorldDay);
                     _character = _character.WithRebuilds(_character.Rebuilds.With(next));
                     if (Narrative != null) RebuildFacts(s, saved is null, finished, f => Narrative.Learn(f, story));
                     break;   // un endroit par tick et par lieu (le palier a pu changer)

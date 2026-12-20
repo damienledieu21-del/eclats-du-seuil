@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/rebuilds.schema.json",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "kind": "rebuilds",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "sites": [
       {
@@ -335,6 +335,63 @@
           ],
           "doors": [
             "porte_dortoir_abbaye"
+          ]
+        }
+      },
+      {
+        "id": "tour_du_hameau",
+        "place": "tour_du_hameau",
+        "margin": 10,
+        "opensWith": "fact.v323.machefer.exil",
+        "selfDays": 1,
+        "stages": [
+          {
+            "id": "fondations",
+            "needs": [
+              {
+                "id": "pierre",
+                "item": "item.pierre",
+                "count": 10
+              },
+              {
+                "id": "or",
+                "coins": 800
+              }
+            ]
+          },
+          {
+            "id": "charpente",
+            "needs": [
+              {
+                "id": "planches",
+                "item": "item.planche",
+                "count": 12
+              },
+              {
+                "id": "ferrures",
+                "item": "item.ferrure",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "id": "guet",
+            "needs": [
+              {
+                "id": "bois",
+                "item": "item.bois",
+                "count": 10
+              },
+              {
+                "id": "or",
+                "coins": 800
+              }
+            ]
+          }
+        ],
+        "rebuilt": {
+          "npcs": [
+            "npc.v3242.guetteur_hameau"
           ]
         }
       }
