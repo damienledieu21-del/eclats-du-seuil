@@ -1,0 +1,252 @@
+{
+  "$schema": "../../schemas/stalls.schema.json",
+  "schemaVersion": 1,
+  "kind": "stalls",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "quality": {
+      "superior": 125,
+      "masterwork": 150
+    },
+    "stalls": [
+      {
+        "id": "boulangerie",
+        "profession": "cuisine",
+        "name": "text.v3246.stall.boulangerie.name",
+        "zone": "zone.vallons",
+        "at": [
+          -1091.0,
+          -24.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "rent": 150,
+        "clerk": "npc.boulanger",
+        "clerkDaily": 3,
+        "dailyCap": 250,
+        "open": "07:00",
+        "close": "18:00",
+        "reputation": {
+          "sale": 2,
+          "villagers": 1
+        },
+        "tiers": [
+          {
+            "id": "mitron",
+            "floor": 0,
+            "slots": 6,
+            "name": "text.v3246.stall.boulangerie.tier.mitron"
+          },
+          {
+            "id": "fournier",
+            "floor": 300,
+            "slots": 9,
+            "name": "text.v3246.stall.boulangerie.tier.fournier"
+          },
+          {
+            "id": "maitre",
+            "floor": 700,
+            "slots": 12,
+            "name": "text.v3246.stall.boulangerie.tier.maitre"
+          }
+        ],
+        "demand": {
+          "base": 10,
+          "marketDay": 8,
+          "festival": 4,
+          "max": 24,
+          "rainyPercent": 60,
+          "stormyPercent": 40,
+          "twoPercent": 25,
+          "fallbackPercent": 60,
+          "seasons": {
+            "winter": 110,
+            "summer": 90
+          }
+        },
+        "goods": [
+          {
+            "item": "item.pain_de_campagne",
+            "price": 14,
+            "weight": 30
+          },
+          {
+            "item": "item.miche_de_seigle",
+            "price": 20,
+            "weight": 14
+          },
+          {
+            "item": "item.croissant_au_beurre",
+            "price": 18,
+            "weight": 18
+          },
+          {
+            "item": "item.chausson_aux_pommes",
+            "price": 18,
+            "weight": 12
+          },
+          {
+            "item": "item.brioche_doree",
+            "price": 38,
+            "weight": 10
+          },
+          {
+            "item": "item.pain_benit",
+            "price": 20,
+            "weight": 6
+          },
+          {
+            "item": "item.galette_des_lanternes",
+            "price": 80,
+            "weight": 4
+          },
+          {
+            "item": "item.tarte_renversee_aux_pommes",
+            "price": 90,
+            "weight": 4
+          },
+          {
+            "item": "item.couronne_des_moissons",
+            "price": 190,
+            "weight": 1
+          },
+          {
+            "item": "item.fouace_des_semailles",
+            "price": 190,
+            "weight": 1
+          },
+          {
+            "item": "item.piece_montee",
+            "price": 170,
+            "weight": 1
+          }
+        ],
+        "orderPercent": 50,
+        "orders": [
+          {
+            "id": "pain_du_hameau",
+            "from": "text.v3246.order.pain_du_hameau.from",
+            "item": "item.pain_de_campagne",
+            "count": 6,
+            "days": 2,
+            "reward": 110,
+            "reputation": 30,
+            "weight": 30
+          },
+          {
+            "id": "croissants_de_la_releve",
+            "from": "text.v3246.order.croissants_de_la_releve.from",
+            "item": "item.croissant_au_beurre",
+            "count": 8,
+            "days": 2,
+            "reward": 180,
+            "reputation": 35,
+            "weight": 20
+          },
+          {
+            "id": "brioches_de_l_auberge",
+            "from": "text.v3246.order.brioches_de_l_auberge.from",
+            "item": "item.brioche_doree",
+            "count": 4,
+            "days": 3,
+            "reward": 190,
+            "reputation": 35,
+            "weight": 20
+          },
+          {
+            "id": "pain_benit",
+            "from": "text.v3246.order.pain_benit.from",
+            "item": "item.pain_benit",
+            "count": 4,
+            "days": 3,
+            "reward": 100,
+            "reputation": 40,
+            "weight": 15
+          },
+          {
+            "id": "tartes_du_dimanche",
+            "from": "text.v3246.order.tartes_du_dimanche.from",
+            "item": "item.tarte_renversee_aux_pommes",
+            "count": 2,
+            "quality": "superior",
+            "days": 4,
+            "reward": 280,
+            "reputation": 60,
+            "weight": 7
+          },
+          {
+            "id": "piece_montee_du_mariage",
+            "from": "text.v3246.order.piece_montee_du_mariage.from",
+            "item": "item.piece_montee",
+            "count": 1,
+            "days": 4,
+            "reward": 320,
+            "reputation": 80,
+            "weight": 8
+          },
+          {
+            "id": "galette_des_lanternes",
+            "from": "text.v3246.order.galette_des_lanternes.from",
+            "item": "item.galette_des_lanternes",
+            "count": 3,
+            "days": 3,
+            "reward": 260,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.lanternes"
+          },
+          {
+            "id": "miches_du_banquet",
+            "from": "text.v3246.order.miches_du_banquet.from",
+            "item": "item.miche_de_seigle",
+            "count": 6,
+            "days": 3,
+            "reward": 160,
+            "reputation": 40,
+            "weight": 1,
+            "festival": "festival.liens",
+            "activity": "banquet"
+          },
+          {
+            "id": "chaussons_du_carnaval",
+            "from": "text.v3246.order.chaussons_du_carnaval.from",
+            "item": "item.chausson_aux_pommes",
+            "count": 6,
+            "days": 3,
+            "reward": 150,
+            "reputation": 40,
+            "weight": 1,
+            "festival": "festival.carnaval",
+            "activity": "beignets"
+          },
+          {
+            "id": "tartes_de_la_foire",
+            "from": "text.v3246.order.tartes_de_la_foire.from",
+            "item": "item.tarte_renversee_aux_pommes",
+            "count": 2,
+            "days": 3,
+            "reward": 240,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.foire",
+            "activity": "patisserie"
+          },
+          {
+            "id": "couronne_des_moissons",
+            "from": "text.v3246.order.couronne_des_moissons.from",
+            "item": "item.couronne_des_moissons",
+            "count": 1,
+            "days": 3,
+            "reward": 260,
+            "reputation": 60,
+            "weight": 1,
+            "festival": "festival.moissons",
+            "activity": "patisserie"
+          }
+        ]
+      }
+    ]
+  }
+}

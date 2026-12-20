@@ -2,7 +2,7 @@
   "$schema": "../../schemas/crafting.schema.json",
   "schemaVersion": 5,
   "kind": "crafting",
-  "contentVersion": "0.20.0-provisoire",
+  "contentVersion": "0.21.0-provisoire",
   "data": {
     "maxLevel": 10,
     "xpToLevel": [
@@ -769,6 +769,96 @@
           "count": 1
         },
         "xp": 100
+      },
+      {
+        "id": "recipe.cuisine.pain_benit",
+        "name": "text.v3246.recipe.pain_benit",
+        "profession": "cuisine",
+        "requiredLevel": 2,
+        "place": "four_de_firmin",
+        "inputs": [
+          {
+            "item": "item.farine_de_ble",
+            "count": 2
+          },
+          {
+            "item": "item.levain",
+            "count": 1
+          },
+          {
+            "item": "item.sucre_roux",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.pain_benit",
+          "count": 2
+        },
+        "xp": 25
+      },
+      {
+        "id": "recipe.cuisine.galette_des_lanternes",
+        "name": "text.v3246.recipe.galette_des_lanternes",
+        "profession": "cuisine",
+        "requiredLevel": 4,
+        "place": "four_de_firmin",
+        "inputs": [
+          {
+            "item": "item.pate_feuilletee",
+            "count": 2
+          },
+          {
+            "item": "item.beurre_de_baratte",
+            "count": 1
+          },
+          {
+            "item": "item.oeufs_frais",
+            "count": 2
+          },
+          {
+            "item": "item.sucre_roux",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.galette_des_lanternes",
+          "count": 1
+        },
+        "xp": 45
+      },
+      {
+        "id": "recipe.cuisine.piece_montee",
+        "name": "text.v3246.recipe.piece_montee",
+        "profession": "cuisine",
+        "requiredLevel": 6,
+        "place": "four_de_firmin",
+        "inputs": [
+          {
+            "item": "item.farine_de_ble",
+            "count": 3
+          },
+          {
+            "item": "item.oeufs_frais",
+            "count": 6
+          },
+          {
+            "item": "item.sucre_roux",
+            "count": 4
+          },
+          {
+            "item": "item.beurre_de_baratte",
+            "count": 2
+          },
+          {
+            "item": "item.lait_cru",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.piece_montee",
+          "count": 1
+        },
+        "xp": 90
       },
       {
         "id": "recipe.planche",

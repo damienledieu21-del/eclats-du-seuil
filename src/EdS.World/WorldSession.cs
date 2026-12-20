@@ -509,7 +509,9 @@ namespace EdS.World
                 // Concours de pâtisserie : une pâtisserie de sa main (signée) se garde pour le juge : elle ne part pas au combat, seules
                 // les copies sans marque (achetées) sont emportées ; elle reste donc toujours libre d'être présentée.
                 // Revue Codex de la PR #186 : même règle que la réserve (copies de base seulement : ni marquée, ni de qualité).
-                int count = Math.Min(BaseCopies(potion.Id), potion.Stack);
+                // V3.24.6 : de même, les pièces de ta main destinées à l'étal (comptées sans marque, qualité normale) ne partent pas au combat :
+                // elles restent libres d'être posées ou livrées (elles se boivent toujours, comme toute copie du sac).
+                int count = Math.Min(Math.Max(0, BaseCopies(potion.Id) - _character.Stalls.MadeOf(potion.Id, ItemQuality.Normal)), potion.Stack);
                 if (count > 0) Inventory.Reserve(potion.Id, count);   // revue Codex de la PR #47 : emportés, ils ne se retirent plus de l'inventaire avant d'être bus
             }
             // Sous-lot V1.8c : les bonus actifs s'ajoutent au bonus de l'équipement, dans la limite du combat (BoonGear).
@@ -586,7 +588,9 @@ namespace EdS.World
             // l'histoire, seulement là, comme avant : NodeHere l'a vérifié).
             CombatantView me = Zone.Engine.View(CombatantId);
             GroundVector? at = me.IsPresent && !me.IsDead ? me.Position : null;
-            return w.Gather(node!, Zone.WorldTick, Zone.Engine.TickMilliseconds, at, Inventory, out done);
+            CraftRefusal gathered = w.Gather(node!, Zone.WorldTick, Zone.Engine.TickMilliseconds, at, Inventory, out done);
+            if (gathered == CraftRefusal.None && done != null) StallMade(done, signed: false);   // V3.24.6 : une récolte est de ta main
+            return gathered;
         }
 
         /// <summary>Sous-lot 12.6 : fabrique une recette dans son atelier (lieu de la zone) ; une recette à qualité attend ses frappes (V1.4).</summary>
@@ -608,6 +612,8 @@ namespace EdS.World
             CraftRefusal refusal = workshop.Craft(recipe, inTown || atHome, Inventory, strikes, _character.Id, Zone.Time.Day,
                 _character.Crafts, out done);
             if (refusal == CraftRefusal.None) _character = _character.WithCrafts(Math.Min(SavedCharacter.MaxCrafts, checked(_character.Crafts + 1)));
+            // V3.24.6 : une fabrication réussie est de ta main (une pièce signée porte déjà sa marque).
+            if (refusal == CraftRefusal.None && done is { Kind: CraftEventKind.Crafted }) StallMade(done, signed: r!.Signed || done.Quality == ItemQuality.Masterwork);
             if (refusal == CraftRefusal.None && atHome) _homeCraftReadyTick = checked(Zone.WorldTick + HomeRules.WorkshopDelayTicks);
             return refusal;
         }
@@ -1656,6 +1662,8 @@ namespace EdS.World
             StepCollections();
             // V3.24.2 : chronique du Bourg (après les quêtes et les collections : un fait appris compte dès ce tick).
             StepChronicle();
+            // V3.24.6 : échoppes d'artisan (clients du jour, commis en ton absence, commande perdue).
+            StepStalls();
             return gains.Count == 0 && loot.Count == 0 && population.Count == 0 && story.Count == 0 && boss.Count == 0 && rewards.Count == 0 && !defeated && wear is null
                 && expired.Count == 0 && worldEvents.Count == 0
                 ? SessionStep.Empty : new SessionStep(gains, loot, population, story, boss, rewards, defeated, wear, expired, worldEvents);

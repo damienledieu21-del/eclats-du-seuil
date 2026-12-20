@@ -307,7 +307,7 @@ public sealed class V32312SolitaireTests : IDisposable
     [Fact]
     public void Sauvegarde_v41_garde_les_degats_du_heros()
     {
-        Assert.Equal((44, 41), (SaveValidator.CurrentSchemaVersion, SaveValidator.WorldBossOwnSince));
+        Assert.Equal((45, 41), (SaveValidator.CurrentSchemaVersion, SaveValidator.WorldBossOwnSince));
         AdventureSession a = Load("vallons-village.json");
         Seen seen = Replay(a, Hero.OneHit, SignsMs / 1000 + 7 * 60);   // en plein combat, après le premier coup
         WorldBossEvent e = a.World.WorldBossEvents[0]!;

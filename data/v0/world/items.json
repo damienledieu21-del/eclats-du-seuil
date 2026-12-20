@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.35.0-provisoire",
+  "contentVersion": "0.36.0-provisoire",
   "data": {
     "slots": [
       {
@@ -2157,6 +2157,36 @@
         "rarity": "common",
         "stack": 10,
         "heal": 100,
+        "cooldownMs": 20000
+      },
+      {
+        "id": "item.pain_benit",
+        "name": "Pain bénit",
+        "icon": "miche_de_seigle",
+        "type": "consumable",
+        "rarity": "common",
+        "stack": 10,
+        "heal": 100,
+        "cooldownMs": 20000
+      },
+      {
+        "id": "item.galette_des_lanternes",
+        "name": "Galette des Lanternes",
+        "icon": "pain_de_campagne",
+        "type": "consumable",
+        "rarity": "common",
+        "stack": 5,
+        "heal": 150,
+        "cooldownMs": 20000
+      },
+      {
+        "id": "item.piece_montee",
+        "name": "Pièce montée",
+        "icon": "couronne_des_moissons",
+        "type": "consumable",
+        "rarity": "rare",
+        "stack": 3,
+        "heal": 220,
         "cooldownMs": 20000
       },
       {

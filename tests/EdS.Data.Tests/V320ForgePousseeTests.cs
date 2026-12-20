@@ -64,7 +64,7 @@ public class V320ForgePousseeTests
     [Fact]
     public void Catalogue_en_version_9_avec_la_forge_poussee_livree()
     {
-        Assert.Equal((10, 10, "0.35.0-provisoire"), (Items.SchemaVersion, ItemValidator.CurrentSchemaVersion, Items.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((10, 10, "0.36.0-provisoire"), (Items.SchemaVersion, ItemValidator.CurrentSchemaVersion, Items.ContentVersion));   // V3.22 : rares nommées et arène du camp
         ForgeRules f = Items.Forge;
         Assert.Equal(10, f.MaxLevel);
         Assert.Equal(new[] { 100, 100, 95, 90, 80, 70, 60, 45, 35, 30 }, f.Levels.Select(l => l.ChancePercent));
@@ -271,7 +271,7 @@ public class V320ForgePousseeTests
     [Fact]
     public void Sauvegarde_v36_aller_retour_sac_porte_et_forme_canonique()
     {
-        Assert.Equal((44, 36, 35, 34, 10, 8), (SaveValidator.CurrentSchemaVersion, SaveValidator.ForgeSince, SaveValidator.ExplorationSince,   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((45, 36, 35, 34, 10, 8), (SaveValidator.CurrentSchemaVersion, SaveValidator.ForgeSince, SaveValidator.ExplorationSince,   // V3.22 : rares nommées et arène du camp
             SaveValidator.CollectionsSince, SaveValidator.MaxUpgrade, SaveValidator.MaxGems));
         SavedCharacter hero = Smith(0, Sword(8, new[] { "item.grenat_taille" }, "item.rune_d_aube"), 0, new ItemStack("item.anneau_de_fer", 1, upgrade: 2, rune: "item.rune_de_seve"));
         string text = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(), hero));
