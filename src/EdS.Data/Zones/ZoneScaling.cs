@@ -55,11 +55,19 @@ namespace EdS.Data.Zones
         /// Sous-lot V2.6 : la créature <paramref name="creature"/> avec <paramref name="percent"/> % de ses PV et de ses dégâts bruts (les échos
         /// d'une cicatrice du Seuil ; au moins 100 : jamais affaiblie), mêmes arrondis et plafonds que <see cref="Scale"/>.
         /// </summary>
-        public static AssailantSetup Strengthen(AssailantSetup creature, long percent)
+        public static AssailantSetup Strengthen(AssailantSetup creature, long percent) => Strengthen(creature, percent, percent);
+
+        /// <summary>
+        /// V3.24.4 (donjons héroïques, « Ennemis enragés ») : la créature <paramref name="creature"/> avec <paramref name="healthPercent"/> % de
+        /// ses PV et <paramref name="damagePercent"/> % de ses dégâts bruts (au moins 100 chacun : jamais affaiblie), mêmes arrondis et plafonds
+        /// que <see cref="Scale"/>. La même créature à 100 % et 100 %.
+        /// </summary>
+        public static AssailantSetup Strengthen(AssailantSetup creature, long healthPercent, long damagePercent)
         {
             if (creature is null) throw new ArgumentNullException(nameof(creature));
-            if (percent < 100 || percent > 10_000) throw new ArgumentOutOfRangeException(nameof(percent));
-            return percent == 100 ? creature : Multiply(creature, percent, percent);
+            if (healthPercent < 100 || healthPercent > 10_000) throw new ArgumentOutOfRangeException(nameof(healthPercent));
+            if (damagePercent < 100 || damagePercent > 10_000) throw new ArgumentOutOfRangeException(nameof(damagePercent));
+            return healthPercent == 100 && damagePercent == 100 ? creature : Multiply(creature, healthPercent, damagePercent);
         }
 
         private static AssailantSetup Multiply(AssailantSetup creature, long hp, long dmg)

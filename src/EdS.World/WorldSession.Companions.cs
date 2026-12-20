@@ -341,6 +341,20 @@ namespace EdS.World
                 }
                 fighters = fighters.Where(c => inCombat.Contains(c.Id)).ToList();
             }
+            // V3.24.4 : « Un seul compagnon » (course héroïque) : seul le premier de la troupe entre dans le donjon ; les autres, déjà là,
+            // partent (départ programmé) et attendent dehors.
+            if (fighters.Count > 1 && HeroicRuleHere(EdS.Data.Dungeons.HeroicRuleKind.OneCompanion) != null)
+            {
+                string first = fighters[0].Id;
+                for (int k = _companionsHere.Count - 1; k >= 0; k--)
+                {
+                    if (_companionOf[k] == first) continue;
+                    Dismiss(Zone, _companionsHere[k]);
+                    _companionsHere.RemoveAt(k);
+                    _companionOf.RemoveAt(k);
+                }
+                fighters = fighters.Take(1).ToList();
+            }
             CombatantView me = Zone.Engine.View(CombatantId);
             if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector at) || Zone.Engine.CurrentTick < _companionRetryTick) return;
             // V3.23.3 (relecture indépendante de la PR #376) : chacun son attente ; un compagnon qui attend (ou a renoncé) laisse passer le suivant.

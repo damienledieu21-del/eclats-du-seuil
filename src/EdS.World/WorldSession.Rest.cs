@@ -34,6 +34,7 @@ namespace EdS.World
             get
             {
                 if (_defeated || !(_restQuietSince is long since)) return false;
+                if (HealingForbidden) return false;   // V3.24.4 : « Sans soins » (course héroïque) : pas de repos hors combat dans le donjon
                 if (Narrative != null && Narrative.WantsPractice("drink")) return false;
                 CombatantView me = Zone.Engine.View(CombatantId);
                 if (!me.IsPresent || me.IsDead || !(me.Health is long health) || !(me.MaxHealth is long max) || health >= max) return false;

@@ -43,6 +43,15 @@ namespace EdS.World
 
         /// <summary>Le registre du réveil du personnage est plein (donjons d'un autre catalogue gardés tels quels).</summary>
         RegistryFull,
+
+        /// <summary>
+        /// V3.24.4 : l'autre mode est en cours dans ce donjon (Héroïque et Érance, deux modes séparés, non cumulables : décision de Damien du
+        /// 19 décembre 2026).
+        /// </summary>
+        OtherMode,
+
+        /// <summary>V3.24.4 : apparence héroïque pas encore gagnée (collections).</summary>
+        NotEarned,
     }
 
     /// <summary>V3.21 : ce qui vient de se passer dans un donjon (annonces à l'écran, au tick suivant).</summary>
@@ -63,6 +72,24 @@ namespace EdS.World
 
         /// <summary>Le réveil est vaincu mais les récompenses ne tiennent pas (sac ou bourse) : elles attendent.</summary>
         EranceRewardBlocked,
+
+        /// <summary>V3.24.4 : une course héroïque commence (le chrono part).</summary>
+        HeroicStarted,
+
+        /// <summary>V3.24.4 : une course héroïque est abandonnée (à la pierre, ou par une course lancée ailleurs).</summary>
+        HeroicAbandoned,
+
+        /// <summary>V3.24.4 : une défaite arrête la course héroïque.</summary>
+        HeroicLost,
+
+        /// <summary>V3.24.4 : le dernier chef tombe : course finie (temps, palier, record).</summary>
+        HeroicWon,
+
+        /// <summary>V3.24.4 : un chef tombe pour la première fois en Héroïque (sa pièce d'apparence est gagnée par les collections).</summary>
+        HeroicChief,
+
+        /// <summary>V3.24.4 : « Pièges réveillés » : un piège désarmé se réarme.</summary>
+        TrapRearmed,
     }
 
     public sealed class DungeonNotice
@@ -75,15 +102,23 @@ namespace EdS.World
         /// <summary>Clé de texte à montrer (nom, indice), ou null.</summary>
         public string? Text { get; }
 
-        /// <summary>Rang du réveil (réveillé, vaincu), 0 sinon.</summary>
+        /// <summary>Rang du réveil (réveillé, vaincu), palier atteint d'une course héroïque finie (0 à 3) ; 0 sinon.</summary>
         public int Rank { get; }
 
-        internal DungeonNotice(DungeonNoticeKind kind, string id, string? text, int rank = 0)
+        /// <summary>V3.24.4 : temps de la course héroïque finie ou perdue, en ticks du monde ; 0 sinon.</summary>
+        public long Ticks { get; }
+
+        /// <summary>V3.24.4 : la course finie bat le record du donjon (ou en pose un premier).</summary>
+        public bool Record { get; }
+
+        internal DungeonNotice(DungeonNoticeKind kind, string id, string? text, int rank = 0, long ticks = 0, bool record = false)
         {
             Kind = kind;
             Id = id;
             Text = text;
             Rank = rank;
+            Ticks = ticks;
+            Record = record;
         }
     }
 
@@ -250,7 +285,8 @@ namespace EdS.World
             AssailantSetup a = t.Template;
             if (Definition?.Scaling is ZoneScaling s)
                 a = s.Scale(a, s.BaseLevel, s.CreatureLevel(Definition.MinLevelAt(t.Position), EnteredLevel));
-            if (_erancePercent > 100) a = ZoneScaling.Strengthen(a, _erancePercent);
+            long percent = TrapPercent;   // V3.24.4 : la force de l'Érance, ou celle de la course héroïque (dégâts : « Ennemis enragés »)
+            if (percent > 100) a = ZoneScaling.Strengthen(a, percent);
             return a.Copy(id, null, a.Attacks, a.Health, a.Placement, checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), a.Behavior, null, null);
         }
 
@@ -294,8 +330,10 @@ namespace EdS.World
                 bool turned = _trapTide != tide;
                 _trapTide = tide;
                 GroundVector? me = Standing();
+                HeroicRule? awake = HeroicRuleHere(HeroicRuleKind.TrapsAwake);
                 foreach (DungeonTrap t in _dungeons.TrapsIn(zone.Id))
                 {
+                    if (awake != null && _disarmed.Contains(t.Id)) Rearm(t, awake);   // V3.24.4 : « Pièges réveillés »
                     bool wanted = !_disarmed.Contains(t.Id) && (!t.Tide || tide == TideLevel.High);
                     bool here = _trapLives.TryGetValue(t.Id, out string c) && TrapPresent(c);
                     if (wanted && !here && (turned || Zone.Engine.CurrentTick >= _trapRetryTick))
@@ -307,7 +345,7 @@ namespace EdS.World
                         LeaveTrap(t);
                         if (t.Tide && turned) _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.TideFell, t.Id, t.Name));
                     }
-                    if (me is GroundVector p && !_noticedTraps.Contains(t.Id) && Within(p, t.Position, t.Notice))
+                    if (me is GroundVector p && !_noticedTraps.Contains(t.Id) && Within(p, t.Position, TrapNotice(t)))   // V3.24.4 : « Noir complet »
                     {
                         _noticedTraps.Add(t.Id);
                         TrapsChanged();
@@ -318,6 +356,7 @@ namespace EdS.World
             if (_chiefsDown.Count > 0)
             {
                 if (Dungeon is Dungeon d && Definition?.Id == d.ChiefZone && _chiefsDown.Contains(d.Chief) && EranceRankOf(d) > 0) _eranceRewardPending = true;
+                HeroicChiefsDown(story);   // V3.24.4 : pièces d'apparence, course finie
                 _chiefsDown.Clear();
             }
             if (_eranceRewardPending) GiveEranceRewards(story);
@@ -348,6 +387,7 @@ namespace EdS.World
             catch (Exception e) when (e is ArgumentException || e is InvalidOperationException) { return DungeonRefusal.NotArmed; }   // départ déjà noté ce tick
             _trapLives.Remove(t.Id);
             _disarmed.Add(t.Id);
+            _disarmedAt[t.Id] = Zone.Engine.CurrentTick;   // V3.24.4 : « Pièges réveillés » compte d'ici
             _noticedTraps.Add(t.Id);
             TrapsChanged();
             _queuedDungeon.Add(new DungeonNotice(DungeonNoticeKind.TrapDisarmed, t.Id, t.Name));
@@ -394,6 +434,7 @@ namespace EdS.World
             if (SealInReach is null) return DungeonRefusal.OutOfReach;
             if (!ChiefBeaten(d)) return DungeonRefusal.ChiefStanding;
             if (EranceRankOf(d) > 0) return DungeonRefusal.AlreadyAwake;
+            if (HeroicRun?.Dungeon == d.Id) return DungeonRefusal.OtherMode;   // V3.24.4 : deux modes séparés, non cumulables
             if (WorldDay < EranceReadyDay(d)) return DungeonRefusal.TooSoon;
             if (Fighting) return DungeonRefusal.InCombat;
             if (!_character.Erance.RoomFor(d.Id)) return DungeonRefusal.RegistryFull;

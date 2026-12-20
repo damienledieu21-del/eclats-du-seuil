@@ -36,8 +36,27 @@ namespace EdS.Data.Dungeons
     {
         public const string Kind = "dungeons";
 
-        /// <summary>Version 1 (V3.21).</summary>
-        public const int CurrentSchemaVersion = 1;
+        /// <summary>
+        /// Version 2 (V3.24.4, donjons héroïques : bloc <c>heroic</c> des règles communes et <c>heroic</c> facultatif d'un donjon) ; la version 1
+        /// (V3.21) est encore lue, sans Héroïque.
+        /// </summary>
+        public const int CurrentSchemaVersion = 2;
+
+        /// <summary>V3.24.4 : version où l'Héroïque entre dans le catalogue.</summary>
+        public const int HeroicSince = 2;
+
+        /// <summary>V3.24.4 : règles de l'Héroïque au plus ; temps d'un palier (s) ; réglages bornés de chaque genre de règle.</summary>
+        public const int MaxHeroicRules = 8, MinTierSeconds = 30, MaxTierSeconds = 7200, MinEnragedPercent = 105, MaxEnragedPercent = 300,
+            MinRearmSeconds = 5, MaxRearmSeconds = 600, MinNoticePercent = 20, MaxNoticePercent = 90;
+
+        /// <summary>V3.24.4 : noms des paliers de temps dans les faits, dans l'ordre de <see cref="HeroicTier"/> (bronze, argent, or).</summary>
+        public static readonly IReadOnlyList<string> TierNames = new[] { "bronze", "argent", "or" };
+
+        /// <summary>V3.24.4 : genres des règles de l'Héroïque, dans l'ordre de <see cref="HeroicRuleKind"/>.</summary>
+        public static readonly IReadOnlyList<string> HeroicRuleKinds = new[] { "noHeal", "enraged", "trapsAwake", "darkness", "oneCompanion" };
+
+        /// <summary>V3.24.4 : la pierre de l'Héroïque est à cette distance au moins du sceau (deux touches d'action à des places distinctes).</summary>
+        public static readonly Fixed StoneSealGap = Fixed.FromInt(5);
 
         /// <summary>Équipe des pièges : en trêve avec toutes les équipes de leur zone (le monde l'ajoute), ennemie des personnages.</summary>
         public const string TrapTeam = "pieges";
@@ -97,17 +116,20 @@ namespace EdS.Data.Dungeons
             if (items is null) throw new ArgumentNullException(nameof(items));
             if (scenarios is null) throw new ArgumentNullException(nameof(scenarios));
             ValidationReport r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            int version = document.SchemaVersion == 1 ? 1 : CurrentSchemaVersion;   // V3.24.4 : la version 1 est encore lue (sans Héroïque)
+            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new DungeonLoadResult(r, null);
             if (!(document.Data is DungeonCatalogData d)) { Missing(r, "$.data", "données"); return new DungeonLoadResult(r, null); }
             var c = new Checker(r, zones, items, texts, scenarios, exploration, skipUnlinked);
             EranceRules? erance = c.Erance(d.Erance);
-            List<Dungeon> dungeons = c.Dungeons(d.Dungeons);
+            HeroicRules? heroic = c.Heroic(d.Heroic, version);
+            List<Dungeon> dungeons = c.Dungeons(d.Dungeons, version, heroic);
             List<DungeonTrap> traps = c.Traps(d.Traps);
             List<DoorLock> locks = c.Locks(d.Locks);
             c.CheckTogether(traps);
+            c.CheckStones(dungeons, traps);
             if (!r.IsValid || !c.Ok || erance is null) return new DungeonLoadResult(r, null);
-            return new DungeonLoadResult(r, new DungeonBook(CurrentSchemaVersion, document.ContentVersion!, erance, dungeons, traps, locks));
+            return new DungeonLoadResult(r, new DungeonBook(version, document.ContentVersion!, erance, dungeons, traps, locks, heroic));
         }
 
         /// <summary>Portée du danger d'une attaque de piège depuis son centre (m), ou null pour une forme refusée aux pièges.</summary>
@@ -308,9 +330,140 @@ namespace EdS.Data.Dungeons
                 return new EranceRules(percents, x.CooldownDays.Value);
             }
 
+            // --- Héroïque (V3.24.4, version 2) ---------------------------------------------------------------------------------
+
+            /// <summary>
+            /// Règles communes de l'Héroïque : facultatives ; inconnues en version 1. Force dans [<see cref="MinPercent"/>,
+            /// <see cref="MaxPercent"/>] % ; de 2 à <see cref="MaxHeroicRules"/> règles d'identifiants uniques, chacune d'un genre connu avec le
+            /// réglage de son genre et lui seul ; règles de la semaine : au moins deux règles connues, sans doublon.
+            /// </summary>
+            public HeroicRules? Heroic(HeroicRulesData? x, int version)
+            {
+                const string path = "$.data.heroic";
+                if (x is null) return null;
+                if (version < HeroicSince) { Error(path, ValidationCode.UnknownField, $"champ inconnu en version {version} (Héroïque : version {HeroicSince})."); return null; }
+                bool good = true;
+                if (x.Percent is null) { Need(path + ".percent", "force de l'Héroïque"); good = false; }
+                else if (x.Percent < MinPercent || x.Percent > MaxPercent) { Error(path + ".percent", ValidationCode.OutOfRange, $"force hors de [{MinPercent}, {MaxPercent}] %."); good = false; }
+                var rules = new List<HeroicRule>();
+                if (x.Rules is null) { Need(path + ".rules", "règles de l'Héroïque"); good = false; }
+                else if (x.Rules.Count < 2 || x.Rules.Count > MaxHeroicRules) { Error(path + ".rules", ValidationCode.OutOfRange, $"de 2 à {MaxHeroicRules} règles."); good = false; }
+                else
+                {
+                    var seen = new HashSet<string>(StringComparer.Ordinal);
+                    for (int i = 0; i < x.Rules.Count; i++)
+                    {
+                        string p = $"{path}.rules[{i}]";
+                        if (x.Rules[i] is not HeroicRuleData rd) { Need(p, "règle"); good = false; continue; }
+                        if (Rule(rd, p, seen) is HeroicRule rule) rules.Add(rule);
+                        else good = false;
+                    }
+                }
+                var week = new List<string>();
+                if (x.Week is null) { Need(path + ".week", "règles de la semaine"); good = false; }
+                else if (x.Week.Count < 2 || x.Week.Count > MaxHeroicRules) { Error(path + ".week", ValidationCode.OutOfRange, $"de 2 à {MaxHeroicRules} règles de la semaine."); good = false; }
+                else
+                    for (int i = 0; i < x.Week.Count; i++)
+                    {
+                        string p = $"{path}.week[{i}]";
+                        string? id = x.Week[i];
+                        if (id is null) { Need(p, "règle de la semaine"); good = false; }
+                        else if (week.Contains(id)) { Error(p, ValidationCode.DuplicateId, $"règle « {id} » déjà tirable."); good = false; }
+                        else if (good && !rules.Any(r => r.Id == id)) { Error(p, ValidationCode.UnknownReference, $"règle « {id} » inconnue des règles de l'Héroïque."); good = false; }
+                        else week.Add(id);
+                    }
+                return good ? new HeroicRules(x.Percent!.Value, rules, week) : null;
+            }
+
+            private HeroicRule? Rule(HeroicRuleData x, string p, HashSet<string> seen)
+            {
+                string? id = Id(x.Id, p + ".id", seen, "règles de l'Héroïque");
+                string? name = Text(x.Name, p + ".name", "nom de la règle");
+                string? text = Text(x.Text, p + ".text", "texte de la règle");
+                HeroicRuleKind? kind = null;
+                if (x.Kind is null) Need(p + ".kind", "genre de la règle");
+                else if (IndexIn(HeroicRuleKinds, x.Kind) is int k && k >= 0) kind = (HeroicRuleKind)k;
+                else Error(p + ".kind", ValidationCode.InvalidValue, $"genre « {x.Kind} » inconnu : {string.Join(", ", HeroicRuleKinds)}.");
+                if (kind is null) return null;
+                bool good = true;
+                // Chaque genre a son réglage, et seulement le sien (un réglage d'un autre genre serait sans effet : refusé).
+                void Setting(int? value, string field, HeroicRuleKind owner, int min, int max, string what)
+                {
+                    if (kind == owner)
+                    {
+                        if (value is null) { Need(p + "." + field, what); good = false; }
+                        else if (value < min || value > max) { Error(p + "." + field, ValidationCode.OutOfRange, $"{what} hors de [{min}, {max}]."); good = false; }
+                    }
+                    else if (value != null) { Error(p + "." + field, ValidationCode.InvalidValue, $"« {field} » ne vaut que pour le genre « {HeroicRuleKinds[(int)owner]} »."); good = false; }
+                }
+                Setting(x.DamagePercent, "damagePercent", HeroicRuleKind.Enraged, MinEnragedPercent, MaxEnragedPercent, "dégâts en pour cent");
+                Setting(x.RearmSeconds, "rearmSeconds", HeroicRuleKind.TrapsAwake, MinRearmSeconds, MaxRearmSeconds, "secondes avant le réarmement");
+                Setting(x.NoticePercent, "noticePercent", HeroicRuleKind.Darkness, MinNoticePercent, MaxNoticePercent, "attention aux pièges en pour cent");
+                if (!good || id is null || name is null || text is null) return null;
+                return new HeroicRule(id, kind.Value, name, text, x.DamagePercent ?? 100, x.RearmSeconds ?? 0, x.NoticePercent ?? 100);
+            }
+
+            /// <summary>
+            /// L'Héroïque d'un donjon : sa règle (une des règles communes), la pierre (dans la zone du sceau, dégagée, à <see cref="SealDoorGap"/> m
+            /// au moins des portes et à <see cref="StoneSealGap"/> m du sceau), les paliers (secondes dans [<see cref="MinTierSeconds"/>,
+            /// <see cref="MaxTierSeconds"/>], bronze plus long que l'argent, plus long que l'or).
+            /// </summary>
+            private DungeonHeroic? DungeonHeroic(DungeonHeroicData x, string p, HeroicRules? rules, string? sealZone, GroundVector? seal)
+            {
+                bool good = true;
+                string? rule = null;
+                if (x.Rule is null) { Need(p + ".rule", "règle propre du donjon"); good = false; }
+                else if (rules?.RuleOf(x.Rule) is null) { Error(p + ".rule", ValidationCode.UnknownReference, $"règle « {x.Rule} » inconnue des règles de l'Héroïque."); good = false; }
+                else rule = x.Rule;
+                GroundVector? stone = null;
+                ZoneDefinition? zone = sealZone is null ? null : _zones.FirstOrDefault(z => z.Id == sealZone);
+                if (Place(x.Stone, p + ".stone", zone, "de la pierre de l'Héroïque") is GroundVector at && zone != null && seal is GroundVector s)
+                {
+                    if (zone.Doors.FirstOrDefault(dr => Closer(at, dr.Position, SealDoorGap)) is Door near)
+                        Error(p + ".stone", ValidationCode.InvalidValue, $"pierre à moins de {SealDoorGap} m de la porte « {near.Id} ».");
+                    else if (Closer(at, s, StoneSealGap))
+                        Error(p + ".stone", ValidationCode.InvalidValue, $"pierre à moins de {StoneSealGap} m du sceau (deux touches d'action à des places distinctes).");
+                    else stone = at;
+                }
+                if (stone is null) good = false;
+                var seconds = new List<int>();
+                if (x.Tiers is null) { Need(p + ".tiers", "temps des paliers"); good = false; }
+                else
+                {
+                    (int? Value, string Field)[] tiers = { (x.Tiers.Bronze, "bronze"), (x.Tiers.Silver, "silver"), (x.Tiers.Gold, "gold") };
+                    foreach ((int? value, string field) in tiers)
+                    {
+                        string tp = p + ".tiers." + field;
+                        if (value is null) { Need(tp, "temps du palier"); good = false; }
+                        else if (value < MinTierSeconds || value > MaxTierSeconds) { Error(tp, ValidationCode.OutOfRange, $"temps hors de [{MinTierSeconds}, {MaxTierSeconds}] s."); good = false; }
+                        else if (seconds.Count > 0 && value >= seconds[seconds.Count - 1]) { Error(tp, ValidationCode.InvalidValue, "chaque palier plus court que le précédent (bronze, argent, or)."); good = false; }
+                        else seconds.Add(value.Value);
+                    }
+                }
+                return good ? new DungeonHeroic(rule!, stone!.Value, seconds) : null;
+            }
+
+            /// <summary>La pierre de l'Héroïque hors du danger de chaque piège de sa zone (à <see cref="DoorGap"/> m de plus que sa portée).</summary>
+            public void CheckStones(List<Dungeon> dungeons, List<DungeonTrap> traps)
+            {
+                for (int i = 0; i < dungeons.Count; i++)
+                {
+                    if (!(dungeons[i].Heroic is DungeonHeroic h)) continue;
+                    foreach (DungeonTrap t in traps.Where(t => t.Zone == dungeons[i].SealZone))
+                        if (Closer(h.Stone, t.Position, checked(t.Reach + DoorGap)))
+                        {
+                            Error(_dungeonPaths.TryGetValue(dungeons[i].Id, out string dp) ? dp + ".heroic.stone" : "$.data.dungeons", ValidationCode.InvalidValue,
+                                $"pierre de l'Héroïque à moins de {DoorGap} m du danger du piège « {t.Id} ».");
+                            break;
+                        }
+                }
+            }
+
+            private readonly Dictionary<string, string> _dungeonPaths = new Dictionary<string, string>(StringComparer.Ordinal);
+
             // --- Donjons -----------------------------------------------------------------------------------------------------------
 
-            public List<Dungeon> Dungeons(List<DungeonData?>? list)
+            public List<Dungeon> Dungeons(List<DungeonData?>? list, int version, HeroicRules? heroic)
             {
                 var result = new List<Dungeon>();
                 const string path = "$.data.dungeons";
@@ -368,9 +521,21 @@ namespace EdS.Data.Dungeons
                         }
                     }
                     DungeonRewards? first = Rewards(x.First, p + ".first"), again = Rewards(x.Again, p + ".again");
+                    // V3.24.4 (version 2) : l'Héroïque du donjon, facultatif ; il demande les règles communes.
+                    DungeonHeroic? hero = null;
+                    bool heroOk = true;
+                    if (x.Heroic != null)
+                    {
+                        if (version < HeroicSince) { Error(p + ".heroic", ValidationCode.UnknownField, $"champ inconnu en version {version} (Héroïque : version {HeroicSince})."); heroOk = false; }
+                        else if (heroic is null) { Error(p + ".heroic", ValidationCode.InvalidValue, "un donjon héroïque demande les règles communes de l'Héroïque ($.data.heroic)."); heroOk = false; }
+                        else heroOk = (hero = DungeonHeroic(x.Heroic, p + ".heroic", heroic, sealZone, seal)) != null;
+                    }
                     if (skipped) continue;
-                    if (id != null && name != null && zones.Count == (x.Zones?.Count ?? -1) && chief != null && seal is GroundVector s && first != null && again != null)
-                        result.Add(new Dungeon(id, name, zones, chiefZone!, chief, chiefFact!, sealZone!, s, first, again));
+                    if (id != null && name != null && zones.Count == (x.Zones?.Count ?? -1) && chief != null && seal is GroundVector s && first != null && again != null && heroOk)
+                    {
+                        result.Add(new Dungeon(id, name, zones, chiefZone!, chief, chiefFact!, sealZone!, s, first, again, hero));
+                        _dungeonPaths[id] = p;
+                    }
                 }
                 return result;
             }

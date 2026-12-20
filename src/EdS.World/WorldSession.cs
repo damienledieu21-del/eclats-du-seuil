@@ -569,6 +569,8 @@ namespace EdS.World
         public void Drink(string item)
         {
             if (item is null || !_carried.ContainsKey(item)) throw new ArgumentException($"Objet de soin « {item} » non emporté.", nameof(item));
+            // V3.24.4 : « Sans soins » (course héroïque) : ni potion ni plat dans le donjon ; refusé sans rien changer.
+            if (HealingForbidden) throw new InvalidOperationException("Sans soins : ni potion ni plat pendant cette course héroïque.");
             // V2.96 (défaut 15) : seulement ce que le sac contient (copies de base), réservé à l'ouverture ou gagné depuis.
             if (BaseCopies(item) < 1) throw new InvalidOperationException($"Plus de « {item} » dans le sac.");
             Zone.Engine.Submit(CombatCommand.Use(checked(Zone.Engine.CurrentTick * Zone.Engine.TickMilliseconds), CombatantId, item));
@@ -633,6 +635,7 @@ namespace EdS.World
         /// </summary>
         public IReadOnlyList<string> Drinkable()
         {
+            if (HealingForbidden) return Array.Empty<string>();   // V3.24.4 : « Sans soins »
             IReadOnlyDictionary<string, int> charges = Zone.Engine.View(CombatantId).ConsumableCharges;
             return charges.Where(c => c.Value > 0 && BaseCopies(c.Key) > 0).Select(c => c.Key).OrderBy(id => id, StringComparer.Ordinal).ToList();
         }
@@ -1628,6 +1631,7 @@ namespace EdS.World
                 _defeated = true;
                 defeated = true;
             }
+            StepHeroic(defeated);   // V3.24.4 : chrono de la course héroïque ; une défaite l'arrête
             // Sous-lot V1.4 : dégâts reçus, et usure de l'équipement porté à la fin d'un combat (hors du moteur).
             WearReport? wear = TrackWear(defeated);
             // Sous-lot V1.1 : points sûrs approchés, découverts pour de bon (voyage rapide).
@@ -1914,6 +1918,7 @@ namespace EdS.World
             character = PlayerCharacters.GiveHorse(character, character.Story);   // sous-lot V2.28d (2b) : le cheval, donné à la fin du chapitre 1
             character = WithExploration(character);   // sous-lot V2.29 (2) : cases vues de la région
             character = WithWorldBossOccurrences(character);   // V3.23 (sauvegarde v39) : occurrences en cours des boss du monde
+            character = WithHeroicTicks(character);   // V3.24.4 (sauvegarde v45) : le chrono de la course héroïque, couru dans cette session
             // Sous-lot V2.28b (2) : sur une aire à plusieurs secteurs, la sauvegarde est celle du monde : session du monde, registre du monde et
             // de chaque session ouverte, dernière session de chaque secteur.
             if (_host != null && !_host.Map.HomeHoldsArea)
