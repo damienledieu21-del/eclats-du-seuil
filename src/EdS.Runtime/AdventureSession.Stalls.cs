@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using EdS.Data.Items;
+using EdS.Data.Merchants;
+using EdS.Data.Saves;
+using EdS.Data.Stalls;
+using EdS.Data.Story;
+using EdS.World;
+
+namespace EdS.Runtime
+{
+    /// <summary>V3.24.6 : une case de l'étal, telle que la fenêtre de l'échoppe la montre (textes déjà traduits).</summary>
+    public sealed class StallSlotLine
+    {
+        public int Index { get; }
+        public string Item { get; }
+        public string Icon { get; }
+        public int Count { get; }
+        public ItemQuality Quality { get; }
+        public bool Signed { get; }
+
+        /// <summary>« Pain de campagne ×5 · 14 cuivre la pièce ».</summary>
+        public string Text { get; }
+
+        internal StallSlotLine(int index, string item, string icon, int count, ItemQuality quality, bool signed, string text)
+        {
+            Index = index;
+            Item = item;
+            Icon = icon;
+            Count = count;
+            Quality = quality;
+            Signed = signed;
+            Text = text;
+        }
+    }
+
+    /// <summary>V3.24.6 : une place du sac qui porte une pièce que l'échoppe vend, et combien de pièces de ta main on peut en poser.</summary>
+    public sealed class StallBagLine
+    {
+        public int Place { get; }
+        public string Item { get; }
+        public string Icon { get; }
+
+        /// <summary>Pièces que l'on peut poser depuis cette place (0 : aucune n'est de ta main).</summary>
+        public int Placeable { get; }
+
+        /// <summary>« Pain de campagne ×7 (de ta main : 5) ».</summary>
+        public string Text { get; }
+
+        internal StallBagLine(int place, string item, string icon, int placeable, string text)
+        {
+            Place = place;
+            Item = item;
+            Icon = icon;
+            Placeable = placeable;
+            Text = text;
+        }
+    }
+
+    /// <summary>
+    /// V3.24.6 (« une échoppe pour chaque métier », décisions de Damien du 19 décembre 2026, 20 h 30) : les échoppes d'artisan pour
+    /// l'affichage. Au marché du Bourg, la touche d'action à l'étal ouvre la fenêtre de l'échoppe (louer, poser et reprendre les pièces de ta
+    /// main, héler les passants, prendre et livrer une commande) ; les ventes en personne et celles du commis s'annoncent. Tout passe par le
+    /// cœur (<see cref="WorldSession"/> : refus atomiques) ; rien ici ne décide d'une règle.
+    /// </summary>
+    public sealed partial class AdventureSession
+    {
+        /// <summary>Ventes en personne gardées pour l'affichage (un client qui s'arrête à l'étal).</summary>
+        public const int MaxStallVisits = 4;
+
+        private StallsBook? _stallsBook;
+        private readonly List<(string Stall, long Tick)> _stallVisits = new List<(string, long)>();
+
+        public StallsBook? StallsBook => _stallsBook;
+
+        /// <summary>Met le catalogue des échoppes en jeu (aussi dans la session en cours) ; null : aucun.</summary>
+        public void UseStallsBook(StallsBook? book)
+        {
+            _stallsBook = book;
+            World?.UseStalls(book);
+        }
+
+        /// <summary>L'échoppe dont l'étal est à portée (touche d'action), ou null.</summary>
+        public ArtisanStall? StallHere => World?.StallInReach();
+
+        /// <summary>L'échoppe dont la fenêtre est ouverte, ou null.</summary>
+        public string? StallOpen { get; private set; }
+
+        private ArtisanStall? OpenStallDef => StallOpen is string id ? _stallsBook?.Stall(id) : null;
+
+        /// <summary>Invite de la touche d'action devant un étal (« F : ta boulangerie »), ou null.</summary>
+        public string? StallHint
+        {
+            get
+            {
+                if (StallOpen != null || !(StallHere is ArtisanStall s)) return null;
+                return World.StallsState.Of(s.Id) != null
+                    ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.hint"), Text(s.Name))
+                    : string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.hint_rent"), Text(s.Name), s.Rent);
+            }
+        }
+
+        /// <summary>Ouvre la fenêtre de l'échoppe à portée ; faux sinon.</summary>
+        public bool OpenStall()
+        {
+            if (!(StallHere is ArtisanStall s)) return false;
+            StallOpen = s.Id;
+            _dirty = true;
+            return true;
+        }
+
+        /// <summary>Referme la fenêtre de l'échoppe.</summary>
+        public void CloseStall()
+        {
+            StallOpen = null;
+            _dirty = true;
+        }
+
+        /// <summary>L'échoppe ouverte est louée.</summary>
+        public bool StallRented => OpenStallDef is ArtisanStall s && World.StallsState.Of(s.Id) != null;
+
+        public string StallTitle => OpenStallDef is ArtisanStall s ? Text(s.Name) : string.Empty;
+
+        /// <summary>Le loyer de l'échoppe ouverte, et ce qu'il donne (avant la location).</summary>
+        public string StallRentText => OpenStallDef is ArtisanStall s
+            ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.rent_info"), s.Rent, Text(s.Name), ClerkName(s))
+            : string.Empty;
+
+        /// <summary>« Louer (150 cuivre) ».</summary>
+        public string StallRentButton => OpenStallDef is ArtisanStall s ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.rent"), s.Rent) : string.Empty;
+
+        /// <summary>Le nom court du commis (« Firmin » : le nom avant la virgule de « Firmin, le boulanger »).</summary>
+        private string ClerkName(ArtisanStall s)
+        {
+            if (!_story.HasNpc(s.Clerk)) return s.Clerk;
+            string name = Text(_story.Npc(s.Clerk).Name);
+            int comma = name.IndexOf(',');
+            return comma > 0 ? name.Substring(0, comma) : name;
+        }
+
+        /// <summary>Palier et réputation de métier de l'échoppe ouverte, et le palier suivant (« Mitron · réputation de métier 120 / 1000 … »).</summary>
+        public string StallTierText
+        {
+            get
+            {
+                if (!(OpenStallDef is ArtisanStall s) || !(World.StallsState.Of(s.Id) is SavedStall st)) return string.Empty;
+                int tier = s.TierIndex(st.Reputation);
+                string text = string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.tier"), Text(s.Tiers[tier].Name), st.Reputation, SavedStalls.MaxReputation,
+                    s.Tiers[tier].Slots);
+                if (tier + 1 < s.Tiers.Count)
+                    text += string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.next_tier"), Text(s.Tiers[tier + 1].Name), s.Tiers[tier + 1].Floor);
+                return text;
+            }
+        }
+
+        /// <summary>La journée de l'échoppe ouverte : heures du marché, cuivre gagné sur le plafond, clients passés, ventes du commis.</summary>
+        public string StallDayText
+        {
+            get
+            {
+                if (!(OpenStallDef is ArtisanStall s) || !(World.StallsState.Of(s.Id) is SavedStall st)) return string.Empty;
+                int clients = World.StallCustomers(s).Count;
+                return string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.day"), ShopRules.Clock(s.Open), ShopRules.Clock(s.Close),
+                    st.Earned, s.DailyCap, Math.Min(st.Served, clients), clients, ClerkName(s), st.Clerk, s.ClerkDaily);
+            }
+        }
+
+        /// <summary>Cases de l'étal de l'échoppe ouverte (cases prises, sur celles du palier).</summary>
+        public string StallSlotsTitle =>
+            OpenStallDef is ArtisanStall s && World.StallsState.Of(s.Id) is SavedStall st
+                ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.slots"), st.Slots.Count, s.TierOf(st.Reputation).Slots)
+                : string.Empty;
+
+        /// <summary>Les cases de l'étal ouvert, dans l'ordre, avec leur prix d'aujourd'hui.</summary>
+        public IReadOnlyList<StallSlotLine> StallSlots()
+        {
+            var lines = new List<StallSlotLine>();
+            if (!(OpenStallDef is ArtisanStall s) || !(World.StallsState.Of(s.Id) is SavedStall st)) return lines;
+            for (int i = 0; i < st.Slots.Count; i++)
+            {
+                SavedStallSlot slot = st.Slots[i];
+                string name = PieceName(slot.Item, slot.Quality, slot.Signed);
+                string price = s.Good(slot.Item) != null ? World.StallPrice(s, slot.Item, slot.Quality).ToString(CultureInfo.InvariantCulture) : "—";
+                lines.Add(new StallSlotLine(i, slot.Item, IconOf(slot.Item), slot.Count, slot.Quality, slot.Signed,
+                    string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.slot"), name, slot.Count, price)));
+            }
+            return lines;
+        }
+
+        /// <summary>
+        /// Les places du sac qui portent une pièce que l'échoppe ouverte vend, dans l'ordre du sac, avec combien on peut en poser : une pièce
+        /// signée de ta main (une), ou des pièces sans marque, au plus tes pièces faites de cette qualité ; une pièce signée d'un autre ou
+        /// achetée : 0.
+        /// </summary>
+        public IReadOnlyList<StallBagLine> StallBag()
+        {
+            var lines = new List<StallBagLine>();
+            if (!(OpenStallDef is ArtisanStall s)) return lines;
+            IReadOnlyList<ItemStack> stacks = World.Inventory.Stacks;
+            for (int i = 0; i < stacks.Count; i++)
+            {
+                ItemStack x = stacks[i];
+                if (s.Good(x.Item) is null) continue;
+                int available = World.Inventory.AvailableAt(i);
+                bool clean = !x.IsRolled && x.Wear is null && !x.IsForged;
+                int placeable = !clean ? 0 : x.SignedBy != null ? (x.SignedBy == World.Character.Id ? available : 0)
+                    : Math.Min(available, World.MadeOf(x.Item, x.Quality));
+                string name = PieceName(x.Item, x.Quality, x.SignedBy != null);
+                string text = x.SignedBy != null
+                    ? string.Format(CultureInfo.InvariantCulture, Text(x.SignedBy == World.Character.Id ? "text.v3246.stall.bag_signed" : "text.v3246.stall.bag_other"), name, x.Count)
+                    : string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.bag_line"), name, x.Count, World.MadeOf(x.Item, x.Quality));
+                lines.Add(new StallBagLine(i, x.Item, IconOf(x.Item), placeable, text));
+            }
+            return lines;
+        }
+
+        /// <summary>La commande offerte aujourd'hui par l'échoppe ouverte (texte), ou null.</summary>
+        public string? StallOfferText =>
+            OpenStallDef is ArtisanStall s && World.StallOffer(s) is StallOrder o
+                ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.offer"), Text(o.From), o.Count, ItemName(o.Item), QualityNote(o.Quality), o.Days, o.Reward,
+                    o.Reputation)
+                : null;
+
+        /// <summary>La commande en cours de l'échoppe ouverte (texte, pièces prêtes), ou null.</summary>
+        public string? StallOrderText
+        {
+            get
+            {
+                if (!(OpenStallDef is ArtisanStall s) || !(World.StallsState.Of(s.Id)?.Order is SavedStallOrder current) || !(s.Order(current.Id) is StallOrder o)) return null;
+                return string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.order"), Text(o.From), o.Count, ItemName(o.Item), QualityNote(o.Quality), current.Due,
+                    Math.Min(o.Count, World.OrderPiecesAt(s, o)));
+            }
+        }
+
+        /// <summary>La commande en cours de l'échoppe ouverte peut se livrer (assez de pièces de ta main).</summary>
+        public bool StallOrderReady =>
+            OpenStallDef is ArtisanStall s && World.StallsState.Of(s.Id)?.Order is SavedStallOrder current && s.Order(current.Id) is StallOrder o
+            && World.OrderPiecesAt(s, o) >= o.Count;
+
+        /// <summary>On peut héler les passants (heures du marché, un client à venir, quelque chose sur l'étal, plafond pas atteint).</summary>
+        public bool StallCanCall
+        {
+            get
+            {
+                if (!(OpenStallDef is ArtisanStall s) || !(World.StallsState.Of(s.Id) is SavedStall st)) return false;
+                int minute = World.Zone.Time.Minute;
+                return minute >= s.Open && minute < s.Close && st.Served < World.StallCustomers(s).Count && st.Slots.Count > 0 && st.Earned < s.DailyCap;
+            }
+        }
+
+        /// <summary>Ventes en personne récentes (échoppe, tick du monde), les plus anciennes d'abord : un client s'arrête à l'étal.</summary>
+        public IReadOnlyList<(string Stall, long Tick)> StallVisits => _stallVisits;
+
+        private string QualityNote(ItemQuality quality) => quality == ItemQuality.Superior ? Text("text.v3246.stall.superior") : string.Empty;
+
+        private string PieceName(string item, ItemQuality quality, bool signed)
+        {
+            string name = ItemName(item);
+            if (quality == ItemQuality.Superior) name += Text("text.v3246.stall.q.superior");
+            else if (quality == ItemQuality.Masterwork) name += Text("text.v3246.stall.q.masterwork");
+            if (signed) name += Text("text.v3246.stall.q.signed");
+            return name;
+        }
+
+        private string IconOf(string item) => _items.TryGetItem(item, out ItemDefinition d) ? d.Icon : item;
+
+        // --- Gestes ---------------------------------------------------------------------------------------------------------------
+
+        private bool StallDone(StallRefusal refusal, string? okKey = null, params object[] args)
+        {
+            _dirty = true;
+            if (refusal != StallRefusal.None)
+            {
+                Say("text.v3246.stall.refused", Text("text.v3246.stall.why." + refusal.ToString().ToLowerInvariant()));
+                return false;
+            }
+            if (okKey != null) Say(okKey, args);
+            return true;
+        }
+
+        /// <summary>Loue l'échoppe ouverte ; le motif s'affiche si c'est refusé.</summary>
+        public bool RentStall() => OpenStallDef is ArtisanStall s && StallDone(World.RentStall(s.Id), "text.v3246.stall.rented", Text(s.Name));
+
+        /// <summary>Pose <paramref name="count"/> pièces de la place <paramref name="place"/> du sac à l'étal ouvert.</summary>
+        public bool PlaceOnStall(int place, int count) => OpenStallDef is ArtisanStall s && StallDone(World.PlaceOnStall(s.Id, place, count));
+
+        /// <summary>Reprend la case <paramref name="slot"/> de l'étal ouvert.</summary>
+        public bool TakeFromStall(int slot) => OpenStallDef is ArtisanStall s && StallDone(World.TakeFromStall(s.Id, slot));
+
+        /// <summary>Hèle les passants à l'étal ouvert : le client suivant vient tout de suite (sa vente s'annonce).</summary>
+        public bool CallCustomer()
+        {
+            if (!(OpenStallDef is ArtisanStall s)) return false;
+            bool ok = StallDone(World.CallCustomer(s.Id, out _));
+            StallMessages(World);
+            return ok;
+        }
+
+        /// <summary>Prend la commande du jour de l'échoppe ouverte.</summary>
+        public bool TakeStallOrder()
+        {
+            if (!(OpenStallDef is ArtisanStall s)) return false;
+            StallOrder? offer = World.StallOffer(s);
+            StallRefusal refusal = World.TakeOrder(s.Id);
+            return offer is null ? StallDone(refusal)
+                : StallDone(refusal, "text.v3246.stall.order_taken", offer.Count, ItemName(offer.Item), World.StallsState.Of(s.Id)?.Order?.Due ?? 0);
+        }
+
+        /// <summary>Livre la commande en cours de l'échoppe ouverte (cuivre, réputation de métier, monnaie de la fête).</summary>
+        public bool DeliverStallOrder()
+        {
+            if (!(OpenStallDef is ArtisanStall s)) return false;
+            StallOrder? order = World.StallsState.Of(s.Id)?.Order is SavedStallOrder o ? s.Order(o.Id) : null;
+            StallRefusal refusal = World.DeliverOrder(s.Id, out long reward, out IReadOnlyList<StoryEvent> events);
+            bool ok = StallDone(refusal, "text.v3246.stall.delivered", reward, order?.Reputation ?? 0);
+            foreach (StoryEvent e in events) Story(e);
+            StallMessages(World);
+            return ok;
+        }
+
+        /// <summary>Les nouvelles des échoppes pendant le tick : ventes, ventes du commis, clients qui passent, commandes perdues, paliers.</summary>
+        private void StallMessages(WorldSession world)
+        {
+            IReadOnlyList<StallNotice> notices = world.DrainStallNotices();
+            if (notices.Count == 0) return;
+            _dirty = true;
+            foreach (StallNotice n in notices)
+            {
+                ArtisanStall? s = _stallsBook?.Stall(n.Stall);
+                switch (n.Kind)
+                {
+                    case StallNoticeKind.Sale:
+                        Say("text.v3246.stall.sale", n.Count, PieceName(n.Item ?? "", n.Quality, false), n.Copper, n.Reputation);
+                        _stallVisits.Add((n.Stall, n.Tick));
+                        if (_stallVisits.Count > MaxStallVisits) _stallVisits.RemoveAt(0);
+                        break;
+                    case StallNoticeKind.ClerkSale:
+                        Say("text.v3246.stall.clerk_sale", s is null ? n.Stall : ClerkName(s), n.Count, PieceName(n.Item ?? "", n.Quality, false), n.Copper);
+                        break;
+                    case StallNoticeKind.Passed:
+                        Say("text.v3246.stall.passed");
+                        break;
+                    case StallNoticeKind.OrderExpired:
+                        Say("text.v3246.stall.order_expired", s?.Order(n.Order)?.From is string from ? Text(from) : n.Order ?? "", n.Item is string item ? ItemName(item) : "");
+                        break;
+                    case StallNoticeKind.TierUp:
+                        if (s != null && n.Reputation < s.Tiers.Count)
+                            Say("text.v3246.stall.tier_up", Text(s.Tiers[n.Reputation].Name), s.Tiers[n.Reputation].Slots, Text(s.Name));
+                        break;
+                }
+            }
+        }
+    }
+}

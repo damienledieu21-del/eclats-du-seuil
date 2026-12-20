@@ -88,6 +88,8 @@ namespace EdS.Runtime
             ["item.lamelle_d_eclat"] = new[] { "crystal", "shard", "gem" },
             ["item.bouillon_des_sources"] = new[] { "soup", "bowl", "stew" },
             ["item.galette_des_moissons"] = new[] { "pancake", "bread", "cake" },
+            ["item.galette_des_lanternes"] = new[] { "pancake", "cake", "bread" },   // V3.24.6 : la boulangerie (commande de la Nuit des Lanternes)
+            ["item.piece_montee"] = new[] { "cake", "pastry", "dessert" },   // V3.24.6 : la pièce montée d'un mariage (pas une pièce de monnaie)
             ["item.poelee_du_sous_bois"] = new[] { "mushroom", "stew", "food" },
             ["item.marmite_du_pecheur"] = new[] { "stew", "pot", "fish" },
             ["item.potion_de_soin"] = new[] { "healthpotion", "redpotion", "potion" },

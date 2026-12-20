@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Échoppes d'artisan (V3.24.6)",
+  "description": "Catalogue des échoppes d'artisan du joueur (décisions de Damien du 19 décembre 2026, 20 h 30 : une échoppe pour chacun des 7 métiers ; un commis par métier qui vend un peu en l'absence du joueur ; un plafond de gains par jour et par échoppe). Un seul moteur commun (WorldSession.Stalls), distinct des boutiques des marchands (merchants.json). Valeurs : propositions de Claude. Validateur unique : StallsValidator (références aux zones, textes, histoire, objets, métiers et fêtes).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "contentVersion",
+    "data"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "stalls"
+    },
+    "contentVersion": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quality",
+        "stalls"
+      ],
+      "properties": {
+        "quality": {
+          "description": "Prix d'une pièce supérieure et d'un chef-d'œuvre, en pour cent du prix normal (100 à 300, chef-d'œuvre au moins le supérieur).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "superior",
+            "masterwork"
+          ],
+          "properties": {
+            "superior": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 300
+            },
+            "masterwork": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 300
+            }
+          }
+        },
+        "stalls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "profession",
+              "name",
+              "zone",
+              "at",
+              "facing",
+              "rent",
+              "clerk",
+              "clerkDaily",
+              "dailyCap",
+              "open",
+              "close",
+              "reputation",
+              "tiers",
+              "demand",
+              "goods",
+              "orderPercent"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+$",
+                "maxLength": 64
+              },
+              "profession": {
+                "description": "Métier de crafting.json (une échoppe par métier).",
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^text(\\.[a-z0-9_]+)+$",
+                "maxLength": 200
+              },
+              "zone": {
+                "type": "string"
+              },
+              "at": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": -4096,
+                  "maximum": 4096
+                }
+              },
+              "facing": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                }
+              },
+              "rent": {
+                "description": "Loyer, payé une fois (cuivre).",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "clerk": {
+                "description": "PNJ commis de l'histoire, qui vend en l'absence du joueur.",
+                "type": "string",
+                "pattern": "^npc(\\.[a-z0-9_]+)+$"
+              },
+              "clerkDaily": {
+                "description": "Pièces vendues par le commis par jour, au plus (sans réputation).",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "dailyCap": {
+                "description": "Plafond de gains de l'échoppe par jour du monde (cuivre).",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "open": {
+                "type": "string",
+                "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+              },
+              "close": {
+                "type": "string",
+                "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+              },
+              "reputation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sale",
+                  "villagers"
+                ],
+                "properties": {
+                  "sale": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50
+                  },
+                  "villagers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                  }
+                }
+              },
+              "tiers": {
+                "description": "Paliers de la réputation de métier (0 à 1 000) : planchers croissants depuis 0, cases de l'étal qui ne diminuent pas. Jamais de puissance.",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "floor",
+                    "slots",
+                    "name"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+$",
+                      "maxLength": 64
+                    },
+                    "floor": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000
+                    },
+                    "slots": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 16
+                    },
+                    "name": {
+                      "type": "string",
+                      "pattern": "^text(\\.[a-z0-9_]+)+$",
+                      "maxLength": 200
+                    }
+                  }
+                }
+              },
+              "demand": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "base",
+                  "marketDay",
+                  "festival",
+                  "max",
+                  "rainyPercent",
+                  "stormyPercent",
+                  "twoPercent",
+                  "fallbackPercent"
+                ],
+                "properties": {
+                  "base": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 64
+                  },
+                  "marketDay": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 64
+                  },
+                  "festival": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 64
+                  },
+                  "max": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64
+                  },
+                  "rainyPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "stormyPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "twoPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "fallbackPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "seasons": {
+                    "type": "object",
+                    "maxProperties": 4,
+                    "propertyNames": {
+                      "enum": [
+                        "spring",
+                        "summer",
+                        "autumn",
+                        "winter"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 25,
+                      "maximum": 300
+                    }
+                  }
+                }
+              },
+              "goods": {
+                "description": "Pièces vendues : sorties d'une recette ou d'une récolte du métier, chacune vendue par une seule échoppe.",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "item",
+                    "price",
+                    "weight"
+                  ],
+                  "properties": {
+                    "item": {
+                      "type": "string",
+                      "pattern": "^item(\\.[a-z0-9_]+)+$"
+                    },
+                    "price": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "weight": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    }
+                  }
+                }
+              },
+              "orderPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "orders": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "from",
+                    "item",
+                    "count",
+                    "days",
+                    "reward",
+                    "reputation",
+                    "weight"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+$",
+                      "maxLength": 64
+                    },
+                    "from": {
+                      "type": "string",
+                      "pattern": "^text(\\.[a-z0-9_]+)+$",
+                      "maxLength": 200
+                    },
+                    "item": {
+                      "type": "string",
+                      "pattern": "^item(\\.[a-z0-9_]+)+$"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "quality": {
+                      "enum": [
+                        "superior"
+                      ]
+                    },
+                    "days": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 28
+                    },
+                    "reward": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "reputation": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    },
+                    "weight": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "festival": {
+                      "type": "string",
+                      "pattern": "^festival(\\.[a-z0-9_]+)+$"
+                    },
+                    "activity": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+$",
+                      "maxLength": 64
+                    },
+                    "seasons": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 4,
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "spring",
+                          "summer",
+                          "autumn",
+                          "winter"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
