@@ -38,6 +38,12 @@ namespace EdS.Data.Rebuilds
 
         /// <summary>V2.43.2b : ce que le lieu apporte une fois reconstruit (facultatif).</summary>
         public RebuildRebuiltData? Rebuilt { get; set; }
+
+        /// <summary>V3.24.2 (version 3) : fait qui ouvre le chantier (facultatif ; absent : toujours ouvert).</summary>
+        public string? OpensWith { get; set; }
+
+        /// <summary>V3.24.2 (version 3) : le chantier avance seul d'un palier tous les <c>selfDays</c> jours du monde (facultatif).</summary>
+        public int? SelfDays { get; set; }
     }
 
     /// <summary>V2.43.2b : PNJ qui ne sont dans le monde qu'une fois le lieu reconstruit.</summary>
@@ -156,9 +162,20 @@ namespace EdS.Data.Rebuilds
         /// <summary>V2.43.4 : portes de la zone (vers l'intérieur du lieu) fermées tant que le lieu n'est pas reconstruit.</summary>
         public IReadOnlyList<string> RebuiltDoors { get; }
 
+        /// <summary>
+        /// V3.24.2 : fait de l'histoire qui ouvre le chantier (« fact.v323.machefer.exil » : le hameau relève une tour), ou null : toujours
+        /// ouvert. Fermé, le chantier ne prend ni apport, ni combat, ni endroit, ni découverte, et n'avance pas seul.
+        /// </summary>
+        public string? OpensWith { get; }
+
+        /// <summary>V3.24.2 : le chantier, une fois ouvert, finit seul son palier en cours tous les <c>SelfDays</c> jours du monde (0 : jamais).</summary>
+        public int SelfDays { get; }
+
         internal RebuildSite(string id, Place place, Fixed margin, IEnumerable<RebuildStage> stages, IEnumerable<string>? rebuiltNpcs = null,
-            IEnumerable<string>? rebuiltSafePoints = null, IEnumerable<string>? rebuiltDoors = null)
+            IEnumerable<string>? rebuiltSafePoints = null, IEnumerable<string>? rebuiltDoors = null, string? opensWith = null, int selfDays = 0)
         {
+            OpensWith = opensWith;
+            SelfDays = selfDays;
             RebuiltDoors = Frozen.List(rebuiltDoors ?? Array.Empty<string>(), nameof(rebuiltDoors));
             RebuiltSafePoints = Frozen.List(rebuiltSafePoints ?? Array.Empty<string>(), nameof(rebuiltSafePoints));
             RebuiltNpcs = Frozen.List(rebuiltNpcs ?? Array.Empty<string>(), nameof(rebuiltNpcs));
@@ -237,7 +254,17 @@ namespace EdS.Data.Rebuilds
         /// Version 2 (sous-lot V2.43.4, décision de Damien du 20 novembre 2026) : <c>rebuilt.doors</c>, portes des intérieurs des lieux,
         /// fermées tant que le lieu n'est pas reconstruit. La version 1 est encore lue (sans <c>doors</c>).
         /// </summary>
-        public const int CurrentSchemaVersion = 2;
+        public const int Schema2 = 2;
+
+        /// <summary>
+        /// Version 3 (sous-lot V3.24.2, décision de Damien du 19 décembre 2026 : « les Vallons se souviennent de toi ») : <c>opensWith</c>, fait
+        /// qui ouvre un chantier, et <c>selfDays</c>, chantier qui avance seul d'un palier tous les <c>selfDays</c> jours du monde (avec
+        /// <c>opensWith</c> seulement). Les versions 1 et 2 sont encore lues (sans eux).
+        /// </summary>
+        public const int CurrentSchemaVersion = 3;
+
+        /// <summary>V3.24.2 : jours au plus entre deux paliers d'un chantier qui avance seul.</summary>
+        public const int MaxSelfDays = 365;
 
         public const int MaxSites = SavedRebuilds.MaxEntries, MaxStages = SavedRebuild.MaxStages, MaxNeeds = SavedRebuild.MaxNeeds;
 
@@ -260,7 +287,7 @@ namespace EdS.Data.Rebuilds
             if (items is null) throw new ArgumentNullException(nameof(items));
             if (story is null) throw new ArgumentNullException(nameof(story));
             ValidationReport r = report ?? new ValidationReport();
-            int expected = document.SchemaVersion == Schema1 ? Schema1 : CurrentSchemaVersion;   // la version 1 est encore lue
+            int expected = document.SchemaVersion == Schema1 || document.SchemaVersion == Schema2 ? document.SchemaVersion.Value : CurrentSchemaVersion;   // 1 et 2 encore lues
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, expected, r))
                 return new RebuildLoadResult(r, null);
             if (document.Data?.Sites is not List<RebuildSiteData?> data) { Missing(r, "$.data.sites", "chantiers"); return new RebuildLoadResult(r, null); }
@@ -362,7 +389,21 @@ namespace EdS.Data.Rebuilds
                             else doors.Add(id);
                         }
                 }
-                if (ok) sites.Add(new RebuildSite(x.Id!, place!, margin, stages, npcs, safePoints, doors));
+                // V3.24.2 (version 3) : chantier ouvert par un fait, qui peut avancer seul.
+                if (x.OpensWith != null)
+                {
+                    if (document.SchemaVersion < CurrentSchemaVersion) { r.Add(p + ".opensWith", ValidationCode.UnknownField, $"champ inconnu en version {document.SchemaVersion} (chantier ouvert par un fait : version {CurrentSchemaVersion})."); ok = false; }
+                    else if (!StoryValidator.IsFactId(x.OpensWith)) { r.Add(p + ".opensWith", ValidationCode.InvalidValue, $"fait « {x.OpensWith} » mal formé : « fact.… »."); ok = false; }
+                    else if (x.OpensWith.StartsWith("fact.rebuild." + x.Id + ".", StringComparison.Ordinal))
+                    { r.Add(p + ".opensWith", ValidationCode.InvalidValue, "un chantier ne s'ouvre pas par ses propres faits."); ok = false; }
+                }
+                if (x.SelfDays != null)
+                {
+                    if (document.SchemaVersion < CurrentSchemaVersion) { r.Add(p + ".selfDays", ValidationCode.UnknownField, $"champ inconnu en version {document.SchemaVersion} (chantier qui avance seul : version {CurrentSchemaVersion})."); ok = false; }
+                    else if (x.SelfDays < 1 || x.SelfDays > MaxSelfDays) { r.Add(p + ".selfDays", ValidationCode.OutOfRange, $"jours hors de [1, {MaxSelfDays}]."); ok = false; }
+                    else if (x.OpensWith is null) { r.Add(p + ".selfDays", ValidationCode.InvalidValue, "un chantier qui avance seul s'ouvre par un fait (opensWith) : sinon il serait ouvert dès le premier jour."); ok = false; }
+                }
+                if (ok) sites.Add(new RebuildSite(x.Id!, place!, margin, stages, npcs, safePoints, doors, x.OpensWith, x.SelfDays ?? 0));
             }
 
             if (!r.IsValid || document.ContentVersion is null) return new RebuildLoadResult(r, null);

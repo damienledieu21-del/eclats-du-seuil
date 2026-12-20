@@ -1654,6 +1654,8 @@ namespace EdS.World
             Narrative?.Step(story);
             // V3.17 : bonus contre la cible du bestiaire, trophées et hauts faits (après les quêtes : un fait appris compte dès ce tick).
             StepCollections();
+            // V3.24.2 : chronique du Bourg (après les quêtes et les collections : un fait appris compte dès ce tick).
+            StepChronicle();
             return gains.Count == 0 && loot.Count == 0 && population.Count == 0 && story.Count == 0 && boss.Count == 0 && rewards.Count == 0 && !defeated && wear is null
                 && expired.Count == 0 && worldEvents.Count == 0
                 ? SessionStep.Empty : new SessionStep(gains, loot, population, story, boss, rewards, defeated, wear, expired, worldEvents);

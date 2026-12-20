@@ -104,7 +104,7 @@ public class LieuxReconstruitsTests
     public void Catalogue_valide_et_son_schema()
     {
         RebuildBook b = Sample.Value;
-        Assert.Equal((2, 1, "zone.vallons"), (RebuildValidator.CurrentSchemaVersion, b.SchemaVersion, b.ZoneId));   // version 1 encore lue
+        Assert.Equal((3, 1, "zone.vallons"), (RebuildValidator.CurrentSchemaVersion, b.SchemaVersion, b.ZoneId));   // version 1 encore lue
         Assert.Equal(new[] { "hameau", "moulin" }, b.Sites.Select(s => s.Id));
         Assert.Equal("Hameau de la carrière", Hameau.Place.Name);
         Assert.Equal(new[] { RebuildNeedKind.Coins, RebuildNeedKind.Item, RebuildNeedKind.Defeat }, Hameau.Stages[0].Needs.Select(n => n.Kind));
@@ -156,7 +156,7 @@ public class LieuxReconstruitsTests
         Refused(Read(Catalog(r => Need(r, 1, 0)["discover"] = "discovery.inconnue")), "$.data.sites[0].stages[1].needs[0].discover", ValidationCode.UnknownReference);
         Refused(Read(Catalog(r => Need(r, 0, 0)["prix"] = 1)), "$.data.sites[0].stages[0].needs[0].prix", ValidationCode.UnknownField);
         Assert.False(Read(Catalog(r => r["kind"] = "seasons")).IsValid);
-        Assert.False(Read(Catalog(r => r["schemaVersion"] = 3)).IsValid);
+        Assert.False(Read(Catalog(r => r["schemaVersion"] = 4)).IsValid);   // V3.24.2 : la version 3 est la courante
     }
 
     // --- Règles pures ----------------------------------------------------------------------------------
@@ -263,7 +263,7 @@ public class LieuxReconstruitsTests
     [Fact]
     public void Sauvegarde_v28_aller_retour_et_v27_encore_lue()
     {
-        Assert.Equal((43, 28), (SaveValidator.CurrentSchemaVersion, SaveValidator.RebuildsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((44, 28), (SaveValidator.CurrentSchemaVersion, SaveValidator.RebuildsSince));   // V3.22 : rares nommées et arène du camp
         string json = Write(Hero().WithRebuilds(Saved));
         Assert.Contains("\"rebuilds\": {\"hameau\": {\"stage\": 0, \"given\": {\"bandits\": 1, \"or\": 1200}}, \"moulin\": {\"stage\": 1, \"given\": {}, \"done\": true}},", json, StringComparison.Ordinal);
         SaveLoadResult back = SaveJsonReader.Read(json);
@@ -470,7 +470,7 @@ public class LieuxReconstruitsContenuTests
     public void Les_cinq_lieux_livres()
     {
         RebuildBook b = Shipped(Vallons.Value);
-        Assert.Equal(new[] { "hameau", "pont_effondre", "moulin_a_foulon", "tour_de_signal", "dortoir_de_l_abbaye" }, b.Sites.Select(s => s.Id));
+        Assert.Equal(new[] { "hameau", "pont_effondre", "moulin_a_foulon", "tour_de_signal", "dortoir_de_l_abbaye", "tour_du_hameau" }, b.Sites.Select(s => s.Id));   // V3.24.2 : la tour du hameau
         Assert.All(b.Sites, s => Assert.Single(s.RebuiltNpcs));
         Assert.Equal(new[] { "relais_du_pont", "pied_de_la_tour_de_signal" }, b.Sites.SelectMany(s => s.RebuiltSafePoints));
         // Les nouveaux matériaux servent (décision de Damien du 19 novembre 2026).
@@ -542,7 +542,7 @@ public class LieuxReconstruitsContenuTests
     public void Portes_des_interieurs_seulement_une_fois_le_lieu_reconstruit()
     {
         RebuildBook b = Shipped(Vallons.Value);
-        Assert.Equal((2, "0.2.0-provisoire"), (b.SchemaVersion, b.ContentVersion));
+        Assert.Equal((3, "0.3.0-provisoire"), (b.SchemaVersion, b.ContentVersion));
         Assert.Equal(new[] { "porte_atelier_charron", "porte_relais_du_pont", "porte_moulin_a_foulon", "porte_tour_de_signal", "porte_dortoir_abbaye" },
             b.Sites.SelectMany(s => s.RebuiltDoors));
         // Chaque porte mène à son intérieur (zone liée par les portes), qui ramène à elle.
@@ -572,6 +572,8 @@ public class LieuxReconstruitsContenuTests
         RebuildLoadResult refused = RebuildJsonReader.Read(v1.ToJsonString(), Vallons.Value, ItemsCatalog, Story.Value);
         Assert.Contains(refused.Report.Errors, e => e.Path == "$.data.sites[0].rebuilt.doors" && e.Code == ValidationCode.UnknownField);
         foreach (JsonNode? site in v1["data"]!["sites"]!.AsArray()) site!["rebuilt"]!.AsObject().Remove("doors");
+        // V3.24.2 : sans la tour du hameau (ouverte par un fait, version 3).
+        foreach (JsonNode? site in v1["data"]!["sites"]!.AsArray().Where(s => s!["opensWith"] != null).ToList()) v1["data"]!["sites"]!.AsArray().Remove(site);
         RebuildLoadResult old = RebuildJsonReader.Read(v1.ToJsonString(), Vallons.Value, ItemsCatalog, Story.Value);
         Assert.True(old.IsValid, old.Report.ToString());
         Assert.All(old.Book!.Sites, s => Assert.Empty(s.RebuiltDoors));

@@ -162,9 +162,9 @@ public sealed class V3243PhotoTests
     private static string Written(SavedCharacter c) => SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, c));
 
     [Fact]
-    public void Sauvegarde_v43_aller_retour_et_anciennes_sauvegardes()
+    public void Sauvegarde_v44_aller_retour_et_anciennes_sauvegardes()
     {
-        Assert.Equal((43, 43, 35), (SaveValidator.CurrentSchemaVersion, SaveValidator.PostcardsSince, SaveValidator.ExplorationSince));
+        Assert.Equal((44, 44, 35), (SaveValidator.CurrentSchemaVersion, SaveValidator.PostcardsSince, SaveValidator.ExplorationSince));
         SavedCharacter hero = WithCards(Hero(), "relais_du_pont", "col_au_lever", "relais_du_pont");
         Assert.Equal(new[] { "col_au_lever", "relais_du_pont" }, hero.Exploration.Postcards);   // ordre ordinal, sans doublon
         Assert.Same(hero.Exploration, hero.Exploration.WithPostcard("col_au_lever"));
@@ -181,9 +181,14 @@ public sealed class V3243PhotoTests
         Assert.Equal(hero.Exploration.Postcards, both.Postcards);
         Assert.Equal(hero.Exploration.Postcards, both.WithDone("hunt.traque").Postcards);
 
-        // Une sauvegarde de version 42 (V3.24.1 : une cloche sonnée, sans cartes) se lit telle quelle, album vide, cloche gardée, et se
-        // réécrit en version 43 ; une version 41 (sans cloche ni carte) de même.
+        // Une sauvegarde de version 43 (V3.24.2 : chronique, sans cartes) ou 42 (V3.24.1 : une cloche sonnée) se lit telle quelle, album
+        // vide, cloche gardée, et se réécrit en version 44 ; une version 41 (sans cloche ni carte) de même.
         string bells = Written(Hero().WithExploration(SavedExploration.Empty.WithDone("bell.cloche_de_fer")));
+        SaveLoadResult v43 = SaveJsonReader.Read(bells.Replace(SaveVersion.Current, "\"schemaVersion\": 43"));
+        Assert.True(v43.IsValid, v43.Report.ToString());
+        Assert.True(v43.Save!.Migrated);
+        Assert.Empty(v43.Save.Character!.Exploration.Postcards);
+        Assert.Equal(bells, SaveJsonReader.Write(v43.Save));
         SaveLoadResult v42 = SaveJsonReader.Read(bells.Replace(SaveVersion.Current, "\"schemaVersion\": 42"));
         Assert.True(v42.IsValid, v42.Report.ToString());
         Assert.True(v42.Save!.Migrated);
@@ -202,8 +207,8 @@ public sealed class V3243PhotoTests
         Assert.True(older.IsValid, older.Report.ToString());
         Assert.Equal(new[] { "stone.pierre_du_gue" }, older.Save!.Character!.Exploration.Done);
         Assert.Empty(older.Save.Character.Exploration.Postcards);
-        // Avant la version 43 (en 42 comme en 41), des cartes postales sont un champ inconnu.
-        foreach (int before in new[] { 42, 41 })
+        // Avant la version 44 (en 43, 42 comme en 41), des cartes postales sont un champ inconnu.
+        foreach (int before in new[] { 43, 42, 41 })
         {
             SaveLoadResult refused = SaveJsonReader.Read(text.Replace(SaveVersion.Current, "\"schemaVersion\": " + before));
             Assert.False(refused.IsValid);
@@ -382,8 +387,8 @@ public sealed class V3243PhotoTests
         Assert.Throws<ArgumentException>(() => PhotoRules.PostcardFile("../sauvegarde"));
         Assert.Equal("EdsInterface/Titre/1280/titre_11_hiver_jour", PhotoRules.PaintingPath("titre_11_hiver_jour", DeviceTier.Phone));
         Assert.Equal("EdsInterface/Chargements/1920/ch_02_village", PhotoRules.PaintingPath("ch_02_village", DeviceTier.Full));
-        // Tous les textes cités par le mode photo, l'album et les messages existent (version des textes 0.70.0).
-        Assert.Equal("0.70.0-provisoire", Texts.ContentVersion);
+        // Tous les textes cités par le mode photo, l'album et les messages existent (version des textes 0.71.0).
+        Assert.Equal("0.71.0-provisoire", Texts.ContentVersion);
         string unity = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
         string sources = File.ReadAllText(Path.Combine(unity, "PhotoMode.cs")) + File.ReadAllText(Path.Combine(unity, "EdsGame.Photo.cs"))
             + File.ReadAllText(Path.Combine(unity, "AdventureBook.Album.cs"))

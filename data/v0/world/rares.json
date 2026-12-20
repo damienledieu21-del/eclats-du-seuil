@@ -2,7 +2,7 @@
   "$schema": "../../schemas/rares.schema.json",
   "schemaVersion": 1,
   "kind": "rares",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "rares": [
       {
@@ -301,6 +301,23 @@
         "chancePercent": 35,
         "fact": "fact.rare.tisseuse.vaincu",
         "contract": "contract.rare_tisseuse"
+      },
+      {
+        "id": "brisaille",
+        "zone": "zone.vallons",
+        "creature": "bandit_epee_rare_brisaille",
+        "name": "text.v3242.rare.brisaille.name",
+        "epithet": "text.v3242.rare.brisaille.epithet",
+        "lore": "text.v3242.rare.brisaille.lore",
+        "clue": "text.v3242.rare.brisaille.clue",
+        "when": {
+          "facts": [
+            "fact.v3242.revanche.piste"
+          ]
+        },
+        "chancePercent": 100,
+        "fact": "fact.rare.brisaille.vaincu",
+        "contract": "contract.rare_brisaille"
       }
     ]
   }

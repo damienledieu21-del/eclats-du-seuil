@@ -125,7 +125,7 @@ public class V3237LieuxEssaiTests
         EssaiPlace place = EssaiSave.PlaceOf(lieu);
         EssaiSaveResult result = Result(lieu);
         // V3.23.11 : format v40, relue et réécrite à l'identique.
-        Assert.Equal(43, SaveValidator.CurrentSchemaVersion);   // V3.23.12 : 41 (dégâts du héros lui-même)
+        Assert.Equal(44, SaveValidator.CurrentSchemaVersion);   // V3.24.2 : 43 (chronique du Bourg) ; V3.24.1 : 42 (cloches) ; V3.23.12 : 41 (dégâts du héros lui-même)
         Assert.Equal(place.Zone, result.Save.Zone);
         Assert.Equal(place.SafePoint, result.Save.Resume!.SafePoint);
         SaveLoadResult reread = SaveJsonReader.Read(result.Text);

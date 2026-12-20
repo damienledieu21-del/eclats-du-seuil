@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chronique du Bourg (V3.24.2)",
+  "description": "Catalogue de la chronique du Bourg (décision de Damien du 19 décembre 2026) : le panneau de la place, les entrées possibles (un exploit réglé par un fait ou une quête finie, écrit une fois avec le jour du monde) et les traces durables de tes choix dans le monde (décor seulement). Validateur unique : ChronicleValidator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "contentVersion",
+    "data"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "chronicle"
+    },
+    "contentVersion": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "board",
+        "entries"
+      ],
+      "properties": {
+        "board": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "zone",
+            "at",
+            "facing",
+            "name"
+          ],
+          "properties": {
+            "zone": {
+              "type": "string"
+            },
+            "at": {
+              "$ref": "#/$defs/point"
+            },
+            "facing": {
+              "$ref": "#/$defs/point"
+            },
+            "name": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "fact": {
+                "$ref": "#/$defs/fact"
+              },
+              "quest": {
+                "type": "string",
+                "pattern": "^quest(\\.[a-z0-9_]+)+$"
+              },
+              "text": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "fact"
+                ]
+              },
+              {
+                "required": [
+                  "quest"
+                ]
+              }
+            ]
+          }
+        },
+        "marks": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "zone",
+              "at",
+              "look"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "zone": {
+                "type": "string"
+              },
+              "at": {
+                "$ref": "#/$defs/point"
+              },
+              "facing": {
+                "$ref": "#/$defs/point"
+              },
+              "look": {
+                "enum": [
+                  "fires",
+                  "pelt",
+                  "empty_hideout",
+                  "cairn"
+                ]
+              },
+              "facts": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                  "$ref": "#/$defs/fact"
+                }
+              },
+              "notFacts": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                  "$ref": "#/$defs/fact"
+                }
+              },
+              "quests": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "pattern": "^quest(\\.[a-z0-9_]+)+$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 64
+    },
+    "fact": {
+      "type": "string",
+      "pattern": "^fact(\\.[a-z0-9_]+)+$"
+    },
+    "text": {
+      "type": "string",
+      "pattern": "^text(\\.[a-z0-9_]+)+$"
+    },
+    "point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": -4096,
+        "maximum": 4096
+      }
+    }
+  }
+}

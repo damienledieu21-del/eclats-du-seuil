@@ -10,7 +10,7 @@ namespace EdS.Data.Saves
     /// déterrées, énigmes résolues, chasses finies), par clé (« treasure.cache_du_saule »), et l'étape de chaque chasse en cours. Rien d'autre :
     /// l'avancée d'une énigme dans une session (leviers déjà tirés) ne se garde pas. Une clé que le catalogue n'a plus est gardée telle quelle,
     /// sans effet ; l'accord avec le catalogue n'est pas exigé (comme la corruption).
-    /// V3.24.3 (sauvegarde v43, décision de Damien du 19 décembre 2026) : les cartes postales de l'album (<see cref="Postcards"/>), une par
+    /// V3.24.3 (sauvegarde v44, décision de Damien du 19 décembre 2026) : les cartes postales de l'album (<see cref="Postcards"/>), une par
     /// point de vue photographié au bon endroit, dans le bon sens et aux bonnes conditions ; un point de vue que la liste n'a plus est gardé
     /// tel quel, sans effet.
     /// </summary>
@@ -32,7 +32,7 @@ namespace EdS.Data.Saves
 
         private readonly HashSet<string> _done;
 
-        /// <summary>V3.24.3 (version 43) : points de vue dont la carte postale est à l'album, en ordre ordinal, sans doublon.</summary>
+        /// <summary>V3.24.3 (version 44) : points de vue dont la carte postale est à l'album, en ordre ordinal, sans doublon.</summary>
         public IReadOnlyList<string> Postcards { get; }
 
         public bool IsEmpty => Done.Count == 0 && Hunts.Count == 0 && Postcards.Count == 0;

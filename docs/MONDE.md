@@ -2612,6 +2612,74 @@ Limites : [LIMITES_LOT_12.md](LIMITES_LOT_12.md).
 - **Points de vue** (`EdS.World/Postcards.cs`, liste déterministe dans le code, dans l'ordre de l'album) : vingt-deux points cachés des Vallons, chacun avec une place (rayon de 12 ou 15 m, sans chevauchement, hors des obstacles), une **cible** à cadrer (point de la zone : la cascade, l'île des saules, le Bourg…), un **cône** (25° à 35° autour de la direction de la cible), et des conditions facultatives de **moment** (`night`, `dawn`, `day`, `dusk`), de **saison** et de **temps** (comme l'exploration ; sous terre ou à l'intérieur, le temps ne compte pas). Ceux du plan : le col au lever du soleil (aube), la cascade gelée (hiver), le lac sous la lune (nuit ; la « lune fendue » proprement dite viendra avec la V3.24.7), le Bourg vu de l'abbaye. Les autres : le village à l'aube et sous la neige, les blés de l'été, le marché du Bourg, le pont suspendu, le moulin à foulon, le haut des collines, la bergerie au printemps, le pont effondré, l'arbre millénaire, la lisière la nuit, le pont des Murmures dans la brume, les vendanges du château, les rives au crépuscule, les gradins de la carrière, le fort au couchant, les pierres levées la nuit, les terres grises sous l'orage. Rien ne les marque sur la carte ; un message discret les signale en y arrivant (carte manquante seulement).
 - **Règle de la carte postale** (`Postcards.Check`, pure, en entiers) : la photo vaut la carte si le héros est au point de vue, que la vue (direction de la caméra au sol, sa longueur ne compte pas) est à moins du cône de la direction de la cible (produit scalaire positif et (a·t)² × 10⁶ ≥ |a|² |t|² cos², composantes ramenées à ±1 000 : aucune virgule flottante, aucun débordement), et que moment, saison et temps conviennent. Le premier motif qui manque est dit, dans l'ordre : place, sens, moment, saison, temps (« Un beau point de vue… mais pas à cette heure-ci »). La photo se prend toujours (fichier) ; la carte n'entre qu'une fois à l'album.
 - **Session** (`WorldSession.Postcards.cs`) : `PhotoModeRefusal` (héros absent ou vaincu ; **en combat**, refusé), `TakePostcard` (refus atomiques : mauvais sens, moment, saison, temps, album plein, combat : rien ne change), `PostcardSpotHere`, `HasPostcard`. Aucune récompense de puissance (Constellation du Seuil seule progression sans fin) ; aucune expérience.
-- **Sauvegarde v43** (`character.exploration.postcards`, chaînée après la 42 des cloches, V3.24.1) : les points de vue dont la carte est à l'album (identifiants locaux, au plus 64, ordre ordinal, sans doublon), écrit seulement s'il y en a ; une sauvegarde de version 42 ou antérieure se lit telle quelle (album vide) et se réécrit en 43 ; `postcards` y est refusé (champ inconnu). Un point de vue que la liste n'a plus est gardé tel quel, sans effet. Les images ne sont jamais dans la sauvegarde.
+- **Sauvegarde v44** (`character.exploration.postcards`, chaînée après la 43 de la chronique, V3.24.2) : les points de vue dont la carte est à l'album (identifiants locaux, au plus 64, ordre ordinal, sans doublon), écrit seulement s'il y en a ; une sauvegarde de version 43 ou antérieure se lit telle quelle (album vide) et se réécrit en 44 ; `postcards` y est refusé (champ inconnu). Un point de vue que la liste n'a plus est gardé tel quel, sans effet. Les images ne sont jamais dans la sauvegarde.
 - **Écart avec le plan** : le plan proposait un genre `viewpoint` dans `exploration.json` ; la V3.24.1 (cloches, PR #401) a pris le schéma 2 pendant que ce sous-lot avançait en parallèle : la liste est donc dans le code (comme le point de vue du sommet de la V2.29), sans changer le catalogue de l'exploration. Elle pourra passer dans les données (schéma 3) dans un lot suivant.
 - **Tests** : `V3243PhotoTests` (liste, règle, sauvegarde aller-retour et anciennes, refus, session, combat, lieu d'essai `photo`).
+
+## Les Vallons se souviennent de toi (V3.24.2, 19 décembre 2026)
+
+**Décision de Damien du 19 décembre 2026 (14 h 36)** : conséquences durables visibles des grands choix (après l'**exil** de Mâchefer, le
+hameau relève une tour ; s'il est **jugé**, sa bande se venge) et une **chronique du Bourg** sur un panneau de la place qui raconte les
+exploits du joueur ([plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#1-les-vallons-se-souviennent-de-toi)). Règles, valeurs, noms et textes
+**proposés par Claude, à relire par Damien**. Rien ne bloque une quête : tout se lit des faits et des quêtes déjà là.
+
+**Formats** : sauvegarde **v43** (`character.chronicle`, `rebuilds.*.since`, chaînée après la 42 des cloches, PR #401 ; v42 et antérieures lues, chronique rebâtie au premier tick) ;
+catalogue nouveau `data/v0/world/chronicle.json` (`kind: "chronicle"`, version 1, `ChronicleValidator`, schéma `chronicle.schema.json`) ;
+chantiers en **version 3** (`opensWith`, `selfDays` ; 1 et 2 encore lues) ; zones en **schéma 20** (`facts`, `notFacts`, `stronger` sur un
+événement ; 19 encore lu) ; contenus : Vallons 0.32.0 (deux lieux, un événement, une population rare), scénario des Vallons 0.21.0 (Brisaille),
+histoire 0.48.0, textes **0.70.0**, chantiers 0.3.0, rares 0.2.0, guilde 0.5.0, objets 0.35.0, collections 0.9.0, maison 0.5.0 (les numéros pris par la V3.23.27, PR #400, passent à la suivante). **Moteur, règles, journal, scénarios de combat
+et instantané inchangés** (aucun journal figé nouveau).
+
+### La chronique du Bourg
+
+- **Catalogue** (`chronicle.json`) : le **panneau** (zone, place, sens, nom), **55 entrées** possibles, chacune réglée par **un fait** ou
+  **une quête finie** (quêtes principales, chefs des donjons et de l'Envers, réveils renforcés, verdicts du procès, Colin, faille refermée,
+  cicatrice et source purifiées, attaque du hameau, revanche de la bande, Brisaille, caravane sauvée, six lieux reconstruits), et les
+  **traces** de tes choix (ci-dessous).
+- **Écriture** (`EdS.World/Chronicle.cs`, `ChronicleRules.Write`, pure et déterministe) : à chaque tick où l'histoire change (après les
+  quêtes et les collections), chaque entrée réglée et pas encore écrite l'est, **une seule fois**, avec le **jour du monde**, dans l'ordre du
+  catalogue pour un même tick. La première fois que la chronique est tenue (partie d'avant la V3.24.2), ce qui est déjà fait est **rebâti
+  sans jour** (« Avant que l'on tienne la chronique : … ») et n'est pas annoncé ; ensuite chaque entrée est annoncée (« La chronique du Bourg
+  retient : … »). Un monde en retard ne fait jamais reculer les jours. Bornée à 256 entrées (celle du catalogue) : au-delà, rien n'est écrit,
+  sans erreur. Elle n'entre dans la sauvegarde qu'à sa première entrée (sans entrée, rien à garder : elle recommence au
+  tick suivant, et toutes les sauvegardes d'une partie sans exploit restent telles quelles).
+- **Lecture** : le panneau montre les **6** dernières entrées, le livre les **64** dernières, les plus anciennes résumées en une ligne
+  (« … et bien d'autres choses avant cela »). `AdventureSession.ChronicleLines`, `ChronicleBoardInReach` (3 m).
+- **Limite** : le Grand Solitaire et les concours n'ont pas de fait à eux : pas encore d'entrée.
+
+### Les conséquences du procès de Mâchefer
+
+- **Exil** (`fact.v323.machefer.exil`) : un sixième chantier, **la tour du hameau** (`tour_du_hameau`, lieu nouveau au bord de la route
+  d'Ambre, (128 ; −34) à (140 ; −22)), **ouvert par le fait d'exil** (`opensWith`) et qui **avance seul d'un palier par jour du monde**
+  (`selfDays: 1`, `RebuildRules.Advance`) : fondations, charpente, guet ; on peut aider (pierre, planches, ferrures, bois, or) : un palier
+  fini par les apports fait compter le suivant de ce jour (`RebuildRules.KeepDay`). Une longue absence rattrape les paliers, jamais plus que
+  le dernier. Reconstruite, elle apporte **Gilles, le guetteur du hameau** (`npc.v3242.guetteur_hameau`). Le hameau a déjà son point sûr à
+  quelques mètres : pas de point sûr de plus. Fermé (verdict jugé ou procès pas fini), le chantier refuse tout (`RebuildRefusal.NotOpen`).
+- **Jugé** (`verdict` sans `exil` : « parjure » ou « carrière ») : l'événement **`revanche_de_la_bande`** (variante de l'attaque du hameau,
+  zones en schéma 20 : `facts` [verdict], `notFacts` [exil, Brisaille vaincu]) : une fenêtre de 3 jours, 60 %, départ de 2 h à 3 h (jamais en
+  même temps que l'attaque du hameau), annonce 2 h avant, durée 3 h, niveau 18 ; deux bretteurs et deux archers ; **125 %** de PV et de dégâts
+  au verdict « parjure » (`stronger`) ; 500 points, 400 cuivre, deux remèdes à la première défense. Hors de ses faits, une occurrence est
+  seulement notée au registre, sans issue (comme sous le niveau minimum). Les conditions sont revues au départ (revue Codex de la PR #403) : une occurrence
+  annoncée qui n'est plus permise (Brisaille vaincu entre l'annonce et le départ) n'a pas lieu, réglée sans issue ; rien ne change pour les
+  événements sans condition de faits.
+- **« La revanche de la bande »** (`quest.v3242.revanche_de_la_bande`, maître Josse, niveau 18, après le procès, jugé) : monter aux **feux de la
+  crête** (lieu nouveau, (150 ; 10) à (174 ; 34), découverte, fait `fact.v3242.revanche.piste`), vaincre **Brisaille, le lieutenant de
+  Mâchefer** (rare nommée de niveau 20, `rares.json`, condition : la piste ; espèce du bestiaire, trophée « le marteau de Brisaille », avis de chasse de
+  la guilde de rang E ; 40 points de guilde), revenir voir Josse : 1 500 XP en tout,
+  600 cuivre, villageois +40, bandits −40. Brisaille vaincu, la revanche cesse pour de bon. « Pas tout de suite » : l'offre revient par
+  « Autre chose à me demander ? ».
+- **Colin livré** : **pas de changement** (question pour Damien) : le plan proposait qu'il quitte la remise d'Aubine, mais Colin a déjà une
+  réplique d'après la livraison (« Aubine et Colin s'en souviennent », V1.9.4, validé) ; la faire disparaître retirerait ce contenu. Choix
+  prudent : Colin reste ; l'allure `empty_hideout` existe pour le jour où Damien le voudra.
+
+### Les traces de tes choix (décor)
+
+`chronicle.json`, `marks` : une allure (`fires`, `pelt`, `empty_hideout`, `cairn`), une place, des conditions (`facts`, `notFacts`,
+`quests`) ; décor seulement, sans obstacle ni règle (`ChronicleRules.MarksShown`). Les **feux de la bande** sur la crête (jugé, jusqu'à
+Brisaille), puis un **cairn** à leur place ; la **peau du loup blanc** chez Gaspard (« La bête blanche » finie). La faille restée ouverte
+avait déjà sa cicatrice (V2.6).
+
+**Tests** : `V3242ChroniqueTests` (formats et refus au chemin précis, règles pures, sauvegarde v42 aller-retour et v41/v33 lues,
+chantiers v3, zones schéma 20) et `V3242SouvenirsTests` (partie de `V257QuetesTests` : tour du hameau qui se relève seule avec son guetteur,
+revanche selon le verdict, la quête de bout en bout aux deux verdicts jugés, chronique rebâtie puis datée et gardée, même partie même
+chronique, portée du panneau).

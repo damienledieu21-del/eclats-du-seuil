@@ -161,7 +161,7 @@ public class V323SolitaireMondeTests
         e.Damage(w.CombatantId, 300);
         string json = SaveJsonReader.Write(w.Save());
         Assert.Contains("\"worldBosses\"", json);
-        Assert.Contains(SaveVersion.Current, json);   // V3.24.3 : la version courante (43)
+        Assert.Contains(SaveVersion.Current, json);   // V3.24.3 : la version courante (44)
         WorldSave saved = SaveJsonReader.Read(json).Save!;
         Assert.Equal(json, SaveJsonReader.Write(saved));   // écriture canonique relue à l'identique
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json"))

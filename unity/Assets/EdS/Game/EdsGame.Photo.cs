@@ -28,7 +28,7 @@ namespace EdS.Game
             {
                 bool asked = _book != null && _book.TakePhotoModeRequest();
                 bool calm = !blocked && _screens.Open == AdventureScreens.Panel.None && a.Dialogue == null && a.CardTable == null && !TalentsOpen && !_paused
-                    && !a.MustContinue && !(_stage != null && _stage.Blocking) && _homeCarry == null;
+                    && !a.MustContinue && !(_stage != null && _stage.Blocking) && _homeCarry == null && !a.ChronicleOpen;   // V3.24.2 : ni la chronique du Bourg ouverte
                 asked |= calm && Input.GetKeyDown(PhotoKeyCode);
                 if (!blocked) a.WatchViewpoints();   // un message discret en arrivant à un point de vue dont la carte manque
                 if (!asked || blocked) return false;

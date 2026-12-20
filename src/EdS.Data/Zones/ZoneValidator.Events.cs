@@ -5,6 +5,7 @@ using System.Linq;
 using EdS.Data.Items;
 using EdS.Data.Saves;
 using EdS.Data.Scenarios;
+using EdS.Data.Story;
 using EdS.Data.Validation;
 using EdS.Domain.Numerics;
 using EdS.Domain.Space;
@@ -54,7 +55,7 @@ namespace EdS.Data.Zones
         /// « caravan » seulement, place de halte et <c>guardsPercent</c> obligatoires, prime <c>reward.bounty</c> permise ; null pour une zone.</param>
         internal static void CheckEvents(List<WorldEventData?> data, CombatSpace? space, List<Place> places, List<Population> populations, ItemCatalog items,
             long tick, ValidationReport report, List<WorldEventDefinition> events, int maxLevel, bool schema11 = true, string? zoneId = null, bool schema12 = true,
-            string? caravanPath = null)
+            string? caravanPath = null, bool schema20 = true)
         {
             const string root = "$.data.events";
             if (caravanPath is null && (data.Count < 1 || data.Count > MaxEvents))
@@ -189,11 +190,55 @@ namespace EdS.Data.Zones
                     for (int g = 0; g < e.Groups.Count; g++)
                         if (e.Groups[g]?.Id is string gid && ScarKey(zoneId, e.Id, gid).Length > SavedEvent.MaxKeyLength)
                         { report.Add($"{path}.groups[{g}].id", ValidationCode.LimitExceeded, $"clé de cicatrice « {ScarKey(zoneId, e.Id, gid)} » au-delà de {SavedEvent.MaxKeyLength} caractères (sauvegarde)."); ok = false; }
+                // V3.24.2 (schéma 20) : conditions de faits du personnage et créatures plus fortes par un fait.
+                List<string>? facts = EventFacts(e.Facts, path + ".facts", report, schema20);
+                List<string>? notFacts = EventFacts(e.NotFacts, path + ".notFacts", report, schema20);
+                if (facts is null || notFacts is null) ok = false;
+                else if (facts.Intersect(notFacts, StringComparer.Ordinal).FirstOrDefault() is string both)
+                { report.Add(path + ".notFacts", ValidationCode.InvalidValue, $"le fait « {both} » est à la fois voulu et refusé : l'événement n'aurait jamais lieu."); ok = false; }
+                string? strongerFact = null;
+                int strongerPercent = 100;
+                if (e.Stronger is WorldEventStrongerData st)
+                {
+                    string sp = path + ".stronger";
+                    if (!schema20) { report.Add(sp, ValidationCode.UnknownField, $"créatures plus fortes par un fait : schéma {CurrentSchemaVersion} attendu."); ok = false; }
+                    else
+                    {
+                        if (st.Fact is null) { Missing(report, sp + ".fact", "fait"); ok = false; }
+                        else if (!StoryValidator.IsFactId(st.Fact)) { report.Add(sp + ".fact", ValidationCode.InvalidValue, $"fait « {st.Fact} » mal formé : « fact.… »."); ok = false; }
+                        else strongerFact = st.Fact;
+                        if (st.Percent is null) { Missing(report, sp + ".percent", "PV et dégâts, en pour cent"); ok = false; }
+                        else if (st.Percent < 101 || st.Percent > MaxStrongerPercent) { report.Add(sp + ".percent", ValidationCode.OutOfRange, $"pour cent hors de [101, {MaxStrongerPercent}]."); ok = false; }
+                        else strongerPercent = st.Percent.Value;
+                    }
+                }
                 if (ok)
                     events.Add(new WorldEventDefinition(e.Id!, kind, every!.Value, chance!.Value, first!.Value, start!.Value, spread!.Value, announce!.Value,
                         duration!.Value, aftermath, weather, e.Place, refuge, villagers, groups, waves, waveMs, reward, e.LostFact, minLevel, scar,
-                        caravanPath is null ? null : e.Caravan, guards));
+                        caravanPath is null ? null : e.Caravan, guards, facts, notFacts, strongerFact, strongerPercent));
             }
+        }
+
+        /// <summary>V3.24.2 (schéma 20) : faits au plus d'une condition d'événement.</summary>
+        public const int MaxEventFacts = 8;
+
+        /// <summary>V3.24.2 (schéma 20) : créatures au plus ce pour cent plus fortes par un fait (PV et dégâts bruts).</summary>
+        public const int MaxStrongerPercent = 300;
+
+        private static List<string>? EventFacts(List<string?>? list, string path, ValidationReport report, bool schema20)
+        {
+            var result = new List<string>();
+            if (list is null) return result;
+            if (!schema20) { report.Add(path, ValidationCode.UnknownField, $"conditions de faits d'un événement : schéma {CurrentSchemaVersion} attendu."); return null; }
+            if (list.Count < 1 || list.Count > MaxEventFacts) { report.Add(path, ValidationCode.OutOfRange, $"de 1 à {MaxEventFacts} faits (absent : aucun)."); return null; }
+            for (int i = 0; i < list.Count; i++)
+            {
+                string? f = list[i];
+                if (f is null || !StoryValidator.IsFactId(f)) { report.Add($"{path}[{i}]", ValidationCode.InvalidValue, $"fait « {f} » mal formé : « fact.… »."); return null; }
+                if (result.Contains(f)) { report.Add($"{path}[{i}]", ValidationCode.DuplicateId, $"fait « {f} » en double."); return null; }
+                result.Add(f);
+            }
+            return result;
         }
 
         private static WorldEventGroup? CheckGroup(WorldEventGroupData? g, string path, WorldEventKind? kind, List<WorldEventGroup> previous, CombatSpace? space,
