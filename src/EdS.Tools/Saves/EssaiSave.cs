@@ -34,7 +34,7 @@ namespace EdS.Tools.Saves
     /// </summary>
     public sealed record EssaiPlace(string Id, string Zone, string SafePoint, string Label, EssaiTarget? Target = null, int? Minute = null,
         bool WithoutBrisecanne = false, string? Condition = null, string? RevealFact = null, string? ActiveQuest = null,
-        IReadOnlyList<string>? AlsoDone = null, IReadOnlyList<string>? AlsoFacts = null, string? ActiveStep = null);
+        IReadOnlyList<string>? AlsoDone = null, IReadOnlyList<string>? AlsoFacts = null, string? ActiveStep = null, IReadOnlyList<string>? Rebuilt = null);
 
     /// <summary>Ce que la fabrication d'une sauvegarde d'essai a donné : le texte canonique de la sauvegarde et ce qu'elle contient.</summary>
     public sealed class EssaiSaveResult
@@ -149,7 +149,7 @@ namespace EdS.Tools.Saves
             new EssaiPlace(ShepherdsChestPlace, AdventureSession.ZoneId, "bergerie", "devant le coffre des bergers, près de la bergerie des collines : l'hiver, enfoui sous un dôme de neige ; F le dégage et l'ouvre",
                 new EssaiTarget("coffre des bergers", -165, 1070, 3),
                 Condition: "le coffre ne se montre et ne s'ouvre que l'HIVER, d'après la DATE RÉELLE (heure de Paris : 1er décembre à fin février) ; hors de l'hiver, rien n'est là (une fois ouvert, c'est un coffre ordinaire, vide)"),
-        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -800,6 +800,9 @@ namespace EdS.Tools.Saves
                 .WithStory(StoryOf(loaded.Story, place?.WithoutBrisecanne ?? false, place?.RevealFact, place?.ActiveQuest, place?.AlsoDone, place?.AlsoFacts, place?.ActiveStep))
                 .WithMoney(Money)
                 .WithCollections(new SavedCollections(Bestiary));
+            // V3.24.2 : les lieux déjà reconstruits du lieu d'essai (la tour du hameau, debout après l'exil).
+            if (place?.Rebuilt is IReadOnlyList<string> rebuilt)
+                hero = hero.WithRebuilds(new SavedRebuilds(rebuilt.Select(site => new SavedRebuild(site, 0, null, true))));
             // Partie commencée après la V1.8 (barre des compétences à places) : sans cette clé, l'expérience serait convertie des anciens seuils.
             var consumed = new SortedSet<string>(StringComparer.Ordinal) { PlayerCharacters.PlacesKey };
             foreach (string passage in OpenedPassages) consumed.Add(vallons.PassageKey(passage));

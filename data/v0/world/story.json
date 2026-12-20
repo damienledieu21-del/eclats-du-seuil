@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 18,
   "kind": "story",
-  "contentVersion": "0.47.0-provisoire",
+  "contentVersion": "0.48.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -2288,6 +2288,16 @@
             "id": "quest.traces_sous_le_moulin"
           }
         ]
+      },
+      {
+        "id": "npc.v3242.guetteur_hameau",
+        "name": "text.v3242.guetteur.name",
+        "position": [
+          131,
+          -25
+        ],
+        "dialogue": "dialogue.v3242.guetteur_hameau",
+        "faction": "villagers"
       }
     ],
     "dialogues": [
@@ -21354,6 +21364,16 @@
             "conditions": [
               {
                 "if": "questAt",
+                "id": "quest.v3242.revanche_de_la_bande",
+                "step": "retour"
+              }
+            ],
+            "node": "v3242_revanche_merci"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
                 "id": "quest.v27.muret_du_hameau",
                 "step": "retour"
               }
@@ -21470,6 +21490,44 @@
               }
             ],
             "node": "v25_pille"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v3242.revanche_de_la_bande"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v3242.revanche.plus_tard"
+              },
+              {
+                "if": "levelAtLeast",
+                "value": 18
+              },
+              {
+                "if": "questDone",
+                "id": "quest.v323.proces_de_machefer"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v323.machefer.verdict"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v323.machefer.exil"
+              }
+            ],
+            "node": "v3242_revanche_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v3242.revanche_de_la_bande"
+              }
+            ],
+            "node": "v3242_revanche_attente"
           },
           {
             "conditions": [
@@ -22109,6 +22167,33 @@
                 "next": "v32327_memoire"
               },
               {
+                "text": "text.v3238.doyen.v3242_revanche_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v3242.revanche_de_la_bande"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 18
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.v323.proces_de_machefer"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.verdict"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.exil"
+                  }
+                ],
+                "effects": [],
+                "next": "v3242_revanche_offre"
+              },
+              {
                 "text": "text.v3238.autre.fin",
                 "conditions": [],
                 "effects": [],
@@ -22143,6 +22228,31 @@
                   {
                     "if": "notFact",
                     "id": "fact.v32327.grand_solitaire.apparence_gardee"
+                  }
+                ],
+                "text": "text.v3238.doyen.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v3242.revanche_de_la_bande"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 18
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.v323.proces_de_machefer"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.verdict"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v323.machefer.exil"
                   }
                 ],
                 "text": "text.v3238.doyen.autre"
@@ -22252,6 +22362,79 @@
                 "next": "v3238_autre"
               }
             ]
+          },
+          {
+            "id": "v3242_revanche_offre",
+            "text": "text.v3242.revanche.josse.offre",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v323.machefer.parjure"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.doyen"
+                  }
+                ],
+                "text": "text.v3242.revanche.josse.offre.parjure"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3242.revanche.josse.offre.oui",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v3242.revanche_de_la_bande"
+                  }
+                ],
+                "next": "v3242_revanche_oui"
+              },
+              {
+                "text": "text.v3242.revanche.josse.offre.non",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v3242.revanche.plus_tard"
+                  }
+                ],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3242_revanche_oui",
+            "text": "text.v3242.revanche.josse.oui",
+            "choices": []
+          },
+          {
+            "id": "v3242_revanche_attente",
+            "text": "text.v3242.revanche.josse.attente",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v3242.revanche.piste"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.doyen"
+                  }
+                ],
+                "text": "text.v3242.revanche.josse.attente.piste"
+              }
+            ],
+            "choices": []
+          },
+          {
+            "id": "v3242_revanche_merci",
+            "text": "text.v3242.revanche.josse.merci",
+            "choices": []
           }
         ]
       },
@@ -30717,6 +30900,71 @@
             ]
           }
         ]
+      },
+      {
+        "id": "dialogue.v3242.guetteur_hameau",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3242.guetteur.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3242.guetteur_hameau"
+                  }
+                ],
+                "text": "text.v3242.guetteur.nuit"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3242.guetteur_hameau"
+                  }
+                ],
+                "text": "text.v3242.guetteur.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3242.guetteur.machefer",
+                "conditions": [],
+                "effects": [],
+                "next": "machefer"
+              },
+              {
+                "text": "text.v3242.guetteur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "machefer",
+            "text": "text.v3242.guetteur.machefer.reponse",
+            "choices": [
+              {
+                "text": "text.v3242.guetteur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
       }
     ],
     "quests": [
@@ -35825,6 +36073,97 @@
             "id": "fact.v32327.compagnon.ronce"
           }
         ]
+      },
+      {
+        "id": "quest.v3242.revanche_de_la_bande",
+        "name": "text.v3242.revanche.quest.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "levelAtLeast",
+            "value": 18
+          },
+          {
+            "if": "questDone",
+            "id": "quest.v323.proces_de_machefer"
+          },
+          {
+            "if": "fact",
+            "id": "fact.v323.machefer.verdict"
+          },
+          {
+            "if": "notFact",
+            "id": "fact.v323.machefer.exil"
+          }
+        ],
+        "steps": [
+          {
+            "id": "feux",
+            "text": "text.v3242.revanche.quest.feux",
+            "objective": {
+              "kind": "reach",
+              "id": "feux_de_la_crete"
+            },
+            "effects": [
+              {
+                "do": "discover",
+                "id": "discovery.v3242.feux_de_la_crete"
+              },
+              {
+                "do": "setFact",
+                "id": "fact.v3242.revanche.piste"
+              },
+              {
+                "do": "giveXp",
+                "value": 300
+              }
+            ]
+          },
+          {
+            "id": "lieutenant",
+            "text": "text.v3242.revanche.quest.lieutenant",
+            "objective": {
+              "kind": "defeat",
+              "id": "bandit_epee_rare_brisaille",
+              "value": 1
+            },
+            "effects": [
+              {
+                "do": "giveXp",
+                "value": 400
+              }
+            ]
+          },
+          {
+            "id": "retour",
+            "text": "text.v3242.revanche.quest.retour",
+            "objective": {
+              "kind": "talk",
+              "id": "npc.doyen"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 800
+          },
+          {
+            "do": "giveMoney",
+            "value": 600
+          },
+          {
+            "do": "reputation",
+            "id": "villagers",
+            "value": 40
+          },
+          {
+            "do": "reputation",
+            "id": "bandits",
+            "value": -40
+          }
+        ]
       }
     ],
     "discoveries": [
@@ -36055,6 +36394,10 @@
       {
         "id": "discovery.v323.cache_de_machefer",
         "text": "text.v323.machefer.discovery.cache"
+      },
+      {
+        "id": "discovery.v3242.feux_de_la_crete",
+        "text": "text.v3242.discovery.feux"
       }
     ],
     "scenes": [

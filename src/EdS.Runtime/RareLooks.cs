@@ -35,7 +35,7 @@ namespace EdS.Runtime
 
     public static class RareLooks
     {
-        /// <summary>Les quinze rares nommées et les champions de l'arène (proposés par Claude, à relire par Damien).</summary>
+        /// <summary>Les seize rares nommées (V3.24.2 : Brisaille) et les champions de l'arène (proposés par Claude, à relire par Damien).</summary>
         public static IReadOnlyList<RareLook> All { get; } = Array.AsReadOnly(new[]
         {
             new RareLook("loup_rare_croc_d_argent", "Croc-d'Argent", 1.3, (0.85, 0.9, 1.05)),
@@ -53,6 +53,7 @@ namespace EdS.Runtime
             new RareLook("ours_mine_rare_dent_de_fer", "Dent-de-Fer", 2.2, (0.65, 0.62, 0.6)),
             new RareLook("salamandre_rare_braise_vive", "La Braise-Vive", 0, (1.3, 0.6, 0.4)),
             new RareLook("araignee_cristal_rare_la_tisseuse", "La Tisseuse de verre", 1.0, (0.9, 1.0, 1.2)),
+            new RareLook("bandit_epee_rare_brisaille", "Brisaille", 0, (1.1, 0.8, 0.65)),   // V3.24.2 : le lieutenant de Mâchefer
             // Arène du camp : les bêtes des cages et les champions nommés.
             new RareLook("bandit_epee_champion_bertrand", "Bertrand le Rouge", 0, (1.15, 0.75, 0.7)),
             new RareLook("bandit_arc_champion_mahaut", "Mahaut l'Écorcheuse", 0, (0.9, 0.85, 1.05)),

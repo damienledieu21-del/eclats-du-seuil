@@ -307,7 +307,7 @@ public sealed class V32312SolitaireTests : IDisposable
     [Fact]
     public void Sauvegarde_v41_garde_les_degats_du_heros()
     {
-        Assert.Equal((42, 41), (SaveValidator.CurrentSchemaVersion, SaveValidator.WorldBossOwnSince));
+        Assert.Equal((43, 41), (SaveValidator.CurrentSchemaVersion, SaveValidator.WorldBossOwnSince));
         AdventureSession a = Load("vallons-village.json");
         Seen seen = Replay(a, Hero.OneHit, SignsMs / 1000 + 7 * 60);   // en plein combat, après le premier coup
         WorldBossEvent e = a.World.WorldBossEvents[0]!;
@@ -316,7 +316,7 @@ public sealed class V32312SolitaireTests : IDisposable
         a.Save();
         string path = Path.Combine(_folder, "partie.json");
         JsonNode root = JsonNode.Parse(File.ReadAllText(path))!;
-        Assert.Equal(42, root["schemaVersion"]!.GetValue<int>());
+        Assert.Equal(43, root["schemaVersion"]!.GetValue<int>());
         JsonNode occ = root["data"]!["character"]!["worldBosses"]!["occurrences"]![0]!;
         Assert.Equal(own, occ["own"]!["bastion"]!.GetValue<long>());
         AdventureSession again = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), path);
@@ -335,6 +335,7 @@ public sealed class V32312SolitaireTests : IDisposable
         Assert.Contains(old.Report.Errors, x => x.Path.EndsWith(".worldBosses.occurrences[0].own", StringComparison.Ordinal) && x.Code == ValidationCode.UnknownField);
         // Une occurrence de version 40 (sans « own ») : lue, mise à jour, dégâts du héros nuls.
         (occ as JsonObject)!.Remove("own");
+        root["data"]!["character"]!.AsObject().Remove("chronicle");   // V3.24.2 : la chronique n'existe qu'en version 42
         var migrated = SaveJsonReader.Read(root.ToJsonString());
         Assert.True(migrated.Report.IsValid, string.Join(" ; ", migrated.Report.Errors.Select(x => x.Path + " " + x.Message)));
         Assert.Empty(migrated.Save!.Character!.WorldBosses.Occurrences[0].Own);

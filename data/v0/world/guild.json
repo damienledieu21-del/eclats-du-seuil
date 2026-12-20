@@ -2,7 +2,7 @@
   "$schema": "../../schemas/guild.schema.json",
   "schemaVersion": 3,
   "kind": "guild",
-  "contentVersion": "0.4.0-provisoire",
+  "contentVersion": "0.5.0-provisoire",
   "data": {
     "npc": "npc.maitresse_guilde",
     "maxActive": 3,
@@ -649,6 +649,22 @@
         "money": 1000,
         "points": 50,
         "xp": 650
+      },
+      {
+        "id": "contract.rare_brisaille",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v3242.contract.brisaille.name",
+        "text": "text.v3242.contract.brisaille.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "bandit_epee_rare_brisaille",
+          "value": 1
+        },
+        "money": 800,
+        "points": 45,
+        "xp": 500
       }
     ],
     "gates": [
@@ -734,6 +750,10 @@
         {
           "creature": "araignee_cristal_rare_la_tisseuse",
           "points": 45
+        },
+        {
+          "creature": "bandit_epee_rare_brisaille",
+          "points": 40
         }
       ],
       "facts": [
