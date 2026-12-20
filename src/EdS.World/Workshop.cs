@@ -42,6 +42,9 @@ namespace EdS.World
 
         /// <summary>Maison du joueur (V2.53.2) : l'atelier de la maison est plus lent qu'en ville ; la fabrication précédente n'est pas finie.</summary>
         HomeTooSoon = 9,
+
+        /// <summary>V3.23.27 (métiers, version 5) : recette de saison hors de ses saisons (ou date non fournie par l'hôte).</summary>
+        RecipeOutOfSeason = 10,
     }
 
     public enum CraftEventKind

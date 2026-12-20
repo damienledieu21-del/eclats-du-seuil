@@ -104,7 +104,7 @@ public class V18cBonusTests : IDisposable
     public void Catalogue_en_version_7_objets_de_bonus_livres()
     {
         ItemCatalog items = ItemsCatalog;
-        Assert.Equal((10, 10, "0.33.0-provisoire"), (items.SchemaVersion, ItemValidator.CurrentSchemaVersion, items.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((10, 10, "0.34.0-provisoire"), (items.SchemaVersion, ItemValidator.CurrentSchemaVersion, items.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { 30, 45, 60 }, items.BoonMinutes);
         // La qualité décide de la durée : 30, 45, 60 minutes de jeu, en ticks logiques de 50 ms.
         Assert.Equal((36_000, 54_000, 72_000), (items.BoonTicks(items.Item(Vigueur)), items.BoonTicks(items.Item(Garde)), items.BoonTicks(items.Item(Seuil))));
@@ -115,7 +115,7 @@ public class V18cBonusTests : IDisposable
         Assert.Equal(new BoonKind?[] { BoonKind.Weapon, BoonKind.Weapon, BoonKind.Elixir, BoonKind.Elixir, BoonKind.Elixir }, boons.Select(i => i.Boon));
         Assert.Equal(new[] { ItemQuality.Normal, ItemQuality.Superior, ItemQuality.Normal, ItemQuality.Superior, ItemQuality.Masterwork }, boons.Select(i => i.BoonQuality));
         // Plats : livrés avec la cuisine et la boulangerie (vague 4, 2e partie) : quatre (CuisineBoulangerieTests).
-        Assert.Equal(4, items.Items.Count(i => i.Boon == BoonKind.Meal));
+        Assert.Equal(8, items.Items.Count(i => i.Boon == BoonKind.Meal));   // V3.23.27 : et les quatre plats de saison
         // Effets modestes, accordés aux statistiques de l'équipement des premiers niveaux.
         Assert.Equal(new GearBonus(physicalPower: 4), items.Item(Pierre).Bonus);
         Assert.Equal(new GearBonus(physicalPower: 7), items.Item(Huile).Bonus);
@@ -132,7 +132,7 @@ public class V18cBonusTests : IDisposable
     {
         // Choix le plus petit et cohérent : la forge et l'herboristerie (qui fait déjà les potions) existent : des recettes, pas de marchand.
         CraftingBook book = CraftingJsonReader.ReadFile(CraftingJsonReader.PathIn(DataDirectory), Texts, Vallons, ItemsCatalog).Book!;
-        Assert.Equal((4, "0.19.0-provisoire"), (book.SchemaVersion, book.ContentVersion));
+        Assert.Equal((5, "0.20.0-provisoire"), (book.SchemaVersion, book.ContentVersion));   // V3.23.27 : version 5 (nœuds des dessous, plats de saison)
         foreach (ItemDefinition boon in ItemsCatalog.Items.Where(i => i.Type == ItemType.Boon))
         {
             Recipe r = Assert.Single(book.Recipes, x => x.Output.Item == boon.Id);

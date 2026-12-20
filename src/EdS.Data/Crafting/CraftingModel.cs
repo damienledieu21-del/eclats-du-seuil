@@ -120,6 +120,9 @@ namespace EdS.Data.Crafting
 
         /// <summary>Sous-lot V1.4 (version 2) : recette de la forge à qualité (petit jeu des frappes ; produit : un équipement).</summary>
         public bool? Quality { get; set; }
+
+        /// <summary>V3.23.27 (version 5) : recette de saison, faite seulement pendant ses saisons (une à trois), ou null : toute l'année.</summary>
+        public List<string?>? Seasons { get; set; }
     }
 
     public sealed class NodeData
@@ -134,6 +137,9 @@ namespace EdS.Data.Crafting
 
         /// <summary>Saisons (version 4) : saisons où le nœud se récolte (une à trois), ou null : toute l'année.</summary>
         public List<string?>? Seasons { get; set; }
+
+        /// <summary>V3.23.27 (version 5) : zone reliée où le nœud est posé (« zone.mine_filons »), ou null : la zone de l'histoire.</summary>
+        public string? Zone { get; set; }
     }
 
     // --- Modèle validé ---------------------------------------------------------------------------------
@@ -170,9 +176,21 @@ namespace EdS.Data.Crafting
         /// </summary>
         public bool Signed { get; }
 
+        /// <summary>V3.23.27 (version 5) : saisons où la recette se fait, triées ; vide pour une recette de toute l'année.</summary>
+        public IReadOnlyList<Season> Seasons { get; }
+
+        public bool IsSeasonal => Seasons.Count > 0;
+
+        /// <summary>
+        /// V3.23.27 : la recette se fait pendant la saison <paramref name="season"/> : toujours pour une recette de toute l'année ; pour une
+        /// recette de saison, seulement pendant ses saisons, et jamais quand la saison réelle est inconnue (comme les nœuds de saison).
+        /// </summary>
+        public bool InSeason(Season? season) => !IsSeasonal || season is Season s && Seasons.Contains(s);
+
         internal Recipe(string id, string name, string profession, int requiredLevel, string place, IEnumerable<(string, int)> inputs, (string, int) output, long xp,
-            bool quality = false, bool signed = false)
+            bool quality = false, bool signed = false, IEnumerable<Season>? seasons = null)
         {
+            Seasons = Frozen.List(seasons ?? Array.Empty<Season>(), nameof(seasons));
             Quality = quality;
             Signed = signed;
             Id = id;
@@ -207,9 +225,16 @@ namespace EdS.Data.Crafting
         /// </summary>
         public bool InSeason(Season? season) => !IsSeasonal || season is Season s && Seasons.Contains(s);
 
+        /// <summary>V3.23.27 (version 5) : zone reliée où le nœud est posé (un donjon), ou null : la zone de l'histoire.</summary>
+        public string? Zone { get; }
+
+        /// <summary>V3.23.27 : le nœud est posé dans la zone <paramref name="zoneId"/>, la zone de l'histoire étant <paramref name="storyZone"/>.</summary>
+        public bool IsIn(string? zoneId, string storyZone) => (Zone ?? storyZone) == (zoneId ?? storyZone);
+
         internal GatheringNode(string id, string profession, string item, int count, GroundVector position, long respawnMs, long xp,
-            IEnumerable<Season>? seasons = null)
+            IEnumerable<Season>? seasons = null, string? zone = null)
         {
+            Zone = zone;
             Seasons = Frozen.List(seasons ?? Array.Empty<Season>(), nameof(seasons));
             Id = id;
             Profession = profession;
@@ -427,10 +452,15 @@ namespace EdS.Data.Crafting
         /// qualité), <c>forge</c> (frappes, chances de la qualité supérieure et du chef-d'œuvre), <c>failure</c> (recette au-dessus de son
         /// niveau : niveaux tentés au plus, chance de rater, matériaux rendus) et <c>repair</c> (prix, lieux et marchands de la réparation).
         /// Version 3 (sous-lot V1.8) : <c>failure.xpPercent</c> (part de l'expérience gagnée par une recette ratée). Version 4 (saisons, 15
-        /// novembre 2026) : <c>seasons</c> facultatif sur un nœud (une à trois saisons distinctes ; absent : toute l'année). Une version
-        /// antérieure est refusée : le fichier se met à jour à la main.
+        /// novembre 2026) : <c>seasons</c> facultatif sur un nœud (une à trois saisons distinctes ; absent : toute l'année). Version 5
+        /// (V3.23.27) : <c>zone</c> facultatif sur un nœud (nœud posé dans une zone reliée, un donjon : sa place est vérifiée dans l'aire de
+        /// cette zone quand elle est fournie) et <c>seasons</c> facultatif sur une recette (recette de saison). La version 4
+        /// est encore lue (sans ces deux champs) ; une version antérieure est refusée : le fichier se met à jour à la main.
         /// </summary>
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
+
+        /// <summary>V3.23.27 : dernière version sans zone sur un nœud ni saison sur une recette, encore lue.</summary>
+        public const int SeasonsSchemaVersion = 4;
 
         /// <summary>Sous-lot V1.4 : frappes du petit jeu, au plus ; niveaux tentés au-dessus du sien, au plus ; marchands et lieux de réparation, au plus.</summary>
         public const int MaxStrikes = 5, MaxOverLevels = 10, MaxRepairSpots = 16;
@@ -445,17 +475,29 @@ namespace EdS.Data.Crafting
 
         private static readonly Regex LocalId = new Regex(@"^[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
         private static readonly Regex RecipeId = new Regex(@"^recipe(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
+        private static readonly Regex ZoneId = new Regex(@"^zone(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
 
         public static bool IsProfessionId(string? id) => id != null && id.Length <= 64 && LocalId.IsMatch(id);
 
-        public static CraftingLoadResult Validate(CraftingDocument document, TextCatalog texts, ZoneDefinition zone, ItemCatalog items, ValidationReport? report = null)
+        public static CraftingLoadResult Validate(CraftingDocument document, TextCatalog texts, ZoneDefinition zone, ItemCatalog items, ValidationReport? report = null) =>
+            Validate(document, texts, zone, items, null, report);
+
+        /// <summary>
+        /// V3.23.27 : avec les zones reliées <paramref name="linked"/> (donjons) : la place d'un nœud d'une de ces zones (version 5) est
+        /// vérifiée dans l'aire de cette zone. Sans elles (null), ou pour une zone que la partie n'a pas chargée, la zone d'un nœud n'est
+        /// contrôlée que dans sa forme (le nœud ne se récolte que dans sa zone, <c>WorldSession.NodeHere</c>).
+        /// </summary>
+        public static CraftingLoadResult Validate(CraftingDocument document, TextCatalog texts, ZoneDefinition zone, ItemCatalog items,
+            IReadOnlyList<ZoneDefinition>? linked, ValidationReport? report = null)
         {
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (texts is null) throw new ArgumentNullException(nameof(texts));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (items is null) throw new ArgumentNullException(nameof(items));
             ValidationReport r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            // V3.23.27 : la version 4 est encore lue (même forme, sans zone de nœud ni saison de recette).
+            bool v4 = document.SchemaVersion == SeasonsSchemaVersion;
+            if (!HeaderValidator.Validate(v4 ? CurrentSchemaVersion : document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
                 return new CraftingLoadResult(r, null);
             CraftingData? d = document.Data;
             if (d is null) { Missing(r, "$.data", "métiers, recettes, nœuds"); return new CraftingLoadResult(r, null); }
@@ -512,6 +554,24 @@ namespace EdS.Data.Crafting
                 return (s.Item, s.Count.Value);
             }
 
+            // Saisons (version 4 sur un nœud, version 5 sur une recette) : une à trois saisons distinctes (absent : toute l'année).
+            bool Seasons(List<string?>? list, string p, string what, List<Season> seasons)
+            {
+                if (list is null) return true;
+                if (list.Count < 1 || list.Count > 3)
+                { r.Add(p + ".seasons", ValidationCode.InvalidValue, $"de une à trois saisons ({what} de toute l'année n'en donne pas)."); return false; }
+                bool fine = true;
+                for (int j = 0; j < list.Count; j++)
+                {
+                    string sp = $"{p}.seasons[{j}]";
+                    if (!(SeasonCalendar.Parse(list[j]) is Season s))
+                    { r.Add(sp, ValidationCode.UnknownReference, $"saison inconnue « {list[j]} » ; possibles : spring, summer, autumn, winter."); fine = false; }
+                    else if (seasons.Contains(s)) { r.Add(sp, ValidationCode.DuplicateId, $"saison « {list[j]} » en double."); fine = false; }
+                    else seasons.Add(s);
+                }
+                return fine;
+            }
+
             var recipes = new List<Recipe>();
             var recipeIds = new HashSet<string>(StringComparer.Ordinal);
             if (d.Recipes is null) Missing(r, "$.data.recipes", "recettes");
@@ -553,8 +613,12 @@ namespace EdS.Data.Crafting
                         r.Add(p + ".quality", ValidationCode.InvalidValue, $"« {o.Item1} » ×{o.Item2} : une recette à qualité donne un seul équipement des places du combat, non nommé, ou une seule pâtisserie de concours.");
                         ok = false;
                     }
+                    // V3.23.27 (version 5) : recette de saison.
+                    var recipeSeasons = new List<Season>();
+                    if (x.Seasons != null && v4) { r.Add(p + ".seasons", ValidationCode.InvalidValue, $"saisons d'une recette : version {CurrentSchemaVersion} attendue."); ok = false; }
+                    else ok &= Seasons(x.Seasons, p, "une recette", recipeSeasons);
                     if (ok) recipes.Add(new Recipe(x.Id!, x.Name!, x.Profession!, x.RequiredLevel!.Value, x.Place!, inputs, output!.Value, x.Xp!.Value, quality,
-                        quality && items.TryGetItem(output!.Value.Item1, out ItemDefinition made) && items.SignsAlways(made)));
+                        quality && items.TryGetItem(output!.Value.Item1, out ItemDefinition made) && items.SignsAlways(made), recipeSeasons.OrderBy(s => s)));
                 }
             }
 
@@ -576,11 +640,22 @@ namespace EdS.Data.Crafting
                     ok &= Known(x.Profession, p + ".profession");
                     (string, int)? st = Stack(new StackData { Item = x.Item, Count = x.Count }, p);
                     if (st is null) ok = false;
+                    // V3.23.27 (version 5) : zone reliée du nœud (absent : la zone de l'histoire, jamais nommée).
+                    CombatSpace? where = space;
+                    if (x.Zone != null)
+                    {
+                        if (v4) { r.Add(p + ".zone", ValidationCode.InvalidValue, $"zone d'un nœud : version {CurrentSchemaVersion} attendue."); ok = false; where = null; }
+                        else if (x.Zone.Length > 64 || !ZoneId.IsMatch(x.Zone)) { r.Add(p + ".zone", ValidationCode.InvalidValue, $"zone « {x.Zone} » mal formée : « zone.… »."); ok = false; where = null; }
+                        else if (x.Zone == zone.Id) { r.Add(p + ".zone", ValidationCode.InvalidValue, "la zone de l'histoire ne se nomme pas (champ absent)."); ok = false; where = null; }
+                        // Zone reliée fournie : la place du nœud est vérifiée dans son aire ; sinon (zones non fournies, ou zone que la partie n'a
+                        // pas chargée : jamais la zone en cours, le nœud n'y est donc jamais récolté) : forme seulement.
+                        else where = linked?.FirstOrDefault(z => z.Id == x.Zone)?.Setup.Space;
+                    }
                     if (x.Position is null || x.Position.X is null || x.Position.Z is null) { Missing(r, p + ".position", "[x, z]"); ok = false; }
-                    else
+                    else if (where != null)
                     {
                         var pos = new GroundVector(x.Position.X!.Value, x.Position.Z!.Value);
-                        if (pos.X < space.Min.X || pos.X > space.Max.X || pos.Z < space.Min.Z || pos.Z > space.Max.Z)
+                        if (pos.X < where.Min.X || pos.X > where.Max.X || pos.Z < where.Min.Z || pos.Z > where.Max.Z)
                         { r.Add(p + ".position", ValidationCode.OutOfRange, "nœud hors de l'aire praticable de la zone."); ok = false; }
                     }
                     if (x.RespawnMs is null || x.RespawnMs < MinRespawnMs || x.RespawnMs > MaxRespawnMs || x.RespawnMs % tickMs != 0)
@@ -588,22 +663,9 @@ namespace EdS.Data.Crafting
                     if (x.Xp is null || x.Xp < 1 || x.Xp > MaxGainXp) { r.Add(p + ".xp", ValidationCode.OutOfRange, $"expérience de métier hors de [1, {MaxGainXp}]."); ok = false; }
                     // Saisons (version 4) : une à trois saisons distinctes (un nœud de toute l'année n'en donne pas).
                     var seasons = new List<Season>();
-                    if (x.Seasons != null)
-                    {
-                        if (x.Seasons.Count < 1 || x.Seasons.Count > 3)
-                        { r.Add(p + ".seasons", ValidationCode.InvalidValue, "de une à trois saisons (un nœud de toute l'année n'en donne pas)."); ok = false; }
-                        else
-                            for (int j = 0; j < x.Seasons.Count; j++)
-                            {
-                                string sp = $"{p}.seasons[{j}]";
-                                if (!(SeasonCalendar.Parse(x.Seasons[j]) is Season s))
-                                { r.Add(sp, ValidationCode.UnknownReference, $"saison inconnue « {x.Seasons[j]} » ; possibles : spring, summer, autumn, winter."); ok = false; }
-                                else if (seasons.Contains(s)) { r.Add(sp, ValidationCode.DuplicateId, $"saison « {x.Seasons[j]} » en double."); ok = false; }
-                                else seasons.Add(s);
-                            }
-                    }
+                    ok &= Seasons(x.Seasons, p, "un nœud", seasons);
                     if (ok) nodes.Add(new GatheringNode(x.Id!, x.Profession!, st!.Value.Item1, st.Value.Item2,
-                        new GroundVector(x.Position!.X!.Value, x.Position.Z!.Value), x.RespawnMs!.Value, x.Xp!.Value, seasons.OrderBy(s => s)));
+                        new GroundVector(x.Position!.X!.Value, x.Position.Z!.Value), x.RespawnMs!.Value, x.Xp!.Value, seasons.OrderBy(s => s), x.Zone));
                 }
             }
             ForgeRules? forge = CheckForge(d.Forge, r);

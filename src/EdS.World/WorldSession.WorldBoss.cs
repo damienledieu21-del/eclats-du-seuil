@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EdS.Data.Saves;
+using EdS.Data.Story;
 using EdS.Data.WorldBosses;
 using EdS.Domain.Combat;
 using EdS.Domain.Numerics;
@@ -270,6 +271,38 @@ namespace EdS.World
             for (int k = 0; carried is null && k < book.Bosses.Count; k++)
                 if (_character.WorldBosses.Occurrences.FirstOrDefault(o => o.Boss == book.Bosses[k].Id) is SavedWorldBossOccurrence saved)
                     _worldBossEvents[k] = WorldBossSaves.FromSaved(book.Bosses[k], saved);
+            KeepEarnedAppearance();
+        }
+
+        /// <summary>V3.23.27 : identifiant du Grand Solitaire, dont la quête de mémoire donne l'apparence.</summary>
+        public const string GrandSolitaire = "grand_solitaire";
+
+        /// <summary>
+        /// V3.23.27 (compatibilité des sauvegardes, aucun format ne change) : une partie dont la première victoire sur le Grand Solitaire a été
+        /// payée avant la V3.23.27 a reçu l'apparence avec le trophée (l'ancienne règle) : elle la garde, et la quête de mémoire ne s'ouvre pas
+        /// pour elle (le fait <see cref="StoryValidator.GrandSolitaireAppearanceKeptFact"/>). Reconnue à sa ligne du registre : une victoire au
+        /// moins, sans le fait de la première victoire de la nouvelle règle, et pas la première victoire dont le butin est encore dû (celle-là
+        /// sera payée selon la nouvelle règle : trophée, puis la quête). Rien n'est retiré.
+        /// </summary>
+        private void KeepEarnedAppearance()
+        {
+            if (_worldBosses is null || Definition is null || !_worldBosses.Bosses.Any(b => b.Id == GrandSolitaire)) return;
+            SavedEvent? entry = _character.Events.FirstOrDefault(x => x.Id == WorldBossKey(GrandSolitaire));
+            // Butin dû de la première victoire (Won = 1) : payé selon la nouvelle règle. Butin dû d'une victoire suivante (Won >= 2) : la première,
+            // payée avant, a donné l'apparence (relecture indépendante de la PR #400).
+            if (entry is null || entry.Won < 1 || entry.Owed && entry.Won == 1 || KnowsWorldFact(StoryValidator.GrandSolitaireWonFact)) return;
+            LearnWorldFact(StoryValidator.GrandSolitaireAppearanceKeptFact);
+            LearnWorldFact(StoryValidator.GrandSolitaireWonFact);
+        }
+
+        private bool KnowsWorldFact(string fact) => Narrative?.Knows(fact) ?? (_character.Story.Facts.Contains(fact) || _pendingFacts.Contains(fact));
+
+        /// <summary>V3.23.27 : le monde apprend un fait à l'histoire (en attente sans histoire, gardé par la sauvegarde), une seule fois.</summary>
+        private void LearnWorldFact(string fact)
+        {
+            if (KnowsWorldFact(fact)) return;
+            if (Narrative != null) Narrative.LearnQueued(fact);
+            else _pendingFacts.Add(fact);
         }
 
         /// <summary>V3.23 (sauvegarde v39) : le personnage avec les occurrences en cours de cette session (inchangé sans boss du monde en jeu).</summary>
@@ -811,6 +844,10 @@ namespace EdS.World
             }
             var paid = new SavedEvent(key, entry.Won, entry.Lost, entry.Last, entry.Outcome, lostDay: entry.LostDay, recovered: entry.Recovered, recoveredOnce: entry.RecoveredOnce);
             _character = _character.WithEvents(_character.Events.Where(x => x.Id != key).Concat(new[] { paid }));
+            // V3.23.27 : une victoire payée ouvre la quête de mémoire du Grand Solitaire (qui donne son apparence) ; relecture indépendante de la
+            // PR #400 : aussi quand le butin de la première victoire, resté dû, est payé après une victoire suivante (Won >= 2). Une seule fois
+            // (LearnWorldFact ne réapprend pas un fait connu).
+            if (b.Id == GrandSolitaire && entry.Won >= 1) LearnWorldFact(StoryValidator.GrandSolitaireWonFact);
             (notices ??= new List<WorldBossNotice>()).Add(new WorldBossNotice(WorldBossNoticeKind.Rewarded, b.Id, entry.Last, given));
         }
     }

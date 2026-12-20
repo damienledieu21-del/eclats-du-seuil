@@ -90,6 +90,7 @@ namespace EdS.Game
             _cave = true;
             _mine = MineLooks.IsMine(space.Obstacles);   // V2.47.2 : la mine de la carrière (pièces du kit de mine)
             _crypt = CryptLooks.IsCrypt(space.Obstacles);   // V2.48.2 : les cryptes de l'abbaye et de la chapelle
+            _cryptRoom = _crypt && map != null && map.Places.Count > 0 ? map.Places[0].Id : null;   // V3.23.27 : meubles du lot C de la crypte de la chapelle
             _sewer = SewerLooks.IsSewer(space.Obstacles);   // V2.49.2 : les égouts du Bourg
             _gallery = GalleryLooks.IsGallery(space.Obstacles);   // V2.50b : les galeries sous les pierres du Seuil
             _drowned = DrownedLooks.IsDrowned(space.Obstacles);   // V2.50.1b : les grottes noyées du lac

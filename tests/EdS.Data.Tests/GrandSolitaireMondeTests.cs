@@ -151,7 +151,8 @@ public class GrandSolitaireMondeTests
         Assert.Equal(new[] { WorldBossNoticeKind.Rewarded }, Kinds(w));
         WorldBossNotice reward = w.WorldBossNotices.Single();
         Assert.Contains(Boss.Loot.Trophy, reward.Items);
-        Assert.Contains(Boss.Loot.Appearance, reward.Items);   // l'apparence à la première victoire, en attendant sa quête
+        Assert.DoesNotContain(Boss.Loot.Appearance, reward.Items);   // V3.23.27 : l'apparence vient de la quête de mémoire, que la victoire ouvre
+        Assert.True(w.Narrative?.Knows(EdS.Data.Story.StoryValidator.GrandSolitaireWonFact) ?? w.Save().Character!.Story.Facts.Contains(EdS.Data.Story.StoryValidator.GrandSolitaireWonFact));
         Assert.True(w.Inventory.Count(Boss.Loot.Trophy) >= 1);
         WorldBossMemory memory = w.WorldBossMemoryOf("grand_solitaire");
         Assert.Equal((1L, 0L, false), (memory.PlayerWins, memory.BossWins, memory.Raged));

@@ -153,10 +153,10 @@ public sealed class V2501NoyeesTests : IDisposable
         Boss capitaine = Assert.Single(Cave(0).Chiefs), echo = Assert.Single(Cave(1).Chiefs);
         Assert.Null(Cave(0).Boss);
         Assert.Null(Cave(1).Boss);
-        Assert.Equal(("capitaine_des_pilleurs", "fact.capitaine_des_pilleurs.vaincu", "loot.chef_des_bandits"), (capitaine.Id, capitaine.Fact, capitaine.Loot));
+        Assert.Equal(("capitaine_des_pilleurs", "fact.capitaine_des_pilleurs.vaincu", "loot.chef_des_bandits"), (capitaine.Id, capitaine.Fact, V318CreaturesDonjonsTests.DrownedBase(capitaine.Loot)));   // V3.23.27 : loot.noyees.capitaine
         Assert.Equal(new[] { "bandit_chef_noyees", "bandit_chef_noyees_accule" }, capitaine.Forms.Select(f => f.Id));
         Assert.Equal(new[] { (Tides.ShellItem, 1) }, capitaine.Rewards);
-        Assert.Equal(("echo_de_l_epave", "fact.echo_de_l_epave.vaincu", "loot.chef_echo_des_dessous"), (echo.Id, echo.Fact, echo.Loot));
+        Assert.Equal(("echo_de_l_epave", "fact.echo_de_l_epave.vaincu", "loot.noyees.echo_de_l_epave"), (echo.Id, echo.Fact, echo.Loot));   // V3.23.27 : butins de l'épave
         Assert.Equal(new[] { "loup_echo_epave", "loup_echo_epave_dechaine" }, echo.Forms.Select(f => f.Id));
         Assert.Equal(new[] { ("item.amulette_des_noyes", 1) }, echo.Rewards);
 
