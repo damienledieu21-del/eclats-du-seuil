@@ -2234,7 +2234,8 @@ namespace EdS.Game
             if (_title.Pending)
             {
                 TitleMix mix = default;
-                if (_adventure != null) mix = TitleScreen.Pick(_adventure.SeasonShown.Season, (int)_adventure.World.Zone.Time.Minute, false);   // pas encore d'état Envers : false
+                // V3.23.27 : la dernière partie est dans l'Envers (sauvegarde reprise dans une zone de l'Envers) : le titre de l'Envers (titre_13).
+                if (_adventure != null) mix = TitleScreen.Pick(_adventure.SeasonShown.Season, (int)_adventure.World.Zone.Time.Minute, _adventure.InEnvers);
                 _title.Tick(Time.unscaledDeltaTime, _ready && _adventure != null && !_logo.Active, _arena?.Player, mix, _adventure != null && !_adventure.IsNewGame);
                 // « Nouvelle partie » sur une sauvegarde : elle est mise de côté (copie gardée) et le monde est rechargé pendant le fondu.
                 if (_title.TakeChoice() == TitleAction.NewGame && _adventure != null && !_adventure.IsNewGame)

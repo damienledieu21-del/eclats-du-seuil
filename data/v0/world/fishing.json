@@ -2,7 +2,7 @@
   "$schema": "../../schemas/fishing.schema.json",
   "schemaVersion": 2,
   "kind": "fishing",
-  "contentVersion": "0.4.0-provisoire",
+  "contentVersion": "0.5.0-provisoire",
   "data": {
     "biteMinMs": 3000,
     "biteMaxMs": 12000,
@@ -63,6 +63,20 @@
           "item.omble_chevalier"
         ],
         "passage": "glace_du_lac"
+      },
+      {
+        "id": "saules_dormants",
+        "name": "text.fishing.spot.saules_dormants",
+        "position": [
+          176,
+          -1216
+        ],
+        "fish": [
+          "item.perche",
+          "item.brochet",
+          "item.lotte",
+          "item.omble_chevalier"
+        ]
       }
     ],
     "fish": [
