@@ -202,6 +202,18 @@ public class V3245MeteoTests
         Assert.Equal(p + ".fire.wells[0]", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["wells"]![0] = new JsonArray(-86, -46))));   // dans la grange
         Assert.Equal(p + ".fire.wells", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["wells"] = new JsonArray())));
         Assert.Equal(p + ".fire", FirstError(ZoneMutated(r => FireOf(r)["fire"]!["origin"] = new JsonArray(-92, -50))));   // une case dans la grange
+        // Revue Codex de la PR #409 (P2) : un seul incendie par zone (la partie n'en suit qu'un) : un second, valide par ailleurs, est refusé
+        // à sa sorte.
+        int count = Plain.Value.Events.Count;
+        ZoneLoadResult twice = ZoneMutated(r =>
+        {
+            JsonObject second = FireOf(r).DeepClone().AsObject();
+            second["id"] = "incendie_bis";
+            r["data"]!["events"]!.AsArray().Add(second);
+        });
+        Assert.Equal($"$.data.events[{count}].kind", FirstError(twice));
+        Assert.Contains("un seul incendie par zone", twice.Report.Errors[0].Message, StringComparison.Ordinal);
+        Assert.Single(twice.Report.Errors);
         // Un incendie sans créature n'est pas lié à un secteur ; la version 20 est encore lue sans lui.
         ZoneLoadResult v20 = ZoneMutated(r => { r["schemaVersion"] = 20; r["data"]!["events"]!.AsArray().RemoveAt(i); });
         Assert.True(v20.IsValid, v20.Report.ToString());

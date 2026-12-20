@@ -64,6 +64,7 @@ namespace EdS.Data.Zones
                 return;
             }
             var ids = new List<string>();
+            int? firstFire = null;
             for (int i = 0; i < data.Count; i++)
             {
                 string path = caravanPath ?? $"{root}[{i}]";
@@ -80,6 +81,9 @@ namespace EdS.Data.Zones
                     kind = WorldEventKind.Fire;
                     known = true;
                     if (!schema21) { report.Add(path + ".kind", ValidationCode.InvalidValue, $"incendie d'un champ : schéma {FireSchemaVersion} attendu."); ok = false; }
+                    // Revue Codex de la PR #409 (P2) : la partie ne suit qu'un incendie par zone : un second serait ignoré en silence, il est refusé.
+                    else if (firstFire is int first) { report.Add(path + ".kind", ValidationCode.InvalidValue, $"un seul incendie par zone (déjà « {data[first]!.Id} », événement {first})."); ok = false; }
+                    else firstFire = i;
                 }
                 else if (WorldEventDefinition.KindNames.ToList().IndexOf(e.Kind) is int k && k >= 0) { kind = (WorldEventKind)k; known = true; }
                 else { report.Add(path + ".kind", ValidationCode.InvalidValue, $"sorte d'événement « {e.Kind} » inconnue : « raid », « rift » ou « hunt »."); ok = false; }
