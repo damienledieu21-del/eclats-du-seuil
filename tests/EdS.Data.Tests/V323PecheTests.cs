@@ -79,7 +79,7 @@ public class V323PecheTests
         FishingLoadResult r = Load();
         Assert.True(r.IsValid, r.Report.ToString());
         FishingBook b = r.Book!;
-        Assert.Equal((2, 2, "0.4.0-provisoire"), (b.SchemaVersion, FishingValidator.CurrentSchemaVersion, b.ContentVersion));   // V3.23.5 : fenêtre de 2,5 s (décision de Damien du 14 décembre 2026)
+        Assert.Equal((2, 2, "0.5.0-provisoire"), (b.SchemaVersion, FishingValidator.CurrentSchemaVersion, b.ContentVersion));   // V3.23.5 : fenêtre de 2,5 s (décision de Damien du 14 décembre 2026)   // V3.23.27 : rive des saules dormants
         FishingSpot ice = b.Spot("trou_dans_la_glace")!;
         Assert.Equal("glace_du_lac", ice.Passage);
         Assert.Contains("item.lotte", ice.Fish);

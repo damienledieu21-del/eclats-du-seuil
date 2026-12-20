@@ -66,7 +66,7 @@ public class PecheCarnetTests
         Assert.True(r.IsValid, r.Report.ToString());
         FishingBook b = r.Book!;
         Assert.Equal((2, FishingValidator.CurrentSchemaVersion), (b.SchemaVersion, 2));
-        Assert.Equal(new[] { "ponton_ouest", "rive_est", "gue_du_moulin", "trou_dans_la_glace" }, b.Spots.Select(s => s.Id));   // V3.23 : la glace
+        Assert.Equal(new[] { "ponton_ouest", "rive_est", "gue_du_moulin", "trou_dans_la_glace", "saules_dormants" }, b.Spots.Select(s => s.Id));   // V3.23 : la glace
         Assert.True(b.Fish.Count >= 5);
         Assert.All(b.Fish, f => Assert.True(f.MinCm <= f.MaxCm && f.Weight > 0));
         Assert.True(b.WindowMs < b.BiteMinMs);

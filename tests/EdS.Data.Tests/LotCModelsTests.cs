@@ -97,6 +97,14 @@ public class LotCModelsTests
                         Assert.Equal(m.Code, LotCModels.ForQuality(qp[0], qp[1]));
                         continue;
                     }
+                    case "crypt":   // V3.23.27 : meuble d'une crypte (premier lieu de la zone / obstacle de son scénario)
+                    {
+                        string[] cp = id.Split('/');
+                        Assert.True(CryptObstacles(cp[0]).Contains(cp[1]), m.Code + " : meuble de crypte inconnu " + id);
+                        Assert.Equal(m.Code, LotCModels.ForCrypt(cp[0], cp[1]));
+                        Assert.Null(LotCModels.ForCrypt("crypte_de_l_abbaye", cp[1]));   // les autres cryptes gardent leurs pièces
+                        continue;
+                    }
                     case "village": Assert.True(VillageKnown(id), m.Code + " : décor du village inconnu " + id); continue;
                     case "obstacle":
                         string[] hits = VallonsObstacles.Where(o => id.EndsWith("*") ? o.StartsWith(id.TrimEnd('*')) : o == id).ToArray();
@@ -161,6 +169,22 @@ public class LotCModelsTests
                 || (VineLook.Props.Any(p => p.Key == key) && File.ReadAllText(Path.Combine(Game, "SpaceView.Vines.cs")).Contains("foreach (VintageProp prop in VineLook.Props)"))
                 || (key == LotCModels.ForgeAwning.Key && markers.Contains("LotCModels.ForgeAwning"))),
         };
+    }
+
+    private static string ScenariosDirectory => Path.Combine(AppContext.BaseDirectory, "scenarios");
+
+    /// <summary>V3.23.27 : obstacles du scénario de la crypte (zone du dessous) dont le premier lieu est <paramref name="place"/>.</summary>
+    private static HashSet<string> CryptObstacles(string place)
+    {
+        foreach (string f in Directory.GetFiles(Path.Combine(DataDirectory, "world", "zones"), "*.json"))
+        {
+            JsonElement d = JsonDocument.Parse(File.ReadAllText(f)).RootElement.GetProperty("data");
+            if (d.GetProperty("places")[0].GetProperty("id").GetString() != place) continue;
+            string scenario = d.GetProperty("scenario").GetString()!;
+            JsonElement space = JsonDocument.Parse(File.ReadAllText(Path.Combine(ScenariosDirectory, scenario + ".json"))).RootElement.GetProperty("data").GetProperty("space");
+            return space.GetProperty("obstacles").EnumerateArray().Select(o => o.GetProperty("id").GetString()!).ToHashSet();
+        }
+        throw new InvalidOperationException("aucune zone pour le lieu " + place);
     }
 
     /// <summary>Zone d'intérieur dont le premier lieu est <paramref name="room"/> (« auberge »).</summary>

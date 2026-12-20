@@ -18,6 +18,9 @@ namespace EdS.Game
     {
         private static readonly Dictionary<string, GameObject> CryptModels = new Dictionary<string, GameObject>();
 
+        /// <summary>V3.23.27 : premier lieu de la crypte construite (<see cref="LotCModels.ForCrypt"/>), null hors d'une crypte.</summary>
+        private string _cryptRoom;
+
         private bool _crypt;
 
         /// <summary>Le modèle <paramref name="name"/> du dossier <paramref name="folder"/> de Resources, ou null (cherché une seule fois).</summary>
@@ -45,6 +48,11 @@ namespace EdS.Game
             Color candle = new Color((float)CryptLooks.CandleColor.R, (float)CryptLooks.CandleColor.G, (float)CryptLooks.CandleColor.B);
             if (piece == CryptPiece.Candelabra) CaveGlow(o.Id, cx, cz, candle, (float)CryptLooks.CandelabraIntensity, (float)CryptLooks.CandelabraRange);
             if (piece == CryptPiece.Candles) CaveGlow(o.Id, cx, cz, candle, (float)CryptLooks.CandlesIntensity, (float)CryptLooks.CandlesRange);
+            // V3.23.27 : un meuble du lot C (la table votive, le coffre scellé de la crypte de la chapelle) remplace la pièce du kit des cryptes.
+            string lotc = LotCModels.ForCrypt(_cryptRoom, o.Id);
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            GameObject furniture = lotc != null && catalog != null ? catalog.LotCModel(lotc) : null;
+            if (furniture != null && FitMineModel(furniture, o.Id + " (lot C)", x0, z0, x1, z1, height, CryptLooks.Occludes(piece))) return true;
             GameObject model = CryptModel(CryptLooks.FolderFor(piece), CryptLooks.ModelFor(piece));
             var tile = CryptLooks.TileOf(piece);
             if (model != null && tile.HasValue)

@@ -16,7 +16,8 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 4
+      "enum": [4, 5],
+      "description": "V3.23.27 : version 5 (zone d'un nœud, saisons d'une recette) ; la version 4 est encore lue."
     },
     "kind": {
       "const": "crafting"
@@ -172,6 +173,15 @@
               "quality": {
                 "type": "boolean",
                 "description": "Sous-lot V1.4 : recette à qualité (petit jeu des trois frappes, puis qualité normale, supérieure ou chef-d'œuvre) ; produit : un seul équipement des places du combat, non nommé."
+              },
+              "seasons": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {
+                  "enum": ["spring", "summer", "autumn", "winter"]
+                },
+                "description": "V3.23.27 (version 5) : recette de saison, faite seulement pendant ses saisons ; absent : toute l'année."
               }
             }
           }
@@ -228,6 +238,12 @@
                   "enum": ["spring", "summer", "autumn", "winter"]
                 },
                 "description": "Saisons (version 4) : saisons où le nœud se récolte ; absent : toute l'année."
+              },
+              "zone": {
+                "type": "string",
+                "pattern": "^zone(\\.[a-z0-9_]+)+$",
+                "maxLength": 64,
+                "description": "V3.23.27 (version 5) : zone reliée (donjon) où le nœud est posé ; absent : la zone de l'histoire."
               },
               "respawnMs": {
                 "type": "integer",

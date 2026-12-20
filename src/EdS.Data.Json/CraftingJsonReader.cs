@@ -17,10 +17,16 @@ namespace EdS.Data.Json
     {
         public static string PathIn(string dataDirectory) => System.IO.Path.Combine(dataDirectory, "world", "crafting.json");
 
-        public static CraftingLoadResult ReadFile(string path, TextCatalog texts, ZoneDefinition zone, ItemCatalog items)
+        public static CraftingLoadResult ReadFile(string path, TextCatalog texts, ZoneDefinition zone, ItemCatalog items) => ReadFile(path, texts, zone, items, null);
+
+        /// <summary>
+        /// V3.23.27 (métiers, version 5) : avec les zones reliées <paramref name="linked"/> (donjons), qui vérifient la zone et la place
+        /// des nœuds posés hors de la zone de l'histoire.
+        /// </summary>
+        public static CraftingLoadResult ReadFile(string path, TextCatalog texts, ZoneDefinition zone, ItemCatalog items, IReadOnlyList<ZoneDefinition>? linked)
         {
             var report = new ValidationReport();
-            return Read(JsonInput.ReadFile(path, report), texts, zone, items, report);
+            return CraftingValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), texts, zone, items, linked, report);
         }
 
         public static CraftingLoadResult Read(string json, TextCatalog texts, ZoneDefinition zone, ItemCatalog items)
@@ -110,6 +116,7 @@ namespace EdS.Data.Json
                 ["output"] = (v, p) => x.Output = ReadStack(input, v, p),
                 ["xp"] = (v, p) => x.Xp = input.Int64(v, p),
                 ["quality"] = (v, p) => x.Quality = input.Boolean(v, p),   // sous-lot V1.4 (version 2)
+                ["seasons"] = (v, p) => x.Seasons = input.ReadLimitedList(v, p, 4, n => $"{n} saisons, au plus 4.", (e, ip) => input.Text(e, ip)),   // V3.23.27 (version 5)
             }) ? x : null;
         }
 
@@ -176,6 +183,7 @@ namespace EdS.Data.Json
                 ["respawnMs"] = (v, p) => x.RespawnMs = input.Int64(v, p),
                 ["xp"] = (v, p) => x.Xp = input.Int64(v, p),
                 ["seasons"] = (v, p) => x.Seasons = input.ReadLimitedList(v, p, 4, n => $"{n} saisons, au plus 4.", (e, ip) => input.Text(e, ip)),   // saisons (version 4)
+                ["zone"] = (v, p) => x.Zone = input.Text(v, p),   // V3.23.27 (version 5) : nœud d'une zone reliée (donjon)
             }) ? x : null;
         }
     }
