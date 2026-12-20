@@ -1346,8 +1346,9 @@ namespace EdS.Game
 
         /// <summary>Un écran (sac, journal, atelier) ou un dialogue de l'aventure couvre les commandes tactiles (revue Codex de la PR #49).</summary>
         private bool AdventureCovered => _adventure != null && (_screens.Open != AdventureScreens.Panel.None || _adventure.Dialogue != null || TalentsOpen
-            || _adventure.CardTable != null || _adventure.ChronicleOpen   // sous-lot V2.32 : la table des Trois Feux ; V3.24.2 : la chronique du Bourg
-            || _photo.Active);   // V3.24.3 : le mode photo (EdsGame.Photo.cs)
+            || _adventure.CardTable != null   // sous-lot V2.32 : la table des Trois Feux
+            || _photo.Active   // V3.24.3 : le mode photo (EdsGame.Photo.cs)
+            || _adventure.ChronicleOpen);   // V3.24.2 : la chronique du Bourg
 
         /// <summary>Essai réaliste 6, étape 2 : l'arbre des Éclats est ouvert.</summary>
         private bool TalentsOpen => _talentView != null && _talentView.IsOpen;
