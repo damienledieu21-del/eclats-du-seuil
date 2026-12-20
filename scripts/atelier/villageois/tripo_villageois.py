@@ -95,28 +95,54 @@ def wait(task):
 MIN_BYTES = 1024
 
 
+def glb_problem(path):
+    """
+    Revue Codex de la PR #406 : un .glb est entier si son en-tête binaire le dit (magie « glTF », puis version et longueur totale sur
+    4 octets chacune, petit-boutiste) et que cette longueur est la taille du fichier ; rend le défaut, ou None s'il est entier.
+    """
+    size = os.path.getsize(path)
+    with open(path, "rb") as f:
+        head = f.read(12)
+    if len(head) < 12 or head[:4] != b"glTF":
+        return "en-tête glTF absent"
+    declared = int.from_bytes(head[8:12], "little")
+    if declared != size:
+        return "longueur annoncée %d, %d octets reçus" % (declared, size)
+    return None
+
+
 def received(path):
-    """Le fichier d'une étape est-il là, et complet ? (absent, vide ou de moins de MIN_BYTES octets : non)"""
-    return os.path.isfile(path) and os.path.getsize(path) >= MIN_BYTES
+    """Le fichier d'une étape est-il là, et complet ? (absent, vide, de moins de MIN_BYTES octets ou .glb tronqué : non)"""
+    if not os.path.isfile(path) or os.path.getsize(path) < MIN_BYTES:
+        return False
+    return not path.lower().endswith(".glb") or glb_problem(path) is None
 
 
 def fetch(url, path, opener=None):
     """
     Télécharge « url » dans « path » sans jamais laisser un fichier tronqué à sa place (revue Codex de la PR #406) : réception dans un
-    fichier temporaire du même dossier, remplacement atomique (os.replace) une fois tout reçu ; en cas d'échec le temporaire est supprimé
-    et l'erreur remonte. « opener » : pour les tests hors ligne (par défaut urllib.request.urlopen).
+    fichier temporaire du même dossier ; refus si moins de MIN_BYTES octets, si le nombre d'octets reçus n'est pas le Content-Length
+    annoncé (une fermeture propre du serveur avant la fin ne lève aucune erreur), ou, pour un .glb, si son en-tête ne dit pas sa taille ;
+    remplacement atomique (os.replace) une fois tout vérifié ; en cas d'échec le temporaire est supprimé et l'erreur remonte.
+    « opener » : pour les tests hors ligne (par défaut urllib.request.urlopen).
     """
     opener = opener or urllib.request.urlopen
     temp = path + ".partiel"
     try:
         with opener(urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"}), timeout=600) as r, open(temp, "wb") as f:
+            announced = (getattr(r, "headers", None) or {}).get("Content-Length")
             while True:
                 block = r.read(1 << 20)
                 if not block:
                     break
                 f.write(block)
-        if os.path.getsize(temp) < MIN_BYTES:
-            raise ValueError("réponse trop courte (%d octets)" % os.path.getsize(temp))
+        got = os.path.getsize(temp)
+        if got < MIN_BYTES:
+            raise ValueError("réponse trop courte (%d octets)" % got)
+        if announced is not None and str(announced).strip().isdigit() and int(announced) != got:
+            raise ValueError("réponse coupée : %d octets reçus, %s annoncés" % (got, announced))
+        if path.lower().endswith(".glb") and glb_problem(temp) is not None:
+            raise ValueError("GLB incomplet : " + glb_problem(temp))
         os.replace(temp, path)
     except BaseException:
         if os.path.exists(temp):

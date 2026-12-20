@@ -4,10 +4,15 @@
 # créer une nouvelle, payante ; une nouvelle tâche ne part que sans tâche notée, après un échec, ou avec REFAIRE=1. Les appels à Tripo sont
 # remplacés par des doublures : toute création de tâche (POST /task) ou tout contrôle de dépense fait échouer le test. Un téléchargement
 # coupé ne laisse jamais de fichier à sa place, et un fichier vide ou tronqué compte comme absent.
-import io, json, os, sys, tempfile, unittest
+import io, json, os, struct, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tripo_villageois as t  # noqa: E402
+
+
+def glb(size, declared=None):
+    """Un .glb minimal de « size » octets dont l'en-tête annonce « declared » (par défaut sa vraie taille)."""
+    return b"glTF" + struct.pack("<II", 2, size if declared is None else declared) + b"\0" * (size - 12)
 
 
 class Decide(unittest.TestCase):
@@ -39,7 +44,7 @@ class Step(unittest.TestCase):
 
         def fetch(url, path):
             with open(path, "wb") as f:
-                f.write(b"g" * 4096)
+                f.write(glb(4096))
 
         t.call, t.guard, t.fetch = call, guard, fetch
         t.wait = lambda task: call("/task/" + task)["data"]
@@ -66,13 +71,14 @@ class Step(unittest.TestCase):
 
     def test_fichier_present_rien_a_faire(self):
         with open(os.path.join(self.out, "V02", "paysanne_rig.glb"), "wb") as f:
-            f.write(b"g" * 4096)
+            f.write(glb(4096))
         t.step(self.out, {"code": "V02", "nom": "paysanne"}, "rig", "rig", {"type": "animate_rig"}, "paysanne_rig.glb")
         self.assertEqual([], self.calls)
 
     def test_fichier_vide_ou_tronque_compte_comme_absent(self):
         # Le fichier laissé par une coupure (vide ou de quelques octets) : la sortie est reprise, sans nouvelle tâche.
-        for content in (b"", b"glTF" * 10):
+        # Plus de 1 Ko mais tronqué (en-tête qui annonce plus), ou pas un GLB : comptés comme absents aussi.
+        for content in (b"", b"glTF" * 10, glb(4096)[:3000], b"x" * 4096):
             with open(os.path.join(self.out, "V02", "paysanne_rig.glb"), "wb") as f:
                 f.write(content)
             self.calls.clear()
@@ -86,10 +92,11 @@ class Fetch(unittest.TestCase):
     """Le vrai fetch, avec une réponse simulée (aucun réseau)."""
 
     class Answer(io.BytesIO):
-        def __init__(self, data, cut_after=None):
+        def __init__(self, data, cut_after=None, length=None):
             super().__init__(data)
             self.cut_after = cut_after
             self.sent = 0
+            self.headers = {} if length is None else {"Content-Length": str(length)}
 
         def read(self, size=-1):
             block = super().read(size)
@@ -106,7 +113,7 @@ class Fetch(unittest.TestCase):
         return lambda request, timeout=None: answer
 
     def test_coupure_ne_laisse_aucun_fichier(self):
-        answer = self.Answer(b"x" * (3 << 20), cut_after=(1 << 20))
+        answer = self.Answer(glb(3 << 20), cut_after=(1 << 20))
         with self.assertRaises(ConnectionResetError):
             t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(answer))
         self.assertEqual([], os.listdir(self.folder))   # ni le fichier, ni le temporaire
@@ -114,11 +121,11 @@ class Fetch(unittest.TestCase):
 
     def test_coupure_garde_l_ancien_fichier_entier(self):
         with open(self.path, "wb") as f:
-            f.write(b"a" * 4096)
+            f.write(glb(4096))
         with self.assertRaises(ConnectionResetError):
-            t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(b"b" * (3 << 20), cut_after=10)))
+            t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(glb(3 << 20), cut_after=10)))
         with open(self.path, "rb") as f:
-            self.assertEqual(b"a" * 4096, f.read())
+            self.assertEqual(glb(4096), f.read())
         self.assertEqual(["paysan_rig.glb"], os.listdir(self.folder))
 
     def test_reponse_trop_courte_refusee(self):
@@ -126,9 +133,35 @@ class Fetch(unittest.TestCase):
             t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(b"")))
         self.assertEqual([], os.listdir(self.folder))
 
+    def test_fermeture_propre_avant_la_fin_refusee(self):
+        # Le serveur ferme proprement : read() rend un bloc partiel puis b"", sans erreur ; le Content-Length annoncé le trahit.
+        data = glb(3 << 20)
+        with self.assertRaises(ValueError):
+            t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(data[:(2 << 20)], length=len(data))))
+        self.assertEqual([], os.listdir(self.folder))
+        # Sans Content-Length, l'en-tête du GLB le trahit (longueur annoncée plus grande que reçue).
+        with self.assertRaises(ValueError):
+            t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(data[:(2 << 20)])))
+        self.assertEqual([], os.listdir(self.folder))
+
+    def test_glb_sans_en_tete_refuse(self):
+        with self.assertRaises(ValueError):
+            t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(b"<html>" + b"x" * 4096)))
+        self.assertEqual([], os.listdir(self.folder))
+        # Un autre fichier (l'aperçu .webp) n'a pas d'en-tête GLB à vérifier : seule la longueur compte.
+        image = os.path.join(self.folder, "apercu.webp")
+        t.fetch("https://exemple.invalid/apercu.webp", image, self.opener(self.Answer(b"RIFF" + b"w" * 4096, length=4100)))
+        self.assertTrue(t.received(image))
+
+    def test_received_lit_l_en_tete_du_glb(self):
+        for content, ok in ((glb(4096), True), (glb(4096)[:3000], False), (glb(4096, declared=5000), False), (b"x" * 4096, False)):
+            with open(self.path, "wb") as f:
+                f.write(content)
+            self.assertEqual(ok, t.received(self.path), len(content))
+
     def test_reception_complete(self):
-        data = b"glTF" + b"z" * (2 << 20)
-        t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(data)))
+        data = glb(2 << 20)
+        t.fetch("https://exemple.invalid/rig.glb", self.path, self.opener(self.Answer(data, length=len(data))))
         with open(self.path, "rb") as f:
             self.assertEqual(data, f.read())
         self.assertEqual(["paysan_rig.glb"], os.listdir(self.folder))
