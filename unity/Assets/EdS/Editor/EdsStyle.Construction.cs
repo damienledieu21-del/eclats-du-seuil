@@ -8,14 +8,19 @@ namespace EdS.Game.Editor
 {
     public static partial class EdsStyle
     {
-        /// <summary>Une famille de modèles chargée par son nom dans <c>Resources</c> (sans le catalogue), et l'étape qui lui pose ses matières.</summary>
+        /// <summary>
+        /// Une famille de modèles chargée par son nom dans <c>Resources</c> (sans le catalogue), et l'étape qui lui pose ses matières.
+        /// <see cref="Ready"/> (facultatif, revue Codex de la PR #406) : ce qu'un modèle de la famille doit avoir en plus de ses matières
+        /// pour que le jeu le prenne (les villageois : un avatar Humanoid) ; sans lui, l'étape repasse avant la construction.
+        /// </summary>
         private readonly struct BuildKit
         {
-            public BuildKit(string name, string folder, System.Action<List<string>> prepare)
+            public BuildKit(string name, string folder, System.Action<List<string>> prepare, System.Func<string, bool> ready = null)
             {
                 Name = name;
                 Folder = folder;
                 Prepare = prepare;
+                Ready = ready;
             }
 
             public string Name { get; }
@@ -23,6 +28,8 @@ namespace EdS.Game.Editor
             public string Folder { get; }
 
             public System.Action<List<string>> Prepare { get; }
+
+            public System.Func<string, bool> Ready { get; }
         }
 
         /// <summary>
@@ -37,6 +44,7 @@ namespace EdS.Game.Editor
             new BuildKit("Mine", MineLooks.AssetFolder, MinePieces),
             new BuildKit("Crypte", CryptLooks.AssetFolder, CryptPieces),
             new BuildKit("Créatures des donjons", DungeonCreatures.AssetFolder, DungeonCreaturePieces),
+            new BuildKit("Villageois", VillagerKit.AssetFolder, VillagerPieces, VillagerReady),
             new BuildKit("Galeries", GalleryLooks.AssetFolder, GalleryPieces),
             new BuildKit("Égouts", SewerLooks.AssetFolder, SewerPieces),
             new BuildKit("Grottes noyées", DrownedLooks.AssetFolder, DrownedPieces),
@@ -128,17 +136,18 @@ namespace EdS.Game.Editor
         /// </summary>
         private static bool PrepareKitForBuild(BuildKit kit, List<string> notes)
         {
-            List<string> bare = Undressed(kit.Folder);
+            List<string> bare = Undressed(kit);
             if (bare.Count == 0) return false;
             if (SessionState.GetString(BareKey + kit.Name, "") == BareMark(kit.Folder, bare)) return false;   // déjà essayé, rien n'a changé depuis
             kit.Prepare(notes);
-            List<string> still = Undressed(kit.Folder);
-            notes.Add("Avant la construction : " + kit.Name + " préparé (" + bare.Count + " modèle" + (bare.Count > 1 ? "s" : "") + " sans matière : "
+            List<string> still = Undressed(kit);
+            string lack = kit.Ready != null ? "sans matière ou pas prêt" : "sans matière";
+            notes.Add("Avant la construction : " + kit.Name + " préparé (" + bare.Count + " modèle" + (bare.Count > 1 ? "s" : "") + " " + lack + " : "
                 + string.Join(", ", bare.Select(System.IO.Path.GetFileNameWithoutExtension)) + ").");
             if (still.Count > 0)
             {
-                notes.Add("Avant la construction : " + kit.Name + ", toujours sans matière (textures « _couleur » absentes ?) : "
-                    + string.Join(", ", still.Select(System.IO.Path.GetFileNameWithoutExtension)) + " ; le jeu garde les formes simples.");
+                notes.Add("Avant la construction : " + kit.Name + ", toujours " + lack + " (textures « _couleur » absentes" + (kit.Ready != null ? ", avatar Humanoid refusé" : "")
+                    + " ?) : " + string.Join(", ", still.Select(System.IO.Path.GetFileNameWithoutExtension)) + " ; le jeu garde son repli.");
                 SessionState.SetString(BareKey + kit.Name, BareMark(kit.Folder, still));
             }
             else SessionState.SetString(BareKey + kit.Name, "");
@@ -168,7 +177,7 @@ namespace EdS.Game.Editor
                 if (!AssetDatabase.IsValidFolder(Root)) return missing;
                 foreach (BuildKit kit in BuildKits())
                 {
-                    List<string> bare = Undressed(kit.Folder);
+                    List<string> bare = Undressed(kit);
                     if (bare.Count > 0) missing.Add(kit.Name + " (" + string.Join(", ", bare.Select(System.IO.Path.GetFileNameWithoutExtension)) + ")");
                 }
             }
@@ -179,13 +188,32 @@ namespace EdS.Game.Editor
             return missing;
         }
 
-        /// <summary>Les modèles du dossier (sous-dossiers compris) que le jeu écarterait faute de matières ; vide sans dossier.</summary>
-        private static List<string> Undressed(string folder)
+        /// <summary>
+        /// Les modèles du dossier de la famille (sous-dossiers compris) que le jeu écarterait : faute de matières, ou (revue Codex de la PR
+        /// #406) faute de ce que <see cref="BuildKit.Ready"/> demande ; vide sans dossier.
+        /// </summary>
+        private static List<string> Undressed(BuildKit kit)
         {
+            string folder = kit.Folder;
+            System.Func<string, bool> ready = kit.Ready;
             if (string.IsNullOrEmpty(folder) || !AssetDatabase.IsValidFolder(folder)) return new List<string>();
             return (AssetDatabase.FindAssets("t:Model", new[] { folder }) ?? new string[0]).Select(AssetDatabase.GUIDToAssetPath).Distinct()
                 .OrderBy(p => p, System.StringComparer.Ordinal)
-                .Where(p => AssetDatabase.LoadAssetAtPath<GameObject>(p) is GameObject model && !SpaceView.Wears(model)).ToList();
+                .Where(p => AssetDatabase.LoadAssetAtPath<GameObject>(p) is GameObject model && (!SpaceView.Wears(model) || ready != null && !ready(p))).ToList();
+        }
+
+        /// <summary>
+        /// Revue Codex de la PR #406 : un modèle du kit des villageois n'est prêt qu'importé en Humanoid avec un avatar valide (sans lui, le jeu
+        /// garde les anciens personnages) et avec une texture sur sa matière : la couleur grise unie de l'import brut (0,8) passe
+        /// <see cref="SpaceView.Wears"/> mais n'est pas la matière préparée par <see cref="VillagerPieces"/>.
+        /// </summary>
+        private static bool VillagerReady(string path)
+        {
+            if (!(AssetDatabase.LoadAssetAtPath<GameObject>(path) is GameObject model)) return false;
+            bool human = (AssetDatabase.LoadAllAssetsAtPath(path) ?? new Object[0]).OfType<Avatar>().Any(a => a != null && a.isValid && a.isHuman);
+            bool textured = model.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+                .Any(m => m != null && (m.GetTexturePropertyNames() ?? new string[0]).Any(t => m.GetTexture(t) != null));
+            return human && textured;
         }
 
         /// <summary>Le Grand Solitaire (V3.23) : l'aurochs du catalogue, s'il manque et que le « Bull » est là. Vrai si le catalogue a changé.</summary>

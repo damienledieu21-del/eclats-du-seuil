@@ -8,6 +8,7 @@ Décision de Damien du 9 novembre 2026 : nous fabriquons nous-mêmes les modèle
 - `boulangerie_firmin.py` : la boulangerie de Firmin, pour l'obstacle `maison2` des Vallons (14,5 × 11 m, porte au milieu du sud). Elle se compose de la maison à colombages et du fournil avec son cul-de-four.
 - `vallee/` : le kit de la vallée, de la cascade et de la forêt (V3.15.4), onze modèles générés par Tripo d'après des descriptions, finis dans Blender (voir plus bas).
 - `cascade/` : la cascade de glace sculptée (V3.23.17), un modèle généré par Tripo et fini dans Blender avec les outils de `vallee/finir_vallee.py` (voir plus bas).
+- `villageois/` : le kit des villageois (V3.24), dix habitants générés par Tripo avec un squelette humanoïde aux noms de Mixamo, finis dans Blender (voir plus bas).
 
 Chaque bâtiment se construit en deux versions :
 1. une version **détaillée** (pierre par pierre, tuile par tuile ; environ 380 000 triangles) pour les images ;
@@ -134,3 +135,24 @@ python -I cascade/tripo_cascade.py <bruts> compte       # crédits comptés par 
 v/bin/python -I cascade/finir_cascade.py <bruts> <fini> <rendus> G01
 # Copier <fini>/* dans unity/Assets/EdS/Modeles/Resources/Cascade/ ; la planche <rendus>/cascade_glace.png, en JPEG, est docs/cartes/kit_cascade_glace.jpg.
 ```
+
+## Kit des villageois (V3.24)
+
+Décision de Damien du 19 décembre 2026 (20 h 33) : le kit Tripo des villageois, **560 crédits au plus**, reprises comprises. Dix habitants des Vallons (fiches V01 à V10 de `villageois/modeles.json`, identifiants `habitantpaysan`… de `VillageLife.ModelOf`) : modèle texturé d'après une description, puis squelette bipède de Tripo aux **noms d'os de Mixamo** (`spec` « mixamo »), dont Unity fait un avatar Humanoid ; le jeu les anime avec ses propres animations humaines (attente, marche, parler, saluer, danser, gestes des métiers). Aucune animation de Tripo n'est livrée : la marche payée pour V01 n'a servi qu'à contrôler le squelette.
+
+- `modeles.json` : les fiches (code, nom, identifiant d'habitant, taille finie, faces demandées, description), la pose, le style et le squelette demandés ;
+- `tripo_villageois.py <bruts> generer|verifier|riguer|essayer|chaine <code>…` : commande à Tripo (modèle 20 crédits, contrôle gratuit, squelette 25, marche d'essai 10) ; `solde`, `compte` (crédits relevés par Tripo pour chaque tâche) et `releve` (écrit `depenses.json` d'après les notes, sans réseau). Le plafond de 560 crédits est dans le script (`PLAFOND`) : la somme des tâches notées plus l'étape demandée ne le dépasse jamais, le solde est relu avant chaque commande, l'identifiant de chaque tâche est noté dès sa création ; une étape réussie dont le fichier manque (ou est vide, ou tronqué : moins de 1 Ko, ou un .glb dont l'en-tête « glTF » n'annonce pas la taille du fichier) reprend la sortie de sa tâche par son identifiant, sans nouvelle dépense (une nouvelle tâche demande `REFAIRE=1`) ; un téléchargement passe par un fichier temporaire du même dossier, vérifié (taille au moins 1 Ko, égale au `Content-Length` annoncé, en-tête du .glb) puis remplacé d'un coup (une coupure, même une fermeture propre avant la fin, ne laisse rien à la place du fichier) ; règles testées hors ligne par `python3 -I villageois/test_tripo_villageois.py` (doublures, aucun réseau ; pas lancé par la CI). La clé est lue dans le fichier nommé par `TRIPO_KEY_FILE` (défaut `~/.secrets/tripo_api_key`), jamais écrite ni affichée ;
+- `finir_villageois.py <bruts> <fini> <rendus> <code>…|tous` (Blender) : avant (les orteils) vers −Y, taille de la fiche, pieds au sol, centre de l'emprise à l'origine, rotation et échelle appliquées (aucune transformation sur les objets exportés), puis **pose de repos remise en T exact** (bras reçus de 5 à 56° hors de l'horizontale, 55,7° pour le boulanger ; genoux pliés jusqu'à 34°, le fermier ; mesures `bras_avant_reprise` et `genoux_avant_reprise` de `mesures.json` ; Unity fait l'avatar d'après la pose de repos) ; textures de 1 024 px ; export `villageois_<nom>.fbx` « Forward −Z, Up Y », sans animation ni os de bout ; `mesures.json` ; images de contrôle (repos de face, de profil, de trois quarts ; attente, pas, salut, assis posés sur les os de Mixamo ; la marche de Tripo pour V01) ;
+- `planche_villageois.py <rendus> <images>` : les planches `docs/cartes/villageois_<nom>.jpg` et `docs/cartes/villageois_kit.jpg` ;
+- `mesures.json` : tailles, bornes, triangles, os et pente des bras (avant et après la reprise en T) des modèles livrés ; `depenses.json` : les tâches et leurs crédits (relus par `V324VillageoisTripoTests`).
+
+```bash
+python -I villageois/tripo_villageois.py <bruts> solde                 # gratuit
+python -I villageois/tripo_villageois.py <bruts> chaine V01            # dépense des crédits : accord de Damien d'abord
+python -I villageois/tripo_villageois.py <bruts> releve
+v/bin/python -I villageois/finir_villageois.py <bruts> <fini> <rendus> tous
+python3 -I villageois/planche_villageois.py <rendus> docs/cartes
+# Copier <fini>/* dans unity/Assets/EdS/Modeles/Resources/Villageois/, puis dans Unity : Éclats du Seuil → Préparer l'essai de style.
+```
+
+Squelette : la v3.0 de Tripo (« v3.0-20260909 ») n'existe que dans son API v3 (`openapi.tripo3d.ai`), fermée au réseau des sessions de Claude ; l'API v2 refuse ce numéro (HTTP 400, sans dépense). Le kit a donc le squelette bipède par défaut de l'API v2 (« v1.0-20240301 », celui des corps debout des donjons), avec les noms de Mixamo. Le préréglage bipède de la v2.5, qui a échoué pour le golem et le spectre, n'est pas employé.
