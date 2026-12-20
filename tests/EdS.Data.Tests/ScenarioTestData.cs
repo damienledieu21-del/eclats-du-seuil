@@ -283,7 +283,8 @@ internal static class ScenarioTestData
         {
             JsonNode fishing = JsonNode.Parse(File.ReadAllText(fishingPath))!;
             JsonArray spots = fishing["data"]!["spots"]!.AsArray();
-            foreach (var spot in spots.Where(x => x!["passage"] != null).ToList()) spots.Remove(spot);
+            // V3.23.27 : la rive des saules dormants est sur l'île, hors de l'aire réduite elle aussi.
+            foreach (var spot in spots.Where(x => x!["passage"] != null || (string)x!["id"]! == "saules_dormants").ToList()) spots.Remove(spot);
             File.WriteAllText(fishingPath, fishing.ToJsonString());
         }
         // Sous-lot V2.44.2 : l'aire d'avant n'a ni vigne ni col ni créatures de saison : le contenu saisonnier y reste en version 1.

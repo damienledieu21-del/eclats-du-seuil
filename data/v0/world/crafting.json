@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/crafting.schema.json",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "kind": "crafting",
-  "contentVersion": "0.19.0-provisoire",
+  "contentVersion": "0.20.0-provisoire",
   "data": {
     "maxLevel": 10,
     "xpToLevel": [
@@ -1255,6 +1255,224 @@
           "count": 1
         },
         "xp": 100
+      },
+      {
+        "id": "recipe.anneau_de_cuivre",
+        "name": "text.v32327.recipe.anneau_de_cuivre",
+        "profession": "forge",
+        "requiredLevel": 2,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_de_cuivre",
+            "count": 4
+          }
+        ],
+        "output": {
+          "item": "item.anneau_de_cuivre",
+          "count": 1
+        },
+        "xp": 30
+      },
+      {
+        "id": "recipe.anneau_d_argent",
+        "name": "text.v32327.recipe.anneau_d_argent",
+        "profession": "forge",
+        "requiredLevel": 6,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_d_argent",
+            "count": 4
+          },
+          {
+            "item": "item.cristal_de_roche",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.anneau_d_argent",
+          "count": 1
+        },
+        "xp": 60
+      },
+      {
+        "id": "recipe.eclat_de_seuil_raffine",
+        "name": "text.v32327.recipe.eclat_de_seuil_raffine",
+        "profession": "forge",
+        "requiredLevel": 5,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.eclat_brut_du_seuil",
+            "count": 5
+          }
+        ],
+        "output": {
+          "item": "item.eclat_de_seuil",
+          "count": 1
+        },
+        "xp": 50
+      },
+      {
+        "id": "recipe.eclat_brut_des_lamelles",
+        "name": "text.v32327.recipe.eclat_brut_des_lamelles",
+        "profession": "forge",
+        "requiredLevel": 4,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.lamelle_d_eclat",
+            "count": 4
+          }
+        ],
+        "output": {
+          "item": "item.eclat_brut_du_seuil",
+          "count": 1
+        },
+        "xp": 30
+      },
+      {
+        "id": "recipe.potion_des_suintements",
+        "name": "text.v32327.recipe.potion_des_suintements",
+        "profession": "herboristerie",
+        "requiredLevel": 4,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.cresson_des_suintements",
+            "count": 2
+          },
+          {
+            "item": "item.herbe_de_l_aube",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.potion_de_soin",
+          "count": 2
+        },
+        "xp": 25
+      },
+      {
+        "id": "recipe.cuisine.bouillon_des_sources",
+        "name": "text.v32327.recipe.bouillon_des_sources",
+        "profession": "cuisine",
+        "requiredLevel": 3,
+        "place": "feu_de_camp",
+        "inputs": [
+          {
+            "item": "item.cresson_des_sources",
+            "count": 2
+          },
+          {
+            "item": "item.primevere_argentee",
+            "count": 1
+          },
+          {
+            "item": "item.sauge_de_pluie",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.bouillon_des_sources",
+          "count": 1
+        },
+        "xp": 35,
+        "seasons": [
+          "spring"
+        ]
+      },
+      {
+        "id": "recipe.cuisine.galette_des_moissons",
+        "name": "text.v32327.recipe.galette_des_moissons",
+        "profession": "cuisine",
+        "requiredLevel": 3,
+        "place": "four_de_firmin",
+        "inputs": [
+          {
+            "item": "item.farine_de_ble",
+            "count": 2
+          },
+          {
+            "item": "item.oeufs_frais",
+            "count": 1
+          },
+          {
+            "item": "item.beurre_de_baratte",
+            "count": 1
+          },
+          {
+            "item": "item.miel_de_bruyere",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.galette_des_moissons",
+          "count": 1
+        },
+        "xp": 35,
+        "seasons": [
+          "summer"
+        ]
+      },
+      {
+        "id": "recipe.cuisine.poelee_du_sous_bois",
+        "name": "text.v32327.recipe.poelee_du_sous_bois",
+        "profession": "cuisine",
+        "requiredLevel": 4,
+        "place": "feu_de_camp",
+        "inputs": [
+          {
+            "item": "item.cepe",
+            "count": 2
+          },
+          {
+            "item": "item.trompette_du_sous_bois",
+            "count": 2
+          },
+          {
+            "item": "item.beurre_de_baratte",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.poelee_du_sous_bois",
+          "count": 1
+        },
+        "xp": 40,
+        "seasons": [
+          "autumn"
+        ]
+      },
+      {
+        "id": "recipe.cuisine.marmite_du_pecheur",
+        "name": "text.v32327.recipe.marmite_du_pecheur",
+        "profession": "cuisine",
+        "requiredLevel": 5,
+        "place": "feu_de_camp",
+        "inputs": [
+          {
+            "item": "item.lotte",
+            "count": 1
+          },
+          {
+            "item": "item.champignon_souterrain",
+            "count": 2
+          },
+          {
+            "item": "item.lait_cru",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.marmite_du_pecheur",
+          "count": 1
+        },
+        "xp": 45,
+        "seasons": [
+          "winter"
+        ]
       }
     ],
     "nodes": [
@@ -1632,6 +1850,242 @@
         ],
         "respawnMs": 60000,
         "xp": 12
+      },
+      {
+        "id": "filon_cuivre_galeries_ouest",
+        "profession": "minage",
+        "item": "item.minerai_de_cuivre",
+        "count": 1,
+        "position": [
+          -7.5,
+          24
+        ],
+        "respawnMs": 120000,
+        "xp": 14,
+        "zone": "zone.mine_galeries"
+      },
+      {
+        "id": "filon_cuivre_galeries_est",
+        "profession": "minage",
+        "item": "item.minerai_de_cuivre",
+        "count": 1,
+        "position": [
+          8.5,
+          24
+        ],
+        "respawnMs": 120000,
+        "xp": 14,
+        "zone": "zone.mine_galeries"
+      },
+      {
+        "id": "champignons_galeries_nord",
+        "profession": "herboristerie",
+        "item": "item.champignon_souterrain",
+        "count": 1,
+        "position": [
+          14,
+          30
+        ],
+        "respawnMs": 120000,
+        "xp": 10,
+        "zone": "zone.mine_galeries"
+      },
+      {
+        "id": "champignons_galeries_ouest",
+        "profession": "herboristerie",
+        "item": "item.champignon_souterrain",
+        "count": 1,
+        "position": [
+          -14,
+          32
+        ],
+        "respawnMs": 120000,
+        "xp": 10,
+        "zone": "zone.mine_galeries"
+      },
+      {
+        "id": "filon_argent_filons_est",
+        "profession": "minage",
+        "item": "item.minerai_d_argent",
+        "count": 1,
+        "position": [
+          28,
+          25.5
+        ],
+        "respawnMs": 180000,
+        "xp": 18,
+        "zone": "zone.mine_filons"
+      },
+      {
+        "id": "filon_argent_filons_ouest",
+        "profession": "minage",
+        "item": "item.minerai_d_argent",
+        "count": 1,
+        "position": [
+          -28,
+          27.5
+        ],
+        "respawnMs": 180000,
+        "xp": 18,
+        "zone": "zone.mine_filons"
+      },
+      {
+        "id": "filon_cuivre_filons",
+        "profession": "minage",
+        "item": "item.minerai_de_cuivre",
+        "count": 1,
+        "position": [
+          2,
+          31.5
+        ],
+        "respawnMs": 120000,
+        "xp": 14,
+        "zone": "zone.mine_filons"
+      },
+      {
+        "id": "amas_du_seuil_filons",
+        "profession": "minage",
+        "item": "item.eclat_brut_du_seuil",
+        "count": 1,
+        "position": [
+          10,
+          28
+        ],
+        "respawnMs": 1800000,
+        "xp": 24,
+        "zone": "zone.mine_filons"
+      },
+      {
+        "id": "cristaux_de_roche_ouest",
+        "profession": "minage",
+        "item": "item.cristal_de_roche",
+        "count": 1,
+        "position": [
+          -12,
+          8
+        ],
+        "respawnMs": 180000,
+        "xp": 16,
+        "zone": "zone.mine_cristaux"
+      },
+      {
+        "id": "cristaux_de_roche_est",
+        "profession": "minage",
+        "item": "item.cristal_de_roche",
+        "count": 1,
+        "position": [
+          12.5,
+          12
+        ],
+        "respawnMs": 180000,
+        "xp": 16,
+        "zone": "zone.mine_cristaux"
+      },
+      {
+        "id": "champignons_cristaux",
+        "profession": "herboristerie",
+        "item": "item.champignon_souterrain",
+        "count": 1,
+        "position": [
+          -13,
+          27.8
+        ],
+        "respawnMs": 120000,
+        "xp": 10,
+        "zone": "zone.mine_cristaux"
+      },
+      {
+        "id": "amas_du_seuil_cristaux_moyen",
+        "profession": "minage",
+        "item": "item.eclat_brut_du_seuil",
+        "count": 2,
+        "position": [
+          -19.5,
+          30
+        ],
+        "respawnMs": 2700000,
+        "xp": 30,
+        "zone": "zone.mine_cristaux"
+      },
+      {
+        "id": "amas_du_seuil_cristaux_grand",
+        "profession": "minage",
+        "item": "item.eclat_brut_du_seuil",
+        "count": 3,
+        "position": [
+          0,
+          37.5
+        ],
+        "respawnMs": 3600000,
+        "xp": 40,
+        "zone": "zone.mine_cristaux"
+      },
+      {
+        "id": "cresson_suintements_ouest",
+        "profession": "herboristerie",
+        "item": "item.cresson_des_suintements",
+        "count": 1,
+        "position": [
+          -24,
+          29
+        ],
+        "respawnMs": 120000,
+        "xp": 12,
+        "zone": "zone.grottes_noyees_bassins"
+      },
+      {
+        "id": "cresson_suintements_est",
+        "profession": "herboristerie",
+        "item": "item.cresson_des_suintements",
+        "count": 1,
+        "position": [
+          25.5,
+          28.8
+        ],
+        "respawnMs": 120000,
+        "xp": 12,
+        "zone": "zone.grottes_noyees_bassins"
+      },
+      {
+        "id": "lamelles_d_eclat_ouest",
+        "profession": "minage",
+        "item": "item.lamelle_d_eclat",
+        "count": 1,
+        "position": [
+          -26,
+          32.5
+        ],
+        "respawnMs": 180000,
+        "xp": 16,
+        "zone": "zone.grottes_noyees_epaves"
+      },
+      {
+        "id": "lamelles_d_eclat_est",
+        "profession": "minage",
+        "item": "item.lamelle_d_eclat",
+        "count": 1,
+        "position": [
+          18.5,
+          35
+        ],
+        "respawnMs": 180000,
+        "xp": 16,
+        "zone": "zone.grottes_noyees_epaves"
+      },
+      {
+        "id": "cresson_sources",
+        "profession": "herboristerie",
+        "item": "item.cresson_des_sources",
+        "count": 1,
+        "position": [
+          -6,
+          -18
+        ],
+        "respawnMs": 600000,
+        "xp": 20,
+        "seasons": [
+          "spring"
+        ]
       }
     ],
     "forge": {

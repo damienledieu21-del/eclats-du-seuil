@@ -1981,6 +1981,16 @@ Constats en jeu du 19 décembre 2026 (11 h 10, build de `main` 9cb91b2, sauvegar
 - **Tests** : `V32323TroupeTests` (ordre identique sur 544 troupes : toutes les façons de suivre, de tomber, en combat ou non ; le geste de l'essai rejoué ; fond de la barre caché avec elle ; textes 0.66.0) ; `V32322TroupeTests` et la version des textes dans six tests mis à jour.
 - **Limites** : rien n'a été vu dans Unity ; si le motif reste coupé, une capture dira s'il s'agit d'autre chose que ce fond (la note est en corps 12, sur 180 de large).
 
+## Les restes des Vallons dans Unity (V3.23.27)
+
+Affichage seulement ; rien n'a été vu dans Unity (compilation de contrôle seulement). Détail du contenu : [MONDE.md](MONDE.md#les-restes-des-vallons-v32327).
+
+- **Nœuds des dessous** : `WorldMarkers` pose les nœuds de `AdventureSession.Nodes()`, qui rend désormais ceux de la zone en cours (mine, grottes noyées) : filons de cuivre et d'argent, amas du Seuil (trois tailles), cristaux de roche, champignons souterrains, cresson des suintements, amas de lamelles d'Éclat, avec leurs modèles du lot C (`LotCModels.ForNode` ; échelle réelle pour les filons, amas et lamelles, plantes grossies deux fois).
+- **Crypte de la chapelle** : `SpaceView.Crypt` pose la table votive (C_IN2_C_1_02) et le coffre scellé (C_IN2_C_1_03) du lot C à la place de l'autel et du coffre du kit des cryptes, dans leur emprise (`LotCModels.ForCrypt`, premier lieu de la crypte retenu par `SpaceView.Cave`) ; sans le modèle, la pièce du kit reste.
+- **Écran titre** : `EdsGame.TickTitle` passe l'état Envers de la partie chargée (`AdventureSession.InEnvers`) : le titre de l'Envers (`titre_13_envers`) quand la dernière partie est dans l'Envers.
+- **Modèles reliés** (42 : les 25 butins des grottes noyées, 10 récoltes de la mine et des grottes, les 2 meubles de la crypte, les 4 plats de saison et le cresson des sources) : relancer **« Préparer l'essai de style »** pour qu'ils entrent dans `StyleCatalog.LotC` (seuls les modèles reliés y sont rangés). Les curiosités des grottes noyées se posent chez soi sur leur propre modèle (`HomeLook`, `LotCModels.ForItem`).
+- **Limites** : les armes des grottes noyées gardent en main la forme de l'épée (le modèle du lot C de chaque arme n'est pas encore tenu en main) ; Nyx a la forme simple de villageoise.
+
 ## Écran Troupe (V3.23.22)
 
 **Décision de Damien du 19 décembre 2026, 0 h 45** : un écran « Troupe » pour choisir qui suit le héros ([MONDE.md](MONDE.md#écran-troupe--qui-suit-le-héros-v32322) pour les règles). Compilé contre `tests/EdS.Unity.CompileCheck` seulement ; **rien n'est vu dans Unity depuis le cloud**. Aucune règle de combat, sauvegarde ni journal ne change ; textes 0.65.0.
