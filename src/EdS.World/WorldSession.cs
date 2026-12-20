@@ -425,14 +425,17 @@ namespace EdS.World
 
         private WorldSession(WorldSave save, CombatSetup zoneSetup, GameData data, CharacterProgression progression, ItemCatalog items,
             CombatantPlacement placement, IReadOnlyDictionary<string, string>? lootTables, ICombatLog? log, bool _, ZoneDefinition? hosted = null,
-            string? storyZone = null, IReadOnlyList<string>? caughtUp = null, (SeasonBook Book, SeasonState State)? seasonsAtStart = null)
+            string? storyZone = null, IReadOnlyList<string>? caughtUp = null, (SeasonBook Book, SeasonState State, long Utc)? seasonsAtStart = null)
         {
             _items = items;
             // V3.23.11 : contenu saisonnier et date connus dès l'ouverture (avant l'hôte des secteurs : la glace ouverte dès la première session).
-            if (seasonsAtStart is (SeasonBook book, SeasonState state))
+            if (seasonsAtStart is (SeasonBook book, SeasonState state, long utc))
             {
                 _seasons = book;
                 _civilSeason = state;
+                // V3.24.5 : la date projetée sur les jours du monde (crue des gués) dès la première session.
+                CivilUtcSeconds = utc;
+                _civilTick = save?.WorldTick ?? 0;
             }
             if (save is null) throw new ArgumentNullException(nameof(save));
             _progression = progression ?? throw new ArgumentNullException(nameof(progression));
@@ -533,6 +536,10 @@ namespace EdS.World
             if (_host != null && hosted != null)
             {
                 _host.SeasonalPassages = () => SeasonalPassageKeys(hosted);
+                // V3.24.5 : un gué en crue reste fermé (jour du monde de l'hôte : la session de la partie n'existe pas encore à la première ouverture).
+                var floodClock = new WorldClock(hosted.Setup.Combat.TickMilliseconds);
+                string floodWeather = storyZone ?? hosted.Id;
+                _host.ClosedPassages = tick => FloodedPassageKeys(hosted, floodClock.At(tick).Day, floodWeather, floodClock);
                 _host.SeasonRelocate = (at, radius) => OffSeasonalStrip(hosted, _seasons, at, radius);
             }
             if (_host != null)
@@ -1394,11 +1401,11 @@ namespace EdS.World
         /// <summary>Place d'entrée : la porte demandée, sinon le point sûr demandé, sinon l'entrée de la zone.</summary>
         /// <summary>V3.23.11 : contenu saisonnier et saison réelle d'une date connue dès l'ouverture (les deux ou aucun).</summary>
         /// <exception cref="ArgumentException">L'un sans l'autre.</exception>
-        private static (SeasonBook, SeasonState)? SeasonsAtStart(SeasonBook? seasons, long? civilUtcSeconds)
+        private static (SeasonBook, SeasonState, long)? SeasonsAtStart(SeasonBook? seasons, long? civilUtcSeconds)
         {
             if (seasons is null && civilUtcSeconds is null) return null;
             if (seasons is null || !(civilUtcSeconds is long utc)) throw new ArgumentException("Contenu saisonnier et date à l'ouverture : les deux ou aucun.", nameof(seasons));
-            return (seasons, SeasonCalendar.AtUtc(utc));
+            return (seasons, SeasonCalendar.AtUtc(utc), utc);
         }
 
         private static GroundVector EntryOf(ZoneDefinition zone, string? safePoint, string? door, GroundVector? place = null, bool exactPlace = false)
@@ -1570,6 +1577,7 @@ namespace EdS.World
                 // Relecture indépendante de la PR #156 : délégués et liste gardés d'un tick à l'autre (rien n'est alloué pour appeler l'hôte).
                 _tickPopulations.Clear();
                 _tickDone = false;
+                WatchFlood();   // V3.24.5 : la crue monte ou baisse avec le jour du monde (gués fermés ou rouverts)
                 RenewSeasonalSessions();   // revue Codex de la PR #206 : gel ou fonte en direct
                 _host.Step(null, _tickPopulations, _afterZone ??= AfterSector, _reserved ??= ReservedIn);
                 if (!_tickDone) AfterZone(Array.Empty<ZoneEvent>());   // le personnage n'est dans aucun secteur simulé (reprise d'un passage)

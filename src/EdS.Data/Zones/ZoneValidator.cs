@@ -831,7 +831,16 @@ namespace EdS.Data.Zones
         /// facultatifs (de 1 à <see cref="MaxEventFacts"/> faits : l'événement n'a lieu pour le personnage que s'il les connaît tous et n'en connaît
         /// aucun des seconds) et <c>stronger</c> facultatif (<c>fact</c>, <c>percent</c> de 101 à <see cref="MaxStrongerPercent"/> : créatures plus
         /// fortes quand le fait est connu) ; la version 19 est encore lue (sans eux).</remarks>
-        public const int CurrentSchemaVersion = 20;
+        /// <remarks>Version 21 (V3.24.5, « une météo qui compte ») : sorte d'événement <c>fire</c> (incendie d'un champ) et son <c>fire</c>
+        /// (champ en cases, puits, rythmes du feu et des fermiers, saisons : voir <see cref="WorldEventFire"/>) ; la version 20 est encore lue
+        /// (sans incendie).</remarks>
+        public const int CurrentSchemaVersion = 21;
+
+        /// <summary>V3.24.5 : version de l'incendie d'un champ (la version courante).</summary>
+        public const int FireSchemaVersion = 21;
+
+        /// <summary>V3.24.5 : version des conditions de faits des événements (V3.24.2), encore lue.</summary>
+        public const int FactsSchemaVersion = 20;
 
         /// <summary>V3.24.2 : version des rares nommées (V3.22), encore lue.</summary>
         public const int RaresSchemaVersion = 19;
@@ -984,6 +993,7 @@ namespace EdS.Data.Zones
                 || document.SchemaVersion == MirrorSchemaVersion   // V2.52 : la version 17 aussi (sans secrets)
                 || document.SchemaVersion == SecretsSchemaVersion   // V3.22 : la version 18 aussi (sans rares nommées)
                 || document.SchemaVersion == RaresSchemaVersion   // V3.24.2 : la version 19 aussi (sans conditions de faits des événements)
+                || document.SchemaVersion == FactsSchemaVersion   // V3.24.5 : la version 20 aussi (sans incendie)
                 ? document.SchemaVersion!.Value : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, supported, report))
                 return new ZoneLoadResult(report, null);
@@ -999,7 +1009,8 @@ namespace EdS.Data.Zones
             bool schema17 = document.SchemaVersion >= MirrorSchemaVersion;   // V2.51 : l'Envers (étage, reflet)
             bool schema18 = document.SchemaVersion >= SecretsSchemaVersion;   // V2.52 : secrets
             bool schema19 = document.SchemaVersion >= RaresSchemaVersion;   // V3.22 : créatures rares nommées
-            bool schema20 = document.SchemaVersion >= CurrentSchemaVersion;   // V3.24.2 : conditions de faits des événements
+            bool schema20 = document.SchemaVersion >= FactsSchemaVersion;   // V3.24.2 : conditions de faits des événements
+            bool schema21 = document.SchemaVersion >= FireSchemaVersion;   // V3.24.5 : incendie d'un champ
             ZoneData? d = document.Data;
             if (d is null)
             {
@@ -1419,12 +1430,14 @@ namespace EdS.Data.Zones
                 if (!schema10) report.Add("$.data.events", ValidationCode.InvalidValue, $"événements du monde : schéma {EventsSchemaVersion} attendu.");
                 else CheckEvents(d.Events, space, places, populations, items, scenario?.Combat.TickMilliseconds ?? 50, report, events,
                     scenario?.Progression.MaxLevel ?? EdS.Domain.Builds.ProgressionRules.MaxLevelLimit, schema11, SaveValidator.IsZoneId(d.Id) ? d.Id : null, schema12,
-                    schema20: schema20);
+                    schema20: schema20, schema21: schema21);
             }
             // Sous-lot V2.28b (2c), décision de Damien du 14 novembre 2026 (« AAA », 3) : dans une zone à région, chaque événement du monde est lié
             // au secteur de son lieu : toutes ses variantes (place, créatures, échos rôdeurs) y tiennent, à au moins 8 m de ses bords intérieurs.
             if (region != null && space != null)
-                for (int i = 0; i < events.Count; i++) CheckEventSector(events[i], d.Events!.FindIndex(x => x?.Id == events[i].Id), region, space, report);
+                for (int i = 0; i < events.Count; i++)
+                    if (events[i].Kind != WorldEventKind.Fire)   // V3.24.5 : un incendie n'a pas de créatures à tenir dans un secteur
+                        CheckEventSector(events[i], d.Events!.FindIndex(x => x?.Id == events[i].Id), region, space, report);
             // Sous-lot V2.28c : obstacles de l'aire. Une zone à région est simulée par secteurs : chaque espace simulé (secteur et marge, coupés à
             // l'aire) en garde au plus 256 ; une zone sans région est simulée d'un bloc : son aire aussi.
             if (space != null)

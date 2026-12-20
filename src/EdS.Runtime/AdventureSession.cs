@@ -456,7 +456,7 @@ namespace EdS.Runtime
             // Saisons : le contenu saisonnier (nœuds de saison, Échos de la brume, lac gelé et île).
             // Fichier absent (données d'essai réduites) : aucun contenu saisonnier, passages fermés (option prudente) ; présent, il doit être valide.
             string seasonsPath = SeasonJsonReader.PathIn(dataDirectory);
-            SeasonLoadResult? seasons = File.Exists(seasonsPath) ? SeasonJsonReader.ReadFile(seasonsPath, definition, craftingBook) : null;   // revue Codex de la PR #229 : nœuds de la vigne vérifiés
+            SeasonLoadResult? seasons = File.Exists(seasonsPath) ? SeasonJsonReader.ReadFile(seasonsPath, definition, craftingBook, catalog) : null;   // revue Codex de la PR #229 : nœuds de la vigne vérifiés
             // Grand Solitaire, 2e partie : les boss du monde (fichier absent, données d'essai réduites : aucun ; présent, il doit être valide).
             string bossesPath = WorldBossJsonReader.PathIn(dataDirectory);
             WorldBossLoadResult? worldBosses = File.Exists(bossesPath) ? WorldBossJsonReader.ReadFile(bossesPath, catalogTexts, definition, catalog, scenariosDirectory, data) : null;
@@ -891,6 +891,7 @@ namespace EdS.Runtime
             foreach (CorruptionNotice n in world.CorruptionNotices) CorruptionNoticeSaid(n);   // sous-lot V2.42.1 (même sans autre nouvelle)
             CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
             ChronicleMessages(world);   // V3.24.2 : chronique du Bourg (même sans autre nouvelle)
+            MeteoMessages(world);   // V3.24.5 : la crue qui monte ou baisse, un gué en crue tout près, la foudre sur les pierres levées
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
             foreach (DungeonNotice n in world.DungeonNotices) DungeonNoticeSaid(n);   // V3.21 : pièges, marée, réveil renforcé
             WorldBossMessages(world);
@@ -1207,6 +1208,9 @@ namespace EdS.Runtime
             if (ScarInReach != null) return PurifyScar();   // sous-lot V2.6 : puis le cœur d'une cicatrice
             if (AltarInReach != null) return PurifyAltar();   // sous-lot V2.42.1 : puis l'autel d'une terre corrompue
             if (SourceInReach) return ChallengeSource();   // sous-lot V2.42.3 : puis le défi de la source, au cercle des pierres levées
+            // V3.24.5 : puis le champ qui brûle (puiser, jeter le seau, faucher) et les épaves de la crue (fouiller), même touche.
+            if (FireInReach) return ActOnFire();
+            if (WreckInReach != null) return SearchWreck();
             // Revue Codex de la PR #243 (P1) : puis un coffre de la quête de reprise au fort (avant portes et PNJ ; la touche d'action).
             if (ChestInReach != null) return TakeChest();
             // V2.52a : puis un secret de la zone (coffre ou stèle de l'Envers), même touche.

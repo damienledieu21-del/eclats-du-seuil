@@ -446,11 +446,18 @@ namespace EdS.World
         private readonly Dictionary<string, long> _tried = new Dictionary<string, long>(StringComparer.Ordinal);
         private long _minuteSeen = -1;
 
+        /// <summary>
+        /// V3.24.5 : les événements que ce suivi fait vivre (créatures, failles), dans l'ordre de la zone : tous sauf l'incendie d'un champ,
+        /// sans créature, que la partie suit à part (<c>WorldSession.Fire</c>).
+        /// </summary>
+        private readonly List<WorldEventDefinition> _list;
+
         public WorldEvents(ZoneDefinition zone, string weatherZone, Func<WorldEventDefinition, string?>? sectorOf = null)
         {
             _zone = zone;
             _weatherZone = weatherZone;
-            foreach (WorldEventDefinition e in zone.Events)
+            _list = zone.Events.Where(e => e.Kind != WorldEventKind.Fire).ToList();
+            foreach (WorldEventDefinition e in _list)
             {
                 _runs[e.Id] = null;
                 _sectors[e.Id] = sectorOf?.Invoke(e);
@@ -534,7 +541,7 @@ namespace EdS.World
         public IReadOnlyList<WorldEventView> Views(Zone zone)
         {
             var list = new List<WorldEventView>();
-            foreach (WorldEventDefinition e in _zone.Events)
+            foreach (WorldEventDefinition e in _list)
             {
                 if (!(_runs[e.Id] is Run r)) continue;
                 var alive = r.Slots.Where(s => s.Current != null && !s.Dead && !s.Gone).Select(s => s.Current!).ToList();
@@ -583,7 +590,7 @@ namespace EdS.World
             }
             bool minuteChanged = now != _minuteSeen;
             _minuteSeen = now;
-            foreach (WorldEventDefinition e in _zone.Events)
+            foreach (WorldEventDefinition e in _list)
             {
                 Run? run = _runs[e.Id];
                 if (run is null)
@@ -623,7 +630,7 @@ namespace EdS.World
             }
             StepHaunts(world, sessionOf, reservedIn, now, nowTick, minuteChanged, notices);
             // Récompense due (sac plein à la réussite, ou dans une session précédente) : donnée dès qu'elle tient.
-            foreach (WorldEventDefinition e in _zone.Events)
+            foreach (WorldEventDefinition e in _list)
                 if (e.Settles && world.EventEntry(e).Owed)
                 {
                     if (world.GiveEventReward(e, notices)) _waitingAnnounced.Remove(e.Id);
@@ -639,7 +646,7 @@ namespace EdS.World
         /// </summary>
         private void Open(WorldSession world, long now, List<WorldEventNotice> notices)
         {
-            foreach (WorldEventDefinition e in _zone.Events)
+            foreach (WorldEventDefinition e in _list)
             {
                 if (!e.Settles) continue;
                 EventOccurrence? last = WorldEventSchedule.LastEnded(_zone.Id, _weatherZone, e, now);
@@ -1060,7 +1067,7 @@ namespace EdS.World
         /// <summary>Sous-lot V2.28b (2c) : créatures d'événement et échos rôdeurs du secteur <paramref name="sector"/>, dans l'ordre stable des événements et des clés.</summary>
         private IEnumerable<Slot> SlotsOf(string sector)
         {
-            foreach (WorldEventDefinition e in _zone.Events)
+            foreach (WorldEventDefinition e in _list)
                 if (SectorOf(e.Id) == sector && _runs[e.Id] is Run r)
                     foreach (Slot s in r.Slots) yield return s;
             foreach (KeyValuePair<string, Haunt> h in _haunts)

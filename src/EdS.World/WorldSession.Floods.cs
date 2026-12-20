@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using EdS.Data.Seasons;
+using EdS.Data.Zones;
+using EdS.Domain.Numerics;
+using EdS.Domain.Space;
+using EdS.Domain.Time;
+
+namespace EdS.World
+{
+    /// <summary>V3.24.5 : une épave sur la berge, telle que la partie la montre.</summary>
+    public sealed class WreckView
+    {
+        public FloodWreck Wreck { get; }
+
+        /// <summary>Dernier jour du monde de la crue qui l'a laissée (sa clé au registre).</summary>
+        public long FloodDay { get; }
+
+        internal WreckView(FloodWreck wreck, long floodDay)
+        {
+            Wreck = wreck;
+            FloodDay = floodDay;
+        }
+    }
+
+    /// <summary>V3.24.5 : refus de la fouille d'une épave (refus atomique : rien ne change).</summary>
+    public enum WreckRefusal
+    {
+        None = 0,
+
+        /// <summary>Aucune épave de ce nom sur la berge aujourd'hui (pas de crue finie, ou déjà fouillée).</summary>
+        NotHere = 1,
+
+        /// <summary>Trop loin de l'épave.</summary>
+        TooFar = 2,
+
+        /// <summary>Le sac ou la bourse ne peut pas tout prendre : rien n'est pris.</summary>
+        Full = 3,
+
+        /// <summary>Le registre du monde est presque plein (borne technique).</summary>
+        RegistryFull = 4,
+
+        /// <summary>Personnage vaincu ou absent de la session.</summary>
+        Unable = 5,
+    }
+
+    /// <summary>
+    /// V3.24.5 (« une météo qui compte », décision de Damien du 19 décembre 2026 : le gué en crue est coupé quelques jours au printemps,
+    /// <b>jamais le chemin</b> ; le pont et le voyage rapide restent ouverts, aucune quête n'est bloquée) : la crue des gués dans la partie,
+    /// recalculée (<see cref="FloodRules"/>) du jour du monde, de sa date réelle (projetée de celle fournie par l'hôte) et de la pluie des
+    /// jours d'avant. En crue, chaque session qui s'ouvre garde l'obstacle des gués (même ouverts pour de bon par la quête des passages, rien
+    /// n'est retiré du registre) ; quand la crue monte ou baisse avec le jour, les sessions qui touchent un gué sont renouvelées (comme la glace
+    /// du lac), et un joueur dans l'eau est porté sur la rive de son côté. Après la crue, ses épaves attendent sur la berge (fouillées une fois
+    /// par crue, clé au registre du monde). Sauvegarde inchangée.
+    /// </summary>
+    public sealed partial class WorldSession
+    {
+        /// <summary>V3.24.5 : portée de la fouille d'une épave (m).</summary>
+        public static readonly Fixed WreckReach = Fixed.FromInt(3);
+
+        /// <summary>État de la crue avec lequel les sessions ont été ouvertes ou renouvelées en dernier (null : aucune encore).</summary>
+        private bool? _floodKnown;
+
+        private string WeatherZone => _storyZone ?? Zone.Id;
+
+        /// <summary>V3.24.5 : le jour du monde <paramref name="day"/> est en crue (contenu saisonnier de version 4, date fournie ; sinon jamais).</summary>
+        public bool FloodOn(long day) => FloodAt(day, WeatherZone, Zone.Clock);
+
+        private bool FloodAt(long day, string weatherZone, WorldClock clock) =>
+            _seasons?.Flood is SeasonFlood f && FloodRules.Flooded(f, weatherZone, day, CivilDateOf(day, clock));
+
+        /// <summary>V3.24.5 : les gués sont en crue aujourd'hui.</summary>
+        public bool Flooded => FloodOn(Zone.Time.Day);
+
+        /// <summary>V3.24.5 : le passage <paramref name="passage"/> est un gué en crue maintenant.</summary>
+        public bool FordFlooded(string passage) => _seasons != null && _seasons.FloodsPassage(passage) && Flooded;
+
+        /// <summary>
+        /// V3.24.5 : clés des passages de <paramref name="zone"/> que la crue ferme maintenant (les gués de la crue, dans la zone du contenu
+        /// saisonnier) ; vide hors crue, sans contenu de version 4 ou sans date.
+        /// </summary>
+        /// <remarks>Appelé par l'hôte des secteurs à chaque session qui s'ouvre, avec son jour du monde ; la première fois, l'état de la crue
+        /// retenu pour les sessions (<see cref="WatchFlood"/> le compare ensuite à celui du moment).</remarks>
+        internal IEnumerable<string> FloodedPassageKeys(ZoneDefinition zone, long day, string weatherZone, WorldClock clock)
+        {
+            if (!(_seasons?.Flood is SeasonFlood f) || zone.Id != _seasons.ZoneId) return Array.Empty<string>();
+            bool flooded = FloodAt(day, weatherZone, clock);
+            _floodKnown ??= flooded;
+            if (!flooded) return Array.Empty<string>();
+            return zone.Passages.Where(p => f.Passages.Contains(p.Id)).Select(p => zone.PassageKey(p.Id)).ToList();
+        }
+
+        /// <summary>
+        /// À chaque tick, avant les renouvellements de saison : la crue a-t-elle monté ou baissé (jour du monde nouveau, date nouvelle) ? Les
+        /// sessions qui touchent un gué sont alors renouvelées avec l'aire nouvelle.
+        /// </summary>
+        private void WatchFlood()
+        {
+            if (!(_seasons?.Flood is SeasonFlood f) || !(Definition is ZoneDefinition zone) || zone.Id != _seasons.ZoneId) return;
+            bool now = Flooded;
+            if (_floodKnown is bool before && before != now && _host != null)
+            {
+                var obstacles = zone.Passages.Where(p => f.Passages.Contains(p.Id)).Select(p => p.Obstacle).ToList();
+                if (obstacles.Count > 0) _seasonChanged = (_seasonChanged ?? new List<string>()).Concat(obstacles).Distinct(StringComparer.Ordinal).ToList();
+            }
+            _floodKnown = now;
+        }
+
+        /// <summary>
+        /// V3.24.5 : le gué en crue le plus proche à moins de la distance d'avertissement (pour le dire avant d'y entrer : « Le gué est en
+        /// crue »), ou null. Dehors, dans la zone du contenu saisonnier seulement.
+        /// </summary>
+        public string? FloodedFordNear
+        {
+            get
+            {
+                if (!(_seasons?.Flood is SeasonFlood f) || !InSeasonZone || !Flooded || !(((INarrativeWorld)this).PlayerPosition is GroundVector at)) return null;
+                long warn = f.WarnMeters.Raw;
+                foreach (Passage p in Definition!.Passages)
+                {
+                    if (!f.Passages.Contains(p.Id) || !(Definition.Setup.Space?.Obstacles.FirstOrDefault(o => o.Id == p.Obstacle) is SpaceObstacle strip)) continue;
+                    long cx = 0, cz = 0;
+                    foreach (GroundVector q in strip.Points) { cx += q.X.Raw; cz += q.Z.Raw; }
+                    cx /= strip.Points.Count;
+                    cz /= strip.Points.Count;
+                    if (Planar.LengthSquared(checked(cx - at.X.Raw), checked(cz - at.Z.Raw)) <= checked(warn * warn)) return p.Id;
+                }
+                return null;
+            }
+        }
+
+        private Func<long, CivilDate?>? _dateOfDay;
+
+        /// <summary>V3.24.5 : les épaves sur la berge aujourd'hui, pas encore fouillées après leur crue (ordre des données).</summary>
+        public IReadOnlyList<WreckView> Wrecks
+        {
+            get
+            {
+                if (!(_seasons?.Flood is SeasonFlood f) || f.Wrecks.Count == 0 || !InSeasonZone) return Array.Empty<WreckView>();
+                long day = Zone.Time.Day;
+                Func<long, CivilDate?> dateOf = _dateOfDay ??= CivilDateOfDay;
+                var list = new List<WreckView>();
+                foreach (FloodWreck w in f.Wrecks)
+                    if (FloodRules.WreckThere(f, w, WeatherZone, day, dateOf, out long floodDay) && !Registered(FloodRules.WreckKey(Zone.Id, floodDay, w.Id)))
+                        list.Add(new WreckView(w, floodDay));
+                return list;
+            }
+        }
+
+        /// <summary>
+        /// V3.24.5 : fouille l'épave <paramref name="wreck"/> : tout ou rien (objets au sac, cuivre à la bourse, expérience sous le plafond),
+        /// réservé sur une copie de l'inventaire avant toute mutation ; sa clé entre au registre du monde (une fois par crue). Refus atomique.
+        /// </summary>
+        public WreckRefusal SearchWreck(string wreck, out WreckView? found)
+        {
+            found = null;
+            if (wreck is null) throw new ArgumentNullException(nameof(wreck));
+            if (IsDefeated || !(((INarrativeWorld)this).PlayerPosition is GroundVector at)) return WreckRefusal.Unable;
+            WreckView? v = Wrecks.FirstOrDefault(x => x.Wreck.Id == wreck);
+            if (v is null) return WreckRefusal.NotHere;
+            GroundVector w = v.Wreck.At;
+            if (Planar.LengthSquared(checked(w.X.Raw - at.X.Raw), checked(w.Z.Raw - at.Z.Raw)) > checked(WreckReach.Raw * WreckReach.Raw)) return WreckRefusal.TooFar;
+            if (RegistryRoom - 1 < DeathReserve) return WreckRefusal.RegistryFull;
+            Inventory trial = Inventory.Clone();
+            foreach ((string item, int count) in v.Wreck.Items)
+                if (trial.Add(item, count) != InventoryRefusal.None) return WreckRefusal.Full;
+            if (!EdS.Data.Saves.Coins.TryAdd(_character.Money, v.Wreck.Money, out long money)) return WreckRefusal.Full;
+            long xp = Math.Min(EdS.Data.Saves.SaveValidator.MaxXp, checked(_character.Xp + v.Wreck.Xp));
+            if (!Zone.Consume(FloodRules.WreckKey(Zone.Id, v.FloodDay, v.Wreck.Id))) return WreckRefusal.NotHere;
+            Inventory.CopyFrom(trial);
+            _character = _character.WithMoney(money).WithXp(xp);
+            found = v;
+            return WreckRefusal.None;
+        }
+    }
+}

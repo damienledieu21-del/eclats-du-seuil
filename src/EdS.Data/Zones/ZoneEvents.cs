@@ -53,6 +53,25 @@ namespace EdS.Data.Zones
 
         /// <summary>V3.24.2 (schéma 20) : créatures plus fortes quand un fait est connu (facultatif).</summary>
         public WorldEventStrongerData? Stronger { get; set; }
+
+        /// <summary>V3.24.5 (schéma 21) : incendie d'un champ (sorte « fire » seulement, obligatoire pour elle).</summary>
+        public WorldEventFireData? Fire { get; set; }
+    }
+
+    /// <summary>V3.24.5 (schéma 21) : le champ qui brûle, tel que lu.</summary>
+    public sealed class WorldEventFireData
+    {
+        public PointData? Origin { get; set; }
+        public Fixed? Cell { get; set; }
+        public int? Columns { get; set; }
+        public int? Rows { get; set; }
+        public List<PointData?>? Wells { get; set; }
+        public int? SpreadMinutes { get; set; }
+        public int? BurnMinutes { get; set; }
+        public int? LostCells { get; set; }
+        public int? FarmerMinutes { get; set; }
+        public int? FarmersPercent { get; set; }
+        public List<string?>? Seasons { get; set; }
     }
 
     /// <summary>Sous-lot V2.6 (schéma 11) : la cicatrice d'une faille, telle que lue, avant validation.</summary>
@@ -138,6 +157,12 @@ namespace EdS.Data.Zones
         /// halte ; à défendre en venant à bout des bandits avant la fin ; sans le joueur, l'issue est tirée (gardes, <see cref="WorldEventDefinition.GuardsPercent"/>).
         /// </summary>
         Caravan = 3,
+
+        /// <summary>
+        /// V3.24.5 (schéma 21, « une météo qui compte ») : un champ prend feu, en été, par temps clair ; le feu gagne case après case tant
+        /// qu'on ne l'éteint pas (seaux puisés aux puits, cases fauchées) ; sans créature (<see cref="WorldEventDefinition.Fire"/>).
+        /// </summary>
+        Fire = 4,
     }
 
     /// <summary>Sous-lot V2.5 : une créature d'un événement, sur le modèle d'une population de la zone.</summary>
@@ -305,8 +330,9 @@ namespace EdS.Data.Zones
             int announceMinutes, int durationMinutes, int aftermathMinutes, PopulationWeather? weather, string? place, GroundVector? refuge,
             IEnumerable<string> villagers, IEnumerable<WorldEventGroup> groups, int waves, long waveMs, WorldEventReward? reward, string? lostFact, int minLevel = 1, WorldEventScar? scar = null,
             string? caravan = null, int guardsPercent = 0, IEnumerable<string>? facts = null, IEnumerable<string>? notFacts = null, string? strongerFact = null,
-            int strongerPercent = 100)
+            int strongerPercent = 100, WorldEventFire? fire = null)
         {
+            Fire = fire;
             Facts = Frozen.List(facts ?? Array.Empty<string>(), nameof(facts));
             NotFacts = Frozen.List(notFacts ?? Array.Empty<string>(), nameof(notFacts));
             StrongerFact = strongerFact;
@@ -340,6 +366,12 @@ namespace EdS.Data.Zones
         }
 
         public static readonly IReadOnlyList<string> KindNames = Array.AsReadOnly(new[] { "raid", "rift", "hunt" });
+
+        /// <summary>V3.24.5 (schéma 21) : nom de la sorte « incendie d'un champ ».</summary>
+        public const string FireKindName = "fire";
+
+        /// <summary>V3.24.5 (schéma 21) : le champ qui brûle (incendie seulement), ou null.</summary>
+        public WorldEventFire? Fire { get; }
 
         /// <summary>Sous-lot V2.41.1 : nom de la sorte « attaque d'une caravane » (lue des données des caravanes seulement).</summary>
         public const string CaravanKindName = "caravan";
@@ -419,5 +451,97 @@ namespace EdS.Data.Zones
 
         /// <summary>Échos rôdeurs voulus au palier <paramref name="stage"/> pour une variante qui en a <paramref name="available"/>.</summary>
         public int HauntsAt(int stage, int available) => stage < HauntStage ? 0 : Math.Min(available, stage - HauntStage + 1);
+    }
+
+    /// <summary>V3.24.5 (schéma 21) : état d'une case du champ qui brûle.</summary>
+    public enum FireCellState
+    {
+        /// <summary>Blé debout (peut prendre feu).</summary>
+        Green = 0,
+
+        /// <summary>En feu.</summary>
+        Burning = 1,
+
+        /// <summary>Brûlé (perdu).</summary>
+        Burnt = 2,
+
+        /// <summary>Éteint à temps (mouillé : ne reprend pas).</summary>
+        Doused = 3,
+
+        /// <summary>Fauché (coupe-feu : ne prend pas).</summary>
+        Cut = 4,
+    }
+
+    /// <summary>
+    /// V3.24.5 (schéma 21, « une météo qui compte », valeurs proposées par Claude) : le champ d'un incendie, une grille de
+    /// <see cref="Columns"/> × <see cref="Rows"/> cases carrées de <see cref="Cell"/> m, coin bas à <see cref="Origin"/> (x et z croissants).
+    /// Le feu prend à la case de la variante tirée ; toutes les <see cref="SpreadMinutes"/> minutes du monde il gagne une case voisine (tirée
+    /// par un <c>Pcg32</c> sur la clé de l'occurrence et du pas) ; une case brûle <see cref="BurnMinutes"/> minutes puis est perdue. Le
+    /// joueur puise un seau à un puits (<see cref="Wells"/>), le jette sur une case en feu (éteinte) ou fauche une case voisine du feu
+    /// (coupe-feu). Les fermiers éteignent une case toutes les <see cref="FarmerMinutes"/> minutes (0 : jamais). Le feu éteint avec moins de
+    /// <see cref="LostCells"/> cases perdues : réussi ; sinon, ou encore en feu à la fin : manqué. Sans le joueur dans la zone, les fermiers
+    /// le sauvent seuls <see cref="FarmersPercent"/> fois sur cent (tirage fixe par occurrence). Seulement aux saisons <see cref="Seasons"/>
+    /// (de la date réelle fournie par l'hôte ; sans date : jamais).
+    /// </summary>
+    public sealed class WorldEventFire
+    {
+        public GroundVector Origin { get; }
+        public Fixed Cell { get; }
+        public int Columns { get; }
+        public int Rows { get; }
+        public IReadOnlyList<GroundVector> Wells { get; }
+        public int SpreadMinutes { get; }
+        public int BurnMinutes { get; }
+        public int LostCells { get; }
+        public int FarmerMinutes { get; }
+        public int FarmersPercent { get; }
+
+        /// <summary>Saisons de l'incendie : identifiants « spring », « summer », « autumn », « winter », dans l'ordre des données.</summary>
+        public IReadOnlyList<string> Seasons { get; }
+
+        public int Cells => Columns * Rows;
+
+        internal WorldEventFire(GroundVector origin, Fixed cell, int columns, int rows, IEnumerable<GroundVector> wells, int spreadMinutes, int burnMinutes,
+            int lostCells, int farmerMinutes, int farmersPercent, IEnumerable<string> seasons)
+        {
+            Origin = origin;
+            Cell = cell;
+            Columns = columns;
+            Rows = rows;
+            Wells = Frozen.List(wells, nameof(wells));
+            SpreadMinutes = spreadMinutes;
+            BurnMinutes = burnMinutes;
+            LostCells = lostCells;
+            FarmerMinutes = farmerMinutes;
+            FarmersPercent = farmersPercent;
+            Seasons = Frozen.List(seasons, nameof(seasons));
+        }
+
+        /// <summary>Centre de la case <paramref name="index"/> (colonne <c>index % Columns</c>, rangée <c>index / Columns</c>).</summary>
+        public GroundVector CenterOf(int index)
+        {
+            if (index < 0 || index >= Cells) throw new ArgumentOutOfRangeException(nameof(index));
+            Fixed half = Fixed.FromRaw(Cell.Raw / 2);
+            return new GroundVector(Origin.X + Cell * Fixed.FromInt(index % Columns) + half, Origin.Z + Cell * Fixed.FromInt(index / Columns) + half);
+        }
+
+        /// <summary>Case qui contient <paramref name="at"/>, ou -1 hors du champ.</summary>
+        public int CellAt(GroundVector at)
+        {
+            long dx = at.X.Raw - Origin.X.Raw, dz = at.Z.Raw - Origin.Z.Raw;
+            if (dx < 0 || dz < 0) return -1;
+            long c = dx / Cell.Raw, r = dz / Cell.Raw;
+            return c >= Columns || r >= Rows ? -1 : (int)(r * Columns + c);
+        }
+
+        /// <summary>Cases voisines (haut, bas, gauche, droite) de <paramref name="index"/>, dans l'ordre croissant.</summary>
+        public IEnumerable<int> Neighbours(int index)
+        {
+            int c = index % Columns, r = index / Columns;
+            if (r > 0) yield return index - Columns;
+            if (c > 0) yield return index - 1;
+            if (c < Columns - 1) yield return index + 1;
+            if (r < Rows - 1) yield return index + Columns;
+        }
     }
 }

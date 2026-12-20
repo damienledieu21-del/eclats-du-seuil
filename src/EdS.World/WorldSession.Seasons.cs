@@ -66,11 +66,19 @@ namespace EdS.World
             if (seasons is null) return Array.Empty<GroundVector>();
             foreach (Passage p in zone.Passages)
             {
-                if (!seasons.Passages.Any(s => s.Id == p.Id)) continue;   // seulement les passages saisonniers
+                bool ford = seasons.FloodsPassage(p.Id);   // V3.24.5 : un gué en crue
+                if (!ford && !seasons.Passages.Any(s => s.Id == p.Id)) continue;   // seulement les passages saisonniers
                 if (!(zone.Setup.Space?.Obstacles.FirstOrDefault(o => o.Id == p.Obstacle) is SpaceObstacle strip)) continue;
                 Fixed minX = strip.Points.Min(q => q.X), maxX = strip.Points.Max(q => q.X), minZ = strip.Points.Min(q => q.Z), maxZ = strip.Points.Max(q => q.Z);
                 Fixed m = radius + Fixed.FromInt(1);
                 if (at.X < minX - m || at.X > maxX + m || at.Z < minZ - m || at.Z > maxZ + m) continue;
+                // V3.24.5 : sur un gué qui monte, la rive de son côté, en face (le gué est une bande en travers de la rivière).
+                if (ford)
+                {
+                    IReadOnlyList<GroundVector> banks = FloodRules.BankSpots(strip.Points, at, radius);
+                    if (banks.Count > 0) return banks;
+                    continue;
+                }
                 // Les deux bouts du grand axe, le plus proche d'abord (à égalité : le bout bas d'abord, ordre fixe).
                 if (maxZ - minZ >= maxX - minX)
                 {
@@ -105,11 +113,14 @@ namespace EdS.World
         /// dernier instant fourni par l'hôte et le tick du monde où il l'a été (une journée du monde dure <see cref="WorldClock.DayLengthMs"/>
         /// de jeu) ; null sans date fournie ou hors du calendrier.
         /// </summary>
-        public CivilDate? CivilDateOfDay(long day)
+        public CivilDate? CivilDateOfDay(long day) => CivilDateOf(day, Zone.Clock);
+
+        /// <summary>V3.24.5 : <see cref="CivilDateOfDay"/> avec l'horloge <paramref name="clock"/> (l'hôte des secteurs, avant la session de la partie).</summary>
+        private CivilDate? CivilDateOf(long day, WorldClock clock)
         {
             if (!(CivilUtcSeconds is long utc) || day < 0) return null;
-            long noon = WorldEventSchedule.TickAt(Zone.Clock, checked(day * WorldClock.MinutesPerDay + WorldClock.MinutesPerDay / 2));
-            long ms = checked((noon - _civilTick) * Zone.Clock.TickMilliseconds);
+            long noon = WorldEventSchedule.TickAt(clock, checked(day * WorldClock.MinutesPerDay + WorldClock.MinutesPerDay / 2));
+            long ms = checked((noon - _civilTick) * clock.TickMilliseconds);
             long seconds = checked(utc + (ms >= 0 ? ms / 1000 : -((-ms + 999) / 1000)));
             if (seconds < ParisTime.MinUnixSeconds || seconds > ParisTime.MaxUnixSeconds) return null;
             return ParisTime.ToLocal(seconds).Date;

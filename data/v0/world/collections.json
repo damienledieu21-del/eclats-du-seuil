@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 3,
   "kind": "collections",
-  "contentVersion": "0.9.0-provisoire",
+  "contentVersion": "0.10.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -1069,6 +1069,27 @@
             "item.remede_de_l_aube",
             "item.potion_de_soin",
             "item.ferrure"
+          ],
+          "thresholds": [
+            1,
+            3,
+            10
+          ]
+        },
+        {
+          "id": "species.v3245.fils_orage",
+          "name": "text.v3245.espece.fils_orage.name",
+          "group": "rares",
+          "creatures": [
+            "echo_rare_fils_orage"
+          ],
+          "habitat": "text.v3245.espece.fils_orage.habitat",
+          "lore": "text.v3245.espece.fils_orage.lore",
+          "weakness": "text.v3245.espece.fils_orage.faible",
+          "loot": [
+            "item.poussiere_d_echo",
+            "item.braise_du_seuil",
+            "item.rune_du_souffle"
           ],
           "thresholds": [
             1,

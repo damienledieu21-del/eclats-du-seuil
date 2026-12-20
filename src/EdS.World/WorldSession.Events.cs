@@ -222,6 +222,7 @@ namespace EdS.World
             _queuedNotices.Clear();
             if (_events != null) notices.AddRange(_host is null ? _events.Step(this, Zone, FormsToCome) : _events.Step(this, Zone, _sessionOf ??= SessionOfSector, _formsIn ??= FormsIn));
             if (_events != null) StepScars(notices);   // sous-lot V2.6 : paliers gagnés avec les jours, fait « profonde »
+            StepFire(notices);   // V3.24.5 : l'incendie d'un champ (sans créature, suivi à part)
             foreach (string fact in _eventFacts)
                 if (Narrative != null) Narrative.Learn(fact, story);
                 else if (!_pendingFacts.Contains(fact)) _pendingFacts.Add(fact);

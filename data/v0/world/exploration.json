@@ -2,7 +2,7 @@
   "$schema": "../../schemas/exploration.schema.json",
   "schemaVersion": 2,
   "kind": "exploration",
-  "contentVersion": "0.4.0-provisoire",
+  "contentVersion": "0.5.0-provisoire",
   "data": {
     "ranks": [
       {
@@ -1045,6 +1045,25 @@
         "text": "text.v319.stone.pierre_des_cendres.text",
         "rewards": {
           "xp": 260
+        }
+      },
+      {
+        "id": "pierre_de_l_orage",
+        "zone": "zone.vallons",
+        "name": "text.v3245.stone.pierre_de_l_orage.name",
+        "era": "cendres",
+        "position": [
+          1580,
+          -626
+        ],
+        "text": "text.v3245.stone.pierre_de_l_orage.text",
+        "legible": {
+          "weather": [
+            "storm"
+          ]
+        },
+        "rewards": {
+          "xp": 150
         }
       },
       {
