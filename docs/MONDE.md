@@ -2683,3 +2683,91 @@ avait déjà sa cicatrice (V2.6).
 chantiers v3, zones schéma 20) et `V3242SouvenirsTests` (partie de `V257QuetesTests` : tour du hameau qui se relève seule avec son guetteur,
 revanche selon le verdict, la quête de bout en bout aux deux verdicts jugés, chronique rebâtie puis datée et gardée, même partie même
 chronique, portée du panneau).
+
+## Échoppes d'artisan : le moteur commun et la boulangerie (V3.24.6)
+
+**Décisions de Damien du 19 décembre 2026, 20 h 30** ([plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#2-une-échoppe-pour-chaque-métier-la-boulangerie-et-les-six-autres)) :
+chacun des 7 métiers a son échoppe (étal, clients, réputation de métier, commandes) ; un PNJ commis par métier vend un peu en l'absence du
+joueur (trois pièces par jour au plus, sans réputation ; pour la boulangerie, **Firmin**) ; **un plafond de gains par jour et par
+échoppe** ; seules les pièces fabriquées ou récoltées par le joueur se vendent ; la réputation de métier ne donne jamais de puissance.
+Ce sous-lot pose **le moteur commun** (`WorldSession.Stalls`, `stalls.json`, `character.stalls`) et **la boulangerie** ; les six autres
+échoppes (V3.24.6b, c et d) n'ajouteront que des données et des textes. Les étals d'artisan sont **distincts des boutiques des marchands**
+(`WorldSession.Shops`, `ShopRules`) : la boulangerie de Firmin garde son commis **Bastien** ; l'échoppe du joueur est un étal du marché.
+
+Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propositions de Claude**.
+
+### L'étal
+
+- **Où** : au nord de la place du marché du Bourg, en (−1 091 ; −24), tourné vers la place (hors des obstacles, à plus de 6 m de tout PNJ :
+  à 3 m de l'étal, on le tient sans personne à portée de parole). Décor seulement (formes simples), aucun obstacle.
+- **Louer** : 150 cuivre, une fois pour toutes, au prévôt du marché (le PNJ du prévôt reste **à créer** : en attendant, on loue à l'étal).
+  Touche d'action à 3 m de l'étal : « F : un étal à louer (Boulangerie, 150 cuivre) », puis « F : tenir ton échoppe (Boulangerie) ».
+- **Poser** : seulement les **pièces de ta main** (règle des prix du 7 novembre 2026 : acheter puis revendre ne rapporte rien). Une pièce
+  signée de ta main (pâtisserie de concours, chef-d'œuvre) se pose telle quelle ; une pièce sans marque se pose dans la limite de tes
+  **pièces faites** : chaque fabrication ou récolte réussie d'une pièce que vend une échoppe s'y ajoute (par objet et qualité, 9 999 au plus),
+  chaque pose en prend autant, chaque reprise les rend. On ne pose donc jamais plus de pièces d'un objet qu'on n'en a fait : une pièce
+  achetée ne peut prendre la place que d'une pièce faite qui a été mangée, vendue au marchand ou livrée, ce qui ne rapporte rien de plus.
+  Les pièces de ta main ne partent pas au combat (elles ne sont pas réservées à l'ouverture de la session ; elles se mangent toujours),
+  comme la pâtisserie de concours. Une pièce signée d'un autre, avec des propriétés, de l'usure ou un travail de forge, ou que l'échoppe ne
+  vend pas, est refusée.
+- **Cases** : 6 au palier « mitron », 9 à « fournier » (300), 12 à « maître boulanger des Vallons » (700) ; une case reçoit une pile de la
+  même pièce (objet, qualité, marque).
+
+### Les clients
+
+- **La demande du jour** est tirée par `Pcg32` sur la clé `zone.vallons/stall/boulangerie/<jour>` (même journée, mêmes clients) : 10
+  clients, plus 8 au grand jour de marché et 4 un jour de fête, 110 % l'hiver, 90 % l'été, 60 % un jour pluvieux et 40 % un jour d'orage,
+  24 au plus ; chacun passe à une minute du marché (7 h à 18 h), veut une pièce (pondérée : le pain d'abord), une ou deux (25 %) ; s'il ne
+  la trouve pas, il prend la première pièce de l'étal avec 60 % de chances.
+- **Prix** : le prix de la pièce (pain de campagne 14, croissant 18, brioche 38, tarte 90, pièce montée 170…), × 125 % supérieure, × 150 %
+  chef-d'œuvre, × le palier des villageois (les pour cent que paient les marchands : 70 % haï à 120 % héros), arrondi.
+- **Tenir l'étal** (présent, vivant, à 3 m, hors combat) : chaque client qui passe achète en personne : +2 de réputation de métier par
+  pièce, et les villageois +1 le premier jour de marché tenu, une fois par jour. **Héler les passants** (bouton de la fenêtre) fait venir
+  tout de suite le client suivant du jour (le jour du monde dure 3 h : sans cela, un client toutes les cinq minutes réelles).
+- **En ton absence**, Firmin vend au plus **3 pièces par jour**, sans réputation (décision 3 de Damien).
+- **Plafond** : 250 cuivre par jour pour la boulangerie (ventes en personne et de Firmin ensemble) ; au-delà, le client passe son chemin.
+- La journée se finit au changement de jour du monde : les derniers clients de la veille passent (Firmin vend), la nouvelle commence.
+
+### Les commandes
+
+- Une **commande ordinaire** s'offre un jour sur deux (50 %), tirée par `Pcg32` selon les poids : six pains de campagne pour maître Josse,
+  huit croissants pour la relève du capitaine Bérenger, quatre brioches pour Mathurin, quatre pains bénits pour frère Anselme, deux tartes
+  supérieures pour Rosalie, et, rarement, **la pièce montée d'un mariage** (deux fiancés du moulin). Une commande au plus à la fois ; un
+  délai de 2 à 4 jours du monde ; livrée (pièces de l'étal d'abord, puis du sac, toujours de ta main, de la qualité voulue au moins) :
+  cuivre et réputation de métier ; ratée, rien n'est perdu sinon la commande.
+- Une **commande de fête** s'offre pendant sa fête d'Orsédia, une fois par édition : galette des Lanternes, miches du banquet des Liens,
+  chaussons du Carnaval, tartes de la Foire, couronne des Moissons ; livrée pendant la fête, elle compte aussi pour l'activité de la fête
+  (sa monnaie, une fois par jour de fête comme les autres activités).
+- Trois recettes nouvelles au four de Firmin : **pain bénit** (niveau 2), **galette des Lanternes** (4), **pièce montée** (6).
+
+### Sauvegarde
+
+Version 45 : `character.stalls` (pièces de ta main, échoppes louées : réputation de métier, cases, journée en cours, commande, fêtes) ;
+une sauvegarde de version 44 ou antérieure est lue sans échoppe ([DONNEES.md](DONNEES.md#échoppes-dartisan-v3246)).
+
+### Dans Unity
+
+L'étal en formes simples (tréteaux, auvent rayé une fois loué, enseigne), garni d'une forme par case, un client qui s'arrête quelques
+secondes à chaque vente en personne ; la fenêtre de l'échoppe (F à l'étal, Échap ou F pour fermer) fige le jeu comme la chronique
+([UNITY.md](UNITY.md#échoppes-dartisan-v3246)). Rien n'est vu dans Unity depuis le cloud : l'essai en jeu de Damien juge.
+
+### Lieu d'essai
+
+`eds essai-sauvegarde <sortie.json> --lieu etal` : derrière l'étal, à 9 h 10, l'échoppe louée (4 pains posés, réputation 290 : cinq pièces
+vendues en personne passent « fournier »), des pièces de ta main au sac, deux brioches achetées (« de ta main : 4 » sur 6), une tarte
+supérieure signée, la commande « pain du hameau » prête à livrer.
+
+### Limites connues
+
+- Le prévôt du marché n'existe pas encore (PNJ à créer) : on loue à l'étal. Firmin vend « à l'étal » sans s'y tenir (son emploi du temps ne
+  change pas). Les paliers donnent un titre affiché et des cases, pas encore de recettes ni de meubles (V3.24.6d avec le titre de maître
+  artisan). La réputation de métier ne vient pas encore des concours.
+- Les pièces faites avant la V3.24.6 ne comptent pas (une partie d'avant n'a aucune pièce de ta main ; la pâtisserie signée, si).
+- La demande d'une journée passée se recalcule de la date fournie par l'hôte : une partie reprise un autre jour réel peut voir une autre
+  demande pour la même journée du monde (au plus les clients de cette journée, jamais deux fois le même rang).
+- Les récoltes (nœuds) comptent comme pièces de ta main, la pêche pas encore (V3.24.6d, poissonnerie).
+
+**Tests** : `V3246EchoppesTests` (formats et refus au chemin précis, sauvegarde v45 aller-retour et v44/v33 lues, schémas JSON, demande et
+prix, offre de commande, louer/poser/reprendre et refus atomiques, étal plein et pièces signées, clients hélés, plafond et réputation, le
+commis en ton absence, propriété « acheter puis revendre ne rapporte rien », pièces de ta main à la fabrication, commandes prises, livrées,
+perdues, lieu d'essai « etal », branchement Unity).

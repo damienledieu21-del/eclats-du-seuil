@@ -2255,3 +2255,24 @@ maître Josse, qui offre « La revanche de la bande » ; les feux brûlent sur l
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples à remplacer
 par des modèles si Damien le veut ; la page de la chronique n'est pas encore un onglet du livre (la fenêtre du panneau montre les 64
 dernières) ; le décor ne suit pas encore la pente du terrain sous chaque pièce (posé sur le sol au point d'ancrage).
+
+## Échoppes d'artisan (V3.24.6)
+
+Décisions de Damien du 19 décembre 2026, 20 h 30 (une échoppe pour chaque métier ; ce sous-lot : le moteur commun et la boulangerie ;
+[MONDE.md](MONDE.md#échoppes-dartisan-le-moteur-commun-et-la-boulangerie-v3246)).
+
+- **`StallView`** (formes simples, sans modèle acheté) : l'étal de chaque échoppe du catalogue dans sa zone (tréteaux, plateau, quatre
+  perches, auvent de toile, rayé une fois l'échoppe louée, enseigne côté place) ; une forme par case posée (jusqu'à trois miches par case,
+  plus grosses pour une pièce chère, dorées pour une pièce supérieure) ; un client (capsule, panier) s'arrête devant l'étal 5 s de jeu après
+  chaque vente en personne (`AdventureSession.StallVisits`). Décor refait quand les pièces changent (relu deux fois par seconde).
+- **Fenêtre de l'échoppe** (F à l'étal, `AdventureSession.Interact` après les PNJ à portée ; invite `StallHint`) : à louer, le loyer et la
+  règle (« seules les pièces de ta main ») et le bouton « Louer l'étal » ; louée, le palier et la réputation de métier, la journée (marché,
+  cuivre du jour sur le plafond, clients passés, ventes de Firmin), les cases (« Reprendre »), le sac (pièces que vend l'échoppe, « de ta
+  main : n », « Poser 1 » et « Poser n », pages de huit), la commande du jour (« Accepter ») ou en cours (« Livrer »), « Héler les
+  passants ». Comme la chronique : elle fige le jeu, couvre les boutons tactiles, bloque les raccourcis des écrans ; Échap ou F la ferment ;
+  la touche qui la ferme ne la rouvre pas (`_stallClosedAt`).
+- Annonces : ventes en personne (« Un client t'achète … : +n cuivre, +n de réputation de métier »), ventes de Firmin, client qui passe son
+  chemin, commande perdue, palier atteint, motif de chaque refus.
+
+**Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples (l'étal du
+marché acheté pourra les remplacer) ; le client est une capsule qui apparaît sans marcher ; Firmin ne vient pas se tenir à l'étal.
