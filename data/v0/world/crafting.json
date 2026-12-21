@@ -2,7 +2,7 @@
   "$schema": "../../schemas/crafting.schema.json",
   "schemaVersion": 5,
   "kind": "crafting",
-  "contentVersion": "0.21.0-provisoire",
+  "contentVersion": "0.22.0-provisoire",
   "data": {
     "maxLevel": 10,
     "xpToLevel": [
@@ -1563,6 +1563,148 @@
         "seasons": [
           "winter"
         ]
+      },
+      {
+        "id": "recipe.forge.fer_a_cheval",
+        "name": "text.v3246b.recipe.fer_a_cheval",
+        "profession": "forge",
+        "requiredLevel": 1,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_de_fer",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.fer_a_cheval",
+          "count": 1
+        },
+        "xp": 20
+      },
+      {
+        "id": "recipe.forge.pointes_de_fleche",
+        "name": "text.v3246b.recipe.pointes_de_fleche",
+        "profession": "forge",
+        "requiredLevel": 1,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_de_fer",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.pointes_de_fleche",
+          "count": 1
+        },
+        "xp": 20
+      },
+      {
+        "id": "recipe.forge.anneaux_de_maille",
+        "name": "text.v3246b.recipe.anneaux_de_maille",
+        "profession": "forge",
+        "requiredLevel": 2,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_de_fer",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.anneaux_de_maille",
+          "count": 1
+        },
+        "xp": 30
+      },
+      {
+        "id": "recipe.forge.serpe",
+        "name": "text.v3246b.recipe.serpe",
+        "profession": "forge",
+        "requiredLevel": 2,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_de_fer",
+            "count": 2
+          },
+          {
+            "item": "item.ferrure",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.serpe",
+          "count": 1
+        },
+        "xp": 35
+      },
+      {
+        "id": "recipe.herboristerie.tisane_de_sauge",
+        "name": "text.v3246b.recipe.tisane_de_sauge",
+        "profession": "herboristerie",
+        "requiredLevel": 1,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.sauge_de_pluie",
+            "count": 1
+          },
+          {
+            "item": "item.herbe_de_l_aube",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.tisane_de_sauge",
+          "count": 3
+        },
+        "xp": 20
+      },
+      {
+        "id": "recipe.herboristerie.febrifuge_de_lune",
+        "name": "text.v3246b.recipe.febrifuge_de_lune",
+        "profession": "herboristerie",
+        "requiredLevel": 2,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.chapeau_de_lune",
+            "count": 2
+          },
+          {
+            "item": "item.herbe_de_l_aube",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.febrifuge_de_lune",
+          "count": 2
+        },
+        "xp": 25
+      },
+      {
+        "id": "recipe.herboristerie.onguent_des_simples",
+        "name": "text.v3246b.recipe.onguent_des_simples",
+        "profession": "herboristerie",
+        "requiredLevel": 2,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.herbe_de_l_aube",
+            "count": 2
+          },
+          {
+            "item": "item.primevere_argentee",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.onguent_des_simples",
+          "count": 3
+        },
+        "xp": 25
       }
     ],
     "nodes": [

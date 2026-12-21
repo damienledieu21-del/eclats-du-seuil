@@ -1,9 +1,10 @@
 {
   "$schema": "../../schemas/stalls.schema.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "stalls",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
+    "provost": "npc.v3246b.prevot",
     "quality": {
       "superior": 125,
       "masterwork": 150
@@ -15,8 +16,8 @@
         "name": "text.v3246.stall.boulangerie.name",
         "zone": "zone.vallons",
         "at": [
-          -1091.0,
-          -24.0
+          -1091.5,
+          -17.5
         ],
         "facing": [
           0,
@@ -244,6 +245,445 @@
             "weight": 1,
             "festival": "festival.moissons",
             "activity": "patisserie"
+          }
+        ]
+      },
+      {
+        "id": "forge_armurerie",
+        "profession": "forge",
+        "name": "text.v3246b.stall.forge_armurerie.name",
+        "zone": "zone.vallons",
+        "at": [
+          -1084.0,
+          -20.0
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "rent": 200,
+        "clerk": "npc.v3246b.commis_forge",
+        "clerkDaily": 3,
+        "dailyCap": 350,
+        "open": "07:00",
+        "close": "18:00",
+        "reputation": {
+          "sale": 2,
+          "villagers": 1
+        },
+        "tiers": [
+          {
+            "id": "frappeur",
+            "floor": 0,
+            "slots": 6,
+            "name": "text.v3246b.stall.forge_armurerie.tier.frappeur"
+          },
+          {
+            "id": "forgeron",
+            "floor": 300,
+            "slots": 9,
+            "name": "text.v3246b.stall.forge_armurerie.tier.forgeron"
+          },
+          {
+            "id": "maitre",
+            "floor": 700,
+            "slots": 12,
+            "name": "text.v3246b.stall.forge_armurerie.tier.maitre"
+          }
+        ],
+        "demand": {
+          "base": 8,
+          "marketDay": 6,
+          "festival": 3,
+          "max": 20,
+          "rainyPercent": 70,
+          "stormyPercent": 50,
+          "twoPercent": 30,
+          "fallbackPercent": 50,
+          "seasons": {
+            "spring": 115,
+            "winter": 90
+          }
+        },
+        "goods": [
+          {
+            "item": "item.fer_a_cheval",
+            "price": 50,
+            "weight": 24
+          },
+          {
+            "item": "item.ferrure",
+            "price": 80,
+            "weight": 18
+          },
+          {
+            "item": "item.pointes_de_fleche",
+            "price": 50,
+            "weight": 18
+          },
+          {
+            "item": "item.pierre_a_aiguiser",
+            "price": 58,
+            "weight": 16
+          },
+          {
+            "item": "item.anneaux_de_maille",
+            "price": 80,
+            "weight": 12
+          },
+          {
+            "item": "item.serpe",
+            "price": 130,
+            "weight": 8
+          },
+          {
+            "item": "item.flux_de_forge",
+            "price": 28,
+            "weight": 6
+          }
+        ],
+        "orderPercent": 50,
+        "orders": [
+          {
+            "id": "pointes_des_archers",
+            "from": "text.v3246b.order.pointes_des_archers.from",
+            "item": "item.pointes_de_fleche",
+            "count": 4,
+            "days": 3,
+            "reward": 260,
+            "reputation": 35,
+            "weight": 20
+          },
+          {
+            "id": "anneaux_de_la_releve",
+            "from": "text.v3246b.order.anneaux_de_la_releve.from",
+            "item": "item.anneaux_de_maille",
+            "count": 3,
+            "days": 3,
+            "reward": 300,
+            "reputation": 40,
+            "weight": 18
+          },
+          {
+            "id": "anneaux_du_capitaine",
+            "from": "text.v3246b.order.anneaux_du_capitaine.from",
+            "item": "item.anneaux_de_maille",
+            "count": 5,
+            "days": 4,
+            "reward": 480,
+            "reputation": 60,
+            "weight": 6
+          },
+          {
+            "id": "pierres_des_mercenaires",
+            "from": "text.v3246b.order.pierres_des_mercenaires.from",
+            "item": "item.pierre_a_aiguiser",
+            "count": 4,
+            "days": 3,
+            "reward": 280,
+            "reputation": 35,
+            "weight": 16
+          },
+          {
+            "id": "fers_de_l_ecurie",
+            "from": "text.v3246b.order.fers_de_l_ecurie.from",
+            "item": "item.fer_a_cheval",
+            "count": 4,
+            "days": 3,
+            "reward": 240,
+            "reputation": 30,
+            "weight": 16
+          },
+          {
+            "id": "ferrures_des_granges",
+            "from": "text.v3246b.order.ferrures_des_granges.from",
+            "item": "item.ferrure",
+            "count": 3,
+            "days": 3,
+            "reward": 300,
+            "reputation": 35,
+            "weight": 14,
+            "seasons": [
+              "spring",
+              "summer"
+            ]
+          },
+          {
+            "id": "serpes_des_vergers",
+            "from": "text.v3246b.order.serpes_des_vergers.from",
+            "item": "item.serpe",
+            "count": 2,
+            "days": 4,
+            "reward": 340,
+            "reputation": 45,
+            "weight": 12,
+            "seasons": [
+              "autumn"
+            ]
+          },
+          {
+            "id": "lot_de_la_garnison",
+            "from": "text.v3246b.order.lot_de_la_garnison.from",
+            "item": "item.pointes_de_fleche",
+            "count": 6,
+            "days": 4,
+            "reward": 420,
+            "reputation": 60,
+            "weight": 4
+          },
+          {
+            "id": "pointes_du_tournoi",
+            "from": "text.v3246b.order.pointes_du_tournoi.from",
+            "item": "item.pointes_de_fleche",
+            "count": 5,
+            "days": 3,
+            "reward": 300,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.grand_tournoi",
+            "activity": "tir"
+          },
+          {
+            "id": "ferrures_des_artisans",
+            "from": "text.v3246b.order.ferrures_des_artisans.from",
+            "item": "item.ferrure",
+            "count": 3,
+            "days": 3,
+            "reward": 300,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.artisans",
+            "activity": "atelier"
+          }
+        ]
+      },
+      {
+        "id": "officine",
+        "profession": "herboristerie",
+        "name": "text.v3246b.stall.officine.name",
+        "zone": "zone.vallons",
+        "at": [
+          -1110.0,
+          -36.0
+        ],
+        "facing": [
+          1,
+          0
+        ],
+        "rent": 200,
+        "clerk": "npc.v3246b.commis_officine",
+        "clerkDaily": 3,
+        "dailyCap": 300,
+        "open": "07:30",
+        "close": "18:00",
+        "reputation": {
+          "sale": 2,
+          "villagers": 1
+        },
+        "tiers": [
+          {
+            "id": "cueilleur",
+            "floor": 0,
+            "slots": 6,
+            "name": "text.v3246b.stall.officine.tier.cueilleur"
+          },
+          {
+            "id": "herboriste",
+            "floor": 300,
+            "slots": 9,
+            "name": "text.v3246b.stall.officine.tier.herboriste"
+          },
+          {
+            "id": "maitre",
+            "floor": 700,
+            "slots": 12,
+            "name": "text.v3246b.stall.officine.tier.maitre"
+          }
+        ],
+        "demand": {
+          "base": 9,
+          "marketDay": 6,
+          "festival": 3,
+          "max": 22,
+          "rainyPercent": 80,
+          "stormyPercent": 60,
+          "twoPercent": 30,
+          "fallbackPercent": 55,
+          "seasons": {
+            "winter": 130,
+            "summer": 110,
+            "spring": 90
+          }
+        },
+        "goods": [
+          {
+            "item": "item.potion_de_soin",
+            "price": 55,
+            "weight": 24
+          },
+          {
+            "item": "item.tisane_de_sauge",
+            "price": 32,
+            "weight": 18
+          },
+          {
+            "item": "item.febrifuge_de_lune",
+            "price": 50,
+            "weight": 14
+          },
+          {
+            "item": "item.onguent_des_simples",
+            "price": 45,
+            "weight": 14
+          },
+          {
+            "item": "item.herbe_de_l_aube",
+            "price": 20,
+            "weight": 12
+          },
+          {
+            "item": "item.elixir_de_vigueur",
+            "price": 80,
+            "weight": 8
+          },
+          {
+            "item": "item.elixir_de_garde",
+            "price": 190,
+            "weight": 4
+          },
+          {
+            "item": "item.remede_de_l_aube",
+            "price": 200,
+            "weight": 4
+          },
+          {
+            "item": "item.sauge_de_pluie",
+            "price": 75,
+            "weight": 2
+          }
+        ],
+        "orderPercent": 50,
+        "orders": [
+          {
+            "id": "tisanes_de_l_infirmerie",
+            "from": "text.v3246b.order.tisanes_de_l_infirmerie.from",
+            "item": "item.tisane_de_sauge",
+            "count": 6,
+            "days": 3,
+            "reward": 260,
+            "reputation": 40,
+            "weight": 24,
+            "seasons": [
+              "autumn",
+              "winter"
+            ]
+          },
+          {
+            "id": "febrifuges_de_l_hospice",
+            "from": "text.v3246b.order.febrifuges_de_l_hospice.from",
+            "item": "item.febrifuge_de_lune",
+            "count": 4,
+            "days": 3,
+            "reward": 260,
+            "reputation": 40,
+            "weight": 24,
+            "seasons": [
+              "summer"
+            ]
+          },
+          {
+            "id": "onguents_de_la_moisson",
+            "from": "text.v3246b.order.onguents_de_la_moisson.from",
+            "item": "item.onguent_des_simples",
+            "count": 4,
+            "days": 3,
+            "reward": 230,
+            "reputation": 35,
+            "weight": 18,
+            "seasons": [
+              "summer",
+              "autumn"
+            ]
+          },
+          {
+            "id": "potions_de_la_garde",
+            "from": "text.v3246b.order.potions_de_la_garde.from",
+            "item": "item.potion_de_soin",
+            "count": 4,
+            "days": 3,
+            "reward": 280,
+            "reputation": 35,
+            "weight": 16
+          },
+          {
+            "id": "remede_de_mahaut",
+            "from": "text.v3246b.order.remede_de_mahaut.from",
+            "item": "item.remede_de_l_aube",
+            "count": 1,
+            "days": 2,
+            "reward": 260,
+            "reputation": 40,
+            "weight": 8
+          },
+          {
+            "id": "tisanes_de_gaspard",
+            "from": "text.v3246b.order.tisanes_de_gaspard.from",
+            "item": "item.tisane_de_sauge",
+            "count": 3,
+            "days": 3,
+            "reward": 140,
+            "reputation": 30,
+            "weight": 12,
+            "seasons": [
+              "winter"
+            ]
+          },
+          {
+            "id": "onguents_des_mercenaires",
+            "from": "text.v3246b.order.onguents_des_mercenaires.from",
+            "item": "item.onguent_des_simples",
+            "count": 3,
+            "days": 3,
+            "reward": 190,
+            "reputation": 35,
+            "weight": 12
+          },
+          {
+            "id": "elixirs_des_convalescents",
+            "from": "text.v3246b.order.elixirs_des_convalescents.from",
+            "item": "item.elixir_de_vigueur",
+            "count": 3,
+            "days": 4,
+            "reward": 320,
+            "reputation": 45,
+            "weight": 10,
+            "seasons": [
+              "spring"
+            ]
+          },
+          {
+            "id": "tisanes_du_givre",
+            "from": "text.v3246b.order.tisanes_du_givre.from",
+            "item": "item.tisane_de_sauge",
+            "count": 4,
+            "days": 3,
+            "reward": 220,
+            "reputation": 45,
+            "weight": 1,
+            "festival": "festival.givre",
+            "activity": "presents"
+          },
+          {
+            "id": "onguents_du_tournoi",
+            "from": "text.v3246b.order.onguents_du_tournoi.from",
+            "item": "item.onguent_des_simples",
+            "count": 4,
+            "days": 3,
+            "reward": 260,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.grand_tournoi",
+            "activity": "joute"
           }
         ]
       }
