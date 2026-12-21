@@ -2931,7 +2931,7 @@ supérieure signée, la commande « pain du hameau » prête à livrer.
   contenu du sac) ; un dialogue qui reprend puis donne la même pièce de même.
 - La demande d'une journée passée se recalcule de la date fournie par l'hôte : une partie reprise un autre jour réel peut voir une autre
   demande pour la même journée du monde (au plus les clients de cette journée, jamais deux fois le même rang).
-- Les récoltes (nœuds) comptent comme pièces de ta main, la pêche pas encore (V3.24.6d, poissonnerie).
+- Les récoltes (nœuds) comptent comme pièces de ta main ; la pêche aussi depuis la V3.24.6d (poissonnerie).
 
 **Tests** : `V3246EchoppesTests` (formats et refus au chemin précis, sauvegarde v46 aller-retour et v45/v44/v33 lues, schémas JSON, demande et
 prix, offre de commande, louer/poser/reprendre et refus atomiques, étal plein et pièces signées, clients hélés, plafond et réputation, le
@@ -3132,6 +3132,91 @@ commande prête à livrer.
 
 **Tests** : `V3246cMenuiserieLapidaireTests` (version 3 et refus au chemin précis, versions 1 et 2 relues, données, places, commande d'une
 maison reconstruite, or, commis et plafond, lieux d'essai, prévôt, Unity) ; aides communes `EchoppesTestData`.
+
+## Poissonnerie, comptoir de minerai, commandes croisées et maître artisan (V3.24.6d)
+
+**Décisions 7 à 11 de Damien du 19 décembre 2026, 20 h 30** (une échoppe pour chacun des 7 métiers, un commis par métier, un plafond par
+échoppe, des commandes croisées à la récompense plus grosse, le titre « Maître artisan des Vallons » avec un meuble trophée, jamais de
+puissance) ; lancement validé le 21 décembre 2026. Les sept métiers ont maintenant leur échoppe. Toutes les valeurs, tous les noms et tous
+les textes ci-dessous sont des **propositions de Claude**, à relire et à juger en jeu.
+
+### Lieux et PNJ
+
+| Quoi | Où | Note |
+|---|---|---|
+| Étal de la **poissonnerie** | (−1 064,5 ; −40,5), rue du Marché, tourné vers la rue | à 8,3 m du prévôt |
+| Étal du **comptoir de minerai** | (−1 055,5 ; −40,5), rue du Marché | à 9 m de la poissonnerie |
+| **Nicolin, le fils du pêcheur** (commis de la poissonnerie, créé) | (−1 060 ; −53) | vend à ton étal en ton absence, sans s'y tenir |
+| **Berthe, la peseuse de minerai** (commis du comptoir, créée) | (−1 051,5 ; −50) | de même |
+| **Maclou, le crieur du ponton** (créé) | (6 ; −862), à l'entrée des pontons du lac | la criée du ponton ; explique la fraîcheur |
+| **Wilfrid, le chef des mineurs** (créé) | (1 012 ; 137), hameau des mineurs | commande cristaux et lingots |
+
+Mêmes règles de place qu'en V3.24.6c (plus de 6 m, 3,5 m, 5 m des portes), vérifiées pour les sept étals.
+
+### Poissonnerie (pêche)
+
+- **Loyer** 200 cuivre ; **plafond** 300 cuivre par jour ; marché de **6 h 30 à 16 h** ; commis Nicolin ; paliers **Pêcheur du ponton**,
+  **Poissonnier du marché**, **Maître poissonnier des Vallons**.
+- **Un poisson pêché est de ta main** (une prise au carnet compte aussitôt). **La fraîcheur** : un poisson pêché **le jour même** (du monde) se
+  vend **150 %** de son prix ; passé minuit, il est d'hier et se vend au prix ordinaire, sans autre perte. À l'étal, les poissons du jour et
+  ceux d'hier ont leurs cases à eux ; la nuit, ils se rejoignent. On pose d'abord les plus frais, on livre d'abord les moins frais.
+- **Demande** : 9 clients (+7 au grand jour de marché, +3 un jour de fête), 115 % l'hiver, 90 % l'été, 90 % sous la pluie, 60 % sous l'orage.
+- **Pièces** : gardon 14, perche 20, truite 30, brochet 75, lotte 45, omble chevalier 62, carpe dorée 160 (prix ordinaires) ; poisson fumé 34 et
+  panier de la criée 110 (sans fraîcheur).
+- **Recettes nouvelles** : poisson fumé (deux perches, un bois : 2, à la cabane du pêcheur), panier de la criée (3 gardons, 2 perches, au lac).
+- **Commandes** : la table de l'auberge (Mathurin), la **criée du ponton** (Maclou), l'abbaye (frère Aubin), les vivres de Baudouin, le dîner
+  d'Ermeline Vaudry, la soupe de la relève (le capitaine Bérenger), le vivier du château (Enguerrand), les lottes de Gaspard l'hiver ; fêtes :
+  la **Veillée** (« veillee ») et les **Feux du Seuil** (« feu »).
+
+### Comptoir de minerai (minage)
+
+- **Loyer** 200 cuivre ; **plafond** 400 cuivre par jour ; marché de 7 h à 18 h ; commis Berthe ; paliers **Piqueur de filon**, **Fondeur du
+  marché**, **Maître fondeur des Vallons**.
+- **Pièces** : minerai de fer 26, de cuivre 32, d'argent 75, cristal de roche 52, lamelle d'Éclat 40, Éclat brut 75, lingots de fer 100, de
+  cuivre 118, d'argent 270. **Recettes nouvelles** (à la forge) : un lingot pour trois minerais.
+- **Commandes** : Maëlle, Garin, Raoul (les forgerons), Aubin (la guilde), **Wilfrid** (les lampes et les pics des mineurs), Aymon Vaudry,
+  Ysaline ; fêtes : les **Artisans** (« demonstration ») et le **Grand Tournoi** (« joute »).
+- Un minerai trouvé (coffre, butin, récompense) n'est pas de ta main ; le lingot qu'on en coule l'est.
+
+### Commandes croisées
+
+- Le prévôt en propose (environ un jour sur quatre) **quand toutes les échoppes qu'elle demande sont louées** ; une en cours au plus.
+- Elle se livre **d'un coup** auprès de lui, des pièces de ta main seulement (à l'étal de chaque échoppe, puis au sac), **ou rien** : une
+  commande ratée ne coûte jamais une pièce. Récompense : au moins une fois et demie ce que valent les pièces à l'étal (le validateur refuse
+  une récompense qui ne les dépasse pas) ; réputation de métier dans **chaque** échoppe concernée.
+
+| Commande | Pièces | Cuivre |
+|---|---|---|
+| Les **noces du Bourg** | une pièce montée, un lit, deux alliances | 1 500 |
+| La **garnison de la tour** (Thibaut) | quatre bottes de pointes, deux lingots de fer | 700 |
+| Le **banquet du marché** (Mathurin) | huit pains, six poissons fumés, six tisanes | 880 |
+| Les **vendanges du château** (Enguerrand, été et automne) | trois caisses, deux dalles | 1 080 |
+| L'**hospice reconstruit** (sœur Hildegarde, une fois le dortoir de l'abbaye relevé) | quatre onguents, deux bancs, un mortier | 890 |
+| Le **convoi des mineurs** (Wilfrid) | deux ferrures, une roue, un panier de la criée | 910 |
+| La **vitrine des sept métiers** (Maître Eudes) | une ou deux pièces de chaque échoppe | 1 500 |
+
+### Maître artisan des Vallons
+
+Quand les **sept échoppes** sont au palier maximal de leur métier (700), le haut fait « Maître artisan » (50 points) donne le **titre « Maître
+artisan des Vallons »** et l'**enseigne du maître artisan**, un meuble pour ta maison, remis une seule fois. **Aucune puissance.**
+
+### Lieux d'essai
+
+`eds essai-sauvegarde <sortie.json> --lieu etal-poissonnerie` (truites et gardons du jour, perches d'hier, deux gardons d'ailleurs),
+`--lieu etal-comptoir`, et `--lieu commande-croisee` : devant Maître Eudes, les sept échoppes louées, les noces du Bourg prêtes ; la livraison
+fait passer la boulangerie au palier maximal, et donne le titre et l'enseigne.
+
+### Limites connues
+
+- Un poisson pêché avant cette version n'est pas de ta main. Des pièces fraîches et moins fraîches mêlées au sac : ce qui en sort par une autre
+  voie (cuisine, marchand) est compté comme les moins fraîches.
+- Le mariage reste une commande, pas un événement de village (décision de Damien du 20 décembre 2026). La réputation de métier ne vient pas des
+  concours.
+- L'enseigne prend le socle des trophées en attendant son modèle ; la criée du ponton est un PNJ, sans étal ni animation.
+- Rien n'a été vu dans Unity depuis le cloud : l'essai en jeu de Damien juge.
+
+**Tests** : `V3246dPoissonnerieComptoirTests` (échoppes version 4, sauvegarde v48 et collections version 5 au chemin précis, versions d'avant
+relues, données, places, fraîcheur, or, commandes croisées, titre, lieux d'essai, Unity).
 
 ## Nuits de lune fendue (V3.24.7)
 
