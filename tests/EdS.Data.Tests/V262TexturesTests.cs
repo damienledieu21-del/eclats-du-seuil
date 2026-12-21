@@ -66,6 +66,14 @@ public class V262TexturesTests
                 Assert.Contains("small.EncodeToPNG()", code, StringComparison.Ordinal);
                 code = code.Replace("shot.EncodeToPNG()", "", StringComparison.Ordinal).Replace("small.EncodeToPNG()", "", StringComparison.Ordinal);
             }
+            // Correctifs du 21 décembre 2026 (V3.24.7) : la lune fendue cherche l'astre du panorama du ciel dans une réduction faite par la carte
+            // graphique (texture neuve lue d'une texture de rendu), jamais dans la texture importée : cet appel seul, et seulement là.
+            if (Path.GetFileName(file) == "StyleWorld.cs")
+            {
+                Assert.Contains("read = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true);", code, StringComparison.Ordinal);
+                Assert.Single(System.Text.RegularExpressions.Regex.Matches(code, "GetPixels"));
+                code = code.Replace("read.GetPixels()", "", StringComparison.Ordinal);
+            }
             foreach (string read in new[] { "GetPixels32(", "GetPixels(", "GetPixel(", "GetPixelData", "GetRawTextureData", "EncodeToPNG", "EncodeToJPG" })
                 Assert.False(code.Contains(read, StringComparison.Ordinal), $"{Path.GetFileName(file)} lit des pixels ({read})");
         }

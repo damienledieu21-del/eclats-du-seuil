@@ -992,7 +992,7 @@ calendrier ; [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue), [M
 - **Calendrier** : `EdS.Domain/Time/LunarCalendar.cs`, fonction pure en entiers (aucune donnée) : cycle de 25 h, huit phases, Nuit Rouge du
   mois (UTC), veille de 24 h. Aucune horloge lue : la date vient de l'hôte (solo) ou du serveur (message `season`, protocole 6 inchangé :
   il porte l'instant UTC entier, heure comprise).
-- **`world/moon.json`** (`kind: "moon"`, version 1, `MoonValidator`, lecteur strict `MoonJsonReader`, schéma `data/schemas/moon.schema.json`),
+- **`world/moon.json`** (`kind: "moon"`, version 2 depuis les correctifs du 21 décembre 2026, version 1 encore lue, `MoonValidator`, lecteur strict `MoonJsonReader`, schéma `data/schemas/moon.schema.json`),
   validé contre la zone de départ (`zone.vallons`), les objets, les marchands et les textes : `zone` ; `creatures` (1 à 16 populations de
   la zone : de la nuit, `hours` avec « night », arrivant en route, `arrivalMs` sur la créature du scénario ; ni rare, ni rare de la nuit, ni
   Écho de la brume) ; `mistEchoes` (facultatif : tous les Échos de la brume dehors les nuits de lune fendue) ; `rifts` (1 à 16 failles de la
@@ -1001,7 +1001,9 @@ calendrier ; [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue), [M
   validateur sur une **copie** de chaque faille, le document lu reste tel quel : relecture indépendante de la PR #416), **sans** `scar`,
   `lostFact`, `aftermathMinutes`, `weather`, `facts`, `notFacts`, `stronger` ; départ de 22:00 à 23:59, fin à 5 h au plus tard (durée comparée au reste de la nuit, sans addition qui déborde : une durée extrême est refusée au chemin `$.data.rifts[i].durationMinutes`, revue Codex de la PR #416) ; identifiants
   absents des événements de la zone ; registre d'un personnage : 64 lignes au plus avec elles) ; `openMerchants` (facultatif, 1 à 8 : ceux
-  qui restent ouverts ; la Nuit Rouge ne ferme que les marchands du monde du catalogue, sa zone et ses intérieurs) ; `peddler` (facultatif, le colporteur de l'Envers, pas parmi les ouverts) ; `signs` (`red`, `omen`, `end` facultatif).
+  qui restent ouverts ; la Nuit Rouge ne ferme que les marchands du monde du catalogue, sa zone et ses intérieurs) ; `peddler` (facultatif, le colporteur de l'Envers, pas parmi les ouverts) ; `signs` (`red`, `omen`, `end` facultatif) ;
+  **version 2** : `homes` (facultatif, 1 à 64 : `npc` « npc.… » sans double, connu si l'histoire est donnée au validateur, et `position` [x, z] de sa
+  porte, dans l'aire, hors des obstacles) : où rentre chaque PNJ nommé la Nuit Rouge ; et chaque faille a tous ses textes (`EventTexts`). Textes 0.82.0.
   Fichier absent (données d'essai réduites) : aucune lune ; présent, il doit être valide. `MoonBook.ApplyTo` marque les créatures
   (`Population.RedNight`, appelées comme les rares) et ajoute les failles (`WorldEventDefinition.RedNight`) : **le schéma des zones ne
   change pas** (v21).

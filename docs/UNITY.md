@@ -2392,12 +2392,11 @@ Unity depuis le cloud.
 
 Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fendue-v3247)).
 
-- **`MoonView`** (formes simples) : la lune fendue dans le ciel de la nuit, deux moitiés de disque et la fêlure lumineuse entre elles, là
-  d'où vient la lumière de la lune (à l'opposé du soleil du catalogue, 42° au-dessus de l'horizon), matériau « Sprites/Default » (ni brume
-  ni lumière, comme les panoramas de l'horizon) ; blanc bleuté, rose la veille, rouge sang la Nuit Rouge (fêlure plus ouverte) ; éclat selon
-  la phase (`MoonLooks`). Ni dans une pièce ni dans l'Envers.
+- **`MoonView`** : la lune fendue dans le ciel de la nuit, blanc bleuté, rose la veille, rouge sang la Nuit Rouge ; éclat selon la phase
+  (`MoonLooks`) ; matériau « Sprites/Default » (ni brume ni lumière, comme les panoramas de l'horizon). Ni dans une pièce ni dans l'Envers.
+  Refaite par les correctifs du 21 décembre 2026 (ci-dessous) : les formes simples du début se lisaient comme un papillon.
 - **`StyleWorld.SetRedMoon`** : la Nuit Rouge, la lumière ambiante, la brume et la lumière de la lune tirent vers le rouge
-  (`MoonLooks.NightTint`), à proportion de la part de nuit ; passage adouci en 4 s ; jamais le jour.
+  (teintes de `MoonLooks`), à proportion de la part de nuit ; passage adouci en 4 s ; jamais le jour.
 - **Écran** : la ligne du lieu dit la Nuit Rouge annoncée ou en cours (`AdventureSession.MoonLine`, lue à chaque image, refaite au plus
   une fois par demi-minute).
 - **Livre, onglet Chronique** (`AdventureBook.Chronicle.cs`) : le calendrier de la lune fendue (`AdventureSession.MoonCalendarText` :
@@ -2411,6 +2410,31 @@ Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fe
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; pas de volets ni de son
 (chiens qui hurlent) ; en réseau, la lune n'est pas montrée.
+
+### Correctifs de la Nuit Rouge (21 décembre 2026)
+
+Défauts vus par Damien dans Unity le 21 décembre 2026 au soir. **Le nouveau rendu n'a pas été vu dans Unity** : images de synthèse seulement.
+
+- **Une seule lune** : le ciel du jeu est une seule image (Poly Haven, *kloofendal 48d partly cloudy puresky*, « Skybox/Panoramic »), assombrie
+  et bleuie la nuit : son **soleil** s'y lit comme une pleine lune blanche. `StyleWorld` lit une fois, au premier ciel posé, une réduction de
+  1 024 × 512 du panorama par la carte graphique, `SkyMoon.Find` y trouve l'astre (point le plus clair, centre de sa tache, rotation du ciel
+  comprise) et `MoonView` pose la lune fendue **exactement devant**, opaque, 3° de rayon (l'astre et son éblouissement en font 1). La lumière
+  de la nuit vient de là (`StyleWorld.MoonDirection`). Panorama sans astre ou illisible : la place d'avant (42° de haut, à l'opposé du soleil).
+  La console dit au lancement « Lune fendue : posée devant l'astre du panorama du ciel, à … ° de haut. »
+- **La lune** : trois textures dessinées par le code, `scripts/atelier/lune/lune_fendue.py` (mers, cratères, fêlure fine et irrégulière, les deux
+  moitiés à peine écartées ; lumière de la fêlure ; halo), dans `Interface/Resources/EdsCiel/`. Planche des trois états :
+  [docs/cartes/lune_fendue.jpg](cartes/lune_fendue.jpg) (image de synthèse sur un ciel pris dans le jeu).
+- **Le ciel rougit** : cinq teintes dans `MoonLooks` (sol, lumière de la lune, ciel, horizon, brume). Ciel dégagé de la capture : (13, 21, 42)
+  devient (48, 15, 22), clarté × 1,29 ; le sol rougit moins (ambiance 1 ; 0,66 ; 0,62 au lieu de 1 ; 0,42 ; 0,38), le rouge vient de la lune.
+- **Tout le monde rentre** : habitants (`VillageContext.RedNight`), passants et veilleurs du décor (`SpaceView.Village`, à pied de 22 h à 22 h 30
+  jusqu'à la maison la plus proche), PNJ nommés (`WorldMarker.BehindDoor` : le corps marche jusqu'à la porte puis se cache, le nom reste sur la
+  porte, F parle à travers). À l'aube, tout reprend.
+- **Un seul `EventSystem`** : celui du jeu est coupé sous le logo et le titre ; coupé, il n'est plus `EventSystem.current`, et `UiKit.EnsureEvents`
+  en créait un second. Il cherche maintenant aussi un système coupé.
+
+**À regarder** (menu « Essais → Lune fendue → Nuit Rouge », sauvegarde « lune ») : une seule lune, ronde, fendue ; les ombres partent d'elle ; ciel et
+horizon rouges ; à 22 h la place se vide à pied ; « Garin, l'armurier · à la maison » sur sa porte ; la console sans « 2 event systems » ; les
+boutons du titre et du livre répondent. **Limites** : une nuit de nouvelle lune, le halo de l'image reste autour d'une lune pâle ; aucun volet dessiné.
 
 ## Les Échos qui racontent (V3.24.8)
 

@@ -676,7 +676,7 @@ public sealed class V23JourneeTests : IDisposable
         Assert.Contains("WeatherTrial.MoveSave(SavePath, \"shower\"", menu, StringComparison.Ordinal);
         Assert.Contains("isPlayingOrWillChangePlaymode", menu, StringComparison.Ordinal);
         string game = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs"));
-        Assert.Contains("_arena.Village(a.World.Zone.Time.Minute);", game, StringComparison.Ordinal);
+        Assert.Contains("_arena.Village(a.World.Zone.Time.Minute, a.RedNight);", game, StringComparison.Ordinal);
         string markers = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "WorldMarkers.cs"));
         Assert.Contains("adventure.ActivityOf(npc.Id)", markers, StringComparison.Ordinal);
     }

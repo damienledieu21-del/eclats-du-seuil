@@ -3116,6 +3116,23 @@ avec la date fournie à la reprise, comme une ouverture.
   demi-minute (toutes les bornes du calendrier tombent sur une demi-minute pleine). **Calendrier** dans l'onglet Chronique du livre (à
   droite du compte) : « Lune fendue : pleine lune. Prochaine Nuit Rouge : jeudi 7 janvier 2027, de 19 h à 22 h 07 (heure de Paris). »
 
+### Tout le monde rentre (correctifs du 21 décembre 2026)
+
+Vu dans Unity à 22 h 09 : les villageois dansaient encore, la Nuit des Lanternes tombant le même soir. **La Nuit Rouge passe avant la fête et
+avant la journée des habitants** (comportement déjà validé par Damien), de 22 h à 5 h du monde :
+
+- **PNJ nommés** : `homes` de `moon.json` (version 2) donne la porte de 31 PNJ du Bourg, du village et du hameau (places nouvelles : propositions
+  de Claude ; Renart, le forain et les marchands de passage logent à l'auberge). `WorldSession.RedNightHome` passe après le refuge d'une attaque
+  et un dialogue ouvert, avant l'invitation à une fête, la pluie et l'emploi du temps ; activité « à la maison » (Sauge et Renart étaient « à son
+  étal »). `NpcBehindDoor` : l'affichage cache le corps arrivé, on parle toujours au PNJ à travers la porte : **aucune quête n'est verrouillée**.
+  Restent dehors : la garde (Gaspard, Bérenger, Aldric, Thibaut, Gilles, Aude), Vesprin ; l'aubergiste est à son comptoir.
+- **Habitants** (`VillageLife`) : à 22 h, chacun part d'où il est (la place, la taverne), à pied, et ne ressort qu'à 5 h ; ni salut ni phrase de fête.
+- **Boutiques** : toutes fermées sauf l'auberge et Vesprin, vérifié marchand par marchand. L'**étal de fête du forain** échappait à la règle (il ne
+  passe pas par le marché) : fermé aussi. La fête n'est pas annulée, elle reprend à l'aube ; son ambiance de lumière s'efface la nuit.
+- **Textes des failles de la lune** : nom, ouverture, vague, victoire, récompense, attente, remerciement pour chacune. `EventTexts` (`EdS.Data`) dit
+  les textes que le jeu demande pour un événement ; `MoonValidator` refuse une faille qui en manque, et un test vérifie tout événement publié
+  (zones reliées, caravanes, lune, incendie).
+
 ### Réseau, sauvegarde
 
 Protocole **inchangé** (6) : le message `season` porte déjà l'instant UTC entier (heure comprise), assez pour la lune. **Sauvegarde
@@ -3130,8 +3147,9 @@ Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis attendre 22 h d
 ### Limites connues
 
 - Le joueur qui ne joue jamais vers 19 h ou 20 h la manque : l'annonce et la ligne de l'écran la montrent une semaine avant.
-- Les villageois ne s'enferment pas vraiment : ils sont chez eux la nuit (emplois du temps) et parlent « à travers la porte » ; aucun volet
-  n'est dessiné.
+- Aucun volet n'est dessiné. Les solitaires sans maison connue (Ysarn, Nyx, Gaut, Colin, les gens de l'abbaye, du château et du campement de
+  l'ours) et Mâchefer dans sa cage gardent leur nuit ordinaire. Sauge, Renart, Firmin, Lison… n'ont pas encore de réplique de Nuit Rouge :
+  derrière leur porte, ils disent leur accueil habituel.
 - Les phases de la lune (nouvelle lune : l'Ombre plus forte ; pleine lune : Éclats plus forts) restent au calendrier seulement : aucune
   règle de combat ne lit la lune.
 

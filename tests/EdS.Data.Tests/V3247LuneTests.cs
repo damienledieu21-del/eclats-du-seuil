@@ -85,7 +85,7 @@ public sealed class V3247LuneTests : IDisposable
     public void Catalogue_livre_valide_et_ses_valeurs()
     {
         MoonBook b = Book.Value;
-        Assert.Equal((1, "0.1.0-provisoire", "zone.vallons"), (b.SchemaVersion, b.ContentVersion, b.ZoneId));
+        Assert.Equal((2, "0.2.0-provisoire", "zone.vallons"), (b.SchemaVersion, b.ContentVersion, b.ZoneId));
         Assert.Equal(new[] { "garde_reflet_lune1", "garde_reflet_lune2", "garde_reflet_lune3", "garde_reflet_lune4" }, b.Creatures);
         Assert.True(b.MistEchoes);
         Assert.Equal(new[] { "lune_faille_bourg", "lune_faille_moulin", "lune_faille_lac" }, b.Rifts.Select(e => e.Id));
@@ -172,7 +172,7 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Equal("$.data.signs.omen", First(Mutated(r => D(r)["signs"]!.AsObject().Remove("omen"))));
         Assert.Equal("$.data.signs.end", First(Mutated(r => D(r)["signs"]!["end"] = "pas une clé")));
         Assert.Equal("$.data.mistEchoes", First(Mutated(r => D(r)["mistEchoes"] = "oui")));
-        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 2)));
+        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 3)));
         Assert.Equal("$.kind", First(Mutated(r => r["kind"] = "seasons")));
         Assert.Equal("$.data.surprise", First(Mutated(r => D(r)["surprise"] = 1)));
         // Facultatifs : sans colporteur, sans marchands ouverts, sans signe de fin, sans Échos.
@@ -740,14 +740,17 @@ public sealed class V3247LuneTests : IDisposable
         MoonBook b = Book.Value;
         var elsewhere = (MoonBook)typeof(MoonBook).GetConstructors(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Single()
             .Invoke(new object?[] { b.SchemaVersion, b.ContentVersion, "zone.ailleurs", b.Creatures, b.MistEchoes, b.Rifts, b.OpenMerchants, b.Peddler,
-                b.RedSign, b.OmenSign, b.EndSign });
+                b.RedSign, b.OmenSign, b.EndSign, b.Homes });
         w.UseMoon(elsewhere);
         Assert.Equal(MoonSky.Red, w.MoonSky);   // la lune est la même partout
         Assert.False(w.MoonClosed("merchant.boulangerie"));
         Assert.False(w.MoonClosed("merchant.armurier"));
         Assert.True(w.MoonClosed("merchant.colporteur_envers"));
         Assert.Equal(TradeRefusal.Closed, w.TradeStatus("merchant.colporteur_envers"));
+        Assert.False(w.RedNightHere);   // correctifs du 21 décembre 2026 : ni les PNJ n'y rentrent
+        Assert.False(w.NpcBehindDoor(w.Narrative!.Book.Npc("npc.renart")));
         w.UseMoon(b);
+        Assert.True(w.NpcBehindDoor(w.Narrative.Book.Npc("npc.renart")));
         Assert.True(w.MoonClosed("merchant.boulangerie"));
         Assert.False(w.MoonClosed("merchant.colporteur_envers"));
     }
