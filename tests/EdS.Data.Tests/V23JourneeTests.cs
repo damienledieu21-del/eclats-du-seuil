@@ -129,6 +129,8 @@ public sealed class V23JourneeTests : IDisposable
             || l.Text == "text.v27.receleur.retrouvailles"
             // V2.10 : ou une fête (répliques de fête), ou les retrouvailles du colporteur.
             || l.Text == "text.v210.colporteur.retrouvailles" || l.Conditions.Any(c => c.Kind == ConditionKind.Festival)
+            // V3.24.7 : ou la lune (la Nuit Rouge, derrière la porte ; la veille).
+            || l.Conditions.Any(c => c.Kind == ConditionKind.Moon)
             // Fêtes d'Orsédia (F3) : ou les retrouvailles du forain des fêtes (il n'est là que pendant les fêtes).
             || l.Text == "text.fetes.forain.retrouvailles"
             // V2.53.2 : les retrouvailles de Maître Bertin, le maître d'œuvre de la maison (PNJ nouveau, sans quête).

@@ -157,7 +157,7 @@ namespace EdS.Tools.Saves
             // (le sacristain est déjà vaincu dans la sauvegarde d'essai : une course peut partir).
             new EssaiPlace("heroique", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, devant la pierre de l'Héroïque (à 5 m du sceau de l'Érance) : F lance une course héroïque (règle propre « Un seul compagnon » et règle de la semaine, chrono en haut de l'écran) ; F de nouveau l'abandonne",
                 new EssaiTarget("pierre de l'Héroïque", -1.5, 5, 3)),
-        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(StallPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.6 : l'étal
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(StallPlaces()).Concat(MoonPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.6 : l'étal ; V3.24.7 : la Nuit Rouge
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -567,6 +567,7 @@ namespace EdS.Tools.Saves
                 if (solitaire != null) summary.InsertRange(3, SolitaireCheck(check, solitaire, nowUtcSeconds!.Value));
                 if (rarePlan != null) summary.InsertRange(3, RareCheck(check, rarePlan));
                 if (echoPlan != null) summary.InsertRange(3, EchoCheck(check, echoPlan));
+                if (where.Id == MoonPlace && nowUtcSeconds is long moonNow) summary.Insert(where.Target is null ? 2 : 3, MoonLine(moonNow));   // V3.24.7
                 if (where.Id == "glace" && nowUtcSeconds is long now)
                     summary.Insert(where.Target is null ? 2 : 3, WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, now).Count > 0
                         ? $"Glace à la date réelle ({ParisText(now * 1000)}) : PRATICABLE, le héros reprend sur la glace, au trou."

@@ -211,7 +211,7 @@ public partial class V257QuetesTests
     public void Histoire_en_schema_17_avec_les_quetes_ajoutees_a_la_fin()
     {
         StoryBook book = Story.Value;
-        Assert.Equal(18, book.SchemaVersion);
+        Assert.Equal(19, book.SchemaVersion);   // V3.24.7 : 19 (lune)
         Assert.Equal(19, StoryValidator.CurrentSchemaVersion);   // V3.24.7 : condition de lune
         Assert.Equal("quest.le_cheval_de_la_ferme", book.Quests[46].Id);   // les quêtes d'avant gardent leur rang
         Assert.Equal(Quetes, book.Quests.Skip(47).Take(Quetes.Length).Select(q => q.Id));   // V3.20 : la quête du Serment de Galeran ensuite

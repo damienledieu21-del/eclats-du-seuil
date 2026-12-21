@@ -56,6 +56,9 @@ public sealed class V3247LuneTests : IDisposable
         return r.Report.Errors[0].Path;
     }
 
+    /// <summary>La condition de lune d'une réplique (l'autre est « déjà rencontré », comme toutes les répliques).</summary>
+    private static IReadOnlyList<StoryCondition> Moon(DialogueLine line) => line.Conditions.Where(c => c.Kind == ConditionKind.Moon).ToList();
+
     private static JsonObject D(JsonObject root) => root["data"]!.AsObject();
 
     private static JsonObject Rift(JsonObject root, int i = 0) => D(root)["rifts"]![i]!.AsObject();
@@ -187,7 +190,7 @@ public sealed class V3247LuneTests : IDisposable
         {
             Dialogue d = story.Dialogue("dialogue." + who);
             DialogueNode node = d.Nodes.Single(n => n.Id == d.Entries.Last(e => e.Conditions.Count == 0).Node);
-            Assert.Equal((ConditionKind.Moon, "red"), (node.Lines[0].Conditions.Single().Kind, node.Lines[0].Conditions.Single().Id));
+            Assert.Equal(new[] { (ConditionKind.Moon, "red"), (ConditionKind.Fact, "fact.met." + who) }, node.Lines[0].Conditions.Select(c => (c.Kind, c.Id)));
             Assert.True(V11TestData.Texts.Has(node.Lines[0].Text), node.Lines[0].Text);
         }
         // Version 18 encore lue ; la condition « moon » y est refusée ; un état de lune inconnu refusé.
@@ -298,8 +301,8 @@ public sealed class V3247LuneTests : IDisposable
         // Les villageois parlent à travers la porte (réplique sous condition « moon »).
         Dialogue odile = w.Narrative.Book.Dialogue("dialogue.odile");
         DialogueNode accueil = odile.Nodes.Single(n => n.Id == "accueil");
-        Assert.True(w.Narrative.Allows(accueil.Lines[0].Conditions));
-        Assert.False(w.Narrative.Allows(accueil.Lines[1].Conditions));   // pas la veille
+        Assert.True(w.Narrative.Allows(Moon(accueil.Lines[0])));
+        Assert.False(w.Narrative.Allows(Moon(accueil.Lines[1])));   // pas la veille
         // Les failles de la lune s'ouvrent (une occurrence par nuit, la nuit de lune fendue).
         for (int i = 0; i < 40; i++) a.Advance(0.05);
         Assert.Equal(new[] { "lune_faille_bourg", "lune_faille_lac", "lune_faille_moulin" },
@@ -321,8 +324,8 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Contains(eve.DrainMessages(), m => m.StartsWith("La lune fendue se teinte", StringComparison.Ordinal));
         Assert.Equal(MoonLooks.OmenRed, eve.MoonShown.Red);
         DialogueNode accueil = eve.World.Narrative!.Book.Dialogue("dialogue.odile").Nodes.Single(n => n.Id == "accueil");
-        Assert.True(eve.World.Narrative.Allows(accueil.Lines[1].Conditions));
-        Assert.False(eve.World.Narrative.Allows(accueil.Lines[0].Conditions));
+        Assert.True(eve.World.Narrative.Allows(Moon(accueil.Lines[1])));
+        Assert.False(eve.World.Narrative.Allows(Moon(accueil.Lines[0])));
         // La veille, le jour d'avant : « demain soir » ; une semaine avant : le jour et l'heure.
         Assert.Equal("Nuit Rouge demain soir, 19 h", At(20, 12 * 60, January.StartUtc - 20 * 3600).MoonLine);
         Assert.Equal("Nuit Rouge jeudi 7, 19 h", At(20, 12 * 60, January.StartUtc - 3 * 86400).MoonLine);
@@ -355,6 +358,39 @@ public sealed class V3247LuneTests : IDisposable
             SavedEvent x = back.World.Character.Events.Single(s => s.Id == WorldEventSchedule.RegistryKey("zone.vallons", e.Id));
             Assert.Equal(0L, x.Lost);
         }
+    }
+
+    [Fact]
+    public void Lieu_d_essai_lune_la_nuit_rouge_tombe_a_22_h()
+    {
+        EssaiSaveResult r = EssaiSave.Build(DataDirectory, Scenarios, EssaiSave.MoonPlace, EssaiSave.RedNightProbe);
+        Assert.Equal(r.Text, EssaiSave.Build(DataDirectory, Scenarios, EssaiSave.MoonPlace, EssaiSave.RedNightProbe).Text);   // déterministe
+        Assert.Contains(r.Summary, l => l.StartsWith("Nuit Rouge à la date réelle : la prochaine commence le jeudi 7 janvier 2027, 19 h 00", StringComparison.Ordinal));
+        Assert.Contains(EssaiSave.MoonPlace, EssaiSave.Usage, StringComparison.Ordinal);
+        Assert.Equal(EssaiSave.RedNightProbe, InRedNight);
+        // Le colporteur de l'Envers est bien à la place du lieu (donnée de l'histoire).
+        Npc peddler = V11TestData.Book(V11TestData.Zone()).Npc("npc.colporteur_envers");
+        Assert.Equal((EssaiSave.PeddlerX, EssaiSave.PeddlerZ), (peddler.Position.X.Raw / 10000.0, peddler.Position.Z.Raw / 10000.0));
+        // Sans date fournie à la fabrication, rien ne se juge ; la faille de la place n'est pas notée pour cette nuit.
+        Assert.All(r.Save.Character!.Events.Where(e => e.Id.Contains("/lune_faille_", StringComparison.Ordinal)), e => Assert.True(e.Last < EssaiSave.WorldDay));
+        // Rechargée avec la date de la Nuit Rouge (le menu d'essai de Unity) : à 21 h 45, l'annonce ; à 22 h, la Nuit Rouge.
+        string path = Path.Combine(_folder, "lune.json");
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(path, r.Text);
+        AdventureSession a = AdventureSession.LoadAt(DataDirectory, Scenarios, path, EssaiSave.RedNightProbe);
+        a.Advance(0.05);
+        Assert.Equal((21, 45), (a.World.Zone.Time.Hour, a.World.Zone.Time.Minute % 60));
+        Assert.Equal(MoonSky.Omen, a.World.MoonSky);
+        Assert.True(a.World.NpcAway(a.World.Narrative!.Book.Npc("npc.colporteur_envers")));
+        for (int i = 0; i < 4000 && a.World.Zone.Time.Phase != DayPhase.Night; i++) a.Advance(0.25);   // un quart d'heure du monde : 112,5 s de jeu
+        Assert.Equal((22, 0), (a.World.Zone.Time.Hour, a.World.Zone.Time.Minute % 60));
+        Assert.Equal(MoonSky.Red, a.World.MoonSky);
+        Assert.False(a.World.NpcAway(a.World.Narrative.Book.Npc("npc.colporteur_envers")));
+        Assert.Equal(TradeRefusal.None, a.World.TradeStatus("merchant.colporteur_envers"));
+        for (int i = 0; i < 4; i++) a.Advance(0.5);
+        WorldEventView bourg = a.World.WorldEvents.Single(v => v.Event.Id == "lune_faille_bourg");
+        Assert.NotNull(bourg.Rift);
+        Assert.Contains(a.DrainMessages(), m => m.StartsWith("La lune fendue rougit", StringComparison.Ordinal));
     }
 
     [Fact]

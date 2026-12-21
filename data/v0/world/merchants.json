@@ -2585,8 +2585,12 @@
         "npc": "npc.colporteur_envers",
         "greeting": "text.v3247.colporteur_envers.boutique",
         "sellPercent": 40,
-        "closed": [],
-        "daily": 2,
+        "closed": [
+          "dawn",
+          "day",
+          "dusk"
+        ],
+        "daily": 1,
         "faction": "villagers",
         "offers": [
           {

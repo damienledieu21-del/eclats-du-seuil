@@ -51,7 +51,7 @@ public class V27ReponsesTests
             ("merchant.renart", "villagers"), ("merchant.receleur", "bandits"), ("merchant.colporteur", "villagers"), ("merchant.boulangerie", "villagers"),   // V2.14 : boutiques et marché
             ("merchant.auberge", "villagers"), ("merchant.mercerie", "villagers"), ("merchant.fromagere", "villagers"), ("merchant.marchand_epices", "villagers"),
             ("merchant.armurier_ville", "guard"), ("merchant.forgeron_ville", "villagers"), ("merchant.tanneur_ville", "villagers"),
-            ("merchant.apothicaire_ville", "villagers"), ("merchant.tailleur_ville", "villagers"), ("merchant.taverne_ville", "villagers"), ("merchant.charron_hameau", "villagers"), ("merchant.foulonniere", "villagers"), ("merchant.frere_hospitalier", "villagers") },   // V2.30.5
+            ("merchant.apothicaire_ville", "villagers"), ("merchant.tailleur_ville", "villagers"), ("merchant.taverne_ville", "villagers"), ("merchant.charron_hameau", "villagers"), ("merchant.foulonniere", "villagers"), ("merchant.frere_hospitalier", "villagers"), ("merchant.colporteur_envers", "villagers") },   // V2.30.5
             ShippedMerchants.Merchants.Select(m => (m.Id, m.Faction)));
         Assert.Equal("liked", ShippedMerchants.Merchant("merchant.receleur").Standing);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "merchants.schema.json"))

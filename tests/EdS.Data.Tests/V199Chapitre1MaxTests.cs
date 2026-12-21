@@ -187,13 +187,14 @@ public class V199Chapitre1MaxTests
         // avaient loot.echo, garde la poussière en premier tirage (puis braise, pierres taillées et runes de la forge poussée).
         string[] dusty = ItemsCatalog.Loot.Where(l => l.Drops.Any(d => d.Item == Poussiere)).Select(l => l.Id).OrderBy(i => i, StringComparer.Ordinal).ToArray();
         // V3.23.27 : les tables des échos des grottes noyées (loot.echo et leurs butins ; l'Écho de l'épave, chef écho des dessous) aussi.
-        Assert.Equal(new[] { "loot.chapelain", "loot.chef_echo_des_dessous", "loot.echo", "loot.eveille_perdu", "loot.feu_follet", "loot.gisant", "loot.mineur_echo",
+        Assert.Equal(new[] { "loot.chapelain", "loot.chef_echo_des_dessous", "loot.echo", "loot.eveille_perdu", "loot.feu_follet", "loot.gisant", "loot.lune_fendue", "loot.mineur_echo",
             "loot.noyees.echo_bassins", "loot.noyees.echo_de_l_epave", "loot.noyees.echo_epaves" }, dusty);
         Assert.All(ItemsCatalog.Loot.Where(l => dusty.Contains(l.Id)), l => Assert.Equal(Poussiere, l.Drops[0].Item));
         // loot.echo et ses copies des grottes noyées (V3.23.27) ont deux tirages de poussière ; les autres, un seul.
-        Assert.All(ItemsCatalog.Loot.Where(l => dusty.Contains(l.Id) && l.Id is not ("loot.echo" or "loot.noyees.echo_bassins" or "loot.noyees.echo_epaves")),
+        Assert.All(ItemsCatalog.Loot.Where(l => dusty.Contains(l.Id) && l.Id is not ("loot.echo" or "loot.noyees.echo_bassins" or "loot.noyees.echo_epaves" or "loot.lune_fendue")),
             l => Assert.Single(l.Drops, d => d.Item == Poussiere));
-        Assert.All(Vallons.Value.Populations.Where(p => p.Loot != null && p.Loot != "loot.echo"), p => Assert.DoesNotContain(p.Loot, dusty));   // en surface : les échos seuls
+        // V3.24.7 : en surface, les échos seuls, et les reflets de la Nuit Rouge (loot.lune_fendue : la poussière, puis éclats et huile rares).
+        Assert.All(Vallons.Value.Populations.Where(p => p.Loot != null && p.Loot != "loot.echo" && p.Loot != "loot.lune_fendue"), p => Assert.DoesNotContain(p.Loot, dusty));
         // Tirage déterminé par la mort : 0, 1 ou 2 poussières, la même chaque fois pour la même mort.
         var counts = new int[3];
         for (int i = 1; i <= 200; i++)

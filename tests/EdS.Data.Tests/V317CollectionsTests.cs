@@ -151,6 +151,9 @@ public class V317CollectionsTests
             foreach (string z in d.Zones)
                 foreach (var chief in V321DonjonsTests.Linked.First(l => l.Id == z).Chiefs) erance.Add(d.HeroicChiefFact(chief.Id));
         }
+        // V3.24.7 : la première faille de la lune refermée (fait de la récompense des failles de la lune, moon.json).
+        foreach (JsonNode? r in JsonNode.Parse(File.ReadAllText(Path.Combine(DataDirectory, "world", "moon.json")))!["data"]!["rifts"]!.AsArray())
+            erance.Add(r!["reward"]!["fact"]!.GetValue<string>());
         Assert.All(book.Exploits.SelectMany(e => e.When.Facts), f => Assert.Contains(f, erance));
         // Chaque chef des Vallons et des dessous (hors souvenir de la Rupture) a son trophée, à exposer dans la maison.
         // V3.22 : chaque rare nommée aussi ; les épreuves de l'arène, elles, donnent leur trophée par objet (la couronne de la Fosse).

@@ -31,7 +31,7 @@ internal static class ScenarioTestData
     /// </summary>
     /// <remarks>V3.22 : et les créatures rares nommées (« loup_rare_croc_d_argent »), ajoutées après l'aire d'avant. V3.23.13 : et les
     /// quatre côtés de la cage de la garde (« cage_garde_nord »…), ajoutés après l'aire d'avant (qui a 253 obstacles : 256 au plus d'un bloc).</remarks>
-    public static readonly string[] LieuTags = { "_chute", "_foret", "_vignes", "_bergers", "_abbaye", "_marais", "_mine", "_fort", "_corrompu", "_passage", "_rare_", "cage_garde_", "_brume_" };   // V3.23.26 : les Échos de la brume (volumes du contenu saisonnier)
+    public static readonly string[] LieuTags = { "_chute", "_foret", "_vignes", "_bergers", "_abbaye", "_marais", "_mine", "_fort", "_corrompu", "_passage", "_rare_", "cage_garde_", "_brume_", "_reflet_lune" };   // V3.23.26 : les Échos de la brume (volumes du contenu saisonnier) ; V3.24.7 : les reflets de la Nuit Rouge
 
     /// <summary>
     /// Sous-lots V2.31 et suivants : l'aire des Vallons dépasse 256 obstacles avec les lieux de la grande carte ; elle ne se simule plus d'un

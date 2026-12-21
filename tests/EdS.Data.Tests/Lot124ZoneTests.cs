@@ -261,7 +261,7 @@ public class Lot124ZoneTests
         // d'une session de zone (1 024), plus celui des 128 places.
         int max = CombatRules.MaxSessionCombatants;
         int creatures = z.Setup.Combatants.Count(c => !IsLieu(c.Id));   // V2.31 et suivants : les créatures des lieux vivent dans leurs secteurs
-        Assert.Equal(66, creatures);   // V2.9.2 : deux ours et le vieux Brunot ; V2.4 : cinq bêtes de la brume, six cerfs, quatre lièvres ; V2.1 : sept loups de la nuit et quatre échos (absents le jour) ; V1.9.4 : le Grand Borgne ; sous-lot V1.6 : quatre bandits et le loup blanc ; V1.7 : le Borgne ; V1.9.3 : trois bandits du chapitre 3
+        Assert.Equal(66, creatures);   // V3.24.7 : les quatre reflets de la Nuit Rouge sont des créatures des lieux (IsLieu) ; V2.9.2 : deux ours et le vieux Brunot ; V2.4 : cinq bêtes de la brume, six cerfs, quatre lièvres ; V2.1 : sept loups de la nuit et quatre échos (absents le jour) ; V1.9.4 : le Grand Borgne ; sous-lot V1.6 : quatre bandits et le loup blanc ; V1.7 : le Borgne ; V1.9.3 : trois bandits du chapitre 3
         Assert.Equal(max - 3, session.Zone.Engine.CombatantIds.Count);   // V1.9.6 : trois secondes formes gardées (Croc-Gris)
         // Réponses du 31 octobre 2026 : le loup blanc (créature de la nuit) n'est pas là au début : une vie suivante de plus avant le plafond.
         // Sous-lot V1.9.6 : Croc-Gris, un troisième chef à deux formes (sa première arrivée, une place gardée à la seconde) : 7 au lieu de 5.

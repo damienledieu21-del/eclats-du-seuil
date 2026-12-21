@@ -370,7 +370,9 @@
             "item.fleche_brisee",
             "item.potion_de_soin",
             "item.cotte_de_mailles",
-            "item.poussiere_d_echo"
+            "item.poussiere_d_echo",
+            "item.eclat_de_seuil",
+            "item.huile_d_eclat"
           ],
           "title": "title.v317.briseur_de_reflets"
         },

@@ -139,7 +139,7 @@ public class V197VillageTests
     [Fact]
     public void Histoire_en_schema_7_avec_skipQuest()
     {
-        Assert.Equal((18, 18), (StoryValidator.CurrentSchemaVersion, Story.Value.SchemaVersion));   // V2.7 : schéma 12 (réputation) ;   // V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.2 : schéma 8 (weather) ; V2.3 : schéma 9
+        Assert.Equal((19, 19), (StoryValidator.CurrentSchemaVersion, Story.Value.SchemaVersion));   // V3.24.7 : schéma 19 (lune) ;   // V2.7 : schéma 12 (réputation) ;   // V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.2 : schéma 8 (weather) ; V2.3 : schéma 9
         Assert.Equal(EffectKind.SkipQuest, StoryValidator.Effects["skipQuest"]);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "story.schema.json"))
             .IsValid(System.Text.Json.JsonDocument.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory))).RootElement));
@@ -181,7 +181,7 @@ public class V197VillageTests
         StoryLoadResult read = Read(root);
         Assert.True(read.IsValid, read.Report.ToString());
         Assert.Equal(6, read.Story!.SchemaVersion);
-        root["schemaVersion"] = 19;   // V3.23 : la version 18 ; V2.57 : la version 17 ; pistes de concours : la version 16 ;   // concours de pâtisserie : la version 15 ; fêtes aux vraies dates : la version 14 est la version courante ; V2.10 : la version 13 est la version courante ; V2.7 : la version 12 ; V2.2 : la version 8 est la version courante ; V2.3 : la version 9 ; V2.3.1 : la version 10 ; V2.6.1 : la version 11
+        root["schemaVersion"] = 20;   // V3.24.7 : la version 19 ; V3.23 : la version 18 ; V2.57 : la version 17 ; pistes de concours : la version 16 ;   // concours de pâtisserie : la version 15 ; fêtes aux vraies dates : la version 14 est la version courante ; V2.10 : la version 13 est la version courante ; V2.7 : la version 12 ; V2.2 : la version 8 est la version courante ; V2.3 : la version 9 ; V2.3.1 : la version 10 ; V2.6.1 : la version 11
         Assert.Contains(Read(root).Report.Errors, e => e.Path == "$.schemaVersion" && e.Code == ValidationCode.UnsupportedSchemaVersion);
     }
 
@@ -365,7 +365,7 @@ public class V197VillageTests
         Assert.Equal(new long?[] { null, 2, 3, 4, 5 }, new[] { Chat, Puits, Garde, Champignons, Contrat }
             .Select(q => book.Quest(q).Requires.FirstOrDefault(c => c.Kind == ConditionKind.LevelAtLeast)?.Value));
         // Aucun PNJ nouveau ; seize entrées au plus par dialogue (32 depuis V2.6.1, histoire en schéma 11) ; Sœur Albe en garde 19, Odile 22.
-        Assert.Equal(62, book.Npcs.Count);   // V3.24.2 : le guetteur du hameau ; V3.23.27 : Nyx, le fauconnier, le meneur d'ours ; V3.22 : Edwige la Balafrée ; V3.23 : Mâchefer dans la cage ; V2.53.2 : Maître Bertin ;   // V2.43.2b : les cinq PNJ des lieux reconstruits ; fêtes d'Orsédia (F3) : le forain des fêtes ; lot C (17 novembre 2026) : Baudouin, Aveline, Perrine et Huguet ; V2.30.5 : six marchands du Bourg et la famille Vaudry ;   // V2.14 : Bastien, Margot, Gisèle et Ilario, puis Lucie, Tiphaine et Jeannot (employés) ; V2.10 : le colporteur ; V2.7 : Gaut le receleur   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(63, book.Npcs.Count);   // V3.24.7 : le colporteur de l'Envers ; V3.24.2 : le guetteur du hameau ; V3.23.27 : Nyx, le fauconnier, le meneur d'ours ; V3.22 : Edwige la Balafrée ; V3.23 : Mâchefer dans la cage ; V2.53.2 : Maître Bertin ;   // V2.43.2b : les cinq PNJ des lieux reconstruits ; fêtes d'Orsédia (F3) : le forain des fêtes ; lot C (17 novembre 2026) : Baudouin, Aveline, Perrine et Huguet ; V2.30.5 : six marchands du Bourg et la famille Vaudry ;   // V2.14 : Bastien, Margot, Gisèle et Ilario, puis Lucie, Tiphaine et Jeannot (employés) ; V2.10 : le colporteur ; V2.7 : Gaut le receleur   // V3.22 : rares nommées et arène du camp
         Assert.All(book.Dialogues, d => Assert.True(d.Entries.Count <= 32, d.Id));
         Assert.Equal((24, 23), (book.Dialogue("dialogue.albe").Entries.Count, book.Dialogue("dialogue.odile").Entries.Count));   // V2.57 : la voix du moulin (quatre chez Albe, une chez Odile)   // V3.23.27 : sa rencontre de compagne chez Albe
     }

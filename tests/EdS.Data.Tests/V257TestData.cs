@@ -15,7 +15,7 @@ internal static class V257TestData
     {
         string json = x!.ToJsonString();
         return json.Contains("v257", StringComparison.Ordinal) || json.Contains("v323", StringComparison.Ordinal) || json.Contains("v3242", StringComparison.Ordinal)
-            || json.Contains("\"if\":\"season\"", StringComparison.Ordinal)
+            || json.Contains("\"if\":\"season\"", StringComparison.Ordinal) || json.Contains("\"if\":\"moon\"", StringComparison.Ordinal)
             || json.Contains("\"if\":\"corruptionAtLeast\"", StringComparison.Ordinal) || json.Contains("\"if\":\"corruptionBelow\"", StringComparison.Ordinal);
     }
 
@@ -34,6 +34,9 @@ internal static class V257TestData
         // V3.23 : Mâchefer dans la geôle (PNJ présent sous conditions, histoire en schéma 18) et son dialogue.
         RemoveAll(data["npcs"]!.AsArray(), n => (string)n!["id"]! is "npc.machefer" or "npc.nyx" or "npc.fauconnier" or "npc.meneur_d_ours");   // V3.23.27 : Nyx aussi, présente sous conditions
         RemoveAll(data["dialogues"]!.AsArray(), x => (string)x!["id"]! is "dialogue.machefer" or "dialogue.nyx" or "dialogue.fauconnier" or "dialogue.meneur_d_ours");
+        // V3.24.7 : la lune (histoire en schéma 19) : le colporteur de l'Envers reste (son étal le nomme), sans sa présence sous condition de
+        // lune (schéma 18 et 19) ; les répliques de la lune partent avec les autres (New).
+        foreach (JsonNode? n in data["npcs"]!.AsArray().Where(n => (string)n!["id"]! == "npc.colporteur_envers")) n!.AsObject().Remove("present");
         RemoveAll(data["discoveries"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("discovery.v257.", StringComparison.Ordinal)
             || ((string)x!["id"]!).StartsWith("discovery.v323.", StringComparison.Ordinal) || ((string)x!["id"]!).StartsWith("discovery.v3242.", StringComparison.Ordinal));
         foreach (JsonNode? dialogue in data["dialogues"]!.AsArray())

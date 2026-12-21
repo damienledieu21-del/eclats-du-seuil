@@ -2644,6 +2644,10 @@
                   {
                     "if": "moon",
                     "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.odile"
                   }
                 ],
                 "text": "text.v3247.lune.odile.rouge"
@@ -2653,6 +2657,10 @@
                   {
                     "if": "moon",
                     "id": "omen"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.odile"
                   }
                 ],
                 "text": "text.v3247.lune.odile.veille"
@@ -5115,6 +5123,10 @@
                   {
                     "if": "moon",
                     "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maelle"
                   }
                 ],
                 "text": "text.v3247.lune.maelle.rouge"
@@ -5124,6 +5136,10 @@
                   {
                     "if": "moon",
                     "id": "omen"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maelle"
                   }
                 ],
                 "text": "text.v3247.lune.maelle.veille"
@@ -6363,6 +6379,10 @@
                   {
                     "if": "moon",
                     "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.gaspard"
                   }
                 ],
                 "text": "text.v3247.lune.gaspard.rouge"
@@ -6372,6 +6392,10 @@
                   {
                     "if": "moon",
                     "id": "omen"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.gaspard"
                   }
                 ],
                 "text": "text.v3247.lune.gaspard.veille"
@@ -10244,6 +10268,10 @@
                   {
                     "if": "moon",
                     "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.armurier"
                   }
                 ],
                 "text": "text.v3247.lune.armurier.rouge"
@@ -11159,6 +11187,10 @@
                   {
                     "if": "moon",
                     "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.epiciere"
                   }
                 ],
                 "text": "text.v3247.lune.epiciere.rouge"
@@ -11168,6 +11200,10 @@
                   {
                     "if": "moon",
                     "id": "omen"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.epiciere"
                   }
                 ],
                 "text": "text.v3247.lune.epiciere.veille"
@@ -13145,6 +13181,10 @@
                   {
                     "if": "moon",
                     "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
                   }
                 ],
                 "text": "text.v3247.lune.habitant.rouge"
@@ -21766,6 +21806,10 @@
                   {
                     "if": "moon",
                     "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.doyen"
                   }
                 ],
                 "text": "text.v3247.lune.doyen.rouge"
@@ -21775,6 +21819,10 @@
                   {
                     "if": "moon",
                     "id": "omen"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.doyen"
                   }
                 ],
                 "text": "text.v3247.lune.doyen.veille"
@@ -22723,6 +22771,10 @@
                   {
                     "if": "moon",
                     "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.herboriste_hameau"
                   }
                 ],
                 "text": "text.v3247.lune.herboriste_hameau.rouge"
