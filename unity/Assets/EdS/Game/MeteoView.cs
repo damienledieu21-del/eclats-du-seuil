@@ -167,7 +167,7 @@ namespace EdS.Game
         }
 
         /// <summary>Une tache qui épouse le relief, centrée en <paramref name="center"/>, invisible tant que <see cref="PaintPatch"/> ne l'a pas peinte.</summary>
-        private Mesh Patch(string name, Vector3 center, float half, Transform parent, out Renderer renderer)
+        private Mesh Patch(string name, Vector3 center, float half, Transform parent, out Renderer renderer, IReadOnlyList<StyleField> plots = null)
         {
             renderer = null;
             Material material = PatchMaterial();
@@ -178,7 +178,7 @@ namespace EdS.Game
                 for (int c = 0; c < Side; c++)
                 {
                     float x = center.x + half * (2f * c / PatchSteps - 1f), z = center.z + half * (2f * r / PatchSteps - 1f);
-                    vertices[r * Side + c] = new Vector3(x, StyleWorld.StandHeight(x, z) + 0.06f, z);
+                    vertices[r * Side + c] = new Vector3(x, StyleWorld.StandHeight(x, z) + 0.06f + (float)MeteoLooks.FurrowLift(plots, x, z), z);   // au-dessus des billons d'un labour
                 }
             var triangles = new int[PatchSteps * PatchSteps * 6];
             int t = 0;

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using EdS.Data.Saves;
 using EdS.Data.Zones;
 using EdS.Runtime;
 using EdS.World;
@@ -24,7 +23,6 @@ namespace EdS.Game
             public FireCellState State;
             public FieldCellLook Look = FieldCellLook.Wheat;
             public int Stage;
-            public long Since;     // minute du monde où on l'a vue prendre feu
             public float SteamFor; // secondes de vapeur vive qui restent
         }
 
@@ -40,39 +38,22 @@ namespace EdS.Game
         private float _crackleBase;
         private float _flameDebt, _coreDebt, _smokeDebt, _emberDebt, _edgeDebt, _steamDebt;
 
-        private WorldEventDefinition _fireEvent;
-        private bool _aftermath, _season;
-        private FieldFire _run;    // le dernier feu vu (gardé après sa fin : ses traces, le seau jeté)
-        private long _runDay;
+        private readonly FieldWatch _watch = new FieldWatch();
+        private bool _seen;   // faux tant que le champ n'a pas été lu depuis qu'il est bâti : ce qui s'est passé avant ne se rejoue pas
 
         private void SyncField(AdventureSession a, WorldSession w, bool outside, bool query, Vector3 camera, float deltaTime)
         {
-            long day = w.Zone.Time.Day;
-            if (query)
-            {
-                _fireEvent = outside ? w.FireEvent : null;
-                _season = _fireEvent != null && w.FireSeasonOn(_fireEvent, day);
-                _aftermath = _fireEvent != null && w.FieldFireNow == null && w.Aftermath(_fireEvent.Id);
-            }
-            FieldFire live = outside ? w.FieldFireNow : null;
-            if (live != null)
-            {
-                _run = live;
-                _runDay = day;
-            }
-            else if (_run != null && day != _runDay) _run = null;
-            FieldFire shown = live ?? (outside && _run != null && _run.Outcome == EventOutcome.Won ? _run : null);
-            bool black = shown == null && outside && _aftermath;
-            WorldEventFire data = shown != null ? shown.Field : outside && _fireEvent != null && (_season || black) ? _fireEvent.Fire : null;
+            FieldSight sight = _watch.See(w, outside, query);
+            WorldEventFire data = _watch.Field;
             if (data == null || !Near(data, camera))
             {
                 if (_field != null) ForgetField();
                 return;
             }
             if (_field == null || !ReferenceEquals(_fieldData, data)) BuildField(a, data);
-            Read(shown, black);
+            Read(sight == FieldSight.Burning || sight == FieldSight.Saved ? _watch.Run : null, sight == FieldSight.Black);
             if (_wheat != null) _wheat.Draw(camera);
-            Burn(live != null, deltaTime);
+            Burn(sight == FieldSight.Burning, deltaTime);
         }
 
         private bool Near(WorldEventFire data, Vector3 camera)
@@ -90,7 +71,8 @@ namespace EdS.Game
             _field = new GameObject("Champ de l'incendie");
             _field.transform.SetParent(_root.transform, false);
             AdventureMap map = a.Map;
-            _wheat = FieldWheat.Create(data, map != null ? map.AreaFields(map.Roads) : null);
+            IReadOnlyList<StyleField> plots = map != null ? map.AreaFields(map.Roads) : null;
+            _wheat = FieldWheat.Create(data, plots);
             var area = MeteoLooks.Area(data);
             // Le blé et l'herbe du décor laissent la place au blé du champ (les mêmes touffes, aux mêmes places) ; sans blé au catalogue, rien à cacher.
             if (_wheat != null) FieldMask.Set((float)area.MinX, (float)area.MinZ, (float)area.MaxX, (float)area.MaxZ);
@@ -99,7 +81,7 @@ namespace EdS.Game
             {
                 EdS.Domain.Space.GroundVector at = data.CenterOf(i);
                 var c = new Cell { Center = StyleWorld.OnGround(new Vector3(Raw(at.X), 0f, Raw(at.Z))), State = FireCellState.Green };
-                c.Ground = Patch("Sol de la case " + i, c.Center, half, _field.transform, out c.GroundRenderer);
+                c.Ground = Patch("Sol de la case " + i, c.Center, half, _field.transform, out c.GroundRenderer, plots);
                 if (c.Ground != null) _fieldMeshes.Add(c.Ground);
                 _cells.Add(c);
             }
@@ -136,7 +118,11 @@ namespace EdS.Game
             pail.position = new Vector3(x, StyleWorld.StandHeight(x, z), z);
         }
 
-        /// <summary>Relit l'état des cases ; ne refait une allure qu'à un changement (état, voisinage du feu, palier de la case qui brûle).</summary>
+        /// <summary>
+        /// Relit l'état des cases ; ne refait une allure qu'à un changement (état, voisinage du feu, palier de la case qui brûle, compté depuis
+        /// qu'elle a pris feu). Relecture indépendante de la PR #420 : au retour devant le champ (maison, distance), les cases reprennent leur
+        /// palier, et ni la paille fauchée ni la vapeur vive ne se rejouent.
+        /// </summary>
         private void Read(FieldFire run, bool black)
         {
             bool changed = false;
@@ -148,10 +134,11 @@ namespace EdS.Game
                 {
                     changed = true;
                     c.State = state;
-                    if (state == FireCellState.Burning) c.Since = run.Minute;
                 }
-                else if (state == FireCellState.Burning && MeteoLooks.BurnStage(run.Minute - c.Since, run.Field.BurnMinutes) != c.Stage) changed = true;
+                else if (state == FireCellState.Burning && MeteoLooks.BurnStage(run.Minute - run.IgnitedAt(i), run.Field.BurnMinutes) != c.Stage) changed = true;
             }
+            bool witnessed = _seen;
+            _seen = true;
             if (!changed) return;
             _burning.Clear();
             _soaked.Clear();
@@ -160,11 +147,11 @@ namespace EdS.Game
             {
                 Cell c = _cells[i];
                 FieldCellLook look = MeteoLooks.Look(c.State, run != null && run.Outcome == null && c.State == FireCellState.Green && run.NextToFire(i));
-                int stage = look == FieldCellLook.Burning ? MeteoLooks.BurnStage(run.Minute - c.Since, run.Field.BurnMinutes) : 0;
+                int stage = look == FieldCellLook.Burning ? MeteoLooks.BurnStage(run.Minute - run.IgnitedAt(i), run.Field.BurnMinutes) : 0;
                 if (look != c.Look || stage != c.Stage)
                 {
-                    if (look == FieldCellLook.Mown) Straw(c);
-                    if (look == FieldCellLook.Soaked) c.SteamFor = (float)MeteoLooks.SteamSeconds;
+                    if (witnessed && look == FieldCellLook.Mown) Straw(c);
+                    if (witnessed && look == FieldCellLook.Soaked) c.SteamFor = (float)MeteoLooks.SteamSeconds;
                     c.Look = look;
                     c.Stage = stage;
                     if (_wheat != null) _wheat.Show(i, look, stage);
@@ -310,6 +297,7 @@ namespace EdS.Game
             if (_field != null) Object.Destroy(_field);
             _field = null;
             _fieldData = null;
+            _seen = false;
             _crackle = null;
             _fireLights = new Light[0];
             _cells.Clear();

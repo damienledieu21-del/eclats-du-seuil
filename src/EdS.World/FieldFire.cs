@@ -75,6 +75,9 @@ namespace EdS.World
 
         public FireCellState CellState(int index) => _cells[index];
 
+        /// <summary>Minute absolue du monde où la case <paramref name="index"/> a pris feu (0 : jamais) ; affichage seulement (depuis quand elle brûle).</summary>
+        public long IgnitedAt(int index) => _ignited[index];
+
         public int Count(FireCellState state)
         {
             int n = 0;

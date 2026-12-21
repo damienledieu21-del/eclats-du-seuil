@@ -2336,7 +2336,7 @@ rien dans un intérieur ni dans une scène ; formes, tailles, couleurs et budget
 
 - **Le champ de l'incendie** (`WorldSession.FieldFireNow`, `MeteoView.Field.cs`, `FieldWheat.cs`) : le **blé des champs voisins** (même touffe,
   mêmes couleurs, mêmes places dans les parcelles déjà semées, un lot de la carte graphique par case). En **été**, la pièce de 24 m × 24 m est
-  semée en entier, avant, pendant et après le feu : rien ne change d'un coup quand il prend ; l'herbe et le blé du décor lui laissent la place
+  semée en entier (sauf le bout de labour qu'elle recouvre), avant, pendant et après le feu : rien ne change d'un coup quand il prend ; l'herbe et le blé du décor lui laissent la place
   (`FieldMask`). Chaque case de 6 m se lit d'un coup d'œil :
 
   | Case | À l'écran |
@@ -2350,6 +2350,8 @@ rien dans un intérieur ni dans une scène ; formes, tailles, couleurs et budget
 
   Le feu éteint, le champ garde ses traces jusqu'à la fin du jour du monde (ce qu'on a sauvé se voit). Manqué, le **champ noir** paraît dès
   l'échec (même avant la fin prévue) et reste jusqu'à trois jours du monde après la fin prévue (`WorldSession.Aftermath("incendie_champ")`).
+  Le choix est fait par `FieldWatch` (relecture indépendante de la PR #420) : la question de l'échec est reposée à l'image même où le feu finit
+  (jamais de blé intact entre le feu et le champ noir) ; revenu devant le champ, chaque case reprend son palier (`FieldFire.IgnitedAt`).
   Les **puits** : le puits de l'atelier (`puits_vallons`), sinon celui du code, un seau à côté. Le feu **crépite** (boucle du feu de camp, 3D).
 - **Le seau** (`MeteoView.Bucket.cs`) : de bois cerclé de fer, avec son eau ; il **pend par son anse à la main gauche**, d'aplomb, et se balance
   à la marche (la pâtisserie tenue s'efface le temps de le porter). Jeté : il bascule devant le héros, l'eau part **en gerbe** jusqu'à la case,
@@ -2374,7 +2376,8 @@ rien dans un intérieur ni dans une scène ; formes, tailles, couleurs et budget
   neige montrée est nulle, neige fraîche comprise : testé ; l'herbe, qui lit les mêmes réglages, est bien verte sur la capture). La cause : le
   **revers clair** des feuilles, peint dans les textures d'été de l'atelier, que le soleil de midi, la lumière à travers les feuilles et
   l'exposition montaient au blanc. `Feuillage.shader` adoucit les feuilles **vertes** très éclairées, sans changer leur teinte
-  (`MeteoLooks.LeafRolloff`) ; ombre, écorce, fleurs, automne et neige inchangés.
+  (`MeteoLooks.LeafRolloff`), **en été seulement** (fondu avec l'arrivée et la fin de la saison, `LeafSummer`) ; ombre, écorce, neige et autres
+  saisons inchangées.
 - **Essai de la crue et de l'incendie** (date réelle de printemps ou d'été) : en mode Jeu, menu **« Éclats du Seuil → Essais → Météo →
   Printemps (crue des gués) »**, **« Été (incendie des champs) »** ou **« Date réelle »** (`EdsMeteoTrial`, `SeasonView.SetTrialUtc` : la date
   d'essai part au cœur à l'image suivante, puis avance avec le jeu ; rien n'est sauvegardé).

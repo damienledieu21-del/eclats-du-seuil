@@ -226,12 +226,14 @@ Shader "EdS/Feuillage"
                 color.rgb += albedo.rgb * sun.color * pow(back, 4.0h) * _Translucency * sun.shadowAttenuation;
                 // Essai du 21 décembre 2026 (« de grandes taches vert pâle presque blanches » sur les arbres d'été) : le revers clair des feuilles,
                 // peint dans les textures d'été, montait au blanc au soleil de midi. Une feuille verte très éclairée est adoucie sans changer de
-                // teinte (MeteoLooks.LeafRolloff, mêmes nombres) ; ni l'ombre, ni l'écorce, ni les fleurs, ni l'automne, ni la neige ne changent.
+                // teinte, en été seulement (MeteoLooks.LeafRolloff et LeafSummer, mêmes nombres) ; ni l'ombre, ni l'écorce, ni la neige ne changent.
                 half peak = max(color.r, max(color.g, color.b));
-                if (peak > 0.22h)
+                half blend = (half)saturate(_EdsSeason.y);
+                half summer = abs(_EdsSeason.x - 1.0) < 0.5 ? blend : abs(_EdsSeason.x - 2.0) < 0.5 ? 1.0h - blend : 0.0h;
+                if (peak > 0.22h && summer > 0.0h)
                 {
                     half soft = (0.22h + 0.2h * (1.0h - exp(-(peak - 0.22h) / 0.2h))) / peak;
-                    half leaf = saturate((albedo.g - albedo.r) * 25.0h) * (1.0h - saturate(EdsSnowAt(input.positionWS.y) * 4.0h));
+                    half leaf = saturate((albedo.g - albedo.r) * 25.0h) * (1.0h - saturate(EdsSnowAt(input.positionWS.y) * 4.0h)) * summer;
                     color.rgb *= lerp(1.0h, soft, leaf);
                 }
                 color.rgb += SAMPLE_TEXTURE2D(_GlowMap, sampler_GlowMap, input.uv).rgb * _GlowColor.rgb;

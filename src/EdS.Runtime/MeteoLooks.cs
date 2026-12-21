@@ -185,7 +185,8 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Les touffes de blé du champ, par case : d'abord celles des parcelles déjà dessinées là (mêmes places au même pas, le blé ne bouge pas
-        /// quand le feu prend), puis, entre les parcelles, des rangs de la même culture. Sans doublon ni touffe hors du champ.
+        /// quand le feu prend), puis, entre les parcelles, des rangs de la même culture ; rien sur un labour (relecture indépendante de la
+        /// PR #420). Sans doublon ni touffe hors du champ.
         /// </summary>
         public static IReadOnlyList<IReadOnlyList<(double X, double Z, double Yaw, double Scale)>> Wheat(WorldEventFire field, IReadOnlyList<StyleField>? plots,
             double step)
@@ -207,6 +208,9 @@ namespace EdS.Runtime
                     if (p.Crop != 2 && p.MaxX > minX && p.MinX < maxX && p.MaxZ > minZ && p.MinZ < maxZ) standing.Add(p);
             foreach (StyleField p in standing)
                 foreach (var s in TownShapes.CropSpots(p, step)) Add(s);
+            if (plots != null)
+                foreach (StyleField p in plots)
+                    if (p.Crop == 2) standing.Add(p);   // labouré : ses billons restent nus
             foreach (var s in TownShapes.CropSpots(new StyleField(minX, minZ, maxX, maxZ, true, 0), step))
             {
                 bool taken = false;
@@ -215,6 +219,16 @@ namespace EdS.Runtime
                 if (!taken) Add(s);
             }
             return cells;
+        }
+
+        /// <summary>Ce qu'il faut ajouter (m) au sol pour passer au-dessus des billons d'un labour en (<paramref name="x"/>, <paramref name="z"/>) ; 0 ailleurs.</summary>
+        public static double FurrowLift(IReadOnlyList<StyleField>? plots, double x, double z)
+        {
+            if (plots != null)
+                for (int i = 0; i < plots.Count; i++)
+                    if (plots[i].Crop == 2 && x > plots[i].MinX - 0.7 && x < plots[i].MaxX + 0.7 && z > plots[i].MinZ - 0.7 && z < plots[i].MaxZ + 0.7)
+                        return TownShapes.FurrowHeight;
+            return 0;
         }
 
         /// <summary>Emprise du champ (m).</summary>
@@ -494,14 +508,21 @@ namespace EdS.Runtime
         public const double LeafKnee = 0.22, LeafLimit = 0.42;
 
         /// <summary>
-        /// Facteur de clarté d'une feuille éclairée de clarté <paramref name="peak"/>, de verdeur <paramref name="green"/> (vert moins rouge de sa
-        /// texture, linéaire), sous une neige <paramref name="snow"/> : 1 dans l'ombre, sur l'écorce, les fleurs, les feuilles d'automne ou sous la neige.
+        /// Part d'été du feuillage montré (<c>_EdsSeason</c> du shader : saison et progression) : il vient en été, s'en va en automne, fondu avec
+        /// les textures ; 0 le reste de l'année (les conifères verts d'automne et d'hiver et les feuilles du printemps ne changent pas).
         /// </summary>
-        public static double LeafRolloff(double peak, double green, double snow)
+        public static double LeafSummer(int season, double blend) => season == 1 ? Unit(blend) : season == 2 ? 1 - Unit(blend) : 0;
+
+        /// <summary>
+        /// Facteur de clarté d'une feuille éclairée de clarté <paramref name="peak"/>, de verdeur <paramref name="green"/> (vert moins rouge de sa
+        /// texture, linéaire), sous une neige <paramref name="snow"/>, à la part d'été <paramref name="summer"/> (<see cref="LeafSummer"/>) : 1 dans
+        /// l'ombre, sur l'écorce, sous la neige et hors de l'été.
+        /// </summary>
+        public static double LeafRolloff(double peak, double green, double snow, double summer)
         {
             if (!(peak > LeafKnee)) return 1;
             double room = LeafLimit - LeafKnee, soft = (LeafKnee + room * (1 - Math.Exp(-(peak - LeafKnee) / room))) / peak;
-            double weight = Unit(green * 25) * (1 - Unit(snow * 4));
+            double weight = Unit(green * 25) * (1 - Unit(snow * 4)) * Unit(summer);
             return 1 + (soft - 1) * weight;
         }
 

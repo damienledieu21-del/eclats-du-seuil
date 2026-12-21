@@ -91,7 +91,8 @@ public class RenduMeteoTests
         Assert.Equal((-56.0, -68.0, -32.0, -44.0), area);
         for (int i = 0; i < cells.Count; i++)
         {
-            Assert.InRange(cells[i].Count, 60, 511);   // un seul lot de la carte graphique par case, aucune case vide
+            // Un seul lot de la carte graphique par case, aucune case vide ; la case 12, aux deux tiers sur un labour, garde sa bande de blé.
+            Assert.InRange(cells[i].Count, i == 12 ? 20 : 60, 511);
             double x0 = area.MinX + 6 * (i % 4), z0 = area.MinZ + 6 * (i / 4);
             Assert.All(cells[i], s => Assert.True(s.X >= x0 - 1e-9 && s.X < x0 + 6 + 1e-9 && s.Z >= z0 - 1e-9 && s.Z < z0 + 6 + 1e-9));
         }
@@ -102,6 +103,14 @@ public class RenduMeteoTests
         Assert.NotEmpty(standing);
         Assert.All(standing, s => Assert.Contains(s, all));
         Assert.Equal(cells.Sum(c => c.Count), all.Count);   // aucun doublon
+        // Relecture indépendante de la PR #420 : aucune touffe sur un labour, dont le coin (x -56 à -52, z -50 à -44) est dans le champ.
+        StyleField[] ploughed = Plots.Where(p => p.Crop == 2 && p.MaxX > area.MinX && p.MinX < area.MaxX && p.MaxZ > area.MinZ && p.MinZ < area.MaxZ).ToArray();
+        Assert.Equal((-58.0, -50.0, -52.0, -42.0), Assert.Single(ploughed) is var l ? (l.MinX, l.MinZ, l.MaxX, l.MaxZ) : default);
+        Assert.DoesNotContain(all, s => ploughed.Any(p => s.X >= p.MinX && s.X <= p.MaxX && s.Z >= p.MinZ && s.Z <= p.MaxZ));
+        // Le sol noirci y passe au-dessus des billons : la case qui brûle reste lisible.
+        Assert.Equal(TownShapes.FurrowHeight, MeteoLooks.FurrowLift(Plots, -54, -47));
+        Assert.Equal(0, MeteoLooks.FurrowLift(Plots, -36, -50));
+        Assert.Equal(0, MeteoLooks.FurrowLift(null, -54, -47));
         Assert.Equal(cells.SelectMany(c => c), MeteoLooks.Wheat(Field, Plots, step).SelectMany(c => c));
     }
 
@@ -293,19 +302,25 @@ public class RenduMeteoTests
         double last = 0;
         for (double peak = 0.01; peak < 3; peak += 0.01)
         {
-            double shown = peak * MeteoLooks.LeafRolloff(peak, Green, 0);
+            double shown = peak * MeteoLooks.LeafRolloff(peak, Green, 0, 1);
             Assert.True(shown > last && shown <= MeteoLooks.LeafLimit + 1e-9);   // toujours croissant : les feuilles gardent leur relief
             last = shown;
         }
-        Assert.Equal(1, MeteoLooks.LeafRolloff(MeteoLooks.LeafKnee, Green, 0));   // l'ombre et la nuit : inchangées
-        Assert.Equal(1, MeteoLooks.LeafRolloff(1, 0, 0));       // écorce, fleurs
-        Assert.Equal(1, MeteoLooks.LeafRolloff(1, -0.1, 0));    // automne
-        Assert.Equal(1, MeteoLooks.LeafRolloff(1, Green, SeasonLook.WinterSnow));   // neige
+        Assert.Equal(1, MeteoLooks.LeafRolloff(MeteoLooks.LeafKnee, Green, 0, 1));   // l'ombre et la nuit : inchangées
+        Assert.Equal(1, MeteoLooks.LeafRolloff(1, 0, 0, 1));       // écorce
+        Assert.Equal(1, MeteoLooks.LeafRolloff(1, -0.1, 0, 1));    // feuilles rousses
+        Assert.Equal(1, MeteoLooks.LeafRolloff(1, Green, SeasonLook.WinterSnow, 1));   // neige
+        // Relecture indépendante de la PR #420 : en été seulement, fondu avec les textures (de 7 jours en 7 jours).
+        Assert.Equal(new[] { 0.0, 1, 0, 0 }, Enumerable.Range(0, 4).Select(s => MeteoLooks.LeafSummer(s, 1)));
+        Assert.Equal((0.25, 0.75, 0.0, 0.0), (MeteoLooks.LeafSummer(1, 0.25), MeteoLooks.LeafSummer(2, 0.25), MeteoLooks.LeafSummer(0, 0.25), MeteoLooks.LeafSummer(3, 0.25)));
+        Assert.Equal(1, MeteoLooks.LeafRolloff(1, Green, 0, MeteoLooks.LeafSummer(0, 1)));   // printemps
+        Assert.Equal(1, MeteoLooks.LeafRolloff(1, Green, 0, MeteoLooks.LeafSummer(2, 1)));   // conifères verts d'automne
         // Le shader porte les mêmes nombres.
         string shader = Game("Feuillage.shader");
         string knee = MeteoLooks.LeafKnee.ToString("0.0#", CultureInfo.InvariantCulture) + "h", room = (MeteoLooks.LeafLimit - MeteoLooks.LeafKnee).ToString("0.0#", CultureInfo.InvariantCulture) + "h";
         Assert.Contains("half soft = (" + knee + " + " + room + " * (1.0h - exp(-(peak - " + knee + ") / " + room + "))) / peak;", shader, StringComparison.Ordinal);
         Assert.Contains("(albedo.g - albedo.r) * 25.0h", shader, StringComparison.Ordinal);
+        Assert.Contains("half summer = abs(_EdsSeason.x - 1.0) < 0.5 ? blend : abs(_EdsSeason.x - 2.0) < 0.5 ? 1.0h - blend : 0.0h;", shader, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -328,6 +343,8 @@ public class RenduMeteoTests
         Assert.DoesNotContain("PrimitiveType", Game("MeteoView.Bucket.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("PrimitiveType", Game("MeteoView.Bolt.cs"), StringComparison.Ordinal);
         Assert.Contains("MeteoLooks.WheatTip", Game("SpaceView.cs"), StringComparison.Ordinal);
+        // Relecture indépendante de la PR #420 : la pâtisserie ne s'efface que devant le seau montré.
+        Assert.Contains("_meteo != null && _meteo.CarriesBucket ? null : HeldPastries.For(", Game("EdsGame.cs"), StringComparison.Ordinal);
         string manifest = File.ReadAllText(Path.Combine(Root, "unity", "Packages", "manifest.json"));
         foreach (string module in new[] { "particlesystem", "audio", "terrain" }) Assert.Contains("com.unity.modules." + module, manifest, StringComparison.Ordinal);
     }

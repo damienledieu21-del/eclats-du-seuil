@@ -22,6 +22,9 @@ namespace EdS.Game
         private Vector3 _target;
         private AudioSource _splash;
 
+        /// <summary>Le héros porte le seau plein à l'écran (dehors, près du champ) : sa main gauche est prise, aucune pâtisserie n'y est montrée.</summary>
+        public bool CarriesBucket => _carried;
+
         private void SyncBucket(FieldFire live, Transform player, float deltaTime)
         {
             bool full = live != null && live.Bucket && player != null;
@@ -33,10 +36,10 @@ namespace EdS.Game
                 _throwing = -1f;
                 Splash(player.position, 0.55f, 1.15f);   // le seau puisé
             }
-            else if (!full && _carried && player != null && _run != null && !_run.Bucket && Doused(player.position, out _target))
+            else if (!full && _carried && player != null && _watch.Run != null && !_watch.Run.Bucket && Doused(player.position, out _target))
             {
                 _throwing = 0f;
-                _drops = _run != null ? Particles.Budget.Water * 7 / 10 : 0;
+                _drops = Particles.Budget.Water * 7 / 10;
                 _dropDebt = 0f;
                 Splash(player.position, 1f, 0.75f);
             }

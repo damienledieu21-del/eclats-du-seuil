@@ -1858,13 +1858,13 @@ namespace EdS.Game
                 if (!ReferenceEquals(HumanBodies.HeroDressed, HumanBodies.HeroWorn)) HumanBodies.HeroDressed = HumanBodies.HeroWorn;   // corps sans vêtements : pas de boucle
             }
             // V2.56.1 : la pâtisserie tenue dans la main gauche : celle qu'on mange un moment, sinon la sienne hors combat (HeldPastries) ;
-            // rien avec le seau plein de l'incendie, que porte cette main (MeteoView).
+            // rien tant que cette main montre le seau plein de l'incendie (MeteoView), jamais dans une maison ni ailleurs.
             if (a.Meals != _mealsSeen)
             {
                 _mealsSeen = a.Meals;
                 _eatUntil = Time.time + HeldPastries.EatSeconds;
             }
-            _arena.ShowHeld(a.World.FieldFireNow != null && a.World.FieldFireNow.Bucket ? null : HeldPastries.For(a.World.Inventory, a.World.SignerId, Time.time < _eatUntil ? a.Eaten : null, _mood.Fighting,
+            _arena.ShowHeld(_meteo != null && _meteo.CarriesBucket ? null : HeldPastries.For(a.World.Inventory, a.World.SignerId, Time.time < _eatUntil ? a.Eaten : null, _mood.Fighting,
                 a.Combat != null && a.Combat.Mounted, a.InScene));
             // Sous-lot V1.9.8 : réveil, souvenir, Croc-Gris, silhouette, collier ; la fin du souvenir (retour au pré).
             _stage?.AfterSync(a, _combat, _arena, _effects, _camera, Time.deltaTime,
