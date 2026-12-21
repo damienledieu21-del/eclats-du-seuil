@@ -925,6 +925,14 @@ scénarios de référence et journaux figés inchangés.
   toutes zones reliées, sont vérifiées sans cette option.
 - **Collections, version 3** : `thresholds` facultatif sur une espèce (paliers propres, autant que ceux du bestiaire, strictement croissants) ;
   grandeurs `rares`, `arenaChallenges`, `arenaDuels`, `arenaWins` ; refusés en version 1 ou 2 (encore lues).
+- **Collections, version 4** (V3.24.9, album complet) : la grandeur `postcards` (cartes postales de l'album du mode photo, celles du catalogue
+  seulement : `character.exploration.postcards`, sauvegarde v44) et `piece` dans la récompense d'un **haut fait** (un objet du catalogue,
+  meuble de la maison, remis une fois avec le haut fait ; refusé dans un palier de points, en double entre deux hauts faits, ou en version 1 à 3 :
+  `UnknownField`, `InvalidValue`, `DuplicateId`, `UnknownReference`, chemin précis) ; les versions 1 à 3 sont encore lues, sans eux. Contenu 0.11.0 :
+  le haut fait « Album complet » (`exploit.v3249_album_complet`, 50 points, 22 cartes) donne le titre « Collectionneur de paysages » et le meuble
+  « Cadre des Vallons » (`item.meuble_cadre_des_vallons`, objet 0.37.0 ; pièce `meuble_cadre_des_vallons` du catalogue de la maison 0.6.0, décor
+  de 1 m × 0,25 m, sans recette). Le meuble est remis **avec** le haut fait, en entier ou pas du tout : sac plein, le haut fait attend (annoncé
+  une fois par session) et rien n'est perdu ni doublé. **Aucun format de sauvegarde ne change** (v46) ; textes 0.76.0. Aucune puissance.
 - **`world/arena.json`** (`kind: "arena"`, version 1, `ArenaValidator`) : `zone` (intérieur relié, réglé par niveau), `master` (PNJ de
   l'histoire dans cette zone), `name`, `unlock` (0 à 8 faits), `scenario` (scénario des combattants, validé par le validateur des
   scénarios ; refusé : signalé au chemin), `spots` (1 à 8 places d'arrivée dégagées de 1 m), `pauseMs` (0 à 60 000), `challenges[]` (1 à
@@ -978,10 +986,10 @@ calendrier ; [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue), [M
   (`Population.RedNight`, appelées comme les rares) et ajoute les failles (`WorldEventDefinition.RedNight`) : **le schéma des zones ne
   change pas** (v21).
 - **Contenu** : zone des Vallons 0.34.0 et son scénario 0.23.0 (quatre reflets `garde_reflet_lune1` à `4`, de la nuit, arrivant en route,
-  butin `loot.lune_fendue`), objets 0.38.0 (`loot.lune_fendue`), marchands 0.32.0 (`merchant.colporteur_envers`, ouvert la nuit, toutes les
+  butin `loot.lune_fendue`), objets 0.39.0 (`loot.lune_fendue`), marchands 0.32.0 (`merchant.colporteur_envers`, ouvert la nuit, toutes les
   autres heures fermé), histoire 0.50.0 en schéma 19 (le colporteur de l'Envers, présent sous la condition `moon: red` ; répliques des
-  villageois à travers la porte et de la veille), collections 0.12.0 (haut fait « Nuit Rouge », apparence « Manteau de la Nuit Rouge » ; les
-  reflets dans l'espèce `species.reflet`), textes 0.76.0 (0.75.0 est pris par la V3.24.9, onglet Chronique). **Sauvegarde inchangée** (v46) : tout se recalcule de la date ; les failles de la
+  villageois à travers la porte et de la veille), collections 0.13.0 en schéma 4 (haut fait « Nuit Rouge », apparence « Manteau de la Nuit Rouge » ; les
+  reflets dans l'espèce `species.reflet`), textes 0.77.0 (0.75.0 et 0.76.0 sont pris par la V3.24.9, onglet Chronique et album complet). **Sauvegarde inchangée** (v46) : tout se recalcule de la date ; les failles de la
   lune passent par le registre des événements déjà là.
 
 ## Forge poussée (V3.20)

@@ -511,7 +511,7 @@ namespace EdS.Runtime
             // les métiers des hauts faits ne sont pas exigés ici : une histoire réduite (données d'essai) n'en rend pas la partie illisible, le
             // haut fait reste seulement hors d'atteinte ; les tests les vérifient contre l'histoire et les métiers livrés.
             string collectionsPath = CollectionsJsonReader.PathIn(dataDirectory);
-            CollectionsLoadResult? collections = File.Exists(collectionsPath) ? CollectionsJsonReader.ReadFile(collectionsPath, catalogTexts, catalog) : null;
+            CollectionsLoadResult? collections = File.Exists(collectionsPath) ? CollectionsJsonReader.ReadFile(collectionsPath, catalogTexts, catalog, home: home?.Book) : null;
             // V3.19 : exploration récompensée (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les
             // zones reliées, les objets et les textes. Une découverte d'une zone que les portes ne relient pas (données d'essai réduites : une
             // porte retirée) est laissée de côté, avec celles qui la requièrent ; les données livrées sont vérifiées entières par leurs tests.
