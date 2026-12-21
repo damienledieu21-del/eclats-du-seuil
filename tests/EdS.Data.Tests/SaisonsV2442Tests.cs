@@ -58,6 +58,8 @@ public class SaisonsV2442Tests
     {
         JsonObject root = JsonNode.Parse(File.ReadAllText(SeasonJsonReader.PathIn(DataDirectory)))!.AsObject();
         mutate(root);
+        // V3.24.5 : un contenu d'avant la version 4 n'a pas de crue des gués.
+        if (root["schemaVersion"] is JsonValue v && v.TryGetValue(out int version) && version < SeasonValidator.CurrentSchemaVersion) root["data"]?.AsObject().Remove("flood");
         return SeasonJsonReader.Read(root.ToJsonString(), Zone());
     }
 
@@ -109,7 +111,7 @@ public class SaisonsV2442Tests
         Assert.Equal(("0.40.0", 33, 27, 13), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion, CombatSnapshot.FormatVersion));
         Assert.Equal(Fixed.FromRatio(9, 10), ShippedData.Rules.Combat.SnowSpeedFactor);
         Assert.Equal(("snow", "snowEnd"), (CombatActionIds.Of(CombatAction.Snow), CombatActionIds.Of(CombatAction.SnowEnd)));
-        Assert.Equal((3, 2, 1), (SeasonValidator.CurrentSchemaVersion, SeasonValidator.Schema2, SeasonValidator.Schema1));   // V3.23.26 : volumes de brume
+        Assert.Equal((4, 2, 1), (SeasonValidator.CurrentSchemaVersion, SeasonValidator.Schema2, SeasonValidator.Schema1));   // V3.23.26 : volumes de brume
     }
 
     [Fact]
@@ -238,7 +240,7 @@ public class SaisonsV2442Tests
     public void Contenu_livre_vigne_neige_creatures()
     {
         SeasonBook b = Book(Zone());
-        Assert.Equal(3, b.SchemaVersion);   // V3.23.26 : volumes de brume
+        Assert.Equal(4, b.SchemaVersion);   // V3.24.5 : crue des gués ; V3.23.26 : volumes de brume
         Assert.Equal(new[] { "raisin_vignes_ouest", "raisin_vignes_est" }, b.Vine!.Nodes);
         Assert.Equal(VineState.Harvested, b.VineOn(new CivilDate(2026, 3, 31)));
         Assert.Equal(VineState.Green, b.VineOn(new CivilDate(2026, 4, 1)));
@@ -329,7 +331,7 @@ public class SaisonsV2442Tests
         // Sans catalogue des métiers : contrôle croisé non fait (le contenu saisonnier seul reste lisible).
         Assert.True(SeasonJsonReader.Read(json.Replace("\"raisin_vignes_ouest\"", "\"raisin_vignes_oues\""), zone).IsValid);
         // La partie charge les saisons avec les métiers.
-        Assert.Contains("SeasonJsonReader.ReadFile(seasonsPath, definition, craftingBook)",
+        Assert.Contains("SeasonJsonReader.ReadFile(seasonsPath, definition, craftingBook, catalog)",   // V3.24.5 : et les objets (épaves de la crue)
             File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "AdventureSession.cs")));
     }
 

@@ -66,7 +66,7 @@ namespace EdS.Runtime
             WorldSave here = World.Save();
             var moved = new WorldSave(_zone.Id, here.WorldTick, here.Sessions, here.Consumed, here.Character, sectors: here.Sectors);
             // Sous-lot V2.28b (relecture indépendante de la PR #156) : règle d'arrivée entière (place libre la plus proche, sinon l'entrée).
-            (string? at, GroundVector? place) = WorldSession.SafeArrival(moved, _zone, _progression, safePoint, ZoneId, _arrivalRings);
+            (string? at, GroundVector? place) = WorldSession.SafeArrival(moved, _zone, _progression, safePoint, ZoneId, _arrivalRings, ClosedAt(moved, _zone));
             WorldSession next = Build(moved, _zone, at, null, place);
             moved = moved.WithResume(next.Resume);   // sous-lot V2.28 : la partie relancée reprend au point sûr du couvre-feu
             try

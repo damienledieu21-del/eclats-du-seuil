@@ -2733,6 +2733,108 @@ chantiers v3, zones schéma 20) et `V3242SouvenirsTests` (partie de `V257QuetesT
 revanche selon le verdict, la quête de bout en bout aux deux verdicts jugés, chronique rebâtie puis datée et gardée, même partie même
 chronique, portée du panneau).
 
+## Une météo qui compte : foudre, crue, incendie (V3.24.5, 20 décembre 2026)
+
+**Décision de Damien du 19 décembre 2026 (14 h 36, « Tout »)**, idée 3 du [plan des Vallons encore plus loin](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#3-une-météo-qui-compte),
+et **réponse 4** (14 h 50) : le gué en crue est **coupé quelques jours au printemps, jamais le chemin** : le **pont** et le **voyage rapide**
+restent ouverts, **aucune quête n'est bloquée**. Règles, valeurs, noms et textes **proposés par Claude, à relire par Damien**. Le temps
+reste **recalculé** (`WorldWeather`, V2.2, fréquences inchangées) ; les dates réelles entrent comme pour les saisons (**date fournie par
+l'hôte**, celle du serveur en réseau) : **sans date, ni crue ni incendie** (option prudente, comme la glace du lac). Rien du joueur n'est
+jamais détruit.
+
+**Formats** : saisons en **schéma 4** (`flood` ; la 3 encore lue, sans crue) ; zones en **schéma 21** (événement `fire` ; la 20 encore lue,
+sans incendie) ; **sauvegarde inchangée** (v46 depuis les échoppes, V3.24.6) : l'issue de l'incendie va au registre des événements (v13), les épaves fouillées au
+registre du monde (`zone.vallons/flood/<jour>/<épave>`). Contenus : saisons 0.6.0, Vallons 0.33.0, scénario des Vallons 0.22.0, rares 0.3.0,
+exploration 0.5.0 (rangs et haut fait « Mémoire d'Orsédia » suivent la pierre de plus : 85 découvertes, 17 pierres), marchands 0.31.0,
+collections 0.11.0, guilde 0.6.0, objets 0.37.0, maison 0.6.0, histoire 0.49.0, textes **0.74.0** (après les donjons héroïques, V3.24.4 : textes 0.72.0, collections 0.10.0 ; et les échoppes, V3.24.6 : textes 0.73.0, objets 0.36.0, marchands 0.30.0). **Moteur, règles, journal, scénarios de
+combat et instantané inchangés** (aucun journal figé nouveau).
+
+### La foudre sur les pierres levées
+
+- **Le Fils de l'Orage** (`echo_rare_fils_orage`, rare nommée de niveau 22, `rares.json` : `when.weather: ["storm"]`, 100 % par occasion) :
+  par orage, la foudre le réveille au **cercle des pierres levées** ; il s'en va quand l'orage finit (règle des rares nommées : un combat
+  contre le joueur le retient, il ne disparaît pas sous ses coups). Trois attaques : griffe d'orage, foudre (cercle annoncé), éclair (ligne
+  annoncée, parable). Butin des échos des dessous (`loot.chef_echo_des_dessous`), espèce du bestiaire, trophée « la pierre foudroyée »
+  (meuble), avis de chasse de rang E, 40 points de guilde.
+- **La pierre de l'orage** (`pierre_de_l_orage`, ère des cendres, au cercle) : une pierre gravée qui **ne se lit qu'à l'éclair**
+  (`legible.weather: ["storm"]`) ; elle raconte pourquoi les Seuillards ont planté les pierres.
+- Affichage : pendant un orage, le joueur à moins de 150 m du cercle voit la foudre frapper un menhir (`bloc_pierre_levee_*`), une minute du
+  monde sur trois environ (les éclairs de `WorldWeather`) ; « La foudre frappe une pierre levée » une fois par jour du monde.
+
+### La crue des gués (printemps)
+
+- **Règle pure** (`EdS.World/Floods.cs`, `FloodRules`) : la pluie d'un jour du monde compte **1 point par tranche de 3 h de pluie fine,
+  2 par averse, 3 par orage** (0 à 24) ; un jour est **en crue** si sa date réelle (projetée de celle fournie par l'hôte) est entre le
+  **1er mars et le 31 mai** et que la pluie des **3 jours du monde d'avant** atteint **20 points**. Mesuré : environ un jour du monde de
+  printemps sur douze (8,7 %), par épisodes de 1 à 6 jours du monde (en moyenne 1,9, soit 6 h de jeu) : quelques jours de crue au total sur
+  le printemps réel.
+- **Dans la partie** (`WorldSession.Floods`) : en crue, chaque session de secteur qui s'ouvre **garde l'obstacle** des gués
+  `gue_vallee_sud` et `gue_vallee_nord` (`SectorWorld.ClosedPassages`), **même ouverts par la quête des passages** : rien n'est retiré du
+  registre, le gué rouvre avec la décrue. Le **pont suspendu** et le **voyage rapide** ne sont jamais touchés. Quand la crue monte ou
+  baisse (jour du monde nouveau, date nouvelle), les sessions qui touchent un gué sont **renouvelées** (même mécanisme que la glace du lac) ;
+  un joueur dans l'eau est **porté sur la rive de son côté** (`FloodRules.BankSpots` : en face de lui, à 1 m au-delà de son rayon). Les
+  créatures reviennent à leurs places de départ dans la session nouvelle.
+- **Toutes les entrées** (revue Codex de la PR #409) : chargement, halte, réveil après la mort, voyage rapide, porte (entrée et sortie
+  d'intérieur), couvre-feu : la session est construite **avec le contenu saisonnier et la date** (projetée comme à son ouverture), la
+  première session s'ouvre donc gués déjà fermés ; une session ouverte sans eux (date fournie plus tard) retient « pas de crue » et la
+  première crue constatée la renouvelle. La **place d'arrivée** se juge avec **les mêmes passages fermés** (`WorldSession.FloodClosedKeys`,
+  fonction pure du jour du monde et de la date) : une place exacte de reprise dans un gué en crue **se replie sur le point sûr** (aucune
+  exception au chargement), et la place libre cherchée près d'un point sûr n'est jamais prise dans un gué en crue.
+- **Lisibilité** : « Le gué est en crue : prends le pont suspendu, plus au nord, ou le voyage rapide » à moins de **25 m** d'un gué en crue
+  (une fois par gué) ; « La rivière gonfle… » et « L'eau baisse… » quand la crue monte ou baisse. Le fermier en parle au printemps.
+- **Épaves** : les **2 jours du monde** qui suivent un jour de crue (jours secs), deux épaves attendent sur les berges (gué sud :
+  planches et ferrure, 60 cuivre, 80 XP ; gué nord : bois et une potion, 90 cuivre, 80 XP). Fouillées **une fois par épisode de crue**
+  (touche d'action, 3 m), tout ou rien (refus atomique si le sac ne peut pas tout prendre). Relecture indépendante de la PR #409 : deux jours
+  de crue séparés de moins de 2 jours secs sont **le même épisode** (`FloodRules.EpisodeStart`, 64 jours remontés au plus) : une crue
+  intermittente ne laisse ses épaves qu'une fois ; la clé de l'épave (`zone.vallons/flood/<premier jour de l'épisode>/<épave>`) entre au
+  registre du monde. Une clé par épave **fouillée** et par épisode (au plus deux par épisode, une trentaine d'épisodes par printemps réel) :
+  rien n'est purgé, comme les clés des rares nommées vaincues ; c'est peu devant la borne du registre (100 000).
+
+### L'incendie d'un champ (été)
+
+- **Événement** `incendie_champ` (zones, schéma 21, sorte `fire`, sans créature) : fenêtre de 3 jours, 60 %, départ à 13 h (au plus 3 h
+  plus tard), **par temps clair**, **en été** seulement (date réelle), niveau 5 ; annonce 20 min avant (« Une fumée grise monte des
+  champs »), durée 60 min du monde (7 min 30 s de jeu). Deux variantes : le feu prend à l'est ou à l'ouest du champ.
+- **Le champ** : 4 × 4 cases de 6 m près de la ferme ((−56 ; −68) à (−32 ; −44)), deux puits (la ferme, la rive du lac). Toutes les
+  **2 minutes du monde** le feu gagne **une case de blé voisine** (tirage `Pcg32` sur la clé de l'occurrence et du pas) ; une case en feu
+  depuis **10 minutes** est perdue ; les **fermiers** éteignent une case toutes les **6 minutes**. **Gestes** (touche d'action) : **puiser**
+  un seau au puits (3 m), le **jeter** sur la case en feu la plus proche (demi-côté + 1,5 m), **faucher** une case de blé voisine du feu
+  (coupe-feu, elle ne prend plus). Le feu éteint avec moins de **8 cases perdues** : **réussi** (300 XP, 250 cuivre, 4 farines de blé la
+  première fois, remerciements ensuite ; fait `fact.event.incendie_champ.eteint`) ; 8 cases perdues, ou encore en feu à la fin :
+  **manqué** (fait `fact.event.incendie_champ.brule`). Relecture indépendante de la PR #409 : le feu n'est **réussi grâce au joueur**
+  que s'il a fait **au moins un geste** (seau jeté ou case fauchée) ; éteint sans un geste de lui (les fermiers seuls), il est réglé sans issue
+  et sans récompense (« les fermiers l'ont éteint », `FieldFire.Settlement`).
+- **La touche d'action** ne sert au champ que si un geste est possible (puiser au puits, jeter le seau sur une case en feu à portée,
+  faucher le blé voisin du feu) ou pour dire « il te faut un seau » près d'une case en feu sans seau ; ailleurs dans le champ, elle sert au
+  reste (portes, coffres, PNJ), même pendant l'incendie.
+- **Le fermier** s'en souvient aux champs : réussi, il garde deux seaux pleins près du puits ; brûlé (et jamais sauvé), il demande de courir
+  au puits la prochaine fois (répliques à faits `fact.event.incendie_champ.*`, décision de Damien du 20 décembre 2026). Au printemps, quand il
+  pleut, il parle de la crue des gués.
+- **Sans le joueur** (une occurrence finie qu'aucune partie n'a suivie, ou trouvée déjà finie en arrivant) : les fermiers le sauvent seuls
+  **une fois sur deux** (tirage fixe par occurrence : réglée sans issue, « les fermiers l'ont éteint ») ; sinon manquée pendant l'absence.
+  Arrivé en cours, le feu est **rejoué depuis son départ**, les fermiers seuls, puis continue avec le joueur.
+- **Conséquences d'un échec** (« l'échec a des conséquences pour un temps », sujet 39) : le **champ noir** se voit **dès que l'échec
+  est réglé** (revue Codex de la PR #409 : un feu perdu avant sa fin prévue noircit le champ tout de suite) et jusqu'à **3 jours du monde**
+  après la fin prévue (`aftermathMinutes` ; recalculé du registre, rien de plus dans la sauvegarde), et la **farine coûte 30 % de plus** chez l'épicière pendant 3 jours (contrecoup `champ_brule`, stock à 60 %). Rien du
+  joueur n'est pris ni détruit.
+
+### Limites (V3.24.5)
+
+- Le feu vit dans la partie (son état n'est pas sauvegardé) : un passage par une porte, un voyage rapide ou un **rechargement** pendant
+  l'incendie le **rejoue depuis son départ, les fermiers seuls** : les gestes du joueur sont perdus, et un feu presque éteint peut alors
+  **passer à « manqué »** (champ noir, farine plus chère) si les fermiers seuls ne le tenaient pas, ou être réglé par leur tirage si le
+  rejeu le trouve déjà fini.
+- Pas de **bac du passeur** (le plan le citait) : aucun passeur n'existe dans les Vallons ; le pont suspendu suffit (réponse 4).
+- Les villageois ne traversent pas les gués de la vallée (ils restent au Bourg et au village) : rien à leur faire contourner.
+- L'herbe sèche qui brûle sous un sort de feu (« décor comme arme ») n'est pas faite : elle demanderait une règle du moteur.
+- Un sanglier rôde dans le champ (population existante) : il peut charger le joueur qui éteint le feu.
+
+**Tests** : `V3245MeteoTests` (données et versions ; saisons v4 et zones v21 refusées au chemin précis, v3 et v20 encore lues ; règles pures
+de la crue et du feu, déterministes ; rives d'un gué ; gués fermés sans rien retirer du registre, jamais le pont ; crue qui monte en direct
+et joueur porté sur sa rive ; session ouverte avant les saisons renouvelée à la première crue ; halte et voyage rapide gués fermés ; reprise
+dans un gué en crue au point sûr sans exception ; épaves tout ou rien, une fois par crue ; incendie éteint et récompensé, hors saison ou sans date ou sous le
+niveau sans effet, sans le joueur sauvé ou brûlé avec ses conséquences ; lieux d'essai).
+
 ## Échoppes d'artisan : le moteur commun et la boulangerie (V3.24.6)
 
 **Décisions de Damien du 19 décembre 2026, 20 h 30** ([plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#2-une-échoppe-pour-chaque-métier-la-boulangerie-et-les-six-autres)) :
