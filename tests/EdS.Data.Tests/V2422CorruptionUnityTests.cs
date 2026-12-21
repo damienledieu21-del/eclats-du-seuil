@@ -139,7 +139,7 @@ public class V2422CorruptionUnityTests
         Assert.Contains("_corruption?.Destroy();", edsGame);
         Assert.Contains("a.AltarInReach != null) return a.Text(\"text.ui.corruption.purify\")", edsGame);
         // V3.23.14 : la corruption passe par la ligne de l'état du monde, en haut (avec le Grand Solitaire et le bandeau).
-        Assert.Contains("_hud.Clock(a.WorldStateLine);", edsGame);
+        Assert.Contains("_hud.Clock(heroicPanel ? a.WorldStateLineOnly : a.WorldStateLine);", edsGame);
         Assert.Contains("ScarLabel ?? CorruptionLabel", File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "AdventureSession.WorldBoss.cs")));
         Assert.Contains("AdventureSession.CorruptionFadeAt(a.Corruption, at)", File.ReadAllText(Path.Combine(game, "Game", "ScarsView.cs")));
         Assert.Contains("public GameObject CorruptionModel(string name)", File.ReadAllText(Path.Combine(game, "Game", "StyleCatalog.cs")));

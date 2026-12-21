@@ -142,7 +142,7 @@ public sealed class V32314SignesTests : IDisposable
     {
         static string Unity(string f) => File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", f));
         string game = Unity("EdsGame.cs");
-        Assert.Contains("_hud.Clock(a.WorldStateLine);", game, StringComparison.Ordinal);
+        Assert.Contains("_hud.Clock(heroicPanel ? a.WorldStateLineOnly : a.WorldStateLine);", game, StringComparison.Ordinal);
         Assert.DoesNotContain("a.WorldBossStatus is string", game, StringComparison.Ordinal);
         Assert.Contains("Seconds = BossAnnounceSeconds", game, StringComparison.Ordinal);
         Assert.Contains("if (!calm || a.Dialogue != null)", Unity("StoryStage.cs"), StringComparison.Ordinal);

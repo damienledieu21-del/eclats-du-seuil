@@ -70,11 +70,30 @@ namespace EdS.Runtime
             return new HeroicTints(weapon, shield, cloak);
         }
 
-        /// <summary>« Noir complet » : exposition retirée à l'image des dessous (diaphragmes).</summary>
-        public const double DarkExposure = 1.1;
+        // Essai du 21 décembre 2026 (« Noir complet » : le donjon presque aussi clair qu'avant) : baisser l'exposition de toute l'image
+        // assombrissait autant le héros que le fond, et l'œil s'y faisait. Ce sont maintenant les lumières sans source (ambiante et de
+        // remplissage) qui tombent, la brume noire qui se referme, et la lanterne du héros qui reste : un cercle clair dans le noir.
 
-        /// <summary>« Noir complet » : la brume des dessous commence et finit à cette part de sa distance.</summary>
-        public const double DarkFog = 0.55;
+        /// <summary>« Noir complet » : exposition retirée à l'image des dessous (diaphragmes).</summary>
+        public const double DarkExposure = 0.5;
+
+        /// <summary>« Noir complet » : part gardée de la lumière ambiante et de la lumière de remplissage d'un dessous.</summary>
+        public const double DarkFill = 0.15;
+
+        /// <summary>« Noir complet » : la brume des dessous commence et finit à cette part de sa distance (3,5 et 14 m).</summary>
+        public const double DarkFog = 0.35;
+
+        /// <summary>« Noir complet » : part gardée de la couleur de la brume et du fond (presque noirs).</summary>
+        public const double DarkFogColor = 0.3;
+
+        /// <summary>« Noir complet » : la lanterne du héros porte à cette part de sa portée (10,4 m)…</summary>
+        public const double DarkLampRange = 0.65;
+
+        /// <summary>… et brille un peu plus, pour garder lisible ce qui est près de lui.</summary>
+        public const double DarkLampIntensity = 1.4;
+
+        /// <summary>« Noir complet » : assombrissement des bords de l'image en plus.</summary>
+        public const double DarkVignette = 0.12;
 
         /// <summary>Taille (m) de la pierre de l'Héroïque : largeur, profondeur, hauteur.</summary>
         public static (double Width, double Depth, double Height) StoneSize => (0.7, 0.45, 1.5);

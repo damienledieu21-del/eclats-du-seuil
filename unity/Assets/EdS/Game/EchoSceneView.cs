@@ -110,7 +110,8 @@ namespace EdS.Game
             Hud.Text(new Rect(x + 40f, y + 96f, w - 80f, h - 160f), _pageText);
             GUI.color = before;
             Hud.Small(new Rect(x + 40f, y + h - 48f, 120f, 30f), _counter);
-            if (!touch) Hud.Centered(new Rect(x, y + h + 4f, w, 26f), _hint, HintColor);
+            // Essai du 21 décembre 2026 : l'aide tombait sur la barre de compétences, sous la fenêtre ; elle est dedans, entre le compteur et les boutons.
+            if (!touch) Hud.CenteredFit(new Rect(x + 160f, y + h - 54f, w - 540f, 32f), _hint, HintColor);
             bool closed = false;
             if (Hud.Button(new Rect(x + w - 360f, y + h - 60f, 160f, 44f), _closeLabel, true))
             {

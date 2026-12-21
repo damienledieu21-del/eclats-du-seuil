@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.79.0-provisoire",
+  "contentVersion": "0.80.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -5083,7 +5083,7 @@
       "text.ui.v3244.heroic.tier.3": "palier d'or",
       "text.ui.v3244.heroic.new_record": "Nouveau record !",
       "text.ui.v3244.heroic.record": "Record : {0} · {1} · {2} course(s) finie(s)",
-      "text.ui.v3244.heroic.line": "Héroïque · {0} · {1} · {2} · {3}",
+      "text.ui.v3244.heroic.line": "Héroïque · {0}",
       "text.ui.v3244.heroic.next.1": "bronze avant {0}",
       "text.ui.v3244.heroic.next.2": "argent avant {0}",
       "text.ui.v3244.heroic.next.3": "or avant {0}",

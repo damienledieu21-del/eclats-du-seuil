@@ -55,6 +55,28 @@ namespace EdS.Runtime
         }
     }
 
+    /// <summary>
+    /// Essai du 21 décembre 2026 : la course héroïque en cours, pour son panneau (textes déjà traduits) : <see cref="Title"/> « Héroïque ·
+    /// 3 min 12 s », <see cref="Goal"/> « or avant 5 min 00 s », <see cref="Rules"/> « Un seul compagnon + Noir complet ».
+    /// </summary>
+    public sealed class HeroicRunView
+    {
+        public string Title { get; }
+        public string Goal { get; }
+        public string Rules { get; }
+
+        /// <summary>La course en une ligne courte (téléphone) : « Héroïque · 3 min 12 s · or avant 5 min 00 s ».</summary>
+        public string Line { get; }
+
+        public HeroicRunView(string title, string goal, string rules)
+        {
+            Title = title;
+            Goal = goal;
+            Rules = rules;
+            Line = title + AdventureSession.StateSeparator + goal;
+        }
+    }
+
     /// <summary>V3.24.4 : une apparence héroïque gagnée, pour le livre (nom traduit, pièce, portée ou non).</summary>
     public sealed class HeroicLookEntry
     {
@@ -74,7 +96,7 @@ namespace EdS.Runtime
 
     /// <summary>
     /// V3.24.4 (donjons héroïques) dans l'aventure : la pierre de l'Héroïque à côté du sceau (touche d'action : lancer ou abandonner une course),
-    /// la ligne de la course en haut de l'écran (règles, chrono, palier visé), les annonces, « Sans soins » au moment de boire, les apparences
+    /// la course en cours à l'écran (chrono, palier visé, règles), les annonces, « Sans soins » au moment de boire, les apparences
     /// héroïques gagnées et portées (couleurs sur l'arme, le bouclier et la cape : affichage seulement).
     /// </summary>
     public sealed partial class AdventureSession
@@ -145,10 +167,10 @@ namespace EdS.Runtime
         }
 
         /// <summary>
-        /// La ligne de la course en cours, pour le haut de l'écran : « Héroïque · Crypte de la chapelle · Un seul compagnon + Noir complet ·
-        /// 3 min 12 s · or avant 5 min 00 s » ; null sans course. Refaite une fois par seconde du chrono au plus.
+        /// La course en cours, pour son panneau (essai du 21 décembre 2026 : la ligne unique, avec le lieu et les règles, était minuscule et
+        /// collée aux noms des ennemis) ; null sans course. Le lieu est déjà sous la petite carte. Refaite une fois par seconde du chrono au plus.
         /// </summary>
-        public string? HeroicLine
+        public HeroicRunView? HeroicRunNow
         {
             get
             {
@@ -156,7 +178,7 @@ namespace EdS.Runtime
                     || _dungeonBook.Heroic is not HeroicRules rules)
                     return null;
                 long ms = World.HeroicMs, second = ms / 1000;
-                if (_heroicLine.Text != null && ReferenceEquals(_heroicLine.Run, run) && _heroicLine.Second == second) return _heroicLine.Text;
+                if (_heroicRun.View != null && ReferenceEquals(_heroicRun.Run, run) && _heroicRun.Second == second) return _heroicRun.View;
                 string next = Text("text.ui.v3244.heroic.next.none");
                 for (HeroicTier t = HeroicTier.Gold; t >= HeroicTier.Bronze; t--)
                     if (ms <= h.TierMs(t))
@@ -164,13 +186,16 @@ namespace EdS.Runtime
                         next = Format("text.ui.v3244.heroic.next." + (int)t, Duration(h.TierMs(t)));
                         break;
                     }
-                string text = Format("text.ui.v3244.heroic.line", Text(d.Name), RuleNames(Heroic.RulesOf(rules, h.Rule, run.Rule)), Duration(ms), next);
-                _heroicLine = (run, second, text);
-                return text;
+                var view = new HeroicRunView(Format("text.ui.v3244.heroic.line", Duration(ms)), next, RuleNames(Heroic.RulesOf(rules, h.Rule, run.Rule)));
+                _heroicRun = (run, second, view);
+                return view;
             }
         }
 
-        private (SavedHeroicRun? Run, long Second, string? Text) _heroicLine;
+        private (SavedHeroicRun? Run, long Second, HeroicRunView? View) _heroicRun;
+
+        /// <summary>La course en cours en une ligne courte, ou null (<see cref="HeroicRunView.Line"/>).</summary>
+        public string? HeroicLine => HeroicRunNow?.Line;
 
         /// <summary>« Noir complet » vaut ici : l'affichage assombrit le donjon.</summary>
         public bool HeroicDarkness => World != null && World.HeroicDarkness;

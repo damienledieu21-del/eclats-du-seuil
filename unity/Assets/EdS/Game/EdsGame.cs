@@ -2039,7 +2039,7 @@ namespace EdS.Game
         {
             AdventureSession a = _adventure;
             if (a.MustContinue) return Hint(a.Text("text.ui.continue_hint"), a.LastSafePoint);
-            if (a.Dialogue != null || _screens.Open != AdventureScreens.Panel.None) return null;
+            if (a.Dialogue != null || a.EchoScene != null || _screens.Open != AdventureScreens.Panel.None) return null;   // essai du 21 décembre 2026 : ni sous la scène d'un Écho
             if (a.ArenaHud is string arena) return arena;   // V3.22 : la manche en cours à l'arène du camp (vague, combattants debout, sablier)
             if (a.RiftInReach != null) return a.Text("text.ui.event.rift.close");   // sous-lot V2.5 : refermer la faille
             if (a.ScarInReach != null) return a.Text("text.ui.scar.purify");   // sous-lot V2.6 : purifier une cicatrice
@@ -2049,8 +2049,9 @@ namespace EdS.Game
             if (a.WreckHint is string wreck) return wreck;   // V3.24.5 : fouiller une épave de la crue (comme Interact)
             if (a.ChestInReach != null) return a.Text("text.ui.caravan.chest.take");   // sous-lot V2.41.3 : reprendre un coffre au fort (comme Interact)
             if (a.SecretHint is string secret) return secret;   // V2.52b : fouiller un coffre ou lire une stèle de l'Envers (comme Interact)
-            if (a.ExplorationHint is string explore) return explore;   // V3.19 : ouvrir, lire, actionner, examiner (comme Interact)
-            if (a.DungeonHint is string dungeon) return dungeon;   // V3.21 : désarmer, tirer un levier, éveiller ou apaiser l'Érance (comme Interact)
+            // V3.19 : ouvrir, lire, actionner, examiner ; V3.21 : désarmer, tirer un levier, éveiller ou apaiser l'Érance, lancer l'Héroïque. Essai
+            // du 21 décembre 2026 : une seule des deux lignes parle, celle du plus proche (NearestAction), comme Interact.
+            if ((a.ExplorationHint ?? a.DungeonHint) is string near) return near;
             if (a.WorldBossRepairHint is string repair) return repair;   // V3.23 : réparer ce que le Grand Solitaire a brisé (comme Interact)
             // Revue Codex de la PR #209 : dans un intérieur, la porte plus proche que le PNJ passe avant lui (comme Interact).
             if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
@@ -3371,7 +3372,8 @@ namespace EdS.Game
                     : a.Text(a.World.IsDefeated ? "text.ui.defeated" : a.Stranded ? "text.ui.stranded" : "text.ui.session_over");
                 _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice, AdventureHint());   // V2.96 (défaut 3) : pas sur le créateur
                 _hud.Settings(_paused && open && notice == null && !(_creator != null && _creator.Open), _camera.ClickLook, _camera.InvertY, _camera.Sensitivity, true);
-                _hud.Clock(a.WorldStateLine);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 » ; V3.23.14 : le Grand Solitaire d'abord
+                bool heroicPanel = _hud.Heroic(open ? a.HeroicRunNow : null);   // essai du 21 décembre 2026 : la course héroïque a son panneau (PC)
+                _hud.Clock(heroicPanel ? a.WorldStateLineOnly : a.WorldStateLine);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 » ; V3.23.14 : le Grand Solitaire d'abord
                 if (_adventureHelp == null) _adventureHelp = HelpKeys.Adventure(a.Text("text.ui.help"));
                 // V2.59 : le texte de l'aide n'est construit que si elle est affichée (Help ne le lit pas sinon).
                 // V2.86 : ni sous le créateur de personnage ni sous la bulle d'étape du réveil (trois panneaux se superposaient).
@@ -3381,6 +3383,7 @@ namespace EdS.Game
             else
             {
                 _hud.Adventure(null, null, 0, false);
+                _hud.Heroic(null);
                 float elapsed = _combat.Tick * (float)_combat.TickSeconds;
                 _hud.Center(_paused ? "Pause" : null, null, null);
                 _hud.Settings(_paused && !_combat.IsFinished, _camera.ClickLook, _camera.InvertY, _camera.Sensitivity);   // pas sur l'écran de fin

@@ -318,8 +318,9 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// V3.24.4 : « Noir complet » (règle d'une course héroïque) : le dessous s'assombrit (exposition retirée, brume plus proche, lanterne
-        /// plus courte ; <see cref="HeroicLooks.DarkExposure"/>, <see cref="HeroicLooks.DarkFog"/>). Affichage seulement : l'attention aux
+        /// V3.24.4 : « Noir complet » (règle d'une course héroïque) : le dessous s'assombrit ; essai du 21 décembre 2026 : lumières ambiante et
+        /// de remplissage presque éteintes (<see cref="HeroicLooks.DarkFill"/>), brume noire et proche (<see cref="HeroicLooks.DarkFog"/>), la
+        /// lanterne du héros seule (<see cref="HeroicLooks.DarkLampRange"/>). Affichage seulement : l'attention aux
         /// pièges, elle, est réduite par le cœur.
         /// </summary>
         public static bool HeroicDark { get; private set; }
@@ -329,7 +330,7 @@ namespace EdS.Game
         {
             if (HeroicDark == dark) return;
             HeroicDark = dark;
-            if (_caveLamp != null) _caveLamp.range = (float)(CaveLooks.LampRange * (dark ? HeroicLooks.DarkFog : 1.0));
+            LampLight();
             Refresh();
         }
 
@@ -351,12 +352,19 @@ namespace EdS.Game
                 _caveLamp = go.AddComponent<Light>();
                 _caveLamp.type = LightType.Point;
                 _caveLamp.color = new Color((float)CaveLooks.LampColor.R, (float)CaveLooks.LampColor.G, (float)CaveLooks.LampColor.B);
-                _caveLamp.intensity = (float)CaveLooks.LampIntensity;
-                _caveLamp.range = (float)(CaveLooks.LampRange * (HeroicDark ? HeroicLooks.DarkFog : 1.0));   // V3.24.4 : « Noir complet »
+                LampLight();
                 _caveLamp.shadows = LightShadows.None;   // une lumière qui bouge sans ombre : peu coûteuse, même sur un PC modeste
             }
             _caveLamp.enabled = true;
             _caveLamp.transform.position = hero.position + Vector3.up * (float)CaveLooks.LampHeight;
+        }
+
+        /// <summary>Portée et force de la lanterne du héros : plus courte et un peu plus vive dans le « Noir complet ».</summary>
+        private static void LampLight()
+        {
+            if (_caveLamp == null) return;
+            _caveLamp.intensity = (float)(CaveLooks.LampIntensity * (HeroicDark ? HeroicLooks.DarkLampIntensity : 1.0));
+            _caveLamp.range = (float)(CaveLooks.LampRange * (HeroicDark ? HeroicLooks.DarkLampRange : 1.0));
         }
 
         /// <summary>Entre dans une pièce ou en sort (voir <see cref="Indoors"/>).</summary>
@@ -595,6 +603,13 @@ namespace EdS.Game
         {
             Color ambient = new Color((float)CaveLooks.Ambient.R, (float)CaveLooks.Ambient.G, (float)CaveLooks.Ambient.B);
             Color fog = new Color((float)CaveLooks.Fog.R, (float)CaveLooks.Fog.G, (float)CaveLooks.Fog.B);
+            float fill = HeroicDark ? (float)HeroicLooks.DarkFill : 1f;   // essai du 21 décembre 2026 : « Noir complet » presque sans lumière sans source
+            if (HeroicDark)
+            {
+                float black = (float)HeroicLooks.DarkFogColor;
+                ambient = new Color(ambient.r * fill, ambient.g * fill, ambient.b * fill);
+                fog = new Color(fog.r * black, fog.g * black, fog.b * black);
+            }
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = ambient;
             RenderSettings.ambientEquatorColor = ambient * new Color(0.8f, 0.8f, 0.8f);
@@ -622,7 +637,7 @@ namespace EdS.Game
                 // V2.94 (essai joué du 2 décembre 2026, défaut 24 : dessous presque noirs, image moyenne à 24 sur 255, même avec la lanterne) :
                 // une lumière de remplissage froide et faible, presque à la verticale, par la lumière principale (toujours rendue, quelles que
                 // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
-                _sun.intensity = (float)CaveLooks.FillIntensity;
+                _sun.intensity = (float)CaveLooks.FillIntensity * fill;
                 _sun.color = new Color((float)CaveLooks.FillColor.R, (float)CaveLooks.FillColor.G, (float)CaveLooks.FillColor.B);
                 _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, 35f, 0f);
             }
@@ -640,7 +655,7 @@ namespace EdS.Game
                     - (HeroicDark ? (float)HeroicLooks.DarkExposure : 0f);   // V3.24.4 : « Noir complet »
                 _colors.contrast.value = catalog.Contrast;
                 _colors.saturation.value = catalog.Saturation * 0.85f;
-                _vignette.intensity.value = Mathf.Min(0.45f, catalog.Vignette + (float)CaveLooks.Vignette);
+                _vignette.intensity.value = Mathf.Min(0.45f, catalog.Vignette + (float)CaveLooks.Vignette) + (HeroicDark ? (float)HeroicLooks.DarkVignette : 0f);
                 _bloom.active = DeviceQuality.Scene.Bloom && catalog.Bloom > 0f;
                 _bloom.intensity.value = catalog.Bloom * 1.6f;
             }
