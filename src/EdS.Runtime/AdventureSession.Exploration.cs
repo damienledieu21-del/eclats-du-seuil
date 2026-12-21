@@ -60,9 +60,22 @@ namespace EdS.Runtime
         /// <summary>Pistes en cours : nom de la chasse et ce qu'il faut faire ensuite.</summary>
         public IReadOnlyList<(string Name, string Next)> Hunts { get; }
 
+        /// <summary>
+        /// V3.24.8 : le livre des Échos : une entrée par page de scène des Échos-souvenirs regardés, dans l'ordre du récit (« Le gué des âmes ·
+        /// 1/5 », et le texte de la page ; la première page d'un Écho dit son témoin) ; vide sans Écho regardé.
+        /// </summary>
+        public IReadOnlyList<(string Name, string Text)> Echoes { get; }
+
+        /// <summary>V3.24.8 : Échos regardés et Échos du catalogue (« Échos retrouvés : 7 sur 13 »).</summary>
+        public int EchoesSeen { get; }
+        public int EchoesTotal { get; }
+
         public ExplorerJournal(string rank, string? nextRank, int nextRankAt, int done, int total, IReadOnlyList<(string, int, int)> kinds, IReadOnlyList<MapNote> maps,
-            IReadOnlyList<(string, string)> lore, IReadOnlyList<(string, string)> hunts)
+            IReadOnlyList<(string, string)> lore, IReadOnlyList<(string, string)> hunts, IReadOnlyList<(string, string)>? echoes = null, int echoesSeen = 0, int echoesTotal = 0)
         {
+            Echoes = echoes ?? Array.Empty<(string, string)>();
+            EchoesSeen = echoesSeen;
+            EchoesTotal = echoesTotal;
             Rank = rank;
             NextRank = nextRank;
             NextRankAt = nextRankAt;
@@ -72,6 +85,34 @@ namespace EdS.Runtime
             Maps = maps;
             Lore = lore;
             Hunts = hunts;
+        }
+    }
+
+    /// <summary>
+    /// V3.24.8 : la scène d'un Écho-souvenir à montrer (regardé à l'instant, ou revu) : son nom, son témoin, ses pages déjà traduites, sa place
+    /// au livre ; l'affichage la montre page par page et la referme (<see cref="AdventureSession.CloseEchoScene"/>).
+    /// </summary>
+    public sealed class EchoScene
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string Witness { get; }
+        public IReadOnlyList<string> Pages { get; }
+
+        /// <summary>Silhouette de l'Écho (« passeur », « reine »…).</summary>
+        public string Look { get; }
+
+        /// <summary>Première fois (faux : revu sur place).</summary>
+        public bool First { get; }
+
+        public EchoScene(string id, string name, string witness, IReadOnlyList<string> pages, string look, bool first)
+        {
+            Id = id ?? throw new ArgumentNullException(nameof(id));
+            Name = name ?? string.Empty;
+            Witness = witness ?? string.Empty;
+            Pages = pages ?? throw new ArgumentNullException(nameof(pages));
+            Look = look ?? string.Empty;
+            First = first;
         }
     }
 
@@ -85,7 +126,7 @@ namespace EdS.Runtime
 
         /// <summary>V3.19 : quelque chose de l'exploration à portée de la touche d'action (trésor, pierre, élément d'énigme, trace).</summary>
         public bool DiscoveryInReach => !World.IsDefeated && (World.TreasureInReach != null || World.StoneInReach != null || World.PuzzleElementInReach != null
-            || World.TraceInReach != null || World.BellInReach != null);
+            || World.TraceInReach != null || World.BellInReach != null || World.EchoInReach != null);   // V3.24.8 : un Écho-souvenir
 
         /// <summary>V3.24.1 : coups de cloche sonnés dans la session (le son : l'affichage joue <see cref="LastBellTone"/> quand il change).</summary>
         public int BellStrikes { get; private set; }
@@ -127,6 +168,8 @@ namespace EdS.Runtime
                 return Text(stage < h.Traces ? "text.ui.v319.hunt.examine_hint" : stage == h.BeastSlain || h.Beast is null && stage == h.Traces ? "text.ui.v319.hunt.den_search_hint" : "text.ui.v319.hunt.den_hint");
             if (World.BellInReach is Bell b)   // V3.24.1
                 return string.Format(CultureInfo.InvariantCulture, Text(World.Discovered(b.Key) ? "text.ui.v3241.bell.again_hint" : "text.ui.v3241.bell.ring_hint"), Text(b.Name));
+            if (World.EchoInReach is EchoMemory echo)   // V3.24.8
+                return string.Format(CultureInfo.InvariantCulture, Text(World.Discovered(echo.Key) ? "text.ui.v3248.echo.again_hint" : "text.ui.v3248.echo.watch_hint"), Text(echo.Name));
             return null;
         }
 
@@ -139,7 +182,8 @@ namespace EdS.Runtime
                     && (s.Moves > 0 || _puzzleIntros.Contains(z.Id)))
                     return ExplorationLooks.Status(z, s, Text, e => Text(e.Name));
             if (World.ClueNearby is string clue) return Text(clue);
-            return World.BellClueNearby is string bellClue ? Text(bellClue) : null;   // V3.24.1 : le tintement d'une cloche pas encore sonnée
+            if (World.BellClueNearby is string bellClue) return Text(bellClue);   // V3.24.1 : le tintement d'une cloche pas encore sonnée
+            return World.EchoClueNearby is string echoClue ? Text(echoClue) : null;   // V3.24.8 : l'indice d'un Écho pas encore regardé
         }
 
         /// <summary>V3.19 : la touche d'action sur l'exploration à portée : ouvrir, lire, actionner, examiner. Faux si refusé (avec un message).</summary>
@@ -152,7 +196,44 @@ namespace EdS.Runtime
             if (World.PuzzleElementInReach is (Puzzle z, PuzzleElement e)) return UsePuzzle(z, e);
             if (World.TraceInReach is (Hunt h, int _, HuntStep _)) return ExamineTrace(h);
             if (World.BellInReach is Bell b) return RingBell(b);   // V3.24.1
+            if (World.EchoInReach is EchoMemory echo) return WatchEcho(echo);   // V3.24.8
             return false;
+        }
+
+        /// <summary>V3.24.8 : la scène d'Écho-souvenir ouverte (l'affichage la montre page par page), ou null.</summary>
+        public EchoScene? EchoScene { get; private set; }
+
+        /// <summary>V3.24.8 : referme la scène d'Écho (rien d'autre ne change : l'Écho est déjà compté).</summary>
+        public void CloseEchoScene()
+        {
+            if (EchoScene is null) return;
+            EchoScene = null;
+            _dirty = true;
+        }
+
+        /// <summary>V3.24.8 : la scène d'un Écho, ses textes pris dans la langue du jeu.</summary>
+        public EchoScene SceneOf(EchoMemory e, bool first) =>
+            new EchoScene(e.Id, Text(e.Name), Text(e.Witness), e.Lines.Select(Text).ToList(), e.Look, first);
+
+        /// <summary>
+        /// V3.24.8 : regarde l'Écho à portée : la scène s'ouvre (la première fois : l'Écho compte, « Écho retrouvé : … 7 sur 13 », ses
+        /// récompenses) ; hors de son moment, l'indice de l'heure ; un refus, son motif.
+        /// </summary>
+        private bool WatchEcho(EchoMemory e)
+        {
+            int level = World.Level;
+            DiscoveryRefusal r = World.WatchEcho(e.Id, out DiscoveryNotice? n);
+            if (r == DiscoveryRefusal.Hidden) { Say("text.ui.v3248.echo.hidden", WhenHint(e.Conditions)); return false; }
+            if (r != DiscoveryRefusal.None) return Refused(r);
+            bool first = n!.Kind == DiscoveryNoticeKind.EchoWatched;
+            EchoScene = SceneOf(e, first);
+            if (first)
+            {
+                Say("text.ui.v3248.echo.found", Text(e.Name), World.EchoesSeen, World.EchoesTotal);
+                SayRewards(n, level);
+            }
+            _dirty = true;
+            return true;
         }
 
         /// <summary>V3.24.1 : sonne la cloche à portée : son texte la première fois, sa couronne et le compte ; muette ou gardée, le motif.</summary>
@@ -350,6 +431,8 @@ namespace EdS.Runtime
                 Say("text.ui.v3241.crowns.awake");
             }
             else if (n.Kind == DiscoveryNoticeKind.StagTamed) Say("text.ui.v3241.stag.tamed");
+            else if (n.Kind == DiscoveryNoticeKind.EchoesGathered) Say("text.ui.v3248.echo.gathered");   // V3.24.8 : le treizième se montre
+            else if (n.Kind == DiscoveryNoticeKind.EchoesComplete) Say("text.ui.v3248.echo.complete");   // V3.24.8 : la quête secrète s'ouvre
         }
 
         /// <summary>
@@ -396,6 +479,11 @@ namespace EdS.Runtime
                 if (Near(b.Position))
                     marks.Add(new ExplorationMark("bell/" + b.Id, World.Discovered(b.Key) ? ExplorationMarkKind.BellRung : ExplorationMarkKind.Bell, X(b.Position), Z(b.Position),
                         "cloche", b.Tone, height: b.Perch.Raw / 10000.0));
+            // V3.24.8 : les Échos-souvenirs visibles (pâles ; déjà regardés : plus pâles encore), tournés vers le héros qui arrive.
+            foreach (EchoMemory e in World.EchoesShown)
+                if (Near(e.Position))
+                    marks.Add(new ExplorationMark("echo/" + e.Id, World.Discovered(e.Key) ? ExplorationMarkKind.EchoSeen : ExplorationMarkKind.Echo, X(e.Position), Z(e.Position),
+                        e.Look, e.Order));
             if (_exploration.Crowns is CrownsHall crowns && crowns.Hall.Zone == World.Definition?.Id && World.CrownsAwake)
             {
                 bool opened = World.HallOpened;
@@ -443,6 +531,14 @@ namespace EdS.Runtime
                 (Text("text.ui.v319.journal.hunts"), Count(book.Hunts), book.Hunts.Count),
             };
             if (book.Bells.Count > 0) kinds.Add((Text("text.ui.v3241.journal.bells"), Count(book.Bells), book.Bells.Count));   // V3.24.1 : « Cloches des Couronnes : 4 / 7 »
+            if (book.Echoes.Count > 0) kinds.Add((Text("text.ui.v3248.journal.echoes"), Count(book.Echoes), book.Echoes.Count));   // V3.24.8 : « Échos retrouvés : 7 / 13 »
+            // V3.24.8 : le livre des Échos : les scènes regardées, dans l'ordre du récit, relues à volonté.
+            // Une page du livre par page de scène : « Le gué des âmes · 1/5 » ; la première dit le témoin.
+            var echoes = new List<(string, string)>();
+            foreach (EchoMemory e in book.Echoes.Where(e => World.Discovered(e.Key)))
+                for (int k = 0; k < e.Lines.Count; k++)
+                    echoes.Add((string.Format(CultureInfo.InvariantCulture, "{0} · {1}/{2}", Text(e.Name), k + 1, e.Lines.Count),
+                        k == 0 ? string.Format(CultureInfo.InvariantCulture, Text("text.ui.v3248.echo.witness"), Text(e.Witness)) + "\n" + Text(e.Lines[k]) : Text(e.Lines[k])));
             var maps = World.MapsHeld.Select(m => new MapNote(m.Id, ItemName(m.Item), Text(m.Riddle), m.Drawing, m.Position.X.Raw / 10000.0, m.Position.Z.Raw / 10000.0,
                 m.Zone == World.Definition?.Id)).ToList();
             var lore = book.Stones.Where(s => World.Discovered(s.Key)).Select(s => (Text(s.Name), Text(s.Text))).ToList();
@@ -456,7 +552,8 @@ namespace EdS.Runtime
                     : Text("text.ui.v319.journal.hunt_den");
                 hunts.Add((Text(h.Name), next2));
             }
-            return new ExplorerJournal(rank is null ? "" : Text(rank.Name), next is null ? null : Text(next.Name), next?.At ?? 0, done, book.All.Count, kinds, maps, lore, hunts);
+            return new ExplorerJournal(rank is null ? "" : Text(rank.Name), next is null ? null : Text(next.Name), next?.At ?? 0, done, book.All.Count, kinds, maps, lore, hunts,
+                echoes, World.EchoesSeen, World.EchoesTotal);
         }
     }
 }

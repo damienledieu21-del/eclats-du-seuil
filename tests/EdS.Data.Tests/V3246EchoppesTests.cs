@@ -119,10 +119,10 @@ public class V3246EchoppesTests
     [Fact]
     public void Versions_et_catalogue_livre()
     {
-        Assert.Equal((46, 46, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.HeroicSince));   // chaînée après la 45 de l'Héroïque (PR #407)
+        Assert.Equal((47, 46, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.HeroicSince));   // chaînée après la 45 de l'Héroïque (PR #407)
         Assert.Equal((1, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
             SavedStalls.MaxMade, SavedStalls.MaxReputation));
-        Assert.Equal("0.73.0-provisoire", Texts.ContentVersion);   // 0.72.0 : donjons héroïques (PR #407)
+        Assert.Equal("0.75.0-provisoire", Texts.ContentVersion);   // 0.72.0 : donjons héroïques (PR #407)
         StallsBook book = Book.Value;
         Assert.Equal("0.1.0-provisoire", book.ContentVersion);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "stalls.schema.json"))

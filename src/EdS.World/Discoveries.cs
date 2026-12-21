@@ -85,6 +85,18 @@ namespace EdS.World
 
         /// <summary>V3.24.1 : la salle cachée ouverte : le Cerf d'Aube devient la monture du personnage (clé : celle de la salle).</summary>
         StagTamed,
+
+        /// <summary>V3.24.8 : un Écho-souvenir regardé pour la première fois (découverte faite ; la scène est à montrer).</summary>
+        EchoWatched,
+
+        /// <summary>V3.24.8 : un Écho-souvenir déjà regardé, revu sur place (rien ne change).</summary>
+        EchoReplayed,
+
+        /// <summary>V3.24.8 : tous les Échos sauf le secret sont regardés : le treizième se montre (clé : la sienne).</summary>
+        EchoesGathered,
+
+        /// <summary>V3.24.8 : tous les Échos du catalogue sont regardés, le treizième compris (clé : celle du treizième).</summary>
+        EchoesComplete,
     }
 
     /// <summary>V3.19 : une annonce de l'exploration (texte à montrer, récompenses données).</summary>

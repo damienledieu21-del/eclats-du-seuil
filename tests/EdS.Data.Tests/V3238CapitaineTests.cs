@@ -130,7 +130,7 @@ public partial class V257QuetesTests
         string[] forbidden = { "ok", "super", "cool", "stress", "timing", "bug", "mec", "en fait", "kilomètre", "minute", "seconde" };
         var keys = DialoguesAvecAutreChose.SelectMany(id => book.Dialogue(id).Node(Autre) is DialogueNode n
             ? n.Choices.Select(c => c.Text).Concat(n.Lines.Select(l => l.Text)).Append(n.Text) : Enumerable.Empty<string>()).Append(AutreChoix).Distinct().ToList();
-        Assert.Equal(26 + 37, keys.Count);   // 2 communes, 2 par PNJ, 37 répliques du héros (une par offre ; V3.23.27 : la mémoire du Grand Solitaire ; V3.24.2 : la revanche de la bande chez Josse)
+        Assert.Equal(26 + 38, keys.Count);   // 2 communes, 2 par PNJ, 38 répliques du héros (une par offre ; V3.23.27 : la mémoire du Grand Solitaire ; V3.24.2 : la revanche de la bande chez Josse ; V3.24.8 : la quête des Échos chez Ysarn)
         foreach (string key in keys)
         {
             Assert.StartsWith("text.v3238.", key, StringComparison.Ordinal);
@@ -145,7 +145,7 @@ public partial class V257QuetesTests
                 && key != "text.v3238.autre.fin")
                 Assert.EndsWith(" ?", text, StringComparison.Ordinal);   // réplique du héros : une question
         }
-        Assert.Equal("0.73.0-provisoire", Texts.ContentVersion);   // V3.24.3 : 0.71.0 (mode photo et cartes postales)   // V3.23.12 : 0.62.0 (Grand Solitaire vaincu dans la ligne d'état) ; V3.23.8 : 0.61.0 (0.60.0 est pris par la PR #381, V3.23.10)
+        Assert.Equal("0.75.0-provisoire", Texts.ContentVersion);   // V3.24.3 : 0.71.0 (mode photo et cartes postales)   // V3.23.12 : 0.62.0 (Grand Solitaire vaincu dans la ligne d'état) ; V3.23.8 : 0.61.0 (0.60.0 est pris par la PR #381, V3.23.10)
     }
 
     /// <summary>Se tient à côté du PNJ sans ouvrir de dialogue (la partie rouvre la zone).</summary>

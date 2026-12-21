@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 18,
   "kind": "story",
-  "contentVersion": "0.48.0-provisoire",
+  "contentVersion": "0.50.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -27057,6 +27057,38 @@
           {
             "conditions": [
               {
+                "if": "questAt",
+                "id": "quest.v3248.le_nom_gratte",
+                "step": "choix"
+              }
+            ],
+            "node": "v3248_choix"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v3248.le_nom_gratte"
+              }
+            ],
+            "node": "v3248_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v3248.le_nom_gratte"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v3248.echos.treize"
+              }
+            ],
+            "node": "v3248_offre"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questDone",
                 "id": "quest.le_seuil"
               }
@@ -27290,6 +27322,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -27302,6 +27340,12 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },
@@ -27365,6 +27409,21 @@
                 "next": "v257_eclats_offre"
               },
               {
+                "text": "text.v3238.ysarn.v3248_offre",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v3248.le_nom_gratte"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v3248.echos.treize"
+                  }
+                ],
+                "effects": [],
+                "next": "v3248_offre"
+              },
+              {
                 "text": "text.v3238.autre.fin",
                 "conditions": [],
                 "effects": [],
@@ -27388,6 +27447,144 @@
                   }
                 ],
                 "text": "text.v3238.ysarn.autre"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v3248.le_nom_gratte"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v3248.echos.treize"
+                  }
+                ],
+                "text": "text.v3238.ysarn.autre"
+              }
+            ]
+          },
+          {
+            "id": "v3248_offre",
+            "text": "text.v3248.ysarn.offre",
+            "choices": [
+              {
+                "text": "text.v3248.ysarn.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v3248.le_nom_gratte"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v3248.le_nom_gratte"
+                  }
+                ],
+                "next": null
+              },
+              {
+                "text": "text.v3248.ysarn.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3248_attente",
+            "text": "text.v3248.ysarn.attente",
+            "choices": [
+              {
+                "text": "text.v3248.ysarn.attente.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ]
+          },
+          {
+            "id": "v3248_choix",
+            "text": "text.v3248.ysarn.choix",
+            "choices": [
+              {
+                "text": "text.v3248.ysarn.choix.rendre",
+                "conditions": [
+                  {
+                    "if": "hasItem",
+                    "id": "item.epee_de_bois_du_prince",
+                    "value": 1
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v3248.nom.rendu"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v3248.nom.choisi"
+                  },
+                  {
+                    "do": "takeItem",
+                    "id": "item.epee_de_bois_du_prince",
+                    "value": 1
+                  },
+                  {
+                    "do": "discover",
+                    "id": "discovery.v3248.epilogue_rendu"
+                  }
+                ],
+                "next": "v3248_rendu"
+              },
+              {
+                "text": "text.v3248.ysarn.choix.garder",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v3248.nom.garde"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v3248.nom.choisi"
+                  },
+                  {
+                    "do": "discover",
+                    "id": "discovery.v3248.epilogue_garde"
+                  }
+                ],
+                "next": "v3248_garde"
+              }
+            ]
+          },
+          {
+            "id": "v3248_rendu",
+            "text": "text.v3248.ysarn.rendu",
+            "choices": [
+              {
+                "text": "text.v3248.ysarn.fin.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3248_garde",
+            "text": "text.v3248.ysarn.garde",
+            "choices": [
+              {
+                "text": "text.v3248.ysarn.fin.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
               }
             ]
           }
@@ -36164,6 +36361,53 @@
             "value": -40
           }
         ]
+      },
+      {
+        "id": "quest.v3248.le_nom_gratte",
+        "name": "text.v3248.quest.nom.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "fact",
+            "id": "fact.v3248.echos.treize"
+          }
+        ],
+        "steps": [
+          {
+            "id": "tombe",
+            "text": "text.v3248.quest.nom.tombe",
+            "objective": {
+              "kind": "collect",
+              "id": "item.epee_de_bois_du_prince",
+              "value": 1
+            },
+            "effects": [
+              {
+                "do": "discover",
+                "id": "discovery.v3248.tombe"
+              }
+            ]
+          },
+          {
+            "id": "choix",
+            "text": "text.v3248.quest.nom.choix",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v3248.nom.choisi"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 2500
+          },
+          {
+            "do": "giveMoney",
+            "value": 500
+          }
+        ]
       }
     ],
     "discoveries": [
@@ -36398,6 +36642,18 @@
       {
         "id": "discovery.v3242.feux_de_la_crete",
         "text": "text.v3242.discovery.feux"
+      },
+      {
+        "id": "discovery.v3248.tombe",
+        "text": "text.v3248.discovery.tombe"
+      },
+      {
+        "id": "discovery.v3248.epilogue_rendu",
+        "text": "text.v3248.discovery.epilogue_rendu"
+      },
+      {
+        "id": "discovery.v3248.epilogue_garde",
+        "text": "text.v3248.discovery.epilogue_garde"
       }
     ],
     "scenes": [

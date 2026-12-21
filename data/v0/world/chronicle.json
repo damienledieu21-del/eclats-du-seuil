@@ -2,7 +2,7 @@
   "$schema": "../../schemas/chronicle.schema.json",
   "schemaVersion": 1,
   "kind": "chronicle",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "board": {
       "zone": "zone.vallons",
@@ -291,6 +291,21 @@
         "id": "erance_noyees",
         "fact": "fact.erance.noyees.vaincue",
         "text": "text.v3242.chronique.erance_noyees"
+      },
+      {
+        "id": "echos_qui_racontent",
+        "fact": "fact.v3248.echos.treize",
+        "text": "text.v3248.chronique.echos"
+      },
+      {
+        "id": "nom_rendu",
+        "fact": "fact.v3248.nom.rendu",
+        "text": "text.v3248.chronique.nom_rendu"
+      },
+      {
+        "id": "nom_garde",
+        "fact": "fact.v3248.nom.garde",
+        "text": "text.v3248.chronique.nom_garde"
       }
     ],
     "marks": [

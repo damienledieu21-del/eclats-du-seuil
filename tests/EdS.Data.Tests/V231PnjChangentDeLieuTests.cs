@@ -111,7 +111,7 @@ public sealed class V231PnjChangentDeLieuTests : IDisposable
     public void Histoire_livree_en_schema_10_avec_les_PNJ_qui_changent_de_lieu()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((18, 18, 9, "0.48.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, StoryValidator.Schema9, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((18, 18, 9, "0.50.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, StoryValidator.Schema9, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(Roamers.OrderBy(x => x, StringComparer.Ordinal), book.Npcs.Where(n => n.Roams).Select(n => n.Id).OrderBy(x => x, StringComparer.Ordinal));
         // La salle de l'auberge se remplit : neuf visiteurs, plus Mathurin qui y vit.
         Assert.Equal(new[] { "npc.maelle", "npc.armurier", "npc.epiciere", "npc.aubergiste", "npc.pretre", "npc.intendant_guilde", "npc.boulanger", "npc.renart", "npc.fermier", "npc.capitaine",
@@ -523,7 +523,7 @@ public sealed class V231PnjChangentDeLieuTests : IDisposable
         foreach (Npc npc in Shipped.Value.Npcs)
             Assert.Equal((a.NpcZone(npc), a.NpcPosition(npc), a.NpcActivity(npc)), (b.NpcZone(npc), b.NpcPosition(npc), b.NpcActivity(npc)));
         string text = SaveJsonReader.Write(a.Save());
-        Assert.Equal(46, SaveValidator.CurrentSchemaVersion);   // V3.23.12 : dégâts du héros lui-même (41) ; V3.23.11 : place exacte de reprise (40) ; V3.23 : boss du monde (39) ; V3.22 : arène du camp (38) ; V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   // V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; rien n'est sauvegardé : la zone de chacun se recalcule de l'heure   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(47, SaveValidator.CurrentSchemaVersion);   // V3.23.12 : dégâts du héros lui-même (41) ; V3.23.11 : place exacte de reprise (40) ; V3.23 : boss du monde (39) ; V3.22 : arène du camp (38) ; V3.21 : réveil renforcé (37) ; V3.20 : forge poussée (36) ; V3.19 : exploration (35) ;   // fêtes d'Orsédia : 27 ; titre actif : 26 (25 : cartes) ; concours de pâtisserie : 24 (23 : brouillard, PR #185) ; monture : 22 (21 : pêche, PR #181) ; compagnons : 20 ;   // V2.28 : 19 (point de reprise) ; V2.26 : 18 (registre purgé, secteurs)   // V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; rien n'est sauvegardé : la zone de chacun se recalcule de l'heure   // V3.22 : rares nommées et arène du camp
         Assert.DoesNotContain("zone.auberge", text, StringComparison.Ordinal);
         var back = new WorldSession(SaveJsonReader.Read(text).Save!, Vallons, ShippedData, Progression, ItemsCatalog, Shipped.Value, market: new Market(ShippedMerchants));
         back.Step();
