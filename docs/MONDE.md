@@ -2828,6 +2828,8 @@ combat et instantané inchangés** (aucun journal figé nouveau).
 - Les villageois ne traversent pas les gués de la vallée (ils restent au Bourg et au village) : rien à leur faire contourner.
 - L'herbe sèche qui brûle sous un sort de feu (« décor comme arme ») n'est pas faite : elle demanderait une règle du moteur.
 - Un sanglier rôde dans le champ (population existante) : il peut charger le joueur qui éteint le feu.
+- Rendu refait le 21 décembre 2026 (blé, flammes, seau, crue, épaves, foudre), **sans changer une règle ni une valeur** ; en été, la pièce de
+  l'incendie se voit semée en entier : [UNITY.md](UNITY.md#une-météo-qui-compte-à-lécran-v3245).
 
 **Tests** : `V3245MeteoTests` (données et versions ; saisons v4 et zones v21 refusées au chemin précis, v3 et v20 encore lues ; règles pures
 de la crue et du feu, déterministes ; rives d'un gué ; gués fermés sans rien retirer du registre, jamais le pont ; crue qui monte en direct
