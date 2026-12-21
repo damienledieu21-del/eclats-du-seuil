@@ -26,6 +26,13 @@ namespace EdS.Game
             return Place(catalog != null ? catalog.FeastModel(code) : null, parent, code, id, at, yaw, 1f, 1f, 1f);
         }
 
+        /// <summary>
+        /// V3.24.10 : un modèle propre à un meuble de la maison (<see cref="HomeModels"/>, <c>Resources/Maison</c>), posé comme ceux du lot C
+        /// (échelle réelle, avant vers +z, bas des rendus au sol, sans collision) ; null sans modèle.
+        /// </summary>
+        public static GameObject PlaceOwn(GameObject source, Transform parent, string name, string id, Vector3 at, float yaw) =>
+            Place(source, parent, name, id, at, yaw, 1f, 1f, 1f);
+
         private static GameObject Place(GameObject source, Transform parent, string code, string id, Vector3 at, float yaw, float scale, float thinX, float thinZ)
         {
             if (source == null) return null;

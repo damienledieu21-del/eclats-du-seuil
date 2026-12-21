@@ -1,0 +1,13 @@
+{
+ "cadre_des_vallons": {
+  "code": "K01",
+  "nom": "cadre_des_vallons",
+  "taille": [
+   0.886,
+   0.162,
+   1.2
+  ],
+  "triangles": 9999,
+  "relief": true
+ }
+}
