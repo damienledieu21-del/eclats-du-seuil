@@ -69,10 +69,11 @@ namespace EdS.Game
         /// V2.58 : la minute du monde (avec sa fraction), la saison, la fête et le grand jour de marché, et l'allure de marche en mètres par
         /// minute du monde (EdsGame, à chaque image). L'averse vient de la météo de la vue (<see cref="_sheltering"/>).
         /// </summary>
-        public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute)
+        /// <param name="redNight">Correctifs du 21 décembre 2026 : nuit de lune fendue : tous rentrent à 22 h (<see cref="VillageContext.RedNight"/>).</param>
+        public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute, bool redNight = false)
         {
             _lifeMinute = minute;
-            _lifeContext = new VillageContext(season, _sheltering, festive, marketDay, metersPerMinute);
+            _lifeContext = new VillageContext(season, _sheltering, festive, marketDay, metersPerMinute, redNight);
         }
 
         /// <summary>Les habitants de la carte (une fois par région ; aucun dans un intérieur, dans l'Envers ni sans villageois au catalogue).</summary>
