@@ -3148,7 +3148,7 @@ les textes ci-dessous sont des **propositions de Claude**, à relire et à juger
 | Étal du **comptoir de minerai** | (−1 055,5 ; −40,5), rue du Marché | à 9 m de la poissonnerie |
 | **Nicolin, le fils du pêcheur** (commis de la poissonnerie, créé) | (−1 060 ; −53) | vend à ton étal en ton absence, sans s'y tenir |
 | **Berthe, la peseuse de minerai** (commis du comptoir, créée) | (−1 051,5 ; −50) | de même |
-| **Maclou, le crieur du ponton** (créé) | (6 ; −862), à l'entrée des pontons du lac | la criée du ponton ; explique la fraîcheur |
+| **Maclou, le crieur du ponton** (créé) | (6 ; −847), au bout du chemin des pontons, sur la rive du lac | la criée du ponton ; explique la fraîcheur |
 | **Wilfrid, le chef des mineurs** (créé) | (1 012 ; 137), hameau des mineurs | commande cristaux et lingots |
 
 Mêmes règles de place qu'en V3.24.6c (plus de 6 m, 3,5 m, 5 m des portes), vérifiées pour les sept étals.

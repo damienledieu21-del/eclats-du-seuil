@@ -2394,7 +2394,7 @@
         "name": "text.v3246d.npc.crieur_du_ponton.name",
         "position": [
           6.0,
-          -862.0
+          -847.0
         ],
         "dialogue": "dialogue.v3246d.crieur_du_ponton",
         "faction": "villagers"
