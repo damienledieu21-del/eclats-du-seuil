@@ -1729,11 +1729,14 @@ namespace EdS.World
                 // V3.21 (revue Codex de la PR #368) : une chasse à la tanière (V3.19) réclame sa bête, mais seulement à ses heures : le fantôme
                 // du frère Gaucelin, tanière trouvée, ne reste pas (ni ne revient) en plein jour. Son temps et sa saison ne la retiennent pas.
                 if (population.Hours is PopulationHours hours && !hours.IsActive((int)time.Phase)) return false;
+                // V3.24.7 : une créature de la Nuit Rouge ne vient que les nuits de lune fendue (à ses heures).
+                if (population.RedNight) return RedNightAt(time);
                 if (HuntWants(population.Creature)) return true;   // V3.19 : chasse à la tanière
                 // Sous-lot V2.44.2 (décision de Damien du 20 novembre 2026) : une créature de saison n'est là qu'en sa saison (les ours hibernent).
                 if (population.Seasons is PopulationSeasons seasons && !seasons.IsActive((Season)SeasonIndex)) return false;
                 // V3.23.26 (décision de Damien du 19 décembre 2026) : un Écho de la brume ne vient que les jours où le tirage du jour, au
                 // taux de la saison, le fait venir (et par la brume, comme les autres créatures à temps).
+                if (population.MistEcho != null && MoonEchoesOut(time)) return true;   // V3.24.7 : la Nuit Rouge, tous les Échos sortent
                 if (population.MistEcho != null && !MistEchoComes(population, time)) return false;
                 return population.Weather is not PopulationWeather weather || WeatherFits(weather, time);
             }

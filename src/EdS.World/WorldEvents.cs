@@ -600,8 +600,10 @@ namespace EdS.World
                         break;
                     }
                     if (o is null) continue;
+                    // V3.24.7 : une faille de la lune attend la date de l'hôte (elle peut arriver un peu après le chargement) avant d'être jugée.
+                    if (e.RedNight && !world.MoonKnown) continue;
                     _tried[e.Id] = o.Day;
-                    if (world.Level < e.MinLevel || !world.EventAllowed(e))   // V3.24.2 : faits du personnage (schéma 20), même règle
+                    if (world.Level < e.MinLevel || !world.EventAllowed(e, o))   // V3.24.2 : faits du personnage (schéma 20), même règle ; V3.24.7 : la lune
                     {
                         // Choix de Damien du 7 novembre 2026 : sous le niveau minimum, l'occurrence n'a pas lieu pour ce personnage : ni annonce,
                         // ni arrivée, ni issue ; elle est seulement notée au registre (sans issue), pour ne jamais compter plus tard.
@@ -649,8 +651,10 @@ namespace EdS.World
                     continue;
                 }
                 // Choix de Damien du 7 novembre 2026 : sous le niveau minimum, pas de pillage pendant l'absence (notée sans issue).
-                if (last != null && last.Day > world.EventEntry(e).Last)
-                    world.SettleEvent(e, last, world.Level < e.MinLevel || !world.EventAllowed(e) ? EventOutcome.None : EventOutcome.Lost, WorldEventNoticeKind.Missed, notices);
+                // V3.24.7 : une faille de la lune manquée ne compte jamais comme perdue (ni avis, ni échec : la Nuit Rouge ne punit pas l'absent).
+                if (last != null && last.Day > world.EventEntry(e).Last && e.RedNight) world.SettleEvent(e, last, EventOutcome.None, null, notices);
+                else if (last != null && last.Day > world.EventEntry(e).Last)
+                    world.SettleEvent(e, last, world.Level < e.MinLevel || !world.EventAllowed(e, last) ? EventOutcome.None : EventOutcome.Lost, WorldEventNoticeKind.Missed, notices);
             }
         }
 
@@ -670,7 +674,7 @@ namespace EdS.World
             // permise (la revanche de la bande, son lieutenant vaincu entre l'annonce et le départ) n'a pas lieu : réglée sans issue (ni
             // attaque, ni pillage, ni récompense), comme sous le niveau minimum. Un événement sans condition de faits reste permis (le niveau
             // ne baisse jamais) : rien ne change pour lui.
-            if (!run.Started && now >= o.StartAt && (world.Level < e.MinLevel || !world.EventAllowed(e)))
+            if (!run.Started && now >= o.StartAt && (world.Level < e.MinLevel || !world.EventAllowed(e, o)))
             {
                 run.Started = true;
                 run.Announced = true;

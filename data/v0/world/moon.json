@@ -1,0 +1,183 @@
+{
+  "$schema": "../../schemas/moon.schema.json",
+  "schemaVersion": 1,
+  "kind": "moon",
+  "contentVersion": "0.1.0-provisoire",
+  "data": {
+    "zone": "zone.vallons",
+    "creatures": [
+      "garde_reflet_lune1",
+      "garde_reflet_lune2",
+      "garde_reflet_lune3",
+      "garde_reflet_lune4"
+    ],
+    "mistEchoes": true,
+    "rifts": [
+      {
+        "id": "lune_faille_bourg",
+        "start": "22:00",
+        "announceMinutes": 0,
+        "durationMinutes": 360,
+        "groups": [
+          {
+            "id": "lune",
+            "weight": 1,
+            "position": [
+              -1112,
+              -52
+            ],
+            "creatures": [
+              {
+                "like": "loup_echo1",
+                "position": [
+                  -1110,
+                  -52
+                ]
+              },
+              {
+                "like": "loup_echo1",
+                "position": [
+                  -1114,
+                  -50
+                ]
+              },
+              {
+                "like": "loup_echo1",
+                "position": [
+                  -1112,
+                  -55
+                ]
+              }
+            ]
+          }
+        ],
+        "waves": 2,
+        "waveMs": 20000,
+        "reward": {
+          "xp": 300,
+          "money": 200,
+          "items": [
+            {
+              "item": "item.poussiere_d_echo",
+              "count": 3
+            }
+          ],
+          "fact": "fact.v3247.lune.faille_refermee"
+        }
+      },
+      {
+        "id": "lune_faille_moulin",
+        "start": "22:00",
+        "announceMinutes": 0,
+        "durationMinutes": 360,
+        "groups": [
+          {
+            "id": "lune",
+            "weight": 1,
+            "position": [
+              -30,
+              26
+            ],
+            "creatures": [
+              {
+                "like": "loup_echo1",
+                "position": [
+                  -28,
+                  26
+                ]
+              },
+              {
+                "like": "loup_echo1",
+                "position": [
+                  -32,
+                  27
+                ]
+              },
+              {
+                "like": "loup_echo1",
+                "position": [
+                  -30,
+                  23.5
+                ]
+              }
+            ]
+          }
+        ],
+        "waves": 2,
+        "waveMs": 20000,
+        "reward": {
+          "xp": 300,
+          "money": 200,
+          "items": [
+            {
+              "item": "item.poussiere_d_echo",
+              "count": 3
+            }
+          ],
+          "fact": "fact.v3247.lune.faille_refermee"
+        }
+      },
+      {
+        "id": "lune_faille_lac",
+        "start": "22:00",
+        "announceMinutes": 0,
+        "durationMinutes": 360,
+        "groups": [
+          {
+            "id": "lune",
+            "weight": 1,
+            "position": [
+              60,
+              -790
+            ],
+            "creatures": [
+              {
+                "like": "loup_echo1",
+                "position": [
+                  62,
+                  -790
+                ]
+              },
+              {
+                "like": "loup_echo1",
+                "position": [
+                  58,
+                  -789
+                ]
+              },
+              {
+                "like": "loup_echo1",
+                "position": [
+                  60,
+                  -792.5
+                ]
+              }
+            ]
+          }
+        ],
+        "waves": 2,
+        "waveMs": 20000,
+        "reward": {
+          "xp": 300,
+          "money": 200,
+          "items": [
+            {
+              "item": "item.poussiere_d_echo",
+              "count": 3
+            }
+          ],
+          "fact": "fact.v3247.lune.faille_refermee"
+        }
+      }
+    ],
+    "openMerchants": [
+      "merchant.auberge"
+    ],
+    "peddler": "merchant.colporteur_envers",
+    "signs": {
+      "red": "text.v3247.lune.signe.rouge",
+      "omen": "text.v3247.lune.signe.veille",
+      "end": "text.v3247.lune.signe.fin"
+    }
+  }
+}

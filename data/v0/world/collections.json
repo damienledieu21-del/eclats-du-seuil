@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 3,
   "kind": "collections",
-  "contentVersion": "0.10.0-provisoire",
+  "contentVersion": "0.12.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -360,7 +360,8 @@
             "garde_reflet",
             "mineur_reflet",
             "moine_reflet",
-            "vendangeur_reflet"
+            "vendangeur_reflet",
+            "garde_reflet_lune"
           ],
           "habitat": "text.v317.espece.reflet.habitat",
           "lore": "text.v317.espece.reflet.lore",
@@ -3384,6 +3385,19 @@
         "reward": {
           "title": "title.v3244.maitre_du_chrono"
         }
+      },
+      {
+        "id": "exploit.v3247.nuit_rouge",
+        "category": "envers",
+        "points": 10,
+        "name": "text.v3247.exploit.nuit_rouge.name",
+        "text": "text.v3247.exploit.nuit_rouge.text",
+        "when": {
+          "fact": "fact.v3247.lune.faille_refermee"
+        },
+        "reward": {
+          "look": "look.v3247.manteau_de_la_nuit_rouge"
+        }
       }
     ],
     "tiers": [
@@ -3710,6 +3724,10 @@
       {
         "id": "look.heroique.noyees.cape",
         "name": "text.v3244.apparence.noyees.cape"
+      },
+      {
+        "id": "look.v3247.manteau_de_la_nuit_rouge",
+        "name": "text.v3247.apparence.manteau_de_la_nuit_rouge"
       }
     ],
     "books": [

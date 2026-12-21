@@ -64,7 +64,7 @@ public class V320ForgePousseeTests
     [Fact]
     public void Catalogue_en_version_9_avec_la_forge_poussee_livree()
     {
-        Assert.Equal((10, 10, "0.36.0-provisoire"), (Items.SchemaVersion, ItemValidator.CurrentSchemaVersion, Items.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((10, 10, "0.38.0-provisoire"), (Items.SchemaVersion, ItemValidator.CurrentSchemaVersion, Items.ContentVersion));   // V3.22 : rares nommées et arène du camp
         ForgeRules f = Items.Forge;
         Assert.Equal(10, f.MaxLevel);
         Assert.Equal(new[] { 100, 100, 95, 90, 80, 70, 60, 45, 35, 30 }, f.Levels.Select(l => l.ChancePercent));

@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.36.0-provisoire",
+  "contentVersion": "0.38.0-provisoire",
   "data": {
     "slots": [
       {
@@ -5565,6 +5565,31 @@
             "item": "item.ferrure",
             "count": 2,
             "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.lune_fendue",
+        "drops": [
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.poussiere_d_echo",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.eclat_de_seuil",
+            "count": 1,
+            "chancePercent": 8
+          },
+          {
+            "item": "item.huile_d_eclat",
+            "count": 1,
+            "chancePercent": 3
           }
         ]
       }

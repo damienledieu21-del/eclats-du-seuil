@@ -51,13 +51,13 @@ namespace EdS.Data.Zones
         /// </summary>
         /// <remarks>Relecture de la PR #107 : la borne du registre sur toutes les zones reliées est vérifiée par
         /// <see cref="CheckEventRegistry"/> (au chargement des zones reliées).</remarks>
+        /// <param name="root">V3.24.7 : chemin de la liste (« $.data.rifts » pour les failles de la lune, <c>moon.json</c>).</param>
         /// <param name="caravanPath">Sous-lot V2.41.1 : chemin de l'attaque d'une caravane (<c>caravans.json</c>, une à la fois) : sorte
         /// « caravan » seulement, place de halte et <c>guardsPercent</c> obligatoires, prime <c>reward.bounty</c> permise ; null pour une zone.</param>
         internal static void CheckEvents(List<WorldEventData?> data, CombatSpace? space, List<Place> places, List<Population> populations, ItemCatalog items,
             long tick, ValidationReport report, List<WorldEventDefinition> events, int maxLevel, bool schema11 = true, string? zoneId = null, bool schema12 = true,
-            string? caravanPath = null, bool schema20 = true)
+            string? caravanPath = null, bool schema20 = true, string root = "$.data.events")
         {
-            const string root = "$.data.events";
             if (caravanPath is null && (data.Count < 1 || data.Count > MaxEvents))
             {
                 report.Add(root, data.Count < 1 ? ValidationCode.OutOfRange : ValidationCode.LimitExceeded, $"de 1 à {MaxEvents} événements (absent quand il n'y en a aucun).");

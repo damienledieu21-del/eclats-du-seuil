@@ -118,6 +118,13 @@ namespace EdS.Data.Story
         /// </summary>
         CorruptionAtLeast = 28,
         CorruptionBelow = 29,
+
+        /// <summary>
+        /// V3.24.7 (histoire en schéma 19, « Nuits de lune fendue ») : circonstance temporaire : la lune est <c>id</c> : « red » (la Nuit Rouge bat
+        /// son plein : une nuit du monde de lune fendue) ou « omen » (la veille annoncée, ou le jour de la Nuit Rouge avant la nuit du monde).
+        /// Sans date fournie par l'hôte : jamais.
+        /// </summary>
+        Moon = 30,
     }
 
     /// <summary>Sous-lot V1.6 (histoire en schéma 3) : onglet du journal où se range une quête.</summary>

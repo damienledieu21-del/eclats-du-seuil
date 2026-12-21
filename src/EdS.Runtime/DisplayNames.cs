@@ -88,6 +88,7 @@ namespace EdS.Runtime
             ["bandit_reflet"] = "Bandit renversé",
             ["mineur_reflet"] = "Mineur renversé",
             ["vendangeur_reflet"] = "Vendangeur renversé",
+            ["garde_reflet_lune"] = "Reflet de la lune rouge",   // V3.24.7 : les reflets de la Nuit Rouge, sur les routes des Vallons
             ["archer_reflet"] = "Archer renversé",
             ["moine_reflet"] = "Moine renversé",
             ["ours_reflet_brunot"] = "Ombre du vieux Brunot",

@@ -305,8 +305,9 @@ namespace EdS.Data.Zones
             int announceMinutes, int durationMinutes, int aftermathMinutes, PopulationWeather? weather, string? place, GroundVector? refuge,
             IEnumerable<string> villagers, IEnumerable<WorldEventGroup> groups, int waves, long waveMs, WorldEventReward? reward, string? lostFact, int minLevel = 1, WorldEventScar? scar = null,
             string? caravan = null, int guardsPercent = 0, IEnumerable<string>? facts = null, IEnumerable<string>? notFacts = null, string? strongerFact = null,
-            int strongerPercent = 100)
+            int strongerPercent = 100, bool redNight = false)
         {
+            RedNight = redNight;
             Facts = Frozen.List(facts ?? Array.Empty<string>(), nameof(facts));
             NotFacts = Frozen.List(notFacts ?? Array.Empty<string>(), nameof(notFacts));
             StrongerFact = strongerFact;
@@ -338,6 +339,19 @@ namespace EdS.Data.Zones
             foreach (WorldEventGroup g in Groups) total = checked(total + g.Weight);
             TotalWeight = total;
         }
+
+        /// <summary>
+        /// V3.24.7 (« Nuits de lune fendue ») : faille de la lune (catalogue de la lune, <c>moon.json</c>, jamais d'un fichier de zone) : elle
+        /// n'a lieu que les nuits de lune fendue ; les autres nuits, comme sous le niveau minimum, l'occurrence est seulement notée au registre,
+        /// sans issue. Manquée (le personnage ailleurs), elle ne compte jamais comme perdue.
+        /// </summary>
+        public bool RedNight { get; }
+
+        /// <summary>V3.24.7 : le même événement, faille de la lune (<see cref="RedNight"/>).</summary>
+        internal WorldEventDefinition AsRedNight() =>
+            new WorldEventDefinition(Id, Kind, EveryDays, ChancePercent, FirstDay, StartMinute, SpreadMinutes, AnnounceMinutes, DurationMinutes, AftermathMinutes,
+                Weather, Place, Refuge, Villagers, Groups, Waves, WaveMs, Reward, LostFact, MinLevel, Scar, Caravan, GuardsPercent, Facts, NotFacts, StrongerFact,
+                StrongerPercent, true);
 
         public static readonly IReadOnlyList<string> KindNames = Array.AsReadOnly(new[] { "raid", "rift", "hunt" });
 

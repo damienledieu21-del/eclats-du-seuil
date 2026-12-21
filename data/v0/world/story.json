@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/story.schema.json",
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "kind": "story",
-  "contentVersion": "0.48.0-provisoire",
+  "contentVersion": "0.50.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -2298,6 +2298,22 @@
         ],
         "dialogue": "dialogue.v3242.guetteur_hameau",
         "faction": "villagers"
+      },
+      {
+        "id": "npc.colporteur_envers",
+        "name": "text.v3247.npc.colporteur_envers.name",
+        "position": [
+          -1096,
+          -44
+        ],
+        "dialogue": "dialogue.colporteur_envers",
+        "faction": "villagers",
+        "present": [
+          {
+            "if": "moon",
+            "id": "red"
+          }
+        ]
       }
     ],
     "dialogues": [
@@ -2623,6 +2639,24 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  }
+                ],
+                "text": "text.v3247.lune.odile.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "omen"
+                  }
+                ],
+                "text": "text.v3247.lune.odile.veille"
+              },
               {
                 "conditions": [
                   {
@@ -5079,6 +5113,24 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  }
+                ],
+                "text": "text.v3247.lune.maelle.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "omen"
+                  }
+                ],
+                "text": "text.v3247.lune.maelle.veille"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.maelle",
                     "step": "repas"
@@ -6306,6 +6358,24 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  }
+                ],
+                "text": "text.v3247.lune.gaspard.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "omen"
+                  }
+                ],
+                "text": "text.v3247.lune.gaspard.veille"
+              },
               {
                 "conditions": [
                   {
@@ -10172,6 +10242,15 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  }
+                ],
+                "text": "text.v3247.lune.armurier.rouge"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.armurier",
                     "step": "taverne"
@@ -11075,6 +11154,24 @@
             "text": "text.epiciere.accueil",
             "choices": [],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  }
+                ],
+                "text": "text.v3247.lune.epiciere.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "omen"
+                  }
+                ],
+                "text": "text.v3247.lune.epiciere.veille"
+              },
               {
                 "conditions": [
                   {
@@ -13043,6 +13140,15 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
+              },
               {
                 "conditions": [
                   {
@@ -21658,6 +21764,24 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  }
+                ],
+                "text": "text.v3247.lune.doyen.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "omen"
+                  }
+                ],
+                "text": "text.v3247.lune.doyen.veille"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.doyen",
                     "step": "veillee"
@@ -22594,6 +22718,15 @@
             "text": "text.ch3.herboriste_hameau.accueil",
             "choices": [],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  }
+                ],
+                "text": "text.v3247.lune.herboriste_hameau.rouge"
+              },
               {
                 "conditions": [
                   {
@@ -30963,6 +31096,52 @@
                 "next": null
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.colporteur_envers",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3247.colporteur_envers.accueil",
+            "choices": [
+              {
+                "text": "text.v3247.colporteur_envers.qui.dire",
+                "conditions": [],
+                "effects": [],
+                "next": "qui"
+              },
+              {
+                "text": "text.v3247.colporteur_envers.failles.dire",
+                "conditions": [],
+                "effects": [],
+                "next": "failles"
+              }
+            ]
+          },
+          {
+            "id": "qui",
+            "text": "text.v3247.colporteur_envers.qui",
+            "choices": [
+              {
+                "text": "text.v3247.colporteur_envers.failles.dire",
+                "conditions": [],
+                "effects": [],
+                "next": "failles"
+              }
+            ]
+          },
+          {
+            "id": "failles",
+            "text": "text.v3247.colporteur_envers.failles",
+            "choices": []
           }
         ]
       }
