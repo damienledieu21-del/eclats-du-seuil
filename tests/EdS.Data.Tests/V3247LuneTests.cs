@@ -334,53 +334,83 @@ public sealed class V3247LuneTests : IDisposable
     }
 
     /// <summary>
-    /// Fusion avec la V3.24.8 (PR #414) : les deux Échos de lune fendue (« La porte », « La lune dans le lac »), visibles toutes les nuits
-    /// en attendant la V3.24.7 (réponse de Damien du 21 décembre 2026), suivent la vraie Nuit Rouge : la nuit de lune fendue seulement ;
-    /// ni une nuit ordinaire, ni sans date fournie, ni le jour d'une Nuit Rouge ; le verdict de la nuit est celui de la lune (gardé jusqu'à
-    /// l'aube) ; les autres Échos ne changent pas.
+    /// Fusion avec la V3.24.8 (PR #414) et décision de Damien du 21 décembre 2026 (vers 17 h) : les deux Échos de lune fendue (« La porte »,
+    /// « La lune dans le lac ») se montrent la nuit de Nuit Rouge et la nuit de sa veille (ciel « omen »), deux soirs par mois réel ; ni une
+    /// nuit ordinaire, ni sans date fournie, ni le jour ; le verdict de la nuit est celui de la lune (gardé jusqu'à l'aube) ; les autres Échos
+    /// ne changent pas.
     /// </summary>
     [Fact]
-    public void Echos_de_lune_fendue_la_Nuit_Rouge_seulement()
+    public void Echos_de_lune_fendue_la_Nuit_Rouge_et_sa_veille()
     {
         AdventureSession red = At(20, 22 * 60 + 5, InRedNight);
         EdS.Data.Exploration.ExplorationBook book = red.World.ExplorationBook!;
         EdS.Data.Exploration.EchoMemory[] moon = book.Echoes.Where(e => e.Moon).ToArray();
         Assert.Equal(new[] { "la_porte", "la_lune_dans_le_lac" }, moon.Select(e => e.Id));
         Assert.All(moon, e => Assert.Equal("zone.vallons", e.Zone));
-        Assert.True(red.World.RedNightNow);
-        Assert.True(red.World.SplitMoonNight);
-        foreach (EdS.Data.Exploration.EchoMemory e in moon)
+        AdventureSession eve = At(20, 22 * 60 + 5, OmenEve);
+        Assert.Equal((true, false, true), (red.World.SplitMoonNight, red.World.EveNightNow, red.World.MoonEchoNight));
+        Assert.Equal((false, true, true), (eve.World.SplitMoonNight, eve.World.EveNightNow, eve.World.MoonEchoNight));
+        Assert.Equal(MoonSky.Omen, eve.World.MoonSky);
+        foreach (AdventureSession a in new[] { red, eve })
+            foreach (EdS.Data.Exploration.EchoMemory e in moon)
+            {
+                Assert.True(a.World.EchoShown(e), e.Id);
+                Assert.Contains(e.Id, a.World.EchoesShown.Select(x => x.Id));   // chaque partie a son catalogue
+                Assert.NotEqual(EdS.World.DiscoveryRefusal.Hidden, a.World.WatchEcho(e.Id, out _));   // visible : la portée décide ensuite
+            }
+        // Une nuit ordinaire, la nuit juste avant la veille (elle finit avant ses 24 h) et sans date fournie (lune ordinaire) : cachés, regard
+        // refusé sans rien changer.
+        foreach (AdventureSession a in new[] { At(20, 22 * 60 + 5, Ordinary), At(20, 22 * 60 + 5, January.StartUtc - LunarCalendar.OmenSeconds - 3600),
+            At(20, 22 * 60 + 5, null) })
         {
-            Assert.True(red.World.EchoShown(e), e.Id);
-            Assert.Contains(e, red.World.EchoesShown);
-            Assert.NotEqual(EdS.World.DiscoveryRefusal.Hidden, red.World.WatchEcho(e.Id, out _));   // visible : la portée décide ensuite
-        }
-        // Une nuit ordinaire, et sans date fournie (lune ordinaire) : cachés, regard refusé sans rien changer.
-        foreach (AdventureSession a in new[] { At(20, 22 * 60 + 5, Ordinary), At(20, 22 * 60 + 5, null) })
-        {
-            Assert.False(a.World.SplitMoonNight);
+            Assert.False(a.World.MoonEchoNight);
             SavedCharacter before = a.World.Character;
             foreach (EdS.Data.Exploration.EchoMemory e in moon)
             {
                 Assert.False(a.World.EchoShown(e), e.Id);
-                Assert.DoesNotContain(e, a.World.EchoesShown);
+                Assert.DoesNotContain(e.Id, a.World.EchoesShown.Select(x => x.Id));
                 Assert.Equal(EdS.World.DiscoveryRefusal.Hidden, a.World.WatchEcho(e.Id, out EdS.World.DiscoveryNotice? n));
                 Assert.Null(n);
             }
             Assert.Same(before, a.World.Character);
         }
-        // Le jour d'une Nuit Rouge (avant la nuit du monde) : la lune fendue se voit la nuit seulement.
-        AdventureSession day = At(20, 12 * 60, InRedNight);
-        Assert.False(day.World.SplitMoonNight);
-        Assert.All(moon, e => Assert.False(day.World.EchoShown(e), e.Id));
-        // Le verdict suit celui de la lune : une date resynchronisée hors de la Nuit Rouge ne les fait pas disparaître avant l'aube.
+        // Le jour d'une Nuit Rouge ou de sa veille (avant la nuit du monde) : la lune fendue se voit la nuit seulement.
+        foreach (long utc in new[] { InRedNight, OmenEve })
+        {
+            AdventureSession day = At(20, 12 * 60, utc);
+            Assert.False(day.World.MoonEchoNight);
+            Assert.All(moon, e => Assert.False(day.World.EchoShown(e), e.Id));
+        }
+        // Le verdict suit celui de la lune : une date resynchronisée ailleurs ne les fait ni disparaître ni changer de nature avant l'aube.
         red.SetCivilTime(Ordinary);
-        Assert.True(red.World.SplitMoonNight);
-        Assert.All(moon, e => Assert.True(red.World.EchoShown(e), e.Id));
+        eve.SetCivilTime(Ordinary);
+        Assert.Equal((true, false), (red.World.SplitMoonNight, red.World.EveNightNow));
+        Assert.Equal((false, true), (eve.World.SplitMoonNight, eve.World.EveNightNow));
+        Assert.All(moon, e => Assert.True(red.World.EchoShown(e) && eve.World.EchoShown(e), e.Id));
+        Assert.Equal(January, eve.World.MoonNightKept!.Value.Eve);
+        Assert.Null(red.World.MoonNightKept!.Value.Eve);   // la Nuit Rouge l'emporte sur la veille
         // Les Échos qui ne demandent pas la lune ne la regardent pas.
         AdventureSession plain = At(20, 22 * 60 + 5, Ordinary);
         foreach (EdS.Data.Exploration.EchoMemory e in book.Echoes.Where(e => !e.Moon))
             Assert.Equal(red.World.EchoMoment(e), plain.World.EchoMoment(e));
+    }
+
+    /// <summary>Décision de Damien du 21 décembre 2026 : la veille touchée par un intervalle de temps réel (bornes exactes).</summary>
+    [Fact]
+    public void Veille_de_la_Nuit_Rouge_touchee_aux_bornes()
+    {
+        long s = January.StartUtc, eveStart = s - LunarCalendar.OmenSeconds;
+        Assert.Null(LunarCalendar.EveTouched(eveStart - 600, eveStart));       // finit au début de la veille : pas touchée
+        Assert.Equal(January, LunarCalendar.EveTouched(eveStart - 600, eveStart + 1));
+        Assert.Equal(January, LunarCalendar.EveTouched(s - 600, s + 600));      // à cheval : la veille (la Nuit Rouge, elle, l'emporte en jeu)
+        Assert.Null(LunarCalendar.EveTouched(s, s + 600));                      // commencé dans la Nuit Rouge : plus la veille
+        Assert.Null(LunarCalendar.EveTouched(s - 600, s - 600));                // vide
+        Assert.Null(LunarCalendar.EveTouched(January.EndUtc, January.EndUtc + 3600));
+        // Comme la Nuit Rouge, la veille touche toujours au moins une nuit du monde entière (24 h réelles, une journée du monde dure 3 h).
+        WorldClock clock = new(50);
+        Assert.True(LunarCalendar.OmenSeconds > 3 * 3600);
+        Assert.Equal(January, MoonRules.EveTouched(clock, OmenEve, EssaiSave.TickAt(20, 22 * 60), clock.At(EssaiSave.TickAt(20, 22 * 60 + 5))));
+        Assert.Null(MoonRules.EveTouched(clock, OmenEve, EssaiSave.TickAt(20, 12 * 60), clock.At(EssaiSave.TickAt(20, 12 * 60))));   // le jour
     }
 
     [Fact]

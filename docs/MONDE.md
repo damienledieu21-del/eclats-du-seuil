@@ -3118,7 +3118,8 @@ avec la date fournie à la reprise, comme une ouverture.
 ### Réseau, sauvegarde
 
 Protocole **inchangé** (6) : le message `season` porte déjà l'instant UTC entier (heure comprise), assez pour la lune. **Sauvegarde
-inchangée** (v47 de la V3.24.8, PR #414). En partie en réseau, la lune n'est pas encore montrée (limite).
+inchangée** (v47 de la V3.24.8, PR #414). Les deux Échos de lune fendue de la V3.24.8 se montrent la nuit de Nuit Rouge et celle de sa
+veille (décision de Damien du 21 décembre 2026, [Échos qui racontent](#les-échos-qui-racontent-et-la-quête-secrète-v3248)). En partie en réseau, la lune n'est pas encore montrée (limite).
 
 ### Lieu d'essai
 
@@ -3152,8 +3153,8 @@ Les douze retrouvés, un **treizième** se montre la nuit, près de l'abbaye ; l
 | 2 | Les douze (Frère Aldric, Seuillard) | hautes collines, crête des cairns (182, 1226) | crépuscule |
 | 3 | La veille (Galeran) | tour du fort, alors tour de la garde (1728, 812) | nuit |
 | 4 | La reine et l'abbé (un novice) | abbaye, nef (1712, 150) | crépuscule |
-| 5 | La porte (la septième Seuillarde) | cœur, pierres dressées du Seuil (42, 29) | nuit de lune fendue |
-| 6 | La lune dans le lac (la gardienne des saules) | rive du lac des Aubes (14, −870) | nuit de lune fendue |
+| 5 | La porte (la septième Seuillarde) | cœur, pierres dressées du Seuil (42, 29) | nuit de Nuit Rouge ou de sa veille |
+| 6 | La lune dans le lac (la gardienne des saules) | rive du lac des Aubes (14, −870) | nuit de Nuit Rouge ou de sa veille |
 | 7 | Le premier Écho (une voix, de l'autre côté) | Envers des terres corrompues (1555, −655) | dans l'Envers |
 | 8 | Les loups qui reviennent (un chasseur) | forêt des Loups, arbre millénaire (−826, 768) | aube, automne et hiver |
 | 9 | Le crieur de la Couronne (une marchande) | place du marché du Bourg (−1030, −52) | jour de pluie |
@@ -3173,12 +3174,13 @@ texte** (ni le souvenir de Galeran, ni les quatre lignes des pierres, ni Celui-q
 Galeran ne changent). La berceuse de la reine dort dans l'éclat du dernier mineur.
 
 **Règles (cœur, `EdS.World/WorldSession.Echoes.cs`)** : un Écho se montre quand ses conditions tiennent (moment, temps, saison, découvertes
-requises) ; un Écho de **lune fendue** se montre la nuit, et seulement les nuits de **Nuit Rouge** (`WorldSession.SplitMoonNight`,
-c'est-à-dire `RedNightNow` de la [V3.24.7](#nuits-de-lune-fendue-v3247) : catalogue de la lune en jeu, date fournie par l'hôte, verdict de
-la nuit gardé jusqu'à l'aube ; sans catalogue ou sans date, la lune est ordinaire et ces deux Échos ne se montrent pas ; leur indice,
-lui, se lit toute l'année). La réponse de Damien du 21 décembre 2026 (« visibles toutes les nuits ») valait **en attendant la V3.24.7** :
-depuis la fusion des deux, ils suivent la vraie Nuit Rouge (une fois par mois réel) ; le **secret** se montre quand tous les autres sont
-regardés.
+requises) ; un Écho de **lune fendue** se montre la nuit de **Nuit Rouge et la nuit de sa veille** (ciel « omen »), deux soirs par mois
+réel : **décision de Damien du 21 décembre 2026, vers 17 h** (`WorldSession.MoonEchoNight` = `SplitMoonNight`, c'est-à-dire `RedNightNow`
+de la [V3.24.7](#nuits-de-lune-fendue-v3247), ou `EveNightNow` : une nuit du monde qui touche les 24 h réelles avant la Nuit Rouge,
+`LunarCalendar.EveTouched`). Catalogue de la lune en jeu et date fournie par l'hôte ; même verdict de nuit gardé jusqu'à l'aube
+(`MoonNight.Red`, `MoonNight.Eve`, déterministe, hors sauvegarde) ; sans catalogue ou sans date, la lune est ordinaire et ces deux Échos
+ne se montrent pas ; leur indice (« Les nuits où la lune fendue rosit ou saigne… ») se lit toute l'année. La réponse du même jour
+(« visibles toutes les nuits ») valait **en attendant la V3.24.7**. Le **secret** se montre quand tous les autres sont regardés.
 `WatchEcho` : inconnu, hors de son moment, personnage absent, hors de portée (3 m), en combat, puis la découverte faite (« echo.… ») et ses
 récompenses en entier ou pas du tout (400 à 800 points d'expérience, aucune puissance) ; déjà regardé, il se **revoit** sans rien changer.
 Les douze regardés apprennent `fact.v3248.echos.douze` (annonce « une treizième voix… »), les treize `fact.v3248.echos.treize` (annonce
@@ -3202,6 +3204,7 @@ moteur, règles et journaux inchangés. Lieux d'essai **`echos-souvenirs`** (cr�
 devant la pierre de la reine, les douze autres regardés). Tests : `V3248EchosTests`, `V3248EchosQueteTests` (dans `V257QuetesTests`).
 
 **Limites** : rien n'est vu dans Unity depuis le cloud ; formes simples, aucun modèle ni voix (la scène est écrite) ; « petite mise en
-scène » réduite à la silhouette et aux pages, sans combat « dans la peau » d'un témoin ; les deux Échos de lune fendue ne se voient qu'une nuit
-de Nuit Rouge par mois réel (V3.24.7 : le treizième, qui attend les douze autres, demande donc d'avoir vu ces deux-là une Nuit Rouge) ; l'Écho des loups attend l'automne ou l'hiver réels ; l'apparence se gagne et se liste, elle ne se porte pas
+scène » réduite à la silhouette et aux pages, sans combat « dans la peau » d'un témoin ; les deux Échos de lune fendue ne se voient que la
+Nuit Rouge et sa veille, deux soirs par mois réel (décision de Damien du 21 décembre 2026 ; le treizième, qui attend les douze autres,
+demande donc d'avoir vu ces deux-là un de ces soirs) ; l'Écho des loups attend l'automne ou l'hiver réels ; l'apparence se gagne et se liste, elle ne se porte pas
 (seules les apparences héroïques se portent).

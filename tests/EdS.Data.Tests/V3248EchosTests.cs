@@ -291,9 +291,10 @@ public sealed class V3248EchosTests
     }
 
     /// <summary>
-    /// Fusion avec la V3.24.7 (PR #416) : un Écho de lune fendue suit la vraie Nuit Rouge de la session (<see cref="WorldSession.RedNightNow"/> :
-    /// catalogue de la lune en jeu et date fournie par l'hôte). Sans lune, la nuit est ordinaire : caché (la réponse de Damien du 21 décembre
-    /// 2026, « toutes les nuits », valait en attendant la V3.24.7). Les cas en jeu complet sont dans <c>V3247LuneTests</c>.
+    /// Fusion avec la V3.24.7 (PR #416) : un Écho de lune fendue suit la vraie lune de la session (<see cref="WorldSession.MoonEchoNight"/> :
+    /// catalogue de la lune en jeu et date fournie par l'hôte) : la nuit de Nuit Rouge et celle de sa veille (décision de Damien du
+    /// 21 décembre 2026, vers 17 h). Sans lune, la nuit est ordinaire : caché (la réponse du même jour, « toutes les nuits », valait en
+    /// attendant la V3.24.7). Les cas en jeu complet sont dans <c>V3247LuneTests</c>.
     /// </summary>
     [Fact]
     public void Nuit_de_lune_fendue_d_apres_l_hote()
@@ -309,6 +310,7 @@ public sealed class V3248EchosTests
         Assert.False(w.SplitMoonNight);   // catalogue sans date : toujours ordinaire
         w.SetCivilTime(OrdinaryNight);
         Assert.False(w.EchoShown(Porte));
+        Assert.False(w.MoonEchoNight);
         WorldSession red = At(X(Porte.Position) + 1.5, Z(Porte.Position), Hero(), Night);
         red.UseMoon(Moon.Value);
         red.SetCivilTime(RedNight);
@@ -316,6 +318,11 @@ public sealed class V3248EchosTests
         Assert.True(red.EchoShown(Porte));
         Assert.Equal(DiscoveryRefusal.None, red.WatchEcho(Porte.Id, out DiscoveryNotice? seen));
         Assert.Equal(DiscoveryNoticeKind.EchoWatched, seen!.Kind);
+        WorldSession eve = At(X(Porte.Position) + 1.5, Z(Porte.Position), Hero(), Night);
+        eve.UseMoon(Moon.Value);
+        eve.SetCivilTime(EveNight);
+        Assert.Equal((false, true, true), (eve.SplitMoonNight, eve.EveNightNow, eve.MoonEchoNight));
+        Assert.True(eve.EchoShown(Porte));   // la veille aussi
         WorldSession noon = At(X(Porte.Position) + 1.5, Z(Porte.Position), Hero(), Noon);
         noon.UseMoon(Moon.Value);
         noon.SetCivilTime(RedNight);
@@ -332,8 +339,9 @@ public sealed class V3248EchosTests
         return r.Book!;
     });
 
-    /// <summary>Dix minutes après le début de la Nuit Rouge de janvier 2027 ; trois jours après sa fin.</summary>
+    /// <summary>Dix minutes après le début de la Nuit Rouge de janvier 2027 ; trois heures avant (sa veille) ; trois jours après sa fin.</summary>
     private static readonly long RedNight = EdS.Domain.Time.LunarCalendar.RedNightOf(2027, 1).StartUtc + 600,
+        EveNight = EdS.Domain.Time.LunarCalendar.RedNightOf(2027, 1).StartUtc - 3 * 3600,
         OrdinaryNight = EdS.Domain.Time.LunarCalendar.RedNightOf(2027, 1).EndUtc + 3 * 86400;
 
     [Fact]

@@ -178,6 +178,18 @@ namespace EdS.Domain.Time
             return NextRedNight(fromUtc) is RedNight r && r.StartUtc < toUtc ? r : (RedNight?)null;
         }
 
+        /// <summary>
+        /// Décision de Damien du 21 décembre 2026 (les Échos de lune fendue, la Nuit Rouge et sa veille) : la Nuit Rouge dont la veille
+        /// (<see cref="OmenSeconds"/> avant son début, début exclu) touche l'intervalle [<paramref name="fromUtc"/>, <paramref name="toUtc"/>),
+        /// ou null. Un intervalle commencé dans la Nuit Rouge n'est plus sa veille. Vide : null.
+        /// </summary>
+        public static RedNight? EveTouched(long fromUtc, long toUtc)
+        {
+            Check(fromUtc);
+            if (toUtc <= fromUtc) return null;
+            return NextRedNight(fromUtc) is RedNight r && fromUtc < r.StartUtc && r.StartUtc - OmenSeconds < toUtc ? r : (RedNight?)null;
+        }
+
         private static long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
 
         private static long CeilDiv(long a, long b) => -FloorDiv(-a, b);

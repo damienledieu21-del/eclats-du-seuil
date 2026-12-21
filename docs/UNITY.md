@@ -2407,7 +2407,7 @@ Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fe
   heures avant ; Date réelle), en mode Jeu, par la date d'essai de `SeasonView` (`SetTrialUtc`, le même code que la PR #409 de la météo,
   pour que les deux fusionnent sans conflit) ; avec la sauvegarde d'essai « lune ».
 - Les failles de la lune, les reflets et le colporteur de l'Envers prennent les rendus déjà là (failles du V2.5, reflets de l'Envers, PNJ).
-- Les deux Échos de lune fendue de la V3.24.8 (`ExplorationView`) se montrent la Nuit Rouge seulement (voir [Les Échos qui racontent](#les-échos-qui-racontent-v3248)).
+- Les deux Échos de lune fendue de la V3.24.8 (`ExplorationView`) se montrent la nuit de Nuit Rouge et celle de sa veille (voir [Les Échos qui racontent](#les-échos-qui-racontent-v3248)).
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; pas de volets ni de son
 (chiens qui hurlent) ; en réseau, la lune n'est pas montrée.
@@ -2430,7 +2430,8 @@ Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décemb
 - **À vérifier en jeu** (lieux d'essai `echos-souvenirs`, `echos-douze`) : la silhouette se voit au crépuscule sur la crête, l'indice tout
   près, F ouvre la scène, F et Espace passent les pages, Échap referme ; le livre des Échos ; la nuit, le treizième devant la pierre de la
   reine, puis l'annonce « Ysarn voudra t'entendre ». Rien n'a été vu dans Unity depuis le cloud.
-- **Échos de lune fendue** (« La porte », « La lune dans le lac ») : depuis la V3.24.7, seulement les nuits de **Nuit Rouge** (la date
-  vient de `SeasonView`, comme la lune au ciel). Pour les voir : menu « Éclats du Seuil → Essais → Lune fendue → Nuit Rouge », puis aller
-  la nuit (après 22 h du monde) aux pierres dressées du Seuil (42, 29) ou sur la rive du lac des Aubes (14, −870) ; « Date réelle » revient
-  à l'heure vraie (une nuit ordinaire : ils ne sont pas là, l'indice reste).
+- **Échos de lune fendue** (« La porte », « La lune dans le lac ») : depuis la V3.24.7, la nuit de **Nuit Rouge** et celle de sa **veille**
+  (lune rose), deux soirs par mois réel (décision de Damien du 21 décembre 2026 ; la date vient de `SeasonView`, comme la lune au ciel).
+  Pour les voir : menu « Éclats du Seuil → Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis aller la nuit (après 22 h du monde)
+  aux pierres dressées du Seuil (42, 29) ou sur la rive du lac des Aubes (14, −870) ; « Date réelle » revient à l'heure vraie (une nuit
+  ordinaire : ils ne sont pas là, l'indice reste).

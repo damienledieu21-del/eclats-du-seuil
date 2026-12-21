@@ -31,17 +31,25 @@ namespace EdS.World
         public long To { get; }
         public RedNight? Red { get; }
 
-        public MoonNight(long from, long to, RedNight? red)
+        /// <summary>
+        /// Décision de Damien du 21 décembre 2026 : la Nuit Rouge dont cette nuit du monde touche la veille (les Échos de lune fendue s'y
+        /// montrent aussi), ou null ; toujours null pour une nuit de lune fendue (<see cref="Red"/> l'emporte).
+        /// </summary>
+        public RedNight? Eve { get; }
+
+        public MoonNight(long from, long to, RedNight? red, RedNight? eve = null)
         {
             if (to <= from) throw new ArgumentOutOfRangeException(nameof(to), to, "une nuit du monde finit après son début.");
             From = from;
             To = to;
             Red = red;
+            Eve = red is null ? eve : null;
         }
 
-        public bool Equals(MoonNight other) => From == other.From && To == other.To && Nullable.Equals(Red, other.Red);
+        public bool Equals(MoonNight other) => From == other.From && To == other.To && Nullable.Equals(Red, other.Red) && Nullable.Equals(Eve, other.Eve);
         public override bool Equals(object? obj) => obj is MoonNight n && Equals(n);
-        public override int GetHashCode() => unchecked((From.GetHashCode() * 397 ^ To.GetHashCode()) * 397 ^ (Red?.GetHashCode() ?? 0));
+        public override int GetHashCode() =>
+            unchecked(((From.GetHashCode() * 397 ^ To.GetHashCode()) * 397 ^ (Red?.GetHashCode() ?? 0)) * 397 ^ (Eve?.GetHashCode() ?? 0));
     }
 
     /// <summary>
@@ -95,6 +103,20 @@ namespace EdS.World
             long a = UtcAtTick(utc, civilTick, clock.TickMilliseconds, WorldEventSchedule.TickAt(clock, from));
             long b = UtcAtTick(utc, civilTick, clock.TickMilliseconds, WorldEventSchedule.TickAt(clock, to));
             return LunarCalendar.Touched(a, b);
+        }
+
+        /// <summary>
+        /// Décision de Damien du 21 décembre 2026 : la Nuit Rouge dont la nuit du monde de <paramref name="time"/> touche la veille
+        /// (<see cref="LunarCalendar.EveTouched"/>, même projection que <see cref="RedNightTouched"/>), ou null : hors de la nuit du monde, ou
+        /// nuit sans veille.
+        /// </summary>
+        public static RedNight? EveTouched(WorldClock clock, long utc, long civilTick, WorldTime time)
+        {
+            if (clock is null) throw new ArgumentNullException(nameof(clock));
+            if (!(NightOf(time) is (long from, long to))) return null;
+            long a = UtcAtTick(utc, civilTick, clock.TickMilliseconds, WorldEventSchedule.TickAt(clock, from));
+            long b = UtcAtTick(utc, civilTick, clock.TickMilliseconds, WorldEventSchedule.TickAt(clock, to));
+            return LunarCalendar.EveTouched(a, b);
         }
 
         /// <summary>

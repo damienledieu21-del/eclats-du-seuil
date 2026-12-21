@@ -63,8 +63,8 @@ namespace EdS.World
         /// </summary>
         private MoonNight? _moonNight;
 
-        /// <summary>Dernière nuit jugée hors de la nuit en cours (début de la nuit, instant fourni, tick de l'instant) et sa Nuit Rouge.</summary>
-        private (long From, long Utc, long Tick, RedNight? Red)? _moonSeen;
+        /// <summary>Dernière nuit jugée hors de la nuit en cours (début de la nuit, instant fourni, tick de l'instant), sa Nuit Rouge et sa veille.</summary>
+        private (long From, long Utc, long Tick, RedNight? Red, RedNight? Eve)? _moonSeen;
 
         /// <summary>Verdict gardé de la nuit du monde en cours (ou de la dernière jugée), pour la session suivante ; null : aucun.</summary>
         public MoonNight? MoonNightKept => _moonNight;
@@ -83,22 +83,42 @@ namespace EdS.World
         /// La Nuit Rouge que touche la nuit du monde de <paramref name="time"/> (catalogue en jeu, date fournie) ; null hors de la nuit du monde
         /// ou une nuit ordinaire. La nuit en cours est jugée une fois et son verdict gardé jusqu'à l'aube (<see cref="_moonNight"/>).
         /// </summary>
-        internal RedNight? RedNightOf(WorldTime time)
+        internal RedNight? RedNightOf(WorldTime time) => NightVerdict(time)?.Red;
+
+        /// <summary>
+        /// Décision de Damien du 21 décembre 2026 : la Nuit Rouge dont la nuit du monde de <paramref name="time"/> touche la veille (et pas la
+        /// Nuit Rouge elle-même), ou null ; même verdict gardé que <see cref="RedNightOf"/>.
+        /// </summary>
+        internal RedNight? EveNightOf(WorldTime time) => NightVerdict(time)?.Eve;
+
+        /// <summary>
+        /// Le verdict de la nuit du monde de <paramref name="time"/> (Nuit Rouge et veille, jugées ensemble) ; null hors de la nuit, sans
+        /// catalogue ou sans date. La nuit en cours est jugée une fois et son verdict gardé jusqu'à l'aube (<see cref="_moonNight"/>).
+        /// </summary>
+        private MoonNight? NightVerdict(WorldTime time)
         {
             if (_moon is null || !(CivilUtcSeconds is long utc)) return null;
             if (!(MoonRules.NightOf(time) is (long from, long to))) return null;
-            if (_moonNight is MoonNight kept && kept.From == from) return kept.Red;
-            RedNight? red;
-            if (_moonSeen is { } seen && seen.From == from && seen.Utc == utc && seen.Tick == _civilTick) red = seen.Red;
+            if (_moonNight is MoonNight kept && kept.From == from) return kept;
+            RedNight? red, eve;
+            if (_moonSeen is { } seen && seen.From == from && seen.Utc == utc && seen.Tick == _civilTick) (red, eve) = (seen.Red, seen.Eve);
             else
             {
                 red = MoonRules.RedNightTouched(Zone.Clock, utc, _civilTick, time);
-                _moonSeen = (from, utc, _civilTick, red);
+                eve = red is null ? MoonRules.EveTouched(Zone.Clock, utc, _civilTick, time) : null;
+                _moonSeen = (from, utc, _civilTick, red, eve);
             }
+            var verdict = new MoonNight(from, to, red, eve);
             // La nuit en cours : jugée une fois, gardée jusqu'à l'aube.
-            if (MoonRules.NightOf(Zone.Time) is (long now, _) && now == from) _moonNight = new MoonNight(from, to, red);
-            return red;
+            if (MoonRules.NightOf(Zone.Time) is (long now, _) && now == from) _moonNight = verdict;
+            return verdict;
         }
+
+        /// <summary>
+        /// Décision de Damien du 21 décembre 2026 : la nuit du monde en cours est la veille d'une Nuit Rouge (elle en touche les 24 h réelles
+        /// d'avant, sans toucher la Nuit Rouge) ; verdict gardé jusqu'à l'aube ; faux sans catalogue, sans date ou hors de la nuit.
+        /// </summary>
+        public bool EveNightNow => CivilUtcNow != null && EveNightOf(Zone.Time) != null;
 
         /// <summary>La nuit du monde de <paramref name="time"/> est de lune fendue (catalogue en jeu, date fournie) ; hors de la nuit du monde : faux.</summary>
         internal bool RedNightAt(WorldTime time) => RedNightOf(time) != null;
