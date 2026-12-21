@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using EdS.Data.Crafting;
+using EdS.Data.Homes;
 using EdS.Data.Items;
 using EdS.Data.Saves;
 using EdS.Data.Story;
@@ -613,7 +614,7 @@ namespace EdS.Data.Collections
         private static readonly Regex QuestId = new Regex(@"^quest(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
 
         public static CollectionsLoadResult Validate(CollectionsDocument document, TextCatalog texts, ItemCatalog items, StoryBook? story = null,
-            CraftingBook? crafting = null, ValidationReport? report = null)
+            CraftingBook? crafting = null, ValidationReport? report = null, HomeBook? home = null)
         {
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (texts is null) throw new ArgumentNullException(nameof(texts));
@@ -623,7 +624,7 @@ namespace EdS.Data.Collections
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new CollectionsLoadResult(r, null);
             if (!(document.Data is CollectionsData d)) { Missing(r, "$.data", "bestiaire, hauts faits, paliers, titres, apparences, livres, trophées"); return new CollectionsLoadResult(r, null); }
-            var v = new Pass(r, texts, items, story, crafting) { Version = version };
+            var v = new Pass(r, texts, items, story, crafting) { Version = version, Home = home };
 
             // Titres et apparences d'abord : tout le reste y renvoie.
             List<CollectionName> titles = v.Names(d.Titles, "$.data.titles", "title", MaxTitles);
@@ -680,6 +681,9 @@ namespace EdS.Data.Collections
 
             /// <summary>Version du document lu (les grandeurs de l'exploration demandent la version 2).</summary>
             public int Version { get; set; } = CurrentSchemaVersion;
+
+            /// <summary>V3.24.9 : catalogue de la maison, quand on le donne : le meuble remis par un haut fait doit y être (<c>furniture[].item</c>).</summary>
+            public HomeBook? Home { get; set; }
 
             private readonly HashSet<string> _rewardPieces = new HashSet<string>(StringComparer.Ordinal);
 
@@ -929,6 +933,7 @@ namespace EdS.Data.Collections
                     if (!allowPiece) { _r.Add(p + ".piece", ValidationCode.InvalidValue, "un meuble ne se donne qu'avec un haut fait, pas avec un palier de points."); ok = false; }
                     else if (Version < PostcardsSince) { _r.Add(p + ".piece", ValidationCode.UnknownField, $"« piece » inconnu en version {Version} (meuble d'un haut fait : version {PostcardsSince})."); ok = false; }
                     else if (!Item(x.Piece, p + ".piece", "meuble remis")) ok = false;
+                    else if (Home != null && !Home.Furniture.Any(f => f.Item == x.Piece)) { _r.Add(p + ".piece", ValidationCode.UnknownReference, $"meuble « {x.Piece} » absent du catalogue de la maison (furniture[].item)."); ok = false; }
                     else if (!_rewardPieces.Add(x.Piece)) { _r.Add(p + ".piece", ValidationCode.DuplicateId, $"meuble « {x.Piece} » déjà remis par un autre haut fait."); ok = false; }
                 }
                 if (x.Title != null && !TitleIds.Contains(x.Title)) { _r.Add(p + ".title", ValidationCode.UnknownReference, $"titre « {x.Title} » absent des titres."); ok = false; }

@@ -2,7 +2,7 @@
   "$schema": "../../schemas/rares.schema.json",
   "schemaVersion": 1,
   "kind": "rares",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "rares": [
       {
@@ -318,6 +318,23 @@
         "chancePercent": 100,
         "fact": "fact.rare.brisaille.vaincu",
         "contract": "contract.rare_brisaille"
+      },
+      {
+        "id": "fils_orage",
+        "zone": "zone.vallons",
+        "creature": "echo_rare_fils_orage",
+        "name": "text.v3245.rare.fils_orage.name",
+        "epithet": "text.v3245.rare.fils_orage.epithet",
+        "lore": "text.v3245.rare.fils_orage.lore",
+        "clue": "text.v3245.rare.fils_orage.clue",
+        "when": {
+          "weather": [
+            "storm"
+          ]
+        },
+        "chancePercent": 100,
+        "fact": "fact.rare.fils_orage.vaincu",
+        "contract": "contract.rare_fils_orage"
       }
     ]
   }

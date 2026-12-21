@@ -40,7 +40,7 @@ public class MaisonContenuTests : IDisposable
 
     private static readonly Lazy<FeastBook> Feasts = new(() => FeastJsonReader.ReadFile(FeastJsonReader.PathIn(DataDirectory), Book(Zone()), Texts).Book!);
 
-    private static readonly Lazy<HomeBook> Shipped = new(() =>
+    internal static readonly Lazy<HomeBook> Shipped = new(() =>
     {
         HomeLoadResult r = HomeJsonReader.ReadFile(HomeJsonReader.PathIn(DataDirectory), Linked.Value.Zones, ItemsCatalog, Feasts.Value);
         Assert.True(r.IsValid, r.Report.ToString());
@@ -55,7 +55,7 @@ public class MaisonContenuTests : IDisposable
         Assert.Equal(new[] { "grande_salle", "seconde_piece", "grande_maison" }, b.Stages.Select(s => s.Id));
         Assert.Equal((18, 16, 8, 10), (b.Base.Width, b.Base.Depth, b.Base.Chest, b.Base.Pieces));   // 4,5 m × 4 m
         Assert.Equal((40, 32, 32, 32), (b.Tier(3).Width, b.Tier(3).Depth, b.Tier(3).Chest, b.Tier(3).Pieces));   // 10 m × 8 m
-        Assert.Equal(115, b.Furniture.Count);   // V3.24.9 : le cadre des Vallons (album complet) ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : les cinq curiosités des grottes noyées   // V3.17 : les 22 trophées de boss à exposer   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(116, b.Furniture.Count);   // V3.24.9 : le cadre des Vallons (album complet) ; V3.24.5 : la pierre foudroyée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : les cinq curiosités des grottes noyées   // V3.17 : les 22 trophées de boss à exposer   // V3.22 : rares nommées et arène du camp
         Assert.Equal(60, b.Furniture.Count(f => f.FeastCode != null));   // toutes les décorations des fêtes
         Assert.Equal(new[] { HomeUse.Chest, HomeUse.Bed, HomeUse.Kitchen, HomeUse.Workbench },
             b.Furniture.Select(f => f.Use).Where(u => u != HomeUse.Decor).OrderBy(u => u));

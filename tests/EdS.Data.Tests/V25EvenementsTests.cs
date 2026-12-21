@@ -151,9 +151,9 @@ public class V25EvenementsTests
     public void Versions_du_sous_lot()
     {
         // V2.6.1 : zones en schéma 12 ; V2.6 : zones en schéma 11 (10 encore lu), sauvegarde v14, Vallons au contenu 0.14.0.
-        Assert.Equal((20, 10, 9, 8, 7), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.EventsSchemaVersion, ZoneValidator.WeatherSchemaVersion, ZoneValidator.PreviousSchemaVersion, ZoneValidator.OldestSchemaVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, 10, 9, 8, 7), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.EventsSchemaVersion, ZoneValidator.WeatherSchemaVersion, ZoneValidator.PreviousSchemaVersion, ZoneValidator.OldestSchemaVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal((46, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
-        Assert.Equal((20, "0.32.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : région ; V2.6.1 : propagation   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, "0.33.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : région ; V2.6.1 : propagation   // V3.22 : rares nommées et arène du camp
         // Ni le moteur, ni les règles, ni le journal ne changent.
         Assert.Equal(("0.40.0", 33, 27), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion));
     }
@@ -161,7 +161,7 @@ public class V25EvenementsTests
     [Fact]
     public void Evenements_livres()
     {
-        Assert.Equal(new[] { Raid, Rift, Hunt, "revanche_de_la_bande" }, Vallons.Events.Select(e => e.Id));   // V3.24.2 : la revanche de la bande
+        Assert.Equal(new[] { Raid, Rift, Hunt, "revanche_de_la_bande", "incendie_champ" }, Vallons.Events.Select(e => e.Id));   // V3.24.2 : la revanche de la bande ; V3.24.5 : l'incendie des champs
         WorldEventDefinition raid = Vallons.EventOf(Raid)!, rift = Vallons.EventOf(Rift)!, hunt = Vallons.EventOf(Hunt)!;
         Assert.Equal((WorldEventKind.Raid, 2, 70, 20 * 60 + 30, 60, 90, 240, "hameau"), (raid.Kind, raid.EveryDays, raid.ChancePercent, raid.StartMinute, raid.SpreadMinutes,
             raid.AnnounceMinutes, raid.DurationMinutes, raid.Place));

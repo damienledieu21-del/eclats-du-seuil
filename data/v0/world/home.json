@@ -1127,6 +1127,15 @@
           "depth": 0.5
         },
         "use": "decor"
+      },
+      {
+        "id": "trophee_fils_orage",
+        "item": "item.trophee_fils_orage",
+        "size": {
+          "width": 0.5,
+          "depth": 0.5
+        },
+        "use": "decor"
       }
     ]
   }

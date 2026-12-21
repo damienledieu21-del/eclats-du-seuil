@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://eclats-du-seuil/schemas/seasons.schema.json",
   "title": "Éclats du Seuil — contenu saisonnier",
-  "description": "Saisons (décisions de Damien du 14 et du 15 novembre 2026), version 2 (V2.44.2, décisions de Damien du 20 novembre 2026 ; la version 1 reste lue, sans vine ni snow) : taux de présence des Échos dans la brume par saison, passages et verrous saisonniers (lac gelé, île secrète). Documentation. La validation qui fait foi est celle du programme (SeasonValidator), avec la zone (automne plus fort que les autres saisons, point d'accroche dans l'aire). Les nœuds de récolte de saison sont dans les métiers (crafting, version 4, champ seasons). Version 2 : vigne (vine : green, ripe, harvested, rows, nodes) et neige (snow : lowland, pass avec from, to, altitude, places) ; créatures de saison (creatures : creature, population de la zone, et seasons, de 1 à 3). Version 3 (V3.23.26, décision de Damien du 19 décembre 2026) : volumes de brume (mistEchoes.volumes : id, place, lieu de la zone, et creatures, Échos de la brume, populations de la famille echo qui ne viennent que par la brume, au plus maxPerVolume), obligatoires en version 3.",
+  "description": "Saisons (décisions de Damien du 14 et du 15 novembre 2026), version 2 (V2.44.2, décisions de Damien du 20 novembre 2026 ; la version 1 reste lue, sans vine ni snow) : taux de présence des Échos dans la brume par saison, passages et verrous saisonniers (lac gelé, île secrète). Documentation. La validation qui fait foi est celle du programme (SeasonValidator), avec la zone (automne plus fort que les autres saisons, point d'accroche dans l'aire). Les nœuds de récolte de saison sont dans les métiers (crafting, version 4, champ seasons). Version 2 : vigne (vine : green, ripe, harvested, rows, nodes) et neige (snow : lowland, pass avec from, to, altitude, places) ; créatures de saison (creatures : creature, population de la zone, et seasons, de 1 à 3). Version 3 (V3.23.26, décision de Damien du 19 décembre 2026) : volumes de brume (mistEchoes.volumes : id, place, lieu de la zone, et creatures, Échos de la brume, populations de la famille echo qui ne viennent que par la brume, au plus maxPerVolume), obligatoires en version 3. Version 4 (V3.24.5, « une météo qui compte », décision de Damien du 19 décembre 2026) : crue des gués (flood : from, to, passages de la zone que la crue ferme, rainDays, rainNeeded, warnMeters, wrecks : épaves laissées sur la berge, id, name, at, days, xp, money, items), obligatoire en version 4 ; la version 3 est encore lue (sans crue).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,8 @@
       "enum": [
         1,
         2,
-        3
+        3,
+        4
       ]
     },
     "kind": {
@@ -411,6 +412,149 @@
                     "autumn",
                     "winter"
                   ]
+                }
+              }
+            }
+          }
+        },
+        "flood": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to",
+            "passages",
+            "rainDays",
+            "rainNeeded",
+            "warnMeters",
+            "wrecks"
+          ],
+          "properties": {
+            "from": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "month",
+                "day"
+              ],
+              "properties": {
+                "month": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 31
+                }
+              }
+            },
+            "to": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "month",
+                "day"
+              ],
+              "properties": {
+                "month": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 31
+                }
+              }
+            },
+            "passages": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "type": "string"
+              }
+            },
+            "rainDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "rainNeeded": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168
+            },
+            "warnMeters": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "wrecks": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name",
+                  "at",
+                  "days"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  },
+                  "xp": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "money": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "items": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "item",
+                        "count"
+                      ],
+                      "properties": {
+                        "item": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using EdS.Data.Collections;
+using EdS.Data.Homes;
 using EdS.Data.Items;
 using EdS.Data.Json;
 using EdS.Data.Saves;
@@ -54,7 +55,8 @@ public class V3249AlbumCompletTests
         JsonObject home = JsonNode.Parse(File.ReadAllText(HomeJsonReader.PathIn(DataDirectory)))!.AsObject();
         JsonObject piece = home["data"]!["furniture"]!.AsArray().Select(f => f!.AsObject()).Single(f => (string?)f["item"] == Piece);
         Assert.Equal(("meuble_cadre_des_vallons", "decor"), (piece["id"]!.GetValue<string>(), piece["use"]!.GetValue<string>()));
-        Assert.NotNull(LotCModels.ForItem(Piece));   // un modèle à l'écran (celui du tableau, en attendant le sien)
+        Assert.Equal(LotCModels.ForItem("item.trophee_brisaille"), LotCModels.ForItem(Piece));   // un modèle à l'écran : le socle des trophées, en attendant le sien
+        Assert.False(LotCModels.Find("C_IN1_G0_03")!.Linked);   // le tableau des contrats de la guilde n'est pas détourné
         Assert.DoesNotContain(Catalog.Trophies, t => t.Piece == Piece);
         Assert.Single(Catalog.Exploits, x => x.Reward?.Piece != null);   // le seul haut fait qui remet un meuble
         // Aucun format de sauvegarde ne change.
@@ -97,6 +99,16 @@ public class V3249AlbumCompletTests
         JsonArray exploits = root["data"]!["exploits"]!.AsArray();
         exploits[0]!["reward"] = new JsonObject { ["piece"] = Piece };
         Assert.Contains(Read(root).Report.Errors, e => e.Code == ValidationCode.DuplicateId && e.Path.EndsWith(".reward.piece", StringComparison.Ordinal));
+        // Un objet du catalogue des objets qui n'est pas un meuble de la maison : refusé quand on donne le catalogue de la maison.
+        HomeBook home = MaisonContenuTests.Shipped.Value;
+        Assert.Contains(home.Furniture, f => f.Item == Piece);
+        Assert.True(CollectionsJsonReader.Read(Shipped().ToJsonString(), Texts, ItemsCatalog, home: home).Report.IsValid);
+        root = Shipped();
+        root["data"]!["exploits"]![at]!["reward"]!["piece"] = "item.epee_du_novice";
+        Assert.True(ItemsCatalog.TryGetItem("item.epee_du_novice", out _));
+        Assert.True(Read(root).Report.IsValid);   // sans le catalogue de la maison : seul le catalogue des objets est contrôlé
+        CollectionsLoadResult notFurniture = CollectionsJsonReader.Read(root.ToJsonString(), Texts, ItemsCatalog, home: home);
+        Assert.Contains(notFurniture.Report.Errors, e => e.Path == $"$.data.exploits[{at}].reward.piece" && e.Code == ValidationCode.UnknownReference);
         // Un meuble mal formé (hors du modèle des objets).
         root = Shipped();
         root["data"]!["exploits"]![at]!["reward"]!["piece"] = 12;
@@ -199,7 +211,7 @@ public class V3249AlbumCompletTests
             Assert.True(Texts.Has(key), key);
         Assert.Contains("{0}", Texts.Get("text.ui.v3249.collections.piece"), StringComparison.Ordinal);
         Assert.Equal("0.76.0-provisoire", Texts.ContentVersion);
-        Assert.Equal("0.11.0-provisoire", Catalog.ContentVersion);
+        Assert.Equal("0.12.0-provisoire", Catalog.ContentVersion);
         // Le texte du haut fait dit le vrai nombre de cartes.
         Assert.Contains(Postcards.All.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Texts.Get("text.v3249.exploit.album_complet.text"), StringComparison.Ordinal);
         Assert.True(JournalLayout.Lines(Texts.Get("text.v3249.exploit.album_complet.text"), 16, 600) <= 3);
