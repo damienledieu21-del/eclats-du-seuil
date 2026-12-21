@@ -33,7 +33,7 @@ internal static class V257TestData
     /// </summary>
     public static void WithoutEchoppes(JsonNode root) => WithoutEchoppesIn(root["data"]!);
 
-    private static void WithoutEchoppesIn(JsonNode data)
+    public static void WithoutEchoppesIn(JsonNode data)
     {
         RemoveAll(data["npcs"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("npc.v3246", StringComparison.Ordinal));
         RemoveAll(data["dialogues"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("dialogue.v3246", StringComparison.Ordinal));
@@ -41,7 +41,6 @@ internal static class V257TestData
 
     public static void WithoutQuetesIn(JsonNode data)
     {
-        WithoutEchoppesIn(data);   // V3.24.6c : plus de 64 PNJ et dialogues sans les quêtes aussi
         RemoveAll(data["quests"]!.AsArray(), q => ((string)q!["id"]!).StartsWith("quest.v257.", StringComparison.Ordinal)
             || ((string)q!["id"]!).StartsWith("quest.v323.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v32327.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v3242.", StringComparison.Ordinal));
         // V3.24.2 : le guetteur de la tour du hameau reste (le chantier le nomme) ; ses répliques « v3242 » partent avec les autres.

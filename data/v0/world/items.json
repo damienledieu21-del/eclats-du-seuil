@@ -2316,7 +2316,7 @@
       {
         "id": "item.alliance_au_cristal",
         "name": "Alliance au cristal",
-        "icon": "anneau_de_cuivre",
+        "icon": "talisman_du_seuil",
         "type": "material",
         "rarity": "common",
         "stack": 10

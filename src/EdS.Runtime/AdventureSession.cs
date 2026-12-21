@@ -569,7 +569,7 @@ namespace EdS.Runtime
                 StallsLoadResult stalls = StallsJsonReader.ReadFile(stallsPath, zones.Zones, new StallsReferences
                 {
                     Texts = catalogTexts, Story = storyBook, Items = catalog, Crafting = craftingBook, Feasts = feasts?.Book,
-                    WorldFacts = storyBook.WorldFacts,   // V3.24.6c : les maisons reconstruites
+                    WorldFacts = File.Exists(rebuildsPath) ? storyBook.WorldFacts : null,   // V3.24.6c : les maisons reconstruites (sans chantiers, données d'essai réduites : non vérifiées)
                 });
                 session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
             }
