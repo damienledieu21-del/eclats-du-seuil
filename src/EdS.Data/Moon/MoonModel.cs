@@ -230,7 +230,10 @@ namespace EdS.Data.Moon
                     if (e.Start != null && ZoneValidator.ParseClock(e.Start) is int m)
                     {
                         if (m < EarliestStart) { r.Add(p + ".start", ValidationCode.OutOfRange, "départ de 22:00 à 23:59 (la nuit du monde)."); shaped = false; }
-                        else if (e.DurationMinutes is int dur && checked(m + dur) > LatestEnd)
+                        // Revue Codex de la PR #416 : la durée est comparée à ce qui reste de la nuit (LatestEnd - m, borné : m de 22:00 à 23:59),
+                        // sans addition qui déborderait (durationMinutes jusqu'à int.MaxValue lu sans erreur) ; une durée négative ou nulle
+                        // est refusée ensuite par la validation des événements, au même chemin.
+                        else if (e.DurationMinutes is int dur && dur > LatestEnd - m)
                         { r.Add(p + ".durationMinutes", ValidationCode.OutOfRange, $"la faille finit à 5 h au plus tard (fin de la nuit du monde) : {LatestEnd - m} minutes au plus."); shaped = false; }
                     }
                     e.Kind = "rift";

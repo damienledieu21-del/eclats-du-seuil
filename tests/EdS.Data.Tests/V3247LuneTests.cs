@@ -153,6 +153,12 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Equal("$.data.rifts[0].start", First(Mutated(r => Rift(r)["start"] = "21:00")));
         Assert.Equal("$.data.rifts[0].durationMinutes", First(Mutated(r => Rift(r)["durationMinutes"] = 421)));
         Assert.True(Mutated(r => Rift(r)["durationMinutes"] = 420).IsValid);   // jusqu'à 5 h pile
+        // Revue Codex de la PR #416 : valeurs extrêmes, un rapport au bon chemin et jamais d'exception (aucune addition qui déborde).
+        foreach (string start in new[] { "22:00", "23:59" })
+            foreach (int dur in new[] { int.MaxValue, int.MaxValue - 1, int.MinValue, -1, 0 })
+                Assert.Equal("$.data.rifts[0].durationMinutes", First(Mutated(r => { Rift(r)["start"] = start; Rift(r)["durationMinutes"] = dur; })));
+        Assert.True(Mutated(r => { Rift(r)["start"] = "23:59"; Rift(r)["durationMinutes"] = 301; }).IsValid);   // 23 h 59 + 301 min : 5 h pile
+        Assert.Equal("$.data.rifts[0].durationMinutes", First(Mutated(r => { Rift(r)["start"] = "23:59"; Rift(r)["durationMinutes"] = 302; })));
         Assert.Equal("$.data.rifts[2].id", First(Mutated(r => Rift(r, 2)["id"] = "faille_du_seuil")));   // déjà dans la zone
         Assert.Equal("$.data.rifts[1].id", First(Mutated(r => Rift(r, 1)["id"] = "lune_faille_bourg")));
         Assert.Equal("$.data.rifts[0].groups[0].creatures[0].like", First(Mutated(r => Rift(r)["groups"]![0]!["creatures"]![0]!["like"] = "personne")));
