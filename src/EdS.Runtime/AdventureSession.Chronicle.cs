@@ -73,6 +73,32 @@ namespace EdS.Runtime
             return lines;
         }
 
+        private (WorldSession? World, SavedChronicle? State, ChronicleBook? Book, string Language, IReadOnlyList<ChronicleLine> Lines, int Count) _chronicleTab =
+            (null, null, null, string.Empty, Array.Empty<ChronicleLine>(), 0);
+
+        /// <summary>
+        /// V3.24.9 (décision de Damien du 19 décembre 2026) : les lignes de l'onglet « Chronique » du livre, les mêmes que celles de la fenêtre du
+        /// panneau (<see cref="BookLines"/> au plus, les plus récentes d'abord, une ligne résumant les plus anciennes). Gardées tant que la
+        /// chronique, le catalogue et la langue ne changent pas : l'onglet les relit à chaque image sans rien refaire.
+        /// </summary>
+        public IReadOnlyList<ChronicleLine> ChronicleTabLines()
+        {
+            SavedChronicle? state = World?.ChronicleState;
+            string language = Text("text.v3242.chronique.jour");
+            if (!ReferenceEquals(_chronicleTab.World, World) || !ReferenceEquals(_chronicleTab.State, state) || !ReferenceEquals(_chronicleTab.Book, _chronicleBook)
+                || _chronicleTab.Language != language)
+            {
+                int count = 0;
+                if (_chronicleBook is ChronicleBook book && state != null)
+                    foreach (SavedChronicleEntry e in state.Entries) if (book.Entry(e.Id) != null) count++;
+                _chronicleTab = (World, state, _chronicleBook, language, ChronicleLines(BookLines), count);
+            }
+            return _chronicleTab.Lines;
+        }
+
+        /// <summary>Exploits que la chronique retient (ceux que le catalogue connaît), pour l'onglet « Chronique » (après <see cref="ChronicleTabLines"/>).</summary>
+        public int ChronicleEntryCount => _chronicleTab.Count;
+
         /// <summary>Le titre du panneau de la chronique (traduit), ou une chaîne vide sans catalogue.</summary>
         public string ChronicleTitle => _chronicleBook is ChronicleBook b ? Text(b.Board.Name) : string.Empty;
 
