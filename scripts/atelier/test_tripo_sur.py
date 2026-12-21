@@ -4,7 +4,7 @@
 #   TRIPO_KEY_FILE=/nonexistent python3 -I test_tripo_sur.py
 # AUCUN réseau, AUCUNE clé, AUCUNE dépense : urllib.request.urlopen est remplacé par une doublure qui échoue, les appels à Tripo (« call ») par
 # des doublures, et toute création de tâche (POST /task) non attendue fait échouer le test. La clé n'est jamais lue (fichier inexistant).
-import importlib.util, io, json, os, struct, sys, tempfile, unittest, urllib.error, urllib.request
+import http.client, importlib.util, io, json, os, struct, sys, tempfile, unittest, urllib.error, urllib.request
 
 os.environ["TRIPO_KEY_FILE"] = "/nonexistent"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -233,6 +233,40 @@ class EtapeModele(Offline):
         self.assertTrue(ok)
         self.assertEqual(1, len(saved))   # le modèle est reçu et noté malgré l'aperçu manquant
 
+    def test_sortie_indisponible_ne_perd_pas_la_note_success(self):
+        # Tripo répond expired/failed/unknown pour une tâche notée « success » : rien n'est enregistré, aucune tâche n'est créée.
+        for status in ("expired", "failed", "unknown"):
+            self.status = status
+            note = {"tache": TASK, "etat": "success", "credits": 20}
+            saved, created = [], []
+            with self.assertRaises(SystemExit) as e:
+                ts.etape_modele(None, note, os.path.join(self.out, "m.glb"), None, lambda: created.append(1) or {}, saved.append, False, nom="X")
+            self.assertIn("REFAIRE=1", str(e.exception))
+            self.assertIn(status, str(e.exception))
+            self.assertEqual(([], {"tache": TASK, "etat": "success", "credits": 20}), (saved, note))
+            self.assertEqual([], created)
+
+    def test_coupures_http_client_traitees_comme_les_autres(self):
+        for error in (http.client.IncompleteRead(b"x"), http.client.RemoteDisconnected("fermé")):
+            def broken(url, path, opener=None, error=error):
+                raise error
+            ts.fetch = broken
+            with self.assertRaises(SystemExit):   # retéléchargement : message clair, pas une trace
+                self.run_step({"tache": TASK, "etat": "success", "credits": 20})
+            saved = []
+            with self.assertRaises(type(error)):   # nouvelle tâche : l'erreur remonte, la note reste sans résultat
+                ts.etape_modele(None, None, os.path.join(self.out, "m.glb"), None, lambda: {"tache": TASK, "etat": None, "credits": None}, saved.append, False, nom="X")
+            self.assertEqual([], saved)
+        # L'aperçu accessoire : une coupure HTTP ne fait pas perdre le modèle.
+        def selective(url, path, opener=None):
+            if path.endswith(".webp"):
+                raise http.client.IncompleteRead(b"")
+            with open(path, "wb") as f:
+                f.write(glb(4096))
+        ts.fetch = selective
+        (_, ok), saved, _ = self.run_step(None, apercu=os.path.join(self.out, "a.webp"))
+        self.assertTrue(ok)
+
     def test_echec_de_tripo_noté_sans_fichier(self):
         self.status = "failed"
         (note, ok), saved, _ = self.run_step(None)
@@ -426,6 +460,24 @@ class Creatures(Offline):
         self.assertTrue(ts.received(os.path.join(self.out, "D01", "gobelin_rig.glb")))
         self.assertEqual(1, len(module.notes_of(self.out)["D01"]["etapes"]))
         self.assertEqual([], calls)
+
+    def test_sortie_indisponible_garde_la_note_success(self):
+        for rel in ("donjons/tripo_creatures.py", "villageois/tripo_villageois.py"):
+            module = load(rel)
+            out = tempfile.mkdtemp()
+            os.makedirs(os.path.join(out, "D01"))
+            note = {"code": "D01", "nom": "gobelin", "etapes": [{"nom": "rig", "genre": "rig", "tache": TASK, "etat": "success", "credits": 25, "corps": {}}]}
+            path = os.path.join(out, "D01", "taches.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(note, f)
+            module.call = lambda p, body=None: self.fail("aucun appel direct attendu")
+            module.guard = lambda o, g: self.fail("contrôle de dépense")
+            module.wait = lambda task: {"status": "expired", "output": {}}
+            with self.assertRaises(SystemExit) as e:
+                module.step(out, {"code": "D01", "nom": "gobelin"}, "rig", "rig", {"type": "animate_rig"}, "gobelin_rig.glb")
+            self.assertIn("REFAIRE=1", str(e.exception))
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(note, json.load(f))
 
     def test_apercu_manquant_ne_fait_pas_perdre_le_modele(self):
         module = load("donjons/tripo_creatures.py")

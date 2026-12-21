@@ -8,9 +8,12 @@
 #   - une note (tache.json, depenses.json) est écrite dans un temporaire puis remplacée d'un coup (ecrire_json).
 # Importé par les scripts de scripts/atelier/** : sous « python -I » le dossier du script n'est pas dans sys.path, chaque script y ajoute
 # donc explicitement le dossier de ce module (voir son en-tête).
-import json, os, time, urllib.error, urllib.request
+import http.client, json, os, time, urllib.error, urllib.request
 
 MIN_BYTES = 1024
+
+# Erreurs d'un téléchargement coupé ou refusé (IncompleteRead et RemoteDisconnected ne sont ni des OSError ni des URLError).
+DOWNLOAD_ERRORS = (urllib.error.URLError, OSError, TypeError, ValueError, http.client.HTTPException)
 DONE = ("success", "failed", "cancelled", "unknown", "banned", "expired")
 
 
@@ -139,19 +142,22 @@ def etape_modele(call, last, glb, apercu, creer, enregistrer, refaire=False, att
         last = creer()
         journal(nom, "tâche", last["tache"], flush=True)
     data = (attendre_fn or attendre)(call, last["tache"])
+    if action == "retelecharger" and data["status"] != "success":
+        # La note « success » reste telle quelle (rien n'est enregistré ni modifié) : sinon la commande suivante créerait une tâche payante.
+        raise SystemExit("%s : sortie de la tâche %s indisponible (statut %s) ; une nouvelle tâche (dépense) demande REFAIRE=1." % (nom, last["tache"], data["status"]))
     last["etat"], last["credits"] = data["status"], data.get("consumed_credit")
     if data["status"] == "success":
         output = data.get("output") or {}
         try:
             fetch(model_url(output, data), glb)
-        except (urllib.error.URLError, OSError, TypeError, ValueError) as e:   # sortie expirée chez Tripo (7 jours), absente ou coupée
+        except DOWNLOAD_ERRORS as e:   # sortie expirée chez Tripo (7 jours), absente ou coupée
             if action != "retelecharger":
                 raise   # la note sur disque n'a pas encore de résultat : la prochaine commande reprend cette tâche, sans nouvelle dépense
             raise SystemExit("%s : sortie de la tâche %s introuvable (%s) ; une nouvelle tâche (dépense) demande REFAIRE=1." % (nom, last["tache"], type(e).__name__))
         if apercu and output.get("rendered_image"):
             try:
                 fetch(output["rendered_image"], apercu)
-            except (urllib.error.URLError, OSError, TypeError, ValueError) as e:
+            except DOWNLOAD_ERRORS as e:
                 journal(nom, "aperçu non reçu (%s) ; le modèle est là." % type(e).__name__, flush=True)
     enregistrer(last)
     journal(nom, data["status"], "crédits de la tâche :", data.get("consumed_credit"), flush=True)

@@ -13,7 +13,7 @@
 import json, os, sys, time, urllib.error, urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # sous « python -I », le dossier du script n'est pas dans sys.path
-from tripo_sur import received, fetch, decide, ecrire_json  # noqa: E402
+from tripo_sur import received, fetch, decide, ecrire_json, DOWNLOAD_ERRORS  # noqa: E402
 
 API = "https://api.tripo3d.ai/v2/openapi"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -100,6 +100,9 @@ def step(out, sheet, genre, name, body, target, paid=True):
         save(out, code, note)   # l'identifiant d'abord
         print(code, name, "tâche", task, flush=True)
     data = wait(last["tache"])
+    if action == "retelecharger" and data["status"] != "success":   # la note « success » reste intacte : pas de tâche payante sans REFAIRE=1
+        raise SystemExit("%s %s : sortie de la tâche %s indisponible (statut %s) ; une nouvelle tâche (dépense) demande REFAIRE=1."
+                         % (code, name, last["tache"], data["status"]))
     last["etat"], last["credits"] = data["status"], data.get("consumed_credit")
     output = data.get("output") or {}
     if genre == "verification":
@@ -110,7 +113,7 @@ def step(out, sheet, genre, name, body, target, paid=True):
             url = url.get("url")
         try:
             fetch(url, path)
-        except (urllib.error.URLError, OSError, TypeError, ValueError) as e:   # sortie expirée chez Tripo (7 jours), absente ou coupée
+        except DOWNLOAD_ERRORS as e:   # sortie expirée chez Tripo (7 jours), absente ou coupée
             if action != "retelecharger":
                 raise   # la note sur disque n'a pas encore de résultat : la prochaine commande reprend cette tâche, sans nouvelle dépense
             raise SystemExit("%s %s : sortie de la tâche %s introuvable (%s) ; une nouvelle tâche (dépense) demande REFAIRE=1."
@@ -118,7 +121,7 @@ def step(out, sheet, genre, name, body, target, paid=True):
     if data["status"] == "success" and path and output.get("rendered_image") and genre == "modele":
         try:   # l'aperçu est accessoire : son échec ne fait jamais perdre le modèle déjà reçu
             fetch(output["rendered_image"], os.path.join(out, code, sheet["nom"] + "_apercu.webp"))
-        except (urllib.error.URLError, OSError, TypeError, ValueError) as e:
+        except DOWNLOAD_ERRORS as e:
             print(code, name, "aperçu non reçu (%s) ; le modèle est là." % type(e).__name__, flush=True)
     save(out, code, note)
     print(code, name, data["status"], "crédits de la tâche :", data.get("consumed_credit"), last.get("reponse", ""), flush=True)
