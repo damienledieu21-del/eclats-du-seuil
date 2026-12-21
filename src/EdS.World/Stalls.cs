@@ -103,21 +103,22 @@ namespace EdS.World
         /// La commande que l'échoppe offre le jour <paramref name="day"/>, sans regarder si une commande est déjà en cours : d'abord la commande
         /// d'une fête qui a lieu ce jour-là (<paramref name="feastEdition"/> : édition de la fête aujourd'hui, ou null) dont l'édition n'a pas
         /// encore eu sa commande (<paramref name="taken"/>), dans l'ordre des données ; sinon, avec la chance <see cref="ArtisanStall.OrderPercent"/>,
-        /// une commande ordinaire de la saison, tirée selon les poids. Null : aucune.
+        /// une commande ordinaire de la saison, tirée selon les poids. Null : aucune. V3.24.6c : une commande qui veut des faits
+        /// (<see cref="StallOrder.Facts"/>, une maison reconstruite) ne compte parmi elles que si <paramref name="knows"/> les connaît tous.
         /// </summary>
         public static StallOrder? Offer(ArtisanStall stall, string zone, long day, string season, Func<string, long?> feastEdition,
-            IReadOnlyDictionary<string, long> taken)
+            IReadOnlyDictionary<string, long> taken, Func<string, bool>? knows = null)
         {
             if (stall is null) throw new ArgumentNullException(nameof(stall));
             if (feastEdition is null) throw new ArgumentNullException(nameof(feastEdition));
             if (taken is null) throw new ArgumentNullException(nameof(taken));
             foreach (StallOrder o in stall.Orders)
-                if (o.Festival != null && o.InSeason(season) && feastEdition(o.Festival) is long edition
+                if (o.Festival != null && o.InSeason(season) && o.Known(knows) && feastEdition(o.Festival) is long edition
                     && !(taken.TryGetValue(o.Festival, out long had) && had == edition))
                     return o;
             var random = new Pcg32(Loot.Fnv1a(DayKey(zone, stall.Id, day) + "/order"), Loot.Fnv1a("stall-order:" + stall.Id));
             if ((int)random.NextBounded(100) >= stall.OrderPercent) return null;
-            List<StallOrder> ordinary = stall.Orders.Where(o => o.Festival is null && o.InSeason(season)).ToList();
+            List<StallOrder> ordinary = stall.Orders.Where(o => o.Festival is null && o.InSeason(season) && o.Known(knows)).ToList();
             if (ordinary.Count == 0) return null;
             int total = ordinary.Sum(o => o.Weight);
             int roll = (int)random.NextBounded((uint)total);

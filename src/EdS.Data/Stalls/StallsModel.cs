@@ -115,6 +115,9 @@ namespace EdS.Data.Stalls
         public string? Festival { get; set; }
         public string? Activity { get; set; }
         public List<string?>? Seasons { get; set; }
+
+        /// <summary>V3.24.6c (version 3) : faits que le personnage doit tous connaître (une maison reconstruite…).</summary>
+        public List<string?>? Facts { get; set; }
     }
 
     // --- Catalogue validé --------------------------------------------------------------------------------------------------------
@@ -203,7 +206,8 @@ namespace EdS.Data.Stalls
     /// V3.24.6 : une commande spéciale possible : qui la passe (<see cref="From"/>, texte), l'objet, la quantité, la qualité au moins, le
     /// délai en jours du monde, la récompense (cuivre, réputation de métier) et son poids parmi les commandes du jour. Une commande de fête
     /// (<see cref="Festival"/>) ne s'offre que pendant sa fête, une fois par édition, et compte pour l'activité <see cref="Activity"/> de la fête
-    /// (sa monnaie). <see cref="Seasons"/> : saisons où elle s'offre (vide : toutes).
+    /// (sa monnaie). <see cref="Seasons"/> : saisons où elle s'offre (vide : toutes). V3.24.6c (version 3) : <see cref="Facts"/>, faits que le
+    /// personnage doit tous connaître (les gens d'une maison reconstruite ne commandent qu'une fois son chantier fini ; vide : aucun).
     /// </summary>
     public sealed class StallOrder
     {
@@ -220,8 +224,11 @@ namespace EdS.Data.Stalls
         public string? Activity { get; }
         public IReadOnlyList<string> Seasons { get; }
 
+        /// <summary>V3.24.6c : faits voulus pour que la commande s'offre (vide : aucun).</summary>
+        public IReadOnlyList<string> Facts { get; }
+
         internal StallOrder(string id, string from, string item, int count, ItemQuality quality, int days, long reward, int reputation, int weight,
-            string? festival, string? activity, IEnumerable<string> seasons)
+            string? festival, string? activity, IEnumerable<string> seasons, IEnumerable<string>? facts = null)
         {
             Id = id;
             From = from;
@@ -235,10 +242,18 @@ namespace EdS.Data.Stalls
             Festival = festival;
             Activity = activity;
             Seasons = Frozen.List(seasons, nameof(seasons));
+            Facts = Frozen.List(facts ?? Array.Empty<string>(), nameof(facts));
         }
 
         /// <summary>La commande s'offre à la saison <paramref name="season"/>.</summary>
         public bool InSeason(string season) => Seasons.Count == 0 || Seasons.Contains(season);
+
+        /// <summary>V3.24.6c : tous les faits voulus sont connus (<paramref name="knows"/> null : aucun fait connu).</summary>
+        public bool Known(Func<string, bool>? knows)
+        {
+            for (int i = 0; i < Facts.Count; i++) if (knows is null || !knows(Facts[i])) return false;
+            return true;
+        }
     }
 
     /// <summary>
@@ -402,6 +417,12 @@ namespace EdS.Data.Stalls
         public ItemCatalog? Items { get; set; }
         public CraftingBook? Crafting { get; set; }
         public FeastBook? Feasts { get; set; }
+
+        /// <summary>
+        /// V3.24.6c : faits que le monde fait apprendre hors de l'histoire (<see cref="StoryBook.WorldFacts"/> : chantiers des lieux…) ; null : les
+        /// faits d'une commande ne sont pas vérifiés.
+        /// </summary>
+        public IReadOnlyCollection<string>? WorldFacts { get; set; }
     }
 
     /// <summary>
@@ -411,16 +432,21 @@ namespace EdS.Data.Stalls
     /// (planchers croissants depuis 0, cases qui ne diminuent pas), une demande bornée, des pièces faites par le métier (recette ou récolte),
     /// chacune vendue par une seule échoppe, et des commandes (pièce de l'échoppe, qualité possible, fête et activité de fête connues).
     /// V3.24.6b (version 2 ; la version 1 est encore lue) : le prévôt du marché <c>provost</c> (facultatif), un PNJ connu de l'histoire.
+    /// V3.24.6c (version 3 ; les versions 1 et 2 sont encore lues) : <c>facts</c> sur une commande, 1 à <see cref="MaxOrderFacts"/> faits que
+    /// l'histoire ou le monde peut faire apprendre (<c>fact.rebuild.&lt;lieu&gt;.done</c> : une maison reconstruite).
     /// </summary>
     public static class StallsValidator
     {
         public const string Kind = "stalls";
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
+
+        /// <summary>V3.24.6b : version du prévôt du marché ; V3.24.6c : version des faits d'une commande.</summary>
+        public const int ProvostSince = 2, OrderFactsSince = 3;
 
         /// <summary>V3.24.6b : la version 1 (V3.24.6, sans prévôt : on loue à l'étal) est encore lue.</summary>
         public const int FirstSchemaVersion = 1;
 
-        public const int MaxStalls = SavedStalls.MaxStalls, MaxGoods = 32, MaxTiers = 8, MaxOrders = 32, MaxSeasons = 4;
+        public const int MaxStalls = SavedStalls.MaxStalls, MaxGoods = 32, MaxTiers = 8, MaxOrders = 32, MaxSeasons = 4, MaxOrderFacts = 4;
 
         /// <summary>Bornes des valeurs (techniques).</summary>
         public const long MaxPrice = 100_000, MaxRent = 1_000_000, MaxCap = 1_000_000, MaxReward = 100_000;
@@ -444,14 +470,15 @@ namespace EdS.Data.Stalls
             if (zones is null) throw new ArgumentNullException(nameof(zones));
             StallsReferences refs = references ?? new StallsReferences();
             ValidationReport r = report ?? new ValidationReport();
-            int version = document.SchemaVersion == FirstSchemaVersion ? FirstSchemaVersion : CurrentSchemaVersion;   // V3.24.6b : la version 1 est encore lue
+            // V3.24.6b, V3.24.6c : les versions d'avant sont encore lues.
+            int version = document.SchemaVersion is int given && given >= FirstSchemaVersion && given < CurrentSchemaVersion ? given : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new StallsLoadResult(r, null);
             if (!(document.Data is StallsData d)) { Missing(r, "$.data", "données"); return new StallsLoadResult(r, null); }
             // V3.24.6b : le prévôt du marché (version 2), un PNJ de l'histoire.
             if (d.Provost != null)
             {
-                if (version < 2) r.Add("$.data.provost", ValidationCode.UnknownField, $"champ inconnu en version {version} (prévôt du marché : version 2).");
+                if (version < ProvostSince) r.Add("$.data.provost", ValidationCode.UnknownField, $"champ inconnu en version {version} (prévôt du marché : version {ProvostSince}).");
                 else if (d.Provost.Length > 200 || !NpcId.IsMatch(d.Provost)) r.Add("$.data.provost", ValidationCode.InvalidValue, $"prévôt « {d.Provost} » mal formé : « npc.… ».");
                 else if (refs.Story != null && !refs.Story.HasNpc(d.Provost)) r.Add("$.data.provost", ValidationCode.UnknownReference, $"prévôt « {d.Provost} » inconnu de l'histoire.");
             }
@@ -479,7 +506,7 @@ namespace EdS.Data.Stalls
                 {
                     string p = $"$.data.stalls[{i}]";
                     if (!(d.Stalls[i] is ArtisanStallData x)) { Missing(r, p, "échoppe"); continue; }
-                    if (Stall(r, x, p, known, refs, ids, professions, sold) is ArtisanStall s) stalls.Add(s);
+                    if (Stall(r, x, p, version, known, refs, ids, professions, sold) is ArtisanStall s) stalls.Add(s);
                 }
             }
 
@@ -487,7 +514,7 @@ namespace EdS.Data.Stalls
             return new StallsLoadResult(r, new StallsBook(version, document.ContentVersion!, superior, masterwork, stalls, d.Provost));
         }
 
-        private static ArtisanStall? Stall(ValidationReport r, ArtisanStallData x, string p, HashSet<string> known, StallsReferences refs,
+        private static ArtisanStall? Stall(ValidationReport r, ArtisanStallData x, string p, int version, HashSet<string> known, StallsReferences refs,
             HashSet<string> ids, HashSet<string> professions, Dictionary<string, string> sold)
         {
             int errors = r.Errors.Count;
@@ -524,7 +551,7 @@ namespace EdS.Data.Stalls
             StallDemand? demand = Demand(r, x.Demand, p + ".demand");
             List<StallGood> goods = Goods(r, x.Goods, p + ".goods", x.Id, x.Profession, refs, sold);
             int orderPercent = Count(r, x.OrderPercent, p + ".orderPercent", "chance d'une commande par jour", 0, 100);
-            List<StallOrder> orders = Orders(r, x.Orders, p + ".orders", goods, refs);
+            List<StallOrder> orders = Orders(r, x.Orders, p + ".orders", version, goods, refs);
             if (r.Errors.Count != errors || !(at is GroundVector a) || !(facing is GroundVector f) || demand is null) return null;
             return new ArtisanStall(x.Id!, x.Profession!, x.Name!, x.Zone!, a, f, rent, x.Clerk!, clerkDaily, cap, open!.Value, close!.Value, sale, villagers,
                 tiers, demand, goods, orderPercent, orders);
@@ -620,7 +647,7 @@ namespace EdS.Data.Stalls
         public static bool MadeBy(CraftingBook crafting, string profession, string item) =>
             crafting.Recipes.Any(x => x.Profession == profession && x.Output.Item == item) || crafting.Nodes.Any(n => n.Profession == profession && n.Item == item);
 
-        private static List<StallOrder> Orders(ValidationReport r, List<StallOrderData?>? list, string path, List<StallGood> goods, StallsReferences refs)
+        private static List<StallOrder> Orders(ValidationReport r, List<StallOrderData?>? list, string path, int version, List<StallGood> goods, StallsReferences refs)
         {
             var orders = new List<StallOrder>();
             if (list is null) return orders;
@@ -677,10 +704,30 @@ namespace EdS.Data.Stalls
                             else seasons.Add(s);
                         }
                 }
+                List<string> facts = OrderFacts(r, o.Facts, p + ".facts", version, refs);
                 if (r.Errors.Count == errors)
-                    orders.Add(new StallOrder(o.Id!, o.From!, o.Item!, count, quality, days, reward, reputation, weight, o.Festival, o.Activity, seasons));
+                    orders.Add(new StallOrder(o.Id!, o.From!, o.Item!, count, quality, days, reward, reputation, weight, o.Festival, o.Activity, seasons, facts));
             }
             return orders;
+        }
+
+        /// <summary>V3.24.6c (version 3) : faits voulus par une commande, bien formés, sans doublon, que l'histoire ou le monde peut faire apprendre.</summary>
+        private static List<string> OrderFacts(ValidationReport r, List<string?>? list, string path, int version, StallsReferences refs)
+        {
+            var facts = new List<string>();
+            if (list is null) return facts;
+            if (version < OrderFactsSince) { r.Add(path, ValidationCode.UnknownField, $"champ inconnu en version {version} (faits d'une commande : version {OrderFactsSince})."); return facts; }
+            if (list.Count < 1 || list.Count > MaxOrderFacts) { r.Add(path, ValidationCode.OutOfRange, $"de 1 à {MaxOrderFacts} faits (absent : aucun)."); return facts; }
+            for (int i = 0; i < list.Count; i++)
+            {
+                string? f = list[i];
+                if (!StoryValidator.IsFactId(f)) r.Add($"{path}[{i}]", ValidationCode.InvalidValue, $"fait « {f} » mal formé : « fact.… ».");
+                else if (facts.Contains(f!)) r.Add($"{path}[{i}]", ValidationCode.DuplicateId, $"fait « {f} » en double.");
+                else if (refs.WorldFacts != null && !refs.WorldFacts.Contains(f!) && refs.Story?.CanLearn(f) != true)
+                    r.Add($"{path}[{i}]", ValidationCode.UnknownReference, $"fait « {f} » que rien ne fait apprendre : la commande ne s'offrirait jamais.");
+                else facts.Add(f!);
+            }
+            return facts;
         }
 
         private static int Count(ValidationReport r, int? value, string path, string what, int min, int max)

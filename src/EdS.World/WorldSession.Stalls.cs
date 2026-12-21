@@ -254,7 +254,7 @@ namespace EdS.World
         public StallOrder? StallOffer(ArtisanStall stall)
         {
             if (!(_character.Stalls.Of(stall.Id) is SavedStall s) || s.Order != null || s.Taken == WorldDay) return null;
-            return StallRules.Offer(stall, stall.Zone, WorldDay, Season, f => FeastDay(f) is (long edition, long _) ? edition : (long?)null, s.Feasts);
+            return StallRules.Offer(stall, stall.Zone, WorldDay, Season, f => FeastDay(f) is (long edition, long _) ? edition : (long?)null, s.Feasts, HasFact);
         }
 
         private void SetStall(SavedStall stall) => _character = _character.WithStalls(_character.Stalls.With(stall));

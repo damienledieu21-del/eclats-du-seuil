@@ -160,6 +160,8 @@ namespace EdS.Data.Json
                 ["activity"] = (v, p) => x.Activity = input.Text(v, p),
                 ["seasons"] = (v, p) => x.Seasons = input.ReadLimitedList(v, p, StallsValidator.MaxSeasons,
                     n => $"{n} saisons, au plus {StallsValidator.MaxSeasons}.", (e, ip) => input.Text(e, ip)),
+                ["facts"] = (v, p) => x.Facts = input.ReadLimitedList(v, p, StallsValidator.MaxOrderFacts,   // V3.24.6c (version 3)
+                    n => $"{n} faits, au plus {StallsValidator.MaxOrderFacts}.", (e, ip) => input.Text(e, ip)),
             }) ? x : null;
         }
     }
