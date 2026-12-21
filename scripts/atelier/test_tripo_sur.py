@@ -1,10 +1,10 @@
 # Atelier Éclats du Seuil — tests hors ligne des garde-fous Tripo communs (V3.24.9) : tripo_sur.py et les huit scripts qui l'emploient
 # (donjons/tripo_creatures.py, coteaux/tripo_coteaux.py, fort/tripo_fort.py, vallee/tripo_vallee.py, cascade/tripo_cascade.py,
-# kit_abbaye_tripo.py, lac/tripo_lac.py, heros/tripo_heros.py ; villageois/ a ses propres tests).
+# kit_abbaye_tripo.py, lac/tripo_lac.py, heros/tripo_heros.py ; villageois/ a ses propres tests), et cadre/tripo_cadre.py (V3.24.10 : plafond).
 #   TRIPO_KEY_FILE=/nonexistent python3 -I test_tripo_sur.py
 # AUCUN réseau, AUCUNE clé, AUCUNE dépense : urllib.request.urlopen est remplacé par une doublure qui échoue, les appels à Tripo (« call ») par
 # des doublures, et toute création de tâche (POST /task) non attendue fait échouer le test. La clé n'est jamais lue (fichier inexistant).
-import http.client, importlib.util, io, json, os, struct, sys, tempfile, unittest, urllib.error, urllib.request
+import http.client, importlib.util, io, json, os, struct, sys, tempfile, threading, unittest, urllib.error, urllib.request
 
 os.environ["TRIPO_KEY_FILE"] = "/nonexistent"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -380,6 +380,281 @@ class Cascade(Offline):
             json.dump({"anciennes": ["a"], "code": "G01", "nom": "glace", "tache": TASK, "etat": "failed", "credits": 0}, f)
         with self.assertRaises(SystemExit):
             module.generate(self.out, {"code": "G01", "nom": "glace", "description": "x"}, "style")
+        self.assertEqual([], self.posts)
+
+
+class Cadre(Offline):
+    """V3.24.10 : le Cadre des Vallons, plafond strict de 45 crédits, reprises comprises (décision de Damien du 21 décembre 2026), compté dans un
+    journal commun à tous les dossiers de bruts (revue Codex de la PR #417). Le vrai depenses.json n'est que lu : chaque test a son journal."""
+
+    SHEET = {"code": "K01", "nom": "cadre", "description": "un cadre"}
+    REAL = os.path.join(HERE, "cadre", "depenses.json")
+
+    def setUp(self):
+        super().setUp()
+        with open(self.REAL, "rb") as f:
+            self.real_before = f.read()
+        self.module = load("cadre/tripo_cadre.py")
+        self.module.HERE = tempfile.mkdtemp()   # journal et verrou des tests, hors du dépôt
+        self.module.ATTENTE_VERROU = 0.1
+        self.numbers = 0
+        self.fail = None   # erreur levée par l'appel payant
+        self.on_post = lambda: None
+
+        def call(path, body=None):
+            if body is None:
+                return {"data": dict(self.finished(path.rsplit("/", 1)[-1]))}
+            self.posts.append(path)
+            self.on_post()
+            if self.fail:
+                raise self.fail
+            self.numbers += 1
+            return {"data": {"task_id": "nouvelle-%d" % self.numbers}}
+        self.module.call = call
+        self.book()
+        self.folder = os.path.join(self.out, "K01")
+        os.makedirs(self.folder)
+
+    def tearDown(self):
+        super().tearDown()
+        with open(self.REAL, "rb") as f:
+            self.assertEqual(self.real_before, f.read(), "le vrai depenses.json a changé")
+        self.assertFalse(os.path.exists(self.REAL + ".verrou"))
+
+    def journal_file(self):
+        return os.path.join(self.module.HERE, "depenses.json")
+
+    def book(self, *tasks):
+        with open(self.journal_file(), "w", encoding="utf-8") as f:
+            json.dump({"plafond": 45, "taches": [{"code": "K01", "nom": "cadre", "tache": i, "etat": etat, "credits": credits} for i, etat, credits in tasks]}, f)
+
+    def journal(self):
+        with open(self.journal_file(), encoding="utf-8") as f:
+            return [(t["tache"], t["etat"], t["credits"]) for t in json.load(f)["taches"]]
+
+    def write_note(self, etat, credits, anciennes=(), **more):
+        with open(os.path.join(self.folder, "tache.json"), "w", encoding="utf-8") as f:
+            json.dump(dict({"anciennes": list(anciennes), "code": "K01", "nom": "cadre", "tache": TASK, "etat": etat, "credits": credits}, **more), f)
+
+    def note(self):
+        with open(os.path.join(self.folder, "tache.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def lancer(self, out=None):
+        return self.module.generate(out or self.out, self.SHEET, "style")
+
+    def relancer(self, out=None):
+        os.environ["REFAIRE"] = "1"
+        try:
+            return self.lancer(out)
+        finally:
+            del os.environ["REFAIRE"]
+
+    def refused(self, words, run):
+        posts = len(self.posts)
+        with self.assertRaises(SystemExit) as e:
+            run()
+        self.assertIn(words, str(e.exception))
+        self.assertEqual(posts, len(self.posts), "aucun appel payant")
+
+    def test_sans_note_une_tache_puis_plus_rien(self):
+        self.assertTrue(self.lancer())
+        self.assertTrue(self.lancer())
+        self.assertEqual(["/task"], self.posts)
+        self.assertEqual([("nouvelle-1", "success", 20)], self.journal())   # état et crédits réels au journal
+        self.assertEqual(["depenses.json"], os.listdir(self.module.HERE))   # ni verrou ni temporaire
+
+    def test_sans_fichier_ou_interrompue_ne_depense_rien(self):
+        for etat in ("success", None):
+            self.write_note(etat, 20)
+            self.assertTrue(self.lancer())
+            os.remove(os.path.join(self.folder, "cadre.glb"))
+        self.assertEqual([], self.posts)
+
+    def test_une_seule_reprise_sous_le_plafond(self):
+        self.write_note("success", 20)
+        self.assertTrue(self.relancer())   # 20 + 20 = 40
+        self.assertEqual([TASK], [t["tache"] for t in self.note()["anciennes"]])
+        self.refused("plafond", self.relancer)   # 40 + 20 = 60
+        self.assertEqual(["/task"], self.posts)
+
+    def test_deux_reprises_depuis_deux_dossiers(self):
+        """Le scénario de la revue Codex : REFAIRE=1 dans deux dossiers de bruts neufs faisait 60 crédits."""
+        self.book((TASK, "success", 20))
+        first, second = tempfile.mkdtemp(), tempfile.mkdtemp()
+        self.assertTrue(self.relancer(first))   # 20 + 20 = 40
+        self.refused("40 déjà engagés", lambda: self.relancer(second))
+        self.assertEqual(["/task"], self.posts)
+        self.assertEqual([(TASK, "success", 20), ("nouvelle-1", "success", 20)], self.journal())
+
+    def test_lancements_simultanes_une_seule_commande(self):
+        self.book((TASK, "success", 20))
+        self.module.ATTENTE_VERROU = 5
+        start, os.environ["REFAIRE"] = threading.Barrier(6), "1"
+
+        def run():
+            start.wait()
+            try:
+                self.lancer(tempfile.mkdtemp())
+            except SystemExit:
+                pass   # réservation d'un autre, ou plafond
+        threads = [threading.Thread(target=run) for _ in range(6)]
+        try:
+            [t.start() for t in threads]
+            [t.join() for t in threads]
+        finally:
+            del os.environ["REFAIRE"]
+        self.assertEqual(["/task"], self.posts)
+        self.assertEqual([(TASK, "success", 20), ("nouvelle-1", "success", 20)], self.journal())
+
+    def test_plafond_exact_et_depense_inconnue(self):
+        for credits, anciennes in ((30, ()), (None, ({"tache": "a", "etat": "failed", "credits": None},)), (0, ({"tache": "a", "etat": "success", "credits": 26},))):
+            self.book()
+            self.write_note("failed", credits, anciennes)
+            self.refused("plafond", self.relancer)
+        self.assertEqual([], self.posts)
+
+    def test_dossier_neuf_le_depenses_versionne_empeche_une_seconde_depense(self):
+        with open(self.journal_file(), "wb") as f:
+            f.write(self.real_before)   # copie du vrai fichier du dépôt : K01 y est déjà payé et réussi
+        self.refused("REFAIRE=1", self.lancer)
+        self.assertEqual([], os.listdir(self.folder))   # rien n'est noté
+
+    def test_tache_des_deux_fichiers_comptee_une_fois(self):
+        self.book((TASK, "success", 20))
+        self.write_note("success", 20)
+        self.assertTrue(self.relancer())   # 20 et non 40 déjà engagés
+        self.assertEqual(["/task"], self.posts)
+
+    def test_depense_connue_d_un_seul_cote_et_reussite_gardee(self):
+        note, book = {"tache": TASK, "etat": None, "credits": None}, [{"tache": TASK, "etat": "success", "credits": 26}]
+        self.assertEqual({TASK: {"credits": 26, "etat": "success"}}, self.module.known(note, book))
+        self.assertEqual([{"tache": TASK, "etat": "success", "credits": 26}], book)   # known ne modifie rien
+        self.assertEqual(self.module.COUT, self.module.spent(self.module.known(note, [])))   # inconnue des deux côtés : COUT
+
+    def test_echec_au_depenses_versionne_n_interdit_pas_mais_compte(self):
+        self.book((TASK, "failed", 26))
+        self.refused("plafond", self.lancer)
+        self.book((TASK, "failed", 0))
+        self.assertTrue(self.lancer())
+        self.assertEqual(["/task"], self.posts)
+
+    def test_reservation_inscrite_avant_l_appel_payant(self):
+        seen = []
+
+        def during():
+            seen.append(self.journal())
+            self.assertFalse(os.path.exists(self.journal_file() + ".verrou"))   # le verrou n'est pas gardé pendant l'appel
+            self.refused("sans identifiant", lambda: self.relancer(tempfile.mkdtemp()))   # un second lancement pendant le premier
+        self.on_post = during
+        self.assertTrue(self.lancer())
+        self.assertEqual([[(None, None, None)]], seen)
+        self.assertEqual([("nouvelle-1", "success", 20)], self.journal())
+
+    def test_reservation_sans_identifiant_bloque_et_compte(self):
+        # Arrêt, coupure ou réponse douteuse : la tâche existe peut-être.
+        for error in (KeyboardInterrupt(), TimeoutError(), urllib.error.URLError("coupée"), http.client.RemoteDisconnected("x"),
+                      urllib.error.HTTPError("u", 502, "x", None, None), KeyError("task_id")):
+            self.book()
+            self.fail = error
+            with self.assertRaises((KeyboardInterrupt, SystemExit)):
+                self.lancer()
+            self.assertEqual([(None, None, None)], self.journal(), repr(error))
+            self.fail = None
+            self.assertEqual(self.module.COUT, self.module.spent(self.module.known(None, self.module.lire_journal()["taches"])))
+            self.refused("sans identifiant", self.lancer)
+            self.refused("sans identifiant", lambda: self.relancer(tempfile.mkdtemp()))
+
+    def test_refus_franc_libere_la_reservation(self):
+        for error in [urllib.error.HTTPError("u", code, "x", None, None) for code in self.module.REFUS] + [self.module.NonEnvoye("clé")]:
+            self.fail = error
+            with self.assertRaises(SystemExit):
+                self.lancer()
+            self.assertEqual([], self.journal())
+        self.fail = None
+        self.assertTrue(self.lancer())
+
+    def test_cle_illisible_n_envoie_rien(self):
+        with self.assertRaises(self.module.NonEnvoye):
+            self.module.key()   # TRIPO_KEY_FILE=/nonexistent
+
+    def test_journal_non_inscriptible_rien_n_est_commande(self):
+        saved = ts.ecrire_json
+
+        def denied(path, data):
+            if path == self.journal_file():
+                raise PermissionError("lecture seule")
+            saved(path, data)
+        ts.ecrire_json = denied
+        try:
+            self.refused("non inscriptible", self.lancer)
+        finally:
+            ts.ecrire_json = saved
+        real_open = os.open
+
+        def no_lock(path, *a, **k):
+            raise PermissionError("lecture seule")
+        os.open = no_lock
+        try:
+            self.refused("non inscriptible", self.lancer)
+        finally:
+            os.open = real_open
+        self.assertEqual([], self.posts)
+        self.assertEqual(["depenses.json"], os.listdir(self.module.HERE))
+
+    def test_journal_absent_ou_illisible_rien_n_est_commande(self):
+        for content in ("{", "[]", '{"taches": [1]}', '{"plafond": 45}'):
+            with open(self.journal_file(), "w", encoding="utf-8") as f:
+                f.write(content)
+            self.refused("illisible", self.lancer)
+        os.remove(self.journal_file())
+        self.refused("absent", self.lancer)
+
+    def test_verrou_occupe_rien_n_est_commande(self):
+        lock = self.journal_file() + ".verrou"
+        with open(lock, "w"):
+            pass
+        self.refused("verrouillé", self.lancer)
+        self.assertTrue(os.path.exists(lock))   # le verrou d'un autre n'est jamais retiré
+        os.remove(lock)
+        self.assertTrue(self.lancer())
+
+    def test_tache_en_cours_reprise_depuis_un_autre_dossier(self):
+        def interrupted(call, task, pause=8):
+            raise KeyboardInterrupt
+        saved, ts.attendre = ts.attendre, interrupted
+        with self.assertRaises(KeyboardInterrupt):
+            self.lancer()
+        self.assertEqual([("nouvelle-1", None, None)], self.journal())
+        ts.attendre = saved
+        other = tempfile.mkdtemp()
+        self.assertTrue(self.relancer(other))   # même avec REFAIRE=1 : reprise, jamais doublée
+        self.assertEqual((["/task"], ["nouvelle-1"]), (self.posts, self.reads))
+        self.assertTrue(ts.received(os.path.join(other, "K01", "cadre.glb")))
+        self.assertEqual([("nouvelle-1", "success", 20)], self.journal())
+
+    def test_identifiant_note_localement_complete_la_reservation(self):
+        # Le journal n'a pas pu être complété après la réponse : la note locale porte l'identifiant et le jeton.
+        with open(self.journal_file(), "w", encoding="utf-8") as f:
+            json.dump({"taches": [{"code": "K01", "nom": "cadre", "tache": None, "etat": None, "credits": None, "reservation": "j"}]}, f)
+        self.write_note(None, None, reservation="j")
+        self.assertTrue(self.lancer())
+        self.assertEqual([], self.posts)
+        self.assertEqual([(TASK, "success", 20)], self.journal())   # une seule ligne
+
+    def test_journal_perdu_apres_le_paiement_garde_la_tache(self):
+        self.on_post = lambda: os.rename(self.journal_file(), self.journal_file() + ".ailleurs")
+        self.assertTrue(self.lancer())   # modèle reçu, avertissement
+        os.rename(self.journal_file() + ".ailleurs", self.journal_file())
+        self.assertEqual([(None, None, None)], self.journal())   # la réservation compte toujours
+        self.assertTrue(self.lancer())   # la note locale est reportée, sans dépense
+        self.assertEqual((["/task"], [("nouvelle-1", "success", 20)]), (self.posts, self.journal()))
+
+    def test_compte_met_le_journal_a_jour(self):
+        self.book((TASK, None, None))
+        self.write_note("success", None, anciennes=({"tache": "a", "etat": "failed", "credits": None},))
+        self.assertEqual(40, self.module.compte(self.out))
+        self.assertEqual([(TASK, "success", 20), ("a", "success", 20)], self.journal())
         self.assertEqual([], self.posts)
 
 

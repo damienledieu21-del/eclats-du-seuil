@@ -55,7 +55,7 @@ public class V3249AlbumCompletTests
         JsonObject home = JsonNode.Parse(File.ReadAllText(HomeJsonReader.PathIn(DataDirectory)))!.AsObject();
         JsonObject piece = home["data"]!["furniture"]!.AsArray().Select(f => f!.AsObject()).Single(f => (string?)f["item"] == Piece);
         Assert.Equal(("meuble_cadre_des_vallons", "decor"), (piece["id"]!.GetValue<string>(), piece["use"]!.GetValue<string>()));
-        Assert.Equal(LotCModels.ForItem("item.trophee_brisaille"), LotCModels.ForItem(Piece));   // un modèle à l'écran : le socle des trophées, en attendant le sien
+        Assert.Equal(LotCModels.ForItem("item.trophee_brisaille"), LotCModels.ForItem(Piece));   // repli à l'écran : le socle des trophées ; V3.24.10 : son propre modèle d'abord (V32410CadreVallonsTests)
         Assert.False(LotCModels.Find("C_IN1_G0_03")!.Linked);   // le tableau des contrats de la guilde n'est pas détourné
         Assert.DoesNotContain(Catalog.Trophies, t => t.Piece == Piece);
         Assert.Single(Catalog.Exploits, x => x.Reward?.Piece != null);   // le seul haut fait qui remet un meuble
