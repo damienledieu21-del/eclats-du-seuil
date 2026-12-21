@@ -166,7 +166,13 @@ namespace EdS.Data.Story
         /// <remarks>Version 18 (V3.23, suite de Mâchefer livré) : présence d'un PNJ sous conditions (<c>npcs[].present</c> : conditions de
         /// l'histoire, comme celles d'une réplique ; hors de ses conditions, le PNJ n'est pas dans le monde : on ne lui parle pas, l'affichage
         /// le cache). La version 17 reste lue telle quelle.</remarks>
-        public const int CurrentSchemaVersion = 18;
+        /// <remarks>Version 19 (V3.24.6b, une échoppe pour chaque métier : prévôt du marché, commis des métiers) : au plus
+        /// <see cref="MaxNpcs"/> PNJ et <see cref="MaxDialogues"/> dialogues (64 avant, <see cref="MaxNpcsBefore19"/>). La version 18 reste lue
+        /// telle quelle.</remarks>
+        public const int CurrentSchemaVersion = 19;
+
+        /// <summary>V3.24.6b : la version 18 (présence des PNJ sous conditions, 96 quêtes), encore lue telle quelle.</summary>
+        public const int Schema18 = 18;
 
         /// <summary>V3.23 : la version 17 (saison, corruption, zones reliées), encore lue telle quelle.</summary>
         public const int Schema17 = 17;
@@ -277,13 +283,16 @@ namespace EdS.Data.Story
 
         /// <summary>Sous-lot V1.1 : pièces de cuivre données par un effet, au plus (10 000 or).</summary>
         public const long MaxMoney = 100_000_000;
-        public const int MaxNpcs = 64, MaxDialogues = 64, MaxNodes = 64, MaxChoices = 8, MaxEntries = 32, MaxQuests = 96, MaxSteps = 32, MaxTerms = 8,
+        public const int MaxNpcs = 128, MaxDialogues = 128, MaxNodes = 64, MaxChoices = 8, MaxEntries = 32, MaxQuests = 96, MaxSteps = 32, MaxTerms = 8,
             MaxDiscoveries = 256;
         /// <summary>Sous-lot V2.6.1 : répliques d'un dialogue au plus dans les versions 10 et antérieures (32 depuis la version 11).</summary>
         public const int MaxEntriesBefore11 = 16;
 
         /// <summary>V3.23 : quêtes au plus jusqu'à la version 17 (96 depuis la version 18, <see cref="MaxQuests"/>).</summary>
         public const int MaxQuestsBefore18 = 64;
+
+        /// <summary>V3.24.6b : PNJ et dialogues au plus jusqu'à la version 18 (128 depuis la version 19, <see cref="MaxNpcs"/>, <see cref="MaxDialogues"/>).</summary>
+        public const int MaxNpcsBefore19 = 64, MaxDialoguesBefore19 = 64;
 
         public const long MaxTrust = 100, MaxCount = 999, MaxXp = 1_000_000, MaxDefeat = 1000;
 
@@ -404,6 +413,7 @@ namespace EdS.Data.Story
                 || document.SchemaVersion == Schema15   // décision de Damien du 16 novembre 2026 : pistes de concours (lane)
                 || document.SchemaVersion == Schema16   // V2.57 : saison, corruption, lieux et créatures des zones reliées
                 || document.SchemaVersion == Schema17   // V3.23 : présence des PNJ sous conditions
+                || document.SchemaVersion == Schema18   // V3.24.6b : 128 PNJ et dialogues
                 ? document.SchemaVersion.Value : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, supported, report))
                 return new StoryLoadResult(report, null);
@@ -478,11 +488,12 @@ namespace EdS.Data.Story
             {
                 _schema = schemaVersion;
                 // Premier passage : identifiants déclarés (les références peuvent viser plus loin dans le fichier).
-                Declare(_d.Npcs, "$.data.npcs", MaxNpcs, n => n?.Id, NpcId, _npcs);
-                Declare(_d.Dialogues, "$.data.dialogues", MaxDialogues, x => x?.Id, DialogueId, _dialogues);
+                // V3.24.6b (schéma 19) : au plus 128 PNJ et 128 dialogues (64 avant, MaxNpcsBefore19).
+                Declare(_d.Npcs, "$.data.npcs", _schema >= CurrentSchemaVersion ? MaxNpcs : MaxNpcsBefore19, n => n?.Id, NpcId, _npcs);
+                Declare(_d.Dialogues, "$.data.dialogues", _schema >= CurrentSchemaVersion ? MaxDialogues : MaxDialoguesBefore19, x => x?.Id, DialogueId, _dialogues);
                 var questIds = new HashSet<string>(StringComparer.Ordinal);
                 // V3.23 (schéma 18) : au plus 96 quêtes (64 avant, MaxQuestsBefore18).
-                Declare(_d.Quests, "$.data.quests", _schema >= CurrentSchemaVersion ? MaxQuests : MaxQuestsBefore18, q => q?.Id, QuestId, questIds);
+                Declare(_d.Quests, "$.data.quests", _schema >= Schema18 ? MaxQuests : MaxQuestsBefore18, q => q?.Id, QuestId, questIds);
                 if (_d.Quests != null)
                     foreach (QuestData? q in _d.Quests)
                         if (q?.Id is string id && questIds.Contains(id) && !_quests.ContainsKey(id))
@@ -612,9 +623,9 @@ namespace EdS.Data.Story
                     {
                         if (!(_d.Npcs[i] is NpcData n) || n.Present is null) continue;
                         string path = $"$.data.npcs[{i}].present";
-                        if (_schema < CurrentSchemaVersion)
+                        if (_schema < Schema18)
                         {
-                            _r.Add(path, ValidationCode.InvalidValue, $"« present » inconnu en version {_schema} du format : version {CurrentSchemaVersion} demandée.");
+                            _r.Add(path, ValidationCode.InvalidValue, $"« present » inconnu en version {_schema} du format : version {Schema18} demandée.");
                             continue;
                         }
                         if (n.Present.Count == 0) { _r.Add(path, ValidationCode.InvalidValue, "au moins une condition (absent : toujours là)."); continue; }

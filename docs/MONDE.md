@@ -2849,11 +2849,13 @@ Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propo
 
 ### L'étal
 
-- **Où** : au nord de la place du marché du Bourg, en (−1 091 ; −24), tourné vers la place (hors des obstacles, à plus de 6 m de tout PNJ :
-  à 3 m de l'étal, on le tient sans personne à portée de parole). Décor seulement (formes simples), aucun obstacle.
+- **Où** : au nord de la place du marché du Bourg, en (−1 091,5 ; −17,5) depuis la V3.24.6b (en (−1 091 ; −24) avant : Huguet, à l'écurie
+  de l'auberge de 5 h 30 à 21 h, était à 2,5 m de l'étal et F lui parlait), tourné vers la place (hors des obstacles, à plus de 6 m de toute
+  place d'un PNJ, emplois du temps compris : à 3 m de l'étal, on le tient sans personne à portée de parole). Décor seulement (formes
+  simples), aucun obstacle.
 - **Louer** : 150 cuivre, une fois pour toutes, au prévôt du marché (**décision de Damien du 20 décembre 2026** : le PNJ du prévôt, qui loue
-  les étals des 7 échoppes et parle des paliers, sera créé dans un petit lot à part ; en attendant, on loue à l'étal).
-  Touche d'action à 3 m de l'étal : « F : un étal à louer (Boulangerie, 150 cuivre) », puis « F : tenir ton échoppe (Boulangerie) ».
+  les étals des 7 échoppes et parle des paliers ; créé en V3.24.6b, [plus bas](#forge-armurerie-officine-et-prévôt-du-marché-v3246b) ; il
+  loue les échoppes du catalogue : trois aujourd'hui, les quatre autres viendront avec leurs sous-lots ; en V3.24.6, on louait à l'étal). Touche d'action à 3 m de l'étal : « F : un étal à louer (…) », puis « F : tenir ton échoppe (Boulangerie) ».
 - **Poser** : seulement les **pièces de ta main** (règle des prix du 7 novembre 2026 : acheter puis revendre ne rapporte rien). Une pièce
   signée de ta main (pâtisserie de concours, chef-d'œuvre) se pose telle quelle ; une pièce sans marque se pose dans la limite de tes
   **pièces faites** : chaque fabrication ou récolte réussie d'une pièce que vend une échoppe s'y ajoute (par objet et qualité, 9 999 au plus),
@@ -2920,7 +2922,7 @@ supérieure signée, la commande « pain du hameau » prête à livrer.
 
 ### Limites connues
 
-- Le prévôt du marché n'existe pas encore (PNJ à créer dans un petit lot à part, décision du 20 décembre 2026) : on loue à l'étal. Firmin vend « à l'étal » sans s'y tenir (son emploi du temps ne
+- Le prévôt du marché est venu en V3.24.6b (on loue auprès de lui). Firmin vend « à l'étal » sans s'y tenir (son emploi du temps ne
   change pas). Les paliers donnent un titre affiché et des cases, pas encore de recettes ni de meubles (V3.24.6d avec le titre de maître
   artisan). La réputation de métier ne vient pas encore des concours.
 - Les pièces faites avant la V3.24.6 ne comptent pas (une partie d'avant n'a aucune pièce de ta main ; la pâtisserie signée, si). Une pièce de
@@ -2936,6 +2938,122 @@ prix, offre de commande, louer/poser/reprendre et refus atomiques, étal plein e
 commis en ton absence, propriété « acheter puis revendre ne rapporte rien » avec des sorties et des entrées du sac par d'autres voies et le
 gain net, fabriquer, vendre, racheter puis poser ou livrer, réserve du combat, pièces de ta main à la fabrication, commandes prises, livrées,
 perdues, lieu d'essai « etal », branchement Unity).
+
+## Forge-armurerie, officine et prévôt du marché (V3.24.6b)
+
+**Décisions de Damien du 19 décembre 2026, 20 h 30** (une échoppe pour chacun des 7 métiers, un commis par métier qui vend trois pièces par
+jour au plus sans réputation, un plafond de gains par jour et par échoppe) et **du 20 décembre 2026, vers 15 h 45** (un vrai PNJ prévôt du
+marché, au marché du Bourg, qui loue les étals des 7 échoppes et parle des paliers). Deux échoppes de plus sur le moteur commun, **par les
+données seules** (`stalls.json` ; aucun cas particulier dans le moteur), et le prévôt, qui loue les **échoppes du catalogue** : trois
+aujourd'hui (boulangerie, forge-armurerie, officine) ; les quatre autres viendront avec leurs sous-lots (V3.24.6c et d), par les données
+seules, sans rien changer au prévôt. Les règles restent : seules les pièces de ta main se
+vendent (le compte des pièces faites, borné au sac, vaut pour tous les métiers : une fabrication ou une récolte de forge ou d'herboristerie
+d'une pièce que vend une échoppe s'y ajoute), jamais de puissance par la réputation de métier, tirages `Pcg32`, refus atomiques.
+
+Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propositions de Claude**, **gardées par Damien le 21 décembre
+2026** (questions de la PR #415) : l'étal de la forge-armurerie ne vend que des **petites pièces**, ni armes ni armures (une épée de garde
+vaut 1 200 cuivre, bien plus que le plafond de 350 par jour) ; Maître Eudes, Perrot, Mélisse, les loyers de 200 cuivre, les plafonds de 350
+et 300 cuivre par jour et l'étal de la boulangerie décalé de 6,5 m restent ; les valeurs seront jugées en jeu.
+
+### Lieux et PNJ (vérifiés dans ce document et dans l'histoire)
+
+| Quoi | Où | Note |
+|---|---|---|
+| Étal de la **forge-armurerie** | (−1 084 ; −20), au nord de la place, tourné vers elle | 7,9 m de la boulangerie, à plus de 6 m de toute place d'un PNJ |
+| Étal de l'**officine** | (−1 110 ; −36), à l'ouest de la place, entre l'auberge et la chapelle, tourné vers l'est | à 10,5 m du panneau de la chronique |
+| **Maître Eudes, le prévôt du marché** (PNJ créé) | (−1 072 ; −37), au bout est de la place pavée, à l'entrée de la rue du Marché, devant l'épicerie | toute la journée, sans emploi du temps ; à plus de 6 m de toute place d'un PNJ (emplois du temps, abris de pluie et fêtes compris : on lui parle à 3 m sans autre PNJ à portée) et à 5 m au moins de toute porte |
+| **Perrot, le frappeur de Garin** (commis de la forge-armurerie, créé) | (−1 083 ; −46), devant l'armurerie de Garin | vend à ton étal en ton absence, sans s'y tenir |
+| **Mélisse, la cueilleuse de Sauge** (commis de l'officine, créée) | (−1 098 ; −46), devant l'herboristerie de Sauge | de même |
+| **Sœur Hildegarde, l'infirmière de l'abbaye** (créée) | (1 645 ; 109,5), dans le dortoir en ruine, à 4,5 m de frère Aubin | elle passe les commandes de tisanes ; parle des remèdes |
+
+Le prévôt était d'abord au milieu de la place, en (−1 089,5 ; −43) : la relecture indépendante de la PR #415 l'a trouvé à 1,6 m de la
+promenade de Rosalie (`npc.habitant`, de 16 h à 17 h, en (−1 088,5 ; −41,8)), et F pouvait ouvrir le mauvais dialogue. **Aucun point de la place pavée
+n'est à plus de 6 m de toutes les places des PNJ** (Lison, Garin, Rosalie, Firmin, les marchands du jour de marché, les invités des
+fêtes…) : il se tient donc au bout est de la place, à 3,2 m du pavé, le plus près de la place qui tienne cette règle. Les commis et sœur
+Hildegarde sont hors des obstacles, à 3,5 m au moins de toute place d'un autre PNJ (Perrot à 3,55 m de Garin, Mélisse à 4,1 m de Sauge,
+sœur Hildegarde à 4,5 m de frère Aubin).
+
+Clients et commandes cités (PNJ existants) : Aldric et le capitaine Bérenger (la garde), Thibaut (la tour), Aubin l'intendant et Dame
+Brunehilde (les mercenaires de la guilde), Huguet (l'écurie de l'auberge), Achille et Garance (les fermes et les vergers), frère Aubin
+(l'hospice de l'abbaye), Mahaut, Gaspard. L'histoire passe en **version 19** (au plus 128 PNJ et 128 dialogues, 64 avant) : elle avait
+déjà ses 64 places pleines à quatre près.
+
+### Le prévôt du marché
+
+- On **loue tous les étals auprès de lui** (`stalls.json` version 2, `provost`) : présent, vivant, à portée de parole de lui (3 m), hors
+  combat ; sinon le refus « les étals se louent auprès du prévôt du marché » (`SeeProvost`), rien ne change. Ses réponses s'ajoutent à son
+  dialogue : « [Étal] Louer l'étal « Forge-armurerie » (200 cuivre) » pour chaque échoppe pas encore louée, puis « [Registre] Où en est mon
+  échoppe « … » ? » pour chaque échoppe louée (son palier, sa réputation de métier, ses cases, le palier suivant).
+- Son dialogue explique les **paliers** (6, 9 puis 12 cases, le titre de maître du métier, jamais de puissance) et les **commis** (Firmin,
+  Perrot, Mélisse : trois pièces par jour, pas une de plus, sans réputation).
+- À l'étal, une échoppe pas encore louée dit d'aller voir le prévôt (« F : un étal à louer (Officine, 200 cuivre, auprès de Maître Eudes, le
+  prévôt du marché) ») ; la fenêtre n'a plus de bouton « Louer ».
+- **Repli** : une partie d'avant le prévôt (V3.24.6) qui a loué la boulangerie à l'étal la garde telle quelle (la sauvegarde ne change pas,
+  v46) ; un catalogue de version 1 (sans prévôt) loue encore à l'étal.
+
+### Forge-armurerie
+
+- **Loyer** 200 cuivre ; **plafond** 350 cuivre par jour ; marché de 7 h à 18 h ; commis **Perrot** (3 pièces par jour au plus, sans
+  réputation) ; paliers **Frappeur** (0, 6 cases), **Forgeron du marché** (300, 9), **Maître armurier des Vallons** (700, 12).
+- **Demande** : 8 clients (+6 au grand jour de marché, +3 un jour de fête), 115 % au printemps (les fermes), 90 % l'hiver, 70 % sous la pluie
+  et 50 % sous l'orage, 20 au plus ; un sur trois prend deux pièces.
+- **Pièces** (toutes de la forge, aucune n'est un équipement) : fer à cheval 50, ferrure 80, pointes de flèche (une botte) 50, pierre à
+  aiguiser 58, anneaux de maille 80, serpe 130, flux de forge 28. Le minerai de fer ne s'achète pas : il vaut 20 au marchand, et chaque
+  pièce de l'étal en rend un peu plus par minerai.
+- **Recettes nouvelles** (forge de Maëlle) : fer à cheval (2 minerais), pointes de flèche (2 minerais), anneaux de maille (3 minerais),
+  serpe (2 minerais et une ferrure).
+- **Commandes** (une chance sur deux par jour) : quatre bottes de pointes pour les archers d'Aldric, trois poignées d'anneaux pour les cottes
+  de la relève et cinq pour toute la garde (le capitaine Bérenger), quatre pierres à aiguiser pour les mercenaires (Aubin, l'intendant de la
+  guilde), quatre fers pour l'écurie de l'auberge (Huguet), trois ferrures pour les granges d'Achille (printemps, été), deux serpes pour les
+  vergers de Garance (automne), et rarement le lot de pointes de la garnison de la tour (Thibaut). Fêtes : les pointes de l'épreuve de tir
+  du **Grand Tournoi** (activité « tir ») et les ferrures de l'atelier de la **fête des Artisans** (activité « atelier »).
+
+### Officine
+
+- **Loyer** 200 cuivre ; **plafond** 300 cuivre par jour ; marché de 7 h 30 à 18 h ; commis **Mélisse** ; paliers **Cueilleur de simples**,
+  **Herboriste du marché**, **Maître herboriste des Vallons** (0, 300, 700 ; 6, 9, 12 cases).
+- **Demande selon la saison** : 9 clients, **130 % l'hiver** (les rhumes), **110 % l'été** (les fièvres), 90 % au printemps ; 80 % sous la
+  pluie, 60 % sous l'orage ; 22 au plus.
+- **Pièces** : potion de soin 55, tisane de sauge 32, fébrifuge au chapeau de lune 50, onguent des simples 45, herbe de l'aube 20 (récolte),
+  élixir de vigueur 80, élixir de garde 190, remède de l'aube 200, sauge de pluie 75 (récolte de printemps).
+- **Recettes nouvelles** (à la forge, comme les autres d'herboristerie) : tisane de sauge (une sauge de pluie, une herbe : 3 tisanes ; la
+  sauge se cueille au printemps et se garde pour l'hiver), fébrifuge au chapeau de lune (deux chapeaux, une herbe : 2), onguent des simples
+  (deux herbes, une primevère argentée : 3). La tisane et le fébrifuge se boivent (60 et 70 PV) ; l'onguent est pour les malades.
+- **Commandes selon la saison** : six tisanes pour les rhumes de l'infirmerie (**sœur Hildegarde**, automne et hiver), quatre fébrifuges
+  pour les fièvres d'été de l'hospice (**frère Aubin**, été), quatre onguents pour les mains des moissonneurs (Garance, été et automne),
+  trois élixirs de vigueur pour les convalescents du printemps (sœur Hildegarde) ; toute l'année : la trousse de la garde (quatre potions,
+  le capitaine Bérenger), un remède pour une voisine fiévreuse (Mahaut), des onguents pour les mercenaires blessés (Dame Brunehilde) ; et les
+  tisanes de Gaspard l'hiver. Fêtes : les présents de la fête du **Givre** (activité « presents ») et les onguents des jouteurs du **Grand
+  Tournoi** (activité « joute »).
+
+### Les villageois, une fois par jour
+
+Le point des villageois pour un jour de marché tenu (la première vente en personne du jour) ne se gagne qu'**une fois par jour**, quelle que
+soit l'échoppe tenue (avant la V3.24.6b, chaque échoppe l'aurait donné : il n'y en avait qu'une).
+
+### Lieux d'essai
+
+`eds essai-sauvegarde <sortie.json> --lieu etal-forge` : derrière l'étal de la forge-armurerie, à 9 h 10, louée (deux fers posés, réputation
+290), fers, pointes, ferrures et une serpe de ta main au sac, deux pierres à aiguiser achetées (elles ne se posent pas), « Pointes pour les
+archers » à livrer. `--lieu etal-officine` : derrière l'étal de l'officine, louée (trois tisanes posées, réputation 290), potions, tisanes,
+fébrifuges et onguents de ta main, deux potions achetées (« de ta main : 4 » sur 6), « La trousse de la garde » à livrer. `--lieu prevot` :
+devant Maître Eudes, la boulangerie déjà louée à l'étal (une partie d'avant lui, réputation 120) : louer la forge-armurerie et l'officine
+auprès de lui, lire son registre.
+
+### Limites connues
+
+- Les commis (Perrot, Mélisse) vendent « à l'étal » sans s'y tenir, comme Firmin ; ils restent devant la boutique de leur maître.
+- Les pièces de la forge-armurerie ne sont jamais de qualité (aucune recette à qualité ne les fait : la forge à qualité ne fait que de
+  l'équipement) ; une commande de qualité supérieure n'y existe donc pas.
+- Les nouveaux PNJ prennent l'apparence générique des villageois ; sœur Hildegarde se tient dans le dortoir en ruine même avant sa
+  reconstruction, comme frère Aubin.
+- Rien n'a été vu dans Unity depuis le cloud : l'essai en jeu de Damien juge.
+
+**Tests** : `V3246bForgeOfficineTests` (formats et refus au chemin précis : `provost` en version 2, version 1 relue, histoire en version 19 ;
+données des deux échoppes ; places des étals, du prévôt et des commis ; location auprès du prévôt et refus atomiques ; repli d'une partie
+d'avant lui ; acheter puis revendre ne rapporte rien à la forge-armurerie et à l'officine (propriété) ; fabriquer compte, acheter non ;
+commis en ton absence ; plafond et villageois une fois par jour ; commandes selon la saison ; lieux d'essai ; branchement Unity),
+`V3246EchoppesTests` (la location à l'étal gardée pour un catalogue de version 1).
 
 ## Les Échos qui racontent et la quête secrète (V3.24.8)
 
@@ -2998,7 +3116,7 @@ ne se perd pas (sans valeur, aucun marchand ne l'achète ; aucun geste ne jette 
 (« Et l'épée ? », nœud `v3248_sans_epee`), et le choix revient avec elle.
 
 **Formats et versions** : exploration (genre `echo` au schéma 2, contenu 0.6.0), **sauvegarde v47** (« echo.… » dans `exploration.done`),
-textes 0.77.0 (0.75.0 et 0.76.0 sont pris par la V3.24.9, onglet Chronique et album complet), histoire 0.50.0, objets 0.39.0, collections 0.13.0, chronique 0.2.0 ([DONNEES.md](DONNEES.md#exploration-récompensée-v319)) ;
+textes 0.78.0 (0.75.0 et 0.76.0 sont pris par la V3.24.9, onglet Chronique et album complet, 0.77.0 par la V3.24.6b), histoire 0.51.0 (schéma 19 de la V3.24.6b ; 0.50.0 est pris par elle), objets 0.40.0 (0.39.0 pris par la V3.24.6b), collections 0.13.0, chronique 0.2.0 ([DONNEES.md](DONNEES.md#exploration-récompensée-v319)) ;
 moteur, règles et journaux inchangés. Lieux d'essai **`echos-souvenirs`** (crépuscule, devant « Les douze ») et **`echos-douze`** (la nuit,
 devant la pierre de la reine, les douze autres regardés). Tests : `V3248EchosTests`, `V3248EchosQueteTests` (dans `V257QuetesTests`).
 

@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.39.0-provisoire",
+  "contentVersion": "0.40.0-provisoire",
   "data": {
     "slots": [
       {
@@ -2188,6 +2188,66 @@
         "stack": 3,
         "heal": 220,
         "cooldownMs": 20000
+      },
+      {
+        "id": "item.fer_a_cheval",
+        "name": "Fer à cheval",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.pointes_de_fleche",
+        "name": "Botte de pointes de flèche",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.anneaux_de_maille",
+        "name": "Anneaux de maille",
+        "icon": "cotte_de_mailles",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.serpe",
+        "name": "Serpe de fer",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 5
+      },
+      {
+        "id": "item.tisane_de_sauge",
+        "name": "Tisane de sauge",
+        "icon": "herbe_de_l_aube",
+        "type": "consumable",
+        "rarity": "common",
+        "stack": 10,
+        "heal": 60,
+        "cooldownMs": 20000
+      },
+      {
+        "id": "item.febrifuge_de_lune",
+        "name": "Fébrifuge au chapeau de lune",
+        "icon": "potion_de_soin",
+        "type": "consumable",
+        "rarity": "common",
+        "stack": 5,
+        "heal": 70,
+        "cooldownMs": 20000
+      },
+      {
+        "id": "item.onguent_des_simples",
+        "name": "Onguent des simples",
+        "icon": "herbe_de_l_aube",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
       },
       {
         "id": "item.pain_d_epices",

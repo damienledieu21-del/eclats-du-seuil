@@ -1899,7 +1899,7 @@ namespace EdS.Runtime
         /// </summary>
         public IReadOnlyList<string> DialogueAnswers => Dialogue is DialogueView d
             ? d.Options.Select(o => o.Item is string item ? string.Format(CultureInfo.InvariantCulture, Text(o.Text), o.Count, ItemName(item)) : Text(o.Text))
-                .Concat(CardAnswers).Concat(FeastAnswers).Concat(HomeAnswers).ToList()   // V2.32 : les mises des Trois Feux ; F4 : l'étal et les activités de fête
+                .Concat(CardAnswers).Concat(FeastAnswers).Concat(HomeAnswers).Concat(StallAnswers).ToList()   // V2.32 : les mises des Trois Feux ; F4 : l'étal et les activités de fête ; V3.24.6b : le prévôt du marché
             : (IReadOnlyList<string>)Array.Empty<string>();
 
         /// <summary>
@@ -1912,9 +1912,11 @@ namespace EdS.Runtime
             if (index >= open.Options.Count)
             {
                 // Sous-lot V2.32 : une réponse de cartes ; sous-lot F4 : puis une réponse de fête (étal du forain, activité d'un invité).
-                int cards = CardAnswers.Count, feasts = FeastAnswers.Count, extra = index - open.Options.Count;
-                // V2.53.2 : puis une réponse de la maison (maître d'œuvre : acheter, agrandir).
-                return extra < cards ? ChooseCards(extra) : extra < cards + feasts ? ChooseFeast(extra - cards) : ChooseHome(extra - cards - feasts);
+                int cards = CardAnswers.Count, feasts = FeastAnswers.Count, home = HomeAnswers.Count, extra = index - open.Options.Count;
+                // V2.53.2 : puis une réponse de la maison (maître d'œuvre : acheter, agrandir) ; V3.24.6b : puis une réponse du prévôt du marché
+                // (louer un étal, lire le registre).
+                return extra < cards ? ChooseCards(extra) : extra < cards + feasts ? ChooseFeast(extra - cards)
+                    : extra < cards + feasts + home ? ChooseHome(extra - cards - feasts) : ChooseStallAnswer(extra - cards - feasts - home);
             }
             DialogueRefusal refusal = World.Choose(open.Options[index].Index, out _, out IReadOnlyList<StoryEvent> events);
             foreach (StoryEvent e in events) Story(e);

@@ -439,11 +439,12 @@ namespace EdS.Tools.Saves
                     if (world.Companions.Find(companion) is null) throw new InvalidOperationException($"Le compagnon {companion} n'a pas rejoint la troupe.");
                 }
                 (long Day, int Passed) stallDay = default;
-                if (where.Id == StallPlace)
+                if (StallEssaiOf(where.Id) is StallEssai stallEssai)
                 {
                     // V3.24.6 : les pièces de ta main (et deux brioches achetées) au sac ; le jour et les clients déjà passés à l'heure du lieu.
-                    StockStallBag(world);
-                    stallDay = StallDay(world);
+                    // V3.24.6b : de même à la forge-armurerie et à l'officine ; devant le prévôt, la boulangerie louée (repli d'une partie d'avant).
+                    StockStallBag(world, stallEssai);
+                    stallDay = StallDay(world, stallEssai);
                 }
                 if (where.Id == TroopPlace)
                 {
@@ -521,7 +522,7 @@ namespace EdS.Tools.Saves
                 }
                 if (where.Id == BellsSixPlace) saved = WithSixBells(saved, world);   // V3.24.1 : six cloches sonnées, la septième devant soi
                 if (where.Id == MemoriesTwelvePlace) saved = WithTwelveEchoes(saved, world);   // V3.24.8 : les douze Échos regardés, le treizième devant soi
-                if (where.Id == StallPlace) saved = WithStall(saved, stallDay.Day, stallDay.Passed);   // V3.24.6 : la boulangerie louée, garnie, une commande
+                if (StallEssaiOf(where.Id) is StallEssai stallSaved) saved = WithStall(saved, stallSaved, stallDay.Day, stallDay.Passed);   // V3.24.6 : la boulangerie louée, garnie, une commande ; V3.24.6b : forge, officine, prévôt
                 if (where.Zone != AdventureSession.ZoneId)
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,
                         new SavedResume(where.SafePoint));

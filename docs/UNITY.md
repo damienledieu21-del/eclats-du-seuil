@@ -2379,6 +2379,14 @@ Décisions de Damien du 19 décembre 2026, 20 h 30 (une échoppe pour chaque mé
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples (l'étal du
 marché acheté pourra les remplacer) ; le client est une capsule qui apparaît sans marcher ; Firmin ne vient pas se tenir à l'étal.
 
+**V3.24.6b** (forge-armurerie, officine et prévôt du marché, [MONDE.md](MONDE.md#forge-armurerie-officine-et-prévôt-du-marché-v3246b)) :
+les deux étals nouveaux sont dessinés par le même `StallView` ; l'auvent et les pièces posées prennent la couleur du métier (plaques de fer
+sombres à la forge-armurerie, fioles vertes à l'officine, miches au four). Un étal pas encore loué ne propose plus « Louer » quand le
+catalogue a un prévôt (`AdventureSession.StallRentByProvost`) : sa fenêtre dit d'aller voir Maître Eudes ; la location se fait par les
+réponses « [Étal] Louer l'étal … » de son dialogue (fenêtre de dialogue habituelle), et « [Registre] » y lit le palier de chaque échoppe
+louée. Les PNJ nouveaux (Maître Eudes, Perrot, Mélisse, sœur Hildegarde) prennent l'apparence générique des villageois. Rien n'a été vu dans
+Unity depuis le cloud.
+
 ## Les Échos qui racontent (V3.24.8)
 
 Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#les-échos-qui-racontent-et-la-quête-secrète-v3248)).
@@ -2397,4 +2405,3 @@ Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décemb
 - **À vérifier en jeu** (lieux d'essai `echos-souvenirs`, `echos-douze`) : la silhouette se voit au crépuscule sur la crête, l'indice tout
   près, F ouvre la scène, F et Espace passent les pages, Échap referme ; le livre des Échos ; la nuit, le treizième devant la pierre de la
   reine, puis l'annonce « Ysarn voudra t'entendre ». Rien n'a été vu dans Unity depuis le cloud.
-

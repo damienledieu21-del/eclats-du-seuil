@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.31.0-provisoire",
+  "contentVersion": "0.32.0-provisoire",
   "data": {
     "values": [
       {
@@ -560,6 +560,34 @@
       {
         "item": "item.piece_montee",
         "value": 160
+      },
+      {
+        "item": "item.fer_a_cheval",
+        "value": 35
+      },
+      {
+        "item": "item.pointes_de_fleche",
+        "value": 35
+      },
+      {
+        "item": "item.anneaux_de_maille",
+        "value": 55
+      },
+      {
+        "item": "item.serpe",
+        "value": 90
+      },
+      {
+        "item": "item.tisane_de_sauge",
+        "value": 20
+      },
+      {
+        "item": "item.febrifuge_de_lune",
+        "value": 35
+      },
+      {
+        "item": "item.onguent_des_simples",
+        "value": 30
       },
       {
         "item": "item.pain_d_epices",

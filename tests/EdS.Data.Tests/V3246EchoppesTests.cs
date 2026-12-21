@@ -30,8 +30,11 @@ public class V3246EchoppesTests
     private const string Stall = "boulangerie";
     private const string Pain = "item.pain_de_campagne", Croissant = "item.croissant_au_beurre", Brioche = "item.brioche_doree", Tarte = "item.tarte_renversee_aux_pommes";
 
-    /// <summary>Place derrière l'étal (1,5 m), et loin de lui (le point sûr de la place du Bourg, à 9 m).</summary>
-    private const double AtX = -1091, AtZ = -22.5, AwayX = -1090, AwayZ = -40;
+    /// <summary>
+    /// Place derrière l'étal (1,5 m), et loin de lui (le point sûr de la place du Bourg). V3.24.6b : l'étal 6,5 m plus au nord, hors de portée
+    /// de parole de Huguet à l'écurie.
+    /// </summary>
+    private const double AtX = -1091.5, AtZ = -16, AwayX = -1090, AwayZ = -40;
 
     private static ItemCatalog Items => V11TestData.ItemsCatalog;
     private static TextCatalog Texts => V11TestData.Texts;
@@ -58,6 +61,21 @@ public class V3246EchoppesTests
 
     private static ArtisanStall Bakery => Book.Value.Stall(Stall)!;
 
+    /// <summary>
+    /// V3.24.6b : le catalogue livré relu en version 1 (sans prévôt du marché) : le repli de la V3.24.6, où l'on loue à l'étal (les tests de
+    /// la location à l'étal le gardent ; la location auprès du prévôt est dans <c>V3246bForgeOfficineTests</c>).
+    /// </summary>
+    internal static readonly Lazy<StallsBook> BookV1 = new(() =>
+    {
+        StallsLoadResult r = ReadStalls(root =>
+        {
+            root["schemaVersion"] = 1;
+            root["data"]!.AsObject().Remove("provost");
+        });
+        Assert.True(r.IsValid, r.Report.ToString());
+        return r.Book!;
+    });
+
     private static JsonObject StallJson(JsonObject root) => root["data"]!["stalls"]![0]!.AsObject();
 
     private static void AssertError(StallsLoadResult r, string path, ValidationCode code)
@@ -80,12 +98,12 @@ public class V3246EchoppesTests
     }
 
     /// <summary>Partie des Vallons au jour et à la minute donnés, le personnage en (<paramref name="x"/>, <paramref name="z"/>), échoppes en jeu, un tick joué.</summary>
-    private static WorldSession At(double x, double z, long day, int minute, SavedCharacter hero, bool story = false, bool market = false)
+    private static WorldSession At(double x, double z, long day, int minute, SavedCharacter hero, bool story = false, bool market = false, StallsBook? book = null)
     {
         ZoneDefinition zone = ZoneAt(x, z);
         var w = new WorldSession(new WorldSave("zone.vallons", TickAt(day, minute), 0, new[] { PlayerCharacters.PlacesKey }, hero), zone, ShippedData,
             V11TestData.Progression, Items, story ? V11TestData.Book(zone) : null, Crafting.Value, market: market ? new Market(V11TestData.ShippedMerchants) : null);
-        w.UseStalls(Book.Value);
+        w.UseStalls(book ?? Book.Value);
         w.Step();
         return w;
     }
@@ -120,11 +138,11 @@ public class V3246EchoppesTests
     public void Versions_et_catalogue_livre()
     {
         Assert.Equal((47, 46, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.HeroicSince));   // chaînée après la 45 de l'Héroïque (PR #407)
-        Assert.Equal((1, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
+        Assert.Equal((2, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
             SavedStalls.MaxMade, SavedStalls.MaxReputation));
-        Assert.Equal("0.77.0-provisoire", Texts.ContentVersion);   // 0.72.0 : donjons héroïques (PR #407)
+        Assert.Equal("0.78.0-provisoire", Texts.ContentVersion);   // 0.78.0 : Échos qui racontent (V3.24.8) ; 0.77.0 : forge-armurerie, officine, prévôt (V3.24.6b ; 0.76.0 : album complet, PR #413 ; 0.75.0 : onglet Chronique, PR #412 ; 0.74.0 : météo, PR #409) ; 0.72.0 : donjons héroïques (PR #407)
         StallsBook book = Book.Value;
-        Assert.Equal("0.1.0-provisoire", book.ContentVersion);
+        Assert.Equal("0.2.0-provisoire", book.ContentVersion);   // V3.24.6b : forge-armurerie, officine, prévôt du marché (version 2)
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "stalls.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(StallsJsonReader.PathIn(DataDirectory))).RootElement));
         Assert.Equal((125, 150), (book.SuperiorPercent, book.MasterworkPercent));
@@ -157,7 +175,7 @@ public class V3246EchoppesTests
     public void Catalogue_refuse_au_chemin_precis()
     {
         const string p = "$.data.stalls[0]";
-        AssertError(ReadStalls(r => r["schemaVersion"] = 2), "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);
+        AssertError(ReadStalls(r => r["schemaVersion"] = 3), "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);
         AssertError(ReadStalls(r => r["data"]!["bonus"] = 1), "$.data.bonus", ValidationCode.UnknownField);
         AssertError(ReadStalls(r => r["data"]!["quality"]!["masterwork"] = 110), "$.data.quality.masterwork", ValidationCode.InvalidValue);
         AssertError(ReadStalls(r => StallJson(r)["profession"] = "alchimie"), p + ".profession", ValidationCode.UnknownReference);
@@ -195,7 +213,7 @@ public class V3246EchoppesTests
             copy["goods"] = new JsonArray(new JsonObject { ["item"] = "item.friture_du_lac", ["price"] = 10, ["weight"] = 1 });
             copy.Remove("orders");
             r["data"]!["stalls"]!.AsArray().Add(copy);
-        }), "$.data.stalls[1].profession", ValidationCode.DuplicateId);
+        }), "$.data.stalls[3].profession", ValidationCode.DuplicateId);   // V3.24.6b : après la forge-armurerie et l'officine
     }
 
     private static SavedStalls SampleStalls() => new SavedStalls(
@@ -341,21 +359,23 @@ public class V3246EchoppesTests
     [Fact]
     public void Louer_poser_reprendre_refus_atomiques()
     {
+        // V3.24.6b : le repli sans prévôt du marché (catalogue de version 1) : on loue à l'étal. Avec le prévôt, voir V3246bForgeOfficineTests.
         // Trop loin de l'étal, puis sans assez de cuivre : rien ne change.
-        WorldSession away = At(AwayX, AwayZ, 20, 9 * 60, Hero(500));
+        StallsBook v1 = BookV1.Value;
+        WorldSession away = At(AwayX, AwayZ, 20, 9 * 60, Hero(500), book: v1);
         Assert.Null(away.StallInReach());
         string before = Snapshot(away);
         Assert.Equal(StallRefusal.TooFar, away.RentStall(Stall));
         Assert.Equal(before, Snapshot(away));
-        WorldSession poor = At(AtX, AtZ, 20, 9 * 60, Hero(100));
-        Assert.Same(Bakery, poor.StallInReach());
+        WorldSession poor = At(AtX, AtZ, 20, 9 * 60, Hero(100), book: v1);
+        Assert.Same(v1.Stall(Stall), poor.StallInReach());
         before = Snapshot(poor);
         Assert.Equal(StallRefusal.NotEnoughMoney, poor.RentStall(Stall));
         Assert.Equal(before, Snapshot(poor));
-        Assert.Equal(StallRefusal.Unknown, poor.RentStall("forge_armurerie"));
+        Assert.Equal(StallRefusal.Unknown, poor.RentStall("echoppe_inconnue"));
         Assert.Equal(StallRefusal.NotRented, poor.PlaceOnStall(Stall, 0, 1));
         // Louée : le loyer payé, l'étal vide, les clients déjà passés ce jour-là ne repassent pas.
-        WorldSession w = At(AtX, AtZ, 20, 9 * 60, WithStalls(Hero(500, new ItemStack(Pain, 8), new ItemStack(Croissant, 4)), new[] { (Pain, 5) }, null));
+        WorldSession w = At(AtX, AtZ, 20, 9 * 60, WithStalls(Hero(500, new ItemStack(Pain, 8), new ItemStack(Croissant, 4)), new[] { (Pain, 5) }, null), book: v1);
         Assert.Equal(StallRefusal.None, w.RentStall(Stall));
         Assert.Equal(StallRefusal.AlreadyRented, w.RentStall(Stall));
         Assert.Equal(350, w.Money);

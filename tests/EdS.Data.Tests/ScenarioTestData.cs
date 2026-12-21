@@ -349,7 +349,8 @@ internal static class ScenarioTestData
             // V2.43.2b : les PNJ des lieux reconstruits hors du cœur (pont, moulin à foulon, tour de signal, abbaye) attendent là aussi.
             if (((string?)npc!["id"])!.EndsWith("_ville", StringComparison.Ordinal)
                 || (string?)npc["id"] is "npc.passeuse_du_pont" or "npc.foulonniere" or "npc.guetteuse" or "npc.frere_hospitalier"
-                || (string?)npc["id"] is "npc.maitre_oeuvre")   // V2.53.2 : le maître d'œuvre de la maison du joueur
+                || (string?)npc["id"] is "npc.maitre_oeuvre"   // V2.53.2 : le maître d'œuvre de la maison du joueur
+                || (string?)npc["id"] is "npc.v3246b.soeur_infirmiere")   // V3.24.6b : sœur Hildegarde, à l'abbaye, comme frère Aubin
             {
                 var at = new JsonArray(-62.0 + town++, -6.0);
                 npc["position"] = at.DeepClone();

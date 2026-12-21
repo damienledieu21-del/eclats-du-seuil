@@ -90,6 +90,13 @@ namespace EdS.Runtime
             ["item.galette_des_moissons"] = new[] { "pancake", "bread", "cake" },
             ["item.galette_des_lanternes"] = new[] { "pancake", "cake", "bread" },   // V3.24.6 : la boulangerie (commande de la Nuit des Lanternes)
             ["item.piece_montee"] = new[] { "cake", "pastry", "dessert" },   // V3.24.6 : la pièce montée d'un mariage (pas une pièce de monnaie)
+            ["item.fer_a_cheval"] = new[] { "horseshoe", "iron", "ingot" },   // V3.24.6b : la forge-armurerie (fers, outils, pièces d'armure)
+            ["item.pointes_de_fleche"] = new[] { "arrowhead", "arrow", "arrows" },
+            ["item.anneaux_de_maille"] = new[] { "chainmail", "chain", "mail" },
+            ["item.serpe"] = new[] { "sickle", "scythe", "knife" },
+            ["item.tisane_de_sauge"] = new[] { "tea", "cup", "herb" },   // V3.24.6b : l'officine (tisanes, fébrifuges, onguents)
+            ["item.febrifuge_de_lune"] = new[] { "bluepotion", "potion", "vial" },
+            ["item.onguent_des_simples"] = new[] { "jar", "ointment", "herb" },
             ["item.poelee_du_sous_bois"] = new[] { "mushroom", "stew", "food" },
             ["item.marmite_du_pecheur"] = new[] { "stew", "pot", "fish" },
             ["item.potion_de_soin"] = new[] { "healthpotion", "redpotion", "potion" },
