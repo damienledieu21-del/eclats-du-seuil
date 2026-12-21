@@ -1366,6 +1366,9 @@ namespace EdS.Game
             // Sous-lot F6 : le réconfort d'un plat de fête, à la suite de la fête.
             string comfort = a.ComfortText;
             if (comfort != null) festival = festival != null ? festival + " · " + comfort : comfort;
+            // V3.24.7 : la Nuit Rouge annoncée (« Nuit Rouge demain soir, 19 h ») ou en cours, à la suite.
+            string moon = a.MoonLine;
+            if (moon != null) festival = festival != null ? festival + " · " + moon : moon;
             if (zone != _subZone || time != _subTime || festival != _subFestival || market != _subMarket)
             {
                 _subZone = zone;
