@@ -182,6 +182,15 @@ public sealed class V3247LuneTests : IDisposable
         Assert.True(bare.Book.ClosedOnRedNight("merchant.auberge"));
     }
 
+    /// <summary>Revue Codex de la PR #416 : chaque condition de faits refusée sur une faille de la lune l'est à son propre chemin.</summary>
+    [Fact]
+    public void Faille_de_lune_conditions_de_faits_refusees_a_leur_champ()
+    {
+        Assert.Equal("$.data.rifts[0].facts", First(Mutated(r => Rift(r)["facts"] = new JsonArray("fact.v3247.x"))));
+        Assert.Equal("$.data.rifts[0].notFacts", First(Mutated(r => Rift(r)["notFacts"] = new JsonArray("fact.v3247.x"))));
+        Assert.Equal("$.data.rifts[0].stronger", First(Mutated(r => Rift(r)["stronger"] = new JsonObject { ["fact"] = "fact.v3247.x", ["percent"] = 120 })));
+    }
+
     [Fact]
     public void Histoire_schema_20_condition_moon()
     {

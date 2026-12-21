@@ -224,7 +224,10 @@ namespace EdS.Data.Moon
                     Refuse(e.LostFact != null, "lostFact", kind);
                     Refuse(e.AftermathMinutes != null, "aftermathMinutes", kind);
                     Refuse(e.Weather != null, "weather", "une faille de la lune ouvre par tous les temps.");
-                    Refuse(e.Facts != null || e.NotFacts != null || e.Stronger != null, "facts", "une faille de la lune n'a pas de condition de faits.");
+                    const string noFacts = "une faille de la lune n'a pas de condition de faits.";
+                    Refuse(e.Facts != null, "facts", noFacts);
+                    Refuse(e.NotFacts != null, "notFacts", noFacts);
+                    Refuse(e.Stronger != null, "stronger", noFacts);
                     if (e.Id != null && zone.Events.Any(x => x.Id == e.Id))
                     { r.Add(p + ".id", ValidationCode.DuplicateId, $"événement « {e.Id} » déjà dans la zone {zone.Id}."); shaped = false; }
                     if (e.Start != null && ZoneValidator.ParseClock(e.Start) is int m)
