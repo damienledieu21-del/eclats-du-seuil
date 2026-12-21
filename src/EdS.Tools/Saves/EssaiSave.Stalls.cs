@@ -58,7 +58,12 @@ namespace EdS.Tools.Saves
         /// <summary>V3.24.6b : places des deux étals et du prévôt (données de <c>stalls.json</c> et de l'histoire), vérifiées par les tests.</summary>
         public const double ForgeStallX = -1084.0, ForgeStallZ = -20.0, OfficineStallX = -1110.0, OfficineStallZ = -36.0, ProvostX = -1072.0, ProvostZ = -37.0;
 
-        /// <summary>Les lieux d'essai d'échoppe (V3.24.6 et V3.24.6b), dans l'ordre.</summary>
+        /// <summary>V3.24.6c : lieux d'essai de la menuiserie et de l'atelier de lapidaire, et la place de leurs étals (au nord du marché, dans le rang des deux autres).</summary>
+        public const string JoineryStallPlace = "etal-menuiserie", LapidaryStallPlace = "etal-lapidaire";
+
+        public const double JoineryStallX = -1099.0, JoineryStallZ = -14.5, LapidaryStallX = -1077.0, LapidaryStallZ = -13.5;
+
+        /// <summary>Les lieux d'essai d'échoppe (V3.24.6, V3.24.6b et V3.24.6c), dans l'ordre.</summary>
         public static readonly IReadOnlyList<StallEssai> StallEssais = new[]
         {
             new StallEssai(StallPlace, StallOfPlace, StallReputation, StallBag, ("item.brioche_doree", StallBought),
@@ -69,7 +74,14 @@ namespace EdS.Tools.Saves
             new StallEssai(OfficineStallPlace, "officine", StallReputation,
                 new[] { ("item.potion_de_soin", 4), ("item.tisane_de_sauge", 6), ("item.febrifuge_de_lune", 2), ("item.onguent_des_simples", 3) },
                 ("item.potion_de_soin", 2), null, ("item.tisane_de_sauge", 3), "potions_de_la_garde"),
-            // Le prévôt : la boulangerie louée à l'étal par une partie d'avant lui (le repli), vide ; la forge et l'officine à louer auprès de lui.
+            // V3.24.6c : la menuiserie et l'atelier de lapidaire.
+            new StallEssai(JoineryStallPlace, "menuiserie", StallReputation,
+                new[] { ("item.caisse_de_marche", 4), ("item.ecuelle_de_bois", 6), ("item.cheval_de_bois", 3), ("item.meuble_chaise", 1) },
+                ("item.planche", 3), null, ("item.ecuelle_de_bois", 2), "caisses_de_l_epicerie"),
+            new StallEssai(LapidaryStallPlace, "lapidaire", StallReputation,
+                new[] { ("item.mortier_de_pierre", 4), ("item.pendentif_de_cristal", 2), ("item.rune_porte_bonheur", 2), ("item.dalle_gravee", 1) },
+                ("item.pierre_taillee", 2), null, ("item.mortier_de_pierre", 1), "mortiers_de_l_herboriste"),
+            // Le prévôt : la boulangerie louée à l'étal par une partie d'avant lui (le repli), vide ; les autres étals à louer auprès de lui.
             new StallEssai(ProvostPlace, StallOfPlace, 120, Array.Empty<(string, int)>(), null, null, null, null),
         };
 
@@ -92,9 +104,19 @@ namespace EdS.Tools.Saves
                 + "pour « herboriste du marché ») : F ouvre l'échoppe ; poser potions, tisanes, fébrifuges et onguents, livrer « La trousse de la garde » ; "
                 + "deux potions achetées au sac ne se posent pas ; Mélisse vend en ton absence",
                 new EssaiTarget("étal de ton officine", OfficineStallX, OfficineStallZ, 3), Minute: 9 * 60 + 10),
+            new EssaiPlace(JoineryStallPlace, AdventureSession.ZoneId, "place_du_bourg",
+                "au nord du marché du Bourg, derrière l'auberge, derrière l'étal de ta menuiserie (louée, 2 écuelles posées, réputation 290 / 300 pour « menuisier du "
+                + "marché ») : F ouvre l'échoppe ; poser caisses, écuelles, chevaux de bois et la chaise, livrer « les caisses de l'épicerie » ; trois planches "
+                + "achetées au sac ne se posent pas ; Guillemette vend en ton absence",
+                new EssaiTarget("étal de ta menuiserie", JoineryStallX, JoineryStallZ, 3), Minute: 9 * 60 + 10),
+            new EssaiPlace(LapidaryStallPlace, AdventureSession.ZoneId, "place_du_bourg",
+                "au nord-est du marché du Bourg, derrière l'étal de ton atelier de lapidaire (loué, 1 mortier posé, réputation 290 / 300 pour « lapidaire du marché ») : "
+                + "F ouvre l'échoppe ; poser mortiers, pendentifs, runes porte-bonheur et la dalle, livrer « les mortiers de Sauge » ; deux pierres taillées achetées "
+                + "au sac ne se posent pas ; Odon vend en ton absence",
+                new EssaiTarget("étal de ton atelier de lapidaire", LapidaryStallX, LapidaryStallZ, 3), Minute: 9 * 60 + 10),
             new EssaiPlace(ProvostPlace, AdventureSession.ZoneId, "place_du_bourg",
                 "au bout est du marché du Bourg, à l'entrée de la rue du Marché, devant Maître Eudes, le prévôt du marché : F lui parle ; "
-                + "« [Étal] Louer l'étal … » pour la forge-armurerie et l'officine (200 cuivre chacune), « [Registre] » pour la boulangerie, déjà louée à l'étal par une partie d'avant lui (le repli) ; "
+                + "« [Étal] Louer l'étal … » pour les échoppes pas encore louées (200 cuivre chacune), « [Registre] » pour la boulangerie, déjà louée à l'étal par une partie d'avant lui (le repli) ; "
                 + "les paliers et les commis dans son dialogue",
                 new EssaiTarget("prévôt du marché", ProvostX, ProvostZ, 3), Minute: 9 * 60 + 10),
         };

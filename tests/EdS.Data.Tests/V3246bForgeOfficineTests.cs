@@ -128,9 +128,9 @@ public class V3246bForgeOfficineTests
     public void Formats_versions_et_prevot_au_chemin_precis()
     {
         // Catalogue des échoppes en version 2 : le prévôt du marché ; la version 1 reste lue (sans prévôt : on loue à l'étal).
-        Assert.Equal((2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.FirstSchemaVersion));
+        Assert.Equal((3, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));   // V3.24.6c : version 3 (faits d'une commande)
         StallsBook book = Book.Value;
-        Assert.Equal((2, "0.2.0-provisoire", Provost), (book.SchemaVersion, book.ContentVersion, book.Provost));
+        Assert.Equal((3, "0.3.0-provisoire", Provost), (book.SchemaVersion, book.ContentVersion, book.Provost));
         StallsBook v1 = V3246EchoppesTests.BookV1.Value;
         Assert.Equal(1, v1.SchemaVersion);
         Assert.Null(v1.Provost);
@@ -150,7 +150,7 @@ public class V3246bForgeOfficineTests
         // Histoire en version 19 : 128 PNJ et 128 dialogues (64 avant) ; le prévôt, les deux commis et sœur Hildegarde (version 20 depuis la V3.24.7 : la lune).
         Assert.Equal((20, 19, 18, 128, 128, 64, 64), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxNpcs, StoryValidator.MaxDialogues,
             StoryValidator.MaxNpcsBefore19, StoryValidator.MaxDialoguesBefore19));
-        Assert.Equal((20, "0.52.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));   // 0.49.0 : météo (PR #409)
+        Assert.Equal((20, "0.53.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));   // 0.49.0 : météo (PR #409)
         Assert.True(Story.Npcs.Count > 64);
         foreach (string npc in new[] { Provost, "npc.v3246b.commis_forge", "npc.v3246b.commis_officine", "npc.v3246b.soeur_infirmiere" }) Assert.True(Story.HasNpc(npc), npc);
         JsonObject story = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
@@ -161,10 +161,10 @@ public class V3246bForgeOfficineTests
 
         // Versions des données (textes 0.78.0, objets 0.40.0, marchands 0.33.0 : nuits de lune fendue, V3.24.7 ; textes 0.77.0, objets 0.39.0, métiers 0.22.0 ; 0.74.0, 0.37.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412 ;
         // textes 0.76.0, objets 0.38.0 : album complet, PR #413).
-        Assert.Equal("0.79.0-provisoire", Texts.ContentVersion);
-        Assert.Equal("0.41.0-provisoire", Items.ContentVersion);
-        Assert.Equal("0.22.0-provisoire", Crafting.Value.ContentVersion);
-        Assert.Equal("0.33.0-provisoire", V11TestData.ShippedMerchants.ContentVersion);
+        Assert.Equal("0.80.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.42.0-provisoire", Items.ContentVersion);
+        Assert.Equal("0.23.0-provisoire", Crafting.Value.ContentVersion);
+        Assert.Equal("0.34.0-provisoire", V11TestData.ShippedMerchants.ContentVersion);
     }
 
     [Fact]

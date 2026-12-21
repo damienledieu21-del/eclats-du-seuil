@@ -27,15 +27,15 @@ internal static class V257TestData
     public static void WithoutQuetes(JsonNode root) => WithoutQuetesIn(root["data"]!);
 
     /// <summary>
-    /// V3.24.6b : sans le prévôt du marché, les commis de la forge-armurerie et de l'officine et sœur Hildegarde, ni leurs dialogues :
+    /// V3.24.6b, V3.24.6c : sans le prévôt du marché, les commis des échoppes, sœur Hildegarde et l'intendant du château, ni leurs dialogues :
     /// l'histoire en revient à 64 PNJ et dialogues au plus (au-delà, il faut la version 19). Pour les tests qui relisent l'histoire dans une
     /// version d'avant.
     /// </summary>
     public static void WithoutEchoppes(JsonNode root)
     {
         JsonNode data = root["data"]!;
-        RemoveAll(data["npcs"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("npc.v3246b.", StringComparison.Ordinal));
-        RemoveAll(data["dialogues"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("dialogue.v3246b.", StringComparison.Ordinal));
+        RemoveAll(data["npcs"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("npc.v3246", StringComparison.Ordinal));
+        RemoveAll(data["dialogues"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("dialogue.v3246", StringComparison.Ordinal));
     }
 
     public static void WithoutQuetesIn(JsonNode data)

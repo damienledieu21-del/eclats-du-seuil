@@ -95,7 +95,7 @@ public sealed class V23JourneeTests : IDisposable
     public void Histoire_livree_en_schema_9_avec_les_emplois_du_temps()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((20, 20, "0.52.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((20, 20, "0.53.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         string[] scheduled =
         {
             "npc.boulanger", "npc.odile", "npc.maelle", "npc.apprentie", "npc.archer_garde", "npc.capitaine", "npc.gaspard", "npc.armurier",
@@ -138,7 +138,7 @@ public sealed class V23JourneeTests : IDisposable
             // V3.22 : les retrouvailles d'Edwige la Balafrée, maîtresse de la fosse (PNJ nouveau, sans quête).
             || l.Text == "text.v322.edwige.retrouvailles"
             // V3.24.6b : les retrouvailles du prévôt du marché, des commis et de sœur Hildegarde (PNJ nouveaux, sans quête ni emploi du temps).
-            || (l.Text.StartsWith("text.v3246b.", StringComparison.Ordinal) && l.Text.EndsWith(".retrouvailles", StringComparison.Ordinal))
+            || ((l.Text.StartsWith("text.v3246b.", StringComparison.Ordinal) || l.Text.StartsWith("text.v3246c.", StringComparison.Ordinal)) && l.Text.EndsWith(".retrouvailles", StringComparison.Ordinal))
             // V3.23.27 : les retrouvailles de Nyx, aux hautes pierres (PNJ nouvelle, sans emploi du temps).
             || l.Text == "text.v32327.nyx.retrouvailles" || l.Text == "text.v32327.fauconnier.retrouvailles" || l.Text == "text.v32327.meneur.retrouvailles"
             // 17 novembre 2026 : les retrouvailles des voyageurs de passage (PNJ nouveaux, sans quête).
