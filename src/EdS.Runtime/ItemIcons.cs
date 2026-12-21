@@ -97,6 +97,15 @@ namespace EdS.Runtime
             ["item.tisane_de_sauge"] = new[] { "tea", "cup", "herb" },   // V3.24.6b : l'officine (tisanes, fébrifuges, onguents)
             ["item.febrifuge_de_lune"] = new[] { "bluepotion", "potion", "vial" },
             ["item.onguent_des_simples"] = new[] { "jar", "ointment", "herb" },
+            ["item.ecuelle_de_bois"] = new[] { "bowl", "plate", "wood" },   // V3.24.6c : la menuiserie (écuelles, caisses, jouets, roues)
+            ["item.caisse_de_marche"] = new[] { "crate", "box", "chest" },
+            ["item.cheval_de_bois"] = new[] { "toy", "horse", "wood" },
+            ["item.roue_de_charrette"] = new[] { "wheel", "cart", "wood" },
+            ["item.mortier_de_pierre"] = new[] { "mortar", "bowl", "stone" },   // V3.24.6c : l'atelier de lapidaire (pierres, bijoux, runes)
+            ["item.dalle_gravee"] = new[] { "tablet", "slab", "stone" },
+            ["item.pendentif_de_cristal"] = new[] { "pendant", "necklace", "crystal" },
+            ["item.rune_porte_bonheur"] = new[] { "rune", "runestone", "stone" },
+            ["item.alliance_au_cristal"] = new[] { "ring", "band" },
             ["item.poelee_du_sous_bois"] = new[] { "mushroom", "stew", "food" },
             ["item.marmite_du_pecheur"] = new[] { "stew", "pot", "fish" },
             ["item.potion_de_soin"] = new[] { "healthpotion", "redpotion", "potion" },

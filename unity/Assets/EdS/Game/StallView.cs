@@ -25,8 +25,22 @@ namespace EdS.Game
         private static readonly Color Iron = new Color(0.45f, 0.47f, 0.5f), BrightIron = new Color(0.7f, 0.72f, 0.75f), Soot = new Color(0.22f, 0.22f, 0.24f),
             Herb = new Color(0.38f, 0.55f, 0.3f), Vial = new Color(0.55f, 0.75f, 0.6f), Leaf = new Color(0.24f, 0.42f, 0.22f);
 
+        // V3.24.6c : les couleurs de la menuiserie (bois clair, toile ocre) et de l'atelier de lapidaire (pierre, cristal, toile bleue).
+        private static readonly Color Plank = new Color(0.68f, 0.5f, 0.32f), Oak = new Color(0.8f, 0.63f, 0.42f), Ochre = new Color(0.72f, 0.48f, 0.18f),
+            Stone = new Color(0.62f, 0.61f, 0.58f), Crystal = new Color(0.72f, 0.85f, 0.95f), Slate = new Color(0.25f, 0.33f, 0.5f);
+
         /// <summary>V3.24.6b : rayures de l'auvent selon le métier de l'échoppe (rouge du four par défaut).</summary>
-        private static Color StripeOf(ArtisanStall s) => s.Profession == "forge" ? Soot : s.Profession == "herboristerie" ? Leaf : Stripe;
+        private static Color StripeOf(ArtisanStall s)
+        {
+            switch (s.Profession)
+            {
+                case "forge": return Soot;
+                case "herboristerie": return Leaf;
+                case "bucheronnage": return Ochre;   // V3.24.6c
+                case "taille_de_pierre": return Slate;
+                default: return Stripe;
+            }
+        }
 
         /// <summary>V3.24.6b : teinte d'une pièce posée selon le métier (miches, fers, fioles), plus claire pour une pièce de qualité.</summary>
         private static Color GoodsOf(ArtisanStall s, ItemQuality quality)
@@ -34,7 +48,35 @@ namespace EdS.Game
             bool fine = quality != ItemQuality.Normal;
             if (s.Profession == "forge") return fine ? BrightIron : Iron;
             if (s.Profession == "herboristerie") return fine ? Vial : Herb;
+            if (s.Profession == "bucheronnage") return fine ? Oak : Plank;   // V3.24.6c
+            if (s.Profession == "taille_de_pierre") return fine ? Crystal : Stone;
             return fine ? Golden : Crust;
+        }
+
+        /// <summary>
+        /// V3.24.6b, V3.24.6c : forme d'une pièce posée selon le métier : fers et meubles (cubes) à la forge-armurerie, à la menuiserie et chez
+        /// le lapidaire, fioles (cylindres) à l'officine, miches (sphères) ailleurs ; <paramref name="scale"/> : ses proportions.
+        /// </summary>
+        private static PrimitiveType ShapeOf(ArtisanStall s, float size, out Vector3 scale)
+        {
+            switch (s.Profession)
+            {
+                case "forge":
+                    scale = new Vector3(size, size * 0.25f, size * 0.7f);
+                    return PrimitiveType.Cube;
+                case "herboristerie":
+                    scale = new Vector3(size * 0.5f, size * 0.5f, size * 0.5f);
+                    return PrimitiveType.Cylinder;
+                case "bucheronnage":
+                    scale = new Vector3(size, size * 0.6f, size * 0.6f);
+                    return PrimitiveType.Cube;
+                case "taille_de_pierre":
+                    scale = new Vector3(size * 0.7f, size * 0.7f, size * 0.7f);
+                    return PrimitiveType.Cube;
+                default:
+                    scale = new Vector3(size, size * 0.6f, size);
+                    return PrimitiveType.Sphere;
+            }
         }
 
         /// <summary>Lignes du sac par page de la fenêtre.</summary>
@@ -146,10 +188,7 @@ namespace EdS.Game
                 int shown = Mathf.Min(3, slot.Count);
                 float size = s.Good(slot.Item) is StallGood g && g.Price >= 60 ? 0.34f : 0.22f;
                 Color tone = GoodsOf(s, slot.Quality);
-                // V3.24.6b : des fers (cubes plats) à la forge-armurerie, des fioles (cylindres) à l'officine, des miches ailleurs.
-                PrimitiveType shape = s.Profession == "forge" ? PrimitiveType.Cube : s.Profession == "herboristerie" ? PrimitiveType.Cylinder : PrimitiveType.Sphere;
-                Vector3 scale = shape == PrimitiveType.Cube ? new Vector3(size, size * 0.25f, size * 0.7f)
-                    : shape == PrimitiveType.Cylinder ? new Vector3(size * 0.5f, size * 0.5f, size * 0.5f) : new Vector3(size, size * 0.6f, size);
+                PrimitiveType shape = ShapeOf(s, size, out Vector3 scale);
                 for (int k = 0; k < shown; k++)
                     Piece(shape, "piece" + i + "_" + k, tone, t, new Vector3(x + (k - 1) * 0.08f, 0.93f + 0.07f * k, z), scale);
             }

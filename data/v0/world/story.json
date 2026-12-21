@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 20,
   "kind": "story",
-  "contentVersion": "0.52.0-provisoire",
+  "contentVersion": "0.53.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -2337,6 +2337,36 @@
           109.5
         ],
         "dialogue": "dialogue.v3246b.soeur_infirmiere",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246c.commis_menuiserie",
+        "name": "text.v3246c.npc.commis_menuiserie.name",
+        "position": [
+          -1055.0,
+          3.0
+        ],
+        "dialogue": "dialogue.v3246c.commis_menuiserie",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246c.commis_lapidaire",
+        "name": "text.v3246c.npc.commis_lapidaire.name",
+        "position": [
+          -1066.0,
+          -48.0
+        ],
+        "dialogue": "dialogue.v3246c.commis_lapidaire",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246c.intendant_chateau",
+        "name": "text.v3246c.npc.intendant.name",
+        "position": [
+          -1322.0,
+          -707.0
+        ],
+        "dialogue": "dialogue.v3246c.intendant_chateau",
         "faction": "villagers"
       },
       {
@@ -31689,6 +31719,126 @@
             "choices": [
               {
                 "text": "text.v3246b.soeur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246c.commis_menuiserie",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246c.commis_menuiserie.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246c.commis_menuiserie"
+                  }
+                ],
+                "text": "text.v3246c.commis_menuiserie.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246c.commis_menuiserie.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246c.commis_lapidaire",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246c.commis_lapidaire.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246c.commis_lapidaire"
+                  }
+                ],
+                "text": "text.v3246c.commis_lapidaire.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246c.commis_lapidaire.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246c.intendant_chateau",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246c.intendant.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246c.intendant_chateau"
+                  }
+                ],
+                "text": "text.v3246c.intendant.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246c.intendant.pressoir",
+                "conditions": [],
+                "effects": [],
+                "next": "pressoir"
+              },
+              {
+                "text": "text.v3246c.intendant.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "pressoir",
+            "text": "text.v3246c.intendant.pressoir.reponse",
+            "choices": [
+              {
+                "text": "text.v3246c.intendant.partir",
                 "conditions": [],
                 "effects": [],
                 "next": null

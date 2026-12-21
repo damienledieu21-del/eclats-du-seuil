@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.33.0-provisoire",
+  "contentVersion": "0.34.0-provisoire",
   "data": {
     "values": [
       {
@@ -588,6 +588,42 @@
       {
         "item": "item.onguent_des_simples",
         "value": 30
+      },
+      {
+        "item": "item.ecuelle_de_bois",
+        "value": 25
+      },
+      {
+        "item": "item.caisse_de_marche",
+        "value": 85
+      },
+      {
+        "item": "item.cheval_de_bois",
+        "value": 50
+      },
+      {
+        "item": "item.roue_de_charrette",
+        "value": 210
+      },
+      {
+        "item": "item.mortier_de_pierre",
+        "value": 75
+      },
+      {
+        "item": "item.dalle_gravee",
+        "value": 130
+      },
+      {
+        "item": "item.pendentif_de_cristal",
+        "value": 110
+      },
+      {
+        "item": "item.rune_porte_bonheur",
+        "value": 115
+      },
+      {
+        "item": "item.alliance_au_cristal",
+        "value": 130
       },
       {
         "item": "item.pain_d_epices",

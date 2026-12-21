@@ -2,7 +2,7 @@
   "$schema": "../../schemas/crafting.schema.json",
   "schemaVersion": 5,
   "kind": "crafting",
-  "contentVersion": "0.22.0-provisoire",
+  "contentVersion": "0.23.0-provisoire",
   "data": {
     "maxLevel": 10,
     "xpToLevel": [
@@ -1705,6 +1705,180 @@
           "count": 3
         },
         "xp": 25
+      },
+      {
+        "id": "recipe.menuiserie.ecuelles_de_bois",
+        "name": "text.v3246c.recipe.ecuelles_de_bois",
+        "profession": "bucheronnage",
+        "requiredLevel": 1,
+        "place": "moulin",
+        "inputs": [
+          {
+            "item": "item.planche",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.ecuelle_de_bois",
+          "count": 2
+        },
+        "xp": 15
+      },
+      {
+        "id": "recipe.menuiserie.caisse_de_marche",
+        "name": "text.v3246c.recipe.caisse_de_marche",
+        "profession": "bucheronnage",
+        "requiredLevel": 1,
+        "place": "moulin",
+        "inputs": [
+          {
+            "item": "item.planche",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.caisse_de_marche",
+          "count": 1
+        },
+        "xp": 20
+      },
+      {
+        "id": "recipe.menuiserie.cheval_de_bois",
+        "name": "text.v3246c.recipe.cheval_de_bois",
+        "profession": "bucheronnage",
+        "requiredLevel": 2,
+        "place": "moulin",
+        "inputs": [
+          {
+            "item": "item.planche",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.cheval_de_bois",
+          "count": 1
+        },
+        "xp": 25
+      },
+      {
+        "id": "recipe.menuiserie.roue_de_charrette",
+        "name": "text.v3246c.recipe.roue_de_charrette",
+        "profession": "bucheronnage",
+        "requiredLevel": 2,
+        "place": "moulin",
+        "inputs": [
+          {
+            "item": "item.planche",
+            "count": 3
+          },
+          {
+            "item": "item.ferrure",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.roue_de_charrette",
+          "count": 1
+        },
+        "xp": 40
+      },
+      {
+        "id": "recipe.lapidaire.mortier_de_pierre",
+        "name": "text.v3246c.recipe.mortier_de_pierre",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 1,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.pierre_taillee",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.mortier_de_pierre",
+          "count": 1
+        },
+        "xp": 25
+      },
+      {
+        "id": "recipe.lapidaire.dalle_gravee",
+        "name": "text.v3246c.recipe.dalle_gravee",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 2,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.pierre_taillee",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.dalle_gravee",
+          "count": 1
+        },
+        "xp": 30
+      },
+      {
+        "id": "recipe.lapidaire.pendentif_de_cristal",
+        "name": "text.v3246c.recipe.pendentif_de_cristal",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 2,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.cristal_de_roche",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.pendentif_de_cristal",
+          "count": 1
+        },
+        "xp": 35
+      },
+      {
+        "id": "recipe.lapidaire.rune_porte_bonheur",
+        "name": "text.v3246c.recipe.rune_porte_bonheur",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 2,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.pierre_taillee",
+            "count": 1
+          },
+          {
+            "item": "item.cristal_de_roche",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.rune_porte_bonheur",
+          "count": 1
+        },
+        "xp": 35
+      },
+      {
+        "id": "recipe.lapidaire.alliance_au_cristal",
+        "name": "text.v3246c.recipe.alliance_au_cristal",
+        "profession": "taille_de_pierre",
+        "requiredLevel": 3,
+        "place": "carriere",
+        "inputs": [
+          {
+            "item": "item.minerai_de_cuivre",
+            "count": 2
+          },
+          {
+            "item": "item.cristal_de_roche",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.alliance_au_cristal",
+          "count": 1
+        },
+        "xp": 40
       }
     ],
     "nodes": [
