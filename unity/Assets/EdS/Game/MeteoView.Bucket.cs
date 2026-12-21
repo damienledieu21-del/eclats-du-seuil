@@ -42,6 +42,7 @@ namespace EdS.Game
             }
             _carried = full;
             if (_bucket == null) return;
+            if (full && !_bucket.Follows(player)) _bucket.Follow(player);   // corps refait (tenue, zone) pendant qu'il le porte
             bool shown = full || _throwing >= 0f && player != null;
             if (_bucket.gameObject.activeSelf != shown) _bucket.gameObject.SetActive(shown);
             if (_throwing < 0f) { _bucket.Forward = 0f; _bucket.Tilt = 0f; return; }
@@ -162,6 +163,8 @@ namespace EdS.Game
 
         /// <summary>Direction du héros, à plat.</summary>
         internal Vector3 Heading { get; private set; }
+
+        internal bool Follows(Transform player) => _player == player;
 
         internal void Follow(Transform player)
         {
