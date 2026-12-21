@@ -677,7 +677,7 @@ namespace EdS.Runtime
             yield return Linked("C_IN1_B1_07", c, "Étagère à linge", "item:item.meuble_etagere");   // V2.53.2 : meuble de la maison du joueur
             yield return Linked("C_IN1_G0_01", c, "Table des contrats", "room:guilde/table1", "room:guilde/table2", "room:archives/table");
             yield return Waiting("C_IN1_G0_02", c, "Banc des contrats", guild);
-            yield return Waiting("C_IN1_G0_03", c, "Tableau des contrats", wall);
+            yield return Linked("C_IN1_G0_03", c, "Tableau des contrats", "item:item.meuble_cadre_des_vallons");   // V3.24.9 : le cadre des Vallons (récompense de l'album complet), en attendant son propre modèle ; le tableau de la guilde reste à lier
             yield return Linked("C_IN1_G0_04", c, "Cheminée", "room:guilde/cheminee", "room:archives/cheminee");
             yield return Waiting("C_IN1_G0_07", c, "Bureau de Brunehilde", guild);
             yield return Waiting("C_IN1_G0_08", c, "Fauteuil", guild);

@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/collections.schema.json",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "kind": "collections",
-  "contentVersion": "0.10.0-provisoire",
+  "contentVersion": "0.11.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -2918,6 +2918,21 @@
         }
       },
       {
+        "id": "exploit.v3249_album_complet",
+        "category": "exploration",
+        "points": 50,
+        "name": "text.v3249.exploit.album_complet.name",
+        "text": "text.v3249.exploit.album_complet.text",
+        "when": {
+          "metric": "postcards",
+          "atLeast": 22
+        },
+        "reward": {
+          "title": "title.v3249.album_complet",
+          "piece": "item.meuble_cadre_des_vallons"
+        }
+      },
+      {
         "id": "exploit.v3244_cascade_gardien_de_la_grotte",
         "category": "donjons",
         "points": 10,
@@ -3600,6 +3615,10 @@
       {
         "id": "title.v3244.maitre_du_chrono",
         "name": "text.v3244.titre.maitre_du_chrono"
+      },
+      {
+        "id": "title.v3249.album_complet",
+        "name": "text.v3249.titre.album_complet"
       }
     ],
     "looks": [

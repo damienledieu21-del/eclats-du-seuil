@@ -150,6 +150,7 @@ namespace EdS.Data.Json
                 ["title"] = (v, p) => r.Title = input.Text(v, p),
                 ["look"] = (v, p) => r.Look = input.Text(v, p),
                 ["slots"] = (v, p) => r.Slots = input.Int32(v, p),
+                ["piece"] = (v, p) => r.Piece = input.Text(v, p),   // V3.24.9 (version 4)
             }) ? r : null;
         }
 

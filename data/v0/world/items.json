@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.36.0-provisoire",
+  "contentVersion": "0.37.0-provisoire",
   "data": {
     "slots": [
       {
@@ -2547,6 +2547,14 @@
         "rarity": "common",
         "stack": 5,
         "icon": "marteau_du_carrier"
+      },
+      {
+        "id": "item.meuble_cadre_des_vallons",
+        "name": "Cadre des Vallons",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1,
+        "icon": "quete"
       },
       {
         "id": "item.ecorce_du_millenaire",

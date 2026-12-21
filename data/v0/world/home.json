@@ -2,7 +2,7 @@
   "$schema": "../../schemas/home.schema.json",
   "schemaVersion": 1,
   "kind": "home",
-  "contentVersion": "0.5.0-provisoire",
+  "contentVersion": "0.6.0-provisoire",
   "data": {
     "interior": "zone.maison_joueur",
     "door": "porte_maison_joueur",
@@ -180,6 +180,15 @@
         "size": {
           "width": 1.5,
           "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "meuble_cadre_des_vallons",
+        "item": "item.meuble_cadre_des_vallons",
+        "size": {
+          "width": 1.0,
+          "depth": 0.25
         },
         "use": "decor"
       },

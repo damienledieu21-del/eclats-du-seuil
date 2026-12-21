@@ -74,7 +74,7 @@ public sealed class V322AreneRaresTests
         Assert.True(rares.IsValid, rares.Report.ToString());
         ArenaLoadResult arena = ReadArena();
         Assert.True(arena.IsValid, arena.Report.ToString());
-        Assert.Equal((1, 1, 20, 3, 3, 46, 38), (RaresValidator.CurrentSchemaVersion, ArenaValidator.CurrentSchemaVersion, ZoneValidator.CurrentSchemaVersion,
+        Assert.Equal((1, 1, 20, 3, 4, 46, 38), (RaresValidator.CurrentSchemaVersion, ArenaValidator.CurrentSchemaVersion, ZoneValidator.CurrentSchemaVersion,
             GuildValidator.CurrentSchemaVersion, CollectionsValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ArenaSince));
         RaresBook book = rares.Book!;
         Assert.Equal(16, book.Rares.Count);
@@ -841,7 +841,7 @@ public sealed class V322AreneRaresTests
     public void Collections_v3_paliers_propres_et_grandeurs_des_rares_et_de_l_arene()
     {
         CollectionsBook book = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal(3, book.SchemaVersion);
+        Assert.Equal(4, book.SchemaVersion);
         Species croc = book.SpeciesOf(Croc)!;
         Assert.Equal(new[] { 1, 3, 10 }, book.ThresholdsOf(croc));
         Assert.Equal((0, 1, 2, 3), (book.TierOf(croc, 0), book.TierOf(croc, 1), book.TierOf(croc, 3), book.TierOf(croc, 10)));

@@ -82,7 +82,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(366, ItemsCatalog.Items.Count);   // V3.24.6 : pain bénit, galette des Lanternes, pièce montée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : 38 objets des dessous et des plats de saison ; V3.24.1 : le sifflet du Cerf d'Aube et la chanson du colporteur   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(367, ItemsCatalog.Items.Count);   // V3.24.9 : le cadre des Vallons ; V3.24.6 : pain bénit, galette des Lanternes, pièce montée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : 38 objets des dessous et des plats de saison ; V3.24.1 : le sifflet du Cerf d'Aube et la chanson du colporteur   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)   // V3.22 : rares nommées et arène du camp
     }
 
     public static IEnumerable<object[]> Refus() => new[]
@@ -496,7 +496,7 @@ public sealed class V319ExplorationTests : IDisposable
         // Les grandeurs de l'exploration (collections v2) : un trésor ouvert fait obtenir « Premier trésor » au tick suivant ; les pierres,
         // cartes, énigmes et chasses ont les leurs, jusqu'au titre « Enfant des Vallons » pour toutes les découvertes.
         CollectionsBook collections = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal((3, 2), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ExplorationMetricsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((4, 2), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ExplorationMetricsSince));   // V3.22 : rares nommées et arène du camp
         var metrics = new[] { CollectionMetric.Treasures, CollectionMetric.Stones, CollectionMetric.TreasureMaps, CollectionMetric.Puzzles, CollectionMetric.HuntsDone,
             CollectionMetric.Exploration };
         Assert.All(metrics, m => Assert.Contains(collections.Exploits, e => e.When.Metric == m));
@@ -540,6 +540,9 @@ public sealed class V319ExplorationTests : IDisposable
         foreach (JsonNode? s in root["data"]!["bestiary"]!["species"]!.AsArray()) s!.AsObject().Remove("thresholds");
         foreach (JsonNode? e in exploits.Where(e => ((string)e!["id"]!).StartsWith("exploit.v322.", StringComparison.Ordinal)).ToList()) exploits.Remove(e);
         foreach (JsonNode? t in titles.Where(t => ((string)t!["id"]!).StartsWith("title.v322.", StringComparison.Ordinal)).ToList()) titles.Remove(t);
+        // V3.24.9 : ni l'album complet (grandeur « postcards » et meuble d'un haut fait : version 4), ni son titre.
+        foreach (JsonNode? e in exploits.Where(e => ((string)e!["id"]!).StartsWith("exploit.v3249_", StringComparison.Ordinal)).ToList()) exploits.Remove(e);
+        foreach (JsonNode? t in titles.Where(t => ((string)t!["id"]!).StartsWith("title.v3249.", StringComparison.Ordinal)).ToList()) titles.Remove(t);
         CollectionsLoadResult v1 = CollectionsJsonReader.Read(root.ToJsonString(), Texts, ItemsCatalog);
         Assert.True(v1.Book != null, v1.Report.ToString());
         Assert.Equal(1, v1.Book!.SchemaVersion);

@@ -88,6 +88,9 @@ namespace EdS.Data.Collections
         public string? Title { get; set; }
         public string? Look { get; set; }
         public int? Slots { get; set; }
+
+        /// <summary>V3.24.9 (version 4) : meuble remis une fois avec le haut fait (<c>item.…</c>), d'un haut fait seulement.</summary>
+        public string? Piece { get; set; }
     }
 
     public sealed class PointTierData
@@ -219,6 +222,9 @@ namespace EdS.Data.Collections
         ArenaDuels,
         /// <summary>V3.22 (version 3) : victoires à l'arène du camp, toutes épreuves.</summary>
         ArenaWins,
+
+        /// <summary>V3.24.9 (version 4) : cartes postales de l'album du mode photo (<c>character.exploration.postcards</c>, V3.24.3).</summary>
+        Postcards,
     }
 
     /// <summary>V3.17 : condition d'un haut fait (un seul sujet).</summary>
@@ -271,11 +277,18 @@ namespace EdS.Data.Collections
         /// <summary>Places de personnage offertes (sujet 53) ; gardées pour le choix des personnages, qui viendra.</summary>
         public int Slots { get; }
 
-        internal CollectionReward(string? title, string? look, int slots)
+        /// <summary>
+        /// V3.24.9 (version 4) : un meuble de la maison (objet du catalogue) remis une fois avec le haut fait, ou null. Remis en même temps
+        /// que le haut fait est inscrit, en entier ou pas du tout : sac plein, le haut fait attend (jamais perdu, jamais en double).
+        /// </summary>
+        public string? Piece { get; }
+
+        internal CollectionReward(string? title, string? look, int slots, string? piece = null)
         {
             Title = title;
             Look = look;
             Slots = slots;
+            Piece = piece;
         }
     }
 
@@ -555,7 +568,12 @@ namespace EdS.Data.Collections
         /// <remarks>Version 3 (V3.22) : <c>thresholds</c> facultatif sur une espèce (ses paliers propres, autant que ceux du bestiaire,
         /// strictement croissants) et les grandeurs des rares nommées et de l'arène (<c>rares</c>, <c>arenaChallenges</c>, <c>arenaDuels</c>,
         /// <c>arenaWins</c>) ; les versions 1 et 2 sont encore lues, sans eux.</remarks>
-        public const int CurrentSchemaVersion = 3;
+        /// <remarks>Version 4 (V3.24.9) : la grandeur <c>postcards</c> (cartes postales de l'album) et <c>piece</c> dans la récompense d'un haut
+        /// fait (un meuble remis une fois) ; les versions 1 à 3 sont encore lues, sans eux.</remarks>
+        public const int CurrentSchemaVersion = 4;
+
+        /// <summary>V3.24.9 : version de la grandeur <c>postcards</c> et du meuble d'une récompense.</summary>
+        public const int PostcardsSince = 4;
 
         /// <summary>V3.19 : version où les grandeurs de l'exploration entrent dans les conditions des hauts faits.</summary>
         public const int ExplorationMetricsSince = 2;
@@ -601,7 +619,7 @@ namespace EdS.Data.Collections
             if (texts is null) throw new ArgumentNullException(nameof(texts));
             if (items is null) throw new ArgumentNullException(nameof(items));
             var r = report ?? new ValidationReport();
-            int version = document.SchemaVersion == 1 || document.SchemaVersion == 2 ? document.SchemaVersion.Value : CurrentSchemaVersion;   // V3.19, V3.22 : les versions 1 et 2 sont encore lues
+            int version = document.SchemaVersion >= 1 && document.SchemaVersion < CurrentSchemaVersion ? document.SchemaVersion.Value : CurrentSchemaVersion;   // V3.19, V3.22, V3.24.9 : les versions 1 à 3 sont encore lues
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new CollectionsLoadResult(r, null);
             if (!(document.Data is CollectionsData d)) { Missing(r, "$.data", "bestiaire, hauts faits, paliers, titres, apparences, livres, trophées"); return new CollectionsLoadResult(r, null); }
@@ -662,6 +680,8 @@ namespace EdS.Data.Collections
 
             /// <summary>Version du document lu (les grandeurs de l'exploration demandent la version 2).</summary>
             public int Version { get; set; } = CurrentSchemaVersion;
+
+            private readonly HashSet<string> _rewardPieces = new HashSet<string>(StringComparer.Ordinal);
 
             public Pass(ValidationReport r, TextCatalog texts, ItemCatalog items, StoryBook? story, CraftingBook? crafting)
             {
@@ -872,7 +892,7 @@ namespace EdS.Data.Collections
                     if (e.When is null) { Missing(_r, p + ".when", "condition"); ok = false; }
                     else if (when is null) ok = false;
                     CollectionReward? reward = null;
-                    if (e.Reward != null && (reward = Reward(e.Reward, p + ".reward")) is null) ok = false;
+                    if (e.Reward != null && (reward = Reward(e.Reward, p + ".reward", allowPiece: true)) is null) ok = false;
                     if (ok) result.Add(new Exploit(e.Id!, e.Category!, e.Points!.Value, hidden, e.Name!, e.Text!, e.Hint, when!, reward));
                 }
                 return result;
@@ -900,14 +920,21 @@ namespace EdS.Data.Collections
                 return result;
             }
 
-            private CollectionReward? Reward(RewardData x, string p)
+            private CollectionReward? Reward(RewardData x, string p, bool allowPiece = false)
             {
                 bool ok = true;
-                if (x.Title is null && x.Look is null && x.Slots is null) { _r.Add(p, ValidationCode.InvalidValue, "une récompense donne un titre, une apparence ou des places de personnage."); return null; }
+                if (x.Title is null && x.Look is null && x.Slots is null && x.Piece is null) { _r.Add(p, ValidationCode.InvalidValue, "une récompense donne un titre, une apparence, des places de personnage ou (haut fait) un meuble."); return null; }
+                if (x.Piece != null)
+                {
+                    if (!allowPiece) { _r.Add(p + ".piece", ValidationCode.InvalidValue, "un meuble ne se donne qu'avec un haut fait, pas avec un palier de points."); ok = false; }
+                    else if (Version < PostcardsSince) { _r.Add(p + ".piece", ValidationCode.UnknownField, $"« piece » inconnu en version {Version} (meuble d'un haut fait : version {PostcardsSince})."); ok = false; }
+                    else if (!Item(x.Piece, p + ".piece", "meuble remis")) ok = false;
+                    else if (!_rewardPieces.Add(x.Piece)) { _r.Add(p + ".piece", ValidationCode.DuplicateId, $"meuble « {x.Piece} » déjà remis par un autre haut fait."); ok = false; }
+                }
                 if (x.Title != null && !TitleIds.Contains(x.Title)) { _r.Add(p + ".title", ValidationCode.UnknownReference, $"titre « {x.Title} » absent des titres."); ok = false; }
                 if (x.Look != null && !LookIds.Contains(x.Look)) { _r.Add(p + ".look", ValidationCode.UnknownReference, $"apparence « {x.Look} » absente des apparences."); ok = false; }
                 if (x.Slots is int s && (s < 1 || s > MaxSlots)) { _r.Add(p + ".slots", ValidationCode.OutOfRange, $"places de personnage hors de [1, {MaxSlots}]."); ok = false; }
-                return ok ? new CollectionReward(x.Title, x.Look, x.Slots ?? 0) : null;
+                return ok ? new CollectionReward(x.Title, x.Look, x.Slots ?? 0, x.Piece) : null;
             }
 
             private ExploitCondition? Condition(ConditionData c, string p)
@@ -953,6 +980,8 @@ namespace EdS.Data.Collections
                     if (!Metrics.TryGetValue(c.Metric, out CollectionMetric m)) { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue : {string.Join(", ", Metrics.Keys)}."); return null; }
                     if (m >= CollectionMetric.Treasures && Version < ExplorationMetricsSince)
                     { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (exploration : version {ExplorationMetricsSince})."); return null; }
+                    if (m >= CollectionMetric.Postcards && Version < PostcardsSince)
+                    { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (album de cartes postales : version {PostcardsSince})."); return null; }
                     if (m >= CollectionMetric.Rares && Version < ArenaMetricsSince)
                     { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (rares et arène : version {ArenaMetricsSince})."); return null; }
                     if ((m == CollectionMetric.SpeciesPercent || m == CollectionMetric.BooksPercent || m == CollectionMetric.TrophiesPercent) && c.AtLeast > 100)
