@@ -1885,7 +1885,7 @@
         "name": "text.v3246d.recipe.poisson_fume",
         "profession": "peche",
         "requiredLevel": 1,
-        "place": "lac",
+        "place": "feu_de_camp",
         "inputs": [
           {
             "item": "item.perche",
@@ -1907,7 +1907,7 @@
         "name": "text.v3246d.recipe.panier_de_la_criee",
         "profession": "peche",
         "requiredLevel": 1,
-        "place": "lac",
+        "place": "feu_de_camp",
         "inputs": [
           {
             "item": "item.gardon",

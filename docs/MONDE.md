@@ -3163,7 +3163,7 @@ Mêmes règles de place qu'en V3.24.6c (plus de 6 m, 3,5 m, 5 m des portes), vé
 - **Demande** : 9 clients (+7 au grand jour de marché, +3 un jour de fête), 115 % l'hiver, 90 % l'été, 90 % sous la pluie, 60 % sous l'orage.
 - **Pièces** : gardon 14, perche 20, truite 30, brochet 75, lotte 45, omble chevalier 62, carpe dorée 160 (prix ordinaires) ; poisson fumé 34 et
   panier de la criée 110 (sans fraîcheur).
-- **Recettes nouvelles** : poisson fumé (deux perches, un bois : 2) et panier de la criée (3 gardons, 2 perches), tous deux au bord du lac, près des pontons (un atelier de plus sur la carte).
+- **Recettes nouvelles** : poisson fumé (deux perches, un bois : 2) et panier de la criée (3 gardons, 2 perches), tous deux au feu de camp du village.
 - **Commandes** : la table de l'auberge (Mathurin), la **criée du ponton** (Maclou), l'abbaye (frère Aubin), les vivres de Baudouin, le dîner
   d'Ermeline Vaudry, la soupe de la relève (le capitaine Bérenger), le vivier du château (Enguerrand), les lottes de Gaspard l'hiver ; fêtes :
   la **Veillée** (« veillee ») et les **Feux du Seuil** (« feu »).
@@ -3194,6 +3194,12 @@ Mêmes règles de place qu'en V3.24.6c (plus de 6 m, 3,5 m, 5 m des portes), vé
 | L'**hospice reconstruit** (sœur Hildegarde, une fois le dortoir de l'abbaye relevé) | quatre onguents, deux bancs, un mortier | 890 |
 | Le **convoi des mineurs** (Wilfrid) | deux ferrures, une roue, un panier de la criée | 910 |
 | La **vitrine des sept métiers** (Maître Eudes) | une ou deux pièces de chaque échoppe | 1 500 |
+
+### Le dialogue du prévôt
+
+Essai en jeu du 21 décembre 2026 : avec une ligne par échoppe, sa fenêtre touchait le bas de l'écran. Elle n'affiche **jamais plus de six
+réponses** : ses questions, la commande croisée, « **Louer un étal…** » et « **Mon registre…** », qui ouvrent chacun leur menu (trois échoppes par
+page au-delà de quatre, « La suite… », « Revenir »), et toujours « Au revoir » en dernier.
 
 ### Maître artisan des Vallons
 

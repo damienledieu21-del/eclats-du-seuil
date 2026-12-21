@@ -31602,12 +31602,6 @@
                 "next": "commis"
               },
               {
-                "text": "text.v3246d.prevot.croisees",
-                "conditions": [],
-                "effects": [],
-                "next": "croisees"
-              },
-              {
                 "text": "text.v3246b.prevot.partir",
                 "conditions": [],
                 "effects": [],

@@ -493,11 +493,9 @@ public class V3246dPoissonnerieComptoirTests
         AdventureSession a = OpenEssai(EssaiSave.CrossPlace);
         Assert.Equal(6, a.World.MasterStalls);
         Assert.True(a.Interact());
-        Assert.Contains("Et les commandes croisées ?", a.DialogueAnswers);
         int deliver = a.DialogueAnswers.ToList().FindIndex(x => x.StartsWith("[Commande croisée] Livrer Les fiancés du Bourg", StringComparison.Ordinal));
         Assert.True(deliver >= 0, string.Join(" | ", a.DialogueAnswers));
         Assert.Contains("Alliance au cristal 2/2", a.DialogueAnswers[deliver], StringComparison.Ordinal);
-        Assert.Equal(7, a.DialogueAnswers.Count(x => x.StartsWith("[Registre]", StringComparison.Ordinal)));
         long money = a.World.Money;
         a.DrainMessages();
         Assert.Equal(DialogueRefusal.None, a.Choose(deliver));
@@ -510,6 +508,81 @@ public class V3246dPoissonnerieComptoirTests
         Assert.Equal(1, a.World.Inventory.Count(Sign));
         a.Save();
         Assert.Equal(1, SaveJsonReader.ReadFile(a.SavePath).Save!.Character!.Stalls.Cross.Done);
+    }
+
+    /// <summary>
+    /// Essai en jeu du 21 décembre 2026 : avec sept échoppes, le prévôt n'affiche jamais plus de six réponses (la fenêtre et les touches 1 à 9
+    /// suffisent), louées, à louer ou mêlées, commande croisée ou non, à tous ses nœuds ; « Au revoir » toujours en dernier ; toutes les échoppes
+    /// s'atteignent.
+    /// </summary>
+    [Theory]
+    [InlineData(EssaiSave.CrossPlace)]   // les sept louées, une commande croisée en cours
+    [InlineData(EssaiSave.ProvostPlace)]   // une louée, puis toutes, une à une
+    public void Le_prevot_montre_six_reponses_au_plus_et_au_revoir_en_dernier(string place)
+    {
+        AdventureSession a = OpenEssai(place);
+        Assert.True(a.Interact());
+        void Check()
+        {
+            Assert.InRange(a.DialogueAnswers.Count, 1, AdventureSession.MaxProvostAnswers);
+            Assert.Equal("Au revoir, maître Eudes.", a.DialogueAnswers[a.DialogueAnswers.Count - 1]);
+            Assert.Equal(1, a.DialogueAnswers.Count(x => x == "Au revoir, maître Eudes."));
+        }
+        void Pick(string label)
+        {
+            Assert.Equal(DialogueRefusal.None, a.Choose(a.DialogueAnswers.ToList().FindIndex(x => x.StartsWith(label, StringComparison.Ordinal))));
+            Check();
+        }
+        HashSet<string> Walk(string menu, string prefix)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            Pick(menu);
+            for (int page = 0; page < 4; page++)
+            {
+                seen.UnionWith(a.DialogueAnswers.Where(x => x.StartsWith(prefix, StringComparison.Ordinal)));
+                if (a.DialogueAnswers.Contains("La suite…")) Pick("La suite…");
+            }
+            Pick("Revenir");
+            return seen;
+        }
+        Assert.Equal(6, AdventureSession.MaxProvostAnswers);
+        Check();
+        foreach (string question in new[] { "Et ces paliers", "Et qui tient l'étal", "Et les commandes croisées ?", "Et ces paliers", "Et les commandes croisées ?" }) Pick(question);
+        a.CloseDialogue();
+        Assert.True(a.Interact());
+        int mine = a.World.StallsState.Rented.Count;
+        for (int step = mine; ; step++)
+        {
+            Assert.Equal(step, Walk("Mon registre…", "[Registre]").Count);
+            if (step == 7) break;
+            Assert.Equal(7 - step, Walk("Louer un étal…", "[Étal]").Count);
+            Pick("Louer un étal…");
+            Pick("[Étal]");
+            Assert.Equal(step + 1, a.World.StallsState.Rented.Count);
+            if (a.DialogueAnswers.Contains("Revenir")) Pick("Revenir");
+        }
+        Assert.DoesNotContain("Louer un étal…", a.DialogueAnswers);   // plus rien à louer
+        // « Au revoir » referme, même depuis un menu ; le dialogue suivant reprend au principal.
+        Pick("Mon registre…");
+        Assert.Equal(DialogueRefusal.None, a.Choose(a.DialogueAnswers.Count - 1));
+        Assert.Null(a.Dialogue);
+        Assert.Equal(DialogueRefusal.NoSuchChoice, a.Choose(0));
+        Assert.True(a.Interact());
+        Assert.Contains("Mon registre…", a.DialogueAnswers);
+        Assert.Equal(DialogueRefusal.NoSuchChoice, a.Choose(6));
+    }
+
+    [Fact]
+    public void Titre_de_l_etal_au_singulier()
+    {
+        AdventureSession a = OpenEssai(EssaiSave.StallPlace);
+        Assert.True(a.Interact());
+        Assert.Equal("L'étal (1 case prise sur 6)", a.StallSlotsTitle);
+        StallBagLine line = a.StallBag().First(l => l.Item == "item.croissant_au_beurre");
+        Assert.True(a.PlaceOnStall(line.Place, 1));
+        Assert.Equal("L'étal (2 cases prises sur 6)", a.StallSlotsTitle);
+        Assert.True(a.TakeFromStall(1) && a.TakeFromStall(0));
+        Assert.Equal("L'étal (0 case prise sur 6)", a.StallSlotsTitle);
     }
 
     [Fact]

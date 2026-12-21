@@ -2324,6 +2324,7 @@
       {
         "id": "item.poisson_fume",
         "name": "Poisson fumé",
+        "icon": "gardon",
         "type": "material",
         "rarity": "common",
         "stack": 10
@@ -2331,6 +2332,7 @@
       {
         "id": "item.panier_de_la_criee",
         "name": "Panier de la criée",
+        "icon": "gardon",
         "type": "material",
         "rarity": "common",
         "stack": 5

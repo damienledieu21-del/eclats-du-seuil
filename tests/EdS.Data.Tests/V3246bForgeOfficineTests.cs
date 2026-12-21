@@ -606,24 +606,33 @@ public class V3246bForgeOfficineTests
         Assert.True(a.World.ProvostInReach());
         Assert.True(a.Interact());
         Assert.Equal("Maître Eudes, le prévôt du marché", a.DialogueNpc);
+        // V3.24.6d (essai en jeu) : deux menus, « Louer un étal… » et « Mon registre… », au lieu d'une ligne par échoppe.
+        int Answer(string label)
+        {
+            int at = a.DialogueAnswers.ToList().IndexOf(label);
+            Assert.True(at >= 0, label + " absent de : " + string.Join(" | ", a.DialogueAnswers));
+            return at;
+        }
         // La boulangerie, louée à l'étal par une partie d'avant le prévôt (repli) : au registre ; la forge et l'officine à louer.
-        IReadOnlyList<string> answers = a.DialogueAnswers;
-        int rentForge = answers.ToList().IndexOf("[Étal] Louer l'étal « Forge-armurerie » (200 cuivre)");
-        Assert.True(rentForge >= 0, string.Join(" | ", answers));
-        Assert.Contains("[Étal] Louer l'étal « Officine » (200 cuivre)", answers);
-        int ledger = answers.ToList().IndexOf("[Registre] Où en est mon échoppe « Boulangerie » ?");
-        Assert.True(ledger > rentForge);
-        Assert.DoesNotContain(answers, x => x.Contains("« Boulangerie » (", StringComparison.Ordinal));
+        Assert.Equal(DialogueRefusal.None, a.Choose(Answer("Mon registre…")));
+        Assert.DoesNotContain(a.DialogueAnswers, x => x.StartsWith("[Étal]", StringComparison.Ordinal));
         a.DrainMessages();
-        Assert.Equal(DialogueRefusal.None, a.Choose(ledger));
+        Assert.Equal(DialogueRefusal.None, a.Choose(Answer("[Registre] Où en est mon échoppe « Boulangerie » ?")));
         Assert.Contains(a.DrainMessages(), m => m == "Le prévôt lit son registre : « Boulangerie », Mitron · réputation de métier 120 / 1000 · 6 cases "
             + "· palier suivant : « Fournier » à 300 (9 cases).");
+        Assert.Equal(DialogueRefusal.None, a.Choose(Answer("Revenir")));
+        Assert.Equal(DialogueRefusal.None, a.Choose(Answer("Louer un étal…")));
+        Assert.DoesNotContain(a.DialogueAnswers, x => x.Contains("« Boulangerie »", StringComparison.Ordinal));
+        Assert.Contains("[Étal] Louer l'étal « Officine » (200 cuivre)", a.DialogueAnswers);
         long money = a.World.Money;
-        Assert.Equal(DialogueRefusal.None, a.Choose(a.DialogueAnswers.ToList().IndexOf("[Étal] Louer l'étal « Forge-armurerie » (200 cuivre)")));
+        Assert.Equal(DialogueRefusal.None, a.Choose(Answer("[Étal] Louer l'étal « Forge-armurerie » (200 cuivre)")));
         Assert.Equal(money - 200, a.World.Money);
         Assert.Contains(a.DrainMessages(), m => m == "Le prévôt inscrit ton nom à son registre : l'étal « Forge-armurerie » est à toi (200 cuivre). En ton absence, Perrot le tiendra.");
         Assert.DoesNotContain("[Étal] Louer l'étal « Forge-armurerie » (200 cuivre)", a.DialogueAnswers);
+        Assert.Equal(DialogueRefusal.None, a.Choose(Answer("Revenir")));
+        Assert.Equal(DialogueRefusal.None, a.Choose(Answer("Mon registre…")));
         Assert.Contains("[Registre] Où en est mon échoppe « Forge-armurerie » ?", a.DialogueAnswers);
+        Assert.Equal(DialogueRefusal.None, a.Choose(Answer("Revenir")));
         // Le dialogue parle des paliers et des commis.
         Assert.Contains(a.DialogueAnswers, x => x == "Et ces paliers, de quoi s'agit-il ?");
         a.CloseDialogue();
@@ -644,6 +653,6 @@ public class V3246bForgeOfficineTests
             Assert.True(Texts.Has(m.Groups[1].Value), m.Groups[1].Value);
         Assert.True(Texts.Has("text.v3246.stall.why.seeprovost"));
         string game = File.ReadAllText(Path.Combine(root, "src", "EdS.Runtime", "AdventureSession.cs"));
-        Assert.Contains(".Concat(HomeAnswers).Concat(StallAnswers)", game, StringComparison.Ordinal);
+        Assert.Contains("ProvostMenu is IReadOnlyList<", game, StringComparison.Ordinal);
     }
 }

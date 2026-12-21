@@ -262,6 +262,9 @@ public class V3246cMenuiserieLapidaireTests
         foreach ((string stall, string title) in new[] { (Joinery, "Menuiserie"), (Lapidary, "Atelier de lapidaire") })
         {
             long money = a.World.Money;
+            if (!a.DialogueAnswers.Contains("Revenir")) Assert.Equal(DialogueRefusal.None, a.Choose(a.DialogueAnswers.ToList().IndexOf("Louer un étal…")));   // V3.24.6d : le menu
+            for (int page = 0; page < 3 && !a.DialogueAnswers.Any(x => x.Contains($"« {title} »", StringComparison.Ordinal)); page++)
+                Assert.Equal(DialogueRefusal.None, a.Choose(a.DialogueAnswers.ToList().IndexOf("La suite…")));
             int rent = a.DialogueAnswers.ToList().IndexOf($"[Étal] Louer l'étal « {title} » (200 cuivre)");
             Assert.True(rent >= 0, string.Join(" | ", a.DialogueAnswers));
             Assert.Equal(DialogueRefusal.None, a.Choose(rent));

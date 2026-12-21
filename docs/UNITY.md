@@ -2395,7 +2395,9 @@ Guillemette, Odon et Enguerrand prennent l'apparence générique des villageois.
 **V3.24.6d** (poissonnerie, comptoir de minerai, commandes croisées, [MONDE.md](MONDE.md#poissonnerie-comptoir-de-minerai-commandes-croisées-et-maître-artisan-v3246d)) :
 `StallView` dessine la poissonnerie (toile d'eau, poissons allongés, plus clairs quand ils sont du jour) et le comptoir (toile rouille, blocs de minerai) ; la
 fenêtre de l'échoppe dit « (du jour) » sur une case fraîche et « dont N du jour » dans le sac. Les commandes croisées passent par la fenêtre de dialogue du
-prévôt (« [Commande croisée] … »). L'enseigne du maître artisan prend le socle des trophées (`LotCModels`). Rien n'a été vu dans Unity
+prévôt (« [Commande croisée] … »). L'enseigne du maître artisan prend le socle des trophées (`LotCModels`).
+Essai en jeu du 21 décembre 2026 : la fenêtre du prévôt n'a jamais plus de six réponses (menus « Louer un étal… » et « Mon registre… ») ; une longue
+réponse de dialogue rétrécit dans son bouton. Rien n'a été vu dans Unity
 depuis le cloud.
 
 ## Nuits de lune fendue (V3.24.7)

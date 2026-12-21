@@ -160,7 +160,7 @@ namespace EdS.Tools.Saves
                 new EssaiTarget("prévôt du marché", ProvostX, ProvostZ, 3), Minute: 9 * 60 + 10),
             new EssaiPlace(ProvostPlace, AdventureSession.ZoneId, "place_du_bourg",
                 "au bout est du marché du Bourg, à l'entrée de la rue du Marché, devant Maître Eudes, le prévôt du marché : F lui parle ; "
-                + "« [Étal] Louer l'étal … » pour les échoppes pas encore louées (200 cuivre chacune), « [Registre] » pour la boulangerie, déjà louée à l'étal par une partie d'avant lui (le repli) ; "
+                + "« Louer un étal… » pour les échoppes pas encore louées (200 cuivre chacune), « Mon registre… » pour la boulangerie, déjà louée à l'étal par une partie d'avant lui (le repli) ; "
                 + "les paliers et les commis dans son dialogue",
                 new EssaiTarget("prévôt du marché", ProvostX, ProvostZ, 3), Minute: 9 * 60 + 10),
         };
