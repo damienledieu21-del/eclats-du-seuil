@@ -2996,7 +2996,7 @@ Chez Ysarn, les offres restent jamais masquées (« Autre chose à me demander ?
 choix) ; le choix et l'attente passent avant l'attente des éclats.
 
 **Formats et versions** : exploration (genre `echo` au schéma 2, contenu 0.6.0), **sauvegarde v47** (« echo.… » dans `exploration.done`),
-textes 0.76.0 (0.75.0 est pris par la V3.24.9, onglet Chronique), histoire 0.50.0, objets 0.38.0, collections 0.12.0, chronique 0.2.0 ([DONNEES.md](DONNEES.md#exploration-récompensée-v319)) ;
+textes 0.77.0 (0.75.0 et 0.76.0 sont pris par la V3.24.9, onglet Chronique et album complet), histoire 0.50.0, objets 0.39.0, collections 0.13.0, chronique 0.2.0 ([DONNEES.md](DONNEES.md#exploration-récompensée-v319)) ;
 moteur, règles et journaux inchangés. Lieux d'essai **`echos-souvenirs`** (crépuscule, devant « Les douze ») et **`echos-douze`** (la nuit,
 devant la pierre de la reine, les douze autres regardés). Tests : `V3248EchosTests`, `V3248EchosQueteTests` (dans `V257QuetesTests`).
 

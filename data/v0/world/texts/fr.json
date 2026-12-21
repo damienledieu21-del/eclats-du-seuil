@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.76.0-provisoire",
+  "contentVersion": "0.77.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -4213,6 +4213,11 @@
       "text.ui.collections.trophy": "Trophée : {0}. À exposer dans ta maison.",
       "text.ui.collections.trophy_owned": "Trophée : {0}.",
       "text.ui.collections.trophy_waiting": "Un trophée t'attend : fais de la place dans ton sac.",
+      "text.ui.v3249.collections.piece": "{0} : à accrocher dans ta maison (N).",
+      "text.ui.v3249.collections.piece_waiting": "Un meuble t'attend, récompense d'un haut fait : fais de la place dans ton sac.",
+      "text.v3249.exploit.album_complet.name": "Album complet",
+      "text.v3249.exploit.album_complet.text": "Retrouver les 22 cartes postales des Vallons avec le mode photo. Le cadre des Vallons ira dans ta maison.",
+      "text.v3249.titre.album_complet": "Collectionneur de paysages",
       "text.ui.collections.book_read": "Livre rangé dans ta bibliothèque : {0}.",
       "text.ui.collections.refus.notbook": "Ce n'est pas un livre à lire.",
       "text.ui.collections.refus.nothingthere": "Tu n'as pas ce livre.",

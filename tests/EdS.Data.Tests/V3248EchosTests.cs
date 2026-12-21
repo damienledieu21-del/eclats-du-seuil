@@ -146,7 +146,7 @@ public sealed class V3248EchosTests
     public void Collections_chronique_et_objet()
     {
         CollectionsBook collections = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal("0.12.0-provisoire", collections.ContentVersion);
+        Assert.Equal("0.13.0-provisoire", collections.ContentVersion);
         Exploit treize = collections.Exploits.Single(e => e.Id == "exploit.v3248.echos_qui_racontent");
         Assert.Equal((WorldSession.EchoesAllFact, "title.v3248.temoin_de_la_rupture", true), (treize.When.Facts.Single(), treize.Reward!.Title, treize.Hidden));
         Exploit nom = collections.Exploits.Single(e => e.Id == "exploit.v3248.le_nom_gratte");

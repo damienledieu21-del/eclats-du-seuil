@@ -68,6 +68,12 @@ namespace EdS.World
 
         /// <summary>Apparence débloquée (<see cref="CollectionEvent.Id"/> : l'apparence).</summary>
         LookEarned = 8,
+
+        /// <summary>
+        /// V3.24.9 : un haut fait est gagné mais son meuble attend une place dans l'inventaire (<see cref="CollectionEvent.Id"/> : le haut fait ;
+        /// annoncé une fois par session). Le haut fait n'est inscrit qu'avec son meuble : rien n'est perdu ni donné en double.
+        /// </summary>
+        ExploitPieceWaiting = 9,
     }
 
     /// <summary>V3.17 : une annonce des collections.</summary>
@@ -120,7 +126,7 @@ namespace EdS.World
         private readonly List<CollectionEvent> _collectionEvents = new List<CollectionEvent>();
         private long _collectionsTicks;
         private bool _collectionsDirty = true;
-        private bool _trophyWaitingAnnounced;
+        private bool _trophyWaitingAnnounced, _exploitPieceWaitingAnnounced;
         private long _safePointsSeen = -1;
         private Species? _baneSpecies;
 
@@ -352,11 +358,19 @@ namespace EdS.World
                 {
                     SavedCollections state = _character.Collections;
                     if (state.Exploits.Contains(e.Id) || !Meets(e.When, book, memo)) continue;
+                    // V3.24.9 : le meuble d'un haut fait (le cadre des Vallons) est remis avec lui, en entier ou pas du tout : sac plein, le
+                    // haut fait attend (annoncé une fois par session) et se retente à la vérification suivante.
+                    if (e.Reward?.Piece is string piece && Inventory.Add(piece, 1) != InventoryRefusal.None)
+                    {
+                        if (!_exploitPieceWaitingAnnounced) _collectionEvents.Add(new CollectionEvent(CollectionEventKind.ExploitPieceWaiting, e.Id));
+                        _exploitPieceWaitingAnnounced = true;
+                        continue;
+                    }
                     int pointsBefore = Points(book, state);
                     _character = _character.WithCollections(state.WithExploit(e.Id));
                     changed = true;
                     memo.Remove(CollectionMetric.Exploits);
-                    _collectionEvents.Add(new CollectionEvent(CollectionEventKind.ExploitUnlocked, e.Id, e.Points));
+                    _collectionEvents.Add(new CollectionEvent(CollectionEventKind.ExploitUnlocked, e.Id, e.Points, e.Reward?.Piece));
                     if (e.Reward != null) Rewarded(book, state, e.Reward);
                     int pointsAfter = checked(pointsBefore + e.Points);
                     foreach (PointTier tier in book.Tiers)
@@ -451,6 +465,8 @@ namespace EdS.World
                 case CollectionMetric.Puzzles: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Puzzle);
                 case CollectionMetric.HuntsDone: return ExplorationCount(EdS.Data.Exploration.DiscoveryKind.Hunt);
                 case CollectionMetric.Exploration: return DiscoveriesDone;
+                // V3.24.9 : l'album du mode photo (les cartes du catalogue seulement : une carte d'un ancien catalogue ne compte pas).
+                case CollectionMetric.Postcards: return _character.Exploration.Postcards.Count(id => Postcards.Of(id) != null);
                 default: return 0;
             }
         }
