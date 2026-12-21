@@ -459,10 +459,12 @@ public class V3245MeteoTests
         Assert.Equal(FireAction.Fill, w.FireActionHere);
         Assert.Equal(FireRefusal.None, w.ActOnFire());
         Assert.True(w.FieldFireNow!.Bucket);
+        Assert.True(w.CarriesBucket);   // essai du 21 décembre 2026 : le seau à la main, F ne parle pas au compagnon qui suit
         Assert.Equal(FireAction.Douse, w.FireActionHere);
         int flour = w.Inventory.Count("item.farine_de_ble");
         long money = w.Money;
         Assert.Equal(FireRefusal.None, w.ActOnFire());
+        Assert.False(w.CarriesBucket);
         notices.Clear();
         for (int i = 0; i < 3; i++) notices.AddRange(w.Step().Events);
         Assert.Null(w.FieldFireNow);

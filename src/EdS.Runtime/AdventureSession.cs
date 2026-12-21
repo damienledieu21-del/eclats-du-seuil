@@ -1177,13 +1177,24 @@ namespace EdS.Runtime
         /// <summary>
         /// V3.23.10 (essai en jeu du 15 décembre 2026 : deux Gaspard au feu de camp) : un PNJ qui suit la troupe (Gaspard compagnon actif,
         /// <see cref="WorldSession.CompanionNpcs"/>) est toujours à deux pas : il ne prend la touche F avant le reste (récolte, pêche, portes,
-        /// fouille) que si l'étape en cours d'une quête l'attend (lui parler, lui livrer) ; sinon on lui parle par F quand rien d'autre n'est à
-        /// portée (<see cref="TroopNpcInReach"/>).
+        /// fouille) que s'il a une quête à finir ou une quête principale à donner (<see cref="Narrative.HasQuestBusiness"/>) ; sinon on lui parle
+        /// par F quand rien d'autre n'est à portée (<see cref="TroopNpcInReach"/>). Essai du 21 décembre 2026 : jamais quand la troupe se tait
+        /// (<see cref="TroopSilent"/>), quête ou non.
         /// </summary>
-        private bool Quiet(Npc npc) => World.NpcWithTroop(npc) && World.Narrative?.StepAwaits(npc.Id) != true;
+        private bool Quiet(Npc npc) => World.NpcWithTroop(npc) && (TroopSilent || World.Narrative?.HasQuestBusiness(npc.Id) != true);
 
-        /// <summary>V3.23.10 : PNJ qui suit la troupe, à portée de parole, à qui F parle quand rien d'autre n'est à portée ; null sinon.</summary>
-        public Npc? TroopNpcInReach => Me is GroundVector p
+        /// <summary>
+        /// Essai du 21 décembre 2026 (seau plein, un sanglier qui charge : F ouvrait le dialogue de Gaspard) : la touche d'action ne parle
+        /// jamais à un PNJ qui suit la troupe en plein combat (un ennemi engagé, ou calme mais tout près : la règle du voyage rapide), le seau
+        /// à la main, ou pendant une course héroïque (où que l'on soit, comme ses règles). Un PNJ à son poste n'est pas concerné.
+        /// </summary>
+        public bool TroopSilent => World.HeroicRun != null || World.CarriesBucket || World.InCombatForTravel;
+
+        /// <summary>
+        /// V3.23.10 : PNJ qui suit la troupe, à portée de parole, à qui F parle quand rien d'autre n'est à portée ; null sinon, ou quand la
+        /// troupe se tait (<see cref="TroopSilent"/>).
+        /// </summary>
+        public Npc? TroopNpcInReach => Me is GroundVector p && !TroopSilent
             ? HereNpcs.Where(n => World.NpcWithTroop(n) && Within(p, World.NpcPosition(n), Narrative.TalkRange))
                 .OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
 
@@ -1206,6 +1217,7 @@ namespace EdS.Runtime
                 foreach (Npc n in HereNpcs)
                 {
                     if (n.Id == _closerSaidFor || n.Id != awaited) continue;
+                    if (World.NpcWithTroop(n) && TroopSilent) continue;   // essai du 21 décembre 2026
                     GroundVector at = World.NpcPosition(n);
                     if (!Within(p, at, QuestTalkNear) || Within(p, at, Narrative.TalkRange)) continue;
                     long d = Distance2(p, at);
@@ -1280,10 +1292,10 @@ namespace EdS.Runtime
             if (ChestInReach != null) return TakeChest();
             // V2.52a : puis un secret de la zone (coffre ou stèle de l'Envers), même touche.
             if (SecretInReach != null) return OpenSecret();
-            // V3.19 : puis l'exploration récompensée (trésor, pierre gravée, élément d'une énigme, trace d'une piste), même touche.
-            if (DiscoveryInReach) return InteractDiscovery();
-            // V3.21 : puis un piège à désarmer (mécanisme, levier) ou le sceau de l'Érance, même touche.
-            if (DungeonInReach) return InteractDungeon();
+            // V3.19 : puis l'exploration récompensée (trésor, pierre gravée, élément d'une énigme, trace d'une piste) ; V3.21 : un piège à
+            // désarmer (mécanisme, levier), le sceau de l'Érance, la pierre de l'Héroïque ; même touche. Essai du 21 décembre 2026 : entre
+            // eux, le plus proche (NearestAction), comme l'indication.
+            if (NearestAction is ActionTarget near) return near.IsDiscovery ? InteractDiscovery() : InteractDungeon();
             // V3.23 : puis un objectif brisé par le Grand Solitaire, à réparer (palissade, porte, auvent), même touche.
             if (WorldBossDamageInReach != null) return RepairWorldBossDamage();
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
@@ -1381,9 +1393,9 @@ namespace EdS.Runtime
                 return false;
             }
             // Essai du 1er décembre 2026 : « personne à qui parler » à 5 m d'Odile ; la quête suivie l'attend : on dit de s'approcher.
-            if (QuestNpcNearby is Npc near)
+            if (QuestNpcNearby is Npc waiting)
             {
-                Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(near.Name))));
+                Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(waiting.Name))));
                 return false;
             }
             // V3.19 : rien à portée : on fouille les environs (un trésor caché tout près se montre) ; une carte au trésor de cette zone dans le
