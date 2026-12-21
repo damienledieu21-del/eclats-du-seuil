@@ -484,7 +484,8 @@ namespace EdS.Runtime
                 "item:item.trophee_dent_de_fer",
                 "item:item.trophee_braise_vive",
                 "item:item.trophee_tisseuse",
-                "item:item.trophee_couronne_de_la_fosse");
+                "item:item.trophee_couronne_de_la_fosse",
+                "item:item.meuble_cadre_des_vallons");   // V3.24.9 : le cadre de l'album complet, sur ce socle en attendant son modèle (le tableau de la guilde reste en attente)
             string[] names =
             {
                 "Épieu de batelier", "Couteau de corde", "Gilet de rive", "Cape courte de toile", "Nasse miniature",

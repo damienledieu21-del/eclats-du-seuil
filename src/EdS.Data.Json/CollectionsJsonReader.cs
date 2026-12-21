@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using EdS.Data.Collections;
 using EdS.Data.Crafting;
+using EdS.Data.Homes;
 using EdS.Data.Items;
 using EdS.Data.Json.Text;
 using EdS.Data.Story;
@@ -17,16 +18,16 @@ namespace EdS.Data.Json
     {
         public static string PathIn(string dataDirectory) => System.IO.Path.Combine(dataDirectory, "world", "collections.json");
 
-        public static CollectionsLoadResult ReadFile(string path, TextCatalog texts, ItemCatalog items, StoryBook? story = null, CraftingBook? crafting = null)
+        public static CollectionsLoadResult ReadFile(string path, TextCatalog texts, ItemCatalog items, StoryBook? story = null, CraftingBook? crafting = null, HomeBook? home = null)
         {
             var report = new ValidationReport();
-            return CollectionsValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), texts, items, story, crafting, report);
+            return CollectionsValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), texts, items, story, crafting, report, home);
         }
 
-        public static CollectionsLoadResult Read(string json, TextCatalog texts, ItemCatalog items, StoryBook? story = null, CraftingBook? crafting = null)
+        public static CollectionsLoadResult Read(string json, TextCatalog texts, ItemCatalog items, StoryBook? story = null, CraftingBook? crafting = null, HomeBook? home = null)
         {
             var report = new ValidationReport();
-            return CollectionsValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), texts, items, story, crafting, report);
+            return CollectionsValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), texts, items, story, crafting, report, home);
         }
 
         internal static CollectionsDocument ReadDocument(byte[]? json, ValidationReport report)
@@ -150,6 +151,7 @@ namespace EdS.Data.Json
                 ["title"] = (v, p) => r.Title = input.Text(v, p),
                 ["look"] = (v, p) => r.Look = input.Text(v, p),
                 ["slots"] = (v, p) => r.Slots = input.Int32(v, p),
+                ["piece"] = (v, p) => r.Piece = input.Text(v, p),   // V3.24.9 (version 4)
             }) ? r : null;
         }
 
