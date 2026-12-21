@@ -187,6 +187,7 @@ namespace EdS.Game
                     break;
                 case ExplorationMarkKind.Stone:
                 case ExplorationMarkKind.StoneRead:
+                    if (m.Key == MeteoLooks.StormStoneKey && StormStone(t, h, m.Kind == ExplorationMarkKind.StoneRead)) break;   // rendu de la météo (21 décembre 2026)
                     Box(PrimitiveType.Cube, "stele", color, t, new Vector3(l, h, w), new Vector3(0f, h / 2f, 0f));
                     Box(PrimitiveType.Cube, "socle", color * 0.8f, t, new Vector3(l * 1.3f, 0.2f, w * 1.6f), new Vector3(0f, 0.1f, 0f));
                     if (m.Kind == ExplorationMarkKind.StoneRead) Box(PrimitiveType.Cube, "signes", Gold, t, new Vector3(l * 0.6f, h * 0.35f, 0.02f), new Vector3(0f, h * 0.6f, w / 2f + 0.01f));
@@ -217,6 +218,39 @@ namespace EdS.Game
                     break;
             }
             return holder;
+        }
+
+        private static Material _stormSign;
+
+        /// <summary>
+        /// Rendu de la météo (21 décembre 2026) : la pierre de l'orage : une petite pierre levée du cercle (le modèle des grandes, à sa taille) ;
+        /// lue, son signe garde une lueur d'éclair sur ses deux faces. Faux sans le modèle : la stèle en formes simples reste.
+        /// </summary>
+        private static bool StormStone(Transform t, float height, bool read)
+        {
+            var size = FortMineLooks.SizeOf(FortMineLooks.StoneModel);
+            float length = height * (float)(size.Width / size.Height);
+            GameObject stone = MeteoView.KitModel(FortMineLooks.Folder + FortMineLooks.StoneModel, length, t);
+            if (stone == null) return false;
+            if (!read) return true;
+            Material sign = WorldMarkers.FireMaterial(ref _stormSign, "embleme", "Signe de la pierre de l'orage");
+            if (sign == null) return true;
+            sign.SetColor("_Tint", new Color(0.55f, 0.72f, 1f, 1f));
+            sign.SetFloat("_Opacity", 0.8f);
+            float face = height * (float)(size.Depth / size.Height) * 0.5f + 0.03f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = "signe";
+                Object.Destroy(quad.GetComponent<Collider>());
+                Renderer renderer = quad.GetComponent<Renderer>();
+                renderer.sharedMaterial = sign;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                quad.transform.SetParent(t, false);
+                quad.transform.localPosition = new Vector3(0f, height * 0.55f, side * face);
+                quad.transform.localScale = Vector3.one * height * 0.28f;
+            }
+            return true;
         }
 
         private static void Treasure(Transform t, ExplorationMark m, float l, float w, float h, Color color)
