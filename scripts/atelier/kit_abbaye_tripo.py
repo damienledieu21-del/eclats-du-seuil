@@ -4,7 +4,15 @@
 #        kit_abbaye_tripo.py <dossier de sortie> compte      (crédits réellement comptés par Tripo pour chaque tâche du dossier, et leur somme)
 # Chaque modèle brut va dans <sortie>/<code>/ (modèle .glb, note de la tâche sans adresse signée) ; le solde est relevé avant et après, mais
 # le compte est partagé avec les autres ateliers : seul « consumed_credit » de la tâche dit ce qu'elle a coûté (20 crédits par modèle).
+# V3.24.9 (garde-fous de tripo_sur.py) : l'identifiant de la tâche est écrit dès sa création ; un lancement interrompu est repris par son
+# identifiant (aucune seconde dépense) ; une tâche réussie dont le .glb manque (ou est vide, ou tronqué) est retéléchargée par son identifiant,
+# sans nouvelle dépense ; une nouvelle tâche ne part que sans tâche notée, après un échec, ou avec REFAIRE=1 (l'ancienne reste dans « anciennes ») ;
+# le .glb est reçu dans un temporaire vérifié (taille, Content-Length, en-tête glTF) puis remplacé d'un coup. Le solde d'après n'est plus noté
+# (le compte est partagé : il ne dit rien de la tâche).
 import json, os, sys, time, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # sous « python -I », le dossier du script n'est pas dans sys.path
+import tripo_sur  # noqa: E402
 
 API = "https://api.tripo3d.ai/v2/openapi"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,37 +37,28 @@ def balance():
 def generate(out, sheet, style):
     folder = os.path.join(out, sheet["code"])
     os.makedirs(folder, exist_ok=True)
-    before = balance()
-    body = {"type": "text_to_model", "prompt": sheet["prompt"] + " " + style,
-            "negative_prompt": "ground plane, terrain, grass, floor, people, character, multiple objects, low quality, blurry",
-            "texture": True, "pbr": True, "face_limit": int(os.environ.get("FACE_LIMIT", "20000"))}
-    if os.environ.get("MODEL_VERSION"):
-        body["model_version"] = os.environ["MODEL_VERSION"]
-    task = call("/task", body)["data"]["task_id"]
-    print(sheet["code"], sheet["nom"], "tâche", task, flush=True)
-    while True:
-        time.sleep(8)
-        data = call("/task/" + task)["data"]
-        if data["status"] in ("success", "failed", "cancelled", "unknown", "banned", "expired"):
-            break
-    after = balance()
-    old = os.path.join(folder, "tache.json")
-    previous = []
-    if os.path.exists(old):
-        was = json.load(open(old))
-        previous = was.get("anciennes", []) + [was["tache"]]
-    note = {"anciennes": previous, "code": sheet["code"], "nom": sheet["nom"], "tache": task, "etat": data["status"], "solde_avant": before, "solde_apres": after,
-            "credits": data.get("consumed_credit"), "corps": {k: v for k, v in body.items()}}
-    if data["status"] == "success":
-        result = data.get("output") or {}
-        url = result.get("pbr_model") or result.get("model") or (data.get("result", {}).get("pbr_model") or {}).get("url")
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"}), timeout=300) as r, \
-                open(os.path.join(folder, sheet["nom"] + ".glb"), "wb") as f:
-            f.write(r.read())
-    with open(os.path.join(folder, "tache.json"), "w") as f:
-        json.dump(note, f, ensure_ascii=False, indent=1)
-    print(sheet["code"], data["status"], "crédits de la tâche :", data.get("consumed_credit"), "solde (compte partagé) :", after, flush=True)
-    return data["status"] == "success"
+    path = os.path.join(folder, "tache.json")
+    note = None
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            note = json.load(f)
+
+    def create():   # appelée seulement quand une nouvelle tâche (payante) est permise
+        before = balance()
+        body = {"type": "text_to_model", "prompt": sheet["prompt"] + " " + style,
+                "negative_prompt": "ground plane, terrain, grass, floor, people, character, multiple objects, low quality, blurry",
+                "texture": True, "pbr": True, "face_limit": int(os.environ.get("FACE_LIMIT", "20000"))}
+        if os.environ.get("MODEL_VERSION"):
+            body["model_version"] = os.environ["MODEL_VERSION"]
+        task = call("/task", body)["data"]["task_id"]
+        fresh = {"anciennes": (note.get("anciennes", []) + [note["tache"]]) if note else [], "code": sheet["code"], "nom": sheet["nom"],
+                 "tache": task, "etat": None, "solde_avant": before, "credits": None, "corps": body}
+        tripo_sur.ecrire_json(path, fresh)   # l'identifiant d'abord
+        return fresh
+
+    _, ok = tripo_sur.etape_modele(call, note, os.path.join(folder, sheet["nom"] + ".glb"), None, create,
+                                   lambda done: tripo_sur.ecrire_json(path, done), refaire=bool(os.environ.get("REFAIRE")), nom=sheet["code"])
+    return ok
 
 
 if __name__ == "__main__":
