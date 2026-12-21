@@ -2388,6 +2388,10 @@ réponses « [Étal] Louer l'étal … » de son dialogue (fenêtre de dialogue 
 louée. Les PNJ nouveaux (Maître Eudes, Perrot, Mélisse, sœur Hildegarde) prennent l'apparence générique des villageois. Rien n'a été vu dans
 Unity depuis le cloud.
 
+**V3.24.6c** (menuiserie et atelier de lapidaire, [MONDE.md](MONDE.md#menuiserie-et-atelier-de-lapidaire-v3246c)) : mêmes étals de `StallView` ; auvent
+ocre et pièces de bois clair à la menuiserie, auvent bleu et pierres chez le lapidaire (`StripeOf`, `GoodsOf`, `ShapeOf` : une forme par métier).
+Guillemette, Odon et Enguerrand prennent l'apparence générique des villageois. Rien n'a été vu dans Unity depuis le cloud.
+
 ## Nuits de lune fendue (V3.24.7)
 
 Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fendue-v3247)).

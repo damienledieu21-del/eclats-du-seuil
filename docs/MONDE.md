@@ -3055,6 +3055,84 @@ d'avant lui ; acheter puis revendre ne rapporte rien à la forge-armurerie et à
 commis en ton absence ; plafond et villageois une fois par jour ; commandes selon la saison ; lieux d'essai ; branchement Unity),
 `V3246EchoppesTests` (la location à l'étal gardée pour un catalogue de version 1).
 
+## Menuiserie et atelier de lapidaire (V3.24.6c)
+
+**Décisions de Damien du 19 décembre 2026, 20 h 30** (une échoppe pour chacun des 7 métiers, un commis par métier, un plafond par échoppe) ;
+lancement validé par Damien le 21 décembre 2026. Deux échoppes de plus sur le moteur commun, louées auprès de Maître Eudes comme les autres.
+Une seule règle nouvelle dans le moteur : une **commande peut vouloir des faits** (`stalls.json` version 3), pour que les gens d'une maison
+reconstruite ne commandent qu'une fois son chantier fini. Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des
+**propositions de Claude**, à relire et à juger en jeu.
+
+### Lieux et PNJ
+
+| Quoi | Où | Note |
+|---|---|---|
+| Étal de la **menuiserie** | (−1 099 ; −14,5), derrière l'auberge, tourné vers la place | à 8,1 m de la boulangerie ; avec elle, la forge-armurerie et le lapidaire, le rang des artisans au nord du marché |
+| Étal de l'**atelier de lapidaire** | (−1 077 ; −13,5), au nord-est | à 9,6 m de la forge-armurerie |
+| **Guillemette, la compagnonne de Maître Bertin** (commis de la menuiserie, créée) | (−1 055 ; 3), près du maître d'œuvre | vend à ton étal en ton absence, sans s'y tenir |
+| **Odon, le polisseur de pierres** (commis du lapidaire, créé) | (−1 066 ; −48), au sud-est du marché | de même |
+| **Enguerrand, l'intendant du château** (créé) | (−1 322 ; −707), dans la cour du château viticole | passe les commandes du pressoir, du chai et des bijoux |
+
+Les étals sont à plus de 6 m de toute place d'un PNJ (emplois du temps, abris de pluie et fêtes compris, prévôt et Vesprin compris), à 5 m au
+moins de toute porte ; les PNJ créés, à 3,5 m au moins de toute place d'un autre PNJ et à plus de 6 m des étals.
+
+### Menuiserie (bûcheronnage)
+
+- **Loyer** 200 cuivre ; **plafond** 450 cuivre par jour ; marché de 7 h à 18 h ; trois pièces par jour au plus pour Guillemette, sans
+  réputation ; paliers **Compagnon du rabot**, **Menuisier du marché**, **Maître menuisier des Vallons** (0, 300, 700 ; 6, 9, 12 cases).
+- **Demande** : 8 clients (+7 au grand jour de marché, +3 un jour de fête), 115 % à l'automne, 90 % l'hiver, 65 % sous la pluie, 45 % sous
+  l'orage ; 20 au plus.
+- **Pièces** : planche 48, écuelle de bois 32, caisse de marché 105, cheval de bois 62, chaise 120, banc 120, étagère 175, table 230, coffre
+  230, roue de charrette 260, établi 290, lit 340, armoire 340.
+- **Recettes nouvelles** (au moulin) : écuelles (une planche : 2), caisse de marché (2 planches), cheval de bois (une planche), roue de
+  charrette (3 planches, une ferrure).
+- **Commandes** : trois caisses pour l'épicerie (Bertille), six écuelles pour la soupe de la chapelle (frère Anselme), deux bancs pour
+  l'auberge (Mathurin), trois chevaux de bois (Margot, pour les enfants), une roue (Baudouin le convoyeur) et, rarement, le lit d'un
+  **mariage**. **Maisons reconstruites**, une fois leur chantier fini : deux tables pour le hameau (Jacquemin), deux lits pour le dortoir de
+  l'abbaye (frère Aubin), deux étagères pour le moulin à foulon (Gerberte), un coffre pour le relais du pont (Ombeline), deux chaises pour la
+  tour de signal (Aude). Fêtes : l'armoire de la **fête des Artisans** (« chef_oeuvre »), quatre chevaux de bois au **Givre** (« presents »).
+
+### Atelier de lapidaire (taille de pierre)
+
+- **Loyer** 200 cuivre ; **plafond** 450 cuivre par jour ; commis Odon ; paliers **Tailleur de pierre**, **Lapidaire du marché**, **Maître
+  lapidaire des Vallons**.
+- **Demande** : 7 clients (+6 au grand jour de marché, +5 un jour de fête), 110 % au printemps, 90 % l'hiver ; 75 % sous la pluie, 50 % sous
+  l'orage ; 20 au plus.
+- **Pièces** : pierre taillée 75, mortier de pierre 95, dalle gravée 160, pendentif de cristal 140, rune porte-bonheur 150, alliance au
+  cristal 165, banc de pierre 240, foyer 370. Comme les armes à la forge-armurerie, **les gemmes taillées et les runes qui se sertissent ne s'y vendent
+  pas** : elles valent 600 et 900 cuivre, plus que le plafond du jour. Le pendentif, l'alliance et la rune porte-bonheur sont des objets sans aucun
+  pouvoir.
+- **Recettes nouvelles** (à la carrière) : mortier (une pierre taillée), dalle gravée (2), pendentif (2 cristaux de roche), rune
+  porte-bonheur (une pierre taillée, un cristal), alliance (2 minerais de cuivre, un cristal).
+- **Commandes** : le **château viticole** (Enguerrand : trois dalles pour le pressoir l'été et l'automne, deux pour le chai l'hiver et le
+  printemps, deux pendentifs), les chantiers de Maître Bertin (quatre pierres taillées), les mortiers de Sauge et de sœur Hildegarde, les
+  runes des portes (Gaspard), un pendentif pour la voyageuse Aveline et, rarement, les alliances d'un **mariage** ; le foyer d'une maison relevée du
+  hameau et le banc du relais du pont, une fois leur chantier fini. Fêtes : trois runes pour les vœux de la **Nuit des Lanternes** (« voeu »),
+  deux pendentifs pour la **fête des Liens** (« amities »).
+
+### L'or
+
+Même règle que les autres échoppes : seules les pièces de ta main se posent ou se livrent, le compte borné au sac. Une planche achetée au
+charron (70) ou une pierre taillée (90) ne se pose pas ; elle peut se travailler (la caisse faite avec est de ta main). Toute pièce tient
+sous le plafond du jour, même au meilleur palier des villageois (120 %).
+
+### Lieux d'essai
+
+`eds essai-sauvegarde <sortie.json> --lieu etal-menuiserie` et `--lieu etal-lapidaire` : derrière l'étal, à 9 h 10, l'échoppe louée
+(réputation 290, le palier suivant à 300), des pièces de ta main au sac, des planches ou des pierres taillées achetées (elles ne se posent pas) et une
+commande prête à livrer.
+
+### Limites connues
+
+- Un meuble posé dans ta maison puis repris a quitté le sac : il a perdu sa marque et ne se vend plus à l'étal.
+- Les commis vendent « à l'étal » sans s'y tenir. Le mariage reste une commande rare (décision de Damien du 20 décembre 2026 : l'événement de
+  village viendra plus tard).
+- Aucune pièce de ces deux métiers n'a de qualité supérieure (aucune recette à qualité).
+- Rien n'a été vu dans Unity depuis le cloud : l'essai en jeu de Damien juge.
+
+**Tests** : `V3246cMenuiserieLapidaireTests` (version 3 et refus au chemin précis, versions 1 et 2 relues, données, places, commande d'une
+maison reconstruite, or, commis et plafond, lieux d'essai, prévôt, Unity) ; aides communes `EchoppesTestData`.
+
 ## Nuits de lune fendue (V3.24.7)
 
 Décision 1 de Damien du 19 décembre 2026 (« la nuit de lune fendue est la Nuit Rouge du sujet 32, une fois par mois réel, le temps d'une

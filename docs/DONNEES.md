@@ -984,6 +984,13 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
   0.39.0 (7 objets), marchands 0.32.0 (leurs valeurs), textes 0.77.0 (0.74.0, 0.37.0, 0.31.0 et 0.49.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412 ; textes 0.76.0 et objets 0.38.0 : album complet, PR #413). Sauvegarde
   inchangée (v46) : une échoppe louée avant le prévôt le reste.
 
+- **V3.24.6c (menuiserie et atelier de lapidaire)** : `stalls.json` en **version 3** (versions 1 et 2 encore lues) : `orders[].facts`
+  facultatif, 1 à 4 faits « fact.… » sans doublon que le personnage doit tous connaître pour que la commande s'offre (« fact.rebuild.<lieu>.done » :
+  une maison reconstruite) ; refusé en versions 1 et 2 au chemin `….orders[i].facts`, et un fait que ni l'histoire ni le monde ne fait
+  apprendre au chemin `….facts[k]` (`StallsReferences.WorldFacts`). Contenu 0.3.0 : `menuiserie` (`bucheronnage`) et `lapidaire`
+  (`taille_de_pierre`). Histoire 0.53.0 (3 PNJ et dialogues, schéma 20 inchangé), métiers 0.23.0 (9 recettes), objets 0.42.0 (9 objets),
+  marchands 0.34.0 (leurs valeurs), textes 0.80.0. Sauvegarde inchangée (v47).
+
 ## Nuits de lune fendue (V3.24.7)
 
 Décision 1 de Damien du 19 décembre 2026 (la nuit de lune fendue est la Nuit Rouge, une fois par mois réel, annoncée la veille et au
