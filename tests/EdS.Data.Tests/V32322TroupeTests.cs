@@ -232,7 +232,7 @@ public class V32322TroupeTests
             troop = Read("unity", "Assets", "EdS", "Game", "AdventureBook.Troop.cs"), screens = Read("unity", "Assets", "EdS", "Game", "AdventureScreens.cs");
         Assert.Contains("Enum.Parse(typeof(KeyCode), KeyBindings.TroopKey)", game, StringComparison.Ordinal);
         Assert.Contains("if (Input.GetKeyDown(TroopKeyCode)) _screens.Toggle(AdventureScreens.Panel.Troop);", game, StringComparison.Ordinal);
-        Assert.Contains("Arena, Troop }", screens, StringComparison.Ordinal);
+        Assert.Contains("Arena, Troop, Chronicle }", screens, StringComparison.Ordinal);
         Assert.Contains("BuildTroop(Page(AdventureScreens.Panel.Troop));", book, StringComparison.Ordinal);
         Assert.Contains("case AdventureScreens.Panel.Troop: RefreshTroop(a); break;", book, StringComparison.Ordinal);
         Assert.Contains("FitGuildCard(row, TroopCardWidth, TroopCardHeight);", troop, StringComparison.Ordinal);

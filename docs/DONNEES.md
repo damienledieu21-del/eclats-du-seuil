@@ -981,7 +981,7 @@ calendrier ; [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue), [M
   butin `loot.lune_fendue`), objets 0.38.0 (`loot.lune_fendue`), marchands 0.32.0 (`merchant.colporteur_envers`, ouvert la nuit, toutes les
   autres heures fermé), histoire 0.50.0 en schéma 19 (le colporteur de l'Envers, présent sous la condition `moon: red` ; répliques des
   villageois à travers la porte et de la veille), collections 0.12.0 (haut fait « Nuit Rouge », apparence « Manteau de la Nuit Rouge » ; les
-  reflets dans l'espèce `species.reflet`), textes 0.75.0. **Sauvegarde inchangée** (v46) : tout se recalcule de la date ; les failles de la
+  reflets dans l'espèce `species.reflet`), textes 0.76.0 (0.75.0 est pris par la V3.24.9, onglet Chronique). **Sauvegarde inchangée** (v46) : tout se recalcule de la date ; les failles de la
   lune passent par le registre des événements déjà là.
 
 ## Forge poussée (V3.20)
