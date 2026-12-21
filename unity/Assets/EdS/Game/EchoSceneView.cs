@@ -17,7 +17,11 @@ namespace EdS.Game
         private int _page;
         private float _pageBorn;
 
-        private static readonly Color Ink = new Color(0.86f, 0.9f, 1f), Witness = new Color(0.72f, 0.66f, 0.95f);
+        // Chaînes du panneau, calculées à l'ouverture de la scène et à chaque changement de page (pas à chaque OnGUI).
+        private string _name, _witness, _closeLabel, _pageText, _counter, _hint, _nextLabel;
+
+        private static readonly Color Ink = new Color(0.86f, 0.9f, 1f), Witness = new Color(0.72f, 0.66f, 0.95f),
+            HintColor = new Color(0.85f, 0.9f, 1f, 0.7f);
 
         /// <summary>La scène ouverte (nouvelle : depuis sa première page).</summary>
         private EchoScene Current(AdventureSession a)
@@ -35,8 +39,29 @@ namespace EdS.Game
                 _sceneId = scene.Id;
                 _page = 0;
                 _pageBorn = Time.unscaledTime;
+                _name = Hud.Plain(scene.Name);
+                _witness = string.Format(a.Text("text.ui.v3248.echo.witness"), Hud.Plain(scene.Witness));
+                _closeLabel = a.Text("text.ui.v3248.echo.close");
+                CachePage(a, scene);
             }
             return scene;
+        }
+
+        /// <summary>Les chaînes de la page ouverte : son texte, le compteur, l'aide du bas et le libellé du bouton de droite.</summary>
+        private void CachePage(AdventureSession a, EchoScene scene)
+        {
+            int count = scene.Pages.Count;
+            if (count == 0)
+            {
+                _pageText = _counter = _hint = _nextLabel = "";
+                return;
+            }
+            int page = Mathf.Clamp(_page, 0, count - 1);
+            bool last = page >= count - 1;
+            _pageText = Hud.Plain(scene.Pages[page]);
+            _counter = (page + 1) + " / " + count;
+            _hint = a.Text(last ? "text.ui.v3248.echo.last" : "text.ui.v3248.echo.next");
+            _nextLabel = last ? _closeLabel : a.Text("text.ui.v3248.echo.continue");
         }
 
         /// <summary>F, Espace ou « Suite » : la page en fondu s'affiche en entier, sinon la suivante ; à la dernière, la scène se referme.</summary>
@@ -57,6 +82,7 @@ namespace EdS.Game
             }
             _page++;
             _pageBorn = Time.unscaledTime;
+            CachePage(a, scene);
             UiSounds.Play(UiCue.Confirm);
         }
 
@@ -76,24 +102,22 @@ namespace EdS.Game
             float w = Mathf.Min(1080f, Hud.Width - 80f), h = 300f, x = (Hud.Width - w) / 2f, y = Hud.VirtualHeight - h - 120f;
             Hud.Panel(new Rect(x, y, w, h), new Color(0.04f, 0.05f, 0.1f, 0.9f));
             Hud.Panel(new Rect(x + 10f, y + 10f, w - 20f, h - 20f), new Color(0.55f, 0.6f, 0.95f, 0.08f));
-            Hud.Title(new Rect(x + 30f, y + 16f, w - 60f, 44f), Hud.Plain(scene.Name));
-            Hud.Centered(new Rect(x + 30f, y + 58f, w - 60f, 26f), string.Format(a.Text("text.ui.v3248.echo.witness"), Hud.Plain(scene.Witness)), Witness);
-            int page = Mathf.Clamp(_page, 0, scene.Pages.Count - 1);
+            Hud.Title(new Rect(x + 30f, y + 16f, w - 60f, 44f), _name);
+            Hud.Centered(new Rect(x + 30f, y + 58f, w - 60f, 26f), _witness, Witness);
             float alpha = (float)MemoryEchoLooks.PageAlpha(Time.unscaledTime - _pageBorn);
             Color before = GUI.color;
             GUI.color = new Color(Ink.r, Ink.g, Ink.b, alpha);
-            Hud.Text(new Rect(x + 40f, y + 96f, w - 80f, h - 160f), Hud.Plain(scene.Pages[page]));
+            Hud.Text(new Rect(x + 40f, y + 96f, w - 80f, h - 160f), _pageText);
             GUI.color = before;
-            Hud.Small(new Rect(x + 40f, y + h - 48f, 120f, 30f), (page + 1) + " / " + scene.Pages.Count);
-            bool last = page >= scene.Pages.Count - 1;
-            if (!touch) Hud.Centered(new Rect(x, y + h + 4f, w, 26f), a.Text(last ? "text.ui.v3248.echo.last" : "text.ui.v3248.echo.next"), new Color(0.85f, 0.9f, 1f, 0.7f));
+            Hud.Small(new Rect(x + 40f, y + h - 48f, 120f, 30f), _counter);
+            if (!touch) Hud.Centered(new Rect(x, y + h + 4f, w, 26f), _hint, HintColor);
             bool closed = false;
-            if (Hud.Button(new Rect(x + w - 360f, y + h - 60f, 160f, 44f), a.Text("text.ui.v3248.echo.close"), true))
+            if (Hud.Button(new Rect(x + w - 360f, y + h - 60f, 160f, 44f), _closeLabel, true))
             {
                 Close(a);
                 closed = true;
             }
-            else if (Hud.Button(new Rect(x + w - 190f, y + h - 60f, 160f, 44f), a.Text(last ? "text.ui.v3248.echo.close" : "text.ui.v3248.echo.continue"), true))
+            else if (Hud.Button(new Rect(x + w - 190f, y + h - 60f, 160f, 44f), _nextLabel, true))
             {
                 Next(a);
                 closed = a.EchoScene == null;

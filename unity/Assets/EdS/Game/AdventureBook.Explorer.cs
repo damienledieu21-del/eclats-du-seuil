@@ -48,7 +48,7 @@ namespace EdS.Game
             _explorerNext = Text(_explorer, UiFace.Body, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 30f, 98f, 520f, 22f, 0f, 0.5f);
             for (int i = 0; i < ExplorerKinds; i++)
                 _explorerKinds.Add(Text(_explorer, UiFace.Body, 17f, UiKit.Ink, TextAnchor.MiddleLeft, 30f, 136f + i * 24f, 420f, 22f, 0f, 0.5f));   // V3.24.8 : sept lignes
-            _explorerHuntsTitle = Text(_explorer, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 30f, 300f, 420f, 20f, 0f, 0.5f, 14f, true);
+            _explorerHuntsTitle = Text(_explorer, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 30f, 304f, 420f, 20f, 0f, 0.5f, 14f, true);   // V3.24.8 : sous la septième ligne (136 + 6 × 24 + 22 = 302)
             for (int i = 0; i < ExplorerHunts; i++)
             {
                 UiText line = Text(_explorer, UiFace.Body, 16f, UiKit.Ink, TextAnchor.UpperLeft, 30f, 326f + i * 50f, 420f, 46f, 0f, 0f);

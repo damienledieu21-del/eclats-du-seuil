@@ -657,10 +657,6 @@ namespace EdS.Data.Exploration
 
             private readonly HashSet<int> _tones = new HashSet<int>();
 
-            /// <summary>
-            /// V3.24.1 : la salle cachée des Sept Couronnes : avec des cloches, obligatoire ; un trésor du catalogue qui requiert toutes les
-            /// cloches et rien d'autre ; le Cerf d'Aube à sa place, dans la zone de la salle, à moins de 30 m d'elle. Sans cloche, absente.
-            /// </summary>
             private readonly HashSet<int> _echoOrders = new HashSet<int>();
 
             /// <summary>
@@ -719,6 +715,10 @@ namespace EdS.Data.Exploration
                 else if (secrets.Count == 1 && data.Count < 2) Error($"$.data.echoes[{secrets[0]}].secret", ValidationCode.InvalidValue, "un Écho secret demande au moins un autre Écho.");
             }
 
+            /// <summary>
+            /// V3.24.1 : la salle cachée des Sept Couronnes : avec des cloches, obligatoire ; un trésor du catalogue qui requiert toutes les
+            /// cloches et rien d'autre ; le Cerf d'Aube à sa place, dans la zone de la salle, à moins de 30 m d'elle. Sans cloche, absente.
+            /// </summary>
             public CrownsHall? Crowns(CrownsData? x, List<Bell> bells, List<Treasure> treasures)
             {
                 const string path = "$.data.crowns";
