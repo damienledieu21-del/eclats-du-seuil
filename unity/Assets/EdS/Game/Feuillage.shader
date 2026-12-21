@@ -224,6 +224,16 @@ Shader "EdS/Feuillage"
                 Light sun = GetMainLight(inputData.shadowCoord);
                 half back = saturate(dot(-inputData.viewDirectionWS, sun.direction));
                 color.rgb += albedo.rgb * sun.color * pow(back, 4.0h) * _Translucency * sun.shadowAttenuation;
+                // Essai du 21 décembre 2026 (« de grandes taches vert pâle presque blanches » sur les arbres d'été) : le revers clair des feuilles,
+                // peint dans les textures d'été, montait au blanc au soleil de midi. Une feuille verte très éclairée est adoucie sans changer de
+                // teinte (MeteoLooks.LeafRolloff, mêmes nombres) ; ni l'ombre, ni l'écorce, ni les fleurs, ni l'automne, ni la neige ne changent.
+                half peak = max(color.r, max(color.g, color.b));
+                if (peak > 0.22h)
+                {
+                    half soft = (0.22h + 0.2h * (1.0h - exp(-(peak - 0.22h) / 0.2h))) / peak;
+                    half leaf = saturate((albedo.g - albedo.r) * 25.0h) * (1.0h - saturate(EdsSnowAt(input.positionWS.y) * 4.0h));
+                    color.rgb *= lerp(1.0h, soft, leaf);
+                }
                 color.rgb += SAMPLE_TEXTURE2D(_GlowMap, sampler_GlowMap, input.uv).rgb * _GlowColor.rgb;
 
                 color.rgb = MixFog(color.rgb, input.fogFactor);
