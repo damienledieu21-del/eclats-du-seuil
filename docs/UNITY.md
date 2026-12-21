@@ -2440,6 +2440,22 @@ Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décemb
   aux pierres dressées du Seuil (42, 29) ou sur la rive du lac des Aubes (14, −870) ; « Date réelle » revient à l'heure vraie (une nuit
   ordinaire : ils ne sont pas là, l'indice reste).
 
+## Le Cadre des Vallons (V3.24.10)
+
+Décision de Damien du 21 décembre 2026, 21 h 16 : un modèle Tripo pour ce meuble (récompense de l'album photo complet, V3.24.9), 45 crédits
+au plus. Compilé contre `tests/EdS.Unity.CompileCheck` seulement ; **rien n'est vu dans Unity depuis le cloud**.
+
+- **Le modèle** (`Assets/EdS/Modeles/Resources/Maison/cadre_des_vallons`) : généré par Tripo en une seule fois (**20 crédits**), fini dans
+  Blender (`scripts/atelier/cadre/`) : 0,89 × 0,16 × 1,2 m (emprise du catalogue de la maison : 1 m × 0,25 m), 10 000 triangles, sans
+  squelette ; FBX 0,8 Mo, couleur JPEG 1 024 px, relief PNG 512 px (**1,5 Mo** en tout). Rendu Blender :
+  [kit_cadre_des_vallons.jpg](cartes/kit_cadre_des_vallons.jpg). Demandé en largeur, reçu en hauteur (deux colonnes de trois cartes) : gardé.
+- **Le lien** : `HomeModels` (sans Unity) donne le modèle propre d'un meuble d'après son objet, `HomePieceLook.Own` le porte, et
+  `SpaceView.Home` le pose (meuble et aperçu du mode décoration). Fichier absent ou matière pas encore posée (`SpaceView.Dressed`) : le
+  **socle des trophées** (`C_BU_GS_A08`) reste, comme en V3.24.9. Le « Tableau des contrats » (`C_IN1_G0_03`) reste en attente.
+- **La matière** : `EdsStyle.HomePieces`, appelée par « Préparer l'essai de style » et, si elle manque, **avant toute construction**
+  (famille « Meubles de la maison » de `EdsStyle.Construction.cs`).
+- **À vérifier en jeu** : le cadre posé contre un mur (N, mode décoration), cartes vers la pièce, aux quatre rotations.
+
 ## Interface après l'essai du 21 décembre 2026
 
 Défauts et corrections : [ESSAI_JOUE_2026-12-21.md](ESSAI_JOUE_2026-12-21.md). Compilé contre `tests/EdS.Unity.CompileCheck`, règles pures

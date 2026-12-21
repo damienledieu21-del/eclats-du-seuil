@@ -13,7 +13,8 @@ namespace EdS.Runtime
     /// <summary>Maison du joueur (V2.53.3) : un meuble posé, tel qu'il se dessine (centre en mètres, rotation, emprise, modèle).</summary>
     public readonly struct HomePieceLook
     {
-        public HomePieceLook(string piece, string? model, bool feast, double x, double z, double yaw, double width, double depth, int cellX, int cellZ)
+        public HomePieceLook(string piece, string? model, bool feast, double x, double z, double yaw, double width, double depth, int cellX, int cellZ,
+            string? own = null)
         {
             Piece = piece;
             Model = model;
@@ -25,6 +26,7 @@ namespace EdS.Runtime
             Depth = depth;
             CellX = cellX;
             CellZ = cellZ;
+            Own = own;
         }
 
         /// <summary>Identifiant du meuble (catalogue de la maison).</summary>
@@ -32,6 +34,12 @@ namespace EdS.Runtime
 
         /// <summary>Code du modèle : lot C (« C_IN1_B1_03 ») pour un objet, fête (« F01_D01 ») pour une décoration ; null sans modèle.</summary>
         public string? Model { get; }
+
+        /// <summary>
+        /// V3.24.10 : nom du modèle propre au meuble (<see cref="HomeModels"/>, « cadre_des_vallons »), montré à la place de <see cref="Model"/>
+        /// quand il est là ; null pour un meuble qui n'en a pas.
+        /// </summary>
+        public string? Own { get; }
 
         /// <summary>Le modèle est celui d'une décoration de fête.</summary>
         public bool Feast { get; }
@@ -91,7 +99,8 @@ namespace EdS.Runtime
             (double ox, double oz) = Origin(interior);
             (int w, int d) = piece.Footprint(turn & 3);
             return new HomePieceLook(piece.Id, piece.FeastCode ?? LotCModels.ForItem(piece.Item), piece.FeastCode != null, ox + (x + w / 2.0) * Cell,
-                oz + (z + d / 2.0) * Cell, (turn & 3) * 90.0, w * Cell, d * Cell, x, z);
+                oz + (z + d / 2.0) * Cell, (turn & 3) * 90.0, w * Cell, d * Cell, x, z,
+                HomeModels.Of(piece.Item));
         }
 
         /// <summary>Le sol ouvert aujourd'hui, en mètres : coin bas-gauche et coin haut-droit.</summary>
