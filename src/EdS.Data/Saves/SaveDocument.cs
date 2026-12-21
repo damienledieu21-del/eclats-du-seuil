@@ -164,6 +164,9 @@ namespace EdS.Data.Saves
         /// <summary>V3.24.6 (version 46) : échoppes, construites par le lecteur (forme vérifiée), facultatives.</summary>
         public SavedStalls? Stalls { get; set; }
 
+        /// <summary>V3.24.6d (version 48) : chemins des champs de la version 48 lus dans <c>stalls</c> (inconnus avant elle).</summary>
+        public List<string> StallFreshPaths { get; } = new List<string>();
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }

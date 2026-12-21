@@ -570,6 +570,7 @@ namespace EdS.Runtime
                 {
                     Texts = catalogTexts, Story = storyBook, Items = catalog, Crafting = craftingBook, Feasts = feasts?.Book,
                     WorldFacts = storyBook.WorldFacts,   // V3.24.6c : les maisons reconstruites
+                    Fishing = fishing?.Book,   // V3.24.6d : un poisson pêché est de ta main
                 });
                 session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
             }

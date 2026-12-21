@@ -226,6 +226,9 @@ namespace EdS.Data.Collections
 
         /// <summary>V3.24.9 (version 4) : cartes postales de l'album du mode photo (<c>character.exploration.postcards</c>, V3.24.3).</summary>
         Postcards,
+
+        /// <summary>V3.24.6d (version 5) : échoppes d'artisan au palier maximal de leur métier (<c>stalls.json</c>).</summary>
+        MasterStalls,
     }
 
     /// <summary>V3.17 : condition d'un haut fait (un seul sujet).</summary>
@@ -571,7 +574,12 @@ namespace EdS.Data.Collections
         /// <c>arenaWins</c>) ; les versions 1 et 2 sont encore lues, sans eux.</remarks>
         /// <remarks>Version 4 (V3.24.9) : la grandeur <c>postcards</c> (cartes postales de l'album) et <c>piece</c> dans la récompense d'un haut
         /// fait (un meuble remis une fois) ; les versions 1 à 3 sont encore lues, sans eux.</remarks>
-        public const int CurrentSchemaVersion = 4;
+        /// <remarks>Version 5 (V3.24.6d) : la grandeur <c>masterStalls</c> (échoppes d'artisan au palier maximal de leur métier, titre « Maître
+        /// artisan des Vallons ») ; les versions 1 à 4 sont encore lues, sans elle.</remarks>
+        public const int CurrentSchemaVersion = 5;
+
+        /// <summary>V3.24.6d : version de la grandeur <c>masterStalls</c>.</summary>
+        public const int MasterStallsSince = 5;
 
         /// <summary>V3.24.9 : version de la grandeur <c>postcards</c> et du meuble d'une récompense.</summary>
         public const int PostcardsSince = 4;
@@ -985,6 +993,8 @@ namespace EdS.Data.Collections
                     if (!Metrics.TryGetValue(c.Metric, out CollectionMetric m)) { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue : {string.Join(", ", Metrics.Keys)}."); return null; }
                     if (m >= CollectionMetric.Treasures && Version < ExplorationMetricsSince)
                     { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (exploration : version {ExplorationMetricsSince})."); return null; }
+                    if (m >= CollectionMetric.MasterStalls && Version < MasterStallsSince)
+                    { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (échoppes d'artisan : version {MasterStallsSince})."); return null; }
                     if (m >= CollectionMetric.Postcards && Version < PostcardsSince)
                     { _r.Add(p + ".metric", ValidationCode.UnknownReference, $"grandeur « {c.Metric} » inconnue en version {Version} (album de cartes postales : version {PostcardsSince})."); return null; }
                     if (m >= CollectionMetric.Rares && Version < ArenaMetricsSince)

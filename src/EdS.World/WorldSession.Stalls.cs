@@ -107,6 +107,9 @@ namespace EdS.World
 
         /// <summary>La réputation de métier passe un palier.</summary>
         TierUp = 4,
+
+        /// <summary>V3.24.6d : la commande croisée en cours n'a pas été livrée à temps : elle est perdue (<see cref="StallNotice.Stall"/> vide).</summary>
+        CrossExpired = 5,
     }
 
     /// <summary>V3.24.6 : une nouvelle de l'échoppe (vente, vente du commis, commande perdue, palier).</summary>
@@ -221,12 +224,21 @@ namespace EdS.World
             return !ZonePopulations.Beyond(p, Fixed.Zero, NpcPosition(npc), Fixed.Zero, Narrative.TalkRange);
         }
 
-        /// <summary>Prix d'une pièce à l'étal de <paramref name="stall"/>, au palier des villageois d'aujourd'hui.</summary>
-        public long StallPrice(ArtisanStall stall, string item, ItemQuality quality)
+        /// <summary>
+        /// V3.24.6d : parmi <see cref="MadeOf"/>, les pièces prises aujourd'hui (poissons encore frais) ; 0 pour une pièce sans fraîcheur. Les
+        /// pièces qui quittent le sac sont d'abord les moins fraîches.
+        /// </summary>
+        public int FreshOf(string item, ItemQuality quality) => Math.Min(_character.Stalls.FreshOf(item, quality, WorldDay), MadeOf(item, quality));
+
+        /// <summary>V3.24.6d : la case porte des pièces encore fraîches (prises aujourd'hui).</summary>
+        public bool IsFresh(SavedStallSlot slot) => (slot ?? throw new ArgumentNullException(nameof(slot))).FreshDay == WorldDay;
+
+        /// <summary>Prix d'une pièce à l'étal de <paramref name="stall"/>, au palier des villageois d'aujourd'hui (V3.24.6d : fraîche ou non).</summary>
+        public long StallPrice(ArtisanStall stall, string item, ItemQuality quality, bool fresh = false)
         {
             StallsBook book = _stallsBook ?? throw new InvalidOperationException("Partie sans échoppes.");
             StallGood good = stall.Good(item) ?? throw new ArgumentException($"« {item} » ne se vend pas à l'échoppe « {stall.Id} ».", nameof(item));
-            return StallRules.Price(book, good, quality, VillagersSellPercent);
+            return StallRules.Price(book, good, quality, VillagersSellPercent, fresh);
         }
 
         /// <summary>Pour cent payés par les villageois selon leur palier (les mêmes que les marchands, <c>sellPrices</c> ; 100 sans histoire).</summary>
@@ -267,11 +279,22 @@ namespace EdS.World
         /// </summary>
         private void StallMade(CraftEvent done, bool signed)
         {
-            if (!(_stallsBook is StallsBook book) || signed || done.Count < 1 || done.Quality == ItemQuality.Masterwork) return;
-            if (book.SellerOf(done.Item) is null) return;
-            int had = _character.Stalls.MadeOf(done.Item, done.Quality);   // déjà bornée au sac d'avant la fabrication (Craft, Gather)
-            int now = (int)Math.Min(SavedStalls.MaxMade, (long)had + done.Count);
-            if (now != had) _character = _character.WithStalls(_character.Stalls.WithMade(done.Item, done.Quality, now));
+            if (!signed) StallMade(done.Item, done.Quality, done.Count);
+        }
+
+        /// <summary>
+        /// <paramref name="count"/> pièces sans marque de plus parmi celles de ta main (fabriquées, récoltées ; V3.24.6d : pêchées), si une échoppe
+        /// en vend ; le compte d'avant est déjà borné au sac d'avant l'entrée. V3.24.6d : une pièce dont la fraîcheur compte est fraîche aujourd'hui.
+        /// </summary>
+        private void StallMade(string item, ItemQuality quality, int count)
+        {
+            if (!(_stallsBook is StallsBook book) || count < 1 || quality == ItemQuality.Masterwork) return;
+            if (!(book.SellerOf(item)?.Good(item) is StallGood good)) return;
+            SavedStalls stalls = _character.Stalls;
+            int had = stalls.MadeOf(item, quality);
+            int now = (int)Math.Min(SavedStalls.MaxMade, (long)had + count);
+            int fresh = good.Freshens ? (int)Math.Min(now, (long)stalls.FreshOf(item, quality, WorldDay) + count) : 0;
+            _character = _character.WithStalls(stalls.WithMade(item, quality, now, fresh, WorldDay));
         }
 
         /// <summary>
@@ -325,7 +348,7 @@ namespace EdS.World
         private void KeepMade(SavedStalls clamped)
         {
             if (ReferenceEquals(clamped.Made, _character.Stalls.Made)) return;
-            _character = _character.WithStalls(new SavedStalls(clamped.Made, _character.Stalls.Rented));
+            _character = _character.WithStalls(new SavedStalls(clamped.Made, _character.Stalls.Rented, _character.Stalls.Cross));
         }
 
         // --- Louer, poser, reprendre --------------------------------------------------------------------------------------------------
@@ -394,24 +417,28 @@ namespace EdS.World
             int made = signed ? 0 : MadeOf(stack.Item, stack.Quality);   // bornées au sac (revue Codex de la PR #408)
             if (!signed && made < count) return StallRefusal.NotMade;
             if (count > Inventory.AvailableAt(place)) return StallRefusal.Carried;
-            List<SavedStallSlot>? slots = Fill(state!.Slots, def.TierOf(state.Reputation).Slots, stack.Item, stack.Quality, signed, count, Math.Max(1, item.Stack));
+            // V3.24.6d : les pièces prises aujourd'hui (poissons) d'abord, dans leurs cases à elles, puis les autres.
+            int fresh = signed ? 0 : Math.Min(count, FreshOf(stack.Item, stack.Quality));
+            int max = def.TierOf(state!.Reputation).Slots, perSlot = Math.Max(1, item.Stack);
+            List<SavedStallSlot>? slots = Fill(state.Slots, max, stack.Item, stack.Quality, signed, fresh, perSlot, WorldDay);
+            if (slots != null) slots = Fill(slots, max, stack.Item, stack.Quality, signed, count - fresh, perSlot, -1);
             if (slots is null) return StallRefusal.StallFull;
             Inventory trial = Inventory.Clone();
             if (trial.RemoveAt(place, count, out _) != InventoryRefusal.None) return StallRefusal.NothingThere;
-            Inventory.CopyFrom(trial);
             SavedStalls next = _character.Stalls.With(state.WithSlots(slots));
-            if (!signed) next = next.WithMade(stack.Item, stack.Quality, made - count);
+            if (!signed) next = next.WithMade(stack.Item, stack.Quality, made - count, FreshOf(stack.Item, stack.Quality) - fresh, WorldDay);
+            Inventory.CopyFrom(trial);
             _character = _character.WithStalls(next);
             return StallRefusal.None;
         }
 
         /// <summary>Cases après la pose, ou null si tout ne tient pas (cases des mêmes pièces d'abord, dans l'ordre, puis cases libres).</summary>
-        private static List<SavedStallSlot>? Fill(IReadOnlyList<SavedStallSlot> slots, int max, string item, ItemQuality quality, bool signed, int count, int perSlot)
+        private static List<SavedStallSlot>? Fill(IReadOnlyList<SavedStallSlot> slots, int max, string item, ItemQuality quality, bool signed, int count, int perSlot, long freshDay)
         {
             var next = slots.ToList();
             int left = count;
             for (int i = 0; i < next.Count && left > 0; i++)
-                if (next[i].SameAs(item, quality, signed) && next[i].Count < perSlot)
+                if (next[i].SameAs(item, quality, signed, freshDay) && next[i].Count < perSlot)
                 {
                     int put = Math.Min(left, perSlot - next[i].Count);
                     next[i] = next[i].WithCount(next[i].Count + put);
@@ -420,7 +447,7 @@ namespace EdS.World
             while (left > 0 && next.Count < max)
             {
                 int put = Math.Min(left, perSlot);
-                next.Add(new SavedStallSlot(item, quality, signed, put));
+                next.Add(new SavedStallSlot(item, quality, signed, put, freshDay));
                 left -= put;
             }
             return left > 0 ? null : next;
@@ -438,6 +465,7 @@ namespace EdS.World
             SavedStallSlot s = state.Slots[slot];
             if (!_items.TryGetItem(s.Item, out _)) return StallRefusal.NotSellable;
             int madeBefore = s.Signed ? 0 : MadeOf(s.Item, s.Quality);   // bornées au sac d'avant la reprise (revue Codex de la PR #408)
+            int freshBefore = s.Signed ? 0 : FreshOf(s.Item, s.Quality);   // V3.24.6d : les poissons du jour repris restent frais aujourd'hui
             Inventory trial = Inventory.Clone();
             if (s.Signed || s.Quality != ItemQuality.Normal)
             {
@@ -448,7 +476,10 @@ namespace EdS.World
             Inventory.CopyFrom(trial);
             SavedStalls next = _character.Stalls.With(state.WithSlots(state.Slots.Where((_, i) => i != slot)));
             if (!s.Signed)
-                next = next.WithMade(s.Item, s.Quality, (int)Math.Min(SavedStalls.MaxMade, (long)madeBefore + s.Count));
+            {
+                int now = (int)Math.Min(SavedStalls.MaxMade, (long)madeBefore + s.Count);
+                next = next.WithMade(s.Item, s.Quality, now, (int)Math.Min(now, (long)freshBefore + (IsFresh(s) ? s.Count : 0)), WorldDay);
+            }
             _character = _character.WithStalls(next);
             return StallRefusal.None;
         }
@@ -497,7 +528,7 @@ namespace EdS.World
             SavedStallSlot slot = state.Slots[index];
             int count = Math.Min(customer.Count, slot.Count);
             if (!present) count = Math.Min(count, def.ClerkDaily - state.Clerk);
-            long unit = StallPrice(def, slot.Item, slot.Quality);
+            long unit = StallPrice(def, slot.Item, slot.Quality, slot.FreshDay == state.Day);   // V3.24.6d : un poisson du jour vaut plus
             while (count > 0 && checked(state.Earned + unit * count) > def.DailyCap) count--;
             long copper = checked(unit * count);
             if (count == 0 || !Coins.TryAdd(_character.Money, copper, out long money))
@@ -559,7 +590,7 @@ namespace EdS.World
                 {
                     IReadOnlyList<StallCustomer> old = CustomersOn(def, s.Day);
                     while (s.Served < old.Count) s = Serve(def, s, old[s.Served], false);
-                    s = s.WithDay(today, 0, 0, 0, 0, false);
+                    s = s.WithSlots(StallRules.Aged(s.Slots, today, PerSlot)).WithDay(today, 0, 0, 0, 0, false);   // V3.24.6d : le poisson d'hier n'est plus frais
                 }
                 if (s.Day == today)
                 {
@@ -577,7 +608,17 @@ namespace EdS.World
                 }
                 if (!ReferenceEquals(s, saved)) SetStall(s);
             }
+            // V3.24.6d : une commande croisée dont le dernier jour est passé est perdue (rien d'autre).
+            SavedCrossOrders cross = _character.Stalls.Cross;
+            if (cross.Order is SavedStallOrder due && due.Due < today)
+            {
+                _stallNotices.Add(new StallNotice(StallNoticeKind.CrossExpired, string.Empty, null, ItemQuality.Normal, 0, 0, 0, due.Id, Zone.WorldTick));
+                _character = _character.WithStalls(_character.Stalls.WithCross(new SavedCrossOrders(null, cross.Taken, cross.Done)));
+            }
         }
+
+        /// <summary>V3.24.6d : pièces par case d'un objet (sa pile).</summary>
+        private int PerSlot(string item) => _items.TryGetItem(item, out ItemDefinition d) ? Math.Max(1, d.Stack) : SavedStalls.MaxSlotCount;
 
         // --- Commandes ----------------------------------------------------------------------------------------------------------------
 
@@ -600,14 +641,23 @@ namespace EdS.World
         /// l'étal, puis le sac (pièces signées de ta main, puis pièces sans marque, au plus tes pièces faites de chaque qualité), chacune de la
         /// qualité voulue au moins.
         /// </summary>
-        public int OrderPiecesAt(ArtisanStall stall, StallOrder order)
+        public int OrderPiecesAt(ArtisanStall stall, StallOrder order) => PiecesFor(stall.Id, order.Item, order.Quality);
+
+        /// <summary>V3.24.6d : pièces de ta main prêtes pour la part <paramref name="part"/> d'une commande croisée (étal de son échoppe, puis sac).</summary>
+        public int CrossPiecesAt(StallCrossPart part) => PiecesFor((part ?? throw new ArgumentNullException(nameof(part))).Stall, part.Item, ItemQuality.Normal);
+
+        private int PiecesFor(string stall, string item, ItemQuality quality)
         {
-            if (!(_character.Stalls.Of(stall.Id) is SavedStall s)) return 0;
-            long total = s.Slots.Where(x => x.Item == order.Item && x.Quality >= order.Quality).Sum(x => (long)x.Count);
-            total += Inventory.Stacks.Where((x, i) => x.Item == order.Item && x.SignedBy == _character.Id && x.Quality >= order.Quality).Sum(x => (long)x.Count);
+            if (!(_character.Stalls.Of(stall) is SavedStall s)) return 0;
+            long total = s.Slots.Where(x => x.Item == item && x.Quality >= quality).Sum(x => (long)x.Count);
+            for (int i = 0; i < Inventory.Stacks.Count; i++)
+            {
+                ItemStack x = Inventory.Stacks[i];
+                if (x.Item == item && x.SignedBy == _character.Id && x.Quality >= quality) total += Inventory.AvailableAt(i);   // hors réserve du combat
+            }
             foreach (ItemQuality q in new[] { ItemQuality.Normal, ItemQuality.Superior })
-                if (q >= order.Quality)
-                    total += Math.Min(MadeOf(order.Item, q), UnsignedAvailable(order.Item, q));
+                if (q >= quality)
+                    total += Math.Min(MadeOf(item, q), UnsignedAvailable(item, q));
             return (int)Math.Min(int.MaxValue, total);
         }
 
@@ -622,6 +672,52 @@ namespace EdS.World
                     total = checked(total + Inventory.AvailableAt(i));
             }
             return total;
+        }
+
+        /// <summary>
+        /// Retire <paramref name="count"/> pièces de ta main pour une livraison, sur des copies : cases de l'étal de <paramref name="state"/>
+        /// d'abord (V3.24.6d : les moins fraîches avant celles du jour), puis le sac <paramref name="trial"/> (signées de ta main, puis sans marque,
+        /// au plus tes pièces faites <paramref name="made"/>). Faux : il en manque (les copies ne servent plus, rien n'a changé).
+        /// </summary>
+        private bool HandOver(SavedStall state, string item, ItemQuality quality, int count, Inventory trial, ref SavedStalls made, out List<SavedStallSlot> slots)
+        {
+            int left = count;
+            slots = state.Slots.ToList();
+            foreach (bool fresh in new[] { false, true })
+                for (int i = 0; i < slots.Count && left > 0;)
+                {
+                    if (slots[i].Item == item && slots[i].Quality >= quality && slots[i].FreshDay >= 0 == fresh)
+                    {
+                        int take = Math.Min(left, slots[i].Count);
+                        left -= take;
+                        if (take == slots[i].Count) { slots.RemoveAt(i); continue; }
+                        slots[i] = slots[i].WithCount(slots[i].Count - take);
+                    }
+                    i++;
+                }
+            for (int i = trial.Stacks.Count - 1; i >= 0 && left > 0; i--)
+            {
+                ItemStack x = trial.Stacks[i];
+                if (x.Item != item || x.SignedBy != _character.Id || x.Quality < quality) continue;
+                int take = Math.Min(left, trial.AvailableAt(i));
+                if (take > 0 && trial.RemoveAt(i, take, out _) == InventoryRefusal.None) left -= take;
+            }
+            foreach (ItemQuality q in new[] { ItemQuality.Normal, ItemQuality.Superior })
+            {
+                if (q < quality || left == 0) continue;
+                int credit = Math.Min(made.MadeOf(item, q), UnsignedInBag(item, q));   // bornées au sac (revue Codex de la PR #408)
+                for (int i = trial.Stacks.Count - 1; i >= 0 && left > 0 && credit > 0; i--)
+                {
+                    ItemStack x = trial.Stacks[i];
+                    if (x.Item != item || x.SignedBy != null || x.Quality != q || x.IsRolled || x.Wear != null || x.IsForged) continue;
+                    int take = Math.Min(Math.Min(left, credit), trial.AvailableAt(i));
+                    if (take < 1 || trial.RemoveAt(i, take, out _) != InventoryRefusal.None) continue;
+                    left -= take;
+                    credit -= take;
+                }
+                made = made.WithMade(item, q, credit);
+            }
+            return left == 0;
         }
 
         /// <summary>
@@ -640,44 +736,10 @@ namespace EdS.World
             if (OrderPiecesAt(def, order) < order.Count) return StallRefusal.Missing;
             if (!Coins.TryAdd(_character.Money, order.Reward, out long money)) return StallRefusal.PurseFull;
             // Les pièces partent : cases de l'étal d'abord, puis le sac (signées de ta main, puis sans marque, au plus tes pièces faites).
-            int left = order.Count;
-            var slots = state.Slots.ToList();
-            for (int i = 0; i < slots.Count && left > 0;)
-            {
-                if (slots[i].Item == order.Item && slots[i].Quality >= order.Quality)
-                {
-                    int take = Math.Min(left, slots[i].Count);
-                    left -= take;
-                    if (take == slots[i].Count) { slots.RemoveAt(i); continue; }
-                    slots[i] = slots[i].WithCount(slots[i].Count - take);
-                }
-                i++;
-            }
             Inventory trial = Inventory.Clone();
-            for (int i = trial.Stacks.Count - 1; i >= 0 && left > 0; i--)
-            {
-                ItemStack x = trial.Stacks[i];
-                if (x.Item != order.Item || x.SignedBy != _character.Id || x.Quality < order.Quality) continue;
-                int take = Math.Min(left, trial.AvailableAt(i));
-                if (take > 0 && trial.RemoveAt(i, take, out _) == InventoryRefusal.None) left -= take;
-            }
             SavedStalls made = _character.Stalls;
-            foreach (ItemQuality q in new[] { ItemQuality.Normal, ItemQuality.Superior })
-            {
-                if (q < order.Quality || left == 0) continue;
-                int credit = Math.Min(made.MadeOf(order.Item, q), UnsignedInBag(order.Item, q));   // bornées au sac (revue Codex de la PR #408)
-                for (int i = trial.Stacks.Count - 1; i >= 0 && left > 0 && credit > 0; i--)
-                {
-                    ItemStack x = trial.Stacks[i];
-                    if (x.Item != order.Item || x.SignedBy != null || x.Quality != q || x.IsRolled || x.Wear != null || x.IsForged) continue;
-                    int take = Math.Min(Math.Min(left, credit), trial.AvailableAt(i));
-                    if (take < 1 || trial.RemoveAt(i, take, out _) != InventoryRefusal.None) continue;
-                    left -= take;
-                    credit -= take;
-                }
-                made = made.WithMade(order.Item, q, credit);
-            }
-            if (left > 0) return StallRefusal.Missing;   // déjà compté plus haut : ne devrait pas arriver ; rien n'a changé
+            if (!HandOver(state, order.Item, order.Quality, order.Count, trial, ref made, out List<SavedStallSlot> slots))
+                return StallRefusal.Missing;   // déjà compté plus haut : ne devrait pas arriver ; rien n'a changé
             Inventory.CopyFrom(trial);
             int reputation = StallRules.Gain(state.Reputation, order.Reputation);
             SavedStall next = state.WithSlots(slots).WithReputation(reputation)
@@ -695,5 +757,83 @@ namespace EdS.World
             }
             return StallRefusal.None;
         }
+
+        // --- Commandes croisées (V3.24.6d, décision 10 de Damien du 19 décembre 2026) -------------------------------------------------------
+
+        /// <summary>La commande croisée en cours, ou null (aucune, ou retirée du catalogue).</summary>
+        public StallCrossOrder? CrossOrder => _character.Stalls.Cross.Order is SavedStallOrder o ? _stallsBook?.CrossOrder(o.Id) : null;
+
+        /// <summary>
+        /// La commande croisée que le prévôt propose aujourd'hui : aucune en cours, aucune prise aujourd'hui, toutes ses échoppes louées ; null :
+        /// aucune.
+        /// </summary>
+        public StallCrossOrder? CrossOffer()
+        {
+            if (!(_stallsBook is StallsBook book) || book.Provost is null || book.CrossOrders.Count == 0) return null;
+            SavedCrossOrders cross = _character.Stalls.Cross;
+            if (cross.Order != null || cross.Taken == WorldDay) return null;
+            return StallRules.CrossOffer(book, _storyZone ?? Zone.Id, WorldDay, Season, id => _character.Stalls.Of(id) != null, HasFact);
+        }
+
+        /// <summary>Prend la commande croisée du jour auprès du prévôt (une en cours au plus). Refus : rien ne change.</summary>
+        public StallRefusal TakeCrossOrder()
+        {
+            if (!(_stallsBook is StallsBook book) || book.Provost is null) return StallRefusal.NoStalls;
+            if (!ProvostInReach()) return StallRefusal.SeeProvost;
+            SavedCrossOrders cross = _character.Stalls.Cross;
+            if (cross.Order != null) return StallRefusal.OrderPending;
+            if (!(CrossOffer() is StallCrossOrder offer)) return StallRefusal.NoOrder;
+            long due = Math.Min(SavedEvent.MaxDay, WorldDay + offer.Days);
+            _character = _character.WithStalls(_character.Stalls.WithCross(new SavedCrossOrders(new SavedStallOrder(offer.Id, due), WorldDay, cross.Done)));
+            return StallRefusal.None;
+        }
+
+        /// <summary>
+        /// Livre la commande croisée en cours auprès du prévôt : <b>toutes ses parts à la fois</b> (chacune prise à l'étal de son échoppe, puis au
+        /// sac, de ta main seulement), ou rien : une commande ratée ne coûte donc jamais une pièce. Cuivre, et réputation de métier dans chaque
+        /// échoppe concernée. Refus : rien ne change.
+        /// </summary>
+        public StallRefusal DeliverCrossOrder(out long reward)
+        {
+            reward = 0;
+            if (!(_stallsBook is StallsBook book) || book.Provost is null) return StallRefusal.NoStalls;
+            if (!ProvostInReach()) return StallRefusal.SeeProvost;
+            SavedCrossOrders cross = _character.Stalls.Cross;
+            if (!(CrossOrder is StallCrossOrder order) || cross.Order!.Due < WorldDay) return StallRefusal.NoOrder;
+            var states = new List<(ArtisanStall Def, SavedStall State)>();
+            foreach (StallCrossPart part in order.Parts)
+            {
+                if (!(book.Stall(part.Stall) is ArtisanStall def) || !(_character.Stalls.Of(part.Stall) is SavedStall state)) return StallRefusal.NotRented;
+                if (state.Day != WorldDay) return StallRefusal.Closed;   // journée de l'échoppe pas encore à jour (avant le premier tick)
+                if (CrossPiecesAt(part) < part.Count) return StallRefusal.Missing;
+                states.Add((def, state));
+            }
+            if (!Coins.TryAdd(_character.Money, order.Reward, out long money)) return StallRefusal.PurseFull;
+            Inventory trial = Inventory.Clone();
+            SavedStalls next = _character.Stalls;
+            var gains = new List<(ArtisanStall Def, int Before, int After)>();
+            for (int i = 0; i < order.Parts.Count; i++)
+            {
+                StallCrossPart part = order.Parts[i];
+                (ArtisanStall def, SavedStall state) = states[i];
+                if (!HandOver(state, part.Item, ItemQuality.Normal, part.Count, trial, ref next, out List<SavedStallSlot> slots)) return StallRefusal.Missing;
+                int after = StallRules.Gain(state.Reputation, order.Reputation);
+                next = next.With(state.WithSlots(slots).WithReputation(after));
+                gains.Add((def, state.Reputation, after));
+            }
+            next = next.WithCross(new SavedCrossOrders(null, cross.Taken, Math.Min(SavedStalls.MaxOrders, cross.Done + 1)));
+            Inventory.CopyFrom(trial);
+            _character = _character.WithMoney(money).WithStalls(next);
+            reward = order.Reward;
+            foreach ((ArtisanStall def, int before, int after) in gains) TierNotice(def, before, after);
+            return StallRefusal.None;
+        }
+
+        /// <summary>
+        /// V3.24.6d (décision 11 de Damien) : échoppes du catalogue louées et au palier maximal de leur métier (le titre « Maître artisan des
+        /// Vallons » les demande toutes).
+        /// </summary>
+        public int MasterStalls => _stallsBook is null ? 0
+            : _stallsBook.Stalls.Count(s => _character.Stalls.Of(s.Id) is SavedStall state && s.TierIndex(state.Reputation) == s.Tiers.Count - 1);
     }
 }
