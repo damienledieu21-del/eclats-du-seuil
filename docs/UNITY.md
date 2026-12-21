@@ -2328,3 +2328,23 @@ Décisions de Damien du 19 décembre 2026, 20 h 30 (une échoppe pour chaque mé
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples (l'étal du
 marché acheté pourra les remplacer) ; le client est une capsule qui apparaît sans marcher ; Firmin ne vient pas se tenir à l'étal.
+
+## Les Échos qui racontent (V3.24.8)
+
+Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#les-échos-qui-racontent-et-la-quête-secrète-v3248)).
+
+- **Silhouettes** (`ExplorationView`, marques `Echo` et `EchoSeen` d'`AdventureSession.ExplorationMarks`) : corps (capsule) et tête de
+  lumière pâle, l'objet du témoin (lance du garde, lanterne du passeur et de la gardienne, cloche du crieur, épée de bois de la vieille
+  reine), la voix d'en face en forme haute et violette sans tête, un cercle de lueur au sol. Matériau additif translucide (shader des
+  particules d'URP, un par Écho, détruit avec lui) ; la lueur respire à chaque image par un bloc de propriétés (`MemoryEchoLooks.Breath`,
+  chaque Écho à son rythme) ; regardé, il pâlit. Sans le shader, une forme pâle opaque. Formes simples, aucun achat.
+- **La scène** (`EchoSceneView`) : panneau sombre bleuté au milieu bas : nom, « Souvenir de : … », une page à la fois en fondu (0,6 s) ;
+  **F**, **Espace**, le bouton d'action au doigt ou « Suite » passent (pendant le fondu, la page s'affiche d'un coup), la dernière referme ;
+  **Échap** ou « Fermer » referment à tout moment. Le monde du solo attend pendant la scène (comme sous la chronique) ; la touche qui la
+  referme ne la rouvre pas (`_echoClosedAt`).
+- **Carnet de l'explorateur** : sept genres (« Échos retrouvés : 7 / 13 ») ; onglet « Livre des Échos » à côté du savoir des pierres : une
+  page de scène à la fois (« Le gué des âmes · 1/5 », la première dit le témoin), dans l'ordre du récit.
+- **À vérifier en jeu** (lieux d'essai `echos-souvenirs`, `echos-douze`) : la silhouette se voit au crépuscule sur la crête, l'indice tout
+  près, F ouvre la scène, F et Espace passent les pages, Échap referme ; le livre des Échos ; la nuit, le treizième devant la pierre de la
+  reine, puis l'annonce « Ysarn voudra t'entendre ». Rien n'a été vu dans Unity depuis le cloud.
+
