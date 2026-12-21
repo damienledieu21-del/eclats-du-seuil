@@ -2834,3 +2834,65 @@ prix, offre de commande, louer/poser/reprendre et refus atomiques, étal plein e
 commis en ton absence, propriété « acheter puis revendre ne rapporte rien » avec des sorties et des entrées du sac par d'autres voies et le
 gain net, fabriquer, vendre, racheter puis poser ou livrer, réserve du combat, pièces de ta main à la fabrication, commandes prises, livrées,
 perdues, lieu d'essai « etal », branchement Unity).
+
+## Nuits de lune fendue (V3.24.7)
+
+Décision 1 de Damien du 19 décembre 2026 (« la nuit de lune fendue est la Nuit Rouge du sujet 32, une fois par mois réel, le temps d'une
+pleine lune du cycle de 25 h, annoncée la veille et au calendrier »), [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue).
+Valeurs, noms et textes : **propositions de Claude**.
+
+### Le calendrier
+
+`EdS.Domain/Time/LunarCalendar.cs`, fonction pure en entiers : le cycle de la lune fendue dure **25 h en vrai** (décision du 31 octobre
+2026), en huit phases de 3 h 07 min 30 s ; la pleine lune du cycle 0 commence le 31 octobre 2026 à 0 h UTC, chaque pleine lune commence à
+une heure pleine UTC, une heure plus tard que la veille. **La Nuit Rouge du mois** (UTC) est la pleine lune du **premier cycle du mois dont
+la pleine lune commence à 18 h UTC** (19 h à Paris l'hiver, 20 h l'été : proposition de Claude, pour qu'elle tombe en soirée et ne punisse
+pas le joueur qui dort) ; 24 cycles font 25 jours : chaque mois en a une, entre le 1er et le 25 (7 janvier 2027, 1er février, 23 mars…).
+Elle dure **3 h 07** ; la **veille**, ce sont les 24 h réelles avant elle. La règle se calcule en UTC (aucun changement d'heure).
+
+### La lune vue du monde
+
+`EdS.World/Moon.cs` (`MoonRules`) et `WorldSession.Moon.cs` : le temps réel d'un tick du monde est projeté depuis le dernier instant fourni
+par l'hôte (comme les fêtes aux vraies dates). Une **nuit du monde** (22 h à 5 h, 52 min 30 s en vrai) est **de lune fendue** si une part
+de son temps réel touche la Nuit Rouge : une nuit commencée pendant la Nuit Rouge le reste jusqu'à l'aube (jamais coupée en plein combat),
+et chaque Nuit Rouge touche au moins une nuit du monde. `MoonSky` : `Red` (nuit de lune fendue), `Omen` (la veille, ou le temps de la Nuit
+Rouge le jour du monde : « à la tombée de la nuit »), `Ordinary`. **Sans date fournie** : lune ordinaire, rien ne déborde (option prudente,
+comme les saisons) ; une faille de la lune attend la date avant d'être jugée.
+
+### Ce qui déborde (catalogue `moon.json`)
+
+- **Reflets de la Nuit Rouge** : quatre « gardes renversés » (`garde_reflet_lune1` à `4`, « Reflet de la lune rouge », rendu des reflets de
+  l'Envers) sur les routes (route d'Ambre à l'ouest et à l'est, chemin des pontons, chemin des pierres), qui patrouillent ; seulement les
+  nuits de lune fendue (créatures appelées : absentes au départ, arrivent avec leur signe). Butin `loot.lune_fendue` : poussière d'écho
+  (une, une seconde une fois sur deux), éclat de Seuil (8 %), huile d'éclat (3 %).
+- **Tous les Échos de la brume** sortent (sans brume ni tirage du jour).
+- **Trois failles de la lune** (sur la place du Bourg, au moulin, sur la rive du lac) : des failles du V2.5 (deux vagues de loups-échos,
+  refermer), de 22 h à 4 h, seulement les nuits de lune fendue. Première réussite : 300 d'expérience, 200 cuivre, trois poussières
+  d'écho et le fait `fact.v3247.lune.faille_refermee` (haut fait « Nuit Rouge », apparence « Manteau de la Nuit Rouge »). **Une faille de
+  la lune ne punit jamais** : ni cicatrice, ni fait d'échec, ni conséquences ; manquée (le joueur ailleurs), elle n'est jamais perdue.
+- **Marchands** : tous fermés, sauf l'**auberge** (refuge) et **Vesprin, le colporteur de l'Envers**, sur la place du Bourg (poussière
+  d'écho, potions, le livre « Nuit de la lune fendue », huile d'éclat, rune d'écho), présent seulement la nuit de lune fendue
+  (`npcs[].present`, condition `moon`).
+- **Villageois derrière leur porte** : Odile, Maëlle, Garin, Bertille, Maître Josse, l'herboriste du hameau, Rosalie et Gaspard ont une
+  réplique de Nuit Rouge (« à travers la porte ») et, pour cinq d'entre eux, une réplique de la veille ; leurs quêtes restent devant (seul
+  l'accueil change) : **rien ne bloque une quête**. Les points sûrs restent sûrs.
+- **Signes** : la veille (« La lune fendue se teinte de rose… demain soir, la Nuit Rouge »), le début et la fin de la Nuit Rouge, une fois
+  chacun ; la ligne de l'écran annonce la Nuit Rouge dans la semaine (« Nuit Rouge jeudi 7, 19 h », « ce soir », « demain soir »).
+
+### Réseau, sauvegarde
+
+Protocole **inchangé** (6) : le message `season` porte déjà l'instant UTC entier (heure comprise), assez pour la lune. **Sauvegarde
+inchangée** (v46). En partie en réseau, la lune n'est pas encore montrée (limite).
+
+### Lieu d'essai
+
+`eds essai-sauvegarde … --lieu lune` : place du Bourg, à la place du colporteur, 21 h 45 du monde. Dans Unity, menu « Éclats du Seuil →
+Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis attendre 22 h du monde (moins de deux minutes).
+
+### Limites connues
+
+- Le joueur qui ne joue jamais vers 19 h ou 20 h la manque : l'annonce et la ligne de l'écran la montrent une semaine avant.
+- Les villageois ne s'enferment pas vraiment : ils sont chez eux la nuit (emplois du temps) et parlent « à travers la porte » ; aucun volet
+  n'est dessiné.
+- Les phases de la lune (nouvelle lune : l'Ombre plus forte ; pleine lune : Éclats plus forts) restent au calendrier seulement : aucune
+  règle de combat ne lit la lune.

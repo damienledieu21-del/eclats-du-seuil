@@ -116,7 +116,7 @@ Colonne **Sujet** : le numéro du sujet dans la feuille de route. « VSF » renv
 | Fêtes : une par mois, saisons aux vraies dates, anniversaires | Plus tard | Calendrier de 12 fêtes, vie du jeu | 12 |
 | Saisons de 3 mois, mode saisonnier, chasses légendaires, mystères du serveur | Plus tard | Vie du jeu | 10 |
 | Justice en ville, guildes de voleurs, villes qui changent, chantiers publics | Plus tard | Vie des serveurs | 31, 15 |
-| Nuit Rouge, éclipse, comète | Plus tard | Événements de saison | 32, 39 |
+| Nuit Rouge, éclipse, comète | Plus tard (la Nuit Rouge avancée aux Vallons : V3.24.7, décision de Damien du 19 décembre 2026) | Événements de saison | 32, 39 |
 
 ## 4. Monstres et boss
 

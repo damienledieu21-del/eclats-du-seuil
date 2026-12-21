@@ -2328,3 +2328,22 @@ Décisions de Damien du 19 décembre 2026, 20 h 30 (une échoppe pour chaque mé
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples (l'étal du
 marché acheté pourra les remplacer) ; le client est une capsule qui apparaît sans marcher ; Firmin ne vient pas se tenir à l'étal.
+
+## Nuits de lune fendue (V3.24.7)
+
+Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fendue-v3247)).
+
+- **`MoonView`** (formes simples) : la lune fendue dans le ciel de la nuit, deux moitiés de disque et la fêlure lumineuse entre elles, là
+  d'où vient la lumière de la lune (à l'opposé du soleil du catalogue, 42° au-dessus de l'horizon), matériau « Sprites/Default » (ni brume
+  ni lumière, comme les panoramas de l'horizon) ; blanc bleuté, rose la veille, rouge sang la Nuit Rouge (fêlure plus ouverte) ; éclat selon
+  la phase (`MoonLooks`). Ni dans une pièce ni dans l'Envers.
+- **`StyleWorld.SetRedMoon`** : la Nuit Rouge, la lumière ambiante, la brume et la lumière de la lune tirent vers le rouge
+  (`MoonLooks.NightTint`), à proportion de la part de nuit ; passage adouci en 4 s ; jamais le jour.
+- **Écran** : la ligne du lieu dit la Nuit Rouge annoncée ou en cours (`AdventureSession.MoonLine`).
+- **Essai** : menu « Éclats du Seuil → Essais → Lune fendue » (Nuit Rouge : dix minutes après le début de la prochaine ; Veille : trois
+  heures avant ; Date réelle), en mode Jeu, par la date d'essai de `SeasonView` (`SetTrialUtc`, le même code que la PR #409 de la météo,
+  pour que les deux fusionnent sans conflit) ; avec la sauvegarde d'essai « lune ».
+- Les failles de la lune, les reflets et le colporteur de l'Envers prennent les rendus déjà là (failles du V2.5, reflets de l'Envers, PNJ).
+
+**Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; pas de volets ni de son
+(chiens qui hurlent) ; en réseau, la lune n'est pas montrée.
