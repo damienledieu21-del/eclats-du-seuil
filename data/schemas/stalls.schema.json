@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Échoppes d'artisan (V3.24.6)",
+  "title": "Échoppes d'artisan (V3.24.6, version 2 : V3.24.6b)",
   "description": "Catalogue des échoppes d'artisan du joueur (décisions de Damien du 19 décembre 2026, 20 h 30 : une échoppe pour chacun des 7 métiers ; un commis par métier qui vend un peu en l'absence du joueur ; un plafond de gains par jour et par échoppe). Un seul moteur commun (WorldSession.Stalls), distinct des boutiques des marchands (merchants.json). Valeurs : propositions de Claude. Validateur unique : StallsValidator (références aux zones, textes, histoire, objets, métiers et fêtes).",
   "type": "object",
   "additionalProperties": false,
@@ -15,7 +15,11 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 1
+      "description": "Version 2 (V3.24.6b) : prévôt du marché « provost ». La version 1 (V3.24.6, sans prévôt : on loue à l'étal) est encore lue.",
+      "enum": [
+        1,
+        2
+      ]
     },
     "kind": {
       "const": "stalls"
@@ -31,6 +35,12 @@
         "stalls"
       ],
       "properties": {
+        "provost": {
+          "description": "V3.24.6b (version 2, décision de Damien du 20 décembre 2026) : PNJ prévôt du marché, connu de l'histoire, auprès de qui se louent tous les étals (à portée de parole). Absent : on loue à l'étal (comme en version 1).",
+          "type": "string",
+          "pattern": "^npc(\\.[a-z0-9_]+)+$",
+          "maxLength": 200
+        },
         "quality": {
           "description": "Prix d'une pièce supérieure et d'un chef-d'œuvre, en pour cent du prix normal (100 à 300, chef-d'œuvre au moins le supérieur).",
           "type": "object",
