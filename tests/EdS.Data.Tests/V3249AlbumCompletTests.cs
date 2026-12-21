@@ -210,7 +210,7 @@ public class V3249AlbumCompletTests
                      "text.v3249.exploit.album_complet.text", "text.v3249.titre.album_complet" })
             Assert.True(Texts.Has(key), key);
         Assert.Contains("{0}", Texts.Get("text.ui.v3249.collections.piece"), StringComparison.Ordinal);
-        Assert.Equal("0.76.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.77.0-provisoire", Texts.ContentVersion);
         Assert.Equal("0.12.0-provisoire", Catalog.ContentVersion);
         // Le texte du haut fait dit le vrai nombre de cartes.
         Assert.Contains(Postcards.All.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Texts.Get("text.v3249.exploit.album_complet.text"), StringComparison.Ordinal);

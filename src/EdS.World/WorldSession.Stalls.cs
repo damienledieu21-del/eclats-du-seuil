@@ -82,6 +82,12 @@ namespace EdS.World
         /// une halte (les pièces de ta main ne partent jamais au combat).
         /// </summary>
         Carried = 21,
+
+        /// <summary>
+        /// V3.24.6b (décision de Damien du 20 décembre 2026) : les étals se louent auprès du prévôt du marché (présent, vivant, à portée de
+        /// parole de lui, hors combat), pas à l'étal.
+        /// </summary>
+        SeeProvost = 22,
     }
 
     /// <summary>V3.24.6 : sorte d'une nouvelle de l'échoppe.</summary>
@@ -202,6 +208,18 @@ namespace EdS.World
 
         /// <summary>Le personnage tient l'étal de <paramref name="stall"/> : à portée, et pas en combat.</summary>
         public bool HoldsStall(ArtisanStall stall) => ReferenceEquals(StallInReach(), stall) && !InCombat;
+
+        /// <summary>
+        /// V3.24.6b (décision de Damien du 20 décembre 2026) : le prévôt du marché du catalogue est à portée : histoire en jeu, PNJ connu,
+        /// personnage présent et vivant dans la zone du prévôt, à <see cref="Narrative.TalkRange"/> de lui, hors combat. Faux sans prévôt.
+        /// </summary>
+        public bool ProvostInReach()
+        {
+            if (!(_stallsBook?.Provost is string provost) || !(Narrative is Narrative n) || !n.Book.HasNpc(provost) || InCombat) return false;
+            Npc npc = n.Book.Npc(provost);
+            if (!(((INarrativeWorld)this).PlayerPositionIn(NpcZone(npc)) is GroundVector p)) return false;
+            return !ZonePopulations.Beyond(p, Fixed.Zero, NpcPosition(npc), Fixed.Zero, Narrative.TalkRange);
+        }
 
         /// <summary>Prix d'une pièce à l'étal de <paramref name="stall"/>, au palier des villageois d'aujourd'hui.</summary>
         public long StallPrice(ArtisanStall stall, string item, ItemQuality quality)
@@ -336,13 +354,19 @@ namespace EdS.World
 
         /// <summary>
         /// Loue l'échoppe <paramref name="stall"/> (une fois pour toutes) : le loyer est payé, l'étal est vide, la journée commence avec les
-        /// clients déjà passés aujourd'hui. Refus : rien ne change.
+        /// clients déjà passés aujourd'hui. V3.24.6b (décision de Damien du 20 décembre 2026) : avec un prévôt du marché au catalogue
+        /// (version 2), la location se fait auprès de lui (<see cref="ProvostInReach"/>, sinon <see cref="StallRefusal.SeeProvost"/>), pour
+        /// toutes les échoppes ; sans prévôt (catalogue de version 1), à l'étal, comme en V3.24.6. Une échoppe déjà louée (une sauvegarde
+        /// d'avant le prévôt qui a loué la boulangerie à l'étal) le reste, telle quelle. Refus : rien ne change.
         /// </summary>
         public StallRefusal RentStall(string stall)
         {
-            StallRefusal refusal = Need(stall, false, out ArtisanStall? def, out _);
-            if (refusal != StallRefusal.None) return refusal;
-            if (_character.Money < def!.Rent) return StallRefusal.NotEnoughMoney;
+            if (!(_stallsBook is StallsBook book)) return StallRefusal.NoStalls;
+            if (!(book.Stall(stall) is ArtisanStall def)) return StallRefusal.Unknown;
+            if (_character.Stalls.Of(def.Id) != null) return StallRefusal.AlreadyRented;
+            if (book.Provost != null) { if (!ProvostInReach()) return StallRefusal.SeeProvost; }
+            else if (!HoldsStall(def)) return StallRefusal.TooFar;
+            if (_character.Money < def.Rent) return StallRefusal.NotEnoughMoney;
             int minute = Zone.Time.Minute;
             int passed = CustomersOn(def, WorldDay).Count(c => c.Minute <= minute);
             _character = _character.WithMoney(checked(_character.Money - def.Rent)).WithStalls(_character.Stalls.With(SavedStall.Rented(def.Id, WorldDay, passed)));
@@ -490,7 +514,12 @@ namespace EdS.World
             if (present && !held)
             {
                 held = true;
-                Narrative?.StallDayHeld(def.VillagersReputation);   // les villageois : +1 par jour de marché tenu (proposition du plan)
+                // Les villageois : +1 par jour de marché tenu (proposition du plan). V3.24.6b : une fois par jour, quelle que soit l'échoppe
+                // tenue (plusieurs échoppes tenues le même jour ne le comptent pas plusieurs fois).
+                bool another = false;
+                foreach (SavedStall other in _character.Stalls.Rented)
+                    if (other.Id != def.Id && other.Held && other.Day == state.Day) another = true;
+                if (!another) Narrative?.StallDayHeld(def.VillagersReputation);
             }
             _character = _character.WithMoney(money);
             SavedStall next = passed.WithSlots(slots).WithReputation(reputation)

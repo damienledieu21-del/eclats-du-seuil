@@ -46,7 +46,7 @@ public class V27ReponsesTests
     [Fact]
     public void Marchands_en_schema_4_avec_leur_faction_et_le_marche_noir()
     {
-        Assert.Equal((7, 3, "0.31.0-provisoire"), (MerchantValidator.CurrentSchemaVersion, MerchantValidator.Schema3, ShippedMerchants.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((7, 3, "0.32.0-provisoire"), (MerchantValidator.CurrentSchemaVersion, MerchantValidator.Schema3, ShippedMerchants.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { ("merchant.armurier", "guard"), ("merchant.herboriste", "villagers"), ("merchant.epicier", "villagers"), ("merchant.guilde", "villagers"),
             ("merchant.renart", "villagers"), ("merchant.receleur", "bandits"), ("merchant.colporteur", "villagers"), ("merchant.boulangerie", "villagers"),   // V2.14 : boutiques et marché
             ("merchant.auberge", "villagers"), ("merchant.mercerie", "villagers"), ("merchant.fromagere", "villagers"), ("merchant.marchand_epices", "villagers"),

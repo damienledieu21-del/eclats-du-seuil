@@ -17,6 +17,7 @@ internal static class V261TestData
     {
         V3238TestData.WithoutAutreChose(root);   // V3.23.8 : « Autre chose à me demander ? » mène aussi aux offres retirées ici
         V257TestData.WithoutQuetes(root);   // V3.23 : le procès de Mâchefer (présence d'un PNJ, schéma 18) et les quêtes du V2.57 (schéma 17)
+        V257TestData.WithoutEchoppes(root);   // V3.24.6b : plus de 64 PNJ et dialogues (schéma 19)
         V27TestData.WithoutReputation(root);   // sous-lot V2.7 : la réputation demande la version 12
         JsonObject data = root["data"]!.AsObject();
         JsonArray quests = data["quests"]!.AsArray();
