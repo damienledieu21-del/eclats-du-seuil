@@ -33,6 +33,7 @@ namespace EdS.Runtime
         private WorldEventDefinition? _event;
         private bool _season, _aftermath, _wasLive;
         private long _runDay;
+        private FieldFire? _carried;   // le feu pour lequel le héros portait un seau plein à l'image d'avant
 
         /// <summary>Le dernier feu vu, gardé jusqu'à la fin de son jour du monde (ses traces, le seau qu'on vient de jeter) ; null sinon.</summary>
         public FieldFire? Run { get; private set; }
@@ -41,6 +42,13 @@ namespace EdS.Runtime
         public WorldEventFire? Field { get; private set; }
 
         public FieldSight Sight { get; private set; }
+
+        /// <summary>
+        /// La case que le seau du joueur vient d'éteindre, à l'image où il est jeté ; -1 aux autres images, si l'eau n'a rien touché, ou si le
+        /// seau a disparu avec son feu (porte, voyage). Revue Codex de la PR #420 : la cible du geste (<see cref="FieldFire.LastThrown"/>), pas
+        /// la case éteinte la plus proche du héros, qui peut être une ancienne, ou celle d'un fermier.
+        /// </summary>
+        public int Thrown { get; private set; } = -1;
 
         /// <summary>
         /// Une image. <paramref name="outside"/> : le personnage est dehors, dans la zone de l'histoire ; <paramref name="query"/> : poser les
@@ -63,6 +71,8 @@ namespace EdS.Runtime
                 _runDay = day;
             }
             else if (day != _runDay) Run = null;
+            Thrown = outside && _carried != null && ReferenceEquals(_carried, Run) && !Run!.Bucket ? Run.LastThrown : -1;
+            _carried = live != null && live.Bucket ? live : null;
             Sight = !outside ? FieldSight.None
                 : live != null ? FieldSight.Burning
                 : Run?.Outcome == EventOutcome.Won ? FieldSight.Saved

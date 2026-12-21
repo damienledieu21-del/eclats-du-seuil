@@ -2336,7 +2336,7 @@ rien dans un intérieur ni dans une scène ; formes, tailles, couleurs et budget
 
 - **Le champ de l'incendie** (`WorldSession.FieldFireNow`, `MeteoView.Field.cs`, `FieldWheat.cs`) : le **blé des champs voisins** (même touffe,
   mêmes couleurs, mêmes places dans les parcelles déjà semées, un lot de la carte graphique par case). En **été**, la pièce de 24 m × 24 m est
-  semée en entier (sauf le bout de labour qu'elle recouvre), avant, pendant et après le feu : rien ne change d'un coup quand il prend ; l'herbe et le blé du décor lui laissent la place
+  semée en entier (décision de Damien du 22 décembre 2026 ; sauf le bout de labour qu'elle recouvre), avant, pendant et après le feu : rien ne change d'un coup quand il prend ; l'herbe et le blé du décor lui laissent la place
   (`FieldMask`). Chaque case de 6 m se lit d'un coup d'œil :
 
   | Case | À l'écran |

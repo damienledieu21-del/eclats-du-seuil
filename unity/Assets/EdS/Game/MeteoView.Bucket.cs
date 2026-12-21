@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using EdS.Data.Zones;
 using EdS.Runtime;
 using EdS.World;
 using UnityEngine;
@@ -36,8 +35,9 @@ namespace EdS.Game
                 _throwing = -1f;
                 Splash(player.position, 0.55f, 1.15f);   // le seau puisé
             }
-            else if (!full && _carried && player != null && _watch.Run != null && !_watch.Run.Bucket && Doused(player.position, out _target))
+            else if (_carried && player != null && _watch.Thrown >= 0 && _watch.Thrown < _cells.Count)
             {
+                _target = _cells[_watch.Thrown].Center;   // la case que l'eau a vraiment touchée
                 _throwing = 0f;
                 _drops = Particles.Budget.Water * 7 / 10;
                 _dropDebt = 0f;
@@ -82,22 +82,6 @@ namespace EdS.Game
                 Vector3 velocity = ahead * (float)flat + side * (float)flat * Particles.Range(-0.3f, 0.3f) + Vector3.up * (float)up * Particles.Range(0.7f, 1.2f);
                 Particles.Drop(from + side * Particles.Range(-0.1f, 0.1f), velocity, Particles.Range(0.1f, 0.3f));
             }
-        }
-
-        /// <summary>La case éteinte la plus proche du héros : celle qu'il vient d'arroser.</summary>
-        private bool Doused(Vector3 at, out Vector3 center)
-        {
-            center = at;
-            float best = float.MaxValue;
-            foreach (Cell c in _cells)
-            {
-                if (c.State != FireCellState.Doused) continue;
-                float dx = c.Center.x - at.x, dz = c.Center.z - at.z, d = dx * dx + dz * dz;
-                if (d >= best) continue;
-                best = d;
-                center = c.Center;
-            }
-            return best < 144f;
         }
 
         private void MakeBucket()
