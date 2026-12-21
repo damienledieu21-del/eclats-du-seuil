@@ -2209,10 +2209,14 @@ Ce que le cœur décide ([MONDE.md](MONDE.md#donjons-héroïques-v3244-20-décem
   héroïque (chrono 3 min 12 s) » ; annonces de départ, d'abandon, de défaite, de pièce gagnée, de fin (temps, palier, record), de piège réarmé.
 - **« Sans soins »** (partout tant que la course dure) : près d'un point sûr, l'indication dit « Sans soins : pas de halte pendant la course
   héroïque » au lieu de « Entrée : faire halte » (`EdsGame.AdventureHint`).
-- **Chrono** : la ligne de la course passe par la ligne d'état du haut (`AdventureSession.WorldStateLine`, avant les événements du monde),
-  refaite une fois par seconde au plus ; aucun code Unity nouveau.
+- **Chrono** : depuis l'essai du 21 décembre 2026, la course a **son panneau** sur PC, sous la quête suivie (`HudPart.Heroic`,
+  `HudView.Heroic`, `AdventureSession.HeroicRunNow`) : « Héroïque · 3 min 12 s » en or, « or avant 5 min 00 s », puis les règles, à la taille
+  des autres textes ; la ligne d'état du haut garde le reste (`WorldStateLineOnly`). Téléphone : une ligne courte (« Héroïque · 3 min 12 s ·
+  or avant 5 min 00 s ») dans la ligne d'état (`WorldStateLine`). Refait une fois par seconde au plus.
 - **« Noir complet »** (`StyleWorld.SetHeroicDark`, appelé à chaque image d'après `AdventureSession.HeroicDarkness`) : dans un dessous,
-  exposition retirée de 1,1 diaphragme, brume et lanterne ramenées à 55 % de leur distance (`HeroicLooks.DarkExposure`, `DarkFog`).
+  depuis l'essai du 21 décembre 2026 : lumière ambiante et de remplissage à **15 %** (`HeroicLooks.DarkFill`), brume presque noire de 3,5 à
+  14 m (`DarkFog`, `DarkFogColor`), un demi-diaphragme de moins, bords plus sombres ; la **lanterne du héros** reste (10,4 m, 1,4 fois plus
+  vive : `DarkLampRange`, `DarkLampIntensity`). Avant (1,1 diaphragme sur toute l'image), le héros s'assombrissait autant que le fond.
 - **Apparences héroïques** (`GearLook`) : la couleur du donjon (`HeroicLooks.ColorOf`) remplace la teinte de la rareté de la pièce portée
   (arme, bouclier, cape ; `VisibleGear.Heroic`, `GearLooks.For(…, AdventureSession.HeroicTints)`). Livre, Collections › Titres : à droite, les
   apparences héroïques gagnées, « Porter » ou « Ôter » (une par pièce), feuilletées.
@@ -2261,7 +2265,7 @@ Le fichier et sa copie de secours identique (`vallons.json.bak`) sont écrits (c
 | `egouts` | `zone.egouts_collecteur`, `sous_la_bouche_du_marche`, (−22,46 ; 0,19) | levier du piège à fléchettes « fil des contrebandiers » (−21,5 ; 2,5), **2,5 m** : à portée de désarmement (2 m plus l'emprise) | aucune |
 | `piege` | `zone.mine_cristaux`, `pied_des_echelles`, (−1,73 ; 0,73) | levier du piège à lames « cristaux tranchants » (−3,5 ; 2,5), **2,5 m**, à portée de désarmement | aucune |
 | `enigme` | Vallons, `camp_de_la_carriere`, (22,27 ; −10,77) | **premier levier** (« lune ») de l'énigme des leviers des ruines (20,5 ; −9), **2,5 m** ; les trois autres à moins de 20 m | aucune |
-| `heroique` (V3.24.4) | `zone.crypte_chapelle`, `sous_la_dalle`, à 2,5 m de la pierre | la **pierre de l'Héroïque** (−1,5 ; 5), prête (le sacristain est vaincu) : F lance une course (règle propre « Un seul compagnon » et règle de la semaine), F de nouveau l'abandonne | aucune |
+| `heroique` (V3.24.4) | `zone.crypte_chapelle`, `sous_la_dalle`, à 2,5 m de la pierre | la **pierre de l'Héroïque** (−5 ; −2, dans l'angle de l'entrée), prête (le sacristain est vaincu) : F lance une course (règle propre « Un seul compagnon » et règle de la semaine), F de nouveau l'abandonne | aucune |
 | `photo` (V3.24.3) | Vallons, `arbre_millenaire`, à 2,5 m du point de vue | le **point de vue « L'arbre millénaire »** (−843 ; 770) : F12, cadrer l'arbre au nord, Espace : carte postale à l'album | aucune (point de vue sans condition) |
 
 L'heure du monde reste le jour 13 à 5 h 50 pour tous les lieux sauf `concours`. **Unity** (V3.23.11) : le jeu se charge avec la date réelle (`AdventureSession.LoadAt`, `EdsGame`) ; une partie reprise à une place exacte (`AdventureSession.ResumedAtPlace`) montre le héros face à sa cible et tourne une fois la caméra derrière lui (`CameraRig.FaceYaw`, sans toucher aux réglages gardés). Les compagnons apparaissent près du héros, comme d'habitude. **Rien n'a été vu dans Unity** (cœur et compilation seulement).
@@ -2435,3 +2439,23 @@ Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décemb
   Pour les voir : menu « Éclats du Seuil → Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis aller la nuit (après 22 h du monde)
   aux pierres dressées du Seuil (42, 29) ou sur la rive du lac des Aubes (14, −870) ; « Date réelle » revient à l'heure vraie (une nuit
   ordinaire : ils ne sont pas là, l'indice reste).
+
+## Interface après l'essai du 21 décembre 2026
+
+Défauts et corrections : [ESSAI_JOUE_2026-12-21.md](ESSAI_JOUE_2026-12-21.md). Compilé contre `tests/EdS.Unity.CompileCheck`, règles pures
+testées (`Essai2112InterfaceTests`) ; **rien n'a été vu dans Unity**.
+
+- **Cadres qui suivent leur texte** (`HudPlates.Fit`, sans Unity) : le cadre s'élargit au texte jusqu'à sa largeur maximale, puis le texte passe
+  sur deux lignes, puis rétrécit (70 % au plus petit), puis se coupe avec « … ». Une lettre est comptée 0,44 fois la taille de police (mesuré
+  sur les deux polices Barlow Condensed du projet : 0,436 au plus pour un texte d'au moins vingt lettres, 0,35 en moyenne).
+  - **Indication d'action** : `HudLayoutV21.PromptFor` (place normale `HudPart.Prompt`, la plus grande `HudPart.PromptWide` : 900 × 80 sur PC) ;
+    la seconde ligne monte, jamais sur les compétences ni sur les annonces.
+  - **Lieu sous la petite carte** : `HudLayoutV21.PlaceFor`, au plus la largeur des quêtes.
+- **Annonces** : un fond sombre à la largeur du texte derrière chaque ligne (`HudLayoutV21.ToastFor`, opacité `HudPlates.BackAlpha`, contraste
+  d'au moins 4,5 sur la neige). Les noms des lieux, des PNJ et des compagnons s'effacent sous les annonces affichées (`CoversToasts`) ; les
+  ennemis et les bulles restent.
+- **Barre de compétences et indication** : aucun nom, aucune bulle ni plaque derrière (`HudLayoutV21.CoversBottom`).
+- **Scène d'un Écho** : l'aide des touches est dans la fenêtre, entre le compteur et les boutons ; l'indication d'action se cache.
+- **Étals `etal_etoffes_vallons` et `etal_legumes_vallons`** : la texture de couleur avait des zones noires (jamais peintes par la cuisson)
+  à l'intérieur des îlots UV (3,4 % et 3,0 % de leur surface : haut du panier, côté du comptoir, fentes) ; elles sont remplies de la couleur
+  peinte la plus proche du même îlot. Ni le modèle ni la normale ne changent.

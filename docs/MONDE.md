@@ -2416,8 +2416,10 @@ ci-dessous : **propositions de Claude**, à juger en jeu. **Décisions de Damien
 semaine sur la **semaine réelle** ; « Ennemis enragés » en **renfort fixe de +25 %** ; chrono hors du donjon, une course à la fois, récompenses
 d'apparence et de titre **gardés** ; **les règles de la course valent partout tant qu'elle dure**.
 
-- **La pierre de l'Héroïque** : à côté du sceau de l'Érance (à 5 m au moins, deux touches d'action à des places distinctes), dans la zone du
-  sceau. Elle **dort** tant que le dernier chef du donjon n'a jamais été vaincu en Normal ; prête, la touche d'action lance une **course
+- **La pierre de l'Héroïque** : dans la zone du sceau de l'Érance (à 5 m de lui au moins, deux touches d'action à des places distinctes) ;
+  depuis l'essai du 21 décembre 2026, à 3 m au moins de tout ce que l'exploration donne à toucher (énigme, coffre, trace…) et à 1 m au moins
+  d'un levier ; entre deux choses à portée, **la touche d'action va à la plus proche** ([ci-dessous](#touche-daction-la-plus-proche-gagne-essai-du-21-décembre-2026)).
+  Elle **dort** tant que le dernier chef du donjon n'a jamais été vaincu en Normal ; prête, la touche d'action lance une **course
   héroïque** (refusée en combat, ou si l'Érance est éveillée dans ce donjon : « non cumulables » ; si une sauvegarde portait les deux, la
   force de l'Érance passe, pour la zone comme pour les pièges) ; pendant la course, la même touche
   l'**abandonne** (rien de gardé). Une course lancée dans un autre donjon abandonne la précédente (une seule à la fois). Le sceau refuse
@@ -2442,8 +2444,8 @@ d'apparence et de titre **gardés** ; **les règles de la course valent partout 
     compagnon », égouts et galeries « Ennemis enragés ».
 - **Chrono** : en **ticks du monde joués** (jamais d'horloge réelle) : un par tick tant que la course dure, où que soit le héros (sortir du
   donjon ne l'arrête pas) ; une halte, un chargement, la pause ou le jeu fermé ne comptent pas. Il est écrit dans la sauvegarde (v45) à chaque
-  écriture et repart de là. Il s'affiche en haut de l'écran : « Héroïque · Crypte de la chapelle · Un seul compagnon + Noir complet ·
-  3 min 12 s · or avant 5 min 00 s ».
+  écriture et repart de là. Il s'affiche dans son panneau, sous la quête suivie : « Héroïque · 3 min 12 s », « or avant 5 min 00 s », « Un
+  seul compagnon + Noir complet » (essai du 21 décembre 2026 ; une ligne courte sur téléphone).
 - **Fin** : le **dernier chef** du donjon tombe, le héros présent : la course est finie ; meilleur temps (record) et courses finies gardés ;
   **trois paliers** de temps (bronze, argent, or ; crypte de la chapelle : 10, 7 et 5 min ; jusqu'à 25, 18 et 13 min pour les mines).
   **Une défaite arrête la course** (rien de gardé).
@@ -3209,3 +3211,20 @@ scène » réduite à la silhouette et aux pages, sans combat « dans la peau »
 Nuit Rouge et sa veille, deux soirs par mois réel (décision de Damien du 21 décembre 2026 ; le treizième, qui attend les douze autres,
 demande donc d'avoir vu ces deux-là un de ces soirs) ; l'Écho des loups attend l'automne ou l'hiver réels ; l'apparence se gagne et se liste, elle ne se porte pas
 (seules les apparences héroïques se portent).
+
+## Touche d'action : la plus proche gagne (essai du 21 décembre 2026)
+
+Avant, l'exploration (trésor, pierre gravée, énigme, trace, cloche, Écho) passait toujours avant les donjons, et un levier avant la pierre et le
+sceau : à la chapelle, la pierre de l'Héroïque, au milieu des cierges, ne prenait jamais la touche.
+
+- **Un seul choix**, `AdventureSession.NearestAction` : parmi les découvertes, les pièges à désarmer, la pierre de l'Héroïque et le sceau, tous à
+  portée, **le plus proche du héros** (de centre à centre). À la même distance, l'ordre des genres (`ActionKind`) départage : trésor, pierre
+  gravée, énigme, trace, cloche, Écho, piège, pierre de l'Héroïque, sceau. L'indication (`ExplorationHint`, `DungeonHint` : une seule parle) et la
+  touche (`Interact`) lisent ce même choix : F fait toujours ce qui est écrit.
+- Ce qui passait avant (faille, cicatrice, autel, incendie, épave, coffre du fort, secret) et après (portes, PNJ, récolte…) ne change pas.
+- **Pierres déplacées** (données) : chapelle (−1,5 ; 5) → (−5 ; −2), dans l'angle de l'entrée ; abbaye (0 ; 9) → (4,5 ; 8) ; mine (1 ; 7,5) →
+  (0,5 ; 7,1), à 1,35 m de son levier au lieu de 0,7 m.
+- **Compagnon qui suit la troupe** : F lui parle **en dernier**, quand rien d'autre n'est à portée ; il garde sa place normale s'il a une quête à
+  finir (étape qui l'attend, récompense) ou une **quête principale** à donner (`Narrative.HasQuestBusiness`). Il se **tait** (`TroopSilent`),
+  quête ou non, en plein combat (un ennemi engagé, ou calme à moins de 5 m), le seau de l'incendie à la main, et pendant une course héroïque, où
+  que l'on soit. Un compagnon qui attend à son poste, hors de la troupe active, est un PNJ comme les autres.
