@@ -111,7 +111,13 @@ namespace EdS.Runtime
         /// </summary>
         public bool Present { get; }
 
-        internal WorldMarker(string id, string name, GroundVector position, string? profession = null, bool ready = true, bool present = true)
+        /// <summary>
+        /// Correctifs du 21 décembre 2026 : PNJ rentré chez lui pour la Nuit Rouge (<see cref="WorldSession.NpcBehindDoor"/>) : l'affichage le
+        /// fait marcher jusqu'à sa porte, puis cache son corps et garde son nom sur la porte (on lui parle à travers).
+        /// </summary>
+        public bool BehindDoor { get; }
+
+        internal WorldMarker(string id, string name, GroundVector position, string? profession = null, bool ready = true, bool present = true, bool behindDoor = false)
         {
             Id = id;
             Name = name;
@@ -120,6 +126,7 @@ namespace EdS.Runtime
             Profession = profession;
             Ready = ready;
             Present = present;
+            BehindDoor = behindDoor;
         }
     }
 
@@ -2497,7 +2504,7 @@ namespace EdS.Runtime
         public IReadOnlyList<WorldMarker> NpcStage() => _story.VisitorsOf(HereKey)
             // V3.23.10 : un PNJ qui suit la troupe n'a pas de corps de PNJ (celui du compagnon le montre) : caché à sa place de jour.
             .Select(n => World.NpcWithTroop(n) ? new WorldMarker(n.Id, Text(n.Name), DayPlace(n), present: false)
-                : World.NpcHere(n) ? new WorldMarker(n.Id, Text(n.Name), World.NpcPosition(n))
+                : World.NpcHere(n) ? new WorldMarker(n.Id, Text(n.Name), World.NpcPosition(n), behindDoor: World.NpcBehindDoor(n))
                 : new WorldMarker(n.Id, Text(n.Name), DoorToward(World.NpcZone(n)), present: false))
             .ToList();
 

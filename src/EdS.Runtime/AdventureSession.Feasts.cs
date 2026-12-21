@@ -516,7 +516,7 @@ namespace EdS.Runtime
         }
 
         /// <summary>L'ambiance de la fête en cours (<see cref="FeastMood.Of"/>), dehors dans la zone de l'histoire ; aucune sinon.</summary>
-        public FeastMood FeastMood => !Indoors && World.InStoryZone && World.FeastNow is Feast f ? FeastMood.Of(f.Number) : FeastMood.None;
+        public FeastMood FeastMood => !Indoors && World.InStoryZone && !World.RedNightHere /* la Nuit Rouge passe avant la fête */ && World.FeastNow is Feast f ? FeastMood.Of(f.Number) : FeastMood.None;
 
         /// <summary>Numéro de la fête d'Orsédia en cours (1 à 12) pour la tenue des habitants (<see cref="HumanWardrobe"/>), 0 sinon.</summary>
         public int FeastNumber => World.FeastNow?.Number ?? 0;

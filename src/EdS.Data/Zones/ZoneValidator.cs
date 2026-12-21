@@ -2085,13 +2085,13 @@ namespace EdS.Data.Zones
             return ok ? scaling : null;
         }
 
-        private static bool CheckPoint(PointData? p, string path, string what, ValidationReport report)
+        internal static bool CheckPoint(PointData? p, string path, string what, ValidationReport report)
         {
             if (p is null || p.X is null || p.Z is null) { Missing(report, path, what); return false; }
             return true;
         }
 
-        private static GroundVector Point(PointData p) => new GroundVector(p.X!.Value, p.Z!.Value);
+        internal static GroundVector Point(PointData p) => new GroundVector(p.X!.Value, p.Z!.Value);
 
         private static void Missing(ValidationReport report, string path, string what)
         {

@@ -146,6 +146,9 @@ namespace EdS.World
             if (_feasts is null) return FeastRefusal.NoFeast;
             if (!(FeastNow is Feast f)) return FeastRefusal.NotNow;
             if (!(Narrative is Narrative n) || NpcAway(n.Book.Npc(_feasts.Merchant))) return FeastRefusal.MerchantAway;
+            // Correctifs du 21 décembre 2026 : la Nuit Rouge, toutes les boutiques ferment (sauf l'auberge) : l'étal de fête aussi, qui ne
+            // passait pas par le marché.
+            if (RedNightHere) return FeastRefusal.MerchantAway;
             if (!n.CanReach(_feasts.Merchant)) return FeastRefusal.TooFar;
             feast = f;
             return FeastRefusal.None;
@@ -158,7 +161,8 @@ namespace EdS.World
         /// </summary>
         public (Feast Feast, string Merchant, EdS.Domain.Space.GroundVector Position, IReadOnlyList<FeastRef> Decor)? FeastStall =>
             _feasts != null && InStoryZone && FeastNow is Feast f && Narrative is Narrative n && !NpcAway(n.Book.Npc(_feasts.Merchant))
-                ? (f, _feasts.Merchant, NpcPosition(n.Book.Npc(_feasts.Merchant)), f.Stall)
+                // Correctifs du 21 décembre 2026 : la Nuit Rouge, le forain rentre, son étal reste où il est.
+                ? (f, _feasts.Merchant, RedNightHere ? n.Book.Npc(_feasts.Merchant).Position : NpcPosition(n.Book.Npc(_feasts.Merchant)), f.Stall)
                 : ((Feast, string, EdS.Domain.Space.GroundVector, IReadOnlyList<FeastRef>)?)null;
 
         /// <summary>

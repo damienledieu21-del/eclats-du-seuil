@@ -9,6 +9,7 @@ using EdS.Data.Story;
 using EdS.Data.Validation;
 using EdS.Data.Zones;
 using EdS.Domain.Collections;
+using EdS.Domain.Space;
 
 namespace EdS.Data.Moon
 {
@@ -30,6 +31,9 @@ namespace EdS.Data.Moon
         public List<string?>? OpenMerchants { get; set; }
         public string? Peddler { get; set; }
         public MoonSignsData? Signs { get; set; }
+
+        /// <summary>Correctifs du 21 décembre 2026 (version 2) : porte où rentre chaque PNJ nommé la Nuit Rouge.</summary>
+        public List<NightSpotData?>? Homes { get; set; }
     }
 
     public sealed class MoonSignsData
@@ -75,8 +79,24 @@ namespace EdS.Data.Moon
         public string OmenSign { get; }
         public string? EndSign { get; }
 
+        /// <summary>
+        /// Correctifs du 21 décembre 2026 (version 2) : les PNJ nommés qui rentrent la Nuit Rouge et leur porte, dans la zone du débordement (on
+        /// leur parle là, à travers la porte) ; un PNJ absent de la liste (la garde, l'aubergiste, le colporteur, les solitaires sans toit)
+        /// garde sa nuit ordinaire. Vide en version 1.
+        /// </summary>
+        public IReadOnlyList<NightSpot> Homes { get; }
+
+        /// <summary>La porte où rentre le PNJ <paramref name="npc"/> la Nuit Rouge, ou null (il garde sa nuit ordinaire).</summary>
+        public GroundVector? HomeOf(string npc)
+        {
+            for (int i = 0; i < Homes.Count; i++)
+                if (Homes[i].Npc == npc) return Homes[i].Position;
+            return null;
+        }
+
         internal MoonBook(int schemaVersion, string contentVersion, string zoneId, IEnumerable<string> creatures, bool mistEchoes,
-            IEnumerable<WorldEventDefinition> rifts, IEnumerable<string> openMerchants, string? peddler, string redSign, string omenSign, string? endSign)
+            IEnumerable<WorldEventDefinition> rifts, IEnumerable<string> openMerchants, string? peddler, string redSign, string omenSign, string? endSign,
+            IEnumerable<NightSpot> homes)
         {
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
@@ -89,6 +109,7 @@ namespace EdS.Data.Moon
             RedSign = redSign;
             OmenSign = omenSign;
             EndSign = endSign;
+            Homes = Frozen.List(homes, nameof(homes));
         }
 
         /// <summary>
@@ -127,22 +148,29 @@ namespace EdS.Data.Moon
     }
 
     /// <summary>
-    /// V3.24.7 : validateur unique du catalogue de la lune fendue (<c>kind: "moon"</c>, version 1), au chemin précis, contre la zone du
+    /// V3.24.7 : validateur unique du catalogue de la lune fendue (<c>kind: "moon"</c>, version 2 ; la version 1, sans <c>homes</c>, est encore lue), au chemin précis, contre la zone du
     /// débordement : <c>zone</c> (celle donnée) ; <c>creatures</c> (de 1 à <see cref="MaxCreatures"/> populations de la zone, sans double,
     /// aucune déjà rare, rare de la nuit ou Écho de la brume, chacune de la nuit : <c>hours</c> avec « night », et arrivant en route :
     /// <c>arrivalMs</c> sur sa créature du scénario) ; <c>mistEchoes</c>
     /// (facultatif, faux par défaut) ; <c>rifts</c> (de 1 à <see cref="ZoneValidator.MaxEvents"/> failles : des événements du monde de la
     /// zone, sans <c>kind</c>, <c>everyDays</c>, <c>chancePercent</c>, <c>firstDay</c>, <c>spreadMinutes</c> (la lune les règle : une
-    /// occurrence chaque nuit du monde, gardée pour les nuits de lune fendue), sans <c>scar</c>, <c>lostFact</c> ni <c>aftermathMinutes</c>
+    /// occurrence chaque nuit du monde, gardée pour les nuits de lune fendue), avec tous leurs textes (<see cref="EventTexts"/>), sans <c>scar</c>, <c>lostFact</c> ni <c>aftermathMinutes</c>
     /// (une faille de la lune ratée ne punit pas), départ de 22 h à 23 h 59 et fin à 5 h au plus tard ; identifiants absents des événements
     /// de la zone ; le reste comme un événement de zone, secteur compris) ; <c>openMerchants</c> (facultatif, marchands connus, sans double) ;
     /// <c>peddler</c> (facultatif, marchand connu, pas parmi les ouverts) ; <c>signs</c> (<c>red</c> et <c>omen</c> obligatoires, <c>end</c>
-    /// facultatif, textes connus).
+    /// facultatif, textes connus) ; <c>homes</c> (version 2, facultatif, au plus <see cref="MaxHomes"/> : PNJ « npc.… » sans double et sa porte
+    /// dans l'aire praticable, hors des obstacles ; PNJ de l'histoire vivant dehors si l'histoire est donnée).
     /// </summary>
     public static class MoonValidator
     {
         public const string Kind = "moon";
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
+
+        /// <summary>Plus ancienne version encore lue (sans <c>homes</c>).</summary>
+        public const int FirstSchemaVersion = 1;
+
+        /// <summary>Portes de PNJ au plus.</summary>
+        public const int MaxHomes = 64;
 
         /// <summary>Créatures de la Nuit Rouge au plus (PERFS.md : bornes de créatures par secteur) ; marchands ouverts au plus.</summary>
         public const int MaxCreatures = 16, MaxOpenMerchants = 8;
@@ -152,18 +180,22 @@ namespace EdS.Data.Moon
 
         private static readonly Regex TextKey = new Regex(@"^text(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
 
+        private static readonly Regex NpcKey = new Regex(@"^npc(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
+
         /// <param name="zone">Zone du débordement (déjà validée).</param>
         /// <param name="items">Objets (récompenses des failles).</param>
         /// <param name="merchants">Marchands (null : non vérifiés).</param>
         /// <param name="texts">Textes du jeu (null : clés non vérifiées).</param>
+        /// <param name="story">Histoire (null : les PNJ de <c>homes</c> ne sont pas vérifiés ; une porte d'un PNJ inconnu ne change rien au jeu).</param>
         public static MoonLoadResult Validate(MoonDocument document, ZoneDefinition zone, ItemCatalog items, MerchantBook? merchants, TextCatalog? texts,
-            ValidationReport? report = null)
+            ValidationReport? report = null, StoryBook? story = null)
         {
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (items is null) throw new ArgumentNullException(nameof(items));
             ValidationReport r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            int version = document.SchemaVersion == FirstSchemaVersion ? FirstSchemaVersion : CurrentSchemaVersion;   // la version 1 est encore lue
+            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new MoonLoadResult(r, null);
             if (!(document.Data is MoonData d)) { Missing(r, "$.data", "données"); return new MoonLoadResult(r, null); }
 
@@ -254,6 +286,11 @@ namespace EdS.Data.Moon
                     if (zone.Region is RegionGrid region && zone.Setup.Space != null)
                         for (int i = 0; i < events.Count; i++)
                             ZoneValidator.CheckEventSector(events[i], i, region, zone.Setup.Space, r, $"$.data.rifts[{shapedRifts.FindIndex(x => x?.Id == events[i].Id)}]");
+                    // Correctifs du 21 décembre 2026 : une faille de la lune a tous ses textes (son nom s'affichait en clé brute).
+                    if (texts != null)
+                        for (int i = 0; i < events.Count; i++)
+                            foreach (string key in EventTexts.Missing(events[i].AsRedNight(), texts))
+                                r.Add($"$.data.rifts[{shapedRifts.FindIndex(x => x?.Id == events[i].Id)}].id", ValidationCode.UnknownReference, $"texte « {key} » absent des textes.");
                     if (r.TotalCount == before && events.Count == shapedRifts.Count) rifts.AddRange(events.Select(e => e.AsRedNight()));
                     // Le registre des événements d'un personnage garde aussi les failles de la lune.
                     int settles = checked(zone.Events.Count(e => e.Settles) + events.Count);
@@ -280,6 +317,36 @@ namespace EdS.Data.Moon
             if (d.Peddler != null && MerchantOk(r, merchants, d.Peddler, "$.data.peddler") && open.Contains(d.Peddler))
                 r.Add("$.data.peddler", ValidationCode.InvalidValue, $"le colporteur « {d.Peddler} » n'ouvre que les nuits de lune fendue : pas parmi les marchands qui restent ouverts.");
 
+            // Correctifs du 21 décembre 2026 (version 2) : les PNJ nommés rentrent chez eux, chacun à sa porte.
+            var homes = new List<NightSpot>();
+            if (d.Homes != null)
+            {
+                CombatSpace? space = zone.Setup.Space;
+                if (version < CurrentSchemaVersion) r.Add("$.data.homes", ValidationCode.InvalidValue, $"portes des PNJ : version {CurrentSchemaVersion} attendue.");
+                else if (d.Homes.Count < 1 || d.Homes.Count > MaxHomes) r.Add("$.data.homes", ValidationCode.OutOfRange, $"de 1 à {MaxHomes} portes (absent : aucune).");
+                else
+                    for (int i = 0; i < d.Homes.Count; i++)
+                    {
+                        string p = $"$.data.homes[{i}]";
+                        if (!(d.Homes[i] is NightSpotData n)) { Missing(r, p, "porte d'un PNJ"); continue; }
+                        bool ok = true;
+                        if (n.Npc is null) { Missing(r, p + ".npc", "PNJ « npc.… »"); ok = false; }
+                        else if (n.Npc.Length > 64 || !NpcKey.IsMatch(n.Npc)) { r.Add(p + ".npc", ValidationCode.InvalidValue, $"PNJ « {n.Npc} » mal formé : « npc.… »."); ok = false; }
+                        else if (homes.Any(x => x.Npc == n.Npc)) { r.Add(p + ".npc", ValidationCode.DuplicateId, $"PNJ « {n.Npc} » a déjà sa porte."); ok = false; }
+                        else if (story != null && !story.HasNpc(n.Npc)) { r.Add(p + ".npc", ValidationCode.UnknownReference, $"PNJ inconnu « {n.Npc} »."); ok = false; }
+                        if (!ZoneValidator.CheckPoint(n.Position, p + ".position", "porte [x, z]", r)) ok = false;
+                        else if (space != null)
+                        {
+                            GroundVector at = ZoneValidator.Point(n.Position!);
+                            if (at.X < space.Min.X || at.X > space.Max.X || at.Z < space.Min.Z || at.Z > space.Max.Z)
+                            { r.Add(p + ".position", ValidationCode.OutOfRange, "porte hors de l'aire praticable de la zone."); ok = false; }
+                            else if (ZoneValidator.Clear(at, ZoneValidator.CharacterRadius, space, "d'un PNJ") is string why)
+                            { r.Add(p + ".position", ValidationCode.InvalidValue, why); ok = false; }
+                        }
+                        if (ok) homes.Add(new NightSpot(n.Npc!, ZoneValidator.Point(n.Position!)));
+                    }
+            }
+
             // Signes.
             string? red = null, omen = null, end = null;
             if (d.Signs is null) Missing(r, "$.data.signs", "textes des signes");
@@ -291,8 +358,8 @@ namespace EdS.Data.Moon
             }
 
             if (!r.IsValid || red is null || omen is null) return new MoonLoadResult(r, null);
-            return new MoonLoadResult(r, new MoonBook(CurrentSchemaVersion, document.ContentVersion!, zone.Id, creatures, d.MistEchoes ?? false, rifts, open,
-                d.Peddler, red, omen, end));
+            return new MoonLoadResult(r, new MoonBook(version, document.ContentVersion!, zone.Id, creatures, d.MistEchoes ?? false, rifts, open,
+                d.Peddler, red, omen, end, homes));
         }
 
         private static bool MerchantOk(ValidationReport r, MerchantBook? merchants, string? merchant, string path)

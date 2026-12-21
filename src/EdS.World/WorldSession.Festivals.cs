@@ -117,7 +117,8 @@ namespace EdS.World
         bool INarrativeWorld.NpcAway(Npc npc) => NpcAway(npc);
 
         /// <summary>Sous-lot V2.10 : place de fête du PNJ <paramref name="npc"/> si une fête bat son plein et qu'il y est invité, ou null.</summary>
-        private FestivalGuest? GuestNow(Npc npc) => Festival?.Guest(npc.Id);
+        /// <remarks>Correctifs du 21 décembre 2026 : la Nuit Rouge passe avant la fête : plus d'invité sur la place jusqu'à l'aube.</remarks>
+        private FestivalGuest? GuestNow(Npc npc) => Festival?.Guest(npc.Id) is FestivalGuest guest && !RedNightHere ? guest : null;
 
         /// <summary>Sous-lot V2.10 : le personnage a déjà concouru à la fête <paramref name="festival"/> aujourd'hui.</summary>
         public bool Contested(string festival) => Narrative is Narrative n && !ContestOpen(festival, n.ContestDay(festival));

@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/moon.schema.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "moon",
-  "contentVersion": "0.1.0-provisoire",
+  "contentVersion": "0.2.0-provisoire",
   "data": {
     "zone": "zone.vallons",
     "creatures": [
@@ -178,6 +178,225 @@
       "red": "text.v3247.lune.signe.rouge",
       "omen": "text.v3247.lune.signe.veille",
       "end": "text.v3247.lune.signe.fin"
-    }
+    },
+    "homes": [
+      {
+        "npc": "npc.odile",
+        "position": [
+          -4.5,
+          3.6
+        ]
+      },
+      {
+        "npc": "npc.maelle",
+        "position": [
+          -24.2,
+          -8
+        ]
+      },
+      {
+        "npc": "npc.apprentie",
+        "position": [
+          -24.2,
+          -10.5
+        ]
+      },
+      {
+        "npc": "npc.armurier",
+        "position": [
+          -1086.5,
+          -50.6
+        ]
+      },
+      {
+        "npc": "npc.v3246b.commis_forge",
+        "position": [
+          -1084.6,
+          -50.7
+        ]
+      },
+      {
+        "npc": "npc.herboriste",
+        "position": [
+          -1090.8,
+          -57.2
+        ]
+      },
+      {
+        "npc": "npc.v3246b.commis_officine",
+        "position": [
+          -1090.8,
+          -52.3
+        ]
+      },
+      {
+        "npc": "npc.epiciere",
+        "position": [
+          -1078,
+          -29
+        ]
+      },
+      {
+        "npc": "npc.boulanger",
+        "position": [
+          -1070.5,
+          -29.2
+        ]
+      },
+      {
+        "npc": "npc.renart",
+        "position": [
+          -1097.4,
+          -29.9
+        ]
+      },
+      {
+        "npc": "npc.forain",
+        "position": [
+          -1103.6,
+          -29.9
+        ]
+      },
+      {
+        "npc": "npc.colporteur",
+        "position": [
+          -1105.2,
+          -29.9
+        ]
+      },
+      {
+        "npc": "npc.marchand_epices",
+        "position": [
+          -1095.8,
+          -29.9
+        ]
+      },
+      {
+        "npc": "npc.fromagere",
+        "position": [
+          -1106.7,
+          -29.9
+        ]
+      },
+      {
+        "npc": "npc.lison",
+        "position": [
+          -1114,
+          -30.9
+        ]
+      },
+      {
+        "npc": "npc.veuve",
+        "position": [
+          -1106,
+          9.6
+        ]
+      },
+      {
+        "npc": "npc.v3246b.prevot",
+        "position": [
+          -1063,
+          -30.9
+        ]
+      },
+      {
+        "npc": "npc.maitre_oeuvre",
+        "position": [
+          -1103,
+          9.6
+        ]
+      },
+      {
+        "npc": "npc.doyen",
+        "position": [
+          79.5,
+          -33
+        ]
+      },
+      {
+        "npc": "npc.herboriste_hameau",
+        "position": [
+          75,
+          -29
+        ]
+      },
+      {
+        "npc": "npc.fermiere",
+        "position": [
+          77.2,
+          -32.9
+        ]
+      },
+      {
+        "npc": "npc.charron_hameau",
+        "position": [
+          81.8,
+          -32.9
+        ]
+      },
+      {
+        "npc": "npc.armurier_ville",
+        "position": [
+          -1219.8,
+          -76
+        ]
+      },
+      {
+        "npc": "npc.forgeron_ville",
+        "position": [
+          -1202.8,
+          -75
+        ]
+      },
+      {
+        "npc": "npc.tanneur_ville",
+        "position": [
+          -1173.8,
+          -73
+        ]
+      },
+      {
+        "npc": "npc.apothicaire_ville",
+        "position": [
+          -1232.3,
+          -77
+        ]
+      },
+      {
+        "npc": "npc.tailleur_ville",
+        "position": [
+          -1159.8,
+          -72
+        ]
+      },
+      {
+        "npc": "npc.taverne_ville",
+        "position": [
+          -940,
+          -60
+        ]
+      },
+      {
+        "npc": "npc.notable_ville",
+        "position": [
+          -927,
+          -59
+        ]
+      },
+      {
+        "npc": "npc.notable_dame_ville",
+        "position": [
+          -923,
+          -59
+        ]
+      },
+      {
+        "npc": "npc.foulonniere",
+        "position": [
+          478.4,
+          860.5
+        ]
+      }
+    ]
   }
 }
