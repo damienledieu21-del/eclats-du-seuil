@@ -44,6 +44,13 @@ namespace EdS.Runtime
         public const string TroopKey = "G";
 
         /// <summary>
+        /// V3.24.9 (décision de Damien du 19 décembre 2026, onglet « Chronique » du livre) : touche de l'onglet Chronique (la chronique du Bourg),
+        /// lue par le jeu (<c>KeyCode.Z</c>). Z : la seule lettre qui ne servait à rien (V et X : le souvenir proposé) ; les touches sont les
+        /// places du QWERTY, donc sur un clavier AZERTY c'est la touche marquée W.
+        /// </summary>
+        public const string ChronicleKey = "Z";
+
+        /// <summary>
         /// V3.24.3 (décision de Damien du 19 décembre 2026) : touche du mode photo (l'ouvrir hors combat, le fermer), lue par le jeu. F12, libre
         /// partout (V et X servent au souvenir proposé) ; au toucher, le bouton « Mode photo » du livre.
         /// </summary>
@@ -75,7 +82,7 @@ namespace EdS.Runtime
             (KeyContext.Exploration, "O", "ordres au compagnon"), (KeyContext.Exploration, "Y", "attaque à deux"),
             (KeyContext.Exploration, "F", "agir"), (KeyContext.Exploration, "P", "potion"), (KeyContext.Exploration, "C", "vue derrière soi"),
             (KeyContext.Exploration, "U", "monture"), (KeyContext.Exploration, "I", "personnage"), (KeyContext.Exploration, "J", "journal"),
-            (KeyContext.Exploration, "K", "atelier"), (KeyContext.Exploration, "L", "carte"), (KeyContext.Exploration, "B", "compétences"), (KeyContext.Exploration, TroopKey, "troupe"),
+            (KeyContext.Exploration, "K", "atelier"), (KeyContext.Exploration, "L", "carte"), (KeyContext.Exploration, "B", "compétences"), (KeyContext.Exploration, TroopKey, "troupe"), (KeyContext.Exploration, ChronicleKey, "chronique"),
             (KeyContext.Exploration, "T", "talents"), (KeyContext.Exploration, HomeKey, "maison"), (KeyContext.Exploration, "H", "aide"),
             (KeyContext.Exploration, "M", "carte"), (KeyContext.Exploration, "F10", "jeu en réseau"), (KeyContext.Exploration, "Return", "halte"), (KeyContext.Exploration, "F6", "sauvegarder"),
             (KeyContext.Exploration, "F8", "commandes tactiles"), (KeyContext.Exploration, "Escape", "pause et réglages"),
@@ -85,7 +92,7 @@ namespace EdS.Runtime
             (KeyContext.Decoration, HomeKey, "maison"), (KeyContext.Decoration, "H", "aide"),
             // Panneau ouvert.
             (KeyContext.Panel, "Escape", "fermer"), (KeyContext.Panel, "I", "personnage"), (KeyContext.Panel, "J", "journal"),
-            (KeyContext.Panel, "K", "atelier"), (KeyContext.Panel, "L", "carte"), (KeyContext.Panel, "M", "carte"), (KeyContext.Panel, "B", "compétences"), (KeyContext.Panel, TroopKey, "troupe"), (KeyContext.Panel, HomeKey, "maison"),
+            (KeyContext.Panel, "K", "atelier"), (KeyContext.Panel, "L", "carte"), (KeyContext.Panel, "M", "carte"), (KeyContext.Panel, "B", "compétences"), (KeyContext.Panel, TroopKey, "troupe"), (KeyContext.Panel, ChronicleKey, "chronique"), (KeyContext.Panel, HomeKey, "maison"),
             // Dialogue ouvert.
             (KeyContext.Dialogue, "Escape", "fermer le dialogue"),
             // V3.24.3 : mode photo (la souris tourne la vue, la molette règle le champ ; au toucher : glisser, pincer, boutons à l'écran). Noms de

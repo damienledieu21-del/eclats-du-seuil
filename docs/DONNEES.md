@@ -961,7 +961,7 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
   se louent auprès de ce PNJ, à portée de parole (refus `SeeProvost`) ; sans lui (version 1, ou version 2 sans prévôt), à l'étal comme en
   V3.24.6. Contenu 0.2.0 : la forge-armurerie (`forge`) et l'officine (`herboristerie`) ajoutées par les données seules, la boulangerie
   déplacée en (−1 091,5 ; −17,5). Histoire en **version 19** (128 PNJ et dialogues), contenu 0.50.0 ; métiers 0.22.0 (7 recettes), objets
-  0.38.0 (7 objets), marchands 0.32.0 (leurs valeurs), textes 0.75.0 (0.74.0, 0.37.0, 0.31.0 et 0.49.0 : météo, PR #409). Sauvegarde
+  0.38.0 (7 objets), marchands 0.32.0 (leurs valeurs), textes 0.76.0 (0.74.0, 0.37.0, 0.31.0 et 0.49.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412). Sauvegarde
   inchangée (v46) : une échoppe louée avant le prévôt le reste.
 
 ## Forge poussée (V3.20)

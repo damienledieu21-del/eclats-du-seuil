@@ -92,6 +92,7 @@ La partie est **sauvegardée toute seule** (quelques secondes après chaque chan
 | L | carte en grand (noms des lieux, PNJ, points sûrs, objectif) ; L, Échap ou Fermer pour revenir. En petit, elle reste en haut à droite (12.9d) |
 | B | écran des compétences (sous-lot V1.5) : la barre de ta prochaine halte, les compétences apprises et à venir ; glisser une compétence sur une place, hors combat seulement (voir plus bas). K reste l'atelier |
 | G | écran **Troupe** (V3.23.22) : qui suit le héros, places prises, « Suivre » / « Attendre » ; au téléphone, l'onglet « Troupe » du livre |
+| Z (sur un clavier AZERTY, la touche marquée W ; touches lues par leur position) | onglet **Chronique** du livre (V3.24.9) : la chronique du Bourg, lisible partout, sans aller au panneau de la place ; au téléphone, l'onglet « Chronique » du livre |
 | Entrée | faire halte près d'un point sûr (aucun ennemi proche) : sauvegarde, PV pleins ; après une défaite : reprendre au dernier point sûr |
 | F6 | sauvegarder maintenant |
 | N | quitter l'aventure (sauvegardée) pour l'entraînement |
@@ -2305,8 +2306,24 @@ exploits déjà faits y sont sans jour), `tour-du-hameau` (la tour debout, devan
 maître Josse, qui offre « La revanche de la bande » ; les feux brûlent sur la crête). Tests : `V3242LieuxEssaiTests`.
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples à remplacer
-par des modèles si Damien le veut ; la page de la chronique n'est pas encore un onglet du livre (la fenêtre du panneau montre les 64
-dernières) ; le décor ne suit pas encore la pente du terrain sous chaque pièce (posé sur le sol au point d'ancrage).
+par des modèles si Damien le veut ; la page de la chronique est un onglet du livre depuis la V3.24.9 (voir plus bas) ; le décor ne suit pas encore la pente du terrain sous chaque pièce (posé sur le sol au point d'ancrage).
+
+## Onglet « Chronique » du livre (V3.24.9)
+
+Décision de Damien du 19 décembre 2026 : la chronique du Bourg (V3.24.2) a son onglet dans le livre de l'aventure, à côté du Journal
+(`unity/Assets/EdS/Game/AdventureBook.Chronicle.cs`). Touche **Z** (`KeyBindings.ChronicleKey`, dans les contextes Exploration et Panneau ;
+Z était la seule lettre sans usage : V et X servent au souvenir proposé ; les touches sont lues par leur place, donc W sur un clavier AZERTY),
+ou l'onglet au toucher ; elle n'est lue que dans le bloc des raccourcis d'écrans, jamais pendant la lecture de la fenêtre du panneau.
+
+- **Contenu** : le titre du panneau (« Chronique du Bourg d'Aube »), « Exploits retenus : N », puis les exploits du plus récent au plus ancien
+  (« Jour 41 : … », ou « Avant que l'on tienne la chronique : … »), neuf par page (< >), la ligne qui résume les plus anciennes au-delà de 64.
+  Ce sont les lignes de la fenêtre du panneau (`AdventureSession.ChronicleTabLines`, gardées tant que la chronique ne change pas, donc rien
+  de refait à chaque image) ; sans exploit, la phrase du panneau neuf. Affichage seulement : aucune écriture, aucun format qui change.
+- **Place des onglets** : huit onglets au lieu de sept ; corps 17 (au lieu de 19) et marge de 10 (au lieu de 16) pour qu'ils tiennent jusqu'à
+  x = 1 460 (test `V3249OngletChroniqueTests`). `TabFont` et `TabPadding` sont partagés : les onglets de l'arbre des talents (`TalentTreeView`) passent eux aussi au corps 17 et à la marge de 10. Le texte de l'onglet est « Chronique » (`text.v3242.chronique.livre`, déjà écrit).
+- **Le panneau de la place et sa fenêtre (F) restent** : l'onglet ne les remplace pas.
+- **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; le corps 17 des onglets est à juger
+  à l'œil ; pas de texte de chaque exploit plus long que deux lignes (testé pour les 55 exploits du catalogue).
 
 ## Une météo qui compte à l'écran (V3.24.5)
 
