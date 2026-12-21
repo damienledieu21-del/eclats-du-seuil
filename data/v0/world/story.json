@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/story.schema.json",
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "kind": "story",
-  "contentVersion": "0.50.0-provisoire",
+  "contentVersion": "0.51.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -2300,11 +2300,51 @@
         "faction": "villagers"
       },
       {
+        "id": "npc.v3246b.prevot",
+        "name": "text.v3246b.npc.prevot.name",
+        "position": [
+          -1072.0,
+          -37.0
+        ],
+        "dialogue": "dialogue.v3246b.prevot",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246b.commis_forge",
+        "name": "text.v3246b.npc.commis_forge.name",
+        "position": [
+          -1083.0,
+          -46.0
+        ],
+        "dialogue": "dialogue.v3246b.commis_forge",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246b.commis_officine",
+        "name": "text.v3246b.npc.commis_officine.name",
+        "position": [
+          -1098.0,
+          -46.0
+        ],
+        "dialogue": "dialogue.v3246b.commis_officine",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246b.soeur_infirmiere",
+        "name": "text.v3246b.npc.soeur.name",
+        "position": [
+          1645.0,
+          109.5
+        ],
+        "dialogue": "dialogue.v3246b.soeur_infirmiere",
+        "faction": "villagers"
+      },
+      {
         "id": "npc.colporteur_envers",
         "name": "text.v3247.npc.colporteur_envers.name",
         "position": [
-          -1096,
-          -44
+          -1094.0,
+          -39.5
         ],
         "dialogue": "dialogue.colporteur_envers",
         "faction": "villagers",
@@ -31205,6 +31245,208 @@
             "choices": [
               {
                 "text": "text.v3242.guetteur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246b.prevot",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246b.prevot.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246b.prevot"
+                  }
+                ],
+                "text": "text.v3246b.prevot.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246b.prevot.paliers",
+                "conditions": [],
+                "effects": [],
+                "next": "paliers"
+              },
+              {
+                "text": "text.v3246b.prevot.commis",
+                "conditions": [],
+                "effects": [],
+                "next": "commis"
+              },
+              {
+                "text": "text.v3246b.prevot.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "paliers",
+            "text": "text.v3246b.prevot.paliers.reponse",
+            "choices": [
+              {
+                "text": "text.v3246b.prevot.commis",
+                "conditions": [],
+                "effects": [],
+                "next": "commis"
+              },
+              {
+                "text": "text.v3246b.prevot.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "commis",
+            "text": "text.v3246b.prevot.commis.reponse",
+            "choices": [
+              {
+                "text": "text.v3246b.prevot.paliers",
+                "conditions": [],
+                "effects": [],
+                "next": "paliers"
+              },
+              {
+                "text": "text.v3246b.prevot.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246b.commis_forge",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246b.commis_forge.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246b.commis_forge"
+                  }
+                ],
+                "text": "text.v3246b.commis_forge.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246b.commis_forge.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246b.commis_officine",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246b.commis_officine.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246b.commis_officine"
+                  }
+                ],
+                "text": "text.v3246b.commis_officine.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246b.commis_officine.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246b.soeur_infirmiere",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246b.soeur.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246b.soeur_infirmiere"
+                  }
+                ],
+                "text": "text.v3246b.soeur.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246b.soeur.remedes",
+                "conditions": [],
+                "effects": [],
+                "next": "remedes"
+              },
+              {
+                "text": "text.v3246b.soeur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "remedes",
+            "text": "text.v3246b.soeur.remedes.reponse",
+            "choices": [
+              {
+                "text": "text.v3246b.soeur.partir",
                 "conditions": [],
                 "effects": [],
                 "next": null

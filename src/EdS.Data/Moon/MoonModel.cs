@@ -45,7 +45,7 @@ namespace EdS.Data.Moon
     /// débordement de l'Envers : créatures de la Nuit Rouge (reflets sur les routes), tous les Échos de la brume dehors, failles de la lune,
     /// marchands fermés sauf ceux qui restent ouverts et le colporteur de l'Envers, textes des signes. Aucun moteur neuf : des populations
     /// (<see cref="Population.RedNight"/>), des événements du monde (<see cref="WorldEventDefinition.RedNight"/>), la condition d'histoire
-    /// <c>moon</c> (schéma 19). Valeurs et textes : propositions de Claude.
+    /// <c>moon</c> (histoire en schéma 20). Valeurs et textes : propositions de Claude.
     /// </summary>
     public sealed class MoonBook
     {

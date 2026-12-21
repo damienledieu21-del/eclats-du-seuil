@@ -7,7 +7,8 @@ using UnityEngine;
 namespace EdS.Game
 {
     /// <summary>
-    /// V3.24.6 (« une échoppe pour chaque métier », décisions de Damien du 19 décembre 2026, 20 h 30) : en formes simples, sans modèle
+    /// V3.24.6 (« une échoppe pour chaque métier », décisions de Damien du 19 décembre 2026, 20 h 30 ; V3.24.6b : forge-armurerie et officine,
+    /// location auprès du prévôt du marché) : en formes simples, sans modèle
     /// acheté, l'étal de chaque échoppe du joueur au marché du Bourg (tréteaux, auvent aux couleurs de l'échoppe, enseigne), garni des pièces
     /// posées (une forme par case, pains et pâtisseries en miches dorées), un client qui s'arrête quelques secondes à chaque vente en personne ;
     /// et la fenêtre de l'échoppe ouverte avec F à l'étal (louer, poser et reprendre, héler les passants, commande du jour). Affichage
@@ -19,6 +20,22 @@ namespace EdS.Game
         private static readonly Color Wood = new Color(0.47f, 0.33f, 0.2f), DarkWood = new Color(0.3f, 0.21f, 0.13f), Canvas = new Color(0.86f, 0.78f, 0.6f),
             Stripe = new Color(0.62f, 0.2f, 0.16f), Crust = new Color(0.78f, 0.52f, 0.24f), Golden = new Color(0.9f, 0.68f, 0.3f), Cream = new Color(0.95f, 0.9f, 0.78f),
             Cloth = new Color(0.32f, 0.36f, 0.5f), Skin = new Color(0.86f, 0.7f, 0.58f);
+
+        // V3.24.6b : les couleurs de la forge-armurerie (fer, toile sombre) et de l'officine (fioles, toile verte), en formes simples.
+        private static readonly Color Iron = new Color(0.45f, 0.47f, 0.5f), BrightIron = new Color(0.7f, 0.72f, 0.75f), Soot = new Color(0.22f, 0.22f, 0.24f),
+            Herb = new Color(0.38f, 0.55f, 0.3f), Vial = new Color(0.55f, 0.75f, 0.6f), Leaf = new Color(0.24f, 0.42f, 0.22f);
+
+        /// <summary>V3.24.6b : rayures de l'auvent selon le métier de l'échoppe (rouge du four par défaut).</summary>
+        private static Color StripeOf(ArtisanStall s) => s.Profession == "forge" ? Soot : s.Profession == "herboristerie" ? Leaf : Stripe;
+
+        /// <summary>V3.24.6b : teinte d'une pièce posée selon le métier (miches, fers, fioles), plus claire pour une pièce de qualité.</summary>
+        private static Color GoodsOf(ArtisanStall s, ItemQuality quality)
+        {
+            bool fine = quality != ItemQuality.Normal;
+            if (s.Profession == "forge") return fine ? BrightIron : Iron;
+            if (s.Profession == "herboristerie") return fine ? Vial : Herb;
+            return fine ? Golden : Crust;
+        }
 
         /// <summary>Lignes du sac par page de la fenêtre.</summary>
         public const int BagLines = 8;
@@ -117,7 +134,7 @@ namespace EdS.Game
             Piece(PrimitiveType.Cube, "auvent", Canvas, t, new Vector3(0f, 2.5f, 0f), new Vector3(2.8f, 0.05f, 1.6f), Quaternion.Euler(-8f, 0f, 0f));
             if (state != null)
                 for (int i = 0; i < 4; i++)
-                    Piece(PrimitiveType.Cube, "rayure" + i, Stripe, t, new Vector3(-1.05f + 0.7f * i, 2.53f, 0f), new Vector3(0.3f, 0.05f, 1.62f), Quaternion.Euler(-8f, 0f, 0f));
+                    Piece(PrimitiveType.Cube, "rayure" + i, StripeOf(s), t, new Vector3(-1.05f + 0.7f * i, 2.53f, 0f), new Vector3(0.3f, 0.05f, 1.62f), Quaternion.Euler(-8f, 0f, 0f));
             // L'enseigne, côté place.
             Piece(PrimitiveType.Cube, "enseigne", Cream, t, new Vector3(0f, 2.2f, 0.8f), new Vector3(1.1f, 0.35f, 0.04f));
             if (state == null) return;
@@ -128,9 +145,13 @@ namespace EdS.Game
                 float x = -1.05f + (i % 6) * 0.42f, z = i < 6 ? 0.25f : -0.25f;
                 int shown = Mathf.Min(3, slot.Count);
                 float size = s.Good(slot.Item) is StallGood g && g.Price >= 60 ? 0.34f : 0.22f;
-                Color tone = slot.Quality == ItemQuality.Normal ? Crust : Golden;
+                Color tone = GoodsOf(s, slot.Quality);
+                // V3.24.6b : des fers (cubes plats) à la forge-armurerie, des fioles (cylindres) à l'officine, des miches ailleurs.
+                PrimitiveType shape = s.Profession == "forge" ? PrimitiveType.Cube : s.Profession == "herboristerie" ? PrimitiveType.Cylinder : PrimitiveType.Sphere;
+                Vector3 scale = shape == PrimitiveType.Cube ? new Vector3(size, size * 0.25f, size * 0.7f)
+                    : shape == PrimitiveType.Cylinder ? new Vector3(size * 0.5f, size * 0.5f, size * 0.5f) : new Vector3(size, size * 0.6f, size);
                 for (int k = 0; k < shown; k++)
-                    Piece(PrimitiveType.Sphere, "piece" + i + "_" + k, tone, t, new Vector3(x + (k - 1) * 0.08f, 0.93f + 0.07f * k, z), new Vector3(size, size * 0.6f, size));
+                    Piece(shape, "piece" + i + "_" + k, tone, t, new Vector3(x + (k - 1) * 0.08f, 0.93f + 0.07f * k, z), scale);
             }
         }
 
@@ -184,7 +205,9 @@ namespace EdS.Game
             if (!a.StallRented)
             {
                 Hud.Text(new Rect(x + 30, y + 90, w - 60, 180), Hud.Plain(a.StallRentText));
-                if (Hud.Button(new Rect(x + 30, y + 290, 320, 50), a.StallRentButton, true)) a.RentStall();
+                // V3.24.6b (décision de Damien du 20 décembre 2026) : avec le prévôt du marché, l'étal se loue auprès de lui (son dialogue) ;
+                // sans prévôt (catalogue de version 1), ici.
+                if (!a.StallRentByProvost && Hud.Button(new Rect(x + 30, y + 290, 320, 50), a.StallRentButton, true)) a.RentStall();
             }
             else Rented(a, x, y, w, h);
             if (Hud.Button(new Rect(x + w - 190, y + h - 66, 160, 44), a.Text("text.v3246.stall.close"), true))

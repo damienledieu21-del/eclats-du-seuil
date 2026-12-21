@@ -46,6 +46,7 @@ namespace EdS.Data.Json
                             ["masterwork"] = (x, xp) => q.Masterwork = input.Int32(x, xp),
                         })) d.Quality = q;
                     },
+                    ["provost"] = (v, p) => d.Provost = input.Text(v, p),   // V3.24.6b (version 2) : le prévôt du marché
                     ["stalls"] = (v, p) => d.Stalls = input.ReadLimitedList(v, p, StallsValidator.MaxStalls,
                         n => $"{n} échoppes, au plus {StallsValidator.MaxStalls}.", (e, ip) => ReadStall(input, e, ip)),
                 });

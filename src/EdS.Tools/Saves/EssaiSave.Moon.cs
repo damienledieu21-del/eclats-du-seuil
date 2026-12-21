@@ -9,7 +9,7 @@ namespace EdS.Tools.Saves
     /// de la place du colporteur de l'Envers, un quart d'heure du monde (moins de deux minutes) avant la nuit. La Nuit Rouge suit la DATE
     /// RÉELLE (une fois par mois) : dans Unity, le menu « Essais → Lune fendue → Nuit Rouge » donne au jeu un instant de la prochaine Nuit
     /// Rouge (<see cref="RedNightProbe"/> pour les tests) ; à 22 h du monde, la nuit de lune fendue commence : le colporteur arrive, les failles
-    /// de la lune s'ouvrent (l'une sur la place, à 18 m), les reflets marchent sur les routes, les Échos de la brume sortent, les boutiques
+    /// de la lune s'ouvrent (l'une à 22 m du colporteur), les reflets marchent sur les routes, les Échos de la brume sortent, les boutiques
     /// ferment (sauf l'auberge). Outil seulement : aucune règle ni donnée ne change.
     /// </summary>
     public static partial class EssaiSave
@@ -17,7 +17,7 @@ namespace EdS.Tools.Saves
         public const string MoonPlace = "lune";
 
         /// <summary>La place du colporteur de l'Envers (donnée de <c>story.json</c>, vérifiée par les tests).</summary>
-        public const double PeddlerX = -1096, PeddlerZ = -44;
+        public const double PeddlerX = -1094.0, PeddlerZ = -39.5;
 
         /// <summary>Minute du monde du lieu : 21 h 45, un quart d'heure avant la nuit (la fabrication joue 3 s, sans date : rien ne se juge).</summary>
         public const int MoonMinute = 21 * 60 + 45;
@@ -28,7 +28,7 @@ namespace EdS.Tools.Saves
         internal static IEnumerable<EssaiPlace> MoonPlaces() => new[]
         {
             new EssaiPlace(MoonPlace, AdventureSession.ZoneId, "place_du_bourg",
-                "sur la place du Bourg, à la place du colporteur de l'Envers, à 21 h 45 du monde : à 22 h, la Nuit Rouge (lune rouge et fendue, failles de la lune — l'une à 18 m —, "
+                "sur la place du Bourg, à la place du colporteur de l'Envers, à 21 h 45 du monde : à 22 h, la Nuit Rouge (lune rouge et fendue, failles de la lune — l'une à 22 m —, "
                 + "reflets sur les routes, Échos de la brume, boutiques fermées sauf l'auberge, villageois derrière leur porte, colporteur de l'Envers)",
                 new EssaiTarget("place du colporteur de l'Envers", PeddlerX, PeddlerZ, 3), Minute: MoonMinute,
                 Condition: "la Nuit Rouge suit la DATE RÉELLE (une fois par mois, vers 19 h à Paris) : dans Unity, menu « Éclats du Seuil → Essais → Lune fendue → Nuit Rouge », "

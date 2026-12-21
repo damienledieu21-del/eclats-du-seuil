@@ -16,7 +16,7 @@ namespace EdS.Data.Tests;
 /// V3.24.7 (« Nuits de lune fendue », décision 1 de Damien du 19 décembre 2026 : la nuit de lune fendue est la Nuit Rouge, une fois par mois
 /// réel, annoncée la veille et au calendrier) : catalogue de la lune (<c>moon.json</c>, version 1), créatures de la Nuit Rouge, Échos de la
 /// brume tous dehors, failles de la lune, marchands fermés sauf l'auberge, colporteur de l'Envers, villageois derrière leur porte
-/// (histoire en schéma 19, condition <c>moon</c>), veille annoncée ; rien sans date fournie ; lieu d'essai « lune ».
+/// (histoire en schéma 20, condition <c>moon</c>), veille annoncée ; rien sans date fournie ; lieu d'essai « lune ».
 /// </summary>
 [Trait("Category", "World")]
 public sealed class V3247LuneTests : IDisposable
@@ -183,10 +183,10 @@ public sealed class V3247LuneTests : IDisposable
     }
 
     [Fact]
-    public void Histoire_schema_19_condition_moon()
+    public void Histoire_schema_20_condition_moon()
     {
         StoryBook story = V11TestData.Book(V11TestData.Zone());
-        Assert.Equal((19, "0.50.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
+        Assert.Equal((20, "0.51.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
         Npc peddler = story.Npc("npc.colporteur_envers");
         Assert.Equal(new[] { (ConditionKind.Moon, "red") }, peddler.Present.Select(c => (c.Kind, c.Id)));
         Assert.Equal("Vesprin, colporteur de l'Envers", V11TestData.Texts.Get(peddler.Name));
@@ -199,14 +199,52 @@ public sealed class V3247LuneTests : IDisposable
             Assert.Equal(new[] { (ConditionKind.Moon, "red"), (ConditionKind.Fact, "fact.met." + who) }, node.Lines[0].Conditions.Select(c => (c.Kind, c.Id)));
             Assert.True(V11TestData.Texts.Has(node.Lines[0].Text), node.Lines[0].Text);
         }
-        // Version 18 encore lue ; la condition « moon » y est refusée ; un état de lune inconnu refusé.
+        // Versions 18 et 19 encore lues ; la condition « moon » y est refusée ; un état de lune inconnu refusé.
+        Assert.Equal((20, 19, 18, 12, 8), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxLines,
+            StoryValidator.MaxLinesBefore20));
         JsonObject Story() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
         StoryLoadResult Read(JsonObject s) => StoryJsonReader.ReadStory(s.ToJsonString(), V11TestData.Texts, V11TestData.Zone(), V11TestData.ItemsCatalog, V16TestData.Interiors);
-        JsonObject v18 = Story();
-        v18["schemaVersion"] = 18;
-        StoryLoadResult old = Read(v18);
-        Assert.False(old.IsValid);
-        Assert.Contains(old.Report.Errors, e => e.Path.EndsWith(".if", StringComparison.Ordinal) && e.Message.Contains("moon", StringComparison.Ordinal));
+        foreach (int version in new[] { 18, 19 })
+        {
+            JsonObject before = Story();
+            before["schemaVersion"] = version;
+            StoryLoadResult old = Read(before);
+            Assert.False(old.IsValid);
+            Assert.Contains(old.Report.Errors, e => e.Path.EndsWith(".if", StringComparison.Ordinal) && e.Message.Contains("moon", StringComparison.Ordinal)
+                && e.Message.Contains("version 20", StringComparison.Ordinal));
+        }
+        // Une histoire de version 19 sans la lune (celle de main avant la V3.24.7 : 128 PNJ et dialogues au plus, 8 répliques par nœud) est lue
+        // telle quelle ; plus de 8 répliques y sont refusées ; en version 18, plus de 64 PNJ refusés.
+        JsonObject WithoutMoon(int version)
+        {
+            JsonObject s = Story();
+            s["schemaVersion"] = version;
+            JsonObject data = s["data"]!.AsObject();
+            JsonArray people = data["npcs"]!.AsArray();
+            people.Remove(people.Single(n => (string?)n!["id"] == "npc.colporteur_envers"));
+            JsonArray dialogues = data["dialogues"]!.AsArray();
+            dialogues.Remove(dialogues.Single(x => (string?)x!["id"] == "dialogue.colporteur_envers"));
+            foreach (JsonNode? dialogue in dialogues)
+                foreach (JsonNode? node in dialogue!["nodes"]!.AsArray())
+                    if (node!["lines"] is JsonArray lines)
+                        foreach (JsonNode? line in lines.ToList())
+                            if (line!["conditions"]!.AsArray().Any(c => (string?)c!["if"] == "moon")) lines.Remove(line);
+            return s;
+        }
+        StoryLoadResult v19 = Read(WithoutMoon(19));
+        Assert.True(v19.IsValid, v19.Report.ToString());
+        Assert.Equal((19, story.Npcs.Count - 1), (v19.Story!.SchemaVersion, v19.Story.Npcs.Count));
+        Assert.True(v19.Story.Npcs.Count > StoryValidator.MaxNpcsBefore19);
+        Assert.DoesNotContain(v19.Story.Npcs, n => n.Present.Any(c => c.Kind == ConditionKind.Moon));
+        JsonObject nine = WithoutMoon(19);
+        JsonArray crowded = nine["data"]!["dialogues"]!.AsArray().Select(x => x!["nodes"]![0]!).First(n => n["lines"] is JsonArray)["lines"]!.AsArray();
+        while (crowded.Count < 9) crowded.Add(crowded[0]!.DeepClone());
+        StoryLoadResult tooMany = Read(nine);
+        Assert.False(tooMany.IsValid);
+        Assert.Contains(tooMany.Report.Errors, e => e.Path.EndsWith(".lines", StringComparison.Ordinal) && e.Code == EdS.Data.Validation.ValidationCode.LimitExceeded);
+        StoryLoadResult v18 = Read(WithoutMoon(18));
+        Assert.False(v18.IsValid);
+        Assert.Contains(v18.Report.Errors, e => e.Path == "$.data.npcs");
         JsonObject unknown = Story();
         JsonArray npcs = unknown["data"]!["npcs"]!.AsArray();
         npcs.Single(n => (string?)n!["id"] == "npc.colporteur_envers")!["present"]![0]!["id"] = "blue";

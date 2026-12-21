@@ -120,7 +120,7 @@ namespace EdS.Data.Story
         CorruptionBelow = 29,
 
         /// <summary>
-        /// V3.24.7 (histoire en schéma 19, « Nuits de lune fendue ») : circonstance temporaire : la lune est <c>id</c> : « red » (la Nuit Rouge bat
+        /// V3.24.7 (histoire en schéma 20, « Nuits de lune fendue ») : circonstance temporaire : la lune est <c>id</c> : « red » (la Nuit Rouge bat
         /// son plein : une nuit du monde de lune fendue) ou « omen » (la veille annoncée, ou le jour de la Nuit Rouge avant la nuit du monde).
         /// Sans date fournie par l'hôte : jamais.
         /// </summary>

@@ -6,11 +6,23 @@ using EdS.World;
 namespace EdS.Tools.Saves
 {
     /// <summary>
+    /// V3.24.6b : un lieu d'essai d'échoppe : l'échoppe louée (<see cref="Stall"/>), sa réputation de métier, les pièces de ta main au sac
+    /// (sans marque, comptées), les pièces achetées (elles ne se posent pas), une pièce signée de ta main (ou rien), les pièces déjà posées et
+    /// la commande acceptée (ou rien). <see cref="Rented"/> faux : aucune échoppe louée par le lieu (le prévôt).
+    /// </summary>
+    public sealed record StallEssai(string Place, string Stall, int Reputation, IReadOnlyList<(string Item, int Count)> Bag,
+        (string Item, int Count)? Bought, (string Item, ItemQuality Quality)? Signed, (string Item, int Count)? Shelf, string? Order, bool Rented = true);
+
+    /// <summary>
     /// V3.24.6 (« une échoppe pour chaque métier ») : le lieu d'essai « etal », devant l'étal de la boulangerie du joueur au marché du Bourg,
     /// à 9 h 10 du monde (marché ouvert) : l'échoppe louée, quatre pains de campagne déjà posés, la réputation de métier à 290 (le palier
     /// « fournier » est à 300 : cinq pièces vendues en personne le passent), des pièces de ta main au sac (pains, croissants, brioches,
     /// miches, et une tarte renversée supérieure signée), deux brioches achetées chez Firmin (elles ne se posent pas : « de ta main : 4 » sur
     /// 6) et la commande « Le pain du hameau » acceptée, prête à livrer.
+    /// V3.24.6b : les lieux « etal-forge » (la forge-armurerie : fers, pointes de flèche, ferrures, une serpe, deux
+    /// pierres à aiguiser achetées, « Pointes pour les archers » à livrer), « etal-officine » (potions, tisanes, fébrifuges, onguents, deux potions
+    /// achetées, « La trousse de la garde » à livrer) et « prevot » (devant le prévôt du marché, la boulangerie déjà louée à l'étal par une
+    /// partie d'avant lui : on loue les deux autres étals auprès de lui, et il lit son registre).
     /// </summary>
     public static partial class EssaiSave
     {
@@ -19,7 +31,12 @@ namespace EdS.Tools.Saves
         /// <summary>L'échoppe du lieu et sa place (données de <c>stalls.json</c>), vérifiées par les tests.</summary>
         public const string StallOfPlace = "boulangerie";
 
-        public const double StallX = -1091.0, StallZ = -24.0;
+        /// <summary>
+        /// V3.24.6b : l'étal de la boulangerie, 6,5 m plus au nord qu'en V3.24.6 (−1 091 ; −24) : Huguet, le garçon d'écurie, se tient à
+        /// l'écurie de l'auberge (−1 093,5 ; −24) de 5 h 30 à 21 h, à 2,5 m de l'ancienne place : derrière l'étal, F lui parlait au lieu
+        /// d'ouvrir l'échoppe. Plus aucun PNJ à moins de 6 m.
+        /// </summary>
+        public const double StallX = -1091.5, StallZ = -17.5;
 
         /// <summary>Réputation de métier du lieu : dix sous le palier « fournier ».</summary>
         public const int StallReputation = 290;
@@ -35,39 +52,80 @@ namespace EdS.Tools.Saves
 
         public static readonly (string Item, int Count) StallShelf = ("item.pain_de_campagne", 4);
 
+        /// <summary>V3.24.6b : lieux d'essai de la forge-armurerie, de l'officine et du prévôt du marché.</summary>
+        public const string ForgeStallPlace = "etal-forge", OfficineStallPlace = "etal-officine", ProvostPlace = "prevot";
+
+        /// <summary>V3.24.6b : places des deux étals et du prévôt (données de <c>stalls.json</c> et de l'histoire), vérifiées par les tests.</summary>
+        public const double ForgeStallX = -1084.0, ForgeStallZ = -20.0, OfficineStallX = -1110.0, OfficineStallZ = -36.0, ProvostX = -1072.0, ProvostZ = -37.0;
+
+        /// <summary>Les lieux d'essai d'échoppe (V3.24.6 et V3.24.6b), dans l'ordre.</summary>
+        public static readonly IReadOnlyList<StallEssai> StallEssais = new[]
+        {
+            new StallEssai(StallPlace, StallOfPlace, StallReputation, StallBag, ("item.brioche_doree", StallBought),
+                ("item.tarte_renversee_aux_pommes", ItemQuality.Superior), StallShelf, "pain_du_hameau"),
+            new StallEssai(ForgeStallPlace, "forge_armurerie", StallReputation,
+                new[] { ("item.fer_a_cheval", 4), ("item.pointes_de_fleche", 4), ("item.ferrure", 3), ("item.serpe", 1) },
+                ("item.pierre_a_aiguiser", 2), null, ("item.fer_a_cheval", 2), "pointes_des_archers"),
+            new StallEssai(OfficineStallPlace, "officine", StallReputation,
+                new[] { ("item.potion_de_soin", 4), ("item.tisane_de_sauge", 6), ("item.febrifuge_de_lune", 2), ("item.onguent_des_simples", 3) },
+                ("item.potion_de_soin", 2), null, ("item.tisane_de_sauge", 3), "potions_de_la_garde"),
+            // Le prévôt : la boulangerie louée à l'étal par une partie d'avant lui (le repli), vide ; la forge et l'officine à louer auprès de lui.
+            new StallEssai(ProvostPlace, StallOfPlace, 120, Array.Empty<(string, int)>(), null, null, null, null),
+        };
+
+        /// <summary>Le lieu d'essai d'échoppe <paramref name="place"/>, ou null.</summary>
+        public static StallEssai? StallEssaiOf(string place) => StallEssais.FirstOrDefault(e => e.Place == place);
+
         internal static IEnumerable<EssaiPlace> StallPlaces() => new[]
         {
             new EssaiPlace(StallPlace, AdventureSession.ZoneId, "place_du_bourg",
                 "au marché du Bourg, derrière l'étal de ta boulangerie (louée, 4 pains posés, réputation 290 / 300 pour « fournier ») : F ouvre l'échoppe ; "
                 + "poser les pièces de ta main, héler les passants, livrer « Le pain du hameau » ; deux brioches achetées au sac ne se posent pas",
                 new EssaiTarget("étal de ta boulangerie", StallX, StallZ, 3), Minute: 9 * 60 + 10),
+            new EssaiPlace(ForgeStallPlace, AdventureSession.ZoneId, "place_du_bourg",
+                "au nord du marché du Bourg, derrière l'étal de ta forge-armurerie (louée, 2 fers posés, réputation 290 / 300 pour « forgeron du marché ») : "
+                + "F ouvre l'échoppe ; poser fers, pointes, ferrures et la serpe, héler les passants, livrer « Pointes pour "
+                + "les archers » ; deux pierres à aiguiser achetées au sac ne se posent pas ; Perrot vend en ton absence",
+                new EssaiTarget("étal de ta forge-armurerie", ForgeStallX, ForgeStallZ, 3), Minute: 9 * 60 + 10),
+            new EssaiPlace(OfficineStallPlace, AdventureSession.ZoneId, "place_du_bourg",
+                "à l'ouest du marché du Bourg, entre l'auberge et la chapelle, derrière l'étal de ton officine (louée, 3 tisanes posées, réputation 290 / 300 "
+                + "pour « herboriste du marché ») : F ouvre l'échoppe ; poser potions, tisanes, fébrifuges et onguents, livrer « La trousse de la garde » ; "
+                + "deux potions achetées au sac ne se posent pas ; Mélisse vend en ton absence",
+                new EssaiTarget("étal de ton officine", OfficineStallX, OfficineStallZ, 3), Minute: 9 * 60 + 10),
+            new EssaiPlace(ProvostPlace, AdventureSession.ZoneId, "place_du_bourg",
+                "au bout est du marché du Bourg, à l'entrée de la rue du Marché, devant Maître Eudes, le prévôt du marché : F lui parle ; "
+                + "« [Étal] Louer l'étal … » pour la forge-armurerie et l'officine (200 cuivre chacune), « [Registre] » pour la boulangerie, déjà louée à l'étal par une partie d'avant lui (le repli) ; "
+                + "les paliers et les commis dans son dialogue",
+                new EssaiTarget("prévôt du marché", ProvostX, ProvostZ, 3), Minute: 9 * 60 + 10),
         };
 
-        /// <summary>Étape 1 (aventure vivante) : les pièces de ta main et la pièce achetée au sac.</summary>
-        internal static void StockStallBag(WorldSession world)
+        /// <summary>Étape 1 (aventure vivante) : les pièces de ta main, la pièce achetée et la pièce signée au sac.</summary>
+        internal static void StockStallBag(WorldSession world, StallEssai essai)
         {
-            foreach ((string item, int count) in StallBag) Need(Refused(world.Inventory.Add(item, count)), "pièce de ta main " + item);
-            Need(Refused(world.Inventory.Add(new ItemStack("item.tarte_renversee_aux_pommes", 1, null, ItemQuality.Superior, world.Character.Id))), "tarte signée");
-            Need(Refused(world.Inventory.Add("item.brioche_doree", StallBought)), "brioches achetées");
+            foreach ((string item, int count) in essai.Bag) Need(Refused(world.Inventory.Add(item, count)), "pièce de ta main " + item);
+            if (essai.Signed is (string signed, ItemQuality quality))
+                Need(Refused(world.Inventory.Add(new ItemStack(signed, 1, null, quality, world.Character.Id))), "pièce signée " + signed);
+            if (essai.Bought is (string bought, int n)) Need(Refused(world.Inventory.Add(bought, n)), "pièces achetées " + bought);
         }
 
         /// <summary>Étape 1 : jour du monde et clients déjà passés à l'heure du lieu (ils ne repassent pas au chargement).</summary>
-        internal static (long Day, int Passed) StallDay(WorldSession world)
+        internal static (long Day, int Passed) StallDay(WorldSession world, StallEssai essai)
         {
-            ArtisanStall stall = world.StallsBook?.Stall(StallOfPlace) ?? throw new InvalidOperationException("Aucune boulangerie dans stalls.json.");
+            ArtisanStall stall = world.StallsBook?.Stall(essai.Stall) ?? throw new InvalidOperationException($"Aucune échoppe « {essai.Stall} » dans stalls.json.");
             int minute = world.Zone.Time.Minute;
             return (world.WorldDay, world.StallCustomers(stall).Count(c => c.Minute <= minute));
         }
 
-        /// <summary>Étape 2 : la sauvegarde avec la boulangerie louée, ses pains posés, ses pièces de ta main et la commande acceptée (v46).</summary>
-        internal static WorldSave WithStall(WorldSave saved, long day, int passed)
+        /// <summary>Étape 2 : la sauvegarde avec l'échoppe louée, ses pièces posées, ses pièces de ta main et la commande acceptée (v46).</summary>
+        internal static WorldSave WithStall(WorldSave saved, StallEssai essai, long day, int passed)
         {
             SavedCharacter hero = saved.Character ?? throw new InvalidOperationException("Sauvegarde d'essai sans personnage.");
-            var made = StallBag.Select(b => new SavedMade(b.Item, ItemQuality.Normal, b.Count)).ToList();
-            var stall = new SavedStall(StallOfPlace, StallReputation, new[] { new SavedStallSlot(StallShelf.Item, ItemQuality.Normal, false, StallShelf.Count) },
-                day, passed, 0, 0, 0, false, new SavedStallOrder("pain_du_hameau", day + 2), day);
-            return new WorldSave(saved.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, hero.WithStalls(new SavedStalls(made, new[] { stall })),
-                saved.Migrated, saved.Sectors, saved.Resume);
+            var made = essai.Bag.Select(b => new SavedMade(b.Item, ItemQuality.Normal, b.Count)).ToList();
+            var shelf = essai.Shelf is (string item, int count) ? new[] { new SavedStallSlot(item, ItemQuality.Normal, false, count) } : Array.Empty<SavedStallSlot>();
+            var stall = new SavedStall(essai.Stall, essai.Reputation, shelf, day, passed, 0, 0, 0, false,
+                essai.Order is string order ? new SavedStallOrder(order, day + 2) : null, essai.Order is null ? -1 : day);
+            return new WorldSave(saved.Zone, saved.WorldTick, saved.Sessions, saved.Consumed,
+                hero.WithStalls(new SavedStalls(made, essai.Rented ? new[] { stall } : Array.Empty<SavedStall>())), saved.Migrated, saved.Sectors, saved.Resume);
         }
     }
 }

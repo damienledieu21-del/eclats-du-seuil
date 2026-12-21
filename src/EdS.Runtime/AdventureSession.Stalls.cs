@@ -96,8 +96,10 @@ namespace EdS.Runtime
             get
             {
                 if (StallOpen != null || !(StallHere is ArtisanStall s)) return null;
-                return World.StallsState.Of(s.Id) != null
-                    ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.hint"), Text(s.Name))
+                if (World.StallsState.Of(s.Id) != null) return string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.hint"), Text(s.Name));
+                // V3.24.6b : avec un prévôt du marché, l'étal se loue auprès de lui (la fenêtre dit où le trouver).
+                return StallRentByProvost
+                    ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.stall.hint_provost"), Text(s.Name), s.Rent, ShortName(_stallsBook!.Provost!))
                     : string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.hint_rent"), Text(s.Name), s.Rent);
             }
         }
@@ -123,21 +125,84 @@ namespace EdS.Runtime
 
         public string StallTitle => OpenStallDef is ArtisanStall s ? Text(s.Name) : string.Empty;
 
-        /// <summary>Le loyer de l'échoppe ouverte, et ce qu'il donne (avant la location).</summary>
+        /// <summary>
+        /// V3.24.6b (décision de Damien du 20 décembre 2026) : les étals se louent auprès du prévôt du marché (catalogue de version 2) ; faux
+        /// sans prévôt (on loue à l'étal, bouton « Louer » de la fenêtre).
+        /// </summary>
+        public bool StallRentByProvost => _stallsBook?.Provost != null;
+
+        /// <summary>Le loyer de l'échoppe ouverte, et ce qu'il donne (avant la location) ; V3.24.6b : et le prévôt qui la loue.</summary>
         public string StallRentText => OpenStallDef is ArtisanStall s
-            ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.rent_info"), s.Rent, Text(s.Name), ClerkName(s))
+            ? StallRentByProvost
+                ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.stall.rent_provost"), s.Rent, Text(s.Name), ClerkName(s), ShortName(_stallsBook!.Provost!))
+                : string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.rent_info"), s.Rent, Text(s.Name), ClerkName(s))
             : string.Empty;
 
         /// <summary>« Louer (150 cuivre) ».</summary>
         public string StallRentButton => OpenStallDef is ArtisanStall s ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.rent"), s.Rent) : string.Empty;
 
         /// <summary>Le nom court du commis (« Firmin » : le nom avant la virgule de « Firmin, le boulanger »).</summary>
-        private string ClerkName(ArtisanStall s)
+        private string ClerkName(ArtisanStall s) => ShortName(s.Clerk);
+
+        /// <summary>Le nom court d'un PNJ (le nom avant la virgule : « Maître Eudes » de « Maître Eudes, le prévôt du marché »).</summary>
+        private string ShortName(string npc)
         {
-            if (!_story.HasNpc(s.Clerk)) return s.Clerk;
-            string name = Text(_story.Npc(s.Clerk).Name);
+            if (!_story.HasNpc(npc)) return npc;
+            string name = Text(_story.Npc(npc).Name);
             int comma = name.IndexOf(',');
             return comma > 0 ? name.Substring(0, comma) : name;
+        }
+
+        // --- Le prévôt du marché (V3.24.6b) -----------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// V3.24.6b (décision de Damien du 20 décembre 2026) : réponses ajoutées au dialogue du prévôt du marché, après celles de la maison :
+        /// « Louer l'étal … » pour chaque échoppe du catalogue pas encore louée, puis « Le registre : … » pour chaque échoppe louée (son
+        /// palier, et le suivant). Vide pour un autre PNJ, ou sans prévôt.
+        /// </summary>
+        public IReadOnlyList<string> StallAnswers => StallChoices.Select(c => c.Label).ToList();
+
+        private IReadOnlyList<(string Label, string Stall, bool Rent)> StallChoices
+        {
+            get
+            {
+                if (!(Dialogue is DialogueView d) || !(_stallsBook is StallsBook book) || book.Provost is null || d.Npc != book.Provost)
+                    return Array.Empty<(string, string, bool)>();
+                var list = new List<(string, string, bool)>();
+                foreach (ArtisanStall s in book.Stalls)
+                    if (World.StallsState.Of(s.Id) is null)
+                        list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.provost.rent_answer"), Text(s.Name), s.Rent), s.Id, true));
+                foreach (ArtisanStall s in book.Stalls)
+                    if (World.StallsState.Of(s.Id) != null)
+                        list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.provost.ledger_answer"), Text(s.Name)), s.Id, false));
+                return list;
+            }
+        }
+
+        /// <summary>Réponse du prévôt de rang <paramref name="index"/> (après celles de l'histoire, des cartes, des fêtes et de la maison).</summary>
+        private DialogueRefusal ChooseStallAnswer(int index)
+        {
+            IReadOnlyList<(string Label, string Stall, bool Rent)> choices = StallChoices;
+            if (index < 0 || index >= choices.Count || !(_stallsBook?.Stall(choices[index].Stall) is ArtisanStall s)) return DialogueRefusal.NoSuchChoice;
+            if (choices[index].Rent) RentAtProvost(s);
+            else Say("text.v3246b.provost.ledger", Text(s.Name), StallStanding(s));
+            return DialogueRefusal.None;
+        }
+
+        /// <summary>Loue l'échoppe <paramref name="stall"/> auprès du prévôt (à portée) ; le motif s'affiche si c'est refusé.</summary>
+        public bool RentAtProvost(ArtisanStall stall) =>
+            stall != null && StallDone(World.RentStall(stall.Id), "text.v3246b.provost.rented", Text(stall.Name), stall.Rent, ClerkName(stall));
+
+        /// <summary>Le palier d'une échoppe louée et le suivant, tels que le prévôt les lit dans son registre.</summary>
+        private string StallStanding(ArtisanStall s)
+        {
+            if (!(World.StallsState.Of(s.Id) is SavedStall st)) return string.Empty;
+            int tier = s.TierIndex(st.Reputation);
+            string text = string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.tier"), Text(s.Tiers[tier].Name), st.Reputation, SavedStalls.MaxReputation,
+                s.Tiers[tier].Slots);
+            return tier + 1 < s.Tiers.Count
+                ? text + string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.provost.next"), Text(s.Tiers[tier + 1].Name), s.Tiers[tier + 1].Floor, s.Tiers[tier + 1].Slots)
+                : text + Text("text.v3246b.provost.top");
         }
 
         /// <summary>Palier et réputation de métier de l'échoppe ouverte, et le palier suivant (« Mitron · réputation de métier 120 / 1000 … »).</summary>

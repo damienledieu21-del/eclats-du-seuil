@@ -32,6 +32,10 @@ namespace EdS.Data.Stalls
     public sealed class StallsData
     {
         public StallQualityData? Quality { get; set; }
+
+        /// <summary>V3.24.6b (version 2) : PNJ prévôt du marché qui loue les étals (absent : on loue à l'étal, comme en version 1).</summary>
+        public string? Provost { get; set; }
+
         public List<ArtisanStallData?>? Stalls { get; set; }
     }
 
@@ -343,13 +347,20 @@ namespace EdS.Data.Stalls
         public int MasterworkPercent { get; }
         public IReadOnlyList<ArtisanStall> Stalls { get; }
 
-        internal StallsBook(int schemaVersion, string contentVersion, int superior, int masterwork, IEnumerable<ArtisanStall> stalls)
+        /// <summary>
+        /// V3.24.6b (décision de Damien du 20 décembre 2026) : le PNJ prévôt du marché, auprès de qui se louent tous les étals (à portée de
+        /// parole de lui) ; null (catalogue de version 1, ou sans prévôt) : on loue à l'étal, comme en V3.24.6.
+        /// </summary>
+        public string? Provost { get; }
+
+        internal StallsBook(int schemaVersion, string contentVersion, int superior, int masterwork, IEnumerable<ArtisanStall> stalls, string? provost = null)
         {
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
             SuperiorPercent = superior;
             MasterworkPercent = masterwork;
             Stalls = Frozen.List(stalls, nameof(stalls));
+            Provost = provost;
         }
 
         /// <summary>L'échoppe <paramref name="id"/>, ou null.</summary>
@@ -399,11 +410,15 @@ namespace EdS.Data.Stalls
     /// plus <see cref="MaxClerkDaily"/> pièces vendues par lui, un plafond du jour, des heures de marché, des paliers de réputation de métier
     /// (planchers croissants depuis 0, cases qui ne diminuent pas), une demande bornée, des pièces faites par le métier (recette ou récolte),
     /// chacune vendue par une seule échoppe, et des commandes (pièce de l'échoppe, qualité possible, fête et activité de fête connues).
+    /// V3.24.6b (version 2 ; la version 1 est encore lue) : le prévôt du marché <c>provost</c> (facultatif), un PNJ connu de l'histoire.
     /// </summary>
     public static class StallsValidator
     {
         public const string Kind = "stalls";
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
+
+        /// <summary>V3.24.6b : la version 1 (V3.24.6, sans prévôt : on loue à l'étal) est encore lue.</summary>
+        public const int FirstSchemaVersion = 1;
 
         public const int MaxStalls = SavedStalls.MaxStalls, MaxGoods = 32, MaxTiers = 8, MaxOrders = 32, MaxSeasons = 4;
 
@@ -429,9 +444,17 @@ namespace EdS.Data.Stalls
             if (zones is null) throw new ArgumentNullException(nameof(zones));
             StallsReferences refs = references ?? new StallsReferences();
             ValidationReport r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            int version = document.SchemaVersion == FirstSchemaVersion ? FirstSchemaVersion : CurrentSchemaVersion;   // V3.24.6b : la version 1 est encore lue
+            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new StallsLoadResult(r, null);
             if (!(document.Data is StallsData d)) { Missing(r, "$.data", "données"); return new StallsLoadResult(r, null); }
+            // V3.24.6b : le prévôt du marché (version 2), un PNJ de l'histoire.
+            if (d.Provost != null)
+            {
+                if (version < 2) r.Add("$.data.provost", ValidationCode.UnknownField, $"champ inconnu en version {version} (prévôt du marché : version 2).");
+                else if (d.Provost.Length > 200 || !NpcId.IsMatch(d.Provost)) r.Add("$.data.provost", ValidationCode.InvalidValue, $"prévôt « {d.Provost} » mal formé : « npc.… ».");
+                else if (refs.Story != null && !refs.Story.HasNpc(d.Provost)) r.Add("$.data.provost", ValidationCode.UnknownReference, $"prévôt « {d.Provost} » inconnu de l'histoire.");
+            }
             var known = new HashSet<string>(zones.Select(z => z.Id), StringComparer.Ordinal);
 
             int superior = 0, masterwork = 0;
@@ -461,7 +484,7 @@ namespace EdS.Data.Stalls
             }
 
             if (!r.IsValid) return new StallsLoadResult(r, null);
-            return new StallsLoadResult(r, new StallsBook(CurrentSchemaVersion, document.ContentVersion!, superior, masterwork, stalls));
+            return new StallsLoadResult(r, new StallsBook(version, document.ContentVersion!, superior, masterwork, stalls, d.Provost));
         }
 
         private static ArtisanStall? Stall(ValidationReport r, ArtisanStallData x, string p, HashSet<string> known, StallsReferences refs,
