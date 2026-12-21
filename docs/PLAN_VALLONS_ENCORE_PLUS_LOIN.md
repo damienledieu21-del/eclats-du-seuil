@@ -168,6 +168,12 @@ par cases, seaux ; **sauvegarde** : registre des événements (v13) déjà là ;
 **Risques** : un passage qui se ferme sous un PNJ ou une créature (les mettre hors de l'eau à la montée) ; la recherche de chemin des
 villageois quand le gué est coupé ; lisibilité de la crue (dire « Le gué est en crue » avant d'y entrer).
 
+**Réalisé en V3.24.5** ([MONDE.md](MONDE.md#une-météo-qui-compte--foudre-crue-incendie-v3245-20-décembre-2026)) : saisons en **schéma 4**
+(la 3 était déjà prise par les volumes de brume, V3.23.26), zones en schéma 21 ; les épaves de la crue sont dans `seasons.json` (`flood.wrecks`,
+fouillées une fois par crue au registre du monde) plutôt que des trésors d'exploration (une condition « après la crue » aurait demandé un
+schéma 3 de l'exploration) ; pas de bac du passeur (aucun passeur dans les Vallons ; le pont suffit, réponse 4) ; la pierre gravée de
+l'orage est une pierre de l'exploration (`legible.weather`), sans format nouveau.
+
 ## 4. Nuits de lune fendue
 
 **Ce que voit le joueur** : une nuit par mois, la lune fendue rougit, **l'Envers déborde dans les Vallons** : des failles s'ouvrent partout,

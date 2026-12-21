@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schemas/zone.schema.json",
-  "schemaVersion": 20,
+  "schemaVersion": 21,
   "kind": "zone",
   "contentVersion": "0.34.0-provisoire",
   "data": {
@@ -2627,6 +2627,18 @@
         }
       },
       {
+        "creature": "echo_rare_fils_orage",
+        "respawnMs": 1800000,
+        "leashRange": 24,
+        "loot": "loot.rare_fils_orage",
+        "family": "echo",
+        "level": 22,
+        "rare": {
+          "signMs": 10000,
+          "sign": "text.v3245.rare.fils_orage.signe"
+        }
+      },
+      {
         "creature": "garde_reflet_lune1",
         "respawnMs": 180000,
         "leashRange": 20,
@@ -4572,6 +4584,82 @@
         "stronger": {
           "fact": "fact.v323.machefer.parjure",
           "percent": 125
+        }
+      },
+      {
+        "id": "incendie_champ",
+        "kind": "fire",
+        "everyDays": 3,
+        "chancePercent": 60,
+        "firstDay": 2,
+        "start": "13:00",
+        "spreadMinutes": 180,
+        "announceMinutes": 20,
+        "durationMinutes": 60,
+        "aftermathMinutes": 4320,
+        "weather": {
+          "kinds": [
+            "clear"
+          ]
+        },
+        "place": "champs",
+        "groups": [
+          {
+            "id": "ble_est",
+            "weight": 1,
+            "position": [
+              -38,
+              -62
+            ]
+          },
+          {
+            "id": "ble_ouest",
+            "weight": 1,
+            "position": [
+              -53,
+              -50
+            ]
+          }
+        ],
+        "reward": {
+          "xp": 300,
+          "money": 250,
+          "items": [
+            {
+              "item": "item.farine_de_ble",
+              "count": 4
+            }
+          ],
+          "fact": "fact.event.incendie_champ.eteint"
+        },
+        "lostFact": "fact.event.incendie_champ.brule",
+        "minLevel": 5,
+        "fire": {
+          "origin": [
+            -56,
+            -68
+          ],
+          "cell": 6,
+          "columns": 4,
+          "rows": 4,
+          "wells": [
+            [
+              -62,
+              -42
+            ],
+            [
+              -10,
+              -54
+            ]
+          ],
+          "spreadMinutes": 2,
+          "burnMinutes": 10,
+          "lostCells": 8,
+          "farmerMinutes": 6,
+          "farmersPercent": 50,
+          "seasons": [
+            "summer"
+          ]
         }
       }
     ]

@@ -157,7 +157,7 @@ namespace EdS.Tools.Saves
             // (le sacristain est déjà vaincu dans la sauvegarde d'essai : une course peut partir).
             new EssaiPlace("heroique", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, devant la pierre de l'Héroïque (à 5 m du sceau de l'Érance) : F lance une course héroïque (règle propre « Un seul compagnon » et règle de la semaine, chrono en haut de l'écran) ; F de nouveau l'abandonne",
                 new EssaiTarget("pierre de l'Héroïque", -1.5, 5, 3)),
-        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(StallPlaces()).Concat(MoonPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.6 : l'étal ; V3.24.7 : la Nuit Rouge
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(MeteoPlaces()).Concat(StallPlaces()).Concat(MoonPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.5 : orage, crue, incendie ; V3.24.6 : l'étal ; V3.24.7 : la Nuit Rouge
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -167,6 +167,7 @@ namespace EdS.Tools.Saves
         {
             _ when place.Id.StartsWith(RarePrefix, StringComparison.Ordinal) => RareMeters,   // V3.23.14 : à 18 m de la rare
             EchoPlace => RareMeters,   // V3.23.26 : à 18 m de l'Écho de la brume
+            StormPlace => RareMeters,   // V3.24.5 : à 18 m du Fils de l'Orage
             ShepherdsChestPlace => new[] { 1.5, 1.25, 1.75 },   // V3.23.26 : à portée de F (2 m) du coffre des bergers
             "ponton" => new[] { 1.5, 1.25, 1.75 },
             "concours" => new[] { 2.0, 1.75, 2.25 },
@@ -484,7 +485,7 @@ namespace EdS.Tools.Saves
                     }
                     else
                     {
-                        rarePlan = PlanRare(where.Id.Substring(RarePrefix.Length), world.RaresBook ?? throw new InvalidOperationException("Aucune rare nommée dans les données."),
+                        rarePlan = PlanRare(where.Id == StormPlace ? StormRare : where.Id.Substring(RarePrefix.Length), world.RaresBook ?? throw new InvalidOperationException("Aucune rare nommée dans les données."),
                             loaded.Zones, world, realNow);
                         where = where with
                         {
@@ -494,6 +495,9 @@ namespace EdS.Tools.Saves
                         };
                     }
                 }
+
+                // V3.24.5 : la crue et l'incendie : le jour et l'heure du monde où ils ont lieu (date de printemps ou d'été pour les juger).
+                MeteoPlan? meteoPlan = where.Id == FloodPlace ? PlanFlood(world.Seasons) : where.Id == FirePlace ? PlanFire(loaded.Zones[0]) : null;
 
                 // 2. Le lieu de départ : voyage pour un lieu du dehors, point sûr de l'intérieur sinon.
                 string savePath = Path.Combine(work, "essai.json");
@@ -522,6 +526,7 @@ namespace EdS.Tools.Saves
                         new SavedResume(where.SafePoint));
                 if (rarePlan != null) saved = WithTick(saved, rarePlan.Tick);   // V3.23.14 : le moment du monde où la rare vient
                 if (echoPlan != null) saved = WithTick(saved, echoPlan.Tick);   // V3.23.26 : le matin de brume où l'Écho vient
+                if (meteoPlan != null) saved = WithTick(saved, meteoPlan.Tick);   // V3.24.5 : le jour de crue, ou trois minutes avant le feu
                 File.WriteAllText(savePath, SaveJsonReader.Write(saved), new UTF8Encoding(false));
 
                 // 3. Rechargée et réécrite par une aventure neuve (vrai lecteur, vrai chargement, point sûr pris).
@@ -551,6 +556,8 @@ namespace EdS.Tools.Saves
                 File.WriteAllText(savePath, text, new UTF8Encoding(false));
                 // Rechargée telle qu'écrite : à la place exacte (la glace : un jour d'hiver), sinon exactement au point sûr du lieu (V3.23.7).
                 AdventureSession check = where.Id == "glace" ? AdventureSession.LoadAt(dataDirectory, scenariosDirectory, savePath, WinterProbe)
+                    : where.Id == FloodPlace ? AdventureSession.LoadAt(dataDirectory, scenariosDirectory, savePath, SpringProbe)   // V3.24.5
+                    : where.Id == FirePlace ? AdventureSession.LoadAt(dataDirectory, scenariosDirectory, savePath, SummerProbe)
                     : IsDynamic(where.Id) ? AdventureSession.LoadAt(dataDirectory, scenariosDirectory, savePath, nowUtcSeconds!.Value)
                     : AdventureSession.Load(dataDirectory, scenariosDirectory, savePath);
                 if (check.World.LastSafePoint != where.SafePoint)
@@ -567,6 +574,7 @@ namespace EdS.Tools.Saves
                 if (solitaire != null) summary.InsertRange(3, SolitaireCheck(check, solitaire, nowUtcSeconds!.Value));
                 if (rarePlan != null) summary.InsertRange(3, RareCheck(check, rarePlan));
                 if (echoPlan != null) summary.InsertRange(3, EchoCheck(check, echoPlan));
+                if (meteoPlan != null) summary.InsertRange(3, where.Id == FloodPlace ? FloodCheck(check, meteoPlan) : FireCheck(check, meteoPlan));
                 if (where.Id == MoonPlace && nowUtcSeconds is long moonNow) summary.Insert(where.Target is null ? 2 : 3, MoonLine(moonNow));   // V3.24.7
                 if (where.Id == "glace" && nowUtcSeconds is long now)
                     summary.Insert(where.Target is null ? 2 : 3, WorldSession.SeasonalOpenKeys(zone, again.World.Seasons, now).Count > 0
@@ -982,7 +990,7 @@ namespace EdS.Tools.Saves
 
         public static readonly string Usage = "Usage : eds essai-sauvegarde <sortie.json> [--lieu " + string.Join("|", Places.Select(p => p.Id)) + "] [--ecraser] [--data D] [--scenarios S]\n"
             + "        eds essai-sauvegarde --solitaire [--depuis AAAA-MM-JJTHH:MM] [--nombre N] [--data D] [--scenarios S]\n"
-            + "  --heure AAAA-MM-JJTHH:MM[:SS] : instant réel (heure de Paris) pris pour la fabrication (par défaut : maintenant) : lieux « solitaire », « rare-… » et « echos »\n"
+            + "  --heure AAAA-MM-JJTHH:MM[:SS] : instant réel (heure de Paris) pris pour la fabrication (par défaut : maintenant) : lieux « solitaire », « rare-… », « echos » et « orage »\n"
             + "Lieux (sauvegarde v40 : un lieu qui a une cible part d'une place exacte, face à elle, à 2,5 m ; 1,5 m du poste du ponton, 2 m du juge et de l'enclume ;\n"
             + "  bourg, village, lac, arene, crypte : au point sûr ; heure du monde : jour 13, 5 h 50, sauf concours) :\n"
             + string.Join("\n", Places.Select(p => $"  {p.Id,-9} {p.Label}"));

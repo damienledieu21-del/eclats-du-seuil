@@ -38,6 +38,36 @@ namespace EdS.Data.Seasons
 
         /// <summary>Schéma 2 (V2.44.2) : créatures de saison (populations de la zone) ; obligatoire en version 2, refusé en version 1.</summary>
         public List<SeasonCreatureData?>? Creatures { get; set; }
+
+        /// <summary>
+        /// Schéma 4 (V3.24.5, décision de Damien du 19 décembre 2026 : « une météo qui compte ») : crue des gués au printemps ; obligatoire en
+        /// version 4, refusé avant.
+        /// </summary>
+        public FloodData? Flood { get; set; }
+    }
+
+    /// <summary>V3.24.5 (schéma 4) : crue des gués, telle que lue.</summary>
+    public sealed class FloodData
+    {
+        public AnnualDateData? From { get; set; }
+        public AnnualDateData? To { get; set; }
+        public List<string?>? Passages { get; set; }
+        public int? RainDays { get; set; }
+        public int? RainNeeded { get; set; }
+        public Fixed? WarnMeters { get; set; }
+        public List<FloodWreckData?>? Wrecks { get; set; }
+    }
+
+    /// <summary>V3.24.5 (schéma 4) : une épave laissée sur la berge par la crue, telle que lue.</summary>
+    public sealed class FloodWreckData
+    {
+        public string? Id { get; set; }
+        public string? Name { get; set; }
+        public PointData? At { get; set; }
+        public int? Days { get; set; }
+        public long? Xp { get; set; }
+        public long? Money { get; set; }
+        public List<RewardData?>? Items { get; set; }
     }
 
     public sealed class SeasonCreatureData
@@ -144,6 +174,66 @@ namespace EdS.Data.Seasons
             Id = id;
             Place = place;
             Creatures = Frozen.List(creatures, nameof(creatures));
+        }
+    }
+
+    /// <summary>
+    /// V3.24.5 (schéma 4, décision de Damien du 19 décembre 2026 : le gué en crue est coupé quelques jours au printemps, <b>jamais le
+    /// chemin</b> : le pont et le voyage rapide restent ouverts, aucune quête n'est bloquée) : la crue des gués. Un jour du monde est en crue
+    /// quand sa date réelle (fournie par l'hôte) est dans <see cref="Span"/> et que la pluie des <see cref="RainDays"/> jours du monde d'avant
+    /// (<c>EdS.World.FloodRules.RainOf</c> : un point par tranche de pluie fine, deux par averse, trois par orage) atteint
+    /// <see cref="RainNeeded"/>. En crue, les passages <see cref="Passages"/> (les gués) se ferment comme un passage de saison ; le reste ne
+    /// change pas. Le lendemain de la dernière journée de crue, ses <see cref="Wrecks"/> attendent sur la berge. Valeurs proposées par Claude.
+    /// </summary>
+    public sealed class SeasonFlood
+    {
+        public AnnualSpan Span { get; }
+        public IReadOnlyList<string> Passages { get; }
+        public int RainDays { get; }
+        public int RainNeeded { get; }
+
+        /// <summary>Distance (m) au gué en crue sous laquelle le jeu le dit (« Le gué est en crue : prends le pont »).</summary>
+        public Fixed WarnMeters { get; }
+
+        public IReadOnlyList<FloodWreck> Wrecks { get; }
+
+        internal SeasonFlood(AnnualSpan span, IEnumerable<string> passages, int rainDays, int rainNeeded, Fixed warnMeters, IEnumerable<FloodWreck> wrecks)
+        {
+            Span = span;
+            Passages = Frozen.List(passages, nameof(passages));
+            RainDays = rainDays;
+            RainNeeded = rainNeeded;
+            WarnMeters = warnMeters;
+            Wrecks = Frozen.List(wrecks, nameof(wrecks));
+        }
+    }
+
+    /// <summary>
+    /// V3.24.5 (schéma 4) : une épave que la crue laisse sur la berge : là pendant <see cref="Days"/> jours du monde après la crue, fouillée
+    /// une fois par crue (clé au registre du monde), avec sa récompense (expérience, cuivre, objets).
+    /// </summary>
+    public sealed class FloodWreck
+    {
+        public string Id { get; }
+
+        /// <summary>Nom affiché (clé de texte).</summary>
+        public string Name { get; }
+
+        public GroundVector At { get; }
+        public int Days { get; }
+        public long Xp { get; }
+        public long Money { get; }
+        public IReadOnlyList<(string Item, int Count)> Items { get; }
+
+        internal FloodWreck(string id, string name, GroundVector at, int days, long xp, long money, IEnumerable<(string, int)> items)
+        {
+            Id = id;
+            Name = name;
+            At = at;
+            Days = days;
+            Xp = xp;
+            Money = money;
+            Items = Frozen.List(items, nameof(items));
         }
     }
 
@@ -386,6 +476,12 @@ namespace EdS.Data.Seasons
         /// </summary>
         public IReadOnlyList<MistVolume> MistVolumes { get; }
 
+        /// <summary>V3.24.5 (schéma 4) : la crue des gués ; null avant la version 4 (jamais de crue).</summary>
+        public SeasonFlood? Flood { get; }
+
+        /// <summary>V3.24.5 : <paramref name="passage"/> est un gué que la crue coupe (schéma 4).</summary>
+        public bool FloodsPassage(string passage) => Flood != null && Flood.Passages.Contains(passage);
+
         /// <summary>V3.23.26 : <see cref="ApplyTo"/> change la zone (créatures de saison ou Échos de la brume).</summary>
         public bool ChangesZone => CreatureSeasons.Count > 0 || MistVolumes.Count > 0;
 
@@ -415,8 +511,9 @@ namespace EdS.Data.Seasons
         }
         internal SeasonBook(int schemaVersion, string contentVersion, Fixed[] presence, int maxPerVolume, IEnumerable<SeasonalPassage> passages,
             IEnumerable<SeasonalLock> locks, SeasonVine? vine = null, SeasonSnow? snow = null, IReadOnlyDictionary<string, PopulationSeasons>? creatures = null,
-            string zoneId = "", IEnumerable<MistVolume>? volumes = null)
+            string zoneId = "", IEnumerable<MistVolume>? volumes = null, SeasonFlood? flood = null)
         {
+            Flood = flood;
             ZoneId = zoneId;
             MistVolumes = Frozen.List(volumes ?? Array.Empty<MistVolume>(), nameof(volumes));
             CreatureSeasons = Frozen.Dictionary(creatures ?? new Dictionary<string, PopulationSeasons>(), nameof(creatures));
@@ -481,10 +578,21 @@ namespace EdS.Data.Seasons
         /// version 4). Version 2 (V2.44.2, décisions de Damien du 20 novembre 2026) : <c>vine</c> (états de la vigne, rangs, nœuds des
         /// vendanges) et <c>snow</c> (neige en plaine et au col : dates, lieux, altitude) obligatoires. Version 3 (V3.23.26, décision de
         /// Damien du 19 décembre 2026 : les Échos de la brume dans le jeu) : <c>mistEchoes.volumes</c> obligatoire (volumes de brume et leurs
-        /// Échos). Les versions 1 et 2 sont encore lues (sans volume : aucun Écho de la brume ne vient).
+        /// Échos). Les versions 1 et 2 sont encore lues (sans volume : aucun Écho de la brume ne vient). Version 4 (V3.24.5, décision de
+        /// Damien du 19 décembre 2026 : « une météo qui compte ») : <c>flood</c> obligatoire (crue des gués au printemps, épaves sur les
+        /// berges) ; la version 3 est encore lue (sans crue).
         /// </summary>
-        public const int CurrentSchemaVersion = 3;
-        public const int Schema1 = 1, Schema2 = 2;
+        public const int CurrentSchemaVersion = 4;
+        public const int Schema1 = 1, Schema2 = 2, Schema3 = 3;
+
+        /// <summary>V3.24.5 : gués d'une crue, épaves, objets d'une épave, jours de pluie comptés et jours d'une épave, au plus.</summary>
+        public const int MaxFloodPassages = 4, MaxWrecks = 8, MaxWreckItems = 4, MaxRainDays = 7, MaxWreckDays = 7;
+
+        /// <summary>V3.24.5 : expérience d'une épave, au plus.</summary>
+        public const long MaxWreckXp = 10_000;
+
+        /// <summary>V3.24.5 : distance d'avertissement d'un gué en crue, au plus (m).</summary>
+        public static readonly Fixed MaxWarnMeters = Fixed.FromInt(100);
         public const int MaxPassages = 16, MaxLocks = 16, MinPerVolume = 1, MaxPerVolume = 8, MaxVineNodes = 16, MaxPassPlaces = 8, MaxCreatures = 64;
 
         /// <summary>V3.23.26 : volumes de brume au plus.</summary>
@@ -505,14 +613,17 @@ namespace EdS.Data.Seasons
         /// (sinon refusé au chemin <c>$.data.vine.nodes[i]</c> : une faute de frappe laisserait le vrai nœud ouvert toute la saison). Null :
         /// contrôle croisé non fait (tests du seul contenu saisonnier).
         /// </param>
+        /// <param name="items">V3.24.5 : catalogue des objets, pour les objets des épaves de la crue (null : objets non vérifiés, tests du seul
+        /// contenu saisonnier).</param>
         public static SeasonLoadResult Validate(SeasonDocument document, ZoneDefinition zone, ValidationReport? report = null,
-            EdS.Data.Crafting.CraftingBook? crafting = null)
+            EdS.Data.Crafting.CraftingBook? crafting = null, EdS.Data.Items.ItemCatalog? items = null)
         {
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             ValidationReport r = report ?? new ValidationReport();
-            // Les versions 1 et 2 sont encore lues (V3.23.26).
-            int expected = document.SchemaVersion == Schema1 || document.SchemaVersion == Schema2 ? document.SchemaVersion.Value : CurrentSchemaVersion;
+            // Les versions 1 et 2 sont encore lues (V3.23.26) ; la version 3 aussi (V3.24.5).
+            int expected = document.SchemaVersion == Schema1 || document.SchemaVersion == Schema2 || document.SchemaVersion == Schema3
+                ? document.SchemaVersion.Value : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, expected, r))
                 return new SeasonLoadResult(r, null);
             SeasonData? d = document.Data;
@@ -555,7 +666,7 @@ namespace EdS.Data.Seasons
                 else perVolume = m.MaxPerVolume.Value;
             }
             List<MistVolume>? volumes = null;
-            if (expected < CurrentSchemaVersion)
+            if (expected < Schema3)
             {
                 if (d.MistEchoes?.Volumes != null) r.Add(mp + ".volumes", ValidationCode.InvalidValue, "les volumes de brume viennent avec la version 3.");
             }
@@ -628,9 +739,16 @@ namespace EdS.Data.Seasons
                     foreach (string c in v.Creatures)
                         if (creatures.ContainsKey(c))
                             r.Add(mp + ".volumes", ValidationCode.InvalidValue, $"« {c} » est déjà une créature de saison : un Écho de la brume a sa saison par le taux de présence.");
+            // V3.24.5 (schéma 4) : la crue des gués.
+            SeasonFlood? flood = null;
+            if (expected < CurrentSchemaVersion)
+            {
+                if (d.Flood != null) r.Add("$.data.flood", ValidationCode.InvalidValue, "la crue des gués vient avec la version 4.");
+            }
+            else flood = ValidateFlood(d.Flood, zone, passageIds, r, items);
             if (!r.IsValid || document.ContentVersion is null) return new SeasonLoadResult(r, null);
             return new SeasonLoadResult(r, new SeasonBook(document.SchemaVersion!.Value, document.ContentVersion, presence, perVolume, passages, locks, vine, snow, creatures,
-                zone.Id, volumes));
+                zone.Id, volumes, flood));
         }
 
         /// <summary>
@@ -679,6 +797,100 @@ namespace EdS.Data.Seasons
                 else all = false;
             }
             return all ? result : null;
+        }
+
+        /// <summary>
+        /// V3.24.5 (schéma 4) : la crue des gués : période de l'année (<c>from</c>, <c>to</c>), de 1 à <see cref="MaxFloodPassages"/> gués
+        /// (passages de la zone, ni passage saisonnier, ni en double), <c>rainDays</c> (1 à <see cref="MaxRainDays"/>), <c>rainNeeded</c> (de 1 à
+        /// trois points par tranche des jours comptés : 24 par jour), <c>warnMeters</c> (1 à 100 m), <c>wrecks</c> (0 à <see cref="MaxWrecks"/> :
+        /// identifiant unique, nom <c>text.…</c>, place dans l'aire praticable et hors des obstacles, 1 à <see cref="MaxWreckDays"/> jours,
+        /// expérience, cuivre, au plus <see cref="MaxWreckItems"/> objets du catalogue, et au moins une chose à gagner).
+        /// </summary>
+        private static SeasonFlood? ValidateFlood(FloodData? f, ZoneDefinition zone, HashSet<string> seasonal, ValidationReport r, EdS.Data.Items.ItemCatalog? items)
+        {
+            const string p = "$.data.flood";
+            if (f is null) { Missing(r, p, "crue des gués : from, to, passages, rainDays, rainNeeded, warnMeters, wrecks"); return null; }
+            AnnualDate? from = Date(f.From, p + ".from", "début de la saison des crues", r), to = Date(f.To, p + ".to", "fin de la saison des crues", r);
+            bool ok = from != null && to != null;
+            var passages = new List<string>();
+            if (f.Passages is null) { Missing(r, p + ".passages", "gués que la crue coupe"); ok = false; }
+            else if (f.Passages.Count < 1 || f.Passages.Count > MaxFloodPassages) { r.Add(p + ".passages", ValidationCode.OutOfRange, $"de 1 à {MaxFloodPassages} gués."); ok = false; }
+            else
+                for (int i = 0; i < f.Passages.Count; i++)
+                {
+                    string pp = $"{p}.passages[{i}]";
+                    string? id = f.Passages[i];
+                    if (id is null || zone.Passages.All(x => x.Id != id)) { r.Add(pp, ValidationCode.UnknownReference, $"passage « {id} » absent de la zone."); ok = false; }
+                    else if (seasonal.Contains(id)) { r.Add(pp, ValidationCode.InvalidValue, $"« {id} » est déjà un passage saisonnier (la glace) : un gué en crue se ferme, la glace s'ouvre."); ok = false; }
+                    else if (passages.Contains(id)) { r.Add(pp, ValidationCode.DuplicateId, $"gué « {id} » en double."); ok = false; }
+                    else passages.Add(id);
+                }
+            int days = 0, needed = 0;
+            if (f.RainDays is null) { Missing(r, p + ".rainDays", "jours de pluie comptés"); ok = false; }
+            else if (f.RainDays < 1 || f.RainDays > MaxRainDays) { r.Add(p + ".rainDays", ValidationCode.OutOfRange, $"jours comptés hors de [1, {MaxRainDays}]."); ok = false; }
+            else days = f.RainDays.Value;
+            if (f.RainNeeded is null) { Missing(r, p + ".rainNeeded", "pluie qu'il faut pour la crue"); ok = false; }
+            else if (days > 0 && (f.RainNeeded < 1 || f.RainNeeded > days * 24)) { r.Add(p + ".rainNeeded", ValidationCode.OutOfRange, $"pluie hors de [1, {days * 24}] (trois points par tranche de 3 h au plus)."); ok = false; }
+            else needed = f.RainNeeded.Value;
+            Fixed warn = Fixed.Zero;
+            if (f.WarnMeters is null) { Missing(r, p + ".warnMeters", "distance d'avertissement (m)"); ok = false; }
+            else if (f.WarnMeters.Value < Fixed.One || f.WarnMeters.Value > MaxWarnMeters) { r.Add(p + ".warnMeters", ValidationCode.OutOfRange, $"distance hors de [1, {MaxWarnMeters}] m."); ok = false; }
+            else warn = f.WarnMeters.Value;
+            var wrecks = new List<FloodWreck>();
+            CombatSpace space = zone.Setup.Space!;
+            if (f.Wrecks is null) { Missing(r, p + ".wrecks", "épaves (liste, éventuellement vide)"); ok = false; }
+            else if (f.Wrecks.Count > MaxWrecks) { r.Add(p + ".wrecks", ValidationCode.LimitExceeded, $"au plus {MaxWrecks} épaves."); ok = false; }
+            else
+                for (int i = 0; i < f.Wrecks.Count; i++)
+                {
+                    string wp = $"{p}.wrecks[{i}]";
+                    if (f.Wrecks[i] is not FloodWreckData w) { Missing(r, wp, "épave"); ok = false; continue; }
+                    bool good = true;
+                    if (!IsLocalId(w.Id)) { r.Add(wp + ".id", ValidationCode.InvalidValue, $"identifiant « {w.Id} » mal formé."); good = false; }
+                    else if (wrecks.Any(x => x.Id == w.Id)) { r.Add(wp + ".id", ValidationCode.DuplicateId, $"épave « {w.Id} » déjà décrite."); good = false; }
+                    if (w.Name is null || !w.Name.StartsWith("text.", StringComparison.Ordinal)) { r.Add(wp + ".name", ValidationCode.InvalidValue, $"nom « {w.Name} » : une clé de texte « text.… »."); good = false; }
+                    GroundVector at = default;
+                    if (w.At?.X is null || w.At.Z is null) { Missing(r, wp + ".at", "place [x, z]"); good = false; }
+                    else
+                    {
+                        at = new GroundVector(w.At.X.Value, w.At.Z.Value);
+                        if (at.X < space.Min.X || at.X > space.Max.X || at.Z < space.Min.Z || at.Z > space.Max.Z)
+                        { r.Add(wp + ".at", ValidationCode.OutOfRange, "épave hors de l'aire praticable de la zone."); good = false; }
+                        else if (ZoneValidator.Clear(at, ZoneValidator.CharacterRadius, space, "de l'épave") is string why) { r.Add(wp + ".at", ValidationCode.InvalidValue, why); good = false; }
+                    }
+                    if (w.Days is null) { Missing(r, wp + ".days", "jours sur la berge"); good = false; }
+                    else if (w.Days < 1 || w.Days > MaxWreckDays) { r.Add(wp + ".days", ValidationCode.OutOfRange, $"jours hors de [1, {MaxWreckDays}]."); good = false; }
+                    long xp = w.Xp ?? 0, money = w.Money ?? 0;
+                    if (xp < 0 || xp > MaxWreckXp) { r.Add(wp + ".xp", ValidationCode.OutOfRange, $"expérience hors de [0, {MaxWreckXp}]."); good = false; }
+                    if (!EdS.Data.Saves.Coins.IsValid(money)) { r.Add(wp + ".money", ValidationCode.OutOfRange, $"cuivre hors de [0, {EdS.Data.Saves.Coins.Max}]."); good = false; }
+                    var given = new List<(string, int)>();
+                    if (w.Items != null)
+                    {
+                        if (w.Items.Count > MaxWreckItems) { r.Add(wp + ".items", ValidationCode.LimitExceeded, $"au plus {MaxWreckItems} objets."); good = false; }
+                        else
+                            for (int j = 0; j < w.Items.Count; j++)
+                            {
+                                string ip = $"{wp}.items[{j}]";
+                                string? item = w.Items[j]?.Item;
+                                int count = w.Items[j]?.Count ?? 0;
+                                int stack = 99;
+                                bool known = item != null;
+                                if (item != null && items != null)
+                                {
+                                    if (items.TryGetItem(item, out EdS.Data.Items.ItemDefinition def)) stack = def.Stack;
+                                    else known = false;
+                                }
+                                if (!known) { r.Add(ip + ".item", ValidationCode.UnknownReference, $"objet inconnu « {item} »."); good = false; }
+                                else if (count < 1 || count > stack) { r.Add(ip + ".count", ValidationCode.OutOfRange, $"quantité hors de [1, {stack}]."); good = false; }
+                                else if (given.Any(x => x.Item1 == item)) { r.Add(ip + ".item", ValidationCode.DuplicateId, $"objet « {item} » déjà donné."); good = false; }
+                                else given.Add((item!, count));
+                            }
+                    }
+                    if (good && xp == 0 && money == 0 && given.Count == 0) { r.Add(wp, ValidationCode.InvalidValue, "une épave qui ne donne rien : expérience, cuivre ou objets."); good = false; }
+                    if (good) wrecks.Add(new FloodWreck(w.Id!, w.Name!, at, w.Days!.Value, xp, money, given));
+                    else ok = false;
+                }
+            return ok ? new SeasonFlood(new AnnualSpan(from!.Value, to!.Value), passages, days, needed, warn, wrecks) : null;
         }
 
         private static AnnualDate? Date(AnnualDateData? x, string path, string what, ValidationReport r)

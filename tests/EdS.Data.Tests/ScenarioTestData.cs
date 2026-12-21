@@ -227,6 +227,14 @@ internal static class ScenarioTestData
     {
         if (zone["data"]?["events"] is JsonArray events)
             foreach (var e in events.Where(e => e?["facts"] != null || e?["notFacts"] != null || e?["stronger"] != null).ToList()) events.Remove(e);
+        WithoutFire(zone);   // V3.24.5 : une zone d'avant le schéma 20 est aussi d'avant le 21
+    }
+
+    /// <summary>V3.24.5 : retire d'une zone (racine du fichier) l'incendie d'un champ (schéma 21).</summary>
+    public static void WithoutFire(JsonObject zone)
+    {
+        if (zone["data"]?["events"] is JsonArray events)
+            foreach (var e in events.Where(e => (string?)e?["kind"] == "fire").ToList()) events.Remove(e);
     }
 
     public static void ZoneBefore(JsonObject zone)
@@ -299,6 +307,7 @@ internal static class ScenarioTestData
         seasons["schemaVersion"] = 1;
         foreach (string key in new[] { "vine", "snow", "creatures" }) seasons["data"]!.AsObject().Remove(key);
         seasons["data"]!["mistEchoes"]!.AsObject().Remove("volumes");   // V3.23.26 : les volumes de brume viennent avec la version 3
+        seasons["data"]!.AsObject().Remove("flood");   // V3.24.5 : la crue des gués vient avec la version 4 (ses gués sont hors de l'aire d'avant)
         File.WriteAllText(path, seasons.ToJsonString());
     }
 
@@ -307,6 +316,19 @@ internal static class ScenarioTestData
     /// <see cref="ZoneBefore"/> : sans la quête des passages de la vallée (ses passages n'y existent pas), ni ses répliques (<c>v228_</c>) ni
     /// les réponses qui y mènent.
     /// </summary>
+    /// <summary>
+    /// V3.24.5 : l'histoire sans les répliques qui demandent un fait de l'incendie des champs (pour une zone d'avant le schéma 21, ou sans
+    /// ses événements) : ces faits n'y sont appris par rien, et le validateur les refuse à raison.
+    /// </summary>
+    public static void StoryWithoutFire(JsonNode story)
+    {
+        foreach (JsonNode? dialogue in story["data"]!["dialogues"]!.AsArray())
+            foreach (JsonNode? node in dialogue!["nodes"]!.AsArray())
+                if (node!["lines"] is JsonArray lines)
+                    foreach (JsonNode? line in lines.Where(l => l!["conditions"]!.AsArray().Any(c => ((string?)c!["id"] ?? "").StartsWith("fact.event.incendie_champ.", StringComparison.Ordinal))).ToList())
+                        lines.Remove(line);
+    }
+
     public static void StoryBefore(JsonNode story)
     {
         V257TestData.WithoutQuetes(story);   // V2.57 : les quêtes des dessous et de l'Envers, hors de l'aire d'avant

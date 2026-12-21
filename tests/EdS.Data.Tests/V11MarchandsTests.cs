@@ -104,7 +104,7 @@ public class V11MarchandsTests : IDisposable
             "item.sifflet_du_cerf_d_aube",
             // V3.23.27 : les curiosités des grottes noyées s'exposent chez soi, comme les trophées.
             "item.nasse_miniature", "item.roue_de_jauge", "item.moulage_de_la_pince_de_broie_ecluse", "item.avale_maree_sculpte", "item.double_coquille_de_nacre_muette",
-            "item.trophee_brisaille" },   // V3.24.2 : le marteau de Brisaille (trophée)
+            "item.trophee_brisaille", "item.trophee_fils_orage" },   // V3.24.2 : le marteau de Brisaille (trophée)
             ItemsCatalog.Items.Select(i => i.Id).Where(i => !book.Values.ContainsKey(i)));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "merchants.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(MerchantsPath)).RootElement));

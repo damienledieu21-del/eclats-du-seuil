@@ -214,7 +214,7 @@ namespace EdS.Runtime
         {
             WorldSave save = World.Save();
             Write(save);
-            (string? at, GroundVector? place) = WorldSession.SafeArrival(save, _zone, _progression, World.LastSafePoint, ZoneId, _arrivalRings);
+            (string? at, GroundVector? place) = WorldSession.SafeArrival(save, _zone, _progression, World.LastSafePoint, ZoneId, _arrivalRings, ClosedAt(save, _zone));
             Open(save, at, null, place);
             Say(message, args);
         }
