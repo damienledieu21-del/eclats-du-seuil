@@ -347,7 +347,7 @@ public class V226SecteursMondeTests
     [Fact]
     public void Territoire_valide_seulement_en_schema_14_et_dans_la_marge()
     {
-        Assert.Equal((20, 13), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.RegionSchemaVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, 13), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.RegionSchemaVersion));   // V3.22 : rares nommées et arène du camp
         ZoneLoadResult plain = Vallons14();
         Assert.True(plain.IsValid, plain.Report.ToString());   // les Vallons tiennent dans leur secteur, chaque créature à 8 m au moins du bord
         ZoneLoadResult ok = Vallons14(r => Population(r, "loup1")["territory"] = 30);

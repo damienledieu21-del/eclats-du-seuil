@@ -216,6 +216,7 @@ namespace EdS.Runtime
             ["anatheme"] = "Anathème",
             ["cri_des_morts"] = "Cri des morts",
             ["griffe_spectrale"] = "Griffe spectrale",
+            ["griffe_d_orage"] = "Griffe d'orage", ["foudre"] = "Foudre", ["eclair"] = "Éclair",   // V3.24.5 : le Fils de l'Orage
             ["glas"] = "Glas",
             ["crosse"] = "Coup de crosse",
             // V2.49.1 : les égouts du Bourg.

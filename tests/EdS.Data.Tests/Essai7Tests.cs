@@ -150,7 +150,8 @@ public class Essai7StyleTests
             .SelectMany(c => c!["attacks"]?.AsArray() ?? new JsonArray()).Select(a => (string)a!["id"]!).Distinct().OrderBy(a => a, StringComparer.Ordinal).ToList();
         // Sous-lot V1.6 : bandits (taille, moulinet, tir, volée), chef des bandits (charge du chef, tourbillon), loup blanc (bond, hurlement).
         // V3.22 : et les attaques des rares nommées (coup de boutoir, éboulement, flèche empoisonnée, plainte, pluie d'éclats, souffle de givre, toucher glacé).
-        Assert.Equal(new[] { "bond", "charge", "charge_du_chef", "coup_de_boutoir", "eboulement", "eclat", "ecrasement", "fleche", "fleche_empoisonnee", "griffe", "hurlement",
+        Assert.Equal(new[] { "bond", "charge", "charge_du_chef", "coup_de_boutoir", "eboulement", "eclair", "eclat", "ecrasement", "fleche", "fleche_empoisonnee", "foudre", "griffe",
+            "griffe_d_orage", "hurlement",
             "morsure", "moulinet", "onde", "onde_du_seuil", "plainte", "pluie", "pluie_d_eclats", "ruee", "rugissement", "sabot", "souffle_de_givre", "taille", "tir",
             "toucher_glace", "tourbillon", "volee" }, attacks);   // sous-lot V2.4 : le coup de sabot du cerf ; V2.9.2 : les ours
         var expected = new Dictionary<string, (StyleMotion, string?)>
@@ -169,6 +170,8 @@ public class Essai7StyleTests
             ["eboulement"] = (StyleMotion.Attack, StyleRules.NotJump), ["fleche_empoisonnee"] = (StyleMotion.Attack, StyleRules.NotJump),
             ["plainte"] = (StyleMotion.Attack, StyleRules.NotJump), ["souffle_de_givre"] = (StyleMotion.Attack, StyleRules.NotJump),
             ["toucher_glace"] = (StyleMotion.Attack, StyleRules.NotJump),
+            // V3.24.5 : le Fils de l'Orage appelle la foudre d'un cri ; l'éclair et la griffe d'orage sont des attaques.
+            ["foudre"] = (StyleMotion.Cast, null), ["eclair"] = (StyleMotion.Attack, StyleRules.NotJump), ["griffe_d_orage"] = (StyleMotion.Attack, StyleRules.NotJump),
         };
         foreach (string attack in attacks)
         {

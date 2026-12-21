@@ -382,7 +382,7 @@ public sealed class V32327RestesTests
         Assert.Equal(book.Treasures.Count, At("exploit.tous_les_tresors"));
         Assert.Equal(book.Stones.Count, At("exploit.memoire_d_orsedia"));
         int all = book.All.Count;   // trésors, pierres, cartes, énigmes, chasses et (V3.24.1) cloches
-        Assert.Equal(84, all);   // V3.24.1 : 82 ; V3.23.27 : le coffret et la stèle des saules dormants
+        Assert.Equal(85, all);   // V3.24.5 : la pierre de l'orage ; V3.24.1 : 82 ; V3.23.27 : le coffret et la stèle des saules dormants
         Assert.Equal(all, At("exploit.enfant_des_vallons"));
         Assert.Equal(all, book.Ranks[^1].At);
         // Le poste de pêche de la rive des saules dormants.

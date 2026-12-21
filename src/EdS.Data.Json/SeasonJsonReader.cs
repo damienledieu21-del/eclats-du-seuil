@@ -17,16 +17,17 @@ namespace EdS.Data.Json
         public static string PathIn(string dataDirectory) => System.IO.Path.Combine(dataDirectory, "world", "seasons.json");
 
         /// <param name="crafting">Revue Codex de la PR #229 : catalogue des métiers, pour vérifier les nœuds de la vigne (null : non vérifiés).</param>
-        public static SeasonLoadResult ReadFile(string path, ZoneDefinition zone, EdS.Data.Crafting.CraftingBook? crafting = null)
+        /// <param name="items">V3.24.5 : catalogue des objets, pour les objets des épaves de la crue (null : non vérifiés).</param>
+        public static SeasonLoadResult ReadFile(string path, ZoneDefinition zone, EdS.Data.Crafting.CraftingBook? crafting = null, EdS.Data.Items.ItemCatalog? items = null)
         {
             var report = new ValidationReport();
-            return SeasonValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), zone, report, crafting);
+            return SeasonValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), zone, report, crafting, items);
         }
 
-        public static SeasonLoadResult Read(string json, ZoneDefinition zone, EdS.Data.Crafting.CraftingBook? crafting = null)
+        public static SeasonLoadResult Read(string json, ZoneDefinition zone, EdS.Data.Crafting.CraftingBook? crafting = null, EdS.Data.Items.ItemCatalog? items = null)
         {
             var report = new ValidationReport();
-            return SeasonValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), zone, report, crafting);
+            return SeasonValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), zone, report, crafting, items);
         }
 
         /// <summary>Document lu sans validation (tests : document retouché en objets publics, puis validé).</summary>
@@ -46,6 +47,7 @@ namespace EdS.Data.Json
                         n => $"{n} verrous, au plus {SeasonValidator.MaxLocks}.", (e, ip) => ReadLock(input, e, ip)),
                     ["vine"] = (v, p) => d.Vine = ReadVine(input, v, p),   // schéma 2 (V2.44.2)
                     ["snow"] = (v, p) => d.Snow = ReadSnow(input, v, p),
+                    ["flood"] = (v, p) => d.Flood = ReadFlood(input, v, p),   // V3.24.5 (schéma 4)
                     ["creatures"] = (v, p) => d.Creatures = input.ReadLimitedList(v, p, SeasonValidator.MaxCreatures,
                         n => $"{n} créatures de saison, au plus {SeasonValidator.MaxCreatures}.", (e, ip) =>
                         {
@@ -161,6 +163,45 @@ namespace EdS.Data.Json
                         ["places"] = (w, q) => pass.Places = ReadTexts(input, w, q, SeasonValidator.MaxPassPlaces),
                     }) ? pass : null;
                 },
+            }) ? x : null;
+        }
+
+        /// <summary>V3.24.5 (schéma 4) : la crue des gués.</summary>
+        private static FloodData? ReadFlood(JsonInput input, JsonElement element, string path)
+        {
+            var x = new FloodData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["from"] = (v, p) => x.From = ReadDate(input, v, p),
+                ["to"] = (v, p) => x.To = ReadDate(input, v, p),
+                ["passages"] = (v, p) => x.Passages = ReadTexts(input, v, p, SeasonValidator.MaxFloodPassages),
+                ["rainDays"] = (v, p) => x.RainDays = input.Int32(v, p),
+                ["rainNeeded"] = (v, p) => x.RainNeeded = input.Int32(v, p),
+                ["warnMeters"] = (v, p) => x.WarnMeters = input.Decimal(v, p),
+                ["wrecks"] = (v, p) => x.Wrecks = input.ReadLimitedList(v, p, SeasonValidator.MaxWrecks,
+                    n => $"{n} épaves, au plus {SeasonValidator.MaxWrecks}.", (e, ip) =>
+                    {
+                        var w = new FloodWreckData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["id"] = (a, q) => w.Id = input.Text(a, q),
+                            ["name"] = (a, q) => w.Name = input.Text(a, q),
+                            ["at"] = (a, q) => w.At = ScenarioJsonReader.ReadPoint(input, a, q),
+                            ["days"] = (a, q) => w.Days = input.Int32(a, q),
+                            ["xp"] = (a, q) => w.Xp = input.Int64(a, q),
+                            ["money"] = (a, q) => w.Money = input.Int64(a, q),
+                            ["items"] = (a, q) => w.Items = input.ReadLimitedList(a, q, SeasonValidator.MaxWreckItems,
+                                n => $"{n} objets, au plus {SeasonValidator.MaxWreckItems}.", (b, bp) =>
+                                {
+                                    var it = new RewardData();
+                                    return input.ReadFields(b, bp, new Dictionary<string, Action<JsonElement, string>>
+                                    {
+                                        ["item"] = (c, cq) => it.Item = input.Text(c, cq),
+                                        ["count"] = (c, cq) => it.Count = input.Int32(c, cq),
+                                    }) ? it : null;
+                                }),
+                        }) ? w : null;
+                    }),
             }) ? x : null;
         }
 

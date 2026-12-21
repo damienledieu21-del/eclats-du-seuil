@@ -55,7 +55,7 @@ namespace EdS.Data.Zones
         /// « caravan » seulement, place de halte et <c>guardsPercent</c> obligatoires, prime <c>reward.bounty</c> permise ; null pour une zone.</param>
         internal static void CheckEvents(List<WorldEventData?> data, CombatSpace? space, List<Place> places, List<Population> populations, ItemCatalog items,
             long tick, ValidationReport report, List<WorldEventDefinition> events, int maxLevel, bool schema11 = true, string? zoneId = null, bool schema12 = true,
-            string? caravanPath = null, bool schema20 = true)
+            string? caravanPath = null, bool schema20 = true, bool schema21 = true)
         {
             const string root = "$.data.events";
             if (caravanPath is null && (data.Count < 1 || data.Count > MaxEvents))
@@ -64,6 +64,7 @@ namespace EdS.Data.Zones
                 return;
             }
             var ids = new List<string>();
+            int? firstFire = null;
             for (int i = 0; i < data.Count; i++)
             {
                 string path = caravanPath ?? $"{root}[{i}]";
@@ -74,6 +75,16 @@ namespace EdS.Data.Zones
                 bool known = false;
                 if (caravanPath != null) { known = e.Kind == WorldEventDefinition.CaravanKindName; kind = WorldEventKind.Caravan; if (!known) ok = false; }
                 else if (e.Kind is null) { Missing(report, path + ".kind", "« raid », « rift » ou « hunt »"); ok = false; }
+                else if (e.Kind == WorldEventDefinition.FireKindName)   // V3.24.5 (schéma 21) : incendie d'un champ
+                {
+                    // Avant le schéma 21 : refusé à sa sorte seulement (le reste est lu comme un incendie, sans erreur de plus).
+                    kind = WorldEventKind.Fire;
+                    known = true;
+                    if (!schema21) { report.Add(path + ".kind", ValidationCode.InvalidValue, $"incendie d'un champ : schéma {FireSchemaVersion} attendu."); ok = false; }
+                    // Revue Codex de la PR #409 (P2) : la partie ne suit qu'un incendie par zone : un second serait ignoré en silence, il est refusé.
+                    else if (firstFire is int earlier) { report.Add(path + ".kind", ValidationCode.InvalidValue, $"un seul incendie par zone (déjà « {data[earlier]!.Id} », événement {earlier})."); ok = false; }
+                    else firstFire = i;
+                }
                 else if (WorldEventDefinition.KindNames.ToList().IndexOf(e.Kind) is int k && k >= 0) { kind = (WorldEventKind)k; known = true; }
                 else { report.Add(path + ".kind", ValidationCode.InvalidValue, $"sorte d'événement « {e.Kind} » inconnue : « raid », « rift » ou « hunt »."); ok = false; }
                 int? Range(int? value, string field, string what, int min, int max)
@@ -148,13 +159,26 @@ namespace EdS.Data.Zones
                     else if (known && kind != WorldEventKind.Rift) { report.Add(path + ".scar", ValidationCode.InvalidValue, "seule une faille (« rift ») laisse une cicatrice."); ok = false; }
                     else if ((scar = CheckScar(e.Scar, path + ".scar", items, report, schema12)) is null) ok = false;
                 }
+                // V3.24.5 (schéma 21) : le champ qui brûle (incendie seulement).
+                WorldEventFire? fire = null;
+                if (known && kind == WorldEventKind.Fire)
+                {
+                    if (e.Fire is null) { Missing(report, path + ".fire", "champ qui brûle"); ok = false; }
+                    else if ((fire = CheckFire(e.Fire, path + ".fire", space, report)) is null) ok = false;
+                }
+                else if (e.Fire != null) { report.Add(path + ".fire", ValidationCode.InvalidValue, "un champ qui brûle seulement pour un incendie (« fire »)."); ok = false; }
                 var groups = new List<WorldEventGroup>();
                 if (e.Groups is null) { Missing(report, path + ".groups", "variantes de l'événement"); ok = false; }
                 else if (e.Groups.Count < 1 || e.Groups.Count > MaxEventGroups) { report.Add(path + ".groups", ValidationCode.OutOfRange, $"de 1 à {MaxEventGroups} variantes."); ok = false; }
                 else
                     for (int g = 0; g < e.Groups.Count; g++)
                         if (CheckGroup(e.Groups[g], $"{path}.groups[{g}]", known ? kind : (WorldEventKind?)null, groups, space, populations, report, e.Scar != null) is WorldEventGroup group)
+                        {
+                            // V3.24.5 : le feu prend dans une case du champ.
+                            if (fire != null && group.Position is GroundVector spark && fire.CellAt(spark) < 0)
+                            { report.Add($"{path}.groups[{g}].position", ValidationCode.OutOfRange, "le feu prend hors du champ (fire.origin, cell, columns, rows)."); ok = false; }
                             groups.Add(group);
+                        }
                         else ok = false;
                 // Sous-lot V2.6.1 (schéma 12) : voisines où la cicatrice d'une variante se propage, jugées une fois toutes les variantes lues.
                 if (e.Groups != null && !CheckSpreadTo(e.Groups, path, e.Scar, scar, schema12, groups, report)) ok = false;
@@ -215,9 +239,95 @@ namespace EdS.Data.Zones
                 if (ok)
                     events.Add(new WorldEventDefinition(e.Id!, kind, every!.Value, chance!.Value, first!.Value, start!.Value, spread!.Value, announce!.Value,
                         duration!.Value, aftermath, weather, e.Place, refuge, villagers, groups, waves, waveMs, reward, e.LostFact, minLevel, scar,
-                        caravanPath is null ? null : e.Caravan, guards, facts, notFacts, strongerFact, strongerPercent));
+                        caravanPath is null ? null : e.Caravan, guards, facts, notFacts, strongerFact, strongerPercent, fire));
             }
         }
+
+        /// <summary>V3.24.5 (schéma 21) : bornes du champ d'un incendie.</summary>
+        public const int MaxFireColumns = 12, MaxFireRows = 12, MaxFireCells = 64, MaxFireWells = 4, MaxFireSpread = 60, MaxFireBurn = 240, MaxFarmerMinutes = 120;
+
+        /// <summary>V3.24.5 (schéma 21) : taille d'une case du champ qui brûle (m).</summary>
+        public static readonly Fixed MinFireCell = Fixed.FromInt(2), MaxFireCell = Fixed.FromInt(20);
+
+        /// <summary>
+        /// V3.24.5 (schéma 21) : le champ d'un incendie : <c>origin</c> [x, z], <c>cell</c> (2 à 20 m), <c>columns</c> et <c>rows</c> (1 à 12,
+        /// au plus 64 cases, chaque centre dans l'aire et hors des obstacles), <c>wells</c> (1 à 4 puits, hors des obstacles), <c>spreadMinutes</c>
+        /// (1 à 60), <c>burnMinutes</c> (1 à 240), <c>lostCells</c> (1 au nombre de cases), <c>farmerMinutes</c> (0 à 120 ; 0 : les fermiers
+        /// n'éteignent rien), <c>farmersPercent</c> (0 à 100), <c>seasons</c> (1 à 4 saisons, sans doublon).
+        /// </summary>
+        private static WorldEventFire? CheckFire(WorldEventFireData f, string path, CombatSpace? space, ValidationReport report)
+        {
+            bool ok = true;
+            int? Range(int? value, string field, string what, int min, int max)
+            {
+                if (value is null) { Missing(report, path + "." + field, what); ok = false; return null; }
+                if (value < min || value > max) { report.Add(path + "." + field, ValidationCode.OutOfRange, $"{what} hors de [{min}, {max}]."); ok = false; return null; }
+                return value;
+            }
+            GroundVector origin = default;
+            if (!CheckPoint(f.Origin, path + ".origin", "coin du champ [x, z]", report)) ok = false;
+            // Revue Codex de la PR #409 (P2) : coin dans la borne technique, puis dans l'aire praticable, comparé aux bornes et jamais calculé
+            // à partir du point (une valeur représentable extrême ne déborde pas) ; le champ entier est vérifié avant tout calcul de centre.
+            else if (!InTechnicalRange(Point(f.Origin!))) { report.Add(path + ".origin", ValidationCode.OutOfRange, $"coin du champ hors de ±{SpaceLimits.MaxCoordinateMeters} m (borne technique)."); ok = false; }
+            else if (space != null && OutsideArea(Point(f.Origin!), space)) { report.Add(path + ".origin", ValidationCode.OutOfRange, "coin du champ hors de l'aire praticable."); ok = false; }
+            else origin = Point(f.Origin!);
+            Fixed cell = Fixed.Zero;
+            if (f.Cell is null) { Missing(report, path + ".cell", "taille d'une case (m)"); ok = false; }
+            else if (f.Cell.Value < MinFireCell || f.Cell.Value > MaxFireCell) { report.Add(path + ".cell", ValidationCode.OutOfRange, $"case hors de [{MinFireCell}, {MaxFireCell}] m."); ok = false; }
+            else cell = f.Cell.Value;
+            int? columns = Range(f.Columns, "columns", "colonnes", 1, MaxFireColumns), rows = Range(f.Rows, "rows", "rangées", 1, MaxFireRows);
+            if (columns is int c0 && rows is int r0 && c0 * r0 > MaxFireCells) { report.Add(path + ".rows", ValidationCode.LimitExceeded, $"{c0 * r0} cases, au plus {MaxFireCells}."); ok = false; }
+            int? spread = Range(f.SpreadMinutes, "spreadMinutes", "minutes du monde entre deux cases gagnées", 1, MaxFireSpread);
+            int? burn = Range(f.BurnMinutes, "burnMinutes", "minutes du monde avant qu'une case en feu soit perdue", 1, MaxFireBurn);
+            int? farmers = Range(f.FarmerMinutes, "farmerMinutes", "minutes du monde entre deux cases éteintes par les fermiers", 0, MaxFarmerMinutes);
+            int? percent = Range(f.FarmersPercent, "farmersPercent", "chance que les fermiers sauvent seuls le champ, en pour cent", 0, 100);
+            int? lost = columns is int c1 && rows is int r1 ? Range(f.LostCells, "lostCells", "cases perdues qui font manquer l'incendie", 1, c1 * r1) : null;
+            var wells = new List<GroundVector>();
+            if (f.Wells is null) { Missing(report, path + ".wells", "puits où puiser un seau"); ok = false; }
+            else if (f.Wells.Count < 1 || f.Wells.Count > MaxFireWells) { report.Add(path + ".wells", ValidationCode.OutOfRange, $"de 1 à {MaxFireWells} puits."); ok = false; }
+            else
+                for (int i = 0; i < f.Wells.Count; i++)
+                {
+                    string wp = $"{path}.wells[{i}]";
+                    if (!CheckPoint(f.Wells[i], wp, "puits [x, z]", report)) { ok = false; continue; }
+                    GroundVector w = Point(f.Wells[i]!);
+                    if (!InTechnicalRange(w)) { report.Add(wp, ValidationCode.OutOfRange, $"puits hors de ±{SpaceLimits.MaxCoordinateMeters} m (borne technique)."); ok = false; }
+                    else if (space != null && Clear(w, CharacterRadius, space, "du puits") is string why) { report.Add(wp, ValidationCode.InvalidValue, why); ok = false; }
+                    else wells.Add(w);
+                }
+            var seasons = new List<string>();
+            string[] known = { "spring", "summer", "autumn", "winter" };
+            if (f.Seasons is null) { Missing(report, path + ".seasons", "saisons de l'incendie"); ok = false; }
+            else if (f.Seasons.Count < 1 || f.Seasons.Count > 4) { report.Add(path + ".seasons", ValidationCode.OutOfRange, "de 1 à 4 saisons."); ok = false; }
+            else
+                for (int i = 0; i < f.Seasons.Count; i++)
+                {
+                    string? sid = f.Seasons[i];
+                    if (sid is null || Array.IndexOf(known, sid) < 0) { report.Add($"{path}.seasons[{i}]", ValidationCode.UnknownReference, $"saison inconnue « {sid} » ; possibles : spring, summer, autumn, winter."); ok = false; }
+                    else if (seasons.Contains(sid)) { report.Add($"{path}.seasons[{i}]", ValidationCode.DuplicateId, $"saison « {sid} » en double."); ok = false; }
+                    else seasons.Add(sid);
+                }
+            if (!ok) return null;
+            // Le coin opposé (coin borné, au plus 12 cases de 20 m : aucun débordement) : le champ entier dans la borne technique et dans l'aire.
+            var far = new GroundVector(checked(origin.X + cell * Fixed.FromInt(columns!.Value)), checked(origin.Z + cell * Fixed.FromInt(rows!.Value)));
+            if (!InTechnicalRange(far) || (space != null && OutsideArea(far, space)))
+            { report.Add(path + ".origin", ValidationCode.OutOfRange, "le champ (coin, case, colonnes, rangées) déborde de l'aire praticable."); return null; }
+            var result = new WorldEventFire(origin, cell, columns.Value, rows.Value, wells, spread!.Value, burn!.Value, lost!.Value, farmers!.Value, percent!.Value, seasons);
+            if (space != null)
+                for (int i = 0; i < result.Cells; i++)
+                {
+                    GroundVector at = result.CenterOf(i);
+                    if (Clear(at, CharacterRadius, space, $"de la case {i} du champ") is string why) { report.Add(path, ValidationCode.InvalidValue, why); return null; }
+                }
+            return result;
+        }
+
+        /// <summary>V3.24.5 : dans le carré de ±<see cref="SpaceLimits.MaxCoordinate"/> (comparé, jamais calculé : sûr pour toute valeur représentable).</summary>
+        private static bool InTechnicalRange(GroundVector p) =>
+            p.X >= -SpaceLimits.MaxCoordinate && p.X <= SpaceLimits.MaxCoordinate && p.Z >= -SpaceLimits.MaxCoordinate && p.Z <= SpaceLimits.MaxCoordinate;
+
+        /// <summary>V3.24.5 : hors des bornes de l'aire praticable (comparé, jamais calculé).</summary>
+        private static bool OutsideArea(GroundVector p, CombatSpace space) => p.X < space.Min.X || p.X > space.Max.X || p.Z < space.Min.Z || p.Z > space.Max.Z;
 
         /// <summary>V3.24.2 (schéma 20) : faits au plus d'une condition d'événement.</summary>
         public const int MaxEventFacts = 8;
@@ -259,6 +369,16 @@ namespace EdS.Data.Zones
                 if (!CheckPoint(g.Position, path + ".position", "place de la faille [x, z]", report)) ok = false;
                 else if (space != null && Clear(Point(g.Position!), CharacterRadius, space, "de la faille") is string why) { report.Add(path + ".position", ValidationCode.InvalidValue, why); ok = false; }
                 else position = Point(g.Position!);
+            }
+            else if (kind == WorldEventKind.Fire)   // V3.24.5 (schéma 21) : où le feu prend (une case du champ, vérifiée avec lui) ; aucune créature
+            {
+                if (!CheckPoint(g.Position, path + ".position", "où le feu prend [x, z]", report)) ok = false;
+                // Revue Codex de la PR #409 : bornée avant d'être cherchée dans le champ (calcul de sa case).
+                else if (!InTechnicalRange(Point(g.Position!))) { report.Add(path + ".position", ValidationCode.OutOfRange, $"place hors de ±{SpaceLimits.MaxCoordinateMeters} m (borne technique)."); ok = false; }
+                else position = Point(g.Position!);
+                if (g.Creatures != null) { report.Add(path + ".creatures", ValidationCode.InvalidValue, "un incendie n'a pas de créatures."); ok = false; }
+                if (g.Haunts != null) { report.Add(path + ".haunts", ValidationCode.InvalidValue, "un incendie n'a pas d'échos rôdeurs."); ok = false; }
+                return ok ? new WorldEventGroup(g.Id!, g.Weight!.Value, position, Array.Empty<WorldEventCreature>()) : null;
             }
             else if (g.Position != null && kind != null) { report.Add(path + ".position", ValidationCode.InvalidValue, "une place seulement pour une faille (« rift »)."); ok = false; }
             var creatures = new List<WorldEventCreature>();
