@@ -161,6 +161,7 @@ namespace EdS.Runtime
                         ExploitsAnnounced++;
                         LastExploit = book.ExploitById(e.Id) is Exploit x ? Text(x.Name) : e.Id;
                         Say("text.ui.collections.exploit", LastExploit, e.Value);
+                        if (e.Extra != null) Say("text.ui.v3249.collections.piece", ItemName(e.Extra));   // V3.24.9 : le meuble du haut fait est dans le sac
                         break;
                     case CollectionEventKind.PointTier:
                         Say("text.ui.collections.tier_points", e.Value);
@@ -177,6 +178,9 @@ namespace EdS.Runtime
                         break;
                     case CollectionEventKind.TrophyWaiting:
                         Say("text.ui.collections.trophy_waiting");
+                        break;
+                    case CollectionEventKind.ExploitPieceWaiting:
+                        Say("text.ui.v3249.collections.piece_waiting");   // V3.24.9
                         break;
                     case CollectionEventKind.BookRead:
                         Say("text.ui.collections.book_read", book.BookById(e.Id) is ReadableBook b ? Text(b.Title) : e.Id);

@@ -159,9 +159,10 @@ public class V3246bForgeOfficineTests
         Assert.Null(old.Story);
         Assert.Contains(old.Report.Errors, e => e.Path == "$.data.npcs");
 
-        // Versions des données (textes 0.76.0, objets 0.38.0, métiers 0.22.0 ; 0.74.0, 0.37.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412).
-        Assert.Equal("0.76.0-provisoire", Texts.ContentVersion);
-        Assert.Equal("0.38.0-provisoire", Items.ContentVersion);
+        // Versions des données (textes 0.77.0, objets 0.39.0, métiers 0.22.0 ; 0.74.0, 0.37.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412 ;
+        // textes 0.76.0, objets 0.38.0 : album complet, PR #413).
+        Assert.Equal("0.77.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.39.0-provisoire", Items.ContentVersion);
         Assert.Equal("0.22.0-provisoire", Crafting.Value.ContentVersion);
         Assert.Equal("0.32.0-provisoire", V11TestData.ShippedMerchants.ContentVersion);
     }

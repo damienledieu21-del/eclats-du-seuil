@@ -184,6 +184,15 @@
         "use": "decor"
       },
       {
+        "id": "meuble_cadre_des_vallons",
+        "item": "item.meuble_cadre_des_vallons",
+        "size": {
+          "width": 1.0,
+          "depth": 0.25
+        },
+        "use": "decor"
+      },
+      {
         "id": "f01_d01",
         "feast": "F01_D01",
         "size": {

@@ -93,7 +93,7 @@ public class CuisineBoulangerieTests
     public void Quatre_plats_pour_la_place_du_plat_et_deux_patisseries()
     {
         ItemCatalog c = Items.Value;
-        Assert.Equal("0.38.0-provisoire", c.ContentVersion);   // V3.22 : rares nommées et arène du camp
+        Assert.Equal("0.39.0-provisoire", c.ContentVersion);   // V3.22 : rares nommées et arène du camp
         string[] meals = { "item.friture_du_lac", "item.truite_meuniere", "item.quenelles_de_brochet", "item.matelote_de_carpe_doree" };
         Assert.Equal(meals, c.Items.Where(i => i.Boon == BoonKind.Meal).Select(i => i.Id).Take(4));   // V3.23.27 : puis les quatre plats de saison
         Assert.Equal(new[] { ItemQuality.Normal, ItemQuality.Normal, ItemQuality.Superior, ItemQuality.Masterwork }, meals.Select(m => c.Item(m).BoonQuality));

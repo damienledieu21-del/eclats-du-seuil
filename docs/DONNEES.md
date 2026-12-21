@@ -925,6 +925,14 @@ scénarios de référence et journaux figés inchangés.
   toutes zones reliées, sont vérifiées sans cette option.
 - **Collections, version 3** : `thresholds` facultatif sur une espèce (paliers propres, autant que ceux du bestiaire, strictement croissants) ;
   grandeurs `rares`, `arenaChallenges`, `arenaDuels`, `arenaWins` ; refusés en version 1 ou 2 (encore lues).
+- **Collections, version 4** (V3.24.9, album complet) : la grandeur `postcards` (cartes postales de l'album du mode photo, celles du catalogue
+  seulement : `character.exploration.postcards`, sauvegarde v44) et `piece` dans la récompense d'un **haut fait** (un objet du catalogue,
+  meuble de la maison, remis une fois avec le haut fait ; refusé dans un palier de points, en double entre deux hauts faits, ou en version 1 à 3 :
+  `UnknownField`, `InvalidValue`, `DuplicateId`, `UnknownReference`, chemin précis) ; les versions 1 à 3 sont encore lues, sans eux. Contenu 0.11.0 :
+  le haut fait « Album complet » (`exploit.v3249_album_complet`, 50 points, 22 cartes) donne le titre « Collectionneur de paysages » et le meuble
+  « Cadre des Vallons » (`item.meuble_cadre_des_vallons`, objet 0.37.0 ; pièce `meuble_cadre_des_vallons` du catalogue de la maison 0.6.0, décor
+  de 1 m × 0,25 m, sans recette). Le meuble est remis **avec** le haut fait, en entier ou pas du tout : sac plein, le haut fait attend (annoncé
+  une fois par session) et rien n'est perdu ni doublé. **Aucun format de sauvegarde ne change** (v46) ; textes 0.76.0. Aucune puissance.
 - **`world/arena.json`** (`kind: "arena"`, version 1, `ArenaValidator`) : `zone` (intérieur relié, réglé par niveau), `master` (PNJ de
   l'histoire dans cette zone), `name`, `unlock` (0 à 8 faits), `scenario` (scénario des combattants, validé par le validateur des
   scénarios ; refusé : signalé au chemin), `spots` (1 à 8 places d'arrivée dégagées de 1 m), `pauseMs` (0 à 60 000), `challenges[]` (1 à
@@ -961,7 +969,7 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
   se louent auprès de ce PNJ, à portée de parole (refus `SeeProvost`) ; sans lui (version 1, ou version 2 sans prévôt), à l'étal comme en
   V3.24.6. Contenu 0.2.0 : la forge-armurerie (`forge`) et l'officine (`herboristerie`) ajoutées par les données seules, la boulangerie
   déplacée en (−1 091,5 ; −17,5). Histoire en **version 19** (128 PNJ et dialogues), contenu 0.50.0 ; métiers 0.22.0 (7 recettes), objets
-  0.38.0 (7 objets), marchands 0.32.0 (leurs valeurs), textes 0.76.0 (0.74.0, 0.37.0, 0.31.0 et 0.49.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412). Sauvegarde
+  0.39.0 (7 objets), marchands 0.32.0 (leurs valeurs), textes 0.77.0 (0.74.0, 0.37.0, 0.31.0 et 0.49.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412 ; textes 0.76.0 et objets 0.38.0 : album complet, PR #413). Sauvegarde
   inchangée (v46) : une échoppe louée avant le prévôt le reste.
 
 ## Forge poussée (V3.20)

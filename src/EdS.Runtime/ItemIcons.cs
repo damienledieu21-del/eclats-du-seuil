@@ -117,6 +117,7 @@ namespace EdS.Runtime
             ["item.meuble_table"] = new[] { "table" },
             ["item.meuble_banc"] = new[] { "bench" },
             ["item.meuble_chaise"] = new[] { "chair", "stool" },
+            ["item.meuble_cadre_des_vallons"] = new[] { "frame", "picture", "painting" },   // V3.24.9 : le cadre de l'album complet
             ["item.meuble_armoire"] = new[] { "wardrobe", "cabinet" },
             ["item.meuble_etagere"] = new[] { "shelf" },
             ["item.meuble_etabli"] = new[] { "workbench", "anvil", "hammer" },

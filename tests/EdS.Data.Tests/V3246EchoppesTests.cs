@@ -140,7 +140,7 @@ public class V3246EchoppesTests
         Assert.Equal((46, 46, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.HeroicSince));   // chaînée après la 45 de l'Héroïque (PR #407)
         Assert.Equal((2, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
             SavedStalls.MaxMade, SavedStalls.MaxReputation));
-        Assert.Equal("0.76.0-provisoire", Texts.ContentVersion);   // 0.76.0 : forge-armurerie, officine, prévôt (V3.24.6b ; 0.75.0 : onglet Chronique, PR #412 ; 0.74.0 : météo, PR #409) ; 0.72.0 : donjons héroïques (PR #407)
+        Assert.Equal("0.77.0-provisoire", Texts.ContentVersion);   // 0.77.0 : forge-armurerie, officine, prévôt (V3.24.6b ; 0.76.0 : album complet, PR #413 ; 0.75.0 : onglet Chronique, PR #412 ; 0.74.0 : météo, PR #409) ; 0.72.0 : donjons héroïques (PR #407)
         StallsBook book = Book.Value;
         Assert.Equal("0.2.0-provisoire", book.ContentVersion);   // V3.24.6b : forge-armurerie, officine, prévôt du marché (version 2)
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "stalls.schema.json"))
