@@ -797,7 +797,7 @@ public class V3246EchoppesTests
         string view = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "StallView.cs"));
         // Comme la chronique : la fenêtre fige le jeu, couvre les boutons, bloque les raccourcis ; Échap ou F la ferment ; la touche qui
         // la ferme ne la rouvre pas.
-        Assert.Contains("reading = reading || atStall;", game, StringComparison.Ordinal);
+        Assert.Contains("reading = reading || atStall || watching;", game, StringComparison.Ordinal);   // V3.24.8 : et la scène d'un Écho
         Assert.Contains("|| a.StallOpen != null || _stallClosedAt == Time.frameCount ||", game, StringComparison.Ordinal);
         Assert.Contains("|| _adventure.StallOpen != null", game, StringComparison.Ordinal);
         Assert.Contains("a.CloseStall();", game, StringComparison.Ordinal);

@@ -27031,6 +27031,25 @@
           {
             "conditions": [
               {
+                "if": "questAt",
+                "id": "quest.v3248.le_nom_gratte",
+                "step": "choix"
+              }
+            ],
+            "node": "v3248_choix"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v3248.le_nom_gratte"
+              }
+            ],
+            "node": "v3248_attente"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questActive",
                 "id": "quest.v257.ce_que_gardent_les_eclats"
               }
@@ -27053,25 +27072,6 @@
               }
             ],
             "node": "v257_eclats_offre"
-          },
-          {
-            "conditions": [
-              {
-                "if": "questAt",
-                "id": "quest.v3248.le_nom_gratte",
-                "step": "choix"
-              }
-            ],
-            "node": "v3248_choix"
-          },
-          {
-            "conditions": [
-              {
-                "if": "questActive",
-                "id": "quest.v3248.le_nom_gratte"
-              }
-            ],
-            "node": "v3248_attente"
           },
           {
             "conditions": [
@@ -27561,6 +27561,12 @@
                   }
                 ],
                 "next": "v3248_garde"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
               }
             ]
           },

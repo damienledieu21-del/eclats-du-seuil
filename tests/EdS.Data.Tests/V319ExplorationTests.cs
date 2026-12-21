@@ -83,7 +83,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(366, ItemsCatalog.Items.Count);   // V3.24.6 : pain bénit, galette des Lanternes, pièce montée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : 38 objets des dessous et des plats de saison ; V3.24.1 : le sifflet du Cerf d'Aube et la chanson du colporteur   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(367, ItemsCatalog.Items.Count);   // V3.24.8 : l'épée de bois du prince ; V3.24.6 : pain bénit, galette des Lanternes, pièce montée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : 38 objets des dessous et des plats de saison ; V3.24.1 : le sifflet du Cerf d'Aube et la chanson du colporteur   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)   // V3.22 : rares nommées et arène du camp
     }
 
     public static IEnumerable<object[]> Refus() => new[]
@@ -829,7 +829,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.Equal(("Promeneur des Vallons", "Curieux des Vallons", 3, 0, 98), (j.Rank, j.NextRank, j.NextRankAt, j.Done, j.Total));   // V3.23.27 : 84 (le coffret et la stèle des saules dormants) ; V3.24.1 : 82 (cloches, énigmes, salle)
         Assert.Equal(new[] { "carte_du_vieux_saule", "carte_renversee" }, j.Maps.Select(m => m.Id));
         Assert.Equal(new[] { true, false }, j.Maps.Select(m => m.Here));
-        Assert.Equal(6, j.Kinds.Count);   // V3.24.1 : et les cloches des Couronnes
+        Assert.Equal(7, j.Kinds.Count);   // V3.24.1 : et les cloches des Couronnes ; V3.24.8 : et les Échos retrouvés
         // Pour l'affichage : le même carnet tant que le tick ne change pas, un nouveau ensuite.
         ExplorerJournal shown = a.ExplorerNotesThisTick!;
         Assert.Same(shown, a.ExplorerNotesThisTick);
