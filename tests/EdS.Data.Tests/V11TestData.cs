@@ -56,10 +56,13 @@ internal static class V11TestData
     public static StoryBook Book(ZoneDefinition zone)
     {
         // Sous-lot V2.28c (4) : une zone d'avant la surface étendue (ZoneBefore) n'a pas les passages de la vallée : l'histoire d'avant.
-        if (zone.Passages.Any(p => p.Id == "eboulement"))
+        // V3.24.5 : une zone d'avant l'incendie (schéma 20 ou moins, ou sans ses événements) va avec l'histoire d'avant ses répliques.
+        bool fire = zone.Events.Any(e => e.Kind == WorldEventKind.Fire);
+        if (zone.Passages.Any(p => p.Id == "eboulement") && fire)
             return StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, ItemsCatalog, V16TestData.Interiors).Story!;
         JsonNode story = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!;
-        StoryBefore(story);
+        if (!fire) StoryWithoutFire(story);
+        if (!zone.Passages.Any(p => p.Id == "eboulement")) StoryBefore(story);
         StoryLoadResult result = StoryJsonReader.ReadStory(story.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors);
         return result.Story ?? throw new InvalidDataException(result.Report.ToString());
     }

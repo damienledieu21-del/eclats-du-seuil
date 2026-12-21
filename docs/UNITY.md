@@ -2080,7 +2080,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Chemins | Essai des chemins : | 11 h 30 (les PNJ traversent le bourg) ; 19 h (portes de l'auberge, passants) |
 | Boutiques | Essai des boutiques : | Mercredi de marché, 6 h 30 (installation) ; Mercredi de marché, 9 h (marché) ; Mercredi de marché, 18 h (démontage) ; Jeudi, 10 h (place calme) ; Mardi, 5 h (avant la première fournée) ; Mardi, 6 h (pains chauds) ; Mardi, 19 h 15 (rupture du soir) ; Lundi, 10 h (jour de repos du fournil) ; Dimanche, 10 h (Garin et Bertille fermés) |
 | Fêtes | Essai des fêtes : | Jour de marché, 8 h ; Semailles, 9 h ; Fête des Moissons, 10 h 30 ; Veillée des Contes, 19 h ; Le lendemain, 9 h (stock regagné) |
-| Météo | Essai de la météo : | Pluie fine ; Averse ; Orage ; Brume du matin ; Ciel couvert ; Temps clair ; Temps du monde (ne plus forcer) |
+| Météo | Essai de la météo : | Pluie fine ; Averse ; Orage ; Brume du matin ; Ciel couvert ; Temps clair ; Temps du monde (ne plus forcer) ; V3.24.5, date d'essai donnée au cœur : Printemps (crue des gués) ; Été (incendie des champs) ; Date réelle (ne plus forcer) |
 | Nuit | Essai de la nuit : | Avancer la partie à 21 h 55 ; Avancer la partie à 4 h 55 ; Avancer la partie à minuit |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |
@@ -2320,10 +2320,43 @@ ou l'onglet au toucher ; elle n'est lue que dans le bloc des raccourcis d'écran
   Ce sont les lignes de la fenêtre du panneau (`AdventureSession.ChronicleTabLines`, gardées tant que la chronique ne change pas, donc rien
   de refait à chaque image) ; sans exploit, la phrase du panneau neuf. Affichage seulement : aucune écriture, aucun format qui change.
 - **Place des onglets** : huit onglets au lieu de sept ; corps 17 (au lieu de 19) et marge de 10 (au lieu de 16) pour qu'ils tiennent jusqu'à
-  x = 1 460 (test `V3249OngletChroniqueTests`). Le texte de l'onglet est « Chronique » (`text.v3242.chronique.livre`, déjà écrit).
+  x = 1 460 (test `V3249OngletChroniqueTests`). `TabFont` et `TabPadding` sont partagés : les onglets de l'arbre des talents (`TalentTreeView`) passent eux aussi au corps 17 et à la marge de 10. Le texte de l'onglet est « Chronique » (`text.v3242.chronique.livre`, déjà écrit).
 - **Le panneau de la place et sa fenêtre (F) restent** : l'onglet ne les remplace pas.
 - **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; le corps 17 des onglets est à juger
   à l'œil ; pas de texte de chaque exploit plus long que deux lignes (testé pour les 55 exploits du catalogue).
+
+## Une météo qui compte à l'écran (V3.24.5)
+
+Décision de Damien du 19 décembre 2026 (« Tout », idée 3 ; réponse 4 : le gué coupé, jamais le chemin). Cœur et données :
+[MONDE.md](MONDE.md#une-météo-qui-compte--foudre-crue-incendie-v3245-20-décembre-2026). Affichage en **formes simples**, sans modèle acheté ni
+obstacle (`unity/Assets/EdS/Game/MeteoView.cs`, créé et suivi par `EdsGame` comme les cicatrices ; rien dans un intérieur ni dans une scène) :
+
+- **Le champ qui brûle** (`WorldSession.FieldFireNow`) : une dalle par case de 6 m : **blé doré** debout, **terre noire** sous des **flammes**
+  qui dansent (trois blocs orange et jaune) et une **fumée** qui monte, **paille mouillée** qui fume encore (case éteinte), **chaume** (case
+  fauchée) ; les **puits** (margelle de pierre, eau, seau) ; le **seau plein** à la main du héros. Manqué, le **champ noir** paraît dès
+  l'échec (même avant la fin prévue) et reste jusqu'à trois jours du monde après la fin prévue (`WorldSession.Aftermath("incendie_champ")`).
+- **La touche d'action** (F, ou le bouton d'action) : au puits « F : puiser un seau », près d'une case en feu avec le seau « F : jeter l'eau
+  sur le feu », près du blé voisin du feu « F : faucher le blé (coupe-feu) » (`AdventureSession.FireHint`, `ActOnFire`) ; sans seau près du
+  feu, F le dit (« va au puits »). Devant une épave : « F : fouiller l'épave du gué sud » (`WreckHint`, `SearchWreck`).
+- **La crue** (`AdventureSession.FloodedFords`) : une **nappe d'eau brune**, plus large et plus longue que la bande du gué, 55 cm au-dessus
+  du sol, qui ondule ; l'avertissement « Le gué est en crue… » à 25 m. Après la crue, les **épaves** (trois planches, un tonneau couché).
+- **La foudre** (`AdventureSession.StoneStrike`) : un **trait blanc** de 60 m qui tombe sur la pierre levée frappée (0,3 s) et un éclat de
+  lumière (lumière ponctuelle, portée 60 m), quand le joueur est à moins de 150 m du cercle pendant un orage.
+- **Essai de la crue et de l'incendie** (date réelle de printemps ou d'été) : en mode Jeu, menu **« Éclats du Seuil → Essais → Météo →
+  Printemps (crue des gués) »**, **« Été (incendie des champs) »** ou **« Date réelle »** (`EdsMeteoTrial`, `SeasonView.SetTrialUtc` : la date
+  d'essai part au cœur à l'image suivante, puis avance avec le jeu ; rien n'est sauvegardé).
+
+**Lieux d'essai** (`eds essai-sauvegarde`, [ci-dessus](#sauvegarde-dessai-avancée-v3232)) :
+
+| Lieu | Départ | À voir | Condition |
+|---|---|---|---|
+| `orage` | Vallons, au point sûr le plus proche du cercle, à 18 m du **Fils de l'Orage** | la rare nommée réveillée par l'orage (jour et heure du monde d'un orage calculés à la fabrication, comme `rare-fils_orage`) ; la **pierre de l'orage** se lit à l'éclair | aucune (l'orage est dans la sauvegarde) |
+| `crue` | Vallons, `gue_de_la_vallee` (342,5 ; 646), au point sûr | le **gué sud en crue** (jour du monde où la pluie des 3 jours d'avant dépasse le seuil, 10 h) ; le pont suspendu au nord | **printemps** : menu « Essais → Météo → Printemps » |
+| `incendie` | Vallons, `ferme_des_champs`, à 2,5 m du **puits de la ferme** (−62 ; −42) | le feu prend **3 minutes du monde** (22 s) après le chargement | **été** : menu « Essais → Météo → Été » |
+
+**Limites** : rien n'a été vu dans Unity (compilé contre `tests/EdS.Unity.CompileCheck` seulement) ; formes simples (pas de modèle, pas de
+particules) ; la hauteur de la nappe de crue est fixe (55 cm), sans courant ; le seau suit la main droite par une place fixe, sans
+animation de geste ; les fermiers ne courent pas au puits à l'écran (ils éteignent une case toutes les 6 minutes du monde dans les règles).
 
 ## Échoppes d'artisan (V3.24.6)
 

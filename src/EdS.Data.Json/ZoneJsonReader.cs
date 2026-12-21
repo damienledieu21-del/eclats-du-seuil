@@ -341,10 +341,29 @@ namespace EdS.Data.Json
                         ["percent"] = (x, xp) => st.Percent = input.Int32(x, xp),
                     })) e.Stronger = st;
                 },
+                ["fire"] = (v, p) =>   // V3.24.5 (schéma 21) : incendie d'un champ
+                {
+                    var f = new WorldEventFireData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["origin"] = (x, xp) => f.Origin = ScenarioJsonReader.ReadPoint(input, x, xp),
+                        ["cell"] = (x, xp) => f.Cell = input.Decimal(x, xp),
+                        ["columns"] = (x, xp) => f.Columns = input.Int32(x, xp),
+                        ["rows"] = (x, xp) => f.Rows = input.Int32(x, xp),
+                        ["wells"] = (x, xp) => f.Wells = input.ReadLimitedList(x, xp, ZoneValidator.MaxFireWells,
+                            n => $"{n} puits, au plus {ZoneValidator.MaxFireWells}.", (y, yp) => ScenarioJsonReader.ReadPoint(input, y, yp)),
+                        ["spreadMinutes"] = (x, xp) => f.SpreadMinutes = input.Int32(x, xp),
+                        ["burnMinutes"] = (x, xp) => f.BurnMinutes = input.Int32(x, xp),
+                        ["lostCells"] = (x, xp) => f.LostCells = input.Int32(x, xp),
+                        ["farmerMinutes"] = (x, xp) => f.FarmerMinutes = input.Int32(x, xp),
+                        ["farmersPercent"] = (x, xp) => f.FarmersPercent = input.Int32(x, xp),
+                        ["seasons"] = (x, xp) => f.Seasons = input.ReadLimitedList(x, xp, 4, n => $"{n} saisons, au plus 4.", (y, yp) => input.Text(y, yp)),
+                    })) e.Fire = f;
+                },
             };
             if (caravan)
             {
-                foreach (string own in new[] { "kind", "everyDays", "firstDay", "start", "spreadMinutes", "refuge", "villagers", "waves", "waveMs", "scar", "facts", "notFacts", "stronger" })
+                foreach (string own in new[] { "kind", "everyDays", "firstDay", "start", "spreadMinutes", "refuge", "villagers", "waves", "waveMs", "scar", "facts", "notFacts", "stronger", "fire" })
                     fields.Remove(own);
                 fields["guardsPercent"] = (v, p) => e.GuardsPercent = input.Int32(v, p);
                 fields["reward"] = (v, p) => e.Reward = ReadEventReward(input, v, p, true);

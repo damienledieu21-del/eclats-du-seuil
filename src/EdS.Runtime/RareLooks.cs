@@ -54,6 +54,7 @@ namespace EdS.Runtime
             new RareLook("salamandre_rare_braise_vive", "La Braise-Vive", 0, (1.3, 0.6, 0.4)),
             new RareLook("araignee_cristal_rare_la_tisseuse", "La Tisseuse de verre", 1.0, (0.9, 1.0, 1.2)),
             new RareLook("bandit_epee_rare_brisaille", "Brisaille", 0, (1.1, 0.8, 0.65)),   // V3.24.2 : le lieutenant de Mâchefer
+            new RareLook("echo_rare_fils_orage", "Le Fils de l'Orage", 0, (0.85, 0.95, 1.35)),   // V3.24.5 : l'écho que la foudre réveille
             // Arène du camp : les bêtes des cages et les champions nommés.
             new RareLook("bandit_epee_champion_bertrand", "Bertrand le Rouge", 0, (1.15, 0.75, 0.7)),
             new RareLook("bandit_arc_champion_mahaut", "Mahaut l'Écorcheuse", 0, (0.9, 0.85, 1.05)),

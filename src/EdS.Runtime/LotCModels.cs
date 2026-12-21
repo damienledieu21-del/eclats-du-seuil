@@ -473,6 +473,7 @@ namespace EdS.Runtime
                 "item:item.trophee_givre_crin",
                 "item:item.trophee_la_couleuvre",
                 "item:item.trophee_brisaille",   // V3.24.2 : le lieutenant de Mâchefer
+                "item:item.trophee_fils_orage",   // V3.24.5 : la pierre foudroyée du Fils de l'Orage
                 "item:item.trophee_tranche_vigne",
                 "item:item.trophee_dame_grise",
                 "item:item.trophee_brise_roc",

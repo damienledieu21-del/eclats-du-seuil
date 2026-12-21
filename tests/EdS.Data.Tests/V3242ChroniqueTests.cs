@@ -43,7 +43,7 @@ public class V3242ChroniqueTests
         Assert.Equal((46, 43, 42), (SaveValidator.CurrentSchemaVersion, SaveValidator.ChronicleSince, SaveValidator.BellsSince));   // chaînée après la 42 des cloches (PR #401)
         Assert.Equal((1, 256, 64), (ChronicleValidator.CurrentSchemaVersion, ChronicleValidator.MaxEntries, ChronicleValidator.MaxMarks));
         Assert.Equal((3, 2, 1), (RebuildValidator.CurrentSchemaVersion, RebuildValidator.Schema2, RebuildValidator.Schema1));
-        Assert.Equal((20, 19), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.RaresSchemaVersion));
+        Assert.Equal((21, 19), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.RaresSchemaVersion));
     }
 
     [Fact]

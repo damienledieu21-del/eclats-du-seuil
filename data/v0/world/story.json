@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 18,
   "kind": "story",
-  "contentVersion": "0.48.0-provisoire",
+  "contentVersion": "0.49.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -23001,6 +23001,68 @@
                   }
                 ],
                 "text": "text.v23.fermier.taverne"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "activity",
+                    "id": "npc.fermier",
+                    "step": "champs"
+                  },
+                  {
+                    "if": "season",
+                    "id": "spring"
+                  },
+                  {
+                    "if": "weather",
+                    "id": "rain"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.fermier"
+                  }
+                ],
+                "text": "text.v3245.fermier.crue"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "activity",
+                    "id": "npc.fermier",
+                    "step": "champs"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.event.incendie_champ.eteint"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.fermier"
+                  }
+                ],
+                "text": "text.v3245.fermier.incendie_eteint"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "activity",
+                    "id": "npc.fermier",
+                    "step": "champs"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.event.incendie_champ.brule"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.event.incendie_champ.eteint"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.fermier"
+                  }
+                ],
+                "text": "text.v3245.fermier.incendie_brule"
               },
               {
                 "conditions": [

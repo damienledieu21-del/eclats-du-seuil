@@ -102,7 +102,9 @@ public class V3249OngletChroniqueTests
         Assert.DoesNotContain(KeyBindings.In(KeyContext.Photo), k => k.Key == "Z");
         Assert.Single(KeyBindings.In(KeyContext.Exploration), k => k.Key == "Z");
         string game = Game("EdsGame.cs") + Game("EdsGame.Photo.cs") + Game("PhotoMode.cs") + Game("StoryStage.cs");
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(game, @"KeyCode\.Z\b"));   // lue une seule fois, au bloc des écrans
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(game, @"GetKeyDown\(ChronicleKeyCode\)"));   // lue une seule fois, au bloc des écrans
+        Assert.Contains("ChronicleKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.ChronicleKey)", game, StringComparison.Ordinal);
+        Assert.Contains("KeyCode." + KeyBindings.ChronicleKey, game, StringComparison.Ordinal);   // MaisonTouchesTests : la table se lit dans le source
     }
 
     // --- 3. Source Unity ---------------------------------------------------------------------------------------------------------
@@ -118,7 +120,7 @@ public class V3249OngletChroniqueTests
         Assert.Contains("Troop, Chronicle }", Game("AdventureScreens.cs"), StringComparison.Ordinal);
         // L'onglet est à côté du Journal ; la touche n'est lue que dans le bloc gardé des écrans (jamais pendant la lecture de la chronique).
         Assert.Equal(5, HudTextsV21.BookTabs.ToList().IndexOf("text.v3242.chronique.livre"));
-        const string toggle = "if (Input.GetKeyDown(KeyCode.Z)) _screens.Toggle(AdventureScreens.Panel.Chronicle);";
+        const string toggle = "if (Input.GetKeyDown(ChronicleKeyCode)) _screens.Toggle(AdventureScreens.Panel.Chronicle);";
         Assert.Contains(toggle, game, StringComparison.Ordinal);
         int guard = game.IndexOf("if (!TalentsOpen && !creating && !reading)", StringComparison.Ordinal);
         Assert.InRange(game.IndexOf(toggle, StringComparison.Ordinal), guard, guard + 3000);

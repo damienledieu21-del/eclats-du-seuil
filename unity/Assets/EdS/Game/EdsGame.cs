@@ -1314,6 +1314,7 @@ namespace EdS.Game
 
         /// <summary>Sous-lot V2.6 : cicatrices du Seuil (couleurs fanées, brume froide, pointes sombres).</summary>
         private ScarsView _scars;
+        private MeteoView _meteo;   // V3.24.5 : la météo qui compte
         private ChronicleView _chronicle;   // V3.24.2 : panneau de la chronique, traces de tes choix, tour du hameau
         private int _chronicleClosedAt = -1;   // V3.24.2 : image où elle s'est fermée (la touche F qui la ferme ne la rouvre pas)
         private StallView _stall;   // V3.24.6 : étals des échoppes du joueur, clients, fenêtre de l'échoppe
@@ -1413,6 +1414,8 @@ namespace EdS.Game
             _companionFallback = null;
             _scars?.Destroy();   // sous-lot V2.6
             _scars = null;
+            _meteo?.Destroy();   // V3.24.5
+            _meteo = null;
             _chronicle?.Destroy();   // V3.24.2
             _chronicle = null;
             _stall?.Destroy();   // V3.24.6
@@ -1625,7 +1628,7 @@ namespace EdS.Game
                 if (Input.GetKeyDown(TroopKeyCode)) _screens.Toggle(AdventureScreens.Panel.Troop);
                 // V3.24.9 (décision de Damien du 19 décembre 2026) : Z ouvre l'onglet « Chronique » du livre (la chronique du Bourg, lisible
                 // partout : le panneau de la place reste là, avec F) ; au téléphone, c'est l'onglet du livre.
-                if (Input.GetKeyDown(KeyCode.Z)) _screens.Toggle(AdventureScreens.Panel.Chronicle);
+                if (Input.GetKeyDown(ChronicleKeyCode)) _screens.Toggle(AdventureScreens.Panel.Chronicle);
                 // V2.53.3 (décision de Damien du 20 novembre 2026) : N (ou le bouton « Maison ») ouvre le panneau de la maison (chez soi),
                 // ou ramène chez soi depuis un point sûr (le point sûr à soi). H reste l'aide.
                 if ((Input.GetKeyDown(HomeKeyCode) || _touch.HomePressed) && !talking)
@@ -1912,6 +1915,8 @@ namespace EdS.Game
             StyleWorld.SetHeroicDark(a.HeroicDarkness);   // V3.24.4 : « Noir complet » (course héroïque) : le dessous s'assombrit
             if (_corruption == null) _corruption = new CorruptionDecorView();   // sous-lot V2.42.2 : décor des terres corrompues et autels
             _corruption.Sync(a, _camera.Camera.transform.position);
+            if (_meteo == null) _meteo = new MeteoView();   // V3.24.5 : champ qui brûle, gués en crue, épaves, foudre sur les pierres levées
+            _meteo.Sync(a, _arena.Player, GameDelta);
             FrameProbe.Lap("événements, cicatrices, caravanes, corruption");
             _arena.Gates(a, Time.deltaTime);   // V2.25.2 : la barrière du moulin s'ouvre avec le passage
             _arena.Rebuilds(a, Time.deltaTime);   // V2.43.3 : décor des chantiers selon l'état des lieux
@@ -2024,6 +2029,8 @@ namespace EdS.Game
             if (a.ScarInReach != null) return a.Text("text.ui.scar.purify");   // sous-lot V2.6 : purifier une cicatrice
             if (a.AltarInReach != null) return a.Text("text.ui.corruption.purify");   // sous-lot V2.42.2 : purifier l'autel d'une terre corrompue
             if (a.SourceHint is string source) return source;   // sous-lot V2.42.3 : défier le gardien de la source (comme Interact)
+            if (a.FireHint is string fire) return fire;   // V3.24.5 : puiser, jeter le seau, faucher (comme Interact)
+            if (a.WreckHint is string wreck) return wreck;   // V3.24.5 : fouiller une épave de la crue (comme Interact)
             if (a.ChestInReach != null) return a.Text("text.ui.caravan.chest.take");   // sous-lot V2.41.3 : reprendre un coffre au fort (comme Interact)
             if (a.SecretHint is string secret) return secret;   // V2.52b : fouiller un coffre ou lire une stèle de l'Envers (comme Interact)
             if (a.ExplorationHint is string explore) return explore;   // V3.19 : ouvrir, lire, actionner, examiner (comme Interact)
@@ -2181,7 +2188,8 @@ namespace EdS.Game
         /// <summary>V2.53.3 : touches de la maison, lues dans la table des touches (une touche, un seul usage par contexte).</summary>
         private static readonly KeyCode HomeKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.HomeKey),
             RotateKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.RotateKey),
-            TroopKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.TroopKey);   // V3.23.22 : l'écran Troupe
+            TroopKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.TroopKey),   // V3.23.22 : l'écran Troupe
+            ChronicleKeyCode = (KeyCode)Enum.Parse(typeof(KeyCode), KeyBindings.ChronicleKey);   // V3.24.9 : l'onglet Chronique (KeyCode.Z)
         private int _homeTurn;
 
         /// <summary>

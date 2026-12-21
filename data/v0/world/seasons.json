@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "kind": "seasons",
-  "contentVersion": "0.5.0-provisoire",
+  "contentVersion": "0.6.0-provisoire",
   "data": {
     "mistEchoes": {
       "presence": {
@@ -152,6 +152,67 @@
           "winter"
         ]
       }
-    ]
+    ],
+    "flood": {
+      "from": {
+        "month": 3,
+        "day": 1
+      },
+      "to": {
+        "month": 5,
+        "day": 31
+      },
+      "passages": [
+        "gue_vallee_sud",
+        "gue_vallee_nord"
+      ],
+      "rainDays": 3,
+      "rainNeeded": 20,
+      "warnMeters": 25,
+      "wrecks": [
+        {
+          "id": "epave_gue_sud",
+          "name": "text.v3245.epave.gue_sud.name",
+          "at": [
+            347,
+            660
+          ],
+          "days": 2,
+          "xp": 80,
+          "money": 60,
+          "items": [
+            {
+              "item": "item.planche",
+              "count": 3
+            },
+            {
+              "item": "item.ferrure",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "epave_gue_nord",
+          "name": "text.v3245.epave.gue_nord.name",
+          "at": [
+            512,
+            945
+          ],
+          "days": 2,
+          "xp": 80,
+          "money": 90,
+          "items": [
+            {
+              "item": "item.bois",
+              "count": 4
+            },
+            {
+              "item": "item.potion_de_soin",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
   }
 }

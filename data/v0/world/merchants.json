@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.30.0-provisoire",
+  "contentVersion": "0.31.0-provisoire",
   "data": {
     "values": [
       {
@@ -2722,6 +2722,21 @@
         ],
         "stockPercent": 40,
         "pricePercent": 125
+      },
+      {
+        "id": "champ_brule",
+        "event": "zone.vallons/incendie_champ",
+        "outcome": "lost",
+        "days": 3,
+        "items": [
+          "item.farine_de_ble",
+          "item.farine_de_seigle"
+        ],
+        "merchants": [
+          "merchant.epicier"
+        ],
+        "stockPercent": 60,
+        "pricePercent": 130
       }
     ],
     "market": {

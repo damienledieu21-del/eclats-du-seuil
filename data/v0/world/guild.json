@@ -2,7 +2,7 @@
   "$schema": "../../schemas/guild.schema.json",
   "schemaVersion": 3,
   "kind": "guild",
-  "contentVersion": "0.5.0-provisoire",
+  "contentVersion": "0.6.0-provisoire",
   "data": {
     "npc": "npc.maitresse_guilde",
     "maxActive": 3,
@@ -665,6 +665,22 @@
         "money": 800,
         "points": 45,
         "xp": 500
+      },
+      {
+        "id": "contract.rare_fils_orage",
+        "rank": "e",
+        "kind": "bounty",
+        "rare": true,
+        "name": "text.v3245.contract.fils_orage.name",
+        "text": "text.v3245.contract.fils_orage.text",
+        "objective": {
+          "kind": "defeat",
+          "id": "echo_rare_fils_orage",
+          "value": 1
+        },
+        "money": 850,
+        "points": 45,
+        "xp": 560
       }
     ],
     "gates": [
@@ -753,6 +769,10 @@
         },
         {
           "creature": "bandit_epee_rare_brisaille",
+          "points": 40
+        },
+        {
+          "creature": "echo_rare_fils_orage",
           "points": 40
         }
       ],

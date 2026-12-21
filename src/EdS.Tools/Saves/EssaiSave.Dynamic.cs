@@ -53,6 +53,7 @@ namespace EdS.Tools.Saves
             "croc_d_argent", "grand_groin", "mere_ronce", "givre_crin", "la_couleuvre", "tranche_vigne", "dame_grise", "brise_roc", "l_affame",
             "chat_huant", "gueule_de_cendre", "heraut_sans_visage", "dent_de_fer", "braise_vive", "tisseuse",
             "brisaille",   // V3.24.2 : le lieutenant de Mâchefer (la piste des feux de la crête)
+            "fils_orage",   // V3.24.5 : l'écho que la foudre réveille aux pierres levées
         };
 
         /// <summary>Lieu « Le procès de Mâchefer » à une étape donnée (quête en cours, suivie ; marché accepté sauf <paramref name="withoutDeal"/>).</summary>
@@ -112,7 +113,7 @@ namespace EdS.Tools.Saves
                 Condition: "le taux suit la saison de la DATE RÉELLE (40 % en automne, 15 % sinon) : rejouer la partie la même saison ; la brume se lève vers 9 h 30 du monde (l'Écho s'en va au calme)") });
 
         /// <summary>Lieu calculé à la fabrication (sa cible et son point sûr ne sont pas connus d'avance).</summary>
-        public static bool IsDynamic(string place) => place == SolitairePlace || place == EchoPlace || place.StartsWith(RarePrefix, StringComparison.Ordinal);
+        public static bool IsDynamic(string place) => place == SolitairePlace || place == EchoPlace || place == StormPlace || place.StartsWith(RarePrefix, StringComparison.Ordinal);
 
         // --- Grand Solitaire -----------------------------------------------------------------------------------------------------
 
