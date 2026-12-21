@@ -20,6 +20,31 @@ namespace EdS.World
     }
 
     /// <summary>
+    /// V3.24.7 (relecture indépendante de la PR #416) : le verdict de lune d'une nuit du monde, gardé jusqu'à son aube : la nuit de
+    /// <see cref="From"/> à <see cref="To"/> (minutes absolues du monde, <see cref="MoonRules.NightOf"/>) touche la Nuit Rouge
+    /// <see cref="Red"/>, ou aucune (null). Jugé une fois, à la première demande pendant cette nuit, avec la date fournie alors ; une date
+    /// fournie plus tard (resynchronisation de l'hôte après une pause, une mise en arrière-plan, une date d'essai) ne le change plus.
+    /// </summary>
+    public readonly struct MoonNight : IEquatable<MoonNight>
+    {
+        public long From { get; }
+        public long To { get; }
+        public RedNight? Red { get; }
+
+        public MoonNight(long from, long to, RedNight? red)
+        {
+            if (to <= from) throw new ArgumentOutOfRangeException(nameof(to), to, "une nuit du monde finit après son début.");
+            From = from;
+            To = to;
+            Red = red;
+        }
+
+        public bool Equals(MoonNight other) => From == other.From && To == other.To && Nullable.Equals(Red, other.Red);
+        public override bool Equals(object? obj) => obj is MoonNight n && Equals(n);
+        public override int GetHashCode() => unchecked((From.GetHashCode() * 397 ^ To.GetHashCode()) * 397 ^ (Red?.GetHashCode() ?? 0));
+    }
+
+    /// <summary>
     /// V3.24.7 : règles pures de la lune fendue vue du monde. Le temps réel d'un tick du monde est projeté depuis le dernier instant fourni par
     /// l'hôte (ou le serveur) et le tick du monde où il l'a été, comme les fêtes aux vraies dates (<see cref="WorldSession.CivilDateOfDay"/>) :
     /// jamais d'horloge lue. Une nuit du monde (22 h à 5 h) est <b>de lune fendue</b> si une part de son temps réel projeté tombe dans une
@@ -57,13 +82,19 @@ namespace EdS.World
         /// La nuit du monde de <paramref name="time"/> est de lune fendue, l'instant <paramref name="utc"/> ayant été fourni au tick du monde
         /// <paramref name="civilTick"/>. Hors de la nuit du monde : faux.
         /// </summary>
-        public static bool RedNightAt(WorldClock clock, long utc, long civilTick, WorldTime time)
+        public static bool RedNightAt(WorldClock clock, long utc, long civilTick, WorldTime time) => RedNightTouched(clock, utc, civilTick, time) != null;
+
+        /// <summary>
+        /// Relecture indépendante de la PR #416 : la Nuit Rouge que touche la nuit du monde de <paramref name="time"/> (<see cref="RedNightAt"/>),
+        /// ou null : hors de la nuit du monde, ou nuit ordinaire.
+        /// </summary>
+        public static RedNight? RedNightTouched(WorldClock clock, long utc, long civilTick, WorldTime time)
         {
             if (clock is null) throw new ArgumentNullException(nameof(clock));
-            if (!(NightOf(time) is (long from, long to))) return false;
+            if (!(NightOf(time) is (long from, long to))) return null;
             long a = UtcAtTick(utc, civilTick, clock.TickMilliseconds, WorldEventSchedule.TickAt(clock, from));
             long b = UtcAtTick(utc, civilTick, clock.TickMilliseconds, WorldEventSchedule.TickAt(clock, to));
-            return LunarCalendar.Touches(a, b);
+            return LunarCalendar.Touched(a, b);
         }
 
         /// <summary>

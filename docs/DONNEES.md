@@ -978,10 +978,11 @@ calendrier ; [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue), [M
   la zone : de la nuit, `hours` avec « night », arrivant en route, `arrivalMs` sur la créature du scénario ; ni rare, ni rare de la nuit, ni
   Écho de la brume) ; `mistEchoes` (facultatif : tous les Échos de la brume dehors les nuits de lune fendue) ; `rifts` (1 à 16 failles de la
   lune : des événements du monde de la zone, même forme et mêmes règles, secteur compris, **sans** `kind`, `everyDays`, `chancePercent`,
-  `firstDay`, `spreadMinutes` (la lune les règle : une occurrence par nuit du monde, gardée les nuits de lune fendue), **sans** `scar`,
+  `firstDay`, `spreadMinutes` (la lune les règle : une occurrence par nuit du monde, gardée les nuits de lune fendue ; posés par le
+  validateur sur une **copie** de chaque faille, le document lu reste tel quel : relecture indépendante de la PR #416), **sans** `scar`,
   `lostFact`, `aftermathMinutes`, `weather`, `facts`, `notFacts`, `stronger` ; départ de 22:00 à 23:59, fin à 5 h au plus tard ; identifiants
   absents des événements de la zone ; registre d'un personnage : 64 lignes au plus avec elles) ; `openMerchants` (facultatif, 1 à 8 : ceux
-  qui restent ouverts) ; `peddler` (facultatif, le colporteur de l'Envers, pas parmi les ouverts) ; `signs` (`red`, `omen`, `end` facultatif).
+  qui restent ouverts ; la Nuit Rouge ne ferme que les marchands du monde du catalogue, sa zone et ses intérieurs) ; `peddler` (facultatif, le colporteur de l'Envers, pas parmi les ouverts) ; `signs` (`red`, `omen`, `end` facultatif).
   Fichier absent (données d'essai réduites) : aucune lune ; présent, il doit être valide. `MoonBook.ApplyTo` marque les créatures
   (`Population.RedNight`, appelées comme les rares) et ajoute les failles (`WorldEventDefinition.RedNight`) : **le schéma des zones ne
   change pas** (v21).

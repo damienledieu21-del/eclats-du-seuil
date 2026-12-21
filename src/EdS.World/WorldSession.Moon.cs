@@ -21,7 +21,19 @@ namespace EdS.World
         public MoonBook? Moon => _moon;
 
         /// <summary>Met en jeu le catalogue de la lune (null : aucun). Les créatures et les failles sont déjà dans la zone (<see cref="MoonBook.ApplyTo"/>).</summary>
-        public void UseMoon(MoonBook? book) => _moon = book;
+        public void UseMoon(MoonBook? book)
+        {
+            if (ReferenceEquals(book, _moon)) return;
+            _moon = book;
+            _moonNight = null;
+            _moonSeen = null;
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #416 : la session joue dans le monde du catalogue (sa zone, ou un intérieur dont l'histoire est
+        /// celle de cette zone) : la Nuit Rouge y ferme les boutiques et y fait sortir les Échos ; ailleurs, rien ne change.
+        /// </summary>
+        internal bool MoonHere => _moon != null && (_storyZone ?? Definition?.Id) == _moon.ZoneId;
 
         /// <summary>La lune peut être jugée : catalogue en jeu et date fournie par l'hôte.</summary>
         internal bool MoonKnown => _moon != null && CivilUtcSeconds != null;
@@ -41,20 +53,58 @@ namespace EdS.World
         /// <summary>La Nuit Rouge en cours, sinon la prochaine (calendrier) ; null sans catalogue ou sans date fournie.</summary>
         public RedNight? NextRedNight => _moon != null && CivilUtcNow is long now ? LunarCalendar.NextRedNight(now) : null;
 
-        /// <summary>Dernière nuit du monde jugée (jour, minute, instant fourni, tick de l'instant) et son verdict : il ne change qu'une fois par minute du monde.</summary>
-        private (long Day, int Minute, long Utc, long Tick, bool Red)? _moonSeen;
+        /// <summary>
+        /// Relecture indépendante de la PR #416 : verdict de la nuit du monde en cours, gardé jusqu'à son aube (null : pas encore jugée).
+        /// L'hôte resynchronise la date toutes les 30 s (<c>SeasonView</c>) ; si le monde ne tourne pas pendant ce temps (pause, arrière-plan),
+        /// la nuit projetée glisse : sans ce verdict gardé, une nuit de lune fendue pourrait cesser en pleine nuit (ciel, boutiques, colporteur,
+        /// créatures) ou commencer au milieu. Déterministe (la même suite de dates aux mêmes ticks donne les mêmes verdicts) ; hors sauvegarde
+        /// (v46 inchangée) : il suit le personnage d'une session à l'autre (<see cref="CarryMoonNight"/>) et seul un rechargement l'efface, la
+        /// partie reprise jugeant alors sa nuit avec la date fournie à la reprise, comme à l'ouverture.
+        /// </summary>
+        private MoonNight? _moonNight;
+
+        /// <summary>Dernière nuit jugée hors de la nuit en cours (début de la nuit, instant fourni, tick de l'instant) et sa Nuit Rouge.</summary>
+        private (long From, long Utc, long Tick, RedNight? Red)? _moonSeen;
+
+        /// <summary>Verdict gardé de la nuit du monde en cours (ou de la dernière jugée), pour la session suivante ; null : aucun.</summary>
+        public MoonNight? MoonNightKept => _moonNight;
 
         /// <summary>
-        /// La nuit du monde de <paramref name="time"/> est de lune fendue (catalogue en jeu, date fournie) ; hors de la nuit du monde : faux.
+        /// Le verdict de la nuit gardé par la session précédente (porte, voyage) passe à celle-ci : la nuit en cours reste ce qu'elle était
+        /// jusqu'à l'aube. Sans catalogue ou sans verdict : rien.
         /// </summary>
-        internal bool RedNightAt(WorldTime time)
+        public void CarryMoonNight(MoonNight? kept)
         {
-            if (_moon is null || !(CivilUtcSeconds is long utc)) return false;
-            if (_moonSeen is { } seen && seen.Day == time.Day && seen.Minute == time.Minute && seen.Utc == utc && seen.Tick == _civilTick) return seen.Red;
-            bool red = MoonRules.RedNightAt(Zone.Clock, utc, _civilTick, time);
-            _moonSeen = (time.Day, time.Minute, utc, _civilTick, red);
+            if (_moon is null || !(kept is MoonNight night)) return;
+            _moonNight = night;
+        }
+
+        /// <summary>
+        /// La Nuit Rouge que touche la nuit du monde de <paramref name="time"/> (catalogue en jeu, date fournie) ; null hors de la nuit du monde
+        /// ou une nuit ordinaire. La nuit en cours est jugée une fois et son verdict gardé jusqu'à l'aube (<see cref="_moonNight"/>).
+        /// </summary>
+        internal RedNight? RedNightOf(WorldTime time)
+        {
+            if (_moon is null || !(CivilUtcSeconds is long utc)) return null;
+            if (!(MoonRules.NightOf(time) is (long from, long to))) return null;
+            if (_moonNight is MoonNight kept && kept.From == from) return kept.Red;
+            RedNight? red;
+            if (_moonSeen is { } seen && seen.From == from && seen.Utc == utc && seen.Tick == _civilTick) red = seen.Red;
+            else
+            {
+                red = MoonRules.RedNightTouched(Zone.Clock, utc, _civilTick, time);
+                _moonSeen = (from, utc, _civilTick, red);
+            }
+            // La nuit en cours : jugée une fois, gardée jusqu'à l'aube.
+            if (MoonRules.NightOf(Zone.Time) is (long now, _) && now == from) _moonNight = new MoonNight(from, to, red);
             return red;
         }
+
+        /// <summary>La nuit du monde de <paramref name="time"/> est de lune fendue (catalogue en jeu, date fournie) ; hors de la nuit du monde : faux.</summary>
+        internal bool RedNightAt(WorldTime time) => RedNightOf(time) != null;
+
+        /// <summary>La Nuit Rouge de la nuit du monde en cours si elle est de lune fendue (les signes : une fois par Nuit Rouge), sinon null.</summary>
+        public RedNight? RedNightTonight => CivilUtcNow is null ? null : RedNightOf(Zone.Time);
 
         /// <summary>La nuit du monde de la minute absolue <paramref name="minute"/> est de lune fendue.</summary>
         private bool RedNightAtMinute(long minute) =>
@@ -78,10 +128,16 @@ namespace EdS.World
         {
             if (merchant is null) throw new ArgumentNullException(nameof(merchant));
             if (_moon is null) return false;
+            // Relecture indépendante de la PR #416 : seulement dans le monde du catalogue (sa zone et ses intérieurs) ; ailleurs, la Nuit
+            // Rouge ne ferme rien, et le colporteur de l'Envers n'y est jamais.
+            if (!MoonHere) return merchant == _moon.Peddler;
             return RedNightNow ? _moon.ClosedOnRedNight(merchant) : merchant == _moon.Peddler;
         }
 
-        /// <summary>Les nuits de lune fendue, tous les Échos de la brume sortent (sans brume ni tirage du jour), à la nuit du monde <paramref name="time"/>.</summary>
-        private bool MoonEchoesOut(WorldTime time) => _moon?.MistEchoes == true && RedNightAt(time);
+        /// <summary>
+        /// Les nuits de lune fendue, tous les Échos de la brume sortent (sans brume ni tirage du jour), à la nuit du monde <paramref name="time"/>,
+        /// dans le monde du catalogue seulement.
+        /// </summary>
+        private bool MoonEchoesOut(WorldTime time) => _moon?.MistEchoes == true && MoonHere && RedNightAt(time);
     }
 }

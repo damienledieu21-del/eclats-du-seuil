@@ -41,7 +41,13 @@ namespace EdS.Domain.Time
 
         public bool Equals(RedNight other) => Cycle == other.Cycle && StartUtc == other.StartUtc && EndUtc == other.EndUtc;
         public override bool Equals(object? obj) => obj is RedNight r && Equals(r);
-        public override int GetHashCode() => unchecked((int)Cycle * 31 + (int)StartUtc);
+        /// <summary>
+        /// Relecture indépendante de la PR #416 : les trois champs entiers mêlés, chacun replié sur 32 bits (bits hauts et bas), sans
+        /// troncature brutale ni graine du processus (le même code à chaque partie).
+        /// </summary>
+        public override int GetHashCode() => unchecked((Fold(Cycle) * 397 ^ Fold(StartUtc)) * 397 ^ Fold(EndUtc));
+
+        private static int Fold(long value) => unchecked((int)value ^ (int)(value >> 32));
         public override string ToString() => $"cycle {Cycle} [{StartUtc}, {EndUtc})";
     }
 
@@ -159,11 +165,17 @@ namespace EdS.Domain.Time
         /// L'intervalle [<paramref name="fromUtc"/>, <paramref name="toUtc"/>) touche une Nuit Rouge (une nuit du monde projetée sur le temps
         /// réel : elle est de lune fendue si une part en tombe dans une Nuit Rouge). Vide (<paramref name="toUtc"/> ≤ <paramref name="fromUtc"/>) : faux.
         /// </summary>
-        public static bool Touches(long fromUtc, long toUtc)
+        public static bool Touches(long fromUtc, long toUtc) => Touched(fromUtc, toUtc) != null;
+
+        /// <summary>
+        /// Relecture indépendante de la PR #416 : la Nuit Rouge que touche l'intervalle [<paramref name="fromUtc"/>, <paramref name="toUtc"/>)
+        /// (la première), ou null (<see cref="Touches"/>).
+        /// </summary>
+        public static RedNight? Touched(long fromUtc, long toUtc)
         {
             Check(fromUtc);
-            if (toUtc <= fromUtc) return false;
-            return NextRedNight(fromUtc) is RedNight r && r.StartUtc < toUtc;
+            if (toUtc <= fromUtc) return null;
+            return NextRedNight(fromUtc) is RedNight r && r.StartUtc < toUtc ? r : (RedNight?)null;
         }
 
         private static long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);

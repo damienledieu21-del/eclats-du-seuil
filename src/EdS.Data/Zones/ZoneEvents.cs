@@ -56,6 +56,12 @@ namespace EdS.Data.Zones
 
         /// <summary>V3.24.5 (schéma 21) : incendie d'un champ (sorte « fire » seulement, obligatoire pour elle).</summary>
         public WorldEventFireData? Fire { get; set; }
+
+        /// <summary>
+        /// V3.24.7 (relecture indépendante de la PR #416) : copie de surface, pour qu'un validateur qui complète des champs (les failles de la
+        /// lune) ne touche pas au document lu.
+        /// </summary>
+        internal WorldEventData Copy() => (WorldEventData)MemberwiseClone();
     }
 
     /// <summary>V3.24.5 (schéma 21) : le champ qui brûle, tel que lu.</summary>

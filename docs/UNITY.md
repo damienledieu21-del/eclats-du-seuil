@@ -2390,7 +2390,11 @@ Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fe
   la phase (`MoonLooks`). Ni dans une pièce ni dans l'Envers.
 - **`StyleWorld.SetRedMoon`** : la Nuit Rouge, la lumière ambiante, la brume et la lumière de la lune tirent vers le rouge
   (`MoonLooks.NightTint`), à proportion de la part de nuit ; passage adouci en 4 s ; jamais le jour.
-- **Écran** : la ligne du lieu dit la Nuit Rouge annoncée ou en cours (`AdventureSession.MoonLine`).
+- **Écran** : la ligne du lieu dit la Nuit Rouge annoncée ou en cours (`AdventureSession.MoonLine`, lue à chaque image, refaite au plus
+  une fois par demi-minute).
+- **Livre, onglet Chronique** (`AdventureBook.Chronicle.cs`) : le calendrier de la lune fendue (`AdventureSession.MoonCalendarText` :
+  phase, prochaine Nuit Rouge, heure de Paris) à droite du compte des exploits, corps 16, 800 de large, deux lignes au plus (testé) ;
+  vide sans date. Le compte passe de 700 à 540 de large (« Exploits retenus : 999 » y tient sur une ligne).
 - **Essai** : menu « Éclats du Seuil → Essais → Lune fendue » (Nuit Rouge : dix minutes après le début de la prochaine ; Veille : trois
   heures avant ; Date réelle), en mode Jeu, par la date d'essai de `SeasonView` (`SetTrialUtc`, le même code que la PR #409 de la météo,
   pour que les deux fusionnent sans conflit) ; avec la sauvegarde d'essai « lune ».

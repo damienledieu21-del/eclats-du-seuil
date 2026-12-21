@@ -198,10 +198,15 @@ namespace EdS.Data.Moon
             else
             {
                 bool shaped = true;
+                // Relecture indépendante de la PR #416 : la sorte et la fenêtre réglées par la lune sont posées sur une copie de chaque faille ;
+                // le document lu reste tel quel (le valider deux fois donne la même chose).
+                var shapedRifts = new List<WorldEventData?>(d.Rifts.Count);
                 for (int i = 0; i < d.Rifts.Count; i++)
                 {
                     string p = $"$.data.rifts[{i}]";
-                    if (!(d.Rifts[i] is WorldEventData e)) { Missing(r, p, "faille de la lune"); shaped = false; continue; }
+                    if (!(d.Rifts[i] is WorldEventData given)) { Missing(r, p, "faille de la lune"); shaped = false; shapedRifts.Add(null); continue; }
+                    WorldEventData e = given.Copy();
+                    shapedRifts.Add(e);
                     void Refuse(bool given, string field, string why)
                     {
                         if (!given) return;
@@ -238,12 +243,12 @@ namespace EdS.Data.Moon
                 {
                     var events = new List<WorldEventDefinition>();
                     int before = r.TotalCount;
-                    ZoneValidator.CheckEvents(d.Rifts, zone.Setup.Space, zone.Places.ToList(), zone.Populations.ToList(), items, zone.Setup.Combat.TickMilliseconds, r,
+                    ZoneValidator.CheckEvents(shapedRifts, zone.Setup.Space, zone.Places.ToList(), zone.Populations.ToList(), items, zone.Setup.Combat.TickMilliseconds, r,
                         events, zone.Setup.Progression.MaxLevel, true, zone.Id, true, root: "$.data.rifts");
                     if (zone.Region is RegionGrid region && zone.Setup.Space != null)
                         for (int i = 0; i < events.Count; i++)
-                            ZoneValidator.CheckEventSector(events[i], i, region, zone.Setup.Space, r, $"$.data.rifts[{d.Rifts.FindIndex(x => x?.Id == events[i].Id)}]");
-                    if (r.TotalCount == before && events.Count == d.Rifts.Count) rifts.AddRange(events.Select(e => e.AsRedNight()));
+                            ZoneValidator.CheckEventSector(events[i], i, region, zone.Setup.Space, r, $"$.data.rifts[{shapedRifts.FindIndex(x => x?.Id == events[i].Id)}]");
+                    if (r.TotalCount == before && events.Count == shapedRifts.Count) rifts.AddRange(events.Select(e => e.AsRedNight()));
                     // Le registre des événements d'un personnage garde aussi les failles de la lune.
                     int settles = checked(zone.Events.Count(e => e.Settles) + events.Count);
                     if (settles > SavedEvent.MaxEntries)

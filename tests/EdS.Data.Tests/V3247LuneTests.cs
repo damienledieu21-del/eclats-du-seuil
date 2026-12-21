@@ -406,4 +406,214 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Equal(MoonLooks.Ordinary, MoonLooks.Of(MoonPhase.FirstQuarter, MoonSky.Ordinary).Tint);
         Assert.Equal(0.0, MoonLooks.Of(MoonPhase.FirstQuarter, MoonSky.Ordinary).Red);
     }
+
+    // ---- Relecture indépendante de la PR #416 -----------------------------------------------------------------------------------
+
+    /// <summary>Avance l'aventure jusqu'à ce que <paramref name="until"/> soit vrai (au plus <paramref name="max"/> pas d'un quart de seconde).</summary>
+    private static void AdvanceUntil(AdventureSession a, Func<bool> until, int max = 400)
+    {
+        for (int i = 0; i < max && !until(); i++) a.Advance(0.25);
+        Assert.True(until());
+    }
+
+    [Fact]
+    public void Nuit_rouge_gardee_jusqu_a_l_aube_malgre_les_dates_qui_sautent()
+    {
+        // La date resynchronisée toutes les 30 s alors que le monde ne tourne pas (pause, arrière-plan) : la nuit projetée glisse hors de la
+        // Nuit Rouge. Le verdict de la nuit en cours reste jusqu'à l'aube : ciel, reflets, Échos, boutiques, colporteur.
+        AdventureSession a = At(20, 22 * 60 + 5, InRedNight);
+        WorldSession w = a.World;
+        Assert.Equal(MoonSky.Red, w.MoonSky);
+        long night = 20 * 1440 + 22 * 60;
+        Assert.Equal(new MoonNight(night, night + 7 * 60, January), w.MoonNightKept);
+        foreach (long jump in new[] { January.EndUtc + 4 * 3600, Ordinary, OmenEve, InRedNight + 86400, January.EndUtc })
+        {
+            a.SetCivilTime(jump);
+            a.Advance(0.05);
+            Assert.Equal(MoonSky.Red, w.MoonSky);
+            Assert.True(w.RedNightNow);
+            Assert.Equal(January, w.RedNightTonight);
+            foreach (Population p in w.Definition!.Populations.Where(p => p.RedNight)) Assert.True(w.IsAvailable(p), p.Creature);
+            foreach (Population p in w.Definition.Populations.Where(p => p.MistEcho != null)) Assert.True(w.IsAvailable(p), p.Creature);
+            Assert.True(w.MoonClosed("merchant.boulangerie"));
+            Assert.False(w.MoonClosed("merchant.colporteur_envers"));
+            Assert.False(w.NpcAway(w.Narrative!.Book.Npc("npc.colporteur_envers")));
+            Assert.Equal("Nuit Rouge", a.MoonLine);
+        }
+        // Dans l'autre sens : une nuit jugée ordinaire ne devient pas rouge en plein milieu (la Nuit Rouge tombe à la nuit suivante).
+        AdventureSession b = At(20, 22 * 60 + 5, Ordinary);
+        b.SetCivilTime(InRedNight);
+        b.Advance(0.05);
+        Assert.Equal(MoonSky.Omen, b.World.MoonSky);   // la Nuit Rouge en vrai, pas cette nuit du monde
+        foreach (Population p in b.World.Definition!.Populations.Where(p => p.RedNight)) Assert.False(b.World.IsAvailable(p));
+        Assert.False(b.World.MoonClosed("merchant.boulangerie"));
+        // Déterministe : la même suite de dates aux mêmes ticks, les mêmes verdicts.
+        AdventureSession twin = At(20, 22 * 60 + 5, InRedNight);
+        foreach (long jump in new[] { January.EndUtc + 4 * 3600, Ordinary, OmenEve, InRedNight + 86400, January.EndUtc })
+        {
+            twin.SetCivilTime(jump);
+            twin.Advance(0.05);
+        }
+        Assert.Equal(w.MoonNightKept, twin.World.MoonNightKept);
+        // Le verdict suit le personnage d'une session à l'autre (porte, voyage) : la nuit en cours reste rouge.
+        AdventureSession other = At(20, 22 * 60 + 5, Ordinary);
+        Assert.Equal(MoonSky.Ordinary, other.World.MoonSky);
+        other.World.CarryMoonNight(w.MoonNightKept);
+        Assert.Equal(MoonSky.Red, other.World.MoonSky);
+        // Celui d'une autre nuit ne compte pas : la nuit en cours est jugée avec la date fournie.
+        AdventureSession stale = At(20, 22 * 60 + 5, Ordinary);
+        stale.World.CarryMoonNight(new MoonNight(night - 1440, night - 1440 + 420, January));
+        Assert.Equal(MoonSky.Ordinary, stale.World.MoonSky);
+        // Hors sauvegarde (v46 inchangée) : la partie reprise juge sa nuit avec la date fournie à la reprise, comme à l'ouverture.
+        string path = Path.Combine(_folder, "reprise.json");
+        SaveStore.Write(path, w.Save());
+        Assert.Equal(46, SaveValidator.CurrentSchemaVersion);
+        AdventureSession back = AdventureSession.LoadAt(DataDirectory, Scenarios, path, Ordinary);
+        back.Advance(0.05);
+        WorldClock clock = back.World.Zone.Clock;
+        Assert.Equal(MoonRules.RedNightAt(clock, Ordinary, w.Save().WorldTick, back.World.Zone.Time), back.World.RedNightNow);
+        Assert.False(back.World.RedNightNow);
+    }
+
+    [Fact]
+    public void Nuit_rouge_finie_a_l_aube_et_nuit_suivante_jugee_avec_la_derniere_date()
+    {
+        // À 4 h 58 du monde, dans la Nuit Rouge ; la date saute hors d'elle : la nuit reste rouge jusqu'à 5 h, puis le jour.
+        AdventureSession c = At(21, 4 * 60 + 58, InRedNight);
+        Assert.Equal(MoonSky.Red, c.World.MoonSky);
+        c.SetCivilTime(Ordinary);
+        c.Advance(0.05);
+        Assert.Equal(MoonSky.Red, c.World.MoonSky);
+        AdvanceUntil(c, () => c.World.Zone.Time.Phase != DayPhase.Night);
+        Assert.Equal(MoonSky.Ordinary, c.World.MoonSky);
+        Assert.False(c.World.MoonClosed("merchant.boulangerie"));
+        // La nuit suivante est jugée à son début, avec la dernière date fournie.
+        AdventureSession e = At(20, 21 * 60 + 58, Ordinary);
+        e.SetCivilTime(InRedNight);
+        AdvanceUntil(e, () => e.World.Zone.Time.Phase == DayPhase.Night);
+        Assert.Equal(MoonSky.Red, e.World.MoonSky);
+    }
+
+    [Fact]
+    public void Signes_une_fois_par_nuit_rouge_et_fin_apres_la_vraie_fin()
+    {
+        RedNight february = LunarCalendar.RedNightOf(2027, 2);
+        var watch = new MoonSignWatch();
+        Assert.Equal(MoonSign.None, watch.See(null, Ordinary - 40 * 86400, January));   // ni veille ni Nuit Rouge
+        Assert.Equal(MoonSign.Omen, watch.See(null, OmenEve, January));
+        Assert.Equal(MoonSign.None, watch.See(null, OmenEve + 60, January));
+        Assert.Equal(MoonSign.Red, watch.See(January, January.StartUtc + 600, January));
+        Assert.Equal(MoonSign.None, watch.See(January, January.StartUtc + 900, January));
+        // Le jour du monde entre deux nuits de lune fendue de la même Nuit Rouge : rien (ni fin, ni veille).
+        Assert.Equal(MoonSign.None, watch.See(null, January.StartUtc + 3600, January));
+        // La seconde nuit du monde de la même Nuit Rouge : pas de second signe rouge.
+        Assert.Equal(MoonSign.None, watch.See(January, January.StartUtc + 2 * 3600 + 3000, January));
+        // La nuit de lune fendue continue après la fin réelle (jusqu'à l'aube du monde) : rien encore.
+        Assert.Equal(MoonSign.None, watch.See(January, January.EndUtc + 600, february));
+        // Le jour, la Nuit Rouge réelle finie : la fin, une fois.
+        Assert.Equal(MoonSign.End, watch.See(null, January.EndUtc + 1200, february));
+        Assert.Equal(MoonSign.None, watch.See(null, January.EndUtc + 1300, february));
+        // Le mois suivant : la veille et la Nuit Rouge de nouveau.
+        Assert.Equal(MoonSign.Omen, watch.See(null, february.StartUtc - 3600, february));
+        Assert.Equal(MoonSign.Red, watch.See(february, february.StartUtc + 60, february));
+        // Au premier regard, dans la Nuit Rouge réelle mais de jour dans le monde : rien (le signe rouge viendra à la nuit du monde).
+        Assert.Equal(MoonSign.None, new MoonSignWatch().See(null, January.StartUtc + 600, January));
+        // Une date d'essai revenue avant la Nuit Rouge pendant son attente de fin : rien, et pas de veille redite pour elle.
+        var trial = new MoonSignWatch();
+        Assert.Equal(MoonSign.Red, trial.See(January, InRedNight, January));
+        Assert.Equal(MoonSign.None, trial.See(null, OmenEve, January));
+        Assert.Equal(MoonSign.None, trial.See(null, January.EndUtc + 60, february));
+        // En jeu : à 4 h 58 du monde, dans la Nuit Rouge ; l'aube passe avant la fin réelle : ni fin ni veille ; la fin réelle passée : la
+        // fin, une fois.
+        AdventureSession a = At(21, 4 * 60 + 58, InRedNight);
+        Assert.Single(a.DrainMessages(), m => m.StartsWith("La lune fendue rougit", StringComparison.Ordinal));
+        AdvanceUntil(a, () => a.World.Zone.Time.Phase != DayPhase.Night);
+        a.Advance(0.05);
+        Assert.DoesNotContain(a.DrainMessages(), m => m.Contains("lune", StringComparison.OrdinalIgnoreCase));
+        a.SetCivilTime(January.EndUtc + 60);
+        a.Advance(0.05);
+        string end = V11TestData.Texts.Get("text.v3247.lune.signe.fin");
+        Assert.Single(a.DrainMessages(), m => m == end);
+        a.Advance(0.05);
+        Assert.DoesNotContain(a.DrainMessages(), m => m == end);
+    }
+
+    [Fact]
+    public void Ligne_de_l_ecran_gardee_et_calendrier_dans_l_onglet_chronique()
+    {
+        AdventureSession eve = At(20, 12 * 60, OmenEve);
+        string line = eve.MoonLine!;
+        Assert.Same(line, eve.MoonLine);   // la même demi-minute, le même ciel : la même chaîne
+        string calendar = eve.MoonCalendarText!;
+        Assert.Same(calendar, eve.MoonCalendarText);
+        eve.SetCivilTime(January.StartUtc - 20 * 3600);
+        Assert.Equal("Nuit Rouge demain soir, 19 h", eve.MoonLine);
+        eve.SetCivilTime(January.StartUtc + 60);
+        Assert.Equal("Nuit Rouge à la tombée de la nuit", eve.MoonLine);
+        Assert.Equal(0L, LunarCalendar.PhaseSeconds % AdventureSession.MoonLineStepSeconds);   // la fin d'une Nuit Rouge tombe sur un pas
+        // Le calendrier est montré dans l'onglet Chronique du livre, deux lignes au plus (le pire : la phase et la date les plus longues).
+        string page = File.ReadAllText(Path.Combine(UnityGame, "AdventureBook.Chronicle.cs"));
+        Assert.Contains("string moon = a.MoonCalendarText;", page, StringComparison.Ordinal);
+        Assert.Contains("MoonCalendarFont = 16f, MoonCalendarWidth = 800f, ChronicleCountWidth = 540f", page, StringComparison.Ordinal);
+        string worst = string.Format(System.Globalization.CultureInfo.InvariantCulture, eve.Text("text.ui.v3247.lune.calendrier"),
+            eve.Text("text.ui.v3247.lune.phase.5"), "mercredi 30 septembre 2026", "20 h", "23 h 07");
+        Assert.True(JournalLayout.Lines(worst, 16, 800) <= 2, JournalLayout.Lines(worst, 16, 800) + " lignes");
+        Assert.True(JournalLayout.Lines(string.Format(System.Globalization.CultureInfo.InvariantCulture, eve.Text("text.ui.v3249.chronique.compte"), 999), 30, 540) <= 1);
+    }
+
+    private static readonly string UnityGame = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
+
+    [Fact]
+    public void Boutiques_fermees_seulement_dans_le_monde_du_catalogue()
+    {
+        AdventureSession a = At(20, 22 * 60 + 5, InRedNight);
+        WorldSession w = a.World;
+        Assert.True(w.MoonClosed("merchant.boulangerie"));
+        // Le même catalogue, réglé pour une autre zone : la Nuit Rouge ne ferme rien ici, n'y fait pas sortir les Échos, et le colporteur de
+        // l'Envers n'y vient pas.
+        MoonBook b = Book.Value;
+        var elsewhere = (MoonBook)typeof(MoonBook).GetConstructors(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Single()
+            .Invoke(new object?[] { b.SchemaVersion, b.ContentVersion, "zone.ailleurs", b.Creatures, b.MistEchoes, b.Rifts, b.OpenMerchants, b.Peddler,
+                b.RedSign, b.OmenSign, b.EndSign });
+        w.UseMoon(elsewhere);
+        Assert.Equal(MoonSky.Red, w.MoonSky);   // la lune est la même partout
+        Assert.False(w.MoonClosed("merchant.boulangerie"));
+        Assert.False(w.MoonClosed("merchant.armurier"));
+        Assert.True(w.MoonClosed("merchant.colporteur_envers"));
+        Assert.Equal(TradeRefusal.Closed, w.TradeStatus("merchant.colporteur_envers"));
+        w.UseMoon(b);
+        Assert.True(w.MoonClosed("merchant.boulangerie"));
+        Assert.False(w.MoonClosed("merchant.colporteur_envers"));
+    }
+
+    [Fact]
+    public void Valider_deux_fois_le_meme_document_ne_le_modifie_pas()
+    {
+        var report = new EdS.Data.Validation.ValidationReport();
+        byte[] json = File.ReadAllBytes(MoonJsonReader.PathIn(DataDirectory));
+        var document = (MoonDocument)typeof(MoonJsonReader).GetMethod("ReadDocument", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .Invoke(null, new object?[] { json, report })!;
+        Assert.True(report.IsValid, report.ToString());
+        for (int i = 0; i < 2; i++)
+        {
+            MoonLoadResult r = MoonValidator.Validate(document, Vallons.Value, V11TestData.ItemsCatalog, V11TestData.ShippedMerchants, V11TestData.Texts);
+            Assert.True(r.IsValid, r.Report.ToString());
+            Assert.Equal(Book.Value.Rifts.Select(e => (e.Id, e.Kind, e.EveryDays, e.ChancePercent)), r.Book!.Rifts.Select(e => (e.Id, e.Kind, e.EveryDays, e.ChancePercent)));
+            Assert.All(document.Data!.Rifts!, e => Assert.Equal((null, null, null, null, null), (e!.Kind, e.EveryDays, e.ChancePercent, e.FirstDay, e.SpreadMinutes)));
+        }
+    }
+
+    [Fact]
+    public void Empreinte_d_une_nuit_rouge_sans_troncature()
+    {
+        // Deux Nuits Rouges qui ne diffèrent que par les bits hauts de leur début (ou par leur fin) n'ont pas la même empreinte.
+        var a = new RedNight(3, 1L << 33, (1L << 33) + 100);
+        var b = new RedNight(3, (1L << 33) + (1L << 40), (1L << 33) + (1L << 40) + 100);
+        var c = new RedNight(3, 1L << 33, (1L << 33) + 200);
+        Assert.NotEqual(a.GetHashCode(), b.GetHashCode());
+        Assert.NotEqual(a.GetHashCode(), c.GetHashCode());
+        Assert.Equal(a.GetHashCode(), new RedNight(3, 1L << 33, (1L << 33) + 100).GetHashCode());
+        var nights = Enumerable.Range(2027, 20).SelectMany(y => Enumerable.Range(1, 12).Select(m => LunarCalendar.RedNightOf(y, m))).ToList();
+        Assert.Equal(nights.Count, nights.Select(n => n.GetHashCode()).Distinct().Count());
+    }
 }

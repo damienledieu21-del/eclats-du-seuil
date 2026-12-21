@@ -698,6 +698,9 @@ namespace EdS.Runtime
                 world.SetCivilTime(civil);
             }
             if (_companionCatalog != null) world.UseCompanions(_companionCatalog);   // V3.23 : la troupe suit le personnage dans chaque session
+            // V3.24.7 (relecture indépendante de la PR #416) : le verdict de la nuit en cours (lune fendue ou non) suit le personnage jusqu'à
+            // l'aube (hors sauvegarde : seul un rechargement l'efface).
+            if (World != null) world.CarryMoonNight(World.MoonNightKept);
             if (World != null) world.CarryComfort(World.ComfortUntilMinute);   // sous-lot F7 : le réconfort d'un plat suit le personnage (hors sauvegarde)
             // V2.53.2 (relecture indépendante de la PR #230) : l'attente de l'atelier de la maison suit le personnage d'une session à l'autre
             // (porte, retour à la maison, halte) ; hors sauvegarde (décision de Damien du 20 novembre 2026) : seul un rechargement l'efface.

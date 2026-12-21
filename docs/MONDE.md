@@ -2941,7 +2941,9 @@ perdues, lieu d'essai « etal », branchement Unity).
 
 Décision 1 de Damien du 19 décembre 2026 (« la nuit de lune fendue est la Nuit Rouge du sujet 32, une fois par mois réel, le temps d'une
 pleine lune du cycle de 25 h, annoncée la veille et au calendrier »), [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue).
-Valeurs, noms et textes : **propositions de Claude**.
+Valeurs, noms et textes : **propositions de Claude**. **Décisions de Damien du 21 décembre 2026** (PR #416) : la Nuit Rouge est gardée
+telle quelle (première pleine lune du mois qui commence à 19 h à Paris, 20 h l'été, environ 3 h ; l'auberge ouverte comme refuge, les
+autres boutiques fermées) ; les récompenses sont gardées.
 
 ### Le calendrier
 
@@ -2961,6 +2963,15 @@ et chaque Nuit Rouge touche au moins une nuit du monde. `MoonSky` : `Red` (nuit 
 Rouge le jour du monde : « à la tombée de la nuit »), `Ordinary`. **Sans date fournie** : lune ordinaire, rien ne déborde (option prudente,
 comme les saisons) ; une faille de la lune attend la date avant d'être jugée.
 
+**Verdict gardé jusqu'à l'aube** (relecture indépendante de la PR #416) : l'hôte resynchronise la date toutes les 30 s (`SeasonView`) ; si
+le monde ne tourne pas pendant ce temps (pause, arrière-plan), la nuit projetée glisse. La nuit du monde en cours est donc **jugée une
+fois** (à la première demande pendant elle, avec la date fournie alors) et son verdict (`MoonNight` : début, aube, Nuit Rouge touchée ou
+aucune) **gardé jusqu'à l'aube** : une date fournie ensuite ne fait ni cesser une nuit de lune fendue en pleine nuit (ciel, boutiques,
+colporteur, créatures), ni en commencer une au milieu (elle tombe à la nuit suivante, comme le dit le menu d'essai). Déterministe (la
+même suite de dates aux mêmes ticks donne les mêmes verdicts). Hors sauvegarde (v46 inchangée) : le verdict suit le personnage d'une
+session à l'autre (`CarryMoonNight`, comme le réconfort d'un plat) et seul un rechargement l'efface ; la partie reprise juge alors sa nuit
+avec la date fournie à la reprise, comme une ouverture.
+
 ### Ce qui déborde (catalogue `moon.json`)
 
 - **Reflets de la Nuit Rouge** : quatre « gardes renversés » (`garde_reflet_lune1` à `4`, « Reflet de la lune rouge », rendu des reflets de
@@ -2972,14 +2983,19 @@ comme les saisons) ; une faille de la lune attend la date avant d'être jugée.
   refermer), de 22 h à 4 h, seulement les nuits de lune fendue. Première réussite : 300 d'expérience, 200 cuivre, trois poussières
   d'écho et le fait `fact.v3247.lune.faille_refermee` (haut fait « Nuit Rouge », apparence « Manteau de la Nuit Rouge »). **Une faille de
   la lune ne punit jamais** : ni cicatrice, ni fait d'échec, ni conséquences ; manquée (le joueur ailleurs), elle n'est jamais perdue.
-- **Marchands** : tous fermés, sauf l'**auberge** (refuge) et **Vesprin, le colporteur de l'Envers**, sur la place du Bourg (poussière
+- **Marchands** du monde du catalogue (la zone `zone.vallons` et ses intérieurs, dont l'histoire est celle de cette zone ; ailleurs la Nuit
+  Rouge ne ferme rien et n'y fait pas sortir les Échos) : tous fermés, sauf l'**auberge** (refuge) et **Vesprin, le colporteur de l'Envers**, sur la place du Bourg (poussière
   d'écho, potions, le livre « Nuit de la lune fendue », huile d'éclat, rune d'écho), présent seulement la nuit de lune fendue
   (`npcs[].present`, condition `moon`).
 - **Villageois derrière leur porte** : Odile, Maëlle, Garin, Bertille, Maître Josse, l'herboriste du hameau, Rosalie et Gaspard ont une
   réplique de Nuit Rouge (« à travers la porte ») et, pour cinq d'entre eux, une réplique de la veille ; leurs quêtes restent devant (seul
   l'accueil change) : **rien ne bloque une quête**. Les points sûrs restent sûrs.
-- **Signes** : la veille (« La lune fendue se teinte de rose… demain soir, la Nuit Rouge »), le début et la fin de la Nuit Rouge, une fois
-  chacun ; la ligne de l'écran annonce la Nuit Rouge dans la semaine (« Nuit Rouge jeudi 7, 19 h », « ce soir », « demain soir »).
+- **Signes** (`MoonSignWatch`) : la veille (« La lune fendue se teinte de rose… demain soir, la Nuit Rouge »), le début et la fin de la
+  Nuit Rouge, **une fois par Nuit Rouge** : une Nuit Rouge de 3 h 07 touche une ou deux nuits du monde, le signe rouge n'est dit qu'à la
+  première ; la fin n'est dite que quand la Nuit Rouge réelle est finie (et la nuit de lune fendue passée). La ligne de l'écran annonce la
+  Nuit Rouge dans la semaine (« Nuit Rouge jeudi 7, 19 h », « ce soir », « demain soir ») ; elle est refaite au plus une fois par
+  demi-minute (toutes les bornes du calendrier tombent sur une demi-minute pleine). **Calendrier** dans l'onglet Chronique du livre (à
+  droite du compte) : « Lune fendue : pleine lune. Prochaine Nuit Rouge : jeudi 7 janvier 2027, de 19 h à 22 h 07 (heure de Paris). »
 
 ### Réseau, sauvegarde
 
