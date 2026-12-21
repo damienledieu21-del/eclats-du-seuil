@@ -31238,6 +31238,17 @@
                 "effects": [],
                 "next": "failles"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.colporteur_envers"
+                  }
+                ],
+                "text": "text.v3247.colporteur_envers.retrouvailles"
+              }
             ]
           },
           {

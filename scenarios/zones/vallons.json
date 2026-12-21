@@ -17823,17 +17823,7 @@
         "speed": 4,
         "behavior": {
           "maxRange": 1,
-          "aggroRange": 9,
-          "wander": {
-            "style": "patrol",
-            "radius": 6.0,
-            "pace": 0.35,
-            "legMs": 7000,
-            "pauseMs": [
-              1000,
-              3000
-            ]
-          }
+          "aggroRange": 9
         },
         "arrivalMs": 50
       },
@@ -17884,17 +17874,7 @@
         "speed": 4,
         "behavior": {
           "maxRange": 1,
-          "aggroRange": 9,
-          "wander": {
-            "style": "patrol",
-            "radius": 6.0,
-            "pace": 0.35,
-            "legMs": 7000,
-            "pauseMs": [
-              1000,
-              3000
-            ]
-          }
+          "aggroRange": 9
         },
         "arrivalMs": 50
       },
@@ -17945,17 +17925,7 @@
         "speed": 4,
         "behavior": {
           "maxRange": 1,
-          "aggroRange": 9,
-          "wander": {
-            "style": "patrol",
-            "radius": 6.0,
-            "pace": 0.35,
-            "legMs": 7000,
-            "pauseMs": [
-              1000,
-              3000
-            ]
-          }
+          "aggroRange": 9
         },
         "arrivalMs": 50
       },
@@ -18006,17 +17976,7 @@
         "speed": 4,
         "behavior": {
           "maxRange": 1,
-          "aggroRange": 9,
-          "wander": {
-            "style": "patrol",
-            "radius": 6.0,
-            "pace": 0.35,
-            "legMs": 7000,
-            "pauseMs": [
-              1000,
-              3000
-            ]
-          }
+          "aggroRange": 9
         },
         "arrivalMs": 50
       }

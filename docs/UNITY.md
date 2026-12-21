@@ -2069,7 +2069,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
   - Construire le jeu pour ce PC ; Régler le projet pour ce PC ; Préparer l'essai de style ; Préparer et lancer l'essai ; Lancer l'essai (déjà préparé) ; Vérifier l'essai ; Sauvegarder le dossier des ressources ;
   - Créer la scène de démarrage ; Configurer le rendu URP ; Préparer l'interface (TextMeshPro) ; Appliquer l'icône de l'application ; Importer les personnages MakeHuman ; Textures intégrées des modèles (Sketchfab) ; Textures des bâtiments (netteté en qualité Basse) ; Textures : chargement progressif (lancement plus court) ; Shaders : relever en jouant (lancement plus court) ;
   - **Mesures** → Construire le jeu de mesure (Profiler), Analyser le relevé du lancement (Profiler), Rapport du catalogue (tailles par famille) ;
-  - **Essais** → quinze sous-menus (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
+  - **Essais** → seize sous-menus (V3.24.7 : « Lune fendue ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
 
 | Sous-menu de « Essais » | Ancien début du nom | Entrées |
 |---|---|---|
@@ -2080,6 +2080,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Boutiques | Essai des boutiques : | Mercredi de marché, 6 h 30 (installation) ; Mercredi de marché, 9 h (marché) ; Mercredi de marché, 18 h (démontage) ; Jeudi, 10 h (place calme) ; Mardi, 5 h (avant la première fournée) ; Mardi, 6 h (pains chauds) ; Mardi, 19 h 15 (rupture du soir) ; Lundi, 10 h (jour de repos du fournil) ; Dimanche, 10 h (Garin et Bertille fermés) |
 | Fêtes | Essai des fêtes : | Jour de marché, 8 h ; Semailles, 9 h ; Fête des Moissons, 10 h 30 ; Veillée des Contes, 19 h ; Le lendemain, 9 h (stock regagné) |
 | Météo | Essai de la météo : | Pluie fine ; Averse ; Orage ; Brume du matin ; Ciel couvert ; Temps clair ; Temps du monde (ne plus forcer) ; V3.24.5, date d'essai donnée au cœur : Printemps (crue des gués) ; Été (incendie des champs) ; Date réelle (ne plus forcer) |
+| Lune fendue | (nouveau, V3.24.7) | date d'essai donnée au cœur, avec la sauvegarde d'essai « lune » : Nuit Rouge ; Veille (la lune rosit) ; Date réelle (ne plus forcer) |
 | Nuit | Essai de la nuit : | Avancer la partie à 21 h 55 ; Avancer la partie à 4 h 55 ; Avancer la partie à minuit |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |

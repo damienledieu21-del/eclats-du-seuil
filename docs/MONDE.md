@@ -2964,7 +2964,7 @@ comme les saisons) ; une faille de la lune attend la date avant d'être jugée.
 ### Ce qui déborde (catalogue `moon.json`)
 
 - **Reflets de la Nuit Rouge** : quatre « gardes renversés » (`garde_reflet_lune1` à `4`, « Reflet de la lune rouge », rendu des reflets de
-  l'Envers) sur les routes (route d'Ambre à l'ouest et à l'est, chemin des pontons, chemin des pierres), qui patrouillent ; seulement les
+  l'Envers) sur les routes (route d'Ambre à l'ouest et à l'est, chemin des pontons, chemin des pierres), qui y montent la garde (seules les bêtes se promènent) ; seulement les
   nuits de lune fendue (créatures appelées : absentes au départ, arrivent avec leur signe). Butin `loot.lune_fendue` : poussière d'écho
   (une, une seconde une fois sur deux), éclat de Seuil (8 %), huile d'éclat (3 %).
 - **Tous les Échos de la brume** sortent (sans brume ni tirage du jour).
