@@ -38,6 +38,7 @@ namespace EdS.Game
             (AdventureScreens.Panel.Inventory, "text.ui.tab.character", 150f), (AdventureScreens.Panel.Skills, "text.ui.tab.skills", 165f),
             (AdventureScreens.Panel.Troop, "text.ui.tab.troop", 110f),   // V3.23.22 : la troupe, qui suit le héros (AdventureBook.Troop.cs)
             (AdventureScreens.Panel.None, "text.ui.tab.talents", 210f), (AdventureScreens.Panel.Journal, "text.ui.tab.journal", 130f),
+            (AdventureScreens.Panel.Chronicle, "text.v3242.chronique.livre", 140f),   // V3.24.9 : la chronique du Bourg (AdventureBook.Chronicle.cs)
             (AdventureScreens.Panel.Crafting, "text.ui.tab.crafting", 130f), (AdventureScreens.Panel.Map, "text.ui.tab.map", 120f),
         };
 
@@ -195,6 +196,7 @@ namespace EdS.Game
             BuildMap(Page(AdventureScreens.Panel.Map));
             BuildSkills(Page(AdventureScreens.Panel.Skills));   // sous-lot V1.5
             BuildTroop(Page(AdventureScreens.Panel.Troop));   // V3.23.22 : la troupe (AdventureBook.Troop.cs)
+            BuildChronicle(Page(AdventureScreens.Panel.Chronicle));   // V3.24.9 : la chronique du Bourg (AdventureBook.Chronicle.cs)
             BuildTip();
 
             // Dialogue : en bas de l'écran, hors du panneau.
@@ -1179,6 +1181,7 @@ namespace EdS.Game
                     case AdventureScreens.Panel.Map: RefreshMap(a, enemies); break;
                     case AdventureScreens.Panel.Skills: RefreshSkills(a); break;
                     case AdventureScreens.Panel.Troop: RefreshTroop(a); break;   // V3.23.22
+                    case AdventureScreens.Panel.Chronicle: RefreshChronicle(a); break;   // V3.24.9
                 }
                 // V3.23.24 : un clic parti vers une autre fenêtre posée sur le jeu se dit à la place du sous-titre, quelques secondes.
                 bool lost = _lostNote != null && Time.unscaledTime - _lostAt < LostNoteSeconds;
@@ -1211,6 +1214,7 @@ namespace EdS.Game
                 case AdventureScreens.Panel.Map: return "L";
                 case AdventureScreens.Panel.Skills: return "B";
                 case AdventureScreens.Panel.Troop: return KeyBindings.TroopKey;   // V3.23.22
+                case AdventureScreens.Panel.Chronicle: return KeyBindings.ChronicleKey;   // V3.24.9
                 default: return "Échap";
             }
         }
