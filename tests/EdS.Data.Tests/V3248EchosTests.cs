@@ -129,6 +129,14 @@ public sealed class V3248EchosTests
         R("deux_secrets", r => EchoNode(r, "la_porte")["secret"] = true, "$.data.echoes[12].secret", ValidationCode.InvalidValue),
         R("dans_un_mur", r => EchoNode(r, "la_porte")["position"] = new JsonArray(2, 9), "$.data.echoes[4].position", ValidationCode.InvalidValue),
         R("requiert_inconnu", r => EchoNode(r, "le_crieur")["when"]!["requires"] = new JsonArray("echo.inconnu"), "$.data.echoes[8].when.requires[0]", ValidationCode.UnknownReference),
+        // Revue Codex de la PR #414 : le secret requiert implicitement tous les autres Échos ; un Écho qui le requiert ferme une boucle,
+        // directement ou par une autre découverte (ici un trésor) ; l'erreur tombe sur la découverte requise qui nomme le secret.
+        R("boucle_par_le_secret", r => EchoNode(r, "le_crieur")["when"]!["requires"] = new JsonArray("echo.la_derniere_nuit"), "$.data.echoes[8].when.requires[0]", ValidationCode.InvalidValue),
+        R("boucle_par_un_tresor", r =>
+        {
+            r["data"]!["treasures"]![0]!["hidden"] = new JsonObject { ["requires"] = new JsonArray("echo.la_derniere_nuit") };
+            EchoNode(r, "le_crieur")["when"]!["requires"] = new JsonArray("treasure.coffre_de_la_lavandiere");
+        }, "$.data.treasures[0].hidden.requires[0]", ValidationCode.InvalidValue),
     };
 
     private static object[] R(string name, Action<JsonObject> mutate, string path, ValidationCode code) => new object[] { name, mutate, path, code };
@@ -140,6 +148,19 @@ public sealed class V3248EchosTests
         ExplorationLoadResult r = Read(mutate);
         Assert.Null(r.Book);
         Assert.True(r.Report.Errors.Any(e => e.Path == path && e.Code == code), $"{name} : {r.Report}");
+    }
+
+    [Fact]
+    public void Le_secret_requis_hors_des_Echos_sans_boucle_est_accepte_et_la_boucle_est_nommee()
+    {
+        // Un trésor qui requiert le secret, sans retour vers les Échos : pas de boucle.
+        ExplorationLoadResult ok = Read(r => r["data"]!["treasures"]![0]!["hidden"] = new JsonObject { ["requires"] = new JsonArray("echo.la_derniere_nuit") });
+        Assert.True(ok.Book != null, ok.Report.ToString());
+        // La boucle directe est nommée, avec la dépendance implicite du secret.
+        ExplorationLoadResult loop = Read(r => EchoNode(r, "le_crieur")["when"]!["requires"] = new JsonArray("echo.la_derniere_nuit"));
+        ValidationError e = Assert.Single(loop.Report.Errors);
+        Assert.Contains("« echo.le_crieur » → « echo.la_derniere_nuit »", e.Message, StringComparison.Ordinal);
+        Assert.Contains("requiert implicitement tous les autres Échos", e.Message, StringComparison.Ordinal);
     }
 
     [Fact]

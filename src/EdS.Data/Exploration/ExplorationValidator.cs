@@ -659,6 +659,9 @@ namespace EdS.Data.Exploration
 
             private readonly HashSet<int> _echoOrders = new HashSet<int>();
 
+            /// <summary>V3.24.8 : clé de l'Écho secret (le premier), qui requiert implicitement tous les autres Échos (revue Codex de la PR #414).</summary>
+            private string? _secretEcho;
+
             /// <summary>
             /// V3.24.8 : un Écho-souvenir : identifiant, zone, place dégagée, nom, témoin, silhouette connue, place au livre unique (1 à
             /// <see cref="MaxEchoes"/>), de <see cref="MinEchoLines"/> à <see cref="MaxEchoLines"/> pages présentes, indice facultatif ; un Écho
@@ -699,6 +702,7 @@ namespace EdS.Data.Exploration
                 { Error(path + ".when.phases", ValidationCode.InvalidValue, "un Écho de lune fendue se montre la nuit : moments absents ou « night » seul."); good = false; }
                 if (secret && when != null && when.Requires.Count > 0)
                 { Error(path + ".when.requires", ValidationCode.InvalidValue, "un Écho secret ne requiert aucune découverte : il requiert tous les autres Échos."); good = false; }
+                if (secret && id != null && _secretEcho is null) _secretEcho = ExplorationBook.KeyOf(DiscoveryKind.Echo, id);   // ses dépendances implicites, pour les boucles
                 DiscoveryRewards? rewards = Rewards(x.Rewards, path + ".rewards", false);
                 if (!good || id is null || zone is null || name is null || witness is null || look is null || at is null || order == 0 || when is null || rewards is null)
                     return null;
@@ -750,32 +754,67 @@ namespace EdS.Data.Exploration
                 return true;
             }
 
-            /// <summary>Découvertes requises : connues, jamais soi-même, sans boucle.</summary>
+            /// <summary>Champ des découvertes requises selon le genre de la clé (trésor : « hidden », pierre : « legible », sinon « when »).</summary>
+            private static string RequiresField(string key) =>
+                key.StartsWith("treasure.", StringComparison.Ordinal) ? "hidden" : key.StartsWith("stone.", StringComparison.Ordinal) ? "legible" : "when";
+
+            /// <summary>
+            /// Découvertes requises : connues, jamais soi-même, sans boucle. V3.24.8 (revue Codex de la PR #414) : l'Écho secret requiert
+            /// implicitement tous les autres Échos (<c>WorldSession.OtherEchoesSeen</c>) ; ces dépendances comptent dans la recherche des
+            /// boucles, directes (un Écho qui requiert le secret) ou par une autre découverte. Une boucle qui passe par le secret est
+            /// signalée sur la découverte requise qui le nomme.
+            /// </summary>
             public void CheckRequires()
             {
                 foreach (KeyValuePair<string, (string Path, IReadOnlyList<string> Requires)> entry in _keys)
                     for (int i = 0; i < entry.Value.Requires.Count; i++)
                     {
                         string k = entry.Value.Requires[i];
-                        string field = entry.Key.StartsWith("treasure.", StringComparison.Ordinal) ? "hidden" : entry.Key.StartsWith("stone.", StringComparison.Ordinal) ? "legible" : "when";   // une cloche : « when »
-                        string p = $"{entry.Value.Path}.{field}.requires[{i}]";
+                        string p = $"{entry.Value.Path}.{RequiresField(entry.Key)}.requires[{i}]";
                         if (k == entry.Key) Error(p, ValidationCode.InvalidValue, "une découverte ne se requiert pas elle-même.");
                         else if (!_keys.ContainsKey(k)) Error(p, ValidationCode.UnknownReference, $"découverte « {k} » absente du catalogue.");
                     }
                 if (!Ok) return;
-                // Sans boucle : parcours en profondeur (gris : en cours, noir : fini).
+                string? secret = _secretEcho != null && _keys.ContainsKey(_secretEcho) ? _secretEcho : null;
+                string echoPrefix = ExplorationBook.PrefixOf(DiscoveryKind.Echo) + ".";
+                List<string> others = secret is null ? new List<string>()
+                    : _keys.Keys.Where(k => k != secret && k.StartsWith(echoPrefix, StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+                IEnumerable<string> Next(string key) => key == secret ? _keys[key].Requires.Concat(others) : _keys[key].Requires;
+                // Sans boucle : parcours en profondeur (gris : en cours, noir : fini) ; la pile garde le chemin pour nommer la boucle.
                 var state = new Dictionary<string, int>(StringComparer.Ordinal);
+                var stack = new List<string>();
+                List<string>? loop = null;
                 bool Visit(string key)
                 {
-                    if (state.TryGetValue(key, out int s)) return s == 2;
+                    if (state.TryGetValue(key, out int s))
+                    {
+                        if (s == 2) return true;
+                        loop = stack.Skip(stack.IndexOf(key)).ToList();
+                        return false;
+                    }
                     state[key] = 1;
-                    foreach (string next in _keys[key].Requires)
+                    stack.Add(key);
+                    foreach (string next in Next(key))
                         if (!Visit(next)) return false;
+                    stack.RemoveAt(stack.Count - 1);
                     state[key] = 2;
                     return true;
                 }
                 foreach (string key in _keys.Keys.OrderBy(k => k, StringComparer.Ordinal))
-                    if (!Visit(key)) { Error(_keys[key].Path, ValidationCode.InvalidValue, $"découvertes requises en boucle (passant par « {key} »)."); return; }
+                {
+                    if (Visit(key)) continue;
+                    List<string> cycle = loop ?? new List<string> { key };
+                    string chain = string.Join(" → ", cycle.Concat(new[] { cycle[0] }).Select(k => $"« {k} »"));
+                    int at = secret is null ? -1 : cycle.IndexOf(secret);
+                    if (at < 0) { Error(_keys[cycle[0]].Path, ValidationCode.InvalidValue, $"découvertes requises en boucle : {chain}."); return; }
+                    // La boucle passe par le secret : la découverte d'avant le nomme explicitement.
+                    string before = cycle[(at + cycle.Count - 1) % cycle.Count];
+                    int index = 0;
+                    for (int i = 0; i < _keys[before].Requires.Count; i++) if (_keys[before].Requires[i] == secret) { index = i; break; }
+                    Error($"{_keys[before].Path}.{RequiresField(before)}.requires[{index}]", ValidationCode.InvalidValue,
+                        $"découvertes requises en boucle : {chain} ; l'Écho secret « {secret} » requiert implicitement tous les autres Échos.");
+                    return;
+                }
             }
         }
 
