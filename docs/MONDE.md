@@ -3100,7 +3100,8 @@ avec la date fournie à la reprise, comme une ouverture.
 - **Trois failles de la lune** (sur la place du Bourg, au moulin, sur la rive du lac) : des failles du V2.5 (deux vagues de loups-échos,
   refermer), de 22 h à 4 h, seulement les nuits de lune fendue. Première réussite : 300 d'expérience, 200 cuivre, trois poussières
   d'écho et le fait `fact.v3247.lune.faille_refermee` (haut fait « Nuit Rouge », apparence « Manteau de la Nuit Rouge »). **Une faille de
-  la lune ne punit jamais** : ni cicatrice, ni fait d'échec, ni conséquences ; manquée (le joueur ailleurs), elle n'est jamais perdue.
+  la lune ne punit jamais** : ni cicatrice, ni fait d'échec, ni conséquences ; manquée (le joueur ailleurs au chargement, ou restée ouverte jusqu'à sa fin en session continue : revue Codex de la PR #416),
+  elle est notée sans issue (ni échec compté, ni avis d'échec), jamais perdue.
 - **Marchands** du monde du catalogue (la zone `zone.vallons` et ses intérieurs, dont l'histoire est celle de cette zone ; ailleurs la Nuit
   Rouge ne ferme rien et n'y fait pas sortir les Échos) : tous fermés, sauf l'**auberge** (refuge) et **Vesprin, le colporteur de l'Envers**, sur la place du Bourg (en −1 094 ; −39,5 depuis la fusion de la V3.24.6b : à 4 m au moins de toute place d'un autre PNJ, à plus de 6 m des étals, du prévôt et de Mélisse, la commis de l'officine, à 2,8 m de qui il était ; poussière
   d'écho, potions, le livre « Nuit de la lune fendue », huile d'éclat, rune d'écho), présent seulement la nuit de lune fendue

@@ -493,6 +493,39 @@ public sealed class V3247LuneTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #416 : en session continue, une faille de la lune restée ouverte jusqu'à sa fin (le joueur ne l'a pas visitée)
+    /// est réglée sans issue, comme au rattrapage du chargement : ni échec compté, ni avis d'échec ou d'absence, ni cicatrice. Une faille
+    /// réussie pendant la nuit garde sa réussite.
+    /// </summary>
+    [Fact]
+    public void Faille_de_la_lune_restee_ouverte_en_session_continue_jamais_perdue()
+    {
+        // Le 21 à 3 h 50 du monde, pendant la Nuit Rouge : les failles de la nuit du 20 sont ouvertes, elles se ferment à 4 h.
+        AdventureSession a = At(21, 3 * 60 + 50, InRedNight);
+        WorldSession w = a.World;
+        Assert.Equal(MoonSky.Red, w.MoonSky);
+        var notices = new List<WorldEventNotice>();
+        for (int i = 0; i < 40; i++) notices.AddRange(w.Step().Events);
+        WorldEventDefinition[] rifts = w.Definition!.Events.Where(e => e.RedNight).ToArray();
+        Assert.Equal(3, rifts.Length);
+        Assert.All(rifts, e => Assert.Contains(w.WorldEvents, v => v.Event.Id == e.Id && v.Occurrence.Day == 20 && v.Rift != null));
+        // L'une est réussie pendant la nuit (comme à sa fermeture par le joueur) : elle le reste après la fin de la nuit.
+        WorldEventView won = w.WorldEvents.Single(v => v.Event.Id == "lune_faille_bourg");
+        w.SettleEvent(won.Event, won.Occurrence, EventOutcome.Won, null, notices);
+        for (int i = 0; i < 3000 && w.WorldEvents.Any(v => v.Event.RedNight); i++) notices.AddRange(w.Step().Events);
+        Assert.DoesNotContain(w.WorldEvents, v => v.Event.RedNight);
+        Assert.True(w.Zone.Time.Hour >= 4);
+        Assert.DoesNotContain(notices, n => rifts.Any(e => e.Id == n.Event)
+            && n.Kind is WorldEventNoticeKind.Lost or WorldEventNoticeKind.Missed or WorldEventNoticeKind.ScarBorn or WorldEventNoticeKind.ScarGrew);
+        foreach (WorldEventDefinition e in rifts)
+        {
+            SavedEvent x = w.Character.Events.Single(s => s.Id == WorldEventSchedule.RegistryKey("zone.vallons", e.Id));
+            Assert.Equal(e.Id == won.Event.Id ? (20L, EventOutcome.Won, 1L, 0L) : (20L, EventOutcome.None, 0L, 0L), (x.Last, x.Outcome, x.Won, x.Lost));
+        }
+        Assert.Single(notices, n => n.Kind == WorldEventNoticeKind.Won && n.Event == won.Event.Id);
+    }
+
     [Fact]
     public void Lieu_d_essai_lune_la_nuit_rouge_tombe_a_22_h()
     {
