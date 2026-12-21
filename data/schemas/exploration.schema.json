@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://eclats-du-seuil/schemas/exploration.schema.json",
   "title": "Éclats du Seuil — exploration récompensée",
-  "description": "Exploration récompensée (V3.19), version 2 (V3.24.1 : cloches des Sept Couronnes, salle cachée ; la version 1 est encore lue) : trésors cachés (visibles ou à découvrir par la fouille, un indice, le moment de la journée, le temps, la saison ou une découverte déjà faite), pierres gravées de l'histoire d'Orsédia, cartes au trésor (un objet du catalogue, une énigme et parfois un dessin ; on creuse au bon endroit), énigmes du Seuil (ordre, pierres à aligner, plaques à presser, symboles à associer) et chasses avec pistage (traces dans l'ordre jusqu'à la tanière d'une bête des populations de la zone), plus les rangs d'explorateur. Chaque découverte est faite une seule fois par personnage (sauvegarde v35, character.exploration). Documentation. La validation qui fait foi est celle du programme (ExplorationValidator), avec les zones reliées, le catalogue d'objets et les textes.",
+  "description": "Exploration récompensée (V3.19), version 2 (V3.24.1 : cloches des Sept Couronnes, salle cachée ; V3.24.8 : Échos-souvenirs ; la version 1 est encore lue) : trésors cachés (visibles ou à découvrir par la fouille, un indice, le moment de la journée, le temps, la saison ou une découverte déjà faite), pierres gravées de l'histoire d'Orsédia, cartes au trésor (un objet du catalogue, une énigme et parfois un dessin ; on creuse au bon endroit), énigmes du Seuil (ordre, pierres à aligner, plaques à presser, symboles à associer) et chasses avec pistage (traces dans l'ordre jusqu'à la tanière d'une bête des populations de la zone), plus les rangs d'explorateur. Chaque découverte est faite une seule fois par personnage (sauvegarde v35, character.exploration). Documentation. La validation qui fait foi est celle du programme (ExplorationValidator), avec les zones reliées, le catalogue d'objets et les textes.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "kind", "contentVersion", "data"],
   "properties": {
     "$schema": {"type": "string"},
-    "schemaVersion": {"enum": [1, 2], "description": "Version 2 (V3.24.1) : cloches des Sept Couronnes (bells) et salle cachée (crowns) ; la version 1 (V3.19, sans elles) est encore lue."},
+    "schemaVersion": {"enum": [1, 2], "description": "Version 2 (V3.24.1) : cloches des Sept Couronnes (bells) et salle cachée (crowns) ; V3.24.8 : Échos-souvenirs (echoes), ajoutés à la version 2 ; la version 1 (V3.19, sans eux) est encore lue."},
     "kind": {"const": "exploration"},
     "contentVersion": {"type": "string"},
     "data": {
@@ -20,7 +20,7 @@
           "description": "Rangs d'explorateur, du premier (à 0 découverte) au plus haut, chacun plus haut que le précédent.",
           "type": "array", "minItems": 1, "maxItems": 12,
           "items": {"type": "object", "additionalProperties": false, "required": ["at", "name"],
-            "properties": {"at": {"type": "integer", "minimum": 0, "maximum": 279}, "name": {"$ref": "#/$defs/text"}}}
+            "properties": {"at": {"type": "integer", "minimum": 0, "maximum": 295}, "name": {"$ref": "#/$defs/text"}}}
         },
         "treasures": {"type": "array", "maxItems": 128, "items": {"$ref": "#/$defs/treasure"}},
         "stones": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/stone"}},
@@ -32,7 +32,8 @@
           "description": "Version 2 (V3.24.1, décision de Damien du 19 décembre 2026) : ce que réveillent toutes les cloches : hall, trésor de la salle cachée des Sept Couronnes (il requiert toutes les cloches et rien d'autre ; l'ouvrir donne le Cerf d'Aube) ; stag, place du Cerf d'Aube, à moins de 30 m de la salle ; text, ce qui se passe à la dernière sonnée. Obligatoire avec des cloches.",
           "type": "object", "additionalProperties": false, "required": ["hall", "stag", "text"],
           "properties": {"hall": {"$ref": "#/$defs/id"}, "stag": {"$ref": "#/$defs/point"}, "text": {"$ref": "#/$defs/text"}}
-        }
+        },
+        "echoes": {"description": "Version 2 (V3.24.8, plan des Vallons encore plus loin, idée 5) : Échos-souvenirs, regardés une fois par personnage (revus sur place, relus au livre des Échos) ; au plus un secret (le treizième), montré quand tous les autres sont regardés.", "type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/echo"}}
       }
     }
   },
@@ -41,7 +42,7 @@
     "zone": {"type": "string", "pattern": "^zone\\.[a-z0-9_]+$"},
     "text": {"type": "string", "pattern": "^text(\\.[a-z0-9_]+)+$", "maxLength": 200},
     "point": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
-    "key": {"type": "string", "pattern": "^(treasure|stone|map|puzzle|hunt|bell)\\.[a-z][a-z0-9_]*$", "maxLength": 80},
+    "key": {"type": "string", "pattern": "^(treasure|stone|map|puzzle|hunt|bell|echo)\\.[a-z][a-z0-9_]*$", "maxLength": 80},
     "conditions": {
       "description": "Conditions, toutes facultatives : search (trésor caché tant qu'on n'a pas fouillé tout près), phases (night, dawn, day, dusk), weather (clear, cloudy, mist, drizzle, shower, storm, rain : toute pluie), seasons (spring, summer, autumn, winter), requires (découvertes déjà faites, par leur clé).",
       "type": "object",
@@ -187,6 +188,27 @@
         "text": {"$ref": "#/$defs/text"},
         "clue": {"$ref": "#/$defs/text"},
         "guardian": {"$ref": "#/$defs/id"},
+        "when": {"$ref": "#/$defs/conditions"},
+        "rewards": {"$ref": "#/$defs/rewards"}
+      }
+    },
+    "echo": {
+      "description": "V3.24.8 : un Écho-souvenir : une silhouette pâle qui rejoue sur place un morceau de l'histoire cachée des Vallons. Son nom, son témoin, sa place au livre des Échos (order, 1 à 16, unique : l'ordre du récit), sa silhouette (look), les pages de la scène (2 à 8 textes), un indice tout près tant qu'on ne l'a pas regardé, ses conditions (moment, temps, saison, découvertes requises) ; moon : une nuit de lune fendue seulement (la nuit ; phases absentes ou night seul) ; secret : le treizième, montré quand tous les autres Échos du catalogue sont regardés (aucune découverte requise).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "zone", "name", "witness", "order", "look", "position", "lines"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "zone": {"$ref": "#/$defs/zone"},
+        "name": {"$ref": "#/$defs/text"},
+        "witness": {"$ref": "#/$defs/text"},
+        "order": {"type": "integer", "minimum": 1, "maximum": 16},
+        "look": {"enum": ["passeur", "seuillard", "garde", "reine", "moine", "pecheuse", "chasseur", "capitaine", "crieur", "vendangeuse", "mineur", "voix", "vieille_reine"]},
+        "position": {"$ref": "#/$defs/point"},
+        "lines": {"type": "array", "minItems": 2, "maxItems": 8, "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+        "clue": {"$ref": "#/$defs/text"},
+        "moon": {"type": "boolean"},
+        "secret": {"type": "boolean"},
         "when": {"$ref": "#/$defs/conditions"},
         "rewards": {"$ref": "#/$defs/rewards"}
       }

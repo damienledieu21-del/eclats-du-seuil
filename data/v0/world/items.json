@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.39.0-provisoire",
+  "contentVersion": "0.40.0-provisoire",
   "data": {
     "slots": [
       {
@@ -4230,6 +4230,14 @@
         "icon": "quete",
         "type": "material",
         "rarity": "very_rare",
+        "stack": 1
+      },
+      {
+        "id": "item.epee_de_bois_du_prince",
+        "name": "Épée de bois du prince",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "rare",
         "stack": 1
       }
     ],

@@ -68,8 +68,8 @@ public class V27ReputationTests
     public void Versions_du_sous_lot()
     {
         Assert.Equal((19, 11), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema11));
-        Assert.Equal((46, 15, 14), (SaveValidator.CurrentSchemaVersion, SaveValidator.ReputationSince, SaveValidator.ScarsSince));   // V3.22 : rares nommées et arène du camp
-        Assert.Equal((19, "0.50.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((47, 15, 14), (SaveValidator.CurrentSchemaVersion, SaveValidator.ReputationSince, SaveValidator.ScarsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((19, "0.51.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { "villagers", "guard", "rangers", "bandits" }, Reputations.Factions);
         Assert.Equal(7, Reputations.Tiers.Count);
         // Ni le moteur, ni le journal, ni les scénarios.

@@ -150,7 +150,7 @@ public class V3246bForgeOfficineTests
         // Histoire en version 19 : 128 PNJ et 128 dialogues (64 avant) ; le prévôt, les deux commis et sœur Hildegarde.
         Assert.Equal((19, 18, 128, 128, 64, 64), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema18, StoryValidator.MaxNpcs, StoryValidator.MaxDialogues,
             StoryValidator.MaxNpcsBefore19, StoryValidator.MaxDialoguesBefore19));
-        Assert.Equal((19, "0.50.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));   // 0.49.0 : météo (PR #409)
+        Assert.Equal((19, "0.51.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));   // 0.49.0 : météo (PR #409)
         Assert.True(Story.Npcs.Count > 64);
         foreach (string npc in new[] { Provost, "npc.v3246b.commis_forge", "npc.v3246b.commis_officine", "npc.v3246b.soeur_infirmiere" }) Assert.True(Story.HasNpc(npc), npc);
         JsonObject story = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
@@ -161,8 +161,8 @@ public class V3246bForgeOfficineTests
 
         // Versions des données (textes 0.77.0, objets 0.39.0, métiers 0.22.0 ; 0.74.0, 0.37.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412 ;
         // textes 0.76.0, objets 0.38.0 : album complet, PR #413).
-        Assert.Equal("0.77.0-provisoire", Texts.ContentVersion);
-        Assert.Equal("0.39.0-provisoire", Items.ContentVersion);
+        Assert.Equal("0.78.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.40.0-provisoire", Items.ContentVersion);
         Assert.Equal("0.22.0-provisoire", Crafting.Value.ContentVersion);
         Assert.Equal("0.32.0-provisoire", V11TestData.ShippedMerchants.ContentVersion);
     }

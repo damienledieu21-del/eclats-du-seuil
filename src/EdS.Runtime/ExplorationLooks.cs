@@ -27,6 +27,12 @@ namespace EdS.Runtime
 
         /// <summary>V3.24.1 : le Cerf d'Aube, descendu des hautes pierres, qui attend qu'on ouvre la salle.</summary>
         Stag,
+
+        /// <summary>V3.24.8 : un Écho-souvenir pas encore regardé (<see cref="ExplorationMark.Look"/> : sa silhouette ; <see cref="ExplorationMark.Value"/> : sa place au livre).</summary>
+        Echo,
+
+        /// <summary>V3.24.8 : un Écho-souvenir déjà regardé (plus pâle ; il se revoit).</summary>
+        EchoSeen,
     }
 
     /// <summary>V3.23.26 : neige d'un trésor « sous la neige d'hiver » (le coffre des bergers).</summary>
@@ -178,6 +184,9 @@ namespace EdS.Runtime
                     return (12.0, 12.0, 3.2);   // V3.24.1 : le cercle des sept piliers couronnés, l'escalier au centre
                 case ExplorationMarkKind.Stag:
                     return (2.2, 0.7, 2.4);   // V3.24.1 : le Cerf d'Aube, bois compris
+                case ExplorationMarkKind.Echo:
+                case ExplorationMarkKind.EchoSeen:
+                    return MemoryEchoLooks.Size(look);   // V3.24.8 : la silhouette d'un Écho-souvenir
                 default:   // traces
                     return look switch
                     {
@@ -205,6 +214,8 @@ namespace EdS.Runtime
                 case ExplorationMarkKind.BellRung: return (0.86, 0.68, 0.3);   // sonnée : bronze doré
                 case ExplorationMarkKind.Hall: return (0.82, 0.8, 0.74);   // pierre blanche des Sept Couronnes
                 case ExplorationMarkKind.Stag: return (0.97, 0.9, 0.72);   // pelage pâle de l'aube
+                case ExplorationMarkKind.Echo: return MemoryEchoLooks.Tint(look, false);   // V3.24.8 : blanc bleuté, lueur violette
+                case ExplorationMarkKind.EchoSeen: return MemoryEchoLooks.Tint(look, true);
                 case ExplorationMarkKind.Trace:
                     return look == "sang" ? (0.45, 0.05, 0.04) : look == "branches" ? (0.42, 0.3, 0.18) : look == "poils" ? (0.85, 0.85, 0.82) : (0.25, 0.2, 0.15);
                 default:

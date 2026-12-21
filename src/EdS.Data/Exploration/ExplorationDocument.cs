@@ -29,6 +29,27 @@ namespace EdS.Data.Exploration
 
         /// <summary>V3.24.1 (version 2) : la salle cachée et le Cerf d'Aube, réveillés par toutes les cloches.</summary>
         public CrownsData? Crowns { get; set; }
+
+        /// <summary>V3.24.8 (version 2) : les Échos-souvenirs et le treizième, caché.</summary>
+        public List<EchoData?>? Echoes { get; set; }
+    }
+
+    /// <summary>V3.24.8 : un Écho-souvenir (une scène de l'histoire cachée des Vallons, rejouée sur place).</summary>
+    public sealed class EchoData
+    {
+        public string? Id { get; set; }
+        public string? Zone { get; set; }
+        public string? Name { get; set; }
+        public string? Witness { get; set; }
+        public int? Order { get; set; }
+        public string? Look { get; set; }
+        public PointData? Position { get; set; }
+        public List<string?>? Lines { get; set; }
+        public string? Clue { get; set; }
+        public bool? Moon { get; set; }
+        public bool? Secret { get; set; }
+        public ConditionsData? When { get; set; }
+        public ExplorationRewardsData? Rewards { get; set; }
     }
 
     /// <summary>V3.24.1 : une cloche perdue des Sept Couronnes.</summary>

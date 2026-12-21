@@ -58,7 +58,7 @@ public sealed class V3241ClochesTests
     {
         ExplorationLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((2, 2, 46, 42), (ExplorationValidator.CurrentSchemaVersion, Book.SchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.BellsSince));
+        Assert.Equal((2, 2, 47, 42), (ExplorationValidator.CurrentSchemaVersion, Book.SchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.BellsSince));
         Assert.Equal(7, Book.Bells.Count);
         Assert.Equal(Enumerable.Range(0, 7), Book.Bells.Select(b => b.Tone).OrderBy(t => t));   // chaque cloche a son son
         Assert.Equal(7, Book.Bells.Select(b => Texts.Get(b.Crown)).Distinct().Count());   // une par couronne
@@ -82,7 +82,7 @@ public sealed class V3241ClochesTests
         Assert.True(high.Contains(crowns.Hall.Position) && high.Contains(crowns.Stag), "salle et Cerf aux hautes pierres");
         // Toutes les découvertes comptent pour le dernier rang et le titre « Enfant des Vallons ».
         Assert.Equal(Book.All.Count, Book.Ranks[^1].At);
-        Assert.Equal(85, Book.All.Count);   // V3.24.5 : la pierre de l'orage ;   // V3.23.27 : le coffret et la stèle des saules dormants (82 avant)
+        Assert.Equal(99, Book.All.Count);   // V3.24.8 : treize Échos et la tombe sans nom ; V3.24.5 : la pierre de l'orage ;   // V3.23.27 : le coffret et la stèle des saules dormants (82 avant)
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class V3241ClochesTests
         Assert.Contains(ShippedMerchants.Merchants.Single(m => m.Id == "merchant.renart").Offers, o => o.Item == song.Item && o.Always);
         ItemDefinition whistle = ItemsCatalog.Item("item.sifflet_du_cerf_d_aube");
         Assert.Equal((1, "Sifflet du Cerf d'Aube"), (whistle.Stack, whistle.Name));
-        Assert.Equal("0.77.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.78.0-provisoire", Texts.ContentVersion);
     }
 
     [Fact]
@@ -113,8 +113,10 @@ public sealed class V3241ClochesTests
             JsonObject d = root["data"]!.AsObject();
             d.Remove("bells");
             d.Remove("crowns");
+            d.Remove("echoes");   // V3.24.8 : les Échos-souvenirs, en version 2 aussi, et la tombe sans nom qui requiert le treizième
             JsonArray t = d["treasures"]!.AsArray();
             t.Remove(t.Single(x => (string)x!["id"]! == "salle_des_sept_couronnes"));
+            t.Remove(t.Single(x => (string)x!["id"]! == "tombe_sans_nom"));
             JsonArray p = d["puzzles"]!.AsArray();   // les énigmes du V3.24.1 sont des énigmes ordinaires : elles restent
             Assert.NotEmpty(p);
             d["ranks"]!.AsArray()[^1]!["at"] = 72;

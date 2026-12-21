@@ -155,6 +155,7 @@ namespace EdS.Runtime
             ["item.braise_du_seuil"] = new[] { "ember", "fire", "crystal" },
             ["item.fragment_du_serment"] = new[] { "brokensword", "blade", "shard" },
             ["item.veille_aube"] = new[] { "legendarysword", "magicsword", "sword" },
+            ["item.epee_de_bois_du_prince"] = new[] { "woodensword", "sword", "toy" },   // V3.24.8 : l'épée de bois que Galeran avait taillée pour le prince
             // V3.19 : cartes au trésor et récompenses de l'exploration récompensée.
             ["item.carte_du_vieux_saule"] = new[] { "treasuremap", "map", "scroll", "parchment" },
             ["item.carte_des_contrebandiers"] = new[] { "treasuremap", "map", "scroll", "parchment" },

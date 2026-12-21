@@ -60,7 +60,7 @@ public class V3249AlbumCompletTests
         Assert.DoesNotContain(Catalog.Trophies, t => t.Piece == Piece);
         Assert.Single(Catalog.Exploits, x => x.Reward?.Piece != null);   // le seul haut fait qui remet un meuble
         // Aucun format de sauvegarde ne change.
-        Assert.Equal(46, SaveValidator.CurrentSchemaVersion);
+        Assert.Equal(47, SaveValidator.CurrentSchemaVersion);
     }
 
     [Fact]
@@ -210,8 +210,8 @@ public class V3249AlbumCompletTests
                      "text.v3249.exploit.album_complet.text", "text.v3249.titre.album_complet" })
             Assert.True(Texts.Has(key), key);
         Assert.Contains("{0}", Texts.Get("text.ui.v3249.collections.piece"), StringComparison.Ordinal);
-        Assert.Equal("0.77.0-provisoire", Texts.ContentVersion);
-        Assert.Equal("0.12.0-provisoire", Catalog.ContentVersion);
+        Assert.Equal("0.78.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.13.0-provisoire", Catalog.ContentVersion);   // V3.24.8 : 0.13.0 (Échos qui racontent)
         // Le texte du haut fait dit le vrai nombre de cartes.
         Assert.Contains(Postcards.All.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Texts.Get("text.v3249.exploit.album_complet.text"), StringComparison.Ordinal);
         Assert.True(JournalLayout.Lines(Texts.Get("text.v3249.exploit.album_complet.text"), 16, 600) <= 3);

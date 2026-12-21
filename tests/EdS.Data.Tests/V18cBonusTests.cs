@@ -104,7 +104,7 @@ public class V18cBonusTests : IDisposable
     public void Catalogue_en_version_7_objets_de_bonus_livres()
     {
         ItemCatalog items = ItemsCatalog;
-        Assert.Equal((10, 10, "0.39.0-provisoire"), (items.SchemaVersion, ItemValidator.CurrentSchemaVersion, items.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((10, 10, "0.40.0-provisoire"), (items.SchemaVersion, ItemValidator.CurrentSchemaVersion, items.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { 30, 45, 60 }, items.BoonMinutes);
         // La qualité décide de la durée : 30, 45, 60 minutes de jeu, en ticks logiques de 50 ms.
         Assert.Equal((36_000, 54_000, 72_000), (items.BoonTicks(items.Item(Vigueur)), items.BoonTicks(items.Item(Garde)), items.BoonTicks(items.Item(Seuil))));
@@ -568,7 +568,7 @@ public class V18cBonusTests : IDisposable
     [Fact]
     public void Sauvegarde_en_version_12_ecrite_et_relue_a_l_identique()
     {
-        Assert.Equal((46, 12), (SaveValidator.CurrentSchemaVersion, SaveValidator.BoonsSince));   // V2.26 : 18 (registre purgé, secteurs) ; V2.16 : 17 (aspect du héros) ; V2.10 : 16 (stock) ; V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements)   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((47, 12), (SaveValidator.CurrentSchemaVersion, SaveValidator.BoonsSince));   // V2.26 : 18 (registre purgé, secteurs) ; V2.16 : 17 (aspect du héros) ; V2.10 : 16 (stock) ; V2.7 : 15 (réputation) ; V2.6 : 14 (cicatrices) ; V2.5 : 13 (registre des événements)   // V3.22 : rares nommées et arène du camp
         string text = Written(new SavedBoon(BoonKind.Weapon, Pierre, 1), new SavedBoon(BoonKind.Meal, Ragout, BoonKinds.MaxTicks));
         Assert.Contains(SaveVersion.Current + ",", text, StringComparison.Ordinal);   // V2.5 : 13
         Assert.Contains("      \"boons\": [{\"kind\": \"meal\", \"item\": \"item.test_ragout\", \"ticks\": 72000}, {\"kind\": \"weapon\", \"item\": \"item.pierre_a_aiguiser\", \"ticks\": 1}],\n",

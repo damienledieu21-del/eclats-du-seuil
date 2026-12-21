@@ -2,7 +2,7 @@
   "$schema": "../../schemas/exploration.schema.json",
   "schemaVersion": 2,
   "kind": "exploration",
-  "contentVersion": "0.5.0-provisoire",
+  "contentVersion": "0.6.0-provisoire",
   "data": {
     "ranks": [
       {
@@ -30,7 +30,7 @@
         "name": "text.v319.rank.cartographe"
       },
       {
-        "at": 85,
+        "at": 99,
         "name": "text.v319.rank.grand_cartographe"
       }
     ],
@@ -929,6 +929,32 @@
           ],
           "money": 180,
           "xp": 60
+        }
+      },
+      {
+        "id": "tombe_sans_nom",
+        "zone": "zone.vallons",
+        "name": "text.v3248.treasure.tombe_sans_nom.name",
+        "look": "cache",
+        "position": [
+          -1226,
+          -703
+        ],
+        "text": "text.v3248.treasure.tombe_sans_nom.text",
+        "clue": "text.v3248.treasure.tombe_sans_nom.clue",
+        "hidden": {
+          "requires": [
+            "echo.la_derniere_nuit"
+          ]
+        },
+        "rewards": {
+          "items": [
+            {
+              "item": "item.epee_de_bois_du_prince",
+              "count": 1
+            }
+          ],
+          "xp": 300
         }
       }
     ],
@@ -2887,6 +2913,371 @@
         22
       ],
       "text": "text.v3241.crowns.text"
-    }
+    },
+    "echoes": [
+      {
+        "id": "le_gue_des_ames",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.le_gue_des_ames.name",
+        "witness": "text.v3248.echo.le_gue_des_ames.witness",
+        "order": 1,
+        "look": "passeur",
+        "position": [
+          364,
+          620
+        ],
+        "lines": [
+          "text.v3248.echo.le_gue_des_ames.p1",
+          "text.v3248.echo.le_gue_des_ames.p2",
+          "text.v3248.echo.le_gue_des_ames.p3",
+          "text.v3248.echo.le_gue_des_ames.p4",
+          "text.v3248.echo.le_gue_des_ames.p5"
+        ],
+        "clue": "text.v3248.echo.le_gue_des_ames.clue",
+        "when": {
+          "phases": [
+            "dawn"
+          ],
+          "weather": [
+            "mist"
+          ]
+        },
+        "rewards": {
+          "xp": 400
+        }
+      },
+      {
+        "id": "les_douze",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.les_douze.name",
+        "witness": "text.v3248.echo.les_douze.witness",
+        "order": 2,
+        "look": "seuillard",
+        "position": [
+          182,
+          1226
+        ],
+        "lines": [
+          "text.v3248.echo.les_douze.p1",
+          "text.v3248.echo.les_douze.p2",
+          "text.v3248.echo.les_douze.p3",
+          "text.v3248.echo.les_douze.p4",
+          "text.v3248.echo.les_douze.p5"
+        ],
+        "clue": "text.v3248.echo.les_douze.clue",
+        "when": {
+          "phases": [
+            "dusk"
+          ]
+        },
+        "rewards": {
+          "xp": 400
+        }
+      },
+      {
+        "id": "la_veille_de_galeran",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.la_veille_de_galeran.name",
+        "witness": "text.v3248.echo.la_veille_de_galeran.witness",
+        "order": 3,
+        "look": "garde",
+        "position": [
+          1728,
+          812
+        ],
+        "lines": [
+          "text.v3248.echo.la_veille_de_galeran.p1",
+          "text.v3248.echo.la_veille_de_galeran.p2",
+          "text.v3248.echo.la_veille_de_galeran.p3",
+          "text.v3248.echo.la_veille_de_galeran.p4",
+          "text.v3248.echo.la_veille_de_galeran.p5"
+        ],
+        "clue": "text.v3248.echo.la_veille_de_galeran.clue",
+        "when": {
+          "phases": [
+            "night"
+          ]
+        },
+        "rewards": {
+          "xp": 400
+        }
+      },
+      {
+        "id": "la_reine_et_l_abbe",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.la_reine_et_l_abbe.name",
+        "witness": "text.v3248.echo.la_reine_et_l_abbe.witness",
+        "order": 4,
+        "look": "moine",
+        "position": [
+          1712,
+          150
+        ],
+        "lines": [
+          "text.v3248.echo.la_reine_et_l_abbe.p1",
+          "text.v3248.echo.la_reine_et_l_abbe.p2",
+          "text.v3248.echo.la_reine_et_l_abbe.p3",
+          "text.v3248.echo.la_reine_et_l_abbe.p4",
+          "text.v3248.echo.la_reine_et_l_abbe.p5"
+        ],
+        "clue": "text.v3248.echo.la_reine_et_l_abbe.clue",
+        "when": {
+          "phases": [
+            "dusk"
+          ]
+        },
+        "rewards": {
+          "xp": 400
+        }
+      },
+      {
+        "id": "la_porte",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.la_porte.name",
+        "witness": "text.v3248.echo.la_porte.witness",
+        "order": 5,
+        "look": "seuillard",
+        "position": [
+          42,
+          29
+        ],
+        "lines": [
+          "text.v3248.echo.la_porte.p1",
+          "text.v3248.echo.la_porte.p2",
+          "text.v3248.echo.la_porte.p3",
+          "text.v3248.echo.la_porte.p4",
+          "text.v3248.echo.la_porte.p5"
+        ],
+        "clue": "text.v3248.echo.la_porte.clue",
+        "moon": true,
+        "when": {
+          "phases": [
+            "night"
+          ]
+        },
+        "rewards": {
+          "xp": 500
+        }
+      },
+      {
+        "id": "la_lune_dans_le_lac",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.la_lune_dans_le_lac.name",
+        "witness": "text.v3248.echo.la_lune_dans_le_lac.witness",
+        "order": 6,
+        "look": "pecheuse",
+        "position": [
+          14,
+          -870
+        ],
+        "lines": [
+          "text.v3248.echo.la_lune_dans_le_lac.p1",
+          "text.v3248.echo.la_lune_dans_le_lac.p2",
+          "text.v3248.echo.la_lune_dans_le_lac.p3",
+          "text.v3248.echo.la_lune_dans_le_lac.p4",
+          "text.v3248.echo.la_lune_dans_le_lac.p5"
+        ],
+        "clue": "text.v3248.echo.la_lune_dans_le_lac.clue",
+        "moon": true,
+        "when": {
+          "phases": [
+            "night"
+          ]
+        },
+        "rewards": {
+          "xp": 500
+        }
+      },
+      {
+        "id": "le_premier_echo",
+        "zone": "zone.envers_vallons",
+        "name": "text.v3248.echo.le_premier_echo.name",
+        "witness": "text.v3248.echo.le_premier_echo.witness",
+        "order": 7,
+        "look": "voix",
+        "position": [
+          1555,
+          -655
+        ],
+        "lines": [
+          "text.v3248.echo.le_premier_echo.p1",
+          "text.v3248.echo.le_premier_echo.p2",
+          "text.v3248.echo.le_premier_echo.p3",
+          "text.v3248.echo.le_premier_echo.p4",
+          "text.v3248.echo.le_premier_echo.p5"
+        ],
+        "clue": "text.v3248.echo.le_premier_echo.clue",
+        "rewards": {
+          "xp": 500
+        }
+      },
+      {
+        "id": "les_loups_qui_reviennent",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.les_loups_qui_reviennent.name",
+        "witness": "text.v3248.echo.les_loups_qui_reviennent.witness",
+        "order": 8,
+        "look": "chasseur",
+        "position": [
+          -826,
+          768
+        ],
+        "lines": [
+          "text.v3248.echo.les_loups_qui_reviennent.p1",
+          "text.v3248.echo.les_loups_qui_reviennent.p2",
+          "text.v3248.echo.les_loups_qui_reviennent.p3",
+          "text.v3248.echo.les_loups_qui_reviennent.p4",
+          "text.v3248.echo.les_loups_qui_reviennent.p5"
+        ],
+        "clue": "text.v3248.echo.les_loups_qui_reviennent.clue",
+        "when": {
+          "phases": [
+            "dawn"
+          ],
+          "seasons": [
+            "autumn",
+            "winter"
+          ]
+        },
+        "rewards": {
+          "xp": 400
+        }
+      },
+      {
+        "id": "le_crieur",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.le_crieur.name",
+        "witness": "text.v3248.echo.le_crieur.witness",
+        "order": 9,
+        "look": "crieur",
+        "position": [
+          -1030,
+          -52
+        ],
+        "lines": [
+          "text.v3248.echo.le_crieur.p1",
+          "text.v3248.echo.le_crieur.p2",
+          "text.v3248.echo.le_crieur.p3",
+          "text.v3248.echo.le_crieur.p4",
+          "text.v3248.echo.le_crieur.p5"
+        ],
+        "clue": "text.v3248.echo.le_crieur.clue",
+        "when": {
+          "phases": [
+            "day"
+          ],
+          "weather": [
+            "rain"
+          ]
+        },
+        "rewards": {
+          "xp": 400
+        }
+      },
+      {
+        "id": "la_veuve_des_vendanges",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.la_veuve_des_vendanges.name",
+        "witness": "text.v3248.echo.la_veuve_des_vendanges.witness",
+        "order": 10,
+        "look": "vendangeuse",
+        "position": [
+          -1262,
+          -668
+        ],
+        "lines": [
+          "text.v3248.echo.la_veuve_des_vendanges.p1",
+          "text.v3248.echo.la_veuve_des_vendanges.p2",
+          "text.v3248.echo.la_veuve_des_vendanges.p3",
+          "text.v3248.echo.la_veuve_des_vendanges.p4",
+          "text.v3248.echo.la_veuve_des_vendanges.p5"
+        ],
+        "clue": "text.v3248.echo.la_veuve_des_vendanges.clue",
+        "when": {
+          "phases": [
+            "day"
+          ]
+        },
+        "rewards": {
+          "xp": 400
+        }
+      },
+      {
+        "id": "le_nom_qu_on_n_a_pas_crie",
+        "zone": "zone.envers_vallons",
+        "name": "text.v3248.echo.le_nom_qu_on_n_a_pas_crie.name",
+        "witness": "text.v3248.echo.le_nom_qu_on_n_a_pas_crie.witness",
+        "order": 11,
+        "look": "vendangeuse",
+        "position": [
+          -1470,
+          492
+        ],
+        "lines": [
+          "text.v3248.echo.le_nom_qu_on_n_a_pas_crie.p1",
+          "text.v3248.echo.le_nom_qu_on_n_a_pas_crie.p2",
+          "text.v3248.echo.le_nom_qu_on_n_a_pas_crie.p3",
+          "text.v3248.echo.le_nom_qu_on_n_a_pas_crie.p4",
+          "text.v3248.echo.le_nom_qu_on_n_a_pas_crie.p5"
+        ],
+        "clue": "text.v3248.echo.le_nom_qu_on_n_a_pas_crie.clue",
+        "rewards": {
+          "xp": 500
+        }
+      },
+      {
+        "id": "le_dernier_mineur",
+        "zone": "zone.mine_filons",
+        "name": "text.v3248.echo.le_dernier_mineur.name",
+        "witness": "text.v3248.echo.le_dernier_mineur.witness",
+        "order": 12,
+        "look": "mineur",
+        "position": [
+          -27,
+          26
+        ],
+        "lines": [
+          "text.v3248.echo.le_dernier_mineur.p1",
+          "text.v3248.echo.le_dernier_mineur.p2",
+          "text.v3248.echo.le_dernier_mineur.p3",
+          "text.v3248.echo.le_dernier_mineur.p4",
+          "text.v3248.echo.le_dernier_mineur.p5"
+        ],
+        "clue": "text.v3248.echo.le_dernier_mineur.clue",
+        "rewards": {
+          "xp": 500
+        }
+      },
+      {
+        "id": "la_derniere_nuit",
+        "zone": "zone.vallons",
+        "name": "text.v3248.echo.la_derniere_nuit.name",
+        "witness": "text.v3248.echo.la_derniere_nuit.witness",
+        "order": 13,
+        "look": "vieille_reine",
+        "position": [
+          1775,
+          103
+        ],
+        "lines": [
+          "text.v3248.echo.la_derniere_nuit.p1",
+          "text.v3248.echo.la_derniere_nuit.p2",
+          "text.v3248.echo.la_derniere_nuit.p3",
+          "text.v3248.echo.la_derniere_nuit.p4",
+          "text.v3248.echo.la_derniere_nuit.p5",
+          "text.v3248.echo.la_derniere_nuit.p6"
+        ],
+        "clue": "text.v3248.echo.la_derniere_nuit.clue",
+        "secret": true,
+        "when": {
+          "phases": [
+            "night"
+          ]
+        },
+        "rewards": {
+          "xp": 800
+        }
+      }
+    ]
   }
 }
