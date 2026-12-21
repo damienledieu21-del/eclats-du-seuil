@@ -14,6 +14,10 @@ namespace EdS.Game
     /// un dôme de neige tassée d'où dépasse un coin de son couvercle (<see cref="TreasureSnow.Buried"/>) ; F le dégage et l'ouvre : la neige
     /// repoussée en bourrelet autour, une bouffée de neige au moment où il s'ouvre (<see cref="TreasureSnow.Dug"/>). Hors de l'hiver, un coffre
     /// ordinaire.
+    /// V3.24.8 (les Échos qui racontent) : un Écho-souvenir est une silhouette pâle et translucide (corps, tête, l'objet du témoin : la lance du
+    /// garde, la lanterne du passeur, la cloche du crieur…), sur un cercle de lueur au sol, qui respire lentement
+    /// (<see cref="MemoryEchoLooks.Breath"/>) ; regardé, il pâlit (<see cref="MemoryEchoLooks.Alpha"/>). Sans le shader des particules d'URP,
+    /// une forme pâle opaque : un Écho ne devient jamais invisible.
     /// </summary>
     public sealed class ExplorationView
     {
@@ -42,6 +46,20 @@ namespace EdS.Game
         private readonly List<string> _gone = new List<string>();
         private float _sinceSync;
 
+        /// <summary>V3.24.8 : un Écho-souvenir dessiné : ses rendus, sa teinte, son opacité et sa place au livre (son rythme de respiration).</summary>
+        private sealed class EchoGlow
+        {
+            public Renderer[] Renderers;
+            public Color Tint;
+            public float Alpha;
+            public int Order;
+            public Material Owned;   // son matériau translucide (détruit avec lui), ou null
+        }
+
+        private readonly Dictionary<string, EchoGlow> _echoGlows = new Dictionary<string, EchoGlow>();
+        private MaterialPropertyBlock _echoBlock;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
         public ExplorationView()
         {
             _root = new GameObject("Exploration (V3.19)");
@@ -55,6 +73,8 @@ namespace EdS.Game
             foreach (Material m in StagOwned) if (m != null) Object.Destroy(m);
             StagOwned.Clear();
             StagTints.Clear();
+            foreach (EchoGlow g in _echoGlows.Values) if (g.Owned != null) Object.Destroy(g.Owned);   // V3.24.8
+            _echoGlows.Clear();
         }
 
         /// <summary>
@@ -118,6 +138,7 @@ namespace EdS.Game
             if (a == null) return;
             PrewarmBells(a);   // V3.24.1 (relecture de la PR #401) : les sept notes synthétisées d'avance, une par image
             SoundBells(a);   // V3.24.1 : chaque image, pour que le coup parte avec la touche
+            BreatheEchoes();   // V3.24.8 : chaque image, la lueur des Échos-souvenirs
             _sinceSync += deltaTime;
             if (_sinceSync < 0.25f && _shown.Count > 0) return;
             _sinceSync = 0f;
@@ -133,6 +154,7 @@ namespace EdS.Game
                 if (s != null && s.State != null && s.State.EndsWith("/" + TreasureSnow.Buried) && m.Snow == TreasureSnow.Dug)
                     Uncovered = StyleWorld.OnGround(new Vector3((float)m.X, 0f, (float)m.Z));
                 if (s != null && s.Root != null) Object.Destroy(s.Root);
+                DropEcho(m.Key);
                 _shown[m.Key] = new Shown { Root = Build(m), State = m.State };
             }
             _gone.Clear();
@@ -141,6 +163,7 @@ namespace EdS.Game
             {
                 if (_shown[key].Root != null) Object.Destroy(_shown[key].Root);
                 _shown.Remove(key);
+                DropEcho(key);
             }
         }
 
@@ -184,6 +207,10 @@ namespace EdS.Game
                     break;
                 case ExplorationMarkKind.Stag:
                     Stag(t, h, color);
+                    break;
+                case ExplorationMarkKind.Echo:
+                case ExplorationMarkKind.EchoSeen:
+                    EchoFigure(holder, m, l, w, h, color);   // V3.24.8
                     break;
                 default:
                     Trace(t, m, l, w, h, color);
@@ -283,6 +310,91 @@ namespace EdS.Game
                     Box(PrimitiveType.Cube, "pierre", new Color(0.42f, 0.4f, 0.38f), t, new Vector3(l, h, w), new Vector3(0f, h / 2f, 0f));
                     Box(PrimitiveType.Cube, "signe", color, t, new Vector3(l * 0.6f, h * 0.4f, 0.03f), new Vector3(0f, h * 0.6f, w / 2f + 0.02f));
                     break;
+            }
+        }
+
+        /// <summary>
+        /// V3.24.8 : la silhouette d'un Écho-souvenir : un corps et une tête de lumière pâle (la voix d'en face : une forme haute sans tête),
+        /// l'objet du témoin (lance, lanterne, cloche, épée de bois de la reine), un cercle de lueur au sol. Matériau translucide additif, un par
+        /// Écho (sa lueur respire) ; sans le shader, une forme pâle opaque.
+        /// </summary>
+        private void EchoFigure(GameObject holder, ExplorationMark m, float l, float w, float h, Color color)
+        {
+            Transform t = holder.transform;
+            bool seen = m.Kind == ExplorationMarkKind.EchoSeen;
+            float alpha = (float)MemoryEchoLooks.Alpha(seen);
+            Material glow = EchoMaterial(color, alpha);
+            Material Mat(Color c) => glow != null ? glow : MaterialFor(c);
+            var renderers = new List<Renderer>();
+            Transform Piece(PrimitiveType shape, string name, Vector3 scale, Vector3 at)
+            {
+                Transform p = Box(shape, name, color, t, scale, at);
+                Renderer r = p.GetComponent<Renderer>();
+                r.sharedMaterial = Mat(color);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderers.Add(r);
+                return p;
+            }
+            if (m.Look == "voix")
+            {
+                Piece(PrimitiveType.Capsule, "voix", new Vector3(l, h * 0.5f, w), new Vector3(0f, h * 0.5f, 0f));
+                Piece(PrimitiveType.Sphere, "bouche", new Vector3(l * 0.5f, l * 0.5f, l * 0.5f), new Vector3(0f, h * 0.82f, w * 0.3f));
+            }
+            else
+            {
+                float body = h * 0.8f;
+                Piece(PrimitiveType.Capsule, "corps", new Vector3(l, body / 2f, w), new Vector3(0f, body / 2f, 0f));
+                Piece(PrimitiveType.Sphere, "tete", new Vector3(0.26f, 0.3f, 0.26f), new Vector3(0f, body + 0.12f, 0f));
+                float prop = (float)MemoryEchoLooks.Prop(m.Look);
+                if (m.Look == "garde")
+                    Piece(PrimitiveType.Cylinder, "lance", new Vector3(0.05f, prop / 2f, 0.05f), new Vector3(l * 0.6f, prop / 2f, 0.1f));
+                else if (prop > 0f)
+                    Piece(PrimitiveType.Sphere, m.Look == "crieur" ? "cloche" : "lanterne", new Vector3(0.18f, 0.22f, 0.18f), new Vector3(l * 0.55f, prop, 0.25f));
+                if (m.Look == "vieille_reine")
+                    Piece(PrimitiveType.Cube, "epee_de_bois", new Vector3(0.05f, 0.45f, 0.08f), new Vector3(0f, body * 0.55f, w * 0.55f));
+            }
+            Piece(PrimitiveType.Cylinder, "lueur", new Vector3(1.6f, 0.01f, 1.6f), new Vector3(0f, 0.02f, 0f));
+            _echoGlows[m.Key] = new EchoGlow { Renderers = renderers.ToArray(), Tint = color, Alpha = alpha, Order = m.Value, Owned = glow };
+        }
+
+        /// <summary>V3.24.8 : un Écho défait ou reconstruit : sa lueur ne respire plus, son matériau est détruit.</summary>
+        private void DropEcho(string key)
+        {
+            EchoGlow g;
+            if (!_echoGlows.TryGetValue(key, out g)) return;
+            if (g.Owned != null) Object.Destroy(g.Owned);
+            _echoGlows.Remove(key);
+        }
+
+        /// <summary>V3.24.8 : matériau translucide additif d'un Écho (null sans le shader des particules d'URP).</summary>
+        private Material EchoMaterial(Color color, float alpha)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) return null;
+            var material = new Material(shader);
+            ParticleBlend blend = ParticleRules.Blend(4);   // additif
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", blend.Blend);
+            material.SetFloat("_SrcBlend", blend.Src);
+            material.SetFloat("_DstBlend", blend.Dst);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = ParticleRules.TransparentQueue;
+            material.SetColor(BaseColorId, new Color(color.r, color.g, color.b, alpha));
+            return material;
+        }
+
+        /// <summary>V3.24.8 : chaque image, la lueur de chaque Écho dessiné respire à son rythme (bloc de propriétés, aucune copie de matériau).</summary>
+        private void BreatheEchoes()
+        {
+            if (_echoGlows.Count == 0) return;
+            if (_echoBlock == null) _echoBlock = new MaterialPropertyBlock();
+            foreach (EchoGlow g in _echoGlows.Values)
+            {
+                float k = (float)MemoryEchoLooks.Breath(Time.time, g.Order);
+                _echoBlock.SetColor("_BaseColor", new Color(g.Tint.r * k, g.Tint.g * k, g.Tint.b * k, g.Alpha * k));
+                foreach (Renderer r in g.Renderers) if (r != null) r.SetPropertyBlock(_echoBlock);
             }
         }
 
