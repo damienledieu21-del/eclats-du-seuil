@@ -27096,9 +27096,24 @@
                 "if": "questAt",
                 "id": "quest.v3248.le_nom_gratte",
                 "step": "choix"
+              },
+              {
+                "if": "hasItem",
+                "id": "item.epee_de_bois_du_prince",
+                "value": 1
               }
             ],
             "node": "v3248_choix"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questAt",
+                "id": "quest.v3248.le_nom_gratte",
+                "step": "choix"
+              }
+            ],
+            "node": "v3248_sans_epee"
           },
           {
             "conditions": [
@@ -27572,6 +27587,24 @@
             ]
           },
           {
+            "id": "v3248_sans_epee",
+            "text": "text.v3248.ysarn.sans_epee",
+            "choices": [
+              {
+                "text": "text.v3248.ysarn.sans_epee.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ]
+          },
+          {
             "id": "v3248_choix",
             "text": "text.v3248.ysarn.choix",
             "choices": [
@@ -27607,7 +27640,13 @@
               },
               {
                 "text": "text.v3248.ysarn.choix.garder",
-                "conditions": [],
+                "conditions": [
+                  {
+                    "if": "hasItem",
+                    "id": "item.epee_de_bois_du_prince",
+                    "value": 1
+                  }
+                ],
                 "effects": [
                   {
                     "do": "setFact",

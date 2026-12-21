@@ -2993,7 +2993,9 @@ creux, poser l'épée au pied de la pierre) ou **le garder** (comme elle l'a vou
 (découverte du journal) et sa ligne de la chronique du Bourg ; 2 500 points et 500 cuivre. Hauts faits : « Douze témoins », « Les Échos qui
 racontent » (titre **Témoin de la Rupture**), « Le nom gratté » (apparence **Voile de la Veuve**, de collection comme celles du V3.17).
 Chez Ysarn, les offres restent jamais masquées (« Autre chose à me demander ? » sur l'offre et l'attente des éclats du V2.57 et sur le
-choix) ; le choix et l'attente passent avant l'attente des éclats.
+choix) ; le choix et l'attente passent avant l'attente des éclats. Les deux réponses du choix demandent l'épée de bois au sac ; elle
+ne se perd pas (sans valeur, aucun marchand ne l'achète ; aucun geste ne jette un objet) ; rangée au coffre, Ysarn attend qu'on la rapporte
+(« Et l'épée ? », nœud `v3248_sans_epee`), et le choix revient avec elle.
 
 **Formats et versions** : exploration (genre `echo` au schéma 2, contenu 0.6.0), **sauvegarde v47** (« echo.… » dans `exploration.done`),
 textes 0.77.0 (0.75.0 et 0.76.0 sont pris par la V3.24.9, onglet Chronique et album complet), histoire 0.50.0, objets 0.39.0, collections 0.13.0, chronique 0.2.0 ([DONNEES.md](DONNEES.md#exploration-récompensée-v319)) ;
