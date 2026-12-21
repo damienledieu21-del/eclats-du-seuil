@@ -50,6 +50,7 @@ namespace EdS.Data.Json
                     ["hunts"] = (v, p) => d.Hunts = Limited(v, p, ExplorationValidator.MaxHunts, "chasses", (e, ip) => ReadHunt(input, e, ip)),
                     ["bells"] = (v, p) => d.Bells = Limited(v, p, ExplorationValidator.MaxBells, "cloches", (e, ip) => ReadBell(input, e, ip)),   // V3.24.1 (version 2)
                     ["crowns"] = (v, p) => d.Crowns = ReadCrowns(input, v, p),
+                    ["echoes"] = (v, p) => d.Echoes = Limited(v, p, ExplorationValidator.MaxEchoes, "Échos-souvenirs", (e, ip) => ReadEcho(input, e, ip)),   // V3.24.8
                 });
                 document.Data = ok ? d : null;
             });
@@ -226,6 +227,28 @@ namespace EdS.Data.Json
                 ["text"] = (v, p) => x.Text = input.Text(v, p),
                 ["clue"] = (v, p) => x.Clue = input.Text(v, p),
                 ["guardian"] = (v, p) => x.Guardian = input.Text(v, p),
+                ["when"] = (v, p) => x.When = ReadConditions(input, v, p),
+                ["rewards"] = (v, p) => x.Rewards = ReadRewards(input, v, p),
+            }) ? x : null;
+        }
+
+        /// <summary>V3.24.8 (version 2) : un Écho-souvenir.</summary>
+        private static EchoData? ReadEcho(JsonInput input, JsonElement element, string path)
+        {
+            var x = new EchoData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["id"] = (v, p) => x.Id = input.Text(v, p),
+                ["zone"] = (v, p) => x.Zone = input.Text(v, p),
+                ["name"] = (v, p) => x.Name = input.Text(v, p),
+                ["witness"] = (v, p) => x.Witness = input.Text(v, p),
+                ["order"] = (v, p) => x.Order = input.Int32(v, p),
+                ["look"] = (v, p) => x.Look = input.Text(v, p),
+                ["position"] = (v, p) => x.Position = ScenarioJsonReader.ReadPoint(input, v, p),
+                ["lines"] = (v, p) => x.Lines = Names(input, v, p, ExplorationValidator.MaxEchoLines),
+                ["clue"] = (v, p) => x.Clue = input.Text(v, p),
+                ["moon"] = (v, p) => x.Moon = input.Boolean(v, p),
+                ["secret"] = (v, p) => x.Secret = input.Boolean(v, p),
                 ["when"] = (v, p) => x.When = ReadConditions(input, v, p),
                 ["rewards"] = (v, p) => x.Rewards = ReadRewards(input, v, p),
             }) ? x : null;
