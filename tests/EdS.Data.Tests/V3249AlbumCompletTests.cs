@@ -37,7 +37,7 @@ public class V3249AlbumCompletTests
     [Fact]
     public void Le_haut_fait_l_exige_toutes_les_cartes_et_donne_un_titre_et_un_meuble_sans_puissance()
     {
-        Assert.Equal((4, 3, 4), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ArenaMetricsSince, CollectionsValidator.PostcardsSince));
+        Assert.Equal((5, 3, 4), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ArenaMetricsSince, CollectionsValidator.PostcardsSince));
         Exploit e = Catalog.ExploitById(ExploitId)!;
         Assert.Equal(("exploration", 50, false), (e.Category, e.Points, e.Hidden));
         Assert.Equal(CollectionMetric.Postcards, e.When.Metric);
@@ -58,9 +58,9 @@ public class V3249AlbumCompletTests
         Assert.Equal(LotCModels.ForItem("item.trophee_brisaille"), LotCModels.ForItem(Piece));   // un modèle à l'écran : le socle des trophées, en attendant le sien
         Assert.False(LotCModels.Find("C_IN1_G0_03")!.Linked);   // le tableau des contrats de la guilde n'est pas détourné
         Assert.DoesNotContain(Catalog.Trophies, t => t.Piece == Piece);
-        Assert.Single(Catalog.Exploits, x => x.Reward?.Piece != null);   // le seul haut fait qui remet un meuble
+        Assert.Equal(2, Catalog.Exploits.Count(x => x.Reward?.Piece != null));   // avec l'enseigne du maître artisan (V3.24.6d), les seuls hauts faits qui remettent un meuble
         // Aucun format de sauvegarde ne change.
-        Assert.Equal(47, SaveValidator.CurrentSchemaVersion);
+        Assert.Equal(48, SaveValidator.CurrentSchemaVersion);
     }
 
     [Fact]
@@ -77,9 +77,20 @@ public class V3249AlbumCompletTests
         exploits.RemoveAt(at);
         JsonArray titles = root["data"]!["titles"]!.AsArray();
         foreach (JsonNode? t in titles.Where(t => (string)t!["id"]! == TitleId).ToList()) titles.Remove(t);
+        WithoutMasterStalls(root);   // V3.24.6d : la version 5
         CollectionsLoadResult v3 = Read(root);
         Assert.True(v3.Book != null, v3.Report.ToString());
         Assert.Equal(3, v3.Book!.SchemaVersion);
+    }
+
+    /// <summary>V3.24.6d : sans le haut fait et le titre du maître artisan (version 5), pour relire le catalogue livré dans une version d'avant.</summary>
+    internal static void WithoutMasterStalls(JsonObject root)
+    {
+        foreach ((string list, string id) in new[] { ("exploits", "exploit.v3246d_maitre_artisan"), ("titles", "title.v3246d.maitre_artisan") })
+        {
+            JsonArray a = root["data"]![list]!.AsArray();
+            a.Remove(a.Single(x => (string)x!["id"]! == id));
+        }
     }
 
     [Fact]
@@ -124,7 +135,7 @@ public class V3249AlbumCompletTests
         bad["data"]!["tiers"]![0]!["reward"]!["piece"] = Piece;
         Assert.False(schema.IsValid(JsonDocument(bad)));   // le palier de points n'a pas de meuble
         bad = Shipped();
-        bad["schemaVersion"] = 5;
+        bad["schemaVersion"] = CollectionsValidator.CurrentSchemaVersion + 1;
         Assert.False(schema.IsValid(JsonDocument(bad)));
     }
 
@@ -210,8 +221,8 @@ public class V3249AlbumCompletTests
                      "text.v3249.exploit.album_complet.text", "text.v3249.titre.album_complet" })
             Assert.True(Texts.Has(key), key);
         Assert.Contains("{0}", Texts.Get("text.ui.v3249.collections.piece"), StringComparison.Ordinal);
-        Assert.Equal("0.80.0-provisoire", Texts.ContentVersion);
-        Assert.Equal("0.14.0-provisoire", Catalog.ContentVersion);   // V3.24.7 : 0.14.0 (Nuit Rouge) ; V3.24.8 : 0.13.0 (Échos qui racontent)
+        Assert.Equal("0.81.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.15.0-provisoire", Catalog.ContentVersion);   // V3.24.7 : 0.14.0 (Nuit Rouge) ; V3.24.8 : 0.13.0 (Échos qui racontent)
         // Le texte du haut fait dit le vrai nombre de cartes.
         Assert.Contains(Postcards.All.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Texts.Get("text.v3249.exploit.album_complet.text"), StringComparison.Ordinal);
         Assert.True(JournalLayout.Lines(Texts.Get("text.v3249.exploit.album_complet.text"), 16, 600) <= 3);

@@ -29,6 +29,10 @@ namespace EdS.Game
         private static readonly Color Plank = new Color(0.68f, 0.5f, 0.32f), Oak = new Color(0.8f, 0.63f, 0.42f), Ochre = new Color(0.72f, 0.48f, 0.18f),
             Stone = new Color(0.62f, 0.61f, 0.58f), Crystal = new Color(0.72f, 0.85f, 0.95f), Slate = new Color(0.25f, 0.33f, 0.5f);
 
+        // V3.24.6d : les couleurs de la poissonnerie (écailles, toile d'eau) et du comptoir de minerai (minerai, lingots, toile rouille).
+        private static readonly Color Scales = new Color(0.55f, 0.65f, 0.72f), FreshScales = new Color(0.78f, 0.88f, 0.94f), Water = new Color(0.2f, 0.45f, 0.55f),
+            Ore = new Color(0.42f, 0.36f, 0.33f), Ingot = new Color(0.75f, 0.55f, 0.38f), Rust = new Color(0.55f, 0.3f, 0.18f);
+
         /// <summary>V3.24.6b : rayures de l'auvent selon le métier de l'échoppe (rouge du four par défaut).</summary>
         private static Color StripeOf(ArtisanStall s)
         {
@@ -38,18 +42,22 @@ namespace EdS.Game
                 case "herboristerie": return Leaf;
                 case "bucheronnage": return Ochre;   // V3.24.6c
                 case "taille_de_pierre": return Slate;
+                case "peche": return Water;   // V3.24.6d
+                case "minage": return Rust;
                 default: return Stripe;
             }
         }
 
         /// <summary>V3.24.6b : teinte d'une pièce posée selon le métier (miches, fers, fioles), plus claire pour une pièce de qualité.</summary>
-        private static Color GoodsOf(ArtisanStall s, ItemQuality quality)
+        private static Color GoodsOf(ArtisanStall s, ItemQuality quality, bool fresh = false)
         {
             bool fine = quality != ItemQuality.Normal;
             if (s.Profession == "forge") return fine ? BrightIron : Iron;
             if (s.Profession == "herboristerie") return fine ? Vial : Herb;
             if (s.Profession == "bucheronnage") return fine ? Oak : Plank;   // V3.24.6c
             if (s.Profession == "taille_de_pierre") return fine ? Crystal : Stone;
+            if (s.Profession == "peche") return fresh ? FreshScales : Scales;   // V3.24.6d : un poisson du jour brille
+            if (s.Profession == "minage") return fine ? Ingot : Ore;
             return fine ? Golden : Crust;
         }
 
@@ -72,6 +80,12 @@ namespace EdS.Game
                     return PrimitiveType.Cube;
                 case "taille_de_pierre":
                     scale = new Vector3(size * 0.7f, size * 0.7f, size * 0.7f);
+                    return PrimitiveType.Cube;
+                case "peche":   // V3.24.6d : des poissons allongés
+                    scale = new Vector3(size * 1.3f, size * 0.35f, size * 0.5f);
+                    return PrimitiveType.Sphere;
+                case "minage":
+                    scale = new Vector3(size * 0.8f, size * 0.5f, size * 0.6f);
                     return PrimitiveType.Cube;
                 default:
                     scale = new Vector3(size, size * 0.6f, size);
@@ -145,7 +159,7 @@ namespace EdS.Game
                 if (a.World.StallsState.Of(s.Id) is SavedStall st)
                 {
                     b.Append(":loue:").Append(s.TierIndex(st.Reputation));
-                    foreach (SavedStallSlot slot in st.Slots) b.Append(',').Append(slot.Item).Append('x').Append(slot.Count);
+                    foreach (SavedStallSlot slot in st.Slots) b.Append(',').Append(slot.Item).Append('x').Append(slot.Count).Append(slot.FreshDay >= 0 ? "f" : "");
                 }
             }
             return b.ToString();
@@ -187,7 +201,7 @@ namespace EdS.Game
                 float x = -1.05f + (i % 6) * 0.42f, z = i < 6 ? 0.25f : -0.25f;
                 int shown = Mathf.Min(3, slot.Count);
                 float size = s.Good(slot.Item) is StallGood g && g.Price >= 60 ? 0.34f : 0.22f;
-                Color tone = GoodsOf(s, slot.Quality);
+                Color tone = GoodsOf(s, slot.Quality, slot.FreshDay >= 0);
                 PrimitiveType shape = ShapeOf(s, size, out Vector3 scale);
                 for (int k = 0; k < shown; k++)
                     Piece(shape, "piece" + i + "_" + k, tone, t, new Vector3(x + (k - 1) * 0.08f, 0.93f + 0.07f * k, z), scale);

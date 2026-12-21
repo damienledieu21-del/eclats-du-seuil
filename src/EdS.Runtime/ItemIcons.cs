@@ -106,6 +106,12 @@ namespace EdS.Runtime
             ["item.pendentif_de_cristal"] = new[] { "pendant", "necklace", "crystal" },
             ["item.rune_porte_bonheur"] = new[] { "rune", "runestone", "stone" },
             ["item.alliance_au_cristal"] = new[] { "ring", "band" },
+            ["item.poisson_fume"] = new[] { "fish", "cookedfish", "food" },   // V3.24.6d : la poissonnerie et le comptoir de minerai
+            ["item.panier_de_la_criee"] = new[] { "fish", "basket", "food" },
+            ["item.lingot_de_fer"] = new[] { "ironingot", "ingot", "bar" },
+            ["item.lingot_de_cuivre"] = new[] { "copperingot", "ingot", "bar" },
+            ["item.lingot_d_argent"] = new[] { "silveringot", "ingot", "bar" },
+            ["item.meuble_enseigne_du_maitre"] = new[] { "sign", "banner", "shield" },   // V3.24.6d : le trophée du maître artisan
             ["item.poelee_du_sous_bois"] = new[] { "mushroom", "stew", "food" },
             ["item.marmite_du_pecheur"] = new[] { "stew", "pot", "fish" },
             ["item.potion_de_soin"] = new[] { "healthpotion", "redpotion", "potion" },

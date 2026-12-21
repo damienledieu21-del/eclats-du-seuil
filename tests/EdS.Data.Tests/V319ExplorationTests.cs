@@ -61,7 +61,7 @@ public sealed class V319ExplorationTests : IDisposable
     {
         ExplorationLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((2, 47, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((2, 48, 35), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ExplorationSince));   // V3.20 : la forge poussée prend la 36   // V3.22 : rares nommées et arène du camp
         Assert.Equal((35, 17, 6, 16, 5, 7, 13), (Book.Treasures.Count, Book.Stones.Count, Book.Maps.Count, Book.Puzzles.Count, Book.Hunts.Count, Book.Bells.Count, Book.Echoes.Count));   // V3.24.1 : sept cloches, deux énigmes et la salle cachée
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "exploration.schema.json")).IsValid(JsonDocument.Parse(Shipped).RootElement));
         // Rangs : du premier à 0 au dernier, atteint avec tout le catalogue (« Grand Cartographe des Vallons »).
@@ -82,7 +82,7 @@ public sealed class V319ExplorationTests : IDisposable
         Assert.All(Book.Puzzles, p => Assert.InRange(p.Shortest, PuzzleRules.MinMoves, 64));
         // Les cartes ne s'empilent pas et sont des objets du catalogue ; les nouvelles récompenses ont leur icône cherchée.
         Assert.All(Book.Maps, m => Assert.Equal(1, ItemsCatalog.Item(m.Item).Stack));
-        Assert.Equal(385, ItemsCatalog.Items.Count);   // V3.24.6c : neuf pièces de la menuiserie et du lapidaire ; V3.24.8 : l'épée de bois du prince ; V3.24.6b : forge-armurerie et officine (7 objets) ; V3.24.9 : le cadre des Vallons ; V3.24.5 : la pierre foudroyée ; V3.24.6 : pain bénit, galette des Lanternes, pièce montée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : 38 objets des dessous et des plats de saison ; V3.24.1 : le sifflet du Cerf d'Aube et la chanson du colporteur   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(391, ItemsCatalog.Items.Count);   // V3.24.6d : cinq pièces de la poissonnerie et du comptoir, l'enseigne du maître artisan ; V3.24.6c : neuf pièces de la menuiserie et du lapidaire ; V3.24.8 : l'épée de bois du prince ; V3.24.6b : forge-armurerie et officine (7 objets) ; V3.24.9 : le cadre des Vallons ; V3.24.5 : la pierre foudroyée ; V3.24.6 : pain bénit, galette des Lanternes, pièce montée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : 38 objets des dessous et des plats de saison ; V3.24.1 : le sifflet du Cerf d'Aube et la chanson du colporteur   // V3.23 : deux poissons de la glace et trois objets du procès de Mâchefer ; V3.17 (236), les dix objets de l'exploration et les vingt-quatre de la forge poussée (V3.20), l'Éclat d'Érance et le livre du frère Gaucelin (V3.21)   // V3.22 : rares nommées et arène du camp
     }
 
     public static IEnumerable<object[]> Refus() => new[]
@@ -496,7 +496,7 @@ public sealed class V319ExplorationTests : IDisposable
         // Les grandeurs de l'exploration (collections v2) : un trésor ouvert fait obtenir « Premier trésor » au tick suivant ; les pierres,
         // cartes, énigmes et chasses ont les leurs, jusqu'au titre « Enfant des Vallons » pour toutes les découvertes.
         CollectionsBook collections = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal((4, 2), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ExplorationMetricsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((5, 2), (CollectionsValidator.CurrentSchemaVersion, CollectionsValidator.ExplorationMetricsSince));   // V3.22 : rares nommées et arène du camp
         var metrics = new[] { CollectionMetric.Treasures, CollectionMetric.Stones, CollectionMetric.TreasureMaps, CollectionMetric.Puzzles, CollectionMetric.HuntsDone,
             CollectionMetric.Exploration };
         Assert.All(metrics, m => Assert.Contains(collections.Exploits, e => e.When.Metric == m));

@@ -34,8 +34,8 @@ public class V3246cMenuiserieLapidaireTests
     [Fact]
     public void Formats_version_3_faits_d_une_commande_au_chemin_precis()
     {
-        Assert.Equal((3, 3, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.OrderFactsSince, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));
-        Assert.Equal((3, "0.3.0-provisoire"), (Book.Value.SchemaVersion, Book.Value.ContentVersion));
+        Assert.Equal((4, 3, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.OrderFactsSince, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));
+        Assert.Equal((4, "0.4.0-provisoire"), (Book.Value.SchemaVersion, Book.Value.ContentVersion));
         // Les versions d'avant sont encore lues (sans les faits, et sans prévôt en version 1), et ne connaissent pas le champ nouveau.
         foreach (int version in new[] { 1, 2 })
         {
@@ -53,7 +53,7 @@ public class V3246cMenuiserieLapidaireTests
         string path = $"$.data.stalls[{stall}].orders[{order}].facts";
         JsonObject Order(JsonObject r) => StallJson(r, Joinery)["orders"]![order]!.AsObject();
         AssertError(r => r["schemaVersion"] = 2, path, ValidationCode.UnknownField);
-        AssertError(r => r["schemaVersion"] = 4, "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);
+        AssertError(r => r["schemaVersion"] = StallsValidator.CurrentSchemaVersion + 1, "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);
         AssertError(r => r["schemaVersion"] = int.MaxValue, "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);
         AssertError(r => Order(r)["facts"] = new JsonArray(), path, ValidationCode.OutOfRange);
         AssertError(r => Order(r)["facts"] = new JsonArray("hameau"), path + "[0]", ValidationCode.InvalidValue);

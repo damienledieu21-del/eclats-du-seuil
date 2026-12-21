@@ -351,7 +351,8 @@ internal static class ScenarioTestData
                 || (string?)npc["id"] is "npc.passeuse_du_pont" or "npc.foulonniere" or "npc.guetteuse" or "npc.frere_hospitalier"
                 || (string?)npc["id"] is "npc.maitre_oeuvre"   // V2.53.2 : le maître d'œuvre de la maison du joueur
                 || (string?)npc["id"] is "npc.v3246b.soeur_infirmiere"   // V3.24.6b : sœur Hildegarde, à l'abbaye, comme frère Aubin
-                || (string?)npc["id"] is "npc.v3246c.commis_menuiserie" or "npc.v3246c.intendant_chateau")   // V3.24.6c : Guillemette, avec Maître Bertin ; l'intendant, au château
+                || (string?)npc["id"] is "npc.v3246c.commis_menuiserie" or "npc.v3246c.intendant_chateau"
+                    or "npc.v3246d.commis_poissonnerie" or "npc.v3246d.commis_comptoir" or "npc.v3246d.crieur_du_ponton" or "npc.v3246d.chef_des_mineurs")   // V3.24.6d ; V3.24.6c : Guillemette, avec Maître Bertin ; l'intendant, au château
             {
                 var at = new JsonArray(-62.0 + town++, -6.0);
                 npc["position"] = at.DeepClone();

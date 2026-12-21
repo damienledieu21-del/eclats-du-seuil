@@ -11,7 +11,17 @@ namespace EdS.Tools.Saves
     /// la commande acceptée (ou rien). <see cref="Rented"/> faux : aucune échoppe louée par le lieu (le prévôt).
     /// </summary>
     public sealed record StallEssai(string Place, string Stall, int Reputation, IReadOnlyList<(string Item, int Count)> Bag,
-        (string Item, int Count)? Bought, (string Item, ItemQuality Quality)? Signed, (string Item, int Count)? Shelf, string? Order, bool Rented = true);
+        (string Item, int Count)? Bought, (string Item, ItemQuality Quality)? Signed, (string Item, int Count)? Shelf, string? Order, bool Rented = true)
+{
+    /// <summary>V3.24.6d : pièces du sac prises aujourd'hui (poissons frais), parmi celles de ta main.</summary>
+    public IReadOnlyList<(string Item, int Count)> Fresh { get; init; } = Array.Empty<(string, int)>();
+
+    /// <summary>V3.24.6d : autres échoppes louées (vides), avec leur réputation de métier.</summary>
+    public IReadOnlyList<(string Stall, int Reputation)> Others { get; init; } = Array.Empty<(string, int)>();
+
+    /// <summary>V3.24.6d : commande croisée en cours, ou null.</summary>
+    public string? Cross { get; init; }
+}
 
     /// <summary>
     /// V3.24.6 (« une échoppe pour chaque métier ») : le lieu d'essai « etal », devant l'étal de la boulangerie du joueur au marché du Bourg,
@@ -63,7 +73,12 @@ namespace EdS.Tools.Saves
 
         public const double JoineryStallX = -1099.0, JoineryStallZ = -14.5, LapidaryStallX = -1077.0, LapidaryStallZ = -13.5;
 
-        /// <summary>Les lieux d'essai d'échoppe (V3.24.6, V3.24.6b et V3.24.6c), dans l'ordre.</summary>
+        /// <summary>V3.24.6d : lieux d'essai de la poissonnerie, du comptoir de minerai (rue du Marché) et des commandes croisées (devant le prévôt).</summary>
+        public const string FishStallPlace = "etal-poissonnerie", OreStallPlace = "etal-comptoir", CrossPlace = "commande-croisee";
+
+        public const double FishStallX = -1064.5, FishStallZ = -40.5, OreStallX = -1055.5, OreStallZ = -40.5;
+
+        /// <summary>Les lieux d'essai d'échoppe (V3.24.6 à V3.24.6d), dans l'ordre.</summary>
         public static readonly IReadOnlyList<StallEssai> StallEssais = new[]
         {
             new StallEssai(StallPlace, StallOfPlace, StallReputation, StallBag, ("item.brioche_doree", StallBought),
@@ -81,6 +96,21 @@ namespace EdS.Tools.Saves
             new StallEssai(LapidaryStallPlace, "lapidaire", StallReputation,
                 new[] { ("item.mortier_de_pierre", 4), ("item.pendentif_de_cristal", 2), ("item.rune_porte_bonheur", 2), ("item.dalle_gravee", 1) },
                 ("item.pierre_taillee", 2), null, ("item.mortier_de_pierre", 1), "mortiers_de_l_herboriste"),
+            // V3.24.6d : la poissonnerie (des poissons du jour et d'hier) et le comptoir de minerai.
+            new StallEssai(FishStallPlace, "poissonnerie", StallReputation,
+                new[] { ("item.truite", 5), ("item.gardon", 6), ("item.perche", 3), ("item.poisson_fume", 3) },
+                ("item.gardon", 2), null, ("item.perche", 2), "table_de_l_auberge") { Fresh = new[] { ("item.truite", 5), ("item.gardon", 4) } },
+            new StallEssai(OreStallPlace, "comptoir", StallReputation,
+                new[] { ("item.minerai_de_fer", 10), ("item.lingot_de_fer", 2), ("item.cristal_de_roche", 3), ("item.minerai_de_cuivre", 4) },
+                ("item.minerai_d_argent", 2), null, ("item.minerai_de_fer", 5), "outils_des_mineurs"),
+            // V3.24.6d : devant le prévôt, les noces du Bourg à livrer (pièce montée, lit, alliances), et tous les métiers au palier maximal sauf
+            // la boulangerie, à qui il manque dix points : la livraison donne le titre et l'enseigne de maître artisan.
+            new StallEssai(CrossPlace, "boulangerie", 690,
+                new[] { ("item.piece_montee", 1), ("item.meuble_lit", 1), ("item.alliance_au_cristal", 2) }, null, null, null, null)
+            {
+                Cross = "noces_du_bourg",
+                Others = new[] { ("forge_armurerie", 700), ("officine", 700), ("menuiserie", 700), ("lapidaire", 700), ("poissonnerie", 700), ("comptoir", 700) },
+            },
             // Le prévôt : la boulangerie louée à l'étal par une partie d'avant lui (le repli), vide ; les autres étals à louer auprès de lui.
             new StallEssai(ProvostPlace, StallOfPlace, 120, Array.Empty<(string, int)>(), null, null, null, null),
         };
@@ -114,6 +144,20 @@ namespace EdS.Tools.Saves
                 + "F ouvre l'échoppe ; poser mortiers, pendentifs, runes porte-bonheur et la dalle, livrer « les mortiers de Sauge » ; deux pierres taillées achetées "
                 + "au sac ne se posent pas ; Odon vend en ton absence",
                 new EssaiTarget("étal de ton atelier de lapidaire", LapidaryStallX, LapidaryStallZ, 3), Minute: 9 * 60 + 10),
+            new EssaiPlace(FishStallPlace, AdventureSession.ZoneId, "place_du_bourg",
+                "rue du Marché, à l'est de la place, derrière l'étal de ta poissonnerie (louée, 2 perches d'hier posées, réputation 290 / 300 pour « poissonnier du "
+                + "marché ») : F ouvre l'échoppe ; les truites et 4 gardons sont du jour (moitié plus chers) ; livrer « la table de l'auberge » ; deux gardons "
+                + "d'ailleurs au sac ne se posent pas ; Nicolin vend en ton absence",
+                new EssaiTarget("étal de ta poissonnerie", FishStallX, FishStallZ, 3), Minute: 9 * 60 + 10),
+            new EssaiPlace(OreStallPlace, AdventureSession.ZoneId, "place_du_bourg",
+                "rue du Marché, derrière l'étal de ton comptoir de minerai (loué, 5 minerais posés, réputation 290 / 300 pour « fondeur du marché ») : F ouvre "
+                + "l'échoppe ; poser fer, cuivre, cristaux et lingots, livrer « les pics des mineurs » ; deux minerais d'argent trouvés au sac ne se posent pas ; Berthe "
+                + "vend en ton absence",
+                new EssaiTarget("étal de ton comptoir de minerai", OreStallX, OreStallZ, 3), Minute: 9 * 60 + 10),
+            new EssaiPlace(CrossPlace, AdventureSession.ZoneId, "place_du_bourg",
+                "devant Maître Eudes, les sept échoppes louées, « les noces du Bourg » en cours et prêtes (pièce montée, lit, deux alliances de ta main) : F lui parle, "
+                + "« [Commande croisée] Livrer » : 1 500 cuivre, la boulangerie passe au palier maximal, et avec elle le titre et l'enseigne « Maître artisan des Vallons »",
+                new EssaiTarget("prévôt du marché", ProvostX, ProvostZ, 3), Minute: 9 * 60 + 10),
             new EssaiPlace(ProvostPlace, AdventureSession.ZoneId, "place_du_bourg",
                 "au bout est du marché du Bourg, à l'entrée de la rue du Marché, devant Maître Eudes, le prévôt du marché : F lui parle ; "
                 + "« [Étal] Louer l'étal … » pour les échoppes pas encore louées (200 cuivre chacune), « [Registre] » pour la boulangerie, déjà louée à l'étal par une partie d'avant lui (le repli) ; "
@@ -142,12 +186,19 @@ namespace EdS.Tools.Saves
         internal static WorldSave WithStall(WorldSave saved, StallEssai essai, long day, int passed)
         {
             SavedCharacter hero = saved.Character ?? throw new InvalidOperationException("Sauvegarde d'essai sans personnage.");
-            var made = essai.Bag.Select(b => new SavedMade(b.Item, ItemQuality.Normal, b.Count)).ToList();
+            var made = essai.Bag.Select(b =>
+            {
+                int fresh = essai.Fresh.Where(f => f.Item == b.Item).Sum(f => f.Count);   // V3.24.6d : les poissons du jour
+                return new SavedMade(b.Item, ItemQuality.Normal, b.Count, fresh, fresh > 0 ? day : -1);
+            }).ToList();
+            // V3.24.6d : les autres échoppes louées (vides, leurs clients d'avant déjà passés) et la commande croisée en cours.
+            IEnumerable<SavedStall> others = essai.Others.Select(o => new SavedStall(o.Stall, o.Reputation, Array.Empty<SavedStallSlot>(), day, 0, 0, 0, 0, false));
+            SavedCrossOrders? cross = essai.Cross is string id ? new SavedCrossOrders(new SavedStallOrder(id, day + 3), day, 0) : null;
             var shelf = essai.Shelf is (string item, int count) ? new[] { new SavedStallSlot(item, ItemQuality.Normal, false, count) } : Array.Empty<SavedStallSlot>();
             var stall = new SavedStall(essai.Stall, essai.Reputation, shelf, day, passed, 0, 0, 0, false,
                 essai.Order is string order ? new SavedStallOrder(order, day + 2) : null, essai.Order is null ? -1 : day);
             return new WorldSave(saved.Zone, saved.WorldTick, saved.Sessions, saved.Consumed,
-                hero.WithStalls(new SavedStalls(made, essai.Rented ? new[] { stall } : Array.Empty<SavedStall>())), saved.Migrated, saved.Sectors, saved.Resume);
+                hero.WithStalls(new SavedStalls(made, essai.Rented ? new[] { stall }.Concat(others) : others, cross)), saved.Migrated, saved.Sectors, saved.Resume);
         }
     }
 }

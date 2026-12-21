@@ -263,7 +263,7 @@ public class LieuxReconstruitsTests
     [Fact]
     public void Sauvegarde_v28_aller_retour_et_v27_encore_lue()
     {
-        Assert.Equal((47, 28), (SaveValidator.CurrentSchemaVersion, SaveValidator.RebuildsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((48, 28), (SaveValidator.CurrentSchemaVersion, SaveValidator.RebuildsSince));   // V3.22 : rares nommées et arène du camp
         string json = Write(Hero().WithRebuilds(Saved));
         Assert.Contains("\"rebuilds\": {\"hameau\": {\"stage\": 0, \"given\": {\"bandits\": 1, \"or\": 1200}}, \"moulin\": {\"stage\": 1, \"given\": {}, \"done\": true}},", json, StringComparison.Ordinal);
         SaveLoadResult back = SaveJsonReader.Read(json);

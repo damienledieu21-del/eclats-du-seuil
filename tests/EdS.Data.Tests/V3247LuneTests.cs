@@ -195,7 +195,7 @@ public sealed class V3247LuneTests : IDisposable
     public void Histoire_schema_20_condition_moon()
     {
         StoryBook story = V11TestData.Book(V11TestData.Zone());
-        Assert.Equal((20, "0.53.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
+        Assert.Equal((20, "0.54.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
         Npc peddler = story.Npc("npc.colporteur_envers");
         Assert.Equal(new[] { (ConditionKind.Moon, "red") }, peddler.Present.Select(c => (c.Kind, c.Id)));
         Assert.Equal("Vesprin, colporteur de l'Envers", V11TestData.Texts.Get(peddler.Name));
@@ -633,7 +633,7 @@ public sealed class V3247LuneTests : IDisposable
         // Hors sauvegarde (inchangée : v47 de la V3.24.8) : la partie reprise juge sa nuit avec la date fournie à la reprise, comme à l'ouverture.
         string path = Path.Combine(_folder, "reprise.json");
         SaveStore.Write(path, w.Save());
-        Assert.Equal(47, SaveValidator.CurrentSchemaVersion);
+        Assert.Equal(48, SaveValidator.CurrentSchemaVersion);
         AdventureSession back = AdventureSession.LoadAt(DataDirectory, Scenarios, path, Ordinary);
         back.Advance(0.05);
         WorldClock clock = back.World.Zone.Clock;

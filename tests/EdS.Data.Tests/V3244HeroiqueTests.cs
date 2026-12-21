@@ -216,7 +216,7 @@ public sealed class V3244HeroiqueTests : IDisposable
     [Fact]
     public void Sauvegarde_v45_ecrite_relue_et_v44_lue_sans_heroique()
     {
-        Assert.Equal((47, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.HeroicSince));
+        Assert.Equal((48, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.HeroicSince));
         SavedCharacter hero = V321DonjonsMondeTests.HeroAt(7);
         string none = Save(hero);
         Assert.DoesNotContain("\"heroic\"", none, StringComparison.Ordinal);   // rien : le champ est absent

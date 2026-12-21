@@ -29,6 +29,9 @@ internal static class EchoppesTestData
     public static readonly Lazy<CraftingBook> Craftings =
         new(() => CraftingJsonReader.ReadFile(CraftingJsonReader.PathIn(DataDirectory), Texts, Vallons.Value, Catalog).Book!);
 
+    public static readonly Lazy<EdS.Data.Fishing.FishingBook> Fisheries =
+        new(() => FishingJsonReader.ReadFile(FishingJsonReader.PathIn(DataDirectory), Texts, Vallons.Value, Catalog).Book!);
+
     public static JsonObject ShippedJson() => JsonNode.Parse(File.ReadAllText(StallsJsonReader.PathIn(DataDirectory)))!.AsObject();
 
     public static StallsLoadResult Read(Action<JsonObject>? edit = null)
@@ -37,7 +40,7 @@ internal static class EchoppesTestData
         edit?.Invoke(root);
         return StallsJsonReader.Read(root.ToJsonString(), new[] { Vallons.Value },
             new StallsReferences { Texts = Texts, Story = Tale, Items = Catalog, Crafting = Craftings.Value, Feasts = FetesF4EtalTests.Feasts.Value,
-                WorldFacts = RebuildJsonReader.DeclaredFacts(RebuildJsonReader.PathIn(DataDirectory)) });
+                WorldFacts = RebuildJsonReader.DeclaredFacts(RebuildJsonReader.PathIn(DataDirectory)), Fishing = Fisheries.Value });
     }
 
     public static readonly Lazy<StallsBook> Book = new(() =>
@@ -82,6 +85,7 @@ internal static class EchoppesTestData
         var w = new WorldSession(new WorldSave("zone.vallons", TickAt(day, minute), 0, new[] { PlayerCharacters.PlacesKey }, hero), zone, ShippedData,
             V11TestData.Progression, Catalog, story ? V11TestData.Book(zone) : null, Craftings.Value, market: market ? new Market(V11TestData.ShippedMerchants) : null);
         w.UseStalls(Book.Value);
+        w.UseFishing(Fisheries.Value);
         w.Step();
         return w;
     }
