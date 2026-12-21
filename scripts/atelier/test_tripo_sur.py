@@ -392,6 +392,8 @@ class Cadre(Offline):
         super().setUp()
         self.module = load("cadre/tripo_cadre.py")
         self.module.call = self.fake_call(enveloped=True)
+        self.real_ledger = self.module.ledger
+        self.module.ledger = lambda: []   # depenses.json vide, sauf dans les tests qui en parlent
         self.folder = os.path.join(self.out, "K01")
         os.makedirs(self.folder)
 
@@ -434,8 +436,61 @@ class Cadre(Offline):
     def test_plafond_exact_et_depense_inconnue(self):
         for credits, anciennes in ((30, ()), (None, ({"tache": "a", "etat": "failed", "credits": None},)), (0, ({"tache": "a", "etat": "success", "credits": 26},))):
             self.write_note("failed", credits, anciennes)
-            with self.assertRaises(SystemExit):
-                self.module.generate(self.out, self.SHEET, "style")
+            with self.assertRaises(SystemExit) as e:
+                self.relancer()
+            self.assertIn("plafond", str(e.exception))
+        self.assertEqual([], self.posts)
+
+    def book(self, *tasks):
+        self.module.ledger = lambda: [{"code": "K01", "nom": "cadre", "tache": i, "etat": etat, "credits": credits} for i, etat, credits in tasks]
+
+    def test_dossier_neuf_le_depenses_versionne_empeche_une_seconde_depense(self):
+        self.module.ledger = self.real_ledger   # le vrai fichier du dépôt : K01 y est déjà payé et réussi
+        self.assertEqual(["success"], [t["etat"] for t in self.module.ledger() if t["code"] == "K01"])
+        with self.assertRaises(SystemExit) as e:
+            self.module.generate(self.out, self.SHEET, "style")
+        self.assertIn("REFAIRE=1", str(e.exception))
+        self.assertEqual([], self.posts)
+        self.assertEqual([], os.listdir(self.folder))   # refusé avant tout appel, rien n'est noté
+
+    def test_dossier_neuf_une_seule_reprise_voulue_puis_le_plafond(self):
+        self.book((TASK, "success", 20))
+        self.assertTrue(self.relancer())   # 20 (depenses.json) + 20 = 40
+        with self.assertRaises(SystemExit) as e:   # 20 + 20 + 20 = 60, bien que tache.json ne note que la seconde
+            self.relancer()
+        self.assertIn("40 déjà engagés", str(e.exception))
+        self.assertEqual(["/task"], self.posts)
+
+    def test_tache_des_deux_fichiers_comptee_une_fois(self):
+        self.book((TASK, "success", 20))
+        self.write_note("success", 20)
+        self.assertTrue(self.relancer())   # 20 et non 40 déjà engagés
+        self.assertEqual(["/task"], self.posts)
+
+    def test_depense_connue_d_un_seul_cote_et_reussite_gardee(self):
+        note = {"tache": TASK, "etat": None, "credits": None}
+        tasks = self.module.known(note, [{"tache": TASK, "etat": "success", "credits": 26}])
+        self.assertEqual({TASK: {"credits": 26, "etat": "success"}}, tasks)
+        self.assertEqual(self.module.COUT, self.module.spent(self.module.known(note, [])))   # inconnue des deux côtés : COUT
+
+    def test_echec_au_depenses_versionne_n_interdit_pas_mais_compte(self):
+        self.book((TASK, "failed", 0))
+        self.assertTrue(self.module.generate(self.out, self.SHEET, "style"))
+        self.assertEqual(["/task"], self.posts)
+        self.out = tempfile.mkdtemp()
+        self.book((TASK, "failed", 26))
+        with self.assertRaises(SystemExit):
+            self.module.generate(self.out, self.SHEET, "style")
+        self.assertEqual(["/task"], self.posts)
+
+    def test_depenses_illisible_arrete_tout(self):
+        self.module.ledger = self.real_ledger
+        self.module.HERE = tempfile.mkdtemp()
+        self.assertEqual([], self.module.ledger())   # absent : aucune tâche
+        with open(os.path.join(self.module.HERE, "depenses.json"), "w", encoding="utf-8") as f:
+            f.write("{")
+        with self.assertRaises(ValueError):
+            self.module.generate(self.out, self.SHEET, "style")
         self.assertEqual([], self.posts)
 
 

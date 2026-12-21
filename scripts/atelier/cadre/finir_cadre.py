@@ -6,7 +6,7 @@
 # Finition : un seul maillage, l'avant (les cartes) vers −Y (« tourner » de la fiche), une seule échelle (jamais d'étirement) : la plus grande
 # qui fait tenir le modèle dans l'emprise et sous la hauteur de la fiche ; allégé puis sommets soudés, pivot au sol au centre de l'emprise,
 # textures (couleur JPEG 1 024 px, relief PNG 512 px comme les meubles du lot C), export FBX « Forward −Z, Up Y ». Les mesures vont dans
-# mesures.json, que reprend ValleyFrameLooks.ModelSize. Aucun secret, aucun réseau.
+# mesures.json, que reprend HomeModels.ValleyFrameSize. Aucun secret, aucun réseau.
 import bpy, bmesh, json, math, os, sys
 from mathutils import Matrix, Vector
 
