@@ -1,0 +1,18 @@
+{
+ "commentaire": "Fiche du Cadre des Vallons (V3.24.10, décision de Damien du 21 décembre 2026, 21 h 16 : oui à la dépense d'un modèle Tripo pour ce meuble, récompense de l'album photo complet ; plafond strict de 45 crédits, reprises comprises). taille : largeur, profondeur, hauteur visées du modèle fini (m) ; l'emprise est celle du catalogue de la maison (home.json : 1 m × 0,25 m). Le modèle reçu n'est jamais étiré : une seule échelle, la plus grande qui le fait tenir dans l'emprise et sous la hauteur ; ses mesures (mesures.json) deviennent ValleyFrameLooks.ModelSize. L'avant (les cartes postales) va vers −Y de Blender, +Z de Unity ; le dos (contre le mur) vers +Y. tourner : degrés autour de la verticale (le brut reçu le 21 décembre 2026 a ses cartes vers +X : −90 les met vers −Y). Le cadre demandé en largeur est arrivé en hauteur (deux colonnes de trois cartes) : gardé ainsi, sans reprise ; hauteur visée 1,2 m pour remplir presque la largeur de l'emprise. Une description et le style font 1 024 caractères au plus.",
+ "style": "Stylized realistic medieval fantasy game asset, hand-painted PBR look, muted natural colours, soft even overcast lighting, no cast shadows. Single isolated object centered on a plain neutral grey background, flat bottom, no wall, no floor, no people, no animals, no text, no letters, no logo.",
+ "modeles": [
+  {
+   "code": "K01",
+   "nom": "cadre_des_vallons",
+   "taille": [
+    1.0,
+    0.25,
+    1.2
+   ],
+   "tourner": -90,
+   "alleger": 10000,
+   "description": "A wide landscape-format carved oak picture frame standing upright on its own low flat wooden foot, thin like a panel, 1 meter wide, 0.8 meter tall, 0.15 meter deep. Warm brown oak border carved with vine leaves, grapes and small flowers, worn gilded highlights, a small carved rising sun at the top center. Inside the frame, a flat cream linen board holds six small painted landscape postcards pinned in two neat rows of three, with thin white borders: green rolling hills with a river, a lake at dawn, a stone village with a windmill, a ruined abbey, a snowy mountain pass, golden vineyards. Pictures only. Flat plain wooden back."
+  }
+ ]
+}

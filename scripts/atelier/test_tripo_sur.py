@@ -1,6 +1,6 @@
 # Atelier Éclats du Seuil — tests hors ligne des garde-fous Tripo communs (V3.24.9) : tripo_sur.py et les huit scripts qui l'emploient
 # (donjons/tripo_creatures.py, coteaux/tripo_coteaux.py, fort/tripo_fort.py, vallee/tripo_vallee.py, cascade/tripo_cascade.py,
-# kit_abbaye_tripo.py, lac/tripo_lac.py, heros/tripo_heros.py ; villageois/ a ses propres tests).
+# kit_abbaye_tripo.py, lac/tripo_lac.py, heros/tripo_heros.py ; villageois/ a ses propres tests), et cadre/tripo_cadre.py (V3.24.10 : plafond).
 #   TRIPO_KEY_FILE=/nonexistent python3 -I test_tripo_sur.py
 # AUCUN réseau, AUCUNE clé, AUCUNE dépense : urllib.request.urlopen est remplacé par une doublure qui échoue, les appels à Tripo (« call ») par
 # des doublures, et toute création de tâche (POST /task) non attendue fait échouer le test. La clé n'est jamais lue (fichier inexistant).
@@ -380,6 +380,62 @@ class Cascade(Offline):
             json.dump({"anciennes": ["a"], "code": "G01", "nom": "glace", "tache": TASK, "etat": "failed", "credits": 0}, f)
         with self.assertRaises(SystemExit):
             module.generate(self.out, {"code": "G01", "nom": "glace", "description": "x"}, "style")
+        self.assertEqual([], self.posts)
+
+
+class Cadre(Offline):
+    """V3.24.10 : le Cadre des Vallons, plafond strict de 45 crédits, reprises comprises (décision de Damien du 21 décembre 2026)."""
+
+    SHEET = {"code": "K01", "nom": "cadre", "description": "un cadre"}
+
+    def setUp(self):
+        super().setUp()
+        self.module = load("cadre/tripo_cadre.py")
+        self.module.call = self.fake_call(enveloped=True)
+        self.folder = os.path.join(self.out, "K01")
+        os.makedirs(self.folder)
+
+    def write_note(self, etat, credits, anciennes=()):
+        with open(os.path.join(self.folder, "tache.json"), "w", encoding="utf-8") as f:
+            json.dump({"anciennes": list(anciennes), "code": "K01", "nom": "cadre", "tache": TASK, "etat": etat, "credits": credits}, f)
+
+    def note(self):
+        with open(os.path.join(self.folder, "tache.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def relancer(self):
+        os.environ["REFAIRE"] = "1"
+        try:
+            return self.module.generate(self.out, self.SHEET, "style")
+        finally:
+            del os.environ["REFAIRE"]
+
+    def test_sans_note_une_tache_puis_plus_rien(self):
+        self.assertTrue(self.module.generate(self.out, self.SHEET, "style"))
+        self.assertTrue(self.module.generate(self.out, self.SHEET, "style"))
+        self.assertEqual(["/task"], self.posts)
+
+    def test_sans_fichier_ou_interrompue_ne_depense_rien(self):
+        for etat in ("success", None):
+            self.write_note(etat, 20)
+            self.assertTrue(self.module.generate(self.out, self.SHEET, "style"))
+            os.remove(os.path.join(self.folder, "cadre.glb"))
+        self.assertEqual([], self.posts)
+
+    def test_une_seule_reprise_sous_le_plafond(self):
+        self.write_note("success", 20)
+        self.assertTrue(self.relancer())   # 20 + 20 = 40
+        self.assertEqual([TASK], [t["tache"] for t in self.note()["anciennes"]])
+        with self.assertRaises(SystemExit) as e:   # 40 + 20 = 60 : refusée avant tout appel
+            self.relancer()
+        self.assertIn("plafond", str(e.exception))
+        self.assertEqual(["/task"], self.posts)
+
+    def test_plafond_exact_et_depense_inconnue(self):
+        for credits, anciennes in ((30, ()), (None, ({"tache": "a", "etat": "failed", "credits": None},)), (0, ({"tache": "a", "etat": "success", "credits": 26},))):
+            self.write_note("failed", credits, anciennes)
+            with self.assertRaises(SystemExit):
+                self.module.generate(self.out, self.SHEET, "style")
         self.assertEqual([], self.posts)
 
 

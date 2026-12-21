@@ -1,0 +1,14 @@
+{
+ "commentaire": "Dépense Tripo du Cadre des Vallons (V3.24.10), relevée par tâche (champ consumed_credit, 21 décembre 2026). Dépense validée par Damien le 21 décembre 2026 (21 h 16) pour un seul modèle, 45 crédits au plus, reprises comprises : une seule tentative faite (texture courante, 20 000 faces demandées), acceptée. Solde du compte : 510 avant, 490 après.",
+ "plafond": 45,
+ "taches": [
+  {
+   "code": "K01",
+   "nom": "cadre_des_vallons",
+   "tache": "f30d421b-9995-4007-971a-3be41de9d8bf",
+   "etat": "success",
+   "credits": 20
+  }
+ ],
+ "total": 20
+}

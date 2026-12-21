@@ -137,6 +137,17 @@ v/bin/python -I cascade/finir_cascade.py <bruts> <fini> <rendus> G01
 # Copier <fini>/* dans unity/Assets/EdS/Modeles/Resources/Cascade/ ; la planche <rendus>/cascade_glace.png, en JPEG, est docs/cartes/kit_cascade_glace.jpg.
 ```
 
+## Cadre des Vallons (V3.24.10)
+
+Décision de Damien du 21 décembre 2026 (21 h 16) : un modèle Tripo pour ce meuble, **45 crédits au plus**, reprises comprises. Le dossier `cadre/` contient la fiche (`modeles.json`, K01), la génération (`tripo_cadre.py` : 20 crédits, texture courante, garde-fous de `tripo_sur.py` ; le plafond est dans le script, une tâche qui le dépasserait est refusée avant tout appel payant), la finition (`finir_cadre.py`, outils de `vallee/finir_vallee.py` : cartes vers −Y, plus grande échelle qui tient dans la boîte de la fiche, allègement puis soudure, pivot au sol, couleur 1 024 px, relief 512 px, FBX, planche de contrôle et rendu contre un mur d'après les fichiers finis), les mesures (`mesures.json`, reprises par `HomeModels.ValleyFrameSize`) et la dépense (`depenses.json` : 20 crédits, une seule tâche).
+
+```bash
+python -I cadre/tripo_cadre.py <bruts> K01          # dépense des crédits : accord de Damien d'abord
+python -I cadre/tripo_cadre.py <bruts> compte       # crédits comptés par Tripo pour chaque tâche, et leur somme
+v/bin/python -I cadre/finir_cadre.py <bruts> <fini> <rendus> K01
+# Copier <fini>/* dans unity/Assets/EdS/Modeles/Resources/Maison/ ; <rendus>/cadre_des_vallons_scene.png, en JPEG, est docs/cartes/kit_cadre_des_vallons.jpg.
+```
+
 ## Kit des villageois (V3.24)
 
 Décision de Damien du 19 décembre 2026 (20 h 33) : le kit Tripo des villageois, **560 crédits au plus**, reprises comprises. Dix habitants des Vallons (fiches V01 à V10 de `villageois/modeles.json`, identifiants `habitantpaysan`… de `VillageLife.ModelOf`) : modèle texturé d'après une description, puis squelette bipède de Tripo aux **noms d'os de Mixamo** (`spec` « mixamo »), dont Unity fait un avatar Humanoid ; le jeu les anime avec ses propres animations humaines (attente, marche, parler, saluer, danser, gestes des métiers). Aucune animation de Tripo n'est livrée : la marche payée pour V01 n'a servi qu'à contrôler le squelette.
