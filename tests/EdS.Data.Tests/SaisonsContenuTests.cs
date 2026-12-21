@@ -60,6 +60,8 @@ public class SaisonsContenuTests
     {
         JsonObject root = JsonNode.Parse(File.ReadAllText(SeasonJsonReader.PathIn(DataDirectory)))!.AsObject();
         mutate(root);
+        // V3.24.5 : un contenu d'avant la version 4 n'a pas de crue des gués.
+        if (root["schemaVersion"] is JsonValue v && v.TryGetValue(out int version) && version < SeasonValidator.CurrentSchemaVersion) root["data"]?.AsObject().Remove("flood");
         return SeasonJsonReader.Read(root.ToJsonString(), Zone());
     }
 
@@ -151,7 +153,7 @@ public class SaisonsContenuTests
         Assert.Equal("$.data.locks[0].anchor", First(Mutated(r => Data(r)["locks"]![0]!["anchor"] = new JsonArray(99999, 0))));
         Assert.Equal("$.data.locks[1].id", First(Mutated(r => Data(r)["locks"]!.AsArray().Add(JsonNode.Parse("{\"id\":\"ile_des_saules_dormants\",\"passage\":\"glace_du_lac\"}")))));
         Assert.Equal("$.data.locks", First(Mutated(r => Data(r).Remove("locks"))));
-        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 4)));   // V3.23.26 : version 3 courante, 1 et 2 encore lues ; V2.44.2
+        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 5)));   // V3.24.5 : version 4 courante (crue), 3 encore lue ; V3.23.26 : version 3 courante, 1 et 2 encore lues ; V2.44.2
         Assert.Equal("$.kind", First(Mutated(r => r["kind"] = "crafting")));
         // Un point d'accroche dans l'aire est accepté (le jour où l'île sera sur la carte).
         SeasonLoadResult anchored = Mutated(r => Data(r)["locks"]![0]!["anchor"] = new JsonArray(-14, -62));

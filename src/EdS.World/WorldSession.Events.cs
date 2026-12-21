@@ -88,6 +88,10 @@ namespace EdS.World
         /// Sous-lot V2.5 : conséquences visibles de l'événement <paramref name="eventId"/> : la dernière occurrence réglée pour le personnage
         /// a été manquée, et elle a fini il y a moins de <see cref="WorldEventDefinition.AftermathMinutes"/> minutes du monde (le hameau
         /// pillé : fumée, caisses brisées, villageois qui réparent). Recalculé du registre et du temps du monde.
+        /// <para>V3.24.5 (revue Codex de la PR #409) : un incendie (sorte « fire ») peut être perdu avant sa fin prévue (cases perdues) : son
+        /// champ noir se voit dès que l'échec est réglé au registre (au plus tôt au départ du feu), jusqu'à la même borne (fin prévue +
+        /// <see cref="WorldEventDefinition.AftermathMinutes"/>) : au moins trois jours du monde, sans rien de plus dans la sauvegarde (l'issue
+        /// et le jour de l'occurrence y sont déjà).</para>
         /// </summary>
         public bool Aftermath(string eventId)
         {
@@ -96,7 +100,8 @@ namespace EdS.World
             if (entry.Outcome != EventOutcome.Lost) return false;
             if (!(WorldEventSchedule.OnDay(Definition!.Id, _storyZone ?? Definition.Id, e, entry.Last) is EventOccurrence o)) return false;
             long now = WorldEventSchedule.Absolute(Zone.Time);
-            return now >= o.EndAt && now < checked(o.EndAt + e.AftermathMinutes);
+            long from = e.Kind == WorldEventKind.Fire ? o.StartAt : o.EndAt;
+            return now >= from && now < checked(o.EndAt + e.AftermathMinutes);
         }
 
         /// <summary>
@@ -222,6 +227,7 @@ namespace EdS.World
             _queuedNotices.Clear();
             if (_events != null) notices.AddRange(_host is null ? _events.Step(this, Zone, FormsToCome) : _events.Step(this, Zone, _sessionOf ??= SessionOfSector, _formsIn ??= FormsIn));
             if (_events != null) StepScars(notices);   // sous-lot V2.6 : paliers gagnés avec les jours, fait « profonde »
+            StepFire(notices);   // V3.24.5 : l'incendie d'un champ (sans créature, suivi à part)
             foreach (string fact in _eventFacts)
                 if (Narrative != null) Narrative.Learn(fact, story);
                 else if (!_pendingFacts.Contains(fact)) _pendingFacts.Add(fact);

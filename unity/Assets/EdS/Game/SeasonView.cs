@@ -32,6 +32,25 @@ namespace EdS.Game
         /// </summary>
         public static float OutsideIce { get; private set; }
 
+        /// <summary>
+        /// V3.24.5 (essais de la crue et de l'incendie, sauvegardes d'essai « crue » et « incendie ») : instant UTC d'essai (secondes) que l'hôte
+        /// donne au cœur à la place de l'heure réelle (menu « Essais → Météo » de l'éditeur), avancé du temps joué depuis le choix ; null : l'heure
+        /// réelle. Le menu le change en mode Jeu seulement ; rien n'est sauvegardé.
+        /// </summary>
+        public static long? TrialUtc { get; private set; }
+
+        private static float _trialSince;
+
+        /// <summary>V3.24.5 : impose (ou retire, null) la date d'essai ; elle part au cœur à l'image suivante.</summary>
+        public static void SetTrialUtc(long? utc)
+        {
+            TrialUtc = utc;
+            _trialSince = 0f;
+            _trialChanged = true;
+        }
+
+        private static bool _trialChanged;
+
         private float _sinceClock = float.MaxValue;
         private bool _shown;
         private SeasonLook _last;
@@ -39,10 +58,14 @@ namespace EdS.Game
         public void Sync(AdventureSession adventure, float deltaTime)
         {
             _sinceClock += deltaTime;
-            if (_sinceClock >= ClockInterval)
+            _trialSince += deltaTime;
+            if (_sinceClock >= ClockInterval || _trialChanged)
             {
                 _sinceClock = 0f;
-                adventure.SetCivilTime(DateTimeOffset.UtcNow.ToUnixTimeSeconds());   // l'hôte fournit la date, en UTC (le fuseau du téléphone n'y est pour rien)
+                _trialChanged = false;
+                // V3.24.5 : une date d'essai (menu « Essais → Météo ») passe avant l'heure réelle.
+                long now = TrialUtc is long trial ? trial + (long)_trialSince : DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                adventure.SetCivilTime(now);   // l'hôte fournit la date, en UTC (le fuseau du téléphone n'y est pour rien)
             }
             OutsideIce = adventure.OutsideIce;   // V3.23.15
             Show(adventure.SeasonShown);

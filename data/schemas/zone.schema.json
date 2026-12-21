@@ -30,9 +30,10 @@
         17,
         18,
         19,
-        20
+        20,
+        21
       ],
-      "description": "Version 8 (sous-lot V2.1, jour et nuit) : hours sur une population et nightSpots ; la version 7 est encore lue (sans eux). Version 10 (sous-lot V2.5) : events ; les versions 9, 8 et 7 sont encore lues (sans eux). Version 11 (sous-lot V2.6) : scar sur une faille et haunts sur ses variantes ; la version 10 est encore lue (sans eux). Version 12 (sous-lot V2.6.1) : propagation d'une cicatrice (scar.spreadStage, spreadDays, spreadFact ; spreadTo sur une variante) ; la version 11 est encore lue (sans elle). Version 13 (sous-lot V2.25.3, grande carte : cases et repère) : region (grille de cases de 128 m, secteurs de 256 m) ; une zone à région a des bornes relevées (2 048 lieux, 256 portes, 1 024 routes de 128 points au plus) et des bornes par case (64 lieux, 16 portes, 32 routes) ; la version 12 est encore lue (sans elle). Version 14 (sous-lot V2.26, secteurs de simulation) : territory sur une population ; dans une zone à région, une créature peuplée part d'au moins 8 m du bord de son secteur ; la version 13 est encore lue (sans eux). Version 15 (chantier V2.45.1, étages) : floor (« surface » ou « dessous ») sur la zone et kind sur une porte (porte, escalier, puits, trappe, faille) ; dans un dessous, une créature (population, première forme d'un chef) part à 8 m au moins de chaque porte ; bornes relevées (64 portes, 256 zones reliées, 512 portes avec région, 32 portes par case) ; la version 14 est encore lue (sans eux, avec ses bornes de 16 portes, 256 avec région, 16 par case). Version 16 (V2.50.1, grottes noyées du lac) : water sur une porte (tide : noyée à marée haute ; diveMs : durée de la plongée quand elle est noyée) ; les deux portes qui se répondent ont la même eau ; la version 15 est encore lue (sans elle). Version 17 (V2.51, l'Envers) : floor « envers » (avec une région) et mirror (of : zone de la surface reflétée ; scenario : son scénario ; remove : obstacles de la surface absents de l'Envers) ; dans l'Envers, et près de toute faille, une créature part à 8 m au moins des portes ; une faille entre une zone et son Envers est au même point des deux côtés ; la version 16 est encore lue (sans eux). Version 18 (V2.52, le contenu de l'Envers des douze lieux) : secrets (coffres et stèles de lore fouillés une fois, récompenses données une seule fois) ; la version 17 est encore lue (sans eux). Version 19 (V3.22, créatures rares nommées) : rare sur une population (signMs, sign ; sa venue est réglée par rares.json) ; la version 18 est encore lue (sans lui)."
+      "description": "Version 8 (sous-lot V2.1, jour et nuit) : hours sur une population et nightSpots ; la version 7 est encore lue (sans eux). Version 10 (sous-lot V2.5) : events ; les versions 9, 8 et 7 sont encore lues (sans eux). Version 11 (sous-lot V2.6) : scar sur une faille et haunts sur ses variantes ; la version 10 est encore lue (sans eux). Version 12 (sous-lot V2.6.1) : propagation d'une cicatrice (scar.spreadStage, spreadDays, spreadFact ; spreadTo sur une variante) ; la version 11 est encore lue (sans elle). Version 13 (sous-lot V2.25.3, grande carte : cases et repère) : region (grille de cases de 128 m, secteurs de 256 m) ; une zone à région a des bornes relevées (2 048 lieux, 256 portes, 1 024 routes de 128 points au plus) et des bornes par case (64 lieux, 16 portes, 32 routes) ; la version 12 est encore lue (sans elle). Version 14 (sous-lot V2.26, secteurs de simulation) : territory sur une population ; dans une zone à région, une créature peuplée part d'au moins 8 m du bord de son secteur ; la version 13 est encore lue (sans eux). Version 15 (chantier V2.45.1, étages) : floor (« surface » ou « dessous ») sur la zone et kind sur une porte (porte, escalier, puits, trappe, faille) ; dans un dessous, une créature (population, première forme d'un chef) part à 8 m au moins de chaque porte ; bornes relevées (64 portes, 256 zones reliées, 512 portes avec région, 32 portes par case) ; la version 14 est encore lue (sans eux, avec ses bornes de 16 portes, 256 avec région, 16 par case). Version 16 (V2.50.1, grottes noyées du lac) : water sur une porte (tide : noyée à marée haute ; diveMs : durée de la plongée quand elle est noyée) ; les deux portes qui se répondent ont la même eau ; la version 15 est encore lue (sans elle). Version 17 (V2.51, l'Envers) : floor « envers » (avec une région) et mirror (of : zone de la surface reflétée ; scenario : son scénario ; remove : obstacles de la surface absents de l'Envers) ; dans l'Envers, et près de toute faille, une créature part à 8 m au moins des portes ; une faille entre une zone et son Envers est au même point des deux côtés ; la version 16 est encore lue (sans eux). Version 18 (V2.52, le contenu de l'Envers des douze lieux) : secrets (coffres et stèles de lore fouillés une fois, récompenses données une seule fois) ; la version 17 est encore lue (sans eux). Version 19 (V3.22, créatures rares nommées) : rare sur une population (signMs, sign ; sa venue est réglée par rares.json) ; la version 18 est encore lue (sans lui). Version 20 (V3.24.2) : facts, notFacts et stronger sur un événement ; la version 19 est encore lue. Version 21 (V3.24.5, « une météo qui compte ») : sorte d'événement fire (incendie d'un champ) et son fire (origin, cell, columns, rows, wells, spreadMinutes, burnMinutes, lostCells, farmerMinutes, farmersPercent, seasons) ; ses variantes ont une position (où le feu prend) et aucune créature ; la version 20 est encore lue (sans incendie)."
     },
     "kind": {
       "const": "zone"
@@ -886,7 +887,8 @@
                 "enum": [
                   "raid",
                   "rift",
-                  "hunt"
+                  "hunt",
+                  "fire"
                 ],
                 "description": "raid : attaque d'un lieu, à défendre ; rift : faille du Seuil, des échos en sortent par vagues, à refermer ; hunt : chasse de bêtes entre elles (sans récompense)."
               },
@@ -983,8 +985,7 @@
                   "additionalProperties": false,
                   "required": [
                     "id",
-                    "weight",
-                    "creatures"
+                    "weight"
                   ],
                   "properties": {
                     "id": {
@@ -1136,7 +1137,10 @@
                 "minItems": 1,
                 "maxItems": 8,
                 "uniqueItems": true,
-                "items": {"type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$"},
+                "items": {
+                  "type": "string",
+                  "pattern": "^fact(\\.[a-z0-9_]+)+$"
+                },
                 "description": "Schéma 20 (V3.24.2) : faits que le personnage doit tous connaître pour que l'événement ait lieu pour lui (sinon, comme sous le niveau minimum)."
               },
               "notFacts": {
@@ -1144,16 +1148,29 @@
                 "minItems": 1,
                 "maxItems": 8,
                 "uniqueItems": true,
-                "items": {"type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$"},
+                "items": {
+                  "type": "string",
+                  "pattern": "^fact(\\.[a-z0-9_]+)+$"
+                },
                 "description": "Schéma 20 (V3.24.2) : faits dont aucun ne doit être connu (l'un appris, l'événement cesse pour lui)."
               },
               "stronger": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["fact", "percent"],
+                "required": [
+                  "fact",
+                  "percent"
+                ],
                 "properties": {
-                  "fact": {"type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$"},
-                  "percent": {"type": "integer", "minimum": 101, "maximum": 300}
+                  "fact": {
+                    "type": "string",
+                    "pattern": "^fact(\\.[a-z0-9_]+)+$"
+                  },
+                  "percent": {
+                    "type": "integer",
+                    "minimum": 101,
+                    "maximum": 300
+                  }
                 },
                 "description": "Schéma 20 (V3.24.2) : PV et dégâts bruts des créatures, en pour cent, quand le fait est connu."
               },
@@ -1250,6 +1267,99 @@
                   }
                 },
                 "description": "Schéma 11 (sous-lot V2.6, le Seuil qui grandit) : faille seulement. Une occurrence restée ouverte laisse une cicatrice à la place de sa variante (sauvegarde v14) : palier 1, un de plus tous les growDays jours du monde jusqu'à maxStage ; rayon radius + radiusPerStage par palier ; échos de la faille et rôdeurs plus forts de strengthPercent % par palier au-delà du premier ; à partir de hauntStage, des échos rôdent (haunts de la variante) et reviennent hauntRespawnMinutes après ; une faille refermée à sa place la fait reculer d'un palier ; un purifyItem la purifie (purifyXp)."
+              },
+              "fire": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "origin",
+                  "cell",
+                  "columns",
+                  "rows",
+                  "wells",
+                  "spreadMinutes",
+                  "burnMinutes",
+                  "lostCells",
+                  "farmerMinutes",
+                  "farmersPercent",
+                  "seasons"
+                ],
+                "properties": {
+                  "origin": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "cell": {
+                    "type": "number",
+                    "minimum": 2,
+                    "maximum": 20
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
+                  "wells": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "spreadMinutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 60
+                  },
+                  "burnMinutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 240
+                  },
+                  "lostCells": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64
+                  },
+                  "farmerMinutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120
+                  },
+                  "farmersPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "seasons": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "items": {
+                      "enum": [
+                        "spring",
+                        "summer",
+                        "autumn",
+                        "winter"
+                      ]
+                    }
+                  }
+                }
               }
             }
           },

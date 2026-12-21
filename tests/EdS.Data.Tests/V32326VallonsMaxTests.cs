@@ -51,6 +51,8 @@ public sealed class V32326VallonsMaxTests : IDisposable
     {
         JsonObject root = JsonNode.Parse(File.ReadAllText(SeasonJsonReader.PathIn(DataDirectory)))!.AsObject();
         mutate(root);
+        // V3.24.5 : un contenu d'avant la version 4 n'a pas de crue des gués.
+        if (root["schemaVersion"] is JsonValue v && v.TryGetValue(out int version) && version < SeasonValidator.CurrentSchemaVersion) root["data"]?.AsObject().Remove("flood");
         return SeasonJsonReader.Read(root.ToJsonString(), Vallons.Value);
     }
 
@@ -70,7 +72,7 @@ public sealed class V32326VallonsMaxTests : IDisposable
     public void Volumes_livres_cinq_lieux_deux_echos_chacun_au_bon_lieu()
     {
         SeasonBook b = Book.Value;
-        Assert.Equal((3, "0.5.0-provisoire"), (b.SchemaVersion, b.ContentVersion));
+        Assert.Equal((4, "0.6.0-provisoire"), (b.SchemaVersion, b.ContentVersion));
         Assert.Equal(new[] { "rives_du_lac", "vallee_de_la_riviere", "marais", "champs_du_sud", "abbaye" }, b.MistVolumes.Select(v => v.Id));
         Assert.All(b.MistVolumes, v => Assert.Equal(b.MaxEchoesPerVolume, v.Creatures.Count));   // au plus deux : la décision du 15 novembre
         Assert.Equal(10, AllEchoes.Distinct().Count());

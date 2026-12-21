@@ -258,9 +258,10 @@ namespace EdS.World
         public const int ArrivalRings = SectorWorld.ArrivalRings;
 
         /// <summary>La même règle sur <paramref name="rings"/> anneaux de 0,5 m (essais ; la partie en prend <see cref="ArrivalRings"/>).</summary>
+        /// <param name="closed">V3.24.5 (revue Codex de la PR #409) : clés des passages que la crue ferme à l'arrivée (<see cref="FloodClosedKeys"/>).</param>
         public static (string? SafePoint, GroundVector? Place) ResumeArrival(WorldSave save, ZoneDefinition zone, CharacterProgression progression,
-            StoryBook? story, string? storyZone, int rings) =>
-            SafeArrival(save, zone, progression, ResumeSafePoint(save, zone, story, storyZone), storyZone, rings);
+            StoryBook? story, string? storyZone, int rings, IEnumerable<string>? closed = null) =>
+            SafeArrival(save, zone, progression, ResumeSafePoint(save, zone, story, storyZone), storyZone, rings, closed);
 
         /// <summary>
         /// V3.23.11 (sauvegarde v40, décision de Damien du 15 décembre 2026) : arrivée d'une partie relancée quand la sauvegarde porte une
@@ -280,15 +281,17 @@ namespace EdS.World
         /// </summary>
         public static (string? SafePoint, GroundVector? Place, GroundVector? Facing) ResumeArrivalAt(WorldSave save, ZoneDefinition zone,
             CharacterProgression progression, StoryBook? story = null, string? storyZone = null, int rings = SectorWorld.ArrivalRings,
-            IEnumerable<string>? seasonalOpen = null, DungeonBook? dungeons = null)
+            IEnumerable<string>? seasonalOpen = null, DungeonBook? dungeons = null, IEnumerable<string>? closed = null)
         {
             if (save is null) throw new ArgumentNullException(nameof(save));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (progression is null) throw new ArgumentNullException(nameof(progression));
             string? safePoint = ResumeSafePoint(save, zone, story, storyZone);
-            if (safePoint != null && save.Resume?.Position is SavedResumePosition exact && ResumePlaceFree(save, zone, progression, exact.At, storyZone, seasonalOpen, dungeons))
+            // V3.24.5 (revue Codex de la PR #409, P1) : un gué en crue est fermé pour la place exacte comme pour la session (repli au point sûr).
+            List<string>? shut = closed?.ToList();
+            if (safePoint != null && save.Resume?.Position is SavedResumePosition exact && ResumePlaceFree(save, zone, progression, exact.At, storyZone, seasonalOpen, dungeons, shut))
                 return (safePoint, exact.At, exact.Facing);
-            (string? at, GroundVector? place) = ResumeArrival(save, zone, progression, story, storyZone, rings);
+            (string? at, GroundVector? place) = ResumeArrival(save, zone, progression, story, storyZone, rings, shut);
             return (at, place, null);
         }
 
@@ -302,19 +305,29 @@ namespace EdS.World
         /// sauvegardée là où la cage de la garde a été posée depuis). Fonction pure. Une zone sans espace (combat abstrait) n'a pas de place
         /// exacte : faux.
         /// </summary>
+        /// <param name="closed">V3.24.5 (revue Codex de la PR #409) : clés des passages que la crue ferme (<see cref="FloodClosedKeys"/>) : leurs
+        /// obstacles restent, même ouverts pour de bon par une quête.</param>
         public static bool ResumePlaceFree(WorldSave save, ZoneDefinition zone, CharacterProgression progression, GroundVector at, string? storyZone = null,
-            IEnumerable<string>? seasonalOpen = null, DungeonBook? dungeons = null)
+            IEnumerable<string>? seasonalOpen = null, DungeonBook? dungeons = null, IEnumerable<string>? closed = null)
         {
             if (save is null) throw new ArgumentNullException(nameof(save));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (progression is null) throw new ArgumentNullException(nameof(progression));
             if (zone.Setup.Space is null || NearTrap(dungeons, zone.Id, at)) return false;
             ZoneDefinition played = ForPlayer(zone, save, progression, storyZone);
-            CombatSetup setup = ZoneSetups.For(played, save.Consumed.Concat(seasonalOpen ?? Array.Empty<string>()), StartPhase(played, save),
+            CombatSetup setup = ZoneSetups.For(played, SessionKeysAt(save.Consumed.Concat(seasonalOpen ?? Array.Empty<string>()), closed), StartPhase(played, save),
                 StartWeather(played, save, storyZone), StartSeason(played, save));
             List<CombatantSetup> forms = played.Bosses.Select(b => (CombatantSetup)b.Forms[0]).ToList();
             return FreeArrival(setup, forms, at, CharacterRadius, 0) == at
                 && !Enclosed(setup.Space!, at, CharacterRadius, zone.SafePoints.Select(p => p.Position).Concat(zone.Doors.Select(d => d.Position)));
+        }
+
+        /// <summary>V3.24.5 : les clés d'une session qui s'ouvre (registre et passages saisonniers ouverts), sans les passages fermés par la crue.</summary>
+        private static IEnumerable<string> SessionKeysAt(IEnumerable<string> keys, IEnumerable<string>? closed)
+        {
+            if (closed is null) return keys;
+            var shut = new HashSet<string>(closed, StringComparer.Ordinal);
+            return shut.Count == 0 ? keys : keys.Where(k => !shut.Contains(k)).ToList();
         }
 
         /// <summary>V3.23.13 : demi-côté (m) du carré exploré autour d'une place de reprise pour savoir si l'on peut en sortir.</summary>
@@ -408,8 +421,10 @@ namespace EdS.World
 
         /// <summary>La même règle sur <paramref name="rings"/> anneaux de 0,5 m (essais ; la partie en prend <see cref="ArrivalRings"/>).</summary>
         /// <exception cref="ArgumentOutOfRangeException">Anneaux hors de [0, <see cref="ArrivalRings"/>].</exception>
+        /// <param name="closed">V3.24.5 (revue Codex de la PR #409) : clés des passages que la crue ferme à l'arrivée (<see cref="FloodClosedKeys"/>) :
+        /// une place libre près du point sûr n'est jamais prise dans un gué en crue.</param>
         public static (string? SafePoint, GroundVector? Place) SafeArrival(WorldSave save, ZoneDefinition zone, CharacterProgression progression,
-            string? safePoint, string? storyZone, int rings)
+            string? safePoint, string? storyZone, int rings, IEnumerable<string>? closed = null)
         {
             if (rings < 0 || rings > ArrivalRings) throw new ArgumentOutOfRangeException(nameof(rings), rings, $"Anneaux de la règle d'arrivée hors de [0, {ArrivalRings}].");
             if (save is null) throw new ArgumentNullException(nameof(save));
@@ -419,7 +434,7 @@ namespace EdS.World
                 : zone.SafePoints.FirstOrDefault(p => p.Id == safePoint) ?? throw new ArgumentException($"Point sûr « {safePoint} » inconnu de {zone.Id}.", nameof(safePoint));
             // La session telle qu'elle s'ouvrira : même zone réglée au niveau du personnage, même décor, mêmes créatures de départ.
             ZoneDefinition played = ForPlayer(zone, save, progression, storyZone);
-            CombatSetup setup = ZoneSetups.For(played, save.Consumed, StartPhase(played, save), StartWeather(played, save, storyZone), StartSeason(played, save));
+            CombatSetup setup = ZoneSetups.For(played, SessionKeysAt(save.Consumed, closed), StartPhase(played, save), StartWeather(played, save, storyZone), StartSeason(played, save));
             List<CombatantSetup> forms = played.Bosses.Select(b => (CombatantSetup)b.Forms[0]).ToList();
             GroundVector? Near(GroundVector at) => FreeArrival(setup, forms, at, CharacterRadius, rings) is GroundVector free && free != at ? free : (GroundVector?)null;
             if (FreeArrival(setup, forms, point.Position, CharacterRadius, rings) != null) return (safePoint, Near(point.Position));
