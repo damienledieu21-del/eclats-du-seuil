@@ -106,7 +106,8 @@ namespace EdS.Runtime
                 _blockedStamp = stamp;
             }
             if (_blocked.TryGetValue((target.Id, safePoint), out bool known)) return known;
-            (string? at, GroundVector? _) = WorldSession.SafeArrival(MovedTo(target), target, _progression, safePoint, ZoneId, _arrivalRings);
+            WorldSave probe = MovedTo(target);
+            (string? at, GroundVector? _) = WorldSession.SafeArrival(probe, target, _progression, safePoint, ZoneId, _arrivalRings, ClosedAt(probe, target));
             bool blocked = at != safePoint;
             _blocked[(target.Id, safePoint)] = blocked;
             return blocked;
@@ -133,7 +134,7 @@ namespace EdS.Runtime
             // Sous-lot V2.28b : règle d'arrivée à un point sûr (place libre la plus proche si la destination est occupée).
             // Décision de Damien du 13 novembre 2026, 19 h 51 : sans aucune place libre à 8 m de la destination, le voyage est refusé et le
             // personnage ne bouge pas (refus atomique : rien n'est construit, écrit ni compté ; seul le message est dit).
-            (string? at, GroundVector? place) = WorldSession.SafeArrival(moved, target, _progression, safePoint, ZoneId, _arrivalRings);
+            (string? at, GroundVector? place) = WorldSession.SafeArrival(moved, target, _progression, safePoint, ZoneId, _arrivalRings, ClosedAt(moved, target));
             if (at != safePoint)
             {
                 Say("text.ui.travel." + TravelRefusal.Blocked.ToString().ToLowerInvariant());

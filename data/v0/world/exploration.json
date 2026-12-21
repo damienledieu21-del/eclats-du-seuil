@@ -30,7 +30,7 @@
         "name": "text.v319.rank.cartographe"
       },
       {
-        "at": 98,
+        "at": 99,
         "name": "text.v319.rank.grand_cartographe"
       }
     ],
@@ -1071,6 +1071,25 @@
         "text": "text.v319.stone.pierre_des_cendres.text",
         "rewards": {
           "xp": 260
+        }
+      },
+      {
+        "id": "pierre_de_l_orage",
+        "zone": "zone.vallons",
+        "name": "text.v3245.stone.pierre_de_l_orage.name",
+        "era": "cendres",
+        "position": [
+          1580,
+          -626
+        ],
+        "text": "text.v3245.stone.pierre_de_l_orage.text",
+        "legible": {
+          "weather": [
+            "storm"
+          ]
+        },
+        "rewards": {
+          "xp": 150
         }
       },
       {

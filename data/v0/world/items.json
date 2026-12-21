@@ -4157,6 +4157,14 @@
         "stack": 1
       },
       {
+        "id": "item.trophee_fils_orage",
+        "name": "Pierre foudroyée du Fils de l'Orage",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "very_rare",
+        "stack": 1
+      },
+      {
         "id": "item.epee_de_bois_du_prince",
         "name": "Épée de bois du prince",
         "icon": "quete",
@@ -5573,6 +5581,31 @@
             "item": "item.ferrure",
             "count": 2,
             "chancePercent": 50
+          }
+        ]
+      },
+      {
+        "id": "loot.rare_fils_orage",
+        "drops": [
+          {
+            "item": "item.eclat_de_seuil",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.braise_du_seuil",
+            "count": 1,
+            "chancePercent": 100
+          },
+          {
+            "item": "item.potion_de_soin",
+            "count": 1,
+            "chancePercent": 50
+          },
+          {
+            "item": "item.rune_du_souffle",
+            "count": 1,
+            "chancePercent": 25
           }
         ]
       }

@@ -517,7 +517,23 @@ namespace EdS.World
                 a.Gear, a.Consumables, a.Shield, a.Equipment, a.Carried, a.Mount);
         }
 
-        private IEnumerable<string> SessionKeys => SeasonalPassages is null ? Consumed : Consumed.Concat(SeasonalPassages()).ToList();
+        /// <summary>
+        /// V3.24.5 (crue des gués, décision de Damien du 19 décembre 2026) : clés des passages que le temps ferme au moment où une session
+        /// s'ouvre (un gué en crue), même ouverts pour de bon par une quête : leurs obstacles restent dans l'aire de la session, sans rien
+        /// retirer du registre (la crue passée, la session suivante les rouvre). Reçoit le tick du monde. Null : aucun.
+        /// </summary>
+        public Func<long, IEnumerable<string>>? ClosedPassages { get; set; }
+
+        private IEnumerable<string> SessionKeys
+        {
+            get
+            {
+                IEnumerable<string> keys = SeasonalPassages is null ? Consumed : Consumed.Concat(SeasonalPassages());
+                if (ClosedPassages is null) return keys is IReadOnlyList<string> ? keys : keys.ToList();
+                var closed = new HashSet<string>(ClosedPassages(WorldTick), StringComparer.Ordinal);
+                return closed.Count == 0 ? keys.ToList() : keys.Where(k => !closed.Contains(k)).ToList();
+            }
+        }
 
         /// <summary>Sous-lot V2.28b : événements d'une ouverture faite hors d'un tick (<see cref="EnterAtStart"/>), rendus au tick suivant.</summary>
         private readonly List<SectorEvent> _early = new List<SectorEvent>();

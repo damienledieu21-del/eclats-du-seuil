@@ -2,7 +2,7 @@
   "$schema": "../../data/schemas/scenario.schema.json",
   "schemaVersion": 27,
   "kind": "scenario",
-  "contentVersion": "0.21.0-provisoire",
+  "contentVersion": "0.22.0-provisoire",
   "data": {
     "seed": 116,
     "durationMs": 3600000,
@@ -17704,6 +17704,71 @@
         ],
         "radius": 0.5,
         "speed": 4.2,
+        "behavior": {
+          "maxRange": 1,
+          "aggroRange": 12,
+          "pack": false
+        },
+        "arrivalMs": 50
+      },
+      {
+        "id": "echo_rare_fils_orage",
+        "type": "assailant",
+        "team": "echos",
+        "initiative": 0,
+        "health": 760,
+        "armor": 10,
+        "magicResistance": 30,
+        "target": null,
+        "firstAttackMs": 1400,
+        "intervalMs": 1700,
+        "attacks": [
+          {
+            "id": "griffe_d_orage",
+            "rawDamage": 20,
+            "damageType": "physique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "target",
+            "range": 1.4
+          },
+          {
+            "id": "foudre",
+            "rawDamage": 30,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "circle",
+            "telegraphMs": 1400,
+            "radius": 3.5,
+            "holdPosition": true
+          },
+          {
+            "id": "eclair",
+            "rawDamage": 26,
+            "damageType": "magique",
+            "targeting": "enemy",
+            "unblockable": false,
+            "applies": [],
+            "shape": "line",
+            "telegraphMs": 1000,
+            "range": 8,
+            "width": 1.2,
+            "guardable": true
+          }
+        ],
+        "position": [
+          1552,
+          -628
+        ],
+        "facing": [
+          1,
+          0
+        ],
+        "radius": 0.6,
+        "speed": 4.4,
         "behavior": {
           "maxRange": 1,
           "aggroRange": 12,

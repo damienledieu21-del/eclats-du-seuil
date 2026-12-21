@@ -74,11 +74,11 @@ public sealed class V322AreneRaresTests
         Assert.True(rares.IsValid, rares.Report.ToString());
         ArenaLoadResult arena = ReadArena();
         Assert.True(arena.IsValid, arena.Report.ToString());
-        Assert.Equal((1, 1, 20, 3, 3, 47, 38), (RaresValidator.CurrentSchemaVersion, ArenaValidator.CurrentSchemaVersion, ZoneValidator.CurrentSchemaVersion,
+        Assert.Equal((1, 1, 21, 3, 3, 47, 38), (RaresValidator.CurrentSchemaVersion, ArenaValidator.CurrentSchemaVersion, ZoneValidator.CurrentSchemaVersion,
             GuildValidator.CurrentSchemaVersion, CollectionsValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.ArenaSince));
         RaresBook book = rares.Book!;
-        Assert.Equal(16, book.Rares.Count);
-        Assert.Equal(11, book.Rares.Count(r => r.Zone == "zone.vallons"));
+        Assert.Equal(17, book.Rares.Count);   // V3.24.5 : le Fils de l'Orage
+        Assert.Equal(12, book.Rares.Count(r => r.Zone == "zone.vallons"));   // V3.24.5 : le Fils de l'Orage
         Assert.Equal(2, book.Rares.Count(r => r.Zone == "zone.envers_vallons"));
         Assert.Equal(3, book.Rares.Count(r => r.Zone != "zone.vallons" && r.Zone != "zone.envers_vallons"));
         Assert.All(book.Rares, r => Assert.NotNull(r.Contract));   // chacune est signalée par la guilde
@@ -128,7 +128,7 @@ public sealed class V322AreneRaresTests
         // Données d'essai réduites : la rare d'une zone non reliée est laissée de côté, celles des zones reliées restent exigées.
         RaresLoadResult reduced = RaresJsonReader.Read(RaresJson, new[] { GrandeCarteLieux.Vallons.Value }, Texts, null, skipUnlinked: true);
         Assert.True(reduced.IsValid, reduced.Report.ToString());
-        Assert.Equal(11, reduced.Book!.Rares.Count);
+        Assert.Equal(12, reduced.Book!.Rares.Count);   // V3.24.5 : le Fils de l'Orage
     }
 
     [Fact]
@@ -394,7 +394,7 @@ public sealed class V322AreneRaresTests
     {
         GuildBook guild = ShippedGuild.Value;
         Assert.Equal((3, 1), (guild.SchemaVersion, guild.RareDaily));
-        Assert.Equal(16, guild.Contracts.Count(c => c.Rare));   // V3.24.2 : Brisaille
+        Assert.Equal(17, guild.Contracts.Count(c => c.Rare));   // V3.24.2 : Brisaille ; V3.24.5 : le Fils de l'Orage
         Assert.All(guild.Contracts.Where(c => c.Rare), c => Assert.Equal(ContractKind.Bounty, c.Kind));
         // Les contrats ordinaires du tableau ne changent pas : ce sont ceux d'une guilde sans avis de chasse.
         JsonObject root = JsonNode.Parse(File.ReadAllText(GuildJsonReader.PathIn(DataDirectory)))!.AsObject();

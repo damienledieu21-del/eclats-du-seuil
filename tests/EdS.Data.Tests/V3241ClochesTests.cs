@@ -82,7 +82,7 @@ public sealed class V3241ClochesTests
         Assert.True(high.Contains(crowns.Hall.Position) && high.Contains(crowns.Stag), "salle et Cerf aux hautes pierres");
         // Toutes les découvertes comptent pour le dernier rang et le titre « Enfant des Vallons ».
         Assert.Equal(Book.All.Count, Book.Ranks[^1].At);
-        Assert.Equal(98, Book.All.Count);   // V3.24.8 : treize Échos-souvenirs et la tombe sans nom ; V3.23.27 : le coffret et la stèle des saules dormants (82 avant)
+        Assert.Equal(99, Book.All.Count);   // V3.24.8 : treize Échos et la tombe sans nom ; V3.24.5 : la pierre de l'orage ;   // V3.23.27 : le coffret et la stèle des saules dormants (82 avant)
     }
 
     [Fact]

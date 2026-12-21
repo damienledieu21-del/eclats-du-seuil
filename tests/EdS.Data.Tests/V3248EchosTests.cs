@@ -86,7 +86,7 @@ public sealed class V3248EchosTests
         // La tombe sans nom requiert le treizième et donne l'épée de bois ; les rangs comptent tout le catalogue.
         Assert.Equal(new[] { Derniere.Key }, Tombe.Conditions.Requires);
         Assert.Equal((Sword, 1), Assert.Single(Tombe.Rewards.Items));
-        Assert.Equal((98, 98), (Book.All.Count, Book.Ranks[^1].At));
+        Assert.Equal((99, 99), (Book.All.Count, Book.Ranks[^1].At));   // V3.24.5 : la pierre de l'orage
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "exploration.schema.json")).IsValid(System.Text.Json.JsonDocument.Parse(Shipped).RootElement));
     }
 
