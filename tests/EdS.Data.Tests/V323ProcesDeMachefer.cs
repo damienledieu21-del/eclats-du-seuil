@@ -123,7 +123,7 @@ public partial class V257QuetesTests
     [Fact]
     public void Present_des_PNJ_seulement_en_schema_18()
     {
-        Assert.Equal((18, 17), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema17));
+        Assert.Equal((19, 17), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema17));
         // En version 17, « present » est refusé avec son chemin.
         StoryLoadResult v17 = ReadWith(_ => { }, 17);
         Assert.Null(v17.Story);
