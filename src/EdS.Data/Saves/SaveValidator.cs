@@ -1018,7 +1018,14 @@ namespace EdS.Data.Saves
         /// "feasts"?: { "festival.…": édition } } } }</c> : les pièces de sa main pas encore posées (par objet et qualité, sans marque) et les
         /// échoppes louées (réputation de métier, cases, journée en cours, commande acceptée). Une sauvegarde de version 45 ou antérieure est
         /// lue telle quelle (aucune échoppe) et mise à jour ; avant la version 46, <c>stalls</c> est inconnu.</remarks>
-        public const int CurrentSchemaVersion = 46;
+        /// <remarks>Version 47 (V3.24.8, <see cref="EchoesSince"/>, plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du
+        /// 19 décembre 2026 : la quête des Échos ajoute sans changer la fin ; chaînée après la 46 des échoppes) : un Écho-souvenir regardé est
+        /// une découverte faite de clé « echo.… » dans <c>exploration.done</c>. Une sauvegarde de version 46 ou antérieure est lue telle quelle
+        /// et mise à jour ; avant la version 47, une clé « echo.… » est inconnue.</remarks>
+        public const int CurrentSchemaVersion = 47;
+
+        /// <summary>V3.24.8 : version où les Échos-souvenirs regardés (« echo.… » dans <c>exploration.done</c>) entrent dans la sauvegarde.</summary>
+        public const int EchoesSince = 47;
 
         /// <summary>V3.24.6 : version où les échoppes du personnage (<c>stalls</c>) entrent dans la sauvegarde.</summary>
         public const int StallsSince = 46;
@@ -2065,6 +2072,9 @@ namespace EdS.Data.Saves
                         // V3.24.1 (version 42) : une cloche sonnée, inconnue avant.
                         else if (version < BellsSince && x.Done[i]!.StartsWith("bell.", StringComparison.Ordinal))
                             report.Add(p, ValidationCode.InvalidValue, $"découverte « {x.Done[i]} » inconnue en version {version} (cloches : version {BellsSince}).");
+                        // V3.24.8 (version 47) : un Écho-souvenir regardé, inconnu avant.
+                        else if (version < EchoesSince && x.Done[i]!.StartsWith("echo.", StringComparison.Ordinal))
+                            report.Add(p, ValidationCode.InvalidValue, $"découverte « {x.Done[i]} » inconnue en version {version} (Échos-souvenirs : version {EchoesSince}).");
                         else if (i > 0 && x.Done[i - 1] != null && string.CompareOrdinal(x.Done[i - 1], x.Done[i]) >= 0)
                             report.Add(p, ValidationCode.InvalidValue, "découvertes en ordre ordinal, sans doublon.");
                     }

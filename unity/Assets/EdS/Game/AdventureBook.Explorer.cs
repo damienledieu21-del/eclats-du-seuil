@@ -10,11 +10,13 @@ namespace EdS.Game
     /// d'explorateur et les découvertes faites par genre, les pistes en cours, les cartes au trésor du sac (leur énigme et, pour une carte à
     /// dessin de la zone où l'on est, le morceau de la carte peinte autour du lieu, sans nom, avec une croix) et le savoir des pierres lues.
     /// Les données viennent du cœur (<see cref="AdventureSession.ExplorerNotes"/>, testées sans Unity) ; ici, l'affichage seulement.
+    /// V3.24.8 : « Échos retrouvés : 7 / 13 » parmi les genres, et un onglet « Livre des Échos » à côté du savoir des pierres : les scènes des
+    /// Échos-souvenirs regardés, une page à la fois, dans l'ordre du récit.
     /// </summary>
     public sealed partial class AdventureBook
     {
         private const float ExplorerDrawing = 300f;
-        private const int ExplorerKinds = 6, ExplorerHunts = 4;   // V3.24.1 : six genres (les cloches des Couronnes)
+        private const int ExplorerKinds = 7, ExplorerHunts = 4;   // V3.24.1 : six genres (les cloches des Couronnes) ; V3.24.8 : sept (les Échos)
 
         private RectTransform _explorer;
         private UiButton _explorerToggle;
@@ -27,6 +29,8 @@ namespace EdS.Game
         private Image _explorerCross;
         private Pager _explorerMapPager, _explorerLorePager;
         private UiButton _explorerMount;   // V3.24.1 : appeler le cheval ou le Cerf d'Aube
+        private UiButton _explorerEchoTab;   // V3.24.8 : passer du savoir des pierres au livre des Échos, et retour
+        private bool _explorerEchoes;
         private AdventureSession _explorerSession;
 
         /// <summary>Le bouton du carnet et son panneau, cachés tant qu'on ne l'ouvre pas (appelé par <see cref="BuildMap"/>).</summary>
@@ -43,8 +47,8 @@ namespace EdS.Game
             _explorerRank = Text(_explorer, UiFace.Bold, 18f, UiKit.Dawn, TextAnchor.MiddleLeft, 30f, 72f, 520f, 24f, 0f, 0.5f);
             _explorerNext = Text(_explorer, UiFace.Body, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 30f, 98f, 520f, 22f, 0f, 0.5f);
             for (int i = 0; i < ExplorerKinds; i++)
-                _explorerKinds.Add(Text(_explorer, UiFace.Body, 17f, UiKit.Ink, TextAnchor.MiddleLeft, 30f, 136f + i * 28f, 420f, 24f, 0f, 0.5f));
-            _explorerHuntsTitle = Text(_explorer, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 30f, 300f, 420f, 20f, 0f, 0.5f, 14f, true);
+                _explorerKinds.Add(Text(_explorer, UiFace.Body, 17f, UiKit.Ink, TextAnchor.MiddleLeft, 30f, 136f + i * 24f, 420f, 22f, 0f, 0.5f));   // V3.24.8 : sept lignes
+            _explorerHuntsTitle = Text(_explorer, UiFace.Bold, 15f, UiKit.Muted, TextAnchor.MiddleLeft, 30f, 304f, 420f, 20f, 0f, 0.5f, 14f, true);   // V3.24.8 : sous la septième ligne (136 + 6 × 24 + 22 = 302)
             for (int i = 0; i < ExplorerHunts; i++)
             {
                 UiText line = Text(_explorer, UiFace.Body, 16f, UiKit.Ink, TextAnchor.UpperLeft, 30f, 326f + i * 50f, 420f, 46f, 0f, 0f);
@@ -72,6 +76,14 @@ namespace EdS.Game
             _explorerLore = Text(_explorer, UiFace.Body, 16f, UiKit.Ink, TextAnchor.UpperLeft, 480f, 418f, 640f, 140f, 0f, 0f);
             _explorerLore.Wrap();
             _explorerLorePager = new Pager(_explorer, 1, 800f, 580f, 32f);
+            // V3.24.8 : l'onglet du livre des Échos (le savoir des pierres reste la page par défaut).
+            _explorerEchoTab = UiKit.Button(_explorer, "Livre des Échos", "bouton_sobre", "", UiFace.Bold, 14f, UiKit.Ink, () =>
+            {
+                _explorerEchoes = !_explorerEchoes;
+                _explorerLorePager.Reset();
+                _explorerPainted = null;
+            });
+            UiKit.Place(_explorerEchoTab.Rect, new Vector2(860f, 362f), new Vector2(220f, 30f), Vector2.zero);
             // V3.24.1 : avec le Cerf d'Aube (et le cheval), le choix de la monture qui répond au sifflet.
             _explorerMount = UiKit.Button(_explorer, "Monture", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, () =>
             {
@@ -144,11 +156,18 @@ namespace EdS.Game
                 _explorerDrawing.uvRect = PaintedMap.Window(region, note.X, note.Z, 90.0);
             }
 
-            _explorerLoreTitle.Value = a.Text("text.ui.v319.journal.lore_title");
-            _explorerLorePager.Refresh(j.Lore.Count);
-            bool lore = _explorerLorePager.First < j.Lore.Count;
-            _explorerLoreName.Value = lore ? j.Lore[_explorerLorePager.First].Name : "";
-            _explorerLore.Value = lore ? j.Lore[_explorerLorePager.First].Text : a.Text("text.ui.v319.journal.no_lore");
+            // V3.24.8 : le savoir des pierres, ou le livre des Échos (onglet), une page à la fois.
+            bool echoes = _explorerEchoes && j.EchoesTotal > 0;
+            UiKit.Show(_explorerEchoTab.Rect, j.EchoesTotal > 0);
+            _explorerEchoTab.Text.Value = a.Text(echoes ? "text.ui.v3248.journal.stones_tab" : "text.ui.v3248.journal.echoes_tab");
+            IReadOnlyList<(string Name, string Text)> pages = echoes ? j.Echoes : j.Lore;
+            _explorerLoreTitle.Value = echoes
+                ? a.Text("text.ui.v3248.journal.echoes_title") + " · " + string.Format(a.Text("text.ui.v3248.journal.echo_count"), j.EchoesSeen, j.EchoesTotal)
+                : a.Text("text.ui.v319.journal.lore_title");
+            _explorerLorePager.Refresh(pages.Count);
+            bool lore = _explorerLorePager.First < pages.Count;
+            _explorerLoreName.Value = lore ? pages[_explorerLorePager.First].Name : "";
+            _explorerLore.Value = lore ? pages[_explorerLorePager.First].Text : a.Text(echoes ? "text.ui.v3248.journal.no_echo" : "text.ui.v319.journal.no_lore");
         }
     }
 }

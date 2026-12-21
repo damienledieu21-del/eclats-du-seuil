@@ -58,7 +58,7 @@ namespace EdS.World
         /// L'hôte resynchronise la date toutes les 30 s (<c>SeasonView</c>) ; si le monde ne tourne pas pendant ce temps (pause, arrière-plan),
         /// la nuit projetée glisse : sans ce verdict gardé, une nuit de lune fendue pourrait cesser en pleine nuit (ciel, boutiques, colporteur,
         /// créatures) ou commencer au milieu. Déterministe (la même suite de dates aux mêmes ticks donne les mêmes verdicts) ; hors sauvegarde
-        /// (v46 inchangée) : il suit le personnage d'une session à l'autre (<see cref="CarryMoonNight"/>) et seul un rechargement l'efface, la
+        /// (sauvegarde inchangée) : il suit le personnage d'une session à l'autre (<see cref="CarryMoonNight"/>) et seul un rechargement l'efface, la
         /// partie reprise jugeant alors sa nuit avec la date fournie à la reprise, comme à l'ouverture.
         /// </summary>
         private MoonNight? _moonNight;

@@ -396,6 +396,12 @@ namespace EdS.Data.Story
         /// </summary>
         public const string GrandSolitaireWonFact = "fact.v32327.grand_solitaire.vaincu", GrandSolitaireAppearanceKeptFact = "fact.v32327.grand_solitaire.apparence_gardee";
 
+        /// <summary>
+        /// V3.24.8 (les Échos qui racontent) : faits appris par le monde, jamais par un effet : tous les Échos-souvenirs du catalogue de
+        /// l'exploration regardés sauf le secret (le treizième se montre), puis tous (la quête « Le nom gratté » s'ouvre chez Ysarn).
+        /// </summary>
+        public const string EchoesTwelveFact = "fact.v3248.echos.douze", EchoesAllFact = "fact.v3248.echos.treize";
+
         public static bool IsFactId(string? id) => id != null && id.Length <= 200 && FactId.IsMatch(id);
 
         /// <param name="interiors">Sous-lot V1.6 : autres zones du monde (intérieurs), où un PNJ peut vivre (<c>zone</c>) ; null : aucune.</param>
@@ -656,6 +662,8 @@ namespace EdS.Data.Story
                 _factsSet.Add(CompanionRecruitedFact);   // compagnons : appris au recrutement
                 _factsSet.Add(GrandSolitaireWonFact);   // V3.23.27 : appris par le monde (boss du monde)
                 _factsSet.Add(GrandSolitaireAppearanceKeptFact);
+                _factsSet.Add(EchoesTwelveFact);   // V3.24.8 : appris par le monde (Échos-souvenirs)
+                _factsSet.Add(EchoesAllFact);
                 // Sous-lot V2.5 : la première réussite d'un événement du monde apprend son fait, le premier échec le sien.
                 foreach (WorldEventDefinition e in _zone.Events)
                 {

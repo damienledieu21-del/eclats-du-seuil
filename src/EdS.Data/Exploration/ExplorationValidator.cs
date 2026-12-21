@@ -28,8 +28,9 @@ namespace EdS.Data.Exploration
         public const string Kind = "exploration";
 
         /// <summary>
-        /// Version 2 (V3.24.1) : cloches des Sept Couronnes (<c>bells</c>, genre « bell ») et salle cachée (<c>crowns</c>) ; la version 1
-        /// (V3.19) est encore lue (sans cloche).
+        /// Version 2 (V3.24.1) : cloches des Sept Couronnes (<c>bells</c>, genre « bell ») et salle cachée (<c>crowns</c>) ; V3.24.8 : les
+        /// Échos-souvenirs (<c>echoes</c>, genre « echo ») s'ajoutent à la version 2, comme le prévoit le plan des Vallons encore plus loin (un
+        /// seul schéma 2 pour les genres de la V3.24) ; la version 1 (V3.19) est encore lue (sans cloche ni Écho).
         /// </summary>
         public const int CurrentSchemaVersion = 2;
 
@@ -44,6 +45,16 @@ namespace EdS.Data.Exploration
         public const int MaxBells = 7, MaxTone = 6, MaxGuardianSpread = 40, GuardianRadius = 20;
 
         public static readonly Fixed MaxPerch = Fixed.FromInt(12);
+
+        /// <summary>
+        /// V3.24.8 : au plus <see cref="MaxEchoes"/> Échos-souvenirs (douze et le treizième, caché, avec de la marge), chacun de
+        /// <see cref="MinEchoLines"/> à <see cref="MaxEchoLines"/> pages de scène ; au plus un Écho secret.
+        /// </summary>
+        public const int MaxEchoes = 16, MinEchoLines = 2, MaxEchoLines = 8;
+
+        /// <summary>V3.24.8 : silhouettes des Échos-souvenirs (affichage seulement).</summary>
+        public static readonly IReadOnlyList<string> EchoLooks = new[]
+            { "passeur", "seuillard", "garde", "reine", "moine", "pecheuse", "chasseur", "capitaine", "crieur", "vendangeuse", "mineur", "voix", "vieille_reine" };
 
         public const int MaxRanks = 12, MaxTreasures = 128, MaxStones = 64, MaxMaps = 32, MaxPuzzles = 32, MaxHunts = 16, MaxSteps = 12,
             MaxRequires = 8, MaxRewardItems = 8;
@@ -71,7 +82,7 @@ namespace EdS.Data.Exploration
 
         private static readonly Regex LocalId = new Regex(@"^[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
         private static readonly Regex TextKey = new Regex(@"^text(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
-        private static readonly Regex KeyPattern = new Regex(@"^(treasure|stone|map|puzzle|hunt|bell)\.[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
+        private static readonly Regex KeyPattern = new Regex(@"^(treasure|stone|map|puzzle|hunt|bell|echo)\.[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
 
         /// <summary>Clé d'une découverte bien formée (« stone.pierre_du_gue ») : genre connu, identifiant local, 80 caractères au plus.</summary>
         public static bool IsKey(string? key) => key != null && key.Length <= 80 && KeyPattern.IsMatch(key);
@@ -105,12 +116,16 @@ namespace EdS.Data.Exploration
             if (version < BellsSince && d.Bells != null) r.Add("$.data.bells", ValidationCode.UnknownField, $"champ inconnu en version {version} (cloches : version {BellsSince}).");
             if (version < BellsSince && d.Crowns != null) r.Add("$.data.crowns", ValidationCode.UnknownField, $"champ inconnu en version {version} (salle cachée : version {BellsSince}).");
             var bells = version < BellsSince ? new List<Bell>() : c.Each(d.Bells, "$.data.bells", MaxBells, "cloches", c.Bell);
+            // V3.24.8 (version 2) : les Échos-souvenirs ; inconnus en version 1.
+            if (version < BellsSince && d.Echoes != null) r.Add("$.data.echoes", ValidationCode.UnknownField, $"champ inconnu en version {version} (Échos-souvenirs : version {BellsSince}).");
+            var echoes = version < BellsSince ? new List<EchoMemory>() : c.Each(d.Echoes, "$.data.echoes", MaxEchoes, "Échos-souvenirs", c.Echo);
+            if (version >= BellsSince) c.CheckEchoes(d.Echoes, echoes);
             c.CheckRequires();
             // Données d'essai réduites : une cloche laissée de côté laisse aussi la salle (elle les requiert toutes), donc le Cerf d'Aube.
             bool hallSkipped = d.Crowns?.Hall is string hallId && skipped.Contains(ExplorationBook.KeyOf(DiscoveryKind.Treasure, hallId));
             CrownsHall? crowns = version < BellsSince || !c.Ok || hallSkipped ? null : c.Crowns(d.Crowns, bells, treasures);
             if (!r.IsValid || !c.Ok) return new ExplorationLoadResult(r, null);
-            var book = new ExplorationBook(version, document.ContentVersion!, ranks, treasures, stones, maps, puzzles, hunts, bells, crowns);
+            var book = new ExplorationBook(version, document.ContentVersion!, ranks, treasures, stones, maps, puzzles, hunts, bells, crowns, echoes);
             return new ExplorationLoadResult(r, book);
         }
 
@@ -135,6 +150,7 @@ namespace EdS.Data.Exploration
             Add(d.Puzzles, DiscoveryKind.Puzzle, x => x.Id, x => x.Zone, x => x.When);
             Add(d.Hunts, DiscoveryKind.Hunt, x => x.Id, x => x.Zone, x => x.When);
             Add(d.Bells, DiscoveryKind.Bell, x => x.Id, x => x.Zone, x => x.When);
+            Add(d.Echoes, DiscoveryKind.Echo, x => x.Id, x => x.Zone, x => x.When);   // V3.24.8
             var skipped = new HashSet<string>(entries.Where(e => e.Zone != null && !known.Contains(e.Zone)).Select(e => e.Key), StringComparer.Ordinal);
             for (bool more = true; more;)
             {
@@ -205,6 +221,7 @@ namespace EdS.Data.Exploration
                 PuzzleData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Puzzle, t.Id),
                 HuntData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Hunt, t.Id),
                 BellData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Bell, t.Id),
+                EchoData t when t.Id != null => ExplorationBook.KeyOf(DiscoveryKind.Echo, t.Id),
                 _ => null,
             };
 
@@ -221,7 +238,7 @@ namespace EdS.Data.Exploration
                     if (x is null) { Need(p, "rang"); continue; }
                     string? name = Text(x.Name, p + ".name", "nom du rang", true);
                     if (x.At is null) { Need(p + ".at", "découvertes à faire"); continue; }
-                    if (x.At < 0 || x.At > MaxTreasures + MaxStones + MaxMaps + MaxPuzzles + MaxHunts + MaxBells)
+                    if (x.At < 0 || x.At > MaxTreasures + MaxStones + MaxMaps + MaxPuzzles + MaxHunts + MaxBells + MaxEchoes)
                     { Error(p + ".at", ValidationCode.OutOfRange, "découvertes hors des bornes du catalogue."); continue; }
                     if (i == 0 && x.At != 0) { Error(p + ".at", ValidationCode.InvalidValue, "le premier rang est atteint à 0 découverte."); continue; }
                     if (ranks.Count > 0 && x.At <= ranks[ranks.Count - 1].At) { Error(p + ".at", ValidationCode.InvalidValue, "rangs dans l'ordre, chacun plus haut que le précédent."); continue; }
@@ -307,7 +324,7 @@ namespace EdS.Data.Exploration
                         {
                             string p = $"{path}.requires[{i}]";
                             if (x.Requires[i] is not string k) { Need(p, "découverte requise"); good = false; }
-                            else if (!IsKey(k)) { Error(p, ValidationCode.InvalidValue, $"clé « {k} » mal formée : « stone.… », « puzzle.… », « treasure.… », « map.… », « hunt.… » ou « bell.… »."); good = false; }
+                            else if (!IsKey(k)) { Error(p, ValidationCode.InvalidValue, $"clé « {k} » mal formée : « stone.… », « puzzle.… », « treasure.… », « map.… », « hunt.… », « bell.… » ou « echo.… »."); good = false; }
                             else if (requires.Contains(k)) { Error(p, ValidationCode.DuplicateId, $"« {k} » déjà requise."); good = false; }
                             else requires.Add(k);
                         }
@@ -640,6 +657,68 @@ namespace EdS.Data.Exploration
 
             private readonly HashSet<int> _tones = new HashSet<int>();
 
+            private readonly HashSet<int> _echoOrders = new HashSet<int>();
+
+            /// <summary>V3.24.8 : clé de l'Écho secret (le premier), qui requiert implicitement tous les autres Échos (revue Codex de la PR #414).</summary>
+            private string? _secretEcho;
+
+            /// <summary>
+            /// V3.24.8 : un Écho-souvenir : identifiant, zone, place dégagée, nom, témoin, silhouette connue, place au livre unique (1 à
+            /// <see cref="MaxEchoes"/>), de <see cref="MinEchoLines"/> à <see cref="MaxEchoLines"/> pages présentes, indice facultatif ; un Écho
+            /// de lune fendue (<c>moon</c>) se montre la nuit seulement (moments absents ou « night » seul) ; un Écho secret ne requiert aucune
+            /// découverte (il requiert tous les autres Échos). Récompenses facultatives (or et expérience bornés).
+            /// </summary>
+            public EchoMemory? Echo(EchoData? x, string path)
+            {
+                if (x is null) { Need(path, "Écho-souvenir"); return null; }
+                DiscoveryConditions? when = Conditions(x.When, path + ".when", false);
+                string? id = Id(x.Id, path + ".id", DiscoveryKind.Echo, when?.Requires ?? Array.Empty<string>());
+                ZoneDefinition? zone = Zone(x.Zone, path + ".zone");
+                string? name = Text(x.Name, path + ".name", "nom de l'Écho", true);
+                string? witness = Text(x.Witness, path + ".witness", "témoin de l'Écho", true);
+                string? look = OneOf(x.Look, path + ".look", EchoLooks, "silhouette", v => v);
+                GroundVector? at = Place(x.Position, path + ".position", zone, "de l'Écho");
+                string? clue = Text(x.Clue, path + ".clue", "indice", false);
+                bool good = x.Clue is null || clue != null;
+                int order = 0;
+                if (x.Order is null) Need(path + ".order", "place au livre des Échos");
+                else if (x.Order < 1 || x.Order > MaxEchoes) Error(path + ".order", ValidationCode.OutOfRange, $"place au livre hors de [1, {MaxEchoes}].");
+                else if (!_echoOrders.Add(x.Order.Value)) Error(path + ".order", ValidationCode.DuplicateId, $"place {x.Order} déjà celle d'un autre Écho.");
+                else order = x.Order.Value;
+                var lines = new List<string>();
+                if (x.Lines is null) Need(path + ".lines", "pages de la scène");
+                else if (x.Lines.Count < MinEchoLines || x.Lines.Count > MaxEchoLines)
+                { Error(path + ".lines", ValidationCode.OutOfRange, $"de {MinEchoLines} à {MaxEchoLines} pages de scène."); good = false; }
+                else
+                    for (int i = 0; i < x.Lines.Count; i++)
+                    {
+                        string? line = Text(x.Lines[i], $"{path}.lines[{i}]", "page de la scène", true);
+                        if (line is null) good = false;
+                        else if (lines.Contains(line)) { Error($"{path}.lines[{i}]", ValidationCode.DuplicateId, $"page « {line} » déjà donnée."); good = false; }
+                        else lines.Add(line);
+                    }
+                bool moon = x.Moon == true, secret = x.Secret == true;
+                if (moon && when != null && when.Phases.Count > 0 && !(when.Phases.Count == 1 && when.Phases[0] == "night"))
+                { Error(path + ".when.phases", ValidationCode.InvalidValue, "un Écho de lune fendue se montre la nuit : moments absents ou « night » seul."); good = false; }
+                if (secret && when != null && when.Requires.Count > 0)
+                { Error(path + ".when.requires", ValidationCode.InvalidValue, "un Écho secret ne requiert aucune découverte : il requiert tous les autres Échos."); good = false; }
+                if (secret && id != null && _secretEcho is null) _secretEcho = ExplorationBook.KeyOf(DiscoveryKind.Echo, id);   // ses dépendances implicites, pour les boucles
+                DiscoveryRewards? rewards = Rewards(x.Rewards, path + ".rewards", false);
+                if (!good || id is null || zone is null || name is null || witness is null || look is null || at is null || order == 0 || when is null || rewards is null)
+                    return null;
+                return new EchoMemory(id, zone.Id, name, witness, order, look, at.Value, lines, clue, moon, secret, when, rewards);
+            }
+
+            /// <summary>V3.24.8 : au plus un Écho secret, et jamais seul (il se montre quand tous les autres sont regardés).</summary>
+            public void CheckEchoes(List<EchoData?>? data, List<EchoMemory> echoes)
+            {
+                if (data is null) return;
+                var secrets = new List<int>();
+                for (int i = 0; i < data.Count; i++) if (data[i]?.Secret == true) secrets.Add(i);
+                if (secrets.Count > 1) Error($"$.data.echoes[{secrets[1]}].secret", ValidationCode.InvalidValue, "un seul Écho secret (le treizième).");
+                else if (secrets.Count == 1 && data.Count < 2) Error($"$.data.echoes[{secrets[0]}].secret", ValidationCode.InvalidValue, "un Écho secret demande au moins un autre Écho.");
+            }
+
             /// <summary>
             /// V3.24.1 : la salle cachée des Sept Couronnes : avec des cloches, obligatoire ; un trésor du catalogue qui requiert toutes les
             /// cloches et rien d'autre ; le Cerf d'Aube à sa place, dans la zone de la salle, à moins de 30 m d'elle. Sans cloche, absente.
@@ -675,32 +754,67 @@ namespace EdS.Data.Exploration
                 return true;
             }
 
-            /// <summary>Découvertes requises : connues, jamais soi-même, sans boucle.</summary>
+            /// <summary>Champ des découvertes requises selon le genre de la clé (trésor : « hidden », pierre : « legible », sinon « when »).</summary>
+            private static string RequiresField(string key) =>
+                key.StartsWith("treasure.", StringComparison.Ordinal) ? "hidden" : key.StartsWith("stone.", StringComparison.Ordinal) ? "legible" : "when";
+
+            /// <summary>
+            /// Découvertes requises : connues, jamais soi-même, sans boucle. V3.24.8 (revue Codex de la PR #414) : l'Écho secret requiert
+            /// implicitement tous les autres Échos (<c>WorldSession.OtherEchoesSeen</c>) ; ces dépendances comptent dans la recherche des
+            /// boucles, directes (un Écho qui requiert le secret) ou par une autre découverte. Une boucle qui passe par le secret est
+            /// signalée sur la découverte requise qui le nomme.
+            /// </summary>
             public void CheckRequires()
             {
                 foreach (KeyValuePair<string, (string Path, IReadOnlyList<string> Requires)> entry in _keys)
                     for (int i = 0; i < entry.Value.Requires.Count; i++)
                     {
                         string k = entry.Value.Requires[i];
-                        string field = entry.Key.StartsWith("treasure.", StringComparison.Ordinal) ? "hidden" : entry.Key.StartsWith("stone.", StringComparison.Ordinal) ? "legible" : "when";   // une cloche : « when »
-                        string p = $"{entry.Value.Path}.{field}.requires[{i}]";
+                        string p = $"{entry.Value.Path}.{RequiresField(entry.Key)}.requires[{i}]";
                         if (k == entry.Key) Error(p, ValidationCode.InvalidValue, "une découverte ne se requiert pas elle-même.");
                         else if (!_keys.ContainsKey(k)) Error(p, ValidationCode.UnknownReference, $"découverte « {k} » absente du catalogue.");
                     }
                 if (!Ok) return;
-                // Sans boucle : parcours en profondeur (gris : en cours, noir : fini).
+                string? secret = _secretEcho != null && _keys.ContainsKey(_secretEcho) ? _secretEcho : null;
+                string echoPrefix = ExplorationBook.PrefixOf(DiscoveryKind.Echo) + ".";
+                List<string> others = secret is null ? new List<string>()
+                    : _keys.Keys.Where(k => k != secret && k.StartsWith(echoPrefix, StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+                IEnumerable<string> Next(string key) => key == secret ? _keys[key].Requires.Concat(others) : _keys[key].Requires;
+                // Sans boucle : parcours en profondeur (gris : en cours, noir : fini) ; la pile garde le chemin pour nommer la boucle.
                 var state = new Dictionary<string, int>(StringComparer.Ordinal);
+                var stack = new List<string>();
+                List<string>? loop = null;
                 bool Visit(string key)
                 {
-                    if (state.TryGetValue(key, out int s)) return s == 2;
+                    if (state.TryGetValue(key, out int s))
+                    {
+                        if (s == 2) return true;
+                        loop = stack.Skip(stack.IndexOf(key)).ToList();
+                        return false;
+                    }
                     state[key] = 1;
-                    foreach (string next in _keys[key].Requires)
+                    stack.Add(key);
+                    foreach (string next in Next(key))
                         if (!Visit(next)) return false;
+                    stack.RemoveAt(stack.Count - 1);
                     state[key] = 2;
                     return true;
                 }
                 foreach (string key in _keys.Keys.OrderBy(k => k, StringComparer.Ordinal))
-                    if (!Visit(key)) { Error(_keys[key].Path, ValidationCode.InvalidValue, $"découvertes requises en boucle (passant par « {key} »)."); return; }
+                {
+                    if (Visit(key)) continue;
+                    List<string> cycle = loop ?? new List<string> { key };
+                    string chain = string.Join(" → ", cycle.Concat(new[] { cycle[0] }).Select(k => $"« {k} »"));
+                    int at = secret is null ? -1 : cycle.IndexOf(secret);
+                    if (at < 0) { Error(_keys[cycle[0]].Path, ValidationCode.InvalidValue, $"découvertes requises en boucle : {chain}."); return; }
+                    // La boucle passe par le secret : la découverte d'avant le nomme explicitement.
+                    string before = cycle[(at + cycle.Count - 1) % cycle.Count];
+                    int index = 0;
+                    for (int i = 0; i < _keys[before].Requires.Count; i++) if (_keys[before].Requires[i] == secret) { index = i; break; }
+                    Error($"{_keys[before].Path}.{RequiresField(before)}.requires[{index}]", ValidationCode.InvalidValue,
+                        $"découvertes requises en boucle : {chain} ; l'Écho secret « {secret} » requiert implicitement tous les autres Échos.");
+                    return;
+                }
             }
         }
 

@@ -157,7 +157,7 @@ namespace EdS.Tools.Saves
             // (le sacristain est déjà vaincu dans la sauvegarde d'essai : une course peut partir).
             new EssaiPlace("heroique", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, devant la pierre de l'Héroïque (à 5 m du sceau de l'Érance) : F lance une course héroïque (règle propre « Un seul compagnon » et règle de la semaine, chrono en haut de l'écran) ; F de nouveau l'abandonne",
                 new EssaiTarget("pierre de l'Héroïque", -1.5, 5, 3)),
-        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(MeteoPlaces()).Concat(StallPlaces()).Concat(MoonPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.5 : orage, crue, incendie ; V3.24.6 : l'étal ; V3.24.7 : la Nuit Rouge
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(MeteoPlaces()).Concat(StallPlaces()).Concat(MoonPlaces()).Concat(MemoryPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.5 : orage, crue, incendie ; V3.24.6 : l'étal ; V3.24.7 : la Nuit Rouge ; V3.24.8 : Échos-souvenirs
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -521,6 +521,7 @@ namespace EdS.Tools.Saves
                             saved.Migrated, saved.Sectors, saved.Resume);
                 }
                 if (where.Id == BellsSixPlace) saved = WithSixBells(saved, world);   // V3.24.1 : six cloches sonnées, la septième devant soi
+                if (where.Id == MemoriesTwelvePlace) saved = WithTwelveEchoes(saved, world);   // V3.24.8 : les douze Échos regardés, le treizième devant soi
                 if (StallEssaiOf(where.Id) is StallEssai stallSaved) saved = WithStall(saved, stallSaved, stallDay.Day, stallDay.Passed);   // V3.24.6 : la boulangerie louée, garnie, une commande ; V3.24.6b : forge, officine, prévôt
                 if (where.Zone != AdventureSession.ZoneId)
                     saved = new WorldSave(where.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, saved.Character, false, saved.Sectors,

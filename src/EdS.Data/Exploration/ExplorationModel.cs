@@ -27,6 +27,12 @@ namespace EdS.Data.Exploration
 
         /// <summary>V3.24.1 (catalogue v2) : cloche perdue des Sept Couronnes, sonnée une fois par personnage (resonnée à volonté).</summary>
         Bell = 5,
+
+        /// <summary>
+        /// V3.24.8 (catalogue v2, plan « Les Vallons, encore plus loin », idée 5) : Écho-souvenir, un morceau de l'histoire cachée des Vallons
+        /// rejoué sur place ; regardé (et compté) une fois par personnage, revu sur place et relu au livre des Échos à volonté.
+        /// </summary>
+        Echo = 6,
     }
 
     /// <summary>
@@ -338,6 +344,52 @@ namespace EdS.Data.Exploration
     }
 
     /// <summary>
+    /// V3.24.8 (catalogue v2, plan « Les Vallons, encore plus loin », idée 5 ; décision 6 de Damien du 19 décembre 2026 : la quête des Échos
+    /// ajoute à l'histoire sans changer la fin) : un Écho-souvenir, une silhouette pâle qui rejoue sur place un morceau de l'histoire cachée
+    /// des Vallons. Il ne se bat pas : on l'approche et on regarde la scène (<see cref="Lines"/>, ses pages, dans l'ordre), qui se range au
+    /// livre des Échos à sa place (<see cref="Order"/>, l'ordre du récit, pas celui de la trouvaille). <see cref="Witness"/> : le témoin dont
+    /// on voit le souvenir ; <see cref="Look"/> : sa silhouette (affichage seulement). Il se montre quand ses conditions tiennent (moment,
+    /// temps, saison, découvertes requises), une nuit de lune fendue s'il est <see cref="Moon"/>, et, s'il est <see cref="Secret"/> (le
+    /// treizième), seulement quand tous les autres Échos du catalogue ont été regardés.
+    /// </summary>
+    public sealed class EchoMemory : Discovery
+    {
+        public string Name { get; }
+        public string Witness { get; }
+
+        /// <summary>Place dans le livre des Échos, de 1 à <see cref="ExplorationValidator.MaxEchoes"/> (unique) : l'ordre du récit.</summary>
+        public int Order { get; }
+
+        /// <summary>Silhouette de l'écho (« passeur », « seuillard », « garde », « reine »…, <see cref="ExplorationValidator.EchoLooks"/>).</summary>
+        public string Look { get; }
+
+        /// <summary>Les pages de la scène, des clés de texte, dans l'ordre (2 à <see cref="ExplorationValidator.MaxEchoLines"/>).</summary>
+        public IReadOnlyList<string> Lines { get; }
+
+        public string? Clue { get; }
+
+        /// <summary>Ne se montre qu'une nuit de lune fendue (la nuit, et la lune fendue si l'hôte la connaît).</summary>
+        public bool Moon { get; }
+
+        /// <summary>Le treizième, caché : il ne se montre qu'une fois tous les autres Échos du catalogue regardés.</summary>
+        public bool Secret { get; }
+
+        internal EchoMemory(string id, string zone, string name, string witness, int order, string look, GroundVector position, IEnumerable<string> lines,
+            string? clue, bool moon, bool secret, DiscoveryConditions conditions, DiscoveryRewards rewards)
+            : base(id, DiscoveryKind.Echo, zone, position, conditions, rewards)
+        {
+            Name = name;
+            Witness = witness;
+            Order = order;
+            Look = look;
+            Lines = Frozen.List(lines, nameof(lines));
+            Clue = clue;
+            Moon = moon;
+            Secret = secret;
+        }
+    }
+
+    /// <summary>
     /// V3.24.1 (catalogue v2, décision de Damien du 19 décembre 2026) : ce que réveillent les sept cloches sonnées : la salle cachée des Sept
     /// Couronnes (<see cref="Hall"/>, un trésor qui requiert toutes les cloches : son ouverture donne le Cerf d'Aube) et la place où le Cerf
     /// d'Aube attend, descendu des hautes pierres (<see cref="Stag"/>), dans la zone de la salle. <see cref="Text"/> : ce qui se passe à la
@@ -391,14 +443,17 @@ namespace EdS.Data.Exploration
         /// <summary>V3.24.1 (catalogue v2) : la salle cachée et le Cerf d'Aube, réveillés par toutes les cloches ; null sans cloche.</summary>
         public CrownsHall? Crowns { get; }
 
-        /// <summary>Toutes les découvertes, par genre puis dans l'ordre du fichier.</summary>
+        /// <summary>V3.24.8 (catalogue v2) : les Échos-souvenirs, dans l'ordre du livre des Échos (<see cref="EchoMemory.Order"/>).</summary>
+        public IReadOnlyList<EchoMemory> Echoes { get; }
+
+        /// <summary>Toutes les découvertes, par genre puis dans l'ordre du fichier (les Échos : dans l'ordre du livre).</summary>
         public IReadOnlyList<Discovery> All { get; }
 
         private readonly Dictionary<string, Discovery> _byKey;
 
         internal ExplorationBook(int schemaVersion, string contentVersion, IEnumerable<ExplorerRank> ranks, IEnumerable<Treasure> treasures,
             IEnumerable<EngravedStone> stones, IEnumerable<TreasureMap> maps, IEnumerable<Puzzle> puzzles, IEnumerable<Hunt> hunts,
-            IEnumerable<Bell>? bells = null, CrownsHall? crowns = null)
+            IEnumerable<Bell>? bells = null, CrownsHall? crowns = null, IEnumerable<EchoMemory>? echoes = null)
         {
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
@@ -410,7 +465,8 @@ namespace EdS.Data.Exploration
             Hunts = Frozen.List(hunts, nameof(hunts));
             Bells = Frozen.List(bells ?? Array.Empty<Bell>(), nameof(bells));
             Crowns = crowns;
-            All = Frozen.List(Treasures.Cast<Discovery>().Concat(Stones).Concat(Maps).Concat(Puzzles).Concat(Hunts).Concat(Bells), "all");
+            Echoes = Frozen.List((echoes ?? Array.Empty<EchoMemory>()).OrderBy(e => e.Order), nameof(echoes));   // V3.24.8 : dans l'ordre du récit
+            All = Frozen.List(Treasures.Cast<Discovery>().Concat(Stones).Concat(Maps).Concat(Puzzles).Concat(Hunts).Concat(Bells).Concat(Echoes), "all");
             _byKey = All.ToDictionary(d => d.Key, StringComparer.Ordinal);
         }
 
@@ -423,6 +479,7 @@ namespace EdS.Data.Exploration
             DiscoveryKind.Puzzle => "puzzle",
             DiscoveryKind.Hunt => "hunt",
             DiscoveryKind.Bell => "bell",
+            DiscoveryKind.Echo => "echo",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
@@ -437,6 +494,7 @@ namespace EdS.Data.Exploration
         public Puzzle? PuzzleOf(string id) => Of(KeyOf(DiscoveryKind.Puzzle, id)) as Puzzle;
         public Hunt? HuntOf(string id) => Of(KeyOf(DiscoveryKind.Hunt, id)) as Hunt;
         public Bell? BellOf(string id) => Of(KeyOf(DiscoveryKind.Bell, id)) as Bell;
+        public EchoMemory? EchoOf(string id) => Of(KeyOf(DiscoveryKind.Echo, id)) as EchoMemory;
 
         /// <summary>La carte au trésor faite de l'objet <paramref name="item"/>, ou null.</summary>
         public TreasureMap? MapOfItem(string item) => Maps.FirstOrDefault(m => m.Item == item);

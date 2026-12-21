@@ -80,7 +80,8 @@ public class V3242LieuxEssaiTests
         Assert.Contains("bool calm = !TalentsOpen && !_paused && _screens.Open == AdventureScreens.Panel.None && !reading;", game);
         Assert.Contains("if (!creating && !reading && (Input.GetKeyDown(KeyCode.Return)", game);
         Assert.Contains("|| a.ChronicleOpen || _chronicleClosedAt == Time.frameCount", game);
-        Assert.Contains("|| _adventure.ChronicleOpen);", game);
+        Assert.Contains("|| _adventure.ChronicleOpen   // V3.24.2 : la chronique du Bourg", game);
+        Assert.Contains("|| _adventure.EchoScene != null);", game);   // V3.24.8 : et la scène d'un Écho-souvenir
         // Les raccourcis des écrans ne sont lus que dans ce bloc gardé.
         int guard = game.IndexOf("if (!TalentsOpen && !creating && !reading)", StringComparison.Ordinal);
         foreach (string key in new[] { "_screens.Toggle(AdventureScreens.Panel.Inventory)", "_screens.Toggle(AdventureScreens.Panel.Journal)",

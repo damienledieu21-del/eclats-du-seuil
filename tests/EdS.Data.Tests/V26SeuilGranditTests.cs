@@ -76,10 +76,10 @@ public class V26SeuilGranditTests
     public void Versions_du_sous_lot()
     {
         Assert.Equal((21, 10, 9), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.EventsSchemaVersion, ZoneValidator.WeatherSchemaVersion));   // V3.23.3 : compagnon qui ne trouve pas de place ; V3.22 : rares nommées et arène du camp
-        Assert.Equal((46, 14, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.ScarsSince, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((47, 14, 13), (SaveValidator.CurrentSchemaVersion, SaveValidator.ScarsSince, SaveValidator.EventsSince));   // V3.22 : rares nommées et arène du camp
         Assert.Equal((21, "0.34.0-provisoire"), (Vallons.SchemaVersion, Vallons.ContentVersion));   // V2.25.3 : région ; V2.6.1 : propagation   // V3.22 : rares nommées et arène du camp
-        Assert.Equal("0.51.0-provisoire", JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!["contentVersion"]!.GetValue<string>());   // V3.22 : rares nommées et arène du camp
-        Assert.Equal("0.78.0-provisoire", JsonNode.Parse(File.ReadAllText(StoryJsonReader.TextsPathIn(DataDirectory)))!["contentVersion"]!.GetValue<string>());   // V3.22 : rares nommées et arène du camp
+        Assert.Equal("0.52.0-provisoire", JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!["contentVersion"]!.GetValue<string>());   // V3.22 : rares nommées et arène du camp
+        Assert.Equal("0.79.0-provisoire", JsonNode.Parse(File.ReadAllText(StoryJsonReader.TextsPathIn(DataDirectory)))!["contentVersion"]!.GetValue<string>());   // V3.22 : rares nommées et arène du camp
         // Ni le moteur, ni les règles, ni le journal, ni les scénarios ne changent (ceux de V2.4.1).
         Assert.Equal(("0.40.0", 33, 27), (CombatEngine.Version, CombatEngine.LogFormatVersion, ScenarioValidator.CurrentSchemaVersion));
     }

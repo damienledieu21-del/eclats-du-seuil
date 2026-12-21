@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 4,
   "kind": "collections",
-  "contentVersion": "0.13.0-provisoire",
+  "contentVersion": "0.14.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -2524,7 +2524,7 @@
         "hint": "text.v319.exploit.tous_les_tresors.hint",
         "when": {
           "metric": "treasures",
-          "atLeast": 34
+          "atLeast": 35
         }
       },
       {
@@ -2636,7 +2636,7 @@
         "hint": "text.v319.exploit.enfant_des_vallons.hint",
         "when": {
           "metric": "exploration",
-          "atLeast": 85
+          "atLeast": 99
         },
         "reward": {
           "title": "title.v319.enfant_des_vallons"
@@ -3437,6 +3437,46 @@
         "reward": {
           "look": "look.v3247.manteau_de_la_nuit_rouge"
         }
+      },
+      {
+        "id": "exploit.v3248.douze_temoins",
+        "category": "exploration",
+        "points": 10,
+        "name": "text.v3248.exploit.douze.name",
+        "text": "text.v3248.exploit.douze.text",
+        "when": {
+          "fact": "fact.v3248.echos.douze"
+        }
+      },
+      {
+        "id": "exploit.v3248.echos_qui_racontent",
+        "category": "secrets",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v3248.exploit.treize.name",
+        "text": "text.v3248.exploit.treize.text",
+        "hint": "text.v3248.exploit.treize.hint",
+        "when": {
+          "fact": "fact.v3248.echos.treize"
+        },
+        "reward": {
+          "title": "title.v3248.temoin_de_la_rupture"
+        }
+      },
+      {
+        "id": "exploit.v3248.le_nom_gratte",
+        "category": "quetes",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v3248.exploit.nom.name",
+        "text": "text.v3248.exploit.nom.text",
+        "hint": "text.v3248.exploit.nom.hint",
+        "when": {
+          "quest": "quest.v3248.le_nom_gratte"
+        },
+        "reward": {
+          "look": "look.v3248.voile_de_la_veuve"
+        }
       }
     ],
     "tiers": [
@@ -3657,6 +3697,10 @@
       {
         "id": "title.v3249.album_complet",
         "name": "text.v3249.titre.album_complet"
+      },
+      {
+        "id": "title.v3248.temoin_de_la_rupture",
+        "name": "text.v3248.titre.temoin_de_la_rupture"
       }
     ],
     "looks": [
@@ -3771,6 +3815,10 @@
       {
         "id": "look.v3247.manteau_de_la_nuit_rouge",
         "name": "text.v3247.apparence.manteau_de_la_nuit_rouge"
+      },
+      {
+        "id": "look.v3248.voile_de_la_veuve",
+        "name": "text.v3248.apparence.voile_de_la_veuve"
       }
     ],
     "books": [

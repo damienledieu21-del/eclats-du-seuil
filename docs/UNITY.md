@@ -2407,6 +2407,30 @@ Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fe
   heures avant ; Date réelle), en mode Jeu, par la date d'essai de `SeasonView` (`SetTrialUtc`, le même code que la PR #409 de la météo,
   pour que les deux fusionnent sans conflit) ; avec la sauvegarde d'essai « lune ».
 - Les failles de la lune, les reflets et le colporteur de l'Envers prennent les rendus déjà là (failles du V2.5, reflets de l'Envers, PNJ).
+- Les deux Échos de lune fendue de la V3.24.8 (`ExplorationView`) se montrent la Nuit Rouge seulement (voir [Les Échos qui racontent](#les-échos-qui-racontent-v3248)).
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; pas de volets ni de son
 (chiens qui hurlent) ; en réseau, la lune n'est pas montrée.
+
+## Les Échos qui racontent (V3.24.8)
+
+Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#les-échos-qui-racontent-et-la-quête-secrète-v3248)).
+
+- **Silhouettes** (`ExplorationView`, marques `Echo` et `EchoSeen` d'`AdventureSession.ExplorationMarks`) : corps (capsule) et tête de
+  lumière pâle, l'objet du témoin (lance du garde, lanterne du passeur et de la gardienne, cloche du crieur, épée de bois de la vieille
+  reine), la voix d'en face en forme haute et violette sans tête, un cercle de lueur au sol. Matériau additif translucide (shader des
+  particules d'URP, un par Écho, détruit avec lui) ; la lueur respire à chaque image par un bloc de propriétés (`MemoryEchoLooks.Breath`,
+  chaque Écho à son rythme) ; regardé, il pâlit. Sans le shader, une forme pâle opaque. Formes simples, aucun achat.
+- **La scène** (`EchoSceneView`) : panneau sombre bleuté au milieu bas : nom, « Souvenir de : … », une page à la fois en fondu (0,6 s) ;
+  **F**, **Espace**, le bouton d'action au doigt ou « Suite » passent (pendant le fondu, la page s'affiche d'un coup), la dernière referme ;
+  **Échap** ou « Fermer » referment à tout moment. Le monde du solo attend pendant la scène (comme sous la chronique) ; la touche qui la
+  referme ne la rouvre pas (`_echoClosedAt`).
+- **Carnet de l'explorateur** : sept genres (« Échos retrouvés : 7 / 13 ») ; onglet « Livre des Échos » à côté du savoir des pierres : une
+  page de scène à la fois (« Le gué des âmes · 1/5 », la première dit le témoin), dans l'ordre du récit.
+- **À vérifier en jeu** (lieux d'essai `echos-souvenirs`, `echos-douze`) : la silhouette se voit au crépuscule sur la crête, l'indice tout
+  près, F ouvre la scène, F et Espace passent les pages, Échap referme ; le livre des Échos ; la nuit, le treizième devant la pierre de la
+  reine, puis l'annonce « Ysarn voudra t'entendre ». Rien n'a été vu dans Unity depuis le cloud.
+- **Échos de lune fendue** (« La porte », « La lune dans le lac ») : depuis la V3.24.7, seulement les nuits de **Nuit Rouge** (la date
+  vient de `SeasonView`, comme la lune au ciel). Pour les voir : menu « Éclats du Seuil → Essais → Lune fendue → Nuit Rouge », puis aller
+  la nuit (après 22 h du monde) aux pierres dressées du Seuil (42, 29) ou sur la rive du lac des Aubes (14, −870) ; « Date réelle » revient
+  à l'heure vraie (une nuit ordinaire : ils ne sont pas là, l'indice reste).

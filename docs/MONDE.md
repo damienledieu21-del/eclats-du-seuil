@@ -3118,7 +3118,7 @@ avec la date fournie à la reprise, comme une ouverture.
 ### Réseau, sauvegarde
 
 Protocole **inchangé** (6) : le message `season` porte déjà l'instant UTC entier (heure comprise), assez pour la lune. **Sauvegarde
-inchangée** (v46). En partie en réseau, la lune n'est pas encore montrée (limite).
+inchangée** (v47 de la V3.24.8, PR #414). En partie en réseau, la lune n'est pas encore montrée (limite).
 
 ### Lieu d'essai
 
@@ -3132,3 +3132,76 @@ Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis attendre 22 h d
   n'est dessiné.
 - Les phases de la lune (nouvelle lune : l'Ombre plus forte ; pleine lune : Éclats plus forts) restent au calendrier seulement : aucune
   règle de combat ne lit la lune.
+
+## Les Échos qui racontent et la quête secrète (V3.24.8)
+
+Plan des Vallons encore plus loin, idée 5 ([plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#5-les-échos-qui-racontent)) ; **décision 6 de Damien
+du 19 décembre 2026** : la quête secrète des Échos **ne change pas la fin** des Vallons, elle ajoute une vérité cachée, un épilogue, un
+titre et une apparence ; les textes sont soumis à Damien. Règles, valeurs, lieux et textes ci-dessous : **propositions de Claude**.
+
+**Ce que voit le joueur** : des **Échos-souvenirs**, silhouettes pâles et translucides qui ne se battent pas. Ce ne sont pas des morts
+revenus : ce sont des souvenirs sortis du Seuil, que les Éclats ont gardés « comme l'eau garde le froid » (livre des Seuillards, V3.17) ; ils
+suivent la règle des Échos du 7 novembre 2026 (« ce qui sort du Seuil »). À moins de 15 m, un **indice** dit qu'il y a quelque chose et à
+quel moment revenir ; à son moment, la silhouette est là ; à 3 m, **F** ouvre la **scène** (cinq ou six pages, en bas de l'écran) ; elle
+se range au **livre des Échos** du carnet (L, « Carnet », onglet « Livre des Échos ») et se relit à volonté ; « Échos retrouvés : 7 sur 13 ».
+Les douze retrouvés, un **treizième** se montre la nuit, près de l'abbaye ; les treize retrouvés, **Ysarn** propose la **quête secrète**.
+
+| # | Écho (témoin) | Lieu | Moment |
+|---|---|---|---|
+| 1 | Le gué des âmes (le passeur) | vallée de la rivière, gué des âmes (364, 620) | aube et brume |
+| 2 | Les douze (Frère Aldric, Seuillard) | hautes collines, crête des cairns (182, 1226) | crépuscule |
+| 3 | La veille (Galeran) | tour du fort, alors tour de la garde (1728, 812) | nuit |
+| 4 | La reine et l'abbé (un novice) | abbaye, nef (1712, 150) | crépuscule |
+| 5 | La porte (la septième Seuillarde) | cœur, pierres dressées du Seuil (42, 29) | nuit de lune fendue |
+| 6 | La lune dans le lac (la gardienne des saules) | rive du lac des Aubes (14, −870) | nuit de lune fendue |
+| 7 | Le premier Écho (une voix, de l'autre côté) | Envers des terres corrompues (1555, −655) | dans l'Envers |
+| 8 | Les loups qui reviennent (un chasseur) | forêt des Loups, arbre millénaire (−826, 768) | aube, automne et hiver |
+| 9 | Le crieur de la Couronne (une marchande) | place du marché du Bourg (−1030, −52) | jour de pluie |
+| 10 | La Veuve des vendanges (le petit vendangeur) | coteaux (−1262, −668) | jour |
+| 11 | Le nom qu'on n'a pas crié (la gorge des Murmures) | Envers du pont brisé (−1470, 492) | dans l'Envers |
+| 12 | Le dernier mineur | mine, filons (donjon) (−27, 26) | toujours |
+| 13 | La dernière nuit de la reine (Ysolde) | pierre de la reine, près de l'abbaye (1775, 103) | nuit, les douze retrouvés |
+
+**La vérité cachée (proposition, rien ne contredit les faits établis)** : l'hiver de la grande lune, la reine n'a pas su laisser son fils
+passer le gué ; elle a payé les Seuillards, sept ont pris l'or, cinq ont refusé (« Nous étions douze ») ; l'abbé a juré « j'irai fermer »
+(l'abbé Herluin, sans le nommer) ; aux pierres dressées, la reine a appelé son fils par son nom dans la lumière, et des milliers ont répondu ;
+de l'autre côté, une petite voix a dit « Mère ? » et les autres l'ont apprise. **La reine a survécu** : déclarée morte par le crieur, elle a
+fini sa vie sans nom parmi les vendangeurs des coteaux (« la Veuve »), l'épée de bois que Galeran avait taillée pour le prince toujours
+avec elle ; elle savait que la voix n'était pas lui (« il ne m'a jamais appelée “mère”, il disait “maman” ») et elle a gratté le nom de
+l'enfant sur sa pierre pour que ce qui appelle ne l'apprenne jamais. Elle le dit une fois au joueur : **le nom n'est écrit dans aucun
+texte** (ni le souvenir de Galeran, ni les quatre lignes des pierres, ni Celui-qui-Attend, qui reste un mystère, ni le Sans-Repos, ni le sort de
+Galeran ne changent). La berceuse de la reine dort dans l'éclat du dernier mineur.
+
+**Règles (cœur, `EdS.World/WorldSession.Echoes.cs`)** : un Écho se montre quand ses conditions tiennent (moment, temps, saison, découvertes
+requises) ; un Écho de **lune fendue** se montre la nuit, et seulement les nuits de **Nuit Rouge** (`WorldSession.SplitMoonNight`,
+c'est-à-dire `RedNightNow` de la [V3.24.7](#nuits-de-lune-fendue-v3247) : catalogue de la lune en jeu, date fournie par l'hôte, verdict de
+la nuit gardé jusqu'à l'aube ; sans catalogue ou sans date, la lune est ordinaire et ces deux Échos ne se montrent pas ; leur indice,
+lui, se lit toute l'année). La réponse de Damien du 21 décembre 2026 (« visibles toutes les nuits ») valait **en attendant la V3.24.7** :
+depuis la fusion des deux, ils suivent la vraie Nuit Rouge (une fois par mois réel) ; le **secret** se montre quand tous les autres sont
+regardés.
+`WatchEcho` : inconnu, hors de son moment, personnage absent, hors de portée (3 m), en combat, puis la découverte faite (« echo.… ») et ses
+récompenses en entier ou pas du tout (400 à 800 points d'expérience, aucune puissance) ; déjà regardé, il se **revoit** sans rien changer.
+Les douze regardés apprennent `fact.v3248.echos.douze` (annonce « une treizième voix… »), les treize `fact.v3248.echos.treize` (annonce
+« Ysarn voudra t'entendre ») ; faits appris par le monde, connus du validateur de l'histoire. Les Échos comptent dans les rangs
+d'explorateur (99 découvertes en tout, la pierre de l'orage de la V3.24.5 comprise).
+
+**La quête secrète « Le nom gratté »** (`quest.v3248.le_nom_gratte`, secondaire, aux treize Échos retrouvés) : Ysarn (« Treize voix, et la
+dernière… elle gratte ») envoie chercher la tombe sans nom ; la **tombe sans nom** (trésor caché des coteaux, au bout d'un rang, montrée une
+fois le treizième regardé) donne l'**épée de bois du prince** ; rapportée à Ysarn, **le choix** : **rendre le nom** (le graver sous le
+creux, poser l'épée au pied de la pierre) ou **le garder** (comme elle l'a voulu ; l'épée reste au sac) ; chaque choix a son épilogue
+(découverte du journal) et sa ligne de la chronique du Bourg ; 2 500 points et 500 cuivre. Hauts faits : « Douze témoins », « Les Échos qui
+racontent » (titre **Témoin de la Rupture**), « Le nom gratté » (apparence **Voile de la Veuve**, de collection comme celles du V3.17).
+Chez Ysarn, les offres restent jamais masquées (« Autre chose à me demander ? » sur l'offre et l'attente des éclats du V2.57 et sur le
+choix) ; le choix et l'attente passent avant l'attente des éclats. Les deux réponses du choix demandent l'épée de bois au sac ; elle
+ne se perd pas (sans valeur, aucun marchand ne l'achète ; aucun geste ne jette un objet) ; rangée au coffre, Ysarn attend qu'on la rapporte
+(« Et l'épée ? », nœud `v3248_sans_epee`), et le choix revient avec elle.
+
+**Formats et versions** : exploration (genre `echo` au schéma 2, contenu 0.6.0), **sauvegarde v47** (« echo.… » dans `exploration.done`),
+textes 0.78.0 (0.75.0 et 0.76.0 sont pris par la V3.24.9, onglet Chronique et album complet, 0.77.0 par la V3.24.6b), histoire 0.51.0 (schéma 19 de la V3.24.6b ; 0.50.0 est pris par elle), objets 0.40.0 (0.39.0 pris par la V3.24.6b), collections 0.13.0, chronique 0.2.0 ([DONNEES.md](DONNEES.md#exploration-récompensée-v319)) ;
+moteur, règles et journaux inchangés. Lieux d'essai **`echos-souvenirs`** (crépuscule, devant « Les douze ») et **`echos-douze`** (la nuit,
+devant la pierre de la reine, les douze autres regardés). Tests : `V3248EchosTests`, `V3248EchosQueteTests` (dans `V257QuetesTests`).
+
+**Limites** : rien n'est vu dans Unity depuis le cloud ; formes simples, aucun modèle ni voix (la scène est écrite) ; « petite mise en
+scène » réduite à la silhouette et aux pages, sans combat « dans la peau » d'un témoin ; les deux Échos de lune fendue ne se voient qu'une nuit
+de Nuit Rouge par mois réel (V3.24.7 : le treizième, qui attend les douze autres, demande donc d'avoir vu ces deux-là une Nuit Rouge) ; l'Écho des loups attend l'automne ou l'hiver réels ; l'apparence se gagne et se liste, elle ne se porte pas
+(seules les apparences héroïques se portent).

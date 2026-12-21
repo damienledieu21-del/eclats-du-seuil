@@ -195,7 +195,7 @@ public sealed class V3247LuneTests : IDisposable
     public void Histoire_schema_20_condition_moon()
     {
         StoryBook story = V11TestData.Book(V11TestData.Zone());
-        Assert.Equal((20, "0.51.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
+        Assert.Equal((20, "0.52.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
         Npc peddler = story.Npc("npc.colporteur_envers");
         Assert.Equal(new[] { (ConditionKind.Moon, "red") }, peddler.Present.Select(c => (c.Kind, c.Id)));
         Assert.Equal("Vesprin, colporteur de l'Envers", V11TestData.Texts.Get(peddler.Name));
@@ -331,6 +331,56 @@ public sealed class V3247LuneTests : IDisposable
         for (int i = 0; i < 20; i++) none.Advance(0.05);
         WorldEventDefinition rift = none.World.Definition!.Events.First(e => e.RedNight);
         Assert.True(none.World.Character.Events.Single(x => x.Id == WorldEventSchedule.RegistryKey("zone.vallons", rift.Id)).Last < 20);
+    }
+
+    /// <summary>
+    /// Fusion avec la V3.24.8 (PR #414) : les deux Échos de lune fendue (« La porte », « La lune dans le lac »), visibles toutes les nuits
+    /// en attendant la V3.24.7 (réponse de Damien du 21 décembre 2026), suivent la vraie Nuit Rouge : la nuit de lune fendue seulement ;
+    /// ni une nuit ordinaire, ni sans date fournie, ni le jour d'une Nuit Rouge ; le verdict de la nuit est celui de la lune (gardé jusqu'à
+    /// l'aube) ; les autres Échos ne changent pas.
+    /// </summary>
+    [Fact]
+    public void Echos_de_lune_fendue_la_Nuit_Rouge_seulement()
+    {
+        AdventureSession red = At(20, 22 * 60 + 5, InRedNight);
+        EdS.Data.Exploration.ExplorationBook book = red.World.ExplorationBook!;
+        EdS.Data.Exploration.EchoMemory[] moon = book.Echoes.Where(e => e.Moon).ToArray();
+        Assert.Equal(new[] { "la_porte", "la_lune_dans_le_lac" }, moon.Select(e => e.Id));
+        Assert.All(moon, e => Assert.Equal("zone.vallons", e.Zone));
+        Assert.True(red.World.RedNightNow);
+        Assert.True(red.World.SplitMoonNight);
+        foreach (EdS.Data.Exploration.EchoMemory e in moon)
+        {
+            Assert.True(red.World.EchoShown(e), e.Id);
+            Assert.Contains(e, red.World.EchoesShown);
+            Assert.NotEqual(EdS.World.DiscoveryRefusal.Hidden, red.World.WatchEcho(e.Id, out _));   // visible : la portée décide ensuite
+        }
+        // Une nuit ordinaire, et sans date fournie (lune ordinaire) : cachés, regard refusé sans rien changer.
+        foreach (AdventureSession a in new[] { At(20, 22 * 60 + 5, Ordinary), At(20, 22 * 60 + 5, null) })
+        {
+            Assert.False(a.World.SplitMoonNight);
+            SavedCharacter before = a.World.Character;
+            foreach (EdS.Data.Exploration.EchoMemory e in moon)
+            {
+                Assert.False(a.World.EchoShown(e), e.Id);
+                Assert.DoesNotContain(e, a.World.EchoesShown);
+                Assert.Equal(EdS.World.DiscoveryRefusal.Hidden, a.World.WatchEcho(e.Id, out EdS.World.DiscoveryNotice? n));
+                Assert.Null(n);
+            }
+            Assert.Same(before, a.World.Character);
+        }
+        // Le jour d'une Nuit Rouge (avant la nuit du monde) : la lune fendue se voit la nuit seulement.
+        AdventureSession day = At(20, 12 * 60, InRedNight);
+        Assert.False(day.World.SplitMoonNight);
+        Assert.All(moon, e => Assert.False(day.World.EchoShown(e), e.Id));
+        // Le verdict suit celui de la lune : une date resynchronisée hors de la Nuit Rouge ne les fait pas disparaître avant l'aube.
+        red.SetCivilTime(Ordinary);
+        Assert.True(red.World.SplitMoonNight);
+        Assert.All(moon, e => Assert.True(red.World.EchoShown(e), e.Id));
+        // Les Échos qui ne demandent pas la lune ne la regardent pas.
+        AdventureSession plain = At(20, 22 * 60 + 5, Ordinary);
+        foreach (EdS.Data.Exploration.EchoMemory e in book.Echoes.Where(e => !e.Moon))
+            Assert.Equal(red.World.EchoMoment(e), plain.World.EchoMoment(e));
     }
 
     [Fact]
@@ -517,10 +567,10 @@ public sealed class V3247LuneTests : IDisposable
         AdventureSession stale = At(20, 22 * 60 + 5, Ordinary);
         stale.World.CarryMoonNight(new MoonNight(night - 1440, night - 1440 + 420, January));
         Assert.Equal(MoonSky.Ordinary, stale.World.MoonSky);
-        // Hors sauvegarde (v46 inchangée) : la partie reprise juge sa nuit avec la date fournie à la reprise, comme à l'ouverture.
+        // Hors sauvegarde (inchangée : v47 de la V3.24.8) : la partie reprise juge sa nuit avec la date fournie à la reprise, comme à l'ouverture.
         string path = Path.Combine(_folder, "reprise.json");
         SaveStore.Write(path, w.Save());
-        Assert.Equal(46, SaveValidator.CurrentSchemaVersion);
+        Assert.Equal(47, SaveValidator.CurrentSchemaVersion);
         AdventureSession back = AdventureSession.LoadAt(DataDirectory, Scenarios, path, Ordinary);
         back.Advance(0.05);
         WorldClock clock = back.World.Zone.Clock;
