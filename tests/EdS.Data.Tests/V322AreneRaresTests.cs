@@ -841,7 +841,7 @@ public sealed class V322AreneRaresTests
     public void Collections_v3_paliers_propres_et_grandeurs_des_rares_et_de_l_arene()
     {
         CollectionsBook book = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal(4, book.SchemaVersion);
+        Assert.Equal(5, book.SchemaVersion);   // V3.24.6d : version 5
         Species croc = book.SpeciesOf(Croc)!;
         Assert.Equal(new[] { 1, 3, 10 }, book.ThresholdsOf(croc));
         Assert.Equal((0, 1, 2, 3), (book.TierOf(croc, 0), book.TierOf(croc, 1), book.TierOf(croc, 3), book.TierOf(croc, 10)));

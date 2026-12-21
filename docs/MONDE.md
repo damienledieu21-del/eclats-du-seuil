@@ -3163,7 +3163,7 @@ Mêmes règles de place qu'en V3.24.6c (plus de 6 m, 3,5 m, 5 m des portes), vé
 - **Demande** : 9 clients (+7 au grand jour de marché, +3 un jour de fête), 115 % l'hiver, 90 % l'été, 90 % sous la pluie, 60 % sous l'orage.
 - **Pièces** : gardon 14, perche 20, truite 30, brochet 75, lotte 45, omble chevalier 62, carpe dorée 160 (prix ordinaires) ; poisson fumé 34 et
   panier de la criée 110 (sans fraîcheur).
-- **Recettes nouvelles** : poisson fumé (deux perches, un bois : 2, à la cabane du pêcheur), panier de la criée (3 gardons, 2 perches, au lac).
+- **Recettes nouvelles** : poisson fumé (deux perches, un bois : 2) et panier de la criée (3 gardons, 2 perches), tous deux au bord du lac, près des pontons (un atelier de plus sur la carte).
 - **Commandes** : la table de l'auberge (Mathurin), la **criée du ponton** (Maclou), l'abbaye (frère Aubin), les vivres de Baudouin, le dîner
   d'Ermeline Vaudry, la soupe de la relève (le capitaine Bérenger), le vivier du château (Enguerrand), les lottes de Gaspard l'hiver ; fêtes :
   la **Veillée** (« veillee ») et les **Feux du Seuil** (« feu »).

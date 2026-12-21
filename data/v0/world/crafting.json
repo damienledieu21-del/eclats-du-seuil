@@ -1885,7 +1885,7 @@
         "name": "text.v3246d.recipe.poisson_fume",
         "profession": "peche",
         "requiredLevel": 1,
-        "place": "cabane_du_pecheur",
+        "place": "lac",
         "inputs": [
           {
             "item": "item.perche",

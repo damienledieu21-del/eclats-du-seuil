@@ -201,7 +201,7 @@ public class V317CollectionsTests
     [InlineData("deux_sujets", "$.data.exploits[0].when", ValidationCode.InvalidValue)]
     [InlineData("espece_inconnue", "$.data.exploits[0].when.species", ValidationCode.UnknownReference)]
     [InlineData("creature_en_double", "$.data.bestiary.species[1].creatures[0]", ValidationCode.DuplicateId)]
-    [InlineData("titre_orphelin", "$.data.titles[50]", ValidationCode.InvalidValue)]   // V3.24.8 : et celui des Échos ; V3.24.9 : et le titre de l'album complet ; V3.19 : quatre titres de l'exploration avant lui ; V3.22 : et six de l'arène et des rares ; V3.24.1 : et deux des cloches
+    [InlineData("titre_orphelin", "$.data.titles[51]", ValidationCode.InvalidValue)]   // V3.24.8 : et celui des Échos ; V3.24.9 : et le titre de l'album complet ; V3.19 : quatre titres de l'exploration avant lui ; V3.22 : et six de l'arène et des rares ; V3.24.1 : et deux des cloches
     [InlineData("pourcentage", "$.data.exploits[0].when.atLeast", ValidationCode.OutOfRange)]
     [InlineData("quete_inconnue", "$.data.exploits[0].when.quest", ValidationCode.UnknownReference)]
     [InlineData("trophee_deux_sources", "$.data.trophies[0]", ValidationCode.InvalidValue)]
