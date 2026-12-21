@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.75.0-provisoire",
+  "contentVersion": "0.76.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -423,6 +423,8 @@
       "text.v3242.chronique.lire": "F : lire la chronique du Bourg",
       "text.v3242.chronique.fermer": "Fermer",
       "text.v3242.chronique.livre": "Chronique",
+      "text.ui.v3249.chronique.subtitle": "Ce que le bourg d'Aube retient de tes exploits, du plus récent au plus ancien.",
+      "text.ui.v3249.chronique.compte": "Exploits retenus : {0}",
       "text.v3242.rare.brisaille.name": "Brisaille",
       "text.v3242.rare.brisaille.epithet": "le lieutenant de Mâchefer",
       "text.v3242.rare.brisaille.lore": "Le second d'Ancel Mâchefer n'a jamais su lire, mais il sait compter les dettes. Depuis le procès, il tient la crête au-dessus de la route d'Ambre avec ce qui reste de la bande, et il allume des feux pour qu'on sache qu'il attend.",
