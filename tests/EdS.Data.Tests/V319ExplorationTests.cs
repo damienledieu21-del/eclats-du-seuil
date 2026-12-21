@@ -540,6 +540,7 @@ public sealed class V319ExplorationTests : IDisposable
         foreach (JsonNode? s in root["data"]!["bestiary"]!["species"]!.AsArray()) s!.AsObject().Remove("thresholds");
         foreach (JsonNode? e in exploits.Where(e => ((string)e!["id"]!).StartsWith("exploit.v322.", StringComparison.Ordinal)).ToList()) exploits.Remove(e);
         foreach (JsonNode? t in titles.Where(t => ((string)t!["id"]!).StartsWith("title.v322.", StringComparison.Ordinal)).ToList()) titles.Remove(t);
+        V3249AlbumCompletTests.WithoutMasterStalls(root);   // V3.24.6d : ni le maître artisan (version 5)
         // V3.24.9 : ni l'album complet (grandeur « postcards » et meuble d'un haut fait : version 4), ni son titre.
         foreach (JsonNode? e in exploits.Where(e => ((string)e!["id"]!).StartsWith("exploit.v3249_", StringComparison.Ordinal)).ToList()) exploits.Remove(e);
         foreach (JsonNode? t in titles.Where(t => ((string)t!["id"]!).StartsWith("title.v3249.", StringComparison.Ordinal)).ToList()) titles.Remove(t);
