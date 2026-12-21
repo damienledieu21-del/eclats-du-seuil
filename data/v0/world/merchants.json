@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.34.0-provisoire",
+  "contentVersion": "0.35.0-provisoire",
   "data": {
     "values": [
       {
@@ -624,6 +624,26 @@
       {
         "item": "item.alliance_au_cristal",
         "value": 130
+      },
+      {
+        "item": "item.poisson_fume",
+        "value": 24
+      },
+      {
+        "item": "item.panier_de_la_criee",
+        "value": 80
+      },
+      {
+        "item": "item.lingot_de_fer",
+        "value": 75
+      },
+      {
+        "item": "item.lingot_de_cuivre",
+        "value": 90
+      },
+      {
+        "item": "item.lingot_d_argent",
+        "value": 210
       },
       {
         "item": "item.pain_d_epices",

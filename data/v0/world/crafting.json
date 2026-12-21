@@ -2,7 +2,7 @@
   "$schema": "../../schemas/crafting.schema.json",
   "schemaVersion": 5,
   "kind": "crafting",
-  "contentVersion": "0.23.0-provisoire",
+  "contentVersion": "0.24.0-provisoire",
   "data": {
     "maxLevel": 10,
     "xpToLevel": [
@@ -1879,6 +1879,104 @@
           "count": 1
         },
         "xp": 40
+      },
+      {
+        "id": "recipe.poissonnerie.poisson_fume",
+        "name": "text.v3246d.recipe.poisson_fume",
+        "profession": "peche",
+        "requiredLevel": 1,
+        "place": "cabane_du_pecheur",
+        "inputs": [
+          {
+            "item": "item.perche",
+            "count": 2
+          },
+          {
+            "item": "item.bois",
+            "count": 1
+          }
+        ],
+        "output": {
+          "item": "item.poisson_fume",
+          "count": 2
+        },
+        "xp": 20
+      },
+      {
+        "id": "recipe.poissonnerie.panier_de_la_criee",
+        "name": "text.v3246d.recipe.panier_de_la_criee",
+        "profession": "peche",
+        "requiredLevel": 1,
+        "place": "lac",
+        "inputs": [
+          {
+            "item": "item.gardon",
+            "count": 3
+          },
+          {
+            "item": "item.perche",
+            "count": 2
+          }
+        ],
+        "output": {
+          "item": "item.panier_de_la_criee",
+          "count": 1
+        },
+        "xp": 25
+      },
+      {
+        "id": "recipe.comptoir.lingot_de_fer",
+        "name": "text.v3246d.recipe.lingot_de_fer",
+        "profession": "minage",
+        "requiredLevel": 1,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_de_fer",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.lingot_de_fer",
+          "count": 1
+        },
+        "xp": 25
+      },
+      {
+        "id": "recipe.comptoir.lingot_de_cuivre",
+        "name": "text.v3246d.recipe.lingot_de_cuivre",
+        "profession": "minage",
+        "requiredLevel": 2,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_de_cuivre",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.lingot_de_cuivre",
+          "count": 1
+        },
+        "xp": 30
+      },
+      {
+        "id": "recipe.comptoir.lingot_d_argent",
+        "name": "text.v3246d.recipe.lingot_d_argent",
+        "profession": "minage",
+        "requiredLevel": 4,
+        "place": "forge",
+        "inputs": [
+          {
+            "item": "item.minerai_d_argent",
+            "count": 3
+          }
+        ],
+        "output": {
+          "item": "item.lingot_d_argent",
+          "count": 1
+        },
+        "xp": 45
       }
     ],
     "nodes": [

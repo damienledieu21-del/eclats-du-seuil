@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.42.0-provisoire",
+  "contentVersion": "0.43.0-provisoire",
   "data": {
     "slots": [
       {
@@ -2322,6 +2322,44 @@
         "stack": 10
       },
       {
+        "id": "item.poisson_fume",
+        "name": "Poisson fumé",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.panier_de_la_criee",
+        "name": "Panier de la criée",
+        "type": "material",
+        "rarity": "common",
+        "stack": 5
+      },
+      {
+        "id": "item.lingot_de_fer",
+        "name": "Lingot de fer",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.lingot_de_cuivre",
+        "name": "Lingot de cuivre",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.lingot_d_argent",
+        "name": "Lingot d'argent",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
         "id": "item.pain_d_epices",
         "name": "Pain d'épices de Firmin",
         "icon": "sac",
@@ -2683,6 +2721,14 @@
       {
         "id": "item.meuble_cadre_des_vallons",
         "name": "Cadre des Vallons",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1,
+        "icon": "quete"
+      },
+      {
+        "id": "item.meuble_enseigne_du_maitre",
+        "name": "Enseigne du maître artisan",
         "type": "material",
         "rarity": "rare",
         "stack": 1,
