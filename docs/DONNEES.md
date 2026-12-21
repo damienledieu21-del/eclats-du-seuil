@@ -966,7 +966,7 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
   montée (recettes du four de Firmin, objets, valeurs) ; **textes 0.73.0**.
 - **V3.24.6b (forge-armurerie, officine et prévôt du marché)** : `stalls.json` en **version 2** (la version 1 encore lue) : `provost`
   facultatif dans `data` (un PNJ « npc.… » connu de l'histoire ; refusé en version 1 au chemin `$.data.provost`) : avec lui, tous les étals
-  se louent auprès de ce PNJ, à portée de parole (refus `SeeProvost`) ; sans lui (version 1, ou version 2 sans prévôt), à l'étal comme en
+  du catalogue (trois aujourd'hui ; les quatre autres échoppes viendront avec leurs sous-lots, par les données seules) se louent auprès de ce PNJ, à portée de parole (refus `SeeProvost`) ; sans lui (version 1, ou version 2 sans prévôt), à l'étal comme en
   V3.24.6. Contenu 0.2.0 : la forge-armurerie (`forge`) et l'officine (`herboristerie`) ajoutées par les données seules, la boulangerie
   déplacée en (−1 091,5 ; −17,5). Histoire en **version 19** (128 PNJ et dialogues), contenu 0.50.0 ; métiers 0.22.0 (7 recettes), objets
   0.39.0 (7 objets), marchands 0.32.0 (leurs valeurs), textes 0.77.0 (0.74.0, 0.37.0, 0.31.0 et 0.49.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412 ; textes 0.76.0 et objets 0.38.0 : album complet, PR #413). Sauvegarde

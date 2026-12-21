@@ -56,7 +56,7 @@ namespace EdS.Tools.Saves
         public const string ForgeStallPlace = "etal-forge", OfficineStallPlace = "etal-officine", ProvostPlace = "prevot";
 
         /// <summary>V3.24.6b : places des deux étals et du prévôt (données de <c>stalls.json</c> et de l'histoire), vérifiées par les tests.</summary>
-        public const double ForgeStallX = -1084.0, ForgeStallZ = -20.0, OfficineStallX = -1110.0, OfficineStallZ = -36.0, ProvostX = -1089.5, ProvostZ = -43.0;
+        public const double ForgeStallX = -1084.0, ForgeStallZ = -20.0, OfficineStallX = -1110.0, OfficineStallZ = -36.0, ProvostX = -1072.0, ProvostZ = -37.0;
 
         /// <summary>Les lieux d'essai d'échoppe (V3.24.6 et V3.24.6b), dans l'ordre.</summary>
         public static readonly IReadOnlyList<StallEssai> StallEssais = new[]
@@ -93,8 +93,8 @@ namespace EdS.Tools.Saves
                 + "deux potions achetées au sac ne se posent pas ; Mélisse vend en ton absence",
                 new EssaiTarget("étal de ton officine", OfficineStallX, OfficineStallZ, 3), Minute: 9 * 60 + 10),
             new EssaiPlace(ProvostPlace, AdventureSession.ZoneId, "place_du_bourg",
-                "au milieu du marché du Bourg, devant Maître Eudes, le prévôt du marché : F lui parle ; « [Étal] Louer l'étal … » pour la forge-armurerie et "
-                + "l'officine (200 cuivre chacune), « [Registre] » pour la boulangerie, déjà louée à l'étal par une partie d'avant lui (le repli) ; "
+                "au bout est du marché du Bourg, à l'entrée de la rue du Marché, devant Maître Eudes, le prévôt du marché : F lui parle ; "
+                + "« [Étal] Louer l'étal … » pour la forge-armurerie et l'officine (200 cuivre chacune), « [Registre] » pour la boulangerie, déjà louée à l'étal par une partie d'avant lui (le repli) ; "
                 + "les paliers et les commis dans son dialogue",
                 new EssaiTarget("prévôt du marché", ProvostX, ProvostZ, 3), Minute: 9 * 60 + 10),
         };

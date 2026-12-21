@@ -2303,8 +2303,8 @@
         "id": "npc.v3246b.prevot",
         "name": "text.v3246b.npc.prevot.name",
         "position": [
-          -1089.5,
-          -43.0
+          -1072.0,
+          -37.0
         ],
         "dialogue": "dialogue.v3246b.prevot",
         "faction": "villagers"

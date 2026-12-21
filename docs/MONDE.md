@@ -2854,8 +2854,8 @@ Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propo
   place d'un PNJ, emplois du temps compris : à 3 m de l'étal, on le tient sans personne à portée de parole). Décor seulement (formes
   simples), aucun obstacle.
 - **Louer** : 150 cuivre, une fois pour toutes, au prévôt du marché (**décision de Damien du 20 décembre 2026** : le PNJ du prévôt, qui loue
-  les étals des 7 échoppes et parle des paliers ; créé en V3.24.6b, [plus bas](#forge-armurerie-officine-et-prévôt-du-marché-v3246b) ; en
-  V3.24.6, on louait à l'étal). Touche d'action à 3 m de l'étal : « F : un étal à louer (…) », puis « F : tenir ton échoppe (Boulangerie) ».
+  les étals des 7 échoppes et parle des paliers ; créé en V3.24.6b, [plus bas](#forge-armurerie-officine-et-prévôt-du-marché-v3246b) ; il
+  loue les échoppes du catalogue : trois aujourd'hui, les quatre autres viendront avec leurs sous-lots ; en V3.24.6, on louait à l'étal). Touche d'action à 3 m de l'étal : « F : un étal à louer (…) », puis « F : tenir ton échoppe (Boulangerie) ».
 - **Poser** : seulement les **pièces de ta main** (règle des prix du 7 novembre 2026 : acheter puis revendre ne rapporte rien). Une pièce
   signée de ta main (pâtisserie de concours, chef-d'œuvre) se pose telle quelle ; une pièce sans marque se pose dans la limite de tes
   **pièces faites** : chaque fabrication ou récolte réussie d'une pièce que vend une échoppe s'y ajoute (par objet et qualité, 9 999 au plus),
@@ -2944,11 +2944,16 @@ perdues, lieu d'essai « etal », branchement Unity).
 **Décisions de Damien du 19 décembre 2026, 20 h 30** (une échoppe pour chacun des 7 métiers, un commis par métier qui vend trois pièces par
 jour au plus sans réputation, un plafond de gains par jour et par échoppe) et **du 20 décembre 2026, vers 15 h 45** (un vrai PNJ prévôt du
 marché, au marché du Bourg, qui loue les étals des 7 échoppes et parle des paliers). Deux échoppes de plus sur le moteur commun, **par les
-données seules** (`stalls.json` ; aucun cas particulier dans le moteur), et le prévôt. Les règles restent : seules les pièces de ta main se
+données seules** (`stalls.json` ; aucun cas particulier dans le moteur), et le prévôt, qui loue les **échoppes du catalogue** : trois
+aujourd'hui (boulangerie, forge-armurerie, officine) ; les quatre autres viendront avec leurs sous-lots (V3.24.6c et d), par les données
+seules, sans rien changer au prévôt. Les règles restent : seules les pièces de ta main se
 vendent (le compte des pièces faites, borné au sac, vaut pour tous les métiers : une fabrication ou une récolte de forge ou d'herboristerie
 d'une pièce que vend une échoppe s'y ajoute), jamais de puissance par la réputation de métier, tirages `Pcg32`, refus atomiques.
 
-Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propositions de Claude**.
+Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propositions de Claude**, **gardées par Damien le 21 décembre
+2026** (questions de la PR #415) : l'étal de la forge-armurerie ne vend que des **petites pièces**, ni armes ni armures (une épée de garde
+vaut 1 200 cuivre, bien plus que le plafond de 350 par jour) ; Maître Eudes, Perrot, Mélisse, les loyers de 200 cuivre, les plafonds de 350
+et 300 cuivre par jour et l'étal de la boulangerie décalé de 6,5 m restent ; les valeurs seront jugées en jeu.
 
 ### Lieux et PNJ (vérifiés dans ce document et dans l'histoire)
 
@@ -2956,10 +2961,17 @@ Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des **propo
 |---|---|---|
 | Étal de la **forge-armurerie** | (−1 084 ; −20), au nord de la place, tourné vers elle | 7,9 m de la boulangerie, à plus de 6 m de toute place d'un PNJ |
 | Étal de l'**officine** | (−1 110 ; −36), à l'ouest de la place, entre l'auberge et la chapelle, tourné vers l'est | à 10,5 m du panneau de la chronique |
-| **Maître Eudes, le prévôt du marché** (PNJ créé) | (−1 089,5 ; −43), au milieu de la place, près du point sûr | toute la journée, sans emploi du temps |
+| **Maître Eudes, le prévôt du marché** (PNJ créé) | (−1 072 ; −37), au bout est de la place pavée, à l'entrée de la rue du Marché, devant l'épicerie | toute la journée, sans emploi du temps ; à plus de 6 m de toute place d'un PNJ (emplois du temps, abris de pluie et fêtes compris : on lui parle à 3 m sans autre PNJ à portée) et à 5 m au moins de toute porte |
 | **Perrot, le frappeur de Garin** (commis de la forge-armurerie, créé) | (−1 083 ; −46), devant l'armurerie de Garin | vend à ton étal en ton absence, sans s'y tenir |
 | **Mélisse, la cueilleuse de Sauge** (commis de l'officine, créée) | (−1 098 ; −46), devant l'herboristerie de Sauge | de même |
 | **Sœur Hildegarde, l'infirmière de l'abbaye** (créée) | (1 645 ; 109,5), dans le dortoir en ruine, à 4,5 m de frère Aubin | elle passe les commandes de tisanes ; parle des remèdes |
+
+Le prévôt était d'abord au milieu de la place, en (−1 089,5 ; −43) : la relecture indépendante de la PR #415 l'a trouvé à 1,6 m de la
+promenade de Rosalie (`npc.habitant`, de 16 h à 17 h, en (−1 088,5 ; −41,8)), et F pouvait ouvrir le mauvais dialogue. **Aucun point de la place pavée
+n'est à plus de 6 m de toutes les places des PNJ** (Lison, Garin, Rosalie, Firmin, les marchands du jour de marché, les invités des
+fêtes…) : il se tient donc au bout est de la place, à 3,2 m du pavé, le plus près de la place qui tienne cette règle. Les commis et sœur
+Hildegarde sont hors des obstacles, à 3,5 m au moins de toute place d'un autre PNJ (Perrot à 3,55 m de Garin, Mélisse à 4,1 m de Sauge,
+sœur Hildegarde à 4,5 m de frère Aubin).
 
 Clients et commandes cités (PNJ existants) : Aldric et le capitaine Bérenger (la garde), Thibaut (la tour), Aubin l'intendant et Dame
 Brunehilde (les mercenaires de la guilde), Huguet (l'écurie de l'auberge), Achille et Garance (les fermes et les vergers), frère Aubin

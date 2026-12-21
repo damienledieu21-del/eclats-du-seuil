@@ -214,8 +214,12 @@ public class V3246bForgeOfficineTests
 
     /// <summary>
     /// Les étals et le prévôt au marché du Bourg : hors des obstacles ; chaque étal à plus de 6 m de toute place d'un PNJ des Vallons (emploi
-    /// du temps et abri de pluie compris : on tient l'étal à 3 m sans PNJ à portée de parole) et des autres étals (on n'en tient qu'un) ; le
-    /// prévôt au milieu de la place ; les commis à plus de 6 m des étals.
+    /// du temps, abri de pluie et place de fête compris : on tient l'étal à 3 m sans PNJ à portée de parole) et des autres étals (on n'en tient
+    /// qu'un) ; les commis à plus de 6 m des étals. Relecture indépendante de la PR #415 : le prévôt était à 1,6 m de la promenade de l'habitant
+    /// (16 h à 17 h), F pouvait ouvrir le mauvais dialogue ; il est maintenant à plus de 6 m de toute place d'un PNJ (on lui parle à 3 m sans
+    /// autre PNJ à portée), à 5 m au moins de toute porte (3 m de parole et 2 m de porte), au bout est de la place pavée, à l'entrée de la rue du
+    /// Marché (aucun point de la place pavée n'est à plus de 6 m de toutes les places des PNJ). Les nouveaux PNJ (prévôt, Perrot, Mélisse et
+    /// sœur Hildegarde, à l'abbaye) : hors des obstacles, à 3,5 m au moins les uns des autres et de toute place d'un autre PNJ.
     /// </summary>
     [Fact]
     public void Etals_et_prevot_places_au_marche_du_bourg()
@@ -232,6 +236,9 @@ public class V3246bForgeOfficineTests
                 if (slot.Rain is SchedulePlace rain) npcPlaces.Add((n.Id, rain.Position.X.Raw / 1e4, rain.Position.Z.Raw / 1e4));
             }
         }
+        foreach (Festival f in Story.Festivals)
+            foreach (FestivalGuest g in f.Guests) npcPlaces.Add((g.Npc, g.Position.X.Raw / 1e4, g.Position.Z.Raw / 1e4));
+        Assert.Contains(npcPlaces, p => p.Npc == "npc.habitant" && (p.X, p.Z) == (-1088.5, -41.8));   // la promenade de 16 h, dans la liste
         double Dist((double X, double Z) a, (double X, double Z) b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
         List<(double X, double Z)> stalls = Book.Value.Stalls.Select(s => (s.At.X.Raw / 1e4, s.At.Z.Raw / 1e4)).ToList();
         Assert.Equal((EssaiSave.ForgeStallX, EssaiSave.ForgeStallZ), stalls[1]);
@@ -242,16 +249,38 @@ public class V3246bForgeOfficineTests
             foreach ((string npc, double x, double z) in npcPlaces) Assert.True(Dist(s, (x, z)) > 6, $"étal ({s.X} ; {s.Z}) à {Dist(s, (x, z)):0.0} m de {npc}");
             foreach ((double X, double Z) other in stalls.Where(o => o != s)) Assert.True(Dist(s, other) > 6);
         }
+        // Le prévôt : à plus de 6 m de toute place d'un autre PNJ, à 5 m au moins de toute porte, au bout de la place pavée du Bourg.
         Npc provost = Story.Npc(Provost);
-        Assert.Equal((EssaiSave.ProvostX, EssaiSave.ProvostZ), (provost.Position.X.Raw / 1e4, provost.Position.Z.Raw / 1e4));
-        Assert.True(ObstacleDistance(obstacles, (EssaiSave.ProvostX, EssaiSave.ProvostZ)) >= 1.0);
-        Assert.True(Dist((EssaiSave.ProvostX, EssaiSave.ProvostZ), (-1090, -40)) < 6);   // au milieu de la place (point sûr de la place du Bourg)
-        foreach (string clerk in new[] { Provost, "npc.v3246b.commis_forge", "npc.v3246b.commis_officine" })
+        (double X, double Z) eudes = (EssaiSave.ProvostX, EssaiSave.ProvostZ);
+        Assert.Equal(eudes, (provost.Position.X.Raw / 1e4, provost.Position.Z.Raw / 1e4));
+        Assert.True(provost.Zone is null && provost.Schedule.Count == 0);
+        foreach ((string npc, double x, double z) in npcPlaces.Where(p => p.Npc != Provost))
+            Assert.True(Dist(eudes, (x, z)) > 6, $"prévôt à {Dist(eudes, (x, z)):0.00} m de {npc} ({x} ; {z})");
+        foreach (Door d in zone.Doors)
         {
-            Npc n = Story.Npc(clerk);
+            (double X, double Z) door = (d.Position.X.Raw / 1e4, d.Position.Z.Raw / 1e4);
+            Assert.True(Dist(eudes, door) >= 5, $"prévôt à {Dist(eudes, door):0.00} m de la porte {d.Id}");
+        }
+        Road square = zone.Roads.Single(r => r.Id == "place_du_bourg");
+        Assert.Equal(2, square.Points.Count);
+        (double X, double Z) a = (square.Points[0].X.Raw / 1e4, square.Points[0].Z.Raw / 1e4), b = (square.Points[1].X.Raw / 1e4, square.Points[1].Z.Raw / 1e4);
+        double t = Math.Clamp(((eudes.X - a.X) * (b.X - a.X) + (eudes.Z - a.Z) * (b.Z - a.Z)) / ((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z)), 0, 1);
+        double beyond = Dist(eudes, (a.X + t * (b.X - a.X), a.Z + t * (b.Z - a.Z))) - square.Width.Raw / 2e4;
+        Assert.True(beyond > 0 && beyond < 4, $"prévôt à {beyond:0.00} m du bord de la place pavée");   // au bout de la place, pas dessus (voir plus haut)
+        Assert.True(Dist(eudes, (-1090, -40)) < 20);   // à moins de 20 m du point sûr de la place du Bourg
+        // Les nouveaux PNJ : hors des obstacles, à 3,5 m au moins les uns des autres et des places des autres PNJ ; le prévôt et les commis
+        // à plus de 6 m des étals.
+        string[] created = { Provost, "npc.v3246b.commis_forge", "npc.v3246b.commis_officine", "npc.v3246b.soeur_infirmiere" };
+        foreach (string id in created)
+        {
+            Npc n = Story.Npc(id);
+            Assert.True(n.Zone is null && n.Schedule.Count == 0, id);
             (double X, double Z) at = (n.Position.X.Raw / 1e4, n.Position.Z.Raw / 1e4);
-            Assert.True(ObstacleDistance(obstacles, at) >= 1.0, clerk);
-            foreach ((double X, double Z) s in stalls) Assert.True(Dist(at, s) > 6, clerk);
+            Assert.True(ObstacleDistance(obstacles, at) >= 1.0, id);
+            foreach ((string npc, double x, double z) in npcPlaces.Where(p => p.Npc != id))
+                Assert.True(Dist(at, (x, z)) >= 3.5, $"{id} à {Dist(at, (x, z)):0.00} m de {npc} ({x} ; {z})");
+            if (id != "npc.v3246b.soeur_infirmiere")
+                foreach ((double X, double Z) s in stalls) Assert.True(Dist(at, s) > 6, id);
         }
     }
 
