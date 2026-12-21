@@ -8,6 +8,9 @@
 # « consumed_credit » de chaque tâche dit ce qu'elle a coûté (20 crédits par modèle texturé), pas la baisse du solde.
 import json, os, sys, time, urllib.request
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # sous « python -I », le dossier du script n'est pas dans sys.path
+import tripo_sur  # noqa: E402
+
 API = "https://api.tripo3d.ai/v2/openapi"
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEGATIVE = "ground plane, terrain, grass, floor, base plate, people, character, animal, multiple objects, low quality, blurry"
@@ -26,22 +29,20 @@ def call(path, body=None):
 
 
 def write(folder, note):
-    with open(os.path.join(folder, "tache.json"), "w") as f:
-        json.dump(note, f, ensure_ascii=False, indent=1)
+    tripo_sur.ecrire_json(os.path.join(folder, "tache.json"), note)   # temporaire puis remplacement d'un coup
 
 
 def generate(out, sheet, style):
     folder = os.path.join(out, sheet["code"])
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "tache.json")
-    note = json.load(open(path)) if os.path.exists(path) else None
-    if note and note.get("etat") == "success" and os.path.exists(os.path.join(folder, sheet["nom"] + ".glb")) and not os.environ.get("REFAIRE"):
-        print(sheet["code"], "déjà fait, tâche", note["tache"], flush=True)
-        return True
-    if note and note.get("etat") in (None, "queued", "running"):
-        task = note["tache"]   # génération interrompue : on reprend l'attente, sans rien dépenser de plus
-        print(sheet["code"], sheet["nom"], "reprise de la tâche", task, flush=True)
-    else:
+    note = None
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            note = json.load(f)
+
+    def create():   # appelée seulement quand une nouvelle tâche (payante) est permise : sans tâche notée, après un échec ou avec REFAIRE=1
+        previous = (note.get("anciennes", []) + [note["tache"]]) if note else []
         prompt = sheet["description"] + " " + style
         if len(prompt) > 1024:
             raise SystemExit(sheet["code"] + " : description trop longue (" + str(len(prompt)) + " caractères)")
@@ -49,26 +50,16 @@ def generate(out, sheet, style):
                 "face_limit": int(os.environ.get("FACE_LIMIT", "20000"))}
         if os.environ.get("MODEL_VERSION"):
             body["model_version"] = os.environ["MODEL_VERSION"]
-        previous = (note.get("anciennes", []) + [note["tache"]]) if note else []
         task = call("/task", body)["data"]["task_id"]
-        note = {"anciennes": previous, "code": sheet["code"], "nom": sheet["nom"], "tache": task, "etat": None, "credits": None, "corps": body}
-        write(folder, note)   # l'identifiant d'abord
-        print(sheet["code"], sheet["nom"], "tâche", task, flush=True)
-    while True:
-        time.sleep(8)
-        data = call("/task/" + task)["data"]
-        if data["status"] in ("success", "failed", "cancelled", "unknown", "banned", "expired"):
-            break
-    note["etat"], note["credits"] = data["status"], data.get("consumed_credit")
-    if data["status"] == "success":
-        result = data.get("output") or {}
-        url = result.get("pbr_model") or result.get("model") or (data.get("result", {}).get("pbr_model") or {}).get("url")
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"}), timeout=300) as r, \
-                open(os.path.join(folder, sheet["nom"] + ".glb"), "wb") as f:
-            f.write(r.read())
-    write(folder, note)
-    print(sheet["code"], data["status"], "crédits de la tâche :", data.get("consumed_credit"), flush=True)
-    return data["status"] == "success"
+        fresh = {"anciennes": previous, "code": sheet["code"], "nom": sheet["nom"], "tache": task, "etat": None, "credits": None, "corps": body}
+        write(folder, fresh)   # l'identifiant d'abord
+        return fresh
+
+    # V3.24.9 : une tâche réussie dont le .glb manque (ou est vide, ou tronqué) est retéléchargée par son identifiant, sans nouvelle dépense ;
+    # le téléchargement passe par un temporaire remplacé d'un coup (voir tripo_sur.py).
+    _, ok = tripo_sur.etape_modele(call, note, os.path.join(folder, sheet["nom"] + ".glb"), None, create,
+                                   lambda done: write(folder, done), refaire=bool(os.environ.get("REFAIRE")), nom=sheet["code"])
+    return ok
 
 
 if __name__ == "__main__":
