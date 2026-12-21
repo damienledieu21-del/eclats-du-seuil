@@ -78,14 +78,14 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Onglets du livre : taille du texte, espacement, marge de chaque onglet, abscisse du premier, bord droit disponible. V3.23.22 : un
-        /// septième onglet (« Troupe ») : corps 19 au lieu de 21 et marge de 16 au lieu de 18 pour que les sept tiennent.
+        /// septième onglet (« Troupe ») : corps 19 au lieu de 21 et marge de 16 au lieu de 18 pour que les sept tiennent. V3.24.9 : un huitième (« Chronique ») : corps 17 et marge de 10.
         /// </summary>
-        public const float TabFont = 19f, TabSpacing = 12f, TabPadding = 16f, TabStart = 540f, TabEnd = 1460f;
+        public const float TabFont = 17f, TabSpacing = 12f, TabPadding = 10f, TabStart = 540f, TabEnd = 1460f;
 
         /// <summary>Clés des onglets du livre, dans l'ordre (AdventureBook).</summary>
         public static readonly string[] BookTabs =
         {
-            "text.ui.tab.character", "text.ui.tab.skills", "text.ui.tab.troop", "text.ui.tab.talents", "text.ui.tab.journal", "text.ui.tab.crafting", "text.ui.tab.map",
+            "text.ui.tab.character", "text.ui.tab.skills", "text.ui.tab.troop", "text.ui.tab.talents", "text.ui.tab.journal", "text.v3242.chronique.livre", "text.ui.tab.crafting", "text.ui.tab.map",
         };
 
         /// <summary>Toutes les clés du HUD V2.1 (pour les tests et le contrôle au lancement).</summary>

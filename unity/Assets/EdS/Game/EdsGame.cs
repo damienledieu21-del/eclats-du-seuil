@@ -1623,6 +1623,9 @@ namespace EdS.Game
                 // V3.23.22 (décision de Damien du 19 décembre 2026, 0 h 45) : G ouvre l'écran « Troupe » (qui suit le héros) ; au téléphone,
                 // c'est l'onglet « Troupe » du livre.
                 if (Input.GetKeyDown(TroopKeyCode)) _screens.Toggle(AdventureScreens.Panel.Troop);
+                // V3.24.9 (décision de Damien du 19 décembre 2026) : Z ouvre l'onglet « Chronique » du livre (la chronique du Bourg, lisible
+                // partout : le panneau de la place reste là, avec F) ; au téléphone, c'est l'onglet du livre.
+                if (Input.GetKeyDown(KeyCode.Z)) _screens.Toggle(AdventureScreens.Panel.Chronicle);
                 // V2.53.3 (décision de Damien du 20 novembre 2026) : N (ou le bouton « Maison ») ouvre le panneau de la maison (chez soi),
                 // ou ramène chez soi depuis un point sûr (le point sûr à soi). H reste l'aide.
                 if ((Input.GetKeyDown(HomeKeyCode) || _touch.HomePressed) && !talking)
