@@ -607,8 +607,10 @@ namespace EdS.World
                         break;
                     }
                     if (o is null) continue;
+                    // V3.24.7 : une faille de la lune attend la date de l'hôte (elle peut arriver un peu après le chargement) avant d'être jugée.
+                    if (e.RedNight && !world.MoonKnown) continue;
                     _tried[e.Id] = o.Day;
-                    if (world.Level < e.MinLevel || !world.EventAllowed(e))   // V3.24.2 : faits du personnage (schéma 20), même règle
+                    if (world.Level < e.MinLevel || !world.EventAllowed(e, o))   // V3.24.2 : faits du personnage (schéma 20), même règle ; V3.24.7 : la lune
                     {
                         // Choix de Damien du 7 novembre 2026 : sous le niveau minimum, l'occurrence n'a pas lieu pour ce personnage : ni annonce,
                         // ni arrivée, ni issue ; elle est seulement notée au registre (sans issue), pour ne jamais compter plus tard.
@@ -656,8 +658,10 @@ namespace EdS.World
                     continue;
                 }
                 // Choix de Damien du 7 novembre 2026 : sous le niveau minimum, pas de pillage pendant l'absence (notée sans issue).
-                if (last != null && last.Day > world.EventEntry(e).Last)
-                    world.SettleEvent(e, last, world.Level < e.MinLevel || !world.EventAllowed(e) ? EventOutcome.None : EventOutcome.Lost, WorldEventNoticeKind.Missed, notices);
+                // V3.24.7 : une faille de la lune manquée ne compte jamais comme perdue (ni avis, ni échec : la Nuit Rouge ne punit pas l'absent).
+                if (last != null && last.Day > world.EventEntry(e).Last && NeverLost(e)) world.SettleEvent(e, last, EventOutcome.None, null, notices);
+                else if (last != null && last.Day > world.EventEntry(e).Last)
+                    world.SettleEvent(e, last, world.Level < e.MinLevel || !world.EventAllowed(e, last) ? EventOutcome.None : EventOutcome.Lost, WorldEventNoticeKind.Missed, notices);
             }
         }
 
@@ -677,7 +681,7 @@ namespace EdS.World
             // permise (la revanche de la bande, son lieutenant vaincu entre l'annonce et le départ) n'a pas lieu : réglée sans issue (ni
             // attaque, ni pillage, ni récompense), comme sous le niveau minimum. Un événement sans condition de faits reste permis (le niveau
             // ne baisse jamais) : rien ne change pour lui.
-            if (!run.Started && now >= o.StartAt && (world.Level < e.MinLevel || !world.EventAllowed(e)))
+            if (!run.Started && now >= o.StartAt && (world.Level < e.MinLevel || !world.EventAllowed(e, o)))
             {
                 run.Started = true;
                 run.Announced = true;
@@ -1209,12 +1213,25 @@ namespace EdS.World
         }
 
         /// <summary>
-        /// Règle en échec une occurrence finie. Revue Codex de la PR #240 : une attaque de caravane où le joueur n'a combattu aucun bandit
+        /// V3.24.7 : événement jamais perdu (les failles de la lune, <see cref="WorldEventDefinition.RedNight"/>) : une occurrence manquée ou
+        /// finie sans réussite est notée sans issue, au chargement comme en session continue. Les autres événements ne changent pas.
+        /// </summary>
+        private static bool NeverLost(WorldEventDefinition e) => e.RedNight;
+
+        /// <summary>
+        /// Règle en échec une occurrence finie (sans issue pour un événement jamais perdu, <see cref="NeverLost"/>). Revue Codex de la PR #240 : une attaque de caravane où le joueur n'a combattu aucun bandit
         /// (resté ailleurs, secteur fermé ou non) est réglée comme une absence (<see cref="WorldEventNoticeKind.Missed"/>) : les gardes tirent
         /// leur issue ; s'il les a combattus et perdu, la caravane est pillée (décision de Damien du 21 novembre 2026).
         /// </summary>
         private static void Settle(WorldSession world, Run run, List<WorldEventNotice> notices)
         {
+            // Revue Codex de la PR #416 : une faille de la lune finie sans être refermée, en session continue, est réglée sans issue (ni
+            // échec compté, ni avis d'échec, ni fait d'échec), comme au rattrapage du chargement : la Nuit Rouge ne punit pas l'absent.
+            if (NeverLost(run.Occurrence.Event))
+            {
+                world.SettleEvent(run.Occurrence.Event, run.Occurrence, EventOutcome.None, null, notices);
+                return;
+            }
             bool absent = run.Occurrence.Event.Kind == WorldEventKind.Caravan && !run.Slots.Any(s => s.Fought || s.Hurt);
             world.SettleEvent(run.Occurrence.Event, run.Occurrence, EventOutcome.Lost, absent ? WorldEventNoticeKind.Missed : WorldEventNoticeKind.Lost, notices);
         }

@@ -424,7 +424,7 @@ public class V3237LieuxEssaiTests
         Assert.Contains("Condition : ", output.ToString(), StringComparison.Ordinal);
         Assert.Contains("À voir : fermier", output.ToString(), StringComparison.Ordinal);
         Assert.Contains("\"position\": { \"at\": [", File.ReadAllText(path), StringComparison.Ordinal);   // V3.23.11 : la place exacte est écrite
-        Assert.Equal(1, EssaiSave.Run(new[] { Path.Combine(folder, "x.json"), "--lieu", "lune", "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, TextWriter.Null));
+        Assert.Equal(1, EssaiSave.Run(new[] { Path.Combine(folder, "x.json"), "--lieu", "eclipse", "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, TextWriter.Null));   // V3.24.7 : « lune » existe désormais
     }
 
     [Fact]

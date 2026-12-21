@@ -95,7 +95,7 @@ public sealed class V23JourneeTests : IDisposable
     public void Histoire_livree_en_schema_9_avec_les_emplois_du_temps()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((19, 19, "0.51.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((20, 20, "0.52.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         string[] scheduled =
         {
             "npc.boulanger", "npc.odile", "npc.maelle", "npc.apprentie", "npc.archer_garde", "npc.capitaine", "npc.gaspard", "npc.armurier",
@@ -129,6 +129,8 @@ public sealed class V23JourneeTests : IDisposable
             || l.Text == "text.v27.receleur.retrouvailles"
             // V2.10 : ou une fête (répliques de fête), ou les retrouvailles du colporteur.
             || l.Text == "text.v210.colporteur.retrouvailles" || l.Conditions.Any(c => c.Kind == ConditionKind.Festival)
+            // V3.24.7 : ou la lune (la Nuit Rouge, derrière la porte ; la veille), ou les retrouvailles du colporteur de l'Envers (sans quête).
+            || l.Conditions.Any(c => c.Kind == ConditionKind.Moon) || l.Text == "text.v3247.colporteur_envers.retrouvailles"
             // Fêtes d'Orsédia (F3) : ou les retrouvailles du forain des fêtes (il n'est là que pendant les fêtes).
             || l.Text == "text.fetes.forain.retrouvailles"
             // V2.53.2 : les retrouvailles de Maître Bertin, le maître d'œuvre de la maison (PNJ nouveau, sans quête).

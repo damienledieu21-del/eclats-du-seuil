@@ -2070,7 +2070,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
   - Construire le jeu pour ce PC ; Régler le projet pour ce PC ; Préparer l'essai de style ; Préparer et lancer l'essai ; Lancer l'essai (déjà préparé) ; Vérifier l'essai ; Sauvegarder le dossier des ressources ;
   - Créer la scène de démarrage ; Configurer le rendu URP ; Préparer l'interface (TextMeshPro) ; Appliquer l'icône de l'application ; Importer les personnages MakeHuman ; Textures intégrées des modèles (Sketchfab) ; Textures des bâtiments (netteté en qualité Basse) ; Textures : chargement progressif (lancement plus court) ; Shaders : relever en jouant (lancement plus court) ;
   - **Mesures** → Construire le jeu de mesure (Profiler), Analyser le relevé du lancement (Profiler), Rapport du catalogue (tailles par famille) ;
-  - **Essais** → quinze sous-menus (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
+  - **Essais** → seize sous-menus (V3.24.7 : « Lune fendue ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
 
 | Sous-menu de « Essais » | Ancien début du nom | Entrées |
 |---|---|---|
@@ -2081,6 +2081,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Boutiques | Essai des boutiques : | Mercredi de marché, 6 h 30 (installation) ; Mercredi de marché, 9 h (marché) ; Mercredi de marché, 18 h (démontage) ; Jeudi, 10 h (place calme) ; Mardi, 5 h (avant la première fournée) ; Mardi, 6 h (pains chauds) ; Mardi, 19 h 15 (rupture du soir) ; Lundi, 10 h (jour de repos du fournil) ; Dimanche, 10 h (Garin et Bertille fermés) |
 | Fêtes | Essai des fêtes : | Jour de marché, 8 h ; Semailles, 9 h ; Fête des Moissons, 10 h 30 ; Veillée des Contes, 19 h ; Le lendemain, 9 h (stock regagné) |
 | Météo | Essai de la météo : | Pluie fine ; Averse ; Orage ; Brume du matin ; Ciel couvert ; Temps clair ; Temps du monde (ne plus forcer) ; V3.24.5, date d'essai donnée au cœur : Printemps (crue des gués) ; Été (incendie des champs) ; Date réelle (ne plus forcer) |
+| Lune fendue | (nouveau, V3.24.7) | date d'essai donnée au cœur, avec la sauvegarde d'essai « lune » : Nuit Rouge ; Veille (la lune rosit) ; Date réelle (ne plus forcer) |
 | Nuit | Essai de la nuit : | Avancer la partie à 21 h 55 ; Avancer la partie à 4 h 55 ; Avancer la partie à minuit |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |
@@ -2387,6 +2388,30 @@ réponses « [Étal] Louer l'étal … » de son dialogue (fenêtre de dialogue 
 louée. Les PNJ nouveaux (Maître Eudes, Perrot, Mélisse, sœur Hildegarde) prennent l'apparence générique des villageois. Rien n'a été vu dans
 Unity depuis le cloud.
 
+## Nuits de lune fendue (V3.24.7)
+
+Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fendue-v3247)).
+
+- **`MoonView`** (formes simples) : la lune fendue dans le ciel de la nuit, deux moitiés de disque et la fêlure lumineuse entre elles, là
+  d'où vient la lumière de la lune (à l'opposé du soleil du catalogue, 42° au-dessus de l'horizon), matériau « Sprites/Default » (ni brume
+  ni lumière, comme les panoramas de l'horizon) ; blanc bleuté, rose la veille, rouge sang la Nuit Rouge (fêlure plus ouverte) ; éclat selon
+  la phase (`MoonLooks`). Ni dans une pièce ni dans l'Envers.
+- **`StyleWorld.SetRedMoon`** : la Nuit Rouge, la lumière ambiante, la brume et la lumière de la lune tirent vers le rouge
+  (`MoonLooks.NightTint`), à proportion de la part de nuit ; passage adouci en 4 s ; jamais le jour.
+- **Écran** : la ligne du lieu dit la Nuit Rouge annoncée ou en cours (`AdventureSession.MoonLine`, lue à chaque image, refaite au plus
+  une fois par demi-minute).
+- **Livre, onglet Chronique** (`AdventureBook.Chronicle.cs`) : le calendrier de la lune fendue (`AdventureSession.MoonCalendarText` :
+  phase, prochaine Nuit Rouge, heure de Paris) à droite du compte des exploits, corps 16, 800 de large, deux lignes au plus (testé) ;
+  vide sans date. Le compte passe de 700 à 540 de large (« Exploits retenus : 999 » y tient sur une ligne).
+- **Essai** : menu « Éclats du Seuil → Essais → Lune fendue » (Nuit Rouge : dix minutes après le début de la prochaine ; Veille : trois
+  heures avant ; Date réelle), en mode Jeu, par la date d'essai de `SeasonView` (`SetTrialUtc`, le même code que la PR #409 de la météo,
+  pour que les deux fusionnent sans conflit) ; avec la sauvegarde d'essai « lune ».
+- Les failles de la lune, les reflets et le colporteur de l'Envers prennent les rendus déjà là (failles du V2.5, reflets de l'Envers, PNJ).
+- Les deux Échos de lune fendue de la V3.24.8 (`ExplorationView`) se montrent la nuit de Nuit Rouge et celle de sa veille (voir [Les Échos qui racontent](#les-échos-qui-racontent-v3248)).
+
+**Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; pas de volets ni de son
+(chiens qui hurlent) ; en réseau, la lune n'est pas montrée.
+
 ## Les Échos qui racontent (V3.24.8)
 
 Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#les-échos-qui-racontent-et-la-quête-secrète-v3248)).
@@ -2405,3 +2430,8 @@ Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décemb
 - **À vérifier en jeu** (lieux d'essai `echos-souvenirs`, `echos-douze`) : la silhouette se voit au crépuscule sur la crête, l'indice tout
   près, F ouvre la scène, F et Espace passent les pages, Échap referme ; le livre des Échos ; la nuit, le treizième devant la pierre de la
   reine, puis l'annonce « Ysarn voudra t'entendre ». Rien n'a été vu dans Unity depuis le cloud.
+- **Échos de lune fendue** (« La porte », « La lune dans le lac ») : depuis la V3.24.7, la nuit de **Nuit Rouge** et celle de sa **veille**
+  (lune rose), deux soirs par mois réel (décision de Damien du 21 décembre 2026 ; la date vient de `SeasonView`, comme la lune au ciel).
+  Pour les voir : menu « Éclats du Seuil → Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis aller la nuit (après 22 h du monde)
+  aux pierres dressées du Seuil (42, 29) ou sur la rive du lac des Aubes (14, −870) ; « Date réelle » revient à l'heure vraie (une nuit
+  ordinaire : ils ne sont pas là, l'indice reste).

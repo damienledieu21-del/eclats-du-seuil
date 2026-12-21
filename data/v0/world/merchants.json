@@ -2,7 +2,7 @@
   "$schema": "../../schemas/merchants.schema.json",
   "schemaVersion": 7,
   "kind": "merchants",
-  "contentVersion": "0.32.0-provisoire",
+  "contentVersion": "0.33.0-provisoire",
   "data": {
     "values": [
       {
@@ -2605,6 +2605,51 @@
             "price": 22,
             "always": false,
             "stock": 6
+          }
+        ]
+      },
+      {
+        "id": "merchant.colporteur_envers",
+        "npc": "npc.colporteur_envers",
+        "greeting": "text.v3247.colporteur_envers.boutique",
+        "sellPercent": 40,
+        "closed": [
+          "dawn",
+          "day",
+          "dusk"
+        ],
+        "daily": 1,
+        "faction": "villagers",
+        "offers": [
+          {
+            "item": "item.poussiere_d_echo",
+            "price": 45,
+            "always": true,
+            "stock": 10
+          },
+          {
+            "item": "item.potion_de_soin",
+            "price": 70,
+            "always": true,
+            "stock": 4
+          },
+          {
+            "item": "item.livre_nuit_de_la_lune_fendue",
+            "price": 360,
+            "always": true,
+            "stock": 1
+          },
+          {
+            "item": "item.huile_d_eclat",
+            "price": 420,
+            "always": false,
+            "stock": 2
+          },
+          {
+            "item": "item.rune_d_echo",
+            "price": 1100,
+            "always": false,
+            "stock": 1
           }
         ]
       }

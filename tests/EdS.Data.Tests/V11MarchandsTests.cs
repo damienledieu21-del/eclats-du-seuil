@@ -47,11 +47,12 @@ public class V11MarchandsTests : IDisposable
             "merchant.boulangerie", "merchant.auberge", "merchant.mercerie", "merchant.fromagere", "merchant.marchand_epices",
             // V2.30.5 : les boutiques de la route d'Ambre.
             "merchant.armurier_ville", "merchant.forgeron_ville", "merchant.tanneur_ville", "merchant.apothicaire_ville", "merchant.tailleur_ville",
-            "merchant.taverne_ville", "merchant.charron_hameau", "merchant.foulonniere", "merchant.frere_hospitalier" }, book.Merchants.Select(m => m.Id));   // V1.9.3 : l'étal de Renart
+            "merchant.taverne_ville", "merchant.charron_hameau", "merchant.foulonniere", "merchant.frere_hospitalier",
+            "merchant.colporteur_envers" }, book.Merchants.Select(m => m.Id));   // V3.24.7 : le colporteur de l'Envers (nuits de lune fendue)   // V1.9.3 : l'étal de Renart
         Assert.Equal(new[] { "npc.armurier", "npc.herboriste", "npc.epiciere", "npc.intendant_guilde", "npc.renart", "npc.receleur", "npc.colporteur",
             "npc.commis", "npc.aubergiste", "npc.couturiere", "npc.fromagere", "npc.marchand_epices",
-            "npc.armurier_ville", "npc.forgeron_ville", "npc.tanneur_ville", "npc.apothicaire_ville", "npc.tailleur_ville", "npc.taverne_ville", "npc.charron_hameau", "npc.foulonniere", "npc.frere_hospitalier" },
-            book.Merchants.Select(m => m.Npc));
+            "npc.armurier_ville", "npc.forgeron_ville", "npc.tanneur_ville", "npc.apothicaire_ville", "npc.tailleur_ville", "npc.taverne_ville", "npc.charron_hameau", "npc.foulonniere", "npc.frere_hospitalier",
+            "npc.colporteur_envers" }, book.Merchants.Select(m => m.Npc));
         // Les trois du dehors au bourg d'Aube, chacun à un PNJ de l'histoire ; celui de la guilde dans sa pièce.
         ZoneDefinition zone = Zone();
         StoryBook story = Book(zone);

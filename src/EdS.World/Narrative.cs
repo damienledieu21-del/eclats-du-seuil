@@ -355,6 +355,9 @@ namespace EdS.World
 
         /// <summary>V2.57 (schéma 17) : terres corrompues aujourd'hui (palier 1 ou plus, sans la source) ; 0 sans corruption.</summary>
         int CorruptedLands { get; }
+
+        /// <summary>V3.24.7 (schéma 19) : la lune maintenant (ordinaire, veille de la Nuit Rouge, Nuit Rouge).</summary>
+        MoonSky MoonSky { get; }
     }
 
     /// <summary>
@@ -1472,6 +1475,7 @@ namespace EdS.World
             ConditionKind.Season => StoryValidator.Seasons[_world.SeasonIndex] == c.Id,   // V2.57 (schéma 17)
             ConditionKind.CorruptionAtLeast => _world.CorruptedLands >= c.Value,
             ConditionKind.CorruptionBelow => _world.CorruptedLands < c.Value,
+            ConditionKind.Moon => _world.MoonSky != MoonSky.Ordinary && StoryValidator.Moons[(int)_world.MoonSky - 1] == c.Id,   // V3.24.7 (schéma 19)
             _ => _world.IsPassageOpen(c.Id),
         };
 

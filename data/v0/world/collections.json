@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 4,
   "kind": "collections",
-  "contentVersion": "0.13.0-provisoire",
+  "contentVersion": "0.14.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -360,7 +360,8 @@
             "garde_reflet",
             "mineur_reflet",
             "moine_reflet",
-            "vendangeur_reflet"
+            "vendangeur_reflet",
+            "garde_reflet_lune"
           ],
           "habitat": "text.v317.espece.reflet.habitat",
           "lore": "text.v317.espece.reflet.lore",
@@ -369,7 +370,9 @@
             "item.fleche_brisee",
             "item.potion_de_soin",
             "item.cotte_de_mailles",
-            "item.poussiere_d_echo"
+            "item.poussiere_d_echo",
+            "item.eclat_de_seuil",
+            "item.huile_d_eclat"
           ],
           "title": "title.v317.briseur_de_reflets"
         },
@@ -3423,6 +3426,19 @@
         }
       },
       {
+        "id": "exploit.v3247.nuit_rouge",
+        "category": "envers",
+        "points": 10,
+        "name": "text.v3247.exploit.nuit_rouge.name",
+        "text": "text.v3247.exploit.nuit_rouge.text",
+        "when": {
+          "fact": "fact.v3247.lune.faille_refermee"
+        },
+        "reward": {
+          "look": "look.v3247.manteau_de_la_nuit_rouge"
+        }
+      },
+      {
         "id": "exploit.v3248.douze_temoins",
         "category": "exploration",
         "points": 10,
@@ -3795,6 +3811,10 @@
       {
         "id": "look.heroique.noyees.cape",
         "name": "text.v3244.apparence.noyees.cape"
+      },
+      {
+        "id": "look.v3247.manteau_de_la_nuit_rouge",
+        "name": "text.v3247.apparence.manteau_de_la_nuit_rouge"
       },
       {
         "id": "look.v3248.voile_de_la_veuve",

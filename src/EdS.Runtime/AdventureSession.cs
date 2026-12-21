@@ -494,6 +494,16 @@ namespace EdS.Runtime
                 caravanBook = Need(caravans.Book, "caravanes", () => caravans.Report);
                 played = WithCaravans(played, caravanBook);
             }
+            // V3.24.7 : nuits de lune fendue (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre la zone de
+            // départ (ses créatures de la Nuit Rouge, ses failles de la lune parmi ses événements), les objets, les marchands et les textes.
+            string moonPath = MoonJsonReader.PathIn(dataDirectory);
+            EdS.Data.Moon.MoonBook? moonBook = null;
+            if (File.Exists(moonPath))
+            {
+                EdS.Data.Moon.MoonLoadResult moon = MoonJsonReader.ReadFile(moonPath, played[0], catalog, merchantBook, catalogTexts);
+                moonBook = Need(moon.Book, "lune fendue", () => moon.Report);
+                played = WithMoon(played, moonBook);
+            }
             // Sous-lot V2.42.1 : corruption qui s'étend et recule (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide).
             string corruptionPath = CorruptionJsonReader.PathIn(dataDirectory);
             CorruptionLoadResult? corruption = File.Exists(corruptionPath) ? CorruptionJsonReader.ReadFile(corruptionPath, definition, catalog, scenariosDirectory, data) : null;   // V2.42.3 : formes du gardien
@@ -562,6 +572,7 @@ namespace EdS.Runtime
                 });
                 session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
             }
+            if (moonBook != null) session.UseMoonBook(moonBook);   // V3.24.7 : nuits de lune fendue
             return session;
         }
 
@@ -580,6 +591,24 @@ namespace EdS.Runtime
             list[0] = book.ApplyTo(list[0]);
             ValidationReport registry = ZoneValidator.CheckEventRegistry(list);
             Need(registry.IsValid ? book : null, "caravanes", () => registry);
+            return list;
+        }
+
+        /// <summary>
+        /// V3.24.7 : les zones reliées <paramref name="zones"/>, la zone du catalogue de la lune avec ses créatures de la Nuit Rouge et ses
+        /// failles de la lune ; le registre des événements d'un personnage (toutes les zones reliées) doit les garder, sinon refus
+        /// (<see cref="InvalidDataException"/>).
+        /// </summary>
+        public static IReadOnlyList<ZoneDefinition> WithMoon(IReadOnlyList<ZoneDefinition> zones, EdS.Data.Moon.MoonBook book)
+        {
+            if (zones is null) throw new ArgumentNullException(nameof(zones));
+            if (book is null) throw new ArgumentNullException(nameof(book));
+            var list = zones.ToList();
+            int at = list.FindIndex(z => z.Id == book.ZoneId);
+            if (at < 0) throw new ArgumentException($"Zone {book.ZoneId} du catalogue de la lune absente des zones reliées.", nameof(zones));
+            list[at] = book.ApplyTo(list[at]);
+            ValidationReport registry = ZoneValidator.CheckEventRegistry(list);
+            Need(registry.IsValid ? book : null, "lune fendue", () => registry);
             return list;
         }
 
@@ -634,6 +663,7 @@ namespace EdS.Runtime
             world.UseCollections(_collectionsBook);   // V3.17 : collections (sauvegarde v34)
             world.UseChronicle(_chronicleBook);   // V3.24.2 : chronique du Bourg (sauvegarde v43)
             world.UseStalls(_stallsBook);   // V3.24.6 : échoppes d'artisan (sauvegarde v46)
+            world.UseMoon(_moonBook);   // V3.24.7 : nuits de lune fendue (rien de sauvegardé)
         }
 
         /// <summary>
@@ -668,6 +698,9 @@ namespace EdS.Runtime
                 world.SetCivilTime(civil);
             }
             if (_companionCatalog != null) world.UseCompanions(_companionCatalog);   // V3.23 : la troupe suit le personnage dans chaque session
+            // V3.24.7 (relecture indépendante de la PR #416) : le verdict de la nuit en cours (lune fendue ou non) suit le personnage jusqu'à
+            // l'aube (hors sauvegarde : seul un rechargement l'efface).
+            if (World != null) world.CarryMoonNight(World.MoonNightKept);
             if (World != null) world.CarryComfort(World.ComfortUntilMinute);   // sous-lot F7 : le réconfort d'un plat suit le personnage (hors sauvegarde)
             // V2.53.2 (relecture indépendante de la PR #230) : l'attente de l'atelier de la maison suit le personnage d'une session à l'autre
             // (porte, retour à la maison, halte) ; hors sauvegarde (décision de Damien du 20 novembre 2026) : seul un rechargement l'efface.
@@ -923,6 +956,7 @@ namespace EdS.Runtime
             ChronicleMessages(world);   // V3.24.2 : chronique du Bourg (même sans autre nouvelle)
             MeteoMessages(world);   // V3.24.5 : la crue qui monte ou baisse, un gué en crue tout près, la foudre sur les pierres levées
             StallMessages(world);   // V3.24.6 : ventes à l'étal, ventes du commis, commandes (même sans autre nouvelle)
+            MoonMessages(world);   // V3.24.7 : la veille, la Nuit Rouge qui commence et qui finit (même sans autre nouvelle)
             foreach (DiscoveryNotice n in world.DiscoveryNotices) DiscoveryNoticeSaid(n);   // V3.19 : bête d'une chasse vaincue, rang d'explorateur
             foreach (DungeonNotice n in world.DungeonNotices) DungeonNoticeSaid(n);   // V3.21 : pièges, marée, réveil renforcé
             WorldBossMessages(world);

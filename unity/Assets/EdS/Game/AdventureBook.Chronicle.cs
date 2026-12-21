@@ -18,14 +18,22 @@ namespace EdS.Game
 
         internal const float ChronicleFont = 18f, ChronicleWidth = 1360f, ChronicleStep = 66f, ChronicleTop = 222f;
 
-        private UiText _chronicleCount, _chronicleEmpty;
+        /// <summary>
+        /// V3.24.7 (relecture indépendante de la PR #416) : le calendrier de la lune fendue (<see cref="AdventureSession.MoonCalendarText"/> :
+        /// phase, prochaine Nuit Rouge, heure de Paris), à droite de la ligne du compte, deux lignes au plus (testé) ; vide sans date.
+        /// </summary>
+        internal const float MoonCalendarFont = 16f, MoonCalendarWidth = 800f, ChronicleCountWidth = 540f;
+
+        private UiText _chronicleCount, _chronicleEmpty, _moonCalendar;
         private readonly List<UiText> _chronicleLines = new List<UiText>();
         private Pager _chroniclePager;
 
         private void BuildChronicle(RectTransform page)
         {
-            _chronicleCount = Text(page, UiFace.Title, 30f, Color.white, TextAnchor.MiddleLeft, 62f, 170f, 700f, 36f, 0f, 0.5f, 3f);
+            _chronicleCount = Text(page, UiFace.Title, 30f, Color.white, TextAnchor.MiddleLeft, 62f, 170f, ChronicleCountWidth, 36f, 0f, 0.5f, 3f);
             _chronicleCount.Gold();
+            _moonCalendar = Text(page, UiFace.Body, MoonCalendarFont, UiKit.Muted, TextAnchor.MiddleRight, 62f + ChronicleWidth, 170f, MoonCalendarWidth, 46f, 1f, 0.5f);
+            _moonCalendar.Wrap();
             _chronicleEmpty = Text(page, UiFace.Body, 20f, UiKit.Muted, TextAnchor.UpperLeft, 62f, 232f, ChronicleWidth, 80f, 0f, 0f);
             _chronicleEmpty.Wrap();
             for (int i = 0; i < ChronicleRows; i++)
@@ -45,6 +53,8 @@ namespace EdS.Game
             IReadOnlyList<ChronicleLine> lines = a.ChronicleTabLines();   // gardées dans la session tant que la chronique ne change pas
             _chronicleCount.Value = string.Format(System.Globalization.CultureInfo.InvariantCulture, a.Text("text.ui.v3249.chronique.compte"), a.ChronicleEntryCount);
             _chronicleEmpty.Value = lines.Count == 0 ? a.Text("text.v3242.chronique.vide") : "";
+            string moon = a.MoonCalendarText;   // V3.24.7 : gardé dans la session tant que la phase et la Nuit Rouge annoncée ne changent pas
+            _moonCalendar.Value = moon ?? "";
             _chroniclePager.Refresh(lines.Count);
             for (int i = 0; i < _chronicleLines.Count; i++)
             {

@@ -1315,6 +1315,7 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.6 : cicatrices du Seuil (couleurs fanées, brume froide, pointes sombres).</summary>
         private ScarsView _scars;
         private MeteoView _meteo;   // V3.24.5 : la météo qui compte
+        private MoonView _moon;   // V3.24.7 : la lune fendue dans le ciel, rouge la Nuit Rouge
         private ChronicleView _chronicle;   // V3.24.2 : panneau de la chronique, traces de tes choix, tour du hameau
         private int _chronicleClosedAt = -1;   // V3.24.2 : image où elle s'est fermée (la touche F qui la ferme ne la rouvre pas)
         private StallView _stall;   // V3.24.6 : étals des échoppes du joueur, clients, fenêtre de l'échoppe
@@ -1421,6 +1422,8 @@ namespace EdS.Game
             _meteo = null;
             _chronicle?.Destroy();   // V3.24.2
             _chronicle = null;
+            _moon?.Destroy();   // V3.24.7
+            _moon = null;
             _stall?.Destroy();   // V3.24.6
             _stall = null;
             _caravans?.Destroy();   // sous-lot V2.41.2
@@ -1871,6 +1874,8 @@ namespace EdS.Game
             _camera.Indoors = a.Indoors;   // essai réaliste 9 : dans une pièce, la caméra reste dans la maison
             if (_seasonView == null) _seasonView = new SeasonView();
             _seasonView.Sync(a, Time.deltaTime);   // saisons : l'hôte fournit la date, puis teinte, neige et glace pour le rendu
+            if (_moon == null) _moon = new MoonView();   // V3.24.7 : la lune fendue, la veille et la Nuit Rouge
+            _moon.Sync(a.MoonShown, _camera.Camera, a.Indoors || a.InEnvers, Time.deltaTime);
             FrameProbe.Lap("saisons");
             if (_snowCover == null) _snowCover = new SnowCover();
             _snowCover.Sync(Time.deltaTime, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot);   // V2.44.3 : neige sur les toits, les rochers et le sol

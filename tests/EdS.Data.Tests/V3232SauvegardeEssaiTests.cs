@@ -201,7 +201,7 @@ public class V3232SauvegardeEssaiTests
         Assert.Equal(File.ReadAllBytes(path), File.ReadAllBytes(path + ".bak"));
         Assert.Contains("Niveau : 25", output.ToString(), StringComparison.Ordinal);
         Assert.False(File.Exists(path + ".tmp"));
-        Assert.Equal(1, EssaiSave.Run(new[] { TempFile("v.json"), "--lieu", "lune", "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, error));
+        Assert.Equal(1, EssaiSave.Run(new[] { TempFile("v.json"), "--lieu", "eclipse", "--data", Data, "--scenarios", Scenarios }, TextWriter.Null, error));   // V3.24.7 : « lune » existe désormais
         Assert.Equal(1, EssaiSave.Run(Array.Empty<string>(), TextWriter.Null, TextWriter.Null));
         // --lieu sans valeur (en fin de ligne, ou suivi d'une autre option) : refusé.
         Assert.Equal(1, EssaiSave.Run(new[] { TempFile("v.json"), "--lieu" }, TextWriter.Null, TextWriter.Null));

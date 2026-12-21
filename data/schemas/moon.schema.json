@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nuits de lune fendue (V3.24.7)",
+  "description": "Catalogue de la lune fendue (décision 1 de Damien du 19 décembre 2026 : la nuit de lune fendue est la Nuit Rouge, une fois par mois réel, annoncée la veille et au calendrier). Le calendrier est une fonction pure du cœur (EdS.Domain/Time/LunarCalendar.cs, cycle de 25 h en vrai, date fournie par l'hôte) ; ce fichier dit ce qui déborde les nuits de lune fendue. Validateur unique : MoonValidator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "contentVersion",
+    "data"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "moon"
+    },
+    "contentVersion": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "zone",
+        "creatures",
+        "rifts",
+        "signs"
+      ],
+      "properties": {
+        "zone": {
+          "type": "string",
+          "description": "Zone du débordement (zone.vallons)."
+        },
+        "creatures": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "string"
+          },
+          "description": "Populations de la zone qui ne viennent que les nuits de lune fendue (créatures de la nuit : hours avec night ; ni rare, ni rare de la nuit, ni Écho de la brume)."
+        },
+        "mistEchoes": {
+          "type": "boolean",
+          "description": "Les nuits de lune fendue, tous les Échos de la brume sortent, sans brume ni tirage du jour (faux par défaut)."
+        },
+        "rifts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object"
+          },
+          "description": "Failles de la lune : des événements du monde de la zone (forme de zone.schema.json, events[]), sans kind, everyDays, chancePercent, firstDay, spreadMinutes (la lune les règle : une occurrence chaque nuit du monde, gardée pour les nuits de lune fendue), sans scar, lostFact, aftermathMinutes, weather, facts, notFacts ni stronger (une faille de la lune ratée ne punit pas) ; départ de 22:00 à 23:59, fin à 5 h au plus tard."
+        },
+        "openMerchants": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "pattern": "^merchant\\."
+          },
+          "description": "Marchands qui restent ouverts une nuit de lune fendue (l'auberge) ; tous les autres ferment."
+        },
+        "peddler": {
+          "type": "string",
+          "pattern": "^merchant\\.",
+          "description": "Le colporteur de l'Envers : ouvert seulement les nuits de lune fendue."
+        },
+        "signs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "red",
+            "omen"
+          ],
+          "properties": {
+            "red": {
+              "type": "string",
+              "pattern": "^text\\."
+            },
+            "omen": {
+              "type": "string",
+              "pattern": "^text\\."
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^text\\."
+            }
+          },
+          "description": "Textes : la Nuit Rouge commence, la veille (la lune se teinte), la Nuit Rouge finit (facultatif)."
+        }
+      }
+    }
+  }
+}

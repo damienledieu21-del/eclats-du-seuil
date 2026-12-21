@@ -29,11 +29,18 @@ namespace EdS.World
         public const int EchoReach = 3;
 
         /// <summary>
-        /// V3.24.8 : cette nuit est une nuit de lune fendue, d'après l'hôte (date du serveur en réseau, comme la saison). Null : l'hôte ne la
-        /// connaît pas (pas de calendrier lunaire : il viendra avec la V3.24.7, nuits de lune fendue) ; un Écho de lune fendue se montre alors
-        /// toutes les nuits. Faux : pas cette nuit.
+        /// V3.24.7 (fusion avec la V3.24.8) : la nuit du monde en cours est une nuit de lune fendue, la Nuit Rouge de la session
+        /// (<see cref="RedNightNow"/> : catalogue de la lune en jeu et date fournie par l'hôte, verdict gardé jusqu'à l'aube). Sans catalogue
+        /// ou sans date, la lune est ordinaire : faux.
         /// </summary>
-        public bool? SplitMoonNight { get; set; }
+        public bool SplitMoonNight => RedNightNow;
+
+        /// <summary>
+        /// Décision de Damien du 21 décembre 2026 (vers 17 h) : les Échos de lune fendue se montrent la nuit de Nuit Rouge <b>et la nuit de
+        /// sa veille</b> (ciel « omen »), deux soirs par mois réel : <see cref="SplitMoonNight"/> ou <see cref="EveNightNow"/>, le même verdict
+        /// de nuit gardé jusqu'à l'aube. (La réponse du même jour, « visibles toutes les nuits », ne valait qu'en attendant la V3.24.7.)
+        /// </summary>
+        public bool MoonEchoNight => SplitMoonNight || EveNightNow;
 
         /// <summary>V3.24.8 : Échos de la zone de la partie (tous, visibles ou non).</summary>
         public IReadOnlyList<EchoMemory> EchoesHere => HereOf(_exploration?.Echoes).ToList();
@@ -50,10 +57,10 @@ namespace EdS.World
 
         /// <summary>
         /// V3.24.8 : le moment de l'Écho tient maintenant : ses conditions (moment, temps, saison, découvertes requises) et, pour un Écho de
-        /// lune fendue, la nuit et la lune (<see cref="SplitMoonNight"/>, la nuit seule si l'hôte ne la connaît pas).
+        /// lune fendue, la nuit de Nuit Rouge ou de sa veille (<see cref="MoonEchoNight"/>, jamais sans catalogue de la lune ni date fournie).
         /// </summary>
         public bool EchoMoment(EchoMemory e) =>
-            e != null && ConditionsHold(e.Conditions) && (!e.Moon || Zone.Time.Phase == DayPhase.Night && (SplitMoonNight ?? true));
+            e != null && ConditionsHold(e.Conditions) && (!e.Moon || Zone.Time.Phase == DayPhase.Night && MoonEchoNight);
 
         /// <summary>V3.24.8 : l'Écho se montre maintenant (dans la zone de la partie, à son moment ; le secret, les autres regardés).</summary>
         public bool EchoShown(EchoMemory e) =>

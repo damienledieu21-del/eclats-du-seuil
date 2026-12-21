@@ -169,10 +169,20 @@ namespace EdS.Data.Story
         /// <remarks>Version 19 (V3.24.6b, une échoppe pour chaque métier : prévôt du marché, commis des métiers) : au plus
         /// <see cref="MaxNpcs"/> PNJ et <see cref="MaxDialogues"/> dialogues (64 avant, <see cref="MaxNpcsBefore19"/>). La version 18 reste lue
         /// telle quelle.</remarks>
-        public const int CurrentSchemaVersion = 19;
+        /// <remarks>Version 20 (V3.24.7, « Nuits de lune fendue ») : la version 19 (128 PNJ et dialogues) et la condition <c>moon</c> (<c>id</c>
+        /// parmi <see cref="Moons"/> : « red », la nuit de lune fendue bat son plein ; « omen », la veille annoncée et le jour de la Nuit Rouge
+        /// avant la nuit du monde) ; 12 répliques par nœud (8 avant, <see cref="MaxLinesBefore20"/>). Les versions 18 et 19 restent lues telles
+        /// quelles.</remarks>
+        public const int CurrentSchemaVersion = 20;
+
+        /// <summary>V3.24.7 : la version 19 (128 PNJ et dialogues, V3.24.6b), encore lue telle quelle.</summary>
+        public const int Schema19 = 19;
 
         /// <summary>V3.24.6b : la version 18 (présence des PNJ sous conditions, 96 quêtes), encore lue telle quelle.</summary>
         public const int Schema18 = 18;
+
+        /// <summary>V3.24.7 (schéma 20) : états de la lune de la condition <c>moon</c>, dans l'ordre de <c>EdS.World.MoonSky</c> (sans « ordinaire »).</summary>
+        public static readonly IReadOnlyList<string> Moons = new ReadOnlyCollection<string>(new[] { "omen", "red" });
 
         /// <summary>V3.23 : la version 17 (saison, corruption, zones reliées), encore lue telle quelle.</summary>
         public const int Schema17 = 17;
@@ -245,7 +255,10 @@ namespace EdS.Data.Story
         public const int Schema8 = 8;
 
         /// <summary>Sous-lot V2.3 : créneaux d'un emploi du temps au plus, répliques d'un nœud au plus, longueur d'une activité au plus.</summary>
-        public const int MaxScheduleSlots = 12, MaxLines = 8, MaxActivityLength = 32;
+        public const int MaxScheduleSlots = 12, MaxLines = 12, MaxActivityLength = 32;
+
+        /// <summary>V3.24.7 : répliques d'un nœud au plus avant la version 20 (12 depuis : les répliques de la lune s'ajoutent à celles des fêtes et des retrouvailles).</summary>
+        public const int MaxLinesBefore20 = 8;
 
         /// <summary>Sous-lot V2.3 : préfixe de la clé du texte d'une activité (« text.activity.taverne »).</summary>
         public const string ActivityTextPrefix = "text.activity.";
@@ -315,6 +328,7 @@ namespace EdS.Data.Story
             ["hasSigned"] = ConditionKind.HasSigned,   // concours de pâtisserie (schéma 15)
             ["season"] = ConditionKind.Season,   // V2.57 (schéma 17)
             ["corruptionAtLeast"] = ConditionKind.CorruptionAtLeast, ["corruptionBelow"] = ConditionKind.CorruptionBelow,
+            ["moon"] = ConditionKind.Moon,   // V3.24.7 (schéma 20)
         });
 
         public static IReadOnlyDictionary<string, EffectKind> Effects { get; } = new ReadOnlyDictionary<string, EffectKind>(new Dictionary<string, EffectKind>(StringComparer.Ordinal)
@@ -414,6 +428,7 @@ namespace EdS.Data.Story
                 || document.SchemaVersion == Schema16   // V2.57 : saison, corruption, lieux et créatures des zones reliées
                 || document.SchemaVersion == Schema17   // V3.23 : présence des PNJ sous conditions
                 || document.SchemaVersion == Schema18   // V3.24.6b : 128 PNJ et dialogues
+                || document.SchemaVersion == Schema19   // V3.24.7 : condition de lune, 12 répliques par nœud
                 ? document.SchemaVersion.Value : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, supported, report))
                 return new StoryLoadResult(report, null);
@@ -489,8 +504,8 @@ namespace EdS.Data.Story
                 _schema = schemaVersion;
                 // Premier passage : identifiants déclarés (les références peuvent viser plus loin dans le fichier).
                 // V3.24.6b (schéma 19) : au plus 128 PNJ et 128 dialogues (64 avant, MaxNpcsBefore19).
-                Declare(_d.Npcs, "$.data.npcs", _schema >= CurrentSchemaVersion ? MaxNpcs : MaxNpcsBefore19, n => n?.Id, NpcId, _npcs);
-                Declare(_d.Dialogues, "$.data.dialogues", _schema >= CurrentSchemaVersion ? MaxDialogues : MaxDialoguesBefore19, x => x?.Id, DialogueId, _dialogues);
+                Declare(_d.Npcs, "$.data.npcs", _schema >= Schema19 ? MaxNpcs : MaxNpcsBefore19, n => n?.Id, NpcId, _npcs);
+                Declare(_d.Dialogues, "$.data.dialogues", _schema >= Schema19 ? MaxDialogues : MaxDialoguesBefore19, x => x?.Id, DialogueId, _dialogues);
                 var questIds = new HashSet<string>(StringComparer.Ordinal);
                 // V3.23 (schéma 18) : au plus 96 quêtes (64 avant, MaxQuestsBefore18).
                 Declare(_d.Quests, "$.data.quests", _schema >= Schema18 ? MaxQuests : MaxQuestsBefore18, q => q?.Id, QuestId, questIds);
@@ -1049,7 +1064,8 @@ namespace EdS.Data.Story
                     _r.Add(path, ValidationCode.InvalidValue, $"répliques « lines » inconnues en version {_schema} du format : version {Schema9} demandée.");
                     return null;
                 }
-                if (data.Count > MaxLines) { _r.Add(path, ValidationCode.LimitExceeded, $"au plus {MaxLines} répliques."); return null; }
+                int max = _schema >= CurrentSchemaVersion ? MaxLines : MaxLinesBefore20;   // V3.24.7 : 12 en version 20, 8 avant
+                if (data.Count > max) { _r.Add(path, ValidationCode.LimitExceeded, $"au plus {max} répliques."); return null; }
                 bool ok = true;
                 for (int i = 0; i < data.Count; i++)
                 {
@@ -1182,6 +1198,7 @@ namespace EdS.Data.Story
                             && Value(t, p, 0, (_d.Festivals?.FirstOrDefault(f => f?.Id == t.Id)?.Rounds ?? 1) - 1),
                         ConditionKind.InPlace => Ref(t, p, PlaceIds(), "lieu") && NoValue(t, p) && NoStep(t, p),
                         ConditionKind.Season => Since17(t.Kind, p + ".if") && Ref(t, p, Seasons, "saison") && NoValue(t, p) && NoStep(t, p),   // V2.57
+                        ConditionKind.Moon => Since20(t.Kind, p + ".if") && Ref(t, p, Moons, "état de la lune") && NoValue(t, p) && NoStep(t, p),   // V3.24.7
                         ConditionKind.CorruptionAtLeast or ConditionKind.CorruptionBelow =>
                             Since17(t.Kind, p + ".if") && NoId(t, p) && Value(t, p, 0, MaxCorruptedLands) && NoStep(t, p),
                         _ => Ref(t, p, _zone.Passages.Select(x => x.Id), "passage") && NoValue(t, p) && NoStep(t, p),
@@ -1481,6 +1498,13 @@ namespace EdS.Data.Story
             private IEnumerable<ZoneDefinition> LinkedZones() => _schema >= Schema17 ? new[] { _zone }.Concat(_interiors) : new[] { _zone };
 
             private IEnumerable<string> PlaceIds() => LinkedZones().SelectMany(z => z.Places).Select(x => x.Id).Distinct(StringComparer.Ordinal);
+
+            private bool Since20(string what, string p)
+            {
+                if (_schema >= CurrentSchemaVersion) return true;
+                _r.Add(p, ValidationCode.InvalidValue, $"« {what} » inconnu en version {_schema} du format : version {CurrentSchemaVersion} demandée.");
+                return false;
+            }
 
             private bool Since17(string what, string p)
             {

@@ -35,7 +35,7 @@ public class ConcoursPatisserieTests
     public void Catalogue_v8_deux_patisseries_de_concours_seulement()
     {
         ItemCatalog c = ItemsCatalog;
-        Assert.Equal((10, 10, "0.40.0-provisoire"), (c.SchemaVersion, ItemValidator.CurrentSchemaVersion, c.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((10, 10, "0.41.0-provisoire"), (c.SchemaVersion, ItemValidator.CurrentSchemaVersion, c.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { Tarte, Couronne, "item.fouace_des_semailles" }, c.Items.Where(i => i.CraftQuality).Select(i => i.Id));
         Assert.All(new[] { Couronne, Tarte }, id => Assert.True(c.TakesQuality(c.Item(id)) && c.SignsAlways(c.Item(id))));
         // Un autre objet de soin ne prend pas de qualité ; un équipement prend une qualité mais n'est signé que chef-d'œuvre.
@@ -400,7 +400,7 @@ public class ConcoursPatisserieTests
     [Fact]
     public void Histoire_schema_15_et_ses_refus()
     {
-        Assert.Equal((19, 15), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema15));
+        Assert.Equal((20, 15), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema15));
         Assert.True(ReadStory(StoryJson()).IsValid);
         // Présenter une qualité que la réponse ne demande pas : refusé au chemin de l'effet.
         var (root, path, choice) = FirstPastryChoice();

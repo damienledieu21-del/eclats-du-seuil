@@ -145,6 +145,9 @@ namespace EdS.Game
             Color ambientTint = Tint(light.AmbientTint) * Tint(weather.AmbientTint) * Tint(_feast.AmbientTint) * ambient;   // F6 : teinte de la fête
             // Sous-lot V2.6 : près d'une cicatrice du Seuil, la lumière tire vers le froid.
             ambientTint = Color.Lerp(ambientTint, ambientTint * ScarCold, _scarFade);
+            // V3.24.7 : la Nuit Rouge rougit la lumière de la nuit (et la brume, et la lune plus bas), jamais le jour.
+            float redMoon = RedMoon * (float)light.Night;
+            if (redMoon > 0f) ambientTint = Color.Lerp(ambientTint, ambientTint * RedNightTint, redMoon);
             HorizonLight = ambientTint;   // V2.29.2 : la lumière de l'heure teinte les panoramas peints de l'horizon
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = catalog.AmbientSky * ambientTint;
@@ -165,6 +168,7 @@ namespace EdS.Game
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = Color.Lerp(catalog.FogColor * Tint(light.FogTint) * Tint(weather.FogTint) * Tint(_feast.FogTint), ScarCold * (0.4f + 0.6f * ambient), _scarFade * 0.7f);
             if (_scarFade > 0.01f) RenderSettings.fog = true;
+            if (redMoon > 0f) RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, RenderSettings.fogColor * RedNightTint, redMoon);   // V3.24.7
             if (_sky != null)
             {
                 if (_sky.HasProperty("_Exposure"))
@@ -186,6 +190,7 @@ namespace EdS.Game
                 _sun.color = catalog.SunColor * Tint(light.SunTint);
                 _sun.intensity = catalog.SunIntensity * (float)light.SunLevel * Mathf.Lerp(1f, catalog.NightBrightness, (float)light.Night) * (float)weather.Sun;
                 _sun.transform.rotation = Quaternion.Euler((float)light.Height(catalog.SunHeight), catalog.SunTurn + (light.Moon ? 180f : 0f), 0f);
+                if (light.Moon && redMoon > 0f) _sun.color = Color.Lerp(_sun.color, _sun.color * RedNightTint, redMoon);   // V3.24.7 : la lune rouge éclaire rouge
                 _outdoorSunSaved = false;   // revue Codex de la PR #310 : le dehors a repris sa lumière ; la prochaine entrée la regardera de nouveau
             }
             if (_colors != null)
@@ -294,6 +299,23 @@ namespace EdS.Game
 
         /// <summary>V2.60 : lanterne qui suit le personnage dans un dessous (créée au premier dessous, éteinte dehors).</summary>
         private static Light _caveLamp;
+
+        /// <summary>
+        /// V3.24.7 (« Nuits de lune fendue ») : force du rouge de la nuit (0 à 1, adoucie par <see cref="MoonView"/>) : la lumière ambiante, la brume
+        /// et la lumière de la lune tirent vers <see cref="MoonLooks.NightTint"/>, à proportion de la part de nuit. Affichage seulement.
+        /// </summary>
+        public static float RedMoon { get; private set; }
+
+        private static readonly Color RedNightTint = new Color((float)MoonLooks.NightTint.R, (float)MoonLooks.NightTint.G, (float)MoonLooks.NightTint.B);
+
+        /// <summary>V3.24.7 : pose la force du rouge de la nuit (rien ne se refait sans changement visible).</summary>
+        public static void SetRedMoon(float red)
+        {
+            red = Mathf.Clamp01(red);
+            if (Mathf.Abs(RedMoon - red) < 0.002f && (red > 0f || RedMoon == 0f)) return;
+            RedMoon = red;
+            Refresh();
+        }
 
         /// <summary>
         /// V3.24.4 : « Noir complet » (règle d'une course héroïque) : le dessous s'assombrit (exposition retirée, brume plus proche, lanterne

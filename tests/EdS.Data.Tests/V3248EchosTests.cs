@@ -167,7 +167,7 @@ public sealed class V3248EchosTests
     public void Collections_chronique_et_objet()
     {
         CollectionsBook collections = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal("0.13.0-provisoire", collections.ContentVersion);
+        Assert.Equal("0.14.0-provisoire", collections.ContentVersion);
         Exploit treize = collections.Exploits.Single(e => e.Id == "exploit.v3248.echos_qui_racontent");
         Assert.Equal((WorldSession.EchoesAllFact, "title.v3248.temoin_de_la_rupture", true), (treize.When.Facts.Single(), treize.Reward!.Title, treize.Hidden));
         Exploit nom = collections.Exploits.Single(e => e.Id == "exploit.v3248.le_nom_gratte");
@@ -290,21 +290,59 @@ public sealed class V3248EchosTests
         Assert.Equal(0, far.EchoesSeen);
     }
 
+    /// <summary>
+    /// Fusion avec la V3.24.7 (PR #416) : un Écho de lune fendue suit la vraie lune de la session (<see cref="WorldSession.MoonEchoNight"/> :
+    /// catalogue de la lune en jeu et date fournie par l'hôte) : la nuit de Nuit Rouge et celle de sa veille (décision de Damien du
+    /// 21 décembre 2026, vers 17 h). Sans lune, la nuit est ordinaire : caché (la réponse du même jour, « toutes les nuits », valait en
+    /// attendant la V3.24.7). Les cas en jeu complet sont dans <c>V3247LuneTests</c>.
+    /// </summary>
     [Fact]
     public void Nuit_de_lune_fendue_d_apres_l_hote()
     {
         WorldSession w = At(X(Porte.Position) + 1.5, Z(Porte.Position), Hero(), Night);
-        Assert.Null(w.SplitMoonNight);
-        Assert.True(w.EchoShown(Porte));   // sans calendrier lunaire (V3.24.7) : toutes les nuits
-        w.SplitMoonNight = false;
+        Assert.False(w.SplitMoonNight);   // ni catalogue de la lune ni date : lune ordinaire
         Assert.False(w.EchoShown(Porte));
-        Assert.Equal(DiscoveryRefusal.Hidden, w.WatchEcho(Porte.Id, out _));
-        w.SplitMoonNight = true;
-        Assert.True(w.EchoShown(Porte));
+        SavedCharacter before = w.Character;
+        Assert.Equal(DiscoveryRefusal.Hidden, w.WatchEcho(Porte.Id, out DiscoveryNotice? none));
+        Assert.Null(none);
+        Assert.Same(before, w.Character);
+        w.UseMoon(Moon.Value);
+        Assert.False(w.SplitMoonNight);   // catalogue sans date : toujours ordinaire
+        w.SetCivilTime(OrdinaryNight);
+        Assert.False(w.EchoShown(Porte));
+        Assert.False(w.MoonEchoNight);
+        WorldSession red = At(X(Porte.Position) + 1.5, Z(Porte.Position), Hero(), Night);
+        red.UseMoon(Moon.Value);
+        red.SetCivilTime(RedNight);
+        Assert.True(red.SplitMoonNight);
+        Assert.True(red.EchoShown(Porte));
+        Assert.Equal(DiscoveryRefusal.None, red.WatchEcho(Porte.Id, out DiscoveryNotice? seen));
+        Assert.Equal(DiscoveryNoticeKind.EchoWatched, seen!.Kind);
+        WorldSession eve = At(X(Porte.Position) + 1.5, Z(Porte.Position), Hero(), Night);
+        eve.UseMoon(Moon.Value);
+        eve.SetCivilTime(EveNight);
+        Assert.Equal((false, true, true), (eve.SplitMoonNight, eve.EveNightNow, eve.MoonEchoNight));
+        Assert.True(eve.EchoShown(Porte));   // la veille aussi
         WorldSession noon = At(X(Porte.Position) + 1.5, Z(Porte.Position), Hero(), Noon);
-        noon.SplitMoonNight = true;
+        noon.UseMoon(Moon.Value);
+        noon.SetCivilTime(RedNight);
+        Assert.False(noon.SplitMoonNight);
         Assert.False(noon.EchoShown(Porte));   // la lune fendue se voit la nuit seulement
     }
+
+    /// <summary>Le catalogue de la lune livré (V3.24.7).</summary>
+    private static readonly Lazy<EdS.Data.Moon.MoonBook> Moon = new(() =>
+    {
+        EdS.Data.Moon.MoonLoadResult r = MoonJsonReader.ReadFile(MoonJsonReader.PathIn(DataDirectory), GrandeCarteLieux.Vallons.Value, ItemsCatalog,
+            ShippedMerchants, Texts);
+        Assert.True(r.IsValid, r.Report.ToString());
+        return r.Book!;
+    });
+
+    /// <summary>Dix minutes après le début de la Nuit Rouge de janvier 2027 ; trois heures avant (sa veille) ; trois jours après sa fin.</summary>
+    private static readonly long RedNight = EdS.Domain.Time.LunarCalendar.RedNightOf(2027, 1).StartUtc + 600,
+        EveNight = EdS.Domain.Time.LunarCalendar.RedNightOf(2027, 1).StartUtc - 3 * 3600,
+        OrdinaryNight = EdS.Domain.Time.LunarCalendar.RedNightOf(2027, 1).EndUtc + 3 * 86400;
 
     [Fact]
     public void Le_douzieme_montre_le_treizieme()

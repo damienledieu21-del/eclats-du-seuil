@@ -3055,6 +3055,86 @@ d'avant lui ; acheter puis revendre ne rapporte rien à la forge-armurerie et à
 commis en ton absence ; plafond et villageois une fois par jour ; commandes selon la saison ; lieux d'essai ; branchement Unity),
 `V3246EchoppesTests` (la location à l'étal gardée pour un catalogue de version 1).
 
+## Nuits de lune fendue (V3.24.7)
+
+Décision 1 de Damien du 19 décembre 2026 (« la nuit de lune fendue est la Nuit Rouge du sujet 32, une fois par mois réel, le temps d'une
+pleine lune du cycle de 25 h, annoncée la veille et au calendrier »), [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue).
+Valeurs, noms et textes : **propositions de Claude**. **Décisions de Damien du 21 décembre 2026** (PR #416) : la Nuit Rouge est gardée
+telle quelle (première pleine lune du mois qui commence à 19 h à Paris, 20 h l'été, environ 3 h ; l'auberge ouverte comme refuge, les
+autres boutiques fermées) ; les récompenses sont gardées.
+
+### Le calendrier
+
+`EdS.Domain/Time/LunarCalendar.cs`, fonction pure en entiers : le cycle de la lune fendue dure **25 h en vrai** (décision du 31 octobre
+2026), en huit phases de 3 h 07 min 30 s ; la pleine lune du cycle 0 commence le 31 octobre 2026 à 0 h UTC, chaque pleine lune commence à
+une heure pleine UTC, une heure plus tard que la veille. **La Nuit Rouge du mois** (UTC) est la pleine lune du **premier cycle du mois dont
+la pleine lune commence à 18 h UTC** (19 h à Paris l'hiver, 20 h l'été : proposition de Claude, pour qu'elle tombe en soirée et ne punisse
+pas le joueur qui dort) ; 24 cycles font 25 jours : chaque mois en a une, entre le 1er et le 25 (7 janvier 2027, 1er février, 23 mars…).
+Elle dure **3 h 07** ; la **veille**, ce sont les 24 h réelles avant elle. La règle se calcule en UTC (aucun changement d'heure).
+
+### La lune vue du monde
+
+`EdS.World/Moon.cs` (`MoonRules`) et `WorldSession.Moon.cs` : le temps réel d'un tick du monde est projeté depuis le dernier instant fourni
+par l'hôte (comme les fêtes aux vraies dates). Une **nuit du monde** (22 h à 5 h, 52 min 30 s en vrai) est **de lune fendue** si une part
+de son temps réel touche la Nuit Rouge : une nuit commencée pendant la Nuit Rouge le reste jusqu'à l'aube (jamais coupée en plein combat),
+et chaque Nuit Rouge touche au moins une nuit du monde. `MoonSky` : `Red` (nuit de lune fendue), `Omen` (la veille, ou le temps de la Nuit
+Rouge le jour du monde : « à la tombée de la nuit »), `Ordinary`. **Sans date fournie** : lune ordinaire, rien ne déborde (option prudente,
+comme les saisons) ; une faille de la lune attend la date avant d'être jugée.
+
+**Verdict gardé jusqu'à l'aube** (relecture indépendante de la PR #416) : l'hôte resynchronise la date toutes les 30 s (`SeasonView`) ; si
+le monde ne tourne pas pendant ce temps (pause, arrière-plan), la nuit projetée glisse. La nuit du monde en cours est donc **jugée une
+fois** (à la première demande pendant elle, avec la date fournie alors) et son verdict (`MoonNight` : début, aube, Nuit Rouge touchée ou
+aucune) **gardé jusqu'à l'aube** : une date fournie ensuite ne fait ni cesser une nuit de lune fendue en pleine nuit (ciel, boutiques,
+colporteur, créatures), ni en commencer une au milieu (elle tombe à la nuit suivante, comme le dit le menu d'essai). Déterministe (la
+même suite de dates aux mêmes ticks donne les mêmes verdicts). Hors sauvegarde (v46 inchangée) : le verdict suit le personnage d'une
+session à l'autre (`CarryMoonNight`, comme le réconfort d'un plat) et seul un rechargement l'efface ; la partie reprise juge alors sa nuit
+avec la date fournie à la reprise, comme une ouverture.
+
+### Ce qui déborde (catalogue `moon.json`)
+
+- **Reflets de la Nuit Rouge** : quatre « gardes renversés » (`garde_reflet_lune1` à `4`, « Reflet de la lune rouge », rendu des reflets de
+  l'Envers) sur les routes (route d'Ambre à l'ouest et à l'est, chemin des pontons, chemin des pierres), qui y montent la garde (seules les bêtes se promènent) ; seulement les
+  nuits de lune fendue (créatures appelées : absentes au départ, arrivent avec leur signe). Butin `loot.lune_fendue` : poussière d'écho
+  (une, une seconde une fois sur deux), éclat de Seuil (8 %), huile d'éclat (3 %).
+- **Tous les Échos de la brume** sortent (sans brume ni tirage du jour).
+- **Trois failles de la lune** (sur la place du Bourg, au moulin, sur la rive du lac) : des failles du V2.5 (deux vagues de loups-échos,
+  refermer), de 22 h à 4 h, seulement les nuits de lune fendue. Première réussite : 300 d'expérience, 200 cuivre, trois poussières
+  d'écho et le fait `fact.v3247.lune.faille_refermee` (haut fait « Nuit Rouge », apparence « Manteau de la Nuit Rouge »). **Une faille de
+  la lune ne punit jamais** : ni cicatrice, ni fait d'échec, ni conséquences ; manquée (le joueur ailleurs au chargement, ou restée ouverte jusqu'à sa fin en session continue : revue Codex de la PR #416),
+  elle est notée sans issue (ni échec compté, ni avis d'échec), jamais perdue.
+- **Marchands** du monde du catalogue (la zone `zone.vallons` et ses intérieurs, dont l'histoire est celle de cette zone ; ailleurs la Nuit
+  Rouge ne ferme rien et n'y fait pas sortir les Échos) : tous fermés, sauf l'**auberge** (refuge) et **Vesprin, le colporteur de l'Envers**, sur la place du Bourg (en −1 094 ; −39,5 depuis la fusion de la V3.24.6b : à 4 m au moins de toute place d'un autre PNJ, à plus de 6 m des étals, du prévôt et de Mélisse, la commis de l'officine, à 2,8 m de qui il était ; poussière
+  d'écho, potions, le livre « Nuit de la lune fendue », huile d'éclat, rune d'écho), présent seulement la nuit de lune fendue
+  (`npcs[].present`, condition `moon`).
+- **Villageois derrière leur porte** : Odile, Maëlle, Garin, Bertille, Maître Josse, l'herboriste du hameau, Rosalie et Gaspard ont une
+  réplique de Nuit Rouge (« à travers la porte ») et, pour cinq d'entre eux, une réplique de la veille ; leurs quêtes restent devant (seul
+  l'accueil change) : **rien ne bloque une quête**. Les points sûrs restent sûrs.
+- **Signes** (`MoonSignWatch`) : la veille (« La lune fendue se teinte de rose… demain soir, la Nuit Rouge »), le début et la fin de la
+  Nuit Rouge, **une fois par Nuit Rouge** : une Nuit Rouge de 3 h 07 touche une ou deux nuits du monde, le signe rouge n'est dit qu'à la
+  première ; la fin n'est dite que quand la Nuit Rouge réelle est finie (et la nuit de lune fendue passée). La ligne de l'écran annonce la
+  Nuit Rouge dans la semaine (« Nuit Rouge jeudi 7, 19 h », « ce soir », « demain soir ») ; elle est refaite au plus une fois par
+  demi-minute (toutes les bornes du calendrier tombent sur une demi-minute pleine). **Calendrier** dans l'onglet Chronique du livre (à
+  droite du compte) : « Lune fendue : pleine lune. Prochaine Nuit Rouge : jeudi 7 janvier 2027, de 19 h à 22 h 07 (heure de Paris). »
+
+### Réseau, sauvegarde
+
+Protocole **inchangé** (6) : le message `season` porte déjà l'instant UTC entier (heure comprise), assez pour la lune. **Sauvegarde
+inchangée** (v47 de la V3.24.8, PR #414). Les deux Échos de lune fendue de la V3.24.8 se montrent la nuit de Nuit Rouge et celle de sa
+veille (décision de Damien du 21 décembre 2026, [Échos qui racontent](#les-échos-qui-racontent-et-la-quête-secrète-v3248)). En partie en réseau, la lune n'est pas encore montrée (limite).
+
+### Lieu d'essai
+
+`eds essai-sauvegarde … --lieu lune` : place du Bourg, à la place du colporteur, 21 h 45 du monde. Dans Unity, menu « Éclats du Seuil →
+Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis attendre 22 h du monde (moins de deux minutes).
+
+### Limites connues
+
+- Le joueur qui ne joue jamais vers 19 h ou 20 h la manque : l'annonce et la ligne de l'écran la montrent une semaine avant.
+- Les villageois ne s'enferment pas vraiment : ils sont chez eux la nuit (emplois du temps) et parlent « à travers la porte » ; aucun volet
+  n'est dessiné.
+- Les phases de la lune (nouvelle lune : l'Ombre plus forte ; pleine lune : Éclats plus forts) restent au calendrier seulement : aucune
+  règle de combat ne lit la lune.
+
 ## Les Échos qui racontent et la quête secrète (V3.24.8)
 
 Plan des Vallons encore plus loin, idée 5 ([plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#5-les-échos-qui-racontent)) ; **décision 6 de Damien
@@ -3074,8 +3154,8 @@ Les douze retrouvés, un **treizième** se montre la nuit, près de l'abbaye ; l
 | 2 | Les douze (Frère Aldric, Seuillard) | hautes collines, crête des cairns (182, 1226) | crépuscule |
 | 3 | La veille (Galeran) | tour du fort, alors tour de la garde (1728, 812) | nuit |
 | 4 | La reine et l'abbé (un novice) | abbaye, nef (1712, 150) | crépuscule |
-| 5 | La porte (la septième Seuillarde) | cœur, pierres dressées du Seuil (42, 29) | nuit de lune fendue |
-| 6 | La lune dans le lac (la gardienne des saules) | rive du lac des Aubes (14, −870) | nuit de lune fendue |
+| 5 | La porte (la septième Seuillarde) | cœur, pierres dressées du Seuil (42, 29) | nuit de Nuit Rouge ou de sa veille |
+| 6 | La lune dans le lac (la gardienne des saules) | rive du lac des Aubes (14, −870) | nuit de Nuit Rouge ou de sa veille |
 | 7 | Le premier Écho (une voix, de l'autre côté) | Envers des terres corrompues (1555, −655) | dans l'Envers |
 | 8 | Les loups qui reviennent (un chasseur) | forêt des Loups, arbre millénaire (−826, 768) | aube, automne et hiver |
 | 9 | Le crieur de la Couronne (une marchande) | place du marché du Bourg (−1030, −52) | jour de pluie |
@@ -3095,9 +3175,13 @@ texte** (ni le souvenir de Galeran, ni les quatre lignes des pierres, ni Celui-q
 Galeran ne changent). La berceuse de la reine dort dans l'éclat du dernier mineur.
 
 **Règles (cœur, `EdS.World/WorldSession.Echoes.cs`)** : un Écho se montre quand ses conditions tiennent (moment, temps, saison, découvertes
-requises) ; un Écho de **lune fendue** se montre la nuit, et seulement les nuits de lune fendue si l'hôte la connaît
-(`WorldSession.SplitMoonNight`, date du serveur en réseau comme la saison) : **tant que la V3.24.7 n'a pas livré le calendrier lunaire,
-l'hôte ne la connaît pas et ces deux Échos se montrent toutes les nuits** ; le **secret** se montre quand tous les autres sont regardés.
+requises) ; un Écho de **lune fendue** se montre la nuit de **Nuit Rouge et la nuit de sa veille** (ciel « omen »), deux soirs par mois
+réel : **décision de Damien du 21 décembre 2026, vers 17 h** (`WorldSession.MoonEchoNight` = `SplitMoonNight`, c'est-à-dire `RedNightNow`
+de la [V3.24.7](#nuits-de-lune-fendue-v3247), ou `EveNightNow` : une nuit du monde qui touche les 24 h réelles avant la Nuit Rouge,
+`LunarCalendar.EveTouched`). Catalogue de la lune en jeu et date fournie par l'hôte ; même verdict de nuit gardé jusqu'à l'aube
+(`MoonNight.Red`, `MoonNight.Eve`, déterministe, hors sauvegarde) ; sans catalogue ou sans date, la lune est ordinaire et ces deux Échos
+ne se montrent pas ; leur indice (« Les nuits où la lune fendue rosit ou saigne… ») se lit toute l'année. La réponse du même jour
+(« visibles toutes les nuits ») valait **en attendant la V3.24.7**. Le **secret** se montre quand tous les autres sont regardés.
 `WatchEcho` : inconnu, hors de son moment, personnage absent, hors de portée (3 m), en combat, puis la découverte faite (« echo.… ») et ses
 récompenses en entier ou pas du tout (400 à 800 points d'expérience, aucune puissance) ; déjà regardé, il se **revoit** sans rien changer.
 Les douze regardés apprennent `fact.v3248.echos.douze` (annonce « une treizième voix… »), les treize `fact.v3248.echos.treize` (annonce
@@ -3121,6 +3205,7 @@ moteur, règles et journaux inchangés. Lieux d'essai **`echos-souvenirs`** (cr�
 devant la pierre de la reine, les douze autres regardés). Tests : `V3248EchosTests`, `V3248EchosQueteTests` (dans `V257QuetesTests`).
 
 **Limites** : rien n'est vu dans Unity depuis le cloud ; formes simples, aucun modèle ni voix (la scène est écrite) ; « petite mise en
-scène » réduite à la silhouette et aux pages, sans combat « dans la peau » d'un témoin ; deux Échos de lune fendue toutes les nuits tant que
-la V3.24.7 n'a pas fusionné ; l'Écho des loups attend l'automne ou l'hiver réels ; l'apparence se gagne et se liste, elle ne se porte pas
+scène » réduite à la silhouette et aux pages, sans combat « dans la peau » d'un témoin ; les deux Échos de lune fendue ne se voient que la
+Nuit Rouge et sa veille, deux soirs par mois réel (décision de Damien du 21 décembre 2026 ; le treizième, qui attend les douze autres,
+demande donc d'avoir vu ces deux-là un de ces soirs) ; l'Écho des loups attend l'automne ou l'hiver réels ; l'apparence se gagne et se liste, elle ne se porte pas
 (seules les apparences héroïques se portent).
