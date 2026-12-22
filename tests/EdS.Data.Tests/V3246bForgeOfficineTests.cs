@@ -150,7 +150,7 @@ public class V3246bForgeOfficineTests
         // Histoire en version 19 : 128 PNJ et 128 dialogues (64 avant) ; le prévôt, les deux commis et sœur Hildegarde (version 20 depuis la V3.24.7 : la lune).
         Assert.Equal((20, 19, 18, 128, 128, 64, 64), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxNpcs, StoryValidator.MaxDialogues,
             StoryValidator.MaxNpcsBefore19, StoryValidator.MaxDialoguesBefore19));
-        Assert.Equal((20, "0.52.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));   // 0.49.0 : météo (PR #409)
+        Assert.Equal((20, "0.55.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));   // 0.49.0 : météo (PR #409)
         Assert.True(Story.Npcs.Count > 64);
         foreach (string npc in new[] { Provost, "npc.v3246b.commis_forge", "npc.v3246b.commis_officine", "npc.v3246b.soeur_infirmiere" }) Assert.True(Story.HasNpc(npc), npc);
         JsonObject story = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();

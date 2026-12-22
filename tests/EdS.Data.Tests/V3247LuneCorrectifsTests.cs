@@ -397,6 +397,131 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => w.NpcBehindDoor(null!));
     }
 
+    // ---- Relecture indépendante de la PR #421 : la touche F devant une porte d'intérieur ------------------------------------------------
+
+    /// <summary>Portes d'un intérieur devant lesquelles quelqu'un est rentré, à moins de 5 m (2 m de portée de porte, 3 m de parole).</summary>
+    public static IEnumerable<object[]> PortesEtVoisins()
+    {
+        ZoneDefinition zone = Zone.Value;
+        MoonBook book = Lune.Value;
+        foreach (Door d in zone.Doors)
+            foreach (NightSpot h in book.Homes)
+                if (Metres(d.Position, h.Position) < 5) yield return new object[] { d.Id, h.Npc };
+    }
+
+    private static readonly Lazy<ZoneDefinition> Zone = new(() => ZoneJsonReader.ReadLinked(DataDirectory, "zone.vallons", Scenarios, ShippedData, V11TestData.ItemsCatalog).Zones[0]);
+
+    private static readonly Lazy<MoonBook> Lune = new(() => MoonJsonReader.ReadFile(MoonJsonReader.PathIn(DataDirectory), Zone.Value, V11TestData.ItemsCatalog,
+        V11TestData.ShippedMerchants, V11TestData.Texts).Book!);
+
+    private static double Metres(GroundVector a, GroundVector b) => Math.Sqrt(Math.Pow((a.X.Raw - b.X.Raw) / 1e4, 2) + Math.Pow((a.Z.Raw - b.Z.Raw) / 1e4, 2));
+
+    /// <summary>La place où le héros peut se tenir (0,25 m près, hors des obstacles) la plus proche de <paramref name="target"/>.</summary>
+    private static GroundVector Standing(GroundVector target)
+    {
+        var boxes = Zone.Value.Setup.Space!.Obstacles.Select(o => (X0: o.Points.Min(p => p.X.Raw) / 1e4, Z0: o.Points.Min(p => p.Z.Raw) / 1e4,
+            X1: o.Points.Max(p => p.X.Raw) / 1e4, Z1: o.Points.Max(p => p.Z.Raw) / 1e4)).ToList();
+        var spots = new List<GroundVector>();
+        for (int i = -8; i <= 8; i++)
+            for (int j = -8; j <= 8; j++)
+            {
+                var at = new GroundVector(target.X + EdS.Domain.Numerics.Fixed.FromRatio(i, 4), target.Z + EdS.Domain.Numerics.Fixed.FromRatio(j, 4));
+                double x = at.X.Raw / 1e4, z = at.Z.Raw / 1e4;
+                if (boxes.All(b => x < b.X0 - 0.6 || x > b.X1 + 0.6 || z < b.Z0 - 0.6 || z > b.Z1 + 0.6)) spots.Add(at);
+            }
+        return spots.OrderBy(s => Metres(s, target)).First();
+    }
+
+    /// <summary>L'aventure à 22 h 05, le héros à <paramref name="at"/>, le hameau reconstruit (l'atelier du charron ouvert).</summary>
+    private AdventureSession Night(GroundVector at, bool red)
+    {
+        string save = Path.Combine(_folder, Guid.NewGuid().ToString("N"), "sauvegarde.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(save)!);
+        SavedCharacter hero = V11TestData.Hero().WithRebuilds(new SavedRebuilds(new[] { new SavedRebuild("hameau", 0, null, true) }));
+        SaveStore.Write(save, new WorldSave("zone.vallons", EssaiSave.TickAt(20, 22 * 60 + 5), 0, new[] { PlayerCharacters.PlacesKey }, hero)
+            .WithResume(new SavedResume("place_du_bourg", null, new SavedResumePosition(at, new GroundVector(EdS.Domain.Numerics.Fixed.Zero, EdS.Domain.Numerics.Fixed.FromInt(1))))));
+        AdventureSession a = red ? AdventureSession.LoadAt(DataDirectory, Scenarios, save, InRedNight) : AdventureSession.Load(DataDirectory, Scenarios, save);
+        a.Advance(0.05);
+        a.DrainMessages();
+        Assert.Equal(red, a.World.RedNightHere);
+        Assert.InRange(Metres(a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value, at), 0, 0.1);
+        return a;
+    }
+
+    /// <summary>Ce que fait la touche F : « porte » (passée, ou refusée par des ennemis proches) ou « parle ».</summary>
+    private static string Press(AdventureSession a, string door)
+    {
+        string to = Zone.Value.Doors.Single(d => d.Id == door).To;
+        bool done = a.Interact();
+        IReadOnlyList<string> said = a.DrainMessages();
+        if (a.CurrentZone == to || said.Contains(a.Text("text.ui.door_blocked"))) return "porte";
+        return a.Dialogue != null || done || said.Any(m => m.Contains("rien à", StringComparison.Ordinal)) ? "parle" : "rien : " + string.Join(" | ", said);
+    }
+
+    [Theory]
+    [MemberData(nameof(PortesEtVoisins))]
+    public void Devant_une_porte_la_Nuit_Rouge_on_entre_et_on_parle_a_deux_places(string door, string npc)
+    {
+        Door d = Zone.Value.Doors.Single(x => x.Id == door);
+        GroundVector home = Lune.Value.HomeOf(npc)!.Value;
+        Assert.True(Metres(d.Position, home) >= 3, npc + " trop près de " + door);
+        AdventureSession enter = Night(Standing(d.Position), true);
+        Assert.Equal(door, enter.DoorInReach?.Id);
+        if (enter.NpcInReach != null) Assert.True(enter.DoorFirst);   // l'indication à l'écran lit la même règle
+        Assert.Equal("porte", Press(enter, door));
+        AdventureSession talk = Night(Standing(home), true);
+        if (talk.World.NpcAway(Npc(talk, npc))) return;   // un marchand de passage, hors de sa fête
+        Assert.Equal(npc, talk.NpcInReach?.Id);
+        Assert.False(talk.DoorFirst);
+        Assert.Equal("parle", Press(talk, door));
+    }
+
+    [Fact]
+    public void L_atelier_du_charron_s_ouvre_aussi_les_nuits_ordinaires()
+    {
+        // Josse, le doyen, passait ses nuits (et la pluie du soir) exactement devant la porte : F lui parlait toujours, l'atelier était injoignable.
+        Door d = Zone.Value.Doors.Single(x => x.Id == "porte_atelier_charron");
+        AdventureSession enter = Night(Standing(d.Position), false);
+        Assert.Equal("porte", Press(enter, d.Id));
+        GroundVector josse = Night(d.Position, false).World is var w ? w.NpcPosition(w.Narrative!.Book.Npc("npc.doyen")) : default;
+        Assert.True(Metres(d.Position, josse) >= 3);
+        AdventureSession talk = Night(Standing(josse), false);
+        Assert.Equal("npc.doyen", talk.NpcInReach?.Id);
+        Assert.Equal("parle", Press(talk, d.Id));
+        // L'abri de la pluie, le soir, est à la même place.
+        Assert.Equal(josse, Npc(talk, "npc.doyen").Schedule.Single(s => s.Rain != null).Rain!.Position);
+    }
+
+    [Fact]
+    public void Dehors_un_PNJ_qui_n_est_pas_derriere_sa_porte_garde_la_touche_et_une_porte_fermee_ne_la_prend_pas()
+    {
+        Door d = Zone.Value.Doors.Single(x => x.Id == "porte_auberge");
+        GroundVector at = Standing(d.Position);
+        AdventureSession plain = Night(at, false);
+        Assert.False(plain.DoorFirst);   // une nuit ordinaire : l'ordre d'avant
+        // Le hameau pas reconstruit : devant l'atelier fermé, la porte ne passe jamais avant un PNJ.
+        string source = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "AdventureSession.cs"));
+        Assert.Contains("World.NpcBehindDoor(npc) && DoorPassable(door) && Distance2(p, door.Position) <= Distance2(p, World.NpcPosition(npc))", source, StringComparison.Ordinal);
+        Assert.Contains("if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;", File.ReadAllText(Path.Combine(Unity, "Game", "EdsGame.cs")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Porte_d_un_PNJ_inconnu_refusee_au_chargement()
+    {
+        string data = Path.Combine(_folder, "data");
+        foreach (string file in Directory.EnumerateFiles(DataDirectory, "*", SearchOption.AllDirectories))
+        {
+            string to = Path.Combine(data, Path.GetRelativePath(DataDirectory, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to);
+        }
+        string moon = MoonJsonReader.PathIn(data), save = Path.Combine(_folder, "partie.json");
+        File.WriteAllText(moon, File.ReadAllText(moon).Replace("\"npc.veuve\"", "\"npc.personne\"", StringComparison.Ordinal));
+        SaveStore.Write(save, new WorldSave("zone.vallons", 0, 0, Array.Empty<string>(), V11TestData.Hero()));
+        var refused = Assert.Throws<InvalidDataException>(() => AdventureSession.Load(data, Scenarios, save));
+        Assert.Contains("npc.personne", refused.Message, StringComparison.Ordinal);
+    }
+
     private static readonly VillageContext Feast = new(WardrobeSeason.Winter, false, true, false), Red = new(WardrobeSeason.Winter, false, true, false, redNight: true);
 
     private static VillageWorld Village => V258VillageoisTests.SharedWorld;
