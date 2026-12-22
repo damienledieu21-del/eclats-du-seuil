@@ -2559,13 +2559,16 @@ change. **Rien n'a été vu dans Unity** ; la crue, les berges et le ciel d'orag
 - **`Crue.shader` et `Crue.hlsl`** : le maillage donne la place dans le courant, la hauteur d'eau, la force et le sens du courant. Bruit continu étiré
   dans le sens de l'eau (3 m/s dans le lit), écume en filets, au bord, autour des pierres et sur le gué ; un film transparent au bord. Chaque
   couche s'efface quand elle devient plus fine que le pixel. Téléphone : deux couches de moins (`CRUE_LEGER`).
-- **Les berges** (`RiverDecor`, `Berge.shader`, `SpaceView.RiverSides`) : la bande de terre se perd dans l'herbe et la ligne d'eau varie ; pierres,
-  rochers, touffes d'herbe et roseaux le long de la vallée et des champs (ni gué, ni chemin). Sans le shader, l'ancienne bande revient.
+- **Les berges** (`RiverDecor`, `Berge.shader`, `SpaceView.RiverSides`) : la terre se perd dans l'herbe. Dans la vallée et les
+  champs, les rives avancent en plages l'une après l'autre (jusqu'à 1,15 m dans un lit de 3 m) : le filet d'eau serpente, et le fond se voit près du bord
+  avec l'eau transparente du PC ; pierres, rochers, touffes d'herbe et roseaux (ni gué, ni chemin). La rivière du village et les lacs gardent leur
+  largeur d'eau (`RiverDecor.SideOf`). Sans le shader, l'ancienne bande revient.
 - **L'orage** (`StormSky`, `CielOrage.shader`, `WeatherCycle.StormSky`, `SkyFlash`, `Gale`) : un plafond de nuages par-dessus le panorama, gris sous
   l'averse, noir sous l'orage, là dès la première image d'une partie chargée en plein orage ; un trait d'éclair devant le regard, deux battements doux
   au plus (aucun réglage pour les personnes sensibles n'existe dans le jeu), des lueurs sans bruit entre deux. La neige d'orage tombe plus vite, penchée.
 - **Hauteur de la pluie et de la neige** : comptée depuis le sol, et non plus depuis 0 (`StyleWeather.Update`).
-- **La neige de la Nuit Rouge** (`MoonLooks.SnowTint`, globale `_EdsRedSnow`) : sa clarté est gardée, sa teinte devient un rouge sombre et terne.
+- **La neige de la Nuit Rouge** (`MoonLooks.RedSnow`, `NeigeRouge.hlsl`, globale `_EdsRedSnow`) : sa clarté est gardée, sa teinte devient un rouge
+  sombre et terne ; au sol, sur les toits, les berges, l'herbe et le feuillage givrés, le lac gelé.
 - **Jeu construit** : `EdsBuildShaders` emporte les trois shaders (`EdsCrue`, `EdsBerge`, `EdsCielOrage`).
 
 **Voir un rendu sans Unity** (OpenGL logiciel ; le sol, l'herbe et la lumière y sont simplifiés) :
@@ -2573,7 +2576,7 @@ change. **Rien n'a été vu dans Unity** ; la crue, les berges et le ciel d'orag
 ```bash
 pip install moderngl numpy pillow
 dotnet run --project src/EdS.Cli -- apercu-crue /tmp/scene
-python3 scripts/apercu_rendu.py /tmp/scene /tmp/vues
+python3 scripts/apercu_rendu.py /tmp/scene /tmp/vues   # les vues, et planche.jpg (l'image ci-dessous)
 ```
 
 ![Ancienne eau, crue, vue de dessus, berge, ciel d'orage, éclair](cartes/crue_orage_2212.jpg)

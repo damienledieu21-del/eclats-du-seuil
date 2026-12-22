@@ -135,32 +135,83 @@ public sealed class Essai2212Tests
             (double along, double across) = Course.Value.Locate(x, z);
             Assert.True(Course.Value.Surface(along, across, x, z) > Relief.Value.Height(x, z), $"{id} : hors d'atteinte de la crue");
         }
-        Assert.Contains("la vase s'arrête au bord de l'eau", Script("Game", "MeteoView.Flood.cs"), StringComparison.Ordinal);
+        // La vase : rien au-dessus de l'eau, entière à un mètre du bord ; au gué nord, sa tache (3,4 m) atteindrait la rivière sans cela.
+        Assert.Equal(0, MeteoLooks.MudShare(0.5));
+        Assert.Equal(0, MeteoLooks.MudShare(0));
+        Assert.Equal(1, MeteoLooks.MudShare(-1));
+        Assert.Equal(1, MeteoLooks.MudShare(double.NegativeInfinity));
+        Assert.True(MeteoLooks.MudShare(-0.4) < MeteoLooks.MudShare(-0.8));
+        Assert.True(FloodCourse.Waters(Whole.Value.Obstacles).Max(w => StyleRules.InsideDistance(512, 945, w)) > -3.4);
     }
 
     // --- 2. Les berges -----------------------------------------------------------------------------------------------------------------
 
+    /// <summary>Largeur d'eau visible (m) entre le bord du lit et la rive <paramref name="side"/> : où la berge passe sous l'eau.</summary>
+    private static double Dry(double x, double z, int side)
+    {
+        for (double land = 0; land > -RiverDecor.BankOverlap; land -= 0.01)
+            if (RiverDecor.BankLift(land, x, z, side) < StyleRules.WaterLevel) return -land;
+        return RiverDecor.BankOverlap;
+    }
+
     [Fact]
-    public void Les_berges_se_perdent_dans_l_herbe_et_la_ligne_d_eau_n_est_plus_droite()
+    public void Les_berges_se_perdent_dans_l_herbe_et_le_filet_d_eau_serpente()
     {
         var alphas = new HashSet<int>();
-        var shore = new List<double>();
-        for (double x = 0; x < 60; x += 0.5)
+        var widths = new List<double>();
+        var middles = new List<double>();
+        // Le long de la rivière de la vallée, au-dessus du gué sud : le lit a 3 m, ses deux rives sont à 1,5 m de l'axe.
+        for (double t = 0; t < 140; t += 0.5)
         {
-            Assert.Equal(1, RiverDecor.BankAlpha(-0.4, x, 3), 9);
-            Assert.True(RiverDecor.BankAlpha(RiverDecor.BankWidth, x, 3) <= 0, "rien au bord de la bande");
-            alphas.Add((int)(RiverDecor.BankAlpha(0.6, x, 3) * 10));
-            Assert.True(RiverDecor.BankLift(-RiverDecor.BankOverlap, x, 3) < -StyleRules.ChannelDepth(RiverDecor.BankOverlap), "la tranche est sous le lit");
-            for (double land = -RiverDecor.BankOverlap; land <= 0; land += 0.01)
+            double x = 338 + 0.493 * t, z = 655 + 0.87 * t;
+            Assert.True(RiverDecor.BankAlpha(-0.4, x, z) > 0.99, "de la terre au bord de l'eau");
+            Assert.True(RiverDecor.BankAlpha(RiverDecor.BankWidth, x, z) <= 0, "rien au bord de la bande");
+            alphas.Add((int)(Math.Max(0, RiverDecor.BankAlpha(0.5, x, z)) * 10));
+            foreach (int side in new[] { -1, 1 })
             {
-                Assert.True(RiverDecor.BankLift(land, x, 3) <= 0.05, "jamais plus haut que le pré");
-                if (RiverDecor.BankLift(land, x, 3) < StyleRules.WaterLevel) continue;
-                shore.Add(-land);
-                break;
+                Assert.True(RiverDecor.BankLift(-RiverDecor.BankOverlap, x, z, side) < -StyleRules.ChannelDepth(RiverDecor.BankOverlap), "la tranche est sous le lit");
+                for (double land = -RiverDecor.BankOverlap; land <= 0; land += 0.05) Assert.True(RiverDecor.BankLift(land, x, z, side) <= 0.1, "jamais plus haut que le pré");
+            }
+            double left = Dry(x + 0.87 * 1.5, z - 0.493 * 1.5, 1), right = Dry(x - 0.87 * 1.5, z + 0.493 * 1.5, -1);
+            widths.Add(3 - left - right);
+            middles.Add((right - left) / 2);
+        }
+        Assert.True(alphas.Count >= 6, "largeur de terre variable");
+        Assert.True(widths.Min() > 0.7, $"l'eau ne se ferme jamais : {widths.Min():0.00} m");
+        Assert.InRange(widths.Average(), 1.3, 2.4);
+        Assert.True(middles.Max() - middles.Min() > 0.6, $"le filet d'eau va d'une rive à l'autre : {middles.Min():0.00} à {middles.Max():0.00} m");
+    }
+
+    [Fact]
+    public void La_riviere_du_village_et_les_lacs_gardent_leur_largeur()
+    {
+        var all = Whole.Value.Obstacles.Where(o => o.Low && o.Id.StartsWith("riviere", StringComparison.Ordinal)).ToList();
+        IReadOnlyList<(double X, double Z)> Of(EdS.Domain.Space.SpaceObstacle o) => o.Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList();
+        var open = FloodCourse.Waters(Whole.Value.Obstacles);
+        var sides = new HashSet<int>();
+        foreach (string id in new[] { "riviere_nord", "riviere_lac", "riviere_vallee5" })
+        {
+            var water = Of(all.Single(o => o.Id == id));
+            foreach (var strip in StyleRules.RiverBanks(new[] { water }, RiverDecor.BankWidth, RiverDecor.BankOverlap, 2))
+            {
+                if (strip.Count <= 3) continue;   // le bout d'un bras, là où le suivant commence : pas une rive (RiverBanks l'ôte de la réunion)
+                int side = RiverDecor.SideOf(strip, open);
+                if (id != "riviere_vallee5")
+                {
+                    Assert.Equal(0, side);
+                    // Elle ne descend pas à plus de 0,2 m dans l'eau (comme avant l'essai), et reste au ras du lit creusé.
+                    foreach (var v in RiverDecor.Bank(strip, (_, _) => 0, side))
+                    {
+                        double inside = StyleRules.InsideDistance(v.X, v.Z, water);
+                        Assert.True(inside < RiverDecor.NarrowOverlap + 1e-6);
+                        Assert.InRange(v.Y, 0.04 - StyleRules.ChannelDepth(RiverDecor.NarrowOverlap) - 1e-6, 0.04 + 1e-6);
+                    }
+                    continue;
+                }
+                if (strip.Count > 5) sides.Add(side);
             }
         }
-        Assert.True(alphas.Count >= 5, "largeur variable");
-        Assert.True(shore.Max() - shore.Min() > 0.25, $"ligne d'eau de {shore.Min():0.00} à {shore.Max():0.00} m dans le lit");
+        Assert.Equal(new[] { -1, 1 }, sides.OrderBy(v => v));   // les deux longues rives de la vallée, une de chaque côté
     }
 
     [Fact]
@@ -218,8 +269,16 @@ public sealed class Essai2212Tests
         double slow = SnowfallLooks.Profile(DeviceTier.Full).MinSpeed;
         Assert.True(SnowfallLooks.Column(ground + 3, slow).Lifetime > 45);
         Assert.True(SnowfallLooks.Column(3, slow).Lifetime < 12);
+        // La même colonne à 3 m au-dessus du sol, au cercle, au col comme au village.
+        foreach (double height in new[] { ground, 231.0, 0.0 })
+        {
+            Assert.Equal(3, WeatherCycle.AboveGround(height + 3, height), 9);
+            Assert.Equal(WeatherCycle.RainColumn(3), WeatherCycle.RainColumn(Math.Round(WeatherCycle.AboveGround(height + 3, height), 9)));
+        }
+        Assert.Equal(0, WeatherCycle.AboveGround(1, 5));
+        Assert.Equal(0, WeatherCycle.AboveGround(double.NaN, 5));
         string view = Script("Game", "StyleWeather.cs");
-        Assert.Contains("float above = camera.y - StyleWorld.GroundHeight(camera.x, camera.z);", view, StringComparison.Ordinal);
+        Assert.Contains("WeatherCycle.AboveGround(camera.y, StyleWorld.GroundHeight(camera.x, camera.z))", view, StringComparison.Ordinal);
         Assert.Contains("WeatherCycle.RainColumn(above)", view, StringComparison.Ordinal);
         Assert.Contains("SnowfallLooks.Column(above,", view, StringComparison.Ordinal);
         Assert.DoesNotContain("Column(camera.y", view, StringComparison.Ordinal);
@@ -257,7 +316,25 @@ public sealed class Essai2212Tests
         Assert.True(t.B <= t.G, "ni rose ni violet");
         Assert.InRange(t.G / t.R, 0.25, 0.4);
         Assert.InRange(MoonLooks.SnowShare, 0.8, 1);
-        foreach (string shader in new[] { "Neige.shader", "Berge.shader" }) Assert.Contains("_EdsRedSnow", Script("Game", shader), StringComparison.Ordinal);
+        // Le rose de la capture (linéaire) devient un rouge sombre : même clarté, plus de bleu que de vert nulle part.
+        var pink = new StyleTint(0.3, 0.045, 0.114);
+        double Light(StyleTint c) => 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+        StyleTint snow = MoonLooks.RedSnow(pink, 1, 1);
+        Assert.InRange(Light(snow) / Light(pink), 0.95, 1.1);
+        Assert.True(pink.B > 2 * pink.G && snow.B < 1.1 * snow.G, $"{snow.R:0.000} {snow.G:0.000} {snow.B:0.000}");
+        Assert.True(snow.R < pink.R);
+        // Rien les autres nuits, ni sans neige ; à proportion de la neige entre les deux.
+        foreach (StyleTint same in new[] { MoonLooks.RedSnow(pink, 1, 0), MoonLooks.RedSnow(pink, 0, 1) })
+            Assert.Equal((pink.R, pink.G, pink.B), (same.R, same.G, same.B));
+        Assert.InRange(MoonLooks.RedSnow(pink, 0.5, 1).B, snow.B, pink.B);
+        // Un seul calcul pour tout ce qui blanchit : sol et toits, berges, herbe givrée, feuillage, neige sur le lac gelé.
+        Assert.Contains("half3(0.2126h, 0.7152h, 0.0722h)) * _EdsRedSnow.rgb, _EdsRedSnow.a * saturate(neige)", Script("Game", "NeigeRouge.hlsl"), StringComparison.Ordinal);
+        foreach (string shader in new[] { "Neige.shader", "Berge.shader", "Herbe.shader", "Feuillage.shader", "Eau.shader" })
+        {
+            string source = Script("Game", shader);
+            Assert.Contains("#include \"NeigeRouge.hlsl\"", source, StringComparison.Ordinal);
+            Assert.Contains("EdsNeigeRouge(", source, StringComparison.Ordinal);
+        }
         Assert.Contains("Shader.SetGlobalVector(RedSnowId", Script("Game", "StyleWorld.cs"), StringComparison.Ordinal);
     }
 
@@ -266,8 +343,11 @@ public sealed class Essai2212Tests
     [Fact]
     public void L_interface_attend_que_l_ecran_titre_s_efface()
     {
+        Assert.True(TitleScreen.GameUiShown(false, -1));    // en jeu
+        Assert.False(TitleScreen.GameUiShown(true, -1));    // titre montré, partie prête derrière lui
+        Assert.True(TitleScreen.GameUiShown(true, 0));      // « Continuer » : le titre s'efface sur le jeu
         string game = Script("Game", "EdsGame.cs");
-        Assert.Contains("bool title = _title.Pending && !_title.Leaving;", game, StringComparison.Ordinal);
+        Assert.Contains("bool title = !_title.ShowsGameUi;", game, StringComparison.Ordinal);
         Assert.Contains("shown = shown && !title;", game, StringComparison.Ordinal);
     }
 

@@ -82,7 +82,7 @@ namespace EdS.Tools.Map
             foreach (var strip in StyleRules.RiverBanks(near, RiverDecor.BankWidth, RiverDecor.BankOverlap, 1.0))
             {
                 int start = bank.Count / 4;
-                foreach (var v in RiverDecor.Bank(strip, relief.Height2())) bank.AddRange(new[] { (float)v.X, (float)v.Y, (float)v.Z, (float)v.Alpha });
+                foreach (var v in RiverDecor.Bank(strip, relief.Height2(), RiverDecor.SideOf(strip, FloodCourse.Waters(map.Obstacles)))) bank.AddRange(new[] { (float)v.X, (float)v.Y, (float)v.Z, (float)v.Alpha });
                 for (int r = 0; r + 1 < strip.Count; r++)
                     for (int c = 0; c + 1 < across; c++)
                     {

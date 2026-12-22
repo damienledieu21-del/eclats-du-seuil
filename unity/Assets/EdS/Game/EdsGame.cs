@@ -3291,7 +3291,7 @@ namespace EdS.Game
             shown = shown && !_photo.Active;   // V3.24.3 : le mode photo cache l'interface
             // Essai du 22 décembre 2026 (la barre de compétences au bas de l'écran titre) : la partie rouverte derrière lui est prête avant qu'il ne
             // soit opaque ; son interface ne se montre qu'avec le jeu, quand il s'efface après « Continuer ».
-            bool title = _title.Pending && !_title.Leaving;
+            bool title = !_title.ShowsGameUi;
             shown = shown && !title;
             // V2.96 (défaut 30) : un onglet du livre cliqué sur l'arbre des Éclats ouvre son écran.
             if (_talentView != null && _talentView.Update(Time.unscaledDeltaTime) == TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);

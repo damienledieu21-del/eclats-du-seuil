@@ -400,6 +400,12 @@ namespace EdS.Runtime
         /// </summary>
         public static IReadOnlyList<WreckPiece> Wreck(string? id) => id == "epave_gue_nord" ? NorthWreck : SouthWreck;
 
+        /// <summary>
+        /// Essai du 22 décembre 2026 : part montrée (0 à 1) de la vase d'une épave à <paramref name="inside"/> m en dedans du bord de l'eau (négatif : sur
+        /// la berge) : rien au-dessus de la rivière, entière à un mètre du bord.
+        /// </summary>
+        public static double MudShare(double inside) => Unit((-inside - 0.2) / 0.8);
+
         private static readonly WreckPiece[] SouthWreck =
         {
             new WreckPiece(WreckPieceKind.Boat, 0, 0, 35, 0, 9, 3.4, 0.18),

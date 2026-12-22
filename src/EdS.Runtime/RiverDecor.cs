@@ -34,53 +34,92 @@ namespace EdS.Runtime
     /// </summary>
     public static class RiverDecor
     {
-        /// <summary>Largeur (m) de la berge fondue vers la terre, et ce qu'elle gagne au plus sur l'eau.</summary>
-        public const double BankWidth = 2.0, BankOverlap = 1.0;
+        /// <summary>
+        /// Largeur (m) de la berge fondue vers la terre ; ce que sa bande descend dans l'eau en rase campagne (<see cref="Open"/>), et ailleurs (village,
+        /// lacs : comme avant, l'eau garde toute sa largeur).
+        /// </summary>
+        public const double BankWidth = 2.0, BankOverlap = 1.7, NarrowOverlap = 0.2;
+
+        /// <summary>Ligne d'eau (m dans le lit) : celle du lit creusé, et la plus avancée d'une plage de terre.</summary>
+        public const double ShoreLeast = 0.36, ShoreMost = 1.15;
 
         /// <summary>Colonnes de la berge en travers : part de la largeur, de l'eau (0) à la terre (1).</summary>
-        public static readonly IReadOnlyList<double> BankColumns = new[] { 0.0, 0.08, 0.16, 0.24, 0.32, 0.42, 0.6, 1.0 };
+        public static readonly IReadOnlyList<double> BankColumns = new[] { 0.0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.52, 0.7, 1.0 };
 
         /// <summary>
-        /// Hauteur (m) de la berge à <paramref name="land"/> m du bord de l'eau (négatif : dans l'eau), par rapport au sol : elle suit le lit creusé
-        /// et le relève par endroits, pour que la ligne d'eau ne soit plus un trait droit.
+        /// Où passe la ligne d'eau (m dans le lit) sur la rive <paramref name="side"/> (−1 ou 1) en (<paramref name="x"/>, <paramref name="z"/>) : quand une
+        /// rive avance en plage, l'autre recule presque toujours : le filet d'eau serpente dans son lit droit, sans se fermer.
         /// </summary>
-        public static double BankLift(double land, double x, double z)
+        public static double Shore(int side, double x, double z)
         {
-            double bed = land >= 0 ? 0 : -StyleRules.ChannelDepth(-land);
+            double swing = 2.3 * (FloodCourse.Wander(x / 5.2 + 21, z / 5.2) - 0.5) * side + 0.45 * (FloodCourse.Wander(x / 1.7, z / 1.7 + 13) - 0.5);
+            return ShoreLeast + (ShoreMost - ShoreLeast) * Smooth(0.4 + swing);
+        }
+
+        /// <summary>
+        /// Hauteur (m) de la berge à <paramref name="land"/> m du bord du lit (négatif : dedans), par rapport au sol. En rase campagne, une pente douce
+        /// jusqu'à la ligne d'eau (<see cref="Shore"/>) et un peu au-delà, où le fond se voit sous l'eau ; <paramref name="side"/> à 0 : le lit creusé, tel quel.
+        /// </summary>
+        public static double BankLift(double land, double x, double z, int side)
+        {
             if (land >= 0) return 0.04;
-            double hump = Math.Max(0, 0.62 * FloodCourse.Wander(x / 2.3, z / 2.3) + 0.38 * FloodCourse.Wander(x / 0.9 + 9, z / 0.9) - 0.32) / 0.68;
+            double bed = -StyleRules.ChannelDepth(-land);
+            if (side == 0) return bed + 0.04;
+            double beach = (StyleRules.WaterLevel - 0.12) * Math.Pow(-land / Shore(side, x, z), 1.3);   // au ras de l'eau à la ligne d'eau, une fois posée
             // Le bord de la bande plonge toujours sous le lit : on n'en voit jamais la tranche.
-            double end = Unit((land + BankOverlap) / 0.22);
-            double rise = Math.Min(0.95 * hump * (1 - 0.35 * Unit(-land / BankOverlap)) * end, -bed * 0.92);   // jamais plus haut que le pré
-            return bed + 0.04 + rise - 0.12 * (1 - end);
+            double end = Unit((land + BankOverlap) / 0.3);
+            // Dans l'eau, un peu plus d'écart avec le sol : celui de Unity, à mailles de 0,34 m, percerait la berge.
+            double lift = 0.04 + 0.08 * Unit(-land / 0.3);
+            return (Math.Max(bed, beach) + lift) * end + (bed - 0.1) * (1 - end);
         }
 
         /// <summary>Opacité (0 à 1) de la berge à <paramref name="land"/> m du bord : pleine près de l'eau, perdue dans l'herbe, irrégulière.</summary>
         public static double BankAlpha(double land, double x, double z)
         {
-            double wide = 0.35 + 1.35 * FloodCourse.Wander(x / 5.5 + 3, z / 5.5);
+            double wide = 0.2 + 1.7 * FloodCourse.Wander(x / 3.8 + 3, z / 3.8);
             return 1 - Smooth((land + 0.12) / wide) - (land >= BankWidth - 1e-6 ? 1 : 0);
+        }
+
+        /// <summary>La rive (−1 ou 1) du côté (<paramref name="dx"/>, <paramref name="dz"/>) de la rivière, qui va à peu près du nord au sud.</summary>
+        private static int Bank(double dx, double dz) => dx - 0.3 * dz >= 0 ? 1 : -1;
+
+        /// <summary>
+        /// La rive d'une bande (<see cref="StyleRules.RiverBanks"/>) : −1 ou 1 si elle borde une eau de <paramref name="open"/> (la rivière en rase
+        /// campagne, <see cref="FloodCourse.Waters"/>), 0 sinon : la rivière du village et les lacs gardent leur largeur.
+        /// </summary>
+        public static int SideOf(IReadOnlyList<((double X, double Z) Water, (double X, double Z) Land)> strip, IReadOnlyList<IReadOnlyList<(double X, double Z)>> open)
+        {
+            if (strip is null) throw new ArgumentNullException(nameof(strip));
+            if (open is null) throw new ArgumentNullException(nameof(open));
+            var pair = strip[strip.Count / 2];
+            double t = BankOverlap / (BankWidth + BankOverlap), dx = pair.Land.X - pair.Water.X, dz = pair.Land.Z - pair.Water.Z;
+            double x = pair.Water.X + dx * t, z = pair.Water.Z + dz * t;   // le bord même du lit
+            foreach (var water in open)
+                if (StyleRules.InsideDistance(x, z, water) > -0.05) return Bank(dx, dz);
+            return 0;
         }
 
         /// <summary>
         /// Les sommets d'une bande de berge (<see cref="StyleRules.RiverBanks"/>, faite avec <see cref="BankOverlap"/> et <see cref="BankWidth"/>) : pour
-        /// chaque paire, <see cref="BankColumns"/> sommets de l'eau à la terre, posés sur <paramref name="ground"/>, avec leur opacité.
+        /// chaque paire, <see cref="BankColumns"/> sommets de l'eau à la terre, posés sur <paramref name="ground"/>, avec leur opacité ;
+        /// <paramref name="side"/> : <see cref="SideOf"/>.
         /// </summary>
         public static List<(double X, double Y, double Z, double Alpha)> Bank(IReadOnlyList<((double X, double Z) Water, (double X, double Z) Land)> strip,
-            Func<double, double, double> ground)
+            Func<double, double, double> ground, int side)
         {
             if (strip is null) throw new ArgumentNullException(nameof(strip));
             if (ground is null) throw new ArgumentNullException(nameof(ground));
             var vertices = new List<(double X, double Y, double Z, double Alpha)>(strip.Count * BankColumns.Count);
+            double bite = side == 0 ? NarrowOverlap : BankOverlap;
             foreach (var pair in strip)
             {
                 // Le sol est presque plat à moins de 3 m de l'eau (GroundRelief) : lu aux deux bouts seulement.
                 double low = ground(pair.Water.X, pair.Water.Z), high = ground(pair.Land.X, pair.Land.Z);
-                foreach (double t in BankColumns)
+                foreach (double column in BankColumns)
                 {
+                    double land = column * (BankWidth + bite) - bite, t = (land + BankOverlap) / (BankWidth + BankOverlap);
                     double x = pair.Water.X + (pair.Land.X - pair.Water.X) * t, z = pair.Water.Z + (pair.Land.Z - pair.Water.Z) * t;
-                    double land = t * (BankWidth + BankOverlap) - BankOverlap;
-                    vertices.Add((x, low + (high - low) * t + BankLift(land, x, z), z, Unit(BankAlpha(land, x, z))));
+                    vertices.Add((x, low + (high - low) * t + BankLift(land, x, z, side), z, Unit(BankAlpha(land, x, z))));
                 }
             }
             return vertices;
@@ -102,7 +141,7 @@ namespace EdS.Runtime
                     double pick = Part(seed, side + 2);
                     if (pick > 0.5) continue;
                     double radius = 0.13 + 0.3 * Part(seed, side + 12) * Part(seed, side + 22);
-                    double across = side * (half - 0.45 + 0.75 * Part(seed, side + 32));
+                    double across = side * (half - Shore(Bank(-fz * side, fx * side), x, z) - 0.2 + 0.75 * Part(seed, side + 32));
                     double inside = half - Math.Abs(across), top = (inside > 0 ? StyleRules.WaterLevel : 0) + radius * 0.7;
                     stones.Add(new RiverStone(x - fz * across, z + fx * across, radius, top, 360 * Part(seed, side + 42), unchecked(seed * 4 + side + 1)));
                 }
@@ -127,7 +166,7 @@ namespace EdS.Runtime
                 {
                     double grove = FloodCourse.Wander(x / 8 + 50 * side, z / 8);
                     if (grove < 0.56) continue;
-                    double across = side * (half - 0.3 + 1.1 * Part(seed, side + 2) * Part(seed, side + 12));
+                    double across = side * (half - Shore(Bank(-fz * side, fx * side), x, z) - 0.1 + 1.1 * Part(seed, side + 2) * Part(seed, side + 12));
                     double tall = 0.5 + 0.55 * Smooth((grove - 0.56) / 0.2) * (0.6 + 0.4 * Part(seed, side + 22));
                     reeds.Add((x - fz * across, z + fx * across, 360 * Part(seed, side + 32), tall));
                 }

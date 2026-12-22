@@ -263,6 +263,16 @@ namespace EdS.Runtime
         public const double MinColumn = 10, ColumnAboveCamera = 4, ReferenceColumn = 18;
 
         /// <summary>
+        /// Essai du 22 décembre 2026 : hauteur (m) de la caméra au-dessus du sol affiché sous elle : c'est elle qui règle la colonne de pluie et de neige
+        /// (<see cref="RainColumn"/>, <see cref="SnowfallLooks.Column"/>), la même au village et sur une crête.
+        /// </summary>
+        public static double AboveGround(double camera, double ground)
+        {
+            double above = camera - ground;
+            return double.IsNaN(above) || double.IsInfinity(above) ? 0 : Math.Max(0, above);
+        }
+
+        /// <summary>
         /// Revue Codex de la PR #101 : colonne de pluie pour une caméra à <paramref name="cameraHeight"/> m au-dessus du sol : les gouttes
         /// naissent au-dessus de la caméra (<see cref="ColumnAboveCamera"/>, au moins <see cref="MinColumn"/> m du sol) et vivent assez
         /// longtemps pour que la plus lente touche le sol ; le débit baisse d'autant quand la colonne grandit (au-delà de

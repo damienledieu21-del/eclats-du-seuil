@@ -63,11 +63,21 @@ namespace EdS.Runtime
         /// <summary>
         /// Essai du 22 décembre 2026 (« la neige au sol vire au rose bonbon ») : la neige de la Nuit Rouge : sa clarté, à la place de sa couleur, prise
         /// dans cette teinte sombre et terne (rapportée à une clarté de 1, donc aussi lisible qu'avant), et la part de cette teinte. Lue par
-        /// <c>Neige.shader</c> et <c>Berge.shader</c> (<c>_EdsRedSnow</c>).
+        /// tout ce qui blanchit l'hiver (<c>NeigeRouge.hlsl</c>, <c>_EdsRedSnow</c>).
         /// </summary>
         public static readonly StyleTint SnowTint = new StyleTint(2.4, 0.7, 0.62);
 
         public const double SnowShare = 0.9;
+
+        /// <summary>
+        /// La couleur (linéaire, déjà éclairée) d'un point enneigé la Nuit Rouge : même calcul que <c>NeigeRouge.hlsl</c>. <paramref name="snow"/> : part
+        /// de neige du point ; <paramref name="red"/> : force du rouge de la nuit (0 à 1).
+        /// </summary>
+        public static StyleTint RedSnow(StyleTint lit, double snow, double red)
+        {
+            double light = 0.2126 * lit.R + 0.7152 * lit.G + 0.0722 * lit.B, share = SnowShare * Math.Max(0, Math.Min(1, red)) * Math.Max(0, Math.Min(1, snow));
+            return StyleTint.Lerp(lit, new StyleTint(light * SnowTint.R, light * SnowTint.G, light * SnowTint.B), share);
+        }
 
         /// <summary>Force du rouge la veille (la lune se teinte à peine) et la Nuit Rouge.</summary>
         public const double OmenRed = 0.15, RedNightRed = 1.0;

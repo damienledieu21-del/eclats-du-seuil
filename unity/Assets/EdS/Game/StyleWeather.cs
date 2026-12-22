@@ -294,7 +294,7 @@ namespace EdS.Game
             // Essai du 22 décembre 2026 (orage au Cercle des pierres levées : ni pluie, ni neige) : la hauteur de la caméra se compte depuis le sol.
             // Elle était prise depuis 0 : sur un lieu haut (37 m au cercle, 230 m au col), la pluie et la neige naissaient d'autant trop haut, avec un
             // débit réduit d'autant ; les flocons mettaient une demi-minute (au col, quatre) à arriver.
-            float above = camera.y - StyleWorld.GroundHeight(camera.x, camera.z);
+            double above = WeatherCycle.AboveGround(camera.y, StyleWorld.GroundHeight(camera.x, camera.z));
             // V3.23.17 : la part qui tombe en neige (saison montrée, sol sous la caméra pour la neige du col) ; le reste tombe en pluie.
             float share = SeasonView.HasLook ? (float)SnowfallLooks.SnowShare(SeasonView.Shown, StyleWorld.OnGround(new Vector3(camera.x, 0f, camera.z)).y) : 0f;
             float fall = hushed ? 0f : (float)look.Rain;

@@ -301,7 +301,7 @@ namespace EdS.Game
                 Color[] paint = mud.colors;
                 for (int i = 0; i < paint.Length && i < at.Length; i++)
                     foreach (IReadOnlyList<(double X, double Z)> water in waters)
-                        if (StyleRules.InsideDistance(at[i].x, at[i].z, water) is double inside && inside > -1.0) paint[i].a *= Mathf.Clamp01((float)(-inside - 0.2) / 0.8f);
+                        paint[i].a *= (float)MeteoLooks.MudShare(StyleRules.InsideDistance(at[i].x, at[i].z, water));
                 mud.colors = paint;
             }
             foreach (WreckPiece p in MeteoLooks.Wreck(v.Wreck.Id))

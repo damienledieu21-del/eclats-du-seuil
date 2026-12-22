@@ -52,6 +52,9 @@ class Scene:
         self.gl = moderngl.create_context(standalone=True, backend="egl")
         self.target = self.gl.framebuffer(self.gl.renderbuffer(size, samples=4), self.gl.depth_renderbuffer(size, samples=4))
         self.flat = self.gl.framebuffer(self.gl.renderbuffer(size))
+        self.depth = self.gl.depth_texture(size)
+        self.depth.compare_func = ""
+        self.below = self.gl.framebuffer(self.gl.renderbuffer(size), self.depth)
         solid = """#version 330
 uniform mat4 vp; in vec3 p; in vec4 k; out vec3 w; out vec4 c; void main() { w = p; c = k; gl_Position = vp * vec4(p, 1.0); }"""
         paint = HLSL + """
@@ -70,8 +73,16 @@ void main() {
   vec3 col = base * (vec3(0.36,0.42,0.5) + vec3(1.25,1.15,0.95) * max(0.0, dot(normal, sun))) * 1.6;
   o = vec4(mix(col, vec3(0.42,0.5,0.55), haze) * dim, alpha); }"""
         self.solid = self.gl.program(vertex_shader=solid, fragment_shader=paint)
+        # Comme l'eau du jeu sur ordinateur : la couleur vient de l'épaisseur d'eau traversée, le fond se voit près du bord.
         blue = """#version 330
-in vec3 w; out vec4 o; uniform vec3 eye; void main() { o = vec4(mix(vec3(0.05,0.16,0.24), vec3(0.42,0.5,0.55), 1.0 - exp(-distance(w, eye)/420.0)), 0.88); }"""
+in vec3 w; out vec4 o; uniform vec3 eye; uniform sampler2D under;
+void main() {
+  float n = 0.1, f = 900.0, z = texelFetch(under, ivec2(gl_FragCoord.xy), 0).r * 2.0 - 1.0, here = gl_FragCoord.z * 2.0 - 1.0;
+  float thick = 2.0*n*f/(f+n-z*(f-n)) - 2.0*n*f/(f+n-here*(f-n));
+  float deep = 1.0 - exp(-max(thick, 0.0) * 1.7);
+  vec3 c = mix(vec3(0.13,0.17,0.13), vec3(0.04,0.14,0.2), deep);
+  float graze = pow(1.0 - max(0.0, normalize(eye - w).y), 4.0);
+  o = vec4(mix(mix(c, vec3(0.42,0.5,0.55), graze * 0.6), vec3(0.42,0.5,0.55), 1.0 - exp(-distance(w, eye)/420.0)), clamp(0.12 + 0.8*deep + 0.4*graze, 0.0, 1.0)); }"""
         self.river = self.gl.program(vertex_shader=solid, fragment_shader=blue)
         self.flood = self.gl.program(vertex_shader="""#version 330
 uniform mat4 vp; uniform float offset; in vec3 p; in vec4 flow; in vec4 more; out vec3 w; out vec4 f; out vec4 m;
@@ -166,8 +177,6 @@ void main() {
 
     def draw(self, path, eye, target, fov=50, time=3.0, flood=True, offset=0.0):
         eye = np.array(eye, float)
-        self.target.use()
-        self.gl.clear(0.46, 0.55, 0.62)
         self.gl.enable(moderngl.DEPTH_TEST | moderngl.BLEND)
         self.gl.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
         vp = look(eye, target, fov, self.size[0] / self.size[1]).T.astype(np.float32).tobytes()
@@ -183,8 +192,12 @@ void main() {
         packed[:len(stones)] = stones
         self.flood["stones"].write(packed.tobytes())
         self.flood["count"].value = len(stones)
-        for part in (self.ground, self.grass, self.stones, self.people, self.bank):
-            part.render(moderngl.TRIANGLES)
+        for target in (self.below, self.target):
+            target.use()
+            self.gl.clear(0.46, 0.55, 0.62)
+            for part in (self.ground, self.grass, self.stones, self.people, self.bank):
+                part.render(moderngl.TRIANGLES)
+        self.depth.use(0)
         self.target.depth_mask = False
         self.water.render(moderngl.TRIANGLES)
         if flood:
@@ -194,6 +207,43 @@ void main() {
         image = np.frombuffer(self.flat.read(components=3), np.uint8).reshape(self.size[1], self.size[0], 3)[::-1]
         image = (np.clip((image / 255.0) ** (1 / 1.75), 0, 1) * 255).astype(np.uint8)   # lumière linéaire vers l'écran, à peu près
         Image.fromarray(image).save(path)
+
+
+def former(gl, path, size, eye, target, fov):
+    """L'eau de la crue d'avant le 22 décembre 2026 (EdS/Eau : vagues de 2,2 m, force 1,1), sur son rectangle de 25 m : d'où venait le quadrillage."""
+    n, dx, dy = 256, 0, 0
+    x, y = np.meshgrid(np.arange(n), np.arange(n))
+    for kx, ky, a in zip((3, 2, 7, -5, 11), (1, -5, 4, 6, -3), (1, 0.6, 0.3, 0.25, 0.12)):    # StyleWorld.Ripples
+        c = np.cos(math.tau / n * (kx * x + ky * y)) * a
+        dx, dy = dx + kx * c, dy + ky * c
+    v = np.stack([-dx * 0.06, -dy * 0.06, np.ones_like(dx)], -1)
+    v = v / np.linalg.norm(v, axis=-1, keepdims=True) * 127 + 128
+    waves = gl.texture((n, n), 3, v.astype(np.uint8).tobytes())
+    waves.build_mipmaps()
+    waves.filter = moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR
+    water = gl.program(vertex_shader="#version 330\nuniform mat4 vp; in vec3 p; out vec3 w; void main() { w = p; gl_Position = vp * vec4(p, 1.0); }",
+                       fragment_shader="""#version 330
+in vec3 w; out vec4 o; uniform sampler2D waves; uniform vec3 eye;
+vec2 slope(vec2 uv) { return texture(waves, uv).rg * 2.0 - 1.0; }
+void main() {
+  vec2 uv = w.xz / 2.2, s = slope(uv + vec2(0.7, 0.4)) + slope(uv * 1.73 + vec2(-0.5, 0.8)) * 0.6;
+  vec3 n = normalize(vec3(s.x * 1.1, 1.0, s.y * 1.1)), v = normalize(eye - w), r = reflect(-v, n);
+  float facing = clamp(dot(n, v), 0.0, 1.0), fresnel = 0.06 + 0.94 * pow(1.0 - facing, 3.0);
+  vec3 sky = mix(vec3(0.75, 0.8, 0.85), vec3(0.25, 0.4, 0.65), clamp(abs(r.y) * 1.6, 0.0, 1.0));
+  vec3 body = mix(vec3(0.2, 0.15, 0.09), vec3(0.34, 0.26, 0.16), 1.0 - facing * 0.6) * 1.3;
+  o = vec4(pow(mix(body, sky, fresnel), vec3(1.0 / 1.75)), 1.0); }""")
+    centre, along, across = np.array([335, 650.0]), np.array([0.493, 0.87]), np.array([0.87, -0.493])
+    corners = [centre + along * 12.6 * a + across * 4.7 * b for a, b in ((-1, -1), (1, -1), (-1, 1), (1, 1))]
+    sheet = gl.vertex_array(water, [(gl.buffer(np.array([(c[0], 0.55, c[1]) for c in corners], np.float32).tobytes()), "3f", "p")])
+    picture = gl.framebuffer(gl.renderbuffer(size))
+    picture.use()
+    gl.disable(moderngl.DEPTH_TEST | moderngl.BLEND)
+    gl.clear(0.25, 0.35, 0.12)
+    water["vp"].write(look(np.array(eye), target, fov, size[0] / size[1]).T.astype(np.float32).tobytes())
+    water["eye"].value = tuple(eye)
+    waves.use(0)
+    sheet.render(moderngl.TRIANGLE_STRIP)
+    Image.fromarray(np.frombuffer(picture.read(components=3), np.uint8).reshape(size[1], size[0], 3)[::-1]).save(path)
 
 
 def storm(gl, path, size, horizon, cover, dark, flash, time=40.0, pitch=0.22):
@@ -228,12 +278,19 @@ def main():
     scene.draw(out / "crue_dessus.png", (337, 62, 652), (337.01, 0, 652.6), 45)
     scene.draw(out / "crue_long.png", (352, 26, 612), (356, 0, 690), 60)
     scene.draw(out / "riviere_gue.png", back, (338.5, 0.6, 656), 55, flood=False)
+    scene.draw(out / "riviere_dessus.png", (344.5, 24, 672), (344.51, 0, 672.6), 50, flood=False)
     scene.draw(out / "riviere_berge.png", (344.5, 2.2, 660.5), (342.5, -0.2, 668), 55, flood=False)
+    former(scene.gl, out / "ancien.png", (1280, 720), back, (338.5, 0.6, 656), 55)
     day = (0.3, 0.33, 0.37)
     storm(scene.gl, out / "ciel_averse.png", (1280, 720), day, 1.0, 0.09, 0.0)
     storm(scene.gl, out / "ciel_orage.png", (1280, 720), day, 1.0, 1.0, 0.0)
     storm(scene.gl, out / "ciel_eclair.png", (1280, 720), day, 1.0, 1.0, 1.0)
     storm(scene.gl, out / "ciel_arrive.png", (1280, 720), day, 0.45, 0.3, 0.0)
+    # La planche de docs/cartes/crue_orage_2212.jpg.
+    sheet = Image.new("RGB", (1440, 1215))
+    for i, name in enumerate(("ancien", "crue_gue", "crue_dessus", "riviere_berge", "ciel_orage", "ciel_eclair")):
+        sheet.paste(Image.open(out / (name + ".png")).resize((720, 405)), ((i % 2) * 720, (i // 2) * 405))
+    sheet.save(out / "planche.jpg", quality=80)
 
 
 if __name__ == "__main__":

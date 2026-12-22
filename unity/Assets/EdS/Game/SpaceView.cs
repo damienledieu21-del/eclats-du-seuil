@@ -629,13 +629,14 @@ namespace EdS.Game
             var triangles = new List<int>();
             // Essai du 22 décembre 2026 : une berge fondue dans l'herbe, à la ligne d'eau irrégulière (RiverDecor.Bank) ; sinon la bande unie.
             List<Color> fade = StyleWorld.SoftBank && _rivers.Count > 0 ? new List<Color>() : null;
+            var open = FloodCourse.Waters(space.Obstacles);   // la rivière en rase campagne ; au village et aux lacs, la berge ne prend rien sur l'eau
             const float lift = 0.04f;
             foreach (var strip in banks)
             {
                 int start = vertices.Count;
                 if (fade != null)
                 {
-                    foreach ((double x, double y, double z, double alpha) in RiverDecor.Bank(strip, (gx, gz) => StyleWorld.GroundHeight((float)gx, (float)gz)))
+                    foreach ((double x, double y, double z, double alpha) in RiverDecor.Bank(strip, (gx, gz) => StyleWorld.GroundHeight((float)gx, (float)gz), RiverDecor.SideOf(strip, open)))
                     {
                         vertices.Add(new Vector3((float)x, (float)y, (float)z));
                         uvs.Add(new Vector2((float)x / StyleWorld.BankUvMeters, (float)z / StyleWorld.BankUvMeters));

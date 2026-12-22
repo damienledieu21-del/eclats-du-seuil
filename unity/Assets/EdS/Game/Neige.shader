@@ -34,6 +34,7 @@ Shader "EdS/Neige"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "NeigeRouge.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _SnowColor;
@@ -42,7 +43,6 @@ Shader "EdS/Neige"
 
             // Posées par SeasonView (globales ; jamais posées, elles valent 0 et rien n'est dessiné).
             half _EdsSnow;
-            half4 _EdsRedSnow;     // Nuit Rouge (StyleWorld) : teinte de la neige (rgb) et sa part (a) ; 0 les autres nuits
             float4 _EdsSnowPass;   // neige du col : quantité, limite (m), fondu (m)
 
             half EdsSnowAt(float y)
@@ -114,7 +114,7 @@ Shader "EdS/Neige"
                 color += sun.color * pow(saturate(dot(normal, normalize(sun.direction + view))), 80.0h) * 0.15h * sun.shadowAttenuation;
                 // Essai du 22 décembre 2026 (« la neige vire au rose bonbon ») : le blanc renvoyait à la fois la lune rouge et l'ombre bleue de la nuit.
                 // La Nuit Rouge, elle garde sa clarté et son relief, dans un rouge sombre et terne (MoonLooks.SnowTint).
-                color = lerp(color, dot(color, half3(0.2126h, 0.7152h, 0.0722h)) * _EdsRedSnow.rgb, _EdsRedSnow.a);
+                color = EdsNeigeRouge(color, 1.0h);
                 color = min(color, half3(0.95h, 0.96h, 0.98h));   // jamais plus clair que le blanc de l'écran
                 color = MixFog(color, input.fogFactor);
                 return half4(color, alpha);
