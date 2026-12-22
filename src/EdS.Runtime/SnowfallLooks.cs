@@ -193,6 +193,9 @@ namespace EdS.Runtime
             return false;
         }
 
+        /// <summary>V3.24.6e : début de l'identifiant de la bâche d'un étal d'artisan (<see cref="StallBuild.Cover"/>), qui n'est pas un obstacle.</summary>
+        public const string StallRoof = "auvent_artisan_";
+
         private static readonly string[] RoofedPrefixes =
         {
             "moulin", "cabane", "bergerie", "chateau", "chai", "pressoir", "refuge", "poste", "forge", "halle", "lavoir", "auvent", "abri", "hutte", "cage",
@@ -204,6 +207,7 @@ namespace EdS.Runtime
         /// </summary>
         public static double RoofTop(string? id)
         {
+            if (id != null && id.StartsWith(StallRoof, StringComparison.Ordinal)) return StallBuild.RoofHeight;
             StyleBuilding kind = TownRules.BuildingFor(id ?? string.Empty);
             double walls = TownRules.WallHeight(kind);
             if (kind == StyleBuilding.Tower) return 12;

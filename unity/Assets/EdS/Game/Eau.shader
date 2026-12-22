@@ -42,6 +42,7 @@ Shader "EdS/Eau"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "NeigeRouge.hlsl"
 
             TEXTURE2D(_Ripples);
             SAMPLER(sampler_Ripples);
@@ -160,7 +161,7 @@ Shader "EdS/Eau"
                     ice *= ambient + sun.color * saturate(sun.direction.y) * 0.7h;
                     ice = lerp(ice, sky, 0.12h);
                     half snow = saturate(_EdsSnow * (0.6h + 0.6h * (half)Noise(p * 0.21)));
-                    ice = lerp(ice, half3(0.93h, 0.93h, 0.91h) * (ambient + sun.color * saturate(sun.direction.y)), snow);
+                    ice = lerp(ice, EdsNeigeRouge(half3(0.93h, 0.93h, 0.91h) * (ambient + sun.color * saturate(sun.direction.y)), 1.0h), snow);   // rouge sombre la Nuit Rouge
                     color = lerp(color, ice, cover);
                     alpha = lerp(alpha, 0.96h, cover);
                 }

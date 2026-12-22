@@ -107,6 +107,7 @@ Shader "EdS/Herbe"
             #pragma instancing_options assumeuniformscaling
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "NeigeRouge.hlsl"
 
             struct Attributes
             {
@@ -172,6 +173,7 @@ Shader "EdS/Herbe"
                 half3 halfDir = normalize(sun.direction + view);
                 half sheen = pow(saturate(dot(normalWS, halfDir)), 24.0h) * _Sheen * input.height;
                 half3 color = EdsSeason(input.color, normalWS.y * input.height, input.positionWS.y) * light * lerp(0.62h, 1.0h, input.height) + sun.color * sun.shadowAttenuation * sheen * 0.35h;
+                color = EdsNeigeRouge(color, EdsSnowAt(input.positionWS.y) * 1.54h);   // essai du 22 décembre 2026 : le givre ne reste pas rose la Nuit Rouge
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0h);
             }

@@ -258,6 +258,7 @@ namespace EdS.Game
             // Essai réaliste : un terrain peint (terre, roche, herbe) à la place du sol simple, s'il y a des textures de sol. Essai du 27 octobre
             // 2026 : avec la vraie eau, le lit de la rivière y est creusé (sous ses bras et sous le pont), l'eau coule sous le sol.
             _rivers = StyleWorld.RealWater ? Rivers(space, map) : new List<List<Vector3>>();
+            if (_rivers.Count > 0 && map != null && !_envers) SidesOf(map.Whole);   // en route pendant que le reste se construit
             FrameProbe.Lap("zone : rivières");   // V3.03 (9/n)
             // V3.04 : un sol à calculer l'est sur un fil de calcul ; le premier morceau du décor (Dress) l'attend et le pose.
             _terrain = StyleWorld.GroundDeferred(_root.transform, minX, minZ, maxX, maxZ, Spots(space),
@@ -564,6 +565,13 @@ namespace EdS.Game
             Bridge(space);
             Roof(space);
             RiverBanks(space);   // V3.01 (défaut 18) : des berges de terre mouillée le long de la rivière
+            // Essai du 22 décembre 2026 : pierres, herbe et roseaux au bord de l'eau, calculés sur un fil depuis le début du décor.
+            if (_rivers.Count > 0 && _treeMap != null && !_envers)
+            {
+                System.Threading.Tasks.Task<RiverSet> sides = SidesOf(_treeMap.Whole);
+                while (!sides.IsCompleted && !_finishing) yield return false;
+                RiverSides(sides.Result);
+            }
             FrameProbe.Lap("zone : pont, toits, berges");   // V2.90 : relevé des chargements de zone
             // V3.04 : l'herbe se calcule sur un fil de calcul (la place pavée et le tablier du pont sont posés : relecture indépendante de la
             // PR #321, la hauteur du sol est figée au départ) ; attendue à l'image suivante.
@@ -614,14 +622,37 @@ namespace EdS.Game
             // d'eau, sous le pont et sur son tablier.
             if (BridgeGap(space) is (float gx0, float gz0, float gx1, float gz1))
                 rivers.Add(new List<(double X, double Z)> { (gx0, gz0), (gx1, gz0), (gx1, gz1), (gx0, gz1) });
+            StyleWorld.RiverBank();   // avant les largeurs : elles dépendent de la matière trouvée
             var banks = StyleRules.RiverBanks(rivers, StyleWorld.BankWidth, StyleWorld.BankOverlap, StyleWorld.BankStep);
             var vertices = new List<Vector3>();
             var uvs = new List<Vector2>();
             var triangles = new List<int>();
+            // Essai du 22 décembre 2026 : une berge fondue dans l'herbe, à la ligne d'eau irrégulière (RiverDecor.Bank) ; sinon la bande unie.
+            List<Color> fade = StyleWorld.SoftBank && _rivers.Count > 0 ? new List<Color>() : null;
+            var open = FloodCourse.Waters(space.Obstacles);   // la rivière en rase campagne ; au village et aux lacs, la berge ne prend rien sur l'eau
             const float lift = 0.04f;
             foreach (var strip in banks)
             {
                 int start = vertices.Count;
+                if (fade != null)
+                {
+                    foreach ((double x, double y, double z, double alpha) in RiverDecor.Bank(strip, (gx, gz) => StyleWorld.GroundHeight((float)gx, (float)gz), RiverDecor.SideOf(strip, open)))
+                    {
+                        vertices.Add(new Vector3((float)x, (float)y, (float)z));
+                        uvs.Add(new Vector2((float)x / StyleWorld.BankUvMeters, (float)z / StyleWorld.BankUvMeters));
+                        fade.Add(new Color(1f, 1f, 1f, (float)alpha));
+                    }
+                    int across = RiverDecor.BankColumns.Count;
+                    for (int i = 0; i + 1 < strip.Count; i++)
+                        for (int k = 0; k + 1 < across; k++)
+                        {
+                            int a = start + i * across + k, b = a + 1, c = a + across, d = c + 1;
+                            bool up = Vector3.Cross(vertices[c] - vertices[a], vertices[b] - vertices[a]).y >= 0f;
+                            if (up) triangles.AddRange(new[] { a, c, b, b, c, d });
+                            else triangles.AddRange(new[] { a, b, c, b, d, c });
+                        }
+                    continue;
+                }
                 foreach (var pair in strip)
                 {
                     float wx = (float)pair.Water.X, wz = (float)pair.Water.Z, lx = (float)pair.Land.X, lz = (float)pair.Land.Z;
@@ -651,12 +682,84 @@ namespace EdS.Game
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             mesh.RecalculateUVDistributionMetrics();   // V3.02 (1/n) : mesure des UV pour le chargement progressif des mipmaps
+            if (fade != null) mesh.colors = fade.ToArray();
             var go = new GameObject("Berges de la rivière");
             go.transform.SetParent(_root.transform, false);
             go.AddComponent<MeshFilter>().mesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = StyleWorld.RiverBank();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>Ce qui garnit les berges de toute la rivière (une fois par carte : <see cref="SidesOf"/>).</summary>
+        internal sealed class RiverSet
+        {
+            public IReadOnlyList<RiverStone> Stones;
+            public IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Reeds, Tufts;
+        }
+
+        private static string _sidesKey;
+        private static System.Threading.Tasks.Task<RiverSet> _sides;
+
+        /// <summary>
+        /// Les berges de la carte <paramref name="whole"/> (l'aire entière), calculées une fois sur un fil de calcul (0,2 s la première fois) et gardées
+        /// d'une fenêtre à l'autre ; la crue y prend les pierres que l'eau frappe (<see cref="MeteoView"/>).
+        /// </summary>
+        internal static System.Threading.Tasks.Task<RiverSet> SidesOf(AdventureMap whole)
+        {
+            if (_sides != null && _sidesKey == whole.ReliefSignature) return _sides;
+            _sidesKey = whole.ReliefSignature;
+            return _sides = System.Threading.Tasks.Task.Run(() => new RiverSet { Stones = RiverDecor.Stones(whole), Reeds = RiverDecor.Reeds(whole), Tufts = RiverDecor.Tufts(whole) });
+        }
+
+        /// <summary>
+        /// Essai du 22 décembre 2026 (« un canal bleu tout droit ») : au bord de la rivière de la vallée et des champs, dans l'aire montrée : pierres et
+        /// rochers (<see cref="RiverDecor.Stones"/>, en roche brute du catalogue, un seul maillage), touffes d'herbe sur la lèvre du lit et
+        /// roseaux, dessinés comme les cultures. Rien n'arrête la marche : le tracé et les obstacles ne changent pas.
+        /// </summary>
+        private void RiverSides(RiverSet sides)
+        {
+            float minX = Raw(_space.Min.X.Raw), minZ = Raw(_space.Min.Z.Raw), maxX = Raw(_space.Max.X.Raw), maxZ = Raw(_space.Max.Z.Raw);
+            bool Here(double x, double z) => x > minX && x < maxX && z > minZ && z < maxZ;
+            Material rock = StyleWorld.Rock(out float tile);
+            if (rock != null)
+            {
+                var vertices = new List<Vector3>();
+                var uvs = new List<Vector2>();
+                var triangles = new List<int>();
+                foreach (RiverStone stone in sides.Stones)
+                {
+                    if (!Here(stone.X, stone.Z)) continue;
+                    StyleMesh shape = RiverDecor.Shape(stone);
+                    int start = vertices.Count;
+                    var at = new Vector3((float)stone.X, StyleWorld.GroundHeight((float)stone.X, (float)stone.Z), (float)stone.Z);
+                    foreach (StyleVector v in shape.Vertices) vertices.Add(at + new Vector3((float)v.X, (float)v.Y, (float)v.Z));
+                    foreach ((double u, double v) in shape.Uvs) uvs.Add(new Vector2((float)u, (float)v) / Mathf.Max(0.1f, tile));
+                    foreach (int t in shape.Triangles) triangles.Add(start + t);
+                }
+                if (triangles.Count > 0)
+                {
+                    var mesh = new Mesh { name = "Pierres de la rivière" };
+                    _meshes.Add(mesh);
+                    if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                    mesh.vertices = vertices.ToArray();
+                    mesh.uv = uvs.ToArray();
+                    mesh.triangles = triangles.ToArray();
+                    mesh.RecalculateNormals();
+                    mesh.RecalculateTangents();
+                    mesh.RecalculateBounds();
+                    mesh.RecalculateUVDistributionMetrics();
+                    var go = new GameObject("Pierres de la rivière");
+                    go.transform.SetParent(_root.transform, false);
+                    go.AddComponent<MeshFilter>().mesh = mesh;
+                    go.AddComponent<MeshRenderer>().sharedMaterial = rock;
+                }
+            }
+            if (DeviceQuality.Tier == DeviceTier.Phone) return;   // téléphone : ni touffes ni roseaux de plus
+            StyleGrass tufts = StyleGrass.CreateCrop(sides.Tufts.Where(t => Here(t.X, t.Z)).ToList(), new Color(0.13f, 0.2f, 0.05f), new Color(0.33f, 0.43f, 0.15f));
+            if (tufts != null) _crops.Add(tufts);
+            StyleGrass reeds = StyleGrass.CreateCrop(sides.Reeds.Where(t => Here(t.X, t.Z)).ToList(), new Color(0.2f, 0.24f, 0.08f), new Color(0.5f, 0.46f, 0.24f));
+            if (reeds != null) _crops.Add(reeds);
         }
 
         /// <summary>Essai réaliste 4 : surfaces d'eau posées (pour la sonde de reflets, qui ne doit pas les voir).</summary>

@@ -117,6 +117,17 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// Essai du 22 décembre 2026 : le cours des crues de maintenant (<see cref="FloodCourse"/>), dans toute la rivière et pas seulement au gué ;
+        /// vide hors crue. À demander quand <see cref="FloodedFords"/> change, pas à chaque image. Affichage seulement.
+        /// </summary>
+        public IReadOnlyList<FloodCourse> FloodCourses()
+        {
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> fords = FloodedFords();
+            if (fords.Count == 0) return System.Array.Empty<FloodCourse>();
+            return FloodCourse.Build(FloodCourse.Waters(World.Definition!.Setup.Space!.Obstacles), fords);
+        }
+
+        /// <summary>
         /// V3.24.5 : la pierre levée que la foudre frappe pendant cette minute du monde (orage sur la zone, éclair, joueur à moins de
         /// <see cref="StrikeSeen"/> du cercle), sa place en mètres ; null sinon. Le menhir est choisi par la minute (affichage déterministe).
         /// Relecture indépendante de la PR #409 : le cercle et ses menhirs sont gardés par zone, la réponse par minute du monde (lue à chaque image).

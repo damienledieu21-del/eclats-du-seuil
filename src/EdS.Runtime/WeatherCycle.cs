@@ -168,6 +168,41 @@ namespace EdS.Runtime
         };
 
         /// <summary>
+        /// Essai du 22 décembre 2026 (« le ciel d'orage est celui d'un jour nuageux ») : les nuages d'orage montrés par-dessus le panorama :
+        /// <c>Cover</c>, part du ciel qu'ils prennent (rien sous un ciel couvert sans pluie ; tout le ciel dès l'averse), et <c>Dark</c>, leur
+        /// noirceur (celle de l'orage seul ; une averse reste grise).
+        /// </summary>
+        public static (double Cover, double Dark) StormSky(WeatherLook look)
+        {
+            double fall = Clamp(look.Rain), storm = Clamp(look.Storm);
+            return (Smooth(Math.Max((fall - 0.1) / 0.55, storm / 0.6)), Clamp(0.12 * fall + storm));
+        }
+
+        /// <summary>Durée (s) d'un éclair montré dans le ciel.</summary>
+        public const double FlashSeconds = 0.9;
+
+        /// <summary>
+        /// Éclat du ciel (0 à 1) <paramref name="seconds"/> s après un éclair : il monte vite, retombe un peu, reprend moins fort et s'éteint en
+        /// douceur. Deux battements par éclair, jamais plus (personnes sensibles à la lumière : pas plus de trois par seconde), sans passage brusque
+        /// au noir ; le jeu n'a pas de réglage pour l'adoucir encore.
+        /// </summary>
+        public static double SkyFlash(double seconds)
+        {
+            if (!(seconds >= 0) || seconds >= FlashSeconds) return 0;
+            if (seconds < 0.06) return Smooth(seconds / 0.06);
+            if (seconds < 0.17) return 1 - 0.55 * Smooth((seconds - 0.06) / 0.11);
+            if (seconds < 0.25) return 0.45 + 0.25 * Smooth((seconds - 0.17) / 0.08);
+            return 0.7 * (1 - Smooth((seconds - 0.25) / (FlashSeconds - 0.25)));
+        }
+
+        /// <summary>Vent d'orage : les flocons tombent <c>Speed</c> fois plus vite, penchés de <c>Tilt</c> degrés, pour un orage <paramref name="storm"/> (0 à 1).</summary>
+        public static (double Speed, double Tilt) Gale(double storm)
+        {
+            double s = Clamp(storm);
+            return (1 + 1.6 * s, 38 * s);
+        }
+
+        /// <summary>
         /// Un villageois du décor s'abrite sous la pluie : la plupart rentrent (comme la nuit) ; un sur trois reste dehors (toujours le même,
         /// sous un auvent ou parce qu'il s'en moque). Les marcheurs rentrent tous.
         /// </summary>
@@ -226,6 +261,16 @@ namespace EdS.Runtime
 
         /// <summary>Colonne de pluie la plus basse (m) et marge au-dessus de la caméra (m) ; colonne de référence du débit (m).</summary>
         public const double MinColumn = 10, ColumnAboveCamera = 4, ReferenceColumn = 18;
+
+        /// <summary>
+        /// Essai du 22 décembre 2026 : hauteur (m) de la caméra au-dessus du sol affiché sous elle : c'est elle qui règle la colonne de pluie et de neige
+        /// (<see cref="RainColumn"/>, <see cref="SnowfallLooks.Column"/>), la même au village et sur une crête.
+        /// </summary>
+        public static double AboveGround(double camera, double ground)
+        {
+            double above = camera - ground;
+            return double.IsNaN(above) || double.IsInfinity(above) ? 0 : Math.Max(0, above);
+        }
 
         /// <summary>
         /// Revue Codex de la PR #101 : colonne de pluie pour une caméra à <paramref name="cameraHeight"/> m au-dessus du sol : les gouttes

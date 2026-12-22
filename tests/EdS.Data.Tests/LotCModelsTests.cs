@@ -106,6 +106,7 @@ public class LotCModelsTests
                         continue;
                     }
                     case "village": Assert.True(VillageKnown(id), m.Code + " : décor du village inconnu " + id); continue;
+                    case "stall": Assert.Contains(StallLooks.Props(id.Split('/')[0], false), x => x.Model == m.Code); continue;   // décor d'un étal d'artisan
                     case "obstacle":
                         string[] hits = VallonsObstacles.Where(o => id.EndsWith("*") ? o.StartsWith(id.TrimEnd('*')) : o == id).ToArray();
                         Assert.True(hits.Length > 0, m.Code + " : obstacle inconnu " + id);

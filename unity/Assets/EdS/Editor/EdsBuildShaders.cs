@@ -47,6 +47,9 @@ namespace EdS.Editor
         /// <summary>V2.44.3 : neige posée sur le décor (« EdS/Neige », SnowCover).</summary>
         public const string NeigeName = "EdsNeige";
 
+        /// <summary>Essai du 22 décembre 2026 : l'eau de la crue, les berges, les nuages d'orage.</summary>
+        public const string CrueName = "EdsCrue", BergeName = "EdsBerge", OrageName = "EdsCielOrage";
+
         private const string Folder = "Assets/EdS/Resources";
 
         private static string TemplatePath => Folder + "/" + TemplateName + ".mat";
@@ -108,6 +111,11 @@ namespace EdS.Editor
             Shader neige = Shader.Find("EdS/Neige");
             if (neige != null) AssetDatabase.CreateAsset(new Material(neige), Folder + "/" + NeigeName + ".mat");
             else Debug.LogWarning("Éclats du Seuil : shader « EdS/Neige » absent ; le jeu construit n'aura pas de neige sur le décor.");
+            // Essai du 22 décembre 2026 : l'eau de la crue, les berges fondues, les nuages d'orage (sans eux : eau simple, bande de terre, ciel assombri).
+            Shader crue = Shader.Find("EdS/Crue"), berge = Shader.Find("EdS/Berge"), orage = Shader.Find("EdS/CielOrage");
+            foreach ((string name, Shader wanted) in new[] { (CrueName, crue), (BergeName, berge), (OrageName, orage) })
+                if (wanted != null) AssetDatabase.CreateAsset(new Material(wanted), Folder + "/" + name + ".mat");
+                else Debug.LogWarning("Éclats du Seuil : shader de « " + name + " » absent ; le jeu construit garde son repli.");
             AssetDatabase.SaveAssets();
             Debug.Log("Éclats du Seuil : matériau modèle « " + shader.name + " » emporté dans le jeu construit.");
         }

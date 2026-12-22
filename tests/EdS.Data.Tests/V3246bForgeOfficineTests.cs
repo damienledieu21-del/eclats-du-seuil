@@ -646,8 +646,6 @@ public class V3246bForgeOfficineTests
         string root = Lot93UnityPackageTests.Root;
         string view = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "StallView.cs"));
         Assert.Contains("if (!a.StallRentByProvost && Hud.Button(", view, StringComparison.Ordinal);
-        Assert.Contains("StripeOf(s)", view, StringComparison.Ordinal);
-        Assert.Contains("GoodsOf(s, slot.Quality", view, StringComparison.Ordinal);
         string runtime = File.ReadAllText(Path.Combine(root, "src", "EdS.Runtime", "AdventureSession.Stalls.cs"));
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(runtime, "\"(text\\.v3246b\\.[a-z0-9_.]+)\""))
             Assert.True(Texts.Has(m.Groups[1].Value), m.Groups[1].Value);

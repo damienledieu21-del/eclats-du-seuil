@@ -69,6 +69,7 @@ namespace EdS.Game
         // Bandeau (pause), annonce au centre (défaite), indication d'action.
         private UiText _banner, _noticeText, _hint;
         private RectTransform _notice;
+        private string _noticeShown;
         private Image _noticeSlab, _hintPlate;
         private string _hintShown;   // l'indication demandée (le texte affiché peut être coupé)
 
@@ -534,7 +535,7 @@ namespace EdS.Game
             _noticeSlab = UiKit.Image(_notice, "Cuir", UiV21Art.Panel, Color.white, Image.Type.Sliced);
             UiKit.Fill(_noticeSlab.rectTransform);
             _noticeText = UiText.Create(_notice, "Texte", UiFace.Title, 26f, UiV21Art.Parchment, TextAnchor.MiddleCenter, 2f);
-            UiKit.Fill(_noticeText.Rect, 24f);
+            UiKit.Fill(_noticeText.Rect, HudPlates.NoticePadding);
             _hintPlate = UiKit.Image(_screen, "Fond de l'indication", UiV21Art.Panel, Color.white, Image.Type.Sliced);
             _hint = Text(_hintPlate.rectTransform, "Indication", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleCenter);
             UiKit.Fill(_hint.Rect, 6f);
@@ -1219,7 +1220,8 @@ namespace EdS.Game
         }
 
         /// <summary>Texte flottant (retour de combat : dégâts, critiques, soins) : position à l'écran, couleur, âge de 0 (naissance) à 1 (effacé).</summary>
-        public void Floating(Vector3 screen, string text, Color color, float age)
+        /// <remarks><paramref name="news"/> : un grand écrit (haut fait, avis) reste sous la boussole et les annonces (HudLayoutV21.NewsHeight).</remarks>
+        public void Floating(Vector3 screen, string text, Color color, float age, bool news = false)
         {
             if (screen.z < WorldLabels.MinDepth) return;   // V3.23.20 : tout contre la caméra, projection sans valeur
             if (_floatCount == _floatPool.Count)
@@ -1231,7 +1233,9 @@ namespace EdS.Game
             UiText f = _floatPool[_floatCount++];
             f.Show(true);
             float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
-            At(f.Rect, screen.x * k, (Screen.height - screen.y) * k, 360f, 40f, 0.5f, 0.5f);
+            float y = (Screen.height - screen.y) * k;
+            if (news && _layout != null) y = _layout.NewsHeight(y, 40f * _worldScale);
+            At(f.Rect, screen.x * k, y, 360f, 40f, 0.5f, 0.5f);
             f.Value = text;
             f.Color = UiKit.Alpha(color, Mathf.Clamp01(1f - age));
             float pop = (age < 0.12f ? 1f + 1.6f * (0.12f - age) : 1f) * _worldScale;
@@ -1632,7 +1636,16 @@ namespace EdS.Game
             _banner.Show(!string.IsNullOrEmpty(banner));
             _banner.Value = banner;
             UiKit.Show(_notice, !string.IsNullOrEmpty(notice));
-            _noticeText.Value = notice;
+            if (notice != _noticeShown)
+            {
+                // Essai du 22 décembre 2026 : le cadre a une vraie marge, le texte passe sur deux lignes (HudPlates.Notice).
+                _noticeShown = notice;
+                PlateFit plate = HudPlates.Notice(notice);
+                At(_notice, 450f, 470f, plate.Width, 170f, 0.5f, 0.5f);
+                _noticeText.Size = plate.Size;
+                _noticeText.Wraps = plate.Lines > 1;
+                _noticeText.Value = plate.Text;
+            }
             UiKit.Show(_hintPlate, !string.IsNullOrEmpty(hint));
             if (string.IsNullOrEmpty(hint))
             {

@@ -27,7 +27,8 @@ namespace EdS.Game
         /// Chaque image : chaque double suit son modèle (montré seulement s'il neige, le modèle affiché et opaque) ; toutes les
         /// <see cref="WinterLook.RescanSeconds"/> s, les nouveaux modèles des deux racines en reçoivent un. Rien dans une pièce.
         /// </summary>
-        public void Sync(float deltaTime, bool indoors, Transform decor, Transform region)
+        /// <param name="stalls">Essai du 22 décembre 2026 : les bâches et le dehors des étals d'artisan (<see cref="StallView.SnowRoot"/>), ou null.</param>
+        public void Sync(float deltaTime, bool indoors, Transform decor, Transform region, Transform stalls = null)
         {
             bool snowing = !indoors && SeasonView.SnowShown > 0.001f && Material() != null;
             Follow(snowing);
@@ -46,6 +47,7 @@ namespace EdS.Game
             Prune();
             if (decor != null) _walk.Push((decor, true));
             if (region != null) _walk.Push((region, false));
+            if (stalls != null) _walk.Push((stalls, false));
             Walk();
         }
 
