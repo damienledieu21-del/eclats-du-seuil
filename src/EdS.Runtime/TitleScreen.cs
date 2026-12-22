@@ -201,6 +201,12 @@ namespace EdS.Runtime
             return Math.Min(inn, Math.Max(0f, 1f - leaving / FadeOutSeconds));
         }
 
+        /// <summary>
+        /// Essai du 22 décembre 2026 : l'interface du jeu se montre-t-elle ? Pas sous l'écran titre (<paramref name="pending"/>), même quand la partie
+        /// rouverte derrière lui est prête ; de nouveau dès qu'il s'efface sur elle (<paramref name="leaving"/>, 0 ou plus : le joueur a choisi).
+        /// </summary>
+        public static bool GameUiShown(bool pending, float leaving) => !pending || leaving >= 0f;
+
         /// <summary>Le menu répond-il aux appuis ? (l'écran est montré depuis assez longtemps)</summary>
         public static bool GestureStarts(float shown) => shown >= StartAfter;
 

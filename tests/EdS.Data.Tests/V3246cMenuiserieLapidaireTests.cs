@@ -276,9 +276,8 @@ public class V3246cMenuiserieLapidaireTests
     [Fact]
     public void Unity_couleurs_et_formes_des_metiers()
     {
-        string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "StallView.cs"));
+        // Essai du 22 décembre 2026 : bâche, nappe et pancarte du métier dans l'image des étals (V3246eEtalsTests vérifie les pièces).
         foreach (string profession in new[] { "bucheronnage", "taille_de_pierre" })
-            Assert.Equal(3, view.Split($"\"{profession}\"").Length - 1);   // rayures, teinte, forme
-        Assert.Contains("ShapeOf(s, size, out Vector3 scale)", view, StringComparison.Ordinal);
+            foreach (string cell in new[] { "toile_", "nappe_", "enseigne_" }) Assert.True(EdS.Runtime.StallAtlas.Has(cell + profession), cell + profession);
     }
 }

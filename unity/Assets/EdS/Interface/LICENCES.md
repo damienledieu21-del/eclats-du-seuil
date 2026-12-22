@@ -176,3 +176,7 @@ Les matières du HUD V2.1 (cuir des panneaux, filet d'or, rail des barres, cercl
 ## Lune fendue (V3.24.7, correctifs du 21 décembre 2026)
 
 `Resources/EdsCiel/` (`lune_fendue`, `lune_felure`, `lune_halo`) : dessinées par le code du dépôt (`scripts/atelier/lune/lune_fendue.py`), créées pour le jeu ; aucune image d'ailleurs.
+
+## Étals d'artisan (V3.24.6e)
+
+`Resources/EdsEtals/etals.jpg` (bois, toiles, nappes, pancartes, petites matières) : dessinée par le code du dépôt (`scripts/atelier/etals/etals_matieres.py`), créée pour le jeu, sans image ni service extérieur. Les mots « À LOUER » et « Rien à vendre » sont écrits avec Cinzel Decorative (OFL, voir plus haut).

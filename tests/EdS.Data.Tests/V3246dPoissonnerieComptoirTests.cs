@@ -678,8 +678,8 @@ public class V3246dPoissonnerieComptoirTests
     public void Unity_couleurs_formes_et_textes()
     {
         string root = Lot93UnityPackageTests.Root;
-        string view = File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", "StallView.cs"));
-        foreach (string profession in new[] { "peche", "minage" }) Assert.Equal(3, view.Split($"\"{profession}\"").Length - 1);
+        foreach (string profession in new[] { "peche", "minage" })
+            foreach (string cell in new[] { "toile_", "nappe_", "enseigne_" }) Assert.True(EdS.Runtime.StallAtlas.Has(cell + profession), cell + profession);
         string runtime = File.ReadAllText(Path.Combine(root, "src", "EdS.Runtime", "AdventureSession.Stalls.cs"));
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(runtime, "\"(text\\.v3246d\\.[a-z0-9_.]+)\""))
             Assert.True(Texts.Has(m.Groups[1].Value), m.Groups[1].Value);

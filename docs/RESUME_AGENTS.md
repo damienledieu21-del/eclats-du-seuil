@@ -84,6 +84,8 @@ Référence figée : `tests/EdS.Data.Tests/Fixtures/reference-0.40.0-contenu-0.6
 | Unity | `docs/UNITY.md`, `tests/EdS.Unity.CompileCheck` | `find src -name "*.asmdef"` |
 | Cadres et textes du HUD (largeur, deux lignes) | `src/EdS.Runtime/HudPlates.cs`, `HudLayoutV21.cs` | `grep -n "PromptFor" src/EdS.Runtime/HudLayoutV21.cs` |
 | Rendu de l'incendie, du seau, de la crue, de la foudre | `src/EdS.Runtime/MeteoLooks.cs` (règles, budgets), `unity/Assets/EdS/Game/MeteoView*.cs`, `FieldWheat.cs`, `MeteoParticles.cs` | `grep -n "Budget" src/EdS.Runtime/MeteoLooks.cs` |
+| Rendu des étals d'artisan (pièces en vente, pancartes, budgets) | `src/EdS.Runtime/StallLooks.cs` (table des pièces), `StallBuild.cs`, `StallShapes.cs`, `StallAtlas.cs`, `StallClients.cs`, `unity/Assets/EdS/Game/StallView.Etals.cs`, `StallView.Clients.cs`, `scripts/atelier/etals/` | `grep -n "Good(" src/EdS.Runtime/StallLooks.cs` (une pièce ajoutée à `stalls.json` y reçoit son dessin) |
+| Cours de la crue, berges, ciel d'orage ; rendu de contrôle hors de Unity | `src/EdS.Runtime/FloodCourse.cs`, `RiverDecor.cs`, `WeatherCycle.StormSky` ; `Crue.hlsl`, `CielOrage.hlsl` ; `eds apercu-crue` et `scripts/apercu_rendu.py` | `grep -n "Voir un rendu" docs/UNITY.md` |
 | Performances (audit, Profiler, F9) | `docs/PERFS.md`, `src/EdS.Runtime/PerfRules.cs` | `grep -n "PC modeste" docs/PERFS.md` |
 | Limites connues d'un lot | `docs/LIMITES_LOT_*.md` | `grep -ni "limite" docs/LIMITES_LOT_12.md` |
 | Périmètre, crédits, builds CI | `docs/PERIMETRE.md`, `docs/CREDITS.md` | `grep -n "^#" docs/PERIMETRE.md` |

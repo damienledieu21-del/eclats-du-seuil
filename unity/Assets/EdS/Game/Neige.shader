@@ -34,6 +34,7 @@ Shader "EdS/Neige"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "NeigeRouge.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _SnowColor;
@@ -111,6 +112,9 @@ Shader "EdS/Neige"
                 // Éclat discret des cristaux au soleil.
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 color += sun.color * pow(saturate(dot(normal, normalize(sun.direction + view))), 80.0h) * 0.15h * sun.shadowAttenuation;
+                // Essai du 22 décembre 2026 (« la neige vire au rose bonbon ») : le blanc renvoyait à la fois la lune rouge et l'ombre bleue de la nuit.
+                // La Nuit Rouge, elle garde sa clarté et son relief, dans un rouge sombre et terne (MoonLooks.SnowTint).
+                color = EdsNeigeRouge(color, 1.0h);
                 color = min(color, half3(0.95h, 0.96h, 0.98h));   // jamais plus clair que le blanc de l'écran
                 color = MixFog(color, input.fogFactor);
                 return half4(color, alpha);
