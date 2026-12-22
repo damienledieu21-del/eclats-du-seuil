@@ -317,6 +317,13 @@ public class SaisonsContenuTests
                 V257TestData.WithoutQuetes(story);
                 return story.ToJsonString();
             }
+            if (underground && file == "world/moon.json")   // correctifs du 21 décembre 2026 : ni les portes de leurs PNJ
+            {
+                JsonNode moon = JsonNode.Parse(text)!, reduced = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(ScenarioTestData.DataDirectory)))!;
+                V257TestData.WithoutQuetes(reduced);
+                V257TestData.WithoutHomesOfAbsent(moon, reduced);
+                return moon.ToJsonString();
+            }
             if (underground && file == "world/rares.json")   // V3.22 : sous terre, le temps ne compte plus pour les rares nommées des Vallons
             {
                 JsonNode rares = JsonNode.Parse(text)!;
