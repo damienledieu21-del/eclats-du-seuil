@@ -160,6 +160,9 @@ namespace EdS.World
             else SettleEvent(e, o, EventOutcome.Lost, WorldEventNoticeKind.Missed, notices);
         }
 
+        /// <summary>Essai du 21 décembre 2026 : le personnage porte un seau plein vers l'incendie en cours.</summary>
+        public bool CarriesBucket => _fire is FieldFire carried && carried.Outcome is null && carried.Bucket && !IsDefeated;
+
         /// <summary>
         /// V3.24.5 (relecture indépendante de la PR #409) : un champ brûle, le joueur n'a pas de seau, n'est pas au puits, et une case en feu
         /// est à sa portée : la touche d'action dit d'aller au puits. Hors de ce cas et sans geste possible (<see cref="FireActionHere"/>), la

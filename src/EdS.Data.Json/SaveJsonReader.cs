@@ -484,7 +484,7 @@ namespace EdS.Data.Json
                 ["stalls"] = (v, p) =>   // V3.24.6 : échoppes (version 46), facultatives
                 {
                     c.Present.Add("stalls");
-                    c.Stalls = ReadStalls(input, v, p);
+                    c.Stalls = ReadStalls(input, v, p, c.StallFreshPaths);
                 },
                 ["home"] = (v, p) =>   // maison du joueur (version 29), facultative
                 {
@@ -881,10 +881,12 @@ namespace EdS.Data.Json
         /// <summary>
         /// V3.24.6 (version 46) : <c>stalls</c> : <c>made</c> (pièces de ta main : <c>{ "item", "quality"?, "count" }</c>, qualité « superior »
         /// ou absente) et <c>rented</c> (échoppes louées, par identifiant), chacun facultatif mais jamais vide. Une forme invalide est signalée au
-        /// chemin, rien n'est gardé.
+        /// chemin, rien n'est gardé. V3.24.6d (version 48) : pièces fraîches (<c>fresh</c> et <c>day</c> d'une pièce de ta main, <c>day</c>
+        /// d'une case) et <c>cross</c> (commandes croisées) ; leurs chemins vont dans <paramref name="version48"/> (refusés avant la version 48).
         /// </summary>
-        private static SavedStalls? ReadStalls(JsonInput input, JsonElement v, string p)
+        private static SavedStalls? ReadStalls(JsonInput input, JsonElement v, string p, List<string> version48)
         {
+            SavedCrossOrders? cross = null;
             var made = new List<SavedMade>();
             var rented = new List<SavedStall>();
             int errors = input.Report.Errors.Count;
@@ -895,17 +897,32 @@ namespace EdS.Data.Json
                     List<string?>? list = input.ReadLimitedList(e, ep, SavedStalls.MaxMadeEntries, n => $"{n} entrées, au plus {SavedStalls.MaxMadeEntries}.", (o, op) =>
                     {
                         string? item = null, quality = null;
-                        int? count = null;
+                        int? count = null, fresh = null;
+                        long? freshDay = null;
                         if (!input.ReadFields(o, op, new Dictionary<string, Action<JsonElement, string>>
                         {
                             ["item"] = (x, xp) => item = input.Text(x, xp),
                             ["quality"] = (x, xp) => quality = input.Text(x, xp),
                             ["count"] = (x, xp) => count = input.Int32(x, xp),
+                            ["fresh"] = (x, xp) =>
+                            {
+                                version48.Add(xp);
+                                fresh = input.Int32(x, xp);
+                                if (fresh < 1) input.Report.Add(xp, ValidationCode.InvalidValue, "« fresh » est absent sans pièce fraîche.");
+                            },
+                            ["day"] = (x, xp) =>
+                            {
+                                version48.Add(xp);
+                                freshDay = input.Int64(x, xp);
+                                if (freshDay < 0) input.Report.Add(xp, ValidationCode.InvalidValue, "jour de la prise négatif.");
+                            },
                         })) return "";
+                        if (fresh != null && freshDay is null) { StallMissing(input, op + ".day", "jour de la prise"); return ""; }
+                        if (freshDay != null && fresh is null) { StallMissing(input, op + ".fresh", "pièces fraîches"); return ""; }
                         if (item is null) { StallMissing(input, op + ".item", "objet"); return ""; }
                         if (count is null) { StallMissing(input, op + ".count", "quantité"); return ""; }
                         if (!(StallQuality(input, quality, op + ".quality", allowMasterwork: false) is ItemQuality q)) return "";
-                        try { made.Add(new SavedMade(item, q, count.Value)); }
+                        try { made.Add(new SavedMade(item, q, count.Value, fresh ?? 0, freshDay ?? -1)); }
                         catch (ArgumentException x) { input.Report.Add(op, ValidationCode.InvalidValue, x.Message); }
                         return item;
                     });
@@ -918,17 +935,38 @@ namespace EdS.Data.Json
                     foreach (JsonProperty stall in input.UniqueProperties(e, ep))
                     {
                         if (++count > SavedStalls.MaxStalls) { input.Report.Add(ep, ValidationCode.LimitExceeded, $"au plus {SavedStalls.MaxStalls} échoppes."); return; }
-                        if (ReadStall(input, stall.Name, stall.Value, ep + "." + stall.Name) is SavedStall s) rented.Add(s);
+                        if (ReadStall(input, stall.Name, stall.Value, ep + "." + stall.Name, version48) is SavedStall s) rented.Add(s);
                     }
                     if (count == 0) input.Report.Add(ep, ValidationCode.InvalidValue, "aucune échoppe : le champ est absent quand il n'y en a pas.");
                 },
+                ["cross"] = (e, ep) =>
+                {
+                    version48.Add(ep);
+                    SavedStallOrder? order = null;
+                    long? taken = null;
+                    int? done = null;
+                    if (!input.ReadFields(e, ep, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["order"] = (x, xp) => order = ReadStallOrder(input, x, xp),
+                        ["taken"] = (x, xp) => taken = input.Int64(x, xp),
+                        ["done"] = (x, xp) =>
+                        {
+                            done = input.Int32(x, xp);
+                            if (done < 1) input.Report.Add(xp, ValidationCode.InvalidValue, "« done » est absent tant qu'aucune commande croisée n'a été livrée.");
+                        },
+                    })) return;
+                    if (taken is null) { StallMissing(input, ep + ".taken", "jour où la commande croisée a été prise"); return; }
+                    if (taken < 0) { input.Report.Add(ep + ".taken", ValidationCode.InvalidValue, "jour négatif."); return; }
+                    try { cross = new SavedCrossOrders(order, taken.Value, done ?? 0); }
+                    catch (ArgumentException x) { input.Report.Add(ep, ValidationCode.InvalidValue, x.Message); }
+                },
             });
             if (!read || input.Report.Errors.Count != errors) return null;
-            try { return new SavedStalls(made, rented); }
+            try { return new SavedStalls(made, rented, cross); }
             catch (ArgumentException x) { input.Report.Add(p, ValidationCode.InvalidValue, x.Message); return null; }
         }
 
-        private static SavedStall? ReadStall(JsonInput input, string id, JsonElement v, string p)
+        private static SavedStall? ReadStall(JsonInput input, string id, JsonElement v, string p, List<string> version48)
         {
             int? reputation = null, served = null, sold = null, clerk = null, orders = null;
             long? day = null, earned = null, taken = null;
@@ -958,6 +996,7 @@ namespace EdS.Data.Json
                     {
                         string? item = null, quality = null;
                         int? count = null;
+                        long? freshDay = null;
                         bool? signed = null;
                         if (!input.ReadFields(o, op, new Dictionary<string, Action<JsonElement, string>>
                         {
@@ -969,29 +1008,22 @@ namespace EdS.Data.Json
                                 if (signed == false) input.Report.Add(yp, ValidationCode.InvalidValue, "« signed » s'écrit seulement vrai (absent : sans marque).");
                             },
                             ["count"] = (y, yp) => count = input.Int32(y, yp),
+                            ["day"] = (y, yp) =>
+                            {
+                                version48.Add(yp);
+                                freshDay = input.Int64(y, yp);
+                                if (freshDay < 0) input.Report.Add(yp, ValidationCode.InvalidValue, "« day » (jour de la prise) est absent pour une pièce sans fraîcheur.");
+                            },
                         })) return "";
                         if (item is null) { StallMissing(input, op + ".item", "objet"); return ""; }
                         if (count is null) { StallMissing(input, op + ".count", "quantité"); return ""; }
                         if (!(StallQuality(input, quality, op + ".quality", allowMasterwork: true) is ItemQuality q)) return "";
-                        try { slots.Add(new SavedStallSlot(item, q, signed == true, count.Value)); }
+                        try { slots.Add(new SavedStallSlot(item, q, signed == true, count.Value, freshDay ?? -1)); }
                         catch (ArgumentException ex) { input.Report.Add(op, ValidationCode.InvalidValue, ex.Message); }
                         return item;
                     });
                 },
-                ["order"] = (x, xp) =>
-                {
-                    string? oid = null;
-                    long? due = null;
-                    if (!input.ReadFields(x, xp, new Dictionary<string, Action<JsonElement, string>>
-                    {
-                        ["id"] = (y, yp) => oid = input.Text(y, yp),
-                        ["due"] = (y, yp) => due = input.Int64(y, yp),
-                    })) return;
-                    if (oid is null) { StallMissing(input, xp + ".id", "commande"); return; }
-                    if (due is null) { StallMissing(input, xp + ".due", "dernier jour"); return; }
-                    try { order = new SavedStallOrder(oid, due.Value); }
-                    catch (ArgumentException ex) { input.Report.Add(xp, ValidationCode.InvalidValue, ex.Message); }
-                },
+                ["order"] = (x, xp) => order = ReadStallOrder(input, x, xp),
                 ["taken"] = (x, xp) => taken = input.Int64(x, xp),
                 ["orders"] = (x, xp) => orders = input.Int32(x, xp),
                 ["feasts"] = (x, xp) =>
@@ -1015,6 +1047,22 @@ namespace EdS.Data.Json
                     taken ?? -1, orders ?? 0, feasts);
             }
             catch (ArgumentException ex) { input.Report.Add(p, ValidationCode.InvalidValue, ex.Message); return null; }
+        }
+
+        /// <summary>V3.24.6 : commande acceptée (<c>{ "id", "due" }</c>), ou null (refusée au chemin) ; V3.24.6d : aussi d'une commande croisée.</summary>
+        private static SavedStallOrder? ReadStallOrder(JsonInput input, JsonElement x, string xp)
+        {
+            string? oid = null;
+            long? due = null;
+            if (!input.ReadFields(x, xp, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["id"] = (y, yp) => oid = input.Text(y, yp),
+                ["due"] = (y, yp) => due = input.Int64(y, yp),
+            })) return null;
+            if (oid is null) { StallMissing(input, xp + ".id", "commande"); return null; }
+            if (due is null) { StallMissing(input, xp + ".due", "dernier jour"); return null; }
+            try { return new SavedStallOrder(oid, due.Value); }
+            catch (ArgumentException ex) { input.Report.Add(xp, ValidationCode.InvalidValue, ex.Message); return null; }
         }
 
         /// <summary>V3.24.6 : qualité écrite d'une pièce de l'échoppe (absente : normale), ou null (refusée au chemin).</summary>
@@ -1282,7 +1330,9 @@ namespace EdS.Data.Json
             if (stalls.Made.Count > 0)
                 parts.Add("\"made\": [" + string.Join(", ", stalls.Made.Select(m => "{\"item\": \"" + m.Item + "\""
                     + (m.Quality == ItemQuality.Normal ? "" : ", \"quality\": \"" + SaveValidator.QualityId(m.Quality) + "\"")
-                    + ", \"count\": " + m.Count.ToString(CultureInfo.InvariantCulture) + "}")) + "]");
+                    + ", \"count\": " + m.Count.ToString(CultureInfo.InvariantCulture)
+                    + (m.Fresh > 0 ? ", \"fresh\": " + m.Fresh.ToString(CultureInfo.InvariantCulture) + ", \"day\": " + m.FreshDay.ToString(CultureInfo.InvariantCulture) : "")
+                    + "}")) + "]");
             if (stalls.Rented.Count > 0)
                 parts.Add("\"rented\": {" + string.Join(", ", stalls.Rented.Select(s =>
                 {
@@ -1298,7 +1348,8 @@ namespace EdS.Data.Json
                     if (s.Held) f.Add("\"held\": true");
                     f.Add("\"slots\": [" + string.Join(", ", s.Slots.Select(x => "{\"item\": \"" + x.Item + "\""
                         + (x.Quality == ItemQuality.Normal ? "" : ", \"quality\": \"" + SaveValidator.QualityId(x.Quality) + "\"")
-                        + (x.Signed ? ", \"signed\": true" : "") + ", \"count\": " + x.Count.ToString(CultureInfo.InvariantCulture) + "}")) + "]");
+                        + (x.Signed ? ", \"signed\": true" : "") + ", \"count\": " + x.Count.ToString(CultureInfo.InvariantCulture)
+                        + (x.FreshDay >= 0 ? ", \"day\": " + x.FreshDay.ToString(CultureInfo.InvariantCulture) : "") + "}")) + "]");
                     if (s.Order is SavedStallOrder o)
                         f.Add("\"order\": {\"id\": \"" + o.Id + "\", \"due\": " + o.Due.ToString(CultureInfo.InvariantCulture) + "}");
                     if (s.Taken >= 0) f.Add("\"taken\": " + s.Taken.ToString(CultureInfo.InvariantCulture));
@@ -1308,6 +1359,15 @@ namespace EdS.Data.Json
                             .Select(e => "\"" + e.Key + "\": " + e.Value.ToString(CultureInfo.InvariantCulture))) + "}");
                     return "\"" + s.Id + "\": {" + string.Join(", ", f) + "}";
                 })) + "}");
+            if (!stalls.Cross.IsEmpty)   // V3.24.6d (version 48)
+            {
+                var x = new List<string>();
+                if (stalls.Cross.Order is SavedStallOrder c)
+                    x.Add("\"order\": {\"id\": \"" + c.Id + "\", \"due\": " + c.Due.ToString(CultureInfo.InvariantCulture) + "}");
+                x.Add("\"taken\": " + stalls.Cross.Taken.ToString(CultureInfo.InvariantCulture));
+                if (stalls.Cross.Done > 0) x.Add("\"done\": " + stalls.Cross.Done.ToString(CultureInfo.InvariantCulture));
+                parts.Add("\"cross\": {" + string.Join(", ", x) + "}");
+            }
             b.Append("      \"stalls\": {").Append(string.Join(", ", parts)).Append("},\n");
         }
 

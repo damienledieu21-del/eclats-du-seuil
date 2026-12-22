@@ -124,9 +124,11 @@ namespace EdS.Runtime
         /// <summary>V3.19 : le catalogue de l'exploration récompensée, ou null.</summary>
         public ExplorationBook? Exploration => _exploration;
 
-        /// <summary>V3.19 : quelque chose de l'exploration à portée de la touche d'action (trésor, pierre, élément d'énigme, trace).</summary>
-        public bool DiscoveryInReach => !World.IsDefeated && (World.TreasureInReach != null || World.StoneInReach != null || World.PuzzleElementInReach != null
-            || World.TraceInReach != null || World.BellInReach != null || World.EchoInReach != null);   // V3.24.8 : un Écho-souvenir
+        /// <summary>
+        /// V3.19 : la touche d'action va à l'exploration (trésor, pierre, élément d'énigme, trace, cloche, Écho) : c'est elle la plus proche
+        /// (<see cref="NearestAction"/> ; essai du 21 décembre 2026 : un piège, la pierre ou le sceau plus près passent avant).
+        /// </summary>
+        public bool DiscoveryInReach => NearestAction?.IsDiscovery == true;
 
         /// <summary>V3.24.1 : coups de cloche sonnés dans la session (le son : l'affichage joue <see cref="LastBellTone"/> quand il change).</summary>
         public int BellStrikes { get; private set; }
@@ -159,17 +161,20 @@ namespace EdS.Runtime
 
         private string? ComputeExplorationHint()
         {
-            if (World.IsDefeated) return null;
-            if (World.TreasureInReach is Treasure t) return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.treasure.open_hint"), Text(t.Name));
-            if (World.StoneInReach is EngravedStone s) return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.stone.read_hint"), Text(s.Name));
-            if (World.PuzzleElementInReach is (Puzzle z, PuzzleElement e))
-                return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.puzzle.verb." + z.Look), Text(e.Name));
-            if (World.TraceInReach is (Hunt h, int stage, HuntStep _))
-                return Text(stage < h.Traces ? "text.ui.v319.hunt.examine_hint" : stage == h.BeastSlain || h.Beast is null && stage == h.Traces ? "text.ui.v319.hunt.den_search_hint" : "text.ui.v319.hunt.den_hint");
-            if (World.BellInReach is Bell b)   // V3.24.1
-                return string.Format(CultureInfo.InvariantCulture, Text(World.Discovered(b.Key) ? "text.ui.v3241.bell.again_hint" : "text.ui.v3241.bell.ring_hint"), Text(b.Name));
-            if (World.EchoInReach is EchoMemory echo)   // V3.24.8
-                return string.Format(CultureInfo.InvariantCulture, Text(World.Discovered(echo.Key) ? "text.ui.v3248.echo.again_hint" : "text.ui.v3248.echo.watch_hint"), Text(echo.Name));
+            switch (Nearest?.Subject)
+            {
+                case Treasure t: return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.treasure.open_hint"), Text(t.Name));
+                case EngravedStone s: return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.stone.read_hint"), Text(s.Name));
+                case ValueTuple<Puzzle, PuzzleElement> z:
+                    return string.Format(CultureInfo.InvariantCulture, Text("text.ui.v319.puzzle.verb." + z.Item1.Look), Text(z.Item2.Name));
+                case ValueTuple<Hunt, int> trace:
+                    (Hunt h, int stage) = trace;
+                    return Text(stage < h.Traces ? "text.ui.v319.hunt.examine_hint" : stage == h.BeastSlain || h.Beast is null && stage == h.Traces ? "text.ui.v319.hunt.den_search_hint" : "text.ui.v319.hunt.den_hint");
+                case Bell b:   // V3.24.1
+                    return string.Format(CultureInfo.InvariantCulture, Text(World.Discovered(b.Key) ? "text.ui.v3241.bell.again_hint" : "text.ui.v3241.bell.ring_hint"), Text(b.Name));
+                case EchoMemory echo:   // V3.24.8
+                    return string.Format(CultureInfo.InvariantCulture, Text(World.Discovered(echo.Key) ? "text.ui.v3248.echo.again_hint" : "text.ui.v3248.echo.watch_hint"), Text(echo.Name));
+            }
             return null;
         }
 
@@ -190,13 +195,16 @@ namespace EdS.Runtime
         public bool InteractDiscovery()
         {
             if (Dialogue != null || World.IsDefeated) return false;
-            _explorationLines = default;   // l'indication et la ligne d'état changent avec le coup joué
-            if (World.TreasureInReach is Treasure t) return OpenTreasure(t);
-            if (World.StoneInReach is EngravedStone s) return ReadStone(s);
-            if (World.PuzzleElementInReach is (Puzzle z, PuzzleElement e)) return UsePuzzle(z, e);
-            if (World.TraceInReach is (Hunt h, int _, HuntStep _)) return ExamineTrace(h);
-            if (World.BellInReach is Bell b) return RingBell(b);   // V3.24.1
-            if (World.EchoInReach is EchoMemory echo) return WatchEcho(echo);   // V3.24.8
+            ForgetNearest();   // l'indication et la ligne d'état changent avec le coup joué
+            switch (NearestAction?.Subject)   // le choix de l'indication (essai du 21 décembre 2026)
+            {
+                case Treasure t: return OpenTreasure(t);
+                case EngravedStone s: return ReadStone(s);
+                case ValueTuple<Puzzle, PuzzleElement> z: return UsePuzzle(z.Item1, z.Item2);
+                case ValueTuple<Hunt, int> trace: return ExamineTrace(trace.Item1);
+                case Bell b: return RingBell(b);   // V3.24.1
+                case EchoMemory echo: return WatchEcho(echo);   // V3.24.8
+            }
             return false;
         }
 
@@ -394,7 +402,7 @@ namespace EdS.Runtime
         {
             tried = false;
             if (World.IsDefeated || _exploration is null) return false;
-            _explorationLines = default;
+            ForgetNearest();
             IReadOnlyList<Treasure> found = World.Search();
             if (found.Count > 0)
             {

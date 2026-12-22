@@ -107,6 +107,28 @@ namespace EdS.Runtime
         public static bool Shown(bool speaker, bool gone, bool night, bool awakeAtNight, bool sheltering, bool staysOutInRain, bool away) =>
             speaker ? !gone : (!night || awakeAtNight) && (!sheltering || staysOutInRain) && !away && !gone;
 
+        /// <summary>
+        /// Correctifs du 21 décembre 2026 : minutes du monde laissées aux passants, à partir de 22 h, pour rentrer à pied la Nuit Rouge (3 min
+        /// 45 s en vrai) ; ensuite (ou pour une partie reprise plus tard dans la nuit), ils sont chez eux.
+        /// </summary>
+        public const int RedNightWalk = 30;
+
+        /// <summary>La Nuit Rouge, les passants sont en train de rentrer (de 22 h à 22 h 30).</summary>
+        public static bool WalkingHome(int minute) => minute >= VillageLife.RedNightFrom && minute < VillageLife.RedNightFrom + RedNightWalk;
+
+        /// <summary>
+        /// Correctifs du 21 décembre 2026 : un corps de villageois est montré une nuit de lune fendue : un PNJ qui parle, comme toujours ; un
+        /// passant (veilleur compris), seulement le temps de rentrer (<see cref="WalkingHome"/>), jusqu'à sa porte (<paramref name="away"/>).
+        /// </summary>
+        public static bool ShownOnRedNight(bool speaker, bool gone, int minute, bool away) => speaker ? !gone : WalkingHome(minute) && !away && !gone;
+
+        /// <summary>
+        /// Correctifs du 21 décembre 2026 : où rentre un passant la Nuit Rouge : à la maison la plus proche, où il entre ; null sans maison dans
+        /// la zone.
+        /// </summary>
+        public static VillagerGoal? Home(StyleVillager villager, VillageSpots? spots) =>
+            spots is null ? null : Away(villager, VillagerErrand.Lunch, spots);
+
         /// <summary>Fenêtres des courses (minutes du jour du monde), avant le décalage propre à chacun.</summary>
         public const int MarketFrom = 9 * 60, MarketTo = 10 * 60 + 30, LunchFrom = 12 * 60, LunchTo = 13 * 60 + 15, TavernFrom = 19 * 60, TavernTo = 21 * 60 + 45;
 

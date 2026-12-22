@@ -232,14 +232,29 @@ namespace EdS.Game
         /// Essai réaliste 6, étape 2 : système d'évènements de uGUI (clics et survol des écrans), créé une fois s'il n'y en a pas ; il lit
         /// la souris et le doigt par l'ancien gestionnaire d'entrées, celui du jeu.
         /// </summary>
+        /// <remarks>
+        /// Correctifs du 21 décembre 2026 (« There are 2 event systems in the scene » à chaque image) : pendant le logo et l'écran titre, le
+        /// jeu coupe l'EventSystem (<c>EdsGame.LockInput</c>) : coupé, il n'est plus <c>EventSystem.current</c>, et un écran créé dessous en
+        /// faisait un second, actif sous le titre, puis en double après lui. On regarde donc s'il en existe un, coupé ou non, et on n'en crée
+        /// jamais un autre ; celui du titre est rendu par le même verrou.
+        /// </remarks>
         public static void EnsureEvents()
         {
-            if (EventSystem.current != null) return;
+            if (EventSystem.current != null || _events != null) return;
+            EventSystem[] there = Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None);   // un composant coupé est trouvé aussi
+            if (there.Length > 0)
+            {
+                _events = there[0];
+                return;
+            }
             var go = new GameObject("Évènements de l'interface");
             Object.DontDestroyOnLoad(go);
-            go.AddComponent<EventSystem>();
+            _events = go.AddComponent<EventSystem>();
             go.AddComponent<StandaloneInputModule>();
         }
+
+        /// <summary>Le seul système d'évènements du jeu (gardé même quand il est coupé).</summary>
+        private static EventSystem _events;
 
         /// <summary>
         /// Rend <paramref name="target"/> cliquable : clic (gauche ou doigt), clic droit, survol ; le graphisme reçoit les rayons (une image

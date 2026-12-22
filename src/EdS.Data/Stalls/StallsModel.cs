@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using EdS.Data.Crafting;
 using EdS.Data.Feasts;
+using EdS.Data.Fishing;
 using EdS.Data.Items;
 using EdS.Data.Merchants;
 using EdS.Data.Saves;
@@ -37,6 +38,36 @@ namespace EdS.Data.Stalls
         public string? Provost { get; set; }
 
         public List<ArtisanStallData?>? Stalls { get; set; }
+
+        /// <summary>V3.24.6d (version 4) : commandes croisées entre métiers.</summary>
+        public StallCrossData? Cross { get; set; }
+    }
+
+    /// <summary>V3.24.6d (version 4) : commandes croisées : chance par jour et liste.</summary>
+    public sealed class StallCrossData
+    {
+        public int? Percent { get; set; }
+        public List<StallCrossOrderData?>? Orders { get; set; }
+    }
+
+    public sealed class StallCrossOrderData
+    {
+        public string? Id { get; set; }
+        public string? From { get; set; }
+        public List<StallCrossPartData?>? Parts { get; set; }
+        public int? Days { get; set; }
+        public long? Reward { get; set; }
+        public int? Reputation { get; set; }
+        public int? Weight { get; set; }
+        public List<string?>? Seasons { get; set; }
+        public List<string?>? Facts { get; set; }
+    }
+
+    public sealed class StallCrossPartData
+    {
+        public string? Stall { get; set; }
+        public string? Item { get; set; }
+        public int? Count { get; set; }
     }
 
     public sealed class StallQualityData
@@ -99,6 +130,9 @@ namespace EdS.Data.Stalls
         public string? Item { get; set; }
         public long? Price { get; set; }
         public int? Weight { get; set; }
+
+        /// <summary>V3.24.6d (version 4) : prix d'une pièce prise le jour même, en pour cent de <see cref="Price"/> (poissons).</summary>
+        public int? FreshPercent { get; set; }
     }
 
     public sealed class StallOrderData
@@ -115,6 +149,9 @@ namespace EdS.Data.Stalls
         public string? Festival { get; set; }
         public string? Activity { get; set; }
         public List<string?>? Seasons { get; set; }
+
+        /// <summary>V3.24.6c (version 3) : faits que le personnage doit tous connaître (une maison reconstruite…).</summary>
+        public List<string?>? Facts { get; set; }
     }
 
     // --- Catalogue validé --------------------------------------------------------------------------------------------------------
@@ -191,8 +228,15 @@ namespace EdS.Data.Stalls
         /// <summary>Poids de l'objet dans les envies des clients (plus il est grand, plus on le demande).</summary>
         public int Weight { get; }
 
-        internal StallGood(string item, long price, int weight)
+        /// <summary>V3.24.6d : prix d'une pièce fraîche (prise le jour même), en pour cent du prix ; 100 : la pièce n'a pas de fraîcheur.</summary>
+        public int FreshPercent { get; }
+
+        /// <summary>V3.24.6d : la fraîcheur de la pièce compte (un poisson).</summary>
+        public bool Freshens => FreshPercent > 100;
+
+        internal StallGood(string item, long price, int weight, int freshPercent = 100)
         {
+            FreshPercent = freshPercent;
             Item = item;
             Price = price;
             Weight = weight;
@@ -203,7 +247,8 @@ namespace EdS.Data.Stalls
     /// V3.24.6 : une commande spéciale possible : qui la passe (<see cref="From"/>, texte), l'objet, la quantité, la qualité au moins, le
     /// délai en jours du monde, la récompense (cuivre, réputation de métier) et son poids parmi les commandes du jour. Une commande de fête
     /// (<see cref="Festival"/>) ne s'offre que pendant sa fête, une fois par édition, et compte pour l'activité <see cref="Activity"/> de la fête
-    /// (sa monnaie). <see cref="Seasons"/> : saisons où elle s'offre (vide : toutes).
+    /// (sa monnaie). <see cref="Seasons"/> : saisons où elle s'offre (vide : toutes). V3.24.6c (version 3) : <see cref="Facts"/>, faits que le
+    /// personnage doit tous connaître (les gens d'une maison reconstruite ne commandent qu'une fois son chantier fini ; vide : aucun).
     /// </summary>
     public sealed class StallOrder
     {
@@ -220,8 +265,11 @@ namespace EdS.Data.Stalls
         public string? Activity { get; }
         public IReadOnlyList<string> Seasons { get; }
 
+        /// <summary>V3.24.6c : faits voulus pour que la commande s'offre (vide : aucun).</summary>
+        public IReadOnlyList<string> Facts { get; }
+
         internal StallOrder(string id, string from, string item, int count, ItemQuality quality, int days, long reward, int reputation, int weight,
-            string? festival, string? activity, IEnumerable<string> seasons)
+            string? festival, string? activity, IEnumerable<string> seasons, IEnumerable<string>? facts = null)
         {
             Id = id;
             From = from;
@@ -235,10 +283,18 @@ namespace EdS.Data.Stalls
             Festival = festival;
             Activity = activity;
             Seasons = Frozen.List(seasons, nameof(seasons));
+            Facts = Frozen.List(facts ?? Array.Empty<string>(), nameof(facts));
         }
 
         /// <summary>La commande s'offre à la saison <paramref name="season"/>.</summary>
         public bool InSeason(string season) => Seasons.Count == 0 || Seasons.Contains(season);
+
+        /// <summary>V3.24.6c : tous les faits voulus sont connus (<paramref name="knows"/> null : aucun fait connu).</summary>
+        public bool Known(Func<string, bool>? knows)
+        {
+            for (int i = 0; i < Facts.Count; i++) if (knows is null || !knows(Facts[i])) return false;
+            return true;
+        }
     }
 
     /// <summary>
@@ -335,6 +391,64 @@ namespace EdS.Data.Stalls
         public StallTier TierOf(int reputation) => Tiers[TierIndex(reputation)];
     }
 
+    /// <summary>V3.24.6d : la part d'un métier dans une commande croisée : l'échoppe, une de ses pièces et combien.</summary>
+    public sealed class StallCrossPart
+    {
+        public string Stall { get; }
+        public string Item { get; }
+        public int Count { get; }
+
+        internal StallCrossPart(string stall, string item, int count)
+        {
+            Stall = stall;
+            Item = item;
+            Count = count;
+        }
+    }
+
+    /// <summary>
+    /// V3.24.6d (décision 10 de Damien du 19 décembre 2026, 20 h 30) : une commande croisée, qui demande des pièces de plusieurs métiers (un
+    /// mariage : pièce montée, meubles, alliances) : qui la passe, ses parts (une par échoppe, au moins deux), le délai en jours du monde, la
+    /// récompense (plus grosse que les pièces vendues une à une) et la réputation de métier gagnée dans <b>chaque</b> échoppe concernée. Elle ne
+    /// s'offre qu'une fois toutes ces échoppes louées, auprès du prévôt du marché.
+    /// </summary>
+    public sealed class StallCrossOrder
+    {
+        public string Id { get; }
+        public string From { get; }
+        public IReadOnlyList<StallCrossPart> Parts { get; }
+        public int Days { get; }
+        public long Reward { get; }
+        public int Reputation { get; }
+        public int Weight { get; }
+        public IReadOnlyList<string> Seasons { get; }
+        public IReadOnlyList<string> Facts { get; }
+
+        internal StallCrossOrder(string id, string from, IEnumerable<StallCrossPart> parts, int days, long reward, int reputation, int weight,
+            IEnumerable<string> seasons, IEnumerable<string> facts)
+        {
+            Id = id;
+            From = from;
+            Parts = Frozen.List(parts, nameof(parts));
+            Days = days;
+            Reward = reward;
+            Reputation = reputation;
+            Weight = weight;
+            Seasons = Frozen.List(seasons, nameof(seasons));
+            Facts = Frozen.List(facts, nameof(facts));
+        }
+
+        /// <summary>La commande peut s'offrir : saison, faits connus et échoppes toutes louées.</summary>
+        public bool Open(string season, Func<string, bool> rented, Func<string, bool>? knows)
+        {
+            if (rented is null) throw new ArgumentNullException(nameof(rented));
+            if (Seasons.Count > 0 && !Seasons.Contains(season)) return false;
+            for (int i = 0; i < Facts.Count; i++) if (knows is null || !knows(Facts[i])) return false;
+            for (int i = 0; i < Parts.Count; i++) if (!rented(Parts[i].Stall)) return false;
+            return true;
+        }
+    }
+
     /// <summary>V3.24.6 : le catalogue des échoppes, validé (immuable).</summary>
     public sealed class StallsBook
     {
@@ -353,8 +467,23 @@ namespace EdS.Data.Stalls
         /// </summary>
         public string? Provost { get; }
 
-        internal StallsBook(int schemaVersion, string contentVersion, int superior, int masterwork, IEnumerable<ArtisanStall> stalls, string? provost = null)
+        /// <summary>V3.24.6d : chance qu'une commande croisée s'offre un jour donné (pour cent), et les commandes croisées.</summary>
+        public int CrossPercent { get; }
+
+        public IReadOnlyList<StallCrossOrder> CrossOrders { get; }
+
+        /// <summary>V3.24.6d : la commande croisée <paramref name="id"/>, ou null.</summary>
+        public StallCrossOrder? CrossOrder(string? id)
         {
+            for (int i = 0; i < CrossOrders.Count; i++) if (CrossOrders[i].Id == id) return CrossOrders[i];
+            return null;
+        }
+
+        internal StallsBook(int schemaVersion, string contentVersion, int superior, int masterwork, IEnumerable<ArtisanStall> stalls, string? provost = null,
+            int crossPercent = 0, IEnumerable<StallCrossOrder>? crossOrders = null)
+        {
+            CrossPercent = crossPercent;
+            CrossOrders = Frozen.List(crossOrders ?? Array.Empty<StallCrossOrder>(), nameof(crossOrders));
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
             SuperiorPercent = superior;
@@ -402,6 +531,15 @@ namespace EdS.Data.Stalls
         public ItemCatalog? Items { get; set; }
         public CraftingBook? Crafting { get; set; }
         public FeastBook? Feasts { get; set; }
+
+        /// <summary>
+        /// V3.24.6c : faits que le monde fait apprendre hors de l'histoire (<see cref="StoryBook.WorldFacts"/> : chantiers des lieux…) ; null : les
+        /// faits d'une commande ne sont pas vérifiés.
+        /// </summary>
+        public IReadOnlyCollection<string>? WorldFacts { get; set; }
+
+        /// <summary>V3.24.6d : la pêche (un poisson pêché est de la main du métier <see cref="StallsValidator.FishingProfession"/>) ; null : non vérifié.</summary>
+        public FishingBook? Fishing { get; set; }
     }
 
     /// <summary>
@@ -411,16 +549,31 @@ namespace EdS.Data.Stalls
     /// (planchers croissants depuis 0, cases qui ne diminuent pas), une demande bornée, des pièces faites par le métier (recette ou récolte),
     /// chacune vendue par une seule échoppe, et des commandes (pièce de l'échoppe, qualité possible, fête et activité de fête connues).
     /// V3.24.6b (version 2 ; la version 1 est encore lue) : le prévôt du marché <c>provost</c> (facultatif), un PNJ connu de l'histoire.
+    /// V3.24.6c (version 3 ; les versions 1 et 2 sont encore lues) : <c>facts</c> sur une commande, 1 à <see cref="MaxOrderFacts"/> faits que
+    /// l'histoire ou le monde peut faire apprendre (<c>fact.rebuild.&lt;lieu&gt;.done</c> : une maison reconstruite).
+    /// V3.24.6d (version 4 ; les versions 1 à 3 sont encore lues) : <c>goods[].freshPercent</c> (prix d'un poisson du jour) et <c>cross</c>
+    /// (commandes croisées, avec un prévôt : au moins deux parts d'échoppes différentes, une récompense plus grosse que leurs pièces vendues).
     /// </summary>
     public static class StallsValidator
     {
         public const string Kind = "stalls";
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 4;
+
+        /// <summary>V3.24.6b : version du prévôt du marché ; V3.24.6c : version des faits d'une commande.</summary>
+        public const int ProvostSince = 2, OrderFactsSince = 3;
+
+        /// <summary>V3.24.6d : version de la fraîcheur et des commandes croisées.</summary>
+        public const int CrossSince = 4;
+
+        /// <summary>V3.24.6d : métier dont les prises de la pêche sont les pièces de ta main.</summary>
+        public const string FishingProfession = "peche";
+
+        public const int MaxCrossOrders = 16, MinCrossParts = 2, MaxCrossParts = 7, MinFreshPercent = 101, MaxFreshPercent = 300;
 
         /// <summary>V3.24.6b : la version 1 (V3.24.6, sans prévôt : on loue à l'étal) est encore lue.</summary>
         public const int FirstSchemaVersion = 1;
 
-        public const int MaxStalls = SavedStalls.MaxStalls, MaxGoods = 32, MaxTiers = 8, MaxOrders = 32, MaxSeasons = 4;
+        public const int MaxStalls = SavedStalls.MaxStalls, MaxGoods = 32, MaxTiers = 8, MaxOrders = 32, MaxSeasons = 4, MaxOrderFacts = 4;
 
         /// <summary>Bornes des valeurs (techniques).</summary>
         public const long MaxPrice = 100_000, MaxRent = 1_000_000, MaxCap = 1_000_000, MaxReward = 100_000;
@@ -444,14 +597,15 @@ namespace EdS.Data.Stalls
             if (zones is null) throw new ArgumentNullException(nameof(zones));
             StallsReferences refs = references ?? new StallsReferences();
             ValidationReport r = report ?? new ValidationReport();
-            int version = document.SchemaVersion == FirstSchemaVersion ? FirstSchemaVersion : CurrentSchemaVersion;   // V3.24.6b : la version 1 est encore lue
+            // V3.24.6b, V3.24.6c : les versions d'avant sont encore lues.
+            int version = document.SchemaVersion is int given && given >= FirstSchemaVersion && given < CurrentSchemaVersion ? given : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new StallsLoadResult(r, null);
             if (!(document.Data is StallsData d)) { Missing(r, "$.data", "données"); return new StallsLoadResult(r, null); }
             // V3.24.6b : le prévôt du marché (version 2), un PNJ de l'histoire.
             if (d.Provost != null)
             {
-                if (version < 2) r.Add("$.data.provost", ValidationCode.UnknownField, $"champ inconnu en version {version} (prévôt du marché : version 2).");
+                if (version < ProvostSince) r.Add("$.data.provost", ValidationCode.UnknownField, $"champ inconnu en version {version} (prévôt du marché : version {ProvostSince}).");
                 else if (d.Provost.Length > 200 || !NpcId.IsMatch(d.Provost)) r.Add("$.data.provost", ValidationCode.InvalidValue, $"prévôt « {d.Provost} » mal formé : « npc.… ».");
                 else if (refs.Story != null && !refs.Story.HasNpc(d.Provost)) r.Add("$.data.provost", ValidationCode.UnknownReference, $"prévôt « {d.Provost} » inconnu de l'histoire.");
             }
@@ -479,15 +633,109 @@ namespace EdS.Data.Stalls
                 {
                     string p = $"$.data.stalls[{i}]";
                     if (!(d.Stalls[i] is ArtisanStallData x)) { Missing(r, p, "échoppe"); continue; }
-                    if (Stall(r, x, p, known, refs, ids, professions, sold) is ArtisanStall s) stalls.Add(s);
+                    if (Stall(r, x, p, version, known, refs, ids, professions, sold) is ArtisanStall s) stalls.Add(s);
+                }
+            }
+
+            int crossPercent = 0;
+            var crossOrders = new List<StallCrossOrder>();
+            if (d.Cross != null)
+            {
+                const string p = "$.data.cross";
+                if (version < CrossSince) r.Add(p, ValidationCode.UnknownField, $"champ inconnu en version {version} (commandes croisées : version {CrossSince}).");
+                else if (d.Provost is null) r.Add(p, ValidationCode.InvalidValue, "des commandes croisées demandent un prévôt du marché (provost), auprès de qui elles se prennent.");
+                else
+                {
+                    crossPercent = Count(r, d.Cross.Percent, p + ".percent", "chance d'une commande croisée par jour", 0, 100);
+                    crossOrders = CrossOrders(r, d.Cross.Orders, p + ".orders", version, stalls, d.Stalls, refs);
                 }
             }
 
             if (!r.IsValid) return new StallsLoadResult(r, null);
-            return new StallsLoadResult(r, new StallsBook(version, document.ContentVersion!, superior, masterwork, stalls, d.Provost));
+            return new StallsLoadResult(r, new StallsBook(version, document.ContentVersion!, superior, masterwork, stalls, d.Provost, crossPercent, crossOrders));
         }
 
-        private static ArtisanStall? Stall(ValidationReport r, ArtisanStallData x, string p, HashSet<string> known, StallsReferences refs,
+        /// <summary>
+        /// V3.24.6d (version 4) : commandes croisées : 2 à 7 parts d'échoppes différentes du catalogue, chacune une de ses pièces ; la récompense
+        /// dépasse ce que valent ces pièces vendues une à une au palier neutre (décision 10 de Damien : une récompense plus grosse). Les sommes
+        /// tiennent toujours : au plus 7 parts de 20 pièces à 100 000 cuivre et 300 %.
+        /// </summary>
+        private static List<StallCrossOrder> CrossOrders(ValidationReport r, List<StallCrossOrderData?>? list, string path, int version, List<ArtisanStall> stalls,
+            List<ArtisanStallData?>? raw, StallsReferences refs)
+        {
+            var orders = new List<StallCrossOrder>();
+            if (list is null) { Missing(r, path, "commandes croisées"); return orders; }
+            if (list.Count < 1 || list.Count > MaxCrossOrders) { r.Add(path, ValidationCode.OutOfRange, $"de 1 à {MaxCrossOrders} commandes croisées."); return orders; }
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < list.Count; i++)
+            {
+                string p = $"{path}[{i}]";
+                if (!(list[i] is StallCrossOrderData o)) { Missing(r, p, "commande croisée"); continue; }
+                int errors = r.Errors.Count;
+                if (o.Id is null) Missing(r, p + ".id", "identifiant");
+                else if (!SavedRebuild.IsLocalId(o.Id)) r.Add(p + ".id", ValidationCode.InvalidValue, $"identifiant « {o.Id} » invalide.");
+                else if (!ids.Add(o.Id)) r.Add(p + ".id", ValidationCode.DuplicateId, $"commande croisée « {o.Id} » déjà donnée plus haut.");
+                Text(r, refs.Texts, o.From, p + ".from", "qui passe la commande");
+                var parts = new List<StallCrossPart>();
+                long worth = 0;
+                if (o.Parts is null) Missing(r, p + ".parts", "parts des métiers");
+                else if (o.Parts.Count < MinCrossParts || o.Parts.Count > MaxCrossParts)
+                    r.Add(p + ".parts", ValidationCode.OutOfRange, $"de {MinCrossParts} à {MaxCrossParts} parts (une commande d'un seul métier est une commande de son échoppe).");
+                else
+                    for (int k = 0; k < o.Parts.Count; k++)
+                    {
+                        string pp = $"{p}.parts[{k}]";
+                        if (!(o.Parts[k] is StallCrossPartData x)) { Missing(r, pp, "part"); continue; }
+                        ArtisanStall? stall = x.Stall is null ? null : stalls.FirstOrDefault(s => s.Id == x.Stall);
+                        if (x.Stall is null) Missing(r, pp + ".stall", "échoppe");
+                        else if (stall is null)
+                        {
+                            // Une échoppe du catalogue refusée plus haut a déjà son erreur.
+                            if (raw is null || !raw.Any(s => s?.Id == x.Stall)) r.Add(pp + ".stall", ValidationCode.UnknownReference, $"échoppe « {x.Stall} » absente du catalogue.");
+                        }
+                        else if (parts.Any(q => q.Stall == x.Stall)) r.Add(pp + ".stall", ValidationCode.DuplicateId, $"l'échoppe « {x.Stall} » a déjà sa part plus haut.");
+                        int count = Count(r, x.Count, pp + ".count", "quantité", 1, MaxOrderCount);
+                        if (x.Item is null) Missing(r, pp + ".item", "objet");
+                        else if (stall != null)
+                        {
+                            if (!(stall.Good(x.Item) is StallGood good)) r.Add(pp + ".item", ValidationCode.UnknownReference, $"« {x.Item} » n'est pas une pièce de l'échoppe « {x.Stall} ».");
+                            else
+                            {
+                                worth = checked(worth + good.Price * good.FreshPercent / 100 * count);
+                                parts.Add(new StallCrossPart(stall.Id, x.Item, Math.Max(1, count)));
+                            }
+                        }
+                    }
+                int days = Count(r, o.Days, p + ".days", "délai en jours du monde", 1, MaxOrderDays);
+                long reward = Amount(r, o.Reward, p + ".reward", "récompense", 1, MaxReward);
+                if (r.Errors.Count == errors && reward <= worth)
+                    r.Add(p + ".reward", ValidationCode.InvalidValue, $"récompense de {reward} cuivre pour des pièces qui en valent {worth} à l'étal : une commande croisée rapporte plus.");
+                int reputation = Count(r, o.Reputation, p + ".reputation", "réputation de chaque métier", 0, MaxOrderReputation);
+                int weight = Count(r, o.Weight, p + ".weight", "poids parmi les commandes croisées", 1, MaxWeight);
+                List<string> seasons = OrderSeasons(r, o.Seasons, p + ".seasons");
+                List<string> facts = OrderFacts(r, o.Facts, p + ".facts", version, refs);
+                if (r.Errors.Count == errors) orders.Add(new StallCrossOrder(o.Id!, o.From!, parts, days, reward, reputation, weight, seasons, facts));
+            }
+            return orders;
+        }
+
+        /// <summary>Saisons où une commande s'offre (absent : toutes), sans doublon.</summary>
+        private static List<string> OrderSeasons(ValidationReport r, List<string?>? list, string path)
+        {
+            var seasons = new List<string>();
+            if (list is null) return seasons;
+            if (list.Count < 1 || list.Count > MaxSeasons) { r.Add(path, ValidationCode.OutOfRange, $"de 1 à {MaxSeasons} saisons (absent : toutes)."); return seasons; }
+            for (int k = 0; k < list.Count; k++)
+            {
+                string? s = list[k];
+                if (s is null || !SeasonIds.Contains(s)) r.Add($"{path}[{k}]", ValidationCode.UnknownReference, $"saison « {s} » inconnue : {string.Join(", ", SeasonIds)}.");
+                else if (seasons.Contains(s)) r.Add($"{path}[{k}]", ValidationCode.DuplicateId, $"saison « {s} » en double.");
+                else seasons.Add(s);
+            }
+            return seasons;
+        }
+
+        private static ArtisanStall? Stall(ValidationReport r, ArtisanStallData x, string p, int version, HashSet<string> known, StallsReferences refs,
             HashSet<string> ids, HashSet<string> professions, Dictionary<string, string> sold)
         {
             int errors = r.Errors.Count;
@@ -522,9 +770,9 @@ namespace EdS.Data.Stalls
             }
             List<StallTier> tiers = Tiers(r, x.Tiers, p + ".tiers", refs.Texts);
             StallDemand? demand = Demand(r, x.Demand, p + ".demand");
-            List<StallGood> goods = Goods(r, x.Goods, p + ".goods", x.Id, x.Profession, refs, sold);
+            List<StallGood> goods = Goods(r, x.Goods, p + ".goods", version, x.Id, x.Profession, refs, sold);
             int orderPercent = Count(r, x.OrderPercent, p + ".orderPercent", "chance d'une commande par jour", 0, 100);
-            List<StallOrder> orders = Orders(r, x.Orders, p + ".orders", goods, refs);
+            List<StallOrder> orders = Orders(r, x.Orders, p + ".orders", version, goods, refs);
             if (r.Errors.Count != errors || !(at is GroundVector a) || !(facing is GroundVector f) || demand is null) return null;
             return new ArtisanStall(x.Id!, x.Profession!, x.Name!, x.Zone!, a, f, rent, x.Clerk!, clerkDaily, cap, open!.Value, close!.Value, sale, villagers,
                 tiers, demand, goods, orderPercent, orders);
@@ -590,7 +838,7 @@ namespace EdS.Data.Stalls
             return new StallDemand(b, market, festival, max, rainy, stormy, two, fallback, seasons);
         }
 
-        private static List<StallGood> Goods(ValidationReport r, List<StallGoodData?>? list, string path, string? stall, string? profession, StallsReferences refs,
+        private static List<StallGood> Goods(ValidationReport r, List<StallGoodData?>? list, string path, int version, string? stall, string? profession, StallsReferences refs,
             Dictionary<string, string> sold)
         {
             var goods = new List<StallGood>();
@@ -606,21 +854,31 @@ namespace EdS.Data.Stalls
                 else if (refs.Items != null && !refs.Items.TryGetItem(g.Item, out _)) r.Add(p + ".item", ValidationCode.UnknownReference, $"objet « {g.Item} » absent du catalogue.");
                 else if (sold.TryGetValue(g.Item, out string? other))
                     r.Add(p + ".item", ValidationCode.DuplicateId, other == stall ? $"« {g.Item} » déjà donné plus haut." : $"« {g.Item} » est déjà vendu par l'échoppe « {other} » (une pièce, une échoppe).");
-                else if (refs.Crafting != null && profession != null && !MadeBy(refs.Crafting, profession, g.Item))
+                else if (refs.Crafting != null && profession != null && !MadeBy(refs.Crafting, profession, g.Item, refs.Fishing) && !(profession == FishingProfession && refs.Fishing is null))
                     r.Add(p + ".item", ValidationCode.InvalidValue, $"« {g.Item} » n'est ni fabriqué ni récolté par le métier « {profession} » : seules les pièces de ta main se vendent à l'étal.");
                 else sold[g.Item] = stall ?? string.Empty;
                 long price = Amount(r, g.Price, p + ".price", "prix", 1, MaxPrice);
                 int weight = Count(r, g.Weight, p + ".weight", "poids dans la demande", 1, MaxWeight);
-                if (r.Errors.Count == errors) goods.Add(new StallGood(g.Item!, price, weight));
+                int fresh = 100;
+                if (g.FreshPercent != null)
+                {
+                    if (version < CrossSince) r.Add(p + ".freshPercent", ValidationCode.UnknownField, $"champ inconnu en version {version} (fraîcheur : version {CrossSince}).");
+                    else fresh = Percent(r, g.FreshPercent, p + ".freshPercent", MinFreshPercent, MaxFreshPercent);
+                }
+                if (r.Errors.Count == errors) goods.Add(new StallGood(g.Item!, price, weight, fresh));
             }
             return goods;
         }
 
-        /// <summary>L'objet sort d'une recette du métier ou s'y récolte (les seules pièces « de ta main »).</summary>
-        public static bool MadeBy(CraftingBook crafting, string profession, string item) =>
+        /// <summary>
+        /// L'objet sort d'une recette du métier ou s'y récolte (les seules pièces « de ta main ») ; V3.24.6d : ou, pour la pêche, il mord à un
+        /// poste de <paramref name="fishing"/>.
+        /// </summary>
+        public static bool MadeBy(CraftingBook crafting, string profession, string item, FishingBook? fishing = null) =>
+            (profession == FishingProfession && fishing != null && fishing.Fish.Any(f => f.Item == item)) ||
             crafting.Recipes.Any(x => x.Profession == profession && x.Output.Item == item) || crafting.Nodes.Any(n => n.Profession == profession && n.Item == item);
 
-        private static List<StallOrder> Orders(ValidationReport r, List<StallOrderData?>? list, string path, List<StallGood> goods, StallsReferences refs)
+        private static List<StallOrder> Orders(ValidationReport r, List<StallOrderData?>? list, string path, int version, List<StallGood> goods, StallsReferences refs)
         {
             var orders = new List<StallOrder>();
             if (list is null) return orders;
@@ -664,23 +922,31 @@ namespace EdS.Data.Stalls
                     else if (refs.Feasts != null && refs.Feasts.Of(o.Festival)?.Activity(o.Activity) is null)
                         r.Add(p + ".activity", ValidationCode.UnknownReference, $"activité « {o.Activity} » inconnue de la fête « {o.Festival} ».");
                 }
-                var seasons = new List<string>();
-                if (o.Seasons != null)
-                {
-                    if (o.Seasons.Count < 1 || o.Seasons.Count > MaxSeasons) r.Add(p + ".seasons", ValidationCode.OutOfRange, $"de 1 à {MaxSeasons} saisons (absent : toutes).");
-                    else
-                        for (int k = 0; k < o.Seasons.Count; k++)
-                        {
-                            string? s = o.Seasons[k];
-                            if (s is null || !SeasonIds.Contains(s)) r.Add($"{p}.seasons[{k}]", ValidationCode.UnknownReference, $"saison « {s} » inconnue : {string.Join(", ", SeasonIds)}.");
-                            else if (seasons.Contains(s)) r.Add($"{p}.seasons[{k}]", ValidationCode.DuplicateId, $"saison « {s} » en double.");
-                            else seasons.Add(s);
-                        }
-                }
+                List<string> seasons = OrderSeasons(r, o.Seasons, p + ".seasons");
+                List<string> facts = OrderFacts(r, o.Facts, p + ".facts", version, refs);
                 if (r.Errors.Count == errors)
-                    orders.Add(new StallOrder(o.Id!, o.From!, o.Item!, count, quality, days, reward, reputation, weight, o.Festival, o.Activity, seasons));
+                    orders.Add(new StallOrder(o.Id!, o.From!, o.Item!, count, quality, days, reward, reputation, weight, o.Festival, o.Activity, seasons, facts));
             }
             return orders;
+        }
+
+        /// <summary>V3.24.6c (version 3) : faits voulus par une commande, bien formés, sans doublon, que l'histoire ou le monde peut faire apprendre.</summary>
+        private static List<string> OrderFacts(ValidationReport r, List<string?>? list, string path, int version, StallsReferences refs)
+        {
+            var facts = new List<string>();
+            if (list is null) return facts;
+            if (version < OrderFactsSince) { r.Add(path, ValidationCode.UnknownField, $"champ inconnu en version {version} (faits d'une commande : version {OrderFactsSince})."); return facts; }
+            if (list.Count < 1 || list.Count > MaxOrderFacts) { r.Add(path, ValidationCode.OutOfRange, $"de 1 à {MaxOrderFacts} faits (absent : aucun)."); return facts; }
+            for (int i = 0; i < list.Count; i++)
+            {
+                string? f = list[i];
+                if (!StoryValidator.IsFactId(f)) r.Add($"{path}[{i}]", ValidationCode.InvalidValue, $"fait « {f} » mal formé : « fact.… ».");
+                else if (facts.Contains(f!)) r.Add($"{path}[{i}]", ValidationCode.DuplicateId, $"fait « {f} » en double.");
+                else if (refs.WorldFacts != null && !refs.WorldFacts.Contains(f!) && refs.Story?.CanLearn(f) != true)
+                    r.Add($"{path}[{i}]", ValidationCode.UnknownReference, $"fait « {f} » que rien ne fait apprendre : la commande ne s'offrirait jamais.");
+                else facts.Add(f!);
+            }
+            return facts;
         }
 
         private static int Count(ValidationReport r, int? value, string path, string what, int min, int max)

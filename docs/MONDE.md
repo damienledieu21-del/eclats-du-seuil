@@ -2416,8 +2416,10 @@ ci-dessous : **propositions de Claude**, à juger en jeu. **Décisions de Damien
 semaine sur la **semaine réelle** ; « Ennemis enragés » en **renfort fixe de +25 %** ; chrono hors du donjon, une course à la fois, récompenses
 d'apparence et de titre **gardés** ; **les règles de la course valent partout tant qu'elle dure**.
 
-- **La pierre de l'Héroïque** : à côté du sceau de l'Érance (à 5 m au moins, deux touches d'action à des places distinctes), dans la zone du
-  sceau. Elle **dort** tant que le dernier chef du donjon n'a jamais été vaincu en Normal ; prête, la touche d'action lance une **course
+- **La pierre de l'Héroïque** : dans la zone du sceau de l'Érance (à 5 m de lui au moins, deux touches d'action à des places distinctes) ;
+  depuis l'essai du 21 décembre 2026, à 3 m au moins de tout ce que l'exploration donne à toucher (énigme, coffre, trace…) et à 1 m au moins
+  d'un levier ; entre deux choses à portée, **la touche d'action va à la plus proche** ([ci-dessous](#touche-daction-la-plus-proche-gagne-essai-du-21-décembre-2026)).
+  Elle **dort** tant que le dernier chef du donjon n'a jamais été vaincu en Normal ; prête, la touche d'action lance une **course
   héroïque** (refusée en combat, ou si l'Érance est éveillée dans ce donjon : « non cumulables » ; si une sauvegarde portait les deux, la
   force de l'Érance passe, pour la zone comme pour les pièges) ; pendant la course, la même touche
   l'**abandonne** (rien de gardé). Une course lancée dans un autre donjon abandonne la précédente (une seule à la fois). Le sceau refuse
@@ -2442,8 +2444,8 @@ d'apparence et de titre **gardés** ; **les règles de la course valent partout 
     compagnon », égouts et galeries « Ennemis enragés ».
 - **Chrono** : en **ticks du monde joués** (jamais d'horloge réelle) : un par tick tant que la course dure, où que soit le héros (sortir du
   donjon ne l'arrête pas) ; une halte, un chargement, la pause ou le jeu fermé ne comptent pas. Il est écrit dans la sauvegarde (v45) à chaque
-  écriture et repart de là. Il s'affiche en haut de l'écran : « Héroïque · Crypte de la chapelle · Un seul compagnon + Noir complet ·
-  3 min 12 s · or avant 5 min 00 s ».
+  écriture et repart de là. Il s'affiche dans son panneau, sous la quête suivie : « Héroïque · 3 min 12 s », « or avant 5 min 00 s », « Un
+  seul compagnon + Noir complet » (essai du 21 décembre 2026 ; une ligne courte sur téléphone).
 - **Fin** : le **dernier chef** du donjon tombe, le héros présent : la course est finie ; meilleur temps (record) et courses finies gardés ;
   **trois paliers** de temps (bronze, argent, or ; crypte de la chapelle : 10, 7 et 5 min ; jusqu'à 25, 18 et 13 min pour les mines).
   **Une défaite arrête la course** (rien de gardé).
@@ -2933,7 +2935,7 @@ supérieure signée, la commande « pain du hameau » prête à livrer.
   contenu du sac) ; un dialogue qui reprend puis donne la même pièce de même.
 - La demande d'une journée passée se recalcule de la date fournie par l'hôte : une partie reprise un autre jour réel peut voir une autre
   demande pour la même journée du monde (au plus les clients de cette journée, jamais deux fois le même rang).
-- Les récoltes (nœuds) comptent comme pièces de ta main, la pêche pas encore (V3.24.6d, poissonnerie).
+- Les récoltes (nœuds) comptent comme pièces de ta main ; la pêche aussi depuis la V3.24.6d (poissonnerie).
 
 **Tests** : `V3246EchoppesTests` (formats et refus au chemin précis, sauvegarde v46 aller-retour et v45/v44/v33 lues, schémas JSON, demande et
 prix, offre de commande, louer/poser/reprendre et refus atomiques, étal plein et pièces signées, clients hélés, plafond et réputation, le
@@ -3057,6 +3059,178 @@ d'avant lui ; acheter puis revendre ne rapporte rien à la forge-armurerie et à
 commis en ton absence ; plafond et villageois une fois par jour ; commandes selon la saison ; lieux d'essai ; branchement Unity),
 `V3246EchoppesTests` (la location à l'étal gardée pour un catalogue de version 1).
 
+## Menuiserie et atelier de lapidaire (V3.24.6c)
+
+**Décisions de Damien du 19 décembre 2026, 20 h 30** (une échoppe pour chacun des 7 métiers, un commis par métier, un plafond par échoppe) ;
+lancement validé par Damien le 21 décembre 2026. Deux échoppes de plus sur le moteur commun, louées auprès de Maître Eudes comme les autres.
+Une seule règle nouvelle dans le moteur : une **commande peut vouloir des faits** (`stalls.json` version 3), pour que les gens d'une maison
+reconstruite ne commandent qu'une fois son chantier fini. Toutes les valeurs, tous les noms et tous les textes ci-dessous sont des
+**propositions de Claude**, à relire et à juger en jeu.
+
+### Lieux et PNJ
+
+| Quoi | Où | Note |
+|---|---|---|
+| Étal de la **menuiserie** | (−1 099 ; −14,5), derrière l'auberge, tourné vers la place | à 8,1 m de la boulangerie ; avec elle, la forge-armurerie et le lapidaire, le rang des artisans au nord du marché |
+| Étal de l'**atelier de lapidaire** | (−1 077 ; −13,5), au nord-est | à 9,6 m de la forge-armurerie |
+| **Guillemette, la compagnonne de Maître Bertin** (commis de la menuiserie, créée) | (−1 055 ; 3), près du maître d'œuvre | vend à ton étal en ton absence, sans s'y tenir |
+| **Odon, le polisseur de pierres** (commis du lapidaire, créé) | (−1 066 ; −48), au sud-est du marché | de même |
+| **Enguerrand, l'intendant du château** (créé) | (−1 322 ; −707), dans la cour du château viticole | passe les commandes du pressoir, du chai et des bijoux |
+
+Les étals sont à plus de 6 m de toute place d'un PNJ (emplois du temps, abris de pluie et fêtes compris, prévôt et Vesprin compris), à 5 m au
+moins de toute porte ; les PNJ créés, à 3,5 m au moins de toute place d'un autre PNJ et à plus de 6 m des étals.
+
+### Menuiserie (bûcheronnage)
+
+- **Loyer** 200 cuivre ; **plafond** 450 cuivre par jour ; marché de 7 h à 18 h ; trois pièces par jour au plus pour Guillemette, sans
+  réputation ; paliers **Compagnon du rabot**, **Menuisier du marché**, **Maître menuisier des Vallons** (0, 300, 700 ; 6, 9, 12 cases).
+- **Demande** : 8 clients (+7 au grand jour de marché, +3 un jour de fête), 115 % à l'automne, 90 % l'hiver, 65 % sous la pluie, 45 % sous
+  l'orage ; 20 au plus.
+- **Pièces** : planche 48, écuelle de bois 32, caisse de marché 105, cheval de bois 62, chaise 120, banc 120, étagère 175, table 230, coffre
+  230, roue de charrette 260, établi 290, lit 340, armoire 340.
+- **Recettes nouvelles** (au moulin) : écuelles (une planche : 2), caisse de marché (2 planches), cheval de bois (une planche), roue de
+  charrette (3 planches, une ferrure).
+- **Commandes** : trois caisses pour l'épicerie (Bertille), six écuelles pour la soupe de la chapelle (frère Anselme), deux bancs pour
+  l'auberge (Mathurin), trois chevaux de bois (Margot, pour les enfants), une roue (Baudouin le convoyeur) et, rarement, le lit d'un
+  **mariage**. **Maisons reconstruites**, une fois leur chantier fini : deux tables pour le hameau (Jacquemin), deux lits pour le dortoir de
+  l'abbaye (frère Aubin), deux étagères pour le moulin à foulon (Gerberte), un coffre pour le relais du pont (Ombeline), deux chaises pour la
+  tour de signal (Aude). Fêtes : l'armoire de la **fête des Artisans** (« chef_oeuvre »), quatre chevaux de bois au **Givre** (« presents »).
+
+### Atelier de lapidaire (taille de pierre)
+
+- **Loyer** 200 cuivre ; **plafond** 450 cuivre par jour ; commis Odon ; paliers **Tailleur de pierre**, **Lapidaire du marché**, **Maître
+  lapidaire des Vallons**.
+- **Demande** : 7 clients (+6 au grand jour de marché, +5 un jour de fête), 110 % au printemps, 90 % l'hiver ; 75 % sous la pluie, 50 % sous
+  l'orage ; 20 au plus.
+- **Pièces** : pierre taillée 75, mortier de pierre 95, dalle gravée 160, pendentif de cristal 140, rune porte-bonheur 150, alliance au
+  cristal 165, banc de pierre 240, foyer 370. Comme les armes à la forge-armurerie, **les gemmes taillées et les runes qui se sertissent ne s'y vendent
+  pas** : elles valent 600 et 900 cuivre, plus que le plafond du jour. Le pendentif, l'alliance et la rune porte-bonheur sont des objets sans aucun
+  pouvoir.
+- **Recettes nouvelles** (à la carrière) : mortier (une pierre taillée), dalle gravée (2), pendentif (2 cristaux de roche), rune
+  porte-bonheur (une pierre taillée, un cristal), alliance (2 minerais de cuivre, un cristal).
+- **Commandes** : le **château viticole** (Enguerrand : trois dalles pour le pressoir l'été et l'automne, deux pour le chai l'hiver et le
+  printemps, deux pendentifs), les chantiers de Maître Bertin (quatre pierres taillées), les mortiers de Sauge et de sœur Hildegarde, les
+  runes des portes (Gaspard), un pendentif pour la voyageuse Aveline et, rarement, les alliances d'un **mariage** ; le foyer d'une maison relevée du
+  hameau et le banc du relais du pont, une fois leur chantier fini. Fêtes : trois runes pour les vœux de la **Nuit des Lanternes** (« voeu »),
+  deux pendentifs pour la **fête des Liens** (« amities »).
+
+### L'or
+
+Même règle que les autres échoppes : seules les pièces de ta main se posent ou se livrent, le compte borné au sac. Une planche achetée au
+charron (70) ou une pierre taillée (90) ne se pose pas ; elle peut se travailler (la caisse faite avec est de ta main). Toute pièce tient
+sous le plafond du jour, même au meilleur palier des villageois (120 %).
+
+### Lieux d'essai
+
+`eds essai-sauvegarde <sortie.json> --lieu etal-menuiserie` et `--lieu etal-lapidaire` : derrière l'étal, à 9 h 10, l'échoppe louée
+(réputation 290, le palier suivant à 300), des pièces de ta main au sac, des planches ou des pierres taillées achetées (elles ne se posent pas) et une
+commande prête à livrer.
+
+### Limites connues
+
+- Un meuble posé dans ta maison puis repris a quitté le sac : il a perdu sa marque et ne se vend plus à l'étal.
+- Les commis vendent « à l'étal » sans s'y tenir. Le mariage reste une commande rare (décision de Damien du 20 décembre 2026 : l'événement de
+  village viendra plus tard).
+- Aucune pièce de ces deux métiers n'a de qualité supérieure (aucune recette à qualité).
+- Rien n'a été vu dans Unity depuis le cloud : l'essai en jeu de Damien juge.
+
+**Tests** : `V3246cMenuiserieLapidaireTests` (version 3 et refus au chemin précis, versions 1 et 2 relues, données, places, commande d'une
+maison reconstruite, or, commis et plafond, lieux d'essai, prévôt, Unity) ; aides communes `EchoppesTestData`.
+
+## Poissonnerie, comptoir de minerai, commandes croisées et maître artisan (V3.24.6d)
+
+**Décisions 7 à 11 de Damien du 19 décembre 2026, 20 h 30** (une échoppe pour chacun des 7 métiers, un commis par métier, un plafond par
+échoppe, des commandes croisées à la récompense plus grosse, le titre « Maître artisan des Vallons » avec un meuble trophée, jamais de
+puissance) ; lancement validé le 21 décembre 2026. Les sept métiers ont maintenant leur échoppe. Toutes les valeurs, tous les noms et tous
+les textes ci-dessous sont des **propositions de Claude**, à relire et à juger en jeu.
+
+### Lieux et PNJ
+
+| Quoi | Où | Note |
+|---|---|---|
+| Étal de la **poissonnerie** | (−1 064,5 ; −40,5), rue du Marché, tourné vers la rue | à 8,3 m du prévôt |
+| Étal du **comptoir de minerai** | (−1 055,5 ; −40,5), rue du Marché | à 9 m de la poissonnerie |
+| **Nicolin, le fils du pêcheur** (commis de la poissonnerie, créé) | (−1 060 ; −53) | vend à ton étal en ton absence, sans s'y tenir |
+| **Berthe, la peseuse de minerai** (commis du comptoir, créée) | (−1 051,5 ; −50) | de même |
+| **Maclou, le crieur du ponton** (créé) | (6 ; −847), au bout du chemin des pontons, sur la rive du lac | la criée du ponton ; explique la fraîcheur |
+| **Wilfrid, le chef des mineurs** (créé) | (1 012 ; 137), hameau des mineurs | commande cristaux et lingots |
+
+Mêmes règles de place qu'en V3.24.6c (plus de 6 m, 3,5 m, 5 m des portes), vérifiées pour les sept étals.
+
+### Poissonnerie (pêche)
+
+- **Loyer** 200 cuivre ; **plafond** 300 cuivre par jour ; marché de **6 h 30 à 16 h** ; commis Nicolin ; paliers **Pêcheur du ponton**,
+  **Poissonnier du marché**, **Maître poissonnier des Vallons**.
+- **Un poisson pêché est de ta main** (une prise au carnet compte aussitôt). **La fraîcheur** : un poisson pêché **le jour même** (du monde) se
+  vend **150 %** de son prix ; passé minuit, il est d'hier et se vend au prix ordinaire, sans autre perte. À l'étal, les poissons du jour et
+  ceux d'hier ont leurs cases à eux ; la nuit, ils se rejoignent. On pose d'abord les plus frais, on livre d'abord les moins frais.
+- **Demande** : 9 clients (+7 au grand jour de marché, +3 un jour de fête), 115 % l'hiver, 90 % l'été, 90 % sous la pluie, 60 % sous l'orage.
+- **Pièces** : gardon 14, perche 20, truite 30, brochet 75, lotte 45, omble chevalier 62, carpe dorée 160 (prix ordinaires) ; poisson fumé 34 et
+  panier de la criée 110 (sans fraîcheur).
+- **Recettes nouvelles** : poisson fumé (deux perches, un bois : 2) et panier de la criée (3 gardons, 2 perches), tous deux au feu de camp du village.
+- **Commandes** : la table de l'auberge (Mathurin), la **criée du ponton** (Maclou), l'abbaye (frère Aubin), les vivres de Baudouin, le dîner
+  d'Ermeline Vaudry, la soupe de la relève (le capitaine Bérenger), le vivier du château (Enguerrand), les lottes de Gaspard l'hiver ; fêtes :
+  la **Veillée** (« veillee ») et les **Feux du Seuil** (« feu »).
+
+### Comptoir de minerai (minage)
+
+- **Loyer** 200 cuivre ; **plafond** 400 cuivre par jour ; marché de 7 h à 18 h ; commis Berthe ; paliers **Piqueur de filon**, **Fondeur du
+  marché**, **Maître fondeur des Vallons**.
+- **Pièces** : minerai de fer 26, de cuivre 32, d'argent 75, cristal de roche 52, lamelle d'Éclat 40, Éclat brut 75, lingots de fer 100, de
+  cuivre 118, d'argent 270. **Recettes nouvelles** (à la forge) : un lingot pour trois minerais.
+- **Commandes** : Maëlle, Garin, Raoul (les forgerons), Aubin (la guilde), **Wilfrid** (les lampes et les pics des mineurs), Aymon Vaudry,
+  Ysaline ; fêtes : les **Artisans** (« demonstration ») et le **Grand Tournoi** (« joute »).
+- Un minerai trouvé (coffre, butin, récompense) n'est pas de ta main ; le lingot qu'on en coule l'est.
+
+### Commandes croisées
+
+- Le prévôt en propose (environ un jour sur quatre) **quand toutes les échoppes qu'elle demande sont louées** ; une en cours au plus.
+- Elle se livre **d'un coup** auprès de lui, des pièces de ta main seulement (à l'étal de chaque échoppe, puis au sac), **ou rien** : une
+  commande ratée ne coûte jamais une pièce. Récompense : au moins une fois et demie ce que valent les pièces à l'étal (le validateur refuse
+  une récompense qui ne les dépasse pas) ; réputation de métier dans **chaque** échoppe concernée.
+
+| Commande | Pièces | Cuivre |
+|---|---|---|
+| Les **noces du Bourg** | une pièce montée, un lit, deux alliances | 1 500 |
+| La **garnison de la tour** (Thibaut) | quatre bottes de pointes, deux lingots de fer | 700 |
+| Le **banquet du marché** (Mathurin, printemps et été) | huit pains, six poissons fumés, six tisanes | 880 |
+| Les **vendanges du château** (Enguerrand, été et automne) | trois caisses, deux dalles | 1 080 |
+| L'**hospice reconstruit** (sœur Hildegarde, printemps et été, une fois le dortoir de l'abbaye relevé) | quatre onguents, deux bancs, un mortier | 890 |
+| Le **convoi des mineurs** (Wilfrid) | deux ferrures, une roue, un panier de la criée | 910 |
+| La **vitrine des sept métiers** (Maître Eudes) | une ou deux pièces de chaque échoppe | 1 500 |
+
+La sauge de pluie et la primevère argentée ne se cueillent qu'au printemps : le banquet (tisanes) et l'hospice (onguents) ne sont proposés qu'au
+printemps et à l'été, tant que la cueillette ou son stock sert encore. Un test le vérifie pour toute commande croisée.
+
+### Le dialogue du prévôt
+
+Essai en jeu du 21 décembre 2026 : avec une ligne par échoppe, sa fenêtre touchait le bas de l'écran. Elle n'affiche **jamais plus de six
+réponses** : ses questions, la commande croisée, « **Louer un étal…** » et « **Mon registre…** », qui ouvrent chacun leur menu (trois échoppes par
+page au-delà de quatre, « La suite… », « Revenir »), et toujours « Au revoir » en dernier.
+
+### Maître artisan des Vallons
+
+Quand les **sept échoppes** sont au palier maximal de leur métier (700), le haut fait « Maître artisan » (50 points) donne le **titre « Maître
+artisan des Vallons »** et l'**enseigne du maître artisan**, un meuble pour ta maison, remis une seule fois. **Aucune puissance.**
+
+### Lieux d'essai
+
+`eds essai-sauvegarde <sortie.json> --lieu etal-poissonnerie` (truites et gardons du jour, perches d'hier, deux gardons d'ailleurs),
+`--lieu etal-comptoir`, et `--lieu commande-croisee` : devant Maître Eudes, les sept échoppes louées, les noces du Bourg prêtes ; la livraison
+fait passer la boulangerie au palier maximal, et donne le titre et l'enseigne.
+
+### Limites connues
+
+- Un poisson pêché avant cette version n'est pas de ta main. Des pièces fraîches et moins fraîches mêlées au sac : ce qui en sort par une autre
+  voie (cuisine, marchand) est compté comme les moins fraîches.
+- Le mariage reste une commande, pas un événement de village (décision de Damien du 20 décembre 2026). La réputation de métier ne vient pas des
+  concours.
+- L'enseigne prend le socle des trophées en attendant son modèle ; la criée du ponton est un PNJ, sans étal ni animation.
+- Rien n'a été vu dans Unity depuis le cloud : l'essai en jeu de Damien juge.
+
+**Tests** : `V3246dPoissonnerieComptoirTests` (échoppes version 4, sauvegarde v48 et collections version 5 au chemin précis, versions d'avant
+relues, données, places, fraîcheur, or, commandes croisées, titre, lieux d'essai, Unity).
+
 ## Nuits de lune fendue (V3.24.7)
 
 Décision 1 de Damien du 19 décembre 2026 (« la nuit de lune fendue est la Nuit Rouge du sujet 32, une fois par mois réel, le temps d'une
@@ -3118,6 +3292,30 @@ avec la date fournie à la reprise, comme une ouverture.
   demi-minute (toutes les bornes du calendrier tombent sur une demi-minute pleine). **Calendrier** dans l'onglet Chronique du livre (à
   droite du compte) : « Lune fendue : pleine lune. Prochaine Nuit Rouge : jeudi 7 janvier 2027, de 19 h à 22 h 07 (heure de Paris). »
 
+### Tout le monde rentre (correctifs du 21 décembre 2026)
+
+Vu dans Unity à 22 h 09 : les villageois dansaient encore, la Nuit des Lanternes tombant le même soir. **La Nuit Rouge passe avant la fête et
+avant la journée des habitants** (comportement déjà validé par Damien), de 22 h à 5 h du monde :
+
+- **PNJ nommés** : `homes` de `moon.json` (version 2) donne la porte de 39 PNJ du Bourg, du village, des hameaux et du château (places nouvelles : propositions
+  de Claude ; Renart, le forain et les marchands de passage logent à l'auberge). `WorldSession.RedNightHome` passe après le refuge d'une attaque
+  et un dialogue ouvert, avant l'invitation à une fête, la pluie et l'emploi du temps ; activité « à la maison » (Sauge et Renart étaient « à son
+  étal »). `NpcBehindDoor` : l'affichage cache le corps arrivé, on parle toujours au PNJ à travers la porte : **aucune quête n'est verrouillée**.
+  Les PNJ des échoppes rentrent aussi : Perrot, Mélisse, Guillemette, Odon, Nicolin, Berthe, Maître Eudes (qui loue toujours ses étals à travers
+  la porte), Enguerrand (château), Maclou (cabane sur pilotis du lac), Wilfrid (hameau des mineurs). Un test oblige tout PNJ ajouté dehors à avoir
+  une porte ou une raison de rester. Aucune porte à moins de 6 m d'un étal d'échoppe.
+  Restent dehors : la garde (Gaspard, Bérenger, Aldric, Thibaut, Gilles, Aude), Vesprin ; l'aubergiste est à son comptoir.
+- **Touche F devant une porte d'intérieur** (relecture indépendante de la PR #421) : chaque PNJ rentré est à 3 m au moins de toute porte
+  d'intérieur ; une porte à portée qui se passe et au moins aussi proche que lui passe avant lui (`DoorFirst`, même règle pour l'indication) : à
+  chaque porte, une place pour entrer et une pour parler. Maître Josse, qui passait **toutes** ses nuits (et la pluie du soir) devant la porte de
+  l'atelier du charron, la bouchait : il est maintenant à 3,3 m, au coin de la maison (histoire 0.55.0, zone des Vallons 0.35.0).
+- **Habitants** (`VillageLife`) : à 22 h, chacun part d'où il est (la place, la taverne), à pied, et ne ressort qu'à 5 h ; ni salut ni phrase de fête.
+- **Boutiques** : toutes fermées sauf l'auberge et Vesprin, vérifié marchand par marchand. L'**étal de fête du forain** échappait à la règle (il ne
+  passe pas par le marché) : fermé aussi. La fête n'est pas annulée, elle reprend à l'aube ; son ambiance de lumière s'efface la nuit.
+- **Textes des failles de la lune** : nom, ouverture, vague, victoire, récompense, attente, remerciement pour chacune. `EventTexts` (`EdS.Data`) dit
+  les textes que le jeu demande pour un événement ; `MoonValidator` refuse une faille qui en manque, et un test vérifie tout événement publié
+  (zones reliées, caravanes, lune, incendie).
+
 ### Réseau, sauvegarde
 
 Protocole **inchangé** (6) : le message `season` porte déjà l'instant UTC entier (heure comprise), assez pour la lune. **Sauvegarde
@@ -3132,8 +3330,9 @@ Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis attendre 22 h d
 ### Limites connues
 
 - Le joueur qui ne joue jamais vers 19 h ou 20 h la manque : l'annonce et la ligne de l'écran la montrent une semaine avant.
-- Les villageois ne s'enferment pas vraiment : ils sont chez eux la nuit (emplois du temps) et parlent « à travers la porte » ; aucun volet
-  n'est dessiné.
+- Aucun volet n'est dessiné. Les solitaires sans maison connue (Ysarn, Nyx, Gaut, Colin, la passeuse du pont, le meneur d'ours), l'hospice de
+  l'abbaye, ouvert aux blessés, et Mâchefer dans sa cage gardent leur nuit ordinaire. Sauge, Renart, Firmin, Lison… n'ont pas encore de réplique de Nuit Rouge :
+  derrière leur porte, ils disent leur accueil habituel.
 - Les phases de la lune (nouvelle lune : l'Ombre plus forte ; pleine lune : Éclats plus forts) restent au calendrier seulement : aucune
   règle de combat ne lit la lune.
 
@@ -3211,3 +3410,21 @@ scène » réduite à la silhouette et aux pages, sans combat « dans la peau »
 Nuit Rouge et sa veille, deux soirs par mois réel (décision de Damien du 21 décembre 2026 ; le treizième, qui attend les douze autres,
 demande donc d'avoir vu ces deux-là un de ces soirs) ; l'Écho des loups attend l'automne ou l'hiver réels ; l'apparence se gagne et se liste, elle ne se porte pas
 (seules les apparences héroïques se portent).
+
+## Touche d'action : la plus proche gagne (essai du 21 décembre 2026)
+
+Avant, l'exploration (trésor, pierre gravée, énigme, trace, cloche, Écho) passait toujours avant les donjons, et un levier avant la pierre et le
+sceau : à la chapelle, la pierre de l'Héroïque, au milieu des cierges, ne prenait jamais la touche.
+
+- **Un seul choix**, `AdventureSession.NearestAction` : parmi les découvertes, les pièges à désarmer, la pierre de l'Héroïque et le sceau, tous à
+  portée, **le plus proche du héros** (de centre à centre). À la même distance, l'ordre des genres (`ActionKind`) départage : trésor, pierre
+  gravée, énigme, trace, cloche, Écho, piège, pierre de l'Héroïque, sceau. L'indication (`ExplorationHint`, `DungeonHint` : une seule parle) et la
+  touche (`Interact`) lisent ce même choix : F fait toujours ce qui est écrit.
+- Ce qui passait avant (faille, cicatrice, autel, incendie, épave, coffre du fort, secret) et après (portes, PNJ, récolte…) ne change pas.
+- **Pierres déplacées** (données) : chapelle (−1,5 ; 5) → (−5 ; −2), dans l'angle de l'entrée ; abbaye (0 ; 9) → (4,5 ; 8) ; mine (1 ; 7,5) →
+  (0,5 ; 7,1), à 1,35 m de son levier au lieu de 0,7 m.
+- **Compagnon qui suit la troupe** : F lui parle **en dernier**, quand rien d'autre n'est à portée ; il garde sa place normale s'il a une quête à
+  finir (étape qui l'attend, récompense) ou une **quête principale** à donner (`Narrative.HasQuestBusiness`). Il se **tait** (`Silence`),
+  quête ou non, en plein combat (un ennemi engagé, ou calme à moins de 5 m), le seau de l'incendie à la main, et pendant une course héroïque
+  **dans son donjon** (dehors, il répond : la course peut rester lancée longtemps, et ce silence n'est pas une de ses règles). S'il a une quête
+  pour le héros, l'indication et la touche disent pourquoi il se tait (`TroopSilenceText`), quand rien d'autre n'est à portée. Un compagnon qui attend à son poste, hors de la troupe active, est un PNJ comme les autres.

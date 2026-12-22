@@ -133,18 +133,22 @@ namespace EdS.Runtime
         /// <summary>Rang du réveil renforcé de la session (0 : aucun).</summary>
         public int EranceRank => World.Dungeon is Dungeon d ? World.EranceRankOf(d) : 0;
 
-        /// <summary>Quelque chose des donjons est à portée de la touche d'action (mécanisme, levier, sceau).</summary>
-        public bool DungeonInReach => TrapInReach != null || World.SealInReach != null || World.HeroicStoneInReach != null;   // V3.24.4 : la pierre de l'Héroïque
+        /// <summary>
+        /// La touche d'action va aux donjons (mécanisme, levier, sceau, pierre de l'Héroïque) : c'est ce qu'il y a de plus proche
+        /// (<see cref="NearestAction"/> ; essai du 21 décembre 2026 : un élément d'énigme plus près passe avant).
+        /// </summary>
+        public bool DungeonInReach => NearestAction?.IsDiscovery == false;
 
         /// <summary>Indication de la touche d'action pour les donjons, ou null.</summary>
         public string? DungeonHint
         {
             get
             {
-                if (TrapInReach is TrapState t)
+                ActionTarget? target = Nearest;
+                if (target?.Subject is TrapState t)
                     return string.Format(Text(t.Trap.Disarm.Kind == DisarmKind.Lever ? "text.ui.v321.trap.lever_hint" : "text.ui.v321.trap.disarm_hint"), Text(t.Trap.Disarm.Name));
-                if (HeroicHint is string heroic) return heroic;   // V3.24.4 : lancer ou abandonner une course héroïque
-                if (World.SealInReach is Dungeon && Seal is SealView s)
+                if (target?.Kind == ActionKind.HeroicStone) return HeroicHint;   // V3.24.4 : lancer ou abandonner une course héroïque
+                if (target?.Kind == ActionKind.Seal && Seal is SealView s)
                     return s.State switch
                     {
                         SealState.Ready => string.Format(Text("text.ui.v321.seal.awaken_hint"), s.Rank),
@@ -173,10 +177,15 @@ namespace EdS.Runtime
             }
         }
 
-        /// <summary>La touche d'action dans un donjon : désarmer le piège à portée, ou éveiller (apaiser) l'Érance au sceau.</summary>
+        /// <summary>
+        /// La touche d'action dans un donjon, sur ce qui est le plus proche (<see cref="NearestAction"/>, comme l'indication) : désarmer le
+        /// piège, lancer ou abandonner une course à la pierre, éveiller ou apaiser l'Érance au sceau.
+        /// </summary>
         public bool InteractDungeon()
         {
-            if (TrapInReach is TrapState t)
+            ForgetNearest();
+            ActionTarget? target = NearestAction;
+            if (target?.Subject is TrapState t)
             {
                 DungeonRefusal r = World.Disarm(t.Trap.Id);
                 if (r == DungeonRefusal.InCombat) Say("text.ui.v321.trap.in_combat");
@@ -184,8 +193,8 @@ namespace EdS.Runtime
                 else _dirty = true;
                 return r == DungeonRefusal.None;
             }
-            if (World.HeroicStoneInReach is Dungeon stone) return InteractHeroic(stone);   // V3.24.4 : la pierre de l'Héroïque
-            if (!(World.SealInReach is Dungeon d)) return false;
+            if (target?.Kind == ActionKind.HeroicStone) return InteractHeroic((Dungeon)target.Subject);   // V3.24.4 : la pierre de l'Héroïque
+            if (target?.Kind != ActionKind.Seal || !(target.Subject is Dungeon d)) return false;
             if (World.EranceRankOf(d) > 0)
             {
                 DungeonRefusal calm = World.Calm();

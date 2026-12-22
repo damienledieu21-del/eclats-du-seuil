@@ -281,7 +281,11 @@ public partial class V257QuetesTests
         }
     }
 
-    private static void Strip(JsonObject d) => V257TestData.WithoutQuetesIn(d);
+    private static void Strip(JsonObject d)
+    {
+        V257TestData.WithoutQuetesIn(d);
+        V257TestData.WithoutEchoppesIn(d);   // V3.24.6c : plus de 64 PNJ et dialogues, même sans les quêtes
+    }
 
     [Fact]
     public void Version_16_refuse_les_conditions_et_les_lieux_du_schema_17()

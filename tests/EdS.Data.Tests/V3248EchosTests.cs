@@ -58,7 +58,7 @@ public sealed class V3248EchosTests
     [Fact]
     public void Treize_Echos_un_par_grand_lieu_dans_l_ordre_du_recit()
     {
-        Assert.Equal((2, 47, 47), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.EchoesSince));
+        Assert.Equal((2, 48, 47), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.EchoesSince));
         Assert.Equal("0.6.0-provisoire", Book.ContentVersion);
         Assert.Equal(13, Book.Echoes.Count);
         Assert.Equal(Enumerable.Range(1, 13), Book.Echoes.Select(e => e.Order));   // le livre suit l'ordre du récit
@@ -167,7 +167,7 @@ public sealed class V3248EchosTests
     public void Collections_chronique_et_objet()
     {
         CollectionsBook collections = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal("0.14.0-provisoire", collections.ContentVersion);
+        Assert.Equal("0.15.0-provisoire", collections.ContentVersion);
         Exploit treize = collections.Exploits.Single(e => e.Id == "exploit.v3248.echos_qui_racontent");
         Assert.Equal((WorldSession.EchoesAllFact, "title.v3248.temoin_de_la_rupture", true), (treize.When.Facts.Single(), treize.Reward!.Title, treize.Hidden));
         Exploit nom = collections.Exploits.Single(e => e.Id == "exploit.v3248.le_nom_gratte");

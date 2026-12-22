@@ -74,8 +74,9 @@ namespace EdS.Runtime
     /// </summary>
     public readonly struct VillageContext
     {
-        public VillageContext(WardrobeSeason season, bool shelter, bool festive, bool marketDay, double metersPerMinute = DefaultPace)
+        public VillageContext(WardrobeSeason season, bool shelter, bool festive, bool marketDay, double metersPerMinute = DefaultPace, bool redNight = false)
         {
+            RedNight = redNight;
             Season = season;
             Shelter = shelter;
             Festive = festive;
@@ -90,6 +91,12 @@ namespace EdS.Runtime
         public bool Festive { get; }
         public bool MarketDay { get; }
         public double MetersPerMinute { get; }
+
+        /// <summary>
+        /// Correctifs du 21 décembre 2026 : nuit de lune fendue (V3.24.7) : à partir de 22 h, chacun rentre chez soi et n'en sort plus jusqu'à
+        /// l'aube, fête ou pas.
+        /// </summary>
+        public bool RedNight { get; }
     }
 
     /// <summary>V2.58 : où est un habitant à une minute : place, orientation, geste ; en marche ou non ; caché (rentré dans une maison).</summary>
@@ -510,7 +517,8 @@ namespace EdS.Runtime
         }
 
         private static bool Same(VillageContext a, VillageContext b) =>
-            a.Season == b.Season && a.Shelter == b.Shelter && a.Festive == b.Festive && a.MarketDay == b.MarketDay && a.MetersPerMinute == b.MetersPerMinute;
+            a.Season == b.Season && a.Shelter == b.Shelter && a.Festive == b.Festive && a.MarketDay == b.MarketDay && a.RedNight == b.RedNight
+            && a.MetersPerMinute == b.MetersPerMinute;
     }
 
     /// <summary>
@@ -998,7 +1006,25 @@ namespace EdS.Runtime
                         : r.Shelter;
                 slots[Wrap(start)] = place;
             }
+            if (c.RedNight) StayHome(slots, home);
             return slots.Select(kv => new LifeSlot(kv.Key, kv.Value)).ToList();
+        }
+
+        /// <summary>Correctifs du 21 décembre 2026 : heures (minutes du jour) où la Nuit Rouge garde chacun chez soi : la nuit du monde.</summary>
+        public const int RedNightFrom = EdS.World.MoonRules.NightStart, RedNightTo = EdS.World.MoonRules.NightEnd;
+
+        /// <summary>
+        /// Nuit Rouge : de 22 h à 5 h, un seul créneau, la maison (tous partent à 22 h, sans décalage) ; à 5 h, ce que la journée prévoyait. Le
+        /// jour et la soirée d'avant ne changent pas : chacun part d'où il était (la place, la taverne), à pied.
+        /// </summary>
+        private static void StayHome(SortedDictionary<int, LifeSpot> slots, LifeSpot home)
+        {
+            LifeSpot atDawn = slots.Last().Value;   // avant le premier créneau : le dernier d'hier
+            foreach (var slot in slots)
+                if (slot.Key <= RedNightTo) atDawn = slot.Value;
+            foreach (int start in slots.Keys.Where(k => k >= RedNightFrom || k < RedNightTo).ToList()) slots.Remove(start);
+            slots[RedNightFrom] = home;
+            slots[RedNightTo] = atDawn;
         }
 
         /// <summary>Indice du créneau en cours à la minute <paramref name="minute"/> (le dernier commencé ; avant le premier : le dernier d'hier).</summary>
@@ -1174,6 +1200,7 @@ namespace EdS.Runtime
         private static readonly string[] Rain = { "Quel temps…", "Mettez-vous à l'abri !", "Ça tombe dru." };
         private static readonly string[] Feast = { "Joyeuse fête !", "Venez danser !", "Belle fête, hein ?" };
         private static readonly string[] Winter = { "Brr, il pince ce matin.", "Couvrez-vous bien." };
+        private static readonly string[] RedNightWords = { "Rentrez vite !", "Ne restez pas dehors.", "La lune est rouge…" };
         private static readonly string[] Kids = { "C'est toi l'aventurier ?", "T'as une épée ?", "On joue au loup !" };
         private static readonly string[] Old = { "De mon temps, on saluait.", "Ah, la jeunesse…", "Que le Seuil vous garde." };
 
@@ -1185,7 +1212,7 @@ namespace EdS.Runtime
         {
             if (r is null) throw new ArgumentNullException(nameof(r));
             int m = Wrap(minute);
-            string[] pool = r.Child ? Kids : c.Festive ? Feast : c.Shelter ? Rain : r.Elder && turn % 2 == 0 ? Old
+            string[] pool = c.RedNight ? RedNightWords : r.Child ? Kids : c.Festive ? Feast : c.Shelter ? Rain : r.Elder && turn % 2 == 0 ? Old
                 : c.Season == WardrobeSeason.Winter && m < 11 * 60 ? Winter : m < 11 * 60 ? Morning : m < 18 * 60 ? Day_ : Evening;
             return pool[StyleRules.Variant(r.Id + "/salut/" + turn, pool.Length)];
         }
@@ -1207,7 +1234,7 @@ namespace EdS.Runtime
         /// </summary>
         public static string ChatLine(string a, string b, LifePlace place, VillageContext c, int turn)
         {
-            string[] pool = place switch
+            string[] pool = c.RedNight ? RedNightWords : place switch   // la Nuit Rouge, ni fête ni taverne : on se presse
             {
                 LifePlace.Tavern => TavernTalk,
                 LifePlace.Feast => FeastTalk,

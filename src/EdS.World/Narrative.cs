@@ -597,6 +597,28 @@ namespace EdS.World
         }
 
         /// <summary>
+        /// Essai du 21 décembre 2026 : le PNJ <paramref name="npc"/> a une quête à finir (l'étape en cours lui parle ou lui livre, ou la première
+        /// entrée de son dialogue qui convient est la récompense d'une quête) ou une quête principale à donner. Une quête secondaire proposée
+        /// ne compte pas : tant qu'elle est refusée, un compagnon toujours à deux pas prendrait la touche d'action avant les portes et les
+        /// récoltes ; on la lui demande quand rien d'autre n'est à portée.
+        /// </summary>
+        public bool HasQuestBusiness(string npc)
+        {
+            if (StepAwaits(npc)) return true;
+            if (npc is null || !_book.HasNpc(npc)) return false;
+            // Sans fonction anonyme : lu à chaque tick par la touche d'action (relecture indépendante de la PR #422).
+            foreach (DialogueEntry entry in _book.Dialogue(_book.Npc(npc).Dialogue).Entries)
+            {
+                if (!All(entry.Conditions)) continue;
+                foreach (StoryCondition c in entry.Conditions)
+                    if (c.Kind == ConditionKind.QuestReward
+                        || c.Kind == ConditionKind.QuestNotStarted && _book.HasQuest(c.Id) && _book.Quest(c.Id).Category == QuestCategory.Main) return true;
+                return false;   // la première entrée qui convient, elle seule
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Sous-lot V2.7 (décision de Damien du 8 novembre 2026 : l'histoire n'est jamais bloquée par la réputation) : le PNJ
         /// <paramref name="npc"/> a affaire à une quête : l'étape en cours d'une quête commencée lui parle ou lui livre, ou la première entrée de
         /// son dialogue qui convient porte sur une quête commencée (à une étape, en cours, à sa récompense), ou ouvre une quête principale. Une

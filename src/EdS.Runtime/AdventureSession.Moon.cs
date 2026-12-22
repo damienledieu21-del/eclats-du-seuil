@@ -51,8 +51,14 @@ namespace EdS.Runtime
     {
         public static readonly StyleTint Ordinary = new StyleTint(0.86, 0.9, 1.0), Omen = new StyleTint(1.0, 0.62, 0.58), Red = new StyleTint(0.95, 0.16, 0.12);
 
-        /// <summary>Teinte de la nuit (lumière ambiante, brume) une nuit de lune fendue, mêlée à la teinte de l'heure selon <see cref="MoonLook.Red"/>.</summary>
-        public static readonly StyleTint NightTint = new StyleTint(1.0, 0.42, 0.38);
+        /// <summary>
+        /// Teintes d'une nuit de lune fendue, multipliées à celles de l'heure selon <see cref="MoonLook.Red"/>. Correctifs du 21 décembre 2026
+        /// (« le ciel reste bleu nuit pendant que le sol est rouge ») : l'ambiance du sol rougit moins qu'avant (1 ; 0,42 ; 0,38) et garde de
+        /// l'ombre bleutée ; c'est la lumière de la lune qui est rouge ; le ciel, l'horizon et la brume rougissent avec elle. Aucune n'assombrit :
+        /// la clarté du ciel dégagé est de 1,29 fois celle d'une nuit ordinaire (planche <c>docs/cartes/lune_fendue.jpg</c>).
+        /// </summary>
+        public static readonly StyleTint NightTint = new StyleTint(1.0, 0.66, 0.62), MoonlightTint = new StyleTint(1.45, 0.42, 0.3),
+            SkyTint = new StyleTint(2.5, 0.8, 0.62), HorizonTint = new StyleTint(1.6, 0.55, 0.4), FogTint = new StyleTint(1.3, 0.48, 0.36);
 
         /// <summary>Force du rouge la veille (la lune se teinte à peine) et la Nuit Rouge.</summary>
         public const double OmenRed = 0.15, RedNightRed = 1.0;
@@ -152,6 +158,12 @@ namespace EdS.Runtime
             _moonBook = book;
             World?.UseMoon(book);
         }
+
+        /// <summary>
+        /// Correctifs du 21 décembre 2026 : nuit de lune fendue là où joue le personnage (<see cref="WorldSession.RedNightHere"/>) : les habitants
+        /// rentrent, la place se vide, la fête et la foule du marché se taisent.
+        /// </summary>
+        public bool RedNight => World.RedNightHere;
 
         /// <summary>La lune telle que le ciel la montre maintenant.</summary>
         public MoonLook MoonShown => MoonLooks.Of(World.MoonPhaseNow, World.MoonSky);

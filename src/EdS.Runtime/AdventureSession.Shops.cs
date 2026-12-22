@@ -116,7 +116,7 @@ namespace EdS.Runtime
         }
 
         /// <summary>Sous-lot V2.14 : la foule est sur la place (le marché bat son plein).</summary>
-        public bool MarketCrowdShown => InTown && MarketPhaseNow == MarketPhase.Open;
+        public bool MarketCrowdShown => InTown && MarketPhaseNow == MarketPhase.Open && !RedNight;
 
         /// <summary>
         /// Sous-lot V2.14 : enseignes des boutiques de cette zone, à côté de la porte de leur maison (le long de la façade) : « Boulangerie de

@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.41.0-provisoire",
+  "contentVersion": "0.43.0-provisoire",
   "data": {
     "slots": [
       {
@@ -2250,6 +2250,118 @@
         "stack": 10
       },
       {
+        "id": "item.ecuelle_de_bois",
+        "name": "Écuelle de bois",
+        "icon": "pavois_du_moulin",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.caisse_de_marche",
+        "name": "Caisse de marché",
+        "icon": "pavois_du_moulin",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.cheval_de_bois",
+        "name": "Cheval de bois",
+        "icon": "pavois_du_moulin",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.roue_de_charrette",
+        "name": "Roue de charrette",
+        "icon": "pavois_du_moulin",
+        "type": "material",
+        "rarity": "common",
+        "stack": 5
+      },
+      {
+        "id": "item.mortier_de_pierre",
+        "name": "Mortier de pierre",
+        "icon": "marteau_du_carrier",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.dalle_gravee",
+        "name": "Dalle gravée",
+        "icon": "marteau_du_carrier",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.pendentif_de_cristal",
+        "name": "Pendentif de cristal",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.rune_porte_bonheur",
+        "name": "Rune porte-bonheur",
+        "icon": "eclat_de_seuil",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.alliance_au_cristal",
+        "name": "Alliance au cristal",
+        "icon": "talisman_du_seuil",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.poisson_fume",
+        "name": "Poisson fumé",
+        "icon": "gardon",
+        "type": "material",
+        "rarity": "common",
+        "stack": 10
+      },
+      {
+        "id": "item.panier_de_la_criee",
+        "name": "Panier de la criée",
+        "icon": "gardon",
+        "type": "material",
+        "rarity": "common",
+        "stack": 5
+      },
+      {
+        "id": "item.lingot_de_fer",
+        "name": "Lingot de fer",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.lingot_de_cuivre",
+        "name": "Lingot de cuivre",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
+        "id": "item.lingot_d_argent",
+        "name": "Lingot d'argent",
+        "icon": "ferrure",
+        "type": "material",
+        "rarity": "common",
+        "stack": 20
+      },
+      {
         "id": "item.pain_d_epices",
         "name": "Pain d'épices de Firmin",
         "icon": "sac",
@@ -2611,6 +2723,14 @@
       {
         "id": "item.meuble_cadre_des_vallons",
         "name": "Cadre des Vallons",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1,
+        "icon": "quete"
+      },
+      {
+        "id": "item.meuble_enseigne_du_maitre",
+        "name": "Enseigne du maître artisan",
         "type": "material",
         "rarity": "rare",
         "stack": 1,

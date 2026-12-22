@@ -155,8 +155,8 @@ namespace EdS.Tools.Saves
                 new EssaiTarget("point de vue « L'arbre millénaire »", -843, 770, 3)),
             // V3.24.4 (décision de Damien du 19 décembre 2026, donjons héroïques) : dans la crypte de la chapelle, devant la pierre de l'Héroïque
             // (le sacristain est déjà vaincu dans la sauvegarde d'essai : une course peut partir).
-            new EssaiPlace("heroique", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, devant la pierre de l'Héroïque (à 5 m du sceau de l'Érance) : F lance une course héroïque (règle propre « Un seul compagnon » et règle de la semaine, chrono en haut de l'écran) ; F de nouveau l'abandonne",
-                new EssaiTarget("pierre de l'Héroïque", -1.5, 5, 3)),
+            new EssaiPlace("heroique", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, devant la pierre de l'Héroïque (dans l'angle de l'entrée, à 10 m du sceau de l'Érance) : F lance une course héroïque (règle propre « Un seul compagnon » et règle de la semaine, chrono en haut de l'écran) ; F de nouveau l'abandonne",
+                new EssaiTarget("pierre de l'Héroïque", -5, -2, 3)),
         }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(MeteoPlaces()).Concat(StallPlaces()).Concat(MoonPlaces()).Concat(MemoryPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.5 : orage, crue, incendie ; V3.24.6 : l'étal ; V3.24.7 : la Nuit Rouge ; V3.24.8 : Échos-souvenirs
 
         /// <summary>

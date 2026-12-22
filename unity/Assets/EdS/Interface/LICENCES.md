@@ -172,3 +172,7 @@ Les autres ressources de l'essai de style sous CC BY (moulin, arbres et bâtimen
 ## Interface V2.1 (14 novembre 2026)
 
 Les matières du HUD V2.1 (cuir des panneaux, filet d'or, rail des barres, cercle du joystick, table du livre, pénombre des bords) sont dessinées par le code (`unity/Assets/EdS/Game/UiV21Art.cs`) : faites pour le jeu, aucun fichier ni licence tierce. Les icônes de compétence restent celles de l'essai réaliste 6 (« Painterly Spell Icons », CC BY 3.0, ci-dessus).
+
+## Lune fendue (V3.24.7, correctifs du 21 décembre 2026)
+
+`Resources/EdsCiel/` (`lune_fendue`, `lune_felure`, `lune_halo`) : dessinées par le code du dépôt (`scripts/atelier/lune/lune_fendue.py`), créées pour le jeu ; aucune image d'ailleurs.

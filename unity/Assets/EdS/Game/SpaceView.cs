@@ -1746,7 +1746,33 @@ namespace EdS.Game
         /// Sous-lot V2.3 (villageois qui suivent leur journée) : la minute du monde, pour les allers-retours des villageois du décor
         /// (<see cref="VillageDay"/>) : le matin au puits, à midi chez eux, le soir devant l'auberge.
         /// </summary>
-        public void Village(int minute) => _villageMinute = minute;
+        /// <param name="redNight">Correctifs du 21 décembre 2026 : nuit de lune fendue (V3.24.7) : à 22 h, chaque passant rentre à pied à la
+        /// maison la plus proche et n'en sort plus jusqu'à l'aube (<see cref="VillageDay.ShownOnRedNight"/>).</param>
+        public void Village(int minute, bool redNight = false)
+        {
+            _villageMinute = minute;
+            if (redNight == _redNight) return;
+            _redNight = redNight;
+            foreach (Villager v in _villagers)
+            {
+                if (v.Speaker || v.Body == null) continue;
+                v.GoalMinute = -1;
+                v.Route.Reset();
+                v.Pace = 0f;
+                // Elle commence : seuls ceux qu'on voyait marchent jusqu'à leur porte (un passant déjà rentré, à l'abri de la pluie, le reste).
+                if (redNight) v.Away |= !v.Body.gameObject.activeSelf;
+                else if (!_marketCrowd.Contains(v))
+                {
+                    // L'aube : chacun est de nouveau à son poste, comme après une nuit ordinaire.
+                    v.Away = false;
+                    v.Goal = v.Plan.Post;
+                    v.Body.position = StyleWorld.OnGround(new Vector3((float)v.Data.X, v.Height, (float)v.Data.Z));
+                }
+            }
+        }
+
+        /// <summary>Correctifs du 21 décembre 2026 : nuit de lune fendue là où joue le personnage.</summary>
+        private bool _redNight;
 
         /// <summary>Sous-lot V2.14 : la foule du grand jour de marché (habillée une fois, à la première demande), et si elle est sur la place.</summary>
         private readonly List<Villager> _marketCrowd = new List<Villager>();
@@ -1858,8 +1884,8 @@ namespace EdS.Game
         {
             foreach (Villager v in _villagers)
             {
-                if (!v.Data.Walks && deltaTime > 0f && v.Body != null) Errand(v, deltaTime);
-                if (!v.Data.Walks || deltaTime <= 0f) continue;
+                if ((!v.Data.Walks || _redNight) && deltaTime > 0f && v.Body != null) Errand(v, deltaTime);
+                if (!v.Data.Walks || _redNight || deltaTime <= 0f) continue;
                 float dx = (float)(v.Data.ToX - v.Data.X), dz = (float)(v.Data.ToZ - v.Data.Z);
                 float length = Mathf.Sqrt(dx * dx + dz * dz);
                 if (length < 0.1f) continue;
@@ -1895,11 +1921,13 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.3 : un villageois du décor va vers la place de sa course (ou revient à son poste), au pas.</summary>
         private void Errand(Villager v, float deltaTime)
         {
-            if (_villageMinute < 0 || v.Plan.Errand == VillagerErrand.None) return;
+            if (_redNight && (v.Speaker || v.Away)) return;   // un PNJ d'une pièce suit son repère ; rentré pour la Nuit Rouge, il y reste
+            if (_villageMinute < 0 || !_redNight && v.Plan.Errand == VillagerErrand.None) return;
             if (v.GoalMinute != _villageMinute)
             {
                 v.GoalMinute = _villageMinute;
-                v.Goal = VillageDay.Goal(v.Plan, _villageMinute);
+                v.Goal = _redNight ? VillageDay.Home(v.Data, _errands) ?? new VillagerGoal(v.Body.position.x, v.Body.position.z, v.Yaw, false, true, VillagerActivity.Idle)
+                    : VillageDay.Goal(v.Plan, _villageMinute);
             }
             VillagerGoal goal = v.Goal;
             Vector3 at = v.Body.position;

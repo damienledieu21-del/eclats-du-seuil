@@ -1,6 +1,8 @@
 using System;
 using EdS.Data.Moon;
+using EdS.Data.Story;
 using EdS.Data.Zones;
+using EdS.Domain.Space;
 using EdS.Domain.Time;
 
 namespace EdS.World
@@ -152,6 +154,33 @@ namespace EdS.World
             // Rouge ne ferme rien, et le colporteur de l'Envers n'y est jamais.
             if (!MoonHere) return merchant == _moon.Peddler;
             return RedNightNow ? _moon.ClosedOnRedNight(merchant) : merchant == _moon.Peddler;
+        }
+
+        /// <summary>
+        /// Correctifs du 21 décembre 2026 : il fait une nuit de lune fendue là où joue la session (le monde du catalogue) : elle passe avant
+        /// la fête et avant la journée des habitants (la place se vide, les invités et le forain rentrent).
+        /// </summary>
+        public bool RedNightHere => MoonHere && RedNightNow;
+
+        /// <summary>Activité d'un PNJ rentré la Nuit Rouge (texte « text.activity.maison », celle des soirs ordinaires chez soi).</summary>
+        public const string RedNightActivity = "maison";
+
+        /// <summary>
+        /// La porte où le PNJ <paramref name="npc"/> est rentré maintenant (<see cref="MoonBook.Homes"/>), ou null : pas une nuit de lune fendue,
+        /// pas de porte au catalogue (la garde, l'aubergiste, le colporteur), ou il est déjà à l'abri dans une autre zone (un intérieur).
+        /// </summary>
+        private GroundVector? RedNightHome(Npc npc) =>
+            RedNightHere && (npc.ZoneAt(Zone.Time.Minute) ?? _moon!.ZoneId) == _moon!.ZoneId ? _moon.HomeOf(npc.Id) : null;
+
+        /// <summary>
+        /// Le PNJ <paramref name="npc"/> est rentré chez lui pour la Nuit Rouge, derrière sa porte : l'affichage le cache une fois arrivé, on lui
+        /// parle toujours, à travers la porte, à <see cref="NpcPosition"/>. Faux pendant une attaque (au refuge), avec la troupe, ou tant que le
+        /// dialogue ouvert avant 22 h le retient.
+        /// </summary>
+        public bool NpcBehindDoor(Npc npc)
+        {
+            if (npc is null) throw new ArgumentNullException(nameof(npc));
+            return RedNightHome(npc) is GroundVector home && TroopPlaceOf(npc) is null && NpcHere(npc) && NpcPosition(npc).Equals(home);
         }
 
         /// <summary>

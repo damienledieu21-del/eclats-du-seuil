@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/zone.schema.json",
   "schemaVersion": 21,
   "kind": "zone",
-  "contentVersion": "0.34.0-provisoire",
+  "contentVersion": "0.35.0-provisoire",
   "data": {
     "id": "zone.vallons",
     "name": "Vallons d'Aube",
@@ -4132,8 +4132,8 @@
       {
         "npc": "npc.doyen",
         "position": [
-          79.5,
-          -33
+          76.2,
+          -32.9
         ]
       },
       {

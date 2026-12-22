@@ -53,7 +53,7 @@ public class CuisineBoulangerieTests
     public void Metier_de_cuisine_quatorze_recettes_au_four_de_Firmin_et_au_feu_de_camp()
     {
         CraftingBook book = Shipped.Value;
-        Assert.Equal("0.22.0-provisoire", book.ContentVersion);   // V3.23.27 : nœuds des dessous, plats de saison ;   // V2.44.2 (vendanges) après V2.53.2 : 0.17.0
+        Assert.Equal("0.24.0-provisoire", book.ContentVersion);   // V3.23.27 : nœuds des dessous, plats de saison ;   // V2.44.2 (vendanges) après V2.53.2 : 0.17.0
         Assert.Contains(book.Professions, p => p.Id == "cuisine");
         Assert.Equal("Cuisine et boulangerie", Texts.Get("text.profession.cuisine"));
         Assert.Equal(18, Cuisine.Count());   // V3.24.6 : pain bénit, galette des Lanternes, pièce montée (boulangerie) ; 16 novembre 2026 : la fouace des Semailles ; 19 novembre 2026 : la pâte brisée (dossier de Firmin)
@@ -93,7 +93,7 @@ public class CuisineBoulangerieTests
     public void Quatre_plats_pour_la_place_du_plat_et_deux_patisseries()
     {
         ItemCatalog c = Items.Value;
-        Assert.Equal("0.41.0-provisoire", c.ContentVersion);   // V3.22 : rares nommées et arène du camp
+        Assert.Equal("0.43.0-provisoire", c.ContentVersion);   // V3.22 : rares nommées et arène du camp
         string[] meals = { "item.friture_du_lac", "item.truite_meuniere", "item.quenelles_de_brochet", "item.matelote_de_carpe_doree" };
         Assert.Equal(meals, c.Items.Where(i => i.Boon == BoonKind.Meal).Select(i => i.Id).Take(4));   // V3.23.27 : puis les quatre plats de saison
         Assert.Equal(new[] { ItemQuality.Normal, ItemQuality.Normal, ItemQuality.Superior, ItemQuality.Masterwork }, meals.Select(m => c.Item(m).BoonQuality));

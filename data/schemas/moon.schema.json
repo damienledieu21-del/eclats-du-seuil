@@ -15,7 +15,10 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "kind": {
       "const": "moon"
@@ -96,6 +99,34 @@
             }
           },
           "description": "Textes : la Nuit Rouge commence, la veille (la lune se teinte), la Nuit Rouge finit (facultatif)."
+        },
+        "homes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "npc",
+              "position"
+            ],
+            "properties": {
+              "npc": {
+                "type": "string",
+                "pattern": "^npc(\\.[a-z0-9_]+)+$"
+              },
+              "position": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "description": "Version 2 : PNJ nommés qui rentrent la Nuit Rouge et leur porte [x, z], hors des obstacles ; on leur parle là, à travers la porte. Un PNJ absent (la garde, l'aubergiste, le colporteur, un solitaire sans toit) garde sa nuit ordinaire."
         }
       }
     }

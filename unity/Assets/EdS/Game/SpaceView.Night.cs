@@ -291,7 +291,8 @@ namespace EdS.Game
             // Villageois du décor : la nuit du monde, ils rentrent chez eux ; les veilleurs restent. Sous-lot V2.2 : sous une vraie pluie aussi
             // (un sur trois reste dehors).
             _worldNight = worldNight;
-            int home = (worldNight ? 1 : 0) | (_sheltering ? 2 : 0);
+            // Correctifs du 21 décembre 2026 : la Nuit Rouge, tous rentrent à pied (veilleurs compris), puis plus personne jusqu'à l'aube.
+            int home = (worldNight ? 1 : 0) | (_sheltering ? 2 : 0) | (_redNight ? 4 : 0) | (_redNight && VillageDay.WalkingHome(_villageMinute) ? 8 : 0);
             if (home != _villagersHome)
             {
                 _villagersHome = home;
@@ -308,7 +309,7 @@ namespace EdS.Game
         /// V2.3, pas rentré manger chez lui ; sous-lot V2.3.1, pas sorti par la porte (un PNJ d'une pièce parti dans une autre zone).
         /// </summary>
         /// <remarks>Revue Codex de la PR #109 : le corps d'un PNJ qui parle n'obéit qu'au cœur (<see cref="VillageDay.Shown"/>).</remarks>
-        private bool Shown(Villager v) =>
+        private bool Shown(Villager v) => _redNight ? VillageDay.ShownOnRedNight(v.Speaker, v.Gone, _villageMinute, v.Away) :
             VillageDay.Shown(v.Speaker, v.Gone, _worldNight, NightLamps.AwakeAtNight(v.Data), _sheltering, WeatherCycle.StaysOutInRain(v.Data), v.Away);
 
         private static void SetGlow(Material material, Color color, Color emission)

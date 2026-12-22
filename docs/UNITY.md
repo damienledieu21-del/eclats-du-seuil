@@ -2209,10 +2209,14 @@ Ce que le cœur décide ([MONDE.md](MONDE.md#donjons-héroïques-v3244-20-décem
   héroïque (chrono 3 min 12 s) » ; annonces de départ, d'abandon, de défaite, de pièce gagnée, de fin (temps, palier, record), de piège réarmé.
 - **« Sans soins »** (partout tant que la course dure) : près d'un point sûr, l'indication dit « Sans soins : pas de halte pendant la course
   héroïque » au lieu de « Entrée : faire halte » (`EdsGame.AdventureHint`).
-- **Chrono** : la ligne de la course passe par la ligne d'état du haut (`AdventureSession.WorldStateLine`, avant les événements du monde),
-  refaite une fois par seconde au plus ; aucun code Unity nouveau.
+- **Chrono** : depuis l'essai du 21 décembre 2026, la course a **son panneau** sur PC, sous la quête suivie (`HudPart.Heroic`,
+  `HudView.Heroic`, `AdventureSession.HeroicRunNow`) : « Héroïque · 3 min 12 s » en or, « or avant 5 min 00 s », puis les règles, à la taille
+  des autres textes ; la ligne d'état du haut garde le reste (`WorldStateLineOnly`). Téléphone : une ligne courte (« Héroïque · 3 min 12 s ·
+  or avant 5 min 00 s ») dans la ligne d'état (`WorldStateLine`). Refait une fois par seconde au plus.
 - **« Noir complet »** (`StyleWorld.SetHeroicDark`, appelé à chaque image d'après `AdventureSession.HeroicDarkness`) : dans un dessous,
-  exposition retirée de 1,1 diaphragme, brume et lanterne ramenées à 55 % de leur distance (`HeroicLooks.DarkExposure`, `DarkFog`).
+  depuis l'essai du 21 décembre 2026 : lumière ambiante et de remplissage à **15 %** (`HeroicLooks.DarkFill`), brume presque noire de 3,5 à
+  14 m (`DarkFog`, `DarkFogColor`), un demi-diaphragme de moins, bords plus sombres ; la **lanterne du héros** reste (10,4 m, 1,4 fois plus
+  vive : `DarkLampRange`, `DarkLampIntensity`). Avant (1,1 diaphragme sur toute l'image), le héros s'assombrissait autant que le fond.
 - **Apparences héroïques** (`GearLook`) : la couleur du donjon (`HeroicLooks.ColorOf`) remplace la teinte de la rareté de la pièce portée
   (arme, bouclier, cape ; `VisibleGear.Heroic`, `GearLooks.For(…, AdventureSession.HeroicTints)`). Livre, Collections › Titres : à droite, les
   apparences héroïques gagnées, « Porter » ou « Ôter » (une par pièce), feuilletées.
@@ -2261,7 +2265,7 @@ Le fichier et sa copie de secours identique (`vallons.json.bak`) sont écrits (c
 | `egouts` | `zone.egouts_collecteur`, `sous_la_bouche_du_marche`, (−22,46 ; 0,19) | levier du piège à fléchettes « fil des contrebandiers » (−21,5 ; 2,5), **2,5 m** : à portée de désarmement (2 m plus l'emprise) | aucune |
 | `piege` | `zone.mine_cristaux`, `pied_des_echelles`, (−1,73 ; 0,73) | levier du piège à lames « cristaux tranchants » (−3,5 ; 2,5), **2,5 m**, à portée de désarmement | aucune |
 | `enigme` | Vallons, `camp_de_la_carriere`, (22,27 ; −10,77) | **premier levier** (« lune ») de l'énigme des leviers des ruines (20,5 ; −9), **2,5 m** ; les trois autres à moins de 20 m | aucune |
-| `heroique` (V3.24.4) | `zone.crypte_chapelle`, `sous_la_dalle`, à 2,5 m de la pierre | la **pierre de l'Héroïque** (−1,5 ; 5), prête (le sacristain est vaincu) : F lance une course (règle propre « Un seul compagnon » et règle de la semaine), F de nouveau l'abandonne | aucune |
+| `heroique` (V3.24.4) | `zone.crypte_chapelle`, `sous_la_dalle`, à 2,5 m de la pierre | la **pierre de l'Héroïque** (−5 ; −2, dans l'angle de l'entrée), prête (le sacristain est vaincu) : F lance une course (règle propre « Un seul compagnon » et règle de la semaine), F de nouveau l'abandonne | aucune |
 | `photo` (V3.24.3) | Vallons, `arbre_millenaire`, à 2,5 m du point de vue | le **point de vue « L'arbre millénaire »** (−843 ; 770) : F12, cadrer l'arbre au nord, Espace : carte postale à l'album | aucune (point de vue sans condition) |
 
 L'heure du monde reste le jour 13 à 5 h 50 pour tous les lieux sauf `concours`. **Unity** (V3.23.11) : le jeu se charge avec la date réelle (`AdventureSession.LoadAt`, `EdsGame`) ; une partie reprise à une place exacte (`AdventureSession.ResumedAtPlace`) montre le héros face à sa cible et tourne une fois la caméra derrière lui (`CameraRig.FaceYaw`, sans toucher aux réglages gardés). Les compagnons apparaissent près du héros, comme d'habitude. **Rien n'a été vu dans Unity** (cœur et compilation seulement).
@@ -2425,16 +2429,27 @@ réponses « [Étal] Louer l'étal … » de son dialogue (fenêtre de dialogue 
 louée. Les PNJ nouveaux (Maître Eudes, Perrot, Mélisse, sœur Hildegarde) prennent l'apparence générique des villageois. Rien n'a été vu dans
 Unity depuis le cloud.
 
+**V3.24.6c** (menuiserie et atelier de lapidaire, [MONDE.md](MONDE.md#menuiserie-et-atelier-de-lapidaire-v3246c)) : mêmes étals de `StallView` ; auvent
+ocre et pièces de bois clair à la menuiserie, auvent bleu et pierres chez le lapidaire (`StripeOf`, `GoodsOf`, `ShapeOf` : une forme par métier).
+Guillemette, Odon et Enguerrand prennent l'apparence générique des villageois. Rien n'a été vu dans Unity depuis le cloud.
+
+**V3.24.6d** (poissonnerie, comptoir de minerai, commandes croisées, [MONDE.md](MONDE.md#poissonnerie-comptoir-de-minerai-commandes-croisées-et-maître-artisan-v3246d)) :
+`StallView` dessine la poissonnerie (toile d'eau, poissons allongés, plus clairs quand ils sont du jour) et le comptoir (toile rouille, blocs de minerai) ; la
+fenêtre de l'échoppe dit « (du jour) » sur une case fraîche et « dont N du jour » dans le sac. Les commandes croisées passent par la fenêtre de dialogue du
+prévôt (« [Commande croisée] … »). L'enseigne du maître artisan prend le socle des trophées (`LotCModels`).
+Essai en jeu du 21 décembre 2026 : la fenêtre du prévôt n'a jamais plus de six réponses (menus « Louer un étal… » et « Mon registre… ») ; une longue
+réponse de dialogue rétrécit dans son bouton. Rien n'a été vu dans Unity
+depuis le cloud.
+
 ## Nuits de lune fendue (V3.24.7)
 
 Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fendue-v3247)).
 
-- **`MoonView`** (formes simples) : la lune fendue dans le ciel de la nuit, deux moitiés de disque et la fêlure lumineuse entre elles, là
-  d'où vient la lumière de la lune (à l'opposé du soleil du catalogue, 42° au-dessus de l'horizon), matériau « Sprites/Default » (ni brume
-  ni lumière, comme les panoramas de l'horizon) ; blanc bleuté, rose la veille, rouge sang la Nuit Rouge (fêlure plus ouverte) ; éclat selon
-  la phase (`MoonLooks`). Ni dans une pièce ni dans l'Envers.
+- **`MoonView`** : la lune fendue dans le ciel de la nuit, blanc bleuté, rose la veille, rouge sang la Nuit Rouge ; éclat selon la phase
+  (`MoonLooks`) ; matériau « Sprites/Default » (ni brume ni lumière, comme les panoramas de l'horizon). Ni dans une pièce ni dans l'Envers.
+  Refaite par les correctifs du 21 décembre 2026 (ci-dessous) : les formes simples du début se lisaient comme un papillon.
 - **`StyleWorld.SetRedMoon`** : la Nuit Rouge, la lumière ambiante, la brume et la lumière de la lune tirent vers le rouge
-  (`MoonLooks.NightTint`), à proportion de la part de nuit ; passage adouci en 4 s ; jamais le jour.
+  (teintes de `MoonLooks`), à proportion de la part de nuit ; passage adouci en 4 s ; jamais le jour.
 - **Écran** : la ligne du lieu dit la Nuit Rouge annoncée ou en cours (`AdventureSession.MoonLine`, lue à chaque image, refaite au plus
   une fois par demi-minute).
 - **Livre, onglet Chronique** (`AdventureBook.Chronicle.cs`) : le calendrier de la lune fendue (`AdventureSession.MoonCalendarText` :
@@ -2448,6 +2463,31 @@ Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fe
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; pas de volets ni de son
 (chiens qui hurlent) ; en réseau, la lune n'est pas montrée.
+
+### Correctifs de la Nuit Rouge (21 décembre 2026)
+
+Défauts vus par Damien dans Unity le 21 décembre 2026 au soir. **Le nouveau rendu n'a pas été vu dans Unity** : images de synthèse seulement.
+
+- **Une seule lune** : le ciel du jeu est une seule image (Poly Haven, *kloofendal 48d partly cloudy puresky*, « Skybox/Panoramic »), assombrie
+  et bleuie la nuit : son **soleil** s'y lit comme une pleine lune blanche. `StyleWorld` lit une fois, au premier ciel posé, une réduction de
+  1 024 × 512 du panorama par la carte graphique, `SkyMoon.Find` y trouve l'astre (point le plus clair, centre de sa tache, rotation du ciel
+  comprise) et `MoonView` pose la lune fendue **exactement devant**, opaque, 3° de rayon (l'astre et son éblouissement en font 1). La lumière
+  de la nuit vient de là (`StyleWorld.MoonDirection`). Panorama sans astre ou illisible : la place d'avant (42° de haut, à l'opposé du soleil).
+  La console dit au lancement « Lune fendue : posée devant l'astre du panorama du ciel, à … ° de haut. »
+- **La lune** : trois textures dessinées par le code, `scripts/atelier/lune/lune_fendue.py` (mers, cratères, fêlure fine et irrégulière, les deux
+  moitiés à peine écartées ; lumière de la fêlure ; halo), dans `Interface/Resources/EdsCiel/`. Planche des trois états :
+  [docs/cartes/lune_fendue.jpg](cartes/lune_fendue.jpg) (image de synthèse sur un ciel pris dans le jeu).
+- **Le ciel rougit** : cinq teintes dans `MoonLooks` (sol, lumière de la lune, ciel, horizon, brume). Ciel dégagé de la capture : (13, 21, 42)
+  devient (48, 15, 22), clarté × 1,29 ; le sol rougit moins (ambiance 1 ; 0,66 ; 0,62 au lieu de 1 ; 0,42 ; 0,38), le rouge vient de la lune.
+- **Tout le monde rentre** : habitants (`VillageContext.RedNight`), passants et veilleurs du décor (`SpaceView.Village`, à pied de 22 h à 22 h 30
+  jusqu'à la maison la plus proche), PNJ nommés (`WorldMarker.BehindDoor` : le corps marche jusqu'à la porte puis se cache, le nom reste sur la
+  porte, F parle à travers). À l'aube, tout reprend.
+- **Un seul `EventSystem`** : celui du jeu est coupé sous le logo et le titre ; coupé, il n'est plus `EventSystem.current`, et `UiKit.EnsureEvents`
+  en créait un second. Il cherche maintenant aussi un système coupé.
+
+**À regarder** (menu « Essais → Lune fendue → Nuit Rouge », sauvegarde « lune ») : une seule lune, ronde, fendue ; les ombres partent d'elle ; ciel et
+horizon rouges ; à 22 h la place se vide à pied ; « Garin, l'armurier · à la maison » sur sa porte ; la console sans « 2 event systems » ; les
+boutons du titre et du livre répondent. **Limites** : une nuit de nouvelle lune, le halo de l'image reste autour d'une lune pâle ; aucun volet dessiné.
 
 ## Les Échos qui racontent (V3.24.8)
 
@@ -2488,3 +2528,23 @@ au plus. Compilé contre `tests/EdS.Unity.CompileCheck` seulement ; **rien n'est
 - **La matière** : `EdsStyle.HomePieces`, appelée par « Préparer l'essai de style » et, si elle manque, **avant toute construction**
   (famille « Meubles de la maison » de `EdsStyle.Construction.cs`).
 - **À vérifier en jeu** : le cadre posé contre un mur (N, mode décoration), cartes vers la pièce, aux quatre rotations.
+
+## Interface après l'essai du 21 décembre 2026
+
+Défauts et corrections : [ESSAI_JOUE_2026-12-21.md](ESSAI_JOUE_2026-12-21.md). Compilé contre `tests/EdS.Unity.CompileCheck`, règles pures
+testées (`Essai2112InterfaceTests`) ; **rien n'a été vu dans Unity**.
+
+- **Cadres qui suivent leur texte** (`HudPlates.Fit`, sans Unity) : le cadre s'élargit au texte jusqu'à sa largeur maximale, puis le texte passe
+  sur deux lignes, puis rétrécit (70 % au plus petit), puis se coupe avec « … ». Une lettre est comptée 0,44 fois la taille de police (mesuré
+  sur les deux polices Barlow Condensed du projet : 0,436 au plus pour un texte d'au moins vingt lettres, 0,35 en moyenne).
+  - **Indication d'action** : `HudLayoutV21.PromptFor` (place normale `HudPart.Prompt`, la plus grande `HudPart.PromptWide` : 900 × 80 sur PC) ;
+    la seconde ligne monte, jamais sur les compétences ni sur les annonces.
+  - **Lieu sous la petite carte** : `HudLayoutV21.PlaceFor`, au plus la largeur des quêtes.
+- **Annonces** : un fond sombre à la largeur du texte derrière chaque ligne (`HudLayoutV21.ToastFor`, opacité `HudPlates.BackAlpha`, contraste
+  d'au moins 4,5 sur la neige). Les noms des lieux, des PNJ et des compagnons s'effacent sous les annonces affichées (`CoversToasts`) ; les
+  ennemis et les bulles restent.
+- **Barre de compétences et indication** : aucun nom, aucune bulle ni plaque derrière (`HudLayoutV21.CoversBottom`).
+- **Scène d'un Écho** : l'aide des touches est dans la fenêtre, entre le compteur et les boutons ; l'indication d'action se cache.
+- **Étals `etal_etoffes_vallons` et `etal_legumes_vallons`** : la texture de couleur avait des zones noires (jamais peintes par la cuisson)
+  à l'intérieur des îlots UV (3,4 % et 3,0 % de leur surface : haut du panier, côté du comptoir, fentes) ; elles sont remplies de la couleur
+  peinte la plus proche du même îlot. Ni le modèle ni la normale ne changent.

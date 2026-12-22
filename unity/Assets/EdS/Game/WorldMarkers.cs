@@ -1017,7 +1017,8 @@ namespace EdS.Game
                     {
                         m.Data = npc;
                         // Il revient : il apparaît à la porte (où son repère attendait), puis marche jusqu'à sa place.
-                        if (npc.Present && !m.Shown)
+                        // Correctifs du 21 décembre 2026 : sauf s'il est rentré pour la Nuit Rouge (il reste derrière sa porte jusqu'à l'aube).
+                        if (npc.Present && !npc.BehindDoor && !m.Shown)
                         {
                             m.Shown = true;
                             m.Dirty = true;
@@ -1053,7 +1054,8 @@ namespace EdS.Game
                 step.y = m.Base + StyleWorld.StandHeight(step.x, step.z);
                 bool moving = (step - at).sqrMagnitude > 1e-8f;
                 // Sous-lot V2.3.1 : parti, arrivé à la porte : il disparaît (un caché ne marche pas, il attend à la porte).
-                if (!m.Present && m.Shown && !moving)
+                // Correctifs du 21 décembre 2026 : de même un PNJ rentré pour la Nuit Rouge, arrivé devant sa porte.
+                if ((!m.Present || m.Data.BehindDoor) && m.Shown && !moving)
                 {
                     m.Shown = false;
                     m.Dirty = true;
@@ -1139,7 +1141,8 @@ namespace EdS.Game
             float h = HudView.LabelHeight / k;
             foreach (Marker m in _markers)
             {
-                if (!m.Body.activeSelf) continue;
+                // Correctifs du 21 décembre 2026 : derrière sa porte, son corps est caché, son nom reste sur la porte (on lui parle à travers).
+                if (!m.Body.activeSelf && !(m.Data.BehindDoor && m.Present)) continue;
                 Vector3 at = m.Body.transform.position;
                 float dx = at.x - player.x, dz = at.z - player.z;
                 float d2 = dx * dx + dz * dz;

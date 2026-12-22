@@ -162,8 +162,8 @@
         "heroic": {
           "rule": "noir_complet",
           "stone": [
-            1,
-            7.5
+            0.5,
+            7.1
           ],
           "tiers": {
             "bronze": 1500,
@@ -222,8 +222,8 @@
         "heroic": {
           "rule": "sans_soins",
           "stone": [
-            0,
-            9
+            4.5,
+            8
           ],
           "tiers": {
             "bronze": 1200,
@@ -276,8 +276,8 @@
         "heroic": {
           "rule": "un_seul_compagnon",
           "stone": [
-            -1.5,
-            5
+            -5,
+            -2
           ],
           "tiers": {
             "bronze": 600,

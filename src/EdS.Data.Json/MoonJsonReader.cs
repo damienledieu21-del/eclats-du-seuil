@@ -19,16 +19,18 @@ namespace EdS.Data.Json
     {
         public static string PathIn(string dataDirectory) => System.IO.Path.Combine(dataDirectory, "world", "moon.json");
 
-        public static MoonLoadResult ReadFile(string path, ZoneDefinition zone, ItemCatalog items, MerchantBook? merchants, TextCatalog? texts)
+        public static MoonLoadResult ReadFile(string path, ZoneDefinition zone, ItemCatalog items, MerchantBook? merchants, TextCatalog? texts,
+            StoryBook? story = null)
         {
             var report = new ValidationReport();
-            return MoonValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), zone, items, merchants, texts, report);
+            return MoonValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), zone, items, merchants, texts, report, story);
         }
 
-        public static MoonLoadResult Read(string json, ZoneDefinition zone, ItemCatalog items, MerchantBook? merchants, TextCatalog? texts)
+        public static MoonLoadResult Read(string json, ZoneDefinition zone, ItemCatalog items, MerchantBook? merchants, TextCatalog? texts,
+            StoryBook? story = null)
         {
             var report = new ValidationReport();
-            return MoonValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), zone, items, merchants, texts, report);
+            return MoonValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), zone, items, merchants, texts, report, story);
         }
 
         internal static MoonDocument ReadDocument(byte[]? json, ValidationReport report)
@@ -48,6 +50,8 @@ namespace EdS.Data.Json
                     ["openMerchants"] = (v, p) => d.OpenMerchants = Names(input, v, p, MoonValidator.MaxOpenMerchants),
                     ["peddler"] = (v, p) => d.Peddler = input.Text(v, p),
                     ["signs"] = (v, p) => d.Signs = ReadSigns(input, v, p),
+                    ["homes"] = (v, p) => d.Homes = input.ReadLimitedList(v, p, MoonValidator.MaxHomes,
+                        n => $"{n} portes, au plus {MoonValidator.MaxHomes}.", (e, ip) => ZoneJsonReader.ReadNightSpot(input, e, ip)),   // version 2
                 });
                 document.Data = ok ? d : null;
             });

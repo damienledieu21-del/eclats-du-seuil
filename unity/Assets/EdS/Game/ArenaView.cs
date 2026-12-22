@@ -1182,11 +1182,11 @@ namespace EdS.Game
         public void Weather(WeatherLook look) => _space?.Weather(look);
 
         /// <summary>Sous-lot V2.3 : la minute du monde, pour les allers-retours des villageois du décor.</summary>
-        public void Village(int minute) => _space?.Village(minute);
+        public void Village(int minute, bool redNight = false) => _space?.Village(minute, redNight);
 
         /// <summary>V2.58 : la journée des habitants (minute avec sa fraction, saison, fête, jour de marché, allure en m par minute du monde).</summary>
-        public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute) =>
-            _space?.Residents(minute, season, festive, marketDay, metersPerMinute);
+        public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute, bool redNight = false) =>
+            _space?.Residents(minute, season, festive, marketDay, metersPerMinute, redNight);
 
         /// <summary>V2.58 : saluts et répliques des habitants proches.</summary>
         public void ResidentBubbles(Camera camera, Vector3 player, HudView hud) => _space?.ResidentBubbles(camera, player, hud);

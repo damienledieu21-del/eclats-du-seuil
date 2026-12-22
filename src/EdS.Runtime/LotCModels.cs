@@ -485,6 +485,7 @@ namespace EdS.Runtime
                 "item:item.trophee_braise_vive",
                 "item:item.trophee_tisseuse",
                 "item:item.trophee_couronne_de_la_fosse",
+                "item:item.meuble_enseigne_du_maitre",   // V3.24.6d : l'enseigne du maître artisan, sur ce socle en attendant son modèle
                 "item:item.meuble_cadre_des_vallons");   // V3.24.9 : le cadre de l'album complet ; V3.24.10 : il a son modèle (HomeModels), ce socle n'est plus que son repli (le tableau de la guilde reste en attente)
             string[] names =
             {

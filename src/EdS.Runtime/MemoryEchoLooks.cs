@@ -38,8 +38,8 @@ namespace EdS.Runtime
             return seen ? (0.6, 0.66, 0.78) : (0.78, 0.86, 1.0);
         }
 
-        /// <summary>Opacité de la silhouette (0 à 1) : un souvenir, jamais un corps ; regardé, il s'efface à moitié.</summary>
-        public static double Alpha(bool seen) => seen ? 0.28 : 0.5;
+        /// <summary>Opacité de la silhouette (0 à 1) : un souvenir, jamais un corps ; regardé, il s'efface un peu (essai du 21 décembre 2026 : à 0,28, il ne se voyait presque plus sur la neige).</summary>
+        public static double Alpha(bool seen) => seen ? 0.42 : 0.56;
 
         /// <summary>
         /// Lueur de la silhouette à l'instant <paramref name="seconds"/> (0,7 à 1) : elle respire lentement, chaque Écho à son rythme

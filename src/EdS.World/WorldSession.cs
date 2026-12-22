@@ -1348,7 +1348,8 @@ namespace EdS.World
         {
             if (npc is null) throw new ArgumentNullException(nameof(npc));
             // Sous-lot V2.10 : un invité d'une fête a une place de fête, même sans emploi du temps.
-            if (npc.Schedule.Count == 0 && GuestNow(npc) is null && !(HeldBy(npc) is { Slot: { } })) return null;
+            // Correctifs du 21 décembre 2026 : ni un PNJ sans emploi du temps qui rentre pour la Nuit Rouge.
+            if (npc.Schedule.Count == 0 && GuestNow(npc) is null && RedNightHome(npc) is null && !(HeldBy(npc) is { Slot: { } })) return null;
             // Sous-lot V2.5 : pendant une attaque, au refuge (activité « refuge »), quel que soit le créneau.
             if (RefugeOf(npc.Id) is GroundVector refuge && (NpcZone(npc) ?? _storyZone) == Definition?.Id) return (RefugeActivity, refuge);
             // Sous-lot V2.3.1 : pendant un dialogue ouvert avec lui, la place et l'activité d'alors.
@@ -1359,6 +1360,9 @@ namespace EdS.World
         /// <summary>Sous-lot V2.3 : créneau en cours (ou son abri sous une vraie pluie), sans refuge ni dialogue ouvert.</summary>
         private (string Activity, GroundVector Position)? SlotNow(Npc npc)
         {
+            // Correctifs du 21 décembre 2026 (« les villageois rentrent, derrière leur porte », V3.24.7) : la Nuit Rouge passe avant la fête, la
+            // pluie et l'emploi du temps.
+            if (RedNightHome(npc) is GroundVector home) return (RedNightActivity, home);
             // Sous-lot V2.10 : pendant une fête, l'invité est à sa place de fête (par tous les temps : on danse sous la pluie).
             if (GuestNow(npc) is FestivalGuest guest) return (guest.Activity, guest.Position);
             if (!(npc.SlotAt(Zone.Time.Minute) is ScheduleSlot slot)) return null;

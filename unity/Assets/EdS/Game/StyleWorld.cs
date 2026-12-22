@@ -82,6 +82,7 @@ namespace EdS.Game
                 _sky = new Material(catalog.Sky);
                 _skyExposure = _sky.HasProperty("_Exposure") ? _sky.GetFloat("_Exposure") : 1f;
                 _skyTint = _sky.HasProperty("_Tint") ? _sky.GetColor("_Tint") : Color.white;
+                _skyMoon = ReadSkyMoon(_sky);
             }
             RenderSettings.skybox = _sky;
             camera.clearFlags = CameraClearFlags.Skybox;
@@ -147,8 +148,8 @@ namespace EdS.Game
             ambientTint = Color.Lerp(ambientTint, ambientTint * ScarCold, _scarFade);
             // V3.24.7 : la Nuit Rouge rougit la lumière de la nuit (et la brume, et la lune plus bas), jamais le jour.
             float redMoon = RedMoon * (float)light.Night;
-            if (redMoon > 0f) ambientTint = Color.Lerp(ambientTint, ambientTint * RedNightTint, redMoon);
-            HorizonLight = ambientTint;   // V2.29.2 : la lumière de l'heure teinte les panoramas peints de l'horizon
+            HorizonLight = redMoon > 0f ? Color.Lerp(ambientTint, ambientTint * Tint(MoonLooks.HorizonTint), redMoon) : ambientTint;   // V2.29.2 : la lumière de l'heure teinte les panoramas peints de l'horizon ; correctifs du 21 décembre 2026 : il rougit plus que le sol
+            if (redMoon > 0f) ambientTint = Color.Lerp(ambientTint, ambientTint * Tint(MoonLooks.NightTint), redMoon);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = catalog.AmbientSky * ambientTint;
             RenderSettings.ambientEquatorColor = catalog.AmbientHorizon * ambientTint;
@@ -168,12 +169,15 @@ namespace EdS.Game
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = Color.Lerp(catalog.FogColor * Tint(light.FogTint) * Tint(weather.FogTint) * Tint(_feast.FogTint), ScarCold * (0.4f + 0.6f * ambient), _scarFade * 0.7f);
             if (_scarFade > 0.01f) RenderSettings.fog = true;
-            if (redMoon > 0f) RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, RenderSettings.fogColor * RedNightTint, redMoon);   // V3.24.7
+            if (redMoon > 0f) RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, RenderSettings.fogColor * Tint(MoonLooks.FogTint), redMoon);   // V3.24.7
             if (_sky != null)
             {
                 if (_sky.HasProperty("_Exposure"))
                     _sky.SetFloat("_Exposure", _skyExposure * (float)light.SkyLevel * Mathf.Lerp(1f, catalog.NightBrightness, (float)light.Night) * (float)weather.Sky);
-                if (_sky.HasProperty("_Tint")) _sky.SetColor("_Tint", _skyTint * Tint(light.FogTint) * Tint(weather.FogTint));
+                // Correctifs du 21 décembre 2026 : la Nuit Rouge, le ciel et ses nuages rougissent aussi (ils restaient bleu nuit).
+                Color skyTint = _skyTint * Tint(light.FogTint) * Tint(weather.FogTint);
+                if (redMoon > 0f) skyTint = Color.Lerp(skyTint, skyTint * Tint(MoonLooks.SkyTint), redMoon);
+                if (_sky.HasProperty("_Tint")) _sky.SetColor("_Tint", skyTint);
             }
             Lamps = Mathf.Max(Mathf.Max((float)light.Lamps, (float)weather.Lamps), (float)_feast.Lamps * (float)light.Night);   // F6 : lanternes de fête la nuit
             NightShare = (float)light.Night;
@@ -189,8 +193,11 @@ namespace EdS.Game
                 // Le jour, le soleil du catalogue ; la nuit, la lune (froide, haute, à l'opposé) ; entre les deux, l'aube rose et le soir orangé.
                 _sun.color = catalog.SunColor * Tint(light.SunTint);
                 _sun.intensity = catalog.SunIntensity * (float)light.SunLevel * Mathf.Lerp(1f, catalog.NightBrightness, (float)light.Night) * (float)weather.Sun;
-                _sun.transform.rotation = Quaternion.Euler((float)light.Height(catalog.SunHeight), catalog.SunTurn + (light.Moon ? 180f : 0f), 0f);
-                if (light.Moon && redMoon > 0f) _sun.color = Color.Lerp(_sun.color, _sun.color * RedNightTint, redMoon);   // V3.24.7 : la lune rouge éclaire rouge
+                // Correctifs du 21 décembre 2026 : la lumière de la nuit vient de la lune qu'on voit (celle du panorama du ciel, que la lune fendue
+                // couvre). Le relais avec le soleil se fait toujours lumière éteinte (DayCycle.MoonRises, MoonSets) : aucune ombre ne saute.
+                _sun.transform.rotation = light.Moon && _skyMoon.HasValue ? Quaternion.LookRotation(-_skyMoon.Value, Vector3.up)
+                    : Quaternion.Euler((float)light.Height(catalog.SunHeight), catalog.SunTurn + (light.Moon ? 180f : 0f), 0f);
+                if (light.Moon && redMoon > 0f) _sun.color = Color.Lerp(_sun.color, _sun.color * Tint(MoonLooks.MoonlightTint), redMoon);   // V3.24.7 : la lune rouge éclaire rouge
                 _outdoorSunSaved = false;   // revue Codex de la PR #310 : le dehors a repris sa lumière ; la prochaine entrée la regardera de nouveau
             }
             if (_colors != null)
@@ -302,11 +309,70 @@ namespace EdS.Game
 
         /// <summary>
         /// V3.24.7 (« Nuits de lune fendue ») : force du rouge de la nuit (0 à 1, adoucie par <see cref="MoonView"/>) : la lumière ambiante, la brume
-        /// et la lumière de la lune tirent vers <see cref="MoonLooks.NightTint"/>, à proportion de la part de nuit. Affichage seulement.
+        /// et la lumière de la lune tirent vers les teintes de <see cref="MoonLooks"/> (et, depuis les correctifs du 21 décembre 2026, le ciel et l'horizon), à proportion de la part de nuit. Affichage seulement.
         /// </summary>
         public static float RedMoon { get; private set; }
 
-        private static readonly Color RedNightTint = new Color((float)MoonLooks.NightTint.R, (float)MoonLooks.NightTint.G, (float)MoonLooks.NightTint.B);
+        /// <summary>Correctifs du 21 décembre 2026 : direction de l'astre du panorama du ciel (<see cref="SkyMoon.Find"/>) ; null : il n'en montre pas.</summary>
+        private static Vector3? _skyMoon;
+
+        /// <summary>
+        /// Direction (unitaire) où se trouve la lune la nuit : devant l'astre du panorama, pour qu'il n'y en ait qu'une dans le ciel ; sans lui, à
+        /// l'opposé du soleil du catalogue, <see cref="DayCycle.MoonHeight"/> degrés au-dessus de l'horizon, comme avant.
+        /// </summary>
+        public static Vector3 MoonDirection
+        {
+            get
+            {
+                if (_skyMoon.HasValue) return _skyMoon.Value;
+                StyleCatalog catalog = StyleCatalog.Loaded;
+                float turn = (catalog != null ? catalog.SunTurn : -35f) + 180f;
+                return -(Quaternion.Euler((float)DayCycle.MoonHeight, turn, 0f) * Vector3.forward);
+            }
+        }
+
+        /// <summary>
+        /// Lit une fois une réduction du panorama du ciel par la carte graphique (la texture HDR n'est pas lisible par le jeu) et y cherche son
+        /// astre, rotation du ciel comprise. Null au moindre doute (pas de panorama, format refusé par la machine) : la lune garde sa place d'avant.
+        /// </summary>
+        private static Vector3? ReadSkyMoon(Material sky)
+        {
+            Texture panorama = sky.HasProperty("_MainTex") ? sky.GetTexture("_MainTex") : null;
+            if (panorama == null) return null;
+            const int w = SkyMoon.ReadWidth, h = SkyMoon.ReadHeight;
+            RenderTexture small = null, before = RenderTexture.active;
+            Texture2D read = null;
+            try
+            {
+                small = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+                read = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true);
+                Graphics.Blit(panorama, small);
+                RenderTexture.active = small;
+                read.ReadPixels(new Rect(0f, 0f, w, h), 0, 0);
+                Color[] pixels = read.GetPixels();
+                var light = new float[pixels.Length];
+                for (int i = 0; i < light.Length; i++) light[i] = 0.2126f * pixels[i].r + 0.7152f * pixels[i].g + 0.0722f * pixels[i].b;
+                if (!(SkyMoon.Find(light, w, h) is (double X, double Y, double Z) found))
+                {
+                    Debug.Log("Lune fendue : aucun astre dans le panorama du ciel ; la lune garde sa place, à l'opposé du soleil.");
+                    return null;
+                }
+                (double x, double y, double z) = SkyMoon.Rotated(found, sky.HasProperty("_Rotation") ? sky.GetFloat("_Rotation") : 0f);
+                Debug.Log("Lune fendue : posée devant l'astre du panorama du ciel, à " + (System.Math.Asin(y) * 180.0 / System.Math.PI).ToString("0.0") + "° de haut.");
+                return new Vector3((float)x, (float)y, (float)z);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Lune fendue : panorama du ciel illisible (" + e.Message + ") ; la lune garde sa place d'avant.");
+                return null;
+            }
+            finally
+            {
+                RenderTexture.active = before;
+                if (small != null) RenderTexture.ReleaseTemporary(small);
+                if (read != null) Object.Destroy(read);
+            }
+        }
 
         /// <summary>V3.24.7 : pose la force du rouge de la nuit (rien ne se refait sans changement visible).</summary>
         public static void SetRedMoon(float red)
@@ -318,8 +384,9 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// V3.24.4 : « Noir complet » (règle d'une course héroïque) : le dessous s'assombrit (exposition retirée, brume plus proche, lanterne
-        /// plus courte ; <see cref="HeroicLooks.DarkExposure"/>, <see cref="HeroicLooks.DarkFog"/>). Affichage seulement : l'attention aux
+        /// V3.24.4 : « Noir complet » (règle d'une course héroïque) : le dessous s'assombrit ; essai du 21 décembre 2026 : lumières ambiante et
+        /// de remplissage presque éteintes (<see cref="HeroicLooks.DarkFill"/>), brume noire et proche (<see cref="HeroicLooks.DarkFog"/>), la
+        /// lanterne du héros seule (<see cref="HeroicLooks.DarkLampRange"/>). Affichage seulement : l'attention aux
         /// pièges, elle, est réduite par le cœur.
         /// </summary>
         public static bool HeroicDark { get; private set; }
@@ -329,7 +396,7 @@ namespace EdS.Game
         {
             if (HeroicDark == dark) return;
             HeroicDark = dark;
-            if (_caveLamp != null) _caveLamp.range = (float)(CaveLooks.LampRange * (dark ? HeroicLooks.DarkFog : 1.0));
+            LampLight();
             Refresh();
         }
 
@@ -351,12 +418,19 @@ namespace EdS.Game
                 _caveLamp = go.AddComponent<Light>();
                 _caveLamp.type = LightType.Point;
                 _caveLamp.color = new Color((float)CaveLooks.LampColor.R, (float)CaveLooks.LampColor.G, (float)CaveLooks.LampColor.B);
-                _caveLamp.intensity = (float)CaveLooks.LampIntensity;
-                _caveLamp.range = (float)(CaveLooks.LampRange * (HeroicDark ? HeroicLooks.DarkFog : 1.0));   // V3.24.4 : « Noir complet »
+                LampLight();
                 _caveLamp.shadows = LightShadows.None;   // une lumière qui bouge sans ombre : peu coûteuse, même sur un PC modeste
             }
             _caveLamp.enabled = true;
             _caveLamp.transform.position = hero.position + Vector3.up * (float)CaveLooks.LampHeight;
+        }
+
+        /// <summary>Portée et force de la lanterne du héros : plus courte et un peu plus vive dans le « Noir complet ».</summary>
+        private static void LampLight()
+        {
+            if (_caveLamp == null) return;
+            _caveLamp.intensity = (float)(CaveLooks.LampIntensity * (HeroicDark ? HeroicLooks.DarkLampIntensity : 1.0));
+            _caveLamp.range = (float)(CaveLooks.LampRange * (HeroicDark ? HeroicLooks.DarkLampRange : 1.0));
         }
 
         /// <summary>Entre dans une pièce ou en sort (voir <see cref="Indoors"/>).</summary>
@@ -595,6 +669,13 @@ namespace EdS.Game
         {
             Color ambient = new Color((float)CaveLooks.Ambient.R, (float)CaveLooks.Ambient.G, (float)CaveLooks.Ambient.B);
             Color fog = new Color((float)CaveLooks.Fog.R, (float)CaveLooks.Fog.G, (float)CaveLooks.Fog.B);
+            float fill = HeroicDark ? (float)HeroicLooks.DarkFill : 1f;   // essai du 21 décembre 2026 : « Noir complet » presque sans lumière sans source
+            if (HeroicDark)
+            {
+                float black = (float)HeroicLooks.DarkFogColor;
+                ambient = new Color(ambient.r * fill, ambient.g * fill, ambient.b * fill);
+                fog = new Color(fog.r * black, fog.g * black, fog.b * black);
+            }
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = ambient;
             RenderSettings.ambientEquatorColor = ambient * new Color(0.8f, 0.8f, 0.8f);
@@ -622,7 +703,7 @@ namespace EdS.Game
                 // V2.94 (essai joué du 2 décembre 2026, défaut 24 : dessous presque noirs, image moyenne à 24 sur 255, même avec la lanterne) :
                 // une lumière de remplissage froide et faible, presque à la verticale, par la lumière principale (toujours rendue, quelles que
                 // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
-                _sun.intensity = (float)CaveLooks.FillIntensity;
+                _sun.intensity = (float)CaveLooks.FillIntensity * fill;
                 _sun.color = new Color((float)CaveLooks.FillColor.R, (float)CaveLooks.FillColor.G, (float)CaveLooks.FillColor.B);
                 _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, 35f, 0f);
             }
@@ -640,7 +721,7 @@ namespace EdS.Game
                     - (HeroicDark ? (float)HeroicLooks.DarkExposure : 0f);   // V3.24.4 : « Noir complet »
                 _colors.contrast.value = catalog.Contrast;
                 _colors.saturation.value = catalog.Saturation * 0.85f;
-                _vignette.intensity.value = Mathf.Min(0.45f, catalog.Vignette + (float)CaveLooks.Vignette);
+                _vignette.intensity.value = Mathf.Min(0.45f, catalog.Vignette + (float)CaveLooks.Vignette) + (HeroicDark ? (float)HeroicLooks.DarkVignette : 0f);
                 _bloom.active = DeviceQuality.Scene.Bloom && catalog.Bloom > 0f;
                 _bloom.intensity.value = catalog.Bloom * 1.6f;
             }
