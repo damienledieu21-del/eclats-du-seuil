@@ -1,0 +1,297 @@
+using EdS.Runtime;
+using EdS.World;
+using Xunit;
+using static EdS.Data.Tests.ScenarioTestData;
+
+namespace EdS.Data.Tests;
+
+/// <summary>Essai en jeu du 22 décembre 2026 : la crue, les berges, l'orage, la neige de la Nuit Rouge, l'interface (docs/ESSAI_JOUE_2026-12-22.md).</summary>
+[Trait("Category", "Runtime")]
+public sealed class Essai2212Tests
+{
+    private static readonly Lazy<AdventureMap> Whole = new(() => AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"),
+        Path.Combine(Path.GetTempPath(), "eds_essai2212_" + Guid.NewGuid().ToString("N"), "sauvegarde.json")).Map.Whole);
+
+    private static readonly Lazy<GroundRelief> Relief = new(() => GroundRelief.For(Whole.Value));
+
+    private static IReadOnlyList<(double X, double Z)> Strip(string id) =>
+        Whole.Value.Obstacles.Single(o => o.Id == id).Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList();
+
+    private static readonly Lazy<FloodCourse> Course = new(() =>
+        Assert.Single(FloodCourse.Build(FloodCourse.Waters(Whole.Value.Obstacles), new[] { Strip("riviere_vallee_gue_sud"), Strip("riviere_vallee_gue_nord") })));
+
+    private static string Script(params string[] path) =>
+        File.ReadAllText(Path.Combine(new[] { Lot93UnityPackageTests.Root, "unity", "Assets", "EdS" }.Concat(path).ToArray())).Replace("\r\n", "\n");
+
+    // --- 1. La crue --------------------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void La_crue_suit_la_riviere_loin_des_deux_gues_et_coule_vers_l_aval()
+    {
+        FloodCourse c = Course.Value;
+        Assert.Equal(2, c.Fords.Count);
+        Assert.True(c.Length > 500, $"{c.Length} m");   // l'ancienne nappe : 25 m
+        Assert.True(c.Axis[0].Z > c.Axis[^1].Z, "de la cascade vers la plaine");
+        Assert.True(c.Length - c.Fords[1] > 150, "le gué sud a plus de 150 m de crue en aval");
+        // L'axe reste au milieu du lit : tout point est dans un bras de la rivière, sans recul ni saut.
+        var waters = FloodCourse.Waters(Whole.Value.Obstacles);
+        for (int i = 0; i < c.Axis.Count; i++)
+        {
+            if (i > 1 && i < c.Axis.Count - 2)   // les deux bouts sont au bord même des bras ; à un raccord, deux bras se partagent le lit
+                Assert.True(waters.Max(w => StyleRules.InsideDistance(c.Axis[i].X, c.Axis[i].Z, w)) > -0.3, $"hors du lit en {c.Axis[i]}");
+            if (i == 0) continue;
+            double dx = c.Axis[i].X - c.Axis[i - 1].X, dz = c.Axis[i].Z - c.Axis[i - 1].Z;
+            Assert.InRange(Math.Sqrt(dx * dx + dz * dz), FloodCourse.Step * 0.9, FloodCourse.Step * 1.01);
+        }
+        // Les gués sont là où sont leurs bandes.
+        foreach ((string id, int k) in new[] { ("riviere_vallee_gue_nord", 0), ("riviere_vallee_gue_sud", 1) })
+        {
+            var p = Strip(id);
+            (double along, double across) = c.Locate(p.Average(q => q.X), p.Average(q => q.Z));
+            Assert.Equal(c.Fords[k], along, 6);
+            Assert.InRange(Math.Abs(across), 0, 0.5);
+        }
+    }
+
+    [Fact]
+    public void La_crue_s_arrete_avant_le_pont_suspendu_qui_reste_ouvert()
+    {
+        var bridge = Strip("riviere_vallee_pont_suspendu_chute");
+        FloodSheet s = Course.Value.Sheet((x, z) => Relief.Value.Height(x, z));
+        for (int i = 0; i < s.X.Length; i++)
+            if (StyleRules.InsideDistance(s.X[i], s.Z[i], bridge) > -1) Assert.True(s.Shown[i] < 0.1, "de l'eau sur le tablier");
+    }
+
+    [Fact]
+    public void Le_bord_de_la_crue_suit_le_terrain()
+    {
+        FloodCourse c = Course.Value;
+        FloodSheet s = c.Sheet((x, z) => Relief.Value.Height(x, z));
+        Assert.Equal(c.Axis.Count, s.Rows);
+        Assert.True(s.X.Length < 65000, "un seul maillage à indices courts");
+        var widths = new List<double>();
+        for (int r = 0; r < s.Rows; r++)
+        {
+            int row = r * s.Columns, middle = row + s.Columns / 2;
+            Assert.True(s.Depth[row] <= 0 && s.Depth[row + s.Columns - 1] <= 0, "jamais de bord droit : la grille finit à sec");
+            // Au bout de la grille, c'est la pente de l'eau qui l'arrête, pas la coupe.
+            Assert.True(s.Depth[row + 1] <= 0 && s.Depth[row + s.Columns - 2] <= 0, $"la crue touche le bord de la grille, rangée {r}");
+            Assert.True(s.Depth[middle] > 0, "de l'eau au milieu du lit");
+            if (c.Full(r * FloodCourse.Step) > 0.99) widths.Add(Enumerable.Range(0, s.Columns).Count(k => s.Depth[row + k] > 0) * FloodCourse.AcrossStep);
+        }
+        Assert.InRange(widths.Average(), 10, 24);
+        Assert.True(widths.Max() - widths.Min() > 4, "un bord irrégulier");
+        // Aux deux bouts, elle se fond dans la rivière.
+        Assert.All(Enumerable.Range(0, s.Columns), k => Assert.Equal(0, s.Shown[k]));
+        Assert.All(Enumerable.Range(0, s.Columns), k => Assert.Equal(0, s.Shown[(s.Rows - 1) * s.Columns + k]));
+        // Aux gués, pleine et rapide dans le passage fermé ; les pieds dans l'eau seulement à la halte.
+        foreach (double ford in c.Fords)
+        {
+            Assert.Equal(1, c.Full(ford), 6);
+            Assert.Equal(1, c.Churn(ford, 0), 6);
+        }
+        (double haltAlong, double haltAcross) = c.Locate(342.5, 646);
+        Assert.True(c.Surface(haltAlong, haltAcross, 342.5, 646) - Relief.Value.Height(342.5, 646) < 0.25);
+        Assert.True(FloodCourse.Current(0) > 0.99 && FloodCourse.Current(1.5) > 0.9 && FloodCourse.Current(4.2) < 0.2, "l'eau vive est là où l'on ne passe pas");
+    }
+
+    [Fact]
+    public void Les_triangles_de_la_crue_regardent_le_ciel()
+    {
+        FloodSheet s = Course.Value.Sheet((x, z) => Relief.Value.Height(x, z));
+        int[] t = s.Triangles();
+        Assert.True(t.Length > 0 && t.Length % 3 == 0);
+        for (int i = 0; i < t.Length; i += 3)
+        {
+            int a = t[i], b = t[i + 1], c = t[i + 2];
+            double up = (s.Z[b] - s.Z[a]) * (s.X[c] - s.X[a]) - (s.X[b] - s.X[a]) * (s.Z[c] - s.Z[a]);
+            Assert.True(up > 0, "face vers le bas");
+            Assert.True(Math.Max(s.Depth[a], Math.Max(s.Depth[b], s.Depth[c])) > 0);
+        }
+    }
+
+    [Fact]
+    public void Un_seul_gue_sans_riviere_autour_ne_casse_rien()
+    {
+        var ford = new[] { (0.0, 0.0), (3.0, 0.0), (3.0, 7.0), (0.0, 7.0) };
+        FloodCourse c = Assert.Single(FloodCourse.Build(new List<IReadOnlyList<(double X, double Z)>>(), new[] { ford }));
+        Assert.InRange(c.Length, 5, 7);
+        Assert.Empty(FloodCourse.Build(new[] { ford }, new List<IReadOnlyList<(double X, double Z)>>()));
+        // Une eau carrée (un bassin) n'est pas un bras.
+        Assert.Empty(FloodCourse.Build(new List<IReadOnlyList<(double X, double Z)>>(), new[] { new[] { (0.0, 0.0), (5.0, 0.0), (5.0, 5.0), (0.0, 5.0) } }));
+        Assert.Throws<ArgumentNullException>(() => FloodCourse.Build(null!, new[] { ford }));
+        FloodSheet s = c.Sheet((_, _) => 0);
+        Assert.All(s.Y, y => Assert.False(float.IsNaN(y)));
+    }
+
+    [Fact]
+    public void Les_epaves_du_lendemain_sont_sur_la_berge()
+    {
+        foreach ((double x, double z, string id) in new[] { (347.0, 660.0, "epave_gue_sud"), (512.0, 945.0, "epave_gue_nord") })
+        {
+            foreach (WreckPiece p in MeteoLooks.Wreck(id))
+                Assert.True(FloodCourse.Waters(Whole.Value.Obstacles).Max(w => StyleRules.InsideDistance(x + p.X, z + p.Z, w)) < -0.4, $"{id} : une pièce dans l'eau");
+            // Et là où l'eau est montée la veille.
+            (double along, double across) = Course.Value.Locate(x, z);
+            Assert.True(Course.Value.Surface(along, across, x, z) > Relief.Value.Height(x, z), $"{id} : hors d'atteinte de la crue");
+        }
+        Assert.Contains("la vase s'arrête au bord de l'eau", Script("Game", "MeteoView.Flood.cs"), StringComparison.Ordinal);
+    }
+
+    // --- 2. Les berges -----------------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Les_berges_se_perdent_dans_l_herbe_et_la_ligne_d_eau_n_est_plus_droite()
+    {
+        var alphas = new HashSet<int>();
+        var shore = new List<double>();
+        for (double x = 0; x < 60; x += 0.5)
+        {
+            Assert.Equal(1, RiverDecor.BankAlpha(-0.4, x, 3), 9);
+            Assert.True(RiverDecor.BankAlpha(RiverDecor.BankWidth, x, 3) <= 0, "rien au bord de la bande");
+            alphas.Add((int)(RiverDecor.BankAlpha(0.6, x, 3) * 10));
+            Assert.True(RiverDecor.BankLift(-RiverDecor.BankOverlap, x, 3) < -StyleRules.ChannelDepth(RiverDecor.BankOverlap), "la tranche est sous le lit");
+            for (double land = -RiverDecor.BankOverlap; land <= 0; land += 0.01)
+            {
+                Assert.True(RiverDecor.BankLift(land, x, 3) <= 0.05, "jamais plus haut que le pré");
+                if (RiverDecor.BankLift(land, x, 3) < StyleRules.WaterLevel) continue;
+                shore.Add(-land);
+                break;
+            }
+        }
+        Assert.True(alphas.Count >= 5, "largeur variable");
+        Assert.True(shore.Max() - shore.Min() > 0.25, $"ligne d'eau de {shore.Min():0.00} à {shore.Max():0.00} m dans le lit");
+    }
+
+    [Fact]
+    public void Pierres_et_roseaux_laissent_les_passages_libres()
+    {
+        IReadOnlyList<RiverStone> stones = RiverDecor.Stones(Whole.Value);
+        Assert.InRange(stones.Count, 200, 1500);
+        var reeds = RiverDecor.Reeds(Whole.Value);
+        var tufts = RiverDecor.Tufts(Whole.Value);
+        Assert.InRange(reeds.Count, 500, 8000);
+        Assert.InRange(tufts.Count, 2000, 15000);
+        var fords = new[] { Strip("riviere_vallee_gue_sud"), Strip("riviere_vallee_gue_nord") };
+        var rivers = FloodCourse.Waters(Whole.Value.Obstacles);
+        foreach (RiverStone s in stones)
+        {
+            Assert.True(TownRules.RoadAt(s.X, s.Z, Whole.Value.Roads).Edge > 1, "une pierre sur un chemin");
+            Assert.All(fords, f => Assert.True(StyleRules.InsideDistance(s.X, s.Z, f) < -0.3, "une pierre dans un gué"));
+            // Un rocher qui dépasse est dans l'eau, où l'on ne marche pas ; sur la berge, rien que des galets.
+            bool inside = rivers.Any(r => StyleRules.InsideDistance(s.X, s.Z, r) > 0);
+            Assert.True(inside || s.Top < 0.35, $"pierre de {s.Top:0.00} m sur la berge");
+        }
+        // Toujours les mêmes, et une forme fermée tournée vers dehors.
+        Assert.Equal(stones.Select(s => (s.X, s.Z, s.Radius)), RiverDecor.Stones(Whole.Value).Select(s => (s.X, s.Z, s.Radius)));
+        StyleMesh shape = RiverDecor.Shape(stones[0]);
+        Assert.True(shape.Vertices.Max(v => v.Y) <= stones[0].Top + 0.05);
+        Assert.Equal(0, shape.Triangles.Count % 3);
+    }
+
+    // --- 3. L'orage --------------------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Le_ciel_d_orage_est_noir_et_celui_du_beau_temps_ne_change_pas()
+    {
+        DayLight noon = DayCycle.At(12 * 60);
+        foreach (WeatherKind kind in new[] { WeatherKind.Clear, WeatherKind.Cloudy, WeatherKind.Mist })
+            Assert.Equal((0, 0), WeatherCycle.StormSky(WeatherCycle.Look(WeatherCycle.Typical(kind), noon)));
+        (double cover, double dark) = WeatherCycle.StormSky(WeatherCycle.Look(WeatherCycle.Typical(WeatherKind.Storm), noon));
+        Assert.Equal((1, 1), (cover, dark));
+        (double showerCover, double showerDark) = WeatherCycle.StormSky(WeatherCycle.Look(WeatherCycle.Typical(WeatherKind.Shower), noon));
+        Assert.True(showerCover > 0.9 && showerDark < 0.2, "une averse est grise, pas noire");
+        // La partie de l'essai (jour 37 affiché, 17 h 52) : l'orage est bien là, son ciel aussi.
+        WeatherState trial = WorldWeather.At(AdventureSession.ZoneId, 36, 17 * 60 + 52);
+        Assert.Equal(WeatherKind.Storm, trial.Kind);
+        (double trialCover, double trialDark) = WeatherCycle.StormSky(WeatherCycle.Look(trial, DayCycle.At(17 * 60 + 52)));
+        Assert.True(trialCover > 0.99 && trialDark > 0.9);
+    }
+
+    [Fact]
+    public void La_pluie_et_la_neige_se_comptent_depuis_le_sol()
+    {
+        // La cause : au Cercle des pierres levées, le sol est à 37 m. Comptée depuis 0, la neige y naissait à 44 m et mettait plus de 30 s à
+        // arriver ; depuis le sol, la colonne est celle de partout.
+        double ground = Relief.Value.Height(1565, -625);
+        Assert.InRange(ground, 30, 45);
+        double slow = SnowfallLooks.Profile(DeviceTier.Full).MinSpeed;
+        Assert.True(SnowfallLooks.Column(ground + 3, slow).Lifetime > 45);
+        Assert.True(SnowfallLooks.Column(3, slow).Lifetime < 12);
+        string view = Script("Game", "StyleWeather.cs");
+        Assert.Contains("float above = camera.y - StyleWorld.GroundHeight(camera.x, camera.z);", view, StringComparison.Ordinal);
+        Assert.Contains("WeatherCycle.RainColumn(above)", view, StringComparison.Ordinal);
+        Assert.Contains("SnowfallLooks.Column(above,", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("Column(camera.y", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void L_eclair_se_voit_sans_agresser()
+    {
+        Assert.Equal(0, WeatherCycle.SkyFlash(-1));
+        Assert.Equal(0, WeatherCycle.SkyFlash(double.NaN));
+        Assert.Equal(0, WeatherCycle.SkyFlash(WeatherCycle.FlashSeconds));
+        int peaks = 0;
+        double before = 0, previous = 0;
+        for (double t = 0; t <= WeatherCycle.FlashSeconds; t += 0.005)
+        {
+            double v = WeatherCycle.SkyFlash(t);
+            Assert.InRange(v, 0, 1);
+            if (previous > before && previous > v) peaks++;
+            if (t > 0.06) Assert.True(previous - v < 0.06, "pas de coupure brusque");
+            before = previous;
+            previous = v;
+        }
+        Assert.InRange(peaks, 1, 2);   // jamais plus de trois battements par seconde
+        Assert.Equal((1, 0), WeatherCycle.Gale(0));
+        Assert.True(WeatherCycle.Gale(1).Speed > 2 && WeatherCycle.Gale(1).Tilt < 45);
+    }
+
+    // --- 4. La Nuit Rouge --------------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void La_neige_de_la_Nuit_Rouge_est_d_un_rouge_terne_aussi_clair_qu_avant()
+    {
+        StyleTint t = MoonLooks.SnowTint;
+        Assert.InRange(0.2126 * t.R + 0.7152 * t.G + 0.0722 * t.B, 0.95, 1.1);   // la clarté de la neige est gardée : le sol se lit pareil
+        Assert.True(t.B <= t.G, "ni rose ni violet");
+        Assert.InRange(t.G / t.R, 0.25, 0.4);
+        Assert.InRange(MoonLooks.SnowShare, 0.8, 1);
+        foreach (string shader in new[] { "Neige.shader", "Berge.shader" }) Assert.Contains("_EdsRedSnow", Script("Game", shader), StringComparison.Ordinal);
+        Assert.Contains("Shader.SetGlobalVector(RedSnowId", Script("Game", "StyleWorld.cs"), StringComparison.Ordinal);
+    }
+
+    // --- 5 et 6. L'interface -----------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void L_interface_attend_que_l_ecran_titre_s_efface()
+    {
+        string game = Script("Game", "EdsGame.cs");
+        Assert.Contains("bool title = _title.Pending && !_title.Leaving;", game, StringComparison.Ordinal);
+        Assert.Contains("shown = shown && !title;", game, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void L_avis_de_la_chute_a_une_marge()
+    {
+        const string text = "Tu es tombé. Rien de ce que tu as acquis n'est perdu.";
+        Assert.Contains(text, File.ReadAllText(Path.Combine(DataDirectory, "world", "texts", "fr.json")), StringComparison.Ordinal);
+        PlateFit fit = HudPlates.Notice(text);
+        Assert.Equal(text, fit.Text);
+        Assert.Equal(HudPlates.NoticeSize, fit.Size);
+        Assert.Equal(2, fit.Lines);
+        Assert.InRange(fit.Width, 520, HudPlates.NoticeWidth);
+        Assert.Equal(1, HudPlates.Notice("Pause").Lines);
+    }
+
+    [Fact]
+    public void Un_haut_fait_en_grand_reste_sous_la_boussole_et_l_heure()
+    {
+        var layout = new HudLayoutV21();
+        layout.Update(1920f, 1080f, UiInsets.None, false, HudMode.Adventure, true);
+        UiBox compass = layout[HudPart.Compass], state = layout[HudPart.WorldState], notes = layout[HudPart.Toasts];
+        float y = layout.NewsHeight(100, 40);
+        Assert.True(y - 20 > compass.Bottom && y - 20 > state.Bottom && y - 20 > notes.Bottom);
+        Assert.Equal(900, layout.NewsHeight(900, 40));   // plus bas, il reste où il est
+    }
+}

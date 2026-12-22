@@ -48,6 +48,8 @@ switch (args[0])
         return EdS.Tools.Saves.EssaiSave.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "carte":   // sous-lot V2.25.3 : cases de la région, densité, image de contrôle
         return EdS.Tools.Map.RegionMap.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
+    case "apercu-crue":   // essai du 22 décembre 2026 : la vallée en crue, pour la voir hors de Unity (scripts/apercu_rendu.py)
+        return EdS.Tools.Map.FloodPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "mesures" when args.Length > 1 && args[1] == "cases":   // sous-lot V2.27 : chargement par cases du terrain de la région
         return EdS.Tools.Measures.CellMeasures.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "mesures":   // sous-lot V2.26 : coût d'un secteur de simulation par tick
@@ -565,6 +567,8 @@ static void PrintHelp()
     Console.WriteLine("                                                 guilde, chenil, machefer, glace, concours, ponton, forge, runes, piege, enigme, photo, etal ; donjons : cascade, mine, abbaye,");
     Console.WriteLine("                                                 galeries, noyees (devant l'entrée), egouts (levier du piège) (liste détaillée : eds essai-sauvegarde sans argument) ;");
     Console.WriteLine("                                                 --solitaire [--depuis AAAA-MM-JJTHH:MM] : prochaines apparitions du Grand Solitaire");
+    Console.WriteLine("  eds apercu-crue <dossier> [--data D] [--scenarios S]");
+    Console.WriteLine("                                                 La vallée en crue, à dessiner hors de Unity par scripts/apercu_rendu.py");
     Console.WriteLine("  eds carte cases|densite|image [--zone Z] [--data D] [--scenarios S] [--ids] [--vides]");
     Console.WriteLine("            [--out F.png] [--pixels-par-case N] [--cadre c14_r12:c15_r13]");
     Console.WriteLine("                                                 Grille de la région (schéma de zone 13, cases de 128 m, secteurs de 256 m) :");

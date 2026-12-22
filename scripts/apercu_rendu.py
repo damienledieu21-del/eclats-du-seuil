@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""Rendu de contrôle hors de Unity (essai du 22 décembre 2026) : la crue du gué de la vallée et le ciel d'orage, avec les formules mêmes des shaders.
+
+Le premier essai de la crue n'avait été jugé que par la compilation. Ici, `Crue.hlsl` et `CielOrage.hlsl` (unity/Assets/EdS/Game) sont lus tels
+quels, traduits par quelques #define, et dessinés par OpenGL logiciel (Mesa) sur la scène que le jeu calcule (`eds apercu-crue`). Le sol, l'herbe et
+la lumière sont simplifiés : l'image juge les formes, l'échelle, le mouvement et le bord de l'eau, pas le rendu final de Unity.
+
+    pip install moderngl numpy pillow
+    dotnet run --project src/EdS.Cli -- apercu-crue /tmp/scene
+    python3 scripts/apercu_rendu.py /tmp/scene /tmp/vues
+"""
+import json
+import math
+import pathlib
+import sys
+
+import moderngl
+import numpy as np
+from PIL import Image
+
+GAME = pathlib.Path(__file__).resolve().parent.parent / "unity" / "Assets" / "EdS" / "Game"
+HLSL = """#version 330
+#define float2 vec2
+#define float3 vec3
+#define float4 vec4
+#define lerp mix
+#define frac fract
+#define saturate(x) clamp(x, 0.0, 1.0)
+"""
+SUN = np.array([0.45, 0.62, -0.42]) / np.linalg.norm([0.45, 0.62, -0.42])
+
+
+def look(eye, target, fov, aspect):
+    f = np.array(target, float) - eye
+    f /= np.linalg.norm(f)
+    s = np.cross([0, 1, 0], f)          # repère de Unity (main gauche)
+    s /= np.linalg.norm(s)
+    u = np.cross(f, s)
+    view = np.eye(4)
+    view[:3, :3] = [s, u, f]
+    view[:3, 3] = -view[:3, :3] @ eye
+    near, far, k = 0.1, 900.0, 1 / math.tan(math.radians(fov) / 2)
+    proj = np.zeros((4, 4))
+    proj[0, 0], proj[1, 1], proj[2, 2], proj[2, 3], proj[3, 2] = k / aspect, k, (far + near) / (far - near), -2 * far * near / (far - near), 1
+    return proj @ view
+
+
+class Scene:
+    def __init__(self, folder, size):
+        self.folder, self.size = pathlib.Path(folder), size
+        self.parts = json.loads((self.folder / "scene.json").read_text())
+        self.gl = moderngl.create_context(standalone=True, backend="egl")
+        self.target = self.gl.framebuffer(self.gl.renderbuffer(size, samples=4), self.gl.depth_renderbuffer(size, samples=4))
+        self.flat = self.gl.framebuffer(self.gl.renderbuffer(size))
+        solid = """#version 330
+uniform mat4 vp; in vec3 p; in vec4 k; out vec3 w; out vec4 c; void main() { w = p; c = k; gl_Position = vp * vec4(p, 1.0); }"""
+        paint = HLSL + """
+in vec3 w; in vec4 c; out vec4 o; uniform vec3 sun, eye; uniform float snow, dim;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+void main() {
+  vec3 normal = normalize(cross(dFdx(w), dFdy(w))); if (normal.y < 0.0) normal = -normal;
+  float g = 0.6*n(w.xz*1.7) + 0.4*n(w.xz*9.0);
+  vec3 grass = mix(vec3(0.045,0.085,0.02), vec3(0.10,0.16,0.04), g), soil = mix(vec3(0.10,0.07,0.045), vec3(0.2,0.15,0.1), g);
+  vec3 base = c.a < 0.0 ? c.rgb * (0.7 + 0.5*g) : mix(grass, soil, smoothstep(0.35, 0.65, c.r + 0.25*(g-0.5)));
+  float alpha = 1.0;
+  if (c.b > 0.5) { base = soil * 0.62; alpha = smoothstep(0.25, 0.75, c.a + (g - 0.5) * 0.9 * (1.0 - abs(2.0*c.a - 1.0))); }
+  float haze = 1.0 - exp(-distance(w, eye) / 420.0);
+  vec3 col = base * (vec3(0.36,0.42,0.5) + vec3(1.25,1.15,0.95) * max(0.0, dot(normal, sun))) * 1.6;
+  o = vec4(mix(col, vec3(0.42,0.5,0.55), haze) * dim, alpha); }"""
+        self.solid = self.gl.program(vertex_shader=solid, fragment_shader=paint)
+        blue = """#version 330
+in vec3 w; out vec4 o; uniform vec3 eye; void main() { o = vec4(mix(vec3(0.05,0.16,0.24), vec3(0.42,0.5,0.55), 1.0 - exp(-distance(w, eye)/420.0)), 0.88); }"""
+        self.river = self.gl.program(vertex_shader=solid, fragment_shader=blue)
+        self.flood = self.gl.program(vertex_shader="""#version 330
+uniform mat4 vp; uniform float offset; in vec3 p; in vec4 flow; in vec4 more; out vec3 w; out vec4 f; out vec4 m;
+void main() { w = p + vec3(0.0, offset, 0.0); f = vec4(flow.xy, flow.z + offset, flow.w); m = more; gl_Position = vp * vec4(w, 1.0); }""",
+            fragment_shader=HLSL + (GAME / "Crue.hlsl").read_text() + """
+in vec3 w; in vec4 f; in vec4 m; out vec4 o; uniform vec3 sun, eye; uniform float t; uniform vec4 stones[12]; uniform int count;
+void main() {
+  if (f.z <= 0.0) discard;
+  float stone = 0.0; for (int i = 0; i < count; i++) stone = max(stone, CruePierre(f.xy - stones[i].xy, max(0.05, stones[i].z), t));
+  float px = max(length(dFdx(f.xy)), length(dFdy(f.xy)));
+  CrueEau e = CrueCalcul(f.xy, f.z, saturate(f.w), saturate(m.y), stone, t, px);
+  vec2 aval = normalize(m.zw + vec2(1e-5, 0.0)), trav = vec2(-aval.y, aval.x), s = e.pente.x * aval + e.pente.y * trav;
+  vec3 nn = normalize(vec3(-s.x, 1.0, -s.y)), v = normalize(eye - w);
+  vec3 c = CrueCouleur(e, f.z, nn, v, sun, vec3(1.35,1.25,1.05), vec3(0.42,0.5,0.6), vec3(0.45,0.53,0.6));
+  o = vec4(mix(c, vec3(0.42,0.5,0.55), 1.0 - exp(-distance(w, eye)/420.0)), saturate(e.opacite * m.x)); }""")
+        self.build()
+
+    def array(self, name):
+        kind = np.float32 if (self.folder / (name + ".f32")).exists() else np.int32
+        data = np.fromfile(self.folder / (name + (".f32" if kind is np.float32 else ".i32")), kind)
+        return data.reshape(self.parts[name])
+
+    def mesh(self, program, columns, data, index=None):
+        data = np.ascontiguousarray(data, np.float32)
+        names = [(n, k) for n, k in columns if n in program]
+        buffers = []
+        at = 0
+        for n, k in columns:
+            if n in program:
+                buffers.append((self.gl.buffer(np.ascontiguousarray(data[:, at:at + k]).tobytes()), "%df" % k, n))
+            at += k
+        assert names
+        return self.gl.vertex_array(program, buffers, self.gl.buffer(np.ascontiguousarray(index, np.int32).tobytes()) if index is not None else None)
+
+    def build(self):
+        ground, (cols, rows), (x0, z0, cell) = self.array("sol"), self.array("sol_grille").ravel(), self.array("sol_place").ravel()
+        gx, gz = np.meshgrid(x0 + cell * np.arange(cols), z0 + cell * np.arange(rows))
+        self.height = ground[:, 0].reshape(rows, cols)
+        self.where = (x0, z0, cell)
+        v = np.zeros((rows * cols, 7), np.float32)
+        v[:, 0], v[:, 1], v[:, 2], v[:, 3], v[:, 6] = gx.ravel(), ground[:, 0], gz.ravel(), ground[:, 1], 1
+        i = (np.arange(rows - 1)[:, None] * cols + np.arange(cols - 1)[None, :]).ravel()
+        tri = np.stack([i, i + cols, i + 1, i + 1, i + cols, i + cols + 1], 1)
+        p = [("p", 3), ("k", 4)]
+        self.ground = self.mesh(self.solid, p, v, tri.ravel())
+
+        def colored(name, color):
+            a = self.array(name)
+            return np.hstack([a, np.tile(np.array(color, np.float32), (len(a), 1))])
+        self.water = self.mesh(self.river, p, colored("eau", (0, 0, 0, 1)))
+        b = self.array("berge")
+        self.bank = self.mesh(self.solid, p, np.hstack([b[:, :3], np.tile([0, 0, 1], (len(b), 1)), b[:, 3:]]), self.array("berge_triangles"))
+        self.stones = self.mesh(self.solid, p, colored("pierres", (0.16, 0.155, 0.14, -1)), self.array("pierres_triangles"))
+        # Herbe et roseaux : des brins plats, seulement pour l'échelle.
+        rng, blades = np.random.default_rng(4), []
+        near = rng.uniform([315, 625], [362, 690], (26000, 2))
+        c = ((near - [x0, z0]) / cell).astype(int)
+        keep = ground[:, 1].reshape(rows, cols)[c[:, 1], c[:, 0]] < 0.3
+        for (x, z), y in zip(near[keep], self.height[c[:, 1], c[:, 0]][keep]):
+            blades.append((x, y, z, 0.28 * rng.uniform(0.6, 1.2), 0.012, (0.10, 0.17, 0.04)))
+        for x, y, z, s in self.array("roseaux"):
+            for _ in range(9):
+                a = rng.normal(0, 0.09, 2)
+                blades.append((x + a[0], y - 0.05, z + a[1], 1.35 * s * rng.uniform(0.7, 1.05), 0.012, (0.2, 0.2, 0.08)))
+        for x, y, z, s in self.array("touffes"):
+            for _ in range(8):
+                a = rng.normal(0, 0.09, 2)
+                blades.append((x + a[0], y - 0.03, z + a[1], 1.35 * s * rng.uniform(0.6, 1.1), 0.012, (0.11, 0.18, 0.045)))
+        q = np.zeros((len(blades) * 3, 7), np.float32)
+        for k, (x, y, z, h, w, col) in enumerate(blades):
+            a, lean = rng.uniform(0, 6.28), rng.normal(0, 0.12 * h, 2)
+            q[3 * k] = (x - w * math.cos(a), y, z - w * math.sin(a), *[0.5 * e for e in col], -1)
+            q[3 * k + 1] = (x + w * math.cos(a), y, z + w * math.sin(a), *[0.5 * e for e in col], -1)
+            q[3 * k + 2] = (x + lean[0], y + h, z + lean[1], *col, -1)
+        self.grass = self.mesh(self.solid, p, q)
+        self.crue = self.mesh(self.flood, [("p", 3), ("flow", 4), ("more", 4)], self.array("crue"), self.array("crue_triangles"))
+        # Un repère d'1,80 m à la halte du gué, un autre au bord.
+        people = []
+        for x, z in ((342.5, 646.0), (340.0, 650.5)):
+            y = self.ground_at(x, z)
+            for a in range(12):
+                t0, t1 = a * math.tau / 12, (a + 1) * math.tau / 12
+                for h0, h1, r0, r1 in ((0, 1.45, 0.24, 0.26), (1.45, 1.8, 0.14, 0.1)):
+                    c0, c1 = [(x + r0 * math.cos(t), y + h0, z + r0 * math.sin(t)) for t in (t0, t1)], [(x + r1 * math.cos(t), y + h1, z + r1 * math.sin(t)) for t in (t0, t1)]
+                    for vert in (c0[0], c0[1], c1[0], c1[0], c0[1], c1[1]):
+                        people.append((*vert, 0.35, 0.05, 0.04, -1))
+        self.people = self.mesh(self.solid, p, np.array(people, np.float32))
+
+    def ground_at(self, x, z):
+        x0, z0, cell = self.where
+        return float(self.height[int((z - z0) / cell), int((x - x0) / cell)])
+
+    def draw(self, path, eye, target, fov=50, time=3.0, flood=True, offset=0.0):
+        eye = np.array(eye, float)
+        self.target.use()
+        self.gl.clear(0.46, 0.55, 0.62)
+        self.gl.enable(moderngl.DEPTH_TEST | moderngl.BLEND)
+        self.gl.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
+        vp = look(eye, target, fov, self.size[0] / self.size[1]).T.astype(np.float32).tobytes()
+        for program in (self.solid, self.river, self.flood):
+            for name, value in (("vp", vp), ("eye", tuple(eye)), ("sun", tuple(SUN)), ("dim", 1.0), ("t", time), ("offset", offset)):
+                if name in program:
+                    if name == "vp":
+                        program[name].write(value)
+                    else:
+                        program[name].value = value
+        stones = self.array("crue_pierres")
+        packed = np.zeros((12, 4), np.float32)
+        packed[:len(stones)] = stones
+        self.flood["stones"].write(packed.tobytes())
+        self.flood["count"].value = len(stones)
+        for part in (self.ground, self.grass, self.stones, self.people, self.bank):
+            part.render(moderngl.TRIANGLES)
+        self.target.depth_mask = False
+        self.water.render(moderngl.TRIANGLES)
+        if flood:
+            self.crue.render(moderngl.TRIANGLES)
+        self.target.depth_mask = True
+        self.gl.copy_framebuffer(self.flat, self.target)
+        image = np.frombuffer(self.flat.read(components=3), np.uint8).reshape(self.size[1], self.size[0], 3)[::-1]
+        image = (np.clip((image / 255.0) ** (1 / 1.75), 0, 1) * 255).astype(np.uint8)   # lumière linéaire vers l'écran, à peu près
+        Image.fromarray(image).save(path)
+
+
+def storm(gl, path, size, horizon, cover, dark, flash, time=40.0, pitch=0.22):
+    """Le plafond de nuages de CielOrage.hlsl, seul, par-dessus un ciel de jour uni."""
+    sky = gl.program(vertex_shader="#version 330\nin vec2 q; out vec2 v; void main() { v = q; gl_Position = vec4(q, 0.0, 1.0); }",
+                     fragment_shader=HLSL + (GAME / "CielOrage.hlsl").read_text() + """
+in vec2 v; out vec4 o; uniform vec3 horizon; uniform float t, cover, dark, flash, pitch, aspect;
+void main() {
+  vec3 d = normalize(vec3(v.x * aspect * 0.55, v.y * 0.55 + pitch, 1.0));
+  vec4 c = OrageCiel(d, t, horizon, cover, dark, flash, normalize(vec3(0.35, 0.36, 1.0)), 23.7);
+  vec3 blue = mix(vec3(0.2, 0.26, 0.3), vec3(0.05, 0.1, 0.2), saturate(d.y * 2.0));
+  o = vec4(d.y < 0.0 ? horizon * 0.35 : mix(blue, c.rgb, c.a), 1.0); }""")
+    target = gl.framebuffer(gl.renderbuffer(size))
+    target.use()
+    gl.disable(moderngl.DEPTH_TEST | moderngl.BLEND)
+    for name, value in (("horizon", horizon), ("t", time), ("cover", cover), ("dark", dark), ("flash", flash), ("pitch", pitch), ("aspect", size[0] / size[1])):
+        sky[name].value = value
+    quad = gl.vertex_array(sky, [(gl.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], np.float32).tobytes()), "2f", "q")])
+    quad.render(moderngl.TRIANGLE_STRIP)
+    image = np.frombuffer(target.read(components=3), np.uint8).reshape(size[1], size[0], 3)[::-1]
+    Image.fromarray((np.clip((image / 255.0) ** (1 / 2.2), 0, 1) * 255).astype(np.uint8)).save(path)
+
+
+def main():
+    folder, out = sys.argv[1], pathlib.Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    scene = Scene(folder, (1280, 720))
+    back = (346.5, 6.2, 636.5)     # la caméra de l'essai : derrière le héros, la rivière vers l'amont
+    scene.draw(out / "crue_gue.png", back, (338.5, 0.6, 656), 55)
+    scene.draw(out / "crue_gue_0s4.png", back, (338.5, 0.6, 656), 55, time=3.4)
+    scene.draw(out / "crue_rase.png", (341.5, 1.9, 646.5), (336.5, 0.2, 653), 60)
+    scene.draw(out / "crue_dessus.png", (337, 62, 652), (337.01, 0, 652.6), 45)
+    scene.draw(out / "crue_long.png", (352, 26, 612), (356, 0, 690), 60)
+    scene.draw(out / "riviere_gue.png", back, (338.5, 0.6, 656), 55, flood=False)
+    scene.draw(out / "riviere_berge.png", (344.5, 2.2, 660.5), (342.5, -0.2, 668), 55, flood=False)
+    day = (0.3, 0.33, 0.37)
+    storm(scene.gl, out / "ciel_averse.png", (1280, 720), day, 1.0, 0.09, 0.0)
+    storm(scene.gl, out / "ciel_orage.png", (1280, 720), day, 1.0, 1.0, 0.0)
+    storm(scene.gl, out / "ciel_eclair.png", (1280, 720), day, 1.0, 1.0, 1.0)
+    storm(scene.gl, out / "ciel_arrive.png", (1280, 720), day, 0.45, 0.3, 0.0)
+
+
+if __name__ == "__main__":
+    main()
