@@ -58,6 +58,7 @@ namespace EdS.Game.Editor
             new BuildKit("Rats", SewerLooks.RatAssetFolder, RatModel),
             new BuildKit("Vallée et forêt", ValleyLooks.AssetFolder, ValleyPieces),
             new BuildKit("Cascade de glace sculptée", IceFallLooks.AssetFolder, IceFallPiece),
+            new BuildKit("Meubles de la maison", HomeModels.AssetFolder, HomePieces),
         };
 
         /// <summary>

@@ -36,7 +36,7 @@ public class MaisonContenuTests : IDisposable
 
     private static string Scenarios => Path.Combine(AppContext.BaseDirectory, "scenarios");
 
-    private static readonly Lazy<WorldZonesLoadResult> Linked = new(() => ZoneJsonReader.ReadLinked(DataDirectory, "zone.vallons", Scenarios, ShippedData, ItemsCatalog));
+    internal static readonly Lazy<WorldZonesLoadResult> Linked = new(() => ZoneJsonReader.ReadLinked(DataDirectory, "zone.vallons", Scenarios, ShippedData, ItemsCatalog));
 
     private static readonly Lazy<FeastBook> Feasts = new(() => FeastJsonReader.ReadFile(FeastJsonReader.PathIn(DataDirectory), Book(Zone()), Texts).Book!);
 
