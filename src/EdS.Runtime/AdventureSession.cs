@@ -507,7 +507,7 @@ namespace EdS.Runtime
             EdS.Data.Moon.MoonBook? moonBook = null;
             if (File.Exists(moonPath))
             {
-                EdS.Data.Moon.MoonLoadResult moon = MoonJsonReader.ReadFile(moonPath, played[0], catalog, merchantBook, catalogTexts);
+                EdS.Data.Moon.MoonLoadResult moon = MoonJsonReader.ReadFile(moonPath, played[0], catalog, merchantBook, catalogTexts, storyBook);   // les PNJ de ses portes sont ceux de l'histoire
                 moonBook = Need(moon.Book, "lune fendue", () => moon.Report);
                 played = WithMoon(played, moonBook);
             }
@@ -1295,7 +1295,18 @@ namespace EdS.Runtime
             if (WorldBossDamageInReach != null) return RepairWorldBossDamage();
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
             // salle du moulin est à portée de ses deux portes) : on sort toujours d'une pièce, on parle en s'approchant du PNJ.
-            if (DoorFirst) return UseDoor();
+            if (DoorFirst)
+            {
+                // Relecture indépendante de la PR #421 : dehors, la Nuit Rouge, l'avis « approche-toi » d'une quête passe avant la porte, comme dit
+                // l'indication (DoorHint) ; une fois, comme plus bas (jamais null que dehors : dans un intérieur, rien ne change).
+                if (QuestNpcNearby is Npc awaited)
+                {
+                    _closerSaidFor = awaited.Id;
+                    Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(awaited.Name))));
+                    return false;
+                }
+                return UseDoor();
+            }
             // V3.24.2 : le panneau de la chronique du Bourg, sur la place (aucun PNJ plus près : on parle d'abord).
             if (NpcInReach is null && ChronicleBoardInReach) return ReadChronicle();
             // V3.24.6 : l'étal de son échoppe, au marché du Bourg (aucun PNJ plus près : on parle d'abord).
@@ -1507,8 +1518,21 @@ namespace EdS.Runtime
         /// Revue Codex de la PR #209 (P1) : dans un intérieur, une porte à portée plus proche que le PNJ à portée (ou sans PNJ à portée) passe
         /// avant lui (touche F, action tactile, indication à l'écran). Dehors, l'ordre d'avant ne change pas.
         /// </summary>
-        public bool DoorFirst => !World.InStoryZone && Me is GroundVector p && DoorInReach is Door door
-            && (!(NpcInReach is Npc npc) || Distance2(p, door.Position) < Distance2(p, World.NpcPosition(npc)));
+        /// <remarks>
+        /// Relecture indépendante de la PR #421 : dehors, une exception : la Nuit Rouge, un PNJ rentré derrière sa porte
+        /// (<see cref="WorldSession.NpcBehindDoor"/>), à deux pas d'une porte d'intérieur, prenait la touche presque partout devant elle (l'auberge,
+        /// seule ouverte cette nuit-là). Une porte à portée qui se passe (<see cref="DoorPassable"/>) et au moins aussi proche que lui passe avant.
+        /// </remarks>
+        public bool DoorFirst
+        {
+            get
+            {
+                if (!(Me is GroundVector p) || !(DoorInReach is Door door)) return false;
+                Npc? npc = NpcInReach;
+                if (!World.InStoryZone) return npc is null || Distance2(p, door.Position) < Distance2(p, World.NpcPosition(npc));
+                return npc != null && World.NpcBehindDoor(npc) && DoorPassable(door) && Distance2(p, door.Position) <= Distance2(p, World.NpcPosition(npc));
+            }
+        }
 
         /// <summary>
         /// La porte à portée se passe : personnage vivant, aucun ennemi vivant à moins de <see cref="RestSafety"/> (on ne fuit pas un combat

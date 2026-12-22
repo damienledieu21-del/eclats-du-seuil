@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 20,
   "kind": "story",
-  "contentVersion": "0.52.0-provisoire",
+  "contentVersion": "0.55.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -1109,8 +1109,8 @@
             "rain": {
               "activity": "abri",
               "position": [
-                79.5,
-                -33
+                76.2,
+                -32.9
               ]
             }
           },
@@ -1118,8 +1118,8 @@
             "at": "22:00",
             "activity": "maison",
             "position": [
-              79.5,
-              -33
+              76.2,
+              -32.9
             ]
           }
         ],
