@@ -357,60 +357,41 @@ namespace EdS.Runtime
 
         // --- La crue ---------------------------------------------------------------------------------------------------------------
 
-        /// <summary>Hauteur (m) de la crue au-dessus du gué, et temps (s) qu'elle met à monter quand on la voit venir.</summary>
-        public const double FloodHeight = 0.55, FloodRise = 5;
-
-        /// <summary>Débord (m) de la nappe de la crue de chaque côté du gué, et en amont et en aval.</summary>
-        public const double FloodSide = 3.2, FloodEnds = 9;
-
         /// <summary>
-        /// Hauteur (m) de la nappe au-dessus du sol du gué en (<paramref name="u"/> en travers, <paramref name="v"/> le long du courant), de −1 à 1 :
-        /// bombée au milieu du courant, elle passe sous le sol au bord (la berge la coupe) et rejoint la rivière en amont et en aval.
+        /// Temps (s) que la crue met à monter quand on la voit venir, et creux (m) d'où elle part (sous la rivière ordinaire). Son cours, son niveau et
+        /// son bord : <see cref="FloodCourse"/> (essai du 22 décembre 2026).
         /// </summary>
-        public static double FloodLevel(double u, double v)
-        {
-            double side = Smooth((1 - Math.Abs(u)) / 0.35), end = Smooth((1 - Math.Abs(v)) / 0.4);
-            double wave = 0.05 * Math.Sin(v * 9 + u * 3) + 0.03 * Math.Sin(v * 17 - u * 5);
-            return -0.45 + (FloodHeight + 0.45 + 0.06 * (1 - u * u) + wave) * Math.Min(side, end);
-        }
+        public const double FloodRise = 5, FloodDrop = 0.75;
 
         /// <summary>Part de la montée de la crue après <paramref name="seconds"/> s (0 : encore sous le gué ; 1 : pleine), sans à-coup.</summary>
         public static double FloodRisen(double seconds) => Smooth(seconds / FloodRise);
 
-        /// <summary>
-        /// Sens du courant le long du gué (1 : vers son bout « après », −1 : vers l'autre) : il descend ; à plat, vers le sud, comme la rivière de
-        /// la vallée qui va de la cascade à la plaine.
-        /// </summary>
-        public static int Downstream(double groundBefore, double groundAfter, double alongZ)
+        /// <summary>Plafond des embruns de chaque gué en crue (l'écume, elle, est dans l'eau : <c>Crue.hlsl</c>).</summary>
+        public static int FloodBudget(bool mobile, double particles)
         {
-            if (Math.Abs(groundBefore - groundAfter) > 0.05) return groundAfter < groundBefore ? 1 : -1;
-            return alongZ <= 0 ? 1 : -1;
-        }
-
-        /// <summary>Plafonds de l'écume (à plat, au fil du courant) et des embruns de chaque gué en crue.</summary>
-        public static (int Foam, int Spray) FloodBudget(bool mobile, double particles)
-        {
-            if (mobile) return (16, 0);
+            if (mobile) return 0;
             double k = double.IsNaN(particles) ? 1 : Math.Max(0.4, Math.Min(1, particles));
-            return ((int)Math.Round(90 * k), (int)Math.Round(40 * k));
+            return (int)Math.Round(40 * k);
         }
 
-        /// <summary>Vitesse (m/s) du courant de la crue, et nombre de débris qu'elle charrie à chaque gué.</summary>
+        /// <summary>Vitesse (m/s) du courant de la crue, nombre de débris qu'elle charrie devant chaque gué, et longueur (m) de leur passage.</summary>
         public const double FloodSpeed = 3.2;
 
-        public const int FloodDebris = 4;
+        public const int FloodDebris = 6;
+
+        public const double FloodDrift = 80;
 
         /// <summary>
         /// Le débris <paramref name="index"/> à l'instant <paramref name="seconds"/> : place le long du courant (−1 à 1), en travers (−1 à 1),
-        /// enfoncement (m : il plonge aux deux bouts, sans apparaître d'un coup), lacet (degrés).
+        /// enfoncement (m : il plonge aux deux bouts, sans apparaître d'un coup), lacet par rapport au courant (degrés).
         /// </summary>
         public static (double Along, double Across, double Sink, double Yaw) Drift(int index, double seconds, double length)
         {
             double loop = Math.Max(1, length) / FloodSpeed;
             double t = Fraction(seconds / loop + index * 0.37);
-            double along = -1 + 2 * t, across = -0.45 + 0.3 * (index % FloodDebris) + 0.08 * Math.Sin(seconds * 1.3 + index * 2.1);
+            double along = -1 + 2 * t, across = -0.45 + 0.3 * (index * 3 % 4) + 0.08 * Math.Sin(seconds * 1.3 + index * 2.1);
             double shown = Smooth((1 - Math.Abs(along)) / 0.25);
-            return (along, across, 0.9 * (1 - shown) + 0.05 * Math.Sin(seconds * 2.2 + index), 25 * Math.Sin(seconds * 0.9 + index * 1.9) + index * 40);
+            return (along, across, 0.9 * (1 - shown) + 0.05 * Math.Sin(seconds * 2.2 + index), 18 * Math.Sin(seconds * 0.9 + index * 1.9) + (index % 3 - 1) * 22);
         }
 
         /// <summary>

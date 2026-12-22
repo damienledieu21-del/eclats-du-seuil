@@ -6,28 +6,33 @@ using UnityEngine;
 namespace EdS.Game
 {
     /// <summary>
-    /// Rendu de la météo (21 décembre 2026) : la crue d'un gué : la vraie eau du jeu, brune et chargée (<see cref="StyleWorld.FloodWater"/>), qui
-    /// monte par-dessus les berges et rejoint la rivière en amont et en aval ; écume au fil du courant, embruns, débris charriés (tronc,
-    /// planches, tonneau), grondement. Après la crue, les épaves : au gué sud une barque échouée, au gué nord un tronc en travers, avec
-    /// tonneau, caisse et planches dans la vase (modèles des kits du lac et de la forêt, tonneau et caisse du jeu).
+    /// La crue. Refaite après l'essai du 22 décembre 2026 (« un tapis tressé posé sur l'herbe, coupé net ») : elle suit la rivière bien au-delà des
+    /// gués (<see cref="FloodCourse"/> : 170 m de part et d'autre, les deux gués de la vallée ont la même), déborde jusqu'où le terrain l'arrête,
+    /// brune et rapide (<c>Crue.shader</c>, formules dans <c>Crue.hlsl</c>), et rejoint la rivière ordinaire en douceur aux deux bouts ; débris portés
+    /// par le courant devant chaque gué, embruns, grondement. Après la crue, les épaves : au gué sud une barque échouée, au gué nord un tronc en
+    /// travers, avec tonneau, caisse et planches dans la vase (modèles des kits du lac et de la forêt, tonneau et caisse du jeu).
     /// </summary>
     public sealed partial class MeteoView
     {
-        private sealed class Ford
+        /// <summary>Le cours d'une crue : sa nappe (calculée sur un fil de calcul, posée une fois prête) et ce qui se passe à ses gués.</summary>
+        private sealed class Flood
         {
+            public FloodCourse Course;
             public Transform Root;
-            public Mesh Sheet;
-            public Vector3 Upstream, Downstream, Across;   // bouts du courant (au sol) et demi-largeur en travers
-            public float Length;
-            public float Level;      // secondes de montée
-            public bool Falling;
-            public readonly List<Transform> Debris = new List<Transform>();
+            public System.Threading.Tasks.Task<(FloodSheet Sheet, int[] Triangles)> Work;
+            public Mesh Mesh;
+            public MeshRenderer Renderer;
+            public MaterialPropertyBlock Block;
+            public readonly List<(Transform Look, double Ford, int Index)> Debris = new List<(Transform, double, int)>();
             public readonly List<ParticleSystem> Spray = new List<ParticleSystem>();
-            public AudioSource Roar;
+            public readonly List<AudioSource> Roar = new List<AudioSource>();
             public float RoarBase;
         }
 
-        private readonly Dictionary<string, Ford> _fords = new Dictionary<string, Ford>();
+        private readonly List<Flood> _floods = new List<Flood>();
+        private float _floodLevel;      // secondes de montée
+        private bool _floodFalling;
+        private int _floodedFords;
         private readonly Dictionary<string, GameObject> _wrecks = new Dictionary<string, GameObject>();
         private readonly List<Mesh> _wreckMeshes = new List<Mesh>();
         private readonly List<string> _gone = new List<string>();
@@ -38,115 +43,117 @@ namespace EdS.Game
         {
             if (query)
             {
-                IReadOnlyList<IReadOnlyList<(double X, double Z)>> strips = outside ? a.FloodedFords() : null;
-                _gone.Clear();
-                _gone.AddRange(_fords.Keys);
-                if (strips != null)
-                    for (int i = 0; i < strips.Count; i++)
-                    {
-                        if (strips[i].Count < 4) continue;
-                        string key = strips[i][0].X.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "/" + strips[i][0].Z.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-                        _gone.Remove(key);
-                        if (!_fords.TryGetValue(key, out Ford known)) _fords[key] = known = BuildFord(strips[i], key, _fordsKnown ? 0f : (float)MeteoLooks.FloodRise);
-                        known.Falling = false;
-                    }
-                foreach (string key in _gone)
-                    if (outside) _fords[key].Falling = true;   // sous nos yeux : elle redescend, puis s'en va
-                    else Drain(key);
+                int fords = outside ? a.FloodedFords().Count : 0;
+                if (fords > 0 && fords != _floodedFords)
+                {
+                    DropFloods();
+                    IReadOnlyList<FloodCourse> courses = a.FloodCourses();
+                    IReadOnlyList<RiverStone> stones = SpaceView.SidesOf(a.Map.Whole).Result.Stones;   // déjà prêtes : le décor de la zone les a posées
+                    for (int i = 0; i < courses.Count; i++) _floods.Add(BuildFlood(courses[i], stones));
+                    _floodLevel = _fordsKnown ? 0f : (float)MeteoLooks.FloodRise;   // en arrivant, elle est déjà là
+                }
+                if (fords == 0 && !outside) DropFloods();
+                _floodFalling = fords == 0;   // sous nos yeux : elle redescend, puis s'en va
+                if (fords > 0 || !outside) _floodedFords = fords;
                 _fordsKnown = outside;
             }
-            if (_fords.Count == 0) return;
-            _gone.Clear();
-            foreach (KeyValuePair<string, Ford> f in _fords)
+            if (_floods.Count == 0) return;
+            _floodLevel = Mathf.Clamp(_floodLevel + (_floodFalling ? -deltaTime : deltaTime), 0f, (float)MeteoLooks.FloodRise);
+            for (int i = 0; i < _floods.Count; i++) Flow(_floods[i]);
+            if (_floodFalling && _floodLevel <= 0f)
             {
-                Flow(f.Value, deltaTime);
-                if (f.Value.Falling && f.Value.Level <= 0f) _gone.Add(f.Key);
+                DropFloods();
+                _floodedFords = 0;
             }
-            for (int i = 0; i < _gone.Count; i++) Drain(_gone[i]);
         }
 
-        private void Drain(string key)
+        private void DropFloods()
         {
-            Ford f = _fords[key];
-            if (f.Sheet != null) Object.Destroy(f.Sheet);
-            if (f.Root != null) Object.Destroy(f.Root.gameObject);
-            _fords.Remove(key);
+            foreach (Flood f in _floods)
+            {
+                if (f.Mesh != null) Object.Destroy(f.Mesh);
+                if (f.Root != null) Object.Destroy(f.Root.gameObject);
+            }
+            _floods.Clear();
         }
 
-        private Ford BuildFord(IReadOnlyList<(double X, double Z)> strip, string key, float level)
+        private Flood BuildFlood(FloodCourse course, IReadOnlyList<RiverStone> stones)
         {
-            double cx = 0, cz = 0;
-            for (int i = 0; i < strip.Count; i++) { cx += strip[i].X; cz += strip[i].Z; }
-            cx /= strip.Count;
-            cz /= strip.Count;
-            float side = Length(strip[0], strip[1]), other = Length(strip[1], strip[2]);
-            (double X, double Z) a = side >= other ? strip[0] : strip[1], b = side >= other ? strip[1] : strip[2];
-            var along = new Vector3((float)(b.X - a.X), 0f, (float)(b.Z - a.Z)).normalized;   // le grand côté suit la rivière
-            float half = Mathf.Max(side, other) * 0.5f + (float)MeteoLooks.FloodEnds, width = Mathf.Min(side, other) * 0.5f + (float)MeteoLooks.FloodSide;
-            var center = new Vector3((float)cx, 0f, (float)cz);
-            Vector3 before = center - along * half, after = center + along * half;
-            int down = MeteoLooks.Downstream(StyleWorld.StandHeight(before.x, before.z), StyleWorld.StandHeight(after.x, after.z), along.z);
-            var root = new GameObject("Gué en crue " + key).transform;
+            var root = new GameObject("Crue de la rivière").transform;
             root.SetParent(_root.transform, false);
-            var f = new Ford { Root = root, Length = half * 2f, Level = level, Across = new Vector3(along.z, 0f, -along.x) * width };
-            f.Upstream = StyleWorld.OnGround(down > 0 ? before : after);
-            f.Downstream = StyleWorld.OnGround(down > 0 ? after : before);
-            Sheet(f, center, along, half);
-            Vector3 flow = (f.Downstream - f.Upstream).normalized, middle = StyleWorld.OnGround(center);
-            (int foam, int spray) = MeteoLooks.FloodBudget(Application.isMobilePlatform, DeviceQuality.Scene.Particles);
-            var tan = new Color(0.9f, 0.85f, 0.74f, 0.7f);
-            float life = f.Length * 0.55f / (float)MeteoLooks.FloodSpeed;
-            // L'écume, à plat, emportée par le courant ; les embruns, au-dessus du remous du milieu.
-            f.Spray.Add(Stream(root, "Écume de la crue", Vector3.Lerp(f.Upstream, middle, 0.45f) + Vector3.up * 0.66f, Quaternion.LookRotation(flow, Vector3.up),
-                new Vector3(width * 1.1f, 0.05f, f.Length * 0.35f), foam, life, (float)MeteoLooks.FloodSpeed, 0f, 0.5f, 1.3f, tan, 1.8f, ParticleSystemRenderMode.HorizontalBillboard));
-            f.Spray.Add(Stream(root, "Embruns de la crue", middle + Vector3.up * 0.6f, Quaternion.Euler(-90f, Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg, 0f),
-                new Vector3(width * 1.1f, half * 0.7f, 0.05f), spray, 0.9f, 1.7f, 0.7f, 0.25f, 0.6f, tan, 2f, ParticleSystemRenderMode.Billboard));
-            for (int i = 0; i < MeteoLooks.FloodDebris; i++) f.Debris.Add(Debris(i, root));
-            Roar(f, middle);
+            var f = new Flood { Course = course, Root = root, Block = new MaterialPropertyBlock() };
+            // 17 000 hauteurs de sol : sur un fil de calcul (relief figé au départ), la nappe se pose à l'image où elle est prête.
+            System.Func<float, float, float> ground = StyleWorld.StandHeightNow();
+            f.Work = System.Threading.Tasks.Task.Run(() =>
+            {
+                FloodSheet sheet = course.Sheet((x, z) => ground((float)x, (float)z));
+                return (sheet, sheet.Triangles());
+            });
+            // Les pierres que l'eau frappe (l'écume de leur sillage est dans le shader) : celles des abords des gués.
+            var packed = new Vector4[MaxStones];
+            int count = 0, share = MaxStones / Mathf.Max(1, course.Fords.Count);
+            int spray = MeteoLooks.FloodBudget(Application.isMobilePlatform, DeviceQuality.Scene.Particles);
+            foreach (double ford in course.Fords)
+            {
+                foreach ((double along, double across, double radius) in course.StonesNear(stones, ford, share))
+                    if (count < MaxStones) packed[count++] = new Vector4((float)along, (float)across, (float)radius, 0f);
+                (double x, double z, double flowX, double flowZ) = course.At(ford);
+                var middle = new Vector3((float)x, (float)FloodCourse.Level + 0.05f, (float)z);
+                float heading = Mathf.Atan2((float)flowX, (float)flowZ) * Mathf.Rad2Deg;
+                f.Spray.Add(Stream(root, "Embruns de la crue", middle, Quaternion.Euler(-90f, heading, 0f), new Vector3(2.6f, 7f, 0.05f), spray, 0.8f, 1.3f, 0.7f, 0.15f, 0.4f,
+                    new Color(0.9f, 0.85f, 0.74f, 0.35f), 2f, ParticleSystemRenderMode.Billboard));
+                for (int i = 0; i < MeteoLooks.FloodDebris; i++) f.Debris.Add((Debris(i, root), ford, i));
+                Roar(f, middle);
+            }
+            f.Block.SetVectorArray(StonesId, packed);
+            f.Block.SetFloat(StoneCountId, count);
             return f;
         }
 
-        /// <summary>La nappe : une grille qui suit la pente du gué, bombée au milieu, dont les bords passent sous le sol (la berge la coupe).</summary>
-        private void Sheet(Ford f, Vector3 center, Vector3 along, float half)
+        private const int MaxStones = 12;
+        private static readonly int StonesId = Shader.PropertyToID("_Stones"), StoneCountId = Shader.PropertyToID("_StoneCount"), OffsetId = Shader.PropertyToID("_Offset");
+
+        /// <summary>La nappe calculée devient un maillage : place dans le courant, hauteur d'eau et sens du courant dans ses coordonnées de texture.</summary>
+        private void Lay(Flood f)
         {
-            const int Rows = 30, Columns = 14;
-            var vertices = new List<Vector3>((Rows + 1) * (Columns + 1));
-            for (int r = 0; r <= Rows; r++)
+            if (f.Work == null || !f.Work.IsCompleted) return;
+            System.Threading.Tasks.Task<(FloodSheet Sheet, int[] Triangles)> work = f.Work;
+            f.Work = null;
+            if (work.Status != System.Threading.Tasks.TaskStatus.RanToCompletion)
             {
-                float v = 2f * r / Rows - 1f;
-                Vector3 line = center + along * (half * v);
-                Vector3 back = line - along * 2f, ahead = line + along * 2f;
-                float ground = (StyleWorld.StandHeight(back.x, back.z) + StyleWorld.StandHeight(line.x, line.z) + StyleWorld.StandHeight(ahead.x, ahead.z)) / 3f;
-                for (int c = 0; c <= Columns; c++)
-                {
-                    float u = 2f * c / Columns - 1f;
-                    Vector3 p = line + f.Across * u;
-                    vertices.Add(new Vector3(p.x, ground + (float)MeteoLooks.FloodLevel(u, v), p.z));
-                }
+                Debug.LogWarning("Crue : nappe non calculée (" + work.Exception?.GetBaseException().Message + ")");
+                return;
             }
-            bool up = Vector3.Cross(vertices[Columns + 1] - vertices[0], vertices[1] - vertices[0]).y >= 0f;
-            var triangles = new List<int>(Rows * Columns * 6);
-            for (int r = 0; r < Rows; r++)
-                for (int c = 0; c < Columns; c++)
-                {
-                    int i = r * (Columns + 1) + c, j = i + Columns + 1;
-                    if (up) triangles.AddRange(new[] { i, j, i + 1, i + 1, j, j + 1 });
-                    else triangles.AddRange(new[] { i, i + 1, j, i + 1, j + 1, j });
-                }
-            f.Sheet = new Mesh { name = "Eau de la crue" };
-            f.Sheet.vertices = vertices.ToArray();
-            f.Sheet.uv = StyleWorld.GroundUv(vertices, StyleWorld.WaterUvMeters).ToArray();
-            f.Sheet.triangles = triangles.ToArray();
-            f.Sheet.RecalculateNormals();
-            f.Sheet.RecalculateTangents();
-            f.Sheet.RecalculateBounds();
+            (FloodSheet s, int[] triangles) = work.Result;
+            int n = s.X.Length;
+            var vertices = new Vector3[n];
+            var flow = new Vector4[n];
+            var more = new Vector4[n];
+            for (int i = 0; i < n; i++)
+            {
+                vertices[i] = new Vector3(s.X[i], s.Y[i], s.Z[i]);
+                flow[i] = new Vector4(s.Along[i], s.Across[i], s.Depth[i], s.Current[i]);
+                more[i] = new Vector4(s.Shown[i], s.Churn[i], s.FlowX[i], s.FlowZ[i]);
+            }
             if (_floodWater == null) _floodWater = StyleWorld.FloodWater();
+            f.Mesh = new Mesh { name = "Eau de la crue" };
+            f.Mesh.vertices = vertices;
+            if (_floodWater.HasProperty(OffsetId))
+            {
+                f.Mesh.SetUVs(0, new List<Vector4>(flow));
+                f.Mesh.SetUVs(1, new List<Vector4>(more));
+            }
+            else f.Mesh.uv = StyleWorld.GroundUv(new List<Vector3>(vertices), StyleWorld.WaterUvMeters).ToArray();   // eau simple : le sol la coupe
+            f.Mesh.triangles = triangles;
+            f.Mesh.RecalculateNormals();
+            f.Mesh.RecalculateTangents();
+            f.Mesh.RecalculateBounds();
             var go = new GameObject("Eau de la crue");
             go.transform.SetParent(f.Root, false);
-            go.AddComponent<MeshFilter>().sharedMesh = f.Sheet;
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _floodWater;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.AddComponent<MeshFilter>().sharedMesh = f.Mesh;
+            f.Renderer = go.AddComponent<MeshRenderer>();
+            f.Renderer.sharedMaterial = _floodWater;
+            f.Renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         /// <summary>Un système continu (réglé une fois) émis d'une boîte, vers l'avant de <paramref name="rotation"/> ; null sans matière ou à 0.</summary>
@@ -194,11 +201,19 @@ namespace EdS.Game
             return t;
         }
 
-        private void Flow(Ford f, float deltaTime)
+        private void Flow(Flood f)
         {
-            f.Level = Mathf.Clamp(f.Level + (f.Falling ? -deltaTime : deltaTime), 0f, (float)MeteoLooks.FloodRise);
-            float risen = (float)MeteoLooks.FloodRisen(f.Level);
-            f.Root.position = new Vector3(0f, (risen - 1f) * 1.1f + 0.025f * Mathf.Sin(_time * 1.9f), 0f);
+            Lay(f);
+            float risen = (float)MeteoLooks.FloodRisen(_floodLevel), offset = (risen - 1f) * (float)MeteoLooks.FloodDrop + 0.01f * Mathf.Sin(_time * 1.9f);
+            if (f.Renderer != null)
+            {
+                if (_floodWater.HasProperty(OffsetId))
+                {
+                    f.Block.SetFloat(OffsetId, offset);   // le shader baisse la surface et la hauteur d'eau ensemble : le bord recule avec elle
+                    f.Renderer.SetPropertyBlock(f.Block);
+                }
+                else f.Renderer.transform.localPosition = new Vector3(0f, offset, 0f);
+            }
             for (int i = 0; i < f.Spray.Count; i++)
                 if (f.Spray[i] != null)
                 {
@@ -208,16 +223,21 @@ namespace EdS.Game
                 }
             for (int i = 0; i < f.Debris.Count; i++)
             {
-                (double along, double across, double sink, double yaw) = MeteoLooks.Drift(i, _time, f.Length);
-                Vector3 p = Vector3.Lerp(f.Upstream, f.Downstream, (float)(along + 1) * 0.5f) + f.Across * (float)across * 0.6f;
-                f.Debris[i].localPosition = p + Vector3.up * ((float)MeteoLooks.FloodHeight - 0.12f - (float)sink);
-                f.Debris[i].localRotation = Quaternion.Euler(4f * Mathf.Sin(_time * 2.1f + i), (float)yaw, 5f * Mathf.Sin(_time * 1.7f + i * 2f));
+                (Transform look, double ford, int index) = f.Debris[i];
+                (double along, double across, double sink, double yaw) = MeteoLooks.Drift(index, _time, MeteoLooks.FloodDrift);
+                double s = ford + along * MeteoLooks.FloodDrift * 0.5, a = across * 1.7;   // dans le lit de 3 m, là où l'eau court
+                (double cx, double cz, double flowX, double flowZ) = f.Course.At(s);
+                double x = cx - flowZ * a, z = cz + flowX * a;
+                // À moitié dans l'eau, à la hauteur de sa surface à cet endroit.
+                look.localPosition = new Vector3((float)x, (float)(f.Course.Surface(s, a, x, z) - 0.12 - sink) + offset, (float)z);
+                float heading = Mathf.Atan2((float)flowX, (float)flowZ) * Mathf.Rad2Deg;
+                look.localRotation = Quaternion.Euler(4f * Mathf.Sin(_time * 2.1f + i), heading + (float)yaw, 5f * Mathf.Sin(_time * 1.7f + i * 2f));
             }
-            if (f.Roar != null) f.Roar.volume = f.RoarBase * risen * SoundMixer.Gain(SoundBus.Ambience);
+            for (int i = 0; i < f.Roar.Count; i++) f.Roar[i].volume = f.RoarBase * risen * SoundMixer.Gain(SoundBus.Ambience);
         }
 
         /// <summary>Le grondement de l'eau : la boucle de la rivière du catalogue, plus grave et plus forte (comme la chute).</summary>
-        private static void Roar(Ford f, Vector3 at)
+        private static void Roar(Flood f, Vector3 at)
         {
             StyleCatalog catalog = StyleCatalog.Loaded;
             AudioClip clip = catalog != null ? catalog.AmbienceClip(StyleAmbience.River) : null;
@@ -225,19 +245,20 @@ namespace EdS.Game
             var go = new GameObject("Grondement de la crue");
             go.transform.SetParent(f.Root, false);
             go.transform.localPosition = at + Vector3.up;
-            f.Roar = go.AddComponent<AudioSource>();
-            f.Roar.clip = clip;
-            f.Roar.loop = true;
-            f.Roar.playOnAwake = false;
-            f.Roar.spatialBlend = 1f;
-            f.Roar.dopplerLevel = 0f;
-            f.Roar.rolloffMode = AudioRolloffMode.Linear;
-            f.Roar.minDistance = 6f;
-            f.Roar.maxDistance = 60f;
-            f.Roar.pitch = 0.78f;
+            AudioSource roar = go.AddComponent<AudioSource>();
+            roar.clip = clip;
+            roar.loop = true;
+            roar.playOnAwake = false;
+            roar.spatialBlend = 1f;
+            roar.dopplerLevel = 0f;
+            roar.rolloffMode = AudioRolloffMode.Linear;
+            roar.minDistance = 6f;
+            roar.maxDistance = 60f;
+            roar.pitch = 0.78f;
             f.RoarBase = catalog.AmbienceVolume * 1.6f;
-            f.Roar.volume = 0f;
-            f.Roar.Play();
+            roar.volume = 0f;
+            roar.Play();
+            f.Roar.Add(roar);
         }
 
         // --- Les épaves ----------------------------------------------------------------------------------------------------------
@@ -253,7 +274,7 @@ namespace EdS.Game
                 {
                     WreckView v = wrecks[i];
                     _gone.Remove(v.Wreck.Id);
-                    if (!_wrecks.ContainsKey(v.Wreck.Id)) _wrecks[v.Wreck.Id] = BuildWreck(v);
+                    if (!_wrecks.ContainsKey(v.Wreck.Id)) _wrecks[v.Wreck.Id] = BuildWreck(v, w);
                 }
             foreach (string key in _gone)
             {
@@ -263,7 +284,7 @@ namespace EdS.Game
             if (_wrecks.Count == 0 && _wreckMeshes.Count > 0) DropWreckMeshes();
         }
 
-        private GameObject BuildWreck(WreckView v)
+        private GameObject BuildWreck(WreckView v, WorldSession w)
         {
             var holder = new GameObject("Épave " + v.Wreck.Id);
             holder.transform.SetParent(_root.transform, false);
@@ -272,6 +293,17 @@ namespace EdS.Game
             Mesh mud = Patch("Vase", center, 3.4f, holder.transform, out Renderer renderer);
             if (mud != null) _wreckMeshes.Add(mud);
             PaintPatch(mud, renderer, (0.09, 0.07, 0.05, 0.6), StyleRules.Variant(v.Wreck.Id, 50));
+            // Essai du 22 décembre 2026 : la vase s'arrête au bord de l'eau (au gué nord, elle flottait au-dessus de la rivière).
+            if (mud != null && w.Definition?.Setup.Space != null)
+            {
+                IReadOnlyList<IReadOnlyList<(double X, double Z)>> waters = FloodCourse.Waters(w.Definition.Setup.Space.Obstacles);
+                Vector3[] at = mud.vertices;
+                Color[] paint = mud.colors;
+                for (int i = 0; i < paint.Length && i < at.Length; i++)
+                    foreach (IReadOnlyList<(double X, double Z)> water in waters)
+                        if (StyleRules.InsideDistance(at[i].x, at[i].z, water) is double inside && inside > -1.0) paint[i].a *= Mathf.Clamp01((float)(-inside - 0.2) / 0.8f);
+                mud.colors = paint;
+            }
             foreach (WreckPiece p in MeteoLooks.Wreck(v.Wreck.Id))
             {
                 Transform t = WreckPieceLook(p.Kind, (float)p.Length, v.Wreck.Id + "/" + p.Kind + "/" + p.X.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), holder.transform);
@@ -333,15 +365,11 @@ namespace EdS.Game
 
         private void ForgetFlood()
         {
-            foreach (Ford f in _fords.Values) if (f.Sheet != null) Object.Destroy(f.Sheet);
-            _fords.Clear();
+            DropFloods();
             _wrecks.Clear();
             DropWreckMeshes();
             if (_floodWater != null) Object.Destroy(_floodWater);
             _floodWater = null;
         }
-
-        private static float Length((double X, double Z) a, (double X, double Z) b) =>
-            (float)System.Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z));
     }
 }

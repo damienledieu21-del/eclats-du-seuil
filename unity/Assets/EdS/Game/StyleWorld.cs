@@ -1185,28 +1185,37 @@ namespace EdS.Game
         public static Material RiverBank()
         {
             if (_riverBank != null) return _riverBank;
-            _riverBank = ArenaView.MakeMaterial(new Color(0.27f, 0.23f, 0.18f));
+            // Essai du 22 décembre 2026 (« des berges marron comme découpées ») : « EdS/Berge » fond la terre dans l'herbe ; sans lui, l'ancienne bande.
+            _riverBank = GameMaterial("EdsBerge", "EdS/Berge");
+            SoftBank = _riverBank != null;
+            if (_riverBank == null) _riverBank = ArenaView.MakeMaterial(new Color(0.27f, 0.23f, 0.18f));
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog != null && catalog.RoadColor != null)
             {
                 _riverBank.SetTexture("_BaseMap", catalog.RoadColor);
-                _riverBank.SetTexture("_MainTex", catalog.RoadColor);
+                if (!SoftBank) _riverBank.SetTexture("_MainTex", catalog.RoadColor);
                 _riverBank.SetColor("_BaseColor", new Color(0.5f, 0.44f, 0.36f));
-                if (catalog.RoadNormal != null)
+                if (catalog.RoadNormal != null && !SoftBank)
                 {
                     _riverBank.SetTexture("_BumpMap", catalog.RoadNormal);
                     _riverBank.EnableKeyword("_NORMALMAP");
                 }
             }
-            _riverBank.SetFloat("_Smoothness", 0.3f);
+            if (!SoftBank) _riverBank.SetFloat("_Smoothness", 0.3f);
             return _riverBank;
         }
 
         /// <summary>V3.01 : largeur (m) des berges vers la terre, ce qu'elles mordent sur l'eau, pas (m) le long du bord, pas de leur texture.</summary>
-        public const float BankWidth = 1.1f, BankOverlap = 0.2f, BankStep = 2f, BankUvMeters = 4f;
+        public static float BankWidth => SoftBank ? (float)RiverDecor.BankWidth : 1.1f;
+        public static float BankOverlap => SoftBank ? (float)RiverDecor.BankOverlap : 0.2f;
+        public static float BankStep => SoftBank ? 1f : 2f;
+        public const float BankUvMeters = 4f;
 
         public static Material Water()
         {
+        /// <summary>La berge se fond dans l'herbe (vrai une fois <see cref="RiverBank"/> faite avec « EdS/Berge »).</summary>
+        public static bool SoftBank { get; private set; }
+
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null) return null;
             if (_water != null) return _water;
@@ -1249,40 +1258,33 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// Rendu de la météo (21 décembre 2026) : l'eau d'une crue : l'eau « EdS/Eau » du jeu, brune, presque opaque, aux vagues fortes et rapides ;
-        /// sans elle, l'eau simple d'un bief, brune. Une copie, que son propriétaire détruit.
+        /// Essai du 22 décembre 2026 : l'eau d'une crue, « EdS/Crue » (son courant, son écume, son bord fondu) ; sans elle, l'eau simple d'un bief,
+        /// brune, que le terrain coupe. Une copie, que son propriétaire détruit.
         /// </summary>
         public static Material FloodWater()
         {
-            var brown = new Color(0.34f, 0.26f, 0.16f);
-            StyleCatalog catalog = StyleCatalog.Loaded;
-            Material flood;
-            if (catalog != null && catalog.Water != null && catalog.Water.shader != null && catalog.Water.shader.isSupported)
-            {
-                flood = new Material(catalog.Water);
-                if (flood.HasProperty("_Ripples")) flood.SetTexture("_Ripples", _floodRipples != null ? _floodRipples : _floodRipples = Ripples(256));
-                Texture sky = catalog.Sky != null && catalog.Sky.HasProperty("_MainTex") ? catalog.Sky.GetTexture("_MainTex") : null;
-                if (sky != null && flood.HasProperty("_SkyTex")) flood.SetTexture("_SkyTex", sky);
-                if (flood.HasProperty("_Color")) flood.SetColor("_Color", brown);
-                if (flood.HasProperty("_DeepColor")) flood.SetColor("_DeepColor", new Color(0.2f, 0.15f, 0.09f));
-                if (flood.HasProperty("_WaveSize")) flood.SetFloat("_WaveSize", 2.2f);
-                if (flood.HasProperty("_WaveSpeed")) flood.SetFloat("_WaveSpeed", 0.45f);
-                if (flood.HasProperty("_WaveStrength")) flood.SetFloat("_WaveStrength", 1.1f);
-                if (flood.HasProperty("_Opacity")) flood.SetFloat("_Opacity", 0.94f);
-                if (flood.HasProperty("_Reflection")) flood.SetFloat("_Reflection", 0.06f);
-                if (flood.HasProperty("_Sparkle")) flood.SetFloat("_Sparkle", 1f);
-            }
-            else
+            Material flood = GameMaterial("EdsCrue", "EdS/Crue");
+            if (flood == null)
             {
                 flood = Stream();
-                flood.SetColor("_BaseColor", brown);
+                flood.SetColor("_BaseColor", new Color(0.34f, 0.26f, 0.16f));
                 flood.SetFloat("_Smoothness", 0.7f);
             }
             flood.name = "Eau de la crue";
             return flood;
         }
 
-        private static Texture2D _floodRipples;
+        /// <summary>
+        /// Une matière d'un shader du jeu : celle gardée dans le jeu construit (<c>EdsBuildShaders</c>), sinon le shader du projet ; null si la carte
+        /// graphique ne le prend pas. Une copie.
+        /// </summary>
+        internal static Material GameMaterial(string kept, string shaderName)
+        {
+            Material loaded = Resources.Load<Material>(kept);
+            if (loaded != null && loaded.shader != null && loaded.shader.isSupported) return new Material(loaded);
+            Shader shader = Shader.Find(shaderName);
+            return shader != null && shader.isSupported ? new Material(shader) : null;
+        }
 
         /// <summary>
         /// V2.25 : eau d'un bief (le moulin de l'atelier) : l'eau simple d'URP Lit (couleur de l'eau du catalogue, petites vagues en relief),

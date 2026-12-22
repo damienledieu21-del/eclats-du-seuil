@@ -163,8 +163,8 @@ public class RenduMeteoTests
         Assert.Equal(0, MeteoLooks.Glow(0));
         Assert.InRange(MeteoLooks.Glow(16), MeteoLooks.Glow(1), 2 * LakeLooks.CampfireIntensity);
         Assert.InRange(MeteoLooks.Crackle(1), 0.4, MeteoLooks.Crackle(16));
-        Assert.Equal((16, 0), MeteoLooks.FloodBudget(true, 1));
-        Assert.Equal((90, 40), MeteoLooks.FloodBudget(false, 1));
+        Assert.Equal(0, MeteoLooks.FloodBudget(true, 1));
+        Assert.Equal(40, MeteoLooks.FloodBudget(false, 1));
     }
 
     // --- Le seau --------------------------------------------------------------------------------------------------------------------
@@ -207,25 +207,13 @@ public class RenduMeteoTests
     // --- La crue et les épaves -----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void La_nappe_de_la_crue_couvre_le_gue_et_plonge_sous_ses_bords()
+    public void La_crue_monte_sans_a_coup()
     {
-        Assert.InRange(MeteoLooks.FloodLevel(0, 0), 0.5, 0.75);
-        for (double t = -1; t <= 1; t += 0.1)
-        {
-            Assert.Equal(-0.45, MeteoLooks.FloodLevel(1, t), 6);
-            Assert.Equal(-0.45, MeteoLooks.FloodLevel(t, -1), 6);
-            Assert.InRange(MeteoLooks.FloodLevel(t, t * 0.7), -0.46, 0.8);
-        }
-        // La bande du gué elle-même (3 m de large, sur 9,4 m de nappe ; 7,3 m de long, sur 25 m) est sous l'eau partout.
-        for (double u = -0.31; u <= 0.31; u += 0.062)
-            for (double v = -0.29; v <= 0.29; v += 0.058) Assert.True(MeteoLooks.FloodLevel(u, v) > 0.4);
         Assert.Equal(0, MeteoLooks.FloodRisen(0));
         Assert.Equal(1, MeteoLooks.FloodRisen(MeteoLooks.FloodRise));
         Assert.True(MeteoLooks.FloodRisen(1) < MeteoLooks.FloodRisen(2));
-        Assert.Equal(1, MeteoLooks.Downstream(3, 1, 1));
-        Assert.Equal(-1, MeteoLooks.Downstream(1, 3, -1));
-        Assert.Equal(-1, MeteoLooks.Downstream(1, 1, 1));   // à plat : vers le sud
-        Assert.Equal(1, MeteoLooks.Downstream(1, 1, -1));
+        // Elle part de sous la rivière ordinaire : rien ne se voit à la première image.
+        Assert.True(FloodCourse.Level - MeteoLooks.FloodDrop < StyleRules.WaterLevel);
     }
 
     [Fact]
@@ -234,8 +222,8 @@ public class RenduMeteoTests
         for (int i = 0; i < MeteoLooks.FloodDebris; i++)
             for (double t = 0; t < 40; t += 0.05)
             {
-                var a = MeteoLooks.Drift(i, t, 25);
-                var b = MeteoLooks.Drift(i, t + 0.05, 25);
+                var a = MeteoLooks.Drift(i, t, MeteoLooks.FloodDrift);
+                var b = MeteoLooks.Drift(i, t + 0.05, MeteoLooks.FloodDrift);
                 Assert.InRange(a.Along, -1, 1);
                 Assert.InRange(a.Across, -0.7, 0.7);
                 if (b.Along < a.Along) Assert.True(a.Sink > 0.75 && b.Sink > 0.75, "le retour au départ se fait sous l'eau");
