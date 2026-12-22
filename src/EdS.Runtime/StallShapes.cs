@@ -49,7 +49,7 @@ namespace EdS.Runtime
             {
                 // --- Boulangerie ---
                 case StallShape.Loaf: m.Ball("boule", 0, 0.24, 0, 0.5, 0.25, 0.5, 14, true); break;
-                case StallShape.RyeLoaf: m.Ball("seigle", 0, 0.22, 0, 0.5, 0.23, 0.46, 14); break;
+                case StallShape.RyeLoaf: m.Ball("seigle", 0, 0.21, 0, 0.5, 0.215, 0.47, 14); break;
                 case StallShape.RoundBread:
                     m.Ball("doree", 0, 0.2, 0, 0.5, 0.21, 0.5, 14);
                     m.Box("farine", 0, 0.4, 0, 0.09, 0.03, 0.5);   // la croix du pain bénit
@@ -255,7 +255,9 @@ namespace EdS.Runtime
 
                 // --- Lapidaire ---
                 case StallShape.CutStone:   // un bloc équarri, aux arêtes abattues
+                    m.Push(0, 0, 0, 45);
                     m.Lathe("pierre", 4, true, (0, 0), (0.62, 0), (0.66, 0.05), (0.66, 0.5), (0.62, 0.55), (0, 0.55));
+                    m.Pop();
                     break;
                 case StallShape.Mortar:
                     m.Lathe("pierre_sombre", 14, false, (0, 0), (0.34, 0), (0.36, 0.08), (0.46, 0.5), (0.5, 0.62), (0.42, 0.62), (0.32, 0.3), (0, 0.24));

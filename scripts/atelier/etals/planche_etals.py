@@ -2,7 +2,7 @@
 """Planche de contrôle des étals d'artisan, hors Unity (Blender en module Python, comme les autres kits de l'atelier).
 
     dotnet run --project src/EdS.Cli -c Release -- etals /tmp/etals.json
-    python -I scripts/atelier/etals/planche_etals.py /tmp/etals.json <dossier de sortie> [garnis|etats|pieces|hiver|nuit|pres ...]
+    python -I scripts/atelier/etals/planche_etals.py /tmp/etals.json <dossier de sortie> [garnis|etats|pieces|hiver|nuit|mesures|pres:… ...]
 
 Les maillages sont ceux du jeu (EdS.Runtime.StallBuild, écrits par « eds etals ») ; les modèles du lot C sont posés comme le fait StallView
 (même place, même taille). La lumière, elle, est celle de Blender : c'est un contrôle des formes et des matières, pas une capture de Unity. Comme
@@ -20,6 +20,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 LOTC = os.path.join(ROOT, "unity", "Assets", "EdS", "Modeles", "LotC")
 ATLAS = os.path.join(ROOT, "unity", "Assets", "EdS", "Interface", "Resources", "EdsEtals", "etals.jpg")
 CACHE = {}
+LYING = Matrix.Rotation(-math.pi / 2, 4, "X") @ Matrix.Rotation(-math.pi / 2, 4, "Z")   # couché sur son flanc le plus large, comme StallView
 
 
 def material(name, image, tint=(1, 1, 1), snow=False, glow=0.0, guard=True):
@@ -105,7 +106,7 @@ MATERIALS = {}
 
 def place(p, parent):
     parts, image = model(p["code"])
-    turn = Matrix.Rotation(-math.pi / 2, 4, "X") if p["lying"] else Matrix.Identity(4)
+    turn = LYING if p["lying"] else Matrix.Identity(4)
     points = [turn @ w @ v.co for d, w in parts for v in d.vertices]
     size = max(max(v[k] for v in points) - min(v[k] for v in points) for k in (0, 1))
     m = Matrix.Rotation(-math.radians(p["yaw"]), 4, "Z") @ Matrix.Scale(p["width"] / size, 4) @ turn
@@ -125,6 +126,20 @@ def place(p, parent):
         o.material_slots[0].material = MATERIALS[key]
         o.parent = parent
         o.matrix_local = m @ w
+
+
+def measure(scenes):
+    """mesures.json : boîte de chaque modèle posé comme dans le jeu (x, z, y en haut), son plus grand côté au sol valant 1."""
+    sizes = {}
+    for p in (p for s in scenes if s["name"] in ("garni", "piece") for p in s["models"]):
+        parts, _ = model(p["code"])
+        turn = LYING if p["lying"] else Matrix.Identity(4)
+        quarter = Matrix.Rotation(-math.radians(p["model_yaw"]), 4, "Z")
+        points = [quarter @ turn @ w @ v.co for d, w in parts for v in d.vertices]
+        box = [max(v[k] for v in points) - min(v[k] for v in points) for k in range(3)]
+        sizes[p["code"]] = [round(b / max(box[0], box[1]), 3) for b in box]
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mesures.json"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("{\n" + ",\n".join('  "%s": %s' % (c, json.dumps(sizes[c])) for c in sorted(sizes)) + "\n}\n")
 
 
 def reset():
@@ -207,6 +222,9 @@ def main():
     for what in wanted:
         reset()
         path = os.path.join(out, what + ".jpg")
+        if what == "mesures":
+            measure(scenes)
+            continue
         # Vu de +y, le côté des x positifs est à gauche de l'image.
         if what in ("garnis", "hiver", "nuit"):
             for i, s in enumerate(full):

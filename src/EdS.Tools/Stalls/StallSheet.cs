@@ -78,7 +78,7 @@ namespace EdS.Tools.Stalls
 
         private static string N(double v) => Math.Round(v, 5).ToString(CultureInfo.InvariantCulture);
 
-        private static string Model(StallPiece p) => "{\"code\":\"" + p.Model + "\",\"at\":[" + N(p.X) + "," + N(p.Y) + "," + N(p.Z) + "],\"yaw\":" + N(p.Yaw + p.ModelYaw) + ",\"width\":"
+        private static string Model(StallPiece p) => "{\"code\":\"" + p.Model + "\",\"at\":[" + N(p.X) + "," + N(p.Y) + "," + N(p.Z) + "],\"yaw\":" + N(p.Yaw + p.ModelYaw) + ",\"model_yaw\":" + N(p.ModelYaw) + ",\"width\":"
             + N(p.Width) + ",\"lying\":" + (p.Lying ? "true" : "false") + ",\"tint\":[" + N(p.Tint.R) + "," + N(p.Tint.G) + "," + N(p.Tint.B) + "]}";
 
         private static StringBuilder Mesh(StringBuilder sb, string name, StallMesh m)

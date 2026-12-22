@@ -88,6 +88,9 @@ namespace EdS.Runtime
                         double rim = Math.Min(1, 7 * Math.Min(Math.Min(u * 2.5, (1 - u) * 2.5), Math.Min(v, 1 - v)));
                         return new P(-0.88 + 2.13 * u, y + 0.004 + rim * (0.008 + 0.012 * StallMesh.Hash(u * 41.3 + v * 17.9)), z - 0.24 + 0.48 * v);
                     }, false, true);
+            if (profession == "herboristerie")   // les ficelles des bouquets, du cœur de chaque botte à la sablière
+                foreach (StallPiece p in StallLooks.Props(profession, false))
+                    if (p.Shape == StallShape.HerbBunch) m.Stick("corde", new P(p.X, p.Y + 0.12, p.Z), new P(p.X, 2.42, p.Z), 0.005, 0.005, 4);
             Lantern(m);
             return m;
         }
@@ -174,18 +177,75 @@ namespace EdS.Runtime
             return m;
         }
 
-        /// <summary>Dessine d'un bloc les pièces et outils <paramref name="pieces"/> (leurs formes ; l'appelant en a retiré celles montrées par un modèle).</summary>
+        /// <summary>
+        /// Dessine d'un bloc les pièces et outils <paramref name="pieces"/> (leurs formes ; l'appelant en a retiré celles montrées par un modèle).
+        /// Chaque forme est mise à sa taille d'après sa vraie boîte, comme les modèles du jeu : son plus grand côté au sol vaut
+        /// <see cref="StallPiece.Width"/>, centrée, posée sur son support.
+        /// </summary>
         public static StallMesh Shapes(IEnumerable<StallPiece> pieces)
         {
             if (pieces is null) throw new ArgumentNullException(nameof(pieces));
             var m = new StallMesh();
             foreach (StallPiece p in pieces)
             {
-                m.Push(p.X, p.Y, p.Z, p.Yaw, 0, 0, p.Width);
+                StallBox b = Box(p.Shape, p.Variant);
+                double k = p.Width / Math.Max(b.Width, b.Depth);
+                m.Push(p.X, p.Y, p.Z, p.Yaw, 0, 0, k);
+                m.Push(-(b.MinX + b.MaxX) / 2, -b.MinY, -(b.MinZ + b.MaxZ) / 2);
                 StallShapes.Draw(m, p.Shape, p.Variant);
+                m.Pop();
                 m.Pop();
             }
             return m;
+        }
+
+        /// <summary>La boîte de la forme <paramref name="shape"/> telle que <see cref="StallShapes.Draw"/> la dessine.</summary>
+        public static StallBox Box(StallShape shape, int variant = 0)
+        {
+            var m = new StallMesh();
+            StallShapes.Draw(m, shape, variant);
+            return StallBox.Of(m);
+        }
+    }
+
+    /// <summary>Boîte droite d'un maillage (m).</summary>
+    public readonly struct StallBox
+    {
+        public StallBox(double minX, double minY, double minZ, double maxX, double maxY, double maxZ)
+        {
+            MinX = minX;
+            MinY = minY;
+            MinZ = minZ;
+            MaxX = maxX;
+            MaxY = maxY;
+            MaxZ = maxZ;
+        }
+
+        public double MinX { get; }
+        public double MinY { get; }
+        public double MinZ { get; }
+        public double MaxX { get; }
+        public double MaxY { get; }
+        public double MaxZ { get; }
+        public double Width => MaxX - MinX;
+        public double Height => MaxY - MinY;
+        public double Depth => MaxZ - MinZ;
+
+        public static StallBox Of(StallMesh m)
+        {
+            if (m is null) throw new ArgumentNullException(nameof(m));
+            if (m.Points.Count == 0) return default;
+            double x0 = double.MaxValue, y0 = double.MaxValue, z0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue, z1 = double.MinValue;
+            foreach (P p in m.Points)
+            {
+                x0 = Math.Min(x0, p.X);
+                y0 = Math.Min(y0, p.Y);
+                z0 = Math.Min(z0, p.Z);
+                x1 = Math.Max(x1, p.X);
+                y1 = Math.Max(y1, p.Y);
+                z1 = Math.Max(z1, p.Z);
+            }
+            return new StallBox(x0, y0, z0, x1, y1, z1);
         }
     }
 }
