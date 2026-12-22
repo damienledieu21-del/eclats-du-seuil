@@ -1232,6 +1232,7 @@ namespace EdS.Game
             {
                 int index = _answers.Count;
                 UiButton answer = UiKit.Button(_dialogue, "Réponse", "bouton_sobre", "", UiFace.Body, 19f, UiKit.Ink, () => _session?.Choose(index));
+                answer.Text.ShrinksToFit = true;   // V3.24.6d : une longue réponse (commande croisée) tient dans son bouton
                 _answers.Add(answer);
             }
             float height = 170f + answers.Count * 50f + 50f;

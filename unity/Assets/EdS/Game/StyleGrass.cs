@@ -391,21 +391,9 @@ namespace EdS.Game
         /// </summary>
         public static StyleGrass CreateCrop(IReadOnlyList<(double X, double Z, double Yaw, double Scale)> spots, Color root, Color tip)
         {
-            StyleCatalog catalog = StyleCatalog.Loaded;
-            if (spots == null || spots.Count == 0 || catalog == null || catalog.Grass == null || catalog.Grass.shader == null || !catalog.Grass.shader.isSupported)
-                return null;
-            bool phone = Application.isMobilePlatform;
-            var material = new Material(catalog.Grass) { enableInstancing = true };
-            float distance = phone ? 40f : 90f * DeviceQuality.Scene.GrassDistance;   // V2.63 : plus court sur PC modeste
-            material.SetFloat("_FadeEnd", distance);
-            material.SetFloat("_FadeStart", distance * 0.8f);
-            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", root);
-            if (material.HasProperty("_TipColor")) material.SetColor("_TipColor", tip);
-            if (material.HasProperty("_DryColor")) material.SetColor("_DryColor", Color.Lerp(tip, root, 0.3f));
-            if (material.HasProperty("_Dryness")) material.SetFloat("_Dryness", 0.2f);
-            if (material.HasProperty("_DryPatches")) material.SetFloat("_DryPatches", 0.1f);
-            if (material.HasProperty("_Wind")) material.SetFloat("_Wind", 0.35f);
-            var crop = new StyleGrass(Clump(phone ? 6 : 9, 0), null, material, distance);   // une seule touffe (pas de fleurs)
+            Material material = spots == null || spots.Count == 0 ? null : CropMaterial(root, tip);
+            if (material == null) return null;
+            var crop = new StyleGrass(CropClump(), null, material, CropDistance);   // une seule touffe (pas de fleurs)
             var byCell = new Dictionary<(int, int), List<Matrix4x4>>();
             // V3.05 (essai automatique du 5 décembre 2026 : 9,3 s d'une image pour les champs de l'Envers) : la hauteur du sol sous chaque
             // touffe est prise en parallèle (le relief n'est que lu), puis les matrices sont posées dans l'ordre, comme avant.
@@ -437,16 +425,65 @@ namespace EdS.Game
             return crop;
         }
 
+        /// <summary>Distance (m) où le blé des champs est dessiné.</summary>
+        internal static float CropDistance => Application.isMobilePlatform ? 40f : 90f * DeviceQuality.Scene.GrassDistance;   // V2.63 : plus court sur PC modeste
+
+        /// <summary>La touffe de blé (la même pour tous les champs, et pour celui de l'incendie : <see cref="FieldWheat"/>).</summary>
+        internal static Mesh CropClump() => Clump(Application.isMobilePlatform ? 6 : 9, 0);
+
+        /// <summary>Matériau du blé (herbe du catalogue, couleurs du pied et de l'épi, peu de vent) ; null sans matériau d'herbe ou sans son shader.</summary>
+        internal static Material CropMaterial(Color root, Color tip)
+        {
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            if (catalog == null || catalog.Grass == null || catalog.Grass.shader == null || !catalog.Grass.shader.isSupported) return null;
+            var material = new Material(catalog.Grass) { enableInstancing = true };
+            float distance = CropDistance;
+            material.SetFloat("_FadeEnd", distance);
+            material.SetFloat("_FadeStart", distance * 0.8f);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", root);
+            if (material.HasProperty("_TipColor")) material.SetColor("_TipColor", tip);
+            if (material.HasProperty("_DryColor")) material.SetColor("_DryColor", Color.Lerp(tip, root, 0.3f));
+            if (material.HasProperty("_Dryness")) material.SetFloat("_Dryness", 0.2f);
+            if (material.HasProperty("_DryPatches")) material.SetFloat("_DryPatches", 0.1f);
+            if (material.HasProperty("_Wind")) material.SetFloat("_Wind", 0.35f);
+            return material;
+        }
+
+        // Rendu de la météo (21 décembre 2026) : touffes qui restent dans les paquets que le champ de l'incendie recouvre (FieldMask), par rang de
+        // paquet ; les paquets eux-mêmes, partagés d'une visite à l'autre, ne sont jamais modifiés.
+        private readonly Dictionary<int, Matrix4x4[]> _kept = new Dictionary<int, Matrix4x4[]>();
+        private int _maskSeen;
+
+        private void Mask()
+        {
+            _maskSeen = FieldMask.Version;
+            _kept.Clear();
+            if (!FieldMask.Active) return;
+            for (int i = 0; i < _cells.Count; i++)
+            {
+                Cell cell = _cells[i];
+                if (!FieldMask.Touches(cell.Center.x, cell.Center.z, CellSize * 0.5f + 0.5f)) continue;
+                var kept = new List<Matrix4x4>();
+                foreach (Matrix4x4 m in cell.Items)
+                    if (!FieldMask.Hides(m.m03, m.m23)) kept.Add(m);
+                if (kept.Count < cell.Items.Length) _kept[i] = kept.ToArray();
+            }
+        }
+
         /// <summary>Dessine les cases proches de <paramref name="camera"/> (à appeler à chaque image).</summary>
         public void Draw(Vector3 camera)
         {
+            if (_maskSeen != FieldMask.Version) Mask();
             float max = (_distance + CellSize) * (_distance + CellSize);
-            foreach (Cell cell in _cells)
+            for (int i = 0; i < _cells.Count; i++)
             {
+                Cell cell = _cells[i];
                 float dx = cell.Center.x - camera.x, dz = cell.Center.z - camera.z;
                 if (dx * dx + dz * dz > max) continue;
+                Matrix4x4[] items = _kept.Count > 0 && _kept.TryGetValue(i, out Matrix4x4[] kept) ? kept : cell.Items;
+                if (items.Length == 0) continue;
                 var parameters = new RenderParams(_material) { worldBounds = cell.Bounds, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true };
-                Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, cell.Items);
+                Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, items);
             }
         }
 

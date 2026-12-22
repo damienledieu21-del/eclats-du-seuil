@@ -569,6 +569,8 @@ namespace EdS.Runtime
                 StallsLoadResult stalls = StallsJsonReader.ReadFile(stallsPath, zones.Zones, new StallsReferences
                 {
                     Texts = catalogTexts, Story = storyBook, Items = catalog, Crafting = craftingBook, Feasts = feasts?.Book,
+                    WorldFacts = File.Exists(rebuildsPath) ? storyBook.WorldFacts : null,   // V3.24.6c : les maisons reconstruites (sans chantiers, données d'essai réduites : non vérifiées)
+                    Fishing = fishing?.Book,   // V3.24.6d : un poisson pêché est de ta main
                 });
                 session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
             }
@@ -761,6 +763,7 @@ namespace EdS.Runtime
             // cadence de la sauvegarde automatique (pas à chaque tick), pour qu'une reprise après un arrêt brutal ne rende pas un temps ancien.
             bool boons = !MustContinue && (World.BoonAt(BoonKind.Meal) != null || World.BoonAt(BoonKind.Elixir) != null || World.BoonAt(BoonKind.Weapon) != null);
             AnnounceStranded();   // sous-lot V2.28b (2b) : un refus survenu hors d'un tick est dit aussi
+            if (Dialogue is null) _provostPage = ProvostPage.Main;   // V3.24.6d : dialogue refermé (en s'éloignant) : le prévôt reprend au début
             // Sous-lot F7 : réconfort d'un plat de fête, hors combat (monde) ; revue Codex de la PR #223 : relu avant chaque tick du lot.
             Combat.ComfortSource = () => World.ComfortWanted;
             Combat.SnowSource = () => World.SnowWanted;   // sous-lot V2.44.2 : la neige ralentit hors des chemins, hors combat
@@ -1991,9 +1994,11 @@ namespace EdS.Runtime
         /// Réponses proposées (traduites), dans l'ordre de <see cref="Choose"/>. Réponses du 31 octobre 2026 : une réponse de livraison dit ce
         /// qui est livré (« Voici : Peau de loup ×3. »).
         /// </summary>
-        public IReadOnlyList<string> DialogueAnswers => Dialogue is DialogueView d
+        public IReadOnlyList<string> DialogueAnswers => ProvostMenu is IReadOnlyList<(string Label, Func<DialogueRefusal> Do)> menu
+            ? menu.Select(m => m.Label).ToList()   // V3.24.6d : le prévôt du marché, six réponses au plus, « Au revoir » en dernier
+            : Dialogue is DialogueView d
             ? d.Options.Select(o => o.Item is string item ? string.Format(CultureInfo.InvariantCulture, Text(o.Text), o.Count, ItemName(item)) : Text(o.Text))
-                .Concat(CardAnswers).Concat(FeastAnswers).Concat(HomeAnswers).Concat(StallAnswers).ToList()   // V2.32 : les mises des Trois Feux ; F4 : l'étal et les activités de fête ; V3.24.6b : le prévôt du marché
+                .Concat(CardAnswers).Concat(FeastAnswers).Concat(HomeAnswers).ToList()   // V2.32 : les mises des Trois Feux ; F4 : l'étal et les activités de fête
             : (IReadOnlyList<string>)Array.Empty<string>();
 
         /// <summary>
@@ -2003,16 +2008,23 @@ namespace EdS.Runtime
         public DialogueRefusal Choose(int index)
         {
             if (!(Dialogue is DialogueView open) || index < 0) return DialogueRefusal.NoSuchChoice;
+            if (ProvostMenu is IReadOnlyList<(string Label, Func<DialogueRefusal> Do)> menu)   // V3.24.6d : ses menus (louer, registre, commande croisée)
+                return index < menu.Count ? menu[index].Do() : DialogueRefusal.NoSuchChoice;
             if (index >= open.Options.Count)
             {
                 // Sous-lot V2.32 : une réponse de cartes ; sous-lot F4 : puis une réponse de fête (étal du forain, activité d'un invité).
                 int cards = CardAnswers.Count, feasts = FeastAnswers.Count, home = HomeAnswers.Count, extra = index - open.Options.Count;
-                // V2.53.2 : puis une réponse de la maison (maître d'œuvre : acheter, agrandir) ; V3.24.6b : puis une réponse du prévôt du marché
-                // (louer un étal, lire le registre).
+                // V2.53.2 : puis une réponse de la maison (maître d'œuvre : acheter, agrandir).
                 return extra < cards ? ChooseCards(extra) : extra < cards + feasts ? ChooseFeast(extra - cards)
-                    : extra < cards + feasts + home ? ChooseHome(extra - cards - feasts) : ChooseStallAnswer(extra - cards - feasts - home);
+                    : extra < cards + feasts + home ? ChooseHome(extra - cards - feasts) : DialogueRefusal.NoSuchChoice;
             }
-            DialogueRefusal refusal = World.Choose(open.Options[index].Index, out _, out IReadOnlyList<StoryEvent> events);
+            return ChooseOption(open.Options[index]);
+        }
+
+        /// <summary>Choisit une réponse de l'histoire (nœud ouvert) ; le motif s'affiche si c'est refusé.</summary>
+        private DialogueRefusal ChooseOption(DialogueOption option)
+        {
+            DialogueRefusal refusal = World.Choose(option.Index, out _, out IReadOnlyList<StoryEvent> events);
             foreach (StoryEvent e in events) Story(e);
             if (events.Count > 0) _dirty = true;
             if (refusal == DialogueRefusal.NoRoom) Say("text.ui.no_room");
@@ -2024,7 +2036,11 @@ namespace EdS.Runtime
             return refusal;
         }
 
-        public void CloseDialogue() => World.Narrative?.Close();
+        public void CloseDialogue()
+        {
+            _provostPage = ProvostPage.Main;
+            World.Narrative?.Close();
+        }
 
         /// <summary>V2.56.1 : dernier objet de soin bu ou mangé, confirmé par le moteur (charge retirée), null avant le premier ; affichage seulement.</summary>
         public string? Eaten { get; private set; }

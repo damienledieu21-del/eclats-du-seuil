@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/collections.schema.json",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "kind": "collections",
-  "contentVersion": "0.14.0-provisoire",
+  "contentVersion": "0.15.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -2958,6 +2958,21 @@
         }
       },
       {
+        "id": "exploit.v3246d_maitre_artisan",
+        "category": "metiers",
+        "points": 50,
+        "name": "text.v3246d.exploit.maitre_artisan.name",
+        "text": "text.v3246d.exploit.maitre_artisan.text",
+        "when": {
+          "metric": "masterStalls",
+          "atLeast": 7
+        },
+        "reward": {
+          "title": "title.v3246d.maitre_artisan",
+          "piece": "item.meuble_enseigne_du_maitre"
+        }
+      },
+      {
         "id": "exploit.v3244_cascade_gardien_de_la_grotte",
         "category": "donjons",
         "points": 10,
@@ -3697,6 +3712,10 @@
       {
         "id": "title.v3249.album_complet",
         "name": "text.v3249.titre.album_complet"
+      },
+      {
+        "id": "title.v3246d.maitre_artisan",
+        "name": "text.v3246d.titre.maitre_artisan"
       },
       {
         "id": "title.v3248.temoin_de_la_rupture",

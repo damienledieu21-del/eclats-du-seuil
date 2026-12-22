@@ -88,36 +88,38 @@ namespace EdS.World
 
         /// <summary>
         /// Prix d'une pièce à l'étal : le prix de la pièce, à sa qualité (pour cent du catalogue), au palier des villageois (les mêmes pour cent
-        /// que ce que paient les marchands, <c>sellPrices</c>), arrondi au plus proche, une pièce de cuivre au moins.
+        /// que ce que paient les marchands, <c>sellPrices</c>), arrondi au plus proche, une pièce de cuivre au moins. V3.24.6d :
+        /// <paramref name="fresh"/>, une pièce prise le jour même (un poisson), à <see cref="StallGood.FreshPercent"/>.
         /// </summary>
-        public static long Price(StallsBook book, StallGood good, ItemQuality quality, int villagersPercent)
+        public static long Price(StallsBook book, StallGood good, ItemQuality quality, int villagersPercent, bool fresh = false)
         {
             if (book is null) throw new ArgumentNullException(nameof(book));
             if (good is null) throw new ArgumentNullException(nameof(good));
             if (villagersPercent < 1) throw new ArgumentOutOfRangeException(nameof(villagersPercent));
-            long raw = checked(good.Price * book.QualityPercent(quality) * villagersPercent);
-            return Math.Max(1, checked(raw + 5_000) / 10_000);
+            long raw = checked(good.Price * book.QualityPercent(quality) * villagersPercent * (fresh ? good.FreshPercent : 100));
+            return Math.Max(1, checked(raw + 500_000) / 1_000_000);
         }
 
         /// <summary>
         /// La commande que l'échoppe offre le jour <paramref name="day"/>, sans regarder si une commande est déjà en cours : d'abord la commande
         /// d'une fête qui a lieu ce jour-là (<paramref name="feastEdition"/> : édition de la fête aujourd'hui, ou null) dont l'édition n'a pas
         /// encore eu sa commande (<paramref name="taken"/>), dans l'ordre des données ; sinon, avec la chance <see cref="ArtisanStall.OrderPercent"/>,
-        /// une commande ordinaire de la saison, tirée selon les poids. Null : aucune.
+        /// une commande ordinaire de la saison, tirée selon les poids. Null : aucune. V3.24.6c : une commande qui veut des faits
+        /// (<see cref="StallOrder.Facts"/>, une maison reconstruite) ne compte parmi elles que si <paramref name="knows"/> les connaît tous.
         /// </summary>
         public static StallOrder? Offer(ArtisanStall stall, string zone, long day, string season, Func<string, long?> feastEdition,
-            IReadOnlyDictionary<string, long> taken)
+            IReadOnlyDictionary<string, long> taken, Func<string, bool>? knows = null)
         {
             if (stall is null) throw new ArgumentNullException(nameof(stall));
             if (feastEdition is null) throw new ArgumentNullException(nameof(feastEdition));
             if (taken is null) throw new ArgumentNullException(nameof(taken));
             foreach (StallOrder o in stall.Orders)
-                if (o.Festival != null && o.InSeason(season) && feastEdition(o.Festival) is long edition
+                if (o.Festival != null && o.InSeason(season) && o.Known(knows) && feastEdition(o.Festival) is long edition
                     && !(taken.TryGetValue(o.Festival, out long had) && had == edition))
                     return o;
             var random = new Pcg32(Loot.Fnv1a(DayKey(zone, stall.Id, day) + "/order"), Loot.Fnv1a("stall-order:" + stall.Id));
             if ((int)random.NextBounded(100) >= stall.OrderPercent) return null;
-            List<StallOrder> ordinary = stall.Orders.Where(o => o.Festival is null && o.InSeason(season)).ToList();
+            List<StallOrder> ordinary = stall.Orders.Where(o => o.Festival is null && o.InSeason(season) && o.Known(knows)).ToList();
             if (ordinary.Count == 0) return null;
             int total = ordinary.Sum(o => o.Weight);
             int roll = (int)random.NextBounded((uint)total);
@@ -127,6 +129,54 @@ namespace EdS.World
                 if (roll < acc) return ordinary[i];
             }
             return ordinary[ordinary.Count - 1];
+        }
+
+        /// <summary>
+        /// V3.24.6d (décision 10 de Damien) : la commande croisée offerte le jour <paramref name="day"/>, sans regarder si une autre est en cours :
+        /// avec la chance <see cref="StallsBook.CrossPercent"/>, une de celles de la saison dont les échoppes sont toutes louées
+        /// (<paramref name="rented"/>) et les faits connus, tirée selon les poids ; null : aucune. Même entrée, même offre.
+        /// </summary>
+        public static StallCrossOrder? CrossOffer(StallsBook book, string zone, long day, string season, Func<string, bool> rented, Func<string, bool>? knows = null)
+        {
+            if (book is null) throw new ArgumentNullException(nameof(book));
+            if (zone is null) throw new ArgumentNullException(nameof(zone));
+            List<StallCrossOrder> open = book.CrossOrders.Where(o => o.Open(season, rented, knows)).ToList();
+            if (open.Count == 0) return null;
+            var random = new Pcg32(Loot.Fnv1a(zone + "/stall-cross/" + day.ToString(System.Globalization.CultureInfo.InvariantCulture)), Loot.Fnv1a("stall-cross"));
+            if ((int)random.NextBounded(100) >= book.CrossPercent) return null;
+            int roll = (int)random.NextBounded((uint)open.Sum(o => o.Weight));
+            for (int i = 0, acc = 0; i < open.Count; i++)
+            {
+                acc += open[i].Weight;
+                if (roll < acc) return open[i];
+            }
+            return open[open.Count - 1];
+        }
+
+        /// <summary>
+        /// V3.24.6d : les cases au matin du jour <paramref name="day"/> : une pièce prise un autre jour n'est plus fraîche et rejoint les mêmes
+        /// pièces sans fraîcheur (cases pleines d'abord, au plus <paramref name="perSlot"/> par case). La même liste si rien ne change ; jamais plus de cases.
+        /// </summary>
+        public static IReadOnlyList<SavedStallSlot> Aged(IReadOnlyList<SavedStallSlot> slots, long day, Func<string, int> perSlot)
+        {
+            if (slots is null) throw new ArgumentNullException(nameof(slots));
+            if (perSlot is null) throw new ArgumentNullException(nameof(perSlot));
+            if (!slots.Any(s => s.FreshDay >= 0 && s.FreshDay != day)) return slots;
+            var next = new List<SavedStallSlot>(slots.Count);
+            foreach (SavedStallSlot s in slots)
+            {
+                if (s.FreshDay < 0 || s.FreshDay == day) { next.Add(s); continue; }
+                int left = s.Count, max = Math.Max(1, perSlot(s.Item));
+                for (int i = 0; i < next.Count && left > 0; i++)
+                    if (next[i].SameAs(s.Item, s.Quality, s.Signed) && next[i].Count < max)
+                    {
+                        int put = Math.Min(left, max - next[i].Count);
+                        next[i] = next[i].WithCount(next[i].Count + put);
+                        left -= put;
+                    }
+                if (left > 0) next.Add(new SavedStallSlot(s.Item, s.Quality, s.Signed, left));
+            }
+            return next;
         }
 
         /// <summary>Réputation de métier après un gain de <paramref name="gain"/>, bornée à <see cref="SavedStalls.MaxReputation"/>.</summary>

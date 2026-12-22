@@ -55,7 +55,7 @@ public class MaisonContenuTests : IDisposable
         Assert.Equal(new[] { "grande_salle", "seconde_piece", "grande_maison" }, b.Stages.Select(s => s.Id));
         Assert.Equal((18, 16, 8, 10), (b.Base.Width, b.Base.Depth, b.Base.Chest, b.Base.Pieces));   // 4,5 m × 4 m
         Assert.Equal((40, 32, 32, 32), (b.Tier(3).Width, b.Tier(3).Depth, b.Tier(3).Chest, b.Tier(3).Pieces));   // 10 m × 8 m
-        Assert.Equal(116, b.Furniture.Count);   // V3.24.9 : le cadre des Vallons (album complet) ; V3.24.5 : la pierre foudroyée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : les cinq curiosités des grottes noyées   // V3.17 : les 22 trophées de boss à exposer   // V3.22 : rares nommées et arène du camp
+        Assert.Equal(117, b.Furniture.Count);   // V3.24.6d : l'enseigne du maître artisan ; V3.24.9 : le cadre des Vallons (album complet) ; V3.24.5 : la pierre foudroyée ; V3.24.2 : le marteau de Brisaille ; V3.23.27 : les cinq curiosités des grottes noyées   // V3.17 : les 22 trophées de boss à exposer   // V3.22 : rares nommées et arène du camp
         Assert.Equal(60, b.Furniture.Count(f => f.FeastCode != null));   // toutes les décorations des fêtes
         Assert.Equal(new[] { HomeUse.Chest, HomeUse.Bed, HomeUse.Kitchen, HomeUse.Workbench },
             b.Furniture.Select(f => f.Use).Where(u => u != HomeUse.Decor).OrderBy(u => u));
@@ -69,7 +69,8 @@ public class MaisonContenuTests : IDisposable
         // Chaque meuble-objet a sa recette, chez le bûcheron ou le tailleur de pierre (V3.17 : sauf les trophées, gagnés sur les boss ;
         // V3.23.27 : sauf les curiosités des grottes noyées, tombées de leurs tables de butin ; V3.24.9 : sauf le cadre des Vallons, remis par l'album complet).
         CraftingBook crafting = Crafting(Zone());
-        foreach (HomePiece p in b.Furniture.Where(f => f.Item != null && !f.Item.StartsWith("item.trophee_", StringComparison.Ordinal) && !LotCModels.DrownedLoot.Contains(f.Item) && f.Item != "item.meuble_cadre_des_vallons"))
+        foreach (HomePiece p in b.Furniture.Where(f => f.Item != null && !f.Item.StartsWith("item.trophee_", StringComparison.Ordinal) && !LotCModels.DrownedLoot.Contains(f.Item) && f.Item != "item.meuble_cadre_des_vallons"
+            && f.Item != "item.meuble_enseigne_du_maitre"))   // V3.24.6d : remise par le haut fait du maître artisan
             Assert.Contains(crafting.Recipes, r => r.Output.Item == p.Item && (r.Profession == "bucheronnage" || r.Profession == "taille_de_pierre"));
     }
 

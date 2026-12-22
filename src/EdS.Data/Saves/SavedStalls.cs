@@ -19,14 +19,28 @@ namespace EdS.Data.Saves
 
         public int Count { get; }
 
-        public SavedMade(string item, ItemQuality quality, int count)
+        /// <summary>
+        /// V3.24.6d (version 48) : parmi <see cref="Count"/>, les pièces prises le jour du monde <see cref="FreshDay"/> (poissons : fraîches ce
+        /// jour-là seulement) ; 0 : aucune.
+        /// </summary>
+        public int Fresh { get; }
+
+        /// <summary>Jour du monde de la prise des pièces fraîches, ou −1 sans pièce fraîche.</summary>
+        public long FreshDay { get; }
+
+        public SavedMade(string item, ItemQuality quality, int count, int fresh = 0, long freshDay = -1)
         {
             if (!SaveValidator.IsItemId(item)) throw new ArgumentException($"Objet « {item} » hors du format des sauvegardes.", nameof(item));
             if (quality == ItemQuality.Masterwork) throw new ArgumentException("Un chef-d'œuvre est signé : il ne se compte pas parmi les pièces sans marque.", nameof(quality));
             if (count < 1 || count > SavedStalls.MaxMade) throw new ArgumentOutOfRangeException(nameof(count), $"De 1 à {SavedStalls.MaxMade} pièces.");
+            if (fresh < 0 || fresh > count) throw new ArgumentOutOfRangeException(nameof(fresh), "Pièces fraîches : de 0 au nombre de pièces.");
+            if (fresh == 0 ? freshDay != -1 : freshDay < 0 || freshDay > SavedEvent.MaxDay)
+                throw new ArgumentOutOfRangeException(nameof(freshDay), $"Jour de la prise hors de [0, {SavedEvent.MaxDay}], ou donné sans pièce fraîche.");
             Item = item;
             Quality = quality;
             Count = count;
+            Fresh = fresh;
+            FreshDay = freshDay;
         }
     }
 
@@ -41,11 +55,16 @@ namespace EdS.Data.Saves
 
         public int Count { get; }
 
-        public SavedStallSlot(string item, ItemQuality quality, bool signed, int count)
+        /// <summary>V3.24.6d (version 48) : jour du monde de la prise de ces pièces, encore fraîches ce jour-là (poissons) ; −1 : sans fraîcheur.</summary>
+        public long FreshDay { get; }
+
+        public SavedStallSlot(string item, ItemQuality quality, bool signed, int count, long freshDay = -1)
         {
             if (!SaveValidator.IsItemId(item)) throw new ArgumentException($"Objet « {item} » hors du format des sauvegardes.", nameof(item));
             if (quality == ItemQuality.Masterwork && !signed) throw new ArgumentException("Un chef-d'œuvre est toujours signé.", nameof(signed));
             if (count < 1 || count > SavedStalls.MaxSlotCount) throw new ArgumentOutOfRangeException(nameof(count), $"De 1 à {SavedStalls.MaxSlotCount} pièces par case.");
+            if (freshDay < -1 || freshDay > SavedEvent.MaxDay) throw new ArgumentOutOfRangeException(nameof(freshDay), $"Jour de la prise hors de [0, {SavedEvent.MaxDay}].");
+            FreshDay = freshDay;
             Item = item;
             Quality = quality;
             Signed = signed;
@@ -53,10 +72,11 @@ namespace EdS.Data.Saves
         }
 
         /// <summary>Même case, avec <paramref name="count"/> pièces.</summary>
-        public SavedStallSlot WithCount(int count) => new SavedStallSlot(Item, Quality, Signed, count);
+        public SavedStallSlot WithCount(int count) => new SavedStallSlot(Item, Quality, Signed, count, FreshDay);
 
-        /// <summary>Mêmes pièces (objet, qualité, marque).</summary>
-        public bool SameAs(string item, ItemQuality quality, bool signed) => Item == item && Quality == quality && Signed == signed;
+        /// <summary>Mêmes pièces (objet, qualité, marque, et jour de la prise pour des pièces fraîches).</summary>
+        public bool SameAs(string item, ItemQuality quality, bool signed, long freshDay = -1) =>
+            Item == item && Quality == quality && Signed == signed && FreshDay == freshDay;
     }
 
     /// <summary>V3.24.6 : la commande spéciale acceptée d'une échoppe et le dernier jour du monde où elle se livre.</summary>
@@ -176,9 +196,34 @@ namespace EdS.Data.Saves
     }
 
     /// <summary>
+    /// V3.24.6d (sauvegarde v48, décision 10 de Damien du 19 décembre 2026) : les commandes croisées du personnage : celle en cours et son
+    /// dernier jour, le jour où la dernière a été prise (−1 : jamais) et combien il en a livré.
+    /// </summary>
+    public sealed class SavedCrossOrders
+    {
+        public static readonly SavedCrossOrders Empty = new SavedCrossOrders(null, -1, 0);
+
+        public SavedStallOrder? Order { get; }
+        public long Taken { get; }
+        public int Done { get; }
+
+        public bool IsEmpty => Order is null && Taken < 0 && Done == 0;
+
+        public SavedCrossOrders(SavedStallOrder? order, long taken, int done)
+        {
+            if (taken < -1 || taken > SavedEvent.MaxDay) throw new ArgumentOutOfRangeException(nameof(taken), $"Jour hors de [−1, {SavedEvent.MaxDay}].");
+            if (done < 0 || done > SavedStalls.MaxOrders) throw new ArgumentOutOfRangeException(nameof(done), $"De 0 à {SavedStalls.MaxOrders} commandes.");
+            if (taken < 0 && (order != null || done > 0)) throw new ArgumentException("Une commande croisée en cours ou livrée a un jour où elle a été prise.", nameof(taken));
+            Order = order;
+            Taken = taken;
+            Done = done;
+        }
+    }
+
+    /// <summary>
     /// V3.24.6 (sauvegarde v46, décisions de Damien du 19 décembre 2026, 20 h 30) : les échoppes du personnage (<c>character.stalls</c>, à part
     /// des boutiques des marchands) : les pièces de sa main pas encore posées (<see cref="Made"/>, par objet et qualité, ordre ordinal) et les
-    /// échoppes louées (<see cref="Rented"/>, ordre ordinal de leur identifiant).
+    /// échoppes louées (<see cref="Rented"/>, ordre ordinal de leur identifiant). V3.24.6d (v48) : les commandes croisées (<see cref="Cross"/>).
     /// </summary>
     public sealed class SavedStalls
     {
@@ -194,11 +239,15 @@ namespace EdS.Data.Saves
         public IReadOnlyList<SavedMade> Made { get; }
         public IReadOnlyList<SavedStall> Rented { get; }
 
-        public bool IsEmpty => Made.Count == 0 && Rented.Count == 0;
+        /// <summary>V3.24.6d (version 48) : commandes croisées entre métiers.</summary>
+        public SavedCrossOrders Cross { get; }
+
+        public bool IsEmpty => Made.Count == 0 && Rented.Count == 0 && Cross.IsEmpty;
 
         /// <exception cref="ArgumentException">Doublon, trop d'entrées.</exception>
-        public SavedStalls(IEnumerable<SavedMade> made, IEnumerable<SavedStall> rented)
+        public SavedStalls(IEnumerable<SavedMade> made, IEnumerable<SavedStall> rented, SavedCrossOrders? cross = null)
         {
+            Cross = cross ?? SavedCrossOrders.Empty;
             List<SavedMade> m = (made ?? throw new ArgumentNullException(nameof(made))).ToList();
             List<SavedStall> s = (rented ?? throw new ArgumentNullException(nameof(rented))).ToList();
             if (m.Any(x => x is null) || s.Any(x => x is null)) throw new ArgumentNullException(nameof(made));
@@ -224,16 +273,36 @@ namespace EdS.Data.Saves
             return null;
         }
 
-        /// <summary>Mêmes échoppes, avec <paramref name="count"/> pièces de ta main de cet objet à cette qualité (0 : l'entrée disparaît).</summary>
+        /// <summary>V3.24.6d : parmi elles, celles prises le jour <paramref name="day"/> (fraîches ce jour-là).</summary>
+        public int FreshOf(string item, ItemQuality quality, long day)
+        {
+            for (int i = 0; i < Made.Count; i++) if (Made[i].Item == item && Made[i].Quality == quality) return Made[i].FreshDay == day ? Made[i].Fresh : 0;
+            return 0;
+        }
+
+        /// <summary>
+        /// Mêmes échoppes, avec <paramref name="count"/> pièces de ta main de cet objet à cette qualité (0 : l'entrée disparaît). V3.24.6d : les
+        /// pièces qui partent sont d'abord les moins fraîches (les fraîches gardées, au plus <paramref name="count"/>).
+        /// </summary>
         public SavedStalls WithMade(string item, ItemQuality quality, int count)
         {
+            SavedMade? old = Made.FirstOrDefault(x => x.Item == item && x.Quality == quality);
+            return WithMade(item, quality, count, Math.Min(Math.Max(0, count), old?.Fresh ?? 0), old?.FreshDay ?? -1);
+        }
+
+        /// <summary>V3.24.6d : de même, dont <paramref name="fresh"/> prises le jour <paramref name="freshDay"/> (sans effet si 0).</summary>
+        public SavedStalls WithMade(string item, ItemQuality quality, int count, int fresh, long freshDay)
+        {
             var list = Made.Where(x => !(x.Item == item && x.Quality == quality)).ToList();
-            if (count > 0) list.Add(new SavedMade(item, quality, count));
-            return new SavedStalls(list, Rented);
+            if (count > 0) list.Add(new SavedMade(item, quality, count, fresh, fresh > 0 ? freshDay : -1));
+            return new SavedStalls(list, Rented, Cross);
         }
 
         /// <summary>Mêmes pièces de ta main, avec l'échoppe <paramref name="stall"/> (remplacée ou ajoutée).</summary>
         public SavedStalls With(SavedStall stall) =>
-            new SavedStalls(Made, Rented.Where(x => x.Id != (stall ?? throw new ArgumentNullException(nameof(stall))).Id).Concat(new[] { stall }));
+            new SavedStalls(Made, Rented.Where(x => x.Id != (stall ?? throw new ArgumentNullException(nameof(stall))).Id).Concat(new[] { stall }), Cross);
+
+        /// <summary>V3.24.6d : mêmes pièces et échoppes, avec les commandes croisées <paramref name="cross"/>.</summary>
+        public SavedStalls WithCross(SavedCrossOrders cross) => new SavedStalls(Made, Rented, cross ?? throw new ArgumentNullException(nameof(cross)));
     }
 }

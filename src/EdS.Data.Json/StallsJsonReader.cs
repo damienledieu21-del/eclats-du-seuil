@@ -49,6 +49,16 @@ namespace EdS.Data.Json
                     ["provost"] = (v, p) => d.Provost = input.Text(v, p),   // V3.24.6b (version 2) : le prévôt du marché
                     ["stalls"] = (v, p) => d.Stalls = input.ReadLimitedList(v, p, StallsValidator.MaxStalls,
                         n => $"{n} échoppes, au plus {StallsValidator.MaxStalls}.", (e, ip) => ReadStall(input, e, ip)),
+                    ["cross"] = (v, p) =>   // V3.24.6d (version 4) : commandes croisées
+                    {
+                        var c = new StallCrossData();
+                        if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["percent"] = (x, xp) => c.Percent = input.Int32(x, xp),
+                            ["orders"] = (x, xp) => c.Orders = input.ReadLimitedList(x, xp, StallsValidator.MaxCrossOrders,
+                                n => $"{n} commandes croisées, au plus {StallsValidator.MaxCrossOrders}.", (e, ip) => ReadCross(input, e, ip)),
+                        })) d.Cross = c;
+                    },
                 });
                 document.Data = ok ? d : null;
             });
@@ -139,6 +149,37 @@ namespace EdS.Data.Json
                 ["item"] = (v, p) => x.Item = input.Text(v, p),
                 ["price"] = (v, p) => x.Price = input.Int64(v, p),
                 ["weight"] = (v, p) => x.Weight = input.Int32(v, p),
+                ["freshPercent"] = (v, p) => x.FreshPercent = input.Int32(v, p),   // V3.24.6d (version 4)
+            }) ? x : null;
+        }
+
+        /// <summary>V3.24.6d (version 4) : une commande croisée.</summary>
+        private static StallCrossOrderData? ReadCross(JsonInput input, JsonElement element, string path)
+        {
+            var x = new StallCrossOrderData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["id"] = (v, p) => x.Id = input.Text(v, p),
+                ["from"] = (v, p) => x.From = input.Text(v, p),
+                ["parts"] = (v, p) => x.Parts = input.ReadLimitedList(v, p, StallsValidator.MaxCrossParts,
+                    n => $"{n} parts, au plus {StallsValidator.MaxCrossParts}.", (e, ip) =>
+                    {
+                        var part = new StallCrossPartData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["stall"] = (y, yp) => part.Stall = input.Text(y, yp),
+                            ["item"] = (y, yp) => part.Item = input.Text(y, yp),
+                            ["count"] = (y, yp) => part.Count = input.Int32(y, yp),
+                        }) ? part : null;
+                    }),
+                ["days"] = (v, p) => x.Days = input.Int32(v, p),
+                ["reward"] = (v, p) => x.Reward = input.Int64(v, p),
+                ["reputation"] = (v, p) => x.Reputation = input.Int32(v, p),
+                ["weight"] = (v, p) => x.Weight = input.Int32(v, p),
+                ["seasons"] = (v, p) => x.Seasons = input.ReadLimitedList(v, p, StallsValidator.MaxSeasons,
+                    n => $"{n} saisons, au plus {StallsValidator.MaxSeasons}.", (e, ip) => input.Text(e, ip)),
+                ["facts"] = (v, p) => x.Facts = input.ReadLimitedList(v, p, StallsValidator.MaxOrderFacts,
+                    n => $"{n} faits, au plus {StallsValidator.MaxOrderFacts}.", (e, ip) => input.Text(e, ip)),
             }) ? x : null;
         }
 
@@ -160,6 +201,8 @@ namespace EdS.Data.Json
                 ["activity"] = (v, p) => x.Activity = input.Text(v, p),
                 ["seasons"] = (v, p) => x.Seasons = input.ReadLimitedList(v, p, StallsValidator.MaxSeasons,
                     n => $"{n} saisons, au plus {StallsValidator.MaxSeasons}.", (e, ip) => input.Text(e, ip)),
+                ["facts"] = (v, p) => x.Facts = input.ReadLimitedList(v, p, StallsValidator.MaxOrderFacts,   // V3.24.6c (version 3)
+                    n => $"{n} faits, au plus {StallsValidator.MaxOrderFacts}.", (e, ip) => input.Text(e, ip)),
             }) ? x : null;
         }
     }

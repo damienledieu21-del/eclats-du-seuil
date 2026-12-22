@@ -1183,6 +1183,42 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// Rendu de la météo (21 décembre 2026) : l'eau d'une crue : l'eau « EdS/Eau » du jeu, brune, presque opaque, aux vagues fortes et rapides ;
+        /// sans elle, l'eau simple d'un bief, brune. Une copie, que son propriétaire détruit.
+        /// </summary>
+        public static Material FloodWater()
+        {
+            var brown = new Color(0.34f, 0.26f, 0.16f);
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            Material flood;
+            if (catalog != null && catalog.Water != null && catalog.Water.shader != null && catalog.Water.shader.isSupported)
+            {
+                flood = new Material(catalog.Water);
+                if (flood.HasProperty("_Ripples")) flood.SetTexture("_Ripples", _floodRipples != null ? _floodRipples : _floodRipples = Ripples(256));
+                Texture sky = catalog.Sky != null && catalog.Sky.HasProperty("_MainTex") ? catalog.Sky.GetTexture("_MainTex") : null;
+                if (sky != null && flood.HasProperty("_SkyTex")) flood.SetTexture("_SkyTex", sky);
+                if (flood.HasProperty("_Color")) flood.SetColor("_Color", brown);
+                if (flood.HasProperty("_DeepColor")) flood.SetColor("_DeepColor", new Color(0.2f, 0.15f, 0.09f));
+                if (flood.HasProperty("_WaveSize")) flood.SetFloat("_WaveSize", 2.2f);
+                if (flood.HasProperty("_WaveSpeed")) flood.SetFloat("_WaveSpeed", 0.45f);
+                if (flood.HasProperty("_WaveStrength")) flood.SetFloat("_WaveStrength", 1.1f);
+                if (flood.HasProperty("_Opacity")) flood.SetFloat("_Opacity", 0.94f);
+                if (flood.HasProperty("_Reflection")) flood.SetFloat("_Reflection", 0.06f);
+                if (flood.HasProperty("_Sparkle")) flood.SetFloat("_Sparkle", 1f);
+            }
+            else
+            {
+                flood = Stream();
+                flood.SetColor("_BaseColor", brown);
+                flood.SetFloat("_Smoothness", 0.7f);
+            }
+            flood.name = "Eau de la crue";
+            return flood;
+        }
+
+        private static Texture2D _floodRipples;
+
+        /// <summary>
         /// V2.25 : eau d'un bief (le moulin de l'atelier) : l'eau simple d'URP Lit (couleur de l'eau du catalogue, petites vagues en relief),
         /// une copie à chaque appel, que son propriétaire fait défiler le long du courant (<see cref="MillTurn"/>) et détruit.
         /// </summary>

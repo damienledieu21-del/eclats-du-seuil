@@ -58,7 +58,7 @@ public sealed class V3241ClochesTests
     {
         ExplorationLoadResult r = Read();
         Assert.True(r.IsValid, r.Report.ToString());
-        Assert.Equal((2, 2, 47, 42), (ExplorationValidator.CurrentSchemaVersion, Book.SchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.BellsSince));
+        Assert.Equal((2, 2, 48, 42), (ExplorationValidator.CurrentSchemaVersion, Book.SchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.BellsSince));
         Assert.Equal(7, Book.Bells.Count);
         Assert.Equal(Enumerable.Range(0, 7), Book.Bells.Select(b => b.Tone).OrderBy(t => t));   // chaque cloche a son son
         Assert.Equal(7, Book.Bells.Select(b => Texts.Get(b.Crown)).Distinct().Count());   // une par couronne
@@ -101,7 +101,7 @@ public sealed class V3241ClochesTests
         Assert.Contains(ShippedMerchants.Merchants.Single(m => m.Id == "merchant.renart").Offers, o => o.Item == song.Item && o.Always);
         ItemDefinition whistle = ItemsCatalog.Item("item.sifflet_du_cerf_d_aube");
         Assert.Equal((1, "Sifflet du Cerf d'Aube"), (whistle.Stack, whistle.Name));
-        Assert.Equal("0.80.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.82.0-provisoire", Texts.ContentVersion);
     }
 
     [Fact]
