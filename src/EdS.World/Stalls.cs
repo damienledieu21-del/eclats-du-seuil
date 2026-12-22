@@ -165,7 +165,7 @@ namespace EdS.World
             var next = new List<SavedStallSlot>(slots.Count);
             foreach (SavedStallSlot s in slots)
             {
-                if (s.FreshDay < 0 || s.FreshDay == day) { next.Add(s); continue; }
+                if (s.FreshDay == day) { next.Add(s); continue; }   // revue Codex de la PR #419 : une case déjà ordinaire complète aussi celles d'avant
                 int left = s.Count, max = Math.Max(1, perSlot(s.Item));
                 for (int i = 0; i < next.Count && left > 0; i++)
                     if (next[i].SameAs(s.Item, s.Quality, s.Signed) && next[i].Count < max)
