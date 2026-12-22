@@ -8,90 +8,15 @@ namespace EdS.Game
 {
     /// <summary>
     /// V3.24.6 (« une échoppe pour chaque métier », décisions de Damien du 19 décembre 2026, 20 h 30 ; V3.24.6b : forge-armurerie et officine,
-    /// location auprès du prévôt du marché) : en formes simples, sans modèle
-    /// acheté, l'étal de chaque échoppe du joueur au marché du Bourg (tréteaux, auvent aux couleurs de l'échoppe, enseigne), garni des pièces
-    /// posées (une forme par case, pains et pâtisseries en miches dorées), un client qui s'arrête quelques secondes à chaque vente en personne ;
+    /// location auprès du prévôt du marché) : l'étal de chaque échoppe du
+    /// joueur au marché du Bourg (« StallView.Etals.cs »), un client qui s'arrête quelques secondes à chaque vente en personne ;
     /// et la fenêtre de l'échoppe ouverte avec F à l'étal (louer, poser et reprendre, héler les passants, commande du jour). Affichage
     /// seulement : chaque geste passe par le cœur (refus atomiques), aucun obstacle.
     /// </summary>
-    public sealed class StallView
+    public sealed partial class StallView
     {
         private static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
-        private static readonly Color Wood = new Color(0.47f, 0.33f, 0.2f), DarkWood = new Color(0.3f, 0.21f, 0.13f), Canvas = new Color(0.86f, 0.78f, 0.6f),
-            Stripe = new Color(0.62f, 0.2f, 0.16f), Crust = new Color(0.78f, 0.52f, 0.24f), Golden = new Color(0.9f, 0.68f, 0.3f), Cream = new Color(0.95f, 0.9f, 0.78f),
-            Cloth = new Color(0.32f, 0.36f, 0.5f), Skin = new Color(0.86f, 0.7f, 0.58f);
-
-        // V3.24.6b : les couleurs de la forge-armurerie (fer, toile sombre) et de l'officine (fioles, toile verte), en formes simples.
-        private static readonly Color Iron = new Color(0.45f, 0.47f, 0.5f), BrightIron = new Color(0.7f, 0.72f, 0.75f), Soot = new Color(0.22f, 0.22f, 0.24f),
-            Herb = new Color(0.38f, 0.55f, 0.3f), Vial = new Color(0.55f, 0.75f, 0.6f), Leaf = new Color(0.24f, 0.42f, 0.22f);
-
-        // V3.24.6c : les couleurs de la menuiserie (bois clair, toile ocre) et de l'atelier de lapidaire (pierre, cristal, toile bleue).
-        private static readonly Color Plank = new Color(0.68f, 0.5f, 0.32f), Oak = new Color(0.8f, 0.63f, 0.42f), Ochre = new Color(0.72f, 0.48f, 0.18f),
-            Stone = new Color(0.62f, 0.61f, 0.58f), Crystal = new Color(0.72f, 0.85f, 0.95f), Slate = new Color(0.25f, 0.33f, 0.5f);
-
-        // V3.24.6d : les couleurs de la poissonnerie (écailles, toile d'eau) et du comptoir de minerai (minerai, lingots, toile rouille).
-        private static readonly Color Scales = new Color(0.55f, 0.65f, 0.72f), FreshScales = new Color(0.78f, 0.88f, 0.94f), Water = new Color(0.2f, 0.45f, 0.55f),
-            Ore = new Color(0.42f, 0.36f, 0.33f), Ingot = new Color(0.75f, 0.55f, 0.38f), Rust = new Color(0.55f, 0.3f, 0.18f);
-
-        /// <summary>V3.24.6b : rayures de l'auvent selon le métier de l'échoppe (rouge du four par défaut).</summary>
-        private static Color StripeOf(ArtisanStall s)
-        {
-            switch (s.Profession)
-            {
-                case "forge": return Soot;
-                case "herboristerie": return Leaf;
-                case "bucheronnage": return Ochre;   // V3.24.6c
-                case "taille_de_pierre": return Slate;
-                case "peche": return Water;   // V3.24.6d
-                case "minage": return Rust;
-                default: return Stripe;
-            }
-        }
-
-        /// <summary>V3.24.6b : teinte d'une pièce posée selon le métier (miches, fers, fioles), plus claire pour une pièce de qualité.</summary>
-        private static Color GoodsOf(ArtisanStall s, ItemQuality quality, bool fresh = false)
-        {
-            bool fine = quality != ItemQuality.Normal;
-            if (s.Profession == "forge") return fine ? BrightIron : Iron;
-            if (s.Profession == "herboristerie") return fine ? Vial : Herb;
-            if (s.Profession == "bucheronnage") return fine ? Oak : Plank;   // V3.24.6c
-            if (s.Profession == "taille_de_pierre") return fine ? Crystal : Stone;
-            if (s.Profession == "peche") return fresh ? FreshScales : Scales;   // V3.24.6d : un poisson du jour brille
-            if (s.Profession == "minage") return fine ? Ingot : Ore;
-            return fine ? Golden : Crust;
-        }
-
-        /// <summary>
-        /// V3.24.6b, V3.24.6c : forme d'une pièce posée selon le métier : fers et meubles (cubes) à la forge-armurerie, à la menuiserie et chez
-        /// le lapidaire, fioles (cylindres) à l'officine, miches (sphères) ailleurs ; <paramref name="scale"/> : ses proportions.
-        /// </summary>
-        private static PrimitiveType ShapeOf(ArtisanStall s, float size, out Vector3 scale)
-        {
-            switch (s.Profession)
-            {
-                case "forge":
-                    scale = new Vector3(size, size * 0.25f, size * 0.7f);
-                    return PrimitiveType.Cube;
-                case "herboristerie":
-                    scale = new Vector3(size * 0.5f, size * 0.5f, size * 0.5f);
-                    return PrimitiveType.Cylinder;
-                case "bucheronnage":
-                    scale = new Vector3(size, size * 0.6f, size * 0.6f);
-                    return PrimitiveType.Cube;
-                case "taille_de_pierre":
-                    scale = new Vector3(size * 0.7f, size * 0.7f, size * 0.7f);
-                    return PrimitiveType.Cube;
-                case "peche":   // V3.24.6d : des poissons allongés
-                    scale = new Vector3(size * 1.3f, size * 0.35f, size * 0.5f);
-                    return PrimitiveType.Sphere;
-                case "minage":
-                    scale = new Vector3(size * 0.8f, size * 0.5f, size * 0.6f);
-                    return PrimitiveType.Cube;
-                default:
-                    scale = new Vector3(size, size * 0.6f, size);
-                    return PrimitiveType.Sphere;
-            }
-        }
+        private static readonly Color Wood = new Color(0.47f, 0.33f, 0.2f), Cloth = new Color(0.32f, 0.36f, 0.5f), Skin = new Color(0.86f, 0.7f, 0.58f);
 
         /// <summary>Lignes du sac par page de la fenêtre.</summary>
         public const int BagLines = 8;
@@ -100,16 +25,8 @@ namespace EdS.Game
         public const long VisitTicks = 100;
 
         private readonly GameObject _root;
-        private GameObject _built;
-        private string _key;
-        private float _since = 1f;
         private int _bagPage;
         private readonly List<GameObject> _visitors = new List<GameObject>();
-
-        // Relecture indépendante de la PR #408 : la clé du décor ne se refait (chaîne, StringBuilder) que si l'état des échoppes, la zone ou le
-        // catalogue changent de référence (l'état sauvegardé est immuable : remplacé à chaque changement).
-        private object _keyState, _keyZone, _keyBook;
-        private bool _keyOutside;
 
         public StallView()
         {
@@ -118,94 +35,17 @@ namespace EdS.Game
 
         public void Destroy()
         {
+            Forget();
             if (_root != null) Object.Destroy(_root);
         }
 
-        /// <summary>À chaque image de l'aventure : l'étal refait quand ses pièces changent (relu deux fois par seconde), les clients à l'étal.</summary>
+        /// <summary>À chaque image de l'aventure : les étals (<see cref="Stalls"/> : refaits seulement quand ils changent) et leurs clients.</summary>
         public void Sync(AdventureSession a, float deltaTime)
         {
             if (a == null || a.World == null) return;
-            _since += deltaTime;
-            if (_since >= 0.5f)
-            {
-                _since = 0f;
-                bool outside = a.World.InStoryZone && a.World.Definition != null && !a.InScene && a.StallsBook != null;
-                bool same = outside == _keyOutside && ReferenceEquals(_keyState, a.World.StallsState) && ReferenceEquals(_keyZone, a.World.Definition)
-                    && ReferenceEquals(_keyBook, a.StallsBook) && _key != null;
-                if (!same)
-                {
-                    _keyOutside = outside;
-                    _keyState = a.World.StallsState;
-                    _keyZone = a.World.Definition;
-                    _keyBook = a.StallsBook;
-                    string key = outside ? Key(a) : string.Empty;
-                    if (key != _key)
-                    {
-                        _key = key;
-                        Rebuild(a, outside);
-                    }
-                }
-            }
+            Stalls(a, deltaTime);
             Visitors(a);
             if (a.StallOpen == null) _bagPage = 0;
-        }
-
-        private static string Key(AdventureSession a)
-        {
-            var b = new System.Text.StringBuilder(a.World.Definition.Id);
-            foreach (ArtisanStall s in a.StallsBook.Stalls)
-            {
-                b.Append('|').Append(s.Id);
-                if (a.World.StallsState.Of(s.Id) is SavedStall st)
-                {
-                    b.Append(":loue:").Append(s.TierIndex(st.Reputation));
-                    foreach (SavedStallSlot slot in st.Slots) b.Append(',').Append(slot.Item).Append('x').Append(slot.Count).Append(slot.FreshDay >= 0 ? "f" : "");
-                }
-            }
-            return b.ToString();
-        }
-
-        private void Rebuild(AdventureSession a, bool outside)
-        {
-            if (_built != null) Object.Destroy(_built);
-            _built = new GameObject("Étals");
-            _built.transform.SetParent(_root.transform, false);
-            if (!outside) return;
-            foreach (ArtisanStall s in a.StallsBook.Stalls)
-                if (s.Zone == a.World.Definition.Id) Stall(s, a.World.StallsState.Of(s.Id));
-        }
-
-        // --- L'étal --------------------------------------------------------------------------------------------------------------
-
-        private void Stall(ArtisanStall s, SavedStall state)
-        {
-            Transform t = Anchor("étal " + s.Id, s.At.X.Raw / 10000f, s.At.Z.Raw / 10000f, s.Facing.X.Raw / 10000f, s.Facing.Z.Raw / 10000f);
-            // Tréteaux et plateau, côté place (le joueur se tient derrière, les clients devant).
-            Piece(PrimitiveType.Cube, "plateau", Wood, t, new Vector3(0f, 0.85f, 0f), new Vector3(2.6f, 0.08f, 1.1f));
-            for (int i = 0; i < 4; i++)
-                Piece(PrimitiveType.Cube, "pied" + i, DarkWood, t, new Vector3((i % 2) * 2.3f - 1.15f, 0.42f, (i / 2) * 0.8f - 0.4f), new Vector3(0.1f, 0.84f, 0.1f));
-            // Auvent rayé sur quatre perches (rayures : l'échoppe est louée ; toile nue : à louer).
-            for (int i = 0; i < 4; i++)
-                Piece(PrimitiveType.Cube, "perche" + i, DarkWood, t, new Vector3((i % 2) * 2.5f - 1.25f, 1.25f, (i / 2) * 1.3f - 0.65f), new Vector3(0.07f, 2.5f, 0.07f));
-            Piece(PrimitiveType.Cube, "auvent", Canvas, t, new Vector3(0f, 2.5f, 0f), new Vector3(2.8f, 0.05f, 1.6f), Quaternion.Euler(-8f, 0f, 0f));
-            if (state != null)
-                for (int i = 0; i < 4; i++)
-                    Piece(PrimitiveType.Cube, "rayure" + i, StripeOf(s), t, new Vector3(-1.05f + 0.7f * i, 2.53f, 0f), new Vector3(0.3f, 0.05f, 1.62f), Quaternion.Euler(-8f, 0f, 0f));
-            // L'enseigne, côté place.
-            Piece(PrimitiveType.Cube, "enseigne", Cream, t, new Vector3(0f, 2.2f, 0.8f), new Vector3(1.1f, 0.35f, 0.04f));
-            if (state == null) return;
-            // Les pièces posées : une forme par case (jusqu'à trois miches par case, plus grosses pour une pièce rare).
-            for (int i = 0; i < state.Slots.Count; i++)
-            {
-                SavedStallSlot slot = state.Slots[i];
-                float x = -1.05f + (i % 6) * 0.42f, z = i < 6 ? 0.25f : -0.25f;
-                int shown = Mathf.Min(3, slot.Count);
-                float size = s.Good(slot.Item) is StallGood g && g.Price >= 60 ? 0.34f : 0.22f;
-                Color tone = GoodsOf(s, slot.Quality, slot.FreshDay >= 0);
-                PrimitiveType shape = ShapeOf(s, size, out Vector3 scale);
-                for (int k = 0; k < shown; k++)
-                    Piece(shape, "piece" + i + "_" + k, tone, t, new Vector3(x + (k - 1) * 0.08f, 0.93f + 0.07f * k, z), scale);
-            }
         }
 
         // --- Les clients ---------------------------------------------------------------------------------------------------------
@@ -330,15 +170,6 @@ namespace EdS.Game
         }
 
         // --- Formes ------------------------------------------------------------------------------------------------------------------
-
-        private Transform Anchor(string name, float x, float z, float fx, float fz)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(_built.transform, false);
-            go.transform.position = StyleWorld.OnGround(new Vector3(x, 0f, z));
-            go.transform.rotation = Quaternion.LookRotation(new Vector3(fx, 0f, fz));
-            return go.transform;
-        }
 
         private static Transform Piece(PrimitiveType shape, string name, Color color, Transform parent, Vector3 at, Vector3 scale, Quaternion? rotation = null)
         {

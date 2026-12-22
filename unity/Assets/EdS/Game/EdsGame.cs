@@ -1879,7 +1879,7 @@ namespace EdS.Game
             _moon.Sync(a.MoonShown, _camera.Camera, a.Indoors || a.InEnvers, Time.deltaTime);
             FrameProbe.Lap("saisons");
             if (_snowCover == null) _snowCover = new SnowCover();
-            _snowCover.Sync(Time.deltaTime, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot);   // V2.44.3 : neige sur les toits, les rochers et le sol
+            _snowCover.Sync(Time.deltaTime, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot, _stall?.SnowRoot);   // V2.44.3 : neige sur les toits, les rochers et le sol
             FrameProbe.Lap("neige posée");
             HumanBodies.GameSeason = a.WardrobeSeason;   // sous-lot V2.10 : les tenues suivent la saison du calendrier
             HumanBodies.Festival = a.Festive;   // sous-lot V2.10 : jour de fête, beaux habits
