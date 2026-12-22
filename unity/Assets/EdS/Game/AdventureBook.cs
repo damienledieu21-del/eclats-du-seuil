@@ -1235,7 +1235,7 @@ namespace EdS.Game
                 answer.Text.ShrinksToFit = true;   // V3.24.6d : une longue réponse (commande croisée) tient dans son bouton
                 _answers.Add(answer);
             }
-            float above = a.DialogueTextTaller ? 56f : 0f;   // la phrase derrière la porte (Nuit Rouge) : deux lignes de plus
+            float above = a.DialogueTextTaller ? 56f : 0f;   // la phrase de la Nuit Rouge au-dessus du texte : deux lignes de plus
             _speech.Rect.sizeDelta = new Vector2(1220f, 80f + above);
             float height = 170f + above + answers.Count * 50f + 50f;
             _dialogue.sizeDelta = new Vector2(1300f, height);

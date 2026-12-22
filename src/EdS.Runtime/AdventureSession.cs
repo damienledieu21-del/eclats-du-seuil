@@ -2026,8 +2026,8 @@ namespace EdS.Runtime
             : !(World.DoorWords is DoorWords door) ? Text(d.Text)
             : door.InsteadOfGreeting ? Text(door.Text) : Text(door.Text) + "\n" + Text(d.Text);
 
-        /// <summary>La phrase de la porte est au-dessus du texte du PNJ : la fenêtre du dialogue prend deux lignes de plus.</summary>
-        public bool DialogueTextTaller => World.DoorWords is DoorWords door && !door.InsteadOfGreeting;
+        /// <summary>Une phrase de la Nuit Rouge est au-dessus du texte du PNJ (deux paragraphes) : la fenêtre du dialogue prend deux lignes de plus.</summary>
+        public bool DialogueTextTaller => DialogueText?.IndexOf('\n') >= 0;
 
         /// <summary>
         /// Réponses proposées (traduites), dans l'ordre de <see cref="Choose"/>. Réponses du 31 octobre 2026 : une réponse de livraison dit ce

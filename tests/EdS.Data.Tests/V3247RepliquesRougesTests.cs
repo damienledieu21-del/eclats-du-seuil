@@ -85,7 +85,7 @@ public sealed class V3247RepliquesRougesTests : IDisposable
     }
 
     /// <summary>Ceux qui restent la Nuit Rouge et ont leur réplique dans l'histoire (condition « moon ») ; Vesprin ne vient que cette nuit-là.</summary>
-    private static readonly string[] Stay = { "aubergiste", "gaspard", "capitaine", "archer_garde", "thibaut", "v3242.guetteur_hameau", "guetteuse" };
+    private static readonly string[] Stay = { "aubergiste", "gaspard", "capitaine", "archer_garde", "thibaut", "v3242.guetteur_hameau", "guetteuse", "habitant" };
 
     private static string RedKey(string npc) => "text.v3247.lune." + npc.Split('.').Last() + ".rouge";
 
@@ -104,9 +104,18 @@ public sealed class V3247RepliquesRougesTests : IDisposable
             foreach (DialogueEntry e in d.Entries.Where(e => !e.Conditions.Any(c => Quests.Contains(c.Kind))))
             {
                 DialogueLine line = d.Nodes.Single(n => n.Id == e.Node).Lines[0];
-                Assert.True(Red(line) && line.Text == RedKey(who), who + " " + e.Node);
+                Assert.True(Red(line) && V11TestData.Texts.Get(line.Text).StartsWith(V11TestData.Texts.Get(RedKey(who)), StringComparison.Ordinal), who + " " + e.Node);
             }
         }
+        // Une réplique ne cache jamais une offre : là où une réponse commence une quête ou inscrit à un concours, le texte du nœud est dessous.
+        int offers = 0;
+        foreach (DialogueNode n in story.Dialogues.SelectMany(d => d.Nodes).Where(n => n.Lines.Any(Red)
+            && n.Choices.Any(c => c.Effects.Any(e => e.Kind == EffectKind.StartQuest || e.Kind == EffectKind.Contest))))
+        {
+            offers++;
+            Assert.EndsWith("\n" + V11TestData.Texts.Get(n.Text), V11TestData.Texts.Get(n.Lines.First(Red).Text), StringComparison.Ordinal);
+        }
+        Assert.Equal(3, offers);   // les peaux de Mathurin, les deux concours de tir d'Aldric
         foreach (MoonHome h in Lune.Value.Homes)
             Assert.DoesNotContain(story.Dialogue(story.Npc(h.Npc).Dialogue).Nodes.SelectMany(n => n.Lines), Red);
     }
@@ -158,6 +167,51 @@ public sealed class V3247RepliquesRougesTests : IDisposable
         Assert.Null(a.World.DoorWords);
         Assert.False(a.DialogueTextTaller);
         Assert.Equal(a.Text(a.Dialogue!.Text), a.DialogueText);
+    }
+
+    /// <summary>L'aventure à 22 h 05 la Nuit Rouge, dans l'intérieur <paramref name="zone"/>, le héros à côté de <paramref name="npc"/>.</summary>
+    private AdventureSession Inside(string zone, string npc, SavedCharacter hero)
+    {
+        AdventureSession Open(SavedResume? resume)
+        {
+            string save = Path.Combine(_folder, Guid.NewGuid().ToString("N"), "sauvegarde.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(save)!);
+            var game = new WorldSave(zone, EssaiSave.TickAt(20, 22 * 60 + 5), 0, new[] { PlayerCharacters.PlacesKey }, hero);
+            SaveStore.Write(save, resume is null ? game : game.WithResume(resume));
+            AdventureSession a = AdventureSession.LoadAt(DataDirectory, Scenarios, save, InRedNight);
+            a.Advance(0.05);
+            return a;
+        }
+        AdventureSession door = Open(null);
+        Assert.Equal(MoonSky.Red, door.World.MoonSky);
+        GroundVector to = door.World.NpcPosition(door.World.Narrative!.Book.Npc(npc));
+        foreach ((int x, int z) in new[] { (0, 2), (2, 0), (0, -2), (-2, 0) })
+        {
+            var at = new GroundVector(to.X + EdS.Domain.Numerics.Fixed.FromInt(x), to.Z + EdS.Domain.Numerics.Fixed.FromInt(z));
+            AdventureSession a = Open(new SavedResume(door.World.Definition!.Entry.Id, null, new SavedResumePosition(at, new GroundVector(EdS.Domain.Numerics.Fixed.Zero, EdS.Domain.Numerics.Fixed.FromInt(1)))));
+            if (a.World.Narrative!.CanReach(npc)) return a;
+        }
+        throw new InvalidOperationException($"{npc} hors de portée dans {zone}.");
+    }
+
+    [Fact]
+    public void L_offre_de_Mathurin_reste_lisible_et_se_prend_la_Nuit_Rouge()
+    {
+        AdventureSession a = Inside("zone.auberge", "npc.aubergiste", Hero(new[] { "fact.met.aubergiste" }));
+        Assert.Equal(V11TestData.Texts.Get(RedKey("aubergiste")) + "\n" + a.Text(a.World.Narrative!.Book.Dialogue("dialogue.aubergiste").Node("accueil").Text), Talk(a, "npc.aubergiste"));
+        Assert.Contains("peaux de loup", a.DialogueText, StringComparison.Ordinal);
+        Assert.True(a.DialogueTextTaller);
+        Assert.Equal(DialogueRefusal.None, a.Choose(a.DialogueAnswers.ToList().IndexOf("Je t'en rapporte trois.")));
+        Assert.True(a.World.Narrative.IsActive("quest.peaux_pour_l_auberge"));
+    }
+
+    [Fact]
+    public void Rosalie_parle_chez_elle_pas_a_travers_une_porte()
+    {
+        AdventureSession a = Inside("zone.maison", "npc.habitant", Hero(new[] { "fact.met.habitant" }, ("quest.chat_de_rosalie", QuestProgress.Done), ("quest.derniere_lanterne", QuestProgress.Done)));
+        string text = Talk(a, "npc.habitant");
+        Assert.Equal(V11TestData.Texts.Get(RedKey("habitant")), text);
+        Assert.DoesNotContain("porte)", text, StringComparison.Ordinal);
     }
 
     [Fact]

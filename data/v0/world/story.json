@@ -11593,7 +11593,7 @@
                     "id": "fact.met.aubergiste"
                   }
                 ],
-                "text": "text.v3247.lune.aubergiste.rouge"
+                "text": "text.v3247.lune.aubergiste.rouge_peaux"
               },
               {
                 "conditions": [
@@ -13504,6 +13504,21 @@
                 "effects": [],
                 "next": null
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
+              }
             ]
           },
           {
@@ -13553,6 +13568,21 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
               }
             ]
           },
@@ -13667,6 +13697,21 @@
                 "effects": [],
                 "next": "ch2_lanterne"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
+              }
             ]
           },
           {
@@ -13678,6 +13723,21 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
               }
             ]
           }
@@ -18573,6 +18633,23 @@
                   {
                     "if": "fact",
                     "id": "fact.met.archer_garde"
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.foire"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge_foire"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
                   }
                 ],
                 "text": "text.v3247.lune.archer_garde.rouge"
@@ -18801,6 +18878,28 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  },
+                  {
+                    "if": "contestRound",
+                    "id": "festival.marche",
+                    "value": 1
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.marche"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge_marche"
+              },
               {
                 "conditions": [
                   {

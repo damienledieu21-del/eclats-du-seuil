@@ -3324,11 +3324,12 @@ porte, la Nuit Rouge. Textes : propositions de Claude, à relire par Damien.
   `WorldSession.Talk` juge à l'ouverture si le PNJ est derrière sa porte (`NpcBehindDoor`) ; `WorldSession.DoorWords` rend sa phrase tant que
   le dialogue est à son nœud d'ouverture. L'aube, dialogue ouvert, ne change pas le texte à l'écran. Rien n'est sauvegardé.
 - **À la place de l'accueil, ou au-dessus** (`Narrative.OpenedOnGreeting`) : un simple accueil (retrouvailles, nuit, pluie, fête, « après la
-  quête ») est remplacé ; un texte qui compte (quête à prendre, en cours ou à rendre, concours ouvert, remarque dite une seule fois, premier
+  quête ») est remplacé ; un texte qui compte (quête à prendre, en cours ou à rendre, concours ouvert ou réponse qui y inscrit, remarque dite une seule fois, premier
   dialogue avec ce PNJ, livraison seule) reste entier, la phrase au-dessus. Le nœud, ses réponses et leurs effets ne changent jamais : quêtes,
   livraisons et services (le prévôt loue ses étals) sont tous là. La fenêtre du dialogue prend alors deux lignes de plus.
 - **Ceux qui restent** : Mathurin, Gaspard, Bérenger, Aldric, Thibaut, Gilles et Aude ont leur réplique dans l'histoire (condition `moon`), en
-  tête de chacun de leurs accueils. Celle de Gaspard existait mais ne se voyait jamais : son accueil de nuit passait avant (de même pour
+  tête de chacun de leurs accueils. Là où l'accueil porte une offre (les peaux de loup de Mathurin, les inscriptions au tir d'Aldric quand le
+  concours est ouvert), la réplique garde l'offre entière dessous. Rosalie, chez elle, a la sienne pour l'intérieur de sa maison. Celle de Gaspard existait mais ne se voyait jamais : son accueil de nuit passait avant (de même pour
   Maëlle et Bertille, qui passent maintenant par leur porte). Vesprin garde ses deux accueils, qui parlent déjà de la lune rouge.
 - Un PNJ dans la troupe (Renart compagnon), au refuge d'une attaque ou absent n'est pas derrière sa porte : il garde son dialogue ordinaire.
 - Un test oblige tout PNJ de `homes` à avoir sa phrase, sans suite de cinq mots commune à deux phrases.
@@ -3348,8 +3349,7 @@ Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis attendre 22 h d
 
 - Le joueur qui ne joue jamais vers 19 h ou 20 h la manque : l'annonce et la ligne de l'écran la montrent une semaine avant.
 - Aucun volet n'est dessiné. Les solitaires sans maison connue (Ysarn, Nyx, Gaut, Colin, la passeuse du pont, le meneur d'ours), l'hospice de
-  l'abbaye, ouvert aux blessés, et Mâchefer dans sa cage gardent leur nuit ordinaire et n'ont pas de réplique de Nuit Rouge. Celle de Rosalie, chez elle, ne se voit pas (son accueil de nuit
-  passe avant) : elle parle « à travers la porte » alors qu'on est dans sa maison ; à réécrire si Damien le veut.
+  l'abbaye, ouvert aux blessés, et Mâchefer dans sa cage gardent leur nuit ordinaire et n'ont pas de réplique de Nuit Rouge.
 - Les phases de la lune (nouvelle lune : l'Ombre plus forte ; pleine lune : Éclats plus forts) restent au calendrier seulement : aucune
   règle de combat ne lit la lune.
 
