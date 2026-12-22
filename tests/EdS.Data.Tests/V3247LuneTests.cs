@@ -85,7 +85,7 @@ public sealed class V3247LuneTests : IDisposable
     public void Catalogue_livre_valide_et_ses_valeurs()
     {
         MoonBook b = Book.Value;
-        Assert.Equal((2, "0.3.0-provisoire", "zone.vallons"), (b.SchemaVersion, b.ContentVersion, b.ZoneId));
+        Assert.Equal((3, "0.4.0-provisoire", "zone.vallons"), (b.SchemaVersion, b.ContentVersion, b.ZoneId));
         Assert.Equal(new[] { "garde_reflet_lune1", "garde_reflet_lune2", "garde_reflet_lune3", "garde_reflet_lune4" }, b.Creatures);
         Assert.True(b.MistEchoes);
         Assert.Equal(new[] { "lune_faille_bourg", "lune_faille_moulin", "lune_faille_lac" }, b.Rifts.Select(e => e.Id));
@@ -172,7 +172,7 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Equal("$.data.signs.omen", First(Mutated(r => D(r)["signs"]!.AsObject().Remove("omen"))));
         Assert.Equal("$.data.signs.end", First(Mutated(r => D(r)["signs"]!["end"] = "pas une clé")));
         Assert.Equal("$.data.mistEchoes", First(Mutated(r => D(r)["mistEchoes"] = "oui")));
-        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 3)));
+        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 4)));
         Assert.Equal("$.kind", First(Mutated(r => r["kind"] = "seasons")));
         Assert.Equal("$.data.surprise", First(Mutated(r => D(r)["surprise"] = 1)));
         // Facultatifs : sans colporteur, sans marchands ouverts, sans signe de fin, sans Échos.
@@ -195,13 +195,13 @@ public sealed class V3247LuneTests : IDisposable
     public void Histoire_schema_20_condition_moon()
     {
         StoryBook story = V11TestData.Book(V11TestData.Zone());
-        Assert.Equal((20, "0.55.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
+        Assert.Equal((20, "0.56.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
         Npc peddler = story.Npc("npc.colporteur_envers");
         Assert.Equal(new[] { (ConditionKind.Moon, "red") }, peddler.Present.Select(c => (c.Kind, c.Id)));
         Assert.Equal("Vesprin, colporteur de l'Envers", V11TestData.Texts.Get(peddler.Name));
-        // Les villageois derrière leur porte : la réplique de la Nuit Rouge passe avant les autres, la veille ensuite ; leurs quêtes restent
-        // devant (entrées de dialogue), rien n'est bloqué.
-        foreach (string who in new[] { "odile", "maelle", "armurier", "epiciere", "doyen", "herboriste_hameau", "habitant", "gaspard" })
+        // Ceux qui restent dehors : la réplique de la Nuit Rouge passe avant les autres (ceux qui rentrent ont la leur dans moon.json depuis le
+        // 22 décembre 2026, V3247RepliquesRougesTests) ; leurs quêtes restent devant (entrées de dialogue), rien n'est bloqué.
+        foreach (string who in new[] { "habitant", "gaspard" })
         {
             Dialogue d = story.Dialogue("dialogue." + who);
             DialogueNode node = d.Nodes.Single(n => n.Id == d.Entries.Last(e => e.Conditions.Count == 0).Node);
@@ -431,11 +431,10 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Equal(TradeRefusal.Closed, w.TradeStatus("merchant.armurier"));
         Assert.Equal(TradeRefusal.None, w.TradeStatus("merchant.colporteur_envers"));
         Assert.False(w.NpcAway(w.Narrative!.Book.Npc("npc.colporteur_envers")));
-        // Les villageois parlent à travers la porte (réplique sous condition « moon »).
-        Dialogue odile = w.Narrative.Book.Dialogue("dialogue.odile");
-        DialogueNode accueil = odile.Nodes.Single(n => n.Id == "accueil");
-        Assert.True(w.Narrative.Allows(Moon(accueil.Lines[0])));
-        Assert.False(w.Narrative.Allows(Moon(accueil.Lines[1])));   // pas la veille
+        // Répliques sous condition « moon » : celle de la Nuit Rouge (Gaspard), pas celle de la veille.
+        DialogueNode garde = w.Narrative.Book.Dialogue("dialogue.gaspard").Nodes.Single(n => n.Id == "garde");
+        Assert.True(w.Narrative.Allows(Moon(garde.Lines[0])));
+        Assert.False(w.Narrative.Allows(Moon(garde.Lines[1])));   // pas la veille
         // Les failles de la lune s'ouvrent (une occurrence par nuit, la nuit de lune fendue).
         for (int i = 0; i < 40; i++) a.Advance(0.05);
         Assert.Equal(new[] { "lune_faille_bourg", "lune_faille_lac", "lune_faille_moulin" },
@@ -456,7 +455,7 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Equal("Nuit Rouge ce soir, 19 h", eve.MoonLine);   // le 7 janvier à 16 h à Paris
         Assert.Contains(eve.DrainMessages(), m => m.StartsWith("La lune fendue se teinte", StringComparison.Ordinal));
         Assert.Equal(MoonLooks.OmenRed, eve.MoonShown.Red);
-        DialogueNode accueil = eve.World.Narrative!.Book.Dialogue("dialogue.odile").Nodes.Single(n => n.Id == "accueil");
+        DialogueNode accueil = eve.World.Narrative!.Book.Dialogue("dialogue.gaspard").Nodes.Single(n => n.Id == "garde");
         Assert.True(eve.World.Narrative.Allows(Moon(accueil.Lines[1])));
         Assert.False(eve.World.Narrative.Allows(Moon(accueil.Lines[0])));
         // La veille, le jour d'avant : « demain soir » ; une semaine avant : le jour et l'heure.

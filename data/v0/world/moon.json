@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/moon.schema.json",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "kind": "moon",
-  "contentVersion": "0.3.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "zone": "zone.vallons",
     "creatures": [
@@ -185,273 +185,312 @@
         "position": [
           -4.5,
           3.6
-        ]
+        ],
+        "words": "text.v3247.lune.odile.rouge"
       },
       {
         "npc": "npc.maelle",
         "position": [
           -24.2,
           -8
-        ]
+        ],
+        "words": "text.v3247.lune.maelle.rouge"
       },
       {
         "npc": "npc.apprentie",
         "position": [
           -24.2,
           -10.5
-        ]
+        ],
+        "words": "text.v3247.lune.apprentie.rouge"
       },
       {
         "npc": "npc.armurier",
         "position": [
           -1086.5,
           -50.6
-        ]
+        ],
+        "words": "text.v3247.lune.armurier.rouge"
       },
       {
         "npc": "npc.v3246b.commis_forge",
         "position": [
           -1084.6,
           -50.7
-        ]
+        ],
+        "words": "text.v3247.lune.commis_forge.rouge"
       },
       {
         "npc": "npc.herboriste",
         "position": [
           -1090.8,
           -57.8
-        ]
+        ],
+        "words": "text.v3247.lune.herboriste.rouge"
       },
       {
         "npc": "npc.v3246b.commis_officine",
         "position": [
           -1090.8,
           -51.7
-        ]
+        ],
+        "words": "text.v3247.lune.commis_officine.rouge"
       },
       {
         "npc": "npc.epiciere",
         "position": [
           -1078,
           -29
-        ]
+        ],
+        "words": "text.v3247.lune.epiciere.rouge"
       },
       {
         "npc": "npc.boulanger",
         "position": [
           -1070.2,
           -29.2
-        ]
+        ],
+        "words": "text.v3247.lune.boulanger.rouge"
       },
       {
         "npc": "npc.renart",
         "position": [
           -1097.4,
           -29.9
-        ]
+        ],
+        "words": "text.v3247.lune.renart.rouge"
       },
       {
         "npc": "npc.forain",
         "position": [
           -1104.1,
           -29.9
-        ]
+        ],
+        "words": "text.v3247.lune.forain.rouge"
       },
       {
         "npc": "npc.colporteur",
         "position": [
           -1105.4,
           -29.9
-        ]
+        ],
+        "words": "text.v3247.lune.colporteur.rouge"
       },
       {
         "npc": "npc.marchand_epices",
         "position": [
           -1095.8,
           -29.9
-        ]
+        ],
+        "words": "text.v3247.lune.marchand_epices.rouge"
       },
       {
         "npc": "npc.fromagere",
         "position": [
           -1106.7,
           -29.9
-        ]
+        ],
+        "words": "text.v3247.lune.fromagere.rouge"
       },
       {
         "npc": "npc.lison",
         "position": [
           -1113.4,
           -30.9
-        ]
+        ],
+        "words": "text.v3247.lune.lison.rouge"
       },
       {
         "npc": "npc.veuve",
         "position": [
           -1106,
           9.6
-        ]
+        ],
+        "words": "text.v3247.lune.veuve.rouge"
       },
       {
         "npc": "npc.v3246b.prevot",
         "position": [
           -1063.6,
           -30.9
-        ]
+        ],
+        "words": "text.v3247.lune.prevot.rouge"
       },
       {
         "npc": "npc.maitre_oeuvre",
         "position": [
           -1103,
           9.6
-        ]
+        ],
+        "words": "text.v3247.lune.maitre_oeuvre.rouge"
       },
       {
         "npc": "npc.doyen",
         "position": [
           76.2,
           -32.9
-        ]
+        ],
+        "words": "text.v3247.lune.doyen.rouge"
       },
       {
         "npc": "npc.herboriste_hameau",
         "position": [
           75,
           -29
-        ]
+        ],
+        "words": "text.v3247.lune.herboriste_hameau.rouge"
       },
       {
         "npc": "npc.fermiere",
         "position": [
           75.1,
           -31.4
-        ]
+        ],
+        "words": "text.v3247.lune.fermiere.rouge"
       },
       {
         "npc": "npc.charron_hameau",
         "position": [
           82.8,
           -32.9
-        ]
+        ],
+        "words": "text.v3247.lune.charron_hameau.rouge"
       },
       {
         "npc": "npc.armurier_ville",
         "position": [
           -1219.8,
           -76
-        ]
+        ],
+        "words": "text.v3247.lune.armurier_ville.rouge"
       },
       {
         "npc": "npc.forgeron_ville",
         "position": [
           -1202.8,
           -75
-        ]
+        ],
+        "words": "text.v3247.lune.forgeron_ville.rouge"
       },
       {
         "npc": "npc.tanneur_ville",
         "position": [
           -1173.8,
           -73
-        ]
+        ],
+        "words": "text.v3247.lune.tanneur_ville.rouge"
       },
       {
         "npc": "npc.apothicaire_ville",
         "position": [
           -1232.3,
           -77
-        ]
+        ],
+        "words": "text.v3247.lune.apothicaire_ville.rouge"
       },
       {
         "npc": "npc.tailleur_ville",
         "position": [
           -1159.8,
           -72
-        ]
+        ],
+        "words": "text.v3247.lune.tailleur_ville.rouge"
       },
       {
         "npc": "npc.taverne_ville",
         "position": [
           -940,
           -60
-        ]
+        ],
+        "words": "text.v3247.lune.taverne_ville.rouge"
       },
       {
         "npc": "npc.notable_ville",
         "position": [
           -927,
           -59
-        ]
+        ],
+        "words": "text.v3247.lune.notable_ville.rouge"
       },
       {
         "npc": "npc.notable_dame_ville",
         "position": [
           -923,
           -59
-        ]
+        ],
+        "words": "text.v3247.lune.notable_dame_ville.rouge"
       },
       {
         "npc": "npc.foulonniere",
         "position": [
           478.4,
           860.5
-        ]
+        ],
+        "words": "text.v3247.lune.foulonniere.rouge"
       },
       {
         "npc": "npc.v3246c.commis_menuiserie",
         "position": [
           -1109,
           9.6
-        ]
+        ],
+        "words": "text.v3247.lune.commis_menuiserie.rouge"
       },
       {
         "npc": "npc.v3246c.commis_lapidaire",
         "position": [
           -1068.1,
           -46.5
-        ]
+        ],
+        "words": "text.v3247.lune.commis_lapidaire.rouge"
       },
       {
         "npc": "npc.v3246c.intendant_chateau",
         "position": [
           -1326,
           -721.1
-        ]
+        ],
+        "words": "text.v3247.lune.intendant_chateau.rouge"
       },
       {
         "npc": "npc.v3246d.commis_poissonnerie",
         "position": [
           -1068.1,
           -52.5
-        ]
+        ],
+        "words": "text.v3247.lune.commis_poissonnerie.rouge"
       },
       {
         "npc": "npc.v3246d.commis_comptoir",
         "position": [
           -1056.1,
           -26.5
-        ]
+        ],
+        "words": "text.v3247.lune.commis_comptoir.rouge"
       },
       {
         "npc": "npc.v3246d.crieur_du_ponton",
         "position": [
           38,
           -852.6
-        ]
+        ],
+        "words": "text.v3247.lune.crieur_du_ponton.rouge"
       },
       {
         "npc": "npc.v3246d.chef_des_mineurs",
         "position": [
           1021.1,
           126.5
-        ]
+        ],
+        "words": "text.v3247.lune.chef_des_mineurs.rouge"
       },
       {
         "npc": "npc.fauconnier",
         "position": [
           -1334,
           -721.1
-        ]
+        ],
+        "words": "text.v3247.lune.fauconnier.rouge"
       }
     ]
   }

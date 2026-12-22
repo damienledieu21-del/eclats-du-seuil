@@ -495,7 +495,7 @@ namespace EdS.Data.Json
             return ok ? hours : null;
         }
 
-        internal static NightSpotData? ReadNightSpot(JsonInput input, JsonElement element, string path)
+        private static NightSpotData? ReadNightSpot(JsonInput input, JsonElement element, string path)
         {
             var spot = new NightSpotData();
             bool ok = input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>

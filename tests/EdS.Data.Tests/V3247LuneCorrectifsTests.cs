@@ -266,11 +266,11 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
             a.World.Narrative!.Book);
         // La zone jouée a déjà les failles ; seules les portes sont jugées ici, l'histoire donnée.
         Assert.DoesNotContain(r.Report.Errors, e => e.Path.StartsWith("$.data.homes", StringComparison.Ordinal));
-        IReadOnlyList<NightSpot> homes = a.MoonBook!.Homes;
+        IReadOnlyList<MoonHome> homes = a.MoonBook!.Homes;
         Assert.InRange(homes.Count, 25, MoonValidator.MaxHomes);
         var boxes = a.RegionMap.Whole.Obstacles.Where(o => o.Points.Count >= 3 && TownRules.BuildingFor(o.Id) is StyleBuilding.House or StyleBuilding.Inn)
             .Select(o => (X0: o.Points.Min(p => p.X.Raw) / 1e4, Z0: o.Points.Min(p => p.Z.Raw) / 1e4, X1: o.Points.Max(p => p.X.Raw) / 1e4, Z1: o.Points.Max(p => p.Z.Raw) / 1e4)).ToList();
-        foreach (NightSpot h in homes)
+        foreach (MoonHome h in homes)
         {
             double x = h.Position.X.Raw / 1e4, z = h.Position.Z.Raw / 1e4;
             if (h.Npc != "npc.odile")   // son moulin : elle garde sa place de nuit de la V2.1, contre lui
@@ -366,7 +366,21 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
         });
         Assert.True(old.IsValid, old.Report.ToString());
         Assert.Equal((1, 0), (old.Book!.SchemaVersion, old.Book.Homes.Count));
-        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 3)));
+        Assert.Equal("$.schemaVersion", First(Mutated(r => r["schemaVersion"] = 4)));
+        // Version 3 (22 décembre 2026) : la phrase de chacun, obligatoire, connue, jamais deux fois la même ; la version 2, sans phrases, est encore lue.
+        Assert.Equal("$.data.homes[3].words", First(Mutated(r => Homes(r)[3]!.AsObject().Remove("words"))));
+        Assert.Equal("$.data.homes[3].words", First(Mutated(r => Homes(r)[3]!["words"] = "text.v3247.lune.personne.rouge")));
+        Assert.Equal("$.data.homes[3].words", First(Mutated(r => Homes(r)[3]!["words"] = "Bonsoir")));
+        Assert.Equal("$.data.homes[3].words", First(Mutated(r => Homes(r)[3]!["words"] = (string)Homes(r)[1]!["words"]!)));
+        Assert.Equal("$.data.homes[0].words", First(Mutated(r => r["schemaVersion"] = 2)));   // des phrases en version 2
+        MoonLoadResult two = Mutated(r =>
+        {
+            r["schemaVersion"] = 2;
+            foreach (JsonNode? h in Homes(r)) h!.AsObject().Remove("words");
+        });
+        Assert.True(two.IsValid, two.Report.ToString());
+        Assert.Equal((2, 39), (two.Book!.SchemaVersion, two.Book.Homes.Count));
+        Assert.All(two.Book.Homes, h => Assert.Null(two.Book.WordsOf(h.Npc)));
     }
 
     [Fact]
@@ -383,7 +397,7 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
         // 22 h : la lune rougit ; chacun va à sa porte, y compris Lison (invitée), Sauge et Renart (à leur étal), Florentin (le forain).
         Assert.True(w.RedNightHere);
         Assert.NotNull(w.Festival);   // la fête n'est pas annulée : elle attend l'aube
-        foreach (NightSpot h in a.MoonBook!.Homes)
+        foreach (MoonHome h in a.MoonBook!.Homes)
         {
             Npc n = Npc(a, h.Npc);
             if (w.NpcAway(n)) continue;
@@ -423,7 +437,7 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
         AdventureSession a = At(20, 22 * 60 + 5, InRedNight);
         WorldSession w = a.World;
         // Chaque PNJ rentré reste joignable : à sa place, hors de tout mur (validé), et rien ne change à sa présence ni à sa zone.
-        foreach (NightSpot h in a.MoonBook!.Homes.Where(h => !w.NpcAway(Npc(a, h.Npc)))) Assert.True(w.NpcHere(Npc(a, h.Npc)), h.Npc);
+        foreach (MoonHome h in a.MoonBook!.Homes.Where(h => !w.NpcAway(Npc(a, h.Npc)))) Assert.True(w.NpcHere(Npc(a, h.Npc)), h.Npc);
         // Sans date, une nuit ordinaire : l'emploi du temps d'avant, au centimètre.
         AdventureSession plain = At(20, 22 * 60 + 5, null);
         Assert.Equal("à son étal", plain.ActivityOf("npc.herboriste"));
@@ -460,7 +474,7 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
         ZoneDefinition zone = Zone.Value;
         MoonBook book = Lune.Value;
         foreach (Door d in zone.Doors)
-            foreach (NightSpot h in book.Homes)
+            foreach (MoonHome h in book.Homes)
                 if (Metres(d.Position, h.Position) < 5) yield return new object[] { d.Id, h.Npc };
     }
 
@@ -472,7 +486,7 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
     private static double Metres(GroundVector a, GroundVector b) => Math.Sqrt(Math.Pow((a.X.Raw - b.X.Raw) / 1e4, 2) + Math.Pow((a.Z.Raw - b.Z.Raw) / 1e4, 2));
 
     /// <summary>La place où le héros peut se tenir (0,25 m près, hors des obstacles) la plus proche de <paramref name="target"/>.</summary>
-    private static GroundVector Standing(GroundVector target)
+    internal static GroundVector Standing(GroundVector target)
     {
         var boxes = Zone.Value.Setup.Space!.Obstacles.Select(o => (X0: o.Points.Min(p => p.X.Raw) / 1e4, Z0: o.Points.Min(p => p.Z.Raw) / 1e4,
             X1: o.Points.Max(p => p.X.Raw) / 1e4, Z1: o.Points.Max(p => p.Z.Raw) / 1e4)).ToList();

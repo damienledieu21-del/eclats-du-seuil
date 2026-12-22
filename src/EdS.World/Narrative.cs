@@ -727,6 +727,16 @@ namespace EdS.World
         /// </summary>
         public long Opened { get; private set; }
 
+        /// <summary>
+        /// Décision de Damien du 22 décembre 2026 (phrases derrière la porte) : le dernier dialogue s'est ouvert sur un simple accueil, qu'une
+        /// phrase de la Nuit Rouge peut remplacer. Faux si son texte compte : premier dialogue avec ce PNJ, quête à prendre, en cours ou à rendre,
+        /// concours ouvert, remarque dite une seule fois (<c>notFact</c>), livraison seule. Jamais sauvegardé.
+        /// </summary>
+        public bool OpenedOnGreeting { get; private set; }
+
+        private static bool Matters(StoryCondition c) => c.Kind == ConditionKind.QuestNotStarted || c.Kind == ConditionKind.QuestActive
+            || c.Kind == ConditionKind.QuestAt || c.Kind == ConditionKind.QuestReward || c.Kind == ConditionKind.ContestOpen || c.Kind == ConditionKind.NotFact;
+
         public SavedStory ToSaved() => new SavedStory(_facts,
             _quests.ToDictionary(q => q.Key, q => new QuestProgress(q.Value.Step < 0 ? QuestProgress.Done
                     : q.Value.Step == _book.Quest(q.Key).Steps.Count ? QuestProgress.Reward : _book.Quest(q.Key).Steps[q.Value.Step].Id, q.Value.Progress),
@@ -776,6 +786,7 @@ namespace EdS.World
             string met = StoryValidator.MetFact(npc);
             _firstMet = _facts.Add(met) ? met : null;
             if (_firstMet != null) Revision++;
+            OpenedOnGreeting = _firstMet is null && entry != null && !entry.Conditions.Any(Matters);
             view = View(npc, _open.Value.Node);
             return DialogueRefusal.None;
         }

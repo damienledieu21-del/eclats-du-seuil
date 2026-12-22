@@ -129,4 +129,20 @@ namespace EdS.World
             return LunarCalendar.IsOmen(now) || LunarCalendar.IsRedNight(now) ? MoonSky.Omen : MoonSky.Ordinary;
         }
     }
+
+    /// <summary>
+    /// Décision de Damien du 22 décembre 2026 : la phrase d'un PNJ derrière sa porte, la Nuit Rouge (<see cref="WorldSession.DoorWords"/>) : sa clé,
+    /// et si elle remplace le simple accueil ou se dit au-dessus d'un texte qui compte (quête, premier dialogue, remarque unique).
+    /// </summary>
+    public sealed class DoorWords
+    {
+        public string Text { get; }
+        public bool InsteadOfGreeting { get; }
+
+        internal DoorWords(string text, bool insteadOfGreeting)
+        {
+            Text = text;
+            InsteadOfGreeting = insteadOfGreeting;
+        }
+    }
 }
