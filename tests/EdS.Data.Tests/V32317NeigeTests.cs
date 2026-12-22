@@ -242,7 +242,7 @@ public sealed class V32317NeigeTests : IDisposable
         Assert.Contains("SnowfallLooks.Profile(DeviceQuality.Tier)", weather);
         Assert.Contains("float snowShown = outside ? (float)snowPart : 0f;", weather);
         Assert.Contains("noise.enabled = true;", weather);
-        Assert.Contains("SnowfallLooks.Column(camera.y, _snow.MinSpeed)", weather);
+        Assert.Contains("SnowfallLooks.Column(above, _snow.MinSpeed * _snowSpeed)", weather);
         Assert.Contains("layer.Key == StyleAmbience.Rain ? 1f - StyleWeather.SnowShare : 1f", audio);
         Assert.Contains("SnowShare = outside ? share : 0f;", weather);
         Assert.Contains("float heard = (float)SnowfallLooks.HeardRain(fall, share, !outside);", weather);

@@ -63,6 +63,12 @@ namespace EdS.Game
         private int _frame;
         private readonly AudioSource _snowSource;
 
+        // Essai du 22 décembre 2026 : les nuages d'orage, l'éclair qui les éclaire, le vent de la neige.
+        private readonly StormSky _sky;
+        private Vector3 _lightning = new Vector3(0f, 0.35f, 1f), _lastCamera;
+        private float _lightningSeed, _nextGlow, _glowAt = -99f, _snowSpeed = 1f, _shownGale = -1f;
+        private bool _bolt;
+
         /// <summary>
         /// V3.23.17 : la part de la chute montrée qui tombe en neige (0 à 1), pour la nappe de pluie du catalogue (<see cref="StyleAudio"/>) ;
         /// 0 à l'abri et pendant le souvenir (rien n'y tombe : la pluie sur le toit s'entend comme avant).
@@ -74,6 +80,7 @@ namespace EdS.Game
             _phone = Application.isMobilePlatform;
             // À la racine de la scène (pas sous la caméra) : la pluie et l'éclair gardent leur direction quand la caméra tourne.
             _root = new GameObject("Météo (V2.2)");
+            _sky = new StormSky(_root.transform);
             Material template = Resources.Load<Material>(Effects.MaterialName);
             if (template == null)
             {
@@ -280,10 +287,14 @@ namespace EdS.Game
         /// À chaque image dans l'aventure : gouttes et éclaboussures autour de <paramref name="camera"/> d'après <paramref name="look"/>, éclair
         /// et tonnerre d'après <paramref name="state"/> (un éclair par minute du monde marquée par le cœur, <paramref name="minuteKey"/>), nappe
         /// de pluie de synthèse sans fichier. <paramref name="indoors"/> : dans une pièce ; <paramref name="hushed"/> : souvenir de la Rupture
-        /// (rien) ; <paramref name="paused"/> : sons plus bas.
+        /// (rien) ; <paramref name="paused"/> : sons plus bas ; <paramref name="view"/> : le regard (l'éclair tombe devant lui).
         /// </summary>
-        public void Update(WeatherLook look, WeatherState state, long minuteKey, Vector3 camera, bool indoors, bool hushed, bool paused, float deltaTime)
+        public void Update(WeatherLook look, WeatherState state, long minuteKey, Vector3 camera, bool indoors, bool hushed, bool paused, float deltaTime, Vector3 view)
         {
+            // Essai du 22 décembre 2026 (orage au Cercle des pierres levées : ni pluie, ni neige) : la hauteur de la caméra se compte depuis le sol.
+            // Elle était prise depuis 0 : sur un lieu haut (37 m au cercle, 230 m au col), la pluie et la neige naissaient d'autant trop haut, avec un
+            // débit réduit d'autant ; les flocons mettaient une demi-minute (au col, quatre) à arriver.
+            float above = camera.y - StyleWorld.GroundHeight(camera.x, camera.z);
             // V3.23.17 : la part qui tombe en neige (saison montrée, sol sous la caméra pour la neige du col) ; le reste tombe en pluie.
             float share = SeasonView.HasLook ? (float)SnowfallLooks.SnowShare(SeasonView.Shown, StyleWorld.OnGround(new Vector3(camera.x, 0f, camera.z)).y) : 0f;
             float fall = hushed ? 0f : (float)look.Rain;
@@ -295,7 +306,7 @@ namespace EdS.Game
             SnowShare = outside ? share : 0f;   // relecture indépendante de la PR #389 : le partage réellement affiché (à l'abri, aucun)
             // Revue Codex de la PR #101 : la colonne de pluie suit la hauteur de la caméra (de près comme de 25 m de haut, les gouttes
             // touchent le sol) ; relue seulement quand elle change d'un demi-mètre.
-            (double height, double life, double factor) = WeatherCycle.RainColumn(camera.y);
+            (double height, double life, double factor) = WeatherCycle.RainColumn(above);
             bool columnChanged = Mathf.Abs((float)height - _column) > 0.5f;
             if (columnChanged && _drops != null)
             {
@@ -320,8 +331,11 @@ namespace EdS.Game
             }
             if (_flakes != null)
             {
-                (double snowHeight, double snowLife, double snowFactor) = SnowfallLooks.Column(camera.y, _snow.MinSpeed);
-                bool snowColumnChanged = Mathf.Abs((float)snowHeight - _snowColumn) > 0.5f;
+                bool sudden = false;
+                float gale = Gale(outside ? (float)look.Storm : 0f);
+                (double snowHeight, double snowLife, double snowFactor) = SnowfallLooks.Column(above, _snow.MinSpeed * _snowSpeed);
+                bool snowColumnChanged = Mathf.Abs((float)snowHeight - _snowColumn) > 0.5f || gale != _shownGale;
+                _shownGale = gale;
                 if (snowColumnChanged)
                 {
                     _snowColumn = (float)snowHeight;
@@ -331,11 +345,18 @@ namespace EdS.Game
                 }
                 if (Mathf.Abs(snowShown - _shownSnow) > 0.01f || snowColumnChanged)
                 {
+                    sudden = snowShown > _shownSnow + 0.15f;
                     _shownSnow = snowShown;
                     ParticleSystem.EmissionModule e = _flakes.emission;
-                    e.rateOverTime = snowShown * _snowFactor * (float)_snow.Rate;
+                    e.rateOverTime = snowShown * _snowFactor * _snowSpeed * (float)_snow.Rate;   // plus vite, donc plus nombreux : aussi serrés
                 }
-                _flakes.transform.position = StyleWorld.OnGround(new Vector3(camera.x, _snowColumn, camera.z));
+                // Émis un peu contre le vent : la chute se referme sur la caméra.
+                float lean = 0.5f * _snowColumn * Mathf.Tan(gale * Mathf.Deg2Rad);
+                Vector3 at = camera - new Vector3(WindX, 0f, WindZ) * lean;
+                _flakes.transform.position = new Vector3(at.x, StyleWorld.GroundHeight(camera.x, camera.z) + _snowColumn, at.z);
+                // Partie chargée en pleine chute, sortie d'une maison, arrivée ailleurs : l'air est déjà plein de flocons (ils tombent lentement).
+                if (snowShown > 0.05f && (sudden || (camera - _lastCamera).sqrMagnitude > 900f)) Fill(_flakes, (float)snowLife);
+                _lastCamera = camera;
                 Shelter(camera);   // V3.23.26 : pas de flocon sous un toit
             }
             // V3.23.26 : la neige se pose en fine couche pendant la chute (dehors), et fond doucement après.
@@ -361,21 +382,31 @@ namespace EdS.Game
             {
                 if (now >= _nextForcedFlash)
                 {
-                    Strike(now, 0.6f + Mathf.Repeat(now * 7.3f, 2.4f), indoors);
+                    Strike(now, 0.6f + Mathf.Repeat(now * 7.3f, 2.4f), indoors, view);
                     _nextForcedFlash = now + 12f + Mathf.Repeat(now * 13.7f, 18f);
                 }
             }
             else if (!hushed && state.Lightning && minuteKey != _flashMinute)
             {
                 _flashMinute = minuteKey;
-                Strike(now, state.ThunderDelayTenths / 10f, indoors);
+                Strike(now, state.ThunderDelayTenths / 10f, indoors, view);
             }
-            // La lumière de l'éclair : deux éclats rapides (0 à 0,08 s, puis 0,16 à 0,3 s), rien dans une pièce.
-            float age = now - _flashAt;
-            float flash = age < 0.08f ? 1f - age / 0.08f : age >= 0.16f && age < 0.3f ? 0.7f * (1f - (age - 0.16f) / 0.14f) : 0f;
+            // La lumière de l'éclair : deux battements doux (WeatherCycle.SkyFlash), rien dans une pièce. Entre deux éclairs, des lueurs sourdes et sans
+            // bruit courent dans les nuages d'un orage installé.
+            if (storm && !indoors && look.Storm > 0.6 && now >= _nextGlow)
+            {
+                if (_nextGlow > 0f && now - _flashAt > 3f)
+                {
+                    _glowAt = now;
+                    Aim(view, now, false);
+                }
+                _nextGlow = now + 6f + Mathf.Repeat(now * 5.7f, 9f);
+            }
+            float flash = (float)WeatherCycle.SkyFlash(now - _flashAt), glow = 0.4f * (float)WeatherCycle.SkyFlash((now - _glowAt) * 0.6f);
             bool lit = flash > 0f && !indoors;
             if (_flash.enabled != lit) _flash.enabled = lit;
-            if (lit) _flash.intensity = flash * 3.2f;
+            if (lit) _flash.intensity = flash * 2.4f;
+            _sky.Update(look, outside, camera, outside ? Mathf.Max(flash, glow) : 0f, _lightning, _bolt ? _lightningSeed : 0f, deltaTime);
             if (_thunderAt > 0f && now >= _thunderAt)
             {
                 _thunderAt = -1f;
@@ -403,9 +434,46 @@ namespace EdS.Game
             }
         }
 
-        private void Strike(float now, float delay, bool indoors)
+        /// <summary>Le vent des flocons (sens fixe, comme celui des gouttes).</summary>
+        private const float WindX = 0.342f, WindZ = 0.94f;
+
+        /// <summary>Le vent d'orage sur les flocons (<see cref="WeatherCycle.Gale"/>), réglé par paliers ; rend son inclinaison (degrés).</summary>
+        private float Gale(float storm)
+        {
+            (double speed, double tilt) = WeatherCycle.Gale(Mathf.Round(storm * 10f) / 10f);
+            if ((float)tilt == _shownGale) return _shownGale;
+            _snowSpeed = (float)speed;
+            float fall = 0.5f * (float)(_snow.MinSpeed + _snow.MaxSpeed), side = fall * _snowSpeed * Mathf.Tan((float)tilt * Mathf.Deg2Rad);
+            ParticleSystem.VelocityOverLifetimeModule wind = _flakes.velocityOverLifetime;
+            wind.enabled = tilt > 0;
+            wind.space = ParticleSystemSimulationSpace.World;
+            wind.x = new ParticleSystem.MinMaxCurve(side * WindX);
+            wind.y = new ParticleSystem.MinMaxCurve(-(float)_snow.MinSpeed * (_snowSpeed - 1f));
+            wind.z = new ParticleSystem.MinMaxCurve(side * WindZ);
+            return (float)tilt;
+        }
+
+        /// <summary>Remplit l'air : le système avance d'une vie en quelques grands pas (pas des centaines de petits).</summary>
+        private static void Fill(ParticleSystem system, float life)
+        {
+            const int Steps = 8;
+            for (int i = 0; i < Steps; i++) system.Simulate(life / Steps, false, i == 0, false);
+            system.Play();
+        }
+
+        /// <summary>Où tombe l'éclair dans le ciel : devant le regard, à 40 degrés près, pour qu'on le voie.</summary>
+        private void Aim(Vector3 view, float now, bool bolt)
+        {
+            float turn = Mathf.Atan2(view.x, view.z) + (Mathf.Repeat(now * 11.3f, 1f) - 0.5f) * 1.4f;
+            _lightning = new Vector3(Mathf.Sin(turn), 0.3f + 0.15f * Mathf.Repeat(now * 3.7f, 1f), Mathf.Cos(turn)).normalized;
+            _lightningSeed = 1f + Mathf.Repeat(now * 17.9f, 90f);
+            _bolt = bolt;
+        }
+
+        private void Strike(float now, float delay, bool indoors, Vector3 view)
         {
             _flashAt = now;
+            Aim(view, now, true);
             _thunderAt = now + Mathf.Max(0.2f, delay);
             // Le tonnerre lointain est plus doux ; dans une pièce, assourdi.
             _thunderVolume = (delay > 2f ? 0.55f : 1f) * (indoors ? 0.45f : 1f);
@@ -415,6 +483,7 @@ namespace EdS.Game
         public void Destroy()
         {
             SnowShare = 0f;   // V3.23.17
+            _sky.Destroy();
             if (_rainSource != null) _rainSource.Stop();
             if (_snowSource != null) _snowSource.Stop();   // V3.23.26
             _thunderSource.Stop();

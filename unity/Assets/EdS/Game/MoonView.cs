@@ -83,7 +83,8 @@ namespace EdS.Game
             _root.transform.localScale = new Vector3(radius, radius, radius);
             // Le soir, elle se lève en fondu devant l'astre du ciel ; de nuit, opaque : il ne reste qu'elle. Une phase pâle l'assombrit sans la
             // rendre transparente (le halo et la fêlure, eux, s'éteignent presque).
-            float rise = Mathf.Clamp01((night - 0.15f) / 0.35f), glow = (float)look.Glow, body = 0.35f + 0.65f * glow;
+            // Essai du 22 décembre 2026 : les nuages d'orage passent devant elle (elle est dessinée après eux) ; il en reste une lueur.
+            float rise = Mathf.Clamp01((night - 0.15f) / 0.35f) * (1f - 0.9f * StormSky.Cover), glow = (float)look.Glow, body = 0.35f + 0.65f * glow;
             Color tint = new Color((float)look.Tint.R, (float)look.Tint.G, (float)look.Tint.B);
             _halo.SetColor("_Color", new Color(tint.r, tint.g, tint.b, 0.8f * glow * rise));
             _moon.SetColor("_Color", new Color(tint.r * body, tint.g * body, tint.b * body, rise));

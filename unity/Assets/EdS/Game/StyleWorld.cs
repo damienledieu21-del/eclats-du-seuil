@@ -148,6 +148,7 @@ namespace EdS.Game
             ambientTint = Color.Lerp(ambientTint, ambientTint * ScarCold, _scarFade);
             // V3.24.7 : la Nuit Rouge rougit la lumière de la nuit (et la brume, et la lune plus bas), jamais le jour.
             float redMoon = RedMoon * (float)light.Night;
+            Shader.SetGlobalVector(RedSnowId, new Vector4((float)MoonLooks.SnowTint.R, (float)MoonLooks.SnowTint.G, (float)MoonLooks.SnowTint.B, redMoon * (float)MoonLooks.SnowShare));
             HorizonLight = redMoon > 0f ? Color.Lerp(ambientTint, ambientTint * Tint(MoonLooks.HorizonTint), redMoon) : ambientTint;   // V2.29.2 : la lumière de l'heure teinte les panoramas peints de l'horizon ; correctifs du 21 décembre 2026 : il rougit plus que le sol
             if (redMoon > 0f) ambientTint = Color.Lerp(ambientTint, ambientTint * Tint(MoonLooks.NightTint), redMoon);
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -313,6 +314,9 @@ namespace EdS.Game
         /// </summary>
         public static float RedMoon { get; private set; }
 
+        /// <summary>Essai du 22 décembre 2026 : teinte de la neige la Nuit Rouge (globale de Neige.shader et de Berge.shader ; en nombres, pas en couleur d'écran).</summary>
+        private static readonly int RedSnowId = Shader.PropertyToID("_EdsRedSnow");
+
         /// <summary>Correctifs du 21 décembre 2026 : direction de l'astre du panorama du ciel (<see cref="SkyMoon.Find"/>) ; null : il n'en montre pas.</summary>
         private static Vector3? _skyMoon;
 
@@ -378,6 +382,7 @@ namespace EdS.Game
         public static void SetRedMoon(float red)
         {
             red = Mathf.Clamp01(red);
+            if (red <= 0f && RedMoon > 0f) Shader.SetGlobalVector(RedSnowId, Vector4.zero);   // même à l'abri, où Refresh ne passe pas par là
             if (Mathf.Abs(RedMoon - red) < 0.002f && (red > 0f || RedMoon == 0f)) return;
             RedMoon = red;
             Refresh();
@@ -1205,6 +1210,9 @@ namespace EdS.Game
             return _riverBank;
         }
 
+        /// <summary>La berge se fond dans l'herbe (vrai une fois <see cref="RiverBank"/> faite avec « EdS/Berge »).</summary>
+        public static bool SoftBank { get; private set; }
+
         /// <summary>V3.01 : largeur (m) des berges vers la terre, ce qu'elles mordent sur l'eau, pas (m) le long du bord, pas de leur texture.</summary>
         public static float BankWidth => SoftBank ? (float)RiverDecor.BankWidth : 1.1f;
         public static float BankOverlap => SoftBank ? (float)RiverDecor.BankOverlap : 0.2f;
@@ -1213,9 +1221,6 @@ namespace EdS.Game
 
         public static Material Water()
         {
-        /// <summary>La berge se fond dans l'herbe (vrai une fois <see cref="RiverBank"/> faite avec « EdS/Berge »).</summary>
-        public static bool SoftBank { get; private set; }
-
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (catalog == null) return null;
             if (_water != null) return _water;

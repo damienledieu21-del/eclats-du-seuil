@@ -60,6 +60,15 @@ namespace EdS.Runtime
         public static readonly StyleTint NightTint = new StyleTint(1.0, 0.66, 0.62), MoonlightTint = new StyleTint(1.45, 0.42, 0.3),
             SkyTint = new StyleTint(2.5, 0.8, 0.62), HorizonTint = new StyleTint(1.6, 0.55, 0.4), FogTint = new StyleTint(1.3, 0.48, 0.36);
 
+        /// <summary>
+        /// Essai du 22 décembre 2026 (« la neige au sol vire au rose bonbon ») : la neige de la Nuit Rouge : sa clarté, à la place de sa couleur, prise
+        /// dans cette teinte sombre et terne (rapportée à une clarté de 1, donc aussi lisible qu'avant), et la part de cette teinte. Lue par
+        /// <c>Neige.shader</c> et <c>Berge.shader</c> (<c>_EdsRedSnow</c>).
+        /// </summary>
+        public static readonly StyleTint SnowTint = new StyleTint(2.4, 0.7, 0.62);
+
+        public const double SnowShare = 0.9;
+
         /// <summary>Force du rouge la veille (la lune se teinte à peine) et la Nuit Rouge.</summary>
         public const double OmenRed = 0.15, RedNightRed = 1.0;
 
