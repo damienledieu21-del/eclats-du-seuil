@@ -1035,7 +1035,7 @@ public class StyleRulesTests
         // Revue Codex de la PR #59 : paquets de 511 touffes au plus, échelle uniforme déclarée dans les trois passes.
         Assert.Contains("private const int Batch = 511;", grass, StringComparison.Ordinal);
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(grassShader, "#pragma instancing_options assumeuniformscaling").Count);
-        Assert.Contains("Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, cell.Items);", grass, StringComparison.Ordinal);   // essai 5 : touffes fleuries
+        Assert.Contains("Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, items);", grass, StringComparison.Ordinal);   // essai 5 : touffes fleuries
         Assert.Contains("_grass?.Draw(camera);", view, StringComparison.Ordinal);
         Assert.Contains("StyleGrass.GrassJob grassJob = terrain ? GrassBegin(space, !_finishing) : null;", view, StringComparison.Ordinal);   // V3.04 : calculée sur un fil de calcul
         Assert.Contains("_grass = grassJob.Finish();", view, StringComparison.Ordinal);

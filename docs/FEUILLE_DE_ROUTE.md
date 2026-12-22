@@ -427,6 +427,13 @@ textes 0.74.0, collections 0.11.0, objets 0.37.0, marchands 0.31.0 ; lieux d'ess
 par Claude ([MONDE.md](MONDE.md#une-météo-qui-compte--foudre-crue-incendie-v3245-20-décembre-2026),
 [UNITY.md](UNITY.md#une-météo-qui-compte-à-lécran-v3245)).
 
+**Rendu de la météo qui compte (essai dans Unity du 21 décembre 2026 ; PR #420)** : les règles de la V3.24.5 marchaient, l'affichage
+était provisoire (dalles jaunes, cubes orange, boules noires, seau en cylindre). Refait avec ce que le jeu a déjà : blé des champs voisins,
+flammes, braises et panache, case menacée roussie, sol noirci, seau tenu par l'anse et jeté en gerbe, eau brune et rapide de la crue, épaves
+(barque, tronc), éclair brisé, pierre de l'orage ; feuilles d'été qui ne montent plus au blanc. Aucune règle, valeur ni format ne change ;
+aucune dépense. **Décision de Damien du 22 décembre 2026, 0 h 55** : en été, la pièce de 24 m × 24 m de l'incendie est **semée en entier**
+(sauf le bout de labour), et non plus seulement ses trois parcelles. **Pas encore vu dans Unity** ([UNITY.md](UNITY.md#une-météo-qui-compte-à-lécran-v3245)).
+
 **V3.24.1 : les sept cloches des Sept Couronnes (décision 5 de Damien du 19 décembre 2026 ; PR en brouillon)** : sept cloches perdues
 (grottes noyées, Envers, au-dessus de la cascade, chapelle, mine, col l'hiver, arbre millénaire), chacune son son, une par couronne ; trois
 gardées, trois muettes tant qu'une énigme n'est pas résolue (deux énigmes nouvelles) ; la septième réveille le **Cerf d'Aube** et ouvre la
